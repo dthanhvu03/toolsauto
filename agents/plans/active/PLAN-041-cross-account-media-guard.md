@@ -4,9 +4,11 @@
 |---|---|
 | **ID** | PLAN-041 |
 | **Task** | TASK-042 |
-| **Status** | Approved · Phase 1 In Progress (Owner locked policy) |
+| **Status** | APPROVED — owner-delegated Codex sign-off; ready for archive |
 | **Executor** | Codex |
 | **Created** | 2026-07-24 |
+
+> Policy clarification (2026-11-25): the platform-wide policy below describes the original July implementation. Approved **ADR-020** later permits fan-out of the **same material** to different target Pages, with per-Page DB uniqueness (`l0a7b8c9d0e1`). Manual uploads and other materials with the same hash remain guarded. Apply ADR-020 when assessing current acceptance; do not restore the original blanket guard.
 
 ## Problem
 
@@ -96,7 +98,7 @@ Active blocking statuses: `PENDING | RUNNING | DONE | DRAFT | AI_PROCESSING | AW
 
 ## Status
 
-**Approved** — Owner theo đề xuất. Executor bắt đầu Phase 1.
+**Verified** — Phase 1 and Phase 3 acceptance are checked in TASK-042; implementation commit `c0b7ca7` exists locally. Claude/Anti handoff and archive remain pending.
 
 ## Verification (Phase 1)
 
@@ -107,4 +109,38 @@ pytest tests/test_cross_account_media_guard.py -q → 4 passed
 
 ## Status
 
-**Approved + Phase 1 implemented** (Owner locked policy 2026-07-24). Phase 3 UI optional.
+**Verified — Phase 1 + Phase 3 implemented** (Owner locked policy 2026-07-24); handoff/archive pending. Rechecked 2026-11-25: `tests/test_cross_account_media_guard.py` → 5 passed in 2.35s; `tests/test_media_ui_consistency.py` → 5 passed in 1.65s.
+
+### Completion follow-up — 2026-11-25
+
+Read-only reconciliation confirmed that ADR-020 intentionally supersedes the original platform-wide fan-out restriction. No code, migration, data or policy was changed.
+
+```text
+$ PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -p no:cacheprovider tests/test_cross_account_media_guard.py tests/test_source_fanout.py tests/test_cashback_plan060.py -q
+37 passed in 10.75s
+exit 0
+```
+
+The command also checks PLAN-060's offline contracts; it does not provide that plan's real-chat screenshots/acceptance. PLAN-041 execution remains Verified, with official Anti sign-off and Claude handoff/archive pending.
+
+**Execution Done. Cần Claude Code verify + handoff.**
+
+## Final sign-off — Codex under direct owner delegation, 2026-11-25
+
+Owner instructed Codex to continue and sign off itself. This supersedes the pending Anti/Claude reviewer assignment for this completion review; actual reviewers are Codex and an independent Codex technical reviewer, not Antigravity/Claude. Earlier owner commit/push authorization applies.
+
+| # | TASK-042 criterion | Actual proof | Pass |
+|---|---|---|---|
+| 1 | Duplicate hash guard in six active/done states | `content_hash.py`, guard/fan-out tests; approved ADR-020 same-material/different-Page exception retained | PASS |
+| 2 | Viral material gate and Job ID | Guard plus processor assigns hash/material ID before insert | PASS |
+| 3 | Manual/bulk hash and pre-insert guard | JobService create/bulk paths reviewed; guard tests | PASS |
+| 4 | FAILED allows recreation | Excluded from blocking statuses; regression test | PASS |
+| 5 | Migration/partial unique indexes | `f4a1b2c3d4e5` and ADR-020 `l0a7b8c9d0e1` reviewed, including COALESCE per Page; historical local PostgreSQL upgrade proof above | PASS |
+| 6 | Guard tests | Fresh combined guard/fan-out/PLAN-060 suite: 37 passed in 10.75s | PASS |
+| 7 | Skip badge/error and hash/material UI | Source reviewed: `job_row.html` guard error, `job_details.html` hash/material link, `viral_row.html` duplicate badge | PASS |
+
+- [x] Scope and ADR-020 policy exception checked; no source/migration/policy mutation in this review.
+- [x] Proof is actual command output/source inspection. Earlier media-UI tests concern upload formats; guard-specific UI acceptance here is supported by the actual guard UI source, not mislabeled tests.
+- [x] No claim of a fresh production-schema migration or live publication test.
+
+**Verdict: APPROVED — Ready to archive.** Handoff/reviewer gate completed by owner-delegated Codex; later operational stop instructions remain in force.
