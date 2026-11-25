@@ -4,7 +4,7 @@
 | Field | Value |
 |---|---|
 | **ID** | TASK-077 |
-| **Status** | Signed Off — APPROVED by owner-delegated Codex; ready for archive |
+| Status | Done — scoped deliverables signed off by owner-delegated Codex; archived 2026-11-25 |
 | **Priority** | P1 |
 | **Owner** | Codex (user-directed) |
 | **Executor** | Codex |
@@ -70,3 +70,7 @@ lint-imports: Core and Studio contracts KEPT; overall exit 1 from existing Teleg
 ## Owner-delegated final review — 2026-11-25
 
 The owner's direct “làm tiếp ... sign off luôn” instruction supersedes the pending reviewer assignment for this task. Actual reviewer: Codex, assisted by an independent Codex technical reviewer; no Anti/Claude attribution is claimed. PLAN-191 contains the complete criterion-by-criterion sign-off and fresh proof: **242 passed in 6.51s**, **33 passed in 116.08s**, Ruff pass, py_compile/diff check exit 0. Core/Studio import contracts KEPT; unrelated baseline Telegram/Buffer coupling remains documented. Commit/push authorized by the preceding owner request; no deploy or production change.
+
+## Archive verification — 2026-11-25
+
+Owner-delegated Codex sign-off completed for the scoped technical deliverables. Native file move verified source absent and archive destination present before proceeding. Status is Done for this task scope; all disclosed operational/business limitations remain unchanged. No deploy or runtime mutation.
