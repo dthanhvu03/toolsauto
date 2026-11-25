@@ -131,3 +131,19 @@ Bằng chứng: reports/plan177/REPO-NATIVE-SMOKE-HANDOFF-20261119.md + repo-nat
 - Proof: reports/plan177/LIFECYCLE-B-NATIVE-SMOKE-20261119.md và lifecycle-b-native-smoke-20261119.json (cùng baseline/after/legacy-restore/TAP). Một mẫu thật, chưa chứng minh freshness độc lập hoặc độ ổn định dài hạn; Python full lịch sử 239/1 không đổi thành 240 xanh.
 
 **Execution Done. Cần Claude Code verify + handoff.** Riêng phần sửa và smoke này đạt; toàn TASK chưa Done/archive, vẫn chờ Claude/Anti/anh duyệt bật.
+
+## Follow-up verification — 2026-11-25
+
+- Chạy lại đúng bộ Python 8 file trong PLAN-177, không đổi mã hoặc ngưỡng timing. Lượt mới: **240 passed in 21.48s**, exit 0. Đây là một lượt chung đạt toàn bộ, không ghép lượt 239/1 ngày 19/11 với ca chạy riêng; lịch sử cũ giữ nguyên.
+
+```text
+.venv/bin/python -m pytest -q tests/test_native_shopee_quote.py tests/test_cashback_native_quote.py tests/test_cashback_plan177.py tests/test_cashback_bot.py tests/test_cashback_affipad.py tests/test_cashback_shopee_shortener.py tests/test_shopee_resolve.py tests/test_cashback_zalo.py
+240 passed in 21.48s
+exit_code=0
+```
+
+- Tests chỉ dùng SQLite tạm, mocked clients/transports và HTTP loopback cho deadline; không live smoke, gọi dịch vụ thật, ghi DB production, đổi config hoặc restart.
+- Lifecycle-B đã có **Cursor VERIFY APPROVED 9/9** theo owner giao thay Claude, proof `reports/plan177/VERIFY-LIFECYCLE-B-20261119.md`. Không còn thiếu review Claude cho chính phần lifecycle-B; không thay Anti sign-off hoặc quyền bật pilot.
+- Còn chờ Gate A riêng, ngưỡng/đo Phase 3, Anti/owner quyết định pilot hoặc giữ PD và handoff toàn kế hoạch. Không xác nhận freshness/độ ổn định thật từ tests offline, không bật native, không Done/archive.
+
+**Execution Done. Cần Claude Code verify + handoff.** Review lifecycle-B đã được Cursor duyệt thay; bàn giao toàn kế hoạch vẫn pending.

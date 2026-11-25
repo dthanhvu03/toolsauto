@@ -431,3 +431,26 @@ Anh yêu cầu làm bước tiếp theo. Mục chẩn đoán đã được làm 
 - Một sản phẩm thành công, không phải kiểm chứng mọi sản phẩm/độ ổn định dài hạn. Không gọi PD để đối chiếu lại trong lượt này; last_update vẫn NULL, fetched_at riêng. Không đổi .env/PRIMARY, restart Cashbot/Zalo, sửa DB hoặc commit/push.
 
 **Execution Done (smoke lifecycle-B).** Owner giao Cursor verify thay Claude (~23:45 VN): **VERIFY APPROVED** — checklist 9/9 trong `reports/plan177/VERIFY-LIFECYCLE-B-20261119.md` (rerun Node 38/38; PRIMARY=`product_data`; 0 cookie leak; legacy health live 200). **Không** bật native / không đổi `.env` / không restart bot. Toàn PLAN/TASK chưa Done/archive; **Anti/anh quyết định pilot hoặc giữ PD**.
+
+## Follow-up verification — 2026-11-25
+
+- Chạy lại đúng bộ Python 8 file từng ghi nhận 239 đạt/1 lỗi timing, không sửa mã hoặc ngưỡng. Toàn bộ 240 bài cùng đạt trong lượt mới này; lịch sử lỗi 19/11 và lượt chạy riêng được giữ nguyên bên trên.
+- Test dùng SQLite tạm qua `tmp_path`, client/transport giả và HTTP server loopback `127.0.0.1` cho slow headers/trickled body. Không gọi Shopee/AffiPad/Telegram/Zalo hay provider thật; không chạy lại live smoke, sửa cấu hình, ghi DB production hoặc restart.
+
+Lệnh thực tế trong `/home/vu/toolsauto` qua WSL:
+
+```text
+.venv/bin/python -m pytest -q tests/test_native_shopee_quote.py tests/test_cashback_native_quote.py tests/test_cashback_plan177.py tests/test_cashback_bot.py tests/test_cashback_affipad.py tests/test_cashback_shopee_shortener.py tests/test_shopee_resolve.py tests/test_cashback_zalo.py
+........................................................................ [ 30%]
+........................................................................ [ 60%]
+........................................................................ [ 90%]
+........................                                                 [100%]
+240 passed in 21.48s
+exit_code=0
+```
+
+- Gate kiểm thử Python offline chung đã có proof đạt mới. Không dùng kết quả này để suy ra độ mới dữ liệu native hoặc độ ổn định dịch vụ thật.
+- Riêng lifecycle-B đã được owner giao Cursor verify thay Claude và có **VERIFY APPROVED 9/9** trong `reports/plan177/VERIFY-LIFECYCLE-B-20261119.md`; không còn thiếu review Claude cho chính lượt sửa/smoke đó. Điều này không thay Anti sign-off hay quyết định bật thử của owner.
+- Gate A riêng, ngưỡng/đo Phase 3, quyết định pilot hoặc giữ PD và Anti sign-off/handoff toàn kế hoạch vẫn pending. Không bật native, không mark Done/archive.
+
+**Execution Done. Cần Claude Code verify + handoff.** Đây là bàn giao verification toàn kế hoạch còn chờ theo workflow, không yêu cầu làm lại review lifecycle-B đã được Cursor duyệt thay.
