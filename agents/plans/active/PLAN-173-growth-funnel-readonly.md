@@ -4,12 +4,12 @@
 | Field | Value |
 |---|---|
 | ID | PLAN-173 |
-| Status | Execution Verified; Anti sign-off + Claude handoff pending |
+| Status | APPROVED for scoped technical deliverables — owner-delegated Codex; business outcomes remain unproven |
 | Executor | Codex |
 | Created by | Codex, ngoại lệ được chủ bot cho phép trực tiếp 2026-11-17 |
 | Related Task | TASK-060 |
 | Related ADR | ADR-067, ADR-063, ADR-056 |
-| Created / Updated | 2026-11-17 / 2026-11-18 |
+| Created / Updated | 2026-11-17 / 2026-11-25 |
 
 ## Authorization
 Chủ bot đồng ý: «Cho phép ngoại lệ phạm vi trên» khi được hỏi cho Codex tự viết PLAN và triển khai backend báo cáo
@@ -138,9 +138,27 @@ Reviewed by: Pending Antigravity. Chưa archive, chưa mark Done.
 ## Handoff Note
 **Execution Done. Cần Claude Code verify + handoff.**
 
+## Final sign-off — owner-delegated Codex, 2026-11-25
+
+Owner's direct instruction to continue and sign off delegates review/handoff to Codex, assisted by an independent Codex technical reviewer. This replaces the pending Anti/Claude assignment for the scoped deliverables; no review under their identities is claimed. Prior commit/push instruction applies; no restart, vendor call, message or additional campaign action is authorized by this approval.
+
+| # | TASK-060 criterion | Actual proof | Pass |
+|---|---|---|---|
+| 1 | Bot/source stages, mature-24h denominator and repeat | Cohort/source logic reviewed; original 33 tests, fresh related 19 passed in 3.39s; independent Store SQL match | PASS |
+| 2 | Failed/cancel/full refund exclusion; timezone/window | Status/net-refund logic and boundary/event-after-join/offset tests | PASS |
+| 3 | Missing DB errors, other bot usable, no writes/sends | mode=ro/read transaction; tests for unchanged DB bytes/write rejection/missing DB not created | PASS |
+| 4 | CLI + morning summary without customer identifiers | Aggregate-only output, HTML escape, max 3 sources and 4000-character guard; original tick/outbox preserved; 18–25/11 delivery readback | PASS |
+| 5 | Tests/lint/live read-only proof in artifacts | Original 33 passed + Ruff + independent SQL; fresh 19 passed; exact sanitized outbox query/output recorded below | PASS |
+
+- [x] Original funnel/report scope and authorized read-only campaign tooling reviewed; unrelated customer-flow WIP not changed by the funnel task.
+- [x] Actual proof covers technical criteria; outbox `sent` is not recipient reading.
+- [x] Bounded tracked-link/one-post extension has historical 243-test proof and exact publication readback. Approval covers executed tooling and the authorized trial action, not success of acquisition.
+
+**Verdict: APPROVED — scoped technical deliverables and sender/outbox delivery.** Original TASK-060 acceptance criteria are complete. Campaign effectiveness, per-post attribution and any separately pending Dashboard mapping reload remain explicitly unproven/not performed; approval does not revive cancelled monitoring or stopped growth. These outcome limitations are carried into the completion report/handoff rather than relabeled as successful growth.
+
 - CLI chạy được ngay: `.venv/bin/python -m cashback_bot.growth_funnel --days 7 --json` (bỏ --json để xem text).
 - Chưa commit/push; chỉ scope trên + tài liệu. Chủ bot đã restart cashback-bot 17/11 10:37:40 VN, proof bên dưới.
-  Runtime gửi sáng sau restart chưa verify. Không cần restart Store/Zalo/Threads/Dashboard cho thay đổi này.
+  Runtime gửi sáng sau restart đã được xác minh read-only ngày 25/11 ở phần delivery proof bên dưới. Không cần restart Store/Zalo/Threads/Dashboard cho thay đổi này.
 - Anti review sign-off và Claude handoff còn pending; không archive PLAN/TASK.
 
 ### Post-restart proof — chủ bot restart 17/11, Codex chỉ đọc
@@ -293,3 +311,56 @@ exit0
 ### Monitoring cadence updated by owner — 18/11/2026
 - After owner confirmed «có em», active heartbeat theo-d-i-t-th-capcut updated in app to every15minutes. Local automation.toml verified statusACTIVE, target thread unchanged, prompt preserved with read-only/alert-only scope.
 - This is scheduled check-ins, not three continuously running model processes. If no meaningful data change, prompt suppresses repeated reports.
+
+### Latest read-only CapCut measurement — 2026-11-25
+- Re-ran the read-only trial measurement at 2026-11-25T03:07:38.159720Z. Output: errors=[]; exact source threads_ai_cc18_anlinh_p1; cohort 0 customers, 0 product/confirm/QR/paid/order stages, 0 delivered orders, 0 revenue after refunds, and 0 mature-24h customers. Conversion percentage remains unavailable because the mature denominator is 0.
+- The window is attempt-start 2026-11-18T09:21:32.743565Z through observation time. It does not establish attribution, success, or failure. Product stock is cached data and is not a guarantee. The CLI reads SQLite mode=ro; no sync, customer action, process restart, or public action was performed.
+- PLAN-185 stopped the old growth processes. This measurement does not resume a supervisor or authorize a new agent.
+
+## Morning funnel delivery verified — 2026-11-25
+
+Closed the stale delivery gate that was waiting for 18 November. Queried only sanitized outbox metadata with SQLite `mode=ro` and `PRAGMA query_only=ON`; no message body, recipient, or customer identifiers were exported, and no message/state was changed or retried.
+
+Reproducible command from `/home/vu/toolsauto`:
+
+```python
+# venv/bin/python - <<'PY'
+import json
+import sqlite3
+
+with sqlite3.connect('file:/home/vu/toolsauto/data/cashback.sqlite?mode=ro', uri=True) as c:
+    c.execute('PRAGMA query_only=ON')
+    rows = c.execute("SELECT event_key,status,created_at,sent_at,"
+                     "instr(message_html, 'Phễu theo nguồn')>0 AS has_funnel,"
+                     "length(message_html),attempt_count FROM admin_notifications "
+                     "WHERE event_type='GROWTH_REPORT' ORDER BY created_at DESC LIMIT 10").fetchall()
+    print(json.dumps({'query_only': c.execute('PRAGMA query_only').fetchone()[0],
+                      'reports': rows}, ensure_ascii=False))
+# PY
+```
+
+Actual output (selected columns from the returned rows; all timestamps UTC):
+
+```text
+query_only=1
+event_key                 status sent_at              has_funnel chars attempt_count
+growth_report:2026-11-25   sent   2026-11-25T01:00:24Z  1          1185  1
+growth_report:2026-11-24   sent   2026-11-24T01:00:13Z  1          1180  1
+growth_report:2026-11-23   sent   2026-11-23T01:00:32Z  1          1298  1
+growth_report:2026-11-22   sent   2026-11-22T01:00:16Z  1          1192  1
+growth_report:2026-11-21   sent   2026-11-21T01:00:23Z  1          1187  1
+growth_report:2026-11-20   sent   2026-11-20T01:00:14Z  1          1187  1
+growth_report:2026-11-19   sent   2026-11-19T01:00:21Z  1          1182  1
+growth_report:2026-11-18   sent   2026-11-18T01:00:15Z  1          1286  1
+growth_report:2026-11-17   sent   2026-11-17T01:00:29Z  0          605   1
+growth_report:2026-11-16   sent   2026-11-16T01:28:33Z  0          572   1
+exit 0
+
+$ venv/bin/python -m pytest -q tests/test_growth_funnel.py tests/test_growth_report.py tests/test_store_campaign.py
+19 passed in 3.39s
+exit 0
+```
+
+First recorded funnel report: **18/11 08:00:15 VN**; latest: **25/11 08:00:24 VN**. This verifies the sender's persisted `sent` outcome and inclusion of the funnel; it does not prove the recipient opened/read the message or establish growth attribution. Claude handoff and Anti sign-off remain pending.
+
+**Execution Done. Cần Claude Code verify + handoff.**

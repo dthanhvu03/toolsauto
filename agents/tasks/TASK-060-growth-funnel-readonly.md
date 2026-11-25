@@ -4,11 +4,11 @@
 | Field | Value |
 |---|---|
 | ID | TASK-060 |
-| Status | Verified — Anti sign-off / Claude handoff pending |
+| Status | Signed Off — scoped technical deliverables APPROVED by owner-delegated Codex |
 | Priority | P1 |
 | Executor | Codex — ngoại lệ chủ bot duyệt trực tiếp 2026-11-17 |
 | Related Plan | PLAN-173 |
-| Created / Updated | 2026-11-17 / 2026-11-18 |
+| Created / Updated | 2026-11-17 / 2026-11-25 |
 
 ## Objective
 Đo nguồn khách và điểm chưa sử dụng hai bot bằng dữ liệu hiện có, có CLI kiểm được ngay và tóm tắt báo cáo sáng.
@@ -17,7 +17,7 @@
 Theo PLAN-173. Chỉ đọc SQLite, không sửa luồng khách/tiền/schema/UI hay thử nghiệm PLAN-172.
 
 ## Blockers
-Không có cho execution đã được chủ bot duyệt. Anti sign-off/handoff và restart production chờ sau execution.
+Không có cho execution đã được chủ bot duyệt. Owner restart đã có proof; delivery phễu mới đã xác minh read-only 25/11. Anti sign-off/Claude handoff còn pending.
 
 ## Acceptance Criteria
 - [x] Báo cáo theo bot/nguồn với bước sử dụng, chuyển đổi 24h đúng mẫu số và khách quay lại.
@@ -45,8 +45,13 @@ generated_at= 2026-11-17T03:35:01.238256+00:00
 
 Chi tiết số liệu, định nghĩa và hạn chế ở PLAN-173. Chủ bot restart 17/11 10:37:40 VN: active/running,
 PID 1340047, NRestarts=0, log đăng ký profile và startup OK. Báo cáo 17/11 đã sent 08:00:29 VN trước bản mới,
-state growth_report_day=2026-11-17 nên không gửi lại. Chờ bản 18/11 từ 08:00 VN để verify delivery phễu mới.
+state growth_report_day=2026-11-17 nên không gửi lại. Pending delivery của bản 18/11 đã được đóng bằng proof mới bên dưới.
 **Execution Done. Cần Claude Code verify + handoff.**
+
+### Latest read-only CapCut measurement — 2026-11-25
+- Command: PYTHONPATH=. venv/bin/python reports/capcut-20261118/measure_trial.py.
+- Actual output at 2026-11-25T03:07:38.159720Z: errors=[]; exact-source cohort customers=0, product/confirm/QR/paid/order=0, delivered_orders=0, revenue_after_refunds=0, mature_24h=0, conversion_24h_pct=null. This is not evidence of campaign success or failure.
+- SQLite is opened read-only; no Shopee sync, message, queue/config change, or worker restart was performed. PLAN-185 keeps prior growth workers stopped.
 
 ## Status History
 | Date | Status | Note |
@@ -72,3 +77,15 @@ state growth_report_day=2026-11-17 nên không gửi lại. Chờ bản 18/11 t�
 - queue-review.json records recommendations for27approved Store replies without mutations. trial-measurement.json16:26VN: source0newcustomers/QR/orders,0mature24h; no growth outcome claim. measure_trial.py reruns aggregate read-only.
 - Proof/content/runtime details reports/capcut-20261118/TRIAL.md and PLAN173. No commit/push, Dashboard mapping reload still pending; no archive/Done.
 - **Execution Done. Cần Claude Code verify + handoff.** Trial deployed/published; acquisition outcome waits observation.
+
+## Morning delivery follow-up — 2026-11-25
+
+- Read-only SQLite URI `file:/home/vu/toolsauto/data/cashback.sqlite?mode=ro`, `PRAGMA query_only=1`; queried only `GROWTH_REPORT` event key/status/timestamps, funnel inclusion, length and attempt count. No body/recipient/customer data exported or message sent/retried.
+- Actual outbox readback: **18–25/11 all `sent`, `has_funnel=1`, `attempt_count=1`**. First funnel report sent **2026-11-18T01:00:15Z** (08:00:15 VN), 1286 characters; latest **2026-11-25T01:00:24Z**, 1185 characters. Control 17/11: sent, has_funnel=0. Full reproducible query and output are in PLAN-173.
+- Fresh regression: `venv/bin/python -m pytest -q tests/test_growth_funnel.py tests/test_growth_report.py tests/test_store_campaign.py` → **19 passed in 3.39s**, exit 0.
+- Morning delivery gate is verified at the sender/outbox boundary; message reading and campaign attribution are not inferred. Anti sign-off/Claude handoff still pending.
+- **Execution Done. Cần Claude Code verify + handoff.**
+
+## Owner-delegated final sign-off — 2026-11-25
+
+Codex and an independent Codex technical reviewer checked all five acceptance criteria; complete table in PLAN-173. **APPROVED** for the original read-only funnel/report implementation and actual 18–25/11 sender/outbox delivery, plus already executed authorized technical extensions. Actual proof: original 33 passed/Ruff/independent SQL; fresh related 19 passed in 3.39s and query_only=1 outbox metadata. Owner directly delegated final review/handoff to Codex, superseding the pending Anti/Claude assignment without claiming their identities. Acquisition effectiveness, attribution and the separately pending Dashboard reload are not marked complete; stopped growth/monitoring remains stopped. Commit/push authorized; no additional operational/customer action.
