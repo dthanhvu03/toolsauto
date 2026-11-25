@@ -320,10 +320,17 @@ class TelegramCommandHandler:
                 if not res.get("ok"):
                     self.client.send_message("⚠️ " + msg)
                     return
+                token = res.get("reup_token")
+                markup = {"inline_keyboard": [[
+                    {"text": "♻️ Đưa vào reup", "callback_data": f"treup:{token}"}
+                ]]} if token else None
                 if res.get("sendable") and res.get("path") and hasattr(self.client, "send_video"):
-                    self.client.send_video(res["path"], msg)
+                    self.client.send_video(res["path"], msg, reply_markup=markup)
                 else:
-                    self.client.send_message(msg + "\n(quá 50 MB — Telegram không cho gửi; lấy từ máy hoặc Drive)")
+                    self.client.send_message(
+                        msg + "\n(quá 50 MB — Telegram không cho gửi; lấy từ máy hoặc Drive)",
+                        reply_markup=markup,
+                    )
             except Exception:
                 logger.exception("[Telegram] /tai hỏng: %s", url)
                 self.client.send_message("❌ Tải hỏng — xem log.")

@@ -152,6 +152,12 @@ def register_feature_hooks() -> None:
 
         return fetch_original(db, url)
 
+    def viral_reup_download(db: Session, token: str) -> dict:
+        """ADR-068 — chỉ nhận file tải vào luồng reup sau khi Owner bấm nút opt-in."""
+        from app.features.viral_intake.download_reup import adopt_download
+
+        return adopt_download(db, token)
+
     def viral_mark_posted(db: Session, material_id: int) -> dict:
         """ADR-042 — Owner bấm Đã đăng trên Telegram."""
         ok, msg = ViralService.mark_posted(db, material_id)
@@ -254,6 +260,7 @@ def register_feature_hooks() -> None:
     feature_hooks.register("viral.material_frames", viral_material_frames)
     feature_hooks.register("viral.resend_material", viral_resend_material)
     feature_hooks.register("viral.fetch_original", viral_fetch_original)
+    feature_hooks.register("viral.reup_download", viral_reup_download)
     feature_hooks.register("viral.mark_posted", viral_mark_posted)
     feature_hooks.register("viral.unmark_posted", viral_unmark_posted)
     feature_hooks.register("viral.propose_split", viral_propose_split)

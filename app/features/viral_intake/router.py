@@ -413,7 +413,14 @@ def _fetch_in_background(url: str) -> None:
     try:
         with SessionLocal() as db:
             res = fetch_original(db, url)
-        NotifierService._broadcast(str(res.get("msg")) if res.get("ok") else "⚠️ Tải về hỏng: " + str(res.get("msg")))
+        if res.get("ok") and res.get("reup_token"):
+            buttons = [[{
+                "text": "♻️ Đưa vào reup",
+                "callback_data": f"treup:{res['reup_token']}",
+            }]]
+            NotifierService._broadcast_with_buttons(str(res.get("msg")), buttons)
+        else:
+            NotifierService._broadcast(str(res.get("msg")) if res.get("ok") else "⚠️ Tải về hỏng: " + str(res.get("msg")))
         logger.info("[VIRAL][fetch] %s ok=%s", url, res.get("ok"))
     except Exception:
         logger.exception("[VIRAL][fetch] Lỗi tải về %s", url)

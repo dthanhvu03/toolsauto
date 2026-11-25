@@ -13,6 +13,7 @@ import html as html_mod
 import json
 import logging
 import os
+import secrets
 import subprocess
 import time
 from pathlib import Path
@@ -66,6 +67,25 @@ def _known_host_but_not_video(url: str) -> bool:
 
 def downloads_dir() -> Path:
     return Path(str(config.DOWNLOADS_DIR)) / time.strftime("%Y-%m")
+
+
+def _write_reup_action(path: Path, url: str, platform: str, title: str) -> str | None:
+    """Store opaque opt-in metadata beside a raw download; never creates DB state."""
+    token = secrets.token_hex(16)
+    metadata = {"path": path.name, "url": url, "platform": platform, "title": title, "created_at": int(time.time())}
+    sidecar = path.parent / f".reup-{token}.json"
+    tmp = sidecar.with_suffix(".tmp")
+    try:
+        tmp.write_text(json.dumps(metadata, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, sidecar)
+    except OSError:
+        logger.exception("[FETCH] Could not save opt-in metadata for %s", path)
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return None
+    return token
 
 
 def _account_with_cookies(db: Session, platform: str) -> Optional[Account]:
@@ -203,7 +223,9 @@ def fetch_original(db: Optional[Session], url: str) -> dict:
     msg = f"📥 Đã tải: <b>{html_mod.escape(title[:80])}</b> · {size_mb:.1f} MB\n📁 <code>{html_mod.escape(rel)}</code>"
     if drive_rel:
         msg += f"\n📂 Drive: <code>{html_mod.escape(str(drive_rel))}</code>"
+    reup_token = _write_reup_action(final, url, platform, title)
     return {
         "ok": True, "msg": msg, "path": str(final), "drive_path": drive_rel,
         "size_mb": round(size_mb, 1), "title": title, "sendable": size_mb <= TELEGRAM_LIMIT_MB,
+        "reup_token": reup_token,
     }

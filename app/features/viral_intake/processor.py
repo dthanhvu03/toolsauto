@@ -888,12 +888,20 @@ def _process_viral_materials(db: Session, only_material_id: int | None = None) -
                     source_account,
                 )
                 logger.info("[VIRAL] Preflight metadata [%s]: %s", mat.platform, download_url)
-                preflight = subprocess.run(preflight_cmd, capture_output=True, text=True, timeout=60)
-
+                cached_source = ViralService.find_source_path(mat.id, mat.platform)
+                try:
+                    preflight = subprocess.run(preflight_cmd, capture_output=True, text=True, timeout=60)
+                except (subprocess.TimeoutExpired, OSError) as exc:
+                    if not cached_source:
+                        raise
+                    preflight = subprocess.CompletedProcess(preflight_cmd, 1, "", str(exc))
 
                 if preflight.returncode != 0:
                     # Nếu preflight yt-dlp thất bại hoàn toàn (vd: HTTP Error 403 của TikTok)
-                    if mat.platform == "tiktok":
+                    if cached_source:
+                        media_path, download_success = cached_source, True
+                        logger.warning("[VIRAL] Preflight failed; using cached source #%s: %s", mat.id, media_path)
+                    elif mat.platform == "tiktok":
                         logger.warning("[VIRAL] yt-dlp preflight failed for TikTok. Attempting TikWM fallback...")
                         media_path, tikwm_reason = _take_tikwm(mat.id, platform_dir, download_url)
                         if media_path:
@@ -901,7 +909,7 @@ def _process_viral_materials(db: Session, only_material_id: int | None = None) -
                             fallback_used_successfully = True
                             logger.info("[VIRAL] Downloaded (tikwm fallback after preflight fail): %s", media_path)
                         
-                    if not fallback_used_successfully:
+                    if not download_success:
                         reason = tikwm_reason or _humanize_yt_dlp_error(mat.platform or "", preflight.stderr or "", source_account)
                         logger.error("[VIRAL] %s", reason)
                         _mark_material_failed(db, mat, reason)
@@ -912,8 +920,10 @@ def _process_viral_materials(db: Session, only_material_id: int | None = None) -
                     except json.JSONDecodeError as exc:
                         reason = f"Invalid yt-dlp metadata: {exc}"
                         logger.error("[VIRAL] %s", reason)
-                        _mark_material_failed(db, mat, reason)
-                        continue
+                        if not cached_source:
+                            _mark_material_failed(db, mat, reason)
+                            continue
+                        preflight_info = {}
 
                     _apply_material_metadata(mat, preflight_info)
                     if mat.platform == "instagram" and mat.views == 0:
@@ -924,7 +934,10 @@ def _process_viral_materials(db: Session, only_material_id: int | None = None) -
                 
                     if not _metadata_has_video_stream(preflight_info):
                         # preflight thành công nhưng báo là slideshow/audio-only
-                        if mat.platform == "tiktok":
+                        if cached_source:
+                            media_path, download_success = cached_source, True
+                            logger.warning("[VIRAL] Metadata has no video stream; using cached source #%s: %s", mat.id, media_path)
+                        elif mat.platform == "tiktok":
                             logger.warning("[VIRAL] yt-dlp missed video stream for TikTok. Attempting TikWM fallback...")
                             media_path, tikwm_reason = _take_tikwm(mat.id, platform_dir, download_url)
                             if media_path:
@@ -932,7 +945,7 @@ def _process_viral_materials(db: Session, only_material_id: int | None = None) -
                                 fallback_used_successfully = True
                                 logger.info("[VIRAL] Downloaded (tikwm fallback after missing stream): %s", media_path)
                     
-                        if not fallback_used_successfully:
+                        if not download_success:
                             reason = tikwm_reason or "Source has no downloadable video stream; likely TikTok slideshow or audio-only."
                             logger.error("[VIRAL] %s url=%s", reason, mat.url)
                             _mark_material_failed(db, mat, reason)

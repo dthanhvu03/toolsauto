@@ -80,6 +80,8 @@ def test_tai_ve_dung_thu_muc_dung_ten_khong_tao_material(db, disks, fake_ytdlp):
     assert res["sendable"] is True
     assert db.query(ViralMaterial).count() == 0, "không được lọt vào luồng viral"
     assert not (disks / "reup").exists(), "không được đụng REUP_DIR"
+    assert len(res["reup_token"]) == 32
+    assert list((disks / "tai-ve").rglob(f".reup-{res['reup_token']}.json"))
 
 
 def test_lenh_yt_dlp_chi_mot_video_va_co_tran_dung_luong(db, disks, fake_ytdlp):
@@ -190,13 +192,14 @@ def test_dich_loi(stderr, needle):
 
 class _Client:
     def __init__(self):
-        self.msgs, self.videos = [], []
+        self.msgs, self.videos, self.markups = [], [], []
 
     def send_message(self, text, reply_markup=None, **kw):
         self.msgs.append(text)
+        self.markups.append(reply_markup)
 
     def send_video(self, path, caption="", **kw):
-        self.videos.append((path, caption))
+        self.videos.append((path, caption, kw.get("reply_markup")))
 
 
 def _wait():
@@ -246,10 +249,13 @@ def test_tai_khong_link_thi_chi_cu_phap(tai):
 
 
 def test_tai_nho_thi_gui_file(tai):
-    client, seen = tai(["https://t/1"], {"ok": True, "msg": "📥 Đã tải", "path": "/x/a.mp4", "sendable": True})
+    client, seen = tai(["https://t/1"], {
+        "ok": True, "msg": "📥 Đã tải", "path": "/x/a.mp4", "sendable": True, "reup_token": "a" * 32,
+    })
 
     assert seen == [("viral.fetch_original", ("https://t/1",))]
     assert client.videos and client.videos[0][0] == "/x/a.mp4"
+    assert client.videos[0][2]["inline_keyboard"][0][0]["callback_data"] == f"treup:{'a' * 32}"
 
 
 def test_tai_to_thi_KHONG_gui_file_chi_bao_duong_dan(tai):

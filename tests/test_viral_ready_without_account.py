@@ -20,6 +20,7 @@ from sqlalchemy.orm import sessionmaker
 import app.config as config
 from app.constants import JobStatus, ViralStatus
 from app.core.database.models import Account, Job, ViralMaterial
+from app.core.notifier.service import NotifierService
 from app.features.viral_intake import processor
 from app.features.viral_intake import reup_processor, reup_variants
 from app.features.viral_intake.reup_processor import ReupResult
@@ -170,3 +171,95 @@ def test_pipeline_banner_counts_ready(session_factory):
         banner = ViralService.pipeline_banner(db)
         assert banner["ready_count"] == 1
         assert banner["status_counts"]["READY"] == 1
+
+
+@pytest.mark.parametrize("metadata_result", ["success", "failed", "missing_stream", "invalid_json", "timeout", "os_error"])
+def test_cached_source_survives_preflight_failure_without_downloading_again(
+    session_factory, fake_pipeline, monkeypatch, metadata_result,
+):
+    url = "https://www.tiktok.com/@cached/video/1"
+    with session_factory() as db:
+        material = ViralMaterial(platform="tiktok", url=url, title="", views=0, status=ViralStatus.NEW)
+        db.add(material)
+        db.commit()
+        mid = material.id
+    source = config.REUP_DIR / "tiktok" / f"viral_{mid}_downloaded.mp4"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"cached-video")
+    preflights = []
+    fake_run = processor.subprocess.run
+
+    def metadata_run(cmd, *args, **kwargs):
+        if "--dump-single-json" not in cmd:
+            assert "-o" not in cmd, "cached material must not download another payload"
+            return fake_run(cmd, *args, **kwargs)
+        preflights.append(cmd)
+        if metadata_result == "success":
+            return fake_run(cmd, *args, **kwargs)
+        if metadata_result == "timeout":
+            raise subprocess.TimeoutExpired(cmd, 60)
+        if metadata_result == "os_error":
+            raise OSError("metadata process failed")
+        if metadata_result == "failed":
+            return subprocess.CompletedProcess(cmd, 1, "", "metadata unavailable")
+        body = "not JSON" if metadata_result == "invalid_json" else json.dumps({"title": "Fresh title", "formats": []})
+        return subprocess.CompletedProcess(cmd, 0, body, "")
+
+    monkeypatch.setattr(processor.subprocess, "run", metadata_run)
+    monkeypatch.setattr(processor, "_take_tikwm", lambda *args: pytest.fail("cached source must precede TikWM payload fallback"))
+    monkeypatch.setattr(processor.runtime_settings, "get_bool", lambda *args, **kwargs: False)
+    monkeypatch.setattr(processor.feature_hooks, "call_optional", lambda *args, **kwargs: False)
+    monkeypatch.setattr(NotifierService, "notify_material_ready", staticmethod(lambda *args, **kwargs: None))
+
+    with session_factory() as db:
+        ok, msg = ViralService.process_material(db, mid)
+        assert ok, msg
+        assert db.get(ViralMaterial, mid).status == ViralStatus.READY
+        if metadata_result == "success":
+            assert db.get(ViralMaterial, mid).views == 1234
+        if metadata_result == "missing_stream":
+            assert db.get(ViralMaterial, mid).title == "Fresh title"
+    assert len(preflights) == 1
+    assert fake_pipeline["download"] == 0 and fake_pipeline["reup"] == 1
+    assert source.read_bytes() == b"cached-video"
+
+
+@pytest.mark.parametrize("metadata_result", ["failed", "missing_stream"])
+def test_missing_cached_source_keeps_tikwm_payload_fallback(
+    session_factory, fake_pipeline, monkeypatch, metadata_result,
+):
+    with session_factory() as db:
+        material = ViralMaterial(
+            platform="tiktok", url="https://www.tiktok.com/@uncached/video/1", title="Uncached", status=ViralStatus.NEW,
+        )
+        db.add(material)
+        db.commit()
+        mid = material.id
+    fake_run = processor.subprocess.run
+    preflights, fallbacks = [], []
+
+    def metadata_run(cmd, *args, **kwargs):
+        if "--dump-single-json" not in cmd:
+            return fake_run(cmd, *args, **kwargs)
+        preflights.append(cmd)
+        return subprocess.CompletedProcess(cmd, 1 if metadata_result == "failed" else 0, '{"formats": []}', "unavailable")
+
+    def fallback(material_id, platform_dir, url):
+        fallbacks.append((material_id, url))
+        path = os.path.join(platform_dir, f"viral_{material_id}_tikwm.mp4")
+        with open(path, "wb") as output:
+            output.write(b"fallback-video")
+        return path, ""
+
+    monkeypatch.setattr(processor.subprocess, "run", metadata_run)
+    monkeypatch.setattr(processor, "_take_tikwm", fallback)
+    monkeypatch.setattr(processor.runtime_settings, "get_bool", lambda *args, **kwargs: False)
+    monkeypatch.setattr(processor.feature_hooks, "call_optional", lambda *args, **kwargs: False)
+    monkeypatch.setattr(NotifierService, "notify_material_ready", staticmethod(lambda *args, **kwargs: None))
+
+    with session_factory() as db:
+        ok, msg = ViralService.process_material(db, mid)
+        assert ok, msg
+        assert db.get(ViralMaterial, mid).status == ViralStatus.READY
+    assert len(preflights) == 1 and fallbacks == [(mid, "https://www.tiktok.com/@uncached/video/1")]
+    assert fake_pipeline["download"] == 0 and fake_pipeline["reup"] == 1

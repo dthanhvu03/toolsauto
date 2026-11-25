@@ -95,6 +95,52 @@ class TelegramEventRouter:
 
         threading.Thread(target=_run, name=f"tg-process-{material_id}", daemon=True).start()
 
+    def _handle_download_reup(self, callback_id: str, token: str, message_id):
+        self.client.answer_callback_query(callback_id, "Đã nhận yêu cầu, đang đưa file vào reup…")
+
+        def _run():
+            from app.core import feature_hooks
+            from app.core.database.core import SessionLocal
+
+            try:
+                with SessionLocal() as db:
+                    result = feature_hooks.call("viral.reup_download", db, token) or {}
+                if not result.get("ok"):
+                    self.client.send_message("⚠️ " + str(result.get("msg") or "Không đưa được file vào reup."))
+                    return
+                material_id = int(result["id"])
+                if result.get("replayed"):
+                    if result.get("status") == "NEW":
+                        self._process_material_async(material_id)
+                        if message_id:
+                            try:
+                                self.client.edit_message_reply_markup(message_id)
+                            except Exception:
+                                logger.warning("[Telegram] Could not clear consumed reup button for token %s", token[:8])
+                        self.client.send_message(
+                            f"✅ Đã nhận video #{material_id}; tiếp tục xử lý file đã tải…"
+                        )
+                        return
+                    if message_id:
+                        try:
+                            self.client.edit_message_reply_markup(message_id)
+                        except Exception:
+                            logger.warning("[Telegram] Could not clear consumed reup button for token %s", token[:8])
+                    self.client.send_message(f"ℹ️ File này đã được nhận vào reup ở video #{material_id}.")
+                    return
+                self._process_material_async(material_id)
+                if message_id:
+                    try:
+                        self.client.edit_message_reply_markup(message_id)
+                    except Exception:
+                        logger.warning("[Telegram] Could not clear consumed reup button for token %s", token[:8])
+                self.client.send_message(f"✅ Đã nhận video #{material_id}; bắt đầu xử lý file đã tải…")
+            except Exception:
+                logger.exception("[Telegram] downloaded file reup failed for token %s", token[:8])
+                self.client.send_message("❌ Không đưa được file vào reup — xem log.")
+
+        threading.Thread(target=_run, name=f"tg-reup-download-{token[:8]}", daemon=True).start()
+
     # ── PLAN-106 P4: Studio ─────────────────────────────────────────────────
 
     def _handle_studio_file(self, media: dict, caption: str):
@@ -169,6 +215,8 @@ class TelegramEventRouter:
         try:
             if action == "approve":
                 self._handle_approve(callback_id, int(target_id), message_id, user)
+            elif action == "treup":
+                self._handle_download_reup(callback_id, target_id, message_id)
             elif action == "cancel":
                 self._handle_cancel(callback_id, int(target_id), message_id, user)
             elif action.startswith("style"):
