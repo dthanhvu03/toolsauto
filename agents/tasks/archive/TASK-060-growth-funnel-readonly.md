@@ -4,7 +4,7 @@
 | Field | Value |
 |---|---|
 | ID | TASK-060 |
-| Status | Signed Off — scoped technical deliverables APPROVED by owner-delegated Codex |
+| Status | Done — scoped deliverables signed off by owner-delegated Codex; archived 2026-11-25 |
 | Priority | P1 |
 | Executor | Codex — ngoại lệ chủ bot duyệt trực tiếp 2026-11-17 |
 | Related Plan | PLAN-173 |
@@ -89,3 +89,7 @@ state growth_report_day=2026-11-17 nên không gửi lại. Pending delivery c�
 ## Owner-delegated final sign-off — 2026-11-25
 
 Codex and an independent Codex technical reviewer checked all five acceptance criteria; complete table in PLAN-173. **APPROVED** for the original read-only funnel/report implementation and actual 18–25/11 sender/outbox delivery, plus already executed authorized technical extensions. Actual proof: original 33 passed/Ruff/independent SQL; fresh related 19 passed in 3.39s and query_only=1 outbox metadata. Owner directly delegated final review/handoff to Codex, superseding the pending Anti/Claude assignment without claiming their identities. Acquisition effectiveness, attribution and the separately pending Dashboard reload are not marked complete; stopped growth/monitoring remains stopped. Commit/push authorized; no additional operational/customer action.
+
+## Archive verification — 2026-11-25
+
+Owner-delegated Codex sign-off completed for the scoped technical deliverables. Native file move verified source absent and archive destination present before proceeding. Status is Done for this task scope; all disclosed operational/business limitations remain unchanged. No deploy or runtime mutation.

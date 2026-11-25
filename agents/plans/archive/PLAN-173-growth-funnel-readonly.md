@@ -4,7 +4,7 @@
 | Field | Value |
 |---|---|
 | ID | PLAN-173 |
-| Status | APPROVED for scoped technical deliverables — owner-delegated Codex; business outcomes remain unproven |
+| Status | Done — scoped deliverables signed off by owner-delegated Codex; archived 2026-11-25 |
 | Executor | Codex |
 | Created by | Codex, ngoại lệ được chủ bot cho phép trực tiếp 2026-11-17 |
 | Related Task | TASK-060 |
@@ -364,3 +364,7 @@ exit 0
 First recorded funnel report: **18/11 08:00:15 VN**; latest: **25/11 08:00:24 VN**. This verifies the sender's persisted `sent` outcome and inclusion of the funnel; it does not prove the recipient opened/read the message or establish growth attribution. Claude handoff and Anti sign-off remain pending.
 
 **Execution Done. Cần Claude Code verify + handoff.**
+
+## Archive verification — 2026-11-25
+
+Owner-delegated Codex sign-off completed for the scoped technical deliverables. Native file move verified source absent and archive destination present before proceeding. Status is Done for this task scope; all disclosed operational/business limitations remain unchanged. No deploy or runtime mutation.
