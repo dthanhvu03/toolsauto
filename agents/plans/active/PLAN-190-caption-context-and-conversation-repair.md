@@ -334,6 +334,8 @@ Continue the already scoped Step 2 only in `app/core/orchestrator.py` and `tests
 
 **Final review decision: REJECTED for AC8; AC9 rollout remains pending.** This is an actual owner-delegated sign-off decision, not a pending request for Anti/Claude. Code-level acceptance remains reviewed separately; no failed batch is marked Done/archive.
 
+Acceptance follow-up: `agents/tasks/TASK-079-caption-sample-evidence-and-quality.md`. A bounded read-only search of `/tmp` and `/home/vu` found zero matching candidates for the three missing clips (10,103 directories/50,880 files, development environments/caches pruned, no errors). No source was substituted and no extra generation budget was used.
+
 ### Step 2 review-fix proof
 
 Baseline before the narrow prompt fix: orchestrator SHA256 `b99aed740027f84987f42f1d12d5a00fc3b79f7a2487f71b7b77430057ca9df0`; prompt-test SHA256 `10107a5f6343b90c9ab7c38563db44ae3189459f24755cde8b8e022bd2261d84`; both had no existing diff. Added only three evidence-conditional factual rules and one mocked prompt test; no keyword blacklist or forced question. Independent technical review found no actionable issue. The test proves prompt construction, not new sample quality.
