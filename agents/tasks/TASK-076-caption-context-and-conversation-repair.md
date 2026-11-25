@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | ID | TASK-076 |
-| Status | In Progress — code steps 0–8 and isolated sample batches complete; Codex preliminary 14/15 threshold, sample 2061 pending; Claude review, rollout, and Anti sign-off pending |
+| Status | In Progress — owner-delegated Codex review completed; AC8 REJECTED, source/quality remediation and rollout pending |
 | Priority | P1 |
 | Owner | Chủ bot giao trực tiếp lập PLAN; Anti review pending |
 | Executor | Codex |
 | Related Plan | PLAN-190-caption-context-and-conversation-repair.md |
-| Created / Updated | 2026-11-21 VN |
+| Created / Updated | 2026-11-21 / 2026-11-25 VN |
 
 ## Objective
 
@@ -46,7 +46,7 @@ Lập plan đã được chủ bot yêu cầu trực tiếp. Chủ bot đã giao
 
 - Code steps 0–8 complete with proof. Isolated fixed-sample generation and Codex preliminary review complete: 14/15 meet threshold, but 2061 scores 6/10; AC8 remains FAIL/PENDING. Claude review, rollout/style readback, and Anti sign-off: PENDING.
 - Baseline audit thật: `reports/ai-caption-audit-20261121/AUDIT.md`.
-- PLAN190 mô tả chi tiết thứ tự, filebudget, lệnh verify và rollback; chưa có proof bản vá.
+- PLAN190 records the implementation proof, file budget, verification commands and rollback. The original planning-only statement is superseded by the execution updates below.
 
 ## Status History
 
@@ -121,3 +121,19 @@ Lập plan đã được chủ bot yêu cầu trực tiếp. Chủ bot đã giao
 - Isolated generation produced 15 initial drafts plus one revision for each of eight initial failures: **23/30** facade calls. Primary provider returned HTTP 400 `chat_completions_disabled`; configured 9Router Gemini 3.8 Flash fallback generated the drafts. RPA/browser fallback was blocked; no live settings, caption rows, schedule, worker, or runtime changed.
 - Codex preliminary review: 14/15 meet 8/10 and factual 2/2; sample 2061 is 6/10 and remains pending. Full evidence: `reports/ai-caption-repair-20261121/review.md` and `drafts.json`.
 - Prompt contract proof after narrow Step 2 adjustment: 12 passed in 1.49s; py_compile, Ruff, and git diff --check passed. AC8 unchecked. Claude review and Anti sign-off remain required before rollout or Done/archive.
+
+### Completion follow-up — 2026-11-25
+
+- Resolved Step 0's six recorded test failures within its two scoped test files. Test construction no longer loads operator gateway settings; OpenRouter fallback is explicitly mocked, the sync timeout assertion reflects `(5.0, 90.0)`, and the five async cases execute via `asyncio.run` without an extra pytest plugin. Production code/dependencies are unchanged.
+- Exact before/after command: `env DATABASE_URL=sqlite:///:memory: venv/bin/python -m pytest tests/test_ai_pipeline.py tests/test_ai_pipeline_async.py tests/test_ai_use_cases.py tests/test_material_caption.py -q` → before **6 failed, 52 passed, 5 warnings in 8.02s**; after **58 passed in 8.18s**.
+- Scoped Ruff: `All checks passed!`; py_compile and `git diff --check`: exit 0. Independent technical review found no actionable issue. Baseline hashes and exact commands are recorded in PLAN-190.
+- AC8/AC9 remain pending: sample 2061 still scores 6/10 after its allowed rewrite; Claude review, rollout and Anti sign-off have not occurred. No new AI generation or live action.
+- **Execution Done. Cần Claude Code verify + handoff.**
+
+## Owner-delegated final review — 2026-11-25
+
+- Owner instructed Codex to continue and sign off itself. Codex and an independent Codex reviewer performed the review under their actual identities; pending Anti/Claude role assignment is superseded for this pass, without waiving acceptance criteria.
+- All 15 selected final captions reviewed; 12 currently available video hashes match the fixed manifest and actual frames were inspected. Exact source assets 2033/2032/2061 are unavailable. Result: **9 PASS, 4 FAIL, 2 SOURCE-PENDING**. Four factual/quality failures are 2085/2071/2061/2084. Full evidence: `reports/ai-caption-repair-20261121/signoff-review-20261125.md`.
+- Completed a narrow Step 2 prompt fix in its two permitted files, with explicit rules against unsupported audience/crowd premises, comparative claims and causal promises from maxims. No AI generation, sample substitution, extra rewrite, settings/runtime or rollout.
+- Fresh combined command in PLAN-190: **83 passed in 9.59s**; scoped Ruff pass, py_compile/diff check exit 0; independent technical review found no actionable code issue.
+- **Sign-off verdict: REJECTED for AC8; AC9 rollout remains pending.** AC1–AC7 code/proof pass; code may be committed/pushed under owner authorization, but this task remains active and cannot be marked Done/archive. Review identity is no longer the blocker; source evidence and output quality are.

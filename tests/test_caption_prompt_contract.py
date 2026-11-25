@@ -150,3 +150,19 @@ def test_conversation_prompt_avoids_repeated_list_questions_and_unverified_claim
     assert "một kiểu phản hồi khác với các caption gần đây" in prompt
     assert "không tự đoán chất liệu, khả năng che khuyết điểm" in prompt
     assert "không suy nội dung từ tiêu đề" in prompt
+
+
+def test_factual_prompt_distinguishes_source_advice_from_crowd_and_causal_claims(
+    monkeypatch, tmp_path
+):
+    prompt = _capture_prompt(
+        monkeypatch,
+        tmp_path,
+        "Video trích lời khuyên về nếp nhà; chưa có dữ liệu về người đọc.",
+        style="conversation",
+    )
+
+    assert "Không tự gán niềm tin, nỗi lo, sở thích hoặc hành vi" in prompt
+    assert "nêu thẳng chi tiết trong video thay vì dựng tiền đề đám đông" in prompt
+    assert "Không tự thêm so sánh hơn/kém" in prompt
+    assert "ghi rõ đó là ý được nêu; không biến thành cam kết nhân quả" in prompt

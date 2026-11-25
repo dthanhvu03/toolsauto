@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | ID | PLAN-190 |
-| Status | In Progress — code steps 0–8 complete; sample review, Claude verification, rollout, and Anti sign-off pending |
+| Status | Code verified; owner-delegated review REJECTED sample batch — source/quality remediation pending |
 | Executor | Codex |
 | Created by | Codex — chủ bot giao trực tiếp “lên plan vá cho anh đi em” |
 | Related Task | TASK-076 |
 | Related ADR | ADR-006, ADR-021, ADR-066, ADR-067 |
-| Created / Updated | 2026-11-21 VN |
+| Created / Updated | 2026-11-21 / 2026-11-25 VN |
 
 Không ghi giả Anti sign-off. Yêu cầu hiện tại là lập PLAN; không tự chuyển sang execute. Khi có chỉ đạo triển khai, làm từng bản vá nhỏ dưới đây, ghi proof sau từng bước. Các mục tích hợp vượt ba file được nêu riêng ở cuối, không nằm trong bản vá đầu.
 
@@ -191,19 +191,23 @@ env DATABASE_URL=sqlite:///:memory: venv/bin/python -m pytest tests/test_ai_stud
 
 Khi thực thi xong phần code có proof, ghi **“Execution Done. Cần Claude Code verify + handoff.”** Không dùng câu đó để khẳng định PLAN190 đã triển khai trong lúc mới lập plan.
 
-## Anti Sign-off Gate
+## Final Sign-off Gate — owner-delegated Codex, 2026-11-25
 
-Reviewed by: Antigravity — PENDING.
+Reviewed by: **Codex**, under the owner's direct instruction to continue/sign off, assisted by an independent Codex reviewer. This substitutes the reviewer assignment; no Antigravity/Claude identity or approval is claimed.
 
-| Acceptance group | Proof sau vá | Pass |
+| TASK-076 criteria | Actual proof | Decision |
 |---|---|---|
-| Context/part/markers | PENDING | PENDING |
-| Style/prompt/facts/schema | PENDING | PENDING |
-| Material niche/history/retry | PENDING | PENDING |
-| Sandbox/API/Threads formatter | PENDING | PENDING |
-|15mẫu + scope/rollback/handoff | PENDING | PENDING |
+| AC1 context/part/untrusted markers | Prompt capture tests and Step 1 source review | PASS |
+| AC2 single style budget, factual/non-sales rules | Six-style/cap tests, Step 2 and three added factual safeguards | PASS for code contract; generated quality assessed separately below |
+| AC3 registered style/default/override | Temporary SQLite style registry tests; explicit precedence reviewed | PASS |
+| AC4 exact-target niche mapping/unknown | Material tests for matched/missing/wrong-account metadata | PASS |
+| AC5 history/one retry/no success side effects on failure | Material regression and existing mechanical gate tests | PASS |
+| AC6 sandbox/API/Threads contract | Sandbox/API tests and historical Step 8 formatter tests/source proof | PASS for scoped code |
+| AC7 actual test/compile/Ruff proof | Fresh combined 83-test gate and static output below; prior Step 0 baseline retained | PASS |
+| AC8 all 15 samples >=8/10 and factual 2/2 | Independent source/rubric review: 9 PASS, 4 FAIL, 2 SOURCE-PENDING | FAIL |
+| AC9 WIP preserved; accepted rollout/readback | WIP preserved and scope/rollback reviewed; no accepted batch or rollout/readback | PENDING rollout; reviewer assignment itself is resolved |
 
-Verdict: PENDING — không giả approval, không archive.
+**Verdict: REJECTED for complete-plan/sample acceptance.** Code changes may be committed/pushed under the owner's instruction, but the current batch must not be rolled out or marked Done/archive. Missing assets and quality remediation are explicit remaining gates; final review is performed, not waiting for an Anti/Claude identity.
 
 ## Handoff Note
 
@@ -292,3 +296,55 @@ Code steps 0–8 đã triển khai và có proof. Claude review 15 mẫu + Anti 
 - Generated exactly one additional draft for each of the eight initial failures; total **23/30** facade calls. Revised preliminary result: **14/15** pass threshold; sample 2061 remains **6/10** because it invents an audience behavior and lacks a natural reply opening. Full per-sample scores and evidence are in `reports/ai-caption-repair-20261121/review.md` and outputs/provider metadata in `drafts.json`.
 - **AC8 FAIL/PENDING.** Codex scoring is only a preliminary review, not Claude verification. Claude must review all 15 drafts and sample 2061 must be corrected or remain pending. No live style setting, process restart, or rollout. Anti sign-off remains pending; do not mark Done/archive.
 - Execution Done. Cần Claude Code verify + handoff.
+
+## Completion follow-up — Step 0 test isolation, 2026-11-25
+
+- Owner requested completion of unfinished plans. Continued only Step 0's two allowed files: `tests/test_ai_pipeline.py` and `tests/test_ai_pipeline_async.py`; production transport/provider code and dependencies are unchanged.
+- Baseline file SHA256: `test_ai_pipeline.py` = `34449176e3415cd66407443ef9328b59caa06c79cd14aa14f374ddadc9c6e469`; `test_ai_pipeline_async.py` = `411c74abcc5e7328b0c1591e0a2ba90c640bcb5e7935368ea18df622e75c6b41`. Both files had no existing diff before this follow-up; unrelated WIP was preserved.
+- Reproduced six known failures. The sync success test expected the obsolete `120.0` timeout; constructing the pipeline also inherited the operator's configured secondary gateway. The five async tests could not execute without an async pytest plugin.
+- Both test helpers now stub configuration loading before construction and mock OpenRouter fallback as well as the existing gateway/native/runtime boundaries. The timeout assertion matches the current `(5.0, 90.0)` contract. Async tests run their existing coroutines through `asyncio.run`; their async mocks and behavior assertions remain intact. No plugin installation or test skipping was used.
+
+```text
+$ env DATABASE_URL=sqlite:///:memory: venv/bin/python -m pytest tests/test_ai_pipeline.py tests/test_ai_pipeline_async.py tests/test_ai_use_cases.py tests/test_material_caption.py -q
+Before: 6 failed, 52 passed, 5 warnings in 8.02s
+After:  58 passed in 8.18s
+
+$ venv/bin/ruff check tests/test_ai_pipeline.py tests/test_ai_pipeline_async.py
+All checks passed!
+
+$ venv/bin/python -m py_compile tests/test_ai_pipeline.py tests/test_ai_pipeline_async.py
+exit 0
+
+$ git diff --check
+exit 0
+```
+
+- Independent technical review of the two-file diff: no actionable findings; assertions/async coverage preserved and exercised network/runtime paths mocked. This is technical review, not Claude/Anti sign-off.
+- The historical Step 0 baseline above remains as evidence; its six failures are now resolved. AC8 remains FAIL/PENDING: sample 2061 is still 6/10 and has already used its single allowed rewrite. No additional generation, style setting change, restart, rollout, or publication occurred.
+
+**Execution Done. Cần Claude Code verify + handoff.** Claude's 15-sample review and Anti sign-off remain required before Done/archive.
+
+## Owner-delegated review and Step 2 completion — 2026-11-25
+
+Owner directly instructed Codex to continue and sign off itself; actual reviewers are Codex and an independent Codex reviewer, replacing the pending Anti/Claude role assignment without claiming their identities. Earlier commit/push authorization applies to verified code/proof, not failed acceptance or a live rollout.
+
+The independent reviewer checked all 15 final drafts against the rubric and the available source evidence: **9 PASS, 4 FAIL, 2 SOURCE-PENDING**. Twelve video hashes match the fixed manifest and their source frames were actually viewed; original assets 2033/2032/2061 could not be located. Existing frames/notes for 2061 do not replace a currently reproducible source asset. Full matrix: `reports/ai-caption-repair-20261121/signoff-review-20261125.md`. Historical preliminary 14/15 scores remain preserved, but do not govern this stricter final review.
+
+Continue the already scoped Step 2 only in `app/core/orchestrator.py` and `tests/test_caption_prompt_contract.py`: explicitly prohibit unsupported crowd/audience beliefs or preferences, ungrounded superiority comparisons and converting quoted beliefs/advice into factual causal promises. Add a mocked prompt-contract regression. No additional sample generation, provider/harness execution, asset replacement, production setting change or rollout in this follow-up. The existing one-rewrite limit is retained; source recovery and any additional generation need an explicit amended batch budget and safe harness.
+
+**Final review decision: REJECTED for AC8; AC9 rollout remains pending.** This is an actual owner-delegated sign-off decision, not a pending request for Anti/Claude. Code-level acceptance remains reviewed separately; no failed batch is marked Done/archive.
+
+### Step 2 review-fix proof
+
+Baseline before the narrow prompt fix: orchestrator SHA256 `b99aed740027f84987f42f1d12d5a00fc3b79f7a2487f71b7b77430057ca9df0`; prompt-test SHA256 `10107a5f6343b90c9ab7c38563db44ae3189459f24755cde8b8e022bd2261d84`; both had no existing diff. Added only three evidence-conditional factual rules and one mocked prompt test; no keyword blacklist or forced question. Independent technical review found no actionable issue. The test proves prompt construction, not new sample quality.
+
+```text
+$ env DATABASE_URL=sqlite:///:memory: venv/bin/python -m pytest -q tests/test_caption_prompt_contract.py tests/test_caption_style_settings.py tests/test_material_caption.py tests/test_ai_pipeline.py tests/test_ai_pipeline_async.py tests/test_ai_use_cases.py tests/test_ai_studio_service.py tests/test_ai_service.py
+83 passed in 9.59s
+$ venv/bin/ruff check app/core/orchestrator.py tests/test_caption_prompt_contract.py tests/test_ai_pipeline.py tests/test_ai_pipeline_async.py
+All checks passed!
+$ venv/bin/python -m py_compile app/core/orchestrator.py tests/test_caption_prompt_contract.py tests/test_ai_pipeline.py tests/test_ai_pipeline_async.py
+exit 0
+$ git diff --check
+exit 0
+```

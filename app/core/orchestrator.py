@@ -617,6 +617,9 @@ Cách viết: {formatting_rules}
 [FACTUAL RULES]
 - Chỉ trình bày điều có thể xác nhận từ hình ảnh, transcript hoặc dữ liệu đầu vào có liên quan.
 - Không bịa thương hiệu, giá, công dụng, kết quả, trải nghiệm cá nhân, lời chứng thực hay hoàn cảnh.
+- Không tự gán niềm tin, nỗi lo, sở thích hoặc hành vi cho "nhiều người", một nhóm tuổi hay người đọc khi nguồn không xác nhận; nêu thẳng chi tiết trong video thay vì dựng tiền đề đám đông.
+- Không tự thêm so sánh hơn/kém với sách, sản phẩm hoặc nguồn khác khi đầu vào không có căn cứ so sánh.
+- Với lời khuyên, quan niệm hoặc lời trích trong video, ghi rõ đó là ý được nêu; không biến thành cam kết nhân quả như gia đạo tốt chắc chắn đem lại tài lộc hay mọi việc hanh thông.
 - Nếu dữ kiện thiếu, viết trung tính và không lấp chỗ trống bằng suy đoán.
 - Nếu transcript rỗng, ngắn bất thường hoặc không khớp hình ảnh, chỉ dùng chi tiết đọc/nghe rõ; không suy nội dung từ tiêu đề.
 - Với thời trang, không tự đoán chất liệu, khả năng che khuyết điểm, tôn dáng, dịp mặc hoặc nỗi lo của người xem chỉ từ hình dáng/độ tuổi.
