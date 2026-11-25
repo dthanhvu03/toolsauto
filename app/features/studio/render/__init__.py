@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from app.core import settings as runtime_settings
 from app.core.database.models import StudioAsset, StudioProject, StudioTask
 from app.core.media import ffmpeg_path
+from app.core.media.video import VideoMediaError, VideoOutputPolicy, probe_video, promote_video_output, validate_video_info
 from app.features.studio import paths, store
 from app.features.studio.contracts import ProjectStatus, StageError, StageResult
 from app.features.studio.render import encoder
@@ -92,21 +93,24 @@ class _SlideError(Exception):
         self.enc, self.stderr = enc, stderr
 
 
-def _validate(path: Path, expect_sec: float) -> float:
-    """Thời lượng file ra. Thiếu hình hoặc ngắn hơn nửa thời lượng mong đợi → hỏng."""
-    proc = subprocess.run(
-        [ffmpeg_path.ffprobe_bin(), "-v", "error", "-select_streams", "v:0",
-         "-show_entries", "stream=codec_type:format=duration", "-of", "default=nw=1:nk=1", str(path)],
-        capture_output=True, text=True, timeout=60,
+def _validate(path: Path, expect_sec: float, *, output_path: Path | None = None) -> float:
+    """Validate a render via core helpers; optionally promote it atomically to its final path."""
+    policy = VideoOutputPolicy(
+        min_bytes=1,
+        min_width=1,
+        min_height=1,
+        expected_duration_sec=expect_sec,
+        min_expected_duration_ratio=0.5,
     )
-    out = (proc.stdout or "").split()
     try:
-        duration = float(out[-1])
-    except (IndexError, ValueError):
-        duration = 0.0
-    if "video" not in out or duration < expect_sec * 0.5:
-        raise StageError(f"file render hỏng (có hình: {'video' in out}, dài {duration:.1f}s / {expect_sec:.1f}s)")
-    return duration
+        if output_path is not None:
+            info = promote_video_output(path, output_path, policy, timeout=60)
+        else:
+            info = probe_video(path, timeout=60)
+            validate_video_info(path, info, policy)
+    except VideoMediaError as exc:
+        raise StageError(f"file render hỏng ({exc})") from exc
+    return info.duration
 
 
 _GPU_ERRORS = ("nvenc", "cuda", "openencodesession", "no capable devices", "nvcuvid", "nvidia")
@@ -199,8 +203,7 @@ def run(db: Session, task: StudioTask) -> StageResult:
             proc = subprocess.run(nice + plan_for(used).argv, capture_output=True, text=True, timeout=timeout)
         if proc.returncode != 0:
             raise StageError(f"ffmpeg lỗi {proc.returncode}: {(proc.stderr or '').strip()[-1500:]}")
-        duration = _validate(tmp, plan.duration)
-        tmp.replace(final)
+        duration = _validate(tmp, plan.duration, output_path=final)
     finally:
         shutil.rmtree(work, ignore_errors=True)
         tmp.unlink(missing_ok=True)

@@ -11,14 +11,13 @@ payload ``analyze``: danh sách kind muốn chạy (mặc định theo loại as
 """
 from __future__ import annotations
 
-import json
-import subprocess
 from dataclasses import asdict
 
 from sqlalchemy.orm import Session
 
 from app.core.database.models import StudioAnalysis, StudioAsset, StudioTask
-from app.core.media import ffmpeg_path, segments, speech
+from app.core.media import segments, speech
+from app.core.media.video import VideoMediaError, probe_video
 from app.features.studio.contracts import StageError, StageResult
 
 DEFAULT_KINDS = {
@@ -30,25 +29,15 @@ DEFAULT_KINDS = {
 
 def probe(path: str) -> dict:
     """``{"duration", "width", "height", "has_audio"}`` từ ffprobe. Hỏng thì ném — không đoán số."""
-    proc = subprocess.run(
-        [ffmpeg_path.ffprobe_bin(), "-v", "error", "-show_entries",
-         "stream=codec_type,width,height:format=duration", "-of", "json", path],
-        capture_output=True, text=True, timeout=60,
-    )
-    if proc.returncode != 0:
-        raise StageError(f"ffprobe hỏng: {(proc.stderr or '').strip()[:300]}")
-    data = json.loads(proc.stdout or "{}")
-    streams = data.get("streams") or []
-    video = next((s for s in streams if s.get("codec_type") == "video"), {})
     try:
-        duration = float((data.get("format") or {}).get("duration") or 0.0)
-    except ValueError:
-        duration = 0.0
+        info = probe_video(path, timeout=60)
+    except VideoMediaError as exc:
+        raise StageError(f"ffprobe hỏng: {exc}") from exc
     return {
-        "duration": duration,
-        "width": int(video.get("width") or 0),
-        "height": int(video.get("height") or 0),
-        "has_audio": any(s.get("codec_type") == "audio" for s in streams),
+        "duration": info.duration,
+        "width": info.width,
+        "height": info.height,
+        "has_audio": info.has_audio,
     }
 
 

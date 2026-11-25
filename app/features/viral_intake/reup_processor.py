@@ -13,7 +13,6 @@ Usage:
 """
 from __future__ import annotations
 
-import json
 import logging
 import os
 import random
@@ -25,6 +24,14 @@ from pathlib import Path
 from typing import Any, Optional
 
 from app.core.media import ffmpeg_path
+from app.core.media.video import (
+    VideoInfo,
+    VideoMediaError,
+    VideoOutputPolicy,
+    probe_video,
+    promote_video_output,
+    validate_video_info,
+)
 from app.features.viral_intake.reup_config import (
     load_reup_config,
     list_media_pool,
@@ -140,47 +147,14 @@ class ReupProcessor:
             "duration": 0.0,
             "width": 0,
             "height": 0,
+            "has_video": False,
             "has_audio": False,
             "fps": 30.0,
             "sample_rate": 44100,
         }
         try:
-            result = subprocess.run(
-                [
-                    _ffprobe_bin(), "-v", "quiet",
-                    "-print_format", "json",
-                    "-show_format", "-show_streams",
-                    video_path,
-                ],
-                capture_output=True, text=True, timeout=15,
-            )
-            data = json.loads(result.stdout)
-            video_stream = next(
-                (s for s in data.get("streams", []) if s.get("codec_type") == "video"),
-                {},
-            )
-            audio_stream = next(
-                (s for s in data.get("streams", []) if s.get("codec_type") == "audio"),
-                {},
-            )
-            fps = ReupProcessor._parse_rate(
-                video_stream.get("avg_frame_rate") or video_stream.get("r_frame_rate"),
-                30.0,
-            )
-            if fps < 12 or fps > 60:
-                fps = 30.0
-            sr = int(audio_stream.get("sample_rate") or 44100)
-            if sr < 8000 or sr > 96000:
-                sr = 44100
-            return {
-                "duration": float(data.get("format", {}).get("duration", 0)),
-                "width": int(video_stream.get("width", 0)),
-                "height": int(video_stream.get("height", 0)),
-                "has_audio": bool(audio_stream),
-                "fps": round(fps, 3),
-                "sample_rate": sr,
-            }
-        except Exception:
+            return probe_video(video_path, timeout=15).as_dict()
+        except VideoMediaError:
             logger.exception("[ReupProcessor] ffprobe failed")
             return empty
 
@@ -194,26 +168,33 @@ class ReupProcessor:
         max_duration: float,
     ) -> Optional[str]:
         """Quality gate for processed output before the original gets deleted."""
-        if not os.path.exists(output_path):
-            return "Output file missing after processing"
-
-        out_size = os.path.getsize(output_path)
-        if out_size < cls.MIN_OUTPUT_BYTES:
-            return f"Output too small ({out_size} bytes)"
-
-        out_w = int(output_info.get("width") or 0)
-        out_h = int(output_info.get("height") or 0)
-        if out_w < cls.MIN_OUTPUT_EDGE_PX or out_h < cls.MIN_OUTPUT_EDGE_PX:
-            return f"Output resolution too small ({out_w}x{out_h})"
-
-        out_duration = float(output_info.get("duration") or 0)
-        if out_duration < cls.MIN_OUTPUT_DURATION_SEC:
-            return f"Output duration too short ({out_duration:.2f}s)"
-
         in_duration = float(input_info.get("duration") or 0)
-        if in_duration > max_duration and out_duration > (max_duration + 1.0):
-            return f"Output duration exceeds cap ({out_duration:.2f}s > {max_duration}s)"
-
+        out_width = int(output_info.get("width") or 0)
+        out_height = int(output_info.get("height") or 0)
+        info = VideoInfo(
+            duration=float(output_info.get("duration") or 0),
+            width=out_width,
+            height=out_height,
+            has_video=bool(output_info.get("has_video", out_width > 0 and out_height > 0)),
+            has_audio=bool(output_info.get("has_audio")),
+            fps=float(output_info.get("fps") or 30.0),
+            sample_rate=int(output_info.get("sample_rate") or 44100),
+        )
+        try:
+            validate_video_info(
+                output_path,
+                info,
+                VideoOutputPolicy(
+                    min_bytes=cls.MIN_OUTPUT_BYTES,
+                    min_width=cls.MIN_OUTPUT_EDGE_PX,
+                    min_height=cls.MIN_OUTPUT_EDGE_PX,
+                    min_duration_sec=cls.MIN_OUTPUT_DURATION_SEC,
+                    max_duration_sec=max_duration,
+                    source_duration_sec=in_duration,
+                ),
+            )
+        except VideoMediaError as exc:
+            return str(exc)
         return None
 
     @classmethod
@@ -226,28 +207,36 @@ class ReupProcessor:
         max_duration: float,
     ) -> tuple[Optional[dict[str, Any]], Optional[str]]:
         """Validate temp first, then replace output so a failed gate keeps the old file."""
-        output_info = cls._get_video_info(temp_path)
-        gate_error = cls._validate_output(
-            input_info=input_info,
-            output_info=output_info,
-            output_path=temp_path,
-            max_duration=max_duration,
+        raw_info = cls._get_video_info(temp_path)
+        width = int(raw_info.get("width") or 0)
+        height = int(raw_info.get("height") or 0)
+        output_info = VideoInfo(
+            duration=float(raw_info.get("duration") or 0),
+            width=width,
+            height=height,
+            has_video=bool(raw_info.get("has_video", width > 0 and height > 0)),
+            has_audio=bool(raw_info.get("has_audio")),
+            fps=float(raw_info.get("fps") or 30.0),
+            sample_rate=int(raw_info.get("sample_rate") or 44100),
         )
-        if gate_error:
-            try:
-                os.unlink(temp_path)
-            except OSError:
-                pass
-            return None, gate_error
         try:
-            os.replace(temp_path, output_path)
-        except OSError as e:
-            try:
-                os.unlink(temp_path)
-            except OSError:
-                pass
-            return None, f"Cannot replace output: {e}"
-        return output_info, None
+            promoted_info = promote_video_output(
+                temp_path,
+                output_path,
+                VideoOutputPolicy(
+                    min_bytes=cls.MIN_OUTPUT_BYTES,
+                    min_width=cls.MIN_OUTPUT_EDGE_PX,
+                    min_height=cls.MIN_OUTPUT_EDGE_PX,
+                    min_duration_sec=cls.MIN_OUTPUT_DURATION_SEC,
+                    max_duration_sec=max_duration,
+                    source_duration_sec=float(input_info.get("duration") or 0),
+                ),
+                info=output_info,
+                timeout=15,
+            )
+        except VideoMediaError as exc:
+            return None, str(exc)
+        return promoted_info.as_dict(), None
 
     @classmethod
     def _resolve_logo_path(cls) -> Optional[str]:
@@ -1179,11 +1168,21 @@ class ReupProcessor:
                     )
                     if gate_error:
                         return ReupResult(success=False, error=f"Quality gate failed: {gate_error}")
+                    logger.warning(
+                        "[ReupProcessor] Fallback output is degraded; preset filters and optional edit layers were skipped."
+                    )
                     return ReupResult(
                         success=True,
                         output_path=output_path,
                         metrics={
                             "mode": "fast_trim",
+                            "fallback": True,
+                            "warnings": [
+                                "FFmpeg fallback used; preset filters, logo, hook, intro/outro, and optional post-layers were skipped."
+                            ],
+                            "skipped_stages": [
+                                "preset_filters", "logo", "hook", "intro", "outro", "dub", "subtitle", "audio"
+                            ],
                             "preset": preset_key,
                             "runtime_ms": int((time.time() - started_at) * 1000),
                             "input_duration": round(duration, 2),
@@ -1191,6 +1190,7 @@ class ReupProcessor:
                             "output_width": int((output_info or {}).get("width") or 0),
                             "output_height": int((output_info or {}).get("height") or 0),
                             "head_trim_sec": head_trim,
+                            "head_trim_applied_sec": 0.0,
                         },
                     )
             except Exception:
