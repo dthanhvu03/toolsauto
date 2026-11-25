@@ -1,8 +1,7 @@
+import asyncio
 import sys
 import types
 from pathlib import Path
-
-import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -13,6 +12,12 @@ from app.core.ai.pipeline import AICaptionPipeline, CircuitState, FailReason
 
 
 def _pipeline(monkeypatch) -> AICaptionPipeline:
+    # Keep these contract tests independent of the operator's gateway settings.
+    monkeypatch.setattr(AICaptionPipeline, "reload_config", lambda self: False)
+    monkeypatch.setattr(
+        "app.core.ai.openrouter_fallback.call_openrouter",
+        lambda *args, **kwargs: (None, {"ok": False, "fail_reason": "no_api_key"}),
+    )
     pipeline = AICaptionPipeline()
     pipeline.enabled = True
     pipeline.base_url = "http://router.test/v1"
@@ -22,8 +27,7 @@ def _pipeline(monkeypatch) -> AICaptionPipeline:
     return pipeline
 
 
-@pytest.mark.asyncio
-async def test_generate_text_async_9router_success_skips_native(monkeypatch):
+def test_generate_text_async_9router_success_skips_native(monkeypatch):
     pipeline = _pipeline(monkeypatch)
 
     async def fake_9router(prompt: str):
@@ -39,7 +43,7 @@ async def test_generate_text_async_9router_success_skips_native(monkeypatch):
         fail_native,
     )
 
-    text, meta = await pipeline.generate_text_async("hello")
+    text, meta = asyncio.run(pipeline.generate_text_async("hello"))
 
     assert text == "router text"
     assert meta["ok"] is True
@@ -49,8 +53,7 @@ async def test_generate_text_async_9router_success_skips_native(monkeypatch):
     assert meta["primary_fail_reason"] is None
 
 
-@pytest.mark.asyncio
-async def test_generate_text_async_9router_fail_native_success(monkeypatch):
+def test_generate_text_async_9router_fail_native_success(monkeypatch):
     pipeline = _pipeline(monkeypatch)
 
     async def fake_9router(prompt: str):
@@ -72,7 +75,7 @@ async def test_generate_text_async_9router_fail_native_success(monkeypatch):
         fake_native,
     )
 
-    text, meta = await pipeline.generate_text_async("hello")
+    text, meta = asyncio.run(pipeline.generate_text_async("hello"))
 
     assert text == "native text"
     assert meta["ok"] is True
@@ -84,8 +87,7 @@ async def test_generate_text_async_9router_fail_native_success(monkeypatch):
     assert pipeline.circuit_breaker.consecutive_failures == 1
 
 
-@pytest.mark.asyncio
-async def test_generate_text_async_circuit_open_skips_9router_and_tries_native(monkeypatch):
+def test_generate_text_async_circuit_open_skips_9router_and_tries_native(monkeypatch):
     pipeline = _pipeline(monkeypatch)
     pipeline.circuit_breaker.state = CircuitState.OPEN
     pipeline.circuit_breaker.last_failure_time = 9_999_999_999
@@ -108,7 +110,7 @@ async def test_generate_text_async_circuit_open_skips_9router_and_tries_native(m
         fake_native,
     )
 
-    text, meta = await pipeline.generate_text_async("hello")
+    text, meta = asyncio.run(pipeline.generate_text_async("hello"))
 
     assert text == "fallback ok"
     assert meta["ok"] is True
@@ -116,8 +118,7 @@ async def test_generate_text_async_circuit_open_skips_9router_and_tries_native(m
     assert meta["primary_fail_reason"] == "circuit_open"
 
 
-@pytest.mark.asyncio
-async def test_generate_text_async_both_tiers_fail_returns_error_meta(monkeypatch):
+def test_generate_text_async_both_tiers_fail_returns_error_meta(monkeypatch):
     pipeline = _pipeline(monkeypatch)
     pipeline.enabled = False
 
@@ -135,7 +136,7 @@ async def test_generate_text_async_both_tiers_fail_returns_error_meta(monkeypatc
         fake_native,
     )
 
-    text, meta = await pipeline.generate_text_async("hello")
+    text, meta = asyncio.run(pipeline.generate_text_async("hello"))
 
     assert text is None
     assert meta["ok"] is False
@@ -179,8 +180,7 @@ def _stub_genai_module_async(generate_content_impl):
     return fake_google, fake_genai, fake_errors
 
 
-@pytest.mark.asyncio
-async def test_call_native_gemini_async_uses_client_aio(monkeypatch):
+def test_call_native_gemini_async_uses_client_aio(monkeypatch):
     monkeypatch.setattr(ai_native_fallback.config, "GEMINI_API_KEY", "test-key", raising=False)
 
     calls = []
@@ -194,7 +194,7 @@ async def test_call_native_gemini_async_uses_client_aio(monkeypatch):
     monkeypatch.setitem(sys.modules, "google.genai", fake_genai)
     monkeypatch.setitem(sys.modules, "google.genai.errors", fake_errors)
 
-    text, meta = await ai_native_fallback.call_native_gemini_async("hello")
+    text, meta = asyncio.run(ai_native_fallback.call_native_gemini_async("hello"))
 
     assert text.startswith("async answer from gemini-")
     assert meta["ok"] is True

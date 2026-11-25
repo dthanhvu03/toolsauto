@@ -19,6 +19,12 @@ class DummyResponse:
 
 
 def _pipeline(monkeypatch) -> AICaptionPipeline:
+    # Keep these contract tests independent of the operator's gateway settings.
+    monkeypatch.setattr(AICaptionPipeline, "reload_config", lambda self: False)
+    monkeypatch.setattr(
+        "app.core.ai.openrouter_fallback.call_openrouter",
+        lambda *args, **kwargs: (None, {"ok": False, "fail_reason": "no_api_key"}),
+    )
     pipeline = AICaptionPipeline()
     pipeline.enabled = True
     pipeline.base_url = "http://router.test/v1"
@@ -59,7 +65,7 @@ def test_generate_text_http_200_returns_text_and_ok_meta(monkeypatch):
         assert headers["Authorization"] == "Bearer test-key"
         assert json["model"] == "if/test-model"
         assert json["messages"][0]["content"][0]["text"] == "hello"
-        assert timeout == 120.0
+        assert timeout == (5.0, 90.0)
         return DummyResponse(
             200,
             {
