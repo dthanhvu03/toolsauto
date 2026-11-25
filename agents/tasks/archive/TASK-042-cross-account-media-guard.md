@@ -4,7 +4,7 @@
 |---|---|
 | **ID** | TASK-042 |
 | **Plan** | PLAN-041 |
-| **Status** | Signed Off — owner-delegated Codex APPROVED; ready for archive |
+| Status | Done — scoped deliverables signed off by owner-delegated Codex; archived 2026-11-25 |
 | **Assignee** | Codex (backend) · Claude Code (UI badge/handoff nếu cần) |
 | **Priority** | P1 |
 | **Created** | 2026-07-24 |
@@ -43,3 +43,7 @@ Chặn cùng một video/media được đăng bởi nhiều account (hoặc t�
 ## Owner-delegated final sign-off — 2026-11-25
 
 All seven criteria PASS under the ADR-020 same-material/different-Page exception. Codex plus an independent Codex technical reviewer reviewed guards, JobService/processor, migrations and actual guard UI source; fresh combined suite 37 passed in 10.75s. Historical local PostgreSQL migration proof is preserved without claiming a fresh production-schema inspection. Owner's direct instruction supersedes the pending reviewer assignment; reviewer identity is Codex, not Anti/Claude. Complete criterion table in PLAN-041. **APPROVED — Ready to archive.**
+
+## Archive verification — 2026-11-25
+
+Owner-delegated Codex sign-off completed for the scoped technical deliverables. Native file move verified source absent and archive destination present before proceeding. Status is Done for this task scope; all disclosed operational/business limitations remain unchanged. No deploy or runtime mutation.

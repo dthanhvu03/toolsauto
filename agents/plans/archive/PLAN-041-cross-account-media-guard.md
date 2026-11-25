@@ -4,7 +4,7 @@
 |---|---|
 | **ID** | PLAN-041 |
 | **Task** | TASK-042 |
-| **Status** | APPROVED — owner-delegated Codex sign-off; ready for archive |
+| Status | Done — scoped deliverables signed off by owner-delegated Codex; archived 2026-11-25 |
 | **Executor** | Codex |
 | **Created** | 2026-07-24 |
 
@@ -144,3 +144,7 @@ Owner instructed Codex to continue and sign off itself. This supersedes the pend
 - [x] No claim of a fresh production-schema migration or live publication test.
 
 **Verdict: APPROVED — Ready to archive.** Handoff/reviewer gate completed by owner-delegated Codex; later operational stop instructions remain in force.
+
+## Archive verification — 2026-11-25
+
+Owner-delegated Codex sign-off completed for the scoped technical deliverables. Native file move verified source absent and archive destination present before proceeding. Status is Done for this task scope; all disclosed operational/business limitations remain unchanged. No deploy or runtime mutation.
