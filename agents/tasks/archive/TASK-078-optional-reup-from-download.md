@@ -4,7 +4,7 @@
 | Field | Value |
 |---|---|
 | **ID** | TASK-078 |
-| **Status** | Signed Off — owner-delegated Codex APPROVED; ready for archive |
+| Status | Done — scoped deliverables signed off by owner-delegated Codex; archived 2026-11-25 |
 | **Priority** | P1 |
 | **Owner** | Codex (user-directed) |
 | **Executor** | Codex |
@@ -56,3 +56,7 @@ See PLAN-192 Verification Proof, Reliability follow-up and final review. Latest 
 ## Owner-delegated final sign-off — 2026-11-25
 
 Codex reviewed all five criteria with independent Codex technical reviewers; exact acceptance table and fresh commands/output are in PLAN-192. The direct owner continuation/sign-off instruction supersedes the pending Anti/Claude assignment and prior commit exclusion, without claiming their identities or deployment acceptance. Existing NEW materials now adopt a missing cached source atomically; processor preflight still runs but cannot take a second payload fallback before reusing available cache. Original raw downloads/metadata/PROCESSING rows and no-cache fallback are preserved. Approval does not promise durable/exactly-once dispatch or resolve the inherited ADR-043/Facebook-cookie conflict. No live processing, restart or production-data change.
+
+## Archive verification — 2026-11-25
+
+Owner-delegated Codex sign-off completed for the scoped technical deliverables. Native file move verified source absent and archive destination present before proceeding. Status is Done for this task scope; all disclosed operational/business limitations remain unchanged. No deploy or runtime mutation.

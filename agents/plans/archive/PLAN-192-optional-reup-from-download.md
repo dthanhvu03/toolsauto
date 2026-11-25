@@ -4,7 +4,7 @@
 | Field | Value |
 |---|---|
 | **ID** | PLAN-192 |
-| **Status** | APPROVED — owner-delegated Codex sign-off after cache-reuse repairs; ready for archive |
+| Status | Done — scoped deliverables signed off by owner-delegated Codex; archived 2026-11-25 |
 | **Executor** | Codex |
 | **Created by** | Codex at the user's explicit direction |
 | **Related Task** | TASK-078 |
@@ -164,3 +164,7 @@ Owner explicitly instructed Codex to continue and sign off itself, and previousl
 
 ## Handoff Note
 Implementation and owner-delegated Codex review/sign-off complete. Previous pending Anti/Claude assignment is superseded for this plan. Commit/push authorized; no deploy, process restart or production processing in this review.
+
+## Archive verification — 2026-11-25
+
+Owner-delegated Codex sign-off completed for the scoped technical deliverables. Native file move verified source absent and archive destination present before proceeding. Status is Done for this task scope; all disclosed operational/business limitations remain unchanged. No deploy or runtime mutation.
