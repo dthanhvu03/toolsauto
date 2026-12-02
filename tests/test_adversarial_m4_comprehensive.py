@@ -266,10 +266,10 @@ class TestR1FirstCommentAdversarial:
         res = adapter.publish(job)
         assert res.ok is True
         assert res.external_post_id == "ext_buf_fb_1"
-        assert res.details.get("firstComment") == "Bình luận sẵn có trong DB"
+        assert res.details.get("firstComment") is None
         client.create_post.assert_called_once()
         call_kwargs = client.create_post.call_args[1]
-        assert call_kwargs["first_comment"] == "Bình luận sẵn có trong DB"
+        assert call_kwargs["first_comment"] is None
         assert call_kwargs["service"] == "facebook"
 
 

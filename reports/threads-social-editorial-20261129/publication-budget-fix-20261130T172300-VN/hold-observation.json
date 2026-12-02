@@ -1,0 +1,23 @@
+{
+  "observed_at_vn": "2026-11-30T17:41:35.234051+07:00",
+  "watch_observed_at": "2026-11-30T17:41:29.910863+07:00",
+  "heartbeat": {
+    "worker_pid": 235136,
+    "heartbeat_at": "2026-11-30T10:34:35.447926+00:00",
+    "phase": "working",
+    "error_type": null,
+    "stale_after_seconds": 2700
+  },
+  "original_state": null,
+  "cycles": [],
+  "bounded_hold_reason_counts_since_resume": {
+    "planner_source_uncertain": 1,
+    "context_reader_media_metadata_unavailable": 3
+  },
+  "recent_hold_markers": [
+    "2026-11-30 10:23:40 [INFO] threads_growth: Threads social candidate held (planner_source_uncertain)",
+    "2026-11-30 10:36:09 [INFO] threads_growth: Threads social candidate held (context_reader_media_metadata_unavailable)",
+    "2026-11-30 10:37:57 [INFO] threads_growth: Threads social candidate held (context_reader_media_metadata_unavailable)",
+    "2026-11-30 10:40:22 [INFO] threads_growth: Threads social candidate held (context_reader_media_metadata_unavailable)"
+  ]
+}

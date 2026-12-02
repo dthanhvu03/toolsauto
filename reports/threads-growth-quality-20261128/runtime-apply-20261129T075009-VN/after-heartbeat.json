@@ -1,0 +1,25 @@
+{
+  "heartbeat_at": "2026-11-29T00:50:46.831170+00:00",
+  "worker_started_at": "2026-11-29T00:50:17.763639+00:00",
+  "worker_pid": 3269070,
+  "phase": "working",
+  "error_type": null,
+  "stale_after_seconds": 2700,
+  "accounts": {
+    "primary": {
+      "enabled": true,
+      "bots": [
+        "cashbot"
+      ],
+      "dm_enabled": true
+    },
+    "store": {
+      "enabled": false,
+      "bots": [
+        "ai_store"
+      ],
+      "dm_enabled": false
+    }
+  },
+  "last_cycle": null
+}

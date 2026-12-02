@@ -1,0 +1,21 @@
+{
+  "status": "checkpoint_readback_verified",
+  "checks": {
+    "last_cycle_report": true,
+    "last_cycle_at": true,
+    "report_hash": true,
+    "metrics": true,
+    "runtime_status": true,
+    "trigger": true,
+    "prior_posted_history_preserved": true,
+    "enabled_preserved": true,
+    "paused_preserved": true,
+    "campaign_net_unknown": true,
+    "campaign_goal_pending": true
+  },
+  "last_cycle_at": "2026-11-26T03:43:01.218390+00:00",
+  "last_cycle_report": "continuous-cycle-20261126T034301Z.json",
+  "report_sha256": "bf2493d474f1fd0b81b0c4f4fcfc51b469647d1b1faa22c7f1dc1144e779eb8d",
+  "last_metrics_at": "2026-11-26T03:43:01.179247+00:00",
+  "automation_id": "plan-194-cashbot-acquisition"
+}

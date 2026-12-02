@@ -1,0 +1,267 @@
+{
+  "observed_at": "2026-11-29T15:59:09.968168+00:00",
+  "observed_at_vn": "2026-11-29T22:59:09.968168+07:00",
+  "scope": "Read-only resume verification; no process/config/schema/public mutation",
+  "checks": {
+    "release_hashes_match": true,
+    "protected_hashes_match": true,
+    "same_authorized_process": true,
+    "heartbeat_matches": true,
+    "effective_config_unchanged": true,
+    "unresolved_row_unchanged": true,
+    "new_schema_not_activated": true,
+    "other_processes_unchanged": true,
+    "completed_scan_observed": true,
+    "completed_scans_error_free": true,
+    "no_completed_scan_public_sends": true
+  },
+  "growth": {
+    "name": "Threads_Growth",
+    "pid": 3863029,
+    "status": "online",
+    "restart_time": 8,
+    "pm_uptime": 1795966268152,
+    "script": "/home/vu/toolsauto/app/features/threads/growth/worker.py",
+    "out_log": "/root/.pm2/logs/Threads-Growth-out.log",
+    "err_log": "/root/.pm2/logs/Threads-Growth-error.log"
+  },
+  "heartbeat": {
+    "worker_pid": 3863029,
+    "worker_started_at": "2026-11-29T15:31:09.492879+00:00",
+    "heartbeat_at": "2026-11-29T15:58:50.651955+00:00",
+    "phase": "working",
+    "error_type": null,
+    "stale_after_seconds": 2700,
+    "age_seconds": 19.316213
+  },
+  "effective": {
+    "config": {
+      "enabled": true,
+      "scan_interval_min": 20,
+      "quiet_hours": "00:30-06:30",
+      "social_enabled": false,
+      "editorial_enabled": false,
+      "social_pilot_start": "",
+      "social_pilot_end": ""
+    },
+    "roles": {
+      "us28qt": {
+        "enabled": true,
+        "bots": [
+          "cashbot"
+        ],
+        "max_per_day": 20,
+        "max_per_hour": 3,
+        "own_posts": true,
+        "dm": true
+      },
+      "anlinh": {
+        "enabled": false,
+        "bots": [
+          "ai_store"
+        ],
+        "max_per_day": 16,
+        "max_per_hour": 4,
+        "own_posts": false,
+        "dm": false
+      }
+    },
+    "limits": {
+      "max_replies_per_hour": 5,
+      "max_replies_per_day": 25,
+      "min_delay_sec": 180,
+      "max_delay_sec": 420,
+      "min_relevance": 40
+    }
+  },
+  "release_hashes_match": {
+    "app/features/threads/growth/worker.py": true,
+    "app/features/threads/growth/runner.py": true,
+    "app/features/threads/growth/search_strategy.py": true,
+    "tests/test_threads_growth.py": true
+  },
+  "protected_hashes_match": {
+    "app/features/threads/growth/browser.py": true,
+    "app/features/threads/growth/storage.py": true,
+    "app/features/threads/growth/social_storage.py": true,
+    "app/features/threads/growth/public_actions.py": true,
+    "app/features/threads/growth/config.py": true,
+    "app/core/settings.py": true,
+    "docs/GENZ_VOICE_FOUNDATION_V1.json": true,
+    "storage/db/config/threads_growth_accounts.json": true
+  },
+  "other_processes_unchanged": {
+    "Maintenance": true,
+    "DB_Backup": true,
+    "Web_Dashboard": true,
+    "Studio_Heavy": true,
+    "Studio_Light": true,
+    "VieNeu_TTS": true,
+    "shopee-mcp": true,
+    "9Router_Gateway": true,
+    "CapCut_Agent_Supervisor": true
+  },
+  "row2622": {
+    "id": 2622,
+    "status": "unconfirmed",
+    "account": "us28qt",
+    "posted_at": null,
+    "sha256": "c3f9dc8bfd01479e985c4aae1b30b5be01e71840df8a4d7aeb24d418c71b4b50"
+  },
+  "schema": [],
+  "growth_counts": {
+    "approved": 1,
+    "failed": 19,
+    "pending": 53,
+    "posted": 513,
+    "rejected": 2679,
+    "unconfirmed": 1
+  },
+  "cycles": [
+    {
+      "log_timestamp_utc": "2026-11-29 15:39:16",
+      "counts": {
+        "scanned": 60,
+        "ingested": 0,
+        "posted": 0,
+        "failed": 0,
+        "opportunities_reviewed": 21,
+        "opportunities_blocked": 21,
+        "dm_checks": 1,
+        "followup_checks": 0,
+        "social_candidates": 0,
+        "social_drafts": 0,
+        "social_posted": 0,
+        "social_held": 0
+      },
+      "errors": [],
+      "quota_note": "@us28qt: chờ xác minh lần gửi trước",
+      "customers": null,
+      "own_posts": 0,
+      "followups": 0,
+      "dm_sent": 0
+    }
+  ],
+  "logs": {
+    "/home/vu/toolsauto/logs/app.log": {
+      "before": {
+        "size": 1311750,
+        "inode": 20175
+      },
+      "after": {
+        "size": 1357392,
+        "inode": 20175
+      },
+      "continuous": true,
+      "delta_bytes": 45642,
+      "markers": [
+        "2026-11-29 15:31:09 [INFO] threads_growth: Threads: bot tìm khách đã bắt đầu hoạt động.",
+        "2026-11-29 15:31:33 [INFO] threads_growth: Threads — @us28qt: bắt đầu tìm bài với 6 lượt tìm từ khóa.",
+        "2026-11-29 15:39:16 [INFO] threads_growth: Threads: xong lượt xử lý — nhận 60 lượt bài để lọc; nhận 0 bài để xử lý trả lời; đăng 0 câu trả lời mới | hộp tin: kiểm tra 1 lượt, gửi 0 tin | hỏi lại: kiểm tra 0 trả lời cũ, trả lời thêm 0 lượt | bài riêng: đăng 0 bài | tạm chờ: @us28qt: chờ xác minh lần gửi trước | chưa ghi nhận lỗi trong lượt này.",
+        "2026-11-29 15:39:16 [DEBUG] threads_growth: growth: vòng xong {'scanned': 60, 'ingested': 0, 'auto': 0, 'pending': 0, 'posted': 0, 'failed': 0, 'quota_note': '@us28qt: chờ xác minh lần gửi trước', 'errors': [], 'posted_items': [], 'own_posts': [], 'followups': [], 'dms': [], 'rewritten': 0, 'customers': None, 'opportunities_reviewed': 21, 'opportunities_blocked': 21, 'queue_replies_blocked': 0, 'dm_checks': 1, 'followup_checks': 0, 'support_handoffs': 0, 'buyer_opportunities': 0, 'help_opportunities': 0, 'buyer_replies_sent': 0, 'help_replies_sent': 0, 'social_candidates': 0, 'social_drafts': 0, 'social_posted': 0, 'social_held': 0, 'keyword_stats': {'đồ tết mua ở đâu': {'found': 10, 'qualified': 0, 'ingested': 0, 'posted': 0}, 'mua ở đâu rẻ': {'found': 10, 'qualified': 0, 'ingested': 0, 'posted': 0}, 'xin mã freeship': {'found': 10, 'qualified': 0, 'ingested': 0, 'posted': 0}, 'shopee hoàn tiền': {'found': 10, 'qualified': 0, 'ingested': 0, 'posted': 0}, 'mua shopee hoàn tiền': {'found': 10, 'qualified': 0, 'ingested': 0, 'posted': 0}, 'tiết kiệm tiền shopee': {'found': 10, 'qualified': 0, 'ingested': 0, 'posted': 0}}}",
+        "2026-11-29 15:52:21 [INFO] threads_growth: Threads — @us28qt: bắt đầu tìm bài với 6 lượt tìm từ khóa."
+      ]
+    },
+    "/root/.pm2/logs/Threads-Growth-out.log": {
+      "before": {
+        "size": 3875115,
+        "inode": 42414
+      },
+      "after": {
+        "size": 3892315,
+        "inode": 42414
+      },
+      "continuous": true,
+      "delta_bytes": 17200,
+      "markers": [
+        "[INFO] threads_growth: Threads: bot tìm khách đã bắt đầu hoạt động.",
+        "[INFO] threads_growth: Threads — @us28qt: bắt đầu tìm bài với 6 lượt tìm từ khóa.",
+        "[INFO] threads_growth: Threads: xong lượt xử lý — nhận 60 lượt bài để lọc; nhận 0 bài để xử lý trả lời; đăng 0 câu trả lời mới | hộp tin: kiểm tra 1 lượt, gửi 0 tin | hỏi lại: kiểm tra 0 trả lời cũ, trả lời thêm 0 lượt | bài riêng: đăng 0 bài | tạm chờ: @us28qt: chờ xác minh lần gửi trước | chưa ghi nhận lỗi trong lượt này.",
+        "[INFO] threads_growth: Threads — @us28qt: bắt đầu tìm bài với 6 lượt tìm từ khóa."
+      ]
+    },
+    "/root/.pm2/logs/Threads-Growth-error.log": {
+      "before": {
+        "size": 129383,
+        "inode": 43115
+      },
+      "after": {
+        "size": 130074,
+        "inode": 43115
+      },
+      "continuous": true,
+      "delta_bytes": 691,
+      "markers": [
+        "KeyboardInterrupt"
+      ],
+      "restart_interrupts": 1,
+      "fatal_import_markers": [],
+      "other_tracebacks": 0
+    }
+  },
+  "tests": {
+    "reused_verified_release": true,
+    "modules": {
+      "tests.test_threads_growth": {
+        "passed": 368,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests.test_customer_acquisition": {
+        "passed": 140,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests.test_customer_agent_runtime": {
+        "passed": 8,
+        "failed": 3,
+        "skipped": 0
+      },
+      "tests.test_threads_social_policy": {
+        "passed": 87,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests.test_threads_social_storage": {
+        "passed": 85,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests.test_threads_context_reader": {
+        "passed": 61,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests.test_threads_conversation": {
+        "passed": 65,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests.test_threads_editorial": {
+        "passed": 34,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests.test_threads_public_actions": {
+        "passed": 97,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests.test_threads_social_config": {
+        "passed": 74,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    "failures": [
+      "tests.test_customer_agent_runtime::test_scan_stops_after_two_consecutive_page_errors_and_closes_browser",
+      "tests.test_customer_agent_runtime::test_queue_reaches_eligible_row_after_hold_and_does_not_mutate_held_rows",
+      "tests.test_customer_agent_runtime::test_help_reply_without_legacy_metadata_never_gets_sales_link"
+    ]
+  },
+  "limitations": [
+    "Flags off: new social/editorial lanes have no live execution proof.",
+    "No customer/order database queried; customers=null is unmeasured.",
+    "No human corpus review, live-model shadow, role expansion, or public pilot claimed."
+  ]
+}

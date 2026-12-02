@@ -1,0 +1,72 @@
+{
+  "at_vn": "2026-11-30T21:54:46.439527+07:00",
+  "checks": {
+    "worker_online_new_pid": true,
+    "heartbeat_pid_matches": true,
+    "fresh_heartbeat": true,
+    "heartbeat_error_null": true,
+    "new_stderr_empty": true,
+    "target_canonical_posted_proof": true,
+    "zero_canonical_and_legacy_unsettled": true,
+    "effective_unchanged": true,
+    "all32_source_hashes_unchanged": true,
+    "all_nine_other_processes_unchanged": true,
+    "all_other_growth_rows_unchanged_during_reconciliation": true
+  },
+  "passed": 11,
+  "total": 11,
+  "growth": {
+    "name": "Threads_Growth",
+    "pid": 350483,
+    "pm_id": 8,
+    "status": "online",
+    "restart_time": 8,
+    "pm_uptime": 1796050484794
+  },
+  "heartbeat": {
+    "worker_pid": 350483,
+    "heartbeat_at": "2026-11-30T14:54:45.846024+00:00",
+    "phase": "working",
+    "error_type": null,
+    "last_cycle": null
+  },
+  "other_process_checks": {
+    "Maintenance": true,
+    "DB_Backup": true,
+    "Web_Dashboard": true,
+    "Studio_Heavy": true,
+    "Studio_Light": true,
+    "VieNeu_TTS": true,
+    "shopee-mcp": true,
+    "9Router_Gateway": true,
+    "CapCut_Agent_Supervisor": true
+  },
+  "target": {
+    "action_key": "opener:us28qt:DgXBHbFNgY5",
+    "state": "posted",
+    "submitted_at": "2026-11-30T13:55:05.628912+00:00",
+    "posted_at": "2026-11-30T14:54:43.740801+00:00",
+    "proof_url": "https://www.threads.com/@us28qt/post/DgXj2dqGCoY"
+  },
+  "native_created_at": "2026-11-30T13:55:07+00:00",
+  "log_offsets": {
+    "stdout": 4086427,
+    "stderr": 136291
+  },
+  "parser_reproduction": {
+    "input_source": "native-reply-relation-diagnostics.json",
+    "native_reply_to_post_id": "4041704098749613625",
+    "observed_root_pk": "4041704098749613625",
+    "parent_keys": [
+      "reply_to_post",
+      "replied_to_post",
+      "reply_to_id",
+      "reply_to_media_id"
+    ],
+    "exact_historical_immediate_payload_available": false,
+    "current_parser_result": null,
+    "actual_native_relation_recognized": false
+  },
+  "unattended_confirmation_repair_applied": false,
+  "full_cycle_after_resume_verified": false
+}

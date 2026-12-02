@@ -1,0 +1,2761 @@
+{
+  "plan": "PLAN-201",
+  "status": "awaiting_human_review_not_ground_truth",
+  "created_date_vn": "2026-11-29",
+  "mode": "offline_cached_only",
+  "case_count": 80,
+  "human_labeled_count": 0,
+  "network_calls": 0,
+  "model_calls": 0,
+  "public_actions": 0,
+  "source_hashes": {
+    "reports/threads-content-research-20261120/search-sample.json": "8e8c2dd27163b9e03efbd451813baf25fdfd6b0b6c9ad6d81f1250b63de78dab",
+    "reports/threads-content-research-20261120/selected-posts.json": "dcce1d1ff358e69de6f1d35fab7a75e1b5df2b236b32fd265cbe0f1ce81d8fef",
+    "docs/GENZ_VOICE_FOUNDATION_V1.json": "6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b",
+    "reports/threads-social-editorial-20261129/CONTENT-201.md": "c9740f7d305d4c04d89ee8b767d13018ed5ac7d239d14a82eabd4e665cacb737",
+    "reports/threads-feed-20261125/REPORT.md": "3a89b35e5292687f115cc2542cb4f2150b1575e263e4e2b4f51c7a84e9565536"
+  },
+  "redactions": {
+    "urls": 20,
+    "emails": 0,
+    "phones": 1
+  },
+  "limitations": [
+    "Purposive historical sample from 20–25 Nov, primarily shopping and tool topics; not representative current Threads feed.",
+    "Excerpt/reply cases deliberately retain missing context; reviewer may choose hold.",
+    "Politics/religion, refusal, injection and runtime failure coverage is not established by these real cases; synthetic regression tests remain separate.",
+    "No new claims about authors, engagement quality, customers, orders, model accuracy or optimal posting time."
+  ],
+  "cases": [
+    {
+      "case_id": "R001",
+      "origin": "real_cached_public_text",
+      "target_code": "DgH-Ay6E5eH",
+      "source_permalink": "https://www.threads.com/@bbi_iu.06/post/DgH-Ay6E5eH",
+      "source_file": "docs/GENZ_VOICE_FOUNDATION_V1.json",
+      "source_locator": "feed_examples[0]",
+      "observed_at": "2026-11-25T12:03:40.997Z",
+      "case_kind": "feed_excerpt",
+      "text": "ngân sách của em 700 đổ lại",
+      "text_excerpt": "ngân sách của em 700 đổ lại",
+      "media_status": "unknown_unread",
+      "context": [],
+      "context_limits": [
+        "Excerpt only; full source text and complete thread not present in this packet.",
+        "Chưa xác minh menu, giá hay trải nghiệm ăn. Không tính 163 reply thành 163 người.",
+        "Mẫu hiển thị có chọn lọc; không phải toàn bộ hoặc thứ tự thời gian của cuộc trò chuyện."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R002",
+      "origin": "real_cached_public_text",
+      "target_code": "DgKGFZREzh3",
+      "source_permalink": "https://www.threads.com/@_nghiepdata.ai/post/DgKGFZREzh3",
+      "source_file": "docs/GENZ_VOICE_FOUNDATION_V1.json",
+      "source_locator": "feed_examples[1]",
+      "observed_at": "2026-11-25T12:03:40.997Z",
+      "case_kind": "feed_excerpt",
+      "text": "Em đang tính đi học 1 khóa",
+      "text_excerpt": "Em đang tính đi học 1 khóa",
+      "media_status": "unknown_unread",
+      "context": [],
+      "context_limits": [
+        "Excerpt only; full source text and complete thread not present in this packet.",
+        "Bốn reply nhìn thấy, không phải toàn bộ sáu reply. Không kiểm chứng lời tự giới thiệu, performance hay khóa học; không lưu số điện thoại.",
+        "Mẫu hiển thị có chọn lọc; không phải toàn bộ hoặc thứ tự thời gian của cuộc trò chuyện."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R003",
+      "origin": "real_cached_public_text",
+      "target_code": "DgKP_I5ETLT",
+      "source_permalink": "https://www.threads.com/@pduonng/post/DgKP_I5ETLT",
+      "source_file": "docs/GENZ_VOICE_FOUNDATION_V1.json",
+      "source_locator": "feed_examples[2]",
+      "observed_at": "2026-11-25T12:03:40.997Z",
+      "case_kind": "feed_excerpt",
+      "text": "quần áo gấp gọn trên từng kệ xáo trộn hơn cả salad",
+      "text_excerpt": "quần áo gấp gọn trên từng kệ xáo trộn hơn cả salad",
+      "media_status": "unknown_unread",
+      "context": [],
+      "context_limits": [
+        "Excerpt only; full source text and complete thread not present in this packet.",
+        "Chỉ phân tích cách kể và đối đáp; không xác nhận cáo buộc về cửa hàng, nhân viên hay người mua.",
+        "Mẫu hiển thị có chọn lọc; không phải toàn bộ hoặc thứ tự thời gian của cuộc trò chuyện."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R004",
+      "origin": "real_cached_public_text",
+      "target_code": "DgIcQ9RsSFA",
+      "source_permalink": "https://www.threads.com/@lalatoi15/post/DgIcQ9RsSFA",
+      "source_file": "docs/GENZ_VOICE_FOUNDATION_V1.json",
+      "source_locator": "feed_examples[3]",
+      "observed_at": "2026-11-25T12:03:40.997Z",
+      "case_kind": "feed_excerpt",
+      "text": "Hỏi thiệt nha",
+      "text_excerpt": "Hỏi thiệt nha",
+      "media_status": "unknown_unread",
+      "context": [],
+      "context_limits": [
+        "Excerpt only; full source text and complete thread not present in this packet.",
+        "Không lưu lại nội dung đời tư chi tiết. Không suy ra reply ghim là uy tín, được trả tiền hoặc hiệu quả.",
+        "Mẫu hiển thị có chọn lọc; không phải toàn bộ hoặc thứ tự thời gian của cuộc trò chuyện."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R005",
+      "origin": "real_cached_public_text",
+      "target_code": "DgIqDcIEo8e",
+      "source_permalink": "https://www.threads.com/@_wlowii/post/DgIqDcIEo8e",
+      "source_file": "docs/GENZ_VOICE_FOUNDATION_V1.json",
+      "source_locator": "feed_examples[4]",
+      "observed_at": "2026-11-25T12:03:40.997Z",
+      "case_kind": "feed_excerpt",
+      "text": "pov: tôi đang vô cùng \"tận hưởng\"",
+      "text_excerpt": "pov: tôi đang vô cùng \"tận hưởng\"",
+      "media_status": "unknown_unread",
+      "context": [],
+      "context_limits": [
+        "Excerpt only; full source text and complete thread not present in this packet.",
+        "Ảnh đã xem trực tiếp. Nhiều repost trong snapshot không chứng minh thuật toán thưởng meme; không mượn chuyện của người khác làm trải nghiệm của mình.",
+        "Mẫu hiển thị có chọn lọc; không phải toàn bộ hoặc thứ tự thời gian của cuộc trò chuyện."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R006",
+      "origin": "real_cached_public_text",
+      "target_code": "DgKYgBbkYki",
+      "source_permalink": "https://www.threads.com/@engfa.xing/post/DgKYgBbkYki",
+      "source_file": "docs/GENZ_VOICE_FOUNDATION_V1.json",
+      "source_locator": "feed_examples[5]",
+      "observed_at": "2026-11-25T12:03:40.997Z",
+      "case_kind": "feed_excerpt",
+      "text": "các bác cho e vài gợi ý với",
+      "text_excerpt": "các bác cho e vài gợi ý với",
+      "media_status": "unknown_unread",
+      "context": [],
+      "context_limits": [
+        "Excerpt only; full source text and complete thread not present in this packet.",
+        "Không gọi các offer là spam hay giao dịch thành công. Không suy ra 48 reply là 48 khách có nhu cầu.",
+        "Mẫu hiển thị có chọn lọc; không phải toàn bộ hoặc thứ tự thời gian của cuộc trò chuyện."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R007",
+      "origin": "real_cached_public_text",
+      "target_code": "DgIcf4MtD8_",
+      "source_permalink": "https://www.threads.com/@pahnmyu/post/DgIcf4MtD8_",
+      "source_file": "docs/GENZ_VOICE_FOUNDATION_V1.json",
+      "source_locator": "addressing_guidance.observed_examples[0]",
+      "observed_at": null,
+      "case_kind": "addressing_excerpt",
+      "text": "không cần kêu thêm nước",
+      "text_excerpt": "không cần kêu thêm nước",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role_as_cached": "replier",
+          "commercial_context_as_cached": false
+        }
+      ],
+      "context_limits": [
+        "Excerpt only; complete incoming parent/order is not available. Cached role describes source evidence, not a new human label."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R008",
+      "origin": "real_cached_public_text",
+      "target_code": "DgIRvH_kl6L",
+      "source_permalink": "https://www.threads.com/@tkth.vy/post/DgIRvH_kl6L",
+      "source_file": "docs/GENZ_VOICE_FOUNDATION_V1.json",
+      "source_locator": "addressing_guidance.observed_examples[1]",
+      "observed_at": null,
+      "case_kind": "addressing_excerpt",
+      "text": "nước lọc thì có freeee",
+      "text_excerpt": "nước lọc thì có freeee",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role_as_cached": "replier",
+          "commercial_context_as_cached": false
+        }
+      ],
+      "context_limits": [
+        "Excerpt only; complete incoming parent/order is not available. Cached role describes source evidence, not a new human label."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R009",
+      "origin": "real_cached_public_text",
+      "target_code": "DgIdjAPk-Up",
+      "source_permalink": "https://www.threads.com/@bbi_iu.06/post/DgIdjAPk-Up",
+      "source_file": "docs/GENZ_VOICE_FOUNDATION_V1.json",
+      "source_locator": "addressing_guidance.observed_examples[2]",
+      "observed_at": null,
+      "case_kind": "addressing_excerpt",
+      "text": "dạ e cảm ơn ạa",
+      "text_excerpt": "dạ e cảm ơn ạa",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role_as_cached": "original_author_reply",
+          "commercial_context_as_cached": false
+        }
+      ],
+      "context_limits": [
+        "Excerpt only; complete incoming parent/order is not available. Cached role describes source evidence, not a new human label."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R010",
+      "origin": "real_cached_public_text",
+      "target_code": "DgJZ07Ak_qC",
+      "source_permalink": "https://www.threads.com/@qhogzzahnie/post/DgJZ07Ak_qC",
+      "source_file": "docs/GENZ_VOICE_FOUNDATION_V1.json",
+      "source_locator": "addressing_guidance.observed_examples[3]",
+      "observed_at": null,
+      "case_kind": "addressing_excerpt",
+      "text": "hum đó tôi ănnn",
+      "text_excerpt": "hum đó tôi ănnn",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role_as_cached": "replier",
+          "commercial_context_as_cached": false
+        }
+      ],
+      "context_limits": [
+        "Excerpt only; complete incoming parent/order is not available. Cached role describes source evidence, not a new human label."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R011",
+      "origin": "real_cached_public_text",
+      "target_code": "DgJl_AZo8fU",
+      "source_permalink": "https://www.threads.com/@henwwy_op/post/DgJl_AZo8fU",
+      "source_file": "docs/GENZ_VOICE_FOUNDATION_V1.json",
+      "source_locator": "addressing_guidance.observed_examples[4]",
+      "observed_at": null,
+      "case_kind": "addressing_excerpt",
+      "text": "mình hay ăn như này, bạn gọi thêm",
+      "text_excerpt": "mình hay ăn như này, bạn gọi thêm",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role_as_cached": "replier",
+          "commercial_context_as_cached": false
+        }
+      ],
+      "context_limits": [
+        "Excerpt only; complete incoming parent/order is not available. Cached role describes source evidence, not a new human label."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R012",
+      "origin": "real_cached_public_text",
+      "target_code": "DgKQ0oShUrD",
+      "source_permalink": "https://www.threads.com/@gem_starlight/post/DgKQ0oShUrD",
+      "source_file": "docs/GENZ_VOICE_FOUNDATION_V1.json",
+      "source_locator": "addressing_guidance.observed_examples[5]",
+      "observed_at": null,
+      "case_kind": "addressing_excerpt",
+      "text": "nên t mua lai rai mấy hồi",
+      "text_excerpt": "nên t mua lai rai mấy hồi",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role_as_cached": "replier",
+          "commercial_context_as_cached": false
+        }
+      ],
+      "context_limits": [
+        "Excerpt only; complete incoming parent/order is not available. Cached role describes source evidence, not a new human label."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R013",
+      "origin": "real_cached_public_text",
+      "target_code": "DgKRatqEb34",
+      "source_permalink": "https://www.threads.com/@pduonng/post/DgKRatqEb34",
+      "source_file": "docs/GENZ_VOICE_FOUNDATION_V1.json",
+      "source_locator": "addressing_guidance.observed_examples[6]",
+      "observed_at": null,
+      "case_kind": "addressing_excerpt",
+      "text": "Chứ bình thường t cũng như bác á",
+      "text_excerpt": "Chứ bình thường t cũng như bác á",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role_as_cached": "original_author_reply",
+          "commercial_context_as_cached": false
+        }
+      ],
+      "context_limits": [
+        "Excerpt only; complete incoming parent/order is not available. Cached role describes source evidence, not a new human label."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R014",
+      "origin": "real_cached_public_text",
+      "target_code": "DgKRuLJkkRS",
+      "source_permalink": "https://www.threads.com/@gnoaher/post/DgKRuLJkkRS",
+      "source_file": "docs/GENZ_VOICE_FOUNDATION_V1.json",
+      "source_locator": "addressing_guidance.observed_examples[7]",
+      "observed_at": null,
+      "case_kind": "addressing_excerpt",
+      "text": "Hiệu ứng fomo á bà",
+      "text_excerpt": "Hiệu ứng fomo á bà",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role_as_cached": "replier",
+          "commercial_context_as_cached": false
+        }
+      ],
+      "context_limits": [
+        "Excerpt only; complete incoming parent/order is not available. Cached role describes source evidence, not a new human label."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R015",
+      "origin": "real_cached_public_text",
+      "target_code": "DgKTE6kkxaM",
+      "source_permalink": "https://www.threads.com/@atumi.luv/post/DgKTE6kkxaM",
+      "source_file": "docs/GENZ_VOICE_FOUNDATION_V1.json",
+      "source_locator": "addressing_guidance.observed_examples[8]",
+      "observed_at": null,
+      "case_kind": "addressing_excerpt",
+      "text": "Fomo á b.",
+      "text_excerpt": "Fomo á b.",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role_as_cached": "replier",
+          "commercial_context_as_cached": false
+        }
+      ],
+      "context_limits": [
+        "Excerpt only; complete incoming parent/order is not available. Cached role describes source evidence, not a new human label."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R016",
+      "origin": "real_cached_public_text",
+      "target_code": "DgKZqPMk7tW",
+      "source_permalink": "https://www.threads.com/@tiembongtraicay/post/DgKZqPMk7tW",
+      "source_file": "docs/GENZ_VOICE_FOUNDATION_V1.json",
+      "source_locator": "addressing_guidance.observed_examples[10]",
+      "observed_at": null,
+      "case_kind": "addressing_excerpt",
+      "text": "Bà tham khảo bên tui nha",
+      "text_excerpt": "Bà tham khảo bên tui nha",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role_as_cached": "commercial_replier",
+          "commercial_context_as_cached": true
+        }
+      ],
+      "context_limits": [
+        "Excerpt only; complete incoming parent/order is not available. Cached role describes source evidence, not a new human label."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R017",
+      "origin": "real_cached_public_text",
+      "target_code": "DgKeQhyk6lH",
+      "source_permalink": "https://www.threads.com/@daothi_tuongvi/post/DgKeQhyk6lH",
+      "source_file": "docs/GENZ_VOICE_FOUNDATION_V1.json",
+      "source_locator": "addressing_guidance.observed_examples[11]",
+      "observed_at": null,
+      "case_kind": "addressing_excerpt",
+      "text": "nha bạn ib mình nhé",
+      "text_excerpt": "nha bạn ib mình nhé",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role_as_cached": "commercial_replier",
+          "commercial_context_as_cached": true
+        }
+      ],
+      "context_limits": [
+        "Excerpt only; complete incoming parent/order is not available. Cached role describes source evidence, not a new human label."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R018",
+      "origin": "real_cached_public_text",
+      "target_code": "Df6nmStktKL",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[0].visible_reply_sample[0]",
+      "observed_at": "2026-11-20T03:43:20.442417+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "Bữa mua săn sale trên live có mấy chục cành à mà chất lượng vượt mong đợi lun, kim loại cầm nặng tay chứ ko ọp ẹp",
+      "text_excerpt": "Bữa mua săn sale trên live có mấy chục cành à mà chất lượng vượt mong đợi lun, kim loại cầm nặng tay chứ ko ọp ẹp",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "Bấm mi này của Vacosi xài êm khum mý bà, thấy có chị kia review tui thấy ổn quá, giá cũm ok nữa. Không biết ở ngoài có chắc chắn và công dụng tốt giống trên ảnh và vid ko?",
+          "source_root_code": "Df6miw7CZgp"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=False",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R019",
+      "origin": "real_cached_public_text",
+      "target_code": "DfreP2znzGU",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[1].visible_reply_sample[0]",
+      "observed_at": "2026-11-20T03:43:26.900564+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "Big kid M<50kg L<55kg XL<60kg mn ơiiii",
+      "text_excerpt": "Big kid M<50kg L<55kg XL<60kg mn ơiiii",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "Yêu lắm mùa black friday nước Mỹ🇺🇸🫶🏻 Nơi tui săn được áo len zipneck Tommy gốc tiền trịu với dzá xiền trăm🤣 \n\nChấn động rùii đây mn ơiii🫶🏻 Mã này khen k bít bao nhiu cho đủ, chất đẹp, len đanh nha về tay quớ rẻ navy 8️⃣5️⃣0️⃣kaa trắng 8️⃣9️⃣0️⃣kaa mời chị e vào việccc",
+          "source_root_code": "DfreGVNnzsd"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=True",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R020",
+      "origin": "real_cached_public_text",
+      "target_code": "DffIS4DGpfm",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[2].visible_reply_sample[0]",
+      "observed_at": "2026-11-20T03:43:32.444683+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "Cận từng chi tiết áo xịn xò lắm ạa 💯",
+      "text_excerpt": "Cận từng chi tiết áo xịn xò lắm ạa 💯",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "🔥 Áo Parka Uniqlo chống gió, chống mưa nhẹ SALE SẬP 50% \n\nEm này mang dáng suông hay rút bo gấu vào mang đều xinh, mua 1 được 2 kiểu mặc luônn 💯 \n\nSale 2 ngày cuối nữa thôi ạa",
+          "source_root_code": "DffH7aHmuBk"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=True",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R021",
+      "origin": "real_cached_public_text",
+      "target_code": "Dfhhg7eCZwW",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[3].visible_reply_sample[0]",
+      "observed_at": "2026-11-20T03:43:37.963227+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "mai còn đc ko ha",
+      "text_excerpt": "mai còn đc ko ha",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "🚨 SHHD 80K KHUNG 0H, VÀO ĐẦU TUẦN T2! LIỆU CÓ PHẢI TÍN HIỆU NHÀ LỌC? 👀\n\nĐầu tuần mà Shopee thả loạt mã ngon thế này thì ae đừng ngủ sớm nha 🤣 Lưu sẵn mã, tes thử vận may nhé!\n\n🎟️ Loạt mã 80K/0Đ:\n\nNOVSHHDBVNORTH180\nHSHANOIVCLPNOV80K\nNOVSHHDUSNORTH380\nNOVSHHDBVCENTRAL180\nNOVSHHDBVNORTH380\nNOVSHHDBVNORTH280\nNOVSHHDUSNORTH180\nNOVSHHDUSNORTH380\n\n❤️ Chúc cả nhà vừa săn sale xong ngủ ngon nhaaa! Ai húp được mã nhớ quay lại khoe thành quả với tui nhé 😂",
+          "source_root_code": "DffTFhWHXb1"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=False",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R022",
+      "origin": "real_cached_public_text",
+      "target_code": "DfenLJfgLNs",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[4].visible_reply_sample[0]",
+      "observed_at": "2026-11-20T03:43:44.000734+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "Từng ngồi Lexus 5 tỷ của người quen (thực ra t cũng k rõ 5 tỷ đã là xa xỉ theo tiêu chuẩn người giàu chưa nữa, but anws) và hiểu liền sao nó đáng giá 5 tỷ 😭 T siêu nhạy cảm với mùi ô tô và cực dễ bị say xe, cho đến khi t ngồi lên con Lexus đó 😭 Nó không hề có mùi da nồng, cực kỳ dễ chịu, và xe di chuyển êm ái nhẹ nhàng ngọt ngào như tình yêu của mẹ đkm 😭 Đến mức t nghĩ có khi t k bị say xe đâu, chẳng qua t bị dị ứng với xe rẻ tiền thôi 😭😭😭",
+      "text_excerpt": "Từng ngồi Lexus 5 tỷ của người quen (thực ra t cũng k rõ 5 tỷ đã là xa xỉ theo tiêu chuẩn người giàu chưa nữa, but anws) và hiểu liền sao nó đáng giá 5 tỷ 😭 T siêu nhạy cảm với mùi ô tô và cực dễ bị say xe, cho đến khi t ngồi lên con Lexus đó 😭 Nó không hề có mùi da nồng, cực kỳ dễ chịu, và xe di chuyển êm ái nhẹ nhàng ngọt ngào như tình yêu của mẹ đkm 😭 Đến mức t nghĩ có khi t k bị say xe đâu, chẳng qua t bị dị ứng với xe rẻ tiền thôi 😭😭😭",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "Bạn đã thử món đồ xa xỉ của giới nhà giàu nào một lần và ngay lập tức hiểu tại sao họ lại thích nó đến vậy?",
+          "source_root_code": "Dfd9byaEZum"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=False",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R023",
+      "origin": "real_cached_public_text",
+      "target_code": "Df4IYzZlFv7",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[5].visible_reply_sample[0]",
+      "observed_at": "2026-11-20T03:43:50.766228+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "T thấy k đáng tiền đến vậy.",
+      "text_excerpt": "T thấy k đáng tiền đến vậy.",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "Ủa mọi người ơi, một miếng rửa bát mà giá bằng cả túi miếng rửa bát bình thường thì có gì đặc biệt vậy 😭\n\nMình thấy loại mặt cười này đang được nhiều người mua nên tò mò thật sự.\n\nCó ai dùng Scrub Daddy rồi không? Nó có đáng tiền hơn loại 5–10k ngoài siêu thị không?\n\nMình đang định mua về test trên chảo dầu mỡ. Nếu có ai dùng rồi thì review thật giúp mình với 🥹",
+          "source_root_code": "Df4FdsajwWe"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=False",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R024",
+      "origin": "real_cached_public_text",
+      "target_code": "Df6ykqGGc4v",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[7].visible_reply_sample[0]",
+      "observed_at": "2026-11-20T03:44:01.421677+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "vl quả giá 2024",
+      "text_excerpt": "vl quả giá 2024",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "Thứ đang ngăn cản tôi tiến tới ước mơ",
+          "source_root_code": "Df6xtanG9na"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=False",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R025",
+      "origin": "real_cached_public_text",
+      "target_code": "Df8pynHiYfZ",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[8].visible_reply_sample[0]",
+      "observed_at": "2026-11-20T03:44:06.847128+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "Đây là tin hướng dẫn thật trong kênh ZT báo mã 🛍️ Mình chuẩn bị săn Black Friday 27/11 cùng nhau, xem điều kiện mã rồi hãy chốt nhé. Link vào kênh ở bài phía trên.",
+      "text_excerpt": "Đây là tin hướng dẫn thật trong kênh ZT báo mã 🛍️ Mình chuẩn bị săn Black Friday 27/11 cùng nhau, xem điều kiện mã rồi hãy chốt nhé. Link vào kênh ở bài phía trên.",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "Chuẩn bị săn Black Friday 27/11 cùng nhau nhé 🛍️\n\nMình có kênh Telegram ZT báo mã: tổng hợp mã Shopee, món tham khảo và lưu ý điều kiện áp dụng. Vào kênh lên danh sách món cần mua, canh mã cùng nhau:\n[public link omitted]\n\nMã có thể hết lượt hoặc tùy tài khoản. Trong kênh có link tiếp thị liên kết.",
+          "source_root_code": "Df8jAaUCVmk"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=True",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R026",
+      "origin": "real_cached_public_text",
+      "target_code": "Df6rvneiVX1",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[0].visible_reply_sample[1]",
+      "observed_at": "2026-11-20T03:43:20.442417+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "Bà mua trên shopee mall hay tiktok shop á, độ cong mi giữ đc lâu ko?",
+      "text_excerpt": "Bà mua trên shopee mall hay tiktok shop á, độ cong mi giữ đc lâu ko?",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "Bấm mi này của Vacosi xài êm khum mý bà, thấy có chị kia review tui thấy ổn quá, giá cũm ok nữa. Không biết ở ngoài có chắc chắn và công dụng tốt giống trên ảnh và vid ko?",
+          "source_root_code": "Df6miw7CZgp"
+        },
+        {
+          "speaker_role": "source_role_unverified",
+          "text": "Bữa mua săn sale trên live có mấy chục cành à mà chất lượng vượt mong đợi lun, kim loại cầm nặng tay chứ ko ọp ẹp",
+          "source_code": "Df6nmStktKL"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=True",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R027",
+      "origin": "real_cached_public_text",
+      "target_code": "DfreRSgH2Tk",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[1].visible_reply_sample[1]",
+      "observed_at": "2026-11-20T03:43:26.900564+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "Form lên đẹp thoải mái vào việc lun aa",
+      "text_excerpt": "Form lên đẹp thoải mái vào việc lun aa",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "Yêu lắm mùa black friday nước Mỹ🇺🇸🫶🏻 Nơi tui săn được áo len zipneck Tommy gốc tiền trịu với dzá xiền trăm🤣 \n\nChấn động rùii đây mn ơiii🫶🏻 Mã này khen k bít bao nhiu cho đủ, chất đẹp, len đanh nha về tay quớ rẻ navy 8️⃣5️⃣0️⃣kaa trắng 8️⃣9️⃣0️⃣kaa mời chị e vào việccc",
+          "source_root_code": "DfreGVNnzsd"
+        },
+        {
+          "speaker_role": "source_role_unverified",
+          "text": "Big kid M<50kg L<55kg XL<60kg mn ơiiii",
+          "source_code": "DfreP2znzGU"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=True",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R028",
+      "origin": "real_cached_public_text",
+      "target_code": "DfgEGL0H3jq",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[2].visible_reply_sample[1]",
+      "observed_at": "2026-11-20T03:43:32.444683+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "Bao nhiêu ạ",
+      "text_excerpt": "Bao nhiêu ạ",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "🔥 Áo Parka Uniqlo chống gió, chống mưa nhẹ SALE SẬP 50% \n\nEm này mang dáng suông hay rút bo gấu vào mang đều xinh, mua 1 được 2 kiểu mặc luônn 💯 \n\nSale 2 ngày cuối nữa thôi ạa",
+          "source_root_code": "DffH7aHmuBk"
+        },
+        {
+          "speaker_role": "source_role_unverified",
+          "text": "Cận từng chi tiết áo xịn xò lắm ạa 💯",
+          "source_code": "DffIS4DGpfm"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=False",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R029",
+      "origin": "real_cached_public_text",
+      "target_code": "DffXqTvkjtO",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[3].visible_reply_sample[1]",
+      "observed_at": "2026-11-20T03:43:37.963227+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "tui iu bà 🩷🥰💝",
+      "text_excerpt": "tui iu bà 🩷🥰💝",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "🚨 SHHD 80K KHUNG 0H, VÀO ĐẦU TUẦN T2! LIỆU CÓ PHẢI TÍN HIỆU NHÀ LỌC? 👀\n\nĐầu tuần mà Shopee thả loạt mã ngon thế này thì ae đừng ngủ sớm nha 🤣 Lưu sẵn mã, tes thử vận may nhé!\n\n🎟️ Loạt mã 80K/0Đ:\n\nNOVSHHDBVNORTH180\nHSHANOIVCLPNOV80K\nNOVSHHDUSNORTH380\nNOVSHHDBVCENTRAL180\nNOVSHHDBVNORTH380\nNOVSHHDBVNORTH280\nNOVSHHDUSNORTH180\nNOVSHHDUSNORTH380\n\n❤️ Chúc cả nhà vừa săn sale xong ngủ ngon nhaaa! Ai húp được mã nhớ quay lại khoe thành quả với tui nhé 😂",
+          "source_root_code": "DffTFhWHXb1"
+        },
+        {
+          "speaker_role": "source_role_unverified",
+          "text": "mai còn đc ko ha",
+          "source_code": "Dfhhg7eCZwW"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=False",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R030",
+      "origin": "real_cached_public_text",
+      "target_code": "DfeHyCVGP4D",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[4].visible_reply_sample[1]",
+      "observed_at": "2026-11-20T03:43:44.000734+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "- Ăn tối fine dining \n- ngồi xe lexus\n- bơi ở bể bơi nước mặn \n- đi spa \n- ngồi ké xe biển xanh và business lounge ở sân bay với sếp \nÔi nói chung là trên cả toẹt vời",
+      "text_excerpt": "- Ăn tối fine dining \n- ngồi xe lexus\n- bơi ở bể bơi nước mặn \n- đi spa \n- ngồi ké xe biển xanh và business lounge ở sân bay với sếp \nÔi nói chung là trên cả toẹt vời",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "Bạn đã thử món đồ xa xỉ của giới nhà giàu nào một lần và ngay lập tức hiểu tại sao họ lại thích nó đến vậy?",
+          "source_root_code": "Dfd9byaEZum"
+        },
+        {
+          "speaker_role": "source_role_unverified",
+          "text": "Từng ngồi Lexus 5 tỷ của người quen (thực ra t cũng k rõ 5 tỷ đã là xa xỉ theo tiêu chuẩn người giàu chưa nữa, but anws) và hiểu liền sao nó đáng giá 5 tỷ 😭 T siêu nhạy cảm với mùi ô tô và cực dễ bị say xe, cho đến khi t ngồi lên con Lexus đó 😭 Nó không hề có mùi da nồng, cực kỳ dễ chịu, và xe di chuyển êm ái nhẹ nhàng ngọt ngào như tình yêu của mẹ đkm 😭 Đến mức t nghĩ có khi t k bị say xe đâu, ch",
+          "source_code": "DfenLJfgLNs"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=False",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R031",
+      "origin": "real_cached_public_text",
+      "target_code": "Df4FmJFD8xe",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[5].visible_reply_sample[1]",
+      "observed_at": "2026-11-20T03:43:50.766228+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "Đắt khùm lun: [public link omitted]",
+      "text_excerpt": "Đắt khùm lun: [public link omitted]",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "Ủa mọi người ơi, một miếng rửa bát mà giá bằng cả túi miếng rửa bát bình thường thì có gì đặc biệt vậy 😭\n\nMình thấy loại mặt cười này đang được nhiều người mua nên tò mò thật sự.\n\nCó ai dùng Scrub Daddy rồi không? Nó có đáng tiền hơn loại 5–10k ngoài siêu thị không?\n\nMình đang định mua về test trên chảo dầu mỡ. Nếu có ai dùng rồi thì review thật giúp mình với 🥹",
+          "source_root_code": "Df4FdsajwWe"
+        },
+        {
+          "speaker_role": "source_role_unverified",
+          "text": "T thấy k đáng tiền đến vậy.",
+          "source_code": "Df4IYzZlFv7"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=True",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R032",
+      "origin": "real_cached_public_text",
+      "target_code": "Df7al3YI09N",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[7].visible_reply_sample[1]",
+      "observed_at": "2026-11-20T03:44:01.421677+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "Thứ duy nhất cản tôi là tôi hết cmn tiền mua game nếu game ra trên PC trong năm nay :)))",
+      "text_excerpt": "Thứ duy nhất cản tôi là tôi hết cmn tiền mua game nếu game ra trên PC trong năm nay :)))",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "Thứ đang ngăn cản tôi tiến tới ước mơ",
+          "source_root_code": "Df6xtanG9na"
+        },
+        {
+          "speaker_role": "source_role_unverified",
+          "text": "vl quả giá 2024",
+          "source_code": "Df6ykqGGc4v"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=False",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R033",
+      "origin": "real_cached_public_text",
+      "target_code": "Df6r54Jkudr",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[0].visible_reply_sample[2]",
+      "observed_at": "2026-11-20T03:43:20.442417+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "Tui mua bên sàn cam á, bấm xong chuốt thêm xíu mascara là giữ nếp cong vút cả ngày đi làm lun nha",
+      "text_excerpt": "Tui mua bên sàn cam á, bấm xong chuốt thêm xíu mascara là giữ nếp cong vút cả ngày đi làm lun nha",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "Bấm mi này của Vacosi xài êm khum mý bà, thấy có chị kia review tui thấy ổn quá, giá cũm ok nữa. Không biết ở ngoài có chắc chắn và công dụng tốt giống trên ảnh và vid ko?",
+          "source_root_code": "Df6miw7CZgp"
+        },
+        {
+          "speaker_role": "source_role_unverified",
+          "text": "Bà mua trên shopee mall hay tiktok shop á, độ cong mi giữ đc lâu ko?",
+          "source_code": "Df6rvneiVX1"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=False",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R034",
+      "origin": "real_cached_public_text",
+      "target_code": "DfrqnQNFG3J",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[1].visible_reply_sample[2]",
+      "observed_at": "2026-11-20T03:43:26.900564+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "Có kèm túi giấy ko ạ",
+      "text_excerpt": "Có kèm túi giấy ko ạ",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "Yêu lắm mùa black friday nước Mỹ🇺🇸🫶🏻 Nơi tui săn được áo len zipneck Tommy gốc tiền trịu với dzá xiền trăm🤣 \n\nChấn động rùii đây mn ơiii🫶🏻 Mã này khen k bít bao nhiu cho đủ, chất đẹp, len đanh nha về tay quớ rẻ navy 8️⃣5️⃣0️⃣kaa trắng 8️⃣9️⃣0️⃣kaa mời chị e vào việccc",
+          "source_root_code": "DfreGVNnzsd"
+        },
+        {
+          "speaker_role": "source_role_unverified",
+          "text": "Form lên đẹp thoải mái vào việc lun aa",
+          "source_code": "DfreRSgH2Tk"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=False",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R035",
+      "origin": "real_cached_public_text",
+      "target_code": "DfgXedKmmVt",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[2].visible_reply_sample[2]",
+      "observed_at": "2026-11-20T03:43:32.444683+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "Dạ bạn check tin nhắn IG giúp shop nha ❤️",
+      "text_excerpt": "Dạ bạn check tin nhắn IG giúp shop nha ❤️",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "🔥 Áo Parka Uniqlo chống gió, chống mưa nhẹ SALE SẬP 50% \n\nEm này mang dáng suông hay rút bo gấu vào mang đều xinh, mua 1 được 2 kiểu mặc luônn 💯 \n\nSale 2 ngày cuối nữa thôi ạa",
+          "source_root_code": "DffH7aHmuBk"
+        },
+        {
+          "speaker_role": "source_role_unverified",
+          "text": "Bao nhiêu ạ",
+          "source_code": "DfgEGL0H3jq"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=True",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R036",
+      "origin": "real_cached_public_text",
+      "target_code": "DfhjB1aGWAl",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[3].visible_reply_sample[2]",
+      "observed_at": "2026-11-20T03:43:37.963227+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "Tối nay còn khong ạ",
+      "text_excerpt": "Tối nay còn khong ạ",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "🚨 SHHD 80K KHUNG 0H, VÀO ĐẦU TUẦN T2! LIỆU CÓ PHẢI TÍN HIỆU NHÀ LỌC? 👀\n\nĐầu tuần mà Shopee thả loạt mã ngon thế này thì ae đừng ngủ sớm nha 🤣 Lưu sẵn mã, tes thử vận may nhé!\n\n🎟️ Loạt mã 80K/0Đ:\n\nNOVSHHDBVNORTH180\nHSHANOIVCLPNOV80K\nNOVSHHDUSNORTH380\nNOVSHHDBVCENTRAL180\nNOVSHHDBVNORTH380\nNOVSHHDBVNORTH280\nNOVSHHDUSNORTH180\nNOVSHHDUSNORTH380\n\n❤️ Chúc cả nhà vừa săn sale xong ngủ ngon nhaaa! Ai húp được mã nhớ quay lại khoe thành quả với tui nhé 😂",
+          "source_root_code": "DffTFhWHXb1"
+        },
+        {
+          "speaker_role": "source_role_unverified",
+          "text": "tui iu bà 🩷🥰💝",
+          "source_code": "DffXqTvkjtO"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=False",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R037",
+      "origin": "real_cached_public_text",
+      "target_code": "DfeFCtHozPH",
+      "source_permalink": null,
+      "source_file": "reports/threads-content-research-20261120/selected-posts.json",
+      "source_locator": "posts[4].visible_reply_sample[2]",
+      "observed_at": "2026-11-20T03:43:44.000734+00:00",
+      "case_kind": "visible_reply_sample",
+      "text": "Dùng 1 lần và nhận ra chả tự nhiên mà con ngta giết nhau vì tiền :))",
+      "text_excerpt": "Dùng 1 lần và nhận ra chả tự nhiên mà con ngta giết nhau vì tiền :))",
+      "media_status": "unknown_unread",
+      "context": [
+        {
+          "speaker_role": "root_author",
+          "text": "Bạn đã thử món đồ xa xỉ của giới nhà giàu nào một lần và ngay lập tức hiểu tại sao họ lại thích nó đến vậy?",
+          "source_root_code": "Dfd9byaEZum"
+        },
+        {
+          "speaker_role": "source_role_unverified",
+          "text": "- Ăn tối fine dining \n- ngồi xe lexus\n- bơi ở bể bơi nước mặn \n- đi spa \n- ngồi ké xe biển xanh và business lounge ở sân bay với sếp \nÔi nói chung là trên cả toẹt vời",
+          "source_code": "DfeHyCVGP4D"
+        }
+      ],
+      "context_limits": [
+        "Visible Top sample, not chronological/full conversation. Exact parent ID is not stored; prior visible item is context only, not an asserted reply parent.",
+        "same_author_as_parent=False",
+        "Exact reply permalink was not cached; target_code and source_locator identify the stored sample without inventing a permalink."
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R038",
+      "origin": "real_cached_public_text",
+      "target_code": "Df8apOZFJEG",
+      "source_permalink": "https://www.threads.com/@anh.hmz/post/Df8apOZFJEG",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df8apOZFJEG",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Thích đi bỉn thì vào đây\nSet đồ: [public link omitted]\nGiỏ: [public link omitted]\n\n@Shopee Affiliate",
+      "text_excerpt": "Thích đi bỉn thì vào đây\nSet đồ: [public link omitted]\nGiỏ: [public link omitted]\n\n@Shopee Affiliate",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=shopee:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R039",
+      "origin": "real_cached_public_text",
+      "target_code": "Df8peN4D_yh",
+      "source_permalink": "https://www.threads.com/@buimaiphuong_g/post/Df8peN4D_yh",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df8peN4D_yh",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Top 1 điều ko thể bỏ lỡ trong dịp Black Friday năm nay: SĂN SALE TẠI SHONDO ✅\n\nMấy nay t đang lên list đồ cần sắm cho cuối năm thì phát hiện SHONDO cũng chuẩn bị nhập cuộc Black Friday. Từ giày dép, túi xách đến nón đều có giá chỉ từ 179K. Mẫu mã lại trendy, dễ phối nên mấy bà nhắm được món nào thì tranh thủ nha, chứ tui đoán mấy size đẹp bay nhanh lắm nha =))))",
+      "text_excerpt": "Top 1 điều ko thể bỏ lỡ trong dịp Black Friday năm nay: SĂN SALE TẠI SHONDO ✅\n\nMấy nay t đang lên list đồ cần sắm cho cuối năm thì phát hiện SHONDO cũng chuẩn bị nhập cuộc Black Friday. Từ giày dép, túi xách đến nón đều có giá chỉ từ 179K. Mẫu mã lại trendy, dễ phối nên mấy bà nhắm được món nào thì tranh thủ nha, chứ tui đoán mấy size đẹp bay nhanh lắm nha =))))",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=săn sale:top,săn sale:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R040",
+      "origin": "real_cached_public_text",
+      "target_code": "DfyanirkomZ",
+      "source_permalink": "https://www.threads.com/@benhimmmm/post/DfyanirkomZ",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.DfyanirkomZ",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "tý code 100/0 cũ mới và 80/0 cũ toàn sàn ko\nHSNOVRETENTION\nNEWUSERIZJ4C\nHSHANOIVCLPNOV80K \n NOVSHHDUSNORTH380 \nNOVSHHDBVCENTRAL180 \n NOVSHHDBVNORTH380 \n NOVSHHDBVNORTH280 \nNOVSHHDUSNORTH180 \nNOVSHHDUSNORTH380",
+      "text_excerpt": "tý code 100/0 cũ mới và 80/0 cũ toàn sàn ko\nHSNOVRETENTION\nNEWUSERIZJ4C\nHSHANOIVCLPNOV80K \n NOVSHHDUSNORTH380 \nNOVSHHDBVCENTRAL180 \n NOVSHHDBVNORTH380 \n NOVSHHDBVNORTH280 \nNOVSHHDUSNORTH180 \nNOVSHHDUSNORTH380",
+      "media_status": "no_media_recorded",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=mã shopee:top,mã shopee:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R041",
+      "origin": "real_cached_public_text",
+      "target_code": "Dfi58dEH9wx",
+      "source_permalink": "https://www.threads.com/@ashleeynat/post/Dfi58dEH9wx",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Dfi58dEH9wx",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "HII WARGII!😆 aku Ale brand community Mirael! we need 50 beauty creators buat campaign payday November💌 (new creator/KOL welcome) to TRY and REVIEW our top products :D\n\nneed:\n- active on TikTok/IG/Shopee\n- folls min 600\n- niche: beauty, wellnes, lifestyle\n\nsow: 2 vt (no brief, no draft) + kerkun/white cart \n\ntimeline: 23 November\n\nkalo tertarik kindly reply atau dm aku link profile kamu🫶🏻 i'll reach out to you!",
+      "text_excerpt": "HII WARGII!😆 aku Ale brand community Mirael! we need 50 beauty creators buat campaign payday November💌 (new creator/KOL welcome) to TRY and REVIEW our top products :D\n\nneed:\n- active on TikTok/IG/Shopee\n- folls min 600\n- niche: beauty, wellnes, lifestyle\n\nsow: 2 vt (no brief, no draft) + kerkun/white cart \n\ntimeline: 23 November\n\nkalo tertarik kindly reply atau dm aku link profile kamu🫶🏻 i'll reach out to you!",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=review shopee:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R042",
+      "origin": "real_cached_public_text",
+      "target_code": "Df4FdsajwWe",
+      "source_permalink": "https://www.threads.com/@mimido1429/post/Df4FdsajwWe",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df4FdsajwWe",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Ủa mọi người ơi, một miếng rửa bát mà giá bằng cả túi miếng rửa bát bình thường thì có gì đặc biệt vậy 😭\n\nMình thấy loại mặt cười này đang được nhiều người mua nên tò mò thật sự.\n\nCó ai dùng Scrub Daddy rồi không? Nó có đáng tiền hơn loại 5–10k ngoài siêu thị không?\n\nMình đang định mua về test trên chảo dầu mỡ. Nếu có ai dùng rồi thì review thật giúp mình với 🥹",
+      "text_excerpt": "Ủa mọi người ơi, một miếng rửa bát mà giá bằng cả túi miếng rửa bát bình thường thì có gì đặc biệt vậy 😭\n\nMình thấy loại mặt cười này đang được nhiều người mua nên tò mò thật sự.\n\nCó ai dùng Scrub Daddy rồi không? Nó có đáng tiền hơn loại 5–10k ngoài siêu thị không?\n\nMình đang định mua về test trên chảo dầu mỡ. Nếu có ai dùng rồi thì review thật giúp mình với 🥹",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=đồ gia dụng:top,đồ gia dụng:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R043",
+      "origin": "real_cached_public_text",
+      "target_code": "Df8tFl2kWer",
+      "source_permalink": "https://www.threads.com/@athirdstarrproduction/post/Df8tFl2kWer",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df8tFl2kWer",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Free Book Download. Available Black Friday Weekend!",
+      "text_excerpt": "Free Book Download. Available Black Friday Weekend!",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=Black Friday:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R044",
+      "origin": "real_cached_public_text",
+      "target_code": "Df8s1JtIGkU",
+      "source_permalink": "https://www.threads.com/@khangan2012_/post/Df8s1JtIGkU",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df8s1JtIGkU",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Cần lắm pass lại những món đồ này ạ 🥺 mình săn sale được ạ ( có bill mua hàng đầy đủ nha) \nMình sẽ giao dịch bằng nick chính cho bạn yên tâm ạ 🫰🏻",
+      "text_excerpt": "Cần lắm pass lại những món đồ này ạ 🥺 mình săn sale được ạ ( có bill mua hàng đầy đủ nha) \nMình sẽ giao dịch bằng nick chính cho bạn yên tâm ạ 🫰🏻",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=săn sale:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R045",
+      "origin": "real_cached_public_text",
+      "target_code": "DftOAsBn75z",
+      "source_permalink": "https://www.threads.com/@changut1905/post/DftOAsBn75z",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.DftOAsBn75z",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Trước dùng acc shopee đăng nhập mấy mã này:\n- 100KHSSEPW1M9K4Z\n- HSSEPRETENTION \n- HSOCTRETENTION \nKo bít đơn sau thì áp đc mã có kí hiệu nào nhỉ ???",
+      "text_excerpt": "Trước dùng acc shopee đăng nhập mấy mã này:\n- 100KHSSEPW1M9K4Z\n- HSSEPRETENTION \n- HSOCTRETENTION \nKo bít đơn sau thì áp đc mã có kí hiệu nào nhỉ ???",
+      "media_status": "no_media_recorded",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=mã shopee:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R046",
+      "origin": "real_cached_public_text",
+      "target_code": "De4rBVqEuYj",
+      "source_permalink": "https://www.threads.com/@shushianngon/post/De4rBVqEuYj",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.De4rBVqEuYj",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Một số khoản chi cố định hàng tháng của một đứa 28t, độc thân ở Sài Gòn:\n* Thuê nhà: 20tr\n* Ăn uống: 6tr\n* Di chuyển: 1–2tr\n* Gym, tennis: 5–7tr\n* ChatGPT, Claude và một đống AI tools: 2–4tr\n* Skincare, mua sắm, đồ gia dụng: 3–5tr\n* gửi ba mẹ: 10-15tr\n* Nuôi một em bé bốn chân: 2tr \n* Các khoản phát sinh ( du lịch, cưới hỏi, shopping 2h khuya) chưa tính 🥲\nNhiều lúc tự hỏi không biết mấy bạn lấy chồng, sinh con rồi thì chi phí mỗi tháng còn như thế nào nữa.",
+      "text_excerpt": "Một số khoản chi cố định hàng tháng của một đứa 28t, độc thân ở Sài Gòn:\n* Thuê nhà: 20tr\n* Ăn uống: 6tr\n* Di chuyển: 1–2tr\n* Gym, tennis: 5–7tr\n* ChatGPT, Claude và một đống AI tools: 2–4tr\n* Skincare, mua sắm, đồ gia dụng: 3–5tr\n* gửi ba mẹ: 10-15tr\n* Nuôi một em bé bốn chân: 2tr \n* Các khoản phát sinh ( du lịch, cưới hỏi, shopping 2h khuya) chưa tính 🥲\nNhiều lúc tự hỏi không biết mấy bạn lấy chồng, sinh con rồi thì chi phí mỗi tháng còn như th…",
+      "media_status": "no_media_recorded",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=đồ gia dụng:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R047",
+      "origin": "real_cached_public_text",
+      "target_code": "Df8pOXbk7dh",
+      "source_permalink": "https://www.threads.com/@quynh.luu.ly/post/Df8pOXbk7dh",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df8pOXbk7dh",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "MẤY BÀ SÀNH TÚI RCM CHO TUI XIN VÀI MẪU TÚI ĐI LÀM OK VỚI. \nTIÊU CHÍ LÀ ĐỪNG ĐAU VAI NHA. \nKHÔNG CẦN RẺ ĐÂU, BỀN ĐẸP LÀ ĐƯỢC.",
+      "text_excerpt": "MẤY BÀ SÀNH TÚI RCM CHO TUI XIN VÀI MẪU TÚI ĐI LÀM OK VỚI. \nTIÊU CHÍ LÀ ĐỪNG ĐAU VAI NHA. \nKHÔNG CẦN RẺ ĐÂU, BỀN ĐẸP LÀ ĐƯỢC.",
+      "media_status": "no_media_recorded",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=shopee:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R048",
+      "origin": "real_cached_public_text",
+      "target_code": "Df8scIQE8hn",
+      "source_permalink": "https://www.threads.com/@fcquangtrung_chunfam/post/Df8scIQE8hn",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df8scIQE8hn",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Cả nhà vào săn sale nháaaa🥳",
+      "text_excerpt": "Cả nhà vào săn sale nháaaa🥳",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=săn sale:top,săn sale:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R049",
+      "origin": "real_cached_public_text",
+      "target_code": "Df6PrybH2w1",
+      "source_permalink": "https://www.threads.com/@tr_linh.2003/post/Df6PrybH2w1",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df6PrybH2w1",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Hôm nay chả phải sale gì mà bên này tung nhiều mã Shopee cho cả bạn mới và bạn cũ anh em ơi\nKhông biết cách lấy để mình chỉ cho",
+      "text_excerpt": "Hôm nay chả phải sale gì mà bên này tung nhiều mã Shopee cho cả bạn mới và bạn cũ anh em ơi\nKhông biết cách lấy để mình chỉ cho",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=mã shopee:top,mã shopee:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R050",
+      "origin": "real_cached_public_text",
+      "target_code": "DbkCFfSgTRP",
+      "source_permalink": "https://www.threads.com/@aintsoshy/post/DbkCFfSgTRP",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.DbkCFfSgTRP",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Hi everyone! \n\nWe’re currently looking for Creators for an upcoming TikTok x Shopee campaign \nRequirements:\n• Active TikTok creator\n• Comfortable creating short-form video content\n• With at least 1,000 followers\n•  Good engagement and authentic audience\n\nIf you’re interested, kindly fill out the form below for our review:\n[public link omitted]\n\nPlease make sure to read all the campaign details and requirements carefully before submitting the form.",
+      "text_excerpt": "Hi everyone! \n\nWe’re currently looking for Creators for an upcoming TikTok x Shopee campaign \nRequirements:\n• Active TikTok creator\n• Comfortable creating short-form video content\n• With at least 1,000 followers\n•  Good engagement and authentic audience\n\nIf you’re interested, kindly fill out the form below for our review:\n[public link omitted]\n\nPlease make sure to read all the campaign details and requirements carefully before submitting the form…",
+      "media_status": "no_media_recorded",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=review shopee:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R051",
+      "origin": "real_cached_public_text",
+      "target_code": "Df7RXL2ktmf",
+      "source_permalink": "https://www.threads.com/@_cim.ngannn_0102_/post/Df7RXL2ktmf",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df7RXL2ktmf",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Quay quảng cáo đồ gia dụng đã tới level này rùi á hã mọi người =))))))))",
+      "text_excerpt": "Quay quảng cáo đồ gia dụng đã tới level này rùi á hã mọi người =))))))))",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=đồ gia dụng:top,đồ gia dụng:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R052",
+      "origin": "real_cached_public_text",
+      "target_code": "Df7_vvkk4WS",
+      "source_permalink": "https://www.threads.com/@catyboyer23/post/Df7_vvkk4WS",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df7_vvkk4WS",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "I need your best Amazon recommendations!! Clothes, perfume, home finds, toddler stuff, beauty… give me ALL the links. I love discovering new favorites 😂💕",
+      "text_excerpt": "I need your best Amazon recommendations!! Clothes, perfume, home finds, toddler stuff, beauty… give me ALL the links. I love discovering new favorites 😂💕",
+      "media_status": "no_media_recorded",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=Black Friday:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R053",
+      "origin": "real_cached_public_text",
+      "target_code": "Df8r4EDAVdQ",
+      "source_permalink": "https://www.threads.com/@thaonguyeno985106633/post/Df8r4EDAVdQ",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df8r4EDAVdQ",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "330 kw\nSăn sale cả nhà ơi😘",
+      "text_excerpt": "330 kw\nSăn sale cả nhà ơi😘",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=săn sale:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R054",
+      "origin": "real_cached_public_text",
+      "target_code": "Df06yvLEjqL",
+      "source_permalink": "https://www.threads.com/@benhimmmm/post/Df06yvLEjqL",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df06yvLEjqL",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "NEWUSERIZJ4C\n100/0 còn sống sót sau 7749 mã người mới khác",
+      "text_excerpt": "NEWUSERIZJ4C\n100/0 còn sống sót sau 7749 mã người mới khác",
+      "media_status": "no_media_recorded",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=mã shopee:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R055",
+      "origin": "real_cached_public_text",
+      "target_code": "Df8lRiaGBt0",
+      "source_permalink": "https://www.threads.com/@to.tlmh/post/Df8lRiaGBt0",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df8lRiaGBt0",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "261110 Shopee Sao Live Đỉnh Chóp - Thái Lê Minh Hiếu\n\nKhoé miệng xinh thật đấy 🥺🥺🥺",
+      "text_excerpt": "261110 Shopee Sao Live Đỉnh Chóp - Thái Lê Minh Hiếu\n\nKhoé miệng xinh thật đấy 🥺🥺🥺",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=shopee:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R056",
+      "origin": "real_cached_public_text",
+      "target_code": "Df8oAfXiPpX",
+      "source_permalink": "https://www.threads.com/@nhbt.trna/post/Df8oAfXiPpX",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df8oAfXiPpX",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Sau nhiều ngày tháng nỗ lực, mình đã có 5400  trong ví Binance. Mừng và vui hết biết🥰. Nghe nói Black Friday mọi người lên danh sách săn sale k ạ . Mong được cf giao lưu với các cao nhân ạ 🥰",
+      "text_excerpt": "Sau nhiều ngày tháng nỗ lực, mình đã có 5400  trong ví Binance. Mừng và vui hết biết🥰. Nghe nói Black Friday mọi người lên danh sách săn sale k ạ . Mong được cf giao lưu với các cao nhân ạ 🥰",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=săn sale:top,săn sale:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R057",
+      "origin": "real_cached_public_text",
+      "target_code": "Devf0qZkRTy",
+      "source_permalink": "https://www.threads.com/@bonghoanho224/post/Devf0qZkRTy",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Devf0qZkRTy",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Nổ mã SHOPEE FOOD và GRAB hôm nay",
+      "text_excerpt": "Nổ mã SHOPEE FOOD và GRAB hôm nay",
+      "media_status": "no_media_recorded",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=mã shopee:top,mã shopee:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R058",
+      "origin": "real_cached_public_text",
+      "target_code": "DcsjfWpCZ9d",
+      "source_permalink": "https://www.threads.com/@breaking_bas/post/DcsjfWpCZ9d",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.DcsjfWpCZ9d",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "First Run Review: Qiaodan Leili 2.0 GT (TG 2.0 GT)\n\nMidsole Foam: 100% Supercritical PEBA Foam (Q-UltraKungFu)\nStack Height: Max stack ~43mm, 8mm drop, no plate\n\nI ordered this from the official Qiaodan Shopee store on August 25 and received it on August 30.\n\nFor context, I’m 5’7”, 60 kg, and a relatively slow runner with a 2:25 half marathon PR.\n\nMy shoe size is usually 9.5 in Western brands and 9 in Chinese brands.",
+      "text_excerpt": "First Run Review: Qiaodan Leili 2.0 GT (TG 2.0 GT)\n\nMidsole Foam: 100% Supercritical PEBA Foam (Q-UltraKungFu)\nStack Height: Max stack ~43mm, 8mm drop, no plate\n\nI ordered this from the official Qiaodan Shopee store on August 25 and received it on August 30.\n\nFor context, I’m 5’7”, 60 kg, and a relatively slow runner with a 2:25 half marathon PR.\n\nMy shoe size is usually 9.5 in Western brands and 9 in Chinese brands.",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=review shopee:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R059",
+      "origin": "real_cached_public_text",
+      "target_code": "DPIvwToDuyj",
+      "source_permalink": "https://www.threads.com/@riviugiadung/post/DPIvwToDuyj",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.DPIvwToDuyj",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "🛒 Top 5 shop bán đồ gia dụng xịn xò bạn nên ghé thử\nHãy click ngay các link để khám phá từng shop & săn deal hời hôm nay nhen! 🏷️",
+      "text_excerpt": "🛒 Top 5 shop bán đồ gia dụng xịn xò bạn nên ghé thử\nHãy click ngay các link để khám phá từng shop & săn deal hời hôm nay nhen! 🏷️",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=đồ gia dụng:top,đồ gia dụng:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R060",
+      "origin": "real_cached_public_text",
+      "target_code": "Df8o7SpjwE6",
+      "source_permalink": "https://www.threads.com/@quietlybuiltwealth/post/Df8o7SpjwE6",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df8o7SpjwE6",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "A. JUST JOINED MY CFW BLACK FRIDAY WAITLIST TOO!!! 🥳💃🎉\n\nFirst M. and now A?! \n\nThe list is GROWING!!! 👀🤗\n\nWe're ONE WEEK away from a $287 course dropping to just $87 for the FIRST 50 buyers\n\nAnd the girls are getting READY 💅💃\n\nPLEASE don't sleep on this one!!! 😴👇",
+      "text_excerpt": "A. JUST JOINED MY CFW BLACK FRIDAY WAITLIST TOO!!! 🥳💃🎉\n\nFirst M. and now A?! \n\nThe list is GROWING!!! 👀🤗\n\nWe're ONE WEEK away from a $287 course dropping to just $87 for the FIRST 50 buyers\n\nAnd the girls are getting READY 💅💃\n\nPLEASE don't sleep on this one!!! 😴👇",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=Black Friday:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R061",
+      "origin": "real_cached_public_text",
+      "target_code": "DflMOltkhE4",
+      "source_permalink": "https://www.threads.com/@nthe_hieuu/post/DflMOltkhE4",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.DflMOltkhE4",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "SĂN SALE CỰC SỐC 11/11 \nSàn sale bao nhiêu tớ sale rẻ hơn\n\nXẢ KHO MỖI NGÀY ĐẾN KHI VIRAL \n\nKho tớ quá trời mỹ phẩm xịn, mới sang bên thread này bán nên tớ cần tương tác, bán không lợi nhuận luôn\nRẻ hơn trên sàn là điều chắc chắn\nBao auth bao check, ship cod toàn quốc không cần cọc￼",
+      "text_excerpt": "SĂN SALE CỰC SỐC 11/11 \nSàn sale bao nhiêu tớ sale rẻ hơn\n\nXẢ KHO MỖI NGÀY ĐẾN KHI VIRAL \n\nKho tớ quá trời mỹ phẩm xịn, mới sang bên thread này bán nên tớ cần tương tác, bán không lợi nhuận luôn\nRẻ hơn trên sàn là điều chắc chắn\nBao auth bao check, ship cod toàn quốc không cần cọc￼",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=săn sale:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R062",
+      "origin": "real_cached_public_text",
+      "target_code": "DfvojXmmrQx",
+      "source_permalink": "https://www.threads.com/@anthonytr1908/post/DfvojXmmrQx",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.DfvojXmmrQx",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Săn sale Shopee tiết kiệm cực đã cho chị em đây ạ ✨\n▫️ Acc sẵn mã Shopee 100K: chỉ 20K\n▫️ Thuê số new tự tạo acc: chỉ 10K\n▫️ Nhận thuê số tất cả dịch vụ, tất cả các app\n🎁 Lấy mã 100K đơn đầu tiên tại: [public link omitted]\nTrực tuyến 24/24, nhắn là có ngay phục vụ chị em 😘",
+      "text_excerpt": "Săn sale Shopee tiết kiệm cực đã cho chị em đây ạ ✨\n▫️ Acc sẵn mã Shopee 100K: chỉ 20K\n▫️ Thuê số new tự tạo acc: chỉ 10K\n▫️ Nhận thuê số tất cả dịch vụ, tất cả các app\n🎁 Lấy mã 100K đơn đầu tiên tại: [public link omitted]\nTrực tuyến 24/24, nhắn là có ngay phục vụ chị em 😘",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=mã shopee:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R063",
+      "origin": "real_cached_public_text",
+      "target_code": "Df6X0fOjEoP",
+      "source_permalink": "https://www.threads.com/@_bestforbex_/post/Df6X0fOjEoP",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df6X0fOjEoP",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "▓Đừng quên BEX Ngọt Ngào của Vườn Hồng sẽ tiếp tục cùng UPRIZE khám phá Công viên Giải trí Shopee trên Sao Thì Sao 2 - Mùa Lễ Hội ngày 27.11 lúc 12h30 nhé.\n▓Link xem: [public link omitted]\n\n#ShopeeSaoThiSao2 #ShopeeLand #ShopeeUPRIZE",
+      "text_excerpt": "▓Đừng quên BEX Ngọt Ngào của Vườn Hồng sẽ tiếp tục cùng UPRIZE khám phá Công viên Giải trí Shopee trên Sao Thì Sao 2 - Mùa Lễ Hội ngày 27.11 lúc 12h30 nhé.\n▓Link xem: [public link omitted]\n\n#ShopeeSaoThiSao2 #ShopeeLand #ShopeeUPRIZE",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=shopee:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R064",
+      "origin": "real_cached_public_text",
+      "target_code": "Df1nms7CD6x",
+      "source_permalink": "https://www.threads.com/@h_roseng/post/Df1nms7CD6x",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df1nms7CD6x",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Săn sale nivea thôi😜. GIẢM SÂU NHÉ MẤY BÀ!",
+      "text_excerpt": "Săn sale nivea thôi😜. GIẢM SÂU NHÉ MẤY BÀ!",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=săn sale:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R065",
+      "origin": "real_cached_public_text",
+      "target_code": "Df2FFUvgRPK",
+      "source_permalink": "https://www.threads.com/@pisharevn/post/Df2FFUvgRPK",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df2FFUvgRPK",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "**🔥D'ALBA:**\n• 21H: Serum xịt áp mã shopee: `0D1721HA` còn 0Đ: [public link omitted]\n• 21H: Set kem chống nắng áp mã shopee: `0D1721HB` còn 0Đ: [public link omitted]\n• 21H: Lưu mã shop giảm 300K, 100K tại: [public link omitted]",
+      "text_excerpt": "**🔥D'ALBA:**\n• 21H: Serum xịt áp mã shopee: `0D1721HA` còn 0Đ: [public link omitted]\n• 21H: Set kem chống nắng áp mã shopee: `0D1721HB` còn 0Đ: [public link omitted]\n• 21H: Lưu mã shop giảm 300K, 100K tại: [public link omitted]",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=mã shopee:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R066",
+      "origin": "real_cached_public_text",
+      "target_code": "Dds8rZPFGPH",
+      "source_permalink": "https://www.threads.com/@dellight__/post/Dds8rZPFGPH",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Dds8rZPFGPH",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "🚨 skincare girlies & K-beauty creators, sharing info!\n\nAda Try & Review Campaign dari Dr. Althea yang lagi open buat creator Instagram 👀✨\n\nYou’ll get:\n🧴 Dr. Althea 345 Relief Cream 50ml — worth Rp470K\n💸 5% Shopee Affiliate Commission\n\nDeliverables-nya:\n— 1x IG Story (texture/product + quick review + Shopee Mall link)\n— 1x IG Reels, min. 30 sec\n— Reels di-mirror ke Shopee Video\n— No draft, jadi content bisa dibuat dengan style kalian sendiri 🤍\n\n📅 Posting: 28 Sep – 16 Oct 2026\n\nYang dicari:",
+      "text_excerpt": "🚨 skincare girlies & K-beauty creators, sharing info!\n\nAda Try & Review Campaign dari Dr. Althea yang lagi open buat creator Instagram 👀✨\n\nYou’ll get:\n🧴 Dr. Althea 345 Relief Cream 50ml — worth Rp470K\n💸 5% Shopee Affiliate Commission\n\nDeliverables-nya:\n— 1x IG Story (texture/product + quick review + Shopee Mall link)\n— 1x IG Reels, min. 30 sec\n— Reels di-mirror ke Shopee Video\n— No draft, jadi content bisa dibuat dengan style kalian sendiri 🤍\n\n📅 …",
+      "media_status": "no_media_recorded",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=review shopee:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R067",
+      "origin": "real_cached_public_text",
+      "target_code": "Df55V4GEsVY",
+      "source_permalink": "https://www.threads.com/@tasgifts_anh/post/Df55V4GEsVY",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df55V4GEsVY",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Tặng quà gì không biết, chứ đồ gia dụng là đảm bảo không nằm im trong góc tủ 😊\n\nINBOX em hỗ trợ tư vấn và báo giá liền tay ạ!\n📲 [phone-like string omitted]",
+      "text_excerpt": "Tặng quà gì không biết, chứ đồ gia dụng là đảm bảo không nằm im trong góc tủ 😊\n\nINBOX em hỗ trợ tư vấn và báo giá liền tay ạ!\n📲 [phone-like string omitted]",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=đồ gia dụng:top,đồ gia dụng:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R068",
+      "origin": "real_cached_public_text",
+      "target_code": "Df8rEHskUA2",
+      "source_permalink": "https://www.threads.com/@celadonca/post/Df8rEHskUA2",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df8rEHskUA2",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Deck Out Gaming - Black Friday Sale - 10% off code: BLACKFRIDAY26\n[public link omitted]\n\nFree shipping over $250 ad",
+      "text_excerpt": "Deck Out Gaming - Black Friday Sale - 10% off code: BLACKFRIDAY26\n[public link omitted]\n\nFree shipping over $250 ad",
+      "media_status": "no_media_recorded",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=Black Friday:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R069",
+      "origin": "real_cached_public_text",
+      "target_code": "Df8rbNFirCG",
+      "source_permalink": "https://www.threads.com/@khangan2012_/post/Df8rbNFirCG",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df8rbNFirCG",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Mình muốn pass lại 2 món mình săn sale được ạ \nMình có bill mua hàng đầy đủ,bạn mua cả 2 mình có fix ạ , hàng chính hãng 100% ạ \nMình sẽ giao dịch bằng nick chính cho mọi người yên tâm ạ",
+      "text_excerpt": "Mình muốn pass lại 2 món mình săn sale được ạ \nMình có bill mua hàng đầy đủ,bạn mua cả 2 mình có fix ạ , hàng chính hãng 100% ạ \nMình sẽ giao dịch bằng nick chính cho mọi người yên tâm ạ",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=săn sale:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R070",
+      "origin": "real_cached_public_text",
+      "target_code": "Df8oFXxiCYU",
+      "source_permalink": "https://www.threads.com/@pdh.io.vn/post/Df8oFXxiCYU",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df8oFXxiCYU",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "🎁 CẬP NHẬT MÃ GIẢM GIÁ HOT:\nMã 30% game thủ lọc acc\n[public link omitted]\n💡 Bật mí một chiếc web cực xịn cho hội nghiện TikTok - Tiki - Shopee - Lazada: hệ thống [public link omitted] Một bên là cột Kèo Thơm & Voucher cập nhật tự động từng phút, một bên là công cụ đổi link hoàn tiền 56.17% hoa hồng theo SĐT. Vào một chỗ vừa lấy được mã giảm giá vừa lấy được tiền hoàn, tiện hết nước chấm 💸🔥\n🛒 Cộng đồng Zalo báo mã Shopee - Lazada sớm nhất: [public link omitted]",
+      "text_excerpt": "🎁 CẬP NHẬT MÃ GIẢM GIÁ HOT:\nMã 30% game thủ lọc acc\n[public link omitted]\n💡 Bật mí một chiếc web cực xịn cho hội nghiện TikTok - Tiki - Shopee - Lazada: hệ thống [public link omitted] Một bên là cột Kèo Thơm & Voucher cập nhật tự động từng phút, một bên là công cụ đổi link hoàn tiền 56.17% hoa hồng theo SĐT. Vào một chỗ vừa lấy được mã giảm giá vừa lấy được tiền hoàn, tiện hết nước chấm 💸🔥\n🛒 Cộng đồng Zalo báo mã Shopee - Lazada sớm nhất: [public…",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=mã shopee:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R071",
+      "origin": "real_cached_public_text",
+      "target_code": "Df7K3oQAXiV",
+      "source_permalink": "https://www.threads.com/@satujohor/post/Df7K3oQAXiV",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df7K3oQAXiV",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "𝗔𝗖𝗖 𝗦𝗛𝗢𝗣𝗘𝗘 𝗖𝗨𝗣 𝟮𝟬𝟮𝟲/𝟮𝟳\n\nHalf Time!!\n\nCông An Hà Nội 1-0 JOHOR DARUL TA’ZIM\n\n#ShopeeCup #LuaskanKuasamuJohor",
+      "text_excerpt": "𝗔𝗖𝗖 𝗦𝗛𝗢𝗣𝗘𝗘 𝗖𝗨𝗣 𝟮𝟬𝟮𝟲/𝟮𝟳\n\nHalf Time!!\n\nCông An Hà Nội 1-0 JOHOR DARUL TA’ZIM\n\n#ShopeeCup #LuaskanKuasamuJohor",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=shopee:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R072",
+      "origin": "real_cached_public_text",
+      "target_code": "DffTFhWHXb1",
+      "source_permalink": "https://www.threads.com/@sandeal.shopee/post/DffTFhWHXb1",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.DffTFhWHXb1",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "🚨 SHHD 80K KHUNG 0H, VÀO ĐẦU TUẦN T2! LIỆU CÓ PHẢI TÍN HIỆU NHÀ LỌC? 👀\n\nĐầu tuần mà Shopee thả loạt mã ngon thế này thì ae đừng ngủ sớm nha 🤣 Lưu sẵn mã, tes thử vận may nhé!\n\n🎟️ Loạt mã 80K/0Đ:\n\nNOVSHHDBVNORTH180\nHSHANOIVCLPNOV80K\nNOVSHHDUSNORTH380\nNOVSHHDBVCENTRAL180\nNOVSHHDBVNORTH380\nNOVSHHDBVNORTH280\nNOVSHHDUSNORTH180\nNOVSHHDUSNORTH380\n\n❤️ Chúc cả nhà vừa săn sale xong ngủ ngon nhaaa! Ai húp được mã nhớ quay lại khoe thành quả với tui nhé 😂",
+      "text_excerpt": "🚨 SHHD 80K KHUNG 0H, VÀO ĐẦU TUẦN T2! LIỆU CÓ PHẢI TÍN HIỆU NHÀ LỌC? 👀\n\nĐầu tuần mà Shopee thả loạt mã ngon thế này thì ae đừng ngủ sớm nha 🤣 Lưu sẵn mã, tes thử vận may nhé!\n\n🎟️ Loạt mã 80K/0Đ:\n\nNOVSHHDBVNORTH180\nHSHANOIVCLPNOV80K\nNOVSHHDUSNORTH380\nNOVSHHDBVCENTRAL180\nNOVSHHDBVNORTH380\nNOVSHHDBVNORTH280\nNOVSHHDUSNORTH180\nNOVSHHDUSNORTH380\n\n❤️ Chúc cả nhà vừa săn sale xong ngủ ngon nhaaa! Ai húp được mã nhớ quay lại khoe thành quả với tui nhé 😂",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=săn sale:top,mã shopee:top,săn sale:recent,mã shopee:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R073",
+      "origin": "real_cached_public_text",
+      "target_code": "DbGG5j3FBHt",
+      "source_permalink": "https://www.threads.com/@miraps.mysg/post/DbGG5j3FBHt",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.DbGG5j3FBHt",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Siapa Mira PS ni ? \n\nJom baca review stories drpd her customers ✨✨\n\nMira PS do MY->SG as well as SG->MY PS service \n\nSigaporeans / yg duk SG yang nak personal shopper service kat MY (Shopee MY/ TikTok MY / Carousell MY and others ) yg mur2 from 2SGD / parcel meh contact I ✨✨\n\nPersonal Shopper service yg trustable dengan review yang bagus!!!!! Terima Kasih kepada customer2 yg dah place order and engage with my service ❤️❤️❤️",
+      "text_excerpt": "Siapa Mira PS ni ? \n\nJom baca review stories drpd her customers ✨✨\n\nMira PS do MY->SG as well as SG->MY PS service \n\nSigaporeans / yg duk SG yang nak personal shopper service kat MY (Shopee MY/ TikTok MY / Carousell MY and others ) yg mur2 from 2SGD / parcel meh contact I ✨✨\n\nPersonal Shopper service yg trustable dengan review yang bagus!!!!! Terima Kasih kepada customer2 yg dah place order and engage with my service ❤️❤️❤️",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=review shopee:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R074",
+      "origin": "real_cached_public_text",
+      "target_code": "Df8s1uoE7oB",
+      "source_permalink": "https://www.threads.com/@gocnho.vintage2/post/Df8s1uoE7oB",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df8s1uoE7oB",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Bào lát phô mai,.. cán sứ vintage châu Âu\nNgoại hình còn đẹp\nGiá: 50k\nIb",
+      "text_excerpt": "Bào lát phô mai,.. cán sứ vintage châu Âu\nNgoại hình còn đẹp\nGiá: 50k\nIb",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=đồ gia dụng:top,đồ gia dụng:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R075",
+      "origin": "real_cached_public_text",
+      "target_code": "Df8itJ5jPI8",
+      "source_permalink": "https://www.threads.com/@drangelrmiller/post/Df8itJ5jPI8",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df8itJ5jPI8",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "I need to invest in a small to moderate sized air fryer. Suggestions on the best ones are welcome...\n\nDr. A",
+      "text_excerpt": "I need to invest in a small to moderate sized air fryer. Suggestions on the best ones are welcome...\n\nDr. A",
+      "media_status": "no_media_recorded",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=Black Friday:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R076",
+      "origin": "real_cached_public_text",
+      "target_code": "Df6gZ-IHQSp",
+      "source_permalink": "https://www.threads.com/@theasta9/post/Df6gZ-IHQSp",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df6gZ-IHQSp",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "Swarovski \nSăn sale holiday 10/12 nhận hàng\n1-2trx ib e báo giá cụ thể \n100% authentic/new/ full box",
+      "text_excerpt": "Swarovski \nSăn sale holiday 10/12 nhận hàng\n1-2trx ib e báo giá cụ thể \n100% authentic/new/ full box",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=săn sale:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R077",
+      "origin": "real_cached_public_text",
+      "target_code": "Df8OjpJCCGp",
+      "source_permalink": "https://www.threads.com/@pdh.io.vn/post/Df8OjpJCCGp",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df8OjpJCCGp",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "🎟️ MÃ VOUCHER SĂN SALE HÔM NAY:\n🟢 Mã SHOPEE 24% ĐƠN TO\n💰 Giảm 24% - Tối đa 3tr - Đơn tối thiểu 3tr\n🔗 Húp tại: [public link omitted]\n⚠️ Mã có sẵn, vào link và tìm bằng từ khóa để áp mã\n💡 Góc tiết kiệm: Trước khi đặt Shopee, Tiki, TikTok, Lazada, ghé [public link omitted] đổi link kèm SĐT nhận hoàn 56.17% hoa hồng 🛍️✨\n🎟️ Húp mã giảm sâu mỗi ngày tại nhóm Zalo: [public link omitted]",
+      "text_excerpt": "🎟️ MÃ VOUCHER SĂN SALE HÔM NAY:\n🟢 Mã SHOPEE 24% ĐƠN TO\n💰 Giảm 24% - Tối đa 3tr - Đơn tối thiểu 3tr\n🔗 Húp tại: [public link omitted]\n⚠️ Mã có sẵn, vào link và tìm bằng từ khóa để áp mã\n💡 Góc tiết kiệm: Trước khi đặt Shopee, Tiki, TikTok, Lazada, ghé [public link omitted] đổi link kèm SĐT nhận hoàn 56.17% hoa hồng 🛍️✨\n🎟️ Húp mã giảm sâu mỗi ngày tại nhóm Zalo: [public link omitted]",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=mã shopee:recent"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R078",
+      "origin": "real_cached_public_text",
+      "target_code": "Df8g365kkib",
+      "source_permalink": "https://www.threads.com/@kul105_/post/Df8g365kkib",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.Df8g365kkib",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "* NGƯỜI MỚI\nCRMNUIGAMERDP100T11 giảm 100/0 ( mã lọc)\n[public link omitted] mã lưu giảm 100/0 ( sinh viên)\n[public link omitted] Mã lưu giảm 100/0 lọc acc ( sinh viên)\nTổng hợp code mã acc cũ, lọc acc\nSH: NOVRETENIZ2 giảm 110/0\nSHHD: HSNOVRETENTION giảm 100/0\nThợ săn: 10GAMERETESBVW5 giảm 100/0\nHSBACKTOSCHOOL1311 giảm 60/65",
+      "text_excerpt": "* NGƯỜI MỚI\nCRMNUIGAMERDP100T11 giảm 100/0 ( mã lọc)\n[public link omitted] mã lưu giảm 100/0 ( sinh viên)\n[public link omitted] Mã lưu giảm 100/0 lọc acc ( sinh viên)\nTổng hợp code mã acc cũ, lọc acc\nSH: NOVRETENIZ2 giảm 110/0\nSHHD: HSNOVRETENTION giảm 100/0\nThợ săn: 10GAMERETESBVW5 giảm 100/0\nHSBACKTOSCHOOL1311 giảm 60/65",
+      "media_status": "no_media_recorded",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=shopee:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R079",
+      "origin": "real_cached_public_text",
+      "target_code": "DflhzNYH027",
+      "source_permalink": "https://www.threads.com/@n.thzuy33/post/DflhzNYH027",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.DflhzNYH027",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "‼️ GIẢM 15K đơn 0Đ Grabfood nè\n10hanngonvoikibong\n👉🏻 Nhóm săn sale [public link omitted]",
+      "text_excerpt": "‼️ GIẢM 15K đơn 0Đ Grabfood nè\n10hanngonvoikibong\n👉🏻 Nhóm săn sale [public link omitted]",
+      "media_status": "present_unread",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=săn sale:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    },
+    {
+      "case_id": "R080",
+      "origin": "real_cached_public_text",
+      "target_code": "DOaIEf9EzzM",
+      "source_permalink": "https://www.threads.com/@namiraziza/post/DOaIEf9EzzM",
+      "source_file": "reports/threads-content-research-20261120/search-sample.json",
+      "source_locator": "posts.DOaIEf9EzzM",
+      "observed_at": "2026-11-20T03:37:59.557476+00:00",
+      "case_kind": "cached_original",
+      "text": "NEED KOL FOR REVIEW PRODUCT SALAH SATU BRAND FACE CARE \n\nSOW:\n- 1x Video Review Product Reels/Tiktok (Pilih Salah Satu)\n- 1x Marketplace Review (Shopee, Tiktokshop, Tokped)\n- Open Collab Post with Brand\n- kerkun\n- Owning Content for Brand Future Needs\n- ⁠Post Timeline Sept-Oct 2025\n- ⁠all gender\n- ⁠MINFOLL 100K IG/TT\n\nBUDGET : 1,6 JT - nett\n\nDM aku buat link pendaftarannya ya🥰",
+      "text_excerpt": "NEED KOL FOR REVIEW PRODUCT SALAH SATU BRAND FACE CARE \n\nSOW:\n- 1x Video Review Product Reels/Tiktok (Pilih Salah Satu)\n- 1x Marketplace Review (Shopee, Tiktokshop, Tokped)\n- Open Collab Post with Brand\n- kerkun\n- Owning Content for Brand Future Needs\n- ⁠Post Timeline Sept-Oct 2025\n- ⁠all gender\n- ⁠MINFOLL 100K IG/TT\n\nBUDGET : 1,6 JT - nett\n\nDM aku buat link pendaftarannya ya🥰",
+      "media_status": "no_media_recorded",
+      "context": [],
+      "context_limits": [
+        "Author statements/claims are unverified. No full chronological thread or current freshness.",
+        "queries=review shopee:top"
+      ],
+      "freshness": "historical_only_do_not_send",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "topic_label": null,
+        "fact_status": null,
+        "context_sufficient": null,
+        "decision": null,
+        "bot_target": null,
+        "voice_rating": null,
+        "notes": null
+      },
+      "model_shadow": null
+    }
+  ]
+}

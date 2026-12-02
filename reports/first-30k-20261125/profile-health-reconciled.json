@@ -1,0 +1,22 @@
+{
+  "at": "2026-11-25T13:11:31.298655+00:00",
+  "account": "us28qt",
+  "basis": "Same stored instagram_5 context: no login/challenge, visible owner-only Edit profile on expected handle, owner composer and Insights screenshot reviewed; cached handle not used as identity proof",
+  "nav_probe_limitation": "selector did not find nav anchor; nonessential corroboration; original ambiguous results preserved",
+  "method": "existing session.mark(True) after actual live verification",
+  "before": {
+    "login_status": "INVALID",
+    "is_active": false,
+    "last_login_check": 1795509195,
+    "stored_error_present": true
+  },
+  "after": {
+    "login_status": "ACTIVE",
+    "is_active": false,
+    "last_login_check": 1795612291,
+    "error_cleared": true
+  },
+  "isolation_unchanged": true,
+  "other_account_not_mutated": true,
+  "application_code_changed": false
+}

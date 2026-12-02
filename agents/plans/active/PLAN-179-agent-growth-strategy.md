@@ -4,7 +4,7 @@
 
 | Mục | Giá trị |
 |---|---|
-| Trạng thái | Execution Done — đã nạp mã; Claude/Anti verify và kết quả48h pending |
+| Trạng thái | Owner stopped under PLAN-185; implementation/history retained; no restart until direction is reselected |
 | Executor | Codex |
 | TASK | TASK-065 |
 | Liên quan | PLAN-176, PLAN-178, PLAN-172, ADR-066, ADR-067 |

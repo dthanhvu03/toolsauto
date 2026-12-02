@@ -9,6 +9,7 @@ lịch sử. Nút bấm và chữ gõ của từng phân hệ đi qua AdminRoute
 
 from __future__ import annotations
 
+import html
 import json
 import re
 import sqlite3
@@ -76,6 +77,7 @@ from cashback_bot.admin.ui import (
     money_settings_text,
     money_text,
     money_todo,
+    unbilled_line,
     more_text,
     policy_text,
     rank_text,
@@ -386,6 +388,9 @@ class AdminPanel:
                  f"{day.links} link")
         if snap.settled:
             today += f"\n💼 Anh thực nhận (các kỳ đã về): <b>{format_vnd(snap.owner_vnd)}</b>"
+        pending = unbilled_line(snap.customers)
+        if pending:
+            today += "\n" + pending
         return todo, today
 
     def _wallet_on(self) -> bool:
@@ -402,11 +407,35 @@ class AdminPanel:
             review = conn.execute(
                 f"SELECT COUNT(*) FROM shopee_conversions WHERE matched_link_id IS NOT NULL AND {VALIDATION_LISTS['alert'][1]}"
             ).fetchone()[0]
+            latest = conn.execute(
+                """
+                SELECT c.item_name, c.net_commission_vnd, e.commission_vnd, e.cashback_vnd, e.fee_vnd, e.tax_vnd
+                FROM shopee_conversions c
+                LEFT JOIN cashback_entries e ON e.conversion_id = c.conversion_id
+                WHERE c.matched_link_id IS NOT NULL
+                ORDER BY COALESCE(c.purchase_time, c.created_at) DESC LIMIT 1
+                """
+            ).fetchone()
+        latest_line = ""
+        if latest is not None:
+            name = html.escape((latest["item_name"] or "Đơn")[:42])
+            if latest["cashback_vnd"] is None:
+                latest_line = f"Đơn mới: {name} · Shopee báo {format_vnd(int(latest['net_commission_vnd'] or 0))} · chưa ghi sổ\n"
+            else:
+                owner = (int(latest["commission_vnd"]) - int(latest["cashback_vnd"])
+                         - int(latest["fee_vnd"] or 0) - int(latest["tax_vnd"] or 0))
+                latest_line = (
+                    f"Đơn mới: {name}\n"
+                    f"Shopee báo <b>{format_vnd(int(latest['commission_vnd']))}</b> · "
+                    f"khách <b>{format_vnd(int(latest['cashback_vnd']))}</b> · "
+                    f"anh <b>{format_vnd(owner)}</b>\n"
+                )
         return (
             "⚙️ Quản trị › <b>Đơn &amp; hoa hồng</b>\n\n"
             f"Đơn qua link bot: 🛒 Shopee <b>{counts.get('shopee', 0)}</b> · 🎵 TikTok <b>{counts.get('tiktok', 0)}</b>\n"
-            f"Cần kiểm tra: <b>{review}</b>\n\n"
-            "• 🧾 Duyệt hoa hồng: trạng thái hoa hồng từng đơn (cả Shopee và TikTok).\n"
+            f"Cần kiểm tra: <b>{review}</b>\n"
+            f"{latest_line}\n"
+            "• 🧾 Duyệt hoa hồng: từng đơn có 3 số — Shopee báo, khách nhận, phần của anh.\n"
             "• 🔎 Theo dõi đơn: đơn chờ lâu hoặc vắng trong báo cáo Shopee.\n"
             "ⓘ Shopee trả tiền theo kỳ: xem 💰 Tiền &amp; ví → 💳 Kỳ thanh toán Shopee."
         )

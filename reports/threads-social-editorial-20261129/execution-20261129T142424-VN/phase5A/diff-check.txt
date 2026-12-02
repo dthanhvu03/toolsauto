@@ -1,0 +1,2 @@
+COMMAND: ['git', 'diff', '--check', '--', 'app/features/threads/growth/public_actions.py', 'app/features/threads/growth/storage.py', 'app/features/threads/growth/browser.py', 'tests/test_threads_public_actions.py']
+EXIT=0

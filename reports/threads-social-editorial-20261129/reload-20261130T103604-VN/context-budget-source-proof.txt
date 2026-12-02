@@ -1,0 +1,120 @@
+320: CONTEXT_MAX_NODES = 12000
+321: CONTEXT_MAX_POSTS = 128
+322: CONTEXT_MAX_CHARS = 16000
+323: 
+324: 
+325: def _context_url(url: str) -> Optional[tuple[str, str, str]]:
+
+365:     if parsed is None:
+366:         return _context_snapshot("held", "invalid_context_url", "", own)
+367:     url, url_author, url_code = parsed
+368:     if type(max_turns) is not int or not 1 <= max_turns <= 6 or type(max_nodes) is not int or not 1 <= max_nodes <= CONTEXT_MAX_NODES:
+369:         return _context_snapshot("held", "invalid_context_bounds", url, own)
+370:     if any(value is not None and (not isinstance(value, str) or not _CONTEXT_ID.fullmatch(value))
+371:            for value in (focus_thread_id, expected_root_id)):
+372:         return _context_snapshot("held", "invalid_context_identity", url, own)
+373:     if not isinstance(payloads, (list, tuple)) or len(payloads) > 16:
+374:         return _context_snapshot("held", "context_budget_exceeded", url, own)
+375:     stack, visited, records, aliases, direct = [(item, 0) for item in payloads], 0, {}, {}, set()
+376:     while stack:
+377:         node, depth = stack.pop()
+378:         visited += 1
+379:         if visited > max_nodes or depth > 40:
+380:             return _context_snapshot("held", "context_budget_exceeded", url, own)
+381:         if isinstance(node, dict):
+382:             user, caption, code = node.get("user"), node.get("caption"), node.get("code")
+383:             if (isinstance(code, str) and _CONTEXT_ID.fullmatch(code) and isinstance(user, dict)
+384:                     and isinstance(user.get("username"), str) and user["username"]
+385:                     and isinstance(caption, dict) and isinstance(caption.get("text"), str) and caption["text"]):
+386:                 info = node.get("text_post_app_info")
+387:                 info = info if isinstance(info, dict) else {}
+388:                 flat_info = {key: info.get(key) if type(info.get(key)) is bool else None
+389:                              for key in ("is_reply", "has_viewer_replied", "can_reply")}
+390:                 reply_author = info.get("reply_to_author")
+391:                 if isinstance(reply_author, dict) and isinstance(reply_author.get("username"), str):
+392:                     flat_info["reply_to_author"] = {"username": reply_author["username"]}
+393:                 taken_at = node.get("taken_at")
+394:                 flat = {"code": code, "user": {"username": user["username"]},
+395:                         "caption": {"text": caption["text"]},
+396:                         "taken_at": taken_at if type(taken_at) in (str, int, float) else None,
+397:                         "text_post_app_info": flat_info}
+398:                 post = replace(posts_from_payload(flat, "context", keep_closed=True)[0], **_post_context_fields(node))
+399:                 previous = records.get(code)
+400:                 parents, roots = _relation_refs(node, _PARENT_KEYS), _relation_refs(node, _ROOT_KEYS)
+401:                 kind = info.get("is_reply") if type(info.get("is_reply")) is bool else None
+402:                 if len(post.content) > CONTEXT_MAX_CHARS:
+403:                     return _context_snapshot("held", "context_text_budget_exceeded", url, own)
+404:                 if post.media_presence is True and post.media_context_sha256 is None:
+405:                     return _context_snapshot("held", "media_metadata_unavailable", url, own)
+406:                 if previous:
+407:                     old = previous["post"]
+408:                     if (old.author.lower(), old.content) != (post.author.lower(), post.content):
+409:                         return _context_snapshot("ambiguous", "conflicting_post_identity", url, own)
+410:                     if kind is not None and previous["kind"] is not None and kind != previous["kind"]:
+411:                         return _context_snapshot("ambiguous", "conflicting_post_kind", url, own)
+412:                     if old.media_context_sha256 and post.media_context_sha256 and old.media_context_sha256 != post.media_context_sha256:
+413:                         return _context_snapshot("ambiguous", "media_changed_during_read", url, own)
+414:                     if post.media_context_sha256 is None:
+415:                         post = replace(post, media_context_sha256=old.media_context_sha256)
+416:                     parents = tuple(dict.fromkeys((*previous["parents"], *parents)))
+417:                     roots = tuple(dict.fromkeys((*previous["roots"], *roots)))
+418:                     kind = kind if kind is not None else previous["kind"]
+419:                     if old.media_presence is True or post.media_presence is True:
+420:                         post = replace(post, media_presence=True, media_understanding="unread")
+421:                     elif post.media_presence is None:
+422:                         post = replace(post, media_presence=old.media_presence, media_understanding=old.media_understanding)
+423:                     if post.created_at is None:
+424:                         post = replace(post, created_at=old.created_at)
+425:                 records[code] = {"post": post, "parents": parents, "roots": roots, "kind": kind}
+426:                 direct.update(item.thread_id for item in replies_to_me(flat, own or ""))
+427:                 for raw in (code, node.get("id"), node.get("pk")):
+428:                     if isinstance(raw, (str, int)) and not isinstance(raw, bool) and _CONTEXT_ID.fullmatch(str(raw)):
+429:                         if str(raw) in aliases and aliases[str(raw)] != code:
+430:                             return _context_snapshot("ambiguous", "conflicting_native_identity", url, own)
+431:                         aliases[str(raw)] = code
+432:                 if len(records) > CONTEXT_MAX_POSTS:
+433:                     return _context_snapshot("held", "context_budget_exceeded", url, own)
+434:             values = list(node.values())
+435:         elif isinstance(node, (list, tuple)):
+436:             values = node
+437:         else:
+438:             continue
+439:         if len(values) > max_nodes - visited:
+440:             return _context_snapshot("held", "context_budget_exceeded", url, own)
+
+480:     root_id = path[-1]
+481:     if url_code not in path or (expected_root_id is not None and expected_root_id != root_id):
+482:         return _context_snapshot("ambiguous", "root_or_branch_mismatch", url, own, target=target)
+483:     related, paths = set(path[:-1]), {focus: path}
+484:     for code, item in records.items():
+485:         candidate, why = chain(code)
+486:         roots = {aliases.get(ref) for ref in item["roots"]}
+487:         if candidate is None:
+488:             if (root_id in roots or any(aliases.get(ref) in related | {root_id} for ref in item["parents"])
+489:                     or code in direct):
+490:                 return _context_snapshot("ambiguous", why, url, own, target=target)
+491:             continue
+492:         if candidate[-1] != root_id:
+493:             continue
+494:         if roots and roots != {root_id}:
+495:             return _context_snapshot("ambiguous", "root_relation_mismatch", url, own, target=target)
+496:         if focus_thread_id is None and url_code in candidate:
+497:             related.add(code)
+498:             paths[code] = candidate
+499:     related.discard(root_id)
+
+765:             self._check_session()
+766:             actual = _context_url(self.page.url)
+767:             if actual is None or actual[1:] != parsed[1:]:
+768:                 return _context_snapshot("held", "context_redirected", url, own)
+769:             payloads = [*self._embedded_payloads(wide=True, strict=True), *self._payloads]
+770:         except ThreadsSessionInvalidError:
+771:             raise
+772:         except Exception:
+773:             return _context_snapshot("held", "context_read_error", url, own)
+774:         return thread_context_from_payloads(payloads, url, own_handle=own,
+775:                                             focus_thread_id=focus_thread_id,
+776:                                             expected_root_id=expected_root_id, max_turns=max_turns)
+777: 
+778:     # ── trả lời lại / bài riêng (PLAN-159) ─────────────────────
+779:     def replies_to_me(self, reply_url: str) -> List[ScannedPost]:

@@ -1,0 +1,54 @@
+{
+  "read_only_approved_reconstruction": [
+    {
+      "key": "opener:us28qt:DgWyzRLjmkH",
+      "reconstructed_status": "complete",
+      "root_match": true,
+      "reconstructed_missing_media_hash_matches_saved": false,
+      "reconstructed_receipt_valid": false,
+      "material_context_equal": true,
+      "saved_reader_hash": "88e4ff95b36e2801a0adf37fb79ec220869f6f6990798323ab361f43c9c2cf9b",
+      "reconstructed_reader_hash": "43bd6836ba07bfefe1c19406d0b4d8f642bc9bdcd7bb7057b627c93adde397f6"
+    },
+    {
+      "key": "opener:us28qt:DgWTOplksK-",
+      "reconstructed_status": "complete",
+      "root_match": true,
+      "reconstructed_missing_media_hash_matches_saved": false,
+      "reconstructed_receipt_valid": false,
+      "material_context_equal": true,
+      "saved_reader_hash": "4e8593057561be85fb5ea5e88e6dbc03b3a7524b73c112618a4a251f0ea1c976",
+      "reconstructed_reader_hash": "a9fd4da1361882850fecb114c9d602bb070e283c2d7e989b94f9516196b43d55"
+    }
+  ],
+  "synthetic_media_url_change": {
+    "statuses": [
+      "complete",
+      "complete"
+    ],
+    "same_root_author_text_parent": true,
+    "same_worker_material": true,
+    "reader_hash_changed": true,
+    "post_media_hash_changed": true,
+    "limitation": "Synthetic CDN URL change proves raw metadata participates in hash, not actual live approved-hold cause."
+  },
+  "synthetic_counter_change": {
+    "same_hash": true,
+    "observed_counts": [
+      0,
+      0,
+      0
+    ],
+    "note": "Reader strips counters before snapshot, so not a demonstrated hash drift source."
+  },
+  "exact_worker_visible_path_unfiltered_repro": {
+    "captured_payloads": 24,
+    "screened_payloads": 1,
+    "read_thread_context_equivalent_filtered_status": "complete",
+    "read_thread_context_equivalent_filtered_reason": "bounded_visible_context",
+    "actual_worker_visible_social_context_status": "held",
+    "actual_worker_visible_social_context_reason": "context_budget_payloads",
+    "actual_worker_context_hold_reason": "reader_context_budget_payloads",
+    "scope": "Exact worker preflight method called with fake browser and same payloads, no browser/network/DB mutation."
+  }
+}

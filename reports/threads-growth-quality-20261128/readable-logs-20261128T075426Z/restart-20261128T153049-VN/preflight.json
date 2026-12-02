@@ -1,0 +1,14 @@
+{
+  "requested_at_vn": "2026-11-28T15:30:49.130143+07:00",
+  "target": {
+    "name": "Threads_Growth",
+    "pm_id": 8,
+    "pid": 2528734,
+    "status": "online",
+    "restart_time": 3,
+    "pm_uptime": 1795850603396
+  },
+  "source_hashes_match_verified": true,
+  "log_offset_before": 433365,
+  "only_authorized_operation": "pm2 restart Threads_Growth"
+}

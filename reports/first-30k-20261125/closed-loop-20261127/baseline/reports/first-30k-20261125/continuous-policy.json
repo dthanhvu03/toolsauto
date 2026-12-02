@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "plan": "PLAN-194",
+  "enabled": true,
+  "account": "us28qt",
+  "source": "p30k_cb_20261125",
+  "allowed_url": "https://t.me/zt_shopee_bot?start=p30k_cb_20261125",
+  "target_new_realized_net_vnd": 30000,
+  "target_deadline": null,
+  "heartbeat_interval_minutes": 5,
+  "max_actions_24h": 3,
+  "min_spacing_seconds": 2700,
+  "max_original_posts_24h": 1,
+  "author_cooldown_days": 7,
+  "context_max_age_seconds": 900,
+  "per_cycle_actions": 1,
+  "max_search_queries_per_cycle": 3,
+  "scope": "Cashbot relevant buyer help and organic acquisition; owner-authorized non-promotional community comments for both Cashbot and AI Pass Store audiences; Store paid-sales promotion remains held until funding/checkout/product verified",
+  "store_paid_promotion_enabled": false,
+  "no_additional_money_authorized": true,
+  "legacy_workers_keep_stopped": true,
+  "allowed_kinds": [
+    "original",
+    "comment",
+    "reply"
+  ],
+  "unknown_attempt_pauses_public_actions": true,
+  "quiet_hours": "inherit_current_runtime",
+  "notification": "meaningful_verified_action_or_business_delta_or_changed_blocker_only",
+  "auth_on_failure": "no_bypass; actual saved-profile owner proof before any health refresh",
+  "voice_foundation": "docs/GENZ_VOICE_FOUNDATION_V1.json",
+  "voice_status": "use_contextual_guidance_not_claim_human_performance",
+  "explicit_owner_authorization": "em có plugin angent nào không, em phải làm liên tục chứ",
+  "created_at": "2026-11-25T13:25:11.005918+00:00",
+  "community_engagement": {
+    "enabled": true,
+    "owner_authorized_on": "2026-11-26",
+    "audiences": [
+      "cashbot",
+      "ai_pass_store"
+    ],
+    "topics": [
+      "everyday life",
+      "light entertainment",
+      "shopping",
+      "saving",
+      "AI tools",
+      "work",
+      "study"
+    ],
+    "style": "contextual helpful observation or light humor; no fake experience/testimonial",
+    "buyer_intent_required": false,
+    "link_or_cta_required": false,
+    "shared_existing_limits": true,
+    "store_sales_hold_preserved": true,
+    "ranking_effect": "unproven; record actual visible counters/sort/time only",
+    "attribution": "linkless participation has no proven per-comment customer or revenue attribution",
+    "selection": "ordinary For you feed first; read context/replies; contextual joke/help or relevant permitted offer"
+  },
+  "direct_shopee_links": {
+    "owner_authorized_in_principle": true,
+    "enabled": false,
+    "reason": "Current helper only allows exact approved Cashbot URL; needs freshly inspected item and bounded tested exact-link support before sending",
+    "no_stale_trial_link_reuse": true
+  },
+  "research_cadence_note": "Owner wants shorter gaps:5min read/research/check-ins; public limits and1800s helper bucket unchanged; no continuous-between-turns promise",
+  "priority_goal": {
+    "id": "store30k_1h_20261126T023055Z",
+    "file": "store-hour-goal-20261126T023055Z.json",
+    "business": "AI Pass Store",
+    "metric": "new_paid_delivered_order_contribution_vnd",
+    "target_vnd": 30000,
+    "started_at": "2026-11-26T02:30:55Z",
+    "deadline_at": "2026-11-26T03:30:55Z",
+    "window_type": "one_fixed_one_hour_trial_not_recurring_hourly",
+    "extra_money_or_sales_hold_permission": false
+  },
+  "hour_goal_notification": "One meaningful result at/afterfixeddeadline;no repeated reminder orguarantee;routinechecksquiet"
+}

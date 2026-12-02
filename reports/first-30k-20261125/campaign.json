@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "plan": "PLAN-193",
+  "task": "TASK-080",
+  "created_at": "2026-11-25T12:50:17.406Z",
+  "target": {
+    "currency": "VND",
+    "new_realized_net": 30000,
+    "period": "first_trial_total_not_daily",
+    "deadline": null,
+    "status": "pending_not_achieved",
+    "actual_net_vnd": null,
+    "cost_allocation_status": "unverified"
+  },
+  "account": "us28qt",
+  "source": "p30k_cb_20261125",
+  "url": "https://t.me/zt_shopee_bot?start=p30k_cb_20261125",
+  "slot": "first-30k-20261125-cashbot-01",
+  "text": "đang ngắm món nào trên shopee thì thử gửi link qua Cashbot trước khi chốt nha. bot gửi lại link mua, có số hoàn dự kiến thì xem thêm được bớt bao nhiêu.\n\nđơn phải được ghi nhận, đủ điều kiện và shopee trả hoa hồng rồi tiền hoàn mới vào ví, không phải đặt xong là rút liền.\n\nmình vận hành bot này, có nhận hoa hồng tiếp thị liên kết.\nhttps://t.me/zt_shopee_bot?start=p30k_cb_20261125",
+  "max_original_posts": 1,
+  "paid_ad_budget_vnd": 0,
+  "additional_fatcat_funding_authorized_vnd": 0,
+  "store_paid_campaign": "held_funding_payment_and_product_verification",
+  "legacy_growth_workers": "keep_stopped",
+  "schedule_created": false,
+  "publications": [
+    {
+      "post_url": "https://www.threads.com/@us28qt/post/DgKnOdxmJRP",
+      "verified_at": "2026-11-25T13:17:33.297878+00:00",
+      "submit_count": 1
+    }
+  ],
+  "sha256": "e2119684b356728bbd6f4e59fd19727aad9ba9f2ee97be882e4279c1baefc596",
+  "status": "one_cashbot_post_live_outcome_pending"
+}

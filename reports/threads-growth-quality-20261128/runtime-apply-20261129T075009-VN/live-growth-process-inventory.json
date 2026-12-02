@@ -1,0 +1,9 @@
+{
+  "processes": [
+    {
+      "pid": 3269070,
+      "program": "/home/vu/toolsauto/app/features/threads/growth/worker.py"
+    }
+  ],
+  "browser_parents_snapshot": []
+}

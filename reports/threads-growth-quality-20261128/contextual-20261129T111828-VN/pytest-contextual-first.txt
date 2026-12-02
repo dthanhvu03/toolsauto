@@ -1,0 +1,15 @@
+F...................................................................     [100%]
+=================================== FAILURES ===================================
+_ test_contextual_buyer_reaches_agent_and_sender_without_lexical_veto[M\xecnh s\u1eafp \u0111\u1eb7t m\xf3n b\xean s\xe0n cam m\xe0 ph\xed v\u1eadn chuy\u1ec3n cao qu\xe1, c\xf3 c\xe1ch n\xe0o ti\u1ebft ki\u1ec7m h\u01a1n kh\xf4ng?] _
+tests/test_threads_growth.py:3150: in test_contextual_buyer_reaches_agent_and_sender_without_lexical_veto
+    assert report.opportunities_reviewed == report.ingested == report.posted == 1
+E   AssertionError: assert 1 == 0
+E    +  where 1 = CycleReport(scanned=1, ingested=1, auto=0, pending=1, posted=0, failed=0, quota_note='', errors=[], posted_items=[], o...ent=0, help_replies_sent=0, keyword_stats={'nguồn tìm kiếm': {'found': 1, 'qualified': 1, 'ingested': 1, 'posted': 0}}).ingested
+E    +  and   0 = CycleReport(scanned=1, ingested=1, auto=0, pending=1, posted=0, failed=0, quota_note='', errors=[], posted_items=[], o...ent=0, help_replies_sent=0, keyword_stats={'nguồn tìm kiếm': {'found': 1, 'qualified': 1, 'ingested': 1, 'posted': 0}}).posted
+------------------------------ Captured log call -------------------------------
+WARNING  app.features.threads.growth.config:config.py:192 growth: profile 'profile' không có trong ACCOUNTS — ghi là us28qt
+=========================== short test summary info ============================
+FAILED tests/test_threads_growth.py::test_contextual_buyer_reaches_agent_and_sender_without_lexical_veto[M\xecnh s\u1eafp \u0111\u1eb7t m\xf3n b\xean s\xe0n cam m\xe0 ph\xed v\u1eadn chuy\u1ec3n cao qu\xe1, c\xf3 c\xe1ch n\xe0o ti\u1ebft ki\u1ec7m h\u01a1n kh\xf4ng?]
+1 failed, 67 passed, 251 deselected in 4.26s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1

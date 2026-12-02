@@ -1,0 +1,65 @@
+{
+  "checks": [
+    {
+      "command": [
+        "venv/bin/python",
+        "reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py",
+        "tests/test_threads_public_actions.py",
+        "tests/test_threads_context_reader.py",
+        "tests/test_threads_social_storage.py",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "--tb=short"
+      ],
+      "exit": 0,
+      "output_tail": [
+        "........................................................................ [ 43%]",
+        "........................................................................ [ 65%]",
+        "........................................................................ [ 87%]",
+        "...........................................                              [100%]",
+        "331 passed in 15.77s",
+        "SOCKET_CONNECT_ATTEMPTS=0",
+        "VERIFY_EXIT=0"
+      ]
+    },
+    {
+      "command": [
+        "venv/bin/python",
+        "-m",
+        "ruff",
+        "check",
+        "app/features/threads/growth/browser.py",
+        "tests/test_threads_public_actions.py"
+      ],
+      "exit": 0,
+      "output_tail": [
+        "All checks passed!"
+      ]
+    },
+    {
+      "command": [
+        "venv/bin/python",
+        "-m",
+        "py_compile",
+        "app/features/threads/growth/browser.py",
+        "tests/test_threads_public_actions.py"
+      ],
+      "exit": 0,
+      "output_tail": []
+    }
+  ],
+  "actual_native_replay": {
+    "mode": "Offline replay of saved actual native data only; not a fresh live proof or outcome transition",
+    "before_result": null,
+    "after_reply_code": "DgXj2dqGCoY",
+    "after_parent_code": "DgXBHbFNgY5",
+    "after_canonical_validators_pass": true,
+    "historical_observed_at": "2026-11-30T14:51:36.059540+00:00",
+    "input_sha256": "4df8fef8ef9196b391b924efc3ced126c5f63da0ef39ce12c08fcf38e45e1c82"
+  },
+  "changed_files": [
+    "app/features/threads/growth/browser.py",
+    "tests/test_threads_public_actions.py"
+  ]
+}

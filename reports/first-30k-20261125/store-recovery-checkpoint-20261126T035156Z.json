@@ -1,0 +1,24 @@
+{
+  "status": "next_sale_packet_cycle_checkpoint_and_handoff_verified",
+  "packet": "STORE-NEXT-SALE-20261126.md",
+  "packet_sha256": "549f4f1ed8849330b9c83a95b3833a2c77ec1926fc57ac9a113420c469884691",
+  "cycle_report": "continuous-cycle-20261126T035156Z.json",
+  "checkpoint": {
+    "status": "checkpointed",
+    "report": "continuous-cycle-20261126T035156Z.json",
+    "sha256": "3d8e749d975b4f465fdd83aaee8f31d81d6731170d308268c8bb41d3144ed566",
+    "last_cycle_at": "2026-11-26T03:51:56.310140+00:00",
+    "trigger": "owner_continuation",
+    "submit_permitted": false
+  },
+  "readback_checks": {
+    "report": true,
+    "hash": true,
+    "metrics": true,
+    "history_unchanged": true,
+    "enabled_pause_unchanged": true,
+    "closed_goal_file_unchanged": true
+  },
+  "docs_preserve_original_bytes": true,
+  "closed_goal_notification_untouched": true
+}

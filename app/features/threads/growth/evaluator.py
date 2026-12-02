@@ -15,7 +15,12 @@ from typing import Optional, Tuple
 
 from app.core.ai.use_cases import AIPurpose, AIUseCases
 from app.features.psych_kb.prompting import guidance_block
-from app.features.threads.growth.acquisition import is_seller_offer, qualify_help_reply_copy, qualify_reply_copy
+from app.features.threads.growth.acquisition import (
+    is_seller_offer,
+    matched_product,
+    qualify_help_reply_copy,
+    qualify_reply_copy,
+)
 from app.features.threads.growth.config import (
     CASHBOT_ZALO_NAME,
     CASHBOT_ZALO_URL,
@@ -37,17 +42,39 @@ SHOPEE_SIGNALS = (
     "sale 11/11", "sale 12/12", "sale lương về",
 )
 AI_SIGNALS = (
-    "chatgpt", "chat gpt", "claude", "canva", "capcut", "midjourney", "elsa speak",
+    "chatgpt", "chat gpt", "claude", "canva", "capcut", "muse", "gemini", "midjourney", "elsa speak",
     "bản quyền", "mua acc", "tool ai", "gpt 4", "gpt-4", "tài khoản ai", "acc ai",
     "mua pro", "gói pro", "tài khoản pro", "acc pro", "pass store", "nâng cấp tài khoản",
 )
 
 
-_CAPCUT_OFFER = "CapCut Pro 30 ngày, tài khoản cấp sẵn, đăng nhập tối đa 2 thiết bị; xem mô tả và giá hiện tại trong bot."
+_SAFE_BY_PRODUCT = {
+    "capcut": "Shop có CapCut Pro 7 ngày, xem mô tả và giá hiện tại trong bot.",
+    "muse": "Shop có Muse AI 1 tỷ token, bảo hành 2 ngày, xem mô tả và giá hiện tại trong bot.",
+    "gemini": "Shop có Gemini Plus 6 tháng, xem mô tả và giá hiện tại trong bot.",
+}
 _SAFE_FALLBACK = {
-    TargetBot.AI_STORE: "Shop có gói " + _CAPCUT_OFFER,
+    TargetBot.AI_STORE: _SAFE_BY_PRODUCT["capcut"],
     TargetBot.CASHBOT: "Bạn có thể dán link món vào bot để xem số hoàn dự kiến và điều kiện áp dụng nhé.",
 }
+_OFFER_LINES = {
+    "capcut": "CapCut Pro 7 ngày. Không nói 30 ngày, 6 tháng hay 1 năm.",
+    "muse": "Muse AI 1 tỷ token, bảo hành đúng 2 ngày. Không nói bản 2 tỷ, 31 tỷ hay bảo hành 10 phút.",
+    "gemini": "Gemini Plus 6 tháng. Không nói 12, 18 hay 24 tháng.",
+}
+
+
+def _offer_line(content: str) -> str:
+    product = matched_product(content) or "capcut"
+    line = _OFFER_LINES[product]
+    try:
+        from app.features.threads.growth.catalog import price_of
+        price = price_of(product)
+    except Exception:
+        price = None
+    if price:
+        return f"{line} Giá được phép ghi đúng {price:,}đ.".replace(",", ".")
+    return f"{line} Không ghi số tiền."
 
 
 @dataclass(frozen=True)
@@ -238,17 +265,28 @@ class GrowthEvaluator:
                         lane: str = "buyer") -> Tuple[Optional[PostReading], str]:
         """AI đọc tâm lý, cảm xúc, nhu cầu, câu chữ của người viết → (bản đọc | None, lý do khi None)."""
         profile: BotGrowthProfile = load_profiles()[bot_type]
-        scoring = (
-            "Đây là nhánh HELP_FIRST: đánh giá khả năng trả lời hữu ích cho câu hỏi sử dụng CapCut cụ thể. "
-            "Trường buy_score ở JSON là điểm hữu ích/phù hợp cho nhánh này, KHÔNG phải ý định mua. "
-            "Không yêu cầu người hỏi muốn mua. Câu hỏi cụ thể về xuất video, tài nguyên Pro, phụ đề/font/âm thanh "
-            "có thể được giải thích hay hỏi làm rõ an toàn → 65–100. Câu chung về edit đẹp/lên xu hướng ≤20. "
-            "Không tư vấn crack/mod/vượt trả phí, không biến thành cơ hội bán hàng."
-            if lane == "help_first" else
-            "Nhánh BUYER: AI Store cần nhu cầu mua/quyền dùng CapCut phù hợp gói 30 ngày, tài khoản cấp sẵn. "
-            "Chỉ nhắc tên công cụ hay hỏi sử dụng không phải ý định mua. Cashbot cần nhu cầu mua sắm/tiết kiệm phù hợp. "
-            "Nhu cầu phù hợp cần làm rõ →55–75; đang hỏi mua/quyền dùng mà sản phẩm đáp ứng →75–100."
-        )
+        if lane == "help_first":
+            scoring = (
+                "Đây là nhánh HELP_FIRST: đánh giá khả năng trả lời hữu ích cho câu hỏi sử dụng CapCut cụ thể. "
+                "Trường buy_score ở JSON là điểm hữu ích/phù hợp cho nhánh này, KHÔNG phải ý định mua. "
+                "Không yêu cầu người hỏi muốn mua. Câu hỏi cụ thể về xuất video, tài nguyên Pro, phụ đề/font/âm thanh "
+                "có thể được giải thích hay hỏi làm rõ an toàn → 65–100. Câu chung về edit đẹp/lên xu hướng ≤20. "
+                "Không tư vấn crack/mod/vượt trả phí, không biến thành cơ hội bán hàng."
+            )
+        elif lane == "engagement":
+            scoring = (
+                "Đây là nhánh ENGAGEMENT: comment sớm trên bài mới để đứng gần đầu phần bình luận. "
+                "buy_score là độ hợp để bình luận tự nhiên, không phải ý định mua. "
+                "Bài nói CapCut, Muse hoặc Gemini, dạng khoe, hỏi cách làm, chia sẻ → 70–90. "
+                "Người bán, tuyển dụng, khiếu nại, xin crack hoặc bài lệch chủ đề → dưới 15."
+            )
+        else:
+            scoring = (
+                "Nhánh BUYER: AI Store chỉ bán CapCut Pro 7 ngày, Muse AI 1 tỷ token bảo hành 2 ngày, "
+                "hoặc Gemini Plus 6 tháng — đúng món bài đang hỏi. CapCut 30 ngày, 6 tháng, 1 năm không phải hàng đang bán. "
+                "Chỉ nhắc tên công cụ hay hỏi sử dụng không phải ý định mua. Cashbot cần nhu cầu mua sắm/tiết kiệm phù hợp. "
+                "Nhu cầu phù hợp cần làm rõ →55–75; đang hỏi mua/quyền dùng mà sản phẩm đáp ứng →75–100."
+            )
         prompt = f"""PHÂN TÍCH BÀI THREADS. Đọc thật kỹ từng câu chữ, cảm xúc và hành vi của người viết bài dưới đây.
 
 Bài đăng:
@@ -286,12 +324,16 @@ Không suy diễn người nhắc tên sản phẩm thành khách. Không tự g
         return reading, ""
 
     @staticmethod
-    def get_fallback_reply(bot_type: TargetBot, variant: ABVariant) -> str:
-        """Sinh câu trả lời mẫu chất lượng cao khi không có kết nối AI."""
+    def get_fallback_reply(bot_type: TargetBot, variant: ABVariant, content: str = "") -> str:
+        """Câu mẫu khi AI lỗi. AI Store dùng đúng món của bài, không dùng hook lệch món."""
         profile = load_profiles()[bot_type]
         cfg: VariantConfig = profile.variants[variant]
         draft = cfg.sample_hook
-        if not qualify_reply_copy(bot_type, draft).eligible:
+        if bot_type == TargetBot.AI_STORE:
+            product = matched_product(content) or "capcut"
+            if not qualify_reply_copy(bot_type, draft, product=product).eligible:
+                draft = _SAFE_BY_PRODUCT[product]
+        elif not qualify_reply_copy(bot_type, draft).eligible:
             draft = _SAFE_FALLBACK[bot_type]
         return with_link(draft, cfg.tracking_url, profile.handle)
 
@@ -321,7 +363,7 @@ Không suy diễn người nhắc tên sản phẩm thành khách. Không tự g
         zalo = channel == "zalo" and bot_type == TargetBot.CASHBOT
         link = CASHBOT_ZALO_URL if zalo else cfg.tracking_url
         where = CASHBOT_ZALO_NAME if zalo else f"bot Telegram {profile.handle}"
-        offer = _CAPCUT_OFFER if bot_type == TargetBot.AI_STORE else cfg.angle
+        offer = _offer_line(content) if bot_type == TargetBot.AI_STORE else cfg.angle
         example = real_example() if bot_type == TargetBot.CASHBOT else ""
         example_line = (f"Ví dụ thật gần đây (dùng nếu hợp bài, nói «bot báo hoàn khoảng», không nói chắc chắn): {example}\n"
                         if example else "")
@@ -360,12 +402,12 @@ Văn phong — viết y như người thật trên Threads:
 - 1–2 câu, tối đa khoảng 200 ký tự. Viết liền một mạch, không gạch đầu dòng, không xuống dòng.
 - Giọng nói chuyện, xưng t / mình, gọi b / bà / ông tuỳ bài. Viết thường cũng được, không cần chấm câu cuối.
 - Teencode vừa phải như người Việt hay gõ: ko, đc, j, nha, á, nè, ủa, trời ơi, đù, xỉu, thật sự. Tối đa 1 emoji (vd 🥲 😭 🤣), có thể không dùng.
-- Trả lời đúng nội dung bài trước; chỉ nhắc {"bot bên Zalo" if zalo else "bot bên tele"} (bằng link) như dịch vụ của shop nếu giải quyết đúng nhu cầu.
+- Trả lời đúng nội dung bài trước; chỉ nhắc đúng một món trong ý chính, không nhắc món khác. Chỉ nhắc {"bot bên Zalo" if zalo else "bot bên tele"} (bằng link) như dịch vụ của shop nếu giải quyết đúng nhu cầu.
 - KHÔNG bịa đã mua, đã dùng, đã nhận hoàn, đã test hoặc chứng thực cá nhân. Ví dụ dữ liệu hệ thống không phải trải nghiệm của người viết.
 - Link phải nằm trong câu hành động rõ («b thử», «b vô», «b check», «qua đây») — đừng chỉ thả url cuối câu không gắn ý.
 - KHÔNG viết như quảng cáo: không «hời phết», «tha hồ», «đỉnh chóp», «đừng bỏ lỡ», không liệt kê ưu đãi, không dấu chấm than liên tục.
 - KHÔNG dùng chữ «VietQR» — nói tiền hoàn «về tài khoản» / «về thẳng tài khoản ngân hàng»; mua acc thì nói «chuyển khoản».
-- Không báo giá cụ thể, cam kết bảo hành, tồn kho, % giảm hay thời gian giao thiếu dữ kiện. Không bịa dịp / sự kiện (Tết, sale…) nếu bài không nhắc.
+- Chỉ ghi giá khi ý chính có dòng «Giá được phép», và ghi đúng số đó. Không nói tồn kho, % giảm hay thời gian giao. Bảo hành chỉ được nhắc đúng câu trong ý chính. Không bịa dịp / sự kiện (Tết, sale…) nếu bài không nhắc.
 - Đổi cách nói mỗi lần, đừng lặp khuôn «dán link → hoàn tiền về thẳng tài khoản ngân hàng»; nói cụ thể (số thật, món thật)
   thay vì chung chung.
 - KHÔNG ký tự lạ. Nếu được hỏi có phải AI/bot không, nói thật là trợ lý tự động của shop; không giả làm khách hàng.
@@ -428,7 +470,7 @@ Chỉ xuất đúng câu reply, không giải thích, không ngoặc kép.
 
         if not include_link:
             return "", analysis + " · no_link"
-        return cls.get_fallback_reply(bot_type, variant), analysis
+        return cls.get_fallback_reply(bot_type, variant, content), analysis
 
     @staticmethod
     async def _self_check_reply(

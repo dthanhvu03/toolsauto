@@ -1,0 +1,33 @@
+{
+  "at": "2026-11-28T05:04:04.938898+00:00",
+  "status": "blocked",
+  "blocked": [
+    "campaign_spacing"
+  ],
+  "public_action_allowed": false,
+  "research_allowed": true,
+  "readonly_metrics_allowed": true,
+  "campaign_actions_24h": 1,
+  "campaign_cap_24h": 3,
+  "next_spacing_eligible_at": "2026-11-28T05:44:55+00:00",
+  "campaign_attempts": 3,
+  "runtime": {
+    "checks": {
+      "growth_disabled": true,
+      "old_agents_stopped": true,
+      "account_active": true,
+      "role_enabled": true,
+      "profile_unlocked": true,
+      "outside_quiet_hours": true,
+      "hour_quota": true,
+      "day_quota": true,
+      "configured_spacing": true
+    },
+    "blocked": [],
+    "posts_last_hour": 0,
+    "posts_last_24h": 1,
+    "author_cooldown_days": 14
+  },
+  "realized_net_vnd": null,
+  "note": "Readiness is not revenue; target remains pending until attributable settled receipts and all costs are verified."
+}

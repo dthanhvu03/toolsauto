@@ -1,0 +1,9 @@
+{
+  "exit": 0,
+  "output": "",
+  "hashes": {
+    "agents/plans/active/PLAN-201-threads-conversation-content.md": "14e1434baddba0493f6b2cdb9d9531786150afaaa30938214dea06829d778f06",
+    "agents/tasks/TASK-086-threads-conversation-content.md": "678f20cf9748b064f2c5f9dc1b50aef804af58f1fc92f0277b7e5fe4aa2ff5c7",
+    "agents/handoffs/current-status.md": "96fb83b0fe516587abf9a4194726e6149bdf7947866c0a4810f9b585f6b52598"
+  }
+}

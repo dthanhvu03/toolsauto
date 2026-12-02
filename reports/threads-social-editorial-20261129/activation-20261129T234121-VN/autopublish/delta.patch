@@ -1,0 +1,231 @@
+--- before/app/features/threads/growth/worker.py
++++ after/app/features/threads/growth/worker.py
+@@ -1011,6 +1011,37 @@
+             report.social_held += 1
+             report.errors.append("social publisher held: " + type(exc).__name__)
+ 
++    def _approve_generated_social_action(self, store: SocialStorage, action: Dict, *,
++                                         snapshot=None, conn: sqlite3.Connection) -> bool:
++        """Approve only a newly inserted action under the owner's active pilot."""
++        cfg = load_worker_config()
++        role = load_account_roles().get(action["account"])
++        now = self.now()
++        lane = action["lane"]
++        if (action["account"] != "us28qt" or action["state"] != "draft" or not cfg.enabled
++                or role is None or not role.enabled or not pilot_active(cfg, now)
++                or in_quiet_hours(now, cfg.quiet_hours)
++                or store.unsettled(action["account"], conn=conn)):
++            return False
++        if lane == "original":
++            if (not cfg.editorial_enabled or not cfg.own_posts_enabled or not role.own_posts
++                    or cfg.social_originals_per_day <= 0):
++                return False
++        elif lane in {"opener", "followup"}:
++            if (not cfg.social_enabled or lane == "opener" and cfg.social_openers_per_day <= 0
++                    or lane == "followup" and (not cfg.followup_enabled or cfg.social_continuations_per_day <= 0)):
++                return False
++        else:
++            return False
++        target = action.get("target_bot")
++        if target is not None:
++            memory = store.load_conversation(action["account"], action["root_thread"], now=now, conn=conn)
++            if not role.serves(target) or memory and memory["bridge_state"] == "refused":
++                return False
++        if not self._social_receipt_valid(action, role, snapshot):
++            return False
++        return store.approve_action(action["action_key"], bindings=action["bindings"], now=now, conn=conn)
++
+     def _save_social_draft(self, store: SocialStorage, snapshot, account: str, role: AccountRole,
+                            lane: str, report: CycleReport) -> bool:
+         material = self._social_context(snapshot, account, role)
+@@ -1040,10 +1071,15 @@
+         receipt = dict(kind="conversation", root=root, context=context, author=snapshot.target.author,
+                        reader_hash=snapshot.context_hash, target_url=snapshot.target.post_url,
+                        conversation_draft=draft.to_dict())
+-        store.create_action(key, account=account, lane=lane, text=draft.text,
+-            bindings={name: getattr(draft, name) for name in social_storage.BINDING_KEYS},
+-            root_thread=snapshot.root.thread_id, parent_thread=snapshot.target.thread_id,
+-            target_bot=draft.target_bot, receipt=receipt, now=self.now())
++        with store.transaction() as conn:
++            # Never promote a preexisting backlog entry, including a concurrent insert.
++            if store.get_action(key, conn=conn) is not None:
++                return False
++            action = store.create_action(key, account=account, lane=lane, text=draft.text,
++                bindings={name: getattr(draft, name) for name in social_storage.BINDING_KEYS},
++                root_thread=snapshot.root.thread_id, parent_thread=snapshot.target.thread_id,
++                target_bot=draft.target_bot, receipt=receipt, now=self.now(), conn=conn)
++            self._approve_generated_social_action(store, action, snapshot=snapshot, conn=conn)
+         report.social_drafts += 1
+         return True
+ 
+@@ -1263,10 +1299,14 @@
+             receipt = {"kind": "editorial", "editorial_draft": asdict(draft)}
+             action_key = f"original:{account}:{slot}"
+             try:
+-                store.create_action(
+-                    action_key, account=account, lane="original", text=draft.text,
+-                    bindings=draft.bindings, slot=slot, receipt=receipt, now=self.now(),
+-                )
++                with store.transaction() as conn:
++                    if store.get_action(action_key, conn=conn) is not None:
++                        continue
++                    action = store.create_action(
++                        action_key, account=account, lane="original", text=draft.text,
++                        bindings=draft.bindings, slot=slot, receipt=receipt, now=self.now(), conn=conn,
++                    )
++                    self._approve_generated_social_action(store, action, conn=conn)
+                 occupied.add(slot)
+                 used.add(idea.key)
+                 history = (*history, draft.text)[-100:]
+--- before/tests/test_threads_growth.py
++++ after/tests/test_threads_growth.py
+@@ -3712,22 +3712,19 @@
+     report = worker.CycleReport()
+     w.scan_social("/profile", cfg, report, role)
+     action = store.get_action("opener:us28qt:P6ROOT")
+-    assert action and action["state"] == "draft", report.errors
+-    assert store.approve_action(action["action_key"], bindings=action["bindings"], now=w.now())
++    assert action and action["state"] == "approved", report.errors
+     return action
+ 
+ 
+-def test_phase6_opener_is_draft_then_real_guarded_publisher_confirms(make_worker, monkeypatch):
++def test_phase6_new_opener_autoapproved_then_real_guarded_publisher_confirms(make_worker, monkeypatch):
+     w, driver, store, cfg, role, calls = _phase6_setup(make_worker, monkeypatch)
+     report = worker.CycleReport()
+     w.scan_social("/profile", cfg, report, role)
+     action = store.get_action("opener:us28qt:P6ROOT")
+     assert report.social_candidates == report.social_drafts == 1
+     assert len(driver.sources) == 4 and driver.peak == 1
+-    assert action["state"] == "draft" and action["target_bot"] is None
+-    w.publish_social_actions("/profile", cfg, report, "us28qt", role)
++    assert action["state"] == "approved" and action["target_bot"] is None
+     assert driver.replies == []
+-    assert store.approve_action(action["action_key"], bindings=action["bindings"], now=w.now())
+     before = len(calls)
+     w.publish_social_actions("/profile", cfg, report, "us28qt", role)
+     assert store.get_action(action["action_key"])["state"] == "posted", report.errors
+@@ -3828,7 +3825,7 @@
+     report = worker.CycleReport()
+     w._draft_social_followups("/profile", cfg, report, "us28qt", role)
+     action = store.get_action("followup:us28qt:P6COMMENT")
+-    assert action and action["state"] == "draft", report.errors
++    assert action and action["state"] == "approved", report.errors
+     assert action["root_thread"] == "P6OWN" and action["parent_thread"] == "P6COMMENT"
+     assert action["receipt"]["context"]["incoming_speaker"] == "other"
+     memory = store.load_conversation("us28qt", "P6OWN", now=w.now())
+@@ -3897,17 +3894,16 @@
+     make_worker.cfg["value"] = cfg
+     report = worker.CycleReport()
+     w.post_own("/profile", cfg, report, account="us28qt")
+-    actions = store.list_actions("us28qt", states=("draft",))
++    actions = store.list_actions("us28qt", states=("approved",))
+     assert len(actions) == 1 and actions[0]["slot"].endswith("17:30"), report.errors
+     action = actions[0]
+     assert not driver.replies and "https://" not in action["text"]
+-    assert store.approve_action(action["action_key"], bindings=action["bindings"], now=w.now())
+     w.publish_social_actions("/profile", cfg, report, "us28qt", role)
+     assert store.get_action(action["action_key"])["state"] == "posted", report.errors
+     assert report.own_posts[0]["text"] == action["text"]
+     assert "chiếc bàn" in worker.notify.cycle_text(report.as_dict())
+     w.post_own("/profile", cfg, report, account="us28qt")
+-    assert len(store.list_actions("us28qt", states=("draft", "posted"))) == 1
++    assert len(store.list_actions("us28qt", states=("draft", "approved", "posted"))) == 1
+ 
+ 
+ def test_phase6_editorial_rejects_duplicate_from_native_history(make_worker, monkeypatch):
+@@ -3926,3 +3922,94 @@
+     w.post_own("/profile", cfg, report, account="us28qt")
+     assert store.list_actions("us28qt", states=("draft", "approved", "posted")) == []
+     assert report.social_held == 1
++
++
++@pytest.mark.parametrize("gate", ["global_off", "social_off", "expired", "quiet", "role_disabled",
++                                  "role_changed", "zero_cap", "unsettled", "stale_context"])
++def test_activation_social_rechecks_gates_after_generation(make_worker, monkeypatch, gate):
++    w, driver, store, cfg, role, calls = _phase6_setup(make_worker, monkeypatch)
++    original = worker.conversation.plan_conversation
++
++    async def generate_then_change(*args, **kwargs):
++        result = await original(*args, **kwargs)
++        if gate == "role_disabled":
++            monkeypatch.setattr(worker, "load_account_roles", lambda: {"us28qt": replace(role, enabled=False)})
++        elif gate == "role_changed":
++            monkeypatch.setattr(worker, "load_account_roles", lambda: {"us28qt": replace(role, bots=("cashbot",))})
++        elif gate == "unsettled":
++            post_id = _save(w.runner.storage, "ACTIVATION_UNKNOWN")
++            w.runner.storage.update_status(post_id, "unconfirmed", account="us28qt")
++        elif gate == "stale_context":
++            later = w.now() + timedelta(seconds=61)
++            w.now = lambda: later
++        else:
++            changes = {"global_off": dict(enabled=False), "social_off": dict(social_enabled=False),
++                       "expired": dict(social_pilot_end=(w.now() - timedelta(seconds=1)).isoformat()),
++                       "quiet": dict(quiet_hours="00:00-23:59"), "zero_cap": dict(social_openers_per_day=0)}
++            make_worker.cfg["value"] = replace(cfg, **changes[gate])
++        return result
++
++    monkeypatch.setattr(worker.conversation, "plan_conversation", generate_then_change)
++    report = worker.CycleReport()
++    w.scan_social("/profile", cfg, report, role)
++    action = store.get_action("opener:us28qt:P6ROOT")
++    assert action and action["state"] == "draft", report.errors
++    assert report.social_drafts == 1 and driver.replies == []
++
++
++def test_activation_does_not_autoapprove_existing_social_backlog(make_worker, monkeypatch):
++    w, driver, store, cfg, role, calls = _phase6_setup(make_worker, monkeypatch)
++    original = worker.conversation.plan_conversation
++
++    async def generate_then_disable(*args, **kwargs):
++        result = await original(*args, **kwargs)
++        make_worker.cfg["value"] = replace(cfg, social_enabled=False)
++        return result
++
++    monkeypatch.setattr(worker.conversation, "plan_conversation", generate_then_disable)
++    w.scan_social("/profile", cfg, worker.CycleReport(), role)
++    before = store.get_action("opener:us28qt:P6ROOT")
++    assert before["state"] == "draft"
++    make_worker.cfg["value"] = cfg
++    monkeypatch.setattr(worker.conversation, "plan_conversation", original)
++    report = worker.CycleReport()
++    w.scan_social("/profile", cfg, report, role)
++    w.publish_social_actions("/profile", cfg, report, "us28qt", role)
++    assert store.get_action(before["action_key"]) == before
++    assert report.social_drafts == 0 and driver.replies == []
++
++
++@pytest.mark.parametrize("gate", ["global_off", "editorial_off", "own_posts_off", "role_disabled",
++                                  "role_own_posts_off", "expired", "zero_cap", "unsettled"])
++def test_activation_editorial_rechecks_gates_after_generation(make_worker, monkeypatch, gate):
++    w, driver, store, cfg, role, calls = _phase6_setup(make_worker, monkeypatch)
++    evening = w.now().astimezone(content.ICT).replace(hour=18, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
++    w.now = lambda: evening
++    driver.clock = w.now
++    cfg = replace(cfg, social_pilot_start=(evening - timedelta(hours=1)).isoformat(),
++                  social_pilot_end=(evening + timedelta(days=6)).isoformat())
++    make_worker.cfg["value"] = cfg
++    original = worker.editorial.generate_editorial
++
++    async def generate_then_change(*args, **kwargs):
++        result = await original(*args, **kwargs)
++        if gate in {"role_disabled", "role_own_posts_off"}:
++            changed = replace(role, **({"enabled": False} if gate == "role_disabled" else {"own_posts": False}))
++            monkeypatch.setattr(worker, "load_account_roles", lambda: {"us28qt": changed})
++        elif gate == "unsettled":
++            post_id = _save(w.runner.storage, "EDITORIAL_UNKNOWN")
++            w.runner.storage.update_status(post_id, "unconfirmed", account="us28qt")
++        else:
++            changes = {"global_off": dict(enabled=False), "editorial_off": dict(editorial_enabled=False),
++                       "own_posts_off": dict(own_posts_enabled=False),
++                       "expired": dict(social_pilot_end=(w.now() - timedelta(seconds=1)).isoformat()),
++                       "zero_cap": dict(social_originals_per_day=0)}
++            make_worker.cfg["value"] = replace(cfg, **changes[gate])
++        return result
++
++    monkeypatch.setattr(worker.editorial, "generate_editorial", generate_then_change)
++    report = worker.CycleReport()
++    w.post_own("/profile", cfg, report, account="us28qt")
++    actions = store.list_actions("us28qt", states=("draft", "approved"))
++    assert len(actions) == 1 and actions[0]["state"] == "draft", report.errors
++    assert report.social_drafts == 1 and driver.replies == []

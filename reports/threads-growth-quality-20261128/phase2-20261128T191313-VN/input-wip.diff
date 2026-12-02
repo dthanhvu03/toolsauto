@@ -1,0 +1,1349 @@
+diff --git a/agents/handoffs/current-status.md b/agents/handoffs/current-status.md
+index b076576..da20960 100644
+--- a/agents/handoffs/current-status.md
++++ b/agents/handoffs/current-status.md
+@@ -1,3 +1,451 @@
++## Session 2026-11-28 19:00:04 VN — Data Foundation voucher MXH requirement recorded
++
++- Owner asks to include Shopee social-media voucher link generation (22% example) in Data Foundation. Read-only source evidence confirms existing AffiPad tracking-only + bridge/affiliate flow and voucher_posts relay. Link signing is not proof of current voucher eligibility; no fixed22%/cap/expiry inferred.
++- Requirement recorded in PLAN200 as pending Anti scope/location/acceptance; no new assignment, phase2–5 opening, schema or implementation. Keep product/link/voucher/evidence separate; tracking fb/ig differs from distribution Threads; no customer sub-ID reuse or fake-customer calls.
++- Official API docs caution tracking-only ignores subIds, does not resolve/verify product/affiliate and short redirects may drop query. Historical17NovPOC does not verify today or Threads journey. No canonical Data Foundation module located in inspected inventory.
++- Proof `reports/threads-growth-quality-20261128/datafoundation-voucher-20261128T190004-VN/REPORT.md`, `source-sha256.json`, `verification.json`. No application source/config change, DB write, process/provider/customer/public operation, commit/push. Independent reviewer also reported a read-only SQLite inventory; no redemption proof. Integration and live22% eligibility pending; Anti/Claude handoff unchanged.
++
++## Session 2026-11-28 18:46:42 VN — Existing Shopee link sources confirmed read-only
++
++- Owner asks where repo can obtain links. Preferred source: cached URL in Cashbot bot_state.deals_pool, already read by Growth content.load_deals(). Snapshot18:45:21VN:46entries/46cacheds.shopee.vnURLs;30pass Growth freshness/removal/lowest-price flags and HTTPS shortlink shape. Not live destination/stock/commission verification.
++- Existing generation:deals.deal_link()/prefill_links()→shopee_shortener.shorten_shopee_url()→bridge/api/generate_shortlink→batchCustomLink. Local fallback affiliate.build_an_redir(); final bare-product fallback is not an affiliate guarantee. RioHub is TikTok, not Shopee.
++- Cached deal links keep AUTOSALE attribution; not separate Threads/post tracking. No sender/URL guard change or completed-slot replay. Independent source review agrees. No provider/network call/newlink/DBwrite/sourceedit/process/public action/commit/push.
++- Proof `reports/threads-growth-quality-20261128/shopee-link-source-map-20261128T184642-VN/REPORT.md`, catalog-readonly-summary.json, source-sha256.json. Source-finding request complete; future link integration still needs bounded scope and exact-product/link verification.
++
++## Session 2026-11-28 17:48:50 VN — Shopee link request inventoried; destination decision pending
++
++- Owner requests adding Shopee link sharing because acquisition is slow. Read-only source/plan inventory: Cashbot opportunity gate requires Shopee/TikTok token; explicit product-link requests without it are blocked. This is a plausible restriction, not proof of the reasons for all34recent blocked candidates.
++- Growth reply URL guard currently permits exact bot URLs, while original deal-post path already reads cached product links. Direct product replies need separate matching/exact verified-link safeguards. PLAN194helper is Cashbot-URL-only; completed one-post trial must not be replayed and Morning stays stopped.
++- Asked owner to choose direct Shopee affiliate product links vs routing through Cashbot. Decision remains pending; no source/runtime policy/DB/process/public-action change, no provider/vendor call or restart/commit/push. Existing Growth continues unchanged.
++- Proof `reports/threads-growth-quality-20261128/shopee-link-inventory-20261128T174850-VN/REPORT.md`, source-sha256.json. After answer: use one current sender, preserve limits, define bounded plan/source scope and verification before edits/sends. PLAN200phase2–5/AntiGate not opened by this inventory.
++
++## Session 2026-11-28 17:32:17 VN — Threads Growth activity checked read-only
++
++- Threads_GrowthonlinePID2632916,restart5,since16:48:25VN;freshheartbeatmatchesPID. Observedwaiting17:29:42→working17:30:49VN;liveinboxactivity, no evidence of hang in checked slice. No process operation by this check.
++- Latest2cyclesafterstartup:60searchoccurrences,34reviewed/34blocked,ingested0/posted0/errors[] each. Main operational concern is no new accepted opportunity, not an approved queue backlog. Per-candidate rejection causes unproven.
++- Read-only SQLite:2postedtodayVN(last15:33:01VN);rolling24h2/1h0against20/3rolecaps;approved0,pending31old06–18Nov. DMfinalreadback:completed17:31:17VNsent0,afterattempt17:30:49;heartbeatwaiting17:31:17freshat17:32:17. No publicpermalink recheck or new publicaction.
++- HistoricalAIHTTP400chat_completions_disabled16:16hadfallback;do notattribute to latestall-blockedcycles. OldstderrKeyboardInterruptmtime16:48not currentcrash. No source/config/DBwrite/restart/quota/account/schedule/commit/push. PLAN200phases2–5andAntiGateunchanged.
++- Proof `reports/threads-growth-quality-20261128/runtime-check-20261128T173114-VN/REPORT.md`, `runtime-snapshot.json`, `final-readback.json`; PLAN200runtimeobservationappended. Next investigation if needed: representative candidate/rejection reasons; do not loosen limits or replay replies from counters alone.
++
++## Session 2026-11-28 17:26:48 VN — Compact logs workspace refined, verified and served
++
++- Owner requested more professional Nhật ký UI. Scoped PLAN200 refinement completed in2frontend files: page layout plus clearSearch controller action. API/parser/backend/worker/domain component preserved; old WIP preserved.
++- Compact department navigation, integrated search/filters/update toolbar, aligned log rows, restrained historical severity labels, keyboard-expandable raw/source details and clipboard feedback. Render100rows then show more; search still uses loaded dataset. Sources/fetch failures remain distinct from worker incidents; no fabricated timestamps.
++- Final proof:TypeScript/build exit0;20API cases pass;17/17browser fixtures across320/390/768/1440; independent extra2/2(1024multi-source,150rowshow-more/search/reset). Timestamp overflow found by independent review fixed and fully retested; no remaining blocker. First log405.5pxdesktop and471–490.5pxmobile/tablet. No unexpected request/page errors; intentional fixture503s only.
++- Exact QA preview promoted: localhost8000index/JS/CSSHTTP200, byte/hash match; old hashed assets preserved;6protected API/backend hashes and original domain component unchanged. No production process/DB/config/quota/account/schedule/customer operation, commit/push.
++- Proof: `reports/threads-growth-quality-20261128/logs-polish-20261128T165349-VN/REPORT.md`, `REVIEW.md`, `verification.json`, `qa-polish-results.json`, `qa-extra-results.json`, `deployment-verification.json`; PLAN200/TASK085 proof updated. Browser UI fixture-only; real authenticated session/phone acceptance not claimed.
++- Next: Claude verify + handoff / Anti review. Full PLAN/TASK In Progress; phases2–5 unstarted; no Done/archive.
++
++**Execution Done. Cần Claude Code verify + handoff.** UI refinement only.
++
++## Session 2026-11-28 16:53:49 VN — Logs workspace visual refinement in progress
++
++- Owner says logs UI/UX is not professional enough. Scoped PLAN200 amendment recorded before editing;2frontend files only, API/parser/backend/worker preserved.
++- Start with compact workspace, fewer repeated blocks, dense aligned logs and mobile first-row visibility. Backups/assets byte-readback complete at `reports/threads-growth-quality-20261128/logs-polish-20261128T165349-VN/`. Verify desktop/tablet/mobile fixtures and served static bytes; no process/DB/public operation or commit/push.
++
++## Session 2026-11-28 16:28:59 VN — Separated logs UI verified and served
++
++- Resumed owner-authorized UI/UX work from chat “Đáp lại lời chào” after its turn-limit interruption. PLAN200 amendment complete within3existing frontend log feature files plus expected build assets/proof/docs; existing WIP preserved.
++- Nhật ký /app/go/logs now defaults to department activity: Threads kéo khách / Video / Bảo trì / Cổng AI / Tất cả. Selection/view/update preference remembered; attention filter, search, source details, pause/manual refresh; domain events separate. WARN/ERROR visible, partial-source failure isolated, no invented timestamps or process health conclusions.
++- Fresh recovery proof:20API cases pass (unmocked fetch0); TypeScript exit0;9/9browser fixture scenarios at desktop1440/mobile390; scoped diff check exit0. Independent review no blocker and separately20API cases pass. Screenshots visually inspected. Fixture503 network errors are intentional; no page errors/unexpected requests.
++- Static localhost8000 index/JS/CSS HTTP200 and bytes/hash match reviewed build/QA index.18PM2 log sources read via existing service; missing0.8protected source hashes and old hashed assets unchanged. No production process/DB/customer operation, commit/push.
++- Proof: `reports/threads-growth-quality-20261128/logs-ui-20261128T085643Z/REPORT.md`, `resume-terminal-proof.txt`, `resume-served-verification.json`, `resume-verification.json`, `REVIEW.md`. PLAN200 UI notes/proof and TASK085 updated.
++- Limit: browser UI QA is fixture-only; authenticated live session and real-phone acceptance not claimed. Next: Claude verify + handoff / Anti review. Full PLAN/TASK remain In Progress; phases2–5 unstarted; no Done/archive.
++
++**Execution Done. Cần Claude Code verify + handoff.** UI logs scope only.
++
++## Session 2026-11-28 15:56:43 VN — Owner authorized Codex UI/UX for separated logs
++
++- Direct owner exception: implement logs UI/UX in the existing SPA page. Recorded bounded amendment in PLAN200 before source edits;3frontend feature files + generated assets/proof/docs. Existing worker/P2+ remain unchanged.
++- Backed up source/docs/built assets with byte readback at `reports/threads-growth-quality-20261128/logs-ui-20261128T085643Z/`. Next: API parsing/controller/UI, software and desktop/mobile verification, then serve verified build. No process restart/DB/public action/commit/push.
++
++## Session 2026-11-28 15:33:51 VN — Threads_Growth restarted; readable live logs verified
++
++- Owner explicitly requested restart. Ran only `pm2 restart Threads_Growth`, exit0. PID2528734→2573560, online, restart count3→4; observed again at 2026-11-28T15:32:53.015285+07:00. Other PM2 process PID/status/restart/uptime metadata unchanged.
++- Actual new app/PM2 stdout logs: startup and inbox begin15:31:53VN; inbox completed15:32:18VN with0sent/0owner-attention events. Readable Vietnamese messages are live, not synthetic PREVIEW. Technical browser-launch families absent from new INFO stdout.
++- Proof: `reports/threads-growth-quality-20261128/readable-logs-20261128T075426Z/restart-20261128T153049-VN/`. PLAN200/TASK085 readable-logging runtime application recorded. Earlier “await reload” checkpoint is superseded for this log build.
++- No source/DB/config/quota/account/schedule change, manual customer action or commit/push. Phase2–5 unstarted; full-cycle summary/due-service interleaving not inferred from this short slice. Anti/Claude handoff/sign-off still open; not Done/archive.
++
++## Session 2026-11-28 15:02:33 VN — Readable Threads Growth logs software verified
++
++- Owner-authorized logging-only follow-up complete in worker.py/test_threads_growth.py. INFO now describes progress/results in Vietnamese; raw report, browser-launch and per-item diagnostic records remain DEBUG in the Growth process. Warnings/errors remain visible; shared modules unchanged.
++- Actual suite **132passed in8.62s; SOCKET_CONNECT_ATTEMPTS=0**,14newcases vs118phase1. AST/diff/handler-routing PASS;33existing business functions and138existing test/helper functions preserved;6shared file hashes unchanged. Independent review's failed-DM clean-summary finding fixed and retested; no remaining blocker.
++- Proof/backups/incremental diff/preview/review: `reports/threads-growth-quality-20261128/readable-logs-20261128T075426Z/`. Preview is synthetic data, not live runtime. PLAN200 logging amendment and TASK085 updated.
++- No runtime reload/restart/stop, public action, DB/schema/config/quota/account/schedule/conversions-order change or commit/push. Running process still has the previous log implementation until an owner-authorized reload. Phase1 runtime browser-release proof remains historical; new log display runtime unverified.
++- Phases2–5 remain unstarted; Anti/Claude verify/handoff pending, not Done/archive.
++
++**Execution Done. Cần Claude Code verify + handoff.** Logging software only.
++
++## Session 2026-11-28 14:54:26 VN — Owner requested readable Threads Growth logs
++
++- Direct owner follow-up: implement the approved Vietnamese log style. Bounded logging-only amendment recorded in PLAN200 before source changes; worker.py and test_threads_growth.py only. Phases2–5 remain unstarted.
++- Baseline source/test hashes match the118-test phase1 build; existing WIP backed up/read back at `reports/threads-growth-quality-20261128/readable-logs-20261128T075426Z/`.
++- Next: implement INFO milestones/readable summary and DEBUG details, verify with fake events/network-blocked tests, record proof. No runtime reload/stop, commit/push or business behavior change.
++
++## Session 2026-11-28 14:29:22 VN — PLAN-200 phase 1 runtime profile release observed; cycle completed
++
++- Reconciled owner-reported reload with actual log/process/source readback at 2026-11-28 14:28:05 VN. PID2528734 exists and matches growth worker script; source hashes still match the118-test reviewed build. No source/process/config/DB operation in this follow-up.
++- Actual log window07:23:25Z–07:26:06Z (14:23:25–14:26:06VN,28Nov2026):6searches with a new instagram_5 profile-open between each adjacent pair, authenticated as @us28qt; cycle completed scanned60,ingested0,posted0,failed0,errors[],dm_checks1,followup_checks0.
++- This confirms the concrete per-keyword reopen runtime evidence required by PLAN200. Due-service interleaving, runtime browser-overlap count and customer message latency are NOT directly observed; zero follow-up checks alone cannot establish the due/target state.
++- PLAN200/TASK085 and phase1 evidence reconciled; stale “await reload” applies only to the earlier14:19checkpoint. Proof: `reports/threads-growth-quality-20261128/phase1-20261128T071316Z/runtime-20261128T0723Z.json` and numbered `.log`.
++- Phases2–5 remain unstarted; no commit. Next: Anti/Claude review this bounded evidence. Any future due-service observation uses actual events; do not generate customer actions or change schedules to manufacture proof. Not Done/archive.
++
++## Session 2026-11-28 14:19:57 VN — PLAN-200 phase 1 software verified; runtime pending
++
++- Owner authorized phase 1 only. Completed startup against full PLAN-200/TASK-085, audit, RULES/WORKFLOW and ADR-066/067. Existing dirty WIP preserved.
++- Changed exactly two source/test files: growth/worker.py and tests/test_threads_growth.py. Scan closes its browser after each keyword; then existing due DM, queue and follow-up handlers run sequentially for that account. Ingest remains after scan with browser closed.
++- Actual baseline **105 passed in12.62s**; required acceptance command **118 passed in12.49s**; socket-denied run **118 passed in6.40s, SOCKET_CONNECT_ATTEMPTS=0**.13new cases. AST and scoped diff check PASS;30other worker functions and130existing test/helper functions unchanged. Independent read-only review found no blocker.
++- Proof/backups/incremental diff/review: `reports/threads-growth-quality-20261128/phase1-20261128T071316Z/`; PLAN-200 phase1 Execution Notes/Verification Proof and TASK-085 updated.
++- No process reload/restart/stop, production DB/schema/config/account/quota/quiet-hour/link/Morning/gateway change, commit/push/archive. Runtime interleaving and customer latency are unverified; new code has not been loaded into the existing worker by this session.
++- **Next:** Claude Code verify + handoff and Anti review. After owner authorizes process reload, collect real same-cycle profile-open/search log interleaving. Phases2–5 remain unstarted; do not proceed automatically from this phase1 software proof.
++
++**Execution Done. Cần Claude Code verify + handoff.** Software phase1 only; not task/plan Done.
++
++## Session 2026-11-28 14:25 VN — PLAN-200 phase 1 reloaded
++
++- Owner asked to restart Threads Growth after phase 1 software proof. `pm2 restart Threads_Growth --update-env`. New PID 2528734, online, restart count 3. Other PM2 apps left running.
++- Runtime proof in `logs/app.log` 07:23:25Z–07:24:49Z: a new profile open sits between `growth.search` lines for «đồ tết mua ở đâu», «mua ở đâu rẻ» and «xin mã freeship». Account remains `@us28qt`.
++- Phase 2–5 not started. PLAN-200 and TASK-085 are not Done. Anti Sign-off still open. No commit.
++
++## Session 2026-11-28 13:51 VN — PLAN-200 audit only; Codex starts at phase 1
++
++- Owner asked for an audit and plan to improve Threads Growth conversation quality, reply usefulness, inbox/follow-up latency, and uncertain-send duplicates. No implementation this turn.
++- Read current-status, active plans, ADR-066/067, and growth git history. Worker stays on. Morning stays off. No quota or account change.
++- Evidence: `reports/threads-growth-quality-20261128/AUDIT.md`. Plan: `agents/plans/active/PLAN-200-threads-growth-quality.md`. Task: `agents/tasks/TASK-085-threads-growth-quality.md`.
++- Codex may start PLAN-200 phase 1 only. Phases 2–4 wait for the previous phase proof. The 16/4 quota split and the link experiment stay deferred.
++
++## Session 2026-11-28 13:30 VN — Owner dropped Morning; Threads_Growth is on
++
++- Owner: dừng ca sáng, bật Threads Growth. Morning process đã hết từ 13:13 VN, không còn PID. Không mở ca mới.
++- `growth.enabled` False → True (`owner-20261128-start-growth`). PM2 `Threads_Growth` online, PID 2469579, `pm2 save` xong. CapCut supervisor vẫn stopped.
++- Vòng đầu: profile `instagram_5` mở được, handle `@us28qt` ACTIVE. Đã quét `đồ tết mua ở đâu` (13 bài) và `mua ở đâu rẻ` (18 bài). `@anlinh` vẫn tắt vai.
++- Không đụng source, không commit. Không tự bật lại morning shift.
++
++## Session 2026-11-28 12:10 VN — PLAN-199 diagnostics verified; public reply reconciled; resume waiting for spacing
++
++- Owner asked to fix/load the unfinished work from the linked chat. Fresh startup read PLAN199 fully and ADR066/067/070. Previous writer had gracefully stopped at11:25:56VN; no Morning process remained.
++- Current diagnostics code independently reviewed and freshly verified: **340 passed in11.16s; SOCKET_ATTEMPTS=0; AST_PARSE=PASS**, Ruff passed. The old chat's346-test claim is not fresh proof. Source/test scope remains agent_tick.py/morning_agents.py/test_morning_shift.py; the original03:02Z network/provider cause cannot be recovered from the generic persisted error.
++- Byte/readback backups of Morning state/PLAN194 state/policy and SQLite online backup PASS (`quick_check=ok`,7tables). Fresh exact reply readback at11:59:55VN verified `us28qt`, body and parent `DgROceHH0Ts` at `https://www.threads.com/@us28qt/post/DgRRQgxmN_C`.
++- Existing PLAN194 record accepted `posted_verified`, `submit_again=false`; Morning replied/shopee_sent3→4, ready cleared,220closed entries and prior unknown ready/job preserved in a validated sealed receipt; DBunknown0. No resend. Policy and original09:13:17–13:13:17VN window preserved.
++- Launch preflight stopped at `campaign_spacing`; every runtime check passed, `research_allowed=true`, next spacing eligibility **12:44:55VN**. A bounded foreground wait in this execution will recheck status/hash/window/seal/state/unknown/profile/process before launching one existing main; no automation/service/new shift. Runtime reload is pending actual launch/progress proof. Do not bypass spacing or alter conservative readback time.
++- Proof: `reports/first-30k-20261125/runtime-fix-20261128/request-diagnostics-20261128T0450Z/REPORT.md`, suite output/hashes/backups/public-readback/receipt/reconciliation/preflight and independent application review. Store hold remains; no customer/order/revenue proof. Anti/Claude sign-off pending; not Done/archive.
++
++## Session 2026-11-28 11:01 VN — Owner-authorized bounded request diagnostics fix in progress
++
++- Owner asked to find the cause and fix it. Fresh startup read PLAN-199 fully and ADR-066/067/070. Starting step: preserve the verified public reply/unknown claim history, diagnose request failure handling, then implement and test a diagnostics-only change.
++- The03:02:47Z Classifier request failure is unrecoverable from persisted records: current state retained only `request_error`. Source inspection found the safe `RouteError` categories produced by `agent_tick.py` are discarded in `morning_agents.py`. Contemporaneous `chat_completions_disabled` 400s in `app.log` are from viral-intake content generation and fallback, not the direct Morning `/responses` call; they are not being treated as this incident's root cause.
++- Planned source/test boundary: `reports/first-30k-20261125/agent_tick.py`, `reports/first-30k-20261125/morning_agents.py`, and `tests/test_morning_shift.py`. Capture only allowlisted transport/response category, HTTP status, and sanitized request ID; no retries, route changes, or public-action changes.
++- At11:01VN, PID1727230 remains active in the original09:13:17–13:13:17VN window. State remains replies3, closed220, ready=`unknown`, while the public reply is verified at `https://www.threads.com/@us28qt/post/DgRRQgxmN_C`. Existing guard prevents resend; resolve the single-writer state/receipt only after a safe stop and fresh page readback. Store remains held.
++
++## Session 2026-11-28 10:42 VN — PLAN-199 follow-up: public reply verified; runtime state still unknown
++
++- Read-only follow-up to the pasted Shopee log. At03:02:47Z (10:02:47VN), Classifier returned `request_error` with empty text; the runtime recorded no send, held Store, and rested3minutes. The exception class/message was not retained, so this does not establish network, provider, quota, or credential cause.
++- Later log: one Classifier schema failure at03:07Z; Filter removed all candidates at03:10Z. A four-role pass completed at03:13–03:16Z, but the runtime initially found no publication proof and retained the Shopee `tuong_tac` item as `unknown` at03:17Z.
++- Read-only Threads page check around03:39Z showed the matching reply under the target post, authored by `@us28qt`; its text exactly matches the ready draft, and its displayed age (~23 minutes) aligns with the draft's03:16:20Z save time. Public reply permalink: `https://www.threads.com/@us28qt/post/DgRRQgxmN_C`. This verifies the reply publicly.
++- Latest state at10:42VN still has `replied=3`, `closed=220`, ready=`unknown`, `agent_last_outcome=unknown`, and no pending context. PID1727230 remains active in the09:13:17–13:13:17VN window; next rest is scheduled to03:42:50Z. Store remains held. The runtime's safety guard refuses to resend an `unknown` item, but this lock also blocks further research.
++- Source inspection confirms `execute_ready()` refuses an `unknown`/`intent` item without resubmission; the repeated “gửi sau … giây” log is only the rest timer, not a pending send. Internal counters/PLAN-194 ledger have not been reconciled with the newly verified public reply because the single-writer process is still active.
++- Proof: `logs/morning-shift.log` around03:02–03:40Z; read-only `storage/db/config/morning_shift_state.json`; WSL process readback for PID1727230; public page `https://www.threads.com/@_ngt.fank/post/DgROceHH0Ts` with matching reply permalink; source `reports/first-30k-20261125/morning_shift.py` (`research_pass`, `execute_ready`, main loop). No manual source/state/policy/process/public-action change was made; active runtime continued its own log/state updates.
++
++**Next:** do not resend. Preserve the verified public permalink and unknown/claim history; reconcile the internal reply counter and PLAN-194 receipt only after the active single-writer process is safely stopped or handed off. Add sanitized exception class/status/request identifiers in a separate bounded diagnostics change. One public reply is verified; customer conversion, order, and revenue are not.
++
++## Session 2026-11-28 09:22 VN — PLAN-199 runtime active; two classifier schema errors
++
++- Owner asked to run the new verified build. Preflight and backups passed; PID1589760 started at09:13:17VN with a standard four-hour window to13:13:17VN.
++- Startup closed the one old Shopee `draft` (`tuong_tac`, prior `claim_error`) with a consumed `stale_draft` receipt. No `intent`/`unknown` or pending context existed. Existing three replies were preserved; closed count218→219.
++- First pass: Coordinator/Filter completed; all posts filtered out, no interaction. Store remained held.
++- Second and third passes: Coordinator and Filter completed; Classifier ended `invalid_schema:duplicate_or_foreign_post_id` on both, Action was not called, and no post was sent. Store remained held. Latest state: replies3, closed219, ready none. PID1589760 was alive at09:22VN and resting before next pass.
++- Preflight copy and actual logs: `reports/first-30k-20261125/runtime-fix-20261128/apply-20261128T020749Z/APPLICATION.md`; SQLite backup `quick_check=ok`. No new reply, customer, order, or revenue is verified.
++
++**Runtime active under the authorized window. Live pipeline/business outcome pending.**
++
++## Session 2026-11-28 08:51 VN — PLAN-199 runtime failure fix software-verified
++
++- Owner-authorized source fix is complete in the five approved source/test files. Role output caps are 400/1200/2400/1400; no retry or extra request.
++- Shopee claim propagates `profile_owned=True` only in the default submit callback after `live_handle()` verifies the open account. Ordinary status/claims keep the profile lock check.
++- New-shift cleanup closes only an old `draft` ready item and consumes its matching safe agent run with a `stale_draft` receipt. `intent`, `unknown`, and unrecognized phases remain untouched.
++- Actual combined suite: **334 passed in 8.31s; SOCKET_ATTEMPTS=0**. Ruff, AST, baseline hashes, five-file scoped diff, and whitespace checks passed. Independent review finding on unexpected phases was fixed and read back.
++- Proof and reproducible runners: reports/first-30k-20261125/runtime-fix-20261128/REPORT.md, verification.json, suite-runner.py, scope-runner.py, scoped-source.diff.
++- No runtime restart/application, live model/browser/vendor call, public action, Store hold lift, or state/ledger/policy/provider/account/schedule/financial/customer DB change. Runtime application and live behavior remain pending separate authorization.
++
++**Execution Done. Cần Claude Code verify + handoff.**
++
++## Session 2026-11-28 07:26:08 VN — Morning shift log checked; ended with held stale draft
++
++- Read-only: 2026-11-27 18:04–22:04VN shift is stopped; no process.31 jobs:15 terminal_error (12 timeouts,3 schema errors),12 filtered_out,2 handled,1 closed,1 blocked.
++- Four-role calls completed on4 posts; actions doc_them/bo_qua/hoi_ro and tuong_tac blocked. Counters remain3 Shopee/0 Store; no new public reply or business result.
++- Catalog-derived query path was exercised. Store hold remained active.
++- Ready retains a stale blocked Shopee tuong_tac draft: claim_error after repeated profile_unlocked/claim failures; expired window binding means do not force/replay.
++- Exact audit: reports/first-30k-20261125/catalog-acquisition-20261127/log-check-20261128.md. No process/source/state/policy/public action was changed during this check.
++- Next before a new shift: preserve the draft/history; investigate timeouts/claim/profile integration and verify expiry handling.
++
++## Session 2026-11-27 18:07:22 VN — Catalog build loaded; live first pass hit Filter timeout
++
++- Owner requested runtime application. Old shift expired17:47:53VN; backed up/read back Morning+PLAN194+policy and growthSQLite, then launched one existing main, PID192253.
++- **New shift18:04:00–22:04:00VN27Nov2026.** Verified build hashes loaded; all3replied/217closed records and3/0counters retained. No pending/unknown/profile-owner preflight blockers; Store hold preserved.
++- Actual new catalog query for Lenovo LE302 at11:04:00Z; Coordinator completed. Filter timed out18:05:27VN (0text), no Classifier/Action/send; ready=null, then2minrest. Independent read-only check agreed. Runtime remains alive; full pipeline/posting/business proof pending.
++- Application proof/backups: reports/first-30k-20261125/catalog-acquisition-20261127/apply-20261127T110359Z/APPLICATION.md. PLAN199/TASK084/spec/report updated. No source/policy/provider/account/schedule/money/customer DB changes, bypass, commit/push/archive.
++- Next: inspect subsequent operational results/provider timeout and preserve existing claim/profile/Store gates; application itself complete. No new customer/order/profit claim.
++
++**Execution Done. Cần Claude Code verify + handoff.**
++
++## Session 2026-11-27 18:03:59 VN — Owner-authorized runtime application in progress
++
++- Owner requested loading verified catalog code into a shift. Old shift expired17:47:53VN; no running Morning process, pending/unknown job, profile owner/lock or shared unknown own_post.
++- Verified source hashes match. State/PLAN194/policy byte-backups and growth SQLite backup read back/quick_check PASS under reports/first-30k-20261125/catalog-acquisition-20261127/apply-20261127T110359Z.
++- Starting exactly one existing Morning main; standard new4hwindow, history/counters/Store hold/guards preserved. Next: PID/window/first-progress verification.
++
++## Session 2026-11-27 17:35 VN — Catalog acquisition improvement software verified
++
++- Owner approved PLAN199 reconciliation and the bounded three-source-file follow-up. Existing None token caps/process-only Coordinator/newsfeed/parser WIP retained.
++- Exhausted seed searches now try finite sanitized catalog-grounded query variants before generic newsfeed; validated observed model queries retain priority. Unicode/space/case history prevents replay; bootstrap is not confirmed buyer demand.
++- Existing tuong_tac is listed in Action schema. No new public-action permissions or model requests.
++- Actual final suite **328 passed in8.22s; SOCKET_ATTEMPTS=0**;27newcases vs301baseline. Ruff/AST/scoped whitespace PASS;74existing Morning functions and all four protected source/policy hashes unchanged. Independent review finding fixed and read back; no remaining actionable finding in incremental review.
++- Exact before/after fixture examples, hashes, diff, commands/output and review: reports/first-30k-20261125/catalog-acquisition-20261127/REPORT.md. PLAN199/TASK084/spec updated.
++- No runtime application/restart/new shift, real model/browser/vendor/public action, policy/provider/account/schedule/product/money/customer DB change, commit/push/archive. Software verified only; live customer/order outcome unproved.
++- Next: Claude Code verify + handoff; applying to a runtime remains separate with existing state/unknown/deadline/profile/Store gates.
++
++**Execution Done. Cần Claude Code verify + handoff.**
++
++## Session 2026-11-27 17:29 VN — Approved catalog acquisition follow-up in progress
++
++- Owner explicitly approved PLAN199 reconciliation and at most three source/test files. Existing token/coordinator/newsfeed/parser WIP is the preserved input baseline.
++- Implementing validated-model > unchanged seeds > bounded catalog bootstrap > existing newsfeed, consistent dedup, prompt-schema fix and regressions.
++- Baseline: reports/first-30k-20261125/catalog-acquisition-20261127/. Next: verification/review/proof. No live application or new public-action/financial rights.
++
++## Session 2026-11-27 — Acquisition improvement audit; PLAN/code reconciliation required
++
++- Owner requested acquisition improvements and noted token availability. Startup completed against PLAN199/TASK084/ADR070; existing WIP preserved.
++- Current source differs from verified PLAN199: ROLE_CAPS all None, Coordinator forced process, newsfeed/tuong_tac changes and changed shared parser. Per owner's explicit AGENTS conflict gate, no source implementation or runtime application was performed.
++- Actual current baseline suite: **301 passed in7.70s; SOCKET_ATTEMPTS=0**, exit0. Pure function reproduction: all20Shopee/10Store seed queries exhausted plus concrete example catalog still returns[]; choose_queries discards catalog_names.
++- Concrete follow-up: bounded catalog-grounded bootstrap queries, existing history dedup and validated-v2-query priority, plus regression cases in morning_shift.py/test_morning_shift.py. Optional Action schema prompt reconciliation remains within a maximum three-file source scope after approval.
++- Full evidence/source hashes: reports/first-30k-20261125/acquisition-improvement-audit-20261127.md. No source/model/browser/public action, production-state/DB/schedule/provider/account/money change, restart, commit/push/archive.
++- Next: Antigravity reconciles PLAN199 with actual WIP, or owner explicitly authorizes this bounded follow-up as an exception; then implement and verify. No improvement claimed as completed.
++
++## Session 2026-11-27 13:01 VN — PLAN-199 four-agent code verified; not started
++
++- Owner-approved Coordinator + Filter + Classifier + Action implemented in one runtime, four distinct model role protocols. New morning_agents.py; morning_shift.py integration; test_morning_shift.py. Max4HTTP attempts/pass,5400output cap, durable budget/handoff/recovery and delivered-result receipts. Only Action receives existing guarded executor capability.
++- Actual final combined suite **291 passed in14.25s; SOCKET_ATTEMPTS=0**. Focused Morning130passed,46new cases. Ruff/AST/scoped whitespace/hash checks PASS;15baseline guard/executor/main comparisons unchanged. Four shared parser/browser/PLAN194/policy files byte-preserved.
++- Eight fake examples cover four roles, ID remap, rest/filter/error/timeout, verified fake action, unknown/no replay and1+3role restart. Independent Codex review findings fixed; no remaining actionable defect in bounded pass. PLAN199/TASK084/ADR070/spec and multi-agent-20261127/{EXAMPLES.md,REVIEW.md,verification.json,suite-output.txt} retain proof.
++- No runtime restart/stop/model/browser/vendor/public action, policy/provider/account/schedule/product/money/customer DB change, commit/push/archive. Read-only12:59VN27Nov:0Morning processes, original window08:41:36–12:41:36VN retained, ready null/preexisting3/0counters. Morning state hash advanced while old runtime existed; no full-state unchanged claim. New code remains unapplied.
++- Next: Claude Code verify + handoff. Starting after expired window creates a new4hshift; await separate owner application instruction after backup/state/unknown/profile checks. Store account/paid hold and profile_unlocked integration gates remain; do not bypass.180s is request-admission/postreturn checking, not hard total cancellation;900scontext guard remains alongside90min draft cap.
++
++**Execution Done. Cần Claude Code verify + handoff.** Software verification only; live/business outcome pending.
++
++## Session 2026-11-27 — PLAN-199 four-agent implementation in progress
++
++- Owner approved Coordinator + Filter + Classifier + Action and asked for code. PLAN199/TASK084/ADR070 recorded before source edits; six byte-verified baseline copies in reports/first-30k-20261125/multi-agent-20261127/.
++- Exactly three code/test files scoped: new morning_agents.py, morning_shift.py integration, test_morning_shift.py. Four distinct model role protocols, max4 actual HTTP requests/pass, persistent handoff/budget and Action-only guarded submit capability. One existing runtime/state; no new worker/scheduler.
++- Active PLAN198 runtime remains untouched. No restart/model/browser/vendor/public action, policy/provider/account/schedule/money/customer DB change or commit/push/archive. Next: finish module/tests, socket-denied combined suite, independent review, examples/spec/proof.
++
++## Session 2026-11-27 11:59 VN — PLAN-198 loaded into the running shift
++
++- Owner asked to apply the verified disk code. Backed up morning state, continuous-state and threads_growth.sqlite under `reports/first-30k-20261125/closed-loop-20261127/apply-20261127T0458Z/` before stopping PID 4152400. No ready, intent or unknown. Same window kept: ends 12:41 VN. New process started 11:59 VN.
++- First pass logged `phân tích=not_run kết quả=no_useful_direction` for both lanes and did not open a browser. Saved research already covers every seed query, and there is no validated v2 next query. Store hold and the PLAN-194 profile-lock canary were not bypassed.
++- No schedule, price, wallet, customer data, commit or push.
++
++## Session 2026-11-27 11:52 VN — PLAN-198 closed-loop software verified; runtime not applied
++
++- Continued the unfinished owner-authorized Morning shift implementation. Three scoped source/test files only; strict per-post protocol, validated v2 research/model queries, bounded context continuation and linkless draft handling completed. Final review also fixed sales text accepted as hoi_ro using code-owned questions plus held-draft revalidation.
++- Actual combined suite: **245 passed in 14.62s; SOCKET_ATTEMPTS=0**. Ruff/AST/scoped whitespace/hash checks pass. Seven fake examples include every action and policy/capability blocks; same three final hashes in suite/examples/verification. Independent Codex review recorded, not Anti/Claude sign-off.
++- Proof/spec: PLAN-198, TASK-083 and reports/first-30k-20261125/closed-loop-20261127/{EXAMPLES.md,REVIEW.md,verification.json,suite-output.txt}; MORNING-SHIFT-SPEC.md updated. Historical 13 bo_qua raw outputs unavailable; no retroactive diagnosis or real-model success claim.
++- No restart/stop, real browser/model/vendor/public action, production state write by verification, schedule/policy/account/product/money/customer DB change, commit/push/archive. Shared browser/PLAN194 helper/policy hashes match baseline. Active Morning state advanced between read-only snapshots; no byte-for-byte state preservation claim. Read-only 11:51 VN: existing PID4152400, ready null, original 08:41:36–12:41:36 VN window, preexisting counters3/0.
++- Next: Claude Code verify + handoff. Runtime remains unapplied; preserve state/ledger/intent/unknown/deadline before any owner-authorized application. Store policy/account guard and PLAN194 profile_unlocked vs open browser remain live canary blockers; do not bypass them or create a new shift to test.
++
++**Execution Done. Cần Claude Code verify + handoff.** Software verification only; live/business outcome pending.
++
++## Session 2026-11-27 10:20 VN — PLAN-197 morning shift need agent, code on disk only
++
++- Morning shift now picks one observed query per pass, keeps original post text, and only drafts a send after a checked `de_nghi` plus a code-side product match. `@us28qt` claims through the existing PLAN-194 ledger immediately before the click. `None`, a bad parent relation, or a partial caption stays `unknown`. Corrupt state exits instead of starting blank.
++- Proof: pytest command in `agents/plans/active/PLAN-197-morning-shift-need-agent.md`, 27 passed in 1.83s; ruff passed. No Threads session, no Xingchi POST, no production state write, no schedule or money change.
++- The live process pid 4035942 started 2026-11-27T02:12:02Z and is still the older code. Do not treat the edited files as loaded. Restart only when the owner asks.
++
++## Session 2026-11-26 16:29 VN — PLAN-194 tick is one HTTP request
++
++- `agent_tick.py --once` now sends exactly one `/responses` request. Status and metrics are in that request. A tool call in the reply is not followed by a second request. No claim, record, post, price, or wallet action. Codex schedule unchanged.
++- Proof: pytest `tests/test_acquisition_agent.py` 5 passed; ruff passed. Dry-run left `continuous-state.json` sha256 `fa9722b22ac112bb3141b347df0f6fe24b2b58542309857d573b3d91649bdef6`, 14 cycle files, no memory file.
++- Live `--once` at 16:29 VN checkpointed `continuous-cycle-20261126T092949Z.json`, trigger manual, http_calls 1, claims 0, public_actions 0, history length stayed 1. Xingchi returned a body, but the text had no `cycle_result` label, so the result is `model_reply_unusable`. Cashbot source in that snapshot remained 0/0/0. No secret in the report or memory.
++
++## Session 2026-11-26 13:48 VN — PLAN194 first recovered scheduler cycle verified
++- Real native heartbeat arrived13:41:20.334VN on currentchat,turn01a21696-53e6-7921-a904-c93a93c1231c/outputfco_01a21696-53e9-7943-9a46-2889559fb8d6,noowneruser message. Independent Codex verified provenance; subsequent manualview is not source.
++- Actualtools+publicresearch+checkpoint completed: continuous-cycle-20261126T064811Z.json,triggerscheduler13:48:11VN,SHA947e7b9258025e3e28957354336794c8f1434a65fa8e78ae34ab0b46e134f7c8. continuous-recovered-scheduler-proof-20261126.json has12readback/preservationchecksPASS. ONEactualnewtargetexecution gate now verified; no24/7/profit/futurecadence guarantee.
++- CUA2ownpermalinks:comment150views/original5views,bothNo replies yet;likesunknown. For you8cards/fullShopegiftparent+8Topreplycards;0claims/sends,noinbox/productlinks,tabclosedfinally. Avoided duplicatepromotionalreply withoutverifiedadditionalhelp. Views notmoney/customerattribution.
++- Same nativeid/ACTIVE5min/target/caps/policy/history/closedgoal retained. Prompt clarified closedStorehour/currentPLAN195handoff and pendingSKUsource question; native exactprompt SHA6efd687d83794ffb9b89d6c884297de62824dced7c70571321a5f277ecea7f4f. No duplicate/manualscheduleredit,oldworker or financial/source change.
++- Campaign0/0/0/0,netnull;Store159/8areunattributedtotals,salesheld. Stars remainsOFF awaiting verifiedSKUterms/price/proceeds/funds/ownerrollout. Do not repeat priorhourresult or alreadyaskedtermsquestion. Continue useful bounded publicwork; no commit/push/archive/restart/vendor/money action.
++
++**Execution Done. Cần Claude Code verify + handoff.** This verifies one postretargetschedulerexecution,notbusinessgoalcompletion.
++
++## Session 2026-11-26 13:35 VN — PLAN194 retarget and PLAN195 preactivation follow-up
++- Owner approved execution. SAME native heartbeat retargeted via automation_update from exhausted105turn chat to current activechat; ACTIVE/5min/exactprompt/allcaps/history/closedgoal preserved. Nine checks and independent readback PASS in reports/first-30k-20261125/continuous-retarget-20261126.json. No duplicate schedule/oldworker revival. Actual new-target scheduler delivery+tools+checkpoint remains PENDING; current owner turn active and no genuine check-in observed.
++- PLAN195 /paysupport and explicit buyer-bound one-use15min terms/price consent fixed in EXACTLY3source/testfiles. Receipt processingOFF retained; no schema/config/money/runtime change. Independent source reviews found no actionable defect. Actual final suite271passed in42.46s (214Store including70Stars +57heartbeat guards),0live connect/connect_ex attempts; Ruff/AST/scoped diff PASS. Proof: reports/store-stars-20261126/recovery-verification-20261126.json and recovery-suite-output-20261126.txt. REVIEW-MANIFEST-20261126.json ties current hashes, unchanged schema source and unchanged businessPIDs199119/199120 to reviewable scope; original proof retained.
++- Activation packet13:31:57VN: SKU21cachedprice234000/cost217778/stock8; funds91329, arithmetic shortfall126449for1unit,notapprovedfunding. Pending0/localstock0/liveStarstables0; Stars flag/quote/termsunset. ExactSKU6vs6-7month/account/warranty terms, actualproceeds/fees/withdrawal/price/capital/rollout gates remain. reports/store-stars-20261126/ACTIVATION-PACKET-20261126.md and activation-readiness-20261126.json retain exact sanitizedSQL/officialsources; no fakeFX/price/net or blind activation requested.
++- Actual manual cycle read2ownpermalinks,8For youcards,giftparent/pinnedpart2/9Topreplycards;0claims/sends,tabclosedfinally,noinbox/productlink. Fresh campaign0/0/0/0/netnull;Store159customers/8delivered7d are unattributed totals. Checkpoint continuous-cycle-20261126T063545Z.json succeeded; seven preservation/hash/metrics/trigger checksPASS in continuous-recovery-checkpoint-20261126.json. FixedStorehour remains not_achieved,noreset/repeatnotify.
++- Next: observe genuine scheduler turn and execute tools/checkpoint; resolve verified versionedterms and actual price/proceeds/capital evidence before an informed bounded owner rollout/canary decision. No production price/funding/wallet/roles/PM2/config/schema change,vendor/financialTelegramcall,restart,commit,push,archive.
++
++**Execution Done. Cần Claude Code verify + handoff.** PLAN194 configuration/manualcycle only; scheduler/business proof remains pending. PLAN195 software self-handoff under existing owner waiver; live activation/business goal pending.
++
++## Session 2026-11-26 11:56 VN — PLAN-195 Stars code verified; live activation off
++
++- Owner explicitly authorized the one-SKU implementation without Anti/Claude. Codex recorded PLAN195/TASK082/ADR069 and completed isolated XTR checkout/receipt/fulfillment/recovery, shared vendor/QR guards and rollback currency boundary. VND wallets and existing money semantics preserved.
++- Final six-module Store suite: **200 passed in34.76s**, including56Stars tests. Socket connections blocked:0attempts. Ruff/compile/scoped diff exit0. Independent Codex findings resolved and reproduced on temp DBs. Actual output and commands in reports/store-stars-20261126/verification.json and store-suite-output.txt.
++- Read-only live backup, then private-copy migration twice:12legacy table hashes/counts and financial stats preserved, integrity/FK pass,6newStars tables. Copy matches final DDL; live DB still has0Stars tables. Business PIDs199119/199120 and22Nov start times unchanged. No production money/schema/config/price/funding/role/schedule change, vendor/Telegram financial call, restart, commit/push/archive.
++- Feature OFF, XTR price/verified terms unset. Next production gates: SKU terms, actual proceeds/fees and funding readiness; owner-controlled backup and rollout of BOTH services, then real canary. No live Stars payment/delivery or new30k claimed. Campaign hold/caps and closed-hour result retained; legacy counters are VND-only, use Stars ledger separately after activation.
++- docs/STORE_STARS.md documents rollout/rollback, /stars retrieval and proof-referenced recovery. Codex self-handoff complete for software under owner waiver; no Anti/Claude wait.
++
++**Execution Done — Codex tự verify + handoff theo quyền chủ bot; production/business goal pending.**
++
++## Session 2026-11-26 10:52 VN — PLAN-194 concrete next-sale packet
++
++- Owner asks how to finish the business goal. Prepared `reports/first-30k-20261125/STORE-NEXT-SALE-20261126.md`: one CapCut6months candidate, current cached economics/liquidity, verified existing reseller authority, missing exactSKU/payment/actualcost evidence and concrete checkout/proof acceptance checks. No new PLAN or productcode; existing checkout prohibition requires one bounded scope decision from owner, then properly reviewed/assigned PLAN. No spend/reprice/restart approval requested yet.
++- Fresh demand10:48VN:1new/6activetoday,49active7d,0QRintentstoday/0support24h/0pendingorders. Active users are not buyers/broadcast permission. No publicaction/customer/vendorcall or oldnudge; no repeat deadline notification. Primary and independent readonly evidence in packet. Official Telegram Stars docs rechecked.
++- Actual checkpoint `continuous-cycle-20261126T035156Z.json` readback confirms report/hash/freshmetrics and preserves history/enabled/notpaused; closed Store-hour goalfile/hash unchanged. Campaignfunnel0/0/0/0,netnull; heartbeat/hold/caps unchanged. Next: scope decision on reviewable one-SKU checkout+receipt packet; keep authorized research useful, no heldStorepitch.
++
++**Execution Done. Cần Claude Code verify + handoff.** Decision packet verified; implementation and monetary goal pending.
++
++## Session 2026-11-26 10:43 VN - PLAN-194 Store hour closed, campaign continues
++
++- Closed fixed Store-only target09:30:55-10:30:55VN as `not_achieved`; no extension/reset. Read-only primary03:42:14Z and independent03:39:44Z audits agree:0newwhole-Storeorders,0order-paymentdebits,0prewindowupdates,0paidtopups,0recordedexpenses; currentpending/liability0. Actual/agent-attributed contribution remainnull,notclaimed0verifiedprofit. ExactSQL/output: `reports/first-30k-20261125/store-hour-result-20261126T033055Z.json`; goalfile retains originalwindow and finalresult. Notifyfirstdeadlineresultonce.
++- Actual CUA readbothownpermalinks (no responsecards displayed; views/likesnull),7For youcards and completebagbuyerparent+6Topreplycards. Authoralreadyasksproductsizedetails;noverifiednewanswer,0claims/actions. Temporarytabclosedfinally;noinbox/productlinkaccess.
++- Fresh10:43VNcampaigncustomers/links/orders/approved-settled0/0/0/0,errors[],netnull;Store158/8areunattributedaggregates,salesheld. Actualcheckpoint `continuous-cycle-20261126T034301Z.json` verifiedstate/report/hash/metrics,enabledtruepausedfalse,priorpostedhistorypreserved. Triggerowner_continuation,notanactualschedulerheartbeat;no5mincadenceexecutionclaim.
++- Separatetwo-bot30kgoalremains pending;retainexistingheartbeatandallcaps/Storehold/directlinkdisable. Nextfreshfeedback/For youselection;noactionquota,newmoney/price/checkout/roles/runtime/schedulechange,commit/push/archive.
++
++**Execution Done. Cần Claude Code verify + handoff.** Fixedhourassessment/cycleonly;campaignmonetaryoutcomepending.
++
++## Session 2026-11-26 09:28 VN — PLAN-194 shorter research gaps after owner feedback
++
++- Owner asks why main stopped. Actual priorbrowser/turn finished09:22VN;automationstillACTIVE30min,stateenabled/notpaused. Main acknowledged this was scheduled work with idlegaps,not continuousfeedbrowsing.
++- Updated SAME nativeheartbeat to5min READ/RESEARCH ticks,ACTIVE/samechat;exactprompt readback SHAbe2aeef6d9bdc7336677bfc896b71a453b555eb33f55c92df3e6959eed659438,policy5. Allpubliccaps/account/URLgate/Storehold unchanged;1800sactionbucket retained. IndependentCodexreview no blocker. No newworker/chat/scheduler.
++- Main continuedCUA immediately: powerbankbuyercontext +12Topreplycards;budget/deviceneeds unclear,savedclarificationdraftonly.0claims/actions,tabclosedfinally,noinbox/productlink access. Fresh09:28metrics campaign0/0/0,netnull,Store158/8unattributed;spacing untilatleast09:53:15VN+guards.
++- Checkpoint continuous-cycle-20261126T022823Z.json verified;state/history/controls preserved.Fullproof continuous-cadence-20261126.json. Prior09:18actualschedulerexecution remains proved;new5minactualtrigger not yet observed. No between-turn/24h/revenue guarantee.
++- Next: checkfeedback/newfeed without repetitive busywork;observe actual5mintick,keepunchangedresultsquiet. Beforeanysend rereadcontext/identity/allguards. DirectShopee/Storepaidsales prerequisites remain. No productcode/roles/PM2/money/commit/push/archive change.
++
++**Execution Done. Cần Claude Code verify + handoff.**Cadenceconfiguration/manualcontinuation only;businessgoalpending.
++
++## Session 2026-11-26 09:22 VN — PLAN-194 first actual scheduler cycle checkpointed
++
++- Actual same-chat heartbeat arrived09:18:43VN in automation_update output;turn01a215a5-e676-7492-bb32-d615a299e0a4 then ran real tools. Independent Codex confirmed scheduler provenance,no new owner message. Previously pending ONE scheduler-triggered execution gate is now verified after checkpoint/readback;future24/7 reliability/acquisition/profit are not proven.
++- Fresh09:19VN helper metrics: campaign0customers/links/orders/approved-settled,netnull;Store158/8all-store totals,salesheld. Sends blocked by expected spacing/cycle,2of3attempts24h;next spacing eligible at least09:53:15VN plus allruntimeguards.
++- CUA feedback: owncomment9views/no replies;original3views/no replies,likes/rankunknown. Read8For you cards and a fullClaude buyer thread;part2 says official purchase already chosen,so skip.0claims/actions,no privateinbox/productlink access;tabclosedfinally.
++- Checkpoint continuous-cycle-20261126T022236Z.json succeeded,triggerscheduler,hash5874dc4a9f4ed6590ae1550331eb701e9ce56e2f2210c8592c9fe00e3e35b1e6;readback confirms state/report/hash/freshmetrics and preserves onepostedhistory,enabledtruepausedfalse. Full proof continuous-scheduler-proof-20261126.json.
++- Next: inspect existingfeedback/newfeed under originalguard;no stale draftclaim,no Store sale/directShopee link until prerequisites. Heartbeat remains useful for30kpending. DONT_NOTIFY routine unchanged/nonactionable result. No code/policy/schedule/runtime/money changes,commit/push/archive.
++
++**Execution Done. Cần Claude Code verify + handoff.** Single actual scheduler cycle verified;ongoing/business outcome pending.
++
++## Session 2026-11-26 09:17 VN — PLAN-194 owner clarifies feed-first behavior
++
++- Owner wants ordinary news feed browsing, contextual funny comments and relevant offers for both bots. Updated operational policy/native same-id30min prompt to prioritize For you and harmless everyday topics; exact prompt readback SHA256775bb809fb89b117ba120b4fd11157efb3ad4e7c3546cbfdfe82ce8dc7d4ed9b. Existing quotas/account/unknown/Store sales hold preserved.
++- Actual CUA pass read22feed cards in2snapshots and2complete conversations (shopping price-drop,online meeting humor), saved2drafts only;0claims/actions because earlier09:08comment is in45minspacing. Tab closed finally; no private inbox/product link opened. Fresh metrics campaign0customers/links/orders,netnull; Store158/8are all-store totals.
++- Checkpoint continuous-cycle-20261126T021658Z.json succeeded; next public eligibility at least09:53:15VN plus runtime guards and fresh context. Prior comment remains posted_verified. Direct Shopee links remain disabled pending fresh exact item/link and tested operational helper support; owner permission in principle recorded, no stale-link/oldsender bypass.
++- Next: check prior comment feedback, continue feed-first context reading, reread a suitable target before any claim; resolve exact-product-link prerequisite only with a real source-backed item. Unattended execution/engagement/30k outcome still pending. No product source/roles/oldworkers/payment changes,commit/push/archive.
++
++## Session 2026-11-26 09:09 VN — PLAN-194 community participation for both bots
++
++- Owner explicitly authorized witty/contextual public comments to build attention for BOTH Cashbot and AI Pass Store. Updated PLAN194/policy/native heartbeat prompt: shopping/saving plus AI/work/study community comments may be linkless/non-promotional and need no buyer intent. Same us28qt/main-only sender, shared quotas/unknown guards and Store paid-sales/product/checkout hold retained; no An Linh/oldworker/role/product/payment change.
++- Native same automation ACTIVE30min,exactly1matching id,same chat; exact prompt match SHA25607be3d792770446533320aa7bf4fcd5a58f857f95e79358ab7dc42d5fd8f9c7f. Guard suite57passed in2.09s. Independent Codex reviewed scope/code gates and approved exact draft.
++- Real owner-triggered CUA cycle: live us28qt Edit profile/Insights proof,9For you cards,8Top-level replies; one claim/one submit. Comment https://www.threads.com/@us28qt/post/DgL_rjyCdtl verified exact body/author/parent after reload; helper record posted_verified. Temporary tab closed finally. Likes/rank/business effect unknown; parent reply13→14 is our own action.
++- Actual checkpoint09:09:16VN: continuous-cycle-20261126T020916Z.json; state readback confirms fresh metrics/report and posted ledger,pausedfalse.09:08VN campaign customers/links/orders/approved-settled0,netnull; Store158/8delivered7d are non-attributed aggregates. Full evidence reports/first-30k-20261125/community-engagement-update-20261126.json.
++- Next: rotate toward shopping/saving Cashbot audience, observe actual replies/counters on new comment; no further send before at least09:53:15VN and all stricter runtime guards. Subsequent scheduler-triggered execution still unverified;30k target pending. No commit/push/archive.
++
++**Execution Done. Cần Claude Code verify + handoff.** Operational community update/manual comment only, not unattended or business completion.
++
++## Session 2026-11-26 — PLAN-194 recurring-execution repair and fresh cycle
++
++- Owner explicitly requested continuous work and authorized a supporting agent. Independent Codex audit found14actual delivered half-hour heartbeats26/11 00:16–06:46VN that only acknowledged environment/skills or returned empty finals. Thus delivery worked in that interval; task recognition/execution failed. Later daily09:00 schedule-change actor/reason remains unknown.
++- Updated the existing `plan-194-cashbot-acquisition` native same-chat heartbeat to30minutes, ACTIVE, no duplicate. Generated TOML confirms exact operational prompt match/hash and same target chat. New prompt recognizes automation_update heartbeat output despite environment-only user context, uses absolute repo paths, requires useful work/status/metrics/checkpoint before final, and permits a read-only Codex reviewer with only the main agent allowed to claim/send.
++- Added operational checkpoint CLI, preserving pause/unknown/actionhistory/goal/money; cycle-bound freshness/idempotence and stale-slot reuse regression covered. **57tests passed in2.24s; compileexit0.** No product source/UI/schema/payment/roles/oldworker changes.
++- Fresh CUA in-app browser cycle succeeded: owned Cashbot post3views/no replies;13distinct cards inspected in3UI-selected Recent searches. Seller/affiliate/tax/unrelated content, no matched buyer need;0claims/actions. Reviewer agreed skip; temporary tabs closed finally. Historical native Chrome binding issue did not prevent this read-only cycle. Future public claim still requires live owner identity proof.
++- Fresh08:33VN metrics: Cashbot campaign0customers/links/orders/approved-settled conversions, errors=[], realizednetnull. Store158customers/8deliveredorders7d are all-store aggregates, paidpromotionheld; not agent-earned money.
++- Actual cycle checkpoint at08:40:43VN: `continuous-cycle-20261126T014043Z.json`, trigger owner_continuation, state readback now contains fresh cycle/result/metrics. Full repair/scheduler proof `reports/first-30k-20261125/continuous-repair-20261126.json`.
++- **Next:** observe a subsequent actual scheduler-triggered run with tools and checkpoint before declaring unattended operation repaired. Then continue source-backed buyer/help work; next queries xin link shopee / ai mua shopee / hoàn xu shopee. Do not confuse Shopee coins with Cashbot cashback. Local app/machine must remain running;30k target pending. No commit/push.
++
++**Execution Done. Cần Claude Code verify + handoff.** Repair/manual proof only; unattended execution and monetary outcome remain pending.
++
++## Session 2026-11-26 08:21 VN — PLAN-194 current-state audit
++
++- Owner asked for the current agent status. Fresh read-only helper `status`: `ready`, `blocked=[]`, one campaign attempt, all runtime checks true. `metrics`: campaign source customers/links/orders/approved-settled conversions all 0, errors=[], realized net null. Store totals 158 customers/8 delivered orders in 7d are not attributed to this campaign; paid promotion stays held.
++- Scheduler `plan-194-cashbot-acquisition` is still ACTIVE and targets this chat, but actual app-generated TOML now schedules daily09:00 (updated26/11 07:14VN), whereas PLAN-194/policy/prompt still say every30minutes. Actor/reason unknown; current schedule was preserved.
++- Last persisted actual cycle remains25/11 20:29VN, with no additional cycle report, empty PLAN-194 state history and last_metrics null. Independent Codex read-only marketing-ledger audit found only the original PLAN-193 post and zero PLAN-194 rows. Recent automatic chat turns reviewed contained environment/skill acknowledgements or empty final messages, not acquisition execution.
++- The prior setup note proves configuration and one initial research cycle only. It does not prove continued acquisition or earnings. No fresh browser observation was performed; the historical Chrome binding error was not assumed to be current auth failure.
++- **Next:** investigate saved-task execution in automatic turns and reconcile the changed schedule with owner intent. Recurring execution and30k goal remain pending. This audit changed documentation only; no schedule/state/runtime/customer/public action, commit or push.
++- Exact read-only command outputs/timestamps are recorded in PLAN-194's26/11 audit section.
++
++## Session 2026-11-25 22:16 VN — PLAN-194 scheduled setup
++
++- PLAN-194/TASK-081 operational helper, policy/state, prompt, and safety tests are present under `reports/first-30k-20261125/`; `tests/test_first30k_continuous.py` -> **41 passed**.
++- Live read-only helper at 22:09 VN: `status=ready`, `blocked=[]`; current account/role/profile/quiet-hours/quota/spacing checks all true, with legacy growth disabled/stopped. Metrics: Cashbot campaign 0 source customers, 0 links, 0 orders, 0 approved/settled conversions; Store 157 customers and 7 delivered orders in 7d, paid promotion held. Realized net remains null.
++- The first real research cycle (20:24–20:29 VN) inspected the verified trial post and six distinct cards from one Recent search. No qualified Cashbot need was found and the 45-minute spacing guard applied; it correctly took zero public actions. Full evidence: `reports/first-30k-20261125/continuous-cycle-first.json`.
++- Created and read back exactly one same-chat heartbeat: `plan-194-cashbot-acquisition`, ACTIVE, every 30 minutes, on this chat. Generated TOML confirms id/status/cadence/prompt hash/target thread; `continuous-state.json` stores the id. Local app and machine must be running; this is not guaranteed 24/7, and scheduling does not prove revenue.
++- A new Chrome observation attempt at 22:16 VN failed twice with `window id 6949180 no longer belongs to Chrome; current owner is Chrome` after `listWindows` returned the window. No fresh Threads read or public action occurred. The scheduled prompt fails closed if UI access is unavailable.
++- **Next:** next heartbeat checks status/metrics and retries public observation only when CUA can bind the browser; continue to report new settled/attributed money separately. 30k target pending, net null.
++
++**Execution Done. Cần Claude Code verify + handoff.**
++
++## Session 2026-11-25 — saved profiles verified; first Cashbot trial posted
++
++- Owner corrected the stale DB-only profile conclusion and requested checking source profiles. Both mappings/files exist and match: us28qt→storage/profiles/instagram_5,anlinh→storage/profiles/threads_anlinh; no live lock. Existing repository GrowthBrowser verified actual owner EditProfile on both expected handles without login/challenge; screenshot of us28qt owner composer/Insights reviewed. Cookies/tokens not exported; contexts closed finally.
++- Old us28qt INVALID came from24/11 15:33VN. Nav selector lookup was incomplete, not proof of failed auth. Existing session.mark(True) reconciled successful live health; DB read ACTIVE/errorcleared, is_activefalse/roles unchanged. No source code change or forced status without proof.
++- Original PLAN-193 one-off then completed: https://www.threads.com/@us28qt/post/DgKnOdxmJRP . One CUA submit after durable PLAN193 unknown fence; reload verified exact author,normalized full caption and decoded bot destination p30k_cb_20261125; row now posted. No retry/repost. Reports retain initial blocked/ambiguous snapshots and distinguish them from actual launch.
++-20:17:33VN final verification12checks true,errors=[];PM2/businessbots unchanged,growthfalse,legacyagents stopped,profiles unlocked. Immediate source0customers/0links,net=null;30k monetary goal pending. No ongoing acquisition agent or new automation started. Store funding/checkout limitations unchanged.
++- Next: handle only actual inbound demand within existing authority; business outcome requires attribution/settlement/cost evidence. Don't restart the old whole growth system or imply a background monitor exists. Detailed proof reports/first-30k-20261125/.
++- **Execution Done. Cần Claude Code verify + handoff.** Profile check/one-off publication verified; profit target not achieved or archived.
++
++## Session 2026-11-25 — first30k trial prepared; launch held
++
++- Owner requested new30,000VND profit from Cashbot + AI Pass Store. Startup/full relevant plans/ADRs read, PLAN-193/TASK-080 and PLAN-172 coordination recorded under prior direct-owner planning exception. Existing WIP preserved.
++- Fresh read-only audit: Store FatCat cache116,809VND; max theoretical stock-constrained gross9,680VND before costs. Store paid campaign held for funding/product verification and digital-goods QR checkout mismatch against official Telegram Stars rule. Historical money never counted toward new target.
++- One Cashbot original prepared with source p30k_cb_20261125, but fresh preflight14/15pass: configured storage profile login_status=INVALID. IAB is separately authenticated @us28qt; not proof stored profile recovered or account banned. No status force, slot claim or submit.
++- Fresh verification19:53VN:12checks true,errors=[];0newsourcecustomers/links,0marketingrows,0publicationattempts;net=null. PM2/businessbots unchanged,growth=false,legacyagents stopped. No customer/vendor/financial action, restart, extra reminder or automation. Existing26/11 20:30VN approved sale slot retained.
++- reports/first-30k-20261125/ contains campaign,baseline,preflight,account-status,publication,verification and concrete strategies. **Next:** legitimate configured-session recovery before guarded post; separately decide Store funding/checkout scope. No background monitoring promised.
++- **Execution Done. Cần Claude Code verify + handoff.** Audit/preparation only; publication held and30k monetary target pending,notDone/archive.
++
++## Session 2026-11-25 — owner correction on Threads addressing
++
++- Owner feedback: “vẫn xưng bạn à ,em nên học cách xưng hô trên threads”. Audited owner_sheet_v2: eight of ten draft reply items contained bạn. This describes repetitive drafts, not a claim about platform pronoun frequency or a ban on bạn. No executable Codex runtime PLAN was inferred; scope remained the owner-directed research/data packet.
++- Reopened three existing public Threads conversations in the logged-in UI, read replies under Top, then closed the temporary research tab. Added twelve short source-linked examples to foundation addressing_guidance; split self-reference, addressee-reference and politeness markers, labeled two commercial examples separately. Recorded conditional omission, em/e and dạ/ạ, t-bác, bà, b, mình-bạn and tui-bà. No demographic/authorship inference; t not expanded into tao.
++- Revised only eight current-model draft replies in BLIND.md: 01/03/09/11/15/17/19/20. Current sheet owner_sheet_v3_addressing. Kept all four public reference excerpts unchanged, prior sheet hashes and changed-draft wording in ANSWER_KEY.json. Avoided a global bạn→bà/bồ swap or addressing quota. Owner feedback recorded literally; item ratings/outcome remain null and older model reviews stay tied to draft_v1.
++- Actual readback validation: JSON_VALID=true; item_count=20; reply_items=10; draft_replies_with_ban_before=8; after=0; all_20_item_hashes_match=true; four_public_references_untouched=true; addressing_examples=12; source_count=9; owner_ratings_pending=true; source_metadata_hidden=true; bad_evidence_or_authority_refs=[]; errors=[]; whitespace_errors=[]. Scoped git diff --check exit 0, output empty. Full current verification is stored in ANSWER_KEY.json.
++- No public interaction, inbox access, runtime integration, restart, automation, business-data mutation, commit or push. No Canva invitation or token retained. Existing WIP preserved.
++
++**Next action:** owner can rate the corrected sheet; do not treat pronoun cleanup or model review as proof of human-like performance.
++
++## Session 2026-11-25 — owner-approved Threads voice rating packet
++
++- Owner accepted the proposed ~20-item context-based naturalness check. Created reports/threads-voice-check-20261125/BLIND.md (20 items: 10 posts, 10 replies) with source metadata hidden, three simple ratings and a recognized-example marker. ANSWER_KEY.json keeps provenance and text hashes separately; public text authorship remains unverified. This is a curated editorial exercise, not an AI detector or measured human-likeness rate.
++- Two model editorial passes reviewed draft_v1. One reviewer started with no inherited chat and read only BLIND.md; the other had the conversation context. Shared issue: repeated choice questions and unnecessary explanatory tails. Revised seven model drafts; public reference excerpts preserved. Original draft revisions and initial model ratings are retained in ANSWER_KEY.json, explicitly separate from the current owner_sheet_v2.
++- Foundation records evaluation_trials.threads_voice_check_20261125 as awaiting_owner_ratings, owner_ratings=null and approved_examples=[]. No human response or positive outcome inferred; the previous subjective confidence estimate was not upgraded.
++- Actual Node validation: JSON_VALID=true; item_count=20; unique_ids=20; post_items=10; reply_items=10; text_hashes_match=true; source_metadata_hidden_in_sheet=true; owner_ratings_pending=true; validation_errors=[]; whitespace_errors=[]. Scoped git diff --check exit 0, output empty.
++- No public post/comment/DM, runtime integration, automation, restart, commit/push or business-data change. Existing WIP preserved.
++
++**Next action:** owner rates the source-hidden sheet; record his exact ratings and words before promoting any example or preference. Packet preparation complete; human evaluation remains pending.
++
++## Session 2026-11-25 — owner-directed Threads home-feed research
++
++- Owner explicitly requested browsing the real news feed beyond Canva to learn how Vietnamese Threads conversations work. Read-only browser work used the existing logged-in @us28qt tab; no new runtime implementation or assigned executable PLAN was inferred.
++- Inspected 37 distinct For you post cards (36 Vietnamese text, 1 English) across an initial 28-card pass and a 9-card return pass; opened six conversations and read 42 visible replies, including 9 by the original authors. All six used Top sorting. Following (4 cards) and one public profile (6 cards) were recorded separately.
++- Evidence and per-post sources/counter labels: reports/threads-feed-20261125/REPORT.md. The sample is one personalized session, not a platform-wide demographic, ranking or conversion study; omitted counter labels are null, not assumed zero. No raw private stories/contact details or Canva invite token were retained.
++- Updated docs/GENZ_VOICE_FOUNDATION_V1.json to schema 1.1.0: eight sources, six feed examples, six observed conversation behaviors. General Threads guidance now allows short/long, mixed casing and non-question/non-CTA forms; Canva stays in its own overlay. Observation, editorial proposals and unknown distribution causes remain distinct.
++- Actual Node validation output: JSON_VALID=true; sources=8; source_files=15; feed_examples=6; behavior_observations=6; for_you_unique=37; for_you_vietnamese=36; reply_sample=42; original_author_reply_sample=9; missing_source_files=[]; bad_authorities=[]; bad_evidence_refs=[]; bad_example_refs=[]; absent_feed_inventory_rows=[]; invite_token_patterns_found=0. Scoped git diff --check returned exit 0, no output.
++- No like/follow/reply/DM/post, inbox access, external-link visit, runtime integration, restart, automation or business-data mutation. Existing WIP preserved. Historical stopped-growth boundary remains; this request authorized this read-only research only.
++
++**Execution Done. Cần Claude Code verify + handoff.** Research/data artifacts complete; ranking, conversion and any public/runtime trial remain unestablished and were not executed.
++
++## Session 2026-11-25 — Threads voice wording pass
++
++- Owner clarified the target voice: natural Vietnamese Threads wording, not AI or corporate copy.
++- Updated `docs/GENZ_VOICE_FOUNDATION_V1.json` with a provisional `threads_voice_guidelines` section: concrete situation first, short lowercase-friendly sentences, one useful detail, a natural question when needed, restrained slang, and explicit AI/corporate phrasing to avoid.
++- Updated the draft Canva public hook to: `ai đang cần canva pro để làm tập san, slide hay bài gấp thì ib mình chữ canva nha, mình gửi cách nhận riêng`.
++- No invite URL/token was added. No prompt/runtime integration, post, DM, agent restart, or customer action was performed; PLAN-185 remains the stop boundary.
++- Verification: `wsl.exe -d Ubuntu -- /home/vu/toolsauto/venv/bin/python -c ...` → `JSON_VALID True ai đang cần canva pro để làm tập san, slide hay bài gấp thì ib mình chữ canva nha, mình gửi cách nhận riêng`; `git diff --check` exit 0.
++
++## Session 2026-11-25 — owner-directed Gen Z voice foundation
++
++- Owner directly requested implementation of a reusable Gen Z voice foundation after the startup audit. No executable Codex PLAN was assigned; this is a narrow owner-directed data/documentation artifact. Existing WIP was preserved.
++- Added `docs/GENZ_VOICE_FOUNDATION_V1.json` and indexed it in `docs/README.md`. The foundation separates owner-approved Cashback preference, specialized Xe Tet dialogue, Threads observations, existing system guardrails, and provisional guidance. The Canva hook is marked draft; eligibility details remain unset. No invite URL/token was recorded.
++- Corrective Threads search on 2026-11-25: removed the initial Filipino/English samples because they do not match the requested Vietnamese audience. Logged-out public queries `Canva Pro Việt Nam`, `Canva Pro miễn phí`, `Canva Pro mình`, `ai có Canva Pro`, `Canva Pro tặng`, and `Canva Pro giá rẻ` returned no matching Vietnamese posts. A broad `Canva` search showed mixed/foreign-language posts, with no post verified as Vietnamese. No Vietnamese behavior conclusion is recorded.
++- Validation: `venv/bin/python -c ...` → `JSON_VALID sources=7 source_files=14 evidence_refs=5 missing_files=0`; `git diff --check` exit 0. Git emitted LF-to-CRLF warnings for the existing dirty working copy; no whitespace errors. No tests were needed for this data-only artifact.
++- No prompt/runtime integration, agent restart, post, DM, or customer action was performed. Growth remains stopped under PLAN-185.
++
++**Next action:** collect verified Vietnamese evidence before adding campaign behavior conclusions; owner confirms the exact Canva eligibility steps and seat-cost status before any runtime or agent integration.
++
+ ## Session 2026-11-25 — owner-delegated sign-off complete; scoped publication
+ 
+ - Owner explicitly directed Codex to continue and perform sign-off itself: “làm tiếp đi êm, sign off luôn đi em”. This delegates reviewer/handoff work to Codex for this completion pass; reviews identify Codex and do not claim Antigravity/Claude attribution. Earlier commit/push request remains authorized for the verified scoped changes.
+@@ -6257,3 +6705,12 @@ Smoke process thật (Chromium thật, không đụng job production):
+ - 06/11: commit perf — webhook SePay 6,9s → trả lời ngay sau ghi DB (việc Telegram chạy nền); TelegramApi giữ kết nối (0,8s→0,2s/tin). Phần đường Funnel (NAT kép, qua 45.57.137.67 + DERP Singapore ~50ms) không đổi được. Test 84 pass. CHỜ restart store-bot store-api.
+ - 06/11: commit perf rà query/loop (chỉ mục, bỏ SCAN, bỏ N+1, vòng nền không giữ khoá ghi, luồng broadcast riêng). Test 86 pass. CHỜ restart store-bot store-api. Chưa làm: gọi lại đơn FatCat tuần tự (FatCat sập + nhiều đơn chờ → mỗi đơn tới 40s); state không dọn khoá cũ (stuck_alerted/announced/menu_sent…).
+ - 06/11: commit giờ nghỉ — admin ⚙️ Quản lý shop → 🌙 Giờ nghỉ (khung hằng ngày + đóng tay); gọi lại FatCat ngân sách 60s/vòng + dừng khi offline 2 lần; dọn state mỗi giờ (thử trên bản sao: 49 khoá → dọn 12: announced/callme cũ, await khách nghỉ). Test 92 pass. CHỜ restart store-bot store-api + anh đặt giờ nghỉ.
++
++## Session 2026-11-26 — acquisition reply diagnostic follow-up
++
++- Reviewed the live 16:29 manual checkpoint `continuous-cycle-20261126T092949Z.json`: `http_calls=1`, `claims=0`, `public_actions=0`, Cashbot `0/0/0`, result `model_reply_unusable`; no second Xingchi request was made.
++- Added only a bounded diagnostic and regression test for future missing-label replies. It records response shape/content types, refusal presence, extracted text length, and redacted/truncated reply text; URLs and common token forms are masked before persistence.
++- Proof: targeted suite **6 passed**; py_compile exit 0; Ruff all checks passed; git diff --check exit 0. Dry-run preserved state SHA256 `ad21441526d7268130f03eb0f2b106e97bcd0d1feb50b1b0d66e53458b735b4e`, memory SHA256 `02e34cd3e40f088aba84703d346e1e5680f15ee0f853c5a44c071aae4b3c524e`, and cycle count `15` before/after.
++- No live request, public action, claim, schedule, money, wallet, price, or production mutation in this follow-up. Campaign/business goal remains pending.
++
++**Execution Done. Cần Claude Code verify + handoff.**
+diff --git a/app/features/threads/growth/worker.py b/app/features/threads/growth/worker.py
+index e5560c2..db5aa24 100644
+--- a/app/features/threads/growth/worker.py
++++ b/app/features/threads/growth/worker.py
+@@ -26,6 +26,7 @@ import time
+ from concurrent.futures import ThreadPoolExecutor
+ from dataclasses import dataclass, field
+ from datetime import datetime, timedelta, timezone
++from functools import partial
+ from typing import Callable, Dict, List, Optional
+ 
+ from app.core import settings
+@@ -34,7 +35,13 @@ from app.features.threads.adapter import ThreadsSessionInvalidError
+ from app.features.threads.growth import content, conversions, dm_agent, notify
+ from app.features.threads.growth import session as growth_session
+ from app.features.threads.growth.browser import GrowthBrowser
+-from app.features.threads.growth.acquisition import qualify_opportunity, qualify_reply, qualify_reply_copy
++from app.features.threads.growth.acquisition import (
++    matched_product,
++    qualify_opportunity,
++    qualify_reply,
++    qualify_reply_copy,
++)
++from app.features.threads.growth.catalog import sellable
+ from app.features.threads.growth.customer_agents import CustomerAgentStatus
+ from app.features.threads.growth.dm import DmBrowser
+ from app.features.threads.growth.config import (
+@@ -61,6 +68,35 @@ from app.utils.logger import setup_shared_logger
+ 
+ logger = logging.getLogger("threads_growth")
+ 
++_DETAIL_LOGS = {
++    "app.features.threads.adapter": (
++        "ThreadsAdapter: Opening persistent context",
++        "ThreadsAdapter: Loaded cached authenticated handle",
++        "ThreadsAdapter: Session opened successfully.",
++    ),
++    "app.adapters.common.session": ("%s: launch_persistent headless=",),
++    "app.features.threads.growth.browser": ("growth.search ",),
++    "app.features.threads.growth.runner": ("AI read thread ",),
++}
++
++
++class _GrowthDetailFilter(logging.Filter):
++    def filter(self, record: logging.LogRecord) -> bool:
++        if (record.levelno == logging.INFO and isinstance(record.msg, str)
++                and record.msg.startswith(_DETAIL_LOGS.get(record.name, ()))):
++            record.levelno = logging.DEBUG
++            record.levelname = "DEBUG"
++        return True
++
++
++def _setup_growth_detail_logging() -> None:
++    """Chỉ process Growth: giữ chi tiết trong file DEBUG, bớt ồn ở log INFO."""
++    for name in _DETAIL_LOGS:
++        detail_logger = logging.getLogger(name)
++        if not any(isinstance(item, _GrowthDetailFilter) for item in detail_logger.filters):
++            detail_logger.addFilter(_GrowthDetailFilter())
++
++
+ TICK_SEC = 60
+ FOLLOWUP_EVERY = timedelta(minutes=20)   # nhịp kiểm người hỏi lại
+ FOLLOWUP_RECHECK = timedelta(hours=3)    # mỗi reply của mình kiểm lại tối đa 3 giờ / lần
+@@ -171,6 +207,27 @@ class CycleReport:
+                 "errors": list(self.errors), "posted_items": list(self.posted_items),
+                 "own_posts": list(self.own_posts), "followups": list(self.followups), "dms": list(self.dms)}
+ 
++    def log_text(self) -> str:
++        sent = sum(event.get("sent") is True for event in self.dms)
++        dm_failed = sum(event.get("action") == "failed" for event in self.dms)
++        parts = [
++            f"nhận {self.scanned} lượt bài để lọc; nhận {self.ingested} bài để xử lý trả lời; đăng {self.posted} câu trả lời mới",
++            f"hộp tin: kiểm tra {self.dm_checks} lượt, gửi {sent} tin",
++            f"hỏi lại: kiểm tra {self.followup_checks} trả lời cũ, trả lời thêm {len(self.followups)} lượt",
++            f"bài riêng: đăng {len(self.own_posts)} bài",
++        ]
++        if self.quota_note:
++            parts.append(f"tạm chờ: {self.quota_note}")
++        if self.support_handoffs or any(event.get("action") in ("handoff", "handoff_more", "failed") for event in self.dms):
++            parts.append("có cuộc trò chuyện cần chủ shop xử lý")
++        if dm_failed:
++            parts.append(f"gửi tin nhắn chưa thành công {dm_failed} lượt")
++        if self.failed or self.errors:
++            parts.append(f"đăng chưa thành công {self.failed} lượt; ghi nhận {len(self.errors)} cảnh báo")
++        elif not dm_failed:
++            parts.append("chưa ghi nhận lỗi trong lượt này")
++        return " | ".join(parts)
++
+ 
+ def in_quiet_hours(now: datetime, spec: str) -> bool:
+     """``spec`` «00:30-06:30» theo giờ VN (qua nửa đêm được, vd «23:30-06:00»); rỗng / sai dạng → không nghỉ."""
+@@ -280,7 +337,8 @@ class GrowthWorker:
+ 
+     # ── quét ───────────────────────────────────────────────────
+     def scan(self, profile_path: str, cfg: WorkerConfig, report: CycleReport,
+-             bots: Optional[set] = None) -> List[tuple[ScannedPost, TargetBot]]:
++             bots: Optional[set] = None,
++             after_keyword: Optional[Callable[[], None]] = None) -> List[tuple[ScannedPost, TargetBot]]:
+         """Quét từ khóa của các bot ``bots`` (bot mà ít nhất một tài khoản đang bật phục vụ); None = mọi bot."""
+         found: Dict[str, tuple[ScannedPost, TargetBot]] = {}
+         authors: set[str] = set()  # mỗi vòng tối đa 1 bài / tác giả (cooldown chỉ thấy bài đã lưu)
+@@ -289,8 +347,12 @@ class GrowthWorker:
+                              cap=cfg.max_searches_per_scan, search_top=cfg.search_top)
+         self.search_rounds[profile_path] = turn + 1
+         consecutive_errors = 0
+-        with self.browser_factory(profile_path) as browser:
+-            for bot, kw, top in jobs:
++        handle = ACCOUNTS[account_for_profile(profile_path)].handle
++        logger.info("Threads — @%s: bắt đầu tìm bài với %d lượt tìm từ khóa.", handle, len(jobs))
++        for bot, kw, top in jobs:
++            posts = None
++            logger.info("Threads — @%s: đang tìm «%s»%s.", handle, kw, " ở mục Hàng đầu" if top else "")
++            with self.browser_factory(profile_path) as browser:
+                 try:
+                     posts = browser.search_recent(kw, limit=cfg.posts_per_keyword, top=top)
+                 except ThreadsSessionInvalidError:
+@@ -305,18 +367,51 @@ class GrowthWorker:
+                     consecutive_errors += 1
+                     if consecutive_errors >= 2:
+                         break
+-                    continue
++            if posts is not None:
+                 consecutive_errors = 0
+                 report.scanned += len(posts)
++                logger.info("Threads — @%s: đã lấy %d bài từ «%s» để lọc.", handle, len(posts), kw)
+                 for p in posts:
+                     author = (p.author or "").lower()
+                     if p.thread_id not in found and author not in authors and self._fresh(p, cfg):
+                         found[p.thread_id] = (p, bot)
+                         authors.add(author)
+                 self.sleep(random.uniform(4, 9))
++            if after_keyword is not None:
++                after_keyword()
+         return list(found.values())
+ 
++    def _between_keywords(self, profile_path: str, cfg: WorkerConfig, report: CycleReport,
++                          account: str, role: AccountRole) -> None:
++        """Browser quét đã đóng; các tác vụ giữ nguyên interval và hạn mức riêng."""
++        if role.dm:
++            self.dm_inbox(profile_path, report, account=account)
++        self.post_queue(profile_path, report, account=account, role=role)
++        self.followups(profile_path, cfg, report, account=account)
++
++    def _race_queue(self, items: List[tuple]) -> List[tuple]:
++        """Người hỏi mua đi trước. Comment dạo chỉ lấy bài mới, ít reply, tối đa 4 bài/vòng."""
++        buyers: List[tuple] = []
++        engage: List[tuple] = []
++        cutoff = self.now() - timedelta(hours=6)
++        for post, bot in items:
++            decision = qualify_opportunity(post.content, bot)
++            if decision.lane != "engagement":
++                buyers.append((post, bot))
++                continue
++            fresh = post.created_at is None or post.created_at >= cutoff
++            if fresh and post.replies <= 6:
++                engage.append((post, bot))
++        engage.sort(key=lambda item: (
++            item[0].replies,
++            -(item[0].created_at.timestamp() if item[0].created_at else 0),
++        ))
++        return buyers + engage[:4]
++
+     def ingest(self, items: List[tuple[ScannedPost, TargetBot]], cfg: WorkerConfig, report: CycleReport) -> None:
++        items = self._race_queue(items)
++        logger.info("Threads: có %d bài chuyển sang bước đánh giá nội dung.", len(items))
++
+         async def _all():
+             for post, kw_bot in items:
+                 poke_watchdog()  # mỗi bài AI có thể 10–20s; nhiều bài → vượt watchdog cũ 20'
+@@ -326,9 +421,13 @@ class GrowthWorker:
+                 if not opportunity.eligible:
+                     report.opportunities_blocked += 1
+                     continue
++                if (bot == TargetBot.AI_STORE and opportunity.lane not in ("help_first", "engagement")
++                        and not sellable(matched_product(post.content) or "")):
++                    report.opportunities_blocked += 1
++                    continue
+                 if getattr(opportunity, "lane", "buyer") == "help_first":
+                     report.help_opportunities += 1
+-                else:
++                elif getattr(opportunity, "lane", "buyer") != "engagement":
+                     report.buyer_opportunities += 1
+                 self._publish_agents("working", report, active_role="acquisition")
+                 pid = await self.runner.ingest_scanned_post(
+@@ -360,6 +459,10 @@ class GrowthWorker:
+         except ValueError:
+             return False
+         opportunity = qualify_opportunity(post.get("content") or "", post.get("target_bot"))
++        if (bot == TargetBot.AI_STORE
++                and getattr(opportunity, "lane", "buyer") not in ("help_first", "engagement")
++                and not sellable(matched_product(post.get("content") or "") or "")):
++            return False
+         if getattr(opportunity, "lane", "buyer") == "help_first" or "no_link" in (post.get("ai_analysis") or ""):
+             return _public_links_allowed(text, set())
+         allowed = {variant_url(bot, variant), variant_url(bot, variant, account)}
+@@ -443,7 +546,7 @@ class GrowthWorker:
+                 # Reply viết trước 12/11 nằm hàng chờ chưa có link: gắn link đúng mã nguồn trước khi đăng.
+                 # 14/11: Reply chỉ trò chuyện (no_link) thì không gắn link.
+                 lane = getattr(qualify_opportunity(post["content"], post["target_bot"]), "lane", "buyer")
+-                if lane != "help_first" and "no_link" not in (post.get("ai_analysis") or ""):
++                if lane not in ("help_first", "engagement") and "no_link" not in (post.get("ai_analysis") or ""):
+                     text = link_for(text, post["target_bot"], post["variant"], account)
+                     bot = TargetBot(post["target_bot"])
+                     allowed = {variant_url(bot, ABVariant(post["variant"]), account)}
+@@ -471,7 +574,7 @@ class GrowthWorker:
+                     report.posted += 1
+                     if lane == "help_first":
+                         report.help_replies_sent += 1
+-                    else:
++                    elif lane != "engagement":
+                         report.buyer_replies_sent += 1
+                     report.posted_items.append({
+                         "id": post["id"], "bot": post["target_bot"], "variant": post["variant"], "account": account,
+@@ -557,6 +660,8 @@ class GrowthWorker:
+         if not targets:
+             return
+         ai_unavailable = False
++        logger.info("Threads — @%s: đang kiểm tra người hỏi lại dưới %d câu trả lời cũ.",
++                    ACCOUNTS[account].handle, len(targets))
+         with self.browser_factory(profile_path) as browser:
+             if not _browser_matches_account(browser, account):
+                 report.errors.append("Threads profile identity mismatch")
+@@ -641,6 +746,7 @@ class GrowthWorker:
+         self.last_dm[account] = now
+         report.dm_checks += 1
+         self._publish_agents("working", report, active_role="engagement")
++        logger.info("Threads — @%s: đang kiểm tra hộp tin nhắn và tin nhắn chờ.", ACCOUNTS[account].handle)
+         with self.browser_factory(profile_path) as browser:
+             if not _browser_matches_account(browser, account):
+                 report.errors.append("Threads profile identity mismatch")
+@@ -660,10 +766,13 @@ class GrowthWorker:
+                 return
+         for ev in events:
+             ev["account"] = account
+-            logger.info("growth.dm: @%s %s — %s", ev["handle"], ev["action"], (ev.get("note") or "")[:120])
++            logger.debug("growth.dm: @%s %s — %s", ev["handle"], ev["action"], (ev.get("note") or "")[:120])
+             if ev["action"] in ("handoff", "handoff_more", "failed"):
+                 self.notify.send(self.notify.dm_handoff_text(ev))
+         report.dms.extend(events)
++        logger.info("Threads — @%s: đã kiểm tra hộp tin; gửi %d tin nhắn; %d lượt cần chủ shop xử lý.",
++                    ACCOUNTS[account].handle, sum(ev.get("sent") is True for ev in events),
++                    sum(ev.get("action") in ("handoff", "handoff_more", "failed") for ev in events))
+ 
+     # ── AI viết lại bài đang dùng câu mẫu ──────────────────────
+     def rewrite_fallbacks(self, cfg: WorkerConfig, report: CycleReport) -> None:
+@@ -737,7 +846,11 @@ class GrowthWorker:
+                 # 14/11: mỗi tài khoản tự quét từ khoá bot của mình (trước: tài khoản đầu quét cho cả nhóm).
+                 for current, profile in ready.items():
+                     self._publish_agents("working", report, active_role="acquisition")
+-                    self.ingest(self.scan(profile, cfg, report, bots=set(roles[current].bots)), cfg, report)
++                    items = self.scan(
++                        profile, cfg, report, bots=set(roles[current].bots),
++                        after_keyword=partial(self._between_keywords, profile, cfg, report, current, roles[current]),
++                    )
++                    self.ingest(items, cfg, report)
+             self.rewrite_fallbacks(cfg, report)
+             for current, profile in ready.items():
+                 role = roles[current]
+@@ -752,7 +865,8 @@ class GrowthWorker:
+             report.errors.append(f"@{ACCOUNTS[current].handle}: {exc}")
+             return report
+         if due or report.acted:
+-            logger.info("growth: vòng xong %s", report.as_dict())
++            logger.info("Threads: xong lượt xử lý — %s.", report.log_text())
++            logger.debug("growth: vòng xong %s", report.as_dict())
+             if report.acted:
+                 try:
+                     report.customers = conversions.report()
+@@ -762,7 +876,8 @@ class GrowthWorker:
+         return report
+ 
+     def run_forever(self) -> None:
+-        logger.info("Threads_Growth worker started")
++        logger.info("Threads: bot tìm khách đã bắt đầu hoạt động.")
++        logger.debug("Threads_Growth worker started")
+         while True:
+             try:
+                 self.tick()
+@@ -776,6 +891,7 @@ class GrowthWorker:
+ def main(argv: Optional[List[str]] = None) -> int:
+     setup_shared_logger("app")
+     setup_shared_logger("threads_growth")
++    _setup_growth_detail_logging()
+     parser = argparse.ArgumentParser(description="Threads Growth worker")
+     parser.add_argument("--once", action="store_true", help="Chạy đúng một vòng (quét + đăng) rồi thoát")
+     args = parser.parse_args(argv)
+diff --git a/tests/test_threads_growth.py b/tests/test_threads_growth.py
+index c44a862..36c1b8b 100644
+--- a/tests/test_threads_growth.py
++++ b/tests/test_threads_growth.py
+@@ -4,6 +4,7 @@ Không gọi AI thật: ``AIUseCases.generate_text_async`` bị thay bằng hàm
+ """
+ 
+ import asyncio
++import logging
+ from datetime import datetime, timedelta, timezone
+ from types import SimpleNamespace
+ 
+@@ -80,9 +81,10 @@ def runner(storage):
+ 
+ def _save(storage, tid, bot=TargetBot.CASHBOT, variant=ABVariant.VARIANT_A, author=None):
+     need = "Cần mua CapCut Pro 30 ngày" if bot == TargetBot.AI_STORE else "Xin mã giảm giá Shopee"
++    reply = "Shop có CapCut Pro 7 ngày, xem mô tả và giá hiện tại trong bot." if bot == TargetBot.AI_STORE else "r"
+     return storage.save_post(
+         thread_id=tid, post_url="u", author=author or f"a_{tid}", content=need,
+-        target_bot=bot, variant=variant, suggested_reply="r",
++        target_bot=bot, variant=variant, suggested_reply=reply,
+     )
+ 
+ 
+@@ -149,6 +151,7 @@ def test_ai_failure_falls_back_with_reason(runner, monkeypatch):
+     async def _empty(prompt, *, purpose="generic"):
+         return None, {"primary_fail_reason": "router_disabled"}
+ 
++    monkeypatch.setattr("app.features.threads.growth.runner.random.random", lambda: 1.0)
+     monkeypatch.setattr(evaluator.AIUseCases, "generate_text_async", staticmethod(_empty))
+     pid = asyncio.run(runner.ingest_scanned_post(ScannedPost("t1", "u", "a", "Săn sale Shopee nhận mã giảm giá", "k")))
+     post = runner.storage.get_post_by_id(pid)
+@@ -390,6 +393,7 @@ def make_worker(runner, monkeypatch):
+     # PLAN-167: chỉ @us28qt bật, cả 2 bot, hạn mức chung — như trước khi có nhiều tài khoản.
+     roles = {"us28qt": worker.AccountRole(enabled=True, bots=("cashbot", "ai_store"), own_posts=True)}
+     monkeypatch.setattr(worker, "load_account_roles", lambda: roles)
++    monkeypatch.setattr(worker, "sellable", lambda *_args, **_kwargs: True)
+     monkeypatch.setattr(worker.conversions, "report", lambda: {"total": 1, "last_24h": 1, "active": 0})
+     # Bài riêng: mặc định không có deal / dịp sale (không đọc DB Cashbot thật); test riêng tự đặt.
+     monkeypatch.setattr(content, "load_deals", lambda now, path=None: [])
+@@ -418,6 +422,189 @@ def make_worker(runner, monkeypatch):
+     return make
+ 
+ 
++@pytest.fixture
++def scan_gaps(make_worker, monkeypatch):
++    """PLAN-200: thời gian và browser giả, kiểm tra cả đường tác vụ thật của worker."""
++    profiles = worker.load_profiles()
++    profiles[TargetBot.CASHBOT].keywords[:] = [f"kw{i}" for i in range(1, 7)]
++    make_worker.cfg["value"] = WorkerConfig(
++        enabled=True, quiet_hours="", search_top=False, max_searches_per_scan=6,
++        own_posts_enabled=False, followup_enabled=True,
++    )
++    roles = {"us28qt": worker.AccountRole(
++        enabled=True, bots=("cashbot",), dm=True, own_posts=False, max_per_day=20, max_per_hour=3,
++    )}
++    monkeypatch.setattr(worker, "load_account_roles", lambda: roles)
++    state = SimpleNamespace(now=NOW, active=0, peak=0, searches=0, events=[],
++                            on_search=None, search_errors={}, dm_error=None)
++
++    class GapBrowser(FakeBrowser):
++        def __enter__(self):
++            state.active += 1
++            state.peak = max(state.peak, state.active)
++            assert state.active == 1, "hai browser cùng profile"
++            state.events.append("open")
++            return self
++
++        def __exit__(self, *exc):
++            state.events.append("close")
++            state.active -= 1
++            return False
++
++        def search_recent(self, keyword, limit=10, top=False):
++            state.searches += 1
++            state.events.append(f"search:{keyword}")
++            state.now += timedelta(minutes=5)
++            if state.on_search:
++                state.on_search(state.searches)
++            if state.searches in state.search_errors:
++                raise RuntimeError(state.search_errors[state.searches])
++            return super().search_recent(keyword, limit=limit, top=top)
++
++        def replies_to_me(self, url):
++            state.events.append(f"followup:{state.searches}")
++            return super().replies_to_me(url)
++
++        def reply(self, url, text):
++            state.events.append(f"reply:{state.searches}")
++            return super().reply(url, text)
++
++    def inbox(*args, **kwargs):
++        assert state.active == 1
++        state.events.append(f"dm:{state.searches}")
++        if state.dm_error and state.searches == 2:
++            raise state.dm_error
++        return []
++
++    original_gap = worker.GrowthWorker._between_keywords
++    original_ingest = worker.GrowthWorker.ingest
++
++    def gap(self, *args, **kwargs):
++        assert state.active == 0, "chưa đóng browser quét"
++        state.events.append(f"gap:{state.searches}")
++        return original_gap(self, *args, **kwargs)
++
++    def ingest(self, *args, **kwargs):
++        assert state.active == 0, "AI ingest khi browser còn mở"
++        state.events.append("ingest")
++        return original_ingest(self, *args, **kwargs)
++
++    monkeypatch.setattr(worker, "DmBrowser", lambda b: b)
++    monkeypatch.setattr(worker.dm_agent, "handle_inbox", inbox)
++    monkeypatch.setattr(worker.GrowthWorker, "_between_keywords", gap)
++    monkeypatch.setattr(worker.GrowthWorker, "ingest", ingest)
++    fb = GapBrowser()
++    w, _ = make_worker(fb)
++    w.now = lambda: state.now
++    w.last_followup["us28qt"] = NOW
++    return w, fb, state, roles
++
++
++def test_worker_scan_services_due_dm_after_keyword_two(scan_gaps):
++    w, fb, state, _ = scan_gaps
++    report = w.tick()
++    assert state.searches == 6 and report.dm_checks == 4
++    assert [e for e in state.events if e.startswith("dm:")] == ["dm:0", "dm:2", "dm:4", "dm:6"]
++    gap = state.events.index("gap:2")
++    assert state.events[gap - 1] == "close"
++    assert state.events.index("search:kw2") < gap < state.events.index("dm:2") < state.events.index("search:kw3")
++    assert state.events.index("dm:0") < state.events.index("search:kw1")
++    assert state.events.count("ingest") == 1 and state.events[-1] == "ingest"
++    assert state.active == 0 and state.peak == 1 and fb.opened == 10
++
++
++def test_worker_scan_services_due_followup_between_keywords(scan_gaps, runner):
++    w, _, state, _ = scan_gaps
++    pid = _save(runner.storage, "MINE")
++    runner.storage.update_status(pid, "posted", reply_url="https://r/MINE")
++    report = w.tick()
++    assert report.followup_checks == 1
++    assert [e for e in state.events if e.startswith("followup:")] == ["followup:4"]
++    assert state.events.index("gap:4") < state.events.index("followup:4") < state.events.index("search:kw5")
++    assert state.active == 0 and state.peak == 1
++
++
++@pytest.mark.parametrize("exhausted", [False, True], ids=["available", "hourly_quota"])
++def test_worker_scan_services_queue_and_keeps_searching(scan_gaps, runner, exhausted):
++    w, fb, state, _ = scan_gaps
++    if exhausted:
++        for i in range(3):
++            pid = _save(runner.storage, f"SENT{i}")
++            runner.storage.update_status(pid, "posted")
++    queued = []
++
++    def approve_after_second_keyword(number):
++        if number == 2:
++            queued.append(_save(runner.storage, "NEW"))
++            runner.approve_and_prepare(queued[0])
++
++    state.on_search = approve_after_second_keyword
++    report = w.tick()
++    assert state.searches == 6 and state.active == 0 and state.peak == 1
++    row = runner.storage.get_post_by_id(queued[0])
++    if exhausted:
++        assert row["status"] == "approved" and not fb.replies and report.posted == 0
++        assert "/ giờ" in report.quota_note
++    else:
++        assert row["status"] == "posted" and report.posted == 1
++        assert state.events.index("gap:2") < state.events.index("reply:2") < state.events.index("search:kw3")
++
++
++@pytest.mark.parametrize("gate", ["disabled", "role_disabled", "quiet_hours", "profile_unavailable"])
++def test_worker_scan_gaps_respect_tick_gates(scan_gaps, make_worker, monkeypatch, gate):
++    w, fb, state, roles = scan_gaps
++    if gate == "disabled":
++        make_worker.cfg["value"] = WorkerConfig(enabled=False)
++    elif gate == "role_disabled":
++        roles["us28qt"] = worker.AccountRole(enabled=False)
++    elif gate == "quiet_hours":
++        make_worker.cfg["value"] = WorkerConfig(enabled=True, quiet_hours="00:30-06:30")
++        state.now = NOW.replace(hour=18)  # 01:00 VN hôm sau
++    else:
++        monkeypatch.setattr(w, "_profile_path", lambda account: None)
++    assert w.tick() is None
++    assert fb.opened == 0 and state.searches == 0 and state.active == 0
++
++
++def test_worker_scan_gap_checkpoint_stops_and_disables_account(scan_gaps, make_worker):
++    w, _, state, _ = scan_gaps
++    state.dm_error = ThreadsSessionInvalidError("checkpoint between keywords")
++    report = w.tick()
++    assert state.searches == 2 and state.active == 0 and state.peak == 1
++    assert "ingest" not in state.events
++    assert report.errors == ["@us28qt: checkpoint between keywords"]
++    assert ("role", "us28qt", {"enabled": False}) in make_worker.disabled
++    assert ("growth.enabled", "false") not in make_worker.disabled
++
++
++@pytest.mark.parametrize("bad_searches,expected", [([1], 6), ([1, 2], 2), ([1, 3], 6)])
++def test_worker_scan_gaps_preserve_search_error_policy(scan_gaps, bad_searches, expected):
++    w, _, state, _ = scan_gaps
++    state.search_errors = {number: "temporary search failure" for number in bad_searches}
++    report = w.tick()
++    assert state.searches == expected and len(report.errors) == len(bad_searches)
++    assert state.events.index("gap:1") < state.events.index("search:kw2")
++    assert state.active == 0 and state.peak == 1
++
++
++def test_worker_scan_gap_followup_ai_error_closes_browser_and_continues(scan_gaps, runner, monkeypatch):
++    w, fb, state, _ = scan_gaps
++    pid = _save(runner.storage, "MINE")
++    runner.storage.update_status(pid, "posted", reply_url="https://r/MINE")
++    fb.comments = {"https://r/MINE": [ScannedPost("C1", "https://x/C1", "lan", "bot gì", "")]}
++
++    async def down(*args, **kwargs):
++        return "error", None
++
++    monkeypatch.setattr(content, "write_followup", down)
++    report = w.tick()
++    assert "followup draft unavailable" in report.errors
++    assert runner.storage.list_followups() == []
++    assert runner.storage.get_post_by_id(pid)["followup_checked_at"] is None
++    assert state.searches == 6 and state.active == 0 and state.peak == 1
++    assert state.events.index("followup:4") < state.events.index("search:kw5") < state.events.index("ingest")
++
++
+ def test_worker_cycle_filters_ingests_and_posts(make_worker, runner):
+     posts = [
+         _post("P1", "lan"),                                        # tự đăng
+@@ -451,6 +638,103 @@ def test_worker_telegram_review_sends_pending(make_worker, runner):
+     assert runner.storage.unnotified_pending() == []
+ 
+ 
++def test_cycle_log_text_uses_neutral_counts_and_preserves_payload():
++    report = worker.CycleReport(scanned=60, ingested=0, dm_checks=1)
++    before = report.as_dict()
++    text = report.log_text()
++    assert "nhận 60 lượt bài để lọc; nhận 0 bài để xử lý trả lời; đăng 0 câu trả lời mới" in text
++    assert "hộp tin: kiểm tra 1 lượt, gửi 0 tin" in text
++    assert "hỏi lại: kiểm tra 0 trả lời cũ, trả lời thêm 0 lượt" in text
++    assert "không có bài phù hợp" not in text and "không có người hỏi" not in text
++    assert "customers" not in text and "None" not in text
++    assert report.as_dict() == before and not report.acted
++
++
++def test_cycle_log_text_counts_only_sent_dms_and_shows_attention():
++    report = worker.CycleReport(
++        posted=2, failed=1, quota_note="đủ 3 reply / giờ", errors=["draft unavailable"],
++        followup_checks=3, followups=[{"author": "lan"}], own_posts=[{"kind": "deal"}],
++        dms=[{"action": "reply", "sent": True}, {"action": "reply", "sent": False},
++             {"action": "handoff", "sent": False}, {"action": "skip"},
++             {"action": "failed", "sent": False}],
++    )
++    text = report.log_text()
++    assert "đăng 2 câu trả lời mới" in text and "gửi 1 tin" in text
++    assert "kiểm tra 3 trả lời cũ, trả lời thêm 1 lượt" in text
++    assert "bài riêng: đăng 1 bài" in text and "tạm chờ: đủ 3 reply / giờ" in text
++    assert "cần chủ shop xử lý" in text and "đã báo Telegram" not in text
++    assert "đăng chưa thành công 1 lượt; ghi nhận 1 cảnh báo" in text
++
++
++def test_cycle_log_text_failed_dm_needs_attention_without_other_errors():
++    report = worker.CycleReport(dms=[{"action": "failed", "sent": False}])
++    text = report.log_text()
++    assert "gửi 0 tin" in text and "gửi tin nhắn chưa thành công 1 lượt" in text
++    assert "cần chủ shop xử lý" in text and "chưa ghi nhận lỗi" not in text
++    assert report.failed == 0 and report.errors == [] and report.acted
++
++
++def test_worker_failed_dm_log_counts_owner_attention(scan_gaps, monkeypatch, caplog):
++    w, _, _, _ = scan_gaps
++    monkeypatch.setattr(worker.dm_agent, "handle_inbox", lambda *a, **k: [
++        {"action": "failed", "handle": "khach", "sent": False},
++    ])
++    monkeypatch.setattr(w.notify, "dm_handoff_text", lambda event: "Cần chủ shop xử lý", raising=False)
++    report = worker.CycleReport()
++    with caplog.at_level(logging.INFO, logger="threads_growth"):
++        w.dm_inbox("/profile", report, account="us28qt")
++    assert "gửi 0 tin nhắn; 1 lượt cần chủ shop xử lý" in caplog.text
++
++
++def test_worker_readable_info_and_raw_report_debug(make_worker, caplog):
++    w, _ = make_worker(FakeBrowser())
++    with caplog.at_level(logging.DEBUG, logger="threads_growth"):
++        w.tick()
++    info = [record.getMessage() for record in caplog.records
++            if record.name == "threads_growth" and record.levelno == logging.INFO]
++    debug = [record.getMessage() for record in caplog.records
++             if record.name == "threads_growth" and record.levelno == logging.DEBUG]
++    assert any("bắt đầu tìm bài" in message for message in info)
++    assert any("đang tìm «kw»" in message for message in info)
++    assert any("đã lấy 0 bài" in message for message in info)
++    assert any("xong lượt xử lý" in message for message in info)
++    assert all("'scanned':" not in message and "'customers':" not in message for message in info)
++    assert any(message.startswith("growth: vòng xong {'scanned':") for message in debug)
++
++
++@pytest.mark.parametrize("name,message", [
++    ("app.features.threads.adapter", "ThreadsAdapter: Opening persistent context at profile: %s"),
++    ("app.features.threads.adapter", "ThreadsAdapter: Loaded cached authenticated handle %s for profile %s."),
++    ("app.adapters.common.session", "%s: launch_persistent headless=%s profile=%s"),
++    ("app.features.threads.growth.browser", "growth.search %r%s → %d bài"),
++    ("app.features.threads.growth.runner", "AI read thread %s: skip (%s)"),
++])
++def test_growth_detail_filter_keeps_details_at_debug(name, message):
++    record = logging.LogRecord(name, logging.INFO, __file__, 1, message, (), None)
++    assert worker._GrowthDetailFilter().filter(record)
++    assert record.levelno == logging.DEBUG and record.levelname == "DEBUG"
++
++
++@pytest.mark.parametrize("level", [logging.WARNING, logging.ERROR, logging.CRITICAL])
++def test_growth_detail_filter_preserves_errors(level):
++    record = logging.LogRecord("app.features.threads.adapter", level, __file__, 1,
++                               "ThreadsAdapter: Opening persistent context failed", (), None)
++    assert worker._GrowthDetailFilter().filter(record)
++    assert record.levelno == level
++
++
++def test_growth_detail_filter_preserves_other_info_and_setup_is_idempotent(monkeypatch):
++    record = logging.LogRecord("app.features.threads.adapter", logging.INFO, __file__, 1,
++                               "Đã đăng bài thành công", (), None)
++    assert worker._GrowthDetailFilter().filter(record)
++    assert record.levelno == logging.INFO
++    for name in worker._DETAIL_LOGS:
++        monkeypatch.setattr(logging.getLogger(name), "filters", [])
++    worker._setup_growth_detail_logging()
++    worker._setup_growth_detail_logging()
++    assert all(len(logging.getLogger(name).filters) == 1 for name in worker._DETAIL_LOGS)
++
++
+ def test_cycle_text_lists_posted_replies():
+     from app.features.threads.growth import notify
+ 
+@@ -1331,6 +1615,250 @@ def test_failed_own_post_slot_can_retry(tmp_path):
+     assert s.list_own_posts(1)[0]["status"] == "posted" and s.list_own_posts(1)[0]["error_message"] is None
+ 
+ 
++def test_reply_clicks_unlabeled_round_send_button():
++    """24/11: nút gửi là vòng tròn mũi tên, không chữ Đăng. Bấm nút vuông sát mép phải."""
++    from app.features.threads.growth.browser import GrowthBrowser
++
++    clicked = {}
++
++    class Mouse:
++        def click(self, x, y):
++            clicked["xy"] = (x, y)
++
++    class Page:
++        mouse = Mouse()
++
++    class Box:
++        def evaluate(self, js):
++            return {"x": 420, "y": 310}
++
++    b = GrowthBrowser.__new__(GrowthBrowser)
++    b.adapter = type("A", (), {"page": Page()})()
++    assert b._click_inline_send(Box()) is True
++    assert clicked["xy"] == (420, 310)
++    assert b._click_inline_send(object()) is False
++
++
++def test_reply_inserts_text_when_keyboard_type_is_swallowed():
++    """24/11 #2550 @us28qt: keyboard.type không vào ô Lexical → nút Đăng khoá. insert_text thì nút sáng."""
++    from app.features.threads.growth.browser import GrowthBrowser
++
++    state = {"text": "", "clicked": False, "inserted": False}
++
++    class Btn:
++        def is_visible(self):
++            return True
++
++        def get_attribute(self, name):
++            return None if state["text"] else "true"
++
++        def click(self, **k):
++            state["clicked"] = True
++            state["text"] = ""
++
++    class Cands:
++        def count(self):
++            return 1
++
++        def nth(self, i):
++            return Btn()
++
++    class Scope:
++        def count(self):
++            return 1
++
++        @property
++        def first(self):
++            return self
++
++        def locator(self, xpath):
++            return Cands()
++
++    class Box:
++        def click(self, force=False):
++            pass
++
++        def inner_text(self):
++            return state["text"]
++
++        def fill(self, value):
++            state["text"] = value
++
++        def locator(self, xpath):
++            return Scope()
++
++    class Keyboard:
++        def type(self, text, delay=0):
++            pass
++
++        def insert_text(self, text):
++            state["inserted"] = True
++            state["text"] = text
++
++        def press(self, key):
++            raise AssertionError(key)
++
++    class Page:
++        url = "https://www.threads.com/@jst.kwz/post/DgHDqVQmHoF"
++        keyboard = Keyboard()
++
++        def goto(self, *a, **k):
++            pass
++
++        def wait_for_timeout(self, ms):
++            pass
++
++    box = Box()
++    adapter = type("A", (), {
++        "page": Page(),
++        "_own_handle": "@us28qt",
++        "_page_needs_login": lambda self: False,
++        "_page_has_publish_error": lambda self: False,
++        "_find_first_visible": lambda self, *a, **k: box,
++        "_wait_for_post_button_ready": lambda self, loc: loc.get_attribute("aria-disabled") != "true",
++    })()
++    b = GrowthBrowser.__new__(GrowthBrowser)
++    b.adapter, b._payloads = adapter, []
++    assert b.reply(Page.url, "Cuối tháng ví mỏng muốn vét thêm") is None
++    assert state["inserted"] and state["clicked"]
++
++
++def test_reply_uses_the_post_button_when_the_round_button_does_not_send():
++    """Nút tròn trả True nhưng chữ còn trong ô: phải bấm nút Đăng, không bỏ cuộc."""
++    from app.features.threads.growth.browser import GrowthBrowser
++
++    state = {"text": "câu trả lời", "posts": 0, "pressed": False}
++
++    class Btn:
++        def is_visible(self):
++            return True
++
++        def get_attribute(self, name):
++            return None
++
++        def click(self, **k):
++            state["posts"] += 1
++            state["text"] = ""
++
++    class Cands:
++        def count(self):
++            return 1
++
++        def nth(self, i):
++            return Btn()
++
++    class Scope:
++        def count(self):
++            return 1
++
++        @property
++        def first(self):
++            return self
++
++        def locator(self, xpath):
++            return Cands()
++
++    class Box:
++        def click(self, force=False):
++            pass
++
++        def inner_text(self):
++            return state["text"]
++
++        def fill(self, value):
++            state["text"] = value
++
++        def evaluate(self, js):
++            return {"x": 10, "y": 10}
++
++        def locator(self, xpath):
++            return Scope()
++
++    class Keyboard:
++        def type(self, text, delay=0):
++            state["text"] = text
++
++        def insert_text(self, text):
++            state["text"] = text
++
++        def press(self, key):
++            state["pressed"] = True
++
++    class Mouse:
++        def click(self, x, y):
++            pass
++
++    class Page:
++        url = "https://www.threads.com/@buyer/post/PARENT1"
++        keyboard = Keyboard()
++        mouse = Mouse()
++
++        def goto(self, *a, **k):
++            pass
++
++        def wait_for_timeout(self, ms):
++            pass
++
++    box = Box()
++    adapter = type("A", (), {
++        "page": Page(),
++        "_own_handle": "@us28qt",
++        "_page_needs_login": lambda self: False,
++        "_page_has_publish_error": lambda self: False,
++        "_find_first_visible": lambda self, *a, **k: box,
++        "_wait_for_post_button_ready": lambda self, loc: True,
++    })()
++    b = GrowthBrowser.__new__(GrowthBrowser)
++    b.adapter, b._payloads = adapter, []
++    assert b.reply(Page.url, "Mình gửi link hoàn tiền đây.") is None
++    assert state["posts"] == 1 and state["pressed"] is False
++
++
++def test_parent_code_comes_from_the_reply_relation():
++    from app.features.threads.growth.browser import parent_code_from_relation, relation_parent
++
++    node = {
++        "code": "REPLY1",
++        "user": {"username": "us28qt"},
++        "text_post_app_info": {"reply_to_post": {"code": "PARENT1"}},
++    }
++    assert parent_code_from_relation(node, "PARENT1") == "PARENT1"
++    assert parent_code_from_relation(node, "OTHER") is None
++    assert relation_parent([{"thread_items": [node]}], "us28qt", "REPLY1", "PARENT1") == "PARENT1"
++    assert relation_parent([node], "us28qt", "REPLY1", "PARENT1") == "PARENT1"
++
++
++def test_reply_refuses_a_composer_on_the_wrong_post():
++    from app.features.threads.growth.browser import GrowthBrowser
++
++    called = {"submit": False}
++
++    class Page:
++        url = "https://www.threads.com/"
++
++        def goto(self, *args, **kwargs):
++            pass
++
++        def wait_for_timeout(self, ms):
++            pass
++
++    box = type("Box", (), {"click": lambda self, force=False: None})()
++    adapter = type("A", (), {
++        "page": Page(),
++        "_page_needs_login": lambda self: False,
++        "_find_first_visible": lambda self, *args, **kwargs: box,
++    })()
++    browser = GrowthBrowser.__new__(GrowthBrowser)
++    browser.adapter, browser._payloads = adapter, []
++    with pytest.raises(RuntimeError, match="đúng bài đích"):
++        browser.reply(
++            "https://www.threads.com/@buyer/post/PARENT1",
++            "Xin chào bạn.",
++            before_submit=lambda: called.__setitem__("submit", True),
++        )
++    assert called["submit"] is False
++
++
+ def test_reply_reports_deleted_post_when_threads_redirects_home():
+     """Bài gốc bị xoá: Threads chuyển về trang chủ → báo rõ «đã bị xoá», không phải «không thấy nút Trả lời»."""
+     from app.features.threads.growth.browser import GrowthBrowser
+@@ -1462,7 +1990,7 @@ def test_checkpoint_safeguards_1411(monkeypatch):
+     assert roles["us28qt"].max_per_day <= 30
+     assert roles["us28qt"].max_per_hour <= 4
+     assert roles["us28qt"].bots == ("cashbot",)  # AI Store đã chuyển @anlinh
+-    assert roles["anlinh"].enabled is True
++    assert roles["anlinh"].bots == ("ai_store",)
+     assert roles["anlinh"].bots == ("ai_store",)
+ 
+     # 3. no_link reply

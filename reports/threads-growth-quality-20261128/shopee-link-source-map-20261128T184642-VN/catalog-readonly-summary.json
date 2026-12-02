@@ -1,0 +1,16 @@
+{
+  "catalog_observed_at_utc": "2026-11-28T11:45:21.415110+00:00",
+  "catalog_entries": 46,
+  "entries_with_cached_url": 46,
+  "cached_url_hosts": {
+    "s.shopee.vn": 46
+  },
+  "eligible_by_growth_load_deals_filters": 30,
+  "eligible_with_https_shortlink_shape": 30,
+  "external_link_opened": false,
+  "new_shortlink_generated": false,
+  "database_writes": 0,
+  "source_edits": 0,
+  "process_operations": 0,
+  "public_actions": 0
+}

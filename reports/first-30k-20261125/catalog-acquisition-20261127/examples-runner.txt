@@ -1,0 +1,42 @@
+import ast
+import hashlib
+import json
+import runpy
+import socket
+from pathlib import Path
+
+proof = Path('reports/first-30k-20261125/catalog-acquisition-20261127')
+attempts = []
+def deny(*args, **kwargs):
+    attempts.append('denied')
+    raise AssertionError('Live sockets disabled')
+socket.socket.connect = deny
+socket.socket.connect_ex = deny
+shift = runpy.run_path('tests/test_morning_shift.py')['shift']
+tree = ast.parse((proof / 'morning_shift.py.baseline').read_text(encoding='utf-8'))
+old_choose = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == 'choose_queries')
+namespace = {'SHOP_QUERIES': shift.SHOP_QUERIES, 'STORE_QUERIES': shift.STORE_QUERIES}
+exec(compile(ast.Module(body=[old_choose], type_ignores=[]), '<baseline-choose-queries>', 'exec'), namespace)
+cases = []
+for lane, product, pool in [('shopee', 'Micro Boya BY-V', shift.SHOP_QUERIES),
+                            ('store', 'CapCut Pro', shift.STORE_QUERIES)]:
+    state = {'research': [], 'query_history': {lane: list(pool)}}
+    before = namespace['choose_queries'](lane, state, [product])
+    after = shift.choose_queries(lane, state, [product])
+    assert before == [] and after[0]['source'] == 'catalog_bootstrap'
+    sequence = []
+    for _ in range(3):
+        query = shift.choose_queries(lane, state, [product])[0]['query']
+        sequence.append(query)
+        state['query_history'][lane].append(query.upper().replace(' ', '\u00a0  '))
+    assert shift.choose_queries(lane, state, [product]) == []
+    cases.append({'lane': lane, 'fixture_catalog': [product], 'baseline': before,
+                  'after': after, 'nonrepeating_queries': sequence,
+                  'after_all_catalog_queries_used': [], 'observed_customer_demand': False})
+state = {'research': [], 'query_history': {'store': list(shift.STORE_QUERIES)}}
+assert shift.choose_queries('store', state, ['CapCut && rm -rf /']) == []
+payload = {'cases': cases, 'unsafe_name_rejected': True, 'socket_attempts': len(attempts),
+           'live_model_or_business_proof': False}
+(proof / 'examples.json').write_text(json.dumps(payload, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+print(json.dumps(payload, ensure_ascii=False, indent=2))
+assert not attempts

@@ -1,0 +1,23 @@
+COMMAND=node node_modules/vite/bin/vite.js build --outDir /home/vu/toolsauto/reports/threads-growth-quality-20261128/logs-polish-20261128T165349-VN/preview-assets --emptyOutDir false
+vite v5.4.21 building for production...
+transforming...
+✓ 1871 modules transformed.
+rendering chunks...
+computing gzip size...
+../reports/threads-growth-quality-20261128/logs-polish-20261128T165349-VN/preview-assets/index.html                                              0.94 kB │ gzip:   0.44 kB
+../reports/threads-growth-quality-20261128/logs-polish-20261128T165349-VN/preview-assets/.vite/manifest.json                                     1.75 kB │ gzip:   0.35 kB
+../reports/threads-growth-quality-20261128/logs-polish-20261128T165349-VN/preview-assets/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB
+../reports/threads-growth-quality-20261128/logs-polish-20261128T165349-VN/preview-assets/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB
+../reports/threads-growth-quality-20261128/logs-polish-20261128T165349-VN/preview-assets/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB
+../reports/threads-growth-quality-20261128/logs-polish-20261128T165349-VN/preview-assets/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB
+../reports/threads-growth-quality-20261128/logs-polish-20261128T165349-VN/preview-assets/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB
+../reports/threads-growth-quality-20261128/logs-polish-20261128T165349-VN/preview-assets/assets/index-BFM_5kbE.css                              84.20 kB │ gzip:  13.92 kB
+../reports/threads-growth-quality-20261128/logs-polish-20261128T165349-VN/preview-assets/assets/index-CCc8Uw2L.js                              630.88 kB │ gzip: 187.17 kB
+✓ built in 8.43s
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+EXIT=0

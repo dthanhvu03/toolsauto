@@ -1,0 +1,30 @@
+{
+  "source_changes": [
+    "app/features/threads/growth/worker.py",
+    "app/features/threads/growth/social_storage.py"
+  ],
+  "changed_source_test_files": [
+    "app/features/threads/growth/social_storage.py",
+    "app/features/threads/growth/worker.py",
+    "tests/test_threads_social_storage.py"
+  ],
+  "method_scope": {
+    "app/features/threads/growth/worker.py": {
+      "only_method_changed": [
+        "publish_social_actions"
+      ],
+      "protected_existing_methods": 61
+    },
+    "app/features/threads/growth/social_storage.py": {
+      "only_method_changed": [
+        "claim_action"
+      ],
+      "protected_existing_methods": 26
+    }
+  },
+  "hashes": {
+    "app/features/threads/growth/worker.py": "92e6f90e5e784c58e38091be5f887c5ecb478d11597580ebb81e4c197ac147b8",
+    "app/features/threads/growth/social_storage.py": "4518ff854d802de509023a612750c13614c856419f988c475bf7e8254837a5c0",
+    "tests/test_threads_social_storage.py": "484aec1a14c92825c93974624d572cb1626c1969415bfa2aca4111e3d963f974"
+  }
+}

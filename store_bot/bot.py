@@ -27,6 +27,7 @@ from store_bot.db import ICT, Order, Product, StoreError, StoreRepository, Topup
 from store_bot.pricing import Markup
 from store_bot.fulfill import Fulfiller
 from store_bot.telegram_api import TelegramApi
+from store_bot.stars import StarsCheckout, financial_update
 from store_bot.upstream import BuyResult, FatCatClient, UpstreamError, retail_price
 
 logger = logging.getLogger("store_bot")
@@ -100,6 +101,7 @@ class StoreBot:
         self.chat_ai_enabled = False
         self.chat_generate = None
         self.load_icons()
+        self.stars = StarsCheckout(self)
 
     # ---------- tiện ích ----------
 
@@ -164,7 +166,9 @@ class StoreBot:
     # ---------- vào ----------
 
     def handle_update(self, update: dict) -> None:
-        if "callback_query" in update:
+        if "pre_checkout_query" in update:
+            self.stars.precheckout(update["pre_checkout_query"])
+        elif "callback_query" in update:
             self._on_callback(update["callback_query"])
         elif "message" in update:
             self._on_message(update["message"])
@@ -172,6 +176,15 @@ class StoreBot:
     def _on_message(self, message: dict) -> None:
         chat = message.get("chat") or {}
         sender = message.get("from") or {}
+        # Financial service messages are bound to the private recipient chat;
+        # optional sender metadata must not cause a valid refund/receipt to be dropped.
+        if chat.get("type") == "private" and type(chat.get("id")) is int and chat["id"] > 0:
+            if "successful_payment" in message:
+                self.stars.payment(message)
+                return
+            if "refunded_payment" in message:
+                self.stars.refunded(message)
+                return
         if chat.get("type") != "private" or not sender.get("id"):
             return
         is_new = self.repo.get_user(sender["id"]) is None
@@ -210,7 +223,10 @@ class StoreBot:
                     else:
                         self.show_home(chat_id, None, user)
                 return
-            if command == "/support":
+            if command == "/stars":
+                self.stars.own_orders(chat_id)
+                return
+            if command in {"/support", "/paysupport"}:
                 self._clear_await(user.user_id)
                 self.show_support(chat_id, None)
                 return
@@ -336,6 +352,15 @@ class StoreBot:
             self.show_shop(chat_id, message_id)
         elif parts[0] == "p":
             self.show_product(chat_id, message_id, user, int(parts[1]))
+        elif parts[0] in {"xbuy", "xagree"}:
+            if chat_id != user.user_id:
+                return "Vui lòng thanh toán trong chat riêng với bot.", True
+            expected = 3 if parts[0] == "xagree" else 2
+            if len(parts) != expected or not parts[1].isdigit() or not 0 < int(parts[1]) <= 2**63 - 1:
+                return "Yêu cầu thanh toán không hợp lệ.", True
+            self.stars.invoice(user.user_id, int(parts[1]), consent=parts[2] if expected == 3 else None)
+        elif parts[0] == "xs":
+            self.stars.own_order(user.user_id, parts[1])
         elif parts[0] == "q":
             self.show_confirm(chat_id, message_id, user, int(parts[1]), int(parts[2]))
         elif parts[0] == "qx":
@@ -453,7 +478,9 @@ class StoreBot:
     def show_shop(self, chat_id: int, message_id: int | None) -> None:
         products = self.repo.list_products()
         funds = self.repo.upstream_funds()
-        rows = [[button(msg.product_button(p, self.restocking(p, funds)), f"p:{p.id}", msg.icon_id(p.name))]
+        rows = [[button((f"{p.name} · {self.settings.stars_price_xtr} Stars" if self.stars.offer_ready(p.id)
+                         else f"{p.name} · Stars tạm đóng") if self.stars.selected(p.id)
+                        else msg.product_button(p, self.restocking(p, funds)), f"p:{p.id}", msg.icon_id(p.name))]
                 for p in products]
         closed = self.closed_note()
         if closed:
@@ -462,6 +489,22 @@ class StoreBot:
         self._show(chat_id, message_id, msg.shop_list(products, closed), keyboard(*rows))
 
     def show_product(self, chat_id: int, message_id: int | None, user: User, product_id: int) -> None:
+        if self.stars.selected(product_id):
+            product = self.repo.get_product(product_id)
+            if product is None or not product.on_sale:
+                self._show(chat_id, message_id, "Sản phẩm này hiện không bán.")
+                return
+            ready = self.stars.offer_ready(product_id) and not self.closed_note()
+            text = msg.esc(product.name)
+            if ready:
+                text += f"\nThanh toán: {self.settings.stars_price_xtr} Stars / 1 sản phẩm."
+                text += "\nĐiều kiện: " + msg.esc(self.settings.stars_terms_ref)
+            else:
+                text += "\nThanh toán Stars đang tạm đóng. Đơn đã trả tiền vẫn được xử lý; xem lại bằng /stars."
+            rows = [[button("⭐ Thanh toán Stars", f"xbuy:{product_id}")]] if ready else []
+            rows.append([button("⬅️ Sản phẩm", "shop")])
+            self._show(chat_id, message_id, text, keyboard(*rows))
+            return
         product = self.repo.get_product(product_id)
         if product is None or not product.on_sale:
             self._show(chat_id, message_id, "Sản phẩm này hiện không bán.", keyboard([button("🛒 Xem sản phẩm khác", "shop")]))
@@ -486,6 +529,9 @@ class StoreBot:
                    keyboard(*rows))
 
     def show_confirm(self, chat_id: int, message_id: int | None, user: User, product_id: int, quantity: int) -> None:
+        if self.stars.selected(product_id):
+            self.show_product(chat_id, message_id, user, product_id)
+            return
         product = self.repo.get_product(product_id)
         if product is None or not product.on_sale:
             self._show(chat_id, message_id, "Sản phẩm này hiện không bán.", keyboard([button("🛒 Sản phẩm", "shop")]))
@@ -512,7 +558,13 @@ class StoreBot:
 
     def pay_by_qr(self, chat_id: int, message_id: int | None, user: User, product_id: int, quantity: int) -> None:
         """Mua thẳng: tạo mã QR đúng số tiền còn thiếu cho đơn này; tiền được xác nhận thì bot tự mua."""
+        if self.stars.selected(product_id):
+            self.show_product(chat_id, message_id, user, product_id)
+            return
         product = self.repo.get_product(product_id)
+        if product and product.upstream_id is not None and self.stars.ledger.vendor_reserved():
+            self._show(chat_id, message_id, msg.error_text(StoreError("vendor_reserved")))
+            return
         if (product is None or not product.on_sale or self.closed_note()
                 or not 1 <= quantity <= self._max_quantity(product)):
             self.show_product(chat_id, message_id, user, product_id)
@@ -533,6 +585,9 @@ class StoreBot:
 
     def buy_and_deliver(self, chat_id: int, message_id: int | None, user: User, product_id: int, quantity: int,
                         client_ref: str, locked_unit_price: int | None = None) -> tuple[str | None, bool]:
+        if self.stars.selected(product_id) and not self.stars.legacy_paid_intent(user.user_id, product_id, quantity, client_ref):
+            self.show_product(chat_id, message_id, user, product_id)
+            return "Sản phẩm này thanh toán bằng Stars; ví VND chưa bị trừ.", True
         try:
             order = self.repo.buy(user.user_id, product_id, quantity, client_ref=client_ref,
                                   locked_unit_price=locked_unit_price)
@@ -719,17 +774,12 @@ class StoreBot:
         self.alert_low_funds(balance)
         return count, balance
 
-    def alert_low_funds(self, balance: int | None) -> None:
-        """Báo admin (có chuông) khi danh sách món bị khoá vì ví FatCat thiếu thay đổi; ví đủ lại thì xoá dấu."""
-        if balance is None:
-            return
-        blocked = [p for p in self.repo.list_products() if self.restocking(p, balance)]
-        mark = ",".join(str(p.id) for p in blocked)
-        if mark == (self.repo.get_state("low_funds_alerted") or ""):
-            return
-        self.repo.set_state("low_funds_alerted", mark)
-        if blocked:
-            self.notify_admins(msg.admin_low_funds(balance, blocked))
+    def alert_low_funds(self, _balance: int | None) -> None:
+        """Không nhắn admin khi ví FatCat không đủ nhập một số món (chủ bot 2026-11-30).
+
+        Trang Quản lý vẫn hiện số món ví không đủ. Đơn khách đã trả mà chờ ví vẫn báo riêng.
+        """
+        return
 
     def after_sale(self, order: Order, user: User | None) -> None:
         """Báo admin (im lặng) mỗi đơn và báo (có chuông) khi vừa hết hàng. Bot và API cùng dùng."""
@@ -801,8 +851,12 @@ class StoreBot:
         if waiting is not None:
             self.show_pending_topup(chat_id, None, waiting)
             return
-        topup = self.repo.create_topup(user.user_id, amount, product_id, quantity,
-                                       product.price if product else None)
+        try:
+            topup = self.repo.create_topup(user.user_id, amount, product_id, quantity,
+                                          product.price if product else None)
+        except StoreError as exc:
+            self.tg.send_message(chat_id, msg.error_text(exc))
+            return
         self.send_topup(chat_id, topup)
         auto = self.settings.sepay_webhook_key is not None
         product_name = product.name if product else None
@@ -1568,6 +1622,10 @@ def run_background(bot: StoreBot, stop: threading.Event) -> None:
             bot.check_reopen()
         except Exception:
             logger.exception("[Store] báo khách shop mở lại lỗi")
+        try:
+            bot.stars.recover()
+        except Exception:
+            logger.exception("[Stars] recovery failed; durable state retained")
         if bot.fulfiller.client is not None:
             try:
                 bot.retry_pending()
@@ -1595,13 +1653,18 @@ def run_forever(bot: StoreBot, repo: StoreRepository, telegram: TelegramApi) -> 
             time.sleep(5)
             continue
         for update in updates:
-            offset = max(offset, int(update.get("update_id", 0)) + 1)
+            next_offset = max(offset, int(update.get("update_id", 0)) + 1)
             try:
                 bot.handle_update(update)
             except Exception:
                 # Mua hàng là một giao dịch DB: lỗi giữa chừng không mất tiền; khách xem lại ở 🧾 Đơn hàng.
                 logger.exception("[Store] xử lý update %s lỗi", update.get("update_id"))
-            repo.set_state("tg_offset", str(offset))
+                if financial_update(update):
+                    # Do not acknowledge this or higher updates until financial persistence succeeds.
+                    time.sleep(1)
+                    break
+            repo.set_state("tg_offset", str(next_offset))
+            offset = next_offset
 
 
 def main() -> None:
@@ -1629,6 +1692,7 @@ def main() -> None:
     client = FatCatClient(settings.fatcat_api_url, settings.fatcat_api_key) if settings.fatcat_api_key else None
     bot = StoreBot(settings, repo, telegram, me["username"],
                    fulfiller=Fulfiller(repo, client, settings.fatcat_discount_bps))
+    bot.stars.ledger.recover_interrupted()
     bot.chat_ai_enabled = True  # Xingchi primary + 9Router fallback (pipeline)
     threading.Thread(target=run_background, args=(bot, threading.Event()), name="store-bg", daemon=True).start()
     logger.info("store bot @%s sẵn sàng (nguồn FatCat: %s, chat_ai: bật)", me["username"],

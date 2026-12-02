@@ -1,0 +1,59 @@
+FFFFFFF                                                                  [100%]
+=================================== FAILURES ===================================
+_ test_original_real_driver_large_nonpost_background_json_keeps_fence_and_proof[before] _
+tests/test_threads_public_actions.py:631: in test_original_real_driver_large_nonpost_background_json_keeps_fence_and_proof
+    assert result.status == "posted" and result.submitted and len(clicks) == len(page.clicks) == 1
+E   AssertionError: assert ('held' == 'posted'
+E     
+E     - posted
+E     + held)
+_ test_original_real_driver_large_nonpost_background_json_keeps_fence_and_proof[after] _
+tests/test_threads_public_actions.py:631: in test_original_real_driver_large_nonpost_background_json_keeps_fence_and_proof
+    assert result.status == "posted" and result.submitted and len(clicks) == len(page.clicks) == 1
+E   AssertionError: assert ('unconfirmed' == 'posted'
+E     
+E     - posted
+E     + unconfirmed)
+_ test_original_real_driver_large_nonpost_background_json_keeps_fence_and_proof[both] _
+tests/test_threads_public_actions.py:631: in test_original_real_driver_large_nonpost_background_json_keeps_fence_and_proof
+    assert result.status == "posted" and result.submitted and len(clicks) == len(page.clicks) == 1
+E   AssertionError: assert ('held' == 'posted'
+E     
+E     - posted
+E     + held)
+__ test_publication_json_screen_encoding_uncertainty_never_drops_payload[nan] __
+tests/test_threads_public_actions.py:640: in test_publication_json_screen_encoding_uncertainty_never_drops_payload
+    with pytest.raises(ValueError, match="publication_budget_screen_encoding"):
+E   Failed: DID NOT RAISE <class 'ValueError'>
+_ test_publication_json_screen_encoding_uncertainty_never_drops_payload[bad1] __
+tests/test_threads_public_actions.py:640: in test_publication_json_screen_encoding_uncertainty_never_drops_payload
+    with pytest.raises(ValueError, match="publication_budget_screen_encoding"):
+E   Failed: DID NOT RAISE <class 'ValueError'>
+_ test_publication_json_screen_encoding_uncertainty_never_drops_payload[bad2] __
+tests/test_threads_public_actions.py:641: in test_publication_json_screen_encoding_uncertainty_never_drops_payload
+    driver._publication_nodes([node(), {"background": bad}])
+app/features/threads/growth/browser.py:580: in _publication_nodes
+    raise _publication_budget_error(reason, payloads=len(payloads), nodes=screened, depth=depth)
+E   ValueError: publication_budget_screen_depth
+
+During handling of the above exception, another exception occurred:
+tests/test_threads_public_actions.py:640: in test_publication_json_screen_encoding_uncertainty_never_drops_payload
+    with pytest.raises(ValueError, match="publication_budget_screen_encoding"):
+E   AssertionError: Regex pattern did not match.
+E     Expected regex: 'publication_budget_screen_encoding'
+E     Actual message: 'publication_budget_screen_depth'
+_ test_publication_json_screen_has_total_character_budget_and_keeps_nested_conflicts _
+tests/test_threads_public_actions.py:645: in test_publication_json_screen_has_total_character_budget_and_keeps_nested_conflicts
+    monkeypatch.setattr(driver, "PUBLICATION_MAX_SCREEN_CHARS", 200)
+E   AttributeError: <module 'app.features.threads.growth.browser' from '/home/vu/toolsauto/app/features/threads/growth/browser.py'> has no attribute 'PUBLICATION_MAX_SCREEN_CHARS'
+=========================== short test summary info ============================
+FAILED tests/test_threads_public_actions.py::test_original_real_driver_large_nonpost_background_json_keeps_fence_and_proof[before]
+FAILED tests/test_threads_public_actions.py::test_original_real_driver_large_nonpost_background_json_keeps_fence_and_proof[after]
+FAILED tests/test_threads_public_actions.py::test_original_real_driver_large_nonpost_background_json_keeps_fence_and_proof[both]
+FAILED tests/test_threads_public_actions.py::test_publication_json_screen_encoding_uncertainty_never_drops_payload[nan]
+FAILED tests/test_threads_public_actions.py::test_publication_json_screen_encoding_uncertainty_never_drops_payload[bad1]
+FAILED tests/test_threads_public_actions.py::test_publication_json_screen_encoding_uncertainty_never_drops_payload[bad2]
+FAILED tests/test_threads_public_actions.py::test_publication_json_screen_has_total_character_budget_and_keeps_nested_conflicts
+7 failed, 115 deselected in 2.60s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1

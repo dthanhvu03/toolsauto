@@ -1,0 +1,13 @@
+--- resume-before/app/features/threads/growth/contextual.py
++++ app/features/threads/growth/contextual.py
+@@ -407,5 +407,10 @@
+     if not isinstance(reply, str):
+         return OpportunityDecision(False, "empty_reply", decision.lane)
+     if decision.decision == "help":
++        if (
++            decision.target_bot == TargetBot.AI_STORE
++            and any(product != decision.product for product in store_products(reply))
++        ):
++            return OpportunityDecision(False, "cross_product_reply", decision.lane)
+         return qualify_help_reply_copy(decision.target_bot, reply)
+     return qualify_reply_copy(decision.target_bot, reply, product=decision.product)

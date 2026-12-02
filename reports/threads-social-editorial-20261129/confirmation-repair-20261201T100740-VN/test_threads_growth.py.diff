@@ -1,0 +1,29 @@
+--- before/tests/test_threads_growth.py
++++ after/tests/test_threads_growth.py
+@@ -2137,7 +2137,7 @@
+     assert order[:2] == ["dm", "scan"]
+ 
+ 
+-def test_checkpoint_safeguards_1411(monkeypatch):
++def test_checkpoint_safeguards_1411(monkeypatch, tmp_path):
+     """14/11: 4 biện pháp giữ tài khoản sau checkpoint:
+     1. Trình duyệt không khai cứng Chrome 120.
+     2. Giảm nhịp: @us28qt reply 20/ngày, DM 15/ngày.
+@@ -2150,10 +2150,13 @@
+     assert dm_agent.MAX_PER_DAY == 15
+     assert dm_agent.MAX_PER_HOUR <= 4
+ 
+-    # 2. Roles config
+-    from pathlib import Path
+-    real_roles_path = Path("storage/db/config/threads_growth_accounts.json")
+-    roles = config.load_account_roles(path=real_roles_path)
++    # 2. Historical roles fixture; runtime account permissions can change independently.
++    roles_path = tmp_path / "checkpoint-1411-roles.json"
++    roles_path.write_text(json.dumps({
++        "us28qt": {"enabled": True, "bots": ["cashbot"], "max_per_day": 20, "max_per_hour": 3},
++        "anlinh": {"enabled": False, "bots": ["ai_store"], "max_per_day": 8, "max_per_hour": 2},
++    }), encoding="utf-8")
++    roles = config.load_account_roles(path=roles_path)
+     # Không chốt cứng 20 / 3: lộ trình tăng nhịp lại (20 → 25 → 30) sửa file này — chỉ giữ trần an toàn.
+     assert roles["us28qt"].max_per_day <= 30
+     assert roles["us28qt"].max_per_hour <= 4

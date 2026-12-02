@@ -1,0 +1,21 @@
+COMMAND=/home/vu/toolsauto/venv/bin/python /home/vu/toolsauto/reports/threads-growth-quality-20261128/logs-polish-20261128T165349-VN/qa-polish.py
+overview_attention_technical_search=PASS
+group_memory_pending_isolation=PASS
+pause_manual_refresh_memory=PASS
+partial_source_failure=PASS
+empty_sources=PASS
+missing_sources=PASS
+all_source_failure=PASS
+domain_events_preserved=PASS
+responsive_320=PASS
+responsive_390=PASS
+responsive_768=PASS
+responsive_1440=PASS
+keyboard_raw_disclosure_copy_success_failure_source_badges=PASS
+cached_rows_refresh_failure=PASS
+long_message_wrapping_320=PASS
+long_message_wrapping_1440=PASS
+timestamp_columns=PASS
+VISUAL_QA=17/17; SOURCE_UNCHANGED=True
+
+EXIT=0

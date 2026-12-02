@@ -1,0 +1,104 @@
+"""Offline PLAN198 proof: fake model/browser/ledger, temporary state, sockets denied."""
+import hashlib
+import importlib.util
+import json
+import socket
+import tempfile
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import pytest
+
+OUT = Path('reports/first-30k-20261125/closed-loop-20261127')
+attempts = []
+def deny(*args, **kwargs):
+    attempts.append('denied')
+    raise AssertionError('live sockets forbidden')
+socket.socket.connect = socket.socket.connect_ex = deny
+spec = importlib.util.spec_from_file_location('offline_morning_tests', 'tests/test_morning_shift.py')
+tests = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(tests)
+shift = tests.shift
+store_policy = {a: shift.action_policy('store', a) for a in ['hoi_ro', 'ho_tro', 'de_nghi']}
+class Log:
+    def __init__(self): self.lines = []
+    def info(self, message, *args): self.lines.append(message % args)
+    warning = info
+def forbidden(*a, **kw): raise AssertionError('real model/browser/ledger helper forbidden')
+def snap(state, log):
+    note = json.loads(json.dumps(state['research'][-1]))
+    return {'observation': note, 'draft': json.loads(json.dumps(state.get('ready'))),
+            'next_search': shift.choose_queries('shopee', state, []), 'console': list(log.lines)}
+def submit_fake(state, log):
+    item, counts = state['ready'], {'claims': 0, 'records': 0}
+    proof = {'author': 'us28qt', 'content': item['text'], 'parent_code': shift._post_code(item['post_url']),
+             'parent_source': 'reply_relation'}
+    browser = tests._FakeBrowser(result='https://www.threads.com/@us28qt/post/OFFLINE_DEMO', proof=proof)
+    def claim(_item):
+        counts['claims'] += 1
+        return {'submit_permitted': True, 'slot': 'offline-slot'}
+    def record(*args):
+        counts['records'] += 1
+        return {'status': 'posted_verified'}
+    sent = shift.execute_ready(state, log, end=datetime.now(timezone.utc)+timedelta(minutes=5),
+                               browser_factory=tests._factory(browser), gate=lambda: False, claimer=claim, recorder=record)
+    assert sent and counts == {'claims': 1, 'records': 1} and state['ready'] is None
+    return {'simulated_only': True, 'execute_ready_result': sent, 'browser_calls': browser.calls, **counts}
+cases = []
+with tempfile.TemporaryDirectory(prefix='plan198-examples-') as folder:
+    for i, action in enumerate(['bo_qua','doc_them','hoi_ro','ho_tro','de_nghi','blocked_policy','blocked_capability']):
+        path = Path(folder)/str(i)
+        path.mkdir()
+        content = 'Mình muốn mua tai nghe Bluetooth Sony trên Shopee, cần chọn cho đúng.'
+        if action == 'bo_qua': content = 'Mình mua rồi tai nghe Bluetooth Sony, việc chọn mua đã giải quyết xong.'
+        if action == 'ho_tro': content = 'Mình cần biết cách gửi link sản phẩm Shopee để kiểm tra hoàn tiền.'
+        if action in {'doc_them','blocked_capability'}: content = 'Mình muốn chọn tai nghe trên Shopee, xem thêm ngữ cảnh giúp mình với.'
+        post = tests._long('offline_'+action, content)
+        with pytest.MonkeyPatch.context() as mp:
+            state, _, calls = tests._research_state(mp, path, post)
+            for n in ['ask_xingchi','plan194','GrowthBrowser']: mp.setattr(shift,n,forbidden)
+            log = Log()
+            deal = tests.Deal(1,'Tai nghe Bluetooth Sony',100,200,0,3,'https://s.shopee.vn/tai')
+            mp.setattr(shift,'load_deals',lambda _now:[deal])
+            picked = 'hoi_ro' if action == 'blocked_policy' else ('doc_them' if action == 'blocked_capability' else action)
+            query = {'query':'tai nghe Bluetooth Sony','reason':'Bài đang cần chọn tai nghe Bluetooth Sony.','evidence_ids':[1]} if picked in {'hoi_ro','de_nghi'} else None
+            raw = tests._json_analysis([tests._action_record(post,picked)],choose=0 if action=='bo_qua' else 1,next_query=query)
+            policy = (lambda *_a:{'allowed':False,'blocked':['campaign_spacing']}) if action=='blocked_policy' else (lambda *_a:{'allowed':True,'blocked':[]})
+            shift.research_pass(state,log,'shopee',[deal],[],analyst=lambda _p:raw,policy_fn=policy)
+            row = {'case':action,'first_pass':snap(state,log)}
+            assert row['first_pass']['observation']['analysis_status']=='valid'
+            if action in {'hoi_ro','ho_tro','de_nghi'}: row['fake_submit']=submit_fake(state,log)
+            elif action in {'bo_qua','blocked_policy'}:
+                assert state['ready'] is None
+                assert row['first_pass']['observation']['outcome']==('valid_skip' if action=='bo_qua' else 'blocked_policy')
+            else:
+                assert row['first_pass']['observation']['outcome']=='pending_context'
+                reads={'n':0}
+                def reader(_task):
+                    reads['n']+=1
+                    if action=='blocked_capability': return {'status':'blocked_capability','reason':'media_context_unavailable'}
+                    post.context_more='Chủ bài: Mình cần hỏi thêm về ngân sách và thiết bị.'
+                    return {'status':'ok','post':post}
+                follow=tests._json_analysis([tests._action_record(post,'hoi_ro')],choose=1)
+                shift.research_pass(state,log,'shopee',[deal],[],analyst=lambda _p:follow,context_reader=reader,policy_fn=policy)
+                row['continuation']=snap(state,log)
+                row['context_reads']=reads['n']
+                assert calls['look']==1 and reads['n']==1
+                if action=='doc_them': row['fake_submit']=submit_fake(state,log)
+                else: assert state['ready'] is None and state['research'][-1]['outcome']=='blocked_capability'
+            row['search_calls']=calls['look']
+            cases.append(row)
+inputs=[tests._source()]
+errors={n:shift.parse_analysis(raw,inputs,**kw) for n,raw,kw in [
+    ('empty','',{}),('malformed','not JSON',{}),('cutoff','{"posts":',{}),('timeout','',{'error_type':'ReadTimeout'})]}
+assert [x['status'] for x in errors.values()]==['empty_output','invalid_json','truncated_output','timeout']
+assert not attempts
+names=['reports/first-30k-20261125/morning_shift.py','reports/first-30k-20261125/morning_analysis.py','tests/test_morning_shift.py']
+report={'at':datetime.now(timezone.utc).isoformat(),'simulated_only':True,'case_count':len(cases),
+        'socket_connection_attempts':len(attempts),'state':'TemporaryDirectory only','store_policy_readonly':store_policy,
+        'cases':cases,'error_cases':errors,'source_hashes':{n:hashlib.sha256(Path(n).read_bytes()).hexdigest() for n in names}}
+(OUT/'examples.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+print('OFFLINE_EXAMPLES='+str(len(cases)))
+for x in cases: print(x['case']+': '+x['first_pass']['observation']['outcome']+(' -> '+x['continuation']['observation']['outcome'] if 'continuation' in x else ''))
+print('ERROR_STATUSES='+','.join(x['status'] for x in errors.values()))
+print('SOCKET_ATTEMPTS='+str(len(attempts)))
+

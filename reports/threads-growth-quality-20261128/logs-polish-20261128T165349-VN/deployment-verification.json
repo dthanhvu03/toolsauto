@@ -1,0 +1,52 @@
+{
+  "deployed_at_vn": "2026-11-28T17:23:20.164237+07:00",
+  "private_preview_promoted": true,
+  "browser_qa": "17/17",
+  "served": [
+    {
+      "path": "/static/admin/index.html",
+      "status": 200,
+      "sha256": "78e62bebd0df98b20f2959a5a8851a05fdc5a718910f368a75090ade614c6f82",
+      "matches_preview": true
+    },
+    {
+      "path": "/static/admin/assets/index-CCc8Uw2L.js",
+      "status": 200,
+      "sha256": "b89c711b76aba831fbc6b5c4d088e0fa57f15dec1fb09549d68b2fec1522852c",
+      "matches_preview": true
+    },
+    {
+      "path": "/static/admin/assets/index-BFM_5kbE.css",
+      "status": 200,
+      "sha256": "3adfb6023bade2538e2ec7dc61fd31bcc562c3432798e8a7f5d9c27bda1aabe8",
+      "matches_preview": true
+    }
+  ],
+  "old_hashed_assets_preserved": true,
+  "protected_source_sha256": {
+    "app/features/threads/growth/worker.py": "3c2e8c0119badf6e8ffef74ae904bbb6d30eac9fc32297a02c7e6d9eca8ffdcf",
+    "app/features/threads/growth/browser.py": "59072aa9676556b7788b25cd7c29a0a4015e3b1e3c2e8e8fd1a87e572e7b7efe",
+    "app/features/threads/growth/runner.py": "ef584c20f0bb638bbd85e1de3daa0e84888f4d3e4fb54a8f237d787fd6d47cf0",
+    "app/core/observability/log_service.py": "0f77017c90f26fa23681e6ec8228fa20abbf9eb831b8124f5ea102275f2e3561",
+    "app/core/observability/log_normalizer.py": "1297631b07a1cb08bd7d8278d79c9b46be115722749f5d45ac2df0cd016e9bbf",
+    "frontend/src/features/logs/api/logsApi.ts": "43437b169ec2b2e4cb6565a43b250f12111b01638fd1a77abb6a02df6dda8153"
+  },
+  "source_sha256": {
+    "frontend/src/features/logs/pages/LogsPage.tsx": "87a03088e1406b43bff036849c99c255c730fa70839a242fc0186899dbf6363b",
+    "frontend/src/features/logs/hooks/useLogsController.ts": "0d1e9671554f90705f4ff438d1ff6a6c4d54ec42d4d1fad7d7ff41cda4943ce7",
+    "frontend/src/features/logs/api/logsApi.ts": "43437b169ec2b2e4cb6565a43b250f12111b01638fd1a77abb6a02df6dda8153"
+  },
+  "assets_copied": [
+    "assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2",
+    "assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2",
+    "assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2",
+    "assets/geist-latin-wght-normal-BgDaEnEv.woff2",
+    "assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2",
+    "assets/index-BFM_5kbE.css",
+    "assets/index-CCc8Uw2L.js"
+  ],
+  "production_process_operations": 0,
+  "database_operations": 0,
+  "customer_actions": 0,
+  "authenticated_ui_acceptance": "NOT_CLAIMED"
+}

@@ -1,0 +1,73 @@
+{
+  "at_vn": "2026-12-01T10:17:23.654443+07:00",
+  "mode": "One canonical unconfirmed-to-posted transition with genuine fresh exactauthor/body/nativeparent/permalink evidence and independentreview; no submit/retry/reset/reapproval",
+  "action_key": "opener:us28qt:DgXiUPGk9sd",
+  "saved": true,
+  "after_state": "posted",
+  "submitted_at": "2026-12-01T02:38:26.038135+00:00",
+  "posted_at": "2026-12-01T03:17:22.801599+00:00",
+  "proof_url": "https://www.threads.com/@us28qt/post/DgY7NVWmDAi",
+  "native_created_at": "2026-12-01T02:38:27+00:00",
+  "proof": {
+    "verified": true,
+    "action_key": "opener:us28qt:DgXiUPGk9sd",
+    "account": "us28qt",
+    "draft_sha256": "bfaea03f5db83ed75be669339c34f40b10fb76365ed5e5f2baeb14902a34cd20",
+    "submitted_at": "2026-12-01T02:38:26.038135+00:00",
+    "parent_thread": "DgXiUPGk9sd",
+    "is_original": false,
+    "url": "https://www.threads.com/@us28qt/post/DgY7NVWmDAi",
+    "thread_id": "DgY7NVWmDAi",
+    "observed_at": "2026-12-01T03:10:58.499482+00:00",
+    "author": "us28qt",
+    "content": "Một việc nhỏ thôi cũng có thể là hỏi nhau hôm nay đang cần gì, rồi chia nhau một phần cụ thể. Đỡ phải biến chuyện ai mệt hơn thành cuộc thi.",
+    "parent_code": "DgXiUPGk9sd",
+    "parent_source": "reply_relation"
+  },
+  "protected_before": {
+    "growth_posts": {
+      "count": 3316,
+      "sha256": "ae219d9abfd467c332d503373d753f4165c03e7b6fe441c1a55a5d0cc8c085e7"
+    },
+    "own_posts": {
+      "count": 53,
+      "sha256": "5b40a05e314103aa379587d2327d38b7fcf36db496fd76c2b326aa13cf0b23f5"
+    },
+    "followups": {
+      "count": 16,
+      "sha256": "2c694e9738648208cb7f3ac05889f7f862faaeeb5f04ea8e6079457196529ba9"
+    },
+    "growth_public_actions": {
+      "count": 111,
+      "sha256": "16948f559f964a8e5ea26b3a03208b072f41ae33ff5f24881ba05e3ac361c676"
+    },
+    "growth_conversations": {
+      "count": 167,
+      "sha256": "7700f630d2ba6147ef5b6e2d661c08d43e1655666d95daac8a95937dde66f8b4"
+    }
+  },
+  "protected_after": {
+    "growth_posts": {
+      "count": 3316,
+      "sha256": "ae219d9abfd467c332d503373d753f4165c03e7b6fe441c1a55a5d0cc8c085e7"
+    },
+    "own_posts": {
+      "count": 53,
+      "sha256": "5b40a05e314103aa379587d2327d38b7fcf36db496fd76c2b326aa13cf0b23f5"
+    },
+    "followups": {
+      "count": 16,
+      "sha256": "2c694e9738648208cb7f3ac05889f7f862faaeeb5f04ea8e6079457196529ba9"
+    },
+    "growth_public_actions": {
+      "count": 111,
+      "sha256": "16948f559f964a8e5ea26b3a03208b072f41ae33ff5f24881ba05e3ac361c676"
+    },
+    "growth_conversations": {
+      "count": 167,
+      "sha256": "7700f630d2ba6147ef5b6e2d661c08d43e1655666d95daac8a95937dde66f8b4"
+    }
+  },
+  "other_growth_rows_unchanged": true,
+  "unsettled_count": 0
+}

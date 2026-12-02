@@ -1,0 +1,9 @@
+COMMAND: /home/vu/toolsauto/venv/bin/python -B /mnt/c/Users/Admin/Documents/Codex/2026-11-30/t-o-n-i-dung-review-3/work/one_reply_publish_once.py /home/vu/toolsauto/reports/threads-social-editorial-20261129/reply-repair-one-20261130T1905-VN/one-reply-manifest.json --dry-run
+{
+  "mode": "DRY_RUN_NO_APPLICATION_IMPORTS_NO_DB_BROWSER_SEND",
+  "manifest_shape_valid": true,
+  "action_key": "opener:us28qt:DgU-47BE4HB",
+  "evidence_dir": "/home/vu/toolsauto/reports/threads-social-editorial-20261129/reply-repair-one-20261130T1905-VN/one-send"
+}
+
+EXIT=0

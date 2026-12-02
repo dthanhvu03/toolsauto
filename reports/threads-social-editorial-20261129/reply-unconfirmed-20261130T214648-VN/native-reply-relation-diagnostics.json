@@ -1,0 +1,131 @@
+{
+  "action_key": "opener:us28qt:DgXBHbFNgY5",
+  "mode": "Read-only native relation diagnostics; no outcome write or send",
+  "started_at": "2026-11-30T14:51:21.426480+00:00",
+  "reads": [
+    {
+      "url": "https://www.threads.com/@us28qt/post/DgXj2dqGCoY",
+      "at": "2026-11-30T14:51:36.059540+00:00",
+      "exact_own_reply_nodes": [
+        {
+          "code": "DgXj2dqGCoY",
+          "id": "4041856864912681496_66785638095",
+          "pk": "4041856864912681496",
+          "taken_at": 1796046907,
+          "user": {
+            "username": "us28qt",
+            "id": "66785638095",
+            "pk": "66785638095"
+          },
+          "caption": {
+            "text": "Nếu chủ yếu cần giao tiếp lúc đi làm thì khoan chốt khóa luyện thi đã. Thử kiểm tra trình độ rồi tập nghe–nói theo mấy tình huống như họp, giới thiệu bản thân, trao đổi với đồng nghiệp. Với trung tâm, nên học thử xem có được nói và sửa lỗi nhiều không, rồi so học phí theo tổng số giờ học. À, 6.5 là mốc IELTS, TOEIC dùng thang điểm khác nên cần xác định có cần chứng chỉ cho công việc không nữa."
+          },
+          "text_post_app_info": {
+            "is_reply": true,
+            "reply_to_post_id": "4041704098749613625",
+            "reply_level": null,
+            "reply_to_author": {
+              "username": "rosie.nthn",
+              "id": "47057945198",
+              "pk": null
+            },
+            "root_post_author": {
+              "username": "rosie.nthn",
+              "id": "47057945198",
+              "pk": "47057945198"
+            }
+          },
+          "node_relation_fields": {
+            "is_reply": null,
+            "parent_id": null,
+            "parent_post_id": null,
+            "parent_thread_id": null,
+            "reply_to_post_id": null,
+            "reply_level": null
+          }
+        }
+      ],
+      "root_nodes": [
+        {
+          "code": "DgXBHbFNgY5",
+          "id": "4041704098749613625_47057945198",
+          "pk": "4041704098749613625",
+          "taken_at": 1796028695,
+          "user": {
+            "username": "rosie.nthn",
+            "id": "47057945198",
+            "pk": "47057945198"
+          },
+          "caption": {
+            "text": "GÓC CẦN TƯ VẤN 🤧\nLàm sao mọi người học được tiếng anh Toeic hay Ielts từ 6.5 trở lên vậy? Mình muốn giao tiếp và phục vụ cv trong môi trường quốc tế\nMình 25 tuổi, đang đi làm nhưng không biết bắt đầu từ đâu, trung tâm nào uy tín, giá cả hợp lý ạ\n\nTham khảo 1 vài bên đắt quá"
+          },
+          "text_post_app_info": {
+            "is_reply": false,
+            "reply_to_post_id": null,
+            "reply_level": 0,
+            "reply_to_author": null,
+            "root_post_author": null
+          },
+          "node_relation_fields": {
+            "is_reply": null,
+            "parent_id": null,
+            "parent_post_id": null,
+            "parent_thread_id": null,
+            "reply_to_post_id": null,
+            "reply_level": null
+          }
+        }
+      ],
+      "candidate_nodes": [
+        {
+          "code": "DgXj2dqGCoY",
+          "id": "4041856864912681496_66785638095",
+          "pk": "4041856864912681496",
+          "taken_at": 1796046907,
+          "user": {
+            "username": "us28qt",
+            "id": "66785638095",
+            "pk": "66785638095"
+          },
+          "caption": {
+            "text": "Nếu chủ yếu cần giao tiếp lúc đi làm thì khoan chốt khóa luyện thi đã. Thử kiểm tra trình độ rồi tập nghe–nói theo mấy tình huống như họp, giới thiệu bản thân, trao đổi với đồng nghiệp. Với trung tâm, nên học thử xem có được nói và sửa lỗi nhiều không, rồi so học phí theo tổng số giờ học. À, 6.5 là mốc IELTS, TOEIC dùng thang điểm khác nên cần xác định có cần chứng chỉ cho công việc không nữa."
+          },
+          "text_post_app_info": {
+            "is_reply": true,
+            "reply_to_post_id": "4041704098749613625",
+            "reply_level": null,
+            "reply_to_author": {
+              "username": "rosie.nthn",
+              "id": "47057945198",
+              "pk": null
+            },
+            "root_post_author": {
+              "username": "rosie.nthn",
+              "id": "47057945198",
+              "pk": "47057945198"
+            }
+          },
+          "node_relation_fields": {
+            "is_reply": null,
+            "parent_id": null,
+            "parent_post_id": null,
+            "parent_thread_id": null,
+            "reply_to_post_id": null,
+            "reply_level": null
+          }
+        }
+      ]
+    },
+    {
+      "url": "https://www.threads.com/@us28qt/replies",
+      "at": "2026-11-30T14:51:43.313142+00:00",
+      "read_error": {
+        "type": "ValueError",
+        "message": "publication_budget_fanout"
+      }
+    }
+  ],
+  "completed_at": "2026-11-30T14:51:43.981027+00:00",
+  "profile_unlocked": true,
+  "action_unchanged": true
+}

@@ -1,0 +1,9 @@
+COMMAND ["venv/bin/python", "reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py", "tests/test_threads_public_actions.py", "tests/test_threads_context_reader.py", "tests/test_threads_social_storage.py", "-q", "-p", "no:cacheprovider", "--tb=short"]
+........................................................................ [ 21%]
+........................................................................ [ 43%]
+........................................................................ [ 65%]
+........................................................................ [ 87%]
+...........................................                              [100%]
+331 passed in 15.77s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=0

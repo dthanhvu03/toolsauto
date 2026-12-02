@@ -1,0 +1,152 @@
+{
+  "mode": "read-only post-submit reconciliation; no composer, no submit",
+  "observed_at": "2026-11-30T11:04:32.160934+00:00",
+  "submitted_at": "2026-11-30T11:02:48.582943+00:00",
+  "matches": [
+    {
+      "code": "DgXQIgkkhf8",
+      "pk": "4041770144061593596",
+      "id": "4041770144061593596_66785638095",
+      "taken_at": 1796036569,
+      "caption": {
+        "text": "Chọn quà khi chưa rõ gu người nhận: hỏi kỹ thì bớt bất ngờ, tự chọn thì dễ thành món đúng gu người tặng =)))\n\nMột cái cốc thôi còn phải nghĩ màu gì, to hay nhỏ, có quai không. Đôi khi nghe được câu “đừng mua cốc, nhà nhiều rồi” còn mừng hơn “gì cũng được”.",
+        "can_translate": true,
+        "has_translation": true,
+        "pk": "18055449251606045",
+        "text_translation": null
+      },
+      "text_post_app_info": {
+        "best_of_threads_info": null,
+        "is_post_unavailable": false,
+        "pinned_post_info": {
+          "is_pinned_to_profile": false,
+          "is_pinned_to_parent_post": false
+        },
+        "id": "XDTTextPostAppMediaInfo:18055449248606045",
+        "share_info": {
+          "reposted_post": null,
+          "can_quote_attachment": "not_applicable",
+          "quoted_attachment_post": null,
+          "is_reposted_by_viewer": false,
+          "can_quote_post": true,
+          "quoted_post": null,
+          "quoted_attachment_author_attribution_allowed": true,
+          "quoted_attachment_post_unavailable": false
+        },
+        "show_header_follow": false,
+        "is_reply": false,
+        "maybe_show_meta_ai_reply_bot_upsell": false,
+        "best_of_threads_attachment_info": null,
+        "ultra_carousel_card_type": null,
+        "is_markup": false,
+        "hush_info": null,
+        "attachment_tombstone_info": null,
+        "profile_update_attachment_info": null,
+        "chat_quote_attachment_info": null,
+        "custom_feed_preview_info": null,
+        "platform_podcast_episode_info": null,
+        "platform_podcast_info": null,
+        "link_preview_attachment": null,
+        "link_preview_response": null,
+        "linked_inline_media": null,
+        "snippet_attachment_info": null,
+        "search_trend_info_from_link_preview": null,
+        "game_score_share_info": null,
+        "public_view_count_card_attachment_info": null,
+        "community_emoji_update_attachment_info": null,
+        "community_entity_card_info": null,
+        "community_champion_card_attachment_info": null,
+        "community_voting_progress_attachment_info": null,
+        "community_founding_member_card_attachment_info": null,
+        "prompt_card_attachment_info": null,
+        "scorecard_attachment_info": null,
+        "sport_team_allegiance_card_attachment_info": null,
+        "stitched_attachment_info": null,
+        "ama_info": null,
+        "is_ghost_post": false,
+        "reply_approval_info": {
+          "pending_reply_status": null,
+          "pending_reply_count": 0,
+          "ignored_reply_count": 0
+        },
+        "tappable_elements": [],
+        "is_spoiler_media": false,
+        "self_thread_info": {
+          "self_thread_length": 1,
+          "id": "18111500207257673",
+          "post_position_in_self_thread": 1
+        },
+        "is_pinched": false,
+        "special_effects_enabled_str": "",
+        "reply_control": "everyone",
+        "tag_header": null,
+        "custom_like": null,
+        "direct_reply_count": 0,
+        "has_viewer_replied": false,
+        "can_reply": true,
+        "gen_ai_reply_bot_on_media_deny_reason": "NONE",
+        "ghost_post_exp_time_ms": null,
+        "ghost_post_approximate_like_count_str": null,
+        "ghost_post_reply_type": null,
+        "ghost_post_approximate_reply_count_str": "NONE",
+        "post_author_reachability_status": null,
+        "repost_count": 0,
+        "quote_count": 0,
+        "reshare_count": null,
+        "can_private_reply": false,
+        "buddy_application_form_info": null,
+        "root_post_author": null,
+        "buddy_application_form_reply_info": null,
+        "algo_tweaks_info": null,
+        "text_fragments": {
+          "fragments": [
+            {
+              "fragment_type": "plaintext",
+              "link_fragment": null,
+              "mention_fragment": null,
+              "plaintext": "Chọn quà khi chưa rõ gu người nhận: hỏi kỹ thì bớt bất ngờ, tự chọn thì dễ thành món đúng gu người tặng =)))\n\nMột cái cốc thôi còn phải nghĩ màu gì, to hay nhỏ, có quai không. Đôi khi nghe được câu “đừng mua cốc, nhà nhiều rồi” còn mừng hơn “gì cũng được”.",
+              "looking_for_recs_fragment": null,
+              "cashtag_fragment": null,
+              "inline_sticker_fragment": null,
+              "math_fragment": null,
+              "linkified_web_url": null,
+              "linkified_in_app_url": null,
+              "styling_info": null
+            }
+          ]
+        },
+        "is_meta_ai_reply_learn_more_cta_enabled": false,
+        "reply_to_author": null,
+        "reply_to_post_id": null,
+        "system_status_message": null,
+        "private_reply_partner": {
+          "username": "us28qt",
+          "id": "66785638095"
+        },
+        "fediverse_info": {
+          "is_federated": false,
+          "enqueued_for_federation": false,
+          "federated_like_count": null
+        },
+        "community_badge": null,
+        "author_context_pill": null,
+        "is_liked_by_root_author": false,
+        "post_tombstone_info": null
+      },
+      "is_reply": null,
+      "reply_to_post": null,
+      "replied_to_post": null,
+      "reply_to_id": null,
+      "reply_to_media_id": null,
+      "root_post": null,
+      "root_thread": null,
+      "thread_root": null,
+      "root_post_id": null,
+      "root_thread_id": null
+    }
+  ],
+  "observations": 15,
+  "visible_profile_excerpt": "us28qt\nTin Ở Đây\nus28qt\nTin ở đây\nl.threads.com/\n +1\n2,089 followers\n·\n61K recent views\nEdit profile\nThreads\nReplies\nMedia\nReposts\nWhat’s new?\nPost\nus28qt\n2m\nChọn quà khi chưa rõ gu người nhận: hỏi kỹ thì bớt bất ngờ, tự chọn thì dễ thành món đúng gu người tặng =)))\nMột cái cốc thôi còn phải nghĩ màu gì, to hay nhỏ, có quai không. Đôi khi nghe được câu “đừng mua cốc, nhà nhiều rồi” còn mừng hơn “gì cũng được”.  \nTranslate\nus28qt\n19h\nRẫy cà phê hot dữ trời😑 tự quay tự đăng à.  \nTranslate\n \n1\n/\n2\n1\nus28qt\n19h\nVào hóng đi  \nTranslate\n \n2\n/\n2\n1\nus28qt\n21h\nKhối từ tính: 59.000đ · hoàn dự kiến 2.993đ\nCả 2 thấp nhất 30 ngày.\nGiỏ sẵn: xoá, mở link bot, bấm Mua rồi thêm/đặt.\nLink món dưới: dán bot Telegram nhận hoàn về tài khoản ngân hàng; ko mua thẳng app.\nt.me/zt_sh…\n👇 Link món (copy dán vào bot ở trên để đc hoàn):\n- Khối xây dựng từ tính: s.shopee.vn/5VXHG…\n- Senbenbao Tai Nghe Bluetooth 5.3: s.shopee.vn/2LaC2…  \nTranslate\ns.shopee.vn\nSenbenbao Tai Nghe Bluetooth 5.3 Không Dây TWS Pro4 Kèm Hộp Sạc Điện Thoại | Shopee Việt Nam\nViews\n61K\nLast 30 days\nOct 31\nNov 29\nFollow suggestions\nthai170694\n170694\nFollow\n2 followers\npenguin.8326004\npenguin.8326004\nFollow\n0 followers\nimpouw_\nimpouw_\nFollow\n2 followers\nhacmieudainhan\nMieu Nguyet\nFollow\n35 followers\nngynthahtam\nTâm Nguyễn\nFollow\n5 followers\n© 2026\nThreads Terms\nPrivacy Policy\nCookies Policy",
+  "profile_unlocked_after_close": true,
+  "completed_at": "2026-11-30T11:04:55.871392+00:00"
+}

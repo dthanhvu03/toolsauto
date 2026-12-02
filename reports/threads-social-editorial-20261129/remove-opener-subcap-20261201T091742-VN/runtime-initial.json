@@ -1,0 +1,66 @@
+{
+  "at_vn": "2026-12-01T09:34:50.687910+07:00",
+  "checks": {
+    "new_worker_online": true,
+    "fresh_matching_heartbeat": true,
+    "heartbeat_error_null": true,
+    "new_stderr_empty": true,
+    "account_ACTIVE_preserved": true,
+    "config_roles_limits_unchanged": true,
+    "all38_reviewed_release_hashes_match": true,
+    "zero_canonical_and_legacy_unsettled": true,
+    "nine_other_processes_unchanged": true,
+    "row2622_unchanged": true
+  },
+  "passed": 10,
+  "total": 10,
+  "growth": {
+    "name": "Threads_Growth",
+    "pid": 766008,
+    "pm_id": 8,
+    "status": "online",
+    "restart_time": 8,
+    "pm_uptime": 1796092488319
+  },
+  "heartbeat": {
+    "worker_pid": 766008,
+    "heartbeat_at": "2026-12-01T02:34:50.441172+00:00",
+    "worker_started_at": "2026-12-01T02:34:50.075762+00:00",
+    "phase": "working",
+    "error_type": null,
+    "last_cycle": null
+  },
+  "session": {
+    "account_id": 52,
+    "account": "us28qt",
+    "profile_path": "/home/vu/toolsauto/storage/profiles/instagram_5",
+    "login_status": "ACTIVE",
+    "login_error": null,
+    "logging_in": false,
+    "profile_exists": true
+  },
+  "other_process_checks": {
+    "Maintenance": true,
+    "DB_Backup": true,
+    "Web_Dashboard": true,
+    "Studio_Heavy": true,
+    "Studio_Light": true,
+    "VieNeu_TTS": true,
+    "shopee-mcp": true,
+    "9Router_Gateway": true,
+    "CapCut_Agent_Supervisor": true
+  },
+  "log_offsets": {
+    "stdout": 4222680,
+    "stderr": 137575
+  },
+  "source_scope": [
+    "app/features/threads/growth/worker.py",
+    "app/features/threads/growth/social_storage.py",
+    "tests/test_threads_social_storage.py"
+  ],
+  "opener_specific_upper_bound_removed": true,
+  "preserved_caps": "sharedreply20rolling24h/3rolling1h;followup2rolling24h;original3VNday+slots",
+  "forced_public_test_send": false,
+  "full_natural_cycle_completed": false
+}

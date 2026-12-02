@@ -1,0 +1,114 @@
+COMMAND ["venv/bin/python", "reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py", "tests/test_threads_public_actions.py", "-k", "reply_confirmation or legacy_reply_without_proof", "-q", "-p", "no:cacheprovider", "--tb=short"]
+FFFFFFFFFFFFFF.                                                          [100%]
+=================================== FAILURES ===================================
+_ test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof[2-composer_cleared-response] _
+tests/test_threads_public_actions.py:914: in test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof
+    assert result.status == "posted" and result.submitted
+E   AssertionError: assert ('unconfirmed' == 'posted'
+E     
+E     - posted
+E     + unconfirmed)
+_ test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof[2-composer_cleared-embedded] _
+tests/test_threads_public_actions.py:914: in test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof
+    assert result.status == "posted" and result.submitted
+E   AssertionError: assert ('unconfirmed' == 'posted'
+E     
+E     - posted
+E     + unconfirmed)
+_ test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof[2-weak_own_candidate-response] _
+tests/test_threads_public_actions.py:914: in test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof
+    assert result.status == "posted" and result.submitted
+E   AssertionError: assert ('unconfirmed' == 'posted'
+E     
+E     - posted
+E     + unconfirmed)
+_ test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof[2-weak_own_candidate-embedded] _
+tests/test_threads_public_actions.py:914: in test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof
+    assert result.status == "posted" and result.submitted
+E   AssertionError: assert ('unconfirmed' == 'posted'
+E     
+E     - posted
+E     + unconfirmed)
+_ test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof[24-composer_cleared-response] _
+tests/test_threads_public_actions.py:914: in test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof
+    assert result.status == "posted" and result.submitted
+E   AssertionError: assert ('unconfirmed' == 'posted'
+E     
+E     - posted
+E     + unconfirmed)
+_ test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof[24-composer_cleared-embedded] _
+tests/test_threads_public_actions.py:914: in test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof
+    assert result.status == "posted" and result.submitted
+E   AssertionError: assert ('unconfirmed' == 'posted'
+E     
+E     - posted
+E     + unconfirmed)
+_ test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof[24-weak_own_candidate-response] _
+tests/test_threads_public_actions.py:914: in test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof
+    assert result.status == "posted" and result.submitted
+E   AssertionError: assert ('unconfirmed' == 'posted'
+E     
+E     - posted
+E     + unconfirmed)
+_ test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof[24-weak_own_candidate-embedded] _
+tests/test_threads_public_actions.py:914: in test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof
+    assert result.status == "posted" and result.submitted
+E   AssertionError: assert ('unconfirmed' == 'posted'
+E     
+E     - posted
+E     + unconfirmed)
+_ test_guarded_reply_confirmation_timeout_keeps_one_click_and_cross_lane_hold[missing] _
+tests/test_threads_public_actions.py:945: in test_guarded_reply_confirmation_timeout_keeps_one_click_and_cross_lane_hold
+    assert browser._test_clock.polls == 25
+E   assert 1 == 25
+E    +  where 1 = namespace(seconds=6.0, polls=1, on_poll=None).polls
+E    +    where namespace(seconds=6.0, polls=1, on_poll=None) = <app.features.threads.growth.browser.GrowthBrowser object at 0x794d54919ca0>._test_clock
+_ test_guarded_reply_confirmation_timeout_keeps_one_click_and_cross_lane_hold[weak_own_candidate] _
+tests/test_threads_public_actions.py:945: in test_guarded_reply_confirmation_timeout_keeps_one_click_and_cross_lane_hold
+    assert browser._test_clock.polls == 25
+E   assert 1 == 25
+E    +  where 1 = namespace(seconds=6.0, polls=1, on_poll=None).polls
+E    +    where namespace(seconds=6.0, polls=1, on_poll=None) = <app.features.threads.growth.browser.GrowthBrowser object at 0x794d5491a1e0>._test_clock
+_ test_guarded_reply_confirmation_timeout_keeps_one_click_and_cross_lane_hold[ambiguous] _
+tests/test_threads_public_actions.py:945: in test_guarded_reply_confirmation_timeout_keeps_one_click_and_cross_lane_hold
+    assert browser._test_clock.polls == 25
+E   assert 1 == 25
+E    +  where 1 = namespace(seconds=6.0, polls=1, on_poll=None).polls
+E    +    where namespace(seconds=6.0, polls=1, on_poll=None) = <app.features.threads.growth.browser.GrowthBrowser object at 0x794d5491a660>._test_clock
+___ test_guarded_reply_confirmation_final_strict_read_rejects_late_conflict ____
+tests/test_threads_public_actions.py:978: in test_guarded_reply_confirmation_final_strict_read_rejects_late_conflict
+    assert len(available_reads) == 2
+E   assert 0 == 2
+E    +  where 0 = len([])
+_ test_guarded_reply_confirmation_preserves_session_and_publish_errors[session] _
+tests/test_threads_public_actions.py:998: in test_guarded_reply_confirmation_preserves_session_and_publish_errors
+    assert result.reason == ("ThreadsSessionInvalidError" if error == "session" else "RuntimeError")
+E   AssertionError: assert 'unconfirmed_observation' == 'ThreadsSessionInvalidError'
+E     
+E     - ThreadsSessionInvalidError
+E     + unconfirmed_observation
+_ test_guarded_reply_confirmation_preserves_session_and_publish_errors[publish] _
+tests/test_threads_public_actions.py:998: in test_guarded_reply_confirmation_preserves_session_and_publish_errors
+    assert result.reason == ("ThreadsSessionInvalidError" if error == "session" else "RuntimeError")
+E   AssertionError: assert 'unconfirmed_observation' == 'RuntimeError'
+E     
+E     - RuntimeError
+E     + unconfirmed_observation
+=========================== short test summary info ============================
+FAILED tests/test_threads_public_actions.py::test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof[2-composer_cleared-response]
+FAILED tests/test_threads_public_actions.py::test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof[2-composer_cleared-embedded]
+FAILED tests/test_threads_public_actions.py::test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof[2-weak_own_candidate-response]
+FAILED tests/test_threads_public_actions.py::test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof[2-weak_own_candidate-embedded]
+FAILED tests/test_threads_public_actions.py::test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof[24-composer_cleared-response]
+FAILED tests/test_threads_public_actions.py::test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof[24-composer_cleared-embedded]
+FAILED tests/test_threads_public_actions.py::test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof[24-weak_own_candidate-response]
+FAILED tests/test_threads_public_actions.py::test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof[24-weak_own_candidate-embedded]
+FAILED tests/test_threads_public_actions.py::test_guarded_reply_confirmation_timeout_keeps_one_click_and_cross_lane_hold[missing]
+FAILED tests/test_threads_public_actions.py::test_guarded_reply_confirmation_timeout_keeps_one_click_and_cross_lane_hold[weak_own_candidate]
+FAILED tests/test_threads_public_actions.py::test_guarded_reply_confirmation_timeout_keeps_one_click_and_cross_lane_hold[ambiguous]
+FAILED tests/test_threads_public_actions.py::test_guarded_reply_confirmation_final_strict_read_rejects_late_conflict
+FAILED tests/test_threads_public_actions.py::test_guarded_reply_confirmation_preserves_session_and_publish_errors[session]
+FAILED tests/test_threads_public_actions.py::test_guarded_reply_confirmation_preserves_session_and_publish_errors[publish]
+14 failed, 1 passed, 185 deselected in 4.81s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1

@@ -1,0 +1,18 @@
+{
+  "helper_contract_checks": "PASS",
+  "late_conflict_preserved": "conflicting_post_identity",
+  "incomplete_payload_cap_preserved": "context_budget_payloads",
+  "encoding_uncertainty_held": "context_screen_encoding",
+  "raw_context_hash_unchanged_contract": true,
+  "required_media_raw_hash_still_bound": true,
+  "text_sufficient_binding_excludes_cdn_only_change": true,
+  "protected_existing_functions_unchanged": 46,
+  "changed_existing_functions": [
+    "GrowthBrowser.read_thread_context"
+  ],
+  "added_functions": [
+    "screened_thread_context",
+    "social_context_binding"
+  ],
+  "no_browser_network_or_production_database": true
+}

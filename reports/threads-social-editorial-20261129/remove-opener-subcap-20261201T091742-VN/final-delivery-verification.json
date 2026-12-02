@@ -1,0 +1,18 @@
+{
+  "at_vn": "2026-12-01T09:36:46.044450+07:00",
+  "output": "C:/Users/Admin/Documents/Codex/2026-11-30/t-o-n-i-dung-review-5/outputs/threads-opener-subcap-removed-2026-12-01.md",
+  "report_output_identical": true,
+  "checkpoint_readbacks": [
+    "agents/plans/active/PLAN-201-threads-conversation-content.md",
+    "agents/tasks/TASK-086-threads-conversation-content.md",
+    "agents/handoffs/current-status.md"
+  ],
+  "all38_reviewed_hashes_match": true,
+  "pid": 766008,
+  "status": "online",
+  "initial_runtime_checks": "10/10PASS",
+  "unsettled_count": 0,
+  "last_cycle": null,
+  "startup_at_vn": "2026-12-01T09:34:48.319000+07:00",
+  "full_plan_task_status": "In Progress; boundedchangeExecutionDone; Claudeverify+handoffpending"
+}

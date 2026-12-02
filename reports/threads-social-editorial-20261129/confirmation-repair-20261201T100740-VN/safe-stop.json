@@ -1,0 +1,22 @@
+{
+  "stopped": true,
+  "samples": [
+    {
+      "at_vn": "2026-12-01T10:07:41.766345+07:00",
+      "pid": 766008,
+      "phase": "working",
+      "children": [],
+      "profile_locked": false,
+      "unsettled": [
+        {
+          "action_key": "opener:us28qt:DgXiUPGk9sd",
+          "account": "us28qt",
+          "lane": "opener",
+          "state": "unconfirmed",
+          "native_ref": null,
+          "submitted_at": "2026-12-01T02:38:26.038135+00:00"
+        }
+      ]
+    }
+  ]
+}

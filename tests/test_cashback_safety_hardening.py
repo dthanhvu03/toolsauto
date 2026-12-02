@@ -252,6 +252,29 @@ class TestUpdateIsolation:
 
 
 class TestSecretSafeLogging:
+    def test_click_calls_fail_fast_when_telegram_connect_hangs(self):
+        api = TelegramApi(TOKEN)
+        seen = {}
+
+        def post(*_args, **kwargs):
+            seen["timeout"] = kwargs.get("timeout")
+            raise requests.ConnectionError("connect hung")
+
+        def get(*_args, **kwargs):
+            seen["poll"] = kwargs.get("timeout")
+            response = MagicMock(status_code=200)
+            response.json.return_value = {"ok": True, "result": []}
+            response.raise_for_status.return_value = None
+            return response
+
+        with patch("cashback_bot.telegram_api.requests.post", side_effect=post), patch(
+            "cashback_bot.telegram_api.requests.get", side_effect=get
+        ):
+            assert api.edit_message_text(1, 2, "x") is False
+            api.get_updates(0, 30)
+        assert seen["timeout"] == (5, 12)
+        assert seen["poll"][0] == 5 and seen["poll"][1] >= 35
+
     def test_edit_and_delete_network_errors_do_not_log_token(self, caplog):
         api = TelegramApi(TOKEN)
         err = requests.ConnectionError(

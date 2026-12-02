@@ -1,0 +1,53 @@
+{
+  "app/features/threads/growth/storage.py": {
+    "changed_existing": [
+      "GrowthStorage.save_post"
+    ],
+    "added": [],
+    "sha256": "5f45683111ce08317e8c6784e46d7af93964d4ad044d1a3dcd99cad61854750c"
+  },
+  "app/features/threads/growth/runner.py": {
+    "changed_existing": [
+      "GrowthRunner.ingest_scanned_post"
+    ],
+    "added": [],
+    "sha256": "0b52f7ab71d0943b196b5eea69318c53403fa28a825602e7312592e79bc92616"
+  },
+  "app/features/threads/growth/worker.py": {
+    "changed_existing": [
+      "GrowthWorker.scan",
+      "GrowthWorker.ingest",
+      "GrowthWorker.post_queue",
+      "GrowthWorker._tick"
+    ],
+    "added": [
+      "CycleReport.count_keyword"
+    ],
+    "sha256": "556b046d92c16d4c990ad971fd3b930316718dcb8e012161c503e68f92492426"
+  },
+  "tests/test_threads_growth.py": {
+    "changed_existing": [
+      "_save"
+    ],
+    "added": [
+      "_keyword_scan_config",
+      "_run_keyword_report",
+      "test_conversion_query_cadence_unchanged_when_cycle_does_not_act",
+      "test_final_debug_report_uses_conversion_result_after_query",
+      "test_keyword_column_preserves_raw_source_and_unknown_values",
+      "test_keyword_found_deduplicates_shared_thread_across_accounts",
+      "test_keyword_migration_keeps_legacy_rows_unknown_without_backfill",
+      "test_keyword_new_confirmed_sends_use_stored_keyword_and_unknown_bucket",
+      "test_keyword_qualified_excludes_opportunity_gate_rejections",
+      "test_keyword_report_legacy_schema_is_unknown_and_requires_existing_explicit_path",
+      "test_keyword_report_reads_current_schema_without_writing_database",
+      "test_keyword_stats_deduplicate_by_stage_keyword_thread_and_serialize",
+      "test_keyword_stats_repeated_thread_across_recent_top_and_keywords_ingests_once",
+      "test_keyword_successful_empty_search_is_zero_not_unknown",
+      "test_keyword_unknown_send_or_recovery_never_inflates_new_posted",
+      "test_runner_retained_and_rejected_posts_keep_original_keyword",
+      "test_scan_uses_actual_keyword_without_mutating_provider_post"
+    ],
+    "sha256": "f7d0535e1012bb74d87729643ca299ab2713ff2cdfe3e91e16c77e4fb8357f68"
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "source_scope": [
+    "app/features/threads/growth/worker.py",
+    "tests/test_threads_growth.py"
+  ],
+  "source_hashes": {
+    "app/features/threads/growth/worker.py": "59672d9e99ad060bf9bbc7ea669ba87f82a398abd389ef723ecda41c7c318cf2",
+    "tests/test_threads_growth.py": "8c8d5c1b36ea68ee525aaad36d3b5f1a1b4f70390a197090b5bda69072428ce9"
+  },
+  "regression_before": "3 failed, 391 deselected; zero socket attempts",
+  "focused_after": "3 passed, 391 deselected; zero socket attempts",
+  "full_growth_after": "393 passed, 1 unchanged known role-fixture failure; zero socket attempts",
+  "known_failure": "test_checkpoint_safeguards_1411 expects cashbot-only, current owner-approved role cashbot+ai_store",
+  "static": {
+    "app/features/threads/growth/worker.py": {
+      "sha256": "59672d9e99ad060bf9bbc7ea669ba87f82a398abd389ef723ecda41c7c318cf2",
+      "ast_parse": "PASS"
+    },
+    "tests/test_threads_growth.py": {
+      "sha256": "8c8d5c1b36ea68ee525aaad36d3b5f1a1b4f70390a197090b5bda69072428ce9",
+      "ast_parse": "PASS"
+    },
+    "worker_functions": {
+      "changed": [
+        "_approve_generated_social_action",
+        "preflight",
+        "publish_social_actions"
+      ],
+      "added": [
+        "_log_social_gate_hold"
+      ],
+      "unchanged": 60
+    },
+    "ruff": {
+      "exit": 0,
+      "output": "All checks passed!\n"
+    },
+    "git_diff_check": {
+      "exit": 0,
+      "output": ""
+    }
+  },
+  "protected_hashes_match": {
+    "app/features/threads/growth/acquisition.py": true,
+    "app/features/threads/growth/social_policy.py": true,
+    "app/features/threads/growth/config.py": true,
+    "app/features/threads/growth/cli.py": true,
+    "app/features/threads/growth/editorial.py": true,
+    "app/features/threads/growth/storage.py": true,
+    "app/features/threads/growth/router.py": true,
+    "app/features/threads/growth/evaluator.py": true,
+    "app/features/threads/growth/actions.py": true,
+    "app/features/threads/growth/scanner.py": true,
+    "app/features/threads/growth/public_actions.py": true,
+    "app/features/threads/growth/content.py": true,
+    "app/features/threads/growth/session.py": true,
+    "app/features/threads/growth/social_storage.py": true,
+    "app/features/threads/growth/floor_agent.py": true,
+    "app/features/threads/growth/dm_agent.py": true,
+    "app/features/threads/growth/notify.py": true,
+    "app/features/threads/growth/contextual.py": true,
+    "app/features/threads/growth/conversation.py": true,
+    "app/features/threads/growth/__init__.py": true,
+    "app/features/threads/growth/conversions.py": true,
+    "app/features/threads/growth/strategy_review.py": true,
+    "app/features/threads/growth/search_strategy.py": true,
+    "app/features/threads/growth/voice.py": true,
+    "app/features/threads/growth/dm.py": true,
+    "app/features/threads/growth/catalog.py": true,
+    "app/features/threads/growth/customer_agents.py": true,
+    "app/features/threads/growth/browser.py": true,
+    "app/features/threads/growth/runner.py": true,
+    "app/features/threads/growth/capcut_supervisor.py": true,
+    "tests/test_threads_shopee_measurement.py": true,
+    "tests/test_threads_conversation_agent.py": true,
+    "tests/test_threads_social_storage.py": true,
+    "tests/test_threads_floor.py": true,
+    "tests/test_threads_conversation.py": true,
+    "tests/test_threads_context_reader.py": true,
+    "tests/test_threads_editorial.py": true,
+    "tests/test_threads_public_actions.py": true,
+    "tests/test_threads_shopee_trial.py": true,
+    "tests/test_threads_social_policy.py": true,
+    "tests/test_threads_dm.py": true,
+    "tests/test_threads_social_config.py": true
+  },
+  "runtime_reload": "not performed by helper; parent-owned",
+  "business_fix": "none; diagnostic only"
+}

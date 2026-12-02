@@ -1,0 +1,76 @@
+{
+  "observed_at_vn": "2026-11-28 14:28:05 VN",
+  "pid_reported_by_owner": 2528734,
+  "process_present": true,
+  "process_growth_script_match": true,
+  "process_readback": "2528734 Sat Nov 28 07:23:22 2026 Ss   python",
+  "log_timezone": "UTC",
+  "window_start_utc": "2026-11-28 07:23:25Z",
+  "window_end_utc": "2026-11-28 07:26:06Z",
+  "searches": [
+    {
+      "line": 2579,
+      "text": "2026-11-28 07:24:06 [INFO] app.features.threads.growth.browser: growth.search 'đồ tết mua ở đâu' → 16 bài"
+    },
+    {
+      "line": 2585,
+      "text": "2026-11-28 07:24:29 [INFO] app.features.threads.growth.browser: growth.search 'mua ở đâu rẻ' → 18 bài"
+    },
+    {
+      "line": 2591,
+      "text": "2026-11-28 07:24:49 [INFO] app.features.threads.growth.browser: growth.search 'xin mã freeship' → 17 bài"
+    },
+    {
+      "line": 2597,
+      "text": "2026-11-28 07:25:13 [INFO] app.features.threads.growth.browser: growth.search 'shopee hoàn tiền' → 16 bài"
+    },
+    {
+      "line": 2603,
+      "text": "2026-11-28 07:25:36 [INFO] app.features.threads.growth.browser: growth.search 'mua shopee hoàn tiền' → 21 bài"
+    },
+    {
+      "line": 2609,
+      "text": "2026-11-28 07:26:00 [INFO] app.features.threads.growth.browser: growth.search 'tiết kiệm tiền shopee' → 12 bài"
+    }
+  ],
+  "interleaved_profile_open_between_all_searches": true,
+  "cycle_complete": {
+    "line": 2610,
+    "text": "2026-11-28 07:26:06 [INFO] threads_growth: growth: vòng xong {'scanned': 60, 'ingested': 0, 'auto': 0, 'pending': 0, 'posted': 0, 'failed': 0, 'quota_note': '', 'errors': [], 'posted_items': [], 'own_posts': [], 'followups': [], 'dms': [], 'rewritten': 0, 'customers': None, 'opportunities_reviewed': 21, 'opportunities_blocked': 21, 'queue_replies_blocked': 0, 'dm_checks': 1, 'followup_checks': 0, 'support_handoffs': 0, 'buyer_opportunities': 0, 'help_opportunities': 0, 'buyer_replies_sent': 0, 'help_replies_sent': 0}"
+  },
+  "cycle_report": {
+    "scanned": 60,
+    "ingested": 0,
+    "auto": 0,
+    "pending": 0,
+    "posted": 0,
+    "failed": 0,
+    "quota_note": "",
+    "errors": [],
+    "posted_items": [],
+    "own_posts": [],
+    "followups": [],
+    "dms": [],
+    "rewritten": 0,
+    "customers": null,
+    "opportunities_reviewed": 21,
+    "opportunities_blocked": 21,
+    "queue_replies_blocked": 0,
+    "dm_checks": 1,
+    "followup_checks": 0,
+    "support_handoffs": 0,
+    "buyer_opportunities": 0,
+    "help_opportunities": 0,
+    "buyer_replies_sent": 0,
+    "help_replies_sent": 0
+  },
+  "source_hash_matches_software_proof": {
+    "app/features/threads/growth/worker.py": true,
+    "tests/test_threads_growth.py": true
+  },
+  "due_service_interleaving": "NOT_DIRECTLY_OBSERVED",
+  "customer_wait_time": "UNKNOWN",
+  "runtime_browser_overlap": "NOT_MEASURED",
+  "phase2_plus": "NOT_STARTED",
+  "operations_this_followup": "Read-only process/log/source inspection and documentation/evidence reconciliation; no source edit or process operation."
+}

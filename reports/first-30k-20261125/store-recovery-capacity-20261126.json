@@ -1,0 +1,50 @@
+{
+  "report_type": "readonly_single_sku_recovery_capacity",
+  "observed_at_utc": "2026-11-26T03:49:39.651299+00:00",
+  "db_mode": "ro",
+  "query_only": true,
+  "transaction": "BEGIN then ROLLBACK",
+  "product_rows": [
+    {
+      "product_id": 2,
+      "name": "Capcut Pro 30D BHF acc cấp",
+      "sale_vnd": 34000,
+      "cached_cost_vnd": 31360,
+      "cached_stock": 0,
+      "per_order_max": 100,
+      "synced_at": "2026-11-26T03:49:25+00:00"
+    },
+    {
+      "product_id": 21,
+      "name": "Capcut Pro Cá Nhân 6 Tháng (BHF)",
+      "sale_vnd": 234000,
+      "cached_cost_vnd": 217778,
+      "cached_stock": 8,
+      "per_order_max": 100,
+      "synced_at": "2026-11-26T03:49:25+00:00"
+    },
+    {
+      "product_id": 27,
+      "name": "Capcut Pro 7D (BHF)",
+      "sale_vnd": 5300,
+      "cached_cost_vnd": 4900,
+      "cached_stock": 0,
+      "per_order_max": 100,
+      "synced_at": "2026-11-26T03:49:25+00:00"
+    }
+  ],
+  "cached_funds": [
+    {
+      "key": "funds_base",
+      "value": "{\"balance\": 92309, \"at\": \"2026-11-26T03:49:26+00:00\"}"
+    },
+    {
+      "key": "upstream_balance",
+      "value": "92309"
+    }
+  ],
+  "available_local_stock_units": 0,
+  "vendor_http_calls": 0,
+  "db_mutations": 0,
+  "note": "Catalog/cost/stock cache only, not a customer offer, rights evidence, actual settlement, fee proof or purchase/topup authorization."
+}

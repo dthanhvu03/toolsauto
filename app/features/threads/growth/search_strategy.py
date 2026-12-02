@@ -9,6 +9,20 @@ from app.features.threads.growth.config import BotGrowthProfile, TargetBot
 HELP_QUERIES = ("capcut không xuất được video", "capcut báo pro khi xuất", "capcut không lưu được video",
                 "capcut template yêu cầu pro")
 MAX_SEARCHES = 6
+SOCIAL_QUERIES = ("đi làm", "bàn làm việc", "chọn quà", "làm video", "bữa trưa", "cuối tuần")
+
+
+def plan_social_sources(*, turn: int = 0, max_sources: int = 4) -> list[tuple[str, str]]:
+    # Three rotating ordinary-life searches plus one bounded feed read.
+    if type(turn) is not int or turn < 0 or type(max_sources) is not int or not 0 <= max_sources <= 4:
+        raise ValueError("social source budget must be within the approved four-source cap")
+    if max_sources == 0:
+        return []
+    if max_sources == 1:
+        return [("feed", "")]
+    search_count = min(3, max_sources - 1)
+    queries = _rotate(list(SOCIAL_QUERIES), turn, search_count)
+    return [("search", query) for query in queries] + [("feed", "")]
 
 
 def _rotate(items: list[str], turn: int, take: int) -> list[str]:

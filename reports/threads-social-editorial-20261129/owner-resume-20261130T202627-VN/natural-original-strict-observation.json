@@ -1,0 +1,233 @@
+{
+  "mode": "Fresh read-only strict original reconciliation observation only; no submit/claim/approve/DB outcome write",
+  "action_key": "original:us28qt:2026-11-30 20:15",
+  "started_at": "2026-11-30T13:40:37.888568+00:00",
+  "saved_baseline": {
+    "baseline_ids": [],
+    "baseline_read": true,
+    "baseline_read_at": "2026-11-30T13:32:13.412322+00:00"
+  },
+  "attempts": [
+    {
+      "url": "https://www.threads.com/@us28qt",
+      "at": "2026-11-30T13:40:57.681850+00:00",
+      "matched": true
+    }
+  ],
+  "matched_native_nodes": [
+    {
+      "code": "DgXhP4BiVEo",
+      "id": "4041845417070645544_66785638095",
+      "pk": "4041845417070645544",
+      "taken_at": 1796045542,
+      "user": {
+        "friendship_status": null,
+        "id": "66785638095",
+        "pk": "66785638095",
+        "profile_pic_url": "https://scontent.cdninstagram.com/v/t51.82787-19/581142564_17913700050230096_3092548215676807704_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=108&ig_cache_key=GCSIoyJQWxtQaqQ-ABgqL5Y38OoqbmNDAQAB1501500j-ccb7-5&ccb=7-5&_nc_sid=43db74&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xNTAuQzMifQ%3D%3D&_nc_ohc=k6aB6B0rqo8Q7kNvwE31z9d&_nc_oc=AdpaKdOERmmweK6PjFl0XAUNQdJwPdXlKjizIXAK8Ie_7tHx3YKsG9X6jxcZF0TZ_20&_nc_zt=24&_nc_ht=scontent.cdninstagram.com&_nc_gid=S3LrDE0LyihrRvg6rz2XHQ&_nc_ss=7b3a8&_nc_ct=RQosPBUCFQIAAAA&oh=00_AQU2wL1_YW3q_V4P5fNmlZ3MCfea_-92rGzZdGq5WwLiyA&oe=6B133C9A",
+        "text_app_last_visited_time": 1795608140,
+        "username": "us28qt",
+        "text_app_active_hosted_live_chat": null,
+        "has_onboarded_to_text_post_app": true,
+        "text_post_app_is_private": false,
+        "interop_messaging_user_fbid": "17888515083230096",
+        "is_meta_ai_bot": false,
+        "biography": "Tin ở đây",
+        "full_name": "Tin Ở Đây",
+        "is_verified": false,
+        "text_app_cover_photo_url": null,
+        "text_app_biography": {
+          "text_fragments": {
+            "fragments": [
+              {
+                "fragment_type": "plaintext",
+                "link_fragment": null,
+                "mention_fragment": null,
+                "plaintext": "Tin ở đây",
+                "looking_for_recs_fragment": null,
+                "cashtag_fragment": null,
+                "inline_sticker_fragment": null,
+                "math_fragment": null,
+                "linkified_web_url": null,
+                "linkified_in_app_url": null,
+                "styling_info": null
+              }
+            ]
+          }
+        },
+        "transparency_label": null,
+        "transparency_product": null,
+        "transparency_product_enabled": false
+      },
+      "caption": {
+        "text": "đi làm mang đủ laptop, sạc, tai nghe mà quên cây bút thì tới lúc cần ký giấy vẫn phải đi mượn.\n\nnguyên balo đồ công nghệ chịu thua ô “ký và ghi rõ họ tên” =)))",
+        "can_translate": true,
+        "has_translation": true,
+        "pk": "17920733502264002",
+        "text_translation": null
+      },
+      "text_post_app_info": {
+        "best_of_threads_info": null,
+        "is_post_unavailable": false,
+        "pinned_post_info": {
+          "is_pinned_to_profile": false,
+          "is_pinned_to_parent_post": false
+        },
+        "id": "XDTTextPostAppMediaInfo:17920733496264002",
+        "share_info": {
+          "reposted_post": null,
+          "can_quote_attachment": "not_applicable",
+          "quoted_attachment_post": null,
+          "is_reposted_by_viewer": false,
+          "can_quote_post": true,
+          "quoted_post": null,
+          "quoted_attachment_author_attribution_allowed": true,
+          "quoted_attachment_post_unavailable": false
+        },
+        "show_header_follow": false,
+        "is_reply": false,
+        "maybe_show_meta_ai_reply_bot_upsell": false,
+        "best_of_threads_attachment_info": null,
+        "ultra_carousel_card_type": null,
+        "is_markup": false,
+        "hush_info": null,
+        "attachment_tombstone_info": null,
+        "profile_update_attachment_info": null,
+        "chat_quote_attachment_info": null,
+        "custom_feed_preview_info": null,
+        "platform_podcast_episode_info": null,
+        "platform_podcast_info": null,
+        "link_preview_attachment": null,
+        "link_preview_response": null,
+        "linked_inline_media": null,
+        "snippet_attachment_info": null,
+        "search_trend_info_from_link_preview": null,
+        "game_score_share_info": null,
+        "public_view_count_card_attachment_info": null,
+        "community_emoji_update_attachment_info": null,
+        "community_entity_card_info": null,
+        "community_champion_card_attachment_info": null,
+        "community_voting_progress_attachment_info": null,
+        "community_founding_member_card_attachment_info": null,
+        "prompt_card_attachment_info": null,
+        "scorecard_attachment_info": null,
+        "sport_team_allegiance_card_attachment_info": null,
+        "stitched_attachment_info": null,
+        "ama_info": null,
+        "is_ghost_post": false,
+        "reply_approval_info": {
+          "pending_reply_status": null,
+          "pending_reply_count": 0,
+          "ignored_reply_count": 0
+        },
+        "tappable_elements": [],
+        "is_spoiler_media": false,
+        "self_thread_info": {
+          "self_thread_length": 1,
+          "id": "17994615024092676",
+          "post_position_in_self_thread": 1
+        },
+        "is_pinched": false,
+        "special_effects_enabled_str": "",
+        "reply_control": "everyone",
+        "tag_header": null,
+        "custom_like": null,
+        "direct_reply_count": 0,
+        "has_viewer_replied": false,
+        "can_reply": true,
+        "gen_ai_reply_bot_on_media_deny_reason": "NONE",
+        "ghost_post_exp_time_ms": null,
+        "ghost_post_approximate_like_count_str": null,
+        "ghost_post_reply_type": null,
+        "ghost_post_approximate_reply_count_str": "NONE",
+        "post_author_reachability_status": null,
+        "repost_count": 0,
+        "quote_count": 0,
+        "reshare_count": null,
+        "can_private_reply": false,
+        "buddy_application_form_info": null,
+        "root_post_author": null,
+        "buddy_application_form_reply_info": null,
+        "algo_tweaks_info": null,
+        "text_fragments": {
+          "fragments": [
+            {
+              "fragment_type": "plaintext",
+              "link_fragment": null,
+              "mention_fragment": null,
+              "plaintext": "đi làm mang đủ laptop, sạc, tai nghe mà quên cây bút thì tới lúc cần ký giấy vẫn phải đi mượn.\n\nnguyên balo đồ công nghệ chịu thua ô “ký và ghi rõ họ tên” =)))",
+              "looking_for_recs_fragment": null,
+              "cashtag_fragment": null,
+              "inline_sticker_fragment": null,
+              "math_fragment": null,
+              "linkified_web_url": null,
+              "linkified_in_app_url": null,
+              "styling_info": null
+            }
+          ]
+        },
+        "is_meta_ai_reply_learn_more_cta_enabled": false,
+        "reply_to_author": null,
+        "reply_to_post_id": null,
+        "system_status_message": null,
+        "private_reply_partner": {
+          "username": "us28qt",
+          "id": "66785638095"
+        },
+        "fediverse_info": {
+          "is_federated": false,
+          "enqueued_for_federation": false,
+          "federated_like_count": null
+        },
+        "community_badge": null,
+        "author_context_pill": null,
+        "is_liked_by_root_author": false,
+        "post_tombstone_info": null
+      }
+    }
+  ],
+  "native_reply_alias_explicitly_absent": true,
+  "raw_observation": {
+    "author": "us28qt",
+    "content": "đi làm mang đủ laptop, sạc, tai nghe mà quên cây bút thì tới lúc cần ký giấy vẫn phải đi mượn.\n\nnguyên balo đồ công nghệ chịu thua ô “ký và ghi rõ họ tên” =)))",
+    "thread_id": "DgXhP4BiVEo",
+    "post_url": "https://www.threads.com/@us28qt/post/DgXhP4BiVEo",
+    "parent_code": null,
+    "is_original": true,
+    "created_at": "2026-11-30T13:32:22+00:00",
+    "observed_at": "2026-11-30T13:40:57.682743+00:00",
+    "baseline_ids": [],
+    "baseline_read": true,
+    "fresh": true,
+    "source": "fresh_page_payload",
+    "submit_attempted": true,
+    "before_submit_called": true,
+    "submitted_at": "2026-11-30T13:32:18.719260+00:00",
+    "baseline_read_at": "2026-11-30T13:32:13.412322+00:00"
+  },
+  "canonical_proof": {
+    "verified": true,
+    "action_key": "original:us28qt:2026-11-30 20:15",
+    "account": "us28qt",
+    "draft_sha256": "d059686e40db31a73850772a8aad816da7a8634e46777bd122e88e33bd533f79",
+    "submitted_at": "2026-11-30T13:32:18.719260+00:00",
+    "parent_thread": null,
+    "is_original": true,
+    "url": "https://www.threads.com/@us28qt/post/DgXhP4BiVEo",
+    "thread_id": "DgXhP4BiVEo",
+    "observed_at": "2026-11-30T13:40:57.682743+00:00",
+    "author": "us28qt",
+    "content": "đi làm mang đủ laptop, sạc, tai nghe mà quên cây bút thì tới lúc cần ký giấy vẫn phải đi mượn.\n\nnguyên balo đồ công nghệ chịu thua ô “ký và ghi rõ họ tên” =)))",
+    "parent_code": null,
+    "fresh": true,
+    "baseline_read": true,
+    "baseline_ids": [],
+    "baseline_read_at": "2026-11-30T13:32:13.412322+00:00",
+    "source": "fresh_page_payload",
+    "created_at": "2026-11-30T13:32:22+00:00"
+  },
+  "canonical_proof_valid": true,
+  "completed_at": "2026-11-30T13:40:59.061306+00:00",
+  "profile_unlocked": true,
+  "action_unchanged": true
+}

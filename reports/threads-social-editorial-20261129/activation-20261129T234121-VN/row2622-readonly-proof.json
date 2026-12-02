@@ -1,0 +1,112 @@
+{
+  "observed_at": "2026-11-29T16:50:25.183446+00:00",
+  "mode": "read_only_public_proof_search",
+  "row2622_before_sha256": "c3f9dc8bfd01479e985c4aae1b30b5be01e71840df8a4d7aeb24d418c71b4b50",
+  "intended_reply_sha256": "2ca148a0b301430b55f460306b23461e4454717ca38f367eeab9cd97a70573b7",
+  "parent_code": "DgT6ZX9I2C1",
+  "visited": [
+    "https://www.threads.com/@us28qt/post/DgT7cCiiSgL",
+    "https://www.threads.com/@nahbaekjin.2608/post/DgT6ZX9I2C1"
+  ],
+  "proof": null,
+  "candidate_codes": [
+    "DgT7cCiiSgL"
+  ],
+  "sends": 0,
+  "database_writes": 0,
+  "payload_read_errors": [],
+  "observed_raw_post_fields": [
+    {
+      "code": "DgT7cCiiSgL",
+      "id": "4040834702297868299_66785638095",
+      "pk": "4040834702297868299",
+      "user": {
+        "username": "us28qt"
+      },
+      "caption": {
+        "text": "B ưu tiên gian hàng chính hãng nha; b đang dùng iPhone đời nào, cần củ sạc hay cả dây nữa? Mình là trợ lý shop, bot của shop ở https://t.me/zt_shopee_bot?start=threads_cb_save, nhưng có hoàn tiền không đồng nghĩa sạc sẽ bền đâu nha.",
+        "can_translate": true,
+        "has_translation": true,
+        "pk": "18177222061412625",
+        "text_translation": null
+      },
+      "taken_at": 1795925055,
+      "text_post_app_info": {
+        "is_reply": true,
+        "reply_to_author": {
+          "profile_pic_url": "https://scontent.cdninstagram.com/v/t51.2885-19/436402411_450868270856552_560925265908965834_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=111&ig_cache_key=GOv4Ahpo_R-zD5oBAMqhC7SOzsgHbkULAAAB1501500j-ccb7-5&ccb=7-5&_nc_sid=43db74&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy45MDAuQzMifQ%3D%3D&_nc_ohc=TIsaItQTtmMQ7kNvwGY2MQ5&_nc_oc=AdqA5Gx__5LDvKoVxM4Eri1oiQDR0G3Q-X6xeRhrVmECl2LOwIhXAGb0Js6DNDs-h3E&_nc_zt=24&_nc_ht=scontent.cdninstagram.com&_nc_ss=7b3a8&_nc_ct=RQosPBUCFQIAAAA&oh=00_AQVYdcV_JVdxCMovbwA45KtwYN9Gd_Lii_8fkSq7pPQFrQ&oe=6B124062",
+          "username": "nahbaekjin.2608",
+          "id": "66746092465"
+        }
+      }
+    },
+    {
+      "code": "DgT7cCiiSgL",
+      "id": "4040834702297868299_66785638095",
+      "pk": "4040834702297868299",
+      "user": {
+        "username": "us28qt"
+      },
+      "caption": {
+        "text": "B ưu tiên gian hàng chính hãng nha; b đang dùng iPhone đời nào, cần củ sạc hay cả dây nữa? Mình là trợ lý shop, bot của shop ở https://t.me/zt_shopee_bot?start=threads_cb_save, nhưng có hoàn tiền không đồng nghĩa sạc sẽ bền đâu nha.",
+        "can_translate": true,
+        "has_translation": true,
+        "pk": "18177222061412625",
+        "text_translation": null
+      },
+      "taken_at": 1795925055,
+      "text_post_app_info": {
+        "is_reply": true,
+        "reply_to_author": {
+          "profile_pic_url": "https://scontent.cdninstagram.com/v/t51.2885-19/436402411_450868270856552_560925265908965834_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=111&ig_cache_key=GOv4Ahpo_R-zD5oBAMqhC7SOzsgHbkULAAAB1501500j-ccb7-5&ccb=7-5&_nc_sid=43db74&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy45MDAuQzMifQ%3D%3D&_nc_ohc=TIsaItQTtmMQ7kNvwGY2MQ5&_nc_oc=AdqA5Gx__5LDvKoVxM4Eri1oiQDR0G3Q-X6xeRhrVmECl2LOwIhXAGb0Js6DNDs-h3E&_nc_zt=24&_nc_ht=scontent.cdninstagram.com&_nc_ss=7b3a8&_nc_ct=RQosPBUCFQIAAAA&oh=00_AQVYdcV_JVdxCMovbwA45KtwYN9Gd_Lii_8fkSq7pPQFrQ&oe=6B124062",
+          "username": "nahbaekjin.2608",
+          "id": "66746092465"
+        }
+      }
+    }
+  ],
+  "root_identity_fields": [
+    {
+      "code": "DgT6ZX9I2C1",
+      "id": "4040830121087819957_66746092465",
+      "pk": "4040830121087819957",
+      "user": {
+        "username": "nahbaekjin.2608"
+      },
+      "caption": {
+        "text": "Tìm chỗ mua sạc nhanh IPhone type C uy tín , em đặt shopee cứ 2 tháng lại hư , nản quá 😪. Nhờ cư dân sợi chỉ giúp em",
+        "can_translate": true,
+        "has_translation": true,
+        "pk": "17994479804859182",
+        "text_translation": null
+      },
+      "taken_at": 1795924509,
+      "text_post_app_info": {
+        "is_reply": false,
+        "reply_to_author": null
+      }
+    },
+    {
+      "code": "DgT6ZX9I2C1",
+      "id": "4040830121087819957_66746092465",
+      "pk": "4040830121087819957",
+      "user": {
+        "username": "nahbaekjin.2608"
+      },
+      "caption": {
+        "text": "Tìm chỗ mua sạc nhanh IPhone type C uy tín , em đặt shopee cứ 2 tháng lại hư , nản quá 😪. Nhờ cư dân sợi chỉ giúp em",
+        "can_translate": true,
+        "has_translation": true,
+        "pk": "17994479804859182",
+        "text_translation": null
+      },
+      "taken_at": 1795924509,
+      "text_post_app_info": {
+        "is_reply": false,
+        "reply_to_author": null
+      }
+    }
+  ],
+  "profile_released": true,
+  "outcome": "unresolved_no_proof_preserve_hold"
+}

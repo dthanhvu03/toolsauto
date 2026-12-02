@@ -1,0 +1,1197 @@
+{
+  "generated_at": "2026-11-27T05:57:34.206873+00:00",
+  "synthetic_clock": "2026-11-27T05:00:00+00:00",
+  "simulated_only": true,
+  "case_count": 8,
+  "socket_connection_attempts": 0,
+  "cases": [
+    {
+      "outcome": "analyzed",
+      "analysis": {
+        "status": "valid",
+        "records": [
+          {
+            "action": "hoi_ro",
+            "can_help": true,
+            "evidence": "Mình muốn mua tai nghe Bluetooth Sony số 1 nhưng chưa chọn được loại.",
+            "id": 1,
+            "label": "hoi_mua",
+            "missing": "Ngân sách",
+            "need": "Chọn tai nghe Bluetooth Sony phù hợp.",
+            "product": "",
+            "reason": "Cần làm rõ ngân sách mà chủ bài chưa cung cấp.",
+            "reason_code": "missing_context",
+            "reply": "Bạn dự tính ngân sách khoảng bao nhiêu?",
+            "state": "unclear",
+            "support": ""
+          }
+        ],
+        "choose": 1,
+        "next_query": null,
+        "diagnostic": {
+          "status": "valid",
+          "text_length": 437,
+          "output_type": "str",
+          "errors": [],
+          "sample": "{\"choose\":1,\"next_query\":null,\"posts\":[{\"action\":\"hoi_ro\",\"can_help\":true,\"evidence\":\"Mình muốn mua tai nghe Bluetooth Sony số 1 nhưng chưa chọn được loại.\",\"id\":1,\"label\":\"hoi_mua\",\"missing\":\"Ngân sách\",\"need\":\"Chọn tai nghe Bluetooth Sony"
+        }
+      },
+      "original_ids": [
+        1
+      ],
+      "metadata": {
+        "schema_version": 1,
+        "status": "complete",
+        "reused": false,
+        "calls": 4,
+        "call_count": 4,
+        "token_cap_usage": 5400,
+        "roles": {
+          "coordinator": "completed",
+          "filter": "completed",
+          "classifier": "completed",
+          "action": "completed"
+        },
+        "filter": {
+          "total": 1,
+          "kept": 1,
+          "rejected": 0
+        },
+        "original_ids": [
+          1
+        ]
+      },
+      "role_calls": [
+        {
+          "role": "coordinator",
+          "max_output_tokens": 400,
+          "prompt_sha256": "2b268b34d0e5c952b524389804a726e1edbf5f94d2f312bff82f35739593830f"
+        },
+        {
+          "role": "filter",
+          "max_output_tokens": 1200,
+          "prompt_sha256": "3c0b7e7c4f39c8b839e5a11f131c56f929c96ea3016f4394fa17aa6286f92810"
+        },
+        {
+          "role": "classifier",
+          "max_output_tokens": 2400,
+          "prompt_sha256": "174dc21db1c7c65cc05bc3967efc780ff19a9b74a43227fbf9d7a7448fca715f"
+        },
+        {
+          "role": "action",
+          "max_output_tokens": 1400,
+          "prompt_sha256": "138bf911a3627c8817b88ce3b6192cdedd1e401577956de998f39169586f1d3f"
+        }
+      ],
+      "handoffs": [
+        {
+          "schema_version": 1,
+          "run_id": "8d77193012834ac68c714df4a8e463e1",
+          "role": "coordinator",
+          "ordinal": 0,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "6baca3005d844da170d8138b127e77957783f9b36916138105a496819b0653af",
+          "input_sha256": "c15d59e7576855d733bb4e0122a79577b7ac5edda29e27e84d32b36a36a48b46",
+          "previous_sha256": "6baca3005d844da170d8138b127e77957783f9b36916138105a496819b0653af",
+          "payload": {
+            "decision": "process",
+            "reason": "Có bài mới cần lọc và phân loại."
+          },
+          "payload_sha256": "a0ec1b627e7d22e308b76401a6e753b71d1c4e274b926d1916e7d7986efa1e41",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "fa1979800518ce1b89ffdc9afa38b5ba32e2cda8c85879183a2c2db79d4d880d"
+        },
+        {
+          "schema_version": 1,
+          "run_id": "8d77193012834ac68c714df4a8e463e1",
+          "role": "filter",
+          "ordinal": 1,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "6baca3005d844da170d8138b127e77957783f9b36916138105a496819b0653af",
+          "input_sha256": "38f9169a476a2cef2bebe986354330b2a70639aeee6ed8d1b5538c833528f548",
+          "previous_sha256": "fa1979800518ce1b89ffdc9afa38b5ba32e2cda8c85879183a2c2db79d4d880d",
+          "payload": {
+            "posts": [
+              {
+                "id": 1,
+                "keep": true,
+                "evidence": "Mình muốn mua tai nghe Bluetooth Sony số 1 nhưng chưa chọn được loại.",
+                "reason": "Giữ bài để đánh giá nhu cầu."
+              }
+            ]
+          },
+          "payload_sha256": "efe8876d65f5af89a369da19e7e08059d80457f04e45d86cc0c53d78b6853846",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "d7396f1176ac5596d76da747ca82b608cad4aa124a0cbb206588ffa4718b44eb"
+        },
+        {
+          "schema_version": 1,
+          "run_id": "8d77193012834ac68c714df4a8e463e1",
+          "role": "classifier",
+          "ordinal": 2,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "6baca3005d844da170d8138b127e77957783f9b36916138105a496819b0653af",
+          "input_sha256": "4211eefe04fed968263cfa2fcb4cc30056532c1f2c2aca65c5e4760ae7b3355d",
+          "previous_sha256": "d7396f1176ac5596d76da747ca82b608cad4aa124a0cbb206588ffa4718b44eb",
+          "payload": {
+            "posts": [
+              {
+                "id": 1,
+                "label": "hoi_mua",
+                "need": "Chọn tai nghe Bluetooth Sony phù hợp.",
+                "evidence": "Mình muốn mua tai nghe Bluetooth Sony số 1 nhưng chưa chọn được loại.",
+                "state": "unclear",
+                "missing": "Ngân sách",
+                "can_help": true,
+                "reason_code": "missing_context",
+                "reason": "Chưa biết ngân sách để tư vấn cho phù hợp.",
+                "product": ""
+              }
+            ],
+            "next_query": null
+          },
+          "payload_sha256": "a812e4377467c1d074eb7033e142c9af6a1e0becb3a3396c8684669742bd961d",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "a67868eb13aab4497b9ac90300836ca8c989e0ff92dccbf01074edea7c53ccff"
+        },
+        {
+          "schema_version": 1,
+          "run_id": "8d77193012834ac68c714df4a8e463e1",
+          "role": "action",
+          "ordinal": 3,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "6baca3005d844da170d8138b127e77957783f9b36916138105a496819b0653af",
+          "input_sha256": "b46bd454a5c5e037d58c063a12ad5dc680cbbcf471cb01ae27ff759f7b3a1982",
+          "previous_sha256": "a67868eb13aab4497b9ac90300836ca8c989e0ff92dccbf01074edea7c53ccff",
+          "payload": {
+            "choose": 1,
+            "action": "hoi_ro",
+            "reply": "Bạn dự tính ngân sách khoảng bao nhiêu?",
+            "support": "",
+            "reason_code": "missing_context",
+            "reason": "Cần làm rõ ngân sách mà chủ bài chưa cung cấp."
+          },
+          "payload_sha256": "9b1945a2f00b68263bce9686f443e904d0e03aba18fda2e039dcc8b931245c39",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "e4e653a8032cd8bd024f608b2dd238c07f36470a11865912e7892f0ef4907dbd"
+        }
+      ],
+      "job_status": "posted_verified",
+      "case": "four_roles_verified_fake_action",
+      "simulated_only": true,
+      "fake_browser_calls": 1,
+      "fake_counts": {
+        "claims": 1,
+        "records": 1
+      },
+      "replay_executor_result": false,
+      "final_ready_phase": null
+    },
+    {
+      "outcome": "analyzed",
+      "analysis": {
+        "status": "valid",
+        "records": [
+          {
+            "action": "hoi_ro",
+            "can_help": true,
+            "evidence": "Mình muốn mua tai nghe Bluetooth Sony số 1 nhưng chưa chọn được loại.",
+            "id": 1,
+            "label": "hoi_mua",
+            "missing": "Ngân sách",
+            "need": "Chọn tai nghe Bluetooth Sony phù hợp.",
+            "product": "",
+            "reason": "Cần làm rõ ngân sách mà chủ bài chưa cung cấp.",
+            "reason_code": "missing_context",
+            "reply": "Bạn dự tính ngân sách khoảng bao nhiêu?",
+            "state": "unclear",
+            "support": ""
+          }
+        ],
+        "choose": 1,
+        "next_query": null,
+        "diagnostic": {
+          "status": "valid",
+          "text_length": 437,
+          "output_type": "str",
+          "errors": [],
+          "sample": "{\"choose\":1,\"next_query\":null,\"posts\":[{\"action\":\"hoi_ro\",\"can_help\":true,\"evidence\":\"Mình muốn mua tai nghe Bluetooth Sony số 1 nhưng chưa chọn được loại.\",\"id\":1,\"label\":\"hoi_mua\",\"missing\":\"Ngân sách\",\"need\":\"Chọn tai nghe Bluetooth Sony"
+        }
+      },
+      "original_ids": [
+        1
+      ],
+      "metadata": {
+        "schema_version": 1,
+        "status": "complete",
+        "reused": false,
+        "calls": 4,
+        "call_count": 4,
+        "token_cap_usage": 5400,
+        "roles": {
+          "coordinator": "completed",
+          "filter": "completed",
+          "classifier": "completed",
+          "action": "completed"
+        },
+        "filter": {
+          "total": 1,
+          "kept": 1,
+          "rejected": 0
+        },
+        "original_ids": [
+          1
+        ]
+      },
+      "role_calls": [
+        {
+          "role": "coordinator",
+          "max_output_tokens": 400,
+          "prompt_sha256": "4b2776322c5eb06f964276475ed77c1ed2f2c120864b2b18ebaca6096dc830c0"
+        },
+        {
+          "role": "filter",
+          "max_output_tokens": 1200,
+          "prompt_sha256": "4bec00416ce3ff76a9d26d860abd3f3607a0784fdd6790da6711918190b74b29"
+        },
+        {
+          "role": "classifier",
+          "max_output_tokens": 2400,
+          "prompt_sha256": "93a572dd91d9b135c7d7c69ff66906c87886c382deca105745f9e5ae6ca610b2"
+        },
+        {
+          "role": "action",
+          "max_output_tokens": 1400,
+          "prompt_sha256": "8e379c88989bae155f2dfb1678eee94f81d45dd919331df5aad610cbe0ef0ea4"
+        }
+      ],
+      "handoffs": [
+        {
+          "schema_version": 1,
+          "run_id": "acddf60b265d436796ee52eed12c1b35",
+          "role": "coordinator",
+          "ordinal": 0,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "6baca3005d844da170d8138b127e77957783f9b36916138105a496819b0653af",
+          "input_sha256": "8d2e3b7ae98f3a689b00db211afc5e121bb9052deed9215ccecfc31724638a5a",
+          "previous_sha256": "6baca3005d844da170d8138b127e77957783f9b36916138105a496819b0653af",
+          "payload": {
+            "decision": "process",
+            "reason": "Có bài mới cần lọc và phân loại."
+          },
+          "payload_sha256": "a0ec1b627e7d22e308b76401a6e753b71d1c4e274b926d1916e7d7986efa1e41",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "ffb58cb9915bcf0f302277caa80cea2446a75ce3b3a0bccc38da5c3af1d636ab"
+        },
+        {
+          "schema_version": 1,
+          "run_id": "acddf60b265d436796ee52eed12c1b35",
+          "role": "filter",
+          "ordinal": 1,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "6baca3005d844da170d8138b127e77957783f9b36916138105a496819b0653af",
+          "input_sha256": "42c1a791bb7f113a4226168fe2161457970c643e8bf61a708473f3d0c51b6f6d",
+          "previous_sha256": "ffb58cb9915bcf0f302277caa80cea2446a75ce3b3a0bccc38da5c3af1d636ab",
+          "payload": {
+            "posts": [
+              {
+                "id": 1,
+                "keep": true,
+                "evidence": "Mình muốn mua tai nghe Bluetooth Sony số 1 nhưng chưa chọn được loại.",
+                "reason": "Giữ bài để đánh giá nhu cầu."
+              }
+            ]
+          },
+          "payload_sha256": "efe8876d65f5af89a369da19e7e08059d80457f04e45d86cc0c53d78b6853846",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "6cb0cee1746d8a17ad03824a1ebaf762f7bb824b9b1b23769e7bdf7c34bd4406"
+        },
+        {
+          "schema_version": 1,
+          "run_id": "acddf60b265d436796ee52eed12c1b35",
+          "role": "classifier",
+          "ordinal": 2,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "6baca3005d844da170d8138b127e77957783f9b36916138105a496819b0653af",
+          "input_sha256": "06f10a469f4080d89285ec59cfa58e2a3d591854dda0bd5673aa346679fe0be8",
+          "previous_sha256": "6cb0cee1746d8a17ad03824a1ebaf762f7bb824b9b1b23769e7bdf7c34bd4406",
+          "payload": {
+            "posts": [
+              {
+                "id": 1,
+                "label": "hoi_mua",
+                "need": "Chọn tai nghe Bluetooth Sony phù hợp.",
+                "evidence": "Mình muốn mua tai nghe Bluetooth Sony số 1 nhưng chưa chọn được loại.",
+                "state": "unclear",
+                "missing": "Ngân sách",
+                "can_help": true,
+                "reason_code": "missing_context",
+                "reason": "Chưa biết ngân sách để tư vấn cho phù hợp.",
+                "product": ""
+              }
+            ],
+            "next_query": null
+          },
+          "payload_sha256": "a812e4377467c1d074eb7033e142c9af6a1e0becb3a3396c8684669742bd961d",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "c09a11e98c9cdd27aaf7c8dc4a10d44bf5cb90946614ed7ed569ffdfa59a9d29"
+        },
+        {
+          "schema_version": 1,
+          "run_id": "acddf60b265d436796ee52eed12c1b35",
+          "role": "action",
+          "ordinal": 3,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "6baca3005d844da170d8138b127e77957783f9b36916138105a496819b0653af",
+          "input_sha256": "e16ed98de852c42390e2bebc257f01945dadbb0de6731864b79ea1bfe7983584",
+          "previous_sha256": "c09a11e98c9cdd27aaf7c8dc4a10d44bf5cb90946614ed7ed569ffdfa59a9d29",
+          "payload": {
+            "choose": 1,
+            "action": "hoi_ro",
+            "reply": "Bạn dự tính ngân sách khoảng bao nhiêu?",
+            "support": "",
+            "reason_code": "missing_context",
+            "reason": "Cần làm rõ ngân sách mà chủ bài chưa cung cấp."
+          },
+          "payload_sha256": "9b1945a2f00b68263bce9686f443e904d0e03aba18fda2e039dcc8b931245c39",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "eed439cd8accfbe1943fe76b57f17fdfccad4a9e2b8f2cfe6e355b01dbb26ec2"
+        }
+      ],
+      "job_status": "unknown",
+      "case": "uncertain_action_no_replay",
+      "simulated_only": true,
+      "fake_browser_calls": 1,
+      "fake_counts": {
+        "claims": 1,
+        "records": 0
+      },
+      "replay_executor_result": false,
+      "final_ready_phase": "unknown"
+    },
+    {
+      "case": "filter_id_mapping",
+      "outcome": "analyzed",
+      "analysis": {
+        "status": "valid",
+        "records": [
+          {
+            "action": "hoi_ro",
+            "can_help": true,
+            "evidence": "Mình muốn mua tai nghe Bluetooth Sony số 2 nhưng chưa chọn được loại.",
+            "id": 1,
+            "label": "hoi_mua",
+            "missing": "Ngân sách",
+            "need": "Chọn tai nghe Bluetooth Sony phù hợp.",
+            "product": "",
+            "reason": "Cần làm rõ ngân sách mà chủ bài chưa cung cấp.",
+            "reason_code": "missing_context",
+            "reply": "Bạn dự tính ngân sách khoảng bao nhiêu?",
+            "state": "unclear",
+            "support": ""
+          },
+          {
+            "action": "bo_qua",
+            "can_help": true,
+            "evidence": "Mình muốn mua tai nghe Bluetooth Sony số 3 nhưng chưa chọn được loại.",
+            "id": 2,
+            "label": "hoi_mua",
+            "missing": "Ngân sách",
+            "need": "Chọn tai nghe Bluetooth Sony phù hợp.",
+            "product": "",
+            "reason": "Chưa biết ngân sách để tư vấn cho phù hợp.",
+            "reason_code": "missing_context",
+            "reply": "",
+            "state": "unclear"
+          }
+        ],
+        "choose": 1,
+        "next_query": null,
+        "diagnostic": {
+          "status": "valid",
+          "text_length": 778,
+          "output_type": "str",
+          "errors": [],
+          "sample": "{\"choose\":1,\"next_query\":null,\"posts\":[{\"action\":\"hoi_ro\",\"can_help\":true,\"evidence\":\"Mình muốn mua tai nghe Bluetooth Sony số 2 nhưng chưa chọn được loại.\",\"id\":1,\"label\":\"hoi_mua\",\"missing\":\"Ngân sách\",\"need\":\"Chọn tai nghe Bluetooth Sony"
+        }
+      },
+      "original_ids": [
+        2,
+        3
+      ],
+      "metadata": {
+        "schema_version": 1,
+        "status": "complete",
+        "reused": false,
+        "calls": 4,
+        "call_count": 4,
+        "token_cap_usage": 5400,
+        "roles": {
+          "coordinator": "completed",
+          "filter": "completed",
+          "classifier": "completed",
+          "action": "completed"
+        },
+        "filter": {
+          "total": 3,
+          "kept": 2,
+          "rejected": 1
+        },
+        "original_ids": [
+          2,
+          3
+        ]
+      },
+      "role_calls": [
+        {
+          "role": "coordinator",
+          "max_output_tokens": 400,
+          "prompt_sha256": "f9cb7666155075c5265719f91132a92a6c1967682b5a5e0ab1f3e0c68160f42f"
+        },
+        {
+          "role": "filter",
+          "max_output_tokens": 1200,
+          "prompt_sha256": "027d93f350fc369209e62478a4920a0aa37de73f78a62356d5534a151c6e8b9e"
+        },
+        {
+          "role": "classifier",
+          "max_output_tokens": 2400,
+          "prompt_sha256": "f9f1b6be05d40d69206e8d73b03435cd4a2d9f800d41319c195a2f41eeb4f8b3"
+        },
+        {
+          "role": "action",
+          "max_output_tokens": 1400,
+          "prompt_sha256": "ae02ae2b6baa580cfc87bb5d240d8b9ed1aae97f2eff8d6d5ac634eeef1cf765"
+        }
+      ],
+      "handoffs": [
+        {
+          "schema_version": 1,
+          "run_id": "25579776c6f34cf9ae09d461b567c82e",
+          "role": "coordinator",
+          "ordinal": 0,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "9fc352c16f07290ff4c961947ec9e4acfbfebb8dce8ce8b0a41153ec09ca47bc",
+          "input_sha256": "a63b59a5d0fdf714882b9fd4c5cbcd6e8e1c7fbc33556b6fd0d4bbd318acb3b5",
+          "previous_sha256": "9fc352c16f07290ff4c961947ec9e4acfbfebb8dce8ce8b0a41153ec09ca47bc",
+          "payload": {
+            "decision": "process",
+            "reason": "Có bài mới cần lọc và phân loại."
+          },
+          "payload_sha256": "a0ec1b627e7d22e308b76401a6e753b71d1c4e274b926d1916e7d7986efa1e41",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "e5e7c9a62112bc00e22afba49e39c18606ec379cf0048eeb8ec72ba6ed02d4f2"
+        },
+        {
+          "schema_version": 1,
+          "run_id": "25579776c6f34cf9ae09d461b567c82e",
+          "role": "filter",
+          "ordinal": 1,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "9fc352c16f07290ff4c961947ec9e4acfbfebb8dce8ce8b0a41153ec09ca47bc",
+          "input_sha256": "8cc21a9cda915aea2202a60991a748ffe2ba9b8c09347bff4a8bcc316429573b",
+          "previous_sha256": "e5e7c9a62112bc00e22afba49e39c18606ec379cf0048eeb8ec72ba6ed02d4f2",
+          "payload": {
+            "posts": [
+              {
+                "id": 1,
+                "keep": false,
+                "evidence": "Mình muốn mua tai nghe Bluetooth Sony số 1 nhưng chưa chọn được loại.",
+                "reason": "Bài không phù hợp phạm vi lần xử lý này."
+              },
+              {
+                "id": 2,
+                "keep": true,
+                "evidence": "Mình muốn mua tai nghe Bluetooth Sony số 2 nhưng chưa chọn được loại.",
+                "reason": "Giữ bài để đánh giá nhu cầu."
+              },
+              {
+                "id": 3,
+                "keep": true,
+                "evidence": "Mình muốn mua tai nghe Bluetooth Sony số 3 nhưng chưa chọn được loại.",
+                "reason": "Giữ bài để đánh giá nhu cầu."
+              }
+            ]
+          },
+          "payload_sha256": "a9b53e7b2cc9eaad20fe77611bceba1b661417e2cecce36185ed8d54e8123f36",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "92fecfe4ef1eb872c9bd7285d9a720cbb53d1fed97dcd39988f59e23abbe4e53"
+        },
+        {
+          "schema_version": 1,
+          "run_id": "25579776c6f34cf9ae09d461b567c82e",
+          "role": "classifier",
+          "ordinal": 2,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "9fc352c16f07290ff4c961947ec9e4acfbfebb8dce8ce8b0a41153ec09ca47bc",
+          "input_sha256": "4c8d903c67a4f5085b2d89a5b7a4abc2d61d4561832e30e98d2dd5907fad72a8",
+          "previous_sha256": "92fecfe4ef1eb872c9bd7285d9a720cbb53d1fed97dcd39988f59e23abbe4e53",
+          "payload": {
+            "posts": [
+              {
+                "id": 1,
+                "label": "hoi_mua",
+                "need": "Chọn tai nghe Bluetooth Sony phù hợp.",
+                "evidence": "Mình muốn mua tai nghe Bluetooth Sony số 2 nhưng chưa chọn được loại.",
+                "state": "unclear",
+                "missing": "Ngân sách",
+                "can_help": true,
+                "reason_code": "missing_context",
+                "reason": "Chưa biết ngân sách để tư vấn cho phù hợp.",
+                "product": ""
+              },
+              {
+                "id": 2,
+                "label": "hoi_mua",
+                "need": "Chọn tai nghe Bluetooth Sony phù hợp.",
+                "evidence": "Mình muốn mua tai nghe Bluetooth Sony số 3 nhưng chưa chọn được loại.",
+                "state": "unclear",
+                "missing": "Ngân sách",
+                "can_help": true,
+                "reason_code": "missing_context",
+                "reason": "Chưa biết ngân sách để tư vấn cho phù hợp.",
+                "product": ""
+              }
+            ],
+            "next_query": null
+          },
+          "payload_sha256": "3becc99df7a43cad3d03342e8e445075dc63325294b7db39b9ea75ed7517ed9e",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "49cc0c6c557697efb97201253e01da7f4c658876796f6e8106caa2fec9f2ec0b"
+        },
+        {
+          "schema_version": 1,
+          "run_id": "25579776c6f34cf9ae09d461b567c82e",
+          "role": "action",
+          "ordinal": 3,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "9fc352c16f07290ff4c961947ec9e4acfbfebb8dce8ce8b0a41153ec09ca47bc",
+          "input_sha256": "371c5b41fa820ff20c2a8427967f0f64bfe8456fb8581dda354b55485e844932",
+          "previous_sha256": "49cc0c6c557697efb97201253e01da7f4c658876796f6e8106caa2fec9f2ec0b",
+          "payload": {
+            "choose": 1,
+            "action": "hoi_ro",
+            "reply": "Bạn dự tính ngân sách khoảng bao nhiêu?",
+            "support": "",
+            "reason_code": "missing_context",
+            "reason": "Cần làm rõ ngân sách mà chủ bài chưa cung cấp."
+          },
+          "payload_sha256": "9b1945a2f00b68263bce9686f443e904d0e03aba18fda2e039dcc8b931245c39",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "0098f84cfd1f93b2f0751a2dfe5933cf6a85f0570a9554b28dcb2865ef0ffede"
+        }
+      ],
+      "job_status": "complete"
+    },
+    {
+      "case": "coordinator_rest",
+      "outcome": "coordinator_rest",
+      "analysis": {
+        "status": "not_run",
+        "records": [],
+        "choose": 0,
+        "next_query": null,
+        "diagnostic": {
+          "status": "not_run",
+          "text_length": 0,
+          "output_type": "str",
+          "errors": [
+            "coordinator_rest"
+          ],
+          "sample": ""
+        }
+      },
+      "original_ids": [
+        1
+      ],
+      "metadata": {
+        "schema_version": 1,
+        "status": "rest",
+        "reused": false,
+        "calls": 1,
+        "call_count": 1,
+        "token_cap_usage": 400,
+        "roles": {
+          "coordinator": "completed",
+          "filter": "not_run",
+          "classifier": "not_run",
+          "action": "not_run"
+        },
+        "filter": {
+          "total": 1,
+          "kept": 0,
+          "rejected": 0
+        },
+        "original_ids": [
+          1
+        ]
+      },
+      "role_calls": [
+        {
+          "role": "coordinator",
+          "max_output_tokens": 400,
+          "prompt_sha256": "896f84662a5414760cd702dd72865b3ba85d9ba69c870d5f6d68755de9e4c507"
+        }
+      ],
+      "handoffs": [
+        {
+          "schema_version": 1,
+          "run_id": "a2755c48aeee4a6e9b844e2f635adb92",
+          "role": "coordinator",
+          "ordinal": 0,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "6baca3005d844da170d8138b127e77957783f9b36916138105a496819b0653af",
+          "input_sha256": "1e130a657b1335ef3f0879de34b35433f98c943dcfb2641893cdb729433ce9bc",
+          "previous_sha256": "6baca3005d844da170d8138b127e77957783f9b36916138105a496819b0653af",
+          "payload": {
+            "decision": "rest",
+            "reason": "Chưa có đóng góp mới, nghỉ lượt này."
+          },
+          "payload_sha256": "75e86c68903c85102641f7519b9b2429c11fdabdd9e7f1592372041dfeda6141",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "d568b604b5281ce1e597e263105981fbe25690f4a2716297f1a4f42a5002e8ac"
+        }
+      ],
+      "job_status": "rest"
+    },
+    {
+      "case": "filtered_out",
+      "outcome": "filtered_out",
+      "analysis": {
+        "status": "not_run",
+        "records": [],
+        "choose": 0,
+        "next_query": null,
+        "diagnostic": {
+          "status": "not_run",
+          "text_length": 0,
+          "output_type": "str",
+          "errors": [
+            "filtered_out"
+          ],
+          "sample": ""
+        }
+      },
+      "original_ids": [],
+      "metadata": {
+        "schema_version": 1,
+        "status": "filtered_out",
+        "reused": false,
+        "calls": 2,
+        "call_count": 2,
+        "token_cap_usage": 1600,
+        "roles": {
+          "coordinator": "completed",
+          "filter": "completed",
+          "classifier": "not_run",
+          "action": "not_run"
+        },
+        "filter": {
+          "total": 1,
+          "kept": 0,
+          "rejected": 1
+        },
+        "original_ids": []
+      },
+      "role_calls": [
+        {
+          "role": "coordinator",
+          "max_output_tokens": 400,
+          "prompt_sha256": "36021cdc6e30d43f8dc38afe88a9ca30e6e4372a99e7d5e0ea414cdb46dc0b9c"
+        },
+        {
+          "role": "filter",
+          "max_output_tokens": 1200,
+          "prompt_sha256": "ce25a1a63d15f26ca5288db2bd6d4c2bbbed61979150cc4810696ed61cb32581"
+        }
+      ],
+      "handoffs": [
+        {
+          "schema_version": 1,
+          "run_id": "eca51957ee484e88801c526e813c9363",
+          "role": "coordinator",
+          "ordinal": 0,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "6baca3005d844da170d8138b127e77957783f9b36916138105a496819b0653af",
+          "input_sha256": "f4ab33c112a787a7b18eef059b5a953647c7fce295bc0aaa6de6ddf73c53f3bd",
+          "previous_sha256": "6baca3005d844da170d8138b127e77957783f9b36916138105a496819b0653af",
+          "payload": {
+            "decision": "process",
+            "reason": "Có bài mới cần lọc và phân loại."
+          },
+          "payload_sha256": "a0ec1b627e7d22e308b76401a6e753b71d1c4e274b926d1916e7d7986efa1e41",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "5b184d2306bf0ba330e67c566ba0cad81baa2922fb92ea80856592c1656d5ca3"
+        },
+        {
+          "schema_version": 1,
+          "run_id": "eca51957ee484e88801c526e813c9363",
+          "role": "filter",
+          "ordinal": 1,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "6baca3005d844da170d8138b127e77957783f9b36916138105a496819b0653af",
+          "input_sha256": "468ddae962cc013ab8b99a04bb073038a030c26aabdf28403d2371ec912c5fe5",
+          "previous_sha256": "5b184d2306bf0ba330e67c566ba0cad81baa2922fb92ea80856592c1656d5ca3",
+          "payload": {
+            "posts": [
+              {
+                "id": 1,
+                "keep": false,
+                "evidence": "Mình muốn mua tai nghe Bluetooth Sony số 1 nhưng chưa chọn được loại.",
+                "reason": "Bài không phù hợp phạm vi lần xử lý này."
+              }
+            ]
+          },
+          "payload_sha256": "afbb417e8de24348ccd021dc91cd1382242cd0add8c239336fb08762f666cecf",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "87a8df1ff3150fdfb87e71e9c33d7d05c55d78217e3544f77e9c253a77ab0948"
+        }
+      ],
+      "job_status": "filtered_out"
+    },
+    {
+      "case": "classifier_invalid_json",
+      "outcome": "analysis_error",
+      "analysis": {
+        "status": "invalid_json",
+        "records": [],
+        "choose": 0,
+        "next_query": null,
+        "diagnostic": {
+          "status": "invalid_json",
+          "text_length": 8,
+          "output_type": "str",
+          "errors": [
+            "json_error_at:0"
+          ],
+          "sample": "not JSON"
+        }
+      },
+      "original_ids": [
+        1
+      ],
+      "metadata": {
+        "schema_version": 1,
+        "status": "terminal_error",
+        "reused": false,
+        "calls": 3,
+        "call_count": 3,
+        "token_cap_usage": 4000,
+        "roles": {
+          "coordinator": "completed",
+          "filter": "completed",
+          "classifier": "failed",
+          "action": "not_run"
+        },
+        "filter": {
+          "total": 1,
+          "kept": 1,
+          "rejected": 0
+        },
+        "original_ids": [
+          1
+        ]
+      },
+      "role_calls": [
+        {
+          "role": "coordinator",
+          "max_output_tokens": 400,
+          "prompt_sha256": "3e42af8c4f844f144f3b832f2c653f1242fe68fa4f44a6afd3ef4c144befdc08"
+        },
+        {
+          "role": "filter",
+          "max_output_tokens": 1200,
+          "prompt_sha256": "92d4e0a2d883672c7294382a838869965f90669a7b73dd18ddcafcf8a6b4da71"
+        },
+        {
+          "role": "classifier",
+          "max_output_tokens": 2400,
+          "prompt_sha256": "52c6eeba0809c50d31f693b23bf70645b8f1dbae98d8d8d42fa1d5d9e2a7bc9f"
+        }
+      ],
+      "handoffs": [
+        {
+          "schema_version": 1,
+          "run_id": "95934add5db84677931a5250cf30de4e",
+          "role": "coordinator",
+          "ordinal": 0,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "6baca3005d844da170d8138b127e77957783f9b36916138105a496819b0653af",
+          "input_sha256": "4d0b6b5b99a2e48c8e2c293db02d9d66f71cb0d140fcfff7c4f6431104214c84",
+          "previous_sha256": "6baca3005d844da170d8138b127e77957783f9b36916138105a496819b0653af",
+          "payload": {
+            "decision": "process",
+            "reason": "Có bài mới cần lọc và phân loại."
+          },
+          "payload_sha256": "a0ec1b627e7d22e308b76401a6e753b71d1c4e274b926d1916e7d7986efa1e41",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "93eb197327203074ce4e28c50aa30947f05fc1b66dd8e5c555532f30cecde1d1"
+        },
+        {
+          "schema_version": 1,
+          "run_id": "95934add5db84677931a5250cf30de4e",
+          "role": "filter",
+          "ordinal": 1,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "6baca3005d844da170d8138b127e77957783f9b36916138105a496819b0653af",
+          "input_sha256": "c16cdd7bc0f67e3a19b1d5bc8d520aa6f5261495ea223dd57db6ba9a7a8f881d",
+          "previous_sha256": "93eb197327203074ce4e28c50aa30947f05fc1b66dd8e5c555532f30cecde1d1",
+          "payload": {
+            "posts": [
+              {
+                "id": 1,
+                "keep": true,
+                "evidence": "Mình muốn mua tai nghe Bluetooth Sony số 1 nhưng chưa chọn được loại.",
+                "reason": "Giữ bài để đánh giá nhu cầu."
+              }
+            ]
+          },
+          "payload_sha256": "efe8876d65f5af89a369da19e7e08059d80457f04e45d86cc0c53d78b6853846",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "67285da02c558b4e5cb38de159a3632c947538d9571cd434ad5378fadfb0264e"
+        }
+      ],
+      "job_status": "terminal_error"
+    },
+    {
+      "case": "wrapped_timeout",
+      "outcome": "analysis_error",
+      "analysis": {
+        "status": "timeout",
+        "records": [],
+        "choose": 0,
+        "next_query": null,
+        "diagnostic": {
+          "status": "timeout",
+          "text_length": 0,
+          "output_type": "str",
+          "errors": [
+            "timeout"
+          ],
+          "sample": ""
+        }
+      },
+      "original_ids": [
+        1
+      ],
+      "metadata": {
+        "schema_version": 1,
+        "status": "terminal_error",
+        "reused": false,
+        "calls": 1,
+        "call_count": 1,
+        "token_cap_usage": 400,
+        "roles": {
+          "coordinator": "failed",
+          "filter": "not_run",
+          "classifier": "not_run",
+          "action": "not_run"
+        },
+        "filter": {
+          "total": 1,
+          "kept": 0,
+          "rejected": 0
+        },
+        "original_ids": [
+          1
+        ]
+      },
+      "role_calls": [
+        {
+          "role": "coordinator",
+          "max_output_tokens": 400,
+          "prompt_sha256": "8f7edeb9f58c47509a1e4ad8f370bd5c97225e84aea15560111b1afe5ff2941c"
+        }
+      ],
+      "handoffs": [],
+      "job_status": "terminal_error"
+    },
+    {
+      "case": "restart_reuses_coordinator",
+      "prior_requests": 1,
+      "remaining_requests": 3,
+      "original_run_reused": true,
+      "outcome": "analyzed",
+      "analysis": {
+        "status": "valid",
+        "records": [
+          {
+            "action": "hoi_ro",
+            "can_help": true,
+            "evidence": "Mình muốn mua tai nghe Bluetooth Sony số 1 nhưng chưa chọn được loại.",
+            "id": 1,
+            "label": "hoi_mua",
+            "missing": "Ngân sách",
+            "need": "Chọn tai nghe Bluetooth Sony phù hợp.",
+            "product": "",
+            "reason": "Cần làm rõ ngân sách mà chủ bài chưa cung cấp.",
+            "reason_code": "missing_context",
+            "reply": "Bạn dự tính ngân sách khoảng bao nhiêu?",
+            "state": "unclear",
+            "support": ""
+          }
+        ],
+        "choose": 1,
+        "next_query": null,
+        "diagnostic": {
+          "status": "valid",
+          "text_length": 437,
+          "output_type": "str",
+          "errors": [],
+          "sample": "{\"choose\":1,\"next_query\":null,\"posts\":[{\"action\":\"hoi_ro\",\"can_help\":true,\"evidence\":\"Mình muốn mua tai nghe Bluetooth Sony số 1 nhưng chưa chọn được loại.\",\"id\":1,\"label\":\"hoi_mua\",\"missing\":\"Ngân sách\",\"need\":\"Chọn tai nghe Bluetooth Sony"
+        }
+      },
+      "original_ids": [
+        1
+      ],
+      "metadata": {
+        "schema_version": 1,
+        "status": "complete",
+        "reused": false,
+        "calls": 4,
+        "call_count": 4,
+        "token_cap_usage": 5400,
+        "roles": {
+          "coordinator": "completed",
+          "filter": "completed",
+          "classifier": "completed",
+          "action": "completed"
+        },
+        "filter": {
+          "total": 1,
+          "kept": 1,
+          "rejected": 0
+        },
+        "original_ids": [
+          1
+        ]
+      },
+      "role_calls": [
+        {
+          "role": "coordinator",
+          "max_output_tokens": 400,
+          "prompt_sha256": "03e1342edc5e23cc53e93c45a65706cd013da9e77dc392507ccde0094759573a"
+        },
+        {
+          "role": "filter",
+          "max_output_tokens": 1200,
+          "prompt_sha256": "72dc6d7d9a324a2ef02446533662642eb0e258f99a2ed6164a27d035c7f68615"
+        },
+        {
+          "role": "classifier",
+          "max_output_tokens": 2400,
+          "prompt_sha256": "a7581f1637ce98dd7359663f059d53813eb7bc3e4d0aff7d436ae1cd36ba829d"
+        },
+        {
+          "role": "action",
+          "max_output_tokens": 1400,
+          "prompt_sha256": "34fba52ea089857c6b03086305b321bf1353d1e8943306aa319fd95ae5e32027"
+        }
+      ],
+      "handoffs": [
+        {
+          "schema_version": 1,
+          "run_id": "b1496c3cb2bd43fdb3979e9f3c1c5eda",
+          "role": "coordinator",
+          "ordinal": 0,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "0d84c4f32107550eb66cc687a5c2d36f42caa2744cb482f8bc0ea1d638471ad3",
+          "input_sha256": "55445d19f357946d8a0d0c9d4f5ef18c5a7c8f7821947c3dc5930e443b20281d",
+          "previous_sha256": "0d84c4f32107550eb66cc687a5c2d36f42caa2744cb482f8bc0ea1d638471ad3",
+          "payload": {
+            "decision": "process",
+            "reason": "Có bài mới cần lọc và phân loại."
+          },
+          "payload_sha256": "a0ec1b627e7d22e308b76401a6e753b71d1c4e274b926d1916e7d7986efa1e41",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "2d4ebf8572e49ef6e05cacbe478b763986e2d38595e597d66df78cbff418fa60"
+        },
+        {
+          "schema_version": 1,
+          "run_id": "b1496c3cb2bd43fdb3979e9f3c1c5eda",
+          "role": "filter",
+          "ordinal": 1,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "0d84c4f32107550eb66cc687a5c2d36f42caa2744cb482f8bc0ea1d638471ad3",
+          "input_sha256": "c53200019f9402b589055f201855b2883d2d8bd22a7df5d0dbd3b1ebb7fd513d",
+          "previous_sha256": "2d4ebf8572e49ef6e05cacbe478b763986e2d38595e597d66df78cbff418fa60",
+          "payload": {
+            "posts": [
+              {
+                "id": 1,
+                "keep": true,
+                "evidence": "Mình muốn mua tai nghe Bluetooth Sony số 1 nhưng chưa chọn được loại.",
+                "reason": "Giữ bài để đánh giá nhu cầu."
+              }
+            ]
+          },
+          "payload_sha256": "efe8876d65f5af89a369da19e7e08059d80457f04e45d86cc0c53d78b6853846",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "06ff6207729e6967293b1dbc3ea8852541c5daab79228ddcb9f9233fad32ed97"
+        },
+        {
+          "schema_version": 1,
+          "run_id": "b1496c3cb2bd43fdb3979e9f3c1c5eda",
+          "role": "classifier",
+          "ordinal": 2,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "0d84c4f32107550eb66cc687a5c2d36f42caa2744cb482f8bc0ea1d638471ad3",
+          "input_sha256": "6a241462b3dfab8f9098e0d591c1e42574387b6d1565a439c2d1f3259a88efcf",
+          "previous_sha256": "06ff6207729e6967293b1dbc3ea8852541c5daab79228ddcb9f9233fad32ed97",
+          "payload": {
+            "posts": [
+              {
+                "id": 1,
+                "label": "hoi_mua",
+                "need": "Chọn tai nghe Bluetooth Sony phù hợp.",
+                "evidence": "Mình muốn mua tai nghe Bluetooth Sony số 1 nhưng chưa chọn được loại.",
+                "state": "unclear",
+                "missing": "Ngân sách",
+                "can_help": true,
+                "reason_code": "missing_context",
+                "reason": "Chưa biết ngân sách để tư vấn cho phù hợp.",
+                "product": ""
+              }
+            ],
+            "next_query": null
+          },
+          "payload_sha256": "a812e4377467c1d074eb7033e142c9af6a1e0becb3a3396c8684669742bd961d",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "801a4f3792dcdc147a51008eeb6e8d7ef73e663bf5fd42924668ae515df18b10"
+        },
+        {
+          "schema_version": 1,
+          "run_id": "b1496c3cb2bd43fdb3979e9f3c1c5eda",
+          "role": "action",
+          "ordinal": 3,
+          "scope": {
+            "lane": "shopee",
+            "account": "us28qt",
+            "shift_started_at": "2026-11-27T04:55:00+00:00",
+            "ends_at": "2026-11-27T06:00:00+00:00"
+          },
+          "snapshot_sha256": "0d84c4f32107550eb66cc687a5c2d36f42caa2744cb482f8bc0ea1d638471ad3",
+          "input_sha256": "b919a73fa7c5ffa17415b80b1b9a813d45892a539a7cc65e778c623bc184a003",
+          "previous_sha256": "801a4f3792dcdc147a51008eeb6e8d7ef73e663bf5fd42924668ae515df18b10",
+          "payload": {
+            "choose": 1,
+            "action": "hoi_ro",
+            "reply": "Bạn dự tính ngân sách khoảng bao nhiêu?",
+            "support": "",
+            "reason_code": "missing_context",
+            "reason": "Cần làm rõ ngân sách mà chủ bài chưa cung cấp."
+          },
+          "payload_sha256": "9b1945a2f00b68263bce9686f443e904d0e03aba18fda2e039dcc8b931245c39",
+          "completed_at": "2026-11-27T05:00:00+00:00",
+          "handoff_sha256": "3e2b504b326b744918fce957b8e13b12396f5447f11a99fb63253a7be9ff25da"
+        }
+      ],
+      "job_status": "complete"
+    }
+  ],
+  "source_hashes": {
+    "reports/first-30k-20261125/morning_agents.py": "7ec6ee5a1361caa6a1131c9e357131839a8713ad7cd207faa37ecfbac332e5de",
+    "reports/first-30k-20261125/morning_shift.py": "b3164a8f443c4a3b4fa4531178cf32600b2474871237e37435ef7400b3b3b992",
+    "tests/test_morning_shift.py": "4d9ba1f97804e844cecf0ca747e895e9d6141e2c641de7a65f7e8b5af7439133"
+  }
+}

@@ -1,0 +1,199 @@
+--- before/tests/test_threads_growth.py
++++ after/tests/test_threads_growth.py
+@@ -3625,7 +3625,7 @@
+     def read_thread_context(self, url, **kwargs):
+         self.reads += 1
+         self._payloads = []
+-        return browser.thread_context_from_payloads(list(self.nodes), url, **kwargs)
++        return replace(browser.thread_context_from_payloads(list(self.nodes), url, **kwargs), observed_at=self.clock())
+ 
+     def create_post(self, text, dry_run=False, *, before_submit=None, proof=None):
+         proof.update(submit_attempted=False, baseline_read=True, baseline_ids=[],
+@@ -4007,7 +4007,7 @@
+ 
+ 
+ @pytest.mark.parametrize("gate", ["global_off", "social_off", "expired", "quiet", "role_disabled",
+-                                  "role_changed", "zero_cap", "unsettled", "stale_context"])
++                                  "role_changed", "zero_cap", "unsettled"])
+ def test_activation_social_rechecks_gates_after_generation(make_worker, monkeypatch, gate):
+     w, driver, store, cfg, role, calls = _phase6_setup(make_worker, monkeypatch)
+     original = worker.conversation.plan_conversation
+@@ -4021,9 +4021,6 @@
+         elif gate == "unsettled":
+             post_id = _save(w.runner.storage, "ACTIVATION_UNKNOWN")
+             w.runner.storage.update_status(post_id, "unconfirmed", account="us28qt")
+-        elif gate == "stale_context":
+-            later = w.now() + timedelta(seconds=61)
+-            w.now = lambda: later
+         else:
+             changes = {"global_off": dict(enabled=False), "social_off": dict(social_enabled=False),
+                        "expired": dict(social_pilot_end=(w.now() - timedelta(seconds=1)).isoformat()),
+@@ -4051,8 +4048,9 @@
+         return result
+ 
+     monkeypatch.setattr(worker.conversation, "plan_conversation", delayed_generation)
++    snapshot = driver.read_thread_context("https://www.threads.com/@lan/post/P6ROOT", own_handle="us28qt", focus_thread_id="P6ROOT")
+     with caplog.at_level(logging.INFO, logger="threads_growth"):
+-        w.scan_social("/profile", cfg, worker.CycleReport(), role)
++        w._save_social_draft(store, snapshot, "us28qt", role, "opener", worker.CycleReport())
+     action = store.get_action("opener:us28qt:P6ROOT")
+     messages = [r.message for r in caplog.records if r.message.startswith("Threads social gate held")]
+     assert action["state"] == "draft" and driver.replies == []
+@@ -4066,6 +4064,13 @@
+ def test_reply_gate_diagnostic_identifies_changed_reader_without_send(make_worker, monkeypatch, caplog):
+     w, driver, store, cfg, role, calls = _phase6_setup(make_worker, monkeypatch)
+     action = _phase6_approved_opener(w, driver, store, cfg, role)
++    # Retain the exact reader-hash behavior for a pre-stable-binding receipt.
++    receipt = dict(action["receipt"])
++    receipt.pop("reader_binding", None)
++    receipt.pop("reader_binding_version", None)
++    with sqlite3.connect(store.db_path) as db:
++        db.execute("UPDATE growth_public_actions SET receipt=? WHERE action_key=?", (json.dumps(receipt), action["action_key"]))
++    action = store.get_action(action["action_key"])
+     original = driver.read_thread_context
+ 
+     def changed_reader(*args, **kwargs):
+@@ -4082,10 +4087,10 @@
+     assert action["action_key"] not in messages[0] and action["text"] not in messages[0]
+ 
+ 
+-def test_reply_gate_diagnostic_identifies_raw_preflight_payload_budget_without_send(make_worker, monkeypatch, caplog):
++def test_reply_gate_diagnostic_identifies_relevant_preflight_payload_budget_without_send(make_worker, monkeypatch, caplog):
+     w, driver, store, cfg, role, calls = _phase6_setup(make_worker, monkeypatch)
+     action = _phase6_approved_opener(w, driver, store, cfg, role)
+-    monkeypatch.setattr(driver, "_embedded_payloads", lambda *a, **k: [dict(noise=i) for i in range(16)] + driver.nodes)
++    monkeypatch.setattr(driver, "_embedded_payloads", lambda *a, **k: [_phase6_node(code=f"P6OTHER{i}") for i in range(16)] + driver.nodes)
+     with caplog.at_level(logging.INFO, logger="threads_growth"):
+         w.publish_social_actions("/profile", cfg, worker.CycleReport(), "us28qt", role)
+     messages = [r.message for r in caplog.records if r.message.startswith("Threads social gate held")]
+@@ -4093,6 +4098,130 @@
+     assert len(messages) == 1
+     assert "stage=publish_preflight reason=reader_context_budget_payloads" in messages[0]
+     assert action["action_key"] not in messages[0] and action["text"] not in messages[0]
++
++
++
++def test_reply_repair_refreshes_after_slow_ai_before_new_approval(make_worker, monkeypatch):
++    w, driver, store, cfg, role, calls = _phase6_setup(make_worker, monkeypatch)
++    original = worker.conversation.plan_conversation
++
++    async def slow_generation(*args, **kwargs):
++        result = await original(*args, **kwargs)
++        later = w.now() + timedelta(seconds=90)
++        w.now = lambda: later
++        driver.clock = w.now
++        return result
++
++    monkeypatch.setattr(worker.conversation, "plan_conversation", slow_generation)
++    w.scan_social("/profile", cfg, worker.CycleReport(), role)
++    action = store.get_action("opener:us28qt:P6ROOT")
++    assert action["state"] == "approved" and driver.reads == 2 and driver.peak == 1 and driver.active == 0
++    assert action["receipt"]["reader_binding_version"] == browser.SOCIAL_CONTEXT_BINDING_VERSION
++    assert action["receipt"]["reader_binding"] and driver.replies == []
++
++
++@pytest.mark.parametrize("change", ["text", "author", "parent", "missing", "checkpoint"])
++def test_reply_repair_changed_refresh_cannot_approve(make_worker, monkeypatch, change):
++    w, driver, store, cfg, role, calls = _phase6_setup(make_worker, monkeypatch)
++    original = worker.conversation.plan_conversation
++
++    async def generate_then_change(*args, **kwargs):
++        result = await original(*args, **kwargs)
++        if change == "text":
++            driver.nodes[0]["caption"]["text"] = "Nội dung đã đổi sau khi AI viết."
++        elif change == "author":
++            driver.nodes[0]["user"]["username"] = "nguoi_khac"
++        elif change == "parent":
++            driver.nodes[0]["text_post_app_info"]["is_reply"] = True
++            driver.nodes[0]["text_post_app_info"]["reply_to_post"] = {"code": "P6OTHERPARENT"}
++        elif change == "missing":
++            driver.nodes = []
++        else:
++            def checkpoint(*args, **kwargs):
++                raise ThreadsSessionInvalidError("synthetic refresh checkpoint")
++            monkeypatch.setattr(driver, "read_thread_context", checkpoint)
++        return result
++
++    monkeypatch.setattr(worker.conversation, "plan_conversation", generate_then_change)
++    if change == "checkpoint":
++        with pytest.raises(ThreadsSessionInvalidError):
++            w.scan_social("/profile", cfg, worker.CycleReport(), role)
++    else:
++        w.scan_social("/profile", cfg, worker.CycleReport(), role)
++        action = store.get_action("opener:us28qt:P6ROOT")
++        assert action and action["state"] == "draft"
++    assert driver.replies == [] and driver.active == 0 and driver.peak == 1
++
++
++def test_reply_repair_raw_preflight_noise_uses_shared_screen(make_worker, monkeypatch):
++    w, driver, store, cfg, role, calls = _phase6_setup(make_worker, monkeypatch)
++    action = _phase6_approved_opener(w, driver, store, cfg, role)
++    monkeypatch.setattr(driver, "_embedded_payloads", lambda *a, **k: [dict(noise=i) for i in range(24)] + driver.nodes)
++    w.publish_social_actions("/profile", cfg, worker.CycleReport(), "us28qt", role)
++    assert store.get_action(action["action_key"])["state"] == "posted"
++    assert len(driver.replies) == 1 and driver.active == 0
++
++
++def test_reply_repair_stable_binding_ignores_only_unrequired_raw_media(make_worker, monkeypatch):
++    w, driver, store, cfg, role, calls = _phase6_setup(make_worker, monkeypatch)
++    driver.nodes[0]["media_type"] = 1
++    driver.nodes[0]["image_versions2"] = {"candidates": [{"url": "https://cdn.example/image.jpg?sig=one", "width": 100, "height": 100}]}
++    action = _phase6_approved_opener(w, driver, store, cfg, role)
++    before = driver.read_thread_context(action["receipt"]["target_url"], own_handle="us28qt", focus_thread_id="P6ROOT")
++    driver.nodes[0]["image_versions2"]["candidates"][0]["url"] = "https://cdn.example/image.jpg?sig=two"
++    after = driver.read_thread_context(action["receipt"]["target_url"], own_handle="us28qt", focus_thread_id="P6ROOT")
++    assert before.context_hash != after.context_hash
++    assert browser.social_context_binding(before, media_required=False) == browser.social_context_binding(after, media_required=False)
++    assert browser.social_context_binding(before, media_required=True) != browser.social_context_binding(after, media_required=True)
++    w.publish_social_actions("/profile", cfg, worker.CycleReport(), "us28qt", role)
++    assert store.get_action(action["action_key"])["state"] == "posted" and len(driver.replies) == 1
++
++
++@pytest.mark.parametrize("change", ["text", "author", "media_presence", "parent", "turn_order", "unknown_version", "binding_tamper"])
++def test_reply_repair_stable_binding_keeps_meaningful_changes_held(make_worker, monkeypatch, change):
++    w, driver, store, cfg, role, calls = _phase6_setup(make_worker, monkeypatch)
++    action = _phase6_approved_opener(w, driver, store, cfg, role)
++    original = driver.read_thread_context
++
++    def altered_context(*args, **kwargs):
++        snapshot = original(*args, **kwargs)
++        if change == "text":
++            root = replace(snapshot.root, content="Đã đổi nội dung")
++            return replace(snapshot, root=root, target=root)
++        if change == "author":
++            root = replace(snapshot.root, author="khac")
++            return replace(snapshot, root=root, target=root)
++        if change == "media_presence":
++            return replace(snapshot, media_presence=True)
++        if change == "parent":
++            root = replace(snapshot.root, parent_thread_id="OTHER")
++            return replace(snapshot, root=root, target=root)
++        if change == "turn_order":
++            return replace(snapshot, order_basis="different_order")
++        return snapshot
++
++    if change in {"unknown_version", "binding_tamper"}:
++        receipt = dict(action["receipt"])
++        receipt["reader_binding_version" if change == "unknown_version" else "reader_binding"] = "tampered"
++        with sqlite3.connect(store.db_path) as db:
++            db.execute("UPDATE growth_public_actions SET receipt=? WHERE action_key=?", (json.dumps(receipt), action["action_key"]))
++    else:
++        monkeypatch.setattr(driver, "read_thread_context", altered_context)
++    w.publish_social_actions("/profile", cfg, worker.CycleReport(), "us28qt", role)
++    assert store.get_action(action["action_key"])["state"] == "approved" and driver.replies == []
++
++
++def test_reply_repair_shared_screen_preserves_late_conflict_and_incomplete_candidates():
++    node = _phase6_node()
++    url = "https://www.threads.com/@lan/post/P6ROOT"
++    payloads = [dict(noise=i) for i in range(24)] + [node]
++    conflict = json.loads(json.dumps(node))
++    conflict["caption"]["text"] = "Nội dung mâu thuẫn cuối danh sách."
++    held = browser.screened_thread_context(payloads + [conflict], url, own_handle="us28qt")
++    assert held.status == "ambiguous" and held.reason == "conflicting_post_identity"
++    incomplete = [{"code": f"INCOMPLETE{i}", "user": {"username": "lan"}} for i in range(16)]
++    held = browser.screened_thread_context([node, *incomplete], url, own_handle="us28qt")
++    assert held.status == "held" and held.reason == "context_budget_payloads"
+ 
+ 
+ def test_activation_does_not_autoapprove_existing_social_backlog(make_worker, monkeypatch):

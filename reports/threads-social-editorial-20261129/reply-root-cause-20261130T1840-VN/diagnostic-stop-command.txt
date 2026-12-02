@@ -1,0 +1,18 @@
+[PM2] Applying action stopProcessId on app [Threads_Growth](ids: [ 8 ])
+[PM2] [Threads_Growth](8) ✓
+┌────┬────────────────────────────┬─────────────┬─────────┬─────────┬──────────┬────────┬──────┬───────────┬──────────┬──────────┬──────────┬──────────┐
+│ id │ name                       │ namespace   │ version │ mode    │ pid      │ uptime │ ↺    │ status    │ cpu      │ mem      │ user     │ watching │
+├────┼────────────────────────────┼─────────────┼─────────┼─────────┼──────────┼────────┼──────┼───────────┼──────────┼──────────┼──────────┼──────────┤
+│ 7  │ 9Router_Gateway            │ default     │ 0.5.112 │ fork    │ 563      │ 3D     │ 0    │ online    │ 0.4%     │ 128.1mb  │ root     │ disabled │
+│ 9  │ CapCut_Agent_Supervisor    │ default     │ 1.0.0   │ fork    │ N/A      │ 0      │ 0    │ stopped   │ 0%       │ 0b       │ root     │ disabled │
+│ 1  │ DB_Backup                  │ default     │ 1.0.0   │ fork    │ 0        │ 0      │ 0    │ stopped   │ 0%       │ 0b       │ root     │ disabled │
+│ 0  │ Maintenance                │ default     │ 1.0.0   │ fork    │ 3269942  │ 34h    │ 4    │ online    │ 0.4%     │ 399.6mb  │ root     │ disabled │
+│ 3  │ Studio_Heavy               │ default     │ 1.0.0   │ fork    │ 2633282  │ 2D     │ 1    │ online    │ 0.4%     │ 109.9mb  │ root     │ disabled │
+│ 4  │ Studio_Light               │ default     │ 1.0.0   │ fork    │ 2633297  │ 2D     │ 1    │ online    │ 0%       │ 109.8mb  │ root     │ disabled │
+│ 8  │ Threads_Growth             │ default     │ 1.0.0   │ fork    │ 0        │ 0      │ 8    │ stopped   │ 0%       │ 0b       │ root     │ disabled │
+│ 5  │ VieNeu_TTS                 │ default     │ 1.0.0   │ fork    │ 557      │ 3D     │ 0    │ online    │ 0%       │ 1.3gb    │ root     │ disabled │
+│ 2  │ Web_Dashboard              │ default     │ 1.0.0   │ fork    │ 3269798  │ 34h    │ 4    │ online    │ 0%       │ 172.4mb  │ root     │ disabled │
+│ 6  │ shopee-mcp                 │ default     │ 1.0.0   │ fork    │ 158266   │ 3h     │ 11   │ online    │ 0%       │ 3.3mb    │ root     │ disabled │
+└────┴────────────────────────────┴─────────────┴─────────┴─────────┴──────────┴────────┴──────┴───────────┴──────────┴──────────┴──────────┴──────────┘
+
+EXIT=0

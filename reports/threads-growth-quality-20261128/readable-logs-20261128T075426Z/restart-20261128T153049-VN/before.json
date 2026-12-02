@@ -1,0 +1,82 @@
+[
+  {
+    "name": "Maintenance",
+    "pm_id": 0,
+    "pid": 1420520,
+    "status": "online",
+    "restart_time": 2,
+    "pm_uptime": 1795829280164
+  },
+  {
+    "name": "DB_Backup",
+    "pm_id": 1,
+    "pid": 0,
+    "status": "stopped",
+    "restart_time": 0,
+    "pm_uptime": 1795834800099
+  },
+  {
+    "name": "Web_Dashboard",
+    "pm_id": 2,
+    "pid": 1420531,
+    "status": "online",
+    "restart_time": 2,
+    "pm_uptime": 1795829282743
+  },
+  {
+    "name": "Studio_Heavy",
+    "pm_id": 3,
+    "pid": 553,
+    "status": "online",
+    "restart_time": 0,
+    "pm_uptime": 1795761819260
+  },
+  {
+    "name": "Studio_Light",
+    "pm_id": 4,
+    "pid": 556,
+    "status": "online",
+    "restart_time": 0,
+    "pm_uptime": 1795761819350
+  },
+  {
+    "name": "VieNeu_TTS",
+    "pm_id": 5,
+    "pid": 557,
+    "status": "online",
+    "restart_time": 0,
+    "pm_uptime": 1795761819391
+  },
+  {
+    "name": "shopee-mcp",
+    "pm_id": 6,
+    "pid": 559,
+    "status": "online",
+    "restart_time": 0,
+    "pm_uptime": 1795761819521
+  },
+  {
+    "name": "9Router_Gateway",
+    "pm_id": 7,
+    "pid": 563,
+    "status": "online",
+    "restart_time": 0,
+    "pm_uptime": 1795761819549
+  },
+  {
+    "name": "Threads_Growth",
+    "pm_id": 8,
+    "pid": 2528734,
+    "status": "online",
+    "restart_time": 3,
+    "pm_uptime": 1795850603396
+  },
+  {
+    "name": "CapCut_Agent_Supervisor",
+    "pm_id": 9,
+    "pid": null,
+    "status": "stopped",
+    "restart_time": 0,
+    "pm_uptime": 1795113227349
+  }
+]

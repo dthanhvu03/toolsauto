@@ -1,0 +1,17 @@
+COMMAND ["venv/bin/python", "/home/vu/toolsauto/reports/threads-social-editorial-20261129/reply-parent-parser-20261130T223030-VN/verify-known-role-baseline.py"]
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________________ test_checkpoint_safeguards_1411 ________________________
+tests/test_threads_growth.py:2160: in test_checkpoint_safeguards_1411
+    assert roles["us28qt"].bots == ("cashbot",)  # AI Store đã chuyển @anlinh
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: assert ('cashbot', 'ai_store') == ('cashbot',)
+E     
+E     Left contains one more item: 'ai_store'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_threads_growth.py::test_checkpoint_safeguards_1411 - Assert...
+1 failed in 0.80s
+PREPATCH_METHOD_BASELINE=True
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1

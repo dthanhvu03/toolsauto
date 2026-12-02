@@ -1,0 +1,52 @@
+{
+  "at": "2026-11-27T05:32:59.448485+00:00",
+  "files": {
+    "reports/first-30k-20261125/morning_shift.py": {
+      "sha256": "d7d99a4f433416be62fb41c5d219ea4a37e51591417739f5536cff7781d3d241",
+      "bytes": 53484,
+      "copy_matches": true
+    },
+    "reports/first-30k-20261125/morning_analysis.py": {
+      "sha256": "b3e16884135c41661aac3d2af1443f03a1a78458b77ccdb98454b8fd4207f53b",
+      "bytes": 21263,
+      "copy_matches": true
+    },
+    "tests/test_morning_shift.py": {
+      "sha256": "f6fe6c00cf5a768b84dc47049dc63fba75826f4f4843fefb7673b800247216c2",
+      "bytes": 54710,
+      "copy_matches": true
+    },
+    "app/features/threads/growth/browser.py": {
+      "sha256": "03a8c6766996026a035661e066e22ec789a874353c9bc7c939296e041358c830",
+      "bytes": 37957,
+      "copy_matches": true
+    },
+    "reports/first-30k-20261125/continuous.py": {
+      "sha256": "883e5940e7d7f75a2999468193264ec411c3e1fca454c6c17587697b32ab80ff",
+      "bytes": 27475,
+      "copy_matches": true
+    },
+    "reports/first-30k-20261125/continuous-policy.json": {
+      "sha256": "ddfbecaa43078d7aa6ec82ec0ba054bd1dd5ba025ef62c1957d14db2b851d1b3",
+      "bytes": 3393,
+      "copy_matches": true
+    }
+  },
+  "runtime_readonly": {
+    "storage/db/config/morning_shift_state.json": {
+      "exists": true,
+      "sha256": "039002ac4eb133c88e79c7c8cdba9e6bbf9ea8715de17d00f36416131dda6b79"
+    },
+    "reports/first-30k-20261125/continuous-state.json": {
+      "exists": true,
+      "sha256": "ad21441526d7268130f03eb0f2b106e97bcd0d1feb50b1b0d66e53458b735b4e"
+    }
+  },
+  "runtime_metadata": {
+    "started_at": "2026-11-27T01:41:36.776338+00:00",
+    "ends_at": "2026-11-27T05:41:36.776086+00:00",
+    "shopee_sent": 3,
+    "store_sent": 0,
+    "ready_phase": null
+  }
+}

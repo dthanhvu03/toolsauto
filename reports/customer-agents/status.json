@@ -10,24 +10,25 @@
     "conversion": "Mỗi6giờ chọn tối đa2 thử nghiệm với điều kiện giữ/bỏ.",
     "content": "Mỗi6giờ chuẩn bị2 nháp từ nhu cầu có bằng chứng, chưa tự đăng."
   },
-  "heartbeat_at": "2026-11-20T04:25:41.672780+00:00",
-  "worker_started_at": "2026-11-20T03:07:51.305653+00:00",
-  "worker_pid": 0,
-  "phase": "stopped",
+  "heartbeat_at": "2026-12-02T01:18:30.383679+00:00",
+  "worker_started_at": "2026-12-01T12:13:18.794219+00:00",
+  "worker_pid": 1033437,
+  "phase": "working",
   "error_type": null,
-  "stale_after_seconds": 180,
+  "stale_after_seconds": 2700,
   "quiet_hours_vn": "00:30-06:30",
-  "scan_interval_minutes": 120,
+  "scan_interval_minutes": 20,
   "accounts": {
     "primary": {
       "enabled": true,
       "bots": [
-        "cashbot"
+        "cashbot",
+        "ai_store"
       ],
       "dm_enabled": true
     },
     "store": {
-      "enabled": true,
+      "enabled": false,
       "bots": [
         "ai_store"
       ],
@@ -36,12 +37,12 @@
   },
   "agents": {
     "acquisition": {
-      "state": "stopped",
+      "state": "working",
       "channel": "public_posts",
-      "last_scan_started_at": "2026-11-20T03:08:16.793848+00:00"
+      "last_scan_started_at": "2026-12-02T01:18:30.383598+00:00"
     },
     "engagement": {
-      "state": "stopped",
+      "state": "waiting",
       "channels": [
         "public_inbound",
         "dm_inbound"
@@ -50,24 +51,20 @@
         "primary"
       ],
       "last_dm_attempt_at": {
-        "primary": "2026-11-20T04:22:54.477338+00:00"
+        "primary": "2026-12-02T01:12:24.288820+00:00"
       },
-      "last_followup_attempt_at": {
-        "primary": "2026-11-20T04:13:55.943989+00:00",
-        "store": "2026-11-20T04:13:55.952396+00:00"
-      }
+      "last_followup_attempt_at": {}
     }
   },
-  "current_cycle": null,
-  "last_cycle": {
-    "observed_at": "2026-11-20T04:25:41.672780+00:00",
+  "current_cycle": {
+    "observed_at": "2026-12-02T01:18:30.383679+00:00",
     "counts": {
       "scanned_posts": 0,
       "opportunities_reviewed": 0,
       "opportunities_blocked": 0,
       "buyer_opportunities": 0,
       "help_opportunities": 0,
-      "queue_replies_blocked": 24,
+      "queue_replies_blocked": 0,
       "drafts_created": 0,
       "public_replies_sent": 0,
       "buyer_replies_sent": 0,
@@ -82,17 +79,56 @@
       "errors": 0
     }
   },
-  "last_activity": null,
+  "last_cycle": {
+    "observed_at": "2026-12-02T01:17:26.962569+00:00",
+    "counts": {
+      "scanned_posts": 0,
+      "opportunities_reviewed": 0,
+      "opportunities_blocked": 0,
+      "buyer_opportunities": 0,
+      "help_opportunities": 0,
+      "queue_replies_blocked": 0,
+      "drafts_created": 0,
+      "public_replies_sent": 0,
+      "buyer_replies_sent": 0,
+      "help_replies_sent": 0,
+      "public_send_failures": 0,
+      "dm_checks": 0,
+      "followup_pages_checked": 0,
+      "public_followups_sent": 0,
+      "dm_replies_sent": 0,
+      "handoffs": 0,
+      "dm_failures": 0,
+      "errors": 0
+    }
+  },
+  "last_activity": {
+    "observed_at": "2026-12-01T17:40:24.145168+00:00",
+    "counts": {
+      "scanned_posts": 21,
+      "opportunities_reviewed": 0,
+      "opportunities_blocked": 0,
+      "buyer_opportunities": 0,
+      "help_opportunities": 0,
+      "queue_replies_blocked": 1,
+      "drafts_created": 0,
+      "public_replies_sent": 0,
+      "buyer_replies_sent": 0,
+      "help_replies_sent": 0,
+      "public_send_failures": 0,
+      "dm_checks": 2,
+      "followup_pages_checked": 0,
+      "public_followups_sent": 1,
+      "dm_replies_sent": 0,
+      "handoffs": 0,
+      "dm_failures": 0,
+      "errors": 0
+    }
+  },
   "limits": [
     "single_existing_sender",
     "inbound_only_dm",
     "existing_quotas_and_quiet_hours",
     "counts_are_not_acquired_customers"
-  ],
-  "operator_stop": {
-    "plan": "PLAN-185",
-    "at": "2026-11-20T04:29:27.026343+00:00",
-    "reason": "Owner cancelled all growth agents pending a new direction",
-    "auto_resume": false
-  }
+  ]
 }

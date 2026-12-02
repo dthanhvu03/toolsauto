@@ -1,0 +1,18 @@
+{
+  "mode": "Real page identity and composer invariance check; no fill/model/claim/submit",
+  "started_at": "2026-11-30T12:58:13.637213+00:00",
+  "reader_status": "complete",
+  "url_before": "https://www.threads.com/@eunaeee___/post/DgU-47BE4HB",
+  "inline_composer_present": true,
+  "identity_reads": [
+    "us28qt",
+    "us28qt",
+    "us28qt"
+  ],
+  "url_after": "https://www.threads.com/@eunaeee___/post/DgU-47BE4HB",
+  "page_unchanged": true,
+  "composer_unchanged": true,
+  "completed_at": "2026-11-30T12:58:42.396383+00:00",
+  "old_failed_action_unchanged": true,
+  "profile_unlocked": true
+}

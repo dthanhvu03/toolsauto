@@ -1,0 +1,8 @@
+PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < reports/first-30k-20261125/closed-loop-20261127/suite-runner.txt
+pytest.main arguments: ['tests/test_morning_shift.py', 'tests/test_threads_growth.py', 'tests/test_first30k_continuous.py', '-q', '-p', 'no:cacheprovider', '--tb=short']
+........................................................................ [ 29%]
+........................................................................ [ 58%]
+........................................................................ [ 88%]
+.............................                                            [100%]
+245 passed in 14.62s
+SOCKET_ATTEMPTS=0

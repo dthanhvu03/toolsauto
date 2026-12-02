@@ -1,0 +1,61 @@
+import ast
+import hashlib
+import json
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+
+out=Path('reports/first-30k-20261125/multi-agent-20261127')
+baseline=json.loads((out/'baseline-manifest.json').read_text())
+suite=json.loads((out/'suite-result.json').read_text())
+examples=json.loads((out/'examples.json').read_text())
+sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
+hashes={name:sha(name) for name in suite['files']}
+checks={'suite_passed':suite['exit_code']==0,'suite_sockets_zero':suite['socket_connection_attempts']==0,
+        'suite_matches_current':hashes==suite['files'],'examples_match_current':hashes==examples['source_hashes'],
+        'examples_eight':examples['case_count']==8,'examples_sockets_zero':examples['socket_connection_attempts']==0}
+preserved={name:sha(name)==value['sha256'] for name,value in baseline['files'].items() if name not in hashes}
+checks['shared_source_policy_preserved']=all(preserved.values())
+old=ast.parse((out/'baseline/reports/first-30k-20261125/morning_shift.py').read_text())
+new=ast.parse(Path('reports/first-30k-20261125/morning_shift.py').read_text())
+functions=lambda tree:{n.name:n for n in tree.body if isinstance(n,ast.FunctionDef)}
+a,b=functions(old),functions(new)
+guards={}
+for name in ['choose_queries','_research_posts','load_state','save_state','context_ready','read_context',
+             'still_fits','draft_fresh','proposal_for','claim_shopee','record_shopee','submit_ready','verified','main']:
+    guards[name]=ast.dump(a[name],include_attributes=False)==ast.dump(b[name],include_attributes=False)
+guards['original_executor_body_preserved']=ast.dump(ast.Module(body=a['execute_ready'].body,type_ignores=[]),include_attributes=False)==ast.dump(ast.Module(body=b['_execute_ready_guarded'].body,type_ignores=[]),include_attributes=False)
+checks['guard_ast_preserved_15']=all(guards.values())
+diffs=[]
+for name in hashes:
+    source=out/'baseline'/name
+    oldname=str(source) if source.exists() else '/dev/null'
+    command=['git','diff','--no-index','--',oldname,name]
+    diff=subprocess.run(command,text=True,capture_output=True,encoding='utf-8',errors='replace')
+    assert diff.returncode in (0,1),diff.stderr
+    diffs.append('$ '+' '.join(command)+'\n'+diff.stdout)
+    check=subprocess.run(['git','diff','--no-index','--check','--',oldname,name],text=True,capture_output=True,encoding='utf-8',errors='replace')
+    checks['whitespace:'+name]=not check.stdout.strip() and check.returncode in (0,1)
+for name in hashes:ast.parse(Path(name).read_text(),filename=name)
+(out/'scoped-source.diff').write_text('\n'.join(diffs),encoding='utf-8')
+runtime={}
+for name in baseline['runtime_readonly']:
+    p=Path(name)
+    runtime[name]={'exists':p.exists(),'sha256':sha(name) if p.exists() else None,
+                   'matches_start_snapshot':p.exists() and sha(name)==baseline['runtime_readonly'][name]['sha256']}
+state=json.loads(Path('storage/db/config/morning_shift_state.json').read_text())
+metadata={k:state.get(k) for k in ['started_at','ends_at','shopee_sent','store_sent']}
+metadata['ready_phase']=(state.get('ready') or {}).get('phase')
+report={'at':datetime.now(timezone.utc).isoformat(),'checks':checks,'source_hashes':hashes,
+        'shared_preservation':preserved,'ast_guards':guards,'ast_parse':'passed',
+        'lint':{'command':'venv/bin/ruff check --no-cache reports/first-30k-20261125/morning_agents.py reports/first-30k-20261125/morning_shift.py tests/test_morning_shift.py','exit_code':0,'observed_output':'All checks passed!'},
+        'runtime_readonly_snapshots':runtime,'runtime_metadata':metadata,
+        'runtime_note':'Source-only implementation; active runtime and production state not controlled by verification. Hash drift of Morning state may occur; no all-state unchanged claim.',
+        'limitations':['Four-role semantic quality unproved on real model','No real browser/claim integration canary',
+                       '180s is request admission/post-return deadline, not hard total cancellation',
+                       'Draft handoff max90min/end; PLAN194 context freshness900s remains separate',
+                       'Store hold/profile_unlocked integration gates unchanged']}
+(out/'verification.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+print(json.dumps(report,ensure_ascii=False,indent=2))
+assert all(checks.values())
+

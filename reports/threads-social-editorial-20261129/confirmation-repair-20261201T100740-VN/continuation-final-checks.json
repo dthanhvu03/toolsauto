@@ -1,0 +1,36 @@
+{
+  "at_vn": "2026-12-01T11:12:39.062078+07:00",
+  "checks": {
+    "all38_source_hashes_match": true,
+    "effective_config_roles_limits_unchanged": true,
+    "session_active": true,
+    "pilot_active": true,
+    "target_posted_valid": true,
+    "no_unsettled": true,
+    "same_growth_pid_online": true,
+    "same_restart_count": true,
+    "matching_heartbeat_within_reported2700s": true,
+    "heartbeat_error_null": true,
+    "other9_processes_unchanged": true,
+    "row2622_unchanged": true,
+    "old_reconciled_action_unchanged": true,
+    "new_stderr_zero": true,
+    "new_natural_reply_strictly_posted": true
+  },
+  "natural_action": {
+    "action_key": "opener:us28qt:DgXqwg9gbwd",
+    "submitted_at": "2026-12-01T04:09:40.258986+00:00",
+    "posted_at": "2026-12-01T04:09:54.851399+00:00",
+    "proof_url": "https://www.threads.com/@us28qt/post/DgZFpf0CWbA",
+    "strict_stored_proof_valid_now": true
+  },
+  "submit_to_confirm_seconds": 14.592413,
+  "initial_only_comparator": {
+    "all_other_rows_unchanged_since_reconciliation_at_startup": true,
+    "same_comparator_now": false,
+    "explanation": "Expected false after worker naturally sent another approved opener. This was a startup preservation check, not an invariant during authorized runtime."
+  },
+  "heartbeat_age_seconds": 231.444385,
+  "reported_stale_after_seconds": 2700,
+  "full_scan_complete": false
+}

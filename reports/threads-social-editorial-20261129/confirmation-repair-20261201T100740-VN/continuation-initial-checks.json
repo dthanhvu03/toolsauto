@@ -1,0 +1,15 @@
+{
+  "all38_source_hashes_match": true,
+  "effective_config_roles_limits_unchanged": true,
+  "session_active": true,
+  "pilot_active": true,
+  "target_posted_valid": true,
+  "no_unsettled": true,
+  "all_other_rows_unchanged_since_reconciliation": true,
+  "growth_online": true,
+  "fresh_matching_heartbeat": true,
+  "heartbeat_no_error": true,
+  "other9_processes_unchanged": true,
+  "row2622_unchanged": true,
+  "new_stderr_zero": true
+}

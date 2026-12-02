@@ -1,0 +1,52 @@
+{
+  "worker.py": {
+    "changed": [
+      "GrowthWorker._log_social_gate_hold",
+      "GrowthWorker._social_receipt_valid",
+      "GrowthWorker._visible_social_context",
+      "GrowthWorker._save_social_draft",
+      "GrowthWorker._draft_social_followups",
+      "GrowthWorker.scan_social"
+    ],
+    "added": [
+      "GrowthWorker._refresh_social_context",
+      "GrowthWorker._social_binding_media_required",
+      "GrowthWorker._social_reader_binding_matches"
+    ],
+    "unchanged": 53,
+    "protected_unchanged": {
+      "GrowthWorker._social_context_hold_reason": true,
+      "GrowthWorker._approve_generated_social_action": true,
+      "GrowthWorker._public_send_held": true,
+      "GrowthWorker._draft_editorial_actions": true,
+      "GrowthWorker.post_queue": true
+    }
+  },
+  "browser.py": {
+    "changed": [
+      "GrowthBrowser.read_thread_context"
+    ],
+    "added": [
+      "social_context_binding",
+      "screened_thread_context"
+    ],
+    "unchanged": 46,
+    "protected_unchanged": {
+      "GrowthBrowser.reply": true,
+      "GrowthBrowser.create_post": true,
+      "GrowthBrowser._reply_observation": true,
+      "GrowthBrowser._fill_reply_box": true,
+      "_publication_nodes": true,
+      "_publication_conflicts": true,
+      "thread_context_from_payloads": true,
+      "_context_snapshot": true
+    }
+  },
+  "changed_from_baseline": [
+    "app/features/threads/growth/worker.py",
+    "tests/test_threads_growth.py",
+    "app/features/threads/growth/browser.py"
+  ],
+  "at": "2026-11-30T12:36:59.076298+00:00",
+  "review": "Root independently read helper changes, receipt restoration, semantic binding fields, media sufficiency conditions, refresh timing, publication fence and one-submit instrumentation. The root corrected only initial-reader reason compatibility after a failing regression. External child review unavailable because delegated messages were omitted; no external reviewer sign-off claimed."
+}

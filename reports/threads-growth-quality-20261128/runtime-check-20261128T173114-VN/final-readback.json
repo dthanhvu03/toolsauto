@@ -1,0 +1,43 @@
+{
+  "observed_at_vn": "2026-11-28T17:32:17.492705+07:00",
+  "pm2_pid": 2632916,
+  "pm2_status": "online",
+  "pm2_restart_count": 5,
+  "heartbeat_at": "2026-11-28T10:31:17.823838+00:00",
+  "heartbeat_age_seconds": 59.7,
+  "worker_pid": 2632916,
+  "phase": "waiting",
+  "error_type": null,
+  "agents": {
+    "acquisition": {
+      "state": "waiting",
+      "channel": "public_posts",
+      "last_scan_started_at": "2026-11-28T10:11:25.415373+00:00"
+    },
+    "engagement": {
+      "state": "waiting",
+      "channels": [
+        "public_inbound",
+        "dm_inbound"
+      ],
+      "dm_enabled_accounts": [
+        "primary"
+      ],
+      "last_dm_attempt_at": {
+        "primary": "2026-11-28T10:30:49.334040+00:00"
+      },
+      "last_followup_attempt_at": {
+        "primary": "2026-11-28T10:11:49.617741+00:00"
+      }
+    }
+  },
+  "latest_growth_log": [
+    "2026-11-28 10:20:10 [INFO] threads_growth: Threads — @us28qt: đang kiểm tra hộp tin nhắn và tin nhắn chờ.",
+    "2026-11-28 10:20:38 [INFO] threads_growth: Threads — @us28qt: đã kiểm tra hộp tin; gửi 0 tin nhắn; 0 lượt cần chủ shop xử lý.",
+    "2026-11-28 10:30:49 [INFO] threads_growth: Threads — @us28qt: đang kiểm tra hộp tin nhắn và tin nhắn chờ.",
+    "2026-11-28 10:31:17 [INFO] threads_growth: Threads — @us28qt: đã kiểm tra hộp tin; gửi 0 tin nhắn; 0 lượt cần chủ shop xử lý."
+  ],
+  "process_operations": 0,
+  "database_writes": 0,
+  "customer_actions": 0
+}

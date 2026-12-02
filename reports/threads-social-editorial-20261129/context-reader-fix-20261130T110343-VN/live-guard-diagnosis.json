@@ -1,0 +1,598 @@
+[
+  {
+    "case": 1,
+    "observed_at": "2026-11-30T04:12:54.386867+00:00",
+    "status": "held",
+    "reason": "context_budget_exceeded",
+    "trace": {
+      "return_line": 374,
+      "visited": null,
+      "depth": null,
+      "payloads": 26,
+      "records": 0,
+      "child_count": 0,
+      "current_keys": [],
+      "reason": "context_budget_exceeded",
+      "status": "held"
+    },
+    "embedded_count": 4,
+    "captured_count": 23,
+    "payload_shapes": [
+      {
+        "nodes": 69,
+        "max_depth": 18,
+        "post_observations": 0,
+        "top_keys": [
+          "require"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 42,
+        "max_depth": 15,
+        "post_observations": 0,
+        "top_keys": [
+          "require"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 324,
+        "max_depth": 19,
+        "post_observations": 1,
+        "top_keys": [
+          "require"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 504,
+        "max_depth": 27,
+        "post_observations": 2,
+        "top_keys": [
+          "require"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 44,
+        "max_depth": 3,
+        "post_observations": 0,
+        "top_keys": [
+          "id",
+          "name",
+          "short_name",
+          "description",
+          "related_applications",
+          "edge_side_panel",
+          "start_url",
+          "orientation",
+          "display",
+          "background_color",
+          "theme_color",
+          "icons",
+          "lang"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 18,
+        "max_depth": 5,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 23,
+        "max_depth": 3,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 9,
+        "max_depth": 3,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 801,
+        "max_depth": 10,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 10,
+        "max_depth": 3,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 57,
+        "max_depth": 5,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 24,
+        "max_depth": 5,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 29,
+        "max_depth": 5,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 42,
+        "max_depth": 7,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 9,
+        "max_depth": 3,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions",
+          "status"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 9,
+        "max_depth": 3,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions",
+          "status"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 11,
+        "max_depth": 5,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 9,
+        "max_depth": 3,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions",
+          "status"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 9,
+        "max_depth": 3,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 30,
+        "max_depth": 6,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions",
+          "status"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 30,
+        "max_depth": 7,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions",
+          "status"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 854,
+        "max_depth": 11,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 261,
+        "max_depth": 7,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 13,
+        "max_depth": 4,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 16629,
+        "max_depth": 6,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 267,
+        "max_depth": 7,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      }
+    ]
+  },
+  {
+    "case": 2,
+    "observed_at": "2026-11-30T04:13:02.038797+00:00",
+    "status": "held",
+    "reason": "context_budget_exceeded",
+    "trace": {
+      "return_line": 374,
+      "visited": null,
+      "depth": null,
+      "payloads": 27,
+      "records": 0,
+      "child_count": 0,
+      "current_keys": [],
+      "reason": "context_budget_exceeded",
+      "status": "held"
+    },
+    "embedded_count": 4,
+    "captured_count": 23,
+    "payload_shapes": [
+      {
+        "nodes": 43,
+        "max_depth": 15,
+        "post_observations": 0,
+        "top_keys": [
+          "require"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 260,
+        "max_depth": 18,
+        "post_observations": 1,
+        "top_keys": [
+          "require"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 356,
+        "max_depth": 25,
+        "post_observations": 1,
+        "top_keys": [
+          "require"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 58,
+        "max_depth": 18,
+        "post_observations": 0,
+        "top_keys": [
+          "require"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 1574,
+        "max_depth": 14,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 44,
+        "max_depth": 3,
+        "post_observations": 0,
+        "top_keys": [
+          "id",
+          "name",
+          "short_name",
+          "description",
+          "related_applications",
+          "edge_side_panel",
+          "start_url",
+          "orientation",
+          "display",
+          "background_color",
+          "theme_color",
+          "icons",
+          "lang"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 23,
+        "max_depth": 3,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 18,
+        "max_depth": 5,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 9,
+        "max_depth": 3,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 801,
+        "max_depth": 10,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 10,
+        "max_depth": 3,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 57,
+        "max_depth": 5,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 42,
+        "max_depth": 7,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 24,
+        "max_depth": 5,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 29,
+        "max_depth": 5,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 9,
+        "max_depth": 3,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions",
+          "status"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 9,
+        "max_depth": 3,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions",
+          "status"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 11,
+        "max_depth": 5,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 9,
+        "max_depth": 3,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions",
+          "status"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 30,
+        "max_depth": 7,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions",
+          "status"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 9,
+        "max_depth": 3,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 30,
+        "max_depth": 6,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions",
+          "status"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 854,
+        "max_depth": 11,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 261,
+        "max_depth": 7,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 13,
+        "max_depth": 4,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 16629,
+        "max_depth": 6,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      },
+      {
+        "nodes": 267,
+        "max_depth": 7,
+        "post_observations": 0,
+        "top_keys": [
+          "data",
+          "extensions"
+        ],
+        "count_truncated": false
+      }
+    ]
+  }
+]

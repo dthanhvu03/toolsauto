@@ -1739,6 +1739,62 @@ TRẢ VỀ JSON LIST (Mảng các object):
         max=200,
         unit="điểm",
     ),
+    # PLAN-201: default-off proposed capabilities; registration never writes runtime overrides.
+    "growth.social_enabled": SettingSpec(
+        key="growth.social_enabled", type="bool", default_getter=lambda: False,
+        title="Bật tương tác hội thoại thử nghiệm", section="Threads — Hội thoại và Content",
+        description="Mặc định tắt. Chỉ us28qt theo plan đã duyệt; vẫn cần thời gian pilot hợp lệ, quyền tài khoản và mọi chốt gửi.",
+    ),
+    "growth.editorial_enabled": SettingSpec(
+        key="growth.editorial_enabled", type="bool", default_getter=lambda: False,
+        title="Bật content hội thoại thử nghiệm", section="Threads — Hội thoại và Content",
+        description="Mặc định tắt. Thay chế độ sale/deal trong pilot được duyệt, không cộng thêm lịch hoặc tự bật lại sale khi hết hạn.",
+    ),
+    "growth.social_pilot_start": SettingSpec(
+        key="growth.social_pilot_start", type="str", default_getter=lambda: "",
+        title="Pilot: thời điểm bắt đầu có múi giờ", section="Threads — Hội thoại và Content",
+        description="ISO8601 có múi giờ; chưa cấu hình hoặc sai định dạng thì không kích hoạt.",
+    ),
+    "growth.social_pilot_end": SettingSpec(
+        key="growth.social_pilot_end", type="str", default_getter=lambda: "",
+        title="Pilot: thời điểm kết thúc có múi giờ", section="Threads — Hội thoại và Content",
+        description="ISO8601 có múi giờ, sau bắt đầu và không quá 7 ngày. Hết hạn ngừng nhánh mới; không khôi phục lịch cũ.",
+    ),
+    "growth.social_post_times": SettingSpec(
+        key="growth.social_post_times", type="str", default_getter=lambda: "11:45,17:30,20:15",
+        title="Content: ba khung giờ thử ban đầu", section="Threads — Hội thoại và Content",
+        description="Giờ Việt Nam, chọn trong 11:45,17:30,20:15; tối đa 3 bài/ngày. Đây là lịch thử hiện có, chưa chứng minh giờ tối ưu.",
+    ),
+    "growth.social_originals_per_day": SettingSpec(
+        key="growth.social_originals_per_day", type="int", default_getter=lambda: 3,
+        title="Content: tối đa bài gốc / ngày VN", section="Threads — Hội thoại và Content",
+        description="Trần con 3 bài/ngày VN theo slot đã duyệt; vẫn chịu hold chưa xác minh.", min=0, max=3,
+    ),
+    "growth.social_openers_per_day": SettingSpec(
+        key="growth.social_openers_per_day", type="int", default_getter=lambda: 3,
+        title="Hội thoại: tối đa lời mở / rolling 24h", section="Threads — Hội thoại và Content",
+        description="Trần con trong ngân sách reply chung 20/24h,3/1h; không cộng thêm allowance.", min=0, max=3,
+    ),
+    "growth.social_continuations_per_day": SettingSpec(
+        key="growth.social_continuations_per_day", type="int", default_getter=lambda: 2,
+        title="Hội thoại: tối đa lượt nối mới / rolling 24h", section="Threads — Hội thoại và Content",
+        description="Trần con 2 lượt mới trong ngân sách chung, không thay quyền hoặc bỏ hold.", min=0, max=2,
+    ),
+    "growth.social_max_candidates_per_scan": SettingSpec(
+        key="growth.social_max_candidates_per_scan", type="int", default_getter=lambda: 10,
+        title="Hội thoại: tối đa bài đánh giá / vòng", section="Threads — Hội thoại và Content",
+        description="Giới hạn tài nguyên; không đồng nghĩa số người hoặc số khách.", min=0, max=10,
+    ),
+    "growth.social_max_drafts_per_scan": SettingSpec(
+        key="growth.social_max_drafts_per_scan", type="int", default_getter=lambda: 3,
+        title="Hội thoại: tối đa nháp / vòng", section="Threads — Hội thoại và Content",
+        description="Nháp chưa phải hành động gửi; vẫn phải qua topic/fact/voice/quyền và bằng chứng.", min=0, max=3,
+    ),
+    "growth.social_max_sources_per_scan": SettingSpec(
+        key="growth.social_max_sources_per_scan", type="int", default_getter=lambda: 4,
+        title="Hội thoại: tối đa nguồn đọc / vòng", section="Threads — Hội thoại và Content",
+        description="Tối đa 3 query và 1 lượt feed theo plan; không tăng trần quét hiện có.", min=0, max=4,
+    ),
     "growth.own_posts_enabled": SettingSpec(
         key="growth.own_posts_enabled",
         type="bool",
@@ -1808,10 +1864,10 @@ TRẢ VỀ JSON LIST (Mảng các object):
     "growth.keywords_ai_store": SettingSpec(
         key="growth.keywords_ai_store",
         type="str",
-        default_getter=lambda: 'mua capcut pro, capcut pro giá rẻ, tài khoản capcut pro, capcut hết watermark, capcut pro 1 tháng, làm video tiktok capcut, mua capcut tháng',
+        default_getter=lambda: 'mua capcut pro, capcut pro 7 ngày, tài khoản capcut, muse ai, tài khoản muse, gemini plus, gemini 6 tháng',
         title='Kéo khách: từ khóa AI Pass Store',
         section="Threads — Kéo khách",
-        description='Cách nhau bằng dấu phẩy. Đang ưu tiên hero CapCut Pro 30D.',
+        description='Cách nhau bằng dấu phẩy. Mỗi reply một món đang bán: CapCut 7 ngày, Muse 1B, Gemini 6 tháng.',
     ),
     "growth.cashbot_a_angle": SettingSpec(
         key="growth.cashbot_a_angle",
@@ -1848,15 +1904,15 @@ TRẢ VỀ JSON LIST (Mảng các object):
     "growth.ai_store_a_angle": SettingSpec(
         key="growth.ai_store_a_angle",
         type="str",
-        default_getter=lambda: 'Hero đúng một món: CapCut Pro 30 ngày (acc cấp). Quét QR xong bot tự gửi acc, không nhắn chờ rep. Chỉ nói CapCut Pro — không liệt kê GPT/Canva/Claude. KHÔNG hứa số giây / phút cụ thể.',
+        default_getter=lambda: 'Đúng một món khớp bài: CapCut Pro 7 ngày, hoặc Muse AI 1 tỷ token bảo hành 2 ngày, hoặc Gemini Plus 6 tháng. Quét QR xong bot gửi hàng. Không nói CapCut 30 ngày, Muse 2 tỷ, Gemini 12/18 tháng, GPT hay Canva. Không hứa số giây.',
         title='AI Store A: góc tiếp cận',
         section="Threads — Kéo khách",
-        description='Hero CapCut Pro 30D — tiện / cấp acc sau QR.',
+        description='Một món đang bán, đúng bài.',
     ),
     "growth.ai_store_a_hook": SettingSpec(
         key="growth.ai_store_a_hook",
         type="str",
-        default_getter=lambda: 'b cần CapCut Pro thì qua @aipass_shop_bot trên tele á, quét QR xong bot tự gửi acc 30 ngày, ko phải nhắn chờ ai rep',
+        default_getter=lambda: 'b cần thì xem trong bot tele, CapCut là bản 7 ngày, Muse 1 tỷ bảo hành 2 ngày, Gemini Plus 6 tháng — mỗi bài chỉ nói đúng một món, giá xem trong bot',
         title='AI Store A: câu mẫu',
         section="Threads — Kéo khách",
         description='',
@@ -1864,15 +1920,15 @@ TRẢ VỀ JSON LIST (Mảng các object):
     "growth.ai_store_b_angle": SettingSpec(
         key="growth.ai_store_b_angle",
         type="str",
-        default_getter=lambda: 'Hero đúng một món: CapCut Pro 30 ngày khoảng 34k, rẻ hơn tự mua thẻ ngoại / gói chính hãng. Giá + bảo hành ghi trong bot theo món — KHÔNG hứa bảo hành suốt hạn / 1 đổi 1. Không kéo sang GPT/Canva trong cùng reply.',
+        default_getter=lambda: 'Giá xem trong bot, chỉ một món khớp bài: CapCut Pro 7 ngày, Muse AI 1 tỷ token bảo hành 2 ngày, hoặc Gemini Plus 6 tháng. Không nói CapCut 30 ngày hay bảo hành 1 đổi 1. Không kéo GPT/Canva vào cùng reply.',
         title='AI Store B: góc tiếp cận',
         section="Threads — Kéo khách",
-        description='Hero CapCut Pro 30D — giá mềm.',
+        description='Một món đang bán, giá trong bot.',
     ),
     "growth.ai_store_b_hook": SettingSpec(
         key="growth.ai_store_b_hook",
         type="str",
-        default_getter=lambda: 't lấy CapCut Pro 30 ngày bên @aipass_shop_bot ~34k, mềm hơn tự cà thẻ ngoại, giá với BH ghi sẵn trong bot trước khi mua',
+        default_getter=lambda: 'giá CapCut 7 ngày, Muse 1 tỷ và Gemini Plus 6 tháng ghi trong bot trước khi chuyển khoản, mỗi bài chỉ nhắc đúng một món',
         title='AI Store B: câu mẫu',
         section="Threads — Kéo khách",
         description='',

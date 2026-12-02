@@ -1,0 +1,149 @@
+--- feature-before/app/features/threads/growth/worker.py
++++ app/features/threads/growth/worker.py
+@@ -33,7 +33,7 @@
+ from app.core import settings
+ from app.core.database.core import SessionLocal
+ from app.features.threads.adapter import ThreadsSessionInvalidError
+-from app.features.threads.growth import content, conversions, dm_agent, notify
++from app.features.threads.growth import content, contextual, conversions, dm_agent, notify
+ from app.features.threads.growth import session as growth_session
+ from app.features.threads.growth.browser import GrowthBrowser, posts_from_payload, relation_parent
+ from app.features.threads.growth.acquisition import (
+@@ -61,7 +61,7 @@
+     save_account_role,
+     variant_url,
+ )
+-from app.features.threads.growth.evaluator import GrowthEvaluator, link_for
++from app.features.threads.growth.evaluator import link_for
+ from app.features.threads.growth.runner import GrowthRunner
+ from app.features.threads.growth.scanner import ScannedPost, ThreadsScanner, is_vietnamese
+ from app.features.threads.growth.search_strategy import plan_searches
+@@ -460,51 +460,35 @@
+         self.post_queue(profile_path, report, account=account, role=role)
+         self.followups(profile_path, cfg, report, account=account)
+ 
+-    def _race_queue(self, items: List[tuple]) -> List[tuple]:
+-        """Người hỏi mua đi trước. Comment dạo chỉ lấy bài mới, ít reply, tối đa 4 bài/vòng."""
+-        buyers: List[tuple] = []
+-        engage: List[tuple] = []
+-        cutoff = self.now() - timedelta(hours=6)
+-        for post, bot in items:
+-            decision = qualify_opportunity(post.content, bot)
+-            if decision.lane != "engagement":
+-                buyers.append((post, bot))
+-                continue
+-            fresh = post.created_at is None or post.created_at >= cutoff
+-            if fresh and post.replies <= 6:
+-                engage.append((post, bot))
+-        engage.sort(key=lambda item: (
+-            item[0].replies,
+-            -(item[0].created_at.timestamp() if item[0].created_at else 0),
+-        ))
+-        return buyers + engage[:4]
+-
+     def ingest(self, items: List[tuple[ScannedPost, TargetBot]], cfg: WorkerConfig, report: CycleReport) -> None:
+-        items = self._race_queue(items)
+         logger.info("Threads: có %d bài chuyển sang bước đánh giá nội dung.", len(items))
+ 
+         async def _all():
+             for post, kw_bot in items:
+                 poke_watchdog()  # mỗi bài AI có thể 10–20s; nhiều bài → vượt watchdog cũ 20'
+-                bot = GrowthEvaluator.classify_target_bot(post.content) or kw_bot
+                 report.opportunities_reviewed += 1
+-                opportunity = qualify_opportunity(post.content, bot)
+-                if not opportunity.eligible:
++                self._publish_agents("working", report, active_role="acquisition")
++                pid, decision, error = await self.runner.ingest_contextual_post(
++                    post, kw_bot, auto_post_min=cfg.auto_post_min_relevance,
++                )
++                if error:
++                    report.errors.append(f"chưa phân tích được bài {post.thread_id}: {error}")
++                    logger.warning("Threads: agent chưa đọc được bài %s (%s); không tự gửi.", post.thread_id, error)
++                    continue
++                if decision is None:
++                    continue
++                label = {"buyer": "nhu cầu phù hợp", "help": "có thể trợ giúp",
++                         "irrelevant": "không phù hợp", "uncertain": "cần xem thêm"}[decision.decision]
++                logger.info("Threads: agent đánh giá bài %s — %s (%s).",
++                            post.thread_id, label, decision.reason)
++                if not decision.accepted or decision.score < self.runner.limits.min_relevance:
+                     report.opportunities_blocked += 1
+                     continue
+-                if (bot == TargetBot.AI_STORE and opportunity.lane not in ("help_first", "engagement")
+-                        and not sellable(matched_product(post.content) or "")):
+-                    report.opportunities_blocked += 1
+-                    continue
+                 report.count_keyword(post.keyword, "qualified", post.thread_id)
+-                if getattr(opportunity, "lane", "buyer") == "help_first":
++                if decision.decision == "help":
+                     report.help_opportunities += 1
+-                elif getattr(opportunity, "lane", "buyer") != "engagement":
++                else:
+                     report.buyer_opportunities += 1
+-                self._publish_agents("working", report, active_role="acquisition")
+-                pid = await self.runner.ingest_scanned_post(
+-                    post, forced_bot=bot, auto_post_min=cfg.auto_post_min_relevance
+-                )
+                 if not pid:
+                     continue
+                 report.ingested += 1
+@@ -525,16 +509,22 @@
+     # ── đăng ───────────────────────────────────────────────────
+     def _queue_copy_allowed(self, post: Dict, account: str) -> bool:
+         text = post.get("actual_reply") or post.get("suggested_reply") or ""
+-        if not qualify_reply(post.get("content") or "", post.get("target_bot"), text).eligible:
+-            return False
++        decision = contextual.decision_from_post(post)
++        if contextual.has_context(post.get("ai_analysis") or ""):
++            if decision is None or not decision.accepted or not contextual.copy_check(decision, text).eligible:
++                return False
++            opportunity = decision
++        else:
++            if not qualify_reply(post.get("content") or "", post.get("target_bot"), text).eligible:
++                return False
++            opportunity = qualify_opportunity(post.get("content") or "", post.get("target_bot"))
+         try:
+             bot, variant = TargetBot(post["target_bot"]), ABVariant(post["variant"])
+         except ValueError:
+             return False
+-        opportunity = qualify_opportunity(post.get("content") or "", post.get("target_bot"))
+         if (bot == TargetBot.AI_STORE
+                 and getattr(opportunity, "lane", "buyer") not in ("help_first", "engagement")
+-                and not sellable(matched_product(post.get("content") or "") or "")):
++                and not sellable(decision.product if decision else matched_product(post.get("content") or "") or "")):
+             return False
+         if getattr(opportunity, "lane", "buyer") == "help_first" or "no_link" in (post.get("ai_analysis") or ""):
+             return _public_links_allowed(text, set())
+@@ -669,7 +659,8 @@
+                 self._publish_agents("working", report, active_role="acquisition")
+                 # Reply viết trước 12/11 nằm hàng chờ chưa có link: gắn link đúng mã nguồn trước khi đăng.
+                 # 14/11: Reply chỉ trò chuyện (no_link) thì không gắn link.
+-                lane = getattr(qualify_opportunity(post["content"], post["target_bot"]), "lane", "buyer")
++                decision = contextual.decision_from_post(post)
++                lane = decision.lane if decision else qualify_opportunity(post["content"], post["target_bot"]).lane
+                 if lane not in ("help_first", "engagement") and "no_link" not in (post.get("ai_analysis") or ""):
+                     text = link_for(text, post["target_bot"], post["variant"], account)
+                     bot = TargetBot(post["target_bot"])
+@@ -926,14 +917,20 @@
+             return
+         self.last_rewrite = now
+         for row in self.runner.storage.fallback_pending(limit=5):
+-            if not qualify_opportunity(row["content"], row["target_bot"]).eligible:
++            decision = contextual.decision_from_post(row)
++            if contextual.has_context(row.get("ai_analysis") or ""):
++                if decision is None or not decision.accepted:
++                    continue
++            elif not qualify_opportunity(row["content"], row["target_bot"]).eligible:
+                 continue
+             post = asyncio.run(self.runner.switch_variant(row["id"], ABVariant(row["variant"])))
+             if not post or str(post.get("ai_analysis") or "").startswith("Fallback"):
+                 return  # AI vẫn lỗi — đợi lượt sau
+             report.rewritten += 1
++            copy = (contextual.copy_check(decision, post["suggested_reply"]) if decision else
++                    qualify_reply(post["content"], post["target_bot"], post["suggested_reply"]))
+             if (not cfg.telegram_review and row["relevance_score"] >= cfg.auto_post_min_relevance
+-                    and qualify_reply(post["content"], post["target_bot"], post["suggested_reply"]).eligible):
++                    and bool(post["suggested_reply"].strip()) and copy.eligible):
+                 self.runner.approve_and_prepare(row["id"])
+ 
+     # ── nhịp ───────────────────────────────────────────────────

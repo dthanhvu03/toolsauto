@@ -1,0 +1,65 @@
+--- before/tests/test_threads_growth.py
++++ after/tests/test_threads_growth.py
+@@ -4039,6 +4039,62 @@
+     assert report.social_drafts == 1 and driver.replies == []
+ 
+ 
++
++def test_reply_gate_diagnostic_identifies_stale_generation_without_approval(make_worker, monkeypatch, caplog):
++    w, driver, store, cfg, role, calls = _phase6_setup(make_worker, monkeypatch)
++    original = worker.conversation.plan_conversation
++
++    async def delayed_generation(*args, **kwargs):
++        result = await original(*args, **kwargs)
++        later = w.now() + timedelta(seconds=61)
++        w.now = lambda: later
++        return result
++
++    monkeypatch.setattr(worker.conversation, "plan_conversation", delayed_generation)
++    with caplog.at_level(logging.INFO, logger="threads_growth"):
++        w.scan_social("/profile", cfg, worker.CycleReport(), role)
++    action = store.get_action("opener:us28qt:P6ROOT")
++    messages = [r.message for r in caplog.records if r.message.startswith("Threads social gate held")]
++    assert action["state"] == "draft" and driver.replies == []
++    assert len(messages) == 1
++    assert "stage=autoapprove reason=context_observation_stale" in messages[0]
++    assert 61000 <= int(messages[0].split("snapshot_age_ms=", 1)[1].rstrip(")")) < 62000
++    assert all(value not in messages[0] for value in ["P6ROOT", "us28qt", "lan", action["text"],
++                                                        action["receipt"]["root"], "https://", action["draft_sha256"]])
++
++
++def test_reply_gate_diagnostic_identifies_changed_reader_without_send(make_worker, monkeypatch, caplog):
++    w, driver, store, cfg, role, calls = _phase6_setup(make_worker, monkeypatch)
++    action = _phase6_approved_opener(w, driver, store, cfg, role)
++    original = driver.read_thread_context
++
++    def changed_reader(*args, **kwargs):
++        return replace(original(*args, **kwargs), context_hash="private-reader-fingerprint")
++
++    monkeypatch.setattr(driver, "read_thread_context", changed_reader)
++    with caplog.at_level(logging.INFO, logger="threads_growth"):
++        w.publish_social_actions("/profile", cfg, worker.CycleReport(), "us28qt", role)
++    messages = [r.message for r in caplog.records if r.message.startswith("Threads social gate held")]
++    assert store.get_action(action["action_key"]) == action and driver.replies == []
++    assert len(messages) == 1
++    assert "stage=publish_receipt reason=reader_snapshot_changed" in messages[0]
++    assert "private-reader-fingerprint" not in messages[0]
++    assert action["action_key"] not in messages[0] and action["text"] not in messages[0]
++
++
++def test_reply_gate_diagnostic_identifies_raw_preflight_payload_budget_without_send(make_worker, monkeypatch, caplog):
++    w, driver, store, cfg, role, calls = _phase6_setup(make_worker, monkeypatch)
++    action = _phase6_approved_opener(w, driver, store, cfg, role)
++    monkeypatch.setattr(driver, "_embedded_payloads", lambda *a, **k: [dict(noise=i) for i in range(16)] + driver.nodes)
++    with caplog.at_level(logging.INFO, logger="threads_growth"):
++        w.publish_social_actions("/profile", cfg, worker.CycleReport(), "us28qt", role)
++    messages = [r.message for r in caplog.records if r.message.startswith("Threads social gate held")]
++    assert store.get_action(action["action_key"]) == action and driver.replies == []
++    assert len(messages) == 1
++    assert "stage=publish_preflight reason=reader_context_budget_payloads" in messages[0]
++    assert action["action_key"] not in messages[0] and action["text"] not in messages[0]
++
++
+ def test_activation_does_not_autoapprove_existing_social_backlog(make_worker, monkeypatch):
+     w, driver, store, cfg, role, calls = _phase6_setup(make_worker, monkeypatch)
+     original = worker.conversation.plan_conversation

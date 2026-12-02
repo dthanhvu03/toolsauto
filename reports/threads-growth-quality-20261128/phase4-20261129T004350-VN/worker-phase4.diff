@@ -1,0 +1,95 @@
+--- before/app/features/threads/growth/worker.py
++++ app/features/threads/growth/worker.py
+@@ -24,7 +24,7 @@
+ import sys
+ import time
+ from concurrent.futures import ThreadPoolExecutor
+-from dataclasses import dataclass, field
++from dataclasses import dataclass, field, replace
+ from datetime import datetime, timedelta, timezone
+ from functools import partial
+ from typing import Callable, Dict, List, Optional
+@@ -244,11 +244,26 @@
+     help_opportunities: int = 0
+     buyer_replies_sent: int = 0
+     help_replies_sent: int = 0
++    keyword_stats: Dict[str, Dict[str, int]] = field(default_factory=dict)
++    _keyword_seen: set[tuple[str, str, str]] = field(default_factory=set, repr=False)
+     _held_ids: set[int] = field(default_factory=set, repr=False)
+ 
+     def hold_reply(self, post_id: int) -> None:
+         self._held_ids.add(post_id)
+         self.queue_replies_blocked = len(self._held_ids)
++
++    def count_keyword(self, keyword: Optional[str], stage: str, thread_id: str) -> None:
++        """Đếm bài duy nhất theo keyword/bước trong vòng; khóa rỗng là nguồn chưa biết, không phải khách."""
++        stages = ("found", "qualified", "ingested", "posted")
++        if stage not in stages:
++            raise ValueError("unknown keyword measurement stage")
++        key = keyword or ""
++        seen = (stage, key, str(thread_id))
++        if seen in self._keyword_seen:
++            return
++        self._keyword_seen.add(seen)
++        counts = self.keyword_stats.setdefault(key, dict.fromkeys(stages, 0))
++        counts[stage] += 1
+ 
+     @property
+     def acted(self) -> bool:
+@@ -425,9 +440,10 @@
+                 report.scanned += len(posts)
+                 logger.info("Threads — @%s: đã lấy %d bài từ «%s» để lọc.", handle, len(posts), kw)
+                 for p in posts:
++                    report.count_keyword(kw, "found", p.thread_id)
+                     author = (p.author or "").lower()
+                     if p.thread_id not in found and author not in authors and self._fresh(p, cfg):
+-                        found[p.thread_id] = (p, bot)
++                        found[p.thread_id] = (replace(p, keyword=kw), bot)
+                         authors.add(author)
+                 self.sleep(random.uniform(4, 9))
+             if after_keyword is not None:
+@@ -478,6 +494,7 @@
+                         and not sellable(matched_product(post.content) or "")):
+                     report.opportunities_blocked += 1
+                     continue
++                report.count_keyword(post.keyword, "qualified", post.thread_id)
+                 if getattr(opportunity, "lane", "buyer") == "help_first":
+                     report.help_opportunities += 1
+                 elif getattr(opportunity, "lane", "buyer") != "engagement":
+@@ -489,6 +506,7 @@
+                 if not pid:
+                     continue
+                 report.ingested += 1
++                report.count_keyword(post.keyword, "ingested", post.thread_id)
+                 row = self.runner.storage.get_post_by_id(pid)
+                 if row and row["status"] == "approved":
+                     report.auto += 1
+@@ -696,6 +714,7 @@
+                 else:
+                     done_authors.add(author)
+                     report.posted += 1
++                    report.count_keyword(post.get("keyword"), "posted", post["thread_id"])
+                     if lane == "help_first":
+                         report.help_replies_sent += 1
+                     elif lane != "engagement":
+@@ -990,12 +1009,19 @@
+             return report
+         if due or report.acted:
+             logger.info("Threads: xong lượt xử lý — %s.", report.log_text())
+-            logger.debug("growth: vòng xong %s", report.as_dict())
+             if report.acted:
+                 try:
+                     report.customers = conversions.report()
+                 except Exception as exc:  # báo cáo khách không được làm hỏng vòng
+                     logger.warning("growth: đọc khách mới lỗi: %s", exc)
++            for keyword, counts in report.keyword_stats.items():
++                logger.info(
++                    "Threads: từ khóa «%s»: tìm thấy %d bài, qua lọc %d, nhận xử lý %d, đã trả lời %d.",
++                    keyword or "chưa có nguồn từ khóa", counts["found"], counts["qualified"],
++                    counts["ingested"], counts["posted"],
++                )
++            logger.debug("growth: vòng xong %s", report.as_dict())
++            if report.acted:
+                 self.notify.send(self.notify.cycle_text(report.as_dict()))
+         return report
+ 

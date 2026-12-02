@@ -1,0 +1,12 @@
+Independent polished Logs UI QA — preview only
+
+One concrete visual defect found:
+- pages/LogsPage.tsx, ActivityRow time cell: an explicit offset timestamp such as 2026-11-28T09:00:00.123+07:00 exceeds its fixed 6.5rem desktop column and flows into the level column. Measured rendered text right=628.078px, level badge left=605px. The time cell lacks a minimum-width reset/wrap rule. Keep full source timestamp but contain it within its column (e.g. min-w-0 plus overflow-wrap:anywhere/break-all). Screenshot: timestamp-columns.png and failure-timestamp_columns.png. Fixture: timestamp_columns in qa-polish.py.
+
+All original behavior scenarios pass across the combined run/focused rerun: source and pending isolation, saved department and events view, pause/manual refresh, partial/all failure, empty/missing files, attention/technical/search, source disclosure, keyboard row disclosure, clipboard success/failure, stale cache on refresh failure, and long-message/raw wrapping at320/1440. No unexpected requests or page errors. No live server, cookies, production DB or process actions. Source/build unchanged.
+
+Density measurements: first row top405.5px at1440;490.5px at320;471px at390;490.5px at768. Desktop goal450 and mobile/tablet goal600 met. Initial harness classified768 as desktop and failed its450 cutoff; corrected to the app's tablet/mobile shell category (desktop sidebars begin1024), reran768 and passed. This was a test classification issue, not an implementation change.
+
+Evidence: qa-polish-results.json (original16 scenarios,15PASS plus tablet threshold issue); qa-polish-focused-results.json (tabletPASS, new timestamp containmentFAIL); overview-320.png,overview-390.png,overview-768.png,desktop-overview.png,partial-source-error.png,raw-details-copy-failure.png,stale-refresh.png,long-details-320.png.
+
+The new layout is materially clearer and denser than the original. No further functional blocker found in page/controller read-only review. Parent alone edits source. Retest timestamp_columns after containment fix; then run full17-case QA on final preview build for one consolidated result.

@@ -1,0 +1,7 @@
+{
+  "status": 200,
+  "path": "/health/ui",
+  "content_type": "text/html; charset=utf-8",
+  "body_bytes": 30473,
+  "note": "Public HTML route response, not assertion every subsystem is healthy"
+}

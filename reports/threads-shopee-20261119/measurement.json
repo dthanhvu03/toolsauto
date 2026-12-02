@@ -1,6 +1,6 @@
 {
   "plan": "PLAN-180",
-  "observed_at": "2026-11-20T04:04:50.603147+00:00",
+  "observed_at": "2026-11-25T03:11:53.006438+00:00",
   "status": "available",
   "post_url": "https://www.threads.com/@us28qt/post/Df7lHTTnRXl",
   "sub_ids": [
@@ -49,15 +49,15 @@
   "sync_requested": false,
   "last_import": {
     "status": "success",
-    "started_at": "2026-11-20T01:46:10Z",
-    "completed_at": "2026-11-20T01:46:13Z"
+    "started_at": "2026-11-25T02:07:15Z",
+    "completed_at": "2026-11-25T02:07:18Z"
   },
   "last_successful_import": {
     "status": "success",
-    "started_at": "2026-11-20T01:46:10Z",
-    "completed_at": "2026-11-20T01:46:13Z",
-    "window_start": "2026-10-21T01:46:11Z",
-    "window_end": "2026-11-20T01:46:11Z"
+    "started_at": "2026-11-25T02:07:15Z",
+    "completed_at": "2026-11-25T02:07:18Z",
+    "window_start": "2026-10-26T02:07:15Z",
+    "window_end": "2026-11-25T02:07:15Z"
   },
   "successful_import_completed_after_attempt": true,
   "successful_import_window_covers_attempt": true

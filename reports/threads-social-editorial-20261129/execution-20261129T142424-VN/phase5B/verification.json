@@ -1,0 +1,73 @@
+{
+  "command": [
+    "venv/bin/python",
+    "-B",
+    "reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py",
+    "tests/test_threads_social_config.py",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--tb=short",
+    "--junitxml=/home/vu/toolsauto/reports/threads-social-editorial-20261129/execution-20261129T142424-VN/phase5B/pytest-final-junit.xml"
+  ],
+  "pytest_exit": 0,
+  "socket_connect_attempts": 0,
+  "ruff_exit": 0,
+  "ast_files_passed": 3,
+  "diff_check_exit": 0,
+  "source_sha256_before": {
+    "app/features/threads/growth/config.py": "07cc8103c4921d725cedd963909f17ae55d575f31460c97d51d7f6e458aea894",
+    "app/core/settings.py": "90f73287875b7588a4abc8f89f52d1b0e349220269f532dd6443e6e735ec8bbc",
+    "tests/test_threads_social_config.py": "dccbf3a28706f73369d8b39939df39d08c67fba641761a36a33e2b1973b1ba3a"
+  },
+  "source_sha256_after": {
+    "app/features/threads/growth/config.py": "07cc8103c4921d725cedd963909f17ae55d575f31460c97d51d7f6e458aea894",
+    "app/core/settings.py": "90f73287875b7588a4abc8f89f52d1b0e349220269f532dd6443e6e735ec8bbc",
+    "tests/test_threads_social_config.py": "dccbf3a28706f73369d8b39939df39d08c67fba641761a36a33e2b1973b1ba3a"
+  },
+  "source_unchanged_during_test": true,
+  "old_config_helpers_unchanged": {
+    "TargetBot": true,
+    "ABVariant": true,
+    "VariantConfig": true,
+    "BotGrowthProfile": true,
+    "GrowthAccount": true,
+    "AccountRole": true,
+    "_role_from": true,
+    "load_account_roles": true,
+    "save_account_role": true,
+    "account_for_profile": true,
+    "account_code": true,
+    "bot_url": true,
+    "variant_url": true,
+    "channel_code": true,
+    "channel_url": true,
+    "bio_code": true,
+    "bio_url": true,
+    "code_map": true,
+    "code_channel": true,
+    "_setting": true,
+    "parse_keywords": true,
+    "load_profiles": true,
+    "GrowthLimits": true,
+    "load_limits": true
+  },
+  "old_worker_fields_prefix_unchanged": true,
+  "old_registry_entries_unchanged": 178,
+  "new_registry_keys": [
+    "growth.editorial_enabled",
+    "growth.social_continuations_per_day",
+    "growth.social_enabled",
+    "growth.social_max_candidates_per_scan",
+    "growth.social_max_drafts_per_scan",
+    "growth.social_max_sources_per_scan",
+    "growth.social_openers_per_day",
+    "growth.social_originals_per_day",
+    "growth.social_pilot_end",
+    "growth.social_pilot_start",
+    "growth.social_post_times"
+  ],
+  "all_old_settings_helpers_unchanged": true,
+  "production_settings_or_role_writes": false,
+  "runtime_restart": false
+}

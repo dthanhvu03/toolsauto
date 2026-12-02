@@ -1,0 +1,61 @@
+{
+  "plan": "PLAN-201",
+  "status": "awaiting_owner_review",
+  "foundation_id": "vietnamese_gen_z_voice",
+  "foundation_schema_version": "1.2.0",
+  "foundation_sha256": "6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b",
+  "drafts": [
+    {
+      "draft_id": "C05",
+      "title": "File final",
+      "text": "file tên final_final_chốt_lần_này mà trong tin nhắn vẫn còn một chữ “nhưng”.",
+      "source": "reports/threads-social-editorial-20261129/CONTENT-201.md",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "voice_rating": null,
+        "approved_for_publication": null,
+        "notes": null
+      }
+    },
+    {
+      "draft_id": "C01",
+      "title": "Bàn làm việc: gọn hay tiện",
+      "text": "bàn làm việc gọn là bàn ít đồ, hay là đang cần món nào cũng với tới được?",
+      "source": "reports/threads-social-editorial-20261129/CONTENT-201.md",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "voice_rating": null,
+        "approved_for_publication": null,
+        "notes": null
+      }
+    },
+    {
+      "draft_id": "C03",
+      "title": "Chọn quà và câu “gì cũng được”",
+      "text": "chọn quà khó nhất ở đoạn người nhận nói “gì cũng được”. câu này nên đi kèm một danh sách loại trừ =)))",
+      "source": "reports/threads-social-editorial-20261129/CONTENT-201.md",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "voice_rating": null,
+        "approved_for_publication": null,
+        "notes": null
+      }
+    },
+    {
+      "draft_id": "C07",
+      "title": "Làm một clip ngắn",
+      "text": "dựng một clip ngắn, đoạn nào ngốn thời gian nhất: nghĩ ý, kiếm tư liệu hay sửa đi sửa lại một chi tiết?",
+      "source": "reports/threads-social-editorial-20261129/CONTENT-201.md",
+      "human_review": {
+        "reviewer": null,
+        "reviewed_at": null,
+        "voice_rating": null,
+        "approved_for_publication": null,
+        "notes": null
+      }
+    }
+  ]
+}

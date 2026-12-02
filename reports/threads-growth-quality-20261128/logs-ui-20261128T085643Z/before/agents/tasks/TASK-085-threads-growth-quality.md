@@ -1,0 +1,61 @@
+# TASK-085 — Chất lượng và độ trễ Threads Growth
+
+- Status: In Progress — pha 1 software-verified; runtime đã thấy mở lại profile giữa từ khóa và hết vòng 14:26:06 VN. Tác vụ đến hạn xen kẽ chưa trực tiếp quan sát. Pha 2 chưa bắt đầu; toàn TASK chưa Verified/Done.
+- Owner: Codex cho các pha được PLAN-200 mở. Claude Code không sửa worker.
+- PLAN: PLAN-200
+- Date: 2026-11-28 Asia/Saigon
+
+## Objective
+
+Tăng chất lượng cuộc hội thoại và hiệu quả từng reply của Threads Growth. Giữ nhịp inbox và follow-up khi một vòng quét đang chạy. Tránh gửi lại khi kết quả đăng chưa chắc. Không lấy tăng số reply làm mục tiêu.
+
+## Acceptance criteria
+
+1. Pha 1 có test chứng minh tác vụ inbox, hàng chờ hoặc follow-up đến hạn được gọi giữa các từ khóa, và cùng lúc chỉ một browser của profile đó.
+2. Pha 2 có test chứng minh crash sau lúc bấm gửi không để hàng `approved` bị gửi lại khi chưa kiểm tra bằng chứng.
+3. Không tăng quota, không bật `@anlinh`, không đổi giờ nghỉ, không thêm worker hay Redis.
+4. Proof runtime của pha đã làm là log hoặc lệnh thật. Unit test một mình không được ghi là runtime pass.
+
+## Blockers
+
+- Working tree đang bẩn. Không revert file ngoài phạm vi pha.
+- Pha 3 trở đi chưa được bắt đầu cho đến khi pha trước có proof trong PLAN.
+- Thử nghiệm 16/4 và thử nghiệm link đang hoãn. Không triển khai trong lượt đầu.
+
+## Out of scope
+
+Sửa gateway `chat_completions_disabled`, HTML, ví, giá, đơn Shopee, Morning shift.
+
+## Execution checkpoint — 2026-11-28 14:19:57 VN
+
+- Chỉ pha 1 đã triển khai trong `worker.py` và `tests/test_threads_growth.py`. Không reload/restart, commit hoặc push.
+- Baseline 105 passed in 12.62s; acceptance 118 passed in 12.49s (13 ca mới). Network-deny run: 118 passed in 6.40s, SOCKET_CONNECT_ATTEMPTS=0. AST và scoped diff check PASS.
+- Proof đầy đủ và tên test tại PLAN-200 > Pha 1 > Verification Proof; artifacts `reports/threads-growth-quality-20261128/phase1-20261128T071316Z/`. Rà soát độc lập không có blocker.
+- Runtime browser thật chưa kiểm chứng; cần chủ bot cho tải lại worker và thu log xen kẽ cùng vòng. Không ghi runtime pass từ unit test.
+- Pha 2–5 chưa thực hiện. Anti Sign-off và Claude verify/handoff còn chờ.
+
+**Execution Done. Cần Claude Code verify + handoff.** Phạm vi: phần mềm pha 1.
+
+## Runtime observation — 2026-11-28 14:28:05 VN
+
+- Chủ bot đã reload; đọc thực tế PID 2528734 khớp script growth. Sáu search có profile-open xen giữa; vòng 28/11 kết thúc 14:26:06 VN, scanned60, errors[], dm_checks1, followup_checks0.
+- Dấu hiệu runtime nhả browser mà PLAN-200 yêu cầu đã có. Chưa trực tiếp quan sát tác vụ đến hạn chạy giữa từ khóa, chưa đo độ trễ khách hoặc browser overlap runtime.
+- Proof: PLAN-200 > Pha 1 > Runtime readback và `reports/threads-growth-quality-20261128/phase1-20261128T071316Z/runtime-20261128T0723Z.json`.
+- Ghi chú “chờ chủ bot cho reload” ở checkpoint 14:19 là lịch sử, đã được cập nhật bằng observation này. Pha 2–5, Anti Sign-off và Claude verify/handoff vẫn chờ. Không sửa source hoặc commit trong lượt đọc log.
+
+## Readable logging follow-up — 2026-11-28 15:02:33 VN
+
+- Chủ bot trực tiếp yêu cầu sửa cách ghi log đã xem mẫu. Thực hiện đúng2file source/test; không mở pha2–5.
+- INFO tiếng Việt cho tiến độ/kết quả/việc cần chủ shop; raw report và chi tiết browser xuống DEBUG riêng process Growth. Cảnh báo/lỗi không bị hạ. Đã sửa và test ca chỉ failedDM để không báo sạch lỗi.
+- Actual proof:132passed in8.62s; SOCKET_CONNECT_ATTEMPTS=0; AST business33functions và138test/helper cũ giữ nguyên;6shared source hashes giữ nguyên; handler routing/diff check PASS; review lại không blocker.
+- Proof và preview dữ liệu giả: `reports/threads-growth-quality-20261128/readable-logs-20261128T075426Z/`. PLAN200 bổ sung Execution Notes/Verification Proof cho log, không thay các pha hoặc Anti gate cũ.
+- Software-verified only cho log mới. Không reload/restart/stop, không commit/push. Runtime nhả browser pha1 trước đó vẫn là proof lịch sử; chưa có runtime log hiển thị mới.
+
+**Execution Done. Cần Claude Code verify + handoff.** Toàn TASK vẫn In Progress.
+
+## Owner-authorized logging restart — 2026-11-28 15:33:51 VN
+
+- Đã thực hiện đúng `pm2 restart Threads_Growth`, exit0; PID2573560 online, restart count4. Các process khác không đổi metadata qua đối chiếu.
+- Log mới thật15:31:53–15:32:18VN ngày28/11 xác nhận khởi động/đọc hộp tin tiếng Việt.0tin gửi/0lượt cần chủ shop ở lần đọc hộp tin này.
+- Proof: `reports/threads-growth-quality-20261128/readable-logs-20261128T075426Z/restart-20261128T153049-VN/runtime-verification.json` và hai file log INFO. Chỉ xác nhận phần đã quan sát, chưa khẳng định cả vòng.
+- Bổ sung này thay trạng thái “runtime log mới chưa reload” ở checkpoint software; pha2–5 vẫn chưa mở. Không sửa code hoặc commit/push; toàn TASK chưa Done.

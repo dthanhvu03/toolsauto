@@ -1,0 +1,58 @@
+{
+  "observed_at_vn": "2026-11-29T13:31:44.920766+07:00",
+  "growth": {
+    "name": "Threads_Growth",
+    "pid": 3593794,
+    "status": "online",
+    "restarts": 7,
+    "started": 1795933677444
+  },
+  "heartbeat": {
+    "heartbeat_at": "2026-11-29T06:31:33.274372+00:00",
+    "worker_started_at": "2026-11-29T06:27:59.415746+00:00",
+    "worker_pid": 3593794,
+    "phase": "working",
+    "error_type": null,
+    "stale_after_seconds": 2700,
+    "age_seconds": 11.6
+  },
+  "context_decision_count": 2,
+  "context_error_count": 0,
+  "context_error_types": [],
+  "context_receipt_count": 2,
+  "new_receipt_metadata": [
+    {
+      "id": 2624,
+      "status": "rejected",
+      "target_bot": "cashbot",
+      "decision": "irrelevant",
+      "score": 99,
+      "evidence_quotes": 2,
+      "body_hash_matches": true
+    },
+    {
+      "id": 2623,
+      "status": "rejected",
+      "target_bot": "cashbot",
+      "decision": "irrelevant",
+      "score": 100,
+      "evidence_quotes": 1,
+      "body_hash_matches": true
+    }
+  ],
+  "status_counts": {
+    "failed": 19,
+    "pending": 32,
+    "posted": 513,
+    "rejected": 2055,
+    "unconfirmed": 1
+  },
+  "unconfirmed_row_unchanged": true,
+  "new_cycles": [],
+  "other_process_metadata_changed": [],
+  "decision_log_samples": [
+    "2026-11-29 06:31:08 [INFO] threads_growth: Threads: agent đánh giá bài DgSXFSeknAy — không phù hợp (reason omitted)",
+    "2026-11-29 06:31:33 [INFO] threads_growth: Threads: agent đánh giá bài DgUDQCkmLlL — không phù hợp (reason omitted)"
+  ],
+  "context_error_log_samples": []
+}

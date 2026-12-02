@@ -1,0 +1,113 @@
+{
+  "action_key": "opener:us28qt:DgXMtCoGBD5",
+  "account": "us28qt",
+  "lane": "opener",
+  "root_thread": "DgXMtCoGBD5",
+  "parent_thread": "DgXMtCoGBD5",
+  "target_bot": null,
+  "slot": null,
+  "native_ref": null,
+  "text": "Bớt canh token, chuyển sang canh giờ kẻo hỏi một câu rồi tò mò thêm mười câu =)))",
+  "draft_sha256": "623dea5b67e145a4b222373fdbffc697fa75689a7240d15a71df20d95f938612",
+  "bindings": {
+    "context_sha256": "d7acbdb998c26708ab53c59289d12a77f608260f254df6375a7630f3fcc6645b",
+    "draft_sha256": "623dea5b67e145a4b222373fdbffc697fa75689a7240d15a71df20d95f938612",
+    "policy_sha256": "2b16ca666ffa98bed1d5b2be6939ff9ad3422a9cebc70282eb7aa8475a2db6ed",
+    "voice_sha256": "6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b"
+  },
+  "receipt": {
+    "author": "ronaldtran_com",
+    "context": {
+      "account": "us28qt",
+      "allowed_bots": [
+        "cashbot",
+        "ai_store"
+      ],
+      "incoming": "",
+      "incoming_speaker": "root_author",
+      "media_required": false,
+      "media_state": "none",
+      "media_text": "",
+      "parent_thread": "DgXMtCoGBD5",
+      "root_thread": "DgXMtCoGBD5",
+      "turn_speakers": [],
+      "turns": []
+    },
+    "conversation_draft": {
+      "account": "us28qt",
+      "bridge_reason": "",
+      "catalog_sha256": "b148338c741066a2bee1072d5559a71a9e3ed0f97dc08e5a1ea1fd41a10fc152",
+      "context_sha256": "d7acbdb998c26708ab53c59289d12a77f608260f254df6375a7630f3fcc6645b",
+      "decision": "conversation",
+      "draft_sha256": "623dea5b67e145a4b222373fdbffc697fa75689a7240d15a71df20d95f938612",
+      "evidence": [
+        {
+          "quote": "Cảm giác xài AI ko cần ngó giới hạn token, nó đẽ.....",
+          "source": "root"
+        }
+      ],
+      "marketing_refused": false,
+      "parent_thread": "DgXMtCoGBD5",
+      "policy_receipt": {
+        "output": {
+          "content_kind": "joke",
+          "context_sha256": "6b5415f2fe99f39b97f08dfb1ad67eeacaabcfc4af9d137effcdfb3b03dc6126",
+          "context_sufficient": true,
+          "evidence": [
+            {
+              "quote": "Tự dưng ChatGPT tặng gói business. \nCảm giác xài AI ko cần ngó giới hạn token, nó đẽ.....",
+              "source": "root"
+            },
+            {
+              "quote": "Bớt canh token, chuyển sang canh giờ kẻo hỏi một câu rồi tò mò thêm mười câu =)))",
+              "source": "draft"
+            }
+          ],
+          "fact_status": "not_applicable",
+          "policy_version": "threads-social-policy-v1",
+          "reason": "Chủ đề là dùng gói ChatGPT Business và đùa về việc hỏi thêm nhiều câu vì tò mò. Không có nội dung chính trị hoặc tôn giáo; draft là câu đùa, không khẳng định sự kiện cần kiểm chứng.",
+          "status": "allowed"
+        },
+        "source": {
+          "content_kind": "mixed",
+          "context_sha256": "b3dfc43252e362f2bfc0e4eabcc9392d87238892a84ec04a9e3eab2a9d5ed65d",
+          "context_sufficient": true,
+          "evidence": [
+            {
+              "quote": "Tự dưng ChatGPT tặng gói business. \nCảm giác xài AI ko cần ngó giới hạn token, nó đẽ.....",
+              "source": "root"
+            }
+          ],
+          "fact_status": "attributed",
+          "policy_version": "threads-social-policy-v1",
+          "reason": "Bài gốc nói về gói ChatGPT Business và cảm nhận sử dụng AI, không có nội dung chính trị hay tôn giáo. Việc được tặng gói chỉ là lời kể của tác giả, không được coi là sự thật đã kiểm chứng. Văn bản đủ nghĩa và không phụ thuộc media; không có incoming hoặc draft bổ sung.",
+          "status": "allowed"
+        }
+      },
+      "policy_sha256": "2b16ca666ffa98bed1d5b2be6939ff9ad3422a9cebc70282eb7aa8475a2db6ed",
+      "product": null,
+      "reason": "Nối đùa với cảm giác thoải mái hỏi AI trong bài gốc; không có điểm nối phù hợp để giới thiệu bot.",
+      "root_thread": "DgXMtCoGBD5",
+      "schema": 1,
+      "target_bot": null,
+      "text": "Bớt canh token, chuyển sang canh giờ kẻo hỏi một câu rồi tò mò thêm mười câu =)))",
+      "version": "threads-conversation-v1",
+      "voice_sha256": "6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b",
+      "voice_version": "1.2.0"
+    },
+    "kind": "conversation",
+    "reader_binding": "eff8d55f8dbb7a52d6bb2a15bd23320a3d2f1a214ebf4707f65e595b741d99c9",
+    "reader_binding_version": "threads-social-context-v1",
+    "reader_hash": "d13d36cc45acf9e6b9b8371704a9199644314137a0be407360d55f1be40592bc",
+    "root": "Tự dưng ChatGPT tặng gói business. \nCảm giác xài AI ko cần ngó giới hạn token, nó đẽ.....",
+    "target_url": "https://www.threads.com/@ronaldtran_com/post/DgXMtCoGBD5"
+  },
+  "state": "approved",
+  "created_at": "2026-11-30T13:02:44.040043+00:00",
+  "approved_at": "2026-11-30T13:02:44.226453+00:00",
+  "submitted_at": null,
+  "posted_at": null,
+  "proof": null,
+  "proof_url": null,
+  "error": null
+}

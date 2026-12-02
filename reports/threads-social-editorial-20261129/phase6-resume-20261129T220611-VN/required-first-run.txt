@@ -1,0 +1,31 @@
+COMMAND=/home/vu/toolsauto/venv/bin/python -B reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py tests/test_threads_growth.py tests/test_customer_acquisition.py -q -p no:cacheprovider --tb=short
+........................F............................................... [ 14%]
+.........................F.............................................. [ 28%]
+........................................................................ [ 42%]
+........................................................................ [ 57%]
+........................................................................ [ 71%]
+........................................................................ [ 85%]
+........................................................................ [100%]
+=================================== FAILURES ===================================
+______ test_worker_scan_services_queue_and_keeps_searching[hourly_quota] _______
+tests/test_threads_growth.py:689: in test_worker_scan_services_queue_and_keeps_searching
+    assert "/ giờ" in report.quota_note
+E   AssertionError: assert '/ giờ' in '@us28qt: lần gửi trước chưa xác minh hoặc lịch sử quota không rõ'
+E    +  where '@us28qt: lần gửi trước chưa xác minh hoặc lịch sử quota không rõ' = CycleReport(scanned=0, ingested=0, auto=0, pending=0, posted=0, failed=0, quota_note='@us28qt: lần gửi trước chưa xác ...und': 0, 'qualified': 0, 'ingested': 0, 'posted': 0}, 'kw6': {'found': 0, 'qualified': 0, 'ingested': 0, 'posted': 0}}).quota_note
+------------------------------ Captured log call -------------------------------
+WARNING  app.features.threads.growth.config:config.py:193 growth: profile 'profile' không có trong ACCOUNTS — ghi là us28qt
+________ test_worker_two_accounts_each_posts_its_own_bot_with_own_quota ________
+tests/test_threads_growth.py:1571: in test_worker_two_accounts_each_posts_its_own_bot_with_own_quota
+    assert runner.posting_quota(NOW, account="us28qt").posted_last_day == 1
+E   AssertionError: assert 0 == 1
+E    +  where 0 = PostingQuota(allowed=False, reason='lần gửi trước chưa xác minh hoặc lịch sử quota không rõ', wait_sec=600, posted_last_hour=0, posted_last_day=0).posted_last_day
+E    +    where PostingQuota(allowed=False, reason='lần gửi trước chưa xác minh hoặc lịch sử quota không rõ', wait_sec=600, posted_last_hour=0, posted_last_day=0) = posting_quota(datetime.datetime(2026, 11, 6, 8, 0, tzinfo=datetime.timezone.utc), account='us28qt')
+E    +      where posting_quota = <app.features.threads.growth.runner.GrowthRunner object at 0x78f9d1563ad0>.posting_quota
+=========================== short test summary info ============================
+FAILED tests/test_threads_growth.py::test_worker_scan_services_queue_and_keeps_searching[hourly_quota]
+FAILED tests/test_threads_growth.py::test_worker_two_accounts_each_posts_its_own_bot_with_own_quota
+2 failed, 502 passed in 20.24s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1
+
+EXIT=1

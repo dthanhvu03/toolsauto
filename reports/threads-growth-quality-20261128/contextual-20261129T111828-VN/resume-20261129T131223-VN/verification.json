@@ -1,0 +1,72 @@
+{
+  "observed_at_vn": "2026-11-29T13:15:07.705077+07:00",
+  "command": [
+    "venv/bin/python",
+    "-B",
+    "reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py",
+    "tests/test_threads_growth.py",
+    "tests/test_customer_acquisition.py",
+    "tests/test_customer_agent_runtime.py",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--tb=short",
+    "--junitxml=/home/vu/toolsauto/reports/threads-growth-quality-20261128/contextual-20261129T111828-VN/resume-20261129T131223-VN/pytest-final-junit.xml"
+  ],
+  "pytest_exit": 1,
+  "per_file": {
+    "tests/test_threads_growth.py": {
+      "passed": 342,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/test_customer_acquisition.py": {
+      "passed": 140,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/test_customer_agent_runtime.py": {
+      "passed": 8,
+      "failed": 3,
+      "skipped": 0
+    }
+  },
+  "failed": [
+    "tests/test_customer_agent_runtime.py::test_help_reply_without_legacy_metadata_never_gets_sales_link",
+    "tests/test_customer_agent_runtime.py::test_queue_reaches_eligible_row_after_hold_and_does_not_mutate_held_rows",
+    "tests/test_customer_agent_runtime.py::test_scan_stops_after_two_consecutive_page_errors_and_closes_browser"
+  ],
+  "baseline_failed": [
+    "tests/test_customer_agent_runtime.py::test_help_reply_without_legacy_metadata_never_gets_sales_link",
+    "tests/test_customer_agent_runtime.py::test_queue_reaches_eligible_row_after_hold_and_does_not_mutate_held_rows",
+    "tests/test_customer_agent_runtime.py::test_scan_stops_after_two_consecutive_page_errors_and_closes_browser"
+  ],
+  "no_additional_failures": true,
+  "required_suite_green": true,
+  "required_suite_passed": 482,
+  "socket_connect_attempts": 0,
+  "source_sha256_before_test": {
+    "app/features/threads/growth/contextual.py": "9d8a1a2b7b8de1fc2f9b87ff737a18c729537391d269f2c87efcfe1cbee3ead7",
+    "app/features/threads/growth/runner.py": "b3d7f8fbedadd24108372ca49b55a59004799c1c05afe05f16bdb54115f8cef6",
+    "app/features/threads/growth/worker.py": "2f014d0691d3cda308b21f061fcf0efb80128e25db34117545b5cb3954f5abef",
+    "tests/test_threads_growth.py": "9c7d63e9dda408a06ad93791da82357fdd70a40dbe5e4671b3beb502dffd28fc"
+  },
+  "source_sha256_after_test": {
+    "app/features/threads/growth/contextual.py": "9d8a1a2b7b8de1fc2f9b87ff737a18c729537391d269f2c87efcfe1cbee3ead7",
+    "app/features/threads/growth/runner.py": "b3d7f8fbedadd24108372ca49b55a59004799c1c05afe05f16bdb54115f8cef6",
+    "app/features/threads/growth/worker.py": "2f014d0691d3cda308b21f061fcf0efb80128e25db34117545b5cb3954f5abef",
+    "tests/test_threads_growth.py": "9c7d63e9dda408a06ad93791da82357fdd70a40dbe5e4671b3beb502dffd28fc"
+  },
+  "source_unchanged_during_test": true,
+  "protected_match": {
+    "app/features/threads/growth/acquisition.py": true,
+    "app/features/threads/growth/evaluator.py": true,
+    "app/features/threads/growth/browser.py": true,
+    "app/features/threads/growth/storage.py": true,
+    "app/features/threads/growth/config.py": true,
+    "app/features/threads/growth/search_strategy.py": true,
+    "storage/db/config/threads_growth_accounts.json": true
+  },
+  "ast_passed_files": 4,
+  "diff_check_exit": 0
+}

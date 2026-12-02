@@ -1,0 +1,277 @@
+{
+  "observed_at_vn": "2026-11-28T17:31:14.993298+07:00",
+  "pm2": {
+    "name": "Threads_Growth",
+    "pid": 2632916,
+    "status": "online",
+    "restart_count": 5,
+    "started_at_vn": "2026-11-28T16:48:25.276000+07:00",
+    "script": "/home/vu/toolsauto/app/features/threads/growth/worker.py",
+    "cwd": "/home/vu/toolsauto",
+    "cpu_percent": 0.8,
+    "memory_mb": 173.2
+  },
+  "heartbeat_status": {
+    "heartbeat_at": "2026-11-28T10:30:49.334183+00:00",
+    "worker_pid": 2632916,
+    "phase": "working",
+    "stale_after_seconds": 2700,
+    "quiet_hours_vn": "00:30-06:30",
+    "scan_interval_minutes": 20,
+    "accounts": {
+      "primary": {
+        "enabled": true,
+        "bots": [
+          "cashbot"
+        ],
+        "dm_enabled": true
+      },
+      "store": {
+        "enabled": false,
+        "bots": [
+          "ai_store"
+        ],
+        "dm_enabled": false
+      }
+    },
+    "agents": {
+      "acquisition": {
+        "state": "waiting",
+        "channel": "public_posts",
+        "last_scan_started_at": "2026-11-28T10:11:25.415373+00:00"
+      },
+      "engagement": {
+        "state": "working",
+        "channels": [
+          "public_inbound",
+          "dm_inbound"
+        ],
+        "dm_enabled_accounts": [
+          "primary"
+        ],
+        "last_dm_attempt_at": {
+          "primary": "2026-11-28T10:30:49.334040+00:00"
+        },
+        "last_followup_attempt_at": {
+          "primary": "2026-11-28T10:11:49.617741+00:00"
+        }
+      }
+    },
+    "current_cycle": {
+      "observed_at": "2026-11-28T10:30:49.334183+00:00",
+      "counts": {
+        "scanned_posts": 0,
+        "opportunities_reviewed": 0,
+        "opportunities_blocked": 0,
+        "buyer_opportunities": 0,
+        "help_opportunities": 0,
+        "queue_replies_blocked": 0,
+        "drafts_created": 0,
+        "public_replies_sent": 0,
+        "buyer_replies_sent": 0,
+        "help_replies_sent": 0,
+        "public_send_failures": 0,
+        "dm_checks": 1,
+        "followup_pages_checked": 0,
+        "public_followups_sent": 0,
+        "dm_replies_sent": 0,
+        "handoffs": 0,
+        "dm_failures": 0,
+        "errors": 0
+      }
+    },
+    "last_cycle": {
+      "observed_at": "2026-11-28T10:29:42.509991+00:00",
+      "counts": {
+        "scanned_posts": 0,
+        "opportunities_reviewed": 0,
+        "opportunities_blocked": 0,
+        "buyer_opportunities": 0,
+        "help_opportunities": 0,
+        "queue_replies_blocked": 0,
+        "drafts_created": 0,
+        "public_replies_sent": 0,
+        "buyer_replies_sent": 0,
+        "help_replies_sent": 0,
+        "public_send_failures": 0,
+        "dm_checks": 0,
+        "followup_pages_checked": 0,
+        "public_followups_sent": 0,
+        "dm_replies_sent": 0,
+        "handoffs": 0,
+        "dm_failures": 0,
+        "errors": 0
+      }
+    },
+    "last_activity": null,
+    "heartbeat_age_seconds": 25.7,
+    "matches_pm2_pid": true
+  },
+  "roles": {
+    "us28qt": {
+      "enabled": true,
+      "bots": [
+        "cashbot"
+      ],
+      "max_per_day": 20,
+      "max_per_hour": 3,
+      "own_posts": true,
+      "dm": true
+    },
+    "anlinh": {
+      "enabled": false,
+      "bots": [
+        "ai_store"
+      ],
+      "max_per_day": 16,
+      "max_per_hour": 4,
+      "own_posts": false,
+      "dm": false
+    }
+  },
+  "sqlite_readonly": {
+    "today_vn_since_utc": "2026-11-27T17:00:00+00:00",
+    "posted_today_vn": [
+      {
+        "account": "us28qt",
+        "count": 2
+      }
+    ],
+    "posted_rolling_24h": [
+      {
+        "account": "us28qt",
+        "count": 2
+      }
+    ],
+    "posted_rolling_1h": [],
+    "queue_status_counts": [
+      {
+        "status": "pending",
+        "count": 31,
+        "oldest": "2026-11-06T11:31:33.834637+00:00",
+        "latest": "2026-11-18T10:17:27.945449+00:00"
+      }
+    ],
+    "last_posted": [
+      {
+        "id": 2600,
+        "account": "us28qt",
+        "posted_at": "2026-11-28T08:33:01.247821+00:00",
+        "reply_url": "https://www.threads.com/@us28qt/post/DgR1Y23iXas"
+      },
+      {
+        "id": 2595,
+        "account": "us28qt",
+        "posted_at": "2026-11-28T06:33:46.687071+00:00",
+        "reply_url": "https://www.threads.com/@us28qt/post/DgRnvizCYrE"
+      }
+    ],
+    "dm_messages_today_vn": [],
+    "dm_thread_status": [
+      {
+        "account": "us28qt",
+        "status": "open",
+        "count": 28,
+        "latest": "2026-11-28T09:50:02.933599+00:00"
+      }
+    ]
+  },
+  "latest_cycles": [
+    {
+      "scanned": 60,
+      "ingested": 0,
+      "posted": 0,
+      "failed": 0,
+      "quota_note": "",
+      "errors": [],
+      "opportunities_reviewed": 25,
+      "opportunities_blocked": 25,
+      "dm_checks": 1,
+      "followup_checks": 0,
+      "buyer_opportunities": 0,
+      "help_opportunities": 0,
+      "timestamp_source_utc": "2026-11-28 08:55:46"
+    },
+    {
+      "scanned": 60,
+      "ingested": 0,
+      "posted": 0,
+      "failed": 0,
+      "quota_note": "",
+      "errors": [],
+      "opportunities_reviewed": 34,
+      "opportunities_blocked": 33,
+      "dm_checks": 1,
+      "followup_checks": 0,
+      "buyer_opportunities": 1,
+      "help_opportunities": 0,
+      "timestamp_source_utc": "2026-11-28 09:17:16"
+    },
+    {
+      "scanned": 60,
+      "ingested": 0,
+      "posted": 0,
+      "failed": 0,
+      "quota_note": "",
+      "errors": [],
+      "opportunities_reviewed": 38,
+      "opportunities_blocked": 38,
+      "dm_checks": 1,
+      "followup_checks": 1,
+      "buyer_opportunities": 0,
+      "help_opportunities": 0,
+      "timestamp_source_utc": "2026-11-28 09:37:43"
+    },
+    {
+      "scanned": 60,
+      "ingested": 0,
+      "posted": 0,
+      "failed": 0,
+      "quota_note": "",
+      "errors": [],
+      "opportunities_reviewed": 34,
+      "opportunities_blocked": 34,
+      "dm_checks": 1,
+      "followup_checks": 0,
+      "buyer_opportunities": 0,
+      "help_opportunities": 0,
+      "timestamp_source_utc": "2026-11-28 09:52:13"
+    },
+    {
+      "scanned": 60,
+      "ingested": 0,
+      "posted": 0,
+      "failed": 0,
+      "quota_note": "",
+      "errors": [],
+      "opportunities_reviewed": 34,
+      "opportunities_blocked": 34,
+      "dm_checks": 0,
+      "followup_checks": 0,
+      "buyer_opportunities": 0,
+      "help_opportunities": 0,
+      "timestamp_source_utc": "2026-11-28 10:13:34"
+    }
+  ],
+  "log_files": [
+    {
+      "kind": "out",
+      "path": "/root/.pm2/logs/Threads-Growth-out.log",
+      "modified_vn": "2026-11-28T17:30:58.593146+07:00",
+      "bytes": 3440760
+    },
+    {
+      "kind": "error",
+      "path": "/root/.pm2/logs/Threads-Growth-error.log",
+      "modified_vn": "2026-11-28T16:48:23.719502+07:00",
+      "bytes": 128168
+    }
+  ],
+  "next_scan_eligible_vn_estimate": "2026-11-28T17:31:25.415373+07:00",
+  "next_dm_eligible_vn_estimate": "2026-11-28T17:40:49.334040+07:00",
+  "phase2_plus": "NOT_EXECUTED",
+  "process_operations": 0,
+  "database_writes": 0,
+  "customer_actions": 0,
+  "no_public_permalink_recheck": true
+}

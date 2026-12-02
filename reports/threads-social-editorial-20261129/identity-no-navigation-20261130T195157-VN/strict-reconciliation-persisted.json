@@ -1,0 +1,25 @@
+{
+  "mode": "Canonical unconfirmed-to-posted reconciliation only; no send/claim/approval/reset",
+  "at": "2026-11-30T13:12:41.455488+00:00",
+  "action_key": "opener:us28qt:DgXMtCoGBD5",
+  "saved": true,
+  "proof": {
+    "verified": true,
+    "action_key": "opener:us28qt:DgXMtCoGBD5",
+    "account": "us28qt",
+    "draft_sha256": "623dea5b67e145a4b222373fdbffc697fa75689a7240d15a71df20d95f938612",
+    "submitted_at": "2026-11-30T13:04:06.522334+00:00",
+    "parent_thread": "DgXMtCoGBD5",
+    "is_original": false,
+    "url": "https://www.threads.com/@us28qt/post/DgXeBAMGNYI",
+    "thread_id": "DgXeBAMGNYI",
+    "observed_at": "2026-11-30T13:09:44.549580+00:00",
+    "author": "us28qt",
+    "content": "Bớt canh token, chuyển sang canh giờ kẻo hỏi một câu rồi tò mò thêm mười câu =)))",
+    "parent_code": "DgXMtCoGBD5",
+    "parent_source": "reply_relation"
+  },
+  "native_created_at": "2026-11-30T13:04:07+00:00",
+  "posted_at": "2026-11-30T13:12:41.455488+00:00",
+  "canonical_validation": true
+}

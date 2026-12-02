@@ -1,0 +1,20 @@
+........................................................................ [ 20%]
+........................................................................ [ 40%]
+...................................................................F.... [ 60%]
+........................................................................ [ 80%]
+.....................................................................    [100%]
+=================================== FAILURES ===================================
+___ test_cashbot_normal_link_request_and_ai_store_help_engagement_boundaries ___
+tests/test_threads_growth.py:2738: in test_cashbot_normal_link_request_and_ai_store_help_engagement_boundaries
+    assert qualify_reply("CapCut chuyển cảnh này trông mượt thật", TargetBot.AI_STORE, url).reason == "engagement_sales"
+E   AssertionError: assert 'engagement_length' == 'engagement_sales'
+E     
+E     - engagement_sales
+E     ?            --  ^
+E     + engagement_length
+E     ?              ^^^^
+=========================== short test summary info ============================
+FAILED tests/test_threads_growth.py::test_cashbot_normal_link_request_and_ai_store_help_engagement_boundaries
+1 failed, 356 passed in 9.38s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1

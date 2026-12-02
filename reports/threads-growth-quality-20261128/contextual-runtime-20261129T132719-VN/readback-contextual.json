@@ -1,0 +1,85 @@
+{
+  "observed_at_vn": "2026-11-29T13:31:03.092655+07:00",
+  "growth": {
+    "name": "Threads_Growth",
+    "pid": 3593794,
+    "status": "online",
+    "restarts": 7,
+    "started": 1795933677444
+  },
+  "heartbeat": {
+    "heartbeat_at": "2026-11-29T06:30:54.290917+00:00",
+    "worker_started_at": "2026-11-29T06:27:59.415746+00:00",
+    "worker_pid": 3593794,
+    "phase": "working",
+    "error_type": null,
+    "stale_after_seconds": 2700,
+    "age_seconds": 8.8
+  },
+  "log_delta": {
+    "app": {
+      "new_bytes": 10700,
+      "size": 447765,
+      "rotated": false,
+      "context_decision_count": 0,
+      "context_error_count": 0,
+      "keyboardinterrupt_count": 0,
+      "fatal_import_markers": []
+    },
+    "stdout": {
+      "new_bytes": 2316,
+      "size": 3585038,
+      "rotated": false,
+      "context_decision_count": 0,
+      "context_error_count": 0,
+      "keyboardinterrupt_count": 0,
+      "fatal_import_markers": []
+    },
+    "stderr": {
+      "new_bytes": 557,
+      "size": 129383,
+      "rotated": false,
+      "context_decision_count": 0,
+      "context_error_count": 0,
+      "keyboardinterrupt_count": 1,
+      "fatal_import_markers": []
+    }
+  },
+  "new_cycles": [],
+  "growth_db": {
+    "query_only": 1,
+    "status_counts": {
+      "failed": 19,
+      "pending": 32,
+      "posted": 513,
+      "rejected": 2053,
+      "unconfirmed": 1
+    },
+    "contextual_receipt_count": 0,
+    "new_receipt_metadata": [],
+    "unconfirmed_row": {
+      "id": 2622,
+      "status": "unconfirmed",
+      "account": "us28qt",
+      "target_bot": "cashbot",
+      "created_at": "2026-11-29T04:03:40.985340+00:00",
+      "posted_at": null
+    },
+    "unconfirmed_row_sha256": "4c7be8df134853e4b028660c6fc227ea65680120fac5d73cedf8f2a5b212638e",
+    "unconfirmed_row_unchanged": true
+  },
+  "other_process_metadata_changed": [],
+  "milestones": [
+    "2026-11-29 06:27:59 [INFO] threads_growth: Threads: bot tìm khách đã bắt đầu hoạt động.",
+    "2026-11-29 06:28:26 [INFO] threads_growth: Threads — @us28qt: đã kiểm tra hộp tin; gửi 0 tin nhắn; 0 lượt cần chủ shop xử lý.",
+    "2026-11-29 06:28:26 [INFO] threads_growth: Threads — @us28qt: đang tìm «đồ tết mua ở đâu».",
+    "2026-11-29 06:28:50 [INFO] threads_growth: Threads — @us28qt: đang tìm «mua ở đâu rẻ».",
+    "2026-11-29 06:29:15 [INFO] threads_growth: Threads — @us28qt: đang tìm «xin mã freeship».",
+    "2026-11-29 06:29:41 [INFO] threads_growth: Threads — @us28qt: đang tìm «shopee hoàn tiền».",
+    "2026-11-29 06:30:12 [INFO] threads_growth: Threads — @us28qt: đang tìm «mua shopee hoàn tiền».",
+    "2026-11-29 06:30:31 [INFO] threads_growth: Threads — @us28qt: đang tìm «tiết kiệm tiền shopee».",
+    "2026-11-29 06:30:54 [INFO] threads_growth: Threads: có 28 bài chuyển sang bước đánh giá nội dung."
+  ],
+  "source_hash_matches": true,
+  "protected_hash_matches": true
+}

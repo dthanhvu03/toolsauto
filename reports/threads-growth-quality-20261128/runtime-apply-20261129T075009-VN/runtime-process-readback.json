@@ -1,0 +1,56 @@
+{
+  "observed_at_vn": "2026-11-29T07:53:55.979418+07:00",
+  "targets": [
+    {
+      "name": "Maintenance",
+      "pid": 3269942,
+      "status": "online",
+      "restarts": 4,
+      "uptime_ms": 1795913544213
+    },
+    {
+      "name": "Web_Dashboard",
+      "pid": 3269798,
+      "status": "online",
+      "restarts": 4,
+      "uptime_ms": 1795913516650
+    },
+    {
+      "name": "Threads_Growth",
+      "pid": 3269070,
+      "status": "online",
+      "restarts": 6,
+      "uptime_ms": 1795913414702
+    }
+  ],
+  "other_processes": [
+    {
+      "name": "DB_Backup",
+      "unchanged": true
+    },
+    {
+      "name": "Studio_Heavy",
+      "unchanged": true
+    },
+    {
+      "name": "Studio_Light",
+      "unchanged": true
+    },
+    {
+      "name": "VieNeu_TTS",
+      "unchanged": true
+    },
+    {
+      "name": "shopee-mcp",
+      "unchanged": true
+    },
+    {
+      "name": "9Router_Gateway",
+      "unchanged": true
+    },
+    {
+      "name": "CapCut_Agent_Supervisor",
+      "unchanged": true
+    }
+  ]
+}

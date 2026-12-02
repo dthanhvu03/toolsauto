@@ -205,6 +205,7 @@ class SettlementAdmin:
                 text = {
                     "bank_already_confirmed": "Kỳ này đã xác nhận tiền về rồi.",
                     "amount_changed": "Số dự kiến đã đổi. Xem lại kỳ rồi bấm nút mới.",
+                    "duplicate_evidence": "Mã chứng từ này đã có bản cũ, bot không ghi đè được.",
                 }.get(exc.code, "Không tìm thấy kỳ thanh toán này.")
                 if self.engine.batch(batch_id) is None:
                     return BotReply(text, inline_keyboard=(BACK_HOME,))

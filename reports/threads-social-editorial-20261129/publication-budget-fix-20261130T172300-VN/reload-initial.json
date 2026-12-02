@@ -1,0 +1,23 @@
+{
+  "observed_at_vn": "2026-11-30T17:33:22.511787+07:00",
+  "restart_exit": 0,
+  "growth": {
+    "name": "Threads_Growth",
+    "pid": 235136,
+    "pm_id": 8,
+    "status": "online",
+    "restart_time": 8,
+    "pm_uptime": 1796034799701,
+    "pm_exec_path": "/home/vu/toolsauto/app/features/threads/growth/worker.py",
+    "pm_out_log_path": "/root/.pm2/logs/Threads-Growth-out.log",
+    "pm_err_log_path": "/root/.pm2/logs/Threads-Growth-error.log"
+  },
+  "heartbeat": {
+    "worker_pid": 235136,
+    "heartbeat_at": "2026-11-30T10:33:21.004746+00:00",
+    "phase": "working",
+    "error_type": null,
+    "stale_after_seconds": 2700
+  },
+  "old_pid_gone": true
+}

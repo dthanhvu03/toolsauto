@@ -1,10 +1,12 @@
-"""API cho đại lý: xem sản phẩm, mua bằng số dư của chính họ, giá đã trừ mức giảm của khóa.
+"""API cho đại lý. Hai cửa:
 
-Xác thực: header `X-API-Key: sk_…` hoặc `Authorization: Bearer sk_…`.
-Gửi `request_id` khi mua: gọi lại cùng request_id (mạng lỗi, timeout) sẽ trả đơn cũ, không trừ tiền lần hai.
-Hàng lấy từ FatCat: nguồn chậm thì trả 202 + status "pending"; gọi lại cùng request_id để lấy nốt.
+- `/api/products`, `/api/balance`, `/api/buy`, `/api/orders`: cùng đường dẫn và tên trường với FatCat.
+- `/api/v1/…`: cửa cũ, giữ nguyên.
 
-Kèm webhook SePay (`POST /webhooks/sepay`) tự cộng tiền nạp khi có STORE_SEPAY_WEBHOOK_KEY.
+Cả hai trừ ví của chính người cầm khóa. `request_id` gọi lại không trừ tiền lần hai.
+Nguồn chậm thì `/api/buy` trả 202, `fulfillment` là `pending`.
+
+Kèm webhook SePay (`POST /webhooks/sepay`) khi có STORE_SEPAY_WEBHOOK_KEY.
 Chạy: python -m store_bot.api_server
 """
 
@@ -12,7 +14,10 @@ from __future__ import annotations
 
 import hmac
 import logging
+import time
 from concurrent.futures import Executor, ThreadPoolExecutor
+from dataclasses import replace
+from datetime import datetime, timezone
 
 import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -38,6 +43,19 @@ ERROR_STATUS = {
     "product_inactive": 409,
     "out_of_stock": 409,
     "shop_closed": 503,  # giờ nghỉ / admin đóng shop: thử lại sau
+}
+
+# Mã HTTP theo tài liệu FatCat. 409 của họ là "giá vừa đổi, không trừ tiền",
+# nên hết hàng và ngừng bán không được trả 409.
+PARTNER_STATUS = {
+    "bad_quantity": 400,
+    "out_of_stock": 400,
+    "shop_closed": 400,
+    "product_not_found": 404,
+    "product_inactive": 404,
+    "product_blocked": 404,
+    "insufficient_balance": 402,
+    "vendor_reserved": 429,
 }
 
 
@@ -66,6 +84,93 @@ def _order_json(order: Order) -> dict:
     }
 
 
+def _epoch(value: str) -> int:
+    stamp = datetime.fromisoformat(value)
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return int(stamp.timestamp())
+
+
+def _request_id(order: Order) -> str | None:
+    ref = order.client_ref or ""
+    return ref[4:] if ref.startswith("api:") else (ref or None)
+
+
+def _dealer_order_id(order: Order) -> str | None:
+    """Mã để hỗ trợ là mã FatCat. Số sổ nội bộ không đưa ra."""
+    code = (order.upstream_order_id or "").strip()
+    return code or None
+
+
+def _partner_order(order: Order) -> dict:
+    """Một đơn theo dạng FatCat. pending = đã trừ tiền, hàng chưa đủ."""
+    delivered = len(order.items)
+    missing = order.quantity - delivered
+    if order.status == "pending":
+        fulfillment = "pending"
+    elif delivered and missing == 0:
+        fulfillment = "complete"
+    elif delivered and missing > 0:
+        fulfillment = "partial"
+    else:
+        fulfillment = "rejected"
+    public_id = _dealer_order_id(order)
+    body = {
+        "id": public_id,
+        "request_id": _request_id(order),
+        "product_id": order.product_id,
+        "product": order.product_name,
+        "quantity": order.quantity,
+        "price": order.total,
+        "items": order.items,
+        "delivered": delivered,
+        "fulfillment": fulfillment,
+        "order_group": public_id,
+        "total_price": order.total,
+    }
+    if order.refunded:
+        body["refunded"] = order.refunded
+        body["missing"] = missing
+    return body
+
+
+def _partner_list_order(order: Order) -> dict:
+    status = "pending" if order.status == "pending" else "failed" if order.status == "failed" else "paid"
+    return {
+        "id": _dealer_order_id(order),
+        "request_id": _request_id(order),
+        "product": order.product_name,
+        "product_id": order.product_id,
+        "quantity": order.quantity,
+        "price": order.total,
+        "status": status,
+        "items": order.items,
+        "created_at": _epoch(order.created_at),
+    }
+
+
+def _partner_error(exc: StoreError) -> JSONResponse:
+    if exc.code == "insufficient_balance":
+        need = int(exc.info.get("need") or 0)
+        balance = int(exc.info.get("balance") or 0)
+        return JSONResponse(status_code=402, content={
+            "error": True, "message": "Số dư không đủ.", "need": need, "missing": max(need - balance, 0),
+        })
+    messages = {
+        "out_of_stock": "Không đủ hàng.",
+        "shop_closed": "Shop đang tạm nghỉ, chưa nhận đơn.",
+        "product_not_found": "Sản phẩm không tồn tại hoặc khóa này không được bán.",
+        "product_inactive": "Sản phẩm không tồn tại hoặc khóa này không được bán.",
+        "product_blocked": "Sản phẩm không tồn tại hoặc khóa này không được bán.",
+        "bad_quantity": "Số lượng không hợp lệ.",
+        "vendor_reserved": "Shop đang bận, thử lại sau.",
+    }
+    return JSONResponse(
+        status_code=PARTNER_STATUS.get(exc.code, 400),
+        content={"error": True, "message": messages.get(exc.code, msg.error_text(exc))},
+    )
+
+
 def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
                fulfiller: Fulfiller | None = None, executor: Executor | None = None) -> FastAPI:
     app = FastAPI(title=f"{settings.shop_name} API", docs_url="/docs", redoc_url=None)
@@ -80,6 +185,14 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             content={"error": exc.code, "message": msg.error_text(exc), **exc.info},
         )
 
+    @app.exception_handler(HTTPException)
+    def _http_error(request: Request, exc: HTTPException) -> JSONResponse:
+        path = request.url.path
+        if path.startswith("/api/") and not path.startswith("/api/v1"):
+            detail = exc.detail if isinstance(exc.detail, str) else "Không được phép."
+            return JSONResponse(status_code=exc.status_code, content={"error": True, "message": detail})
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
     def current_key(x_api_key: str | None = Header(default=None),
                     authorization: str | None = Header(default=None)) -> ApiKey:
         raw = x_api_key or ""
@@ -89,6 +202,37 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
         if key is None:
             raise HTTPException(status_code=401, detail="Khóa API sai hoặc đã bị thu hồi.")
         return key
+
+    def _sell(key: ApiKey, product_id: int, quantity: int, request_id: str | None) -> Order:
+        if quantity > settings.max_order_quantity:
+            raise StoreError("bad_quantity", max=settings.max_order_quantity)
+        ref = f"api:{request_id}" if request_id else None
+        status = notifier.shop_status()
+        if status.closed and not (ref and repo.has_order_ref(key.user_id, ref)):
+            raise StoreError("shop_closed", reopen=status.reopen)
+        order = repo.buy(
+            key.user_id, product_id, quantity,
+            client_ref=ref, discount_bps=key.discount_bps, source="api", api_key_id=key.id,
+        )
+        if order.status == "pending" and order.waiting_funds:
+            if not order.replayed:
+                notifier.on_waiting_funds(order, repo.get_user(key.user_id), None, None)
+        elif order.status == "pending":
+            replayed = order.replayed
+            order, result, newly = notifier.fulfiller.attempt(order.id)
+            if replayed and order is not None:
+                order = replace(order, replayed=True)
+            if newly:
+                try:
+                    notifier.report_resolved(order, result, None, None)
+                except Exception:
+                    logger.exception("[Store] báo admin đơn API lỗi")
+        elif not order.replayed:
+            try:
+                notifier.after_sale(order, repo.get_user(key.user_id))
+            except Exception:
+                logger.exception("[Store] báo admin đơn API lỗi")
+        return order
 
     @app.get("/health")
     def health() -> dict:
@@ -123,32 +267,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
 
     @app.post("/api/v1/orders")
     def create_order(body: OrderRequest, key: ApiKey = Depends(current_key)):
-        if body.quantity > settings.max_order_quantity:
-            raise StoreError("bad_quantity", max=settings.max_order_quantity)
-        status = notifier.shop_status()
-        if status.closed and not repo.has_order_ref(key.user_id, f"api:{body.request_id}"):
-            raise StoreError("shop_closed", reopen=status.reopen)  # gọi lại đơn cũ (cùng request_id) vẫn trả đơn
-        order = repo.buy(
-            key.user_id, body.product_id, body.quantity,
-            client_ref=f"api:{body.request_id}",
-            discount_bps=key.discount_bps, source="api", api_key_id=key.id,
-        )
-        if order.status == "pending" and order.waiting_funds:
-            if not order.replayed:  # ví FatCat thiếu: đơn chờ admin nạp ví, đại lý hỏi lại GET /orders/{id}
-                notifier.on_waiting_funds(order, repo.get_user(key.user_id), None, None)
-        elif order.status == "pending":
-            # Đơn hàng FatCat (mới, hoặc gọi lại khi đang chờ): thử lấy hàng ngay trong lượt gọi này.
-            order, result, newly = notifier.fulfiller.attempt(order.id)
-            if newly:
-                try:
-                    notifier.report_resolved(order, result, None, None)
-                except Exception:
-                    logger.exception("[Store] báo admin đơn API lỗi")
-        elif not order.replayed:
-            try:
-                notifier.after_sale(order, repo.get_user(key.user_id))
-            except Exception:
-                logger.exception("[Store] báo admin đơn API lỗi")
+        order = _sell(key, body.product_id, body.quantity, body.request_id)
         if order.status == "pending":
             return JSONResponse(status_code=202, content=_order_json(order))
         if order.status == "failed":
@@ -158,6 +277,74 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
                 **_order_json(order),
             })
         return _order_json(order)
+
+    @app.get("/ping")
+    def ping() -> dict:
+        return {"ok": True, "ts": int(time.time())}
+
+    @app.get("/api/products")
+    def partner_products(key: ApiKey = Depends(current_key)) -> dict:
+        blocked = repo.blocked_products(key.id)
+        rows = []
+        for product in repo.list_products():
+            if product.id in blocked:
+                continue
+            price = max(unit_price(product.price, key.discount_bps), product.cost or 0)
+            rows.append({
+                "id": product.id,
+                "name": product.name,
+                "price_vnd": price,
+                "regular_price_vnd": price,
+                "sale_qty": 0,
+                "stock": product.stock,
+                "max_quantity": min(product.max_quantity or settings.max_order_quantity, settings.max_order_quantity),
+                "description": product.description,
+            })
+        return {"products": rows}
+
+    @app.get("/api/balance")
+    def partner_balance(key: ApiKey = Depends(current_key)) -> dict:
+        user = repo.get_user(key.user_id)
+        return {"balance_vnd": user.balance if user else 0, "balance_usdt": 0, "usdt_rate": 0}
+
+    @app.post("/api/buy")
+    async def partner_buy(request: Request, key: ApiKey = Depends(current_key)):
+        try:
+            payload = await request.json()
+        except ValueError:
+            return JSONResponse(status_code=400, content={"error": True, "message": "JSON không hợp lệ."})
+        if not isinstance(payload, dict):
+            return JSONResponse(status_code=400, content={"error": True, "message": "Tham số sai."})
+        product_id, quantity, request_id = payload.get("product_id"), payload.get("quantity"), payload.get("request_id")
+        if (isinstance(product_id, bool) or not isinstance(product_id, int)
+                or isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 1):
+            return JSONResponse(status_code=400, content={"error": True, "message": "Tham số sai."})
+        if request_id is not None and (not isinstance(request_id, str) or not request_id.strip() or len(request_id) > 64):
+            return JSONResponse(status_code=400, content={"error": True, "message": "request_id không hợp lệ."})
+        try:
+            order = _sell(key, product_id, quantity, request_id.strip() if isinstance(request_id, str) else None)
+        except StoreError as exc:
+            return _partner_error(exc)
+        if order.status == "failed":
+            # Hoàn đủ, không có account: không báo partial. Gọi lại cùng request_id vẫn lỗi này, không trừ thêm.
+            return JSONResponse(status_code=400, content={
+                "error": True, "message": "Nguồn từ chối đơn, tiền đã hoàn vào số dư.",
+            })
+        body = {"order": _partner_order(order)}
+        if order.replayed:
+            body["duplicate"] = True
+        return JSONResponse(status_code=202 if order.status == "pending" else 200, content=body)
+
+    @app.get("/api/orders")
+    def partner_orders(request: Request, key: ApiKey = Depends(current_key)):
+        raw_limit = request.query_params.get("limit", "50")
+        try:
+            limit = int(raw_limit)
+        except ValueError:
+            limit = 0
+        if not 1 <= limit <= 200:
+            return JSONResponse(status_code=400, content={"error": True, "message": "limit từ 1 đến 200."})
+        return {"orders": [_partner_list_order(order) for order in repo.list_source_orders(key.user_id, "api", limit)]}
 
     @app.get("/api/v1/orders/{order_id}")
     def get_order(order_id: int, key: ApiKey = Depends(current_key)) -> dict:

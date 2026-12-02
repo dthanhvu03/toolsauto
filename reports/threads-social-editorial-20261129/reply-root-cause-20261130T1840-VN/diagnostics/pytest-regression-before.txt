@@ -1,0 +1,27 @@
+COMMAND: /home/vu/toolsauto/venv/bin/python -B reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py tests/test_threads_growth.py -q -p no:cacheprovider --tb=short -k test_reply_gate_diagnostic
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+___ test_reply_gate_diagnostic_identifies_stale_generation_without_approval ____
+tests/test_threads_growth.py:4059: in test_reply_gate_diagnostic_identifies_stale_generation_without_approval
+    assert len(messages) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+______ test_reply_gate_diagnostic_identifies_changed_reader_without_send _______
+tests/test_threads_growth.py:4079: in test_reply_gate_diagnostic_identifies_changed_reader_without_send
+    assert len(messages) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+_ test_reply_gate_diagnostic_identifies_raw_preflight_payload_budget_without_send _
+tests/test_threads_growth.py:4093: in test_reply_gate_diagnostic_identifies_raw_preflight_payload_budget_without_send
+    assert len(messages) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+=========================== short test summary info ============================
+FAILED tests/test_threads_growth.py::test_reply_gate_diagnostic_identifies_stale_generation_without_approval
+FAILED tests/test_threads_growth.py::test_reply_gate_diagnostic_identifies_changed_reader_without_send
+FAILED tests/test_threads_growth.py::test_reply_gate_diagnostic_identifies_raw_preflight_payload_budget_without_send
+3 failed, 391 deselected in 8.90s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1
+
+EXIT=1

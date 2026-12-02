@@ -1,0 +1,75 @@
+{
+  "plan": "PLAN-194",
+  "repair_date_vn": "2026-11-26",
+  "owner_authorization": "em phải cho làm việc liên tục vào em, anh dư token mà, thích thì gọi thêm 1 con agent nữa để phụ",
+  "failure": {
+    "scheduler_delivered": true,
+    "reviewed_automatic_turns": 14,
+    "window_vn": "2026-11-26 00:16–06:46",
+    "example_turn_id": "01a2151a-bc0a-7243-b62b-48dc014553eb",
+    "example_trigger_utc": "2026-11-25T23:46:43.321Z",
+    "example_output_id": "fco_01a2151a-bc12-7942-9670-cd849daef6c6",
+    "observed_behavior": "Environment/skills acknowledgement or empty final; no acquisition execution",
+    "reviewer": "Codex subagent agent_evidence",
+    "scheduler_changed_daily_at_vn": "2026-11-26 07:14",
+    "change_actor_reason": null
+  },
+  "scheduler_before": {
+    "id": "plan-194-cashbot-acquisition",
+    "kind": "heartbeat",
+    "status": "ACTIVE",
+    "rrule": "RRULE:FREQ=WEEKLY;BYHOUR=9;BYMINUTE=0;BYDAY=SU,MO,TU,WE,TH,FR,SA",
+    "prompt_sha256": "c0e526253035e4cabb861aa5935e8dbd35d61d1a17ab75cbf18c0e7426f2a551",
+    "target_thread_id": "01a2133b-afb9-7171-9ebd-82c08f739df4"
+  },
+  "scheduler_update_tool": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Updated automation in the app."
+      },
+      {
+        "type": "text",
+        "text": "{\"automationId\":\"plan-194-cashbot-acquisition\",\"mode\":\"update\",\"status\":\"ACTIVE\"}"
+      }
+    ],
+    "isError": false
+  },
+  "scheduler_after": {
+    "id": "plan-194-cashbot-acquisition",
+    "kind": "heartbeat",
+    "status": "ACTIVE",
+    "rrule": "FREQ=MINUTELY;INTERVAL=30",
+    "target_thread_id": "01a2133b-afb9-7171-9ebd-82c08f739df4",
+    "updated_at": 1795657171175,
+    "prompt_exact_match": true,
+    "prompt_sha256": "3c7368c3578275aaeb4ee980178a7bf5a6da3028dfeca5d38574b5431e62adb5",
+    "matching_automation_ids": [
+      "plan-194-cashbot-acquisition"
+    ]
+  },
+  "manual_cycle": "continuous-cycle-20261126T014043Z.json",
+  "checkpoint_readback": {
+    "status": "checkpointed",
+    "report": "continuous-cycle-20261126T014043Z.json",
+    "sha256": "3e0ac0c0b71f88ea0ff0e4acd6b0b14ab54d3527234e18cddb0bfe995615bd83",
+    "last_cycle_at": "2026-11-26T01:40:43+00:00",
+    "trigger": "owner_continuation",
+    "submit_permitted": false
+  },
+  "validation": {
+    "command": "wsl -d Ubuntu -e /home/vu/toolsauto/venv/bin/python -m pytest /home/vu/toolsauto/tests/test_first30k_continuous.py -q",
+    "output": ".........................................................                [100%]\n57 passed in 2.24s",
+    "exit_code": 0,
+    "py_compile_exit_code": 0
+  },
+  "unattended_execution_verified": false,
+  "next_verification": "An actual subsequent scheduler-triggered turn must execute status/metrics/useful bounded work and checkpoint; a manual cycle or ACTIVE flag does not establish that.",
+  "public_actions": 0,
+  "claims": 0,
+  "realized_net_vnd": null,
+  "product_source_changed": false,
+  "old_workers_restarted": false,
+  "business_money_mutated": false,
+  "commit_push_performed": false
+}

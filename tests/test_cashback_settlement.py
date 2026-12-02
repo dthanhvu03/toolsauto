@@ -477,6 +477,26 @@ class TestReimportRejected:
             ref = conn.execute("SELECT document_ref FROM settlement_evidence WHERE id = ?", (first,)).fetchone()[0]
         assert ref == f"BANK-TX-1#rejected-{first}"
 
+    def test_ban_thue_da_thay_van_nhap_lai_dung_ma(self, world):
+        """Kỳ 4, 20/11: gỡ xác nhận để bản có thuế thành SUPERSEDED, bản chờ dùng mã khác.
+        Bấm «Đã nhận đúng» lần nữa nhập lại đúng mã thuế — UNIQUE không được chặn."""
+        bot, engine = world
+        batch = engine.create_batch("2026-10", "test")
+        first = engine.import_document(batch, _payment(ref="PAY-2026-10", source_note="lan 1"), "test")
+        waiting = engine.import_document(
+            batch, _payment(ref="PAY-2026-10-wait", tax=None, payout=None, source_note="cho"), "test", replaces=first,
+        )
+        again = engine.import_document(
+            batch, _payment(ref="PAY-2026-10", source_note="lan 2"), "test", replaces=waiting,
+        )
+        assert again != first
+        with bot.repo.connect() as conn:
+            old = conn.execute(
+                "SELECT document_ref, verification FROM settlement_evidence WHERE id = ?", (first,)
+            ).fetchone()
+        assert old["verification"] == "SUPERSEDED"
+        assert old["document_ref"] == f"PAY-2026-10#superseded-{first}"
+
     def test_chung_tu_chua_bi_go_van_bao_trung(self, world):
         bot, engine = world
         _matched(bot, engine)

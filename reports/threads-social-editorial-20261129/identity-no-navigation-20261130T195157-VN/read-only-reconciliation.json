@@ -1,0 +1,355 @@
+{
+  "mode": "Read-only strict reconciliation; no reply invocation, claim, approval, retry or reset",
+  "started_at": "2026-11-30T13:06:12.872543+00:00",
+  "pages": [
+    {
+      "url": "https://www.threads.com/@ronaldtran_com/post/DgXMtCoGBD5",
+      "captured_payloads": 24,
+      "exact_own_matches": [
+        {
+          "code": "DgXeBAMGNYI",
+          "id": "4041831200906073608_66785638095",
+          "pk": "4041831200906073608",
+          "taken_at": 1796043847,
+          "caption": {
+            "text": "Bớt canh token, chuyển sang canh giờ kẻo hỏi một câu rồi tò mò thêm mười câu =)))",
+            "can_translate": true,
+            "has_translation": true,
+            "pk": "18505342186107466",
+            "text_translation": null
+          },
+          "text_post_app_info": {
+            "best_of_threads_info": null,
+            "id": "XDTTextPostAppMediaInfo:18505342183107466",
+            "show_header_follow": false,
+            "is_reply": true,
+            "maybe_show_meta_ai_reply_bot_upsell": false,
+            "best_of_threads_attachment_info": null,
+            "ultra_carousel_card_type": null,
+            "is_markup": false,
+            "hush_info": null,
+            "attachment_tombstone_info": null,
+            "profile_update_attachment_info": null,
+            "chat_quote_attachment_info": null,
+            "custom_feed_preview_info": null,
+            "platform_podcast_episode_info": null,
+            "platform_podcast_info": null,
+            "link_preview_attachment": null,
+            "link_preview_response": null,
+            "linked_inline_media": null,
+            "snippet_attachment_info": null,
+            "search_trend_info_from_link_preview": null,
+            "game_score_share_info": null,
+            "public_view_count_card_attachment_info": null,
+            "community_emoji_update_attachment_info": null,
+            "community_entity_card_info": null,
+            "community_champion_card_attachment_info": null,
+            "community_voting_progress_attachment_info": null,
+            "community_founding_member_card_attachment_info": null,
+            "prompt_card_attachment_info": null,
+            "scorecard_attachment_info": null,
+            "sport_team_allegiance_card_attachment_info": null,
+            "stitched_attachment_info": null,
+            "ama_info": null,
+            "is_ghost_post": false,
+            "reply_approval_info": {
+              "pending_reply_status": null,
+              "pending_reply_count": 0,
+              "ignored_reply_count": 0
+            },
+            "share_info": {
+              "can_quote_attachment": "not_applicable",
+              "quoted_attachment_post": null,
+              "is_reposted_by_viewer": false,
+              "can_quote_post": true,
+              "quoted_post": null,
+              "quoted_attachment_author_attribution_allowed": true,
+              "quoted_attachment_post_unavailable": false,
+              "reposted_post": null
+            },
+            "tappable_elements": [],
+            "is_spoiler_media": false,
+            "self_thread_info": null,
+            "is_pinched": false,
+            "special_effects_enabled_str": "",
+            "reply_control": "everyone",
+            "tag_header": null,
+            "custom_like": null,
+            "direct_reply_count": 0,
+            "has_viewer_replied": false,
+            "can_reply": true,
+            "gen_ai_reply_bot_on_media_deny_reason": "NONE",
+            "ghost_post_exp_time_ms": null,
+            "ghost_post_approximate_like_count_str": null,
+            "ghost_post_reply_type": null,
+            "ghost_post_approximate_reply_count_str": "NONE",
+            "post_author_reachability_status": null,
+            "repost_count": 0,
+            "quote_count": 0,
+            "reshare_count": null,
+            "can_private_reply": false,
+            "buddy_application_form_info": null,
+            "root_post_author": {
+              "profile_pic_url": "https://scontent.cdninstagram.com/v/t51.2885-19/447752238_1921134761681991_8011275277216545701_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=102&ig_cache_key=GC4osBpHJAkLQ9MGAKV7XEhrxC1vbkULAAAB1501500j-ccb7-5&ccb=7-5&_nc_sid=43db74&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy45NjAuQzMifQ%3D%3D&_nc_ohc=gLl6j-y-NpsQ7kNvwHTutr_&_nc_oc=Ado-veRKfTwwMQFcWDGYVt50XmHRAM06TS3gLDNoWSM8SexC8vsPA0fPtZMKzObjjX4&_nc_zt=24&_nc_ht=scontent.cdninstagram.com&_nc_ss=7b3a8&_nc_ct=RQosPBUCFQIAAAA&oh=00_AQVxFj8GgU8EW_VMY2aHQAGT7dKUehqx_ItfJTgFt-X7jg&oe=6B132CDD",
+              "id": "63652440465",
+              "username": "ronaldtran_com",
+              "pk": "63652440465"
+            },
+            "buddy_application_form_reply_info": null,
+            "algo_tweaks_info": null,
+            "text_fragments": {
+              "fragments": [
+                {
+                  "fragment_type": "plaintext",
+                  "link_fragment": null,
+                  "mention_fragment": null,
+                  "plaintext": "Bớt canh token, chuyển sang canh giờ kẻo hỏi một câu rồi tò mò thêm mười câu =)))",
+                  "looking_for_recs_fragment": null,
+                  "cashtag_fragment": null,
+                  "inline_sticker_fragment": null,
+                  "math_fragment": null,
+                  "linkified_web_url": null,
+                  "linkified_in_app_url": null,
+                  "styling_info": null
+                }
+              ]
+            },
+            "is_meta_ai_reply_learn_more_cta_enabled": false,
+            "reply_to_author": {
+              "profile_pic_url": "https://scontent.cdninstagram.com/v/t51.2885-19/447752238_1921134761681991_8011275277216545701_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=102&ig_cache_key=GC4osBpHJAkLQ9MGAKV7XEhrxC1vbkULAAAB1501500j-ccb7-5&ccb=7-5&_nc_sid=43db74&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy45NjAuQzMifQ%3D%3D&_nc_ohc=gLl6j-y-NpsQ7kNvwHTutr_&_nc_oc=Ado-veRKfTwwMQFcWDGYVt50XmHRAM06TS3gLDNoWSM8SexC8vsPA0fPtZMKzObjjX4&_nc_zt=24&_nc_ht=scontent.cdninstagram.com&_nc_ss=7b3a8&_nc_ct=RQosPBUCFQIAAAA&oh=00_AQVxFj8GgU8EW_VMY2aHQAGT7dKUehqx_ItfJTgFt-X7jg&oe=6B132CDD",
+              "username": "ronaldtran_com",
+              "id": "63652440465"
+            },
+            "reply_to_post_id": "4041755062343045369",
+            "system_status_message": null,
+            "private_reply_partner": {
+              "username": "ronaldtran_com",
+              "id": "63652440465"
+            },
+            "fediverse_info": {
+              "is_federated": false,
+              "enqueued_for_federation": false,
+              "federated_like_count": null
+            },
+            "community_badge": null,
+            "author_context_pill": null,
+            "is_liked_by_root_author": false,
+            "pinned_post_info": {
+              "is_pinned_to_parent_post": false,
+              "is_pinned_to_profile": false
+            },
+            "is_post_unavailable": false,
+            "post_tombstone_info": null,
+            "reply_cover_hush_info": null,
+            "reply_level": 1
+          },
+          "reply_to_post": null,
+          "replied_to_post": null,
+          "reply_to_id": null,
+          "reply_to_media_id": null,
+          "root_post": null,
+          "root_thread": null,
+          "root_post_id": null,
+          "root_thread_id": null
+        }
+      ],
+      "root_aliases": [
+        {
+          "code": "DgXMtCoGBD5",
+          "id": "4041755062343045369_63652440465",
+          "pk": "4041755062343045369",
+          "text_post_app_info": {
+            "show_header_follow": true,
+            "is_reply": false,
+            "id": "XDTTextPostAppMediaInfo:18199883845393899",
+            "maybe_show_meta_ai_reply_bot_upsell": false,
+            "best_of_threads_attachment_info": null,
+            "ultra_carousel_card_type": null,
+            "is_markup": false,
+            "hush_info": null,
+            "attachment_tombstone_info": null,
+            "profile_update_attachment_info": null,
+            "chat_quote_attachment_info": null,
+            "custom_feed_preview_info": null,
+            "platform_podcast_episode_info": null,
+            "platform_podcast_info": null,
+            "link_preview_attachment": null,
+            "link_preview_response": null,
+            "linked_inline_media": null,
+            "snippet_attachment_info": null,
+            "search_trend_info_from_link_preview": null,
+            "game_score_share_info": null,
+            "public_view_count_card_attachment_info": null,
+            "community_emoji_update_attachment_info": null,
+            "community_entity_card_info": null,
+            "community_champion_card_attachment_info": null,
+            "community_voting_progress_attachment_info": null,
+            "community_founding_member_card_attachment_info": null,
+            "prompt_card_attachment_info": null,
+            "scorecard_attachment_info": null,
+            "sport_team_allegiance_card_attachment_info": null,
+            "stitched_attachment_info": null,
+            "ama_info": null,
+            "is_ghost_post": false,
+            "reply_approval_info": {
+              "pending_reply_status": null,
+              "pending_reply_count": null,
+              "ignored_reply_count": null
+            },
+            "share_info": {
+              "can_quote_attachment": "not_applicable",
+              "quoted_attachment_post": null,
+              "is_reposted_by_viewer": false,
+              "can_quote_post": true,
+              "quoted_post": null,
+              "quoted_attachment_author_attribution_allowed": true,
+              "quoted_attachment_post_unavailable": false,
+              "reposted_post": null
+            },
+            "tappable_elements": [],
+            "is_spoiler_media": false,
+            "self_thread_info": {
+              "self_thread_length": 1,
+              "id": "17909018088354211",
+              "post_position_in_self_thread": 1
+            },
+            "is_pinched": false,
+            "special_effects_enabled_str": "",
+            "reply_control": "everyone",
+            "tag_header": null,
+            "custom_like": null,
+            "direct_reply_count": 1,
+            "has_viewer_replied": false,
+            "can_reply": true,
+            "gen_ai_reply_bot_on_media_deny_reason": "NONE",
+            "ghost_post_exp_time_ms": null,
+            "ghost_post_approximate_like_count_str": null,
+            "ghost_post_reply_type": null,
+            "ghost_post_approximate_reply_count_str": "NONE",
+            "post_author_reachability_status": null,
+            "repost_count": 0,
+            "quote_count": 0,
+            "reshare_count": null,
+            "can_private_reply": false,
+            "buddy_application_form_info": null,
+            "root_post_author": null,
+            "buddy_application_form_reply_info": null,
+            "algo_tweaks_info": null,
+            "text_fragments": {
+              "fragments": [
+                {
+                  "fragment_type": "plaintext",
+                  "link_fragment": null,
+                  "mention_fragment": null,
+                  "plaintext": "Tự dưng ChatGPT tặng gói business. \nCảm giác xài AI ko cần ngó giới hạn token, nó đẽ.....",
+                  "looking_for_recs_fragment": null,
+                  "cashtag_fragment": null,
+                  "inline_sticker_fragment": null,
+                  "math_fragment": null,
+                  "linkified_web_url": null,
+                  "linkified_in_app_url": null,
+                  "styling_info": null
+                }
+              ]
+            },
+            "is_meta_ai_reply_learn_more_cta_enabled": false,
+            "reply_to_author": null,
+            "reply_to_post_id": null,
+            "system_status_message": null,
+            "private_reply_partner": {
+              "username": "ronaldtran_com",
+              "id": "63652440465"
+            },
+            "fediverse_info": {
+              "is_federated": false,
+              "enqueued_for_federation": false,
+              "federated_like_count": null,
+              "reply_instance_count": null,
+              "fediverse_reply_count": null,
+              "reply_owner_profile_pic_uris": null
+            },
+            "community_badge": null,
+            "author_context_pill": null,
+            "is_liked_by_root_author": false,
+            "pinned_post_info": {
+              "is_pinned_to_parent_post": false,
+              "is_pinned_to_profile": false
+            },
+            "is_post_unavailable": false,
+            "post_tombstone_info": null,
+            "best_of_threads_info": null,
+            "show_podcast_link": false,
+            "is_ama_post": false,
+            "is_reply_approval_enabled": false,
+            "related_trends_info": null
+          }
+        }
+      ],
+      "canonical_observation_found": false,
+      "ancestry": [
+        {
+          "path": [
+            27,
+            "require",
+            0,
+            3,
+            0,
+            "__bbox",
+            "require",
+            0,
+            3,
+            1,
+            "__bbox",
+            "result",
+            "data",
+            "media",
+            "text_post_app_info",
+            "direct_replies",
+            "edges",
+            0,
+            "node",
+            "posts",
+            "edges",
+            0,
+            "node"
+          ],
+          "parents": [
+            {
+              "keys": [
+                "node",
+                "cursor"
+              ],
+              "relation_fields": {}
+            },
+            {
+              "keys": [
+                "fetch_token",
+                "posts",
+                "post_ids",
+                "__typename"
+              ],
+              "relation_fields": {}
+            },
+            {
+              "keys": [
+                "edges",
+                "page_info"
+              ],
+              "relation_fields": {}
+            },
+            {
+              "keys": [
+                "node",
+                "replies_facepile"
+              ],
+              "relation_fields": {}
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "completed_at": "2026-11-30T13:06:48.345582+00:00",
+  "profile_unlocked": true,
+  "action_unchanged": true
+}

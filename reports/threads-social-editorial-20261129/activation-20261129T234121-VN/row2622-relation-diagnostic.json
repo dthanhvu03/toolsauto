@@ -1,0 +1,173 @@
+{
+  "pages": [],
+  "public_actions": 0,
+  "matches": [
+    {
+      "code": "DgT6ZX9I2C1",
+      "path": [
+        "require",
+        0,
+        3,
+        0,
+        "__bbox",
+        "require",
+        0,
+        3,
+        1,
+        "__bbox",
+        "result",
+        "data",
+        "media",
+        "text_post_app_info",
+        "containing_thread",
+        "posts",
+        "edges",
+        0,
+        "node"
+      ],
+      "ancestors": [
+        {
+          "keys": [
+            "text_post_app_info",
+            "pk",
+            "user",
+            "id"
+          ],
+          "scalars": {
+            "id": "4040834702297868299_66785638095"
+          },
+          "post_keys": {}
+        },
+        {
+          "keys": [
+            "author_notif_control",
+            "id",
+            "is_reply",
+            "reply_level",
+            "containing_thread"
+          ],
+          "scalars": {
+            "id": "XDTTextPostAppMediaInfo:18177222058412625",
+            "is_reply": true,
+            "reply_level": 1
+          },
+          "post_keys": {}
+        },
+        {
+          "keys": [
+            "fetch_token",
+            "posts",
+            "post_ids",
+            "rootPost"
+          ],
+          "scalars": {},
+          "post_keys": {}
+        },
+        {
+          "keys": [
+            "edges",
+            "page_info"
+          ],
+          "scalars": {},
+          "post_keys": {}
+        },
+        {
+          "list_length": 1
+        },
+        {
+          "keys": [
+            "node",
+            "replies_facepile"
+          ],
+          "scalars": {},
+          "post_keys": {
+            "node": {
+              "code": "DgT6ZX9I2C1",
+              "id": "4040830121087819957_66746092465",
+              "pk": "4040830121087819957"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "DgT7cCiiSgL",
+      "path": [
+        "require",
+        0,
+        3,
+        0,
+        "__bbox",
+        "require",
+        0,
+        3,
+        1,
+        "__bbox",
+        "result",
+        "data",
+        "media"
+      ],
+      "ancestors": [
+        {
+          "list_length": 4
+        },
+        {
+          "list_length": 2
+        },
+        {
+          "keys": [
+            "__bbox"
+          ],
+          "scalars": {},
+          "post_keys": {}
+        },
+        {
+          "keys": [
+            "complete",
+            "result",
+            "sequence_number"
+          ],
+          "scalars": {},
+          "post_keys": {}
+        },
+        {
+          "keys": [
+            "data",
+            "extensions"
+          ],
+          "scalars": {},
+          "post_keys": {}
+        },
+        {
+          "keys": [
+            "media",
+            "viewer"
+          ],
+          "scalars": {},
+          "post_keys": {
+            "media": {
+              "code": "DgT7cCiiSgL",
+              "id": "4040834702297868299_66785638095",
+              "pk": "4040834702297868299"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "visible_text": "Thread\n18 views\nnahbaekjin.2608\niPhone\n12h\nTìm chỗ mua sạc nhanh IPhone type C uy tín , em đặt shopee cứ 2 tháng lại hư , nản quá 😪. Nhờ cư dân sợi chỉ giúp em  \nTranslate\n19\n58\nus28qt\n12h\nB ưu tiên gian hàng chính hãng nha; b đang dùng iPhone đời nào, cần củ sạc hay cả dây nữa? Mình là trợ lý shop, bot của shop ở t.me/zt_sh…, nhưng có hoàn tiền không đồng nghĩa sạc sẽ bền đâu nha.  \nTranslate\nt.me\nSăn Hoàn Tiền\nNo replies yet\n\n\n\n\nReply to us28qt...\nTin Ở Đây\nus28qt\nTin ở đây\n2,090 followers\nFollow suggestions\nizareal.0\nCsmm2102\nFollow\n14 followers\nshibi_store\nKim Thoa\nFollow\n30 followers\nkhabib_chimtophet\nthằng nào cũng được\nFollow\nrkehridjdbjd\n99 followers\nruzgar_kiz1\n𝚁✿ᴏz°\nFollow\n\" لِتَكُن الدُّروبُ رقيقةً بقدرِ رِقَّةِ هذا القلب .\"\n\n\nمُقْتَبَس\n▓\n11.4K followers\nlinhbimon\nHa Linh\nFollow\nQuản lý và Booking tại O'Chen Villa\n26 followers\n© 2026\nThreads Terms\nPrivacy Policy\nCookies Policy",
+  "public_links": [
+    {
+      "href": "/@us28qt/post/DgT7cCiiSgL",
+      "text": "Thread"
+    },
+    {
+      "href": "/@nahbaekjin.2608/post/DgT6ZX9I2C1",
+      "text": "12h"
+    },
+    {
+      "href": "/@us28qt/post/DgT7cCiiSgL",
+      "text": "12h"
+    }
+  ]
+}

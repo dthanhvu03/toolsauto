@@ -1,0 +1,43 @@
+{
+  "verified_at_vn": "2026-11-29T14:15:53.058334+07:00",
+  "plan_id": "PLAN-201",
+  "task_id": "TASK-086",
+  "adr_id": "ADR-071",
+  "status": "draft_for_owner_review",
+  "execution_authorized": false,
+  "implementation_performed": false,
+  "public_actions_performed_by_planning": 0,
+  "process_operations": 0,
+  "model_calls": 0,
+  "source_or_config_files_modified": 0,
+  "source_hashes_compared": 28,
+  "source_hashes_unchanged": true,
+  "new_source_modules_created": 0,
+  "acceptance_criteria_plan_task_match": 12,
+  "original_drafts": 8,
+  "output_copies_byte_match": true,
+  "prior_handoff_preserved": true,
+  "document_whitespace_check": true,
+  "git_diff_check_exit": 0,
+  "planning_reviews": {
+    "planning_reviewer": "Codex independent plan_guardrails_review",
+    "initial_findings": [
+      "canonical/native fence and guard-capable rollback",
+      "neutral action authorization",
+      "rolling-budget windows and historical dedupe",
+      "new-original attempt proof vs stale identical body"
+    ],
+    "resolved": true,
+    "reviewer_final": "All four findings addressed; no remaining material planning contradiction within revisions",
+    "content_reviewer": "Codex independent plan_content_selection",
+    "content_result": "No required corrections within cached-corpus review; shortlistC05/C01/C03/C07 coherent; no global uniqueness/engagement claim",
+    "not_anti_signoff": true,
+    "not_owner_content_approval": true
+  },
+  "future_tests_executed": false,
+  "ownerratings": null,
+  "output_files": [
+    "/mnt/c/Users/Admin/Documents/Codex/2026-11-29/p-l-i-l-i-ch-2/outputs/PLAN-201-tuong-tac-va-content-us28qt.md",
+    "/mnt/c/Users/Admin/Documents/Codex/2026-11-29/p-l-i-l-i-ch-2/outputs/CONTENT-201-8-ban-nhap-us28qt.md"
+  ]
+}

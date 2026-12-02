@@ -358,15 +358,12 @@ def test_adversarial_adapter_publish_resilience_facebook_failing_ai(monkeypatch)
 
     assert result.ok is True
     assert result.external_post_id == "fb_p_resilient_01"
-    # Fallback comment was assigned and passed to client.create_post
-    assigned_fc = result.details["firstComment"]
-    assert assigned_fc in FALLBACK_STARTER_COMMENTS
-    assert len(assigned_fc) <= 150
+    assert result.details["firstComment"] is None
 
     client.create_post.assert_called_once()
     kwargs = client.create_post.call_args.kwargs
     assert kwargs["service"] == "facebook"
-    assert kwargs["first_comment"] == assigned_fc
+    assert kwargs["first_comment"] is None
 
 
 def test_adversarial_adapter_publish_resilience_facebook_2000char_ai(monkeypatch):
@@ -396,12 +393,10 @@ def test_adversarial_adapter_publish_resilience_facebook_2000char_ai(monkeypatch
     result = adapter.publish(job)
 
     assert result.ok is True
-    assigned_fc = result.details["firstComment"]
-    assert len(assigned_fc) <= 150
-    assert assigned_fc.endswith("...")
+    assert result.details["firstComment"] is None
 
     kwargs = client.create_post.call_args.kwargs
-    assert len(kwargs["first_comment"]) <= 150
+    assert kwargs["first_comment"] is None
 
 
 def test_adversarial_adapter_publish_tiktok_strict_omission_under_pressure(monkeypatch):

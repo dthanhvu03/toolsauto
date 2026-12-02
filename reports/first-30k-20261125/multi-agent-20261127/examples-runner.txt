@@ -1,0 +1,150 @@
+"""PLAN199 examples: all model/browser/claim/record calls are fakes."""
+import copy
+import hashlib
+import importlib.util
+import json
+import socket
+import tempfile
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import pytest
+
+out=Path('reports/first-30k-20261125/multi-agent-20261127')
+attempts=[]
+def deny(*a,**kw):
+    attempts.append('denied')
+    raise AssertionError('live sockets forbidden in offline agent examples')
+socket.socket.connect=socket.socket.connect_ex=deny
+spec=importlib.util.spec_from_file_location('four_agent_examples','tests/test_morning_shift.py')
+t=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(t)
+a,s=t.agents,t.shift
+now=datetime(2026,11,27,5,tzinfo=timezone.utc)
+cases=[]
+
+def summarize(result,state,calls):
+    job=state['agent_runs'][-1]
+    return {'outcome':result['outcome'],'analysis':result['analysis'],'original_ids':result['original_ids'],
+            'metadata':result['metadata'],'role_calls':[{'role':c['role'],'max_output_tokens':c['max_output_tokens'],
+            'prompt_sha256':hashlib.sha256(c['prompt'].encode()).hexdigest()} for c in calls],
+            'handoffs':copy.deepcopy(job['stages']),'job_status':job['status']}
+
+def draft_for(result,state):
+    record=result['analysis']['records'][result['analysis']['choose']-1]
+    source=result['sources'][result['analysis']['choose']-1]
+    item=t._draft(lane='shopee',post_url=source['post_url'],author=source['author'],
+                  content=source['raw_content'],text=record['reply'],link='',matched_name='',
+                  reason=record['reason'],action=record['action'],action_schema=2,decision=record,
+                  saved_at=now.isoformat(),context_read_at=now.isoformat(),
+                  parent_text='',context_more='',shift_started_at=state['started_at'])
+    state['ready']=item
+    assert a.bind_draft(state,result['run_id'],item,persist=lambda:None,clock=lambda:now)
+    return item
+
+with tempfile.TemporaryDirectory(prefix='plan199-examples-') as folder:
+    path=Path(folder)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(s,'STATE',path/'fake-state.json')
+        mp.setattr(s,'load_deals',lambda _now:[])
+        mp.setattr(s,'load_offers',lambda:[])
+        mp.setattr(s,'action_policy',lambda *_a:{'allowed':True,'blocked':[]})
+        log=type('Log',(),{'info':lambda *_a,**_k:None,'warning':lambda *_a,**_k:None})()
+        for uncertain in [False,True]:
+            result,state,calls=t._four_agent_run(now=now)
+            item=draft_for(result,state)
+            replay=copy.deepcopy(item)
+            counts={'claims':0,'records':0}
+            proof={'author':'us28qt','content':item['text'],'parent_code':s._post_code(item['post_url']),
+                   'parent_source':'reply_relation'}
+            browser=t._FakeBrowser(result=None if uncertain else 'https://www.threads.com/@us28qt/post/OFFLINE199',
+                                   proof=proof)
+            def claim(_item):
+                counts['claims']+=1
+                return {'submit_permitted':True,'slot':'offline199-slot'}
+            def record(*_a):
+                counts['records']+=1
+                return {'status':'posted_verified'}
+            sent=s.execute_ready(state,log,end=now+timedelta(hours=1),browser_factory=t._factory(browser),
+                                 gate=lambda:False,claimer=claim,recorder=record,clock=lambda:now)
+            observed=summarize(result,state,calls)
+            if uncertain:
+                assert not sent and state['ready']['phase']=='unknown' and counts=={'claims':1,'records':0}
+            else:
+                assert sent and state['ready'] is None and counts=={'claims':1,'records':1}
+                state['ready']=replay
+            sent_again=s.execute_ready(state,log,end=now+timedelta(hours=1),browser_factory=t._factory(browser),
+                                       gate=lambda:False,claimer=claim,recorder=record,clock=lambda:now)
+            assert not sent_again and browser.calls==1 and counts['claims']==1
+            observed.update(case='uncertain_action_no_replay' if uncertain else 'four_roles_verified_fake_action',
+                            simulated_only=True,fake_browser_calls=browser.calls,fake_counts=counts,
+                            replay_executor_result=sent_again,final_ready_phase=(state.get('ready') or {}).get('phase'))
+            cases.append(observed)
+
+    sources=[t._four_agent_source(i) for i in range(1,4)]
+    result,state,calls=t._four_agent_run(sources,keep=[2,3],now=now)
+    assert result['original_ids']==[2,3] and len(result['analysis']['records'])==2
+    cases.append(dict(case='filter_id_mapping',**summarize(result,state,calls)))
+
+    scenarios=[
+        ('coordinator_rest',{'coordinator':{'decision':'rest','reason':'Chưa có đóng góp mới, nghỉ lượt này.'}},None,1),
+        ('filtered_out',{},[],2),
+        ('classifier_invalid_json',{'classifier':'not JSON'},None,3),
+        ('wrapped_timeout',{'coordinator':RuntimeError('RouteError ReadTimeout')},None,1)]
+    for name,overrides,keep,count in scenarios:
+        result,state,calls=t._four_agent_run(now=now,overrides=overrides,keep=keep)
+        assert len(calls)==count and not result['analysis']['records']
+        cases.append(dict(case=name,**summarize(result,state,calls)))
+
+    source=t._four_agent_source()
+    model,calls=t._four_agent_model([source])
+    state=t._four_agent_state(now)
+    interrupted=[False]
+    checkpoint=path/'restart.json'
+    def persist_before_crash():
+        checkpoint.write_text(json.dumps(state),encoding='utf-8')
+        job=state['agent_runs'][-1]
+        if len(job['stages'])==1 and len(job['calls'])==1 and not interrupted[0]:
+            interrupted[0]=True
+            raise SystemExit('offline crash at completed coordinator checkpoint')
+    try:
+        a.run_pipeline([source],lane='shopee',account='us28qt',state=state,persist=persist_before_crash,
+                       model_call=model,clock=lambda:now,context={'query':'tai nghe','stage':'search'})
+    except SystemExit:
+        pass
+    assert interrupted[0] and len(calls)==1
+    restored=json.loads(checkpoint.read_text())
+    snapshot=a.resume_snapshot(restored,lane='shopee',account='us28qt',clock=lambda:now)
+    assert snapshot and not snapshot['error']
+    model_after,after_calls=t._four_agent_model([source])
+    resumed=a.run_pipeline(snapshot['sources'],lane='shopee',account='us28qt',state=restored,
+                           persist=lambda:None,model_call=model_after,clock=lambda:now,context=snapshot['context'])
+    assert resumed['run_id']==snapshot['run_id'] and len(after_calls)==3 and resumed['analysis']['status']=='valid'
+    cases.append(dict(case='restart_reuses_coordinator',prior_requests=1,remaining_requests=3,
+                      original_run_reused=True,**summarize(resumed,restored,calls+after_calls)))
+
+assert not attempts
+names=['reports/first-30k-20261125/morning_agents.py','reports/first-30k-20261125/morning_shift.py','tests/test_morning_shift.py']
+report={'generated_at':datetime.now(timezone.utc).isoformat(),'synthetic_clock':now.isoformat(),
+        'simulated_only':True,'case_count':len(cases),'socket_connection_attempts':len(attempts),'cases':cases,
+        'source_hashes':{n:hashlib.sha256(Path(n).read_bytes()).hexdigest() for n in names}}
+(out/'examples.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+f=chr(96)*3
+lines=['# PLAN199 — bốn agent phối hợp: ví dụ cô lập','',
+       'Tất cả model/browser/claim/record đều giả; state chỉ trong TemporaryDirectory. posted_verified trong ví dụ là mô phỏng. Không có bài gửi, model call hoặc tiền thật.','',
+       'Lệnh thực tế:',f+'sh','PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < reports/first-30k-20261125/multi-agent-20261127/examples-runner.txt',f,'']
+for case in cases:
+    lines+=['## '+case['case'],'']
+    compact={k:v for k,v in case.items() if k not in {'handoffs','analysis'}}
+    compact['final_decision']=case['analysis']
+    lines+=[f+'json',json.dumps(compact,ensure_ascii=False,indent=2),f,'']
+    if case['case']=='four_roles_verified_fake_action':
+        lines+=['Đầu ra đã kiểm tra của từng role:',f+'json',
+                json.dumps([{'role':h['role'],'payload':h['payload']} for h in case['handoffs']],ensure_ascii=False,indent=2),f,'']
+lines+=['Chi tiết handoff hashes/payload và source hashes trong examples.json.','',
+        'Socket connection attempts: 0. Synchronous HTTP180s là admission/postreturn deadline, không phải hard wall-clock cancellation.']
+(out/'EXAMPLES.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
+print('FOUR_AGENT_EXAMPLES='+str(len(cases)))
+for case in cases:
+    print(case['case']+': '+case['analysis']['status']+'; role_requests='+str(len(case['role_calls'])))
+print('SOCKET_ATTEMPTS='+str(len(attempts)))
+

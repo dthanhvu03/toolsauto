@@ -1,0 +1,60 @@
+--- /home/vu/toolsauto/reports/threads-social-editorial-20261129/publication-budget-fix-20261130T172300-VN/before-second-patch/tests/test_threads_public_actions.py	2026-11-30 10:27:25.947794678 +0000
++++ /home/vu/toolsauto/tests/test_threads_public_actions.py	2026-11-30 10:55:34.802573641 +0000
+@@ -570,7 +570,7 @@
+     elif which == "fanout":
+         payloads = [{"post": node(), "metadata": [0] * (driver.CONTEXT_MAX_NODES + 1)}]
+     else:
+-        payloads = [{"metadata": [0] * (driver.CONTEXT_MAX_NODES + 1)}, node()]
++        payloads = [{"metadata": "x" * (driver.PUBLICATION_MAX_SCREEN_CHARS + 1)}, node()]
+     with pytest.raises(ValueError, match="publication_budget"):
+         driver._publication_nodes(payloads)
+     assert "Threads publication held (publication_budget" in caplog.text
+@@ -600,3 +600,48 @@
+ def test_publication_existing_payload_and_post_limits_remain_usable_at_boundary():
+     assert len(driver._publication_nodes([node(str(i)) for i in range(16)])) == 16
+     assert len(driver._publication_nodes([[node(str(i)) for i in range(128)]])) == 128
++
++
++@pytest.mark.parametrize("noisy_at", ["before", "after", "both"])
++def test_original_real_driver_large_nonpost_background_json_keeps_fence_and_proof(stores, monkeypatch, noisy_at):
++    social, _ = stores
++    action = prepared(stores, lane="original", projection="own")
++    browser, page, _ = browser_fixture(monkeypatch)
++    browser.live_handle = lambda: "us28qt"
++    noise = {"data": {"viewer": {"edges": list(range(driver.CONTEXT_MAX_NODES + 1))}}}
++    navigate = page.goto
++
++    def capture_before(url, **kwargs):
++        navigate(url, **kwargs)
++        if noisy_at in {"before", "both"}:
++            browser._payloads.append(noise)
++
++    page.goto = capture_before
++    clicks = []
++
++    def capture_after():
++        assert social.get_action("a")["state"] == "submitting"
++        clicks.append(1)
++        if noisy_at in {"after", "both"}:
++            browser._payloads.append(noise)
++        browser._payloads.append(node(text=action["text"]))
++
++    page.on_click = capture_after
++    result = publish(social, action, browser)
++    assert result.status == "posted" and result.submitted and len(clicks) == len(page.clicks) == 1
++    assert social.get_action("a")["proof"]["verified"] is True and not social.unsettled("us28qt")
++    assert publish(social, action, browser).status == "held" and len(page.clicks) == 1
++
++
++@pytest.mark.parametrize("bad", [float("nan"), object(), {"cycle": None}])
++def test_publication_json_screen_encoding_uncertainty_never_drops_payload(bad):
++    if isinstance(bad, dict):
++        bad["cycle"] = bad
++    with pytest.raises(ValueError, match="publication_budget_screen_encoding"):
++        driver._publication_nodes([node(), {"background": bad}])
++
++
++def test_publication_json_screen_has_total_character_budget(monkeypatch):
++    monkeypatch.setattr(driver, "PUBLICATION_MAX_SCREEN_CHARS", 200)
++    with pytest.raises(ValueError, match="publication_budget_screen_chars"):
++        driver._publication_nodes([{"background": "x" * 120}, {"background": "y" * 120}])

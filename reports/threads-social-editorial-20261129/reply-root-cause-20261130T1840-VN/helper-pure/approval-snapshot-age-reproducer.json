@@ -1,0 +1,62 @@
+{
+  "observed_at": "2026-11-30T11:42:30.407252+00:00",
+  "mode": "Pure diagnostic on a real persisted draft with a reconstructed matching snapshot; fake approval store; no model/network/browser/process/config/production DB writes.",
+  "limitations": "Snapshot age is controlled synthetic input. This proves causal behavior of the current functions, not the exact unpersisted observed_at of historical drafts.",
+  "action_key": "opener:us28qt:DgXP6Iyk_Aj",
+  "action_created_at": "2026-11-30T11:41:58.014816+00:00",
+  "state": "draft",
+  "cases": [
+    {
+      "snapshot_age_seconds": 0,
+      "context_hold_reason": null,
+      "receipt_valid": true,
+      "autoapproval_result": true,
+      "approve_method_calls": 1
+    },
+    {
+      "snapshot_age_seconds": 59,
+      "context_hold_reason": null,
+      "receipt_valid": true,
+      "autoapproval_result": true,
+      "approve_method_calls": 1
+    },
+    {
+      "snapshot_age_seconds": 60,
+      "context_hold_reason": null,
+      "receipt_valid": true,
+      "autoapproval_result": true,
+      "approve_method_calls": 1
+    },
+    {
+      "snapshot_age_seconds": 61,
+      "context_hold_reason": "context_observation_stale",
+      "receipt_valid": false,
+      "autoapproval_result": false,
+      "approve_method_calls": 0
+    },
+    {
+      "snapshot_age_seconds": 90,
+      "context_hold_reason": "context_observation_stale",
+      "receipt_valid": false,
+      "autoapproval_result": false,
+      "approve_method_calls": 0
+    },
+    {
+      "snapshot_age_seconds": 180,
+      "context_hold_reason": "context_observation_stale",
+      "receipt_valid": false,
+      "autoapproval_result": false,
+      "approve_method_calls": 0
+    }
+  ],
+  "source_chain": [
+    "worker.py:816-817 60 second snapshot freshness",
+    "worker.py:1104 awaits plan_conversation before autoapproval",
+    "conversation.py:275,304,312 serial source-policy/planner/output-policy model calls",
+    "worker.py:1139 passes the original snapshot to autoapproval",
+    "worker.py:1087 revalidates receipt using original snapshot",
+    "worker.py:899-903 calls _social_context, which applies freshness",
+    "worker.py:1099-1101 does not revisit an existing action",
+    "tests/test_threads_growth.py:4011-4039 explicitly expects61s stale_context to remain draft"
+  ]
+}

@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 
 from cashback_bot import insights
 from cashback_bot.admin.ui.glossary import MONEY_HOME, OWNER_REAL, OWNER_SOON
-from cashback_bot.admin.ui.views import customer_money_lines
+from cashback_bot.admin.ui.views import customer_money_lines, unbilled_line
 from cashback_bot.db import TrackingRepository
 from cashback_bot.messages import BotReply, fit_html
 from cashback_bot.money import format_vnd
@@ -232,6 +232,17 @@ _DELIVERY = {"sent": "✅ đã giao tới khách", "pending": "⏳ chưa giao", 
              "failed": "🔴 gửi lỗi", "needs_review": "🟠 cần kiểm tra"}
 
 
+def _link_order_line(o: insights.LinkOrder) -> str:
+    head = f"• …{html.escape(o.order_sn[-8:])} · {html.escape(o.status)} · đặt {_when(o.purchase_time)}"
+    if o.complete_time:
+        head += f" · hoàn thành {_when(o.complete_time)}"
+    if o.owner is None:
+        return head + f"\n  Shopee báo {format_vnd(o.net)} · chưa ghi sổ"
+    booked = o.net if o.booked is None else o.booked
+    return (head + f"\n  Shopee báo <b>{format_vnd(booked)}</b> · khách <b>{format_vnd(o.cashback)}</b> · "
+            f"anh <b>{format_vnd(o.owner)}</b>")
+
+
 def link_text(d: insights.LinkDetail) -> str:
     lines = [_title("🔍 Tìm", f"Link {html.escape(d.sub_id or str(d.link_id))}").rstrip("\n"), ""]
     lines.append(f"👤 {html.escape(d.user)} · ID <code>{d.user_id}</code>")
@@ -246,8 +257,7 @@ def link_text(d: insights.LinkDetail) -> str:
     lines.append(f"👆 Click: {d.clicks}" + (f" · gần nhất {_when(d.last_click)}" if d.last_click else ""))
     lines.append("ⓘ Click lấy từ báo cáo Shopee, về trễ khoảng 1 ngày.")
     lines += ["", "📦 <b>Đơn</b>"]
-    lines += [f"• …{html.escape(o.order_sn[-8:])} · {html.escape(o.status)} · HH {format_vnd(o.net)} · đặt {_when(o.purchase_time)}"
-              + (f" · hoàn thành {_when(o.complete_time)}" if o.complete_time else "") for o in d.orders] or ["Chưa có."]
+    lines += [_link_order_line(o) for o in d.orders] or ["Chưa có."]
     lines += ["", "👛 <b>Sổ ví</b>"]
     lines += [f"• {'Thu hồi' if e.clawback else 'Phần khách'} {format_vnd(e.cashback)} · {html.escape(e.status)}"
               for e in d.entries] or ["Chưa có."]
@@ -282,6 +292,9 @@ def money_text(view: insights.Overview) -> str:
                      f"Shopee chuyển {format_vnd(snap.received_vnd)})")
     else:
         lines.append(f"💼 {OWNER_REAL}: chưa có kỳ Shopee nào khớp")
+    pending = unbilled_line(snap.customers)
+    if pending:
+        lines.append(pending + " — số dự kiến, chưa về tài khoản.")
     for p in snap.upcoming:
         if p.amount_vnd is not None:
             lines.append(f"⏳ {OWNER_SOON} kỳ {html.escape(p.period)}: {format_vnd(p.amount_vnd)} · anh ~{format_vnd(p.owner_vnd)}")

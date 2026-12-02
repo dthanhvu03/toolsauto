@@ -1,3 +1,953 @@
+## Session 2026-12-01T12:41:27.396514+07:00 — Interrupted reply-voice repair final verification/report completed
+
+Recovered linked chat after turn-limit failure; source repair/shadow/reload already complete. No additional source/test/config/model/browser/process/public-send/productionDB changes by this continuation. Fresh40/40releasehashesmatch; independentread-onlyCodexreviewnoblocker,notAnti/Claude signoff. Actualsavedwide1,235pass/3explicitlydeselected/0sockets; initial1,218pass/3fail are unchanged SimpleNamespace fixtures newly incompatible with the new helper/generation contract, NOTprovenpreexistingbaselinefailures.33specialized+6current-worker cap/unknownpass; commands/output/static in releaseevidence.
+
+Cachedshadow6contexts/21of24allowedcalls/4accept2hold, no publicactioninsertion. Growthreload alreadydone12:31:05VN/PID842338/restart8; no secondreload. Snapshot2026-12-01T12:39:22.114430+07:00:15/15checksPASS,samePIDonline,ACTIVE,40hashes/configroleslimits/#2622/nineotherprocessespreserved. Exact11:16unknown preserved/accountwideholdactive;31approved80draftlegacytexts/ledgerunchanged,noeligiblev2actions. Growthconversationupdatesnatural. Heartbeatage453.33s withinreported2700s,phaseworking,last_cycle=null; nofullcycle/longrun/publicstylequalityclaim.
+
+Actualstdoutreply_style_held confirms livegateexecuted. StdoutalsoXingchi400/9Router503upstream404;oneGemininativefallbacksuccess24.461s,nextinprogress;stderrdelta0doesNOTmean noerrors. Providerconfiguration unchanged. Proof `reports/threads-social-editorial-20261129/reply-voice-repair-20261201/REPORT.md`,continuation-runtime-final.json,continuation-independent-review.md andcontinuation-new-stdout.txt/stderr.txt. FullPLAN/TASKInProgress,pilotends06/12/2026 23:49:02VN. Nextkeepunknownhold; separateboundedreconciliation/fixtureupdateassignment ifpursued;ownerhumanratings/pilotoutcomes/Claudeverify/Antisignoffpending.
+
+**Execution Done. Cần Claude Code verify + handoff.** Boundedreplyvoice software/reload/initialruntime milestoneonly.
+
+## Session 2026-12-01T12:31:03.161729+07:00 — Voice repair cached shadow complete; authorized Growth reload
+
+Actual6cachedcontexts/21facadecalls (cap24,no retry),4newcandidatespassgeneration+semanticwritingreview,2held;no browser/send/productioninsertion. English86wordoldadvice→“Học phí tầm bao nhiêu một tháng thì thấy vừa sức?”; marriageadvice→“Nghỉ mà vẫn phải nghe ngóng xem con có cần gì không thì vẫn là đang trực thôi.” Marketingasksactualcareergoal,retirementcaseonecontextualbanter. One sourcepolicyinvalid holds beforedraft; wagecandidateheldatstylecheck. This is boundedsoftware/editorialsample,notownerhumanratings/livepublicproof/guarantee.
+
+Fresh7/7preflightPASS:40releasehashes,configroleslimits,ACTIVE,pilot,exactoldunknown/hold,legacygenerationnotselected. All5Growthtablefingerprintsunchangedsincesoftwarecheckpoint. Old31approved+80draftunchangedheld;noeligiblev2publicactioninproduction. OnlyGrowthreloadnowwithunknownholdretained;no force/retry/reset/reapproval. Proof cached-shadow.json,runtime-preflight.json,software-final-verification.json. FullPLAN/TASKInProgress.
+
+## Session 2026-12-01T12:25:08.101849+07:00 — Reply voice repair software verified; cached shadow in progress
+
+Exact3source/testfiles changed: conversation.py,worker.py,tests/test_threads_growth.py;37otherbaselinehashes protected. Existing production methods changed only planner and worker receipt/save/publish; context_fingerprint,acquisition,publisher/browser/proof/storage/config/Foundation untouched. New current-generation outer writing receipt binds draft/context/voice/history; generation and actualbeforeSubmit recheckhistory; legacyapprovedheldunchanged,eligiblefilterbeforeoldest20preventsstarvation.
+
+Failbefore20failed2pass→22pass; realvideo/loanparticleedge2fail9pass→final33reply_voicepass/0sockets; additional6realworker cap/unknownpass. Initialwide1218pass/3fail from unchanged SimpleNamespace-only harness; final1235pass/3explicitlydeselected/0sockets/exit0. Exception remains honest; no test-specific productionbypass/fourthfileedit. Ruff/compile/scopeddiffexit0,independentreviewnoblocker,notAntiClaudeSignoff. AlloldtestASTs unchangedexcept enhanced_phase6_model.
+
+Proof `reports/threads-social-editorial-20261129/reply-voice-repair-20261201/software-final-verification.json`,independent-review.md,pytest-regression-before.txt,pytest-edge-regression-before.txt,pytest-regression-final.txt,pytest-current-cap-regression.txt,pytest-wide-initial.txt,pytest-wide-final.txt. Existing11:16unknown exactrow preserved;Growthsafelystopped/PID0/profilefree. Cached6context/max24facadecallshadow authorizedabove running; no sends/DBmutation. Runtime reload/outcomes pending; fullPLAN/TASKInProgress.
+
+## Session 2026-12-01T12:06:58.863165+07:00 — Owner authorizes bounded reply voice and repetition repair
+
+Direct owner: “em tìm cách vá cho anh nhé ,, anh không muốn lặp lại đâu nhe”. Execute audited defect under PLAN-201, exactly three source/test files: conversation.py, worker.py, tests/test_threads_growth.py. Source/role/Foundation/proof snapshots saved in `reports/threads-social-editorial-20261129/reply-voice-repair-20261201` before changes. No voice.py/Foundation/provider/config/customer/UI edits. Owner is asking to implement the concrete audit proposal; no new general quota or publishing authority.
+
+Approach: bounded newest account-wide canonical delivered/unknown replies and current-generation pending replies, separate from semantic branch context; generation and actual pre-submit anti-repeat checks; concrete one-detail conversational voice instructions plus a bounded independent semantic writing review for newly generated replies. Keep exact/near/template checks distinct from model judgment; no model inside submit callback. Bind writing review to draft/context/voice/history; if history changes, hold for a new review before fresh context read. Guard quality errors fail closed. Keep context_fingerprint/version unchanged for acquisition; add reply-only generation fence in outer receipt. Legacy approved/draft texts remain untouched and unsendable under new generation; select eligible current-generation actions before oldest20 cap so old holds do not starve new actions. No rewrite/reset/reapprove/delete of existing rows.
+
+Write fail-before regressions first; fake model/tempDB/socket-deny suite, static/scoped AST and independent review. Check same-batch/cross-topic formula/exact/punctuation/near duplicates, newest history beyond200 rows, account/lane/version selection, history races at insertion and before submit, version/backlog hold, provider/JSON/voice/context/claim/proof/unknown protections. Runtime: pause onlyGrowth at profile-free/nochild/no-submitting unit boundary while existing exact11:16unconfirmed remains; reload only after proof, preserve that unknown byte-for-byte and account-wide hold. No forced public reply; no separate confirmation repair or reconciliation.
+
+Optional cached-content shadow after software proof: max6 historical contexts, max4 existing-use-case calls/context=24 total, no retry, no browser/send/production insertion; record actual calls and accept/hold samples. This is a software/editorial test, not owner ratings or proof of long-run style quality. Full PLAN/TASK InProgress; no commit/archive/signoff.
+
+## Session 2026-12-01T11:35:55.351752+07:00 — Owner-requested Threads reply voice and repetition audit
+
+Owner reports current replies feel too AI, lack Gen Z voice and resemble one another. Read-only sample: 5 canonical posted replies + latest 50 approved/draft (29 approved, 21 draft). No exact duplicates; 27/55 use =))), including 25/50 in backlog. Video/loan examples share “Có thêm… thì… dễ… hơn”; English advice is 86 whitespace words and marketing advice 93, contrasting with the 10-word casual wage reply. This supports inconsistent voice and recurring formulas, not a claim that every reply lacks casual voice.
+
+Confirmed gaps: no account-wide recent reply history; no reply text repetition or voice quality gate; voice adapter omits Foundation shapes and addressing examples. Owner instruction and rules DO reach the prompt. Rubric guidance/hash validation does not score writing quality. Five real receipt revalidations all PASS with zero socket attempts; 7 source/Foundation/role hashes unchanged. Evidence: `reports/threads-social-editorial-20261129/voice-audit-20261201/REPORT.md`, canonical-style-audit-summary.json, pure-logic-verification.json, source-evidence.txt and audit-final-state.json. No source/model/browser/process/production DB mutation in this audit.
+
+31 approved + 74 draft retain saved wording, so a prompt-only edit would not rewrite approved backlog. Next: Antigravity/owner to assign concrete scope for recent reply history, repetition/voice checks and handling older approved generations. Full voice adapter repair requires a declared scope beyond 3 files. No implicit code assignment or approval is claimed here.
+
+Separate runtime finding: PID 807168 online; NEW unknown opener:us28qt:DgXqruQElVS submitted 01/12 at 11:16:56 VN, error unconfirmed_observation. Keep account-wide hold; no resend/reset/reapproval. Earlier 11:09 automatic confirmation remains genuine but does not prove long-run reliability. Confirmation diagnosis is separate from this voice audit. Full PLAN-201/TASK-086 remain In Progress.
+
+**Execution Done. Cần Claude Code verify + handoff.** Audit only; voice repair not implemented.
+
+
+## Session 2026-12-01T11:12:39.062078+07:00 — PLAN-201 natural reply automatically confirmed after repair
+
+Completed interrupted owner-authorized Growth reload at11:07:27VN, PID807168; startup13/13checksPASS. New natural action `opener:us28qt:DgXqwg9gbwd` submitted11:09:40.258VN→posted11:09:54.851VN (14.592413s), permalink https://www.threads.com/@us28qt/post/DgZFpf0CWbA; unchanged strict stored-proof validator PASS. This is new automatic send+confirmation proof, distinct from old09:38reconciliation; no operator-forced send/retry/reset/reapproval. Final15/15checksPASS: samePIDonline/restartcount, sessionACTIVE, source38hashes/configroleslimits/#2622/9otherprocesses/oldreconciledaction preserved, canonical+legacyunsettled0,newstderr0. Runtime naturally changed another approved row as expected; initial preservation comparator is not a runtime-invariance requirement.
+
+Actual saved tests1199passed/0sockets/exit0 match current release; Ruff/compile/scopeddiffexit0; independentCodexreviewnoblocker(notAnti/Claudesignoff). Only reply production method changed in prior repair; no new source edits this continuation. Final heartbeat age231.4s within reported2700s, not180s; firstfullscanlast_cycle remainsnull. Twooldapprovedcontextchanged holds logged;32approvedremain. No claim allbacklogprocessed/longrunstability/pilotoutcomes. Keep pilot through06/12/2026 23:49:02VN, threeoriginalslots and shared20/24h+3/1hcaps; retain unknown holds. FullPLAN201/TASK086InProgress; voice/corpus/outcomes/AntiClaude gates pending.
+
+Actualcommands/output/proofs in `reports/threads-social-editorial-20261129/confirmation-repair-20261201T100740-VN/REPORT.md`, continuation-reload-command.json, continuation-initial-checks.json, continuation-natural-monitor.json, continuation-final.json and continuation-final-checks.json. Next observe natural pilot/fullcycle and scheduled original without forcedpublication; separately scope oldest20/legacyreceipts work if pursued. No otherrestart/config/customer/provider/DBdelete/commit/archive/signoff.
+
+**Execution Done. Cần Claude Code verify + handoff.** Confirmation-repair reload and one natural automatic-confirmation milestone only.
+
+## Session 2026-12-01T11:09:28.081191+07:00 — Strict confirmation repair loaded; startup verified
+
+Recovered interrupted repair without new source changes. Actual archived command/output in `pytest-wide-final.txt`: `venv/bin/python reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py tests/test_threads_growth.py tests/test_customer_acquisition.py tests/test_threads_social_policy.py tests/test_threads_conversation.py tests/test_threads_editorial.py tests/test_threads_social_config.py tests/test_threads_context_reader.py tests/test_threads_social_storage.py tests/test_threads_public_actions.py -q -p no:cacheprovider --tb=short` → `1199 passed in 33.45s`, `SOCKET_CONNECT_ATTEMPTS=0`, `VERIFY_EXIT=0`. Ruff/compile/scoped diff exit0. Current38 hashes match tested release; second independent Codex review no blocker (not Anti/Claude sign-off). Exactly3 authorized source/test files differ from pre-repair; only production method reply changed;10historical fixture assertions preserved. Existing09:38reply strictly reconciled earlier, no resend.
+
+Actual command `pm2 restart Threads_Growth` exit0 at11:07:27VN; newPID807168online. Initial13/13checksPASS at2026-12-01T11:07:59.792744+07:00: freshmatchingheartbeat/errornull, sessionACTIVE, config/roles/limits/38hashes/#2622/9otherprocesses unchanged, canonical+legacyunsettled0, targetpostedproofvalid, everyotherGrowthrow unchanged atstartup, newstderr0. Worker real logs show authenticated session and completedDMcheck0sent; natural fullcycle/newreplyconfirmation still pending. Evidence `reports/threads-social-editorial-20261129/confirmation-repair-20261201T100740-VN`: software-final-verification.json, continuation-reload-command.json, continuation-initial.json and continuation-initial-checks.json. No additional source/config/operatorpublicsend/DBreset/commit/archive/signoff. FullPLAN/TASK InProgress forpilot/review/outcomes.
+
+## Session 2026-12-01T11:07:26.079253+07:00 — Resume interrupted PLAN-201 confirmation-repair reload
+
+Owner asks to check linked chat operation. Full PLAN-201 and relevant RULES/WORKFLOW/ADR read; latest owner-authorized repair includes reload only Threads_Growth after software proof/reconciliation. Prior chat ended on conversation turn limit before reload, leaving worker stopped. Fresh seven preflight checks PASS: all38 exact release hashes, config/roles/limits unchanged, session ACTIVE, pilot active, target posted strictproof valid, canonical+legacy unsettled0, every other Growth row unchanged since reconciliation. Profile free/no competing process. Archived1199pass/0sockets/staticexit0 matches live source; second independent Codex review no blocker. Resume only existing Growth, no source edits or operator-forced public action. Full PLAN/TASK In Progress; natural automatic confirmation remains unproven. Proof: confirmation-repair-20261201T100740-VN/continuation-preflight.json and continuation-verified-release.json.
+
+## Session 2026-12-01T10:22:31.335538+07:00 — Test-only fixture isolation addendum within three-file repair limit
+
+Owner's remainingfixrequest also covers the one oldfixturefailure explicitlyreported beforetherequest. Reproducedtargettestnow1failed/0sockets because historical14/11Cashbot-onlyassertion reads currentowner-enabledbothbots runtimeJSON. Add ONLY tests/test_threads_growth.py::test_checkpoint_safeguards_1411 tocurrentrepair, total3source/testfiles (browser.py, publicactionstests,growthtests). Supply historicalroles in tmp_path JSON through existing explicit loaderpath; keep EVERYexistingassertion and all live roles/config unchanged. No productionfunctionfile added or assertion softened. Existingglobaljsonimport reused; no functionimport added. Fail-beforeoutput pytest-role-fixture-before.txt. Main strictpoll repair stayssame. No othercleanup/source/UI/provider/quota/batch changes.
+
+## Session 2026-12-01T10:13:22.831752+07:00 — Exact two-file strict reply confirmation polling repair authorized
+
+Direct ownerfixrequest applies remaining actualqueue blocker. Fresh10:10:58VN readonlypermalink https://www.threads.com/@us28qt/post/DgY7NVWmDAi proves exactus28qt/fullbody/reply/observednativeparentDgXiUPGk9sd and nativecreated09:38:27VN afterclaim09:38:26. BothunchangedstrictcanonicalvalidatorsPASS, unknownactionunchanged, profileclosed. No resubmit. Saved `reports/threads-social-editorial-20261129/confirmation-repair-20261201T100740-VN/live-readonly-parser-proof.json`.
+
+Independentpurefake reproducesdefect: composer clearsfirsttick, validnativeparent+replyarrivesecondtick; currentreply exitsafterfirsttick/singlestrictread/oneclick→None, advancingtick letsunchangedparsermatch. Actual09:38immediatepayloadnotpersisted; no solehistoricalcauseclaim. Exactsource/testscope browser.py::GrowthBrowser.reply plus tests/test_threads_public_actions.py. Guardedproofdict path polls strictobservations withinexisting25s bound; composer-clear/weakownpostcannotterminateguardedconfirmation. PreservelegacyproofNonebehavior,onehook/claim/click,no replay/fallbackafterambiguousclick,exactsender/body/parent/conflictchecks,session/publisherrors,timeout→unconfirmed andaccountwidehold. No parser/proofvalidator/worker/storage/config/quota/backlog changes. Test fixture may gainisolateddeterministicclock toverifytimeoutwithoutrealsleep; assertionsnotweakened.
+
+Fail-before regressions first: delayedresponse+embeddedproof,weakwrongparentcandidate/clearedcomposer,missing/ambiguous/conflictingproof,timeout/noretry andtempDBcanonicaltransitions. Independentreview+socketdeny/static/scopedAST+guardprotection, thenreconcileonlyexistingunknownwithgenuinesavedproof/review viafinish_action and reloadonlyGrowth. Stop alreadyprofilefree/unknownpreserved; donotclaimforcenewsend. Exact2filesbackedup; latestopenercapremoval andallother36sourcehashesprotected. FullPLAN/TASKInProgress; no commit/archive/signoff.
+
+## Session 2026-12-01T10:07:40.093374+07:00 — Owner requests remaining Threads Growth queue/confirmation repair
+
+Owner “vậy em fix cho anh dudwoj c” follows openercap removal. Fresh10:05VN shows real natural action opener:us28qt:DgXiUPGk9sd submitted09:38:26VN01/12, nowunconfirmed/unconfirmed_observation; newworker766008online, openercap removaloperational. Account-wideunknownhold correctly blocks laterpublicsends. Firstphase readonlydiagnosis/exclusivefreshproof; preserveunknown exactly, no resend/reset/reapproval. All38currentreleasehashesmatch. Evidence `reports/threads-social-editorial-20261129/confirmation-repair-20261201T100740-VN`.
+
+PauseonlyGrowth at verifiedprofilefree/nochild unitboundary with thisexactstableunconfirmed andnosubmitting (unknownhold alreadyfences allpubliclanes); no need clearunknown or wait fullscan. CapturepoststopDBsnapshot, use readonlybrowser (reply/create_post prohibited) to discover/read exactownreply and compareactualauthor/fullbody/nativeparent/root/time; canonicaloutcome transition only aftergenuine strictproof andindependentreview. Identify actualboundedsourcecause before repairamendment; no sourcefix yet assigned fromguess. Subsequent source/test scope will name <=3files/methods inPLAN beforecode, preservingoneclick/claim/context/strictproof/unknownholds andlatestcapremoval. No furtherquotachange/customer/provider/UI/DBdelete/commit/archive/signoff. FullPLAN/TASKInProgress.
+
+## Session 2026-12-01T09:36:46.044450+07:00 — Owner-requested opener subcap removal deployed and verified
+
+Direct owner “bỏ trần đi em” applied ONLY to opener-specific3/rolling24h ceiling. Exact3 source/testfiles worker.py/social_storage.py/tests/test_threads_social_storage.py; production onlypublish_social_actions+claim_action changed, other61+26methods protected/fullmoduleASTunchanged. Removed positiveopenerupperbound in workerpreflight and atomicclaim; positivecompatconfig3no longer ceiling; zero/negative stilllaneoff. Sharedreply20rolling24h/3rolling1h, followup2, original3VNday/slots/spacing/quiet/pilot/roles/context/identity/claim/strictproof/unknownholds preserved. Config/roleslimits unchanged intentionally.
+
+Actualproof fail-before3fail/1pass→fullstorage91pass/0sockets; wide1183pass/1sameknownCashbot-onlyrolefixturefailure/0sockets. Ruff/compile/diffexit0; independentCodexreviewnoblocker,notAnti/Claudesignoff. Only3authorizedhashes differ frombaseline; all38newreleasehashesmatch. Safe waiting2026-12-01T09:33:40.487390+07:00/heartbeat3.2s/nochildren/profilefree/unsettled0→stoponlyGrowth exit0old391869gone→restart2026-12-01T09:34:48.319000+07:00exit0newPID766008online. Startup10/10checksPASS; finalsamePID/heartbeat/errornull/stderr0/ACTIVE/38hashes/configroleslimits/nineotherprocesses/#2622verified. Finalunsettled0. No operatorpublicsend/DBwrite/reset/reapproval/forcedbacklog/otherrestart/commit/archive/signoff.
+
+Proof `reports/threads-social-editorial-20261129/remove-opener-subcap-20261201T091742-VN/REPORT.md`, regressions/wide/static/diff/review/release/watch/reload/runtime-initial.json/runtime-final.json. Chưa có vòng tự nhiên hoàn tất sau nạp (last_cycle=null). No newnaturalreply/fullend-to-endproofclaimed fromstartup; watchexistingpilot, preserveunknownhold. Oldest20batch/oldreceipts remainoutofscope. FullPLAN201/TASK086InProgress forpilot/review/outcomes.
+
+**Execution Done. Cần Claude Code verify + handoff.** Bounded opener-only subcap removal/runtime milestone.
+
+## Session 2026-12-01T09:17:42.543317+07:00 — Owner authorizes removal of separate opener3/rolling24h maximum
+
+Direct owner instruction “bỏ trần đi em”, following exact31approved diagnosis, authorizes removing ONLY the separate opener3/24h maximum. ExecutorCodex, PLAN201/TASK086 amendment. Sharedreply20rolling24h/3rolling1h, original3/dayVN+slots, followup2/24h, spacing/quiet/identity/role/pilot/topic/context/atomicclaim/strictproof/unconfirmedholds all preserved. No all-unlimited send permission. Existing social_openers_per_day=0 retains explicit lane-off compatibility; positive config values no longer impose an opener-specific maximum. Keep budget telemetry.
+
+Exact3 source/test files: app/features/threads/growth/worker.py (preflight removes positive upperbound while0off remains), app/features/threads/growth/social_storage.py (atomicclaim removes opener-onlycap), tests/test_threads_social_storage.py (tempSQLite and isolatedworker regression/guardproof). No fourthsource/test/config/UI/customer/providerfile, backlogreset/reapproval/forcedpublicsend/DBschema/delete/commit/archive/signoff. BackupWIP/protected38hashes/runtime/config snapshot `reports/threads-social-editorial-20261129/remove-opener-subcap-20261201T091742-VN`. Newregressions fail-before first, then minimal sourcepatch/offline/socketdeny checks + independentreview; reloadonlyGrowth at verifiedsafe waiting/browserfree/nounsettled boundary; observe existing naturalpilot withoutforcedsend. FullPLAN/TASKInProgress; scopeimplementation underway.
+
+## Session 2026-12-01T09:13:26.751258+07:00 — PLAN-201 approved backlog root cause: opener rolling24h cap exhausted
+
+Read-only owner-requested diagnosis of31approved. Direct actual SocialStorage.budget via productionSQLite mode=ro/query_only: {"followup_24h": 0, "last_public_at": "2026-11-30T16:05:09.905280+00:00", "opener_24h": 3, "original_vn_day": 0, "reply_1h": 0, "reply_24h": 3, "reservations": 0, "unknown_history": 0}. Config social_openers_per_day=3; worker1103–1104 compares3 < 3→False. Canonical claim370–371 independently enforcesopenercap. This blocks all otherwisevalidnewopeners beforeclaim/submit/post-sendparser. Generic preflight_invalid atworker1110–1114 masksquota; do not infer everyhistoricalholdsamecause.
+
+All31approved have submitted_atnull; 2legacyreceipts lackreaderbinding/29newbinding. Two reader_snapshot_changed logs cannotbeassignedexactrows withoutIDs. Approvalroutine1153–1183 checksconfiguredcap>0 notremainingusage, so poolkeepsgrowing. Publisher1048/storage163–169 takesoldest20; current11latestoutsidebatch. Budget counts canonicalposted_at, notnativesendtime. Firstsuatreopensonlyafter2026-12-01T20:12:41.455488+07:00; nextcycle/freshcontext/policy/identity/capsstillrequired, nosendtimepromise. Otherexpiries inproof. All38releasehashes unchanged/unsettled0.
+
+Evidence `reports/threads-social-editorial-20261129/approved-backlog-diagnosis-20261201T091326-VN/REPORT.md`, verification.json, source-evidence.txt and observed-log-tail.txt; independentCodexread-onlycheckagrees, notAnti/Claudesignoff. No browser/source/config/quota/productionDB/process/publicsend/reset/reapproval/commit/archivechange. FullPLAN201/TASK086InProgress. Nextnarrowassignment: explicitcapreason/usedlimit/nexteligibletime telemetry; draft/backlog lifecycle and publicationbatch policy need ownscope beforebehaviorchange. Do notraisequotaorweakenexistingguards.
+
+**Execution Done. Cần Claude Code verify + handoff.** Diagnosis milestone only.
+
+## Session 2026-11-30T23:15:37.504903+07:00 — PLAN-201 reply-parent parser release verified; interrupted reporting completed
+
+Recovered owner-approved two-file reply-parent repair from interrupted prior chat. Full PLAN201 read with RULES/WORKFLOW/ADR066/067/071 and latest handoff; resume from final verification/reporting, not repeat completed source/test/deployment. Production diff only browser.py::_reply_observation plus tests/test_threads_public_actions.py; other51existingfunctions unchanged. Native reply_to_post_id resolves only via same-payload observed unambiguous ID/PK→code; malformed/conflicting/compound-owner IDs fail closed. Final browser SHA 2a65d7d737fcb5a2d69583b2c23078ce09334c0a84c54ca52cbbf5c65d71cf54; all38releasehashes match now.
+
+Actual archived commands/output: pytest-relevant-final.txt 344passed/0sockets/exit0; pytest-wide-final.txt 1177passed/1knownCashbot-onlyrolefixturefailure/0sockets/exit1. Samefailure reproduced with prepatchmethod (pytest-known-prepatch-role-fixture.txt); no fixture/role bypass. Ruff/compile/scopeddiff exit0; independentCodex21/21pure/adversarialchecksPASS/noblocker, not Anti/Claude signoff.
+
+Fresh reviewed-parser readonlyproof23:02:53VN matched exactus28qt/text/replykind/parent DgXibnZkwMY for existing reply DgXr8qWCaKz, nativecreated22:05:52VN30/11. BothcanonicalvalidatorsPASS. Profile discovery had separate publication_budget_nodes, not repaired; bounded observedpermalink supplied successfulproof. Canonical finish_action only opener:us28qt:DgXibnZkwMY unconfirmed→posted at23:05:09VN; everyotherGrowthrowhash unchanged intransition. No resend/reset/reapproval. Deployed onlyGrowth23:05:10VN/PID391869; initial23:05:12runtime11/11PASS.
+
+Continuation 23:15:37VN: samePID391869online, sessionACTIVE/enabled, all38hashes/effectiveconfigroleslimits/#2622/nineotherprocesses unchanged, stderr0 since deploy, canonical+legacyunsettled0. Heartbeat 23:06:40VN matchesPID/phaseworking/errornull; age537.2s vs reportedstale2700s. Separate180sfreshnesscheck at23:13:17 failed (396.8sage), retained honestly in continuation-runtime.json; do not claim fresh<3min heartbeat or fullcycle. last_cycle=null. No additional restart/browser/publicsend/productionDB/config/sourcechange by this continuation.
+
+Proof `reports/threads-social-editorial-20261129/reply-parent-parser-20261130T223030-VN/REPORT.md`, runtime-final-initial.json, continuation-runtime.json, continuation-final-runtime.json and underlyingcommands/logs. Future natural new-reply immediateautoconfirmation NOTverified; no newtestsend. Earlier original-post immediateRuntimeError remains separatelyundiagnosed. Continue enabled pilot/caps/deadline through06/12/2026 23:49:02VN; observe natural proof and preserve unknownhold. FullPLAN201/TASK086 InProgress for pilot/review/outcomes; noDone/archive/commit/signoff.
+
+**Execution Done. Cần Claude Code verify + handoff.** Bounded reply-parser repair/reconciliation/runtime milestone only.
+
+## Session 2026-11-30T22:32:05.915005+07:00 — Owner approves two-file reply-parent proof parser repair
+
+Direct owner “vá đi em” approves the latest concrete proposal. Executor Codex, PLAN-201 scope exactly app/features/threads/growth/browser.py replyobservation and tests/test_threads_public_actions.py. Implement bounded actual native reply_to_post_id→observed parent ID/PK→code resolution; preserve legacydirectcode, exactauthor/body/kind, conflicts/ambiguity, fence/onesubmit/unknownholds. No shared context key/worker/public_actions/storage/config/role/provider/customer changes. Backup existingWIP and protectedhashbaseline `reports/threads-social-editorial-20261129/reply-parent-parser-20261130T223030-VN`. Add fail-before regressions, then offline/fake/tempDB/socketdeny checks and independent review; targeted workerreload only after software proof. No forced publicsend.
+
+Current independent runtime blockers: us28qt auto-disabled with sessionINVALID/checkpoint observed in workerlog; another action opener:us28qt:DgXibnZkwMY unconfirmed from22:05:51VN. Prior21:56reconciled action remainsseparate. Preserve disabled/loginstate and thisunknown exactly; no retry/reset/reapprove or loginbypass. Earlier zero-unsettled precondition was too restrictive for a disabled/browser-free software-maintenance pause; do not clearunknown to satisfy it. Allow pause only with disabledrole/no browserchildren/profilefree/no submitting. Sourcepatch/offline verification may proceed; actualnewsend/liveauthenticatedproof blocked. FullPLAN/TASK InProgress; noDone/archive/signoff.
+
+## Session 2026-11-30T21:56:19.141774+07:00 — Reported20:55 reply strictly reconciled; worker resumed
+
+Direct owner continuation reports opener:us28qt:DgXBHbFNgY5 unconfirmed/unconfirmed_observation blocking public sends. Fresh21:45read confirmed onlythisunsettled and worker316760online. Safe browser-free stop21:46:53VN preserved row/config/32sourcehashes/9otherprocesses. Parent-page read didnotfind reply and was notused to infernot-sent. Ownreplies discovery found permalinkDgXj2dqGCoY; an extra helperlevel==1 assertion failed because levelabsent, not canonical requirement. Definitive fresh directpermalink read21:51:36VN observed exactus28qt/fullbody, actualnativecreated20:55:07VN, is_replyTrue, nativeFK4041704098749613625 matching samepage observedroot.pk, rootcodeDgXBHbFNgY5/receipt authorrosie.nthn/fulltext and IDs consistent. Levelnull retained, notinvented. Bothunchangedcanonicalvalidators and independentCodex16/16reviewPASS; notAnti/Claude sign-off.
+
+Canonical finish_action onlytargetunconfirmed→posted at2026-11-30T21:54:43.740801+07:00, proofurl https://www.threads.com/@us28qt/post/DgXj2dqGCoY; everyotherGrowthrowhash unchanged duringtransition. No resend/reset/reapproval. Restored onlyGrowth at2026-11-30T21:54:44.794000+07:00,PID350483online,freshmatchingheartbeat/errornull/newstderr0/unsettled0;11/11runtimechecksPASS. Effectiveconfigroleslimits/32sourcehashes/9otherprocesses unchanged. Fullpostrestartcycle notclaimed.
+
+Purecurrentparser on actualsavednodes returnsNone; `_PARENT_KEYS` lacks reply_to_post_id. NativeFK resolvesobservedroot and canonicalproofPASS. Historicalimmediatepayloadnotavailable, so notsolehistoricalcauseclaim. No sourcepatch; nextrequires narrow2filescope browser.py replyobservation FK→observedrootcode resolution plus tests/test_threads_public_actions.py regressions. Preserveallguards; noURLinference/unknownreset. Proposal inreport, notexecuted. Ownerreported20:42/20:12priorposttimesareconfirmationtimestamps; actualnativeoriginal20:32:22 andpriorreply20:04:07VN30/11. Currentreply20:55:07VN.
+
+Evidence `reports/threads-social-editorial-20261129/reply-unconfirmed-20261130T214648-VN/REPORT.md`,native-reply-relation-diagnostics.json,strict-reply-proof.json,strict-reply-reconciled.json,parser-gap-reproduction.json,runtime-restored.json. No source/config/customer/financial/provider/publicsend/commit/archive/signoff. FullPLAN201/TASK086InProgress.
+
+**Execution Done. Cần Claude Code verify + handoff.** Exactblockedreply reconciliation/runtime milestoneonly; automaticconfirmationrepair notdone.
+
+## Session 2026-11-30T20:44:08.937605+07:00 — PLAN-201 automatic worker restored; natural third original genuinely confirmed
+
+Owner-requested resume completed. Initial9/9preflight and6/6startup checks passed; 32 reviewed release hashes and effective config/roles/limits unchanged. Natural worker created original:us28qt:2026-11-30 20:15, claimed20:32:18.719VN; actual native original created20:32:22VN: https://www.threads.com/@us28qt/post/DgXhP4BiVEo. Immediate confirmation RuntimeError retainedunconfirmed and account-wide hold; no resend/reset/reapproval. Exact RuntimeError branch/stack is not persisted and remains unknown.
+
+Temporarily paused onlyGrowth at a verified no-browser-child/profile-free unit boundary while its unknown hold already blocked new public sends; targetunconfirmed preserved. Fresh ownprofile serverread observed exactauthor/fullbody/originalkind/newcode/nativecreated-afterclaim; reply_to_post_id explicitly absent. Unchanged strict_public_proof and ledger _valid_proof bothPASS. Canonical finish_action unconfirmed→posted saved/readback; every otherGrowthrow hash unchanged during transition. #2622 unchanged from initial resume.
+
+Restored onlyThreads_Growth exit0 at2026-11-30T20:42:17.208000+07:00, PID316760online; matching freshheartbeat/errornull/newstderr0, unsettled0, all9otherprocesses unchanged; final11/11checksPASS. Pilot/slots/caps/quiet unchanged. No source/config/operator publicsend/backlogapproval/customer/financial/provider change, commit/archive/signoff. Reply parent-alias automatic-proof gap remains; this original's immediate-proof RuntimeError also remains undiagnosed. Futureunknowns must keep hold, neverblindlyretry. Full post-restoration naturalcycle/outcomes notclaimed; current milestone is actual runtime restore plus genuine naturaloriginal reconciliation. Next: continue owner-enabled pilot; separately scoped confirmation diagnostics/repair needed before claiming unattended end-to-end reliability.
+
+Proof `reports/threads-social-editorial-20261129/owner-resume-20261130T202627-VN/REPORT.md`, natural-original-strict-observation.json, natural-original-reconciled.json, runtime-restored.json. FullPLAN201/TASK086InProgress.
+
+**Execution Done. Cần Claude Code verify + handoff.** Runtime-restore milestone only.
+
+## Session 2026-11-30T20:26:27.336209+07:00 — Owner requests PLAN-201 automatic runtime resume
+
+Read full PLAN-201, latest handoff, TASK-086 and relevant ADR/RULES/WORKFLOW. Direct current owner request resumes linked paused work; recovered last request also asks to turn automatic schedules/interactions back on. Preflight 9/9 PASS: Threads_Growth stopped/PID0, profile unlocked, no competing process/unsettled action, all32 reviewed source/test hashes and effective settings/roles/limits unchanged, pilot active through 2026-12-06T23:49:02.854543+07:00. Resume only existing Threads_Growth, with original slots/caps and fail-closed guards. Existing reply_to_post_id automatic-proof alias limitation remains disclosed; no source repair or backlog replay. No CapCut/legacy-worker revival, forced sends, customer/financial/provider changes, commit/archive/signoff. Evidence `reports/threads-social-editorial-20261129/owner-resume-20261130T202627-VN`. Runtime proof follows; full PLAN/TASK remain In Progress.
+
+## Session 2026-11-30T20:12:43.350060+07:00 — PLAN-201 identity repair and exactly one actual reply confirmed
+
+- Owner-approvedscopebrowser.py/live_handle+growthtests only.25regressionbeforefail→25pass;wide866pass/1knownoldrolefixturedeselected/0sockets;Ruff/diffPASS;independentCodexreviewnoblocker(notAnti/Claude). Real3identityreads preservetargetURL+inlinecomposer.
+- OneNEWcanonicalopener created/autoapproved afterfreshpostAIreread. Oneinvocation/hook/claim/inlineclick,0fallback/retry. Claimat20:04:06.522VN,nativecreated20:04:07VN. ExactownreplyDgXeBAMGNYI underrootDgXMtCoGBD5: https://www.threads.com/@us28qt/post/DgXeBAMGNYI.
+- Immediateproofunavailable→unconfirmed;readonlyreconciliationobservesexactus28qt/text/replykind/nativecreatedandreply_to_post_id4041755062343045369==observedroot.pkwithrootcodeDgXMtCoGBD5. Unchangedstrict_public_proof+ledger_valid_proofPASS;canonicalfinish_action→posted andreadbackvalid. Noresend/reset/reapprove. Oldfailed_before_submitrowretained;combinedactualclicksacrossbothattempts=1.
+- Final17/17checksPASS:Growthstopped/PID0/profileclosed/unsettled0/configroleslimits/sourcepins/#2622/9otherprocesses/unrelatedGrowthrowsunchanged. Automatic schedules remainpaused perownerinstruction. Automaticreplyproofparserstillmissesobservedreply_to_post_idnativealias; notfixedhere, noautomatic-confirmationclaim.
+- Evidence `reports/threads-social-editorial-20261129/identity-no-navigation-20261130T195157-VN/REPORT.md`,runtime-final.json,one-send/one-reply-result.json,strict-reconciliation-observation.json,strict-reconciliation-persisted.json. Nofinancial/customerflow/providerconfig/commit/archive/signoff. FullPLAN/TASKInProgress;pilotoutcomesunmeasured.
+
+**Execution Done. Cần Claude Code verify + handoff.** Identityrepair+exactly-one-real-replymilestonecompleteonly.
+
+## Session 2026-11-30T20:00:41.416904+07:00 — Non-navigating identity repair verified; one fresh reply next
+
+Onlybrowser.py/live_handle and appendedgrowthtests changed against approved backup. Actual25regressionsfailbefore→25passafter/0sockets;wide866pass/1knownoldrolefixturedeselected/0sockets;Ruff/diffPASS. IndependentCodexreviewnoblocker,notAnti/Claude. Realpage19:58:13–19:58:42VN:3identityreadsus28qt,URLandinlinecomposerunchanged;oldfailedactionunchanged/profileclosed. Qualifyingnav/role=navigation outsidecontent withhome/search/activity markers, boundedstrictsame-originprofileroots, unanimoushandles; no cached/pageauthor/currentURL/navigationfallback. Unknown/conflictmismatchholds/checkpointpropagates. Sourcespinnedin `reports/threads-social-editorial-20261129/identity-no-navigation-20261130T195157-VN/verified-release.json`. Allpublisher/composer/fence/proof/worker/adapter/config functions unchanged in this amendment. NextprepareoneNEWcanonicalactionandexecuteonepinnedactualreply; nooldfailed/backlogreset/reapproval. Threads_Growth remainsstopped. FullPLAN/TASKInProgress.
+
+## Session 2026-11-30T19:51:57.204870+07:00 — Owner approves non-navigating identity repair and one actual reply
+
+Direct owner instruction “anh duyệt nhé” approves the concrete prior proposal. Amend PLAN201 source/test scope exactly browser.py + tests/test_threads_growth.py. Replace navigation-based live_handle with trustworthy current-page identity evidence; never trust cached handle, post author or arbitrary profile URL. Unknown/mismatch/ambiguous evidence remains held. Preserve exact composer/page, all policy/context/role/cap/fence/strictproof/one-submit guards. Keep failed_before_submit record from19:41 intact; no reset/reapproval/backlog sweep. Prepare a NEW fresh canonical reply after software verification and pin one action/text/parent/source for one actual submit. Unknown outcome→read-only reconciliation/no resend. Keep Threads_Growth stopped after verification. No adapter.py/public_actions.py/customerflow/provider/config changes or commit/archive/signoff.
+
+Evidence/backups `reports/threads-social-editorial-20261129/identity-no-navigation-20261130T195157-VN`. FullPLAN201/TASK086 InProgress. Startup prior fullPLAN/RULES/WORKFLOW/ADR reads reused; lateststate re-read.
+
+## Session 2026-11-30T19:48:45.294724+07:00 — PLAN-201 one-reply attempt safely failed before submit; new identity-navigation blocker
+
+- Resumed exact owner repair scope worker.py/browser.py/growthtests. Root integration corrected initial-reader reason compatibility. Actual154focusedpass and841widepass/1knownoldrolefixturedeselected/0sockets;Ruff/diffPASS. HelperGrowth408pass/1sameknownfailure; source/policy/claim/proofguards preserved.
+- Exactlyonefreshcanonicalopener created+autoapproved afterpostAIreread. One guarded driverinvocation/oneclaim19:41:57VN; inlineFalse/fallbackclick0/submit_attemptedFalse; Reply submit unavailable before click19:43:04VN. actionopener:us28qt:DgU-47BE4HBfailed_before_submit; no posted_at/url, no replay/reset/reapproval. **Zero actual clicks and zero confirmed replies; owner one-actual-reply objective remains unmet.**
+- New separate blocker: live_handle calls adapter discovery that navigates to ownprofile; publisher invokes it while composing. Actualread-onlyprobe19:46:42–19:47:15VN reproduced target→@us28qt profile, identityus28qt, completecontext, actionunchanged/browserclosed. No historicalstepURLwasrecorded, so exactattemptURLtrajectorynotclaimed. Newidentityreaderrepair notimplemented: AGENTS requires scopeescalation for newunlistedrisk. Proposedbrowser.py+growthtests read-onlyliveidentity with failclosed and URL/composer invariance regressions; no extra sourcefilepermission.
+- Final15/15protectedchecksPASS: Threads_Growth remainsstopped/PID0;profileclosed/unsettled0;configroleslimits/sourcepins/#2622/nineotherprocesses/unrelatedGrowthDBrowsunchanged. Automatic schedules are paused alongwith worker. Proof `reports/threads-social-editorial-20261129/reply-repair-one-20261130T1905-VN/REPORT.md` andruntime-final.json,one-send/one-reply-result.json,live-identity-navigation.json. FullPLAN/TASKInProgress; no commit/archive/signoff.
+
+**Execution Done. Cần Claude Code verify + handoff.** Three-fix/one-attemptdiagnosismilestoneonly; actualreplyobjectivepending.
+
+## Session 2026-11-30T19:32:25.747277+07:00 — Resume PLAN-201 one-reply repair verification
+
+Recovered final owner instruction to repair and send exactly one verification reply. Existing helper patches in worker.py/browser.py/tests/test_threads_growth.py are present; worker/test hashes match saved proof (408pass/1knownhistoricalrolefixturefailure/0sockets). Current PM2 Threads_Growth stopped/PID0, no canonical unsettled; no send marker or new action since prior stop. Startup full PLAN201/RULES/WORKFLOW/relevantADR read. Root integration uncovered only initial-reader serialization reason-contract regression (153pass/1fail); corrected within browser.py while retaining held behavior and shared preflight diagnostic. Focused/wider verification and pinned fresh-action preparation next. No legacy backlog migration or approval. Independent reviewer dispatch failed because child task payloads were unavailable; do not claim completed independent review. Worker remains stopped; no public send performed by this continuation yet. Evidence `reports/threads-social-editorial-20261129/reply-repair-one-20261130T1905-VN`. Full PLAN/TASK In Progress.
+
+## Session 2026-11-30T19:08:48.680278+07:00 — Owner authorizes reply repair and exactly one verification reply
+
+Direct instruction: “vậy em vá lại cho anh, rồi chạy cho đúng1lần reply cho anh”. Execute within PLAN-201. Exactsource/testscope: worker.py,browser.py,tests/test_threads_growth.py(3files). Fix fresh reread afterAI before newactionapproval; stable meaningful readerbinding; shared conservative relevantJSONscreenforpreflight. Preserve60s freshness,policy/identity/root-parent/media/roles/quiet/caps/atomicclaim/exactcomposer/strictproof andunknownholds. Legacyreceipts/backlog remainfailclosed, no automaticapproval sweep.
+
+StoponlyThreads_Growth atfreshwaiting/no-browser/no canonicalorlegacyunsettled boundary. Verifyofflineandindependentreview first. Prepareonefreshvalidreply usingcanonicalcreation/approval, pintheexactaction/account/parent/text/hash foroneinvocation andonesubmitonly. Usecanonicalpublisherguards/fence/proof, noforcedsecondclick or retry ifunknown. Read-only strictreconciliation ifneeded; nofabricatedposted. Keepautomaticworkerpaused afterthe singleverification send so noadditionalreply is triggered bythis request; reportruntimeclearly. No permanentconfig/provider/financial/customerflow changes,DBdeletion,commit/archive/signoff.
+
+Evidence/backups `reports/threads-social-editorial-20261129/reply-repair-one-20261130T1905-VN`. FullPLAN201/TASK086 InProgress.
+
+## Session 2026-11-30T19:03:04.284859+07:00 — PLAN-201 reply root causes confirmed; diagnosis only
+
+- Natural new action autoapproval held on80.184s original snapshot (>60s) after serial model stages; `_save_social_draft` reuses initial snapshot and does not refresh. Controlled0/59/60sPASS vs61/90/180sFAIL corroborates; do not attribute all historical drafts without saved timing.
+- Natural worker logs confirm both approved actions reader_snapshot_changed at fresh17ms/1ms. Read-only actual2pageprobe: complete initialreads/exactroot/modelmaterial unchanged, rawreaderhashdifferent; in-memory sensitivitycheck withcurrenthashPASS, no DBmutation/submit. Rawmetadata sensitivity proven separately; exact historicalchangedfield unavailable, counters hypothesis excluded.
+- Actualsame2pages22capturedJSONeach: `_visible_social_context` unfiltered preflightheld context_budget_payloads, despite initialfilteredreadcomplete. Exactmethod24raw/1relevant reproducerPASS. This is a separate uncorrected preflight path.
+- Diagnostic-only source/test scope worker.py+growthtest;3regressionfail→3pass,full393pass/1knownrolefixturefailure/0sockets;AST/Ruff/diffPASS;existingreceiptvalidator+60workerfunctions unchanged, independentreviewnoblocker(notAnti/Claude). SafeidleonlyGrowthstop18:51:03VNold246423gone;probeclosed;diagnosticresume18:55:31VNexit0newPID267658online. Final11/11checksPASS,conf/roles/limits/protectedsources/#2622/otherprocessesunchanged,matchingfreshheartbeat/errornull/stderr0/unsettled0.
+- Proof `reports/threads-social-editorial-20261129/reply-root-cause-20261130T1840-VN/REPORT.md`,live-gate-observation.json,live-readonly-reply-preflight-attempt2.json,runtime-final.json anddiagnostics/. No businessrepair/guardrelaxation/backlogapproval/manualpublicaction/commit/archive/signoff. FullPLAN201/TASK086InProgress. Next explicit repair scope: refreshcontextafterAI,stablemeaningfulreaderbinding andsharedscreeningforpreflight;keepallguards.
+
+**Execution Done. Cần Claude Code verify + handoff.** Root-cause/diagnostic proof milestone only.
+
+## Session 2026-11-30T18:55:31.275802+07:00 — Reply diagnosis loaded; live timing observation pending
+
+- Diagnostic-only worker.py+growthtests:3regression-beforefail→3focusedpass;full393pass/1sameCashbot-onlyrolefixturefailure,zero sockets. AST/Ruff/scopeddiffPASS;receiptvalidator and60workerfunctions unchanged; independentCodexreviewnoblocker,notAnti/Claude sign-off.
+- Actual safeidle18:51:03VN/heartbeat5.7s/nochildren/no canonicalorlegacyunsettled;stoponlyThreads_Growth exit0old246423gone. First read-only probe browserclosed atopen; no DBchanges/profileunlocked. Second probe18:53:43–18:54:25VN readbothapprovedrows: initialcomplete/bodyandworkermaterialequal/bothreaderhashchanged; each22capturedJSON; actual_visiblepreflightheld context_budget_payloads. In-memoryonlyreaderhashsensitivitycheck passesinitialvalidatorbutfailsactualvisiblepreflight; originals2rowsunchanged/nosend.
+- Restartdiagnosticonlyexit0at18:55:31VN,newPID267658online/matchingfreshheartbeat/errornull.8/8resumecheckspass;othersPM2metadata/configroleslimits/protectedsourcesunchanged/profileclosed/nounsettled. Freshnaturalage/reasonevents pending; no diagnosis claimforallhistoricaldrafts.
+- Evidence `reports/threads-social-editorial-20261129/reply-root-cause-20261130T1840-VN`: diagnostic-safe-stop.json,diagnostics/REPORT.md,live-readonly-reply-preflight-attempt2.json,diagnostic-release.json,diagnostic-resume.json; helper-pure TTLboundary andhelper-hash rawpreflightreproductions. FullPLAN201/TASK086InProgress. No businessfix/guardrelaxation/backlogapproval/manualreply/commit/archive/signoff.
+
+## Session 2026-11-30T18:42:12.151205+07:00 — Owner requests exact reply root-cause diagnosis
+
+Direct instruction: “em tìm nguyên nhân gốc rễ giống với đăng bài giúp anh”. Continue PLAN-201 diagnosis. Scope: bounded reason/age diagnostics in worker.py + tests/test_threads_growth.py only if needed to establish actual live gates; preserve all business decisions,60s freshness,context/identity/policy/role/caps/fence/proof/backlog protections. Initial source mechanism: original reader snapshot reused after AI generation, then60s freshness rechecked; synthetic reproduction alone is not historical live proof. Also inspect two approved actions' fresh-read context mismatches.
+
+Offline/currentstate checks first; diagnostic-only reload of Threads_Growth at a verified fresh waiting/no-browser/no-unsettled boundary if necessary, observe natural cycles with no forced action or manual approval. No source fix/guard change, production DB/config change, customer flow, public diagnostic send,commit/archive/signoff. Evidence `reports/threads-social-editorial-20261129/reply-root-cause-20261130T1840-VN`; backups and before-runtime.json captured. Full PLAN/TASK In Progress.
+
+## Session 2026-11-30T18:37:58.290580+07:00 — PLAN-201 reply status not yet end-to-end
+
+- Owner asks reply/acquisition status. Actual today reply action counts: [{"lane": "opener", "state": "approved", "n": 2}, {"lane": "opener", "state": "draft", "n": 50}]; legacy replies posted today0, new followup records0, unsettled0. No confirmed reply today at checkpoint; do not infer acquired customers from drafts or original posts.
+- Creation autoapproval and fresh publication context/preflight can hold without a persisted reason;51/51savedreceipt pure checks passed in independent read-only audit, so exact live blocker remains unknown. Do not bulk approve backlog or weaken guards.
+- Proof `reports/threads-social-editorial-20261129/reply-status-20261130T1834-VN/REPORT.md` and verification.json. No source/config/productionDB/process/browser/publicaction mutation; PLAN201/TASK086InProgress. Next narrow diagnostic scope needed, not implemented.
+
+**Execution Done. Cần Claude Code verify + handoff.** Reply-status audit only.
+
+## Session 2026-11-30T18:29:34.232301+07:00 — PLAN-201 root-cause audit; natural original automatically confirmed
+
+- Read-only continuation of owner's unanswered root-cause question. Confirmed worker draft/publish ordering defect and publication raw-JSON budget/screen-fanout defects; exact historical ValueError stack and post-submit18:02 RuntimeError branch remain unavailable because only exception type was persisted. No speculative cause claimed.
+- New natural worker result: original:us28qt:2026-11-30 17:30 submitted18:22:20VN, posted18:22:23VN, https://www.threads.com/@us28qt/post/DgXSXgzCT1- ; immediate response_payload proof verified by unchanged canonical validator. This supersedes the previous no-natural-send-proof limitation for one later action, not the unresolved historical RuntimeError diagnosis.
+- Both originals posted/strictproof-valid, all source hashes match final-release, PID246423 online with matching fresh heartbeat/errornull, no unsettled actions; 7/7 checks PASS. No source/config/production DB/process/browser/public-action mutation in this continuation.
+- Proof: `reports/threads-social-editorial-20261129/root-cause-resume-20261130T1825-VN/REPORT.md` and `verification.json`. Full PLAN-201/TASK-086 remain In Progress for pilot/review/outcomes; Anti/Claude gates pending. Exception-detail instrumentation needs a separately explicit bounded source assignment; none implemented here.
+
+**Execution Done. Cần Claude Code verify + handoff.** Root-cause audit and natural-send proof milestone only.
+
+## Session 2026-11-30T18:09:28.278136+07:00 — PLAN-201 missed11:45 original posted; final source resumed
+
+- Owner requested catch-up. One actual fencedsubmit18:02:48VN, nativecreated18:02:49VN, originalDgXQIgkkhf8/exacttext/authorus28qt/is_replyfalse. ImmediateRuntimeError keptunconfirmed; strictfresh-page observation and bothunchangedcanonicalvalidators passed, finish_action→posted18:06:27VN, noresend/reset/reapprove. No unresolvedremain.
+- Separate large-nonpost prescreen repair completed in samebrowser.py+public-actiontests. Final281pass+fresh790pass/1knownoldrolefixturefail;zero sockets;Ruff/AST/diffPASS;49browserfunctionsunchanged. Initialpublishercountfix alone wasinsufficient; actualcomposer40payloads/4potentialpostpayloads identifiedscreenfanout, finalstreamkeyscreenpasseslivebefore-sendstop.
+- ResumeonlyThreads_Growthexit0, finalPID246423online18:07:33VN. All12finalruntimechecksPASS: hash/config/roles/#2622/nineotherprocessesunchanged/freshmatchingheartbeat/errornull/strictpostedproof/no unsettled.
+- Proof `reports/threads-social-editorial-20261129/publication-budget-fix-20261130T172300-VN/REPORT.md`,runtime-final.json,catchup-strict-reconciliation.json. FullPLAN201/TASK086InProgress; immediateautoconfirmation/newnaturalcycle/pilotoutcomes/humanreview/AntiClaudesignoffnotclaimed.
+
+**Execution Done. Cần Claude Code verify + handoff.** Software/catch-up/resume milestoneonly; noDone/archive/commit/push.
+
+## Owner requests one-time missed-slot catch-up — 2026-11-30T17:47:35.139461+07:00
+
+Direct instruction: “đăng lịch bị miss hany đi em”. Interpreted as publish the already-approved11:45 editorial now. This supersedes prior no-off-slot restriction only for original:us28qt:2026-11-30 11:45, not the general schedule. Pause onlyThreads_Growth at a browser-free/no-unsettled unit boundary, check actual profile for existing exact original, then reuse canonical worker publication/receipt/currentauthorization/fence/proof with a bounded per-process timing exception for that exact same-day action. No permanent source/config/role edits, newaction/reset/reapproval, cap/spacing/identity/proof weakening or blind retry. Resume unchanged worker after exclusiveprofile closes. Natural-slot watcher is superseded by this owner request, not a runtime failure. Evidence owner-catchup-authorization.json and subsequent catch-up proof.
+
+## Session 2026-11-30T17:38:01.913972+07:00 — PLAN-201 publication repair loaded; natural slot pending
+
+- Separate publication noise defect fixed in browser.py+public-action tests only. Pre-regression4fail→finalpublication/context/ledger274pass; final worker+related790pass/1knownoldrolefixturefail; zero sockets. Ruff/AST/diffchecksPASS; independentCodexreviewnoblocker,notAnti/Claudesignoff. Prior worker ordering patch preserved.
+- Actual read-only homeprobe23captured+1embedded: oldhelperValueError/newhelper21observations; profileclosed/unlocked. No composer/submit inprobe.
+- Freshwaiting/nobrowserchildren/nounsettled stop17:30:53VNexit0old53060gone; restartonlyThreads_Growth17:33:22VNexit0new235136online. Initial11/11runtimechecksPASS: hashes/config/roles/#2622/nineotherprocessesunchanged, freshmatchingheartbeat/errornull.
+- Proof `reports/threads-social-editorial-20261129/publication-budget-fix-20261130T172300-VN/REPORT.md` andruntime-initial.json. Natural17:30slot earliest17:47VN due17minjitter; observewithoutforcedsend/retry. FullPLAN201/TASK086InProgress, finalpublicproof/outcomes/reviewpending.
+
+## Session 2026-11-30T17:23:17.638429+07:00 — Resume PLAN-201 editorial publication repair
+
+- Recovered previous chat: worker/test WIP drafts due editorial before publish; 3 targeted tests passed, full 390 pass/1 known role-fixture failure; not reloaded. Current source/runtime inspected; PID53060 remains online.
+- Owner asks to continue implementation. Two separate defects: prior worker ordering in worker.py+growth test; publication raw-payload budget ValueError being audited within browser.py+public-actions tests only. No cap increase, strict-proof/identity/fence bypass, forced off-slot send, stale-action reset or unrelated WIP changes.
+- Evidence/backups: `reports/threads-social-editorial-20261129/publication-budget-fix-20261130T172300-VN`. Offline regression first, safe idle reload only Threads_Growth after proof/review, then natural cycle/slot observation. Full PLAN/TASK remain In Progress; Anti/Claude review/outcomes pending.
+
+## Session 2026-11-30T15:47+07:00 — PLAN-202 draft, chưa sửa bot
+
+- Anh muốn nút Xem review trên thẻ link Shopee. Plan: `agents/plans/active/PLAN-202-cashback-product-review.md`.
+- Chưa sửa code, chưa bật cờ, chưa restart Cashbot hay shopee-mcp. Chờ anh duyệt plan rồi mới code.
+- Cờ sẽ mặc định tắt. Cùng shop và item chỉ một lượt đọc. Hai nút giá và lưu ý chỉ ẩn khi cờ bật.
+
+## Session 2026-11-30T11:22:20+07:00 — Context reader repair loaded; first natural cycle pending
+
+- Owner-directedexact2files:browser.py+readerregressions. Actual2pageguard26/27combinedpayloads>16,23nonpostcapturedresponses/page. Conservativepostkeyscreen+metadata-pruning;alllateobservations/strictguardsandlimitsretained;distinctbudgetcodes/counts.
+- Final712pass/1knownrolefixturedeselected/0sockets;AST/Ruff/whitespacepass;31protectedbrowser/publicationfunctionsunchanged. Livepatchedprobe1complete/1mediahold,nostructuralhold;browserclosed/profileunlocked.
+- Safeidle11:12stopoldPID32043gone;restartonlyThreads_Growth11:20:17VNexit0newPID53060online. Initial13checkspass/0newstderr;config/roles/otherprocessesunchanged. Fullnaturalcyclepending.
+- Proof `reports/threads-social-editorial-20261129/context-reader-fix-20261130T110343-VN/REPORT.md`;runtime-initial.json,live-guard-diagnosis.json,live-reader-after.json,pytest-relevant-after.txt. PLAN201/TASK086InProgress;finishnaturalcycleproof,noforcedoffslot/publicaction,Done/archive/signoff.
+
+## Session 2026-11-30T11:03:43+07:00 — Owner requests context-reader fix
+
+- Direct owner authorization to fix structural context-budget blocker. Source/test scope browser.py + tests/test_threads_context_reader.py; preserve existing WIP and all context/send/pilot invariants.
+- Begin actual-guard read-only diagnosis, bounded focused extraction and offline regression verification; shared profile exclusive, safe idle stop/reload only Threads_Growth if needed. No blanket limit increase, no partial context marked complete.
+- Evidence/backups `reports/threads-social-editorial-20261129/context-reader-fix-20261130T110343-VN`. Runtime/code fix not yet applied. PLAN201/TASK086 remain InProgress; noDone/archive/signoff.
+
+## Session 2026-11-30T10:49:58.933102+07:00 — PLAN-201 patch loaded; first cycle confirms structural context hold
+
+- Safe idle10:40:06VN/no browser children/unsettled; pm2stop/restart onlyThreads_Growth exit0; PID3915557gone→32043online. Fresh focused5pass/385deselected/zero sockets; no source changes in this continuation.
+- Full naturalcycle10:49:08VN:16scanned occurrences/10socialcandidates/0drafts/0socialsends/10holds/errors[]. All10holdmarkers=context_reader_context_budget_exceeded. This is raw page structural parsing before branch selection/planner; not proof of unsuitable content. Exactpayload-count/node/depth/post/fanoutsubguardstillunknown; mediafixnotreachedbythese10.
+- Final10:49:58VN15/15runtimechecksPASS:matchingwaitingheartbeat50.5s/errornull,33hashes/config/roles/#2622/nineotherprocessrecordsunchanged,unifiedunsettled0. Ledgerempty/same2holdconversations; one640byte intendedstopKeyboardInterruptonly. Customermeasurementnull/unavailable,notzero.
+- Proof `reports/threads-social-editorial-20261129/reload-20261130T103604-VN/REPORT.md`,runtime-verification.json,patch-review.md,context-budget-diagnosis.md/source-proof.txt. Next: Antigravity/owner narrowly assign browser.py+tests/test_threads_context_reader.py subreason/numeric diagnostics before changingextraction/limits. No scope expansion implemented; noDone/archive/signoff. Existingpilot/caps/deadlineremain.
+
+**Execution Done. Cần Claude Code verify + handoff.** Patchreload/firstcycleproofonly; PLAN201/TASK086InProgress, readerfix/pilotreview/outcomespending.
+
+## Session 2026-11-30T10:41:39+07:00 — PLAN-201 patch loaded; fresh cycle pending
+
+- Safe idle10:40:06VN/no browser children/no unsettled. pm2stop/restart only Threads_Growth exit0; oldPID3915557gone; newPID32043online. No new source edits.
+- Independent focused5pass/385deselected/zero sockets; no reload blocker. Initial13runtimechecksPASS at10:40:33VN; heartbeatmatches/errornull, config/roles/caps/pilot/otherprocesses/sourcehashes/#2622unchanged; unifiedunsettled0. One expected640byte stop-boundary KeyboardInterrupt; nofatalimport.
+- Proof `reports/threads-social-editorial-20261129/reload-20261130T103604-VN/REPORT.md`, patch-review.md, runtime-verification.json. Next: observe the complete natural cycle and bounded hold reasons; no forced off-slot send or safety bypass. PLAN201/TASK086 remain InProgress; outcomes/review pending.
+
+## Session 2026-11-30T10:14:16+07:00 — PLAN-201 bounded diagnosis implemented, runtime reload pending
+
+- Owner directed implementation of the root-cause approach. Changed only the declared worker/test source scope: bounded per-candidate reason codes at context and planner holds; decoupled attachment/unknown media presence from semantic dependency; uncertain media-dependent captions remain held. No raw post content/IDs/URLs/handles in the new diagnostics.
+- Proof: `reports/threads-social-editorial-20261129/root-cause-fix-20261130T101416-VN/REPORT.md`. Focused Phase6 5 passed; full Growth 389 passed, one unchanged HEAD assertion fails because it expects the previous Cashbot-only role; current owner-approved role includes Cashbot+AI Store. Social-policy/conversation/context-reader suites 213 passed; py_compile/Ruff/diff-check passed.
+- Runtime still on PID3915557 old source at checkpoint; pilot flags remain enabled and unsettled queries are empty. A cycle was active (18 scanned, 0 sends/errors). Next: wait for safe idle, restart only Threads_Growth, then check the next full-cycle reason counts before any further behavior change.
+
+## Session 2026-11-30T09:27+07:00 — PLAN-201 root-cause diagnosis
+
+- Seven post-07:10 VN cycles (through 09:26:57): 99 scanned, 70 social candidate occurrences, 70 held, 0 drafts, 0 confirmed sends, no cycle errors. Worker PID3915557 online; fresh heartbeat waiting/error null.
+- Same two conversation rows remain at 06:58/06:38 VN; no public-action ledger rows. As planner hold/skip is persisted to `growth_conversations`, this strongly localizes new candidates before planner, at reread/context validation. Exact subguard isn't logged.
+- Confirmed secondary defect: media `None`/present is mapped to required+unknown+empty text, which policy rejects. Offline reproduction shows text-sufficient content still fails. This does not explain the stale conversation rows or prove all 70 live candidates had this metadata.
+- Detailed evidence and scope boundary: `reports/threads-social-editorial-20261129/logcheck-20261130T081709-VN/REPORT.md`. No source/test/config/DB/process/browser/provider/public-action change. Next: Antigravity to assign narrow hold-reason instrumentation + media mapping regression coverage; then observe a fresh cycle before a behavior fix. PLAN-201/TASK-086 stay In Progress.
+
+## Session 2026-11-30T08:29+07:00 — PLAN-201 next-cycle observation
+
+- One more cycle completed 08:25:11 VN: 13 scanned, 10 candidate occurrences, 10 held, 0 drafts, 0 confirmed social sends, `errors=[]`. Since 07:10: four cycles/59 scanned/40 candidate occurrences/40 held; no new actions.
+- PID3915557 online/restarts8; heartbeat 08:27:49 VN matched, error null. Ledger empty; same two `hold` conversations. Original slot 11:45 VN had not arrived.
+- Evidence appended to `reports/threads-social-editorial-20261129/logcheck-20261130T081709-VN/REPORT.md`. Exact hold cause remains unobserved. No source/config/DB/process/public-action change.
+- Continue scheduled monitoring; do not send outside existing slots or bypass context/policy gates. Antigravity scope assignment is still needed before adding reason instrumentation.
+
+## Session 2026-11-30T08:17:09+07:00 — PLAN-201 live pilot hold diagnosis
+
+- Read-only check after 07:10:28 VN: three cycles completed (07:19:47, 07:41:38, 08:03:43): 46 scanned, 30 candidate occurrences, 0 drafts, 0 confirmed social sends, 30 held occurrences, no cycle errors. Worker PID3915557 online, matching fresh heartbeat, error null; no fresh PM2 traceback.
+- Growth SQLite: action ledger empty; same two conversation rows remain `hold`, last seen 06:58:24 VN. Runtime/code logs do not persist per-item hold reason. Context reread/material gates are plausible but not proven; do not change safety gates based on aggregate counts.
+- Evidence: `reports/threads-social-editorial-20261129/logcheck-20261130T081709-VN/REPORT.md`. No source/config/DB/process/public-action mutation.
+- Next: Antigravity to assign a narrow, privacy-conscious hold-reason instrumentation step and regression coverage; then observe a new cycle before any behavior fix. PLAN-201/TASK-086 remain In Progress; pilot outcomes/review pending.
+
+## Session 2026-11-30T07:10:28.545059+07:00 — PLAN201 morning logs: enabled, no new drafts/sends
+
+Morning log observation 2026-11-30T07:10:28.545059+07:00: PID3915557online/flagsbothtrue; 4completedcycles sinceactivation, 72searchoccurrences/40socialcandidateoccurrences/0drafts/0newconfirmed social sends; heldcount61 includesrepeat/followuppaths, notuniquepeople. Actionledgerempty; conversationstages[{'stage': 'hold', 'count': 2}]. #2622posted/unresolved0; sourcesmatchtestedrelease. Thisisnotend-to-endpublicsendproof. Exactper-holdreasonnotfullypersisted; needsdiagnosis, no fabricatedrootcause. Read-onlyproof reports/threads-social-editorial-20261129/logcheck-20261130T071028-VN/REPORT.md andruntime-logcheck.json; no source/config/process/publicmutation.
+
+## Session 2026-11-30T00:02:46.807686+07:00 — PLAN-201 pilot enabled and running
+
+- Latestfullcycle00:03:40VN30/11:20occurrences/10socialcandidates/0drafts0sends/10held/6followupchecks/errors[]. At00:03:52freshwaitingheartbeat/errornull; flagsbothtrue andnounsettled. Activationanddiscoveryobserved; nopublicsend/outcomeclaim.
+
+- Owner explicitly requested enable/run. Social and editorial flags now true; seven-day pilot 2026-11-29T23:49:02.854543+07:00 → 2026-12-06T23:49:02.854543+07:00. us28qt both bots enabled; anlinh disabled. Original cap3/dayVN at11:45/17:30/20:15; shared replies20rolling24h/3rolling1h and quiet00:30–06:30 retained.
+- Completed necessary worker+growth-test fresh-action autopublish: atomic creation/approval, current policy/receipt/role/flags/window/quiet/unresolved checks; no old backlog sweep/publisher weakening. 39targetedpass,526requiredpass,1037widerpass/3knownbaselinefail/0sockets; AST/Ruff/diffpass and independentCodexreviewnoblocker.
+- #2622 genuinely reconciled, not bypassed: actual ownreplyDgT7cCiiSgL/servercontaining_thread/replylevel1+fullscreenshot prove parentDgT6ZX9I2C1, exactbody/author and historical11:04:15VN timestamp. CAS1row status/posted_at/reply_urlonly; no resend/clear/reapprove. Supersedes earlier unresolvedhold.
+- SQLite backupintegrityok before two additive tables; role/settings audit captured. Safe waitingstop then restart exit0, PID3915557online. Checkpoint 2026-11-30T00:02:26.066069+07:00: heartbeatmatches/errornull, otherprocessesunchanged, flags/window/schema/caps/source/reconciliation allPASS, nounsettled; actualsocialqueriesobserved2.
+- Proof reports/threads-social-editorial-20261129/activation-20261129T234121-VN/REPORT.md, runtime-verification.json, autopublish/, row2622-reconciliation.json and fullparentchainPNG. Humanlabels/voiceratings/shadowaccuracy remain unmeasured; ownerimmediateactivation isnotAnti/Claudesign-off. Nextobserveactualcycles/slots and24h/72hreview. No forcedoffslotpost, commit/push/Done/archive.
+
+**Execution Done. Cần Claude Code verify + handoff.** Activationcomplete; pilotresultsongoing.
+
+## Session 2026-11-29T23:41:21.131124+07:00 — Owner requests PLAN201 enable/run
+
+Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup, bounded seven-day config/roles and a necessary worker+growth-test completion: autoapproval of newly generated valid actions only under fresh runtime authorization. Preserve #2622; read-only strict-proof reconciliation only, no clear/retry. No fabricated human review or Anti/Claude sign-off. Evidence reports/threads-social-editorial-20261129/activation-20261129T234121-VN. Activation/runtime proof pending.
+
+## Session 2026-11-29T23:01:33.982029+07:00 — PLAN-201 Phase 6 verified; Phase 7 pending
+
+- Recovered the interrupted chat. Phase 6 implementation and the owner-authorized restart completed at 22:31:05 VN on 29/11: exit 0, PID 3593794 → 3863029, restarts 7 → 8. This resume verified runtime read-only; it did not restart again or modify source/config/production data.
+- Exact-release proof: 1,019 passed, three known baseline fixture failures, zero socket attempts. Required Growth/customer acquisition subset: 508/508. AST (four files), Ruff and scoped diff checks passed. Four release and eight protected hashes still match. Independent Codex helper review found no material blocker; this is not Anti/Claude sign-off.
+- Live checkpoint 22:59:09 VN: PID 3863029 online, matching fresh heartbeat and error null. Other process metadata, config and roles match the before snapshot. One full scan completed at 22:39:16 VN: 60 occurrences, 21 reviewed/blocked, zero ingested/posted/failed, errors=[], one DM check and zero sent. One restart-boundary KeyboardInterrupt (691 stderr bytes), no other traceback or fatal import marker. Customer outcomes were not queried; null means unmeasured.
+- Social/editorial flags remain false, pilot dates empty, us28qt Cashbot-only and anlinh disabled. The two new tables remain absent. #2622 remains unconfirmed with the same exact row hash. Full PLAN/TASK remain In Progress; software/reload milestone only.
+- Proof: reports/threads-social-editorial-20261129/phase6-resume-20261129T220611-VN/REPORT.md and runtime-verification.json. Phase 7 packet: phase7-review-20261129/ contains 80 unique cached public cases and four unchanged draft captions; all human labels/owner ratings/shadow results remain null. Next: real corpus/voice review and budgeted shadow, then separately authorized unresolved reconciliation, backup/schema/role/flags/pilot activation. No public pilot or review signature was invented.
+
+**Execution Done. Cần Claude Code verify + handoff.** Phase 6 software and authorized reload verification only.
+
+## Session 2026-11-29 — PLAN-201 Phase 5A verified; Phase 6 next
+
+- Reconciled the earlier Phase 5A audit with current WIP: canonical proof validation now requires observed author, exact content/hash, actual reply parent, and original baseline/freshness evidence; native `created_at` is preserved. Owner asked to continue/complete PLAN-201, so Phase 5A scope records `social_storage.py` and its regression test in addition to the four sender files.
+- Actual proof: `reports/threads-social-editorial-20261129/execution-20261129T142424-VN/phase5A/REPORT.md`; 97 public-action tests and 85 SocialStorage tests passed, each with `SOCKET_CONNECT_ATTEMPTS=0`; Ruff, AST, whitespace, and scoped diff checks passed.
+- No production DB/schema, role, process, provider/customer/public action. Flags default-off; #2622 and unresolved evidence unchanged. Next is Phase 6 worker/search/runner integration under the four declared files, with runtime/corpus/review gates still pending.
+
+## Session 2026-11-29T15:02:53+07:00 — PLAN-201 Phase 5A stopped at proof-scope conflict
+
+- Completed final Phase4 regression review: forged bot-work idea rejected before provider; pillar/mechanic receipt tampering invalidates. Actual output: 34 passed, zero socket attempts; Ruff/AST/diff/hash checks passed. Proof `.../phase4/REPORT.md`.
+- Helper proof checkpoints for Phase1A/1B/2/3/4/5B are recorded in PLAN201 and the execution folder. No production DB/schema/role, process, provider/customer/public action; feature flags defaultoff.
+- Before Phase5A edits, an isolated read-only reproduction showed `SocialStorage._valid_proof()` accepts a caller-constructed reply proof without observed author or body. `_move_native()` also overwrites native `created_at` for own-post/follow-up terminal transitions. Evidence `.../phase5A/AUDIT.md`.
+- Required invariant fix is in `social_storage.py` plus regression tests, beyond Phase5A's four declared files (`public_actions.py`, `storage.py`, `browser.py`, new public-actions tests). Stop here and have Antigravity amend the exact scope/proof contract before implementation. Phase6 worker wiring waits. No wrapper bypass.
+- Keep #2622/unresolved holds, role/config/runtime, `anlinh`, and public actions untouched. Corpus review and Anti/Claude gates remain pending.
+
+## Session 2026-11-29T14:24:24.891635+07:00 — Owner approved PLAN201,3original/day; software execution starts
+
+- Directownerapproval ofPLAN201with3original/day. Initialtestslots11:45/17:30/20:15VN reuseexistingcadence; noaccountInsightsproof ofoptimalhours. PLAN201approvedsoftware/TASK086InProgress/ADR071acceptedbyowneronly,notAnti.
+- Startindependenthelpersphases1A/1B/2 ondisjointscopewithproofbeforedependentintegration. Source28hashesmatchplanningbaseline; existing482pass/3widerknownfixturefail baseline reused,notreplayed. Backup/evidence reports/threads-social-editorial-20261129/execution-20261129T142424-VN.
+- Keepflagsdefaultoff,anlinhdisabled,roleruntime/schema/publicactivationgates andunresolved#2622 intact. No sourcefeatureactive/publicsend/restart/productionDBwrite atthischeckpoint. Corpus human review notinvented; noDone/signoff/archive.
+
+## Session 2026-11-29T14:10:28.205388+07:00 — PLAN-201 drafted for owner review, no implementation
+
+- Owner explicitly requested a plan plus content choices for us28qt: broad conversation-first interaction,exclude politics/religion,assessfacts/media,use existingFoundation; optionaltransparentbridge tobothbots andoriginalcontent learnedfromcachedThreads. Codex authorized for planning only. New PLAN201/TASK086/ADR071Proposed; execution/schema/role/publicpilot notapproved.
+- Contentproposal: ordinarylife/work,choices,light humor,AI/content andoccasionaltransparentbotwork. CONTENT201contains8newdrafts; shortlistC05/C01/C03/C07. Do notrepost oldkeyboard/lunchboxcaptions orclaimoldengagementprovedgrowth. Corpusdated20–25Nov/limited,Foundationincludesprovisionalguidance.
+- Explicitgates: currentus28qtroleCashbot-only→bothbotsexpansionrequiresapproval; anlinhdisabled. Ownpost/followuplegacy lackdurablefence,soPL201safe-public-actionphasebeforeautopilot; #2622unchanged/readthroughhold,no bypassorretry. Proposedsharedreplybudget20/day3/hour changesexistingseparatefollowupcounter15/day andneedsapproval. Proposedpilot7daysmax1original/3openers/2newcontinuationswithincaps,existingownslotsreplacednotadded.
+- Read-onlysource/corpus/settingsinventory; noapp/config/source/DBwrites,processops,browser/model/provider/publicaction,commit/push orautomation. PLAN200 remainsInProgress/runtimeunchangedbyplanning. Evidence reports/threads-social-editorial-20261129/. Next: reviewdraftandcontent,thenapprovalgate; notexecutejustbecausePLANexists.
+
+## Session 2026-11-29T13:33:04.194913+07:00 — Context-first runtime active; real semantic decisions observed
+
+- Owner explicitly requested runningnewcode. Safe waitingboundary13:27:55VN,then only `pm2 restart Threads_Growth` exit0. PID3269070exited→3593794online,restarts6→7,workerstart13:27:59VN. OtherPM2metadataunchanged; source4/protected7hashesmatchreviewedrelease. Noenv/config/role/quota/sourcechange orotherrestart.
+- Realruntime13:31:44VN: matchingheartbeatworking11.6s/errornull. Sixsearches completed→28candidates13:30:54;2contextdecisions13:31:08/13:31:33 persistedasvalidbody-boundreceipts(local2623/2624,cashbotirrelevant/rejected,evidence1/2).0contextreaderrors inpartialwindow. Newsemanticpath isobserved; firstfullcycle stillrunning,accuracy/growth notproven.
+- Localrow#2622unconfirmedbytehashunchanged; no clear/reapprove/retry. Same-accountsendguardremains. Restartboundary1KeyboardInterruptretained(+557stderrbytes),noimportsyntaxfatalmarkers/newprocessonline. OperatorverificationDBreadonly; authorizedworker naturally persistedclassificationrows. No forcedpublic/model/provider/customeraction,commit/push orphase5/DF/voucher.
+- Actualproof `reports/threads-growth-quality-20261128/contextual-runtime-20261129T132719-VN/REPORT.md`,runtime-verification.json,first-context-result.json. Runtimeapplycompleteinitialproof; PLAN200/TASK085remainInProgress,14day/human50–100postassessment/Claudeverifyhandoff/AntiSignoffpending.
+
+**Execution Done. Cần Claude Code verify + handoff.** Runtimeapply andinitialsemanticexecution only.
+
+## Session 2026-11-29T13:27:19.217480+07:00 — Owner authorizes reviewed context-first runtime apply
+
+- Direct owner request: “vay em cho chay code moi di em”. Source4/protected7hashes match reviewedrelease. Capture safe waiting boundary then restart only Threads_Growth; actualrestart/runtimeproofpending. CurrentPID3269070/restarts6,heartbeatwaiting.
+- Keep localrow#2622unconfirmed/accountguard and allcaps/roles/config. No clear/reapprove/retry,sourceedit,otherprocessrestart,envupdate,commit/push ornewexperiment. Proof `reports/threads-growth-quality-20261128/contextual-runtime-20261129T132719-VN`. PLAN200/TASK085InProgress; Anti/Claude gates unchanged.
+
+## Session 2026-11-29T13:18:37.300800+07:00 — PLAN-200 context-first software verified; runtime send hold observed
+
+- Continued priorchat actualsource/testproof. Fixed Muse/Gemini help acceptingCapCutcopy;9regressionsnowPASS(4failedbefore). RequiredGrowth+customer482pass/0fail; wider490pass/3knownbaselinefixturefail/28.03s/0sockets. No newfailures; notfullygreenwidersuite. Independentreview no remainingblocker. Protected7unchanged,AST/Ruff/diffPASS; post-suiteunusedimportonly proven AST-equivalent/smoke0socket. Proof `reports/threads-growth-quality-20261128/contextual-20261129T111828-VN/resume-20261129T131223-VN/REPORT.md` + release-verification.json.
+- Readonlyruntime13:13:23VN: Threads_Growth PID3269070online/restarts6/start07:50:14VN;heartbeatwaiting40.4s/PIDmatch/errornull;stderr128826bytesunchanged.17cycles/16scans/960occurrences,1ingested/auto,0confirmedacquisitionreply/failed/cycleerrors/DMsent;1separateownpostlogged12:36VN,permalinknotreopened.
+- Materialhold:8cycles since11:04:22VN acquisitionwaitsforproof; Growthrow#2622cashbot/us28qt created11:03:40VN unconfirmed/posted_atnull. No assumptionreplyabsent; no clear/reapprove/retry. DB2618rows/keyword6known2612unknown/contextreceipts0.16customersnull=unqueried,not0customers. Runtimeproof `reports/threads-growth-quality-20261128/contextual-20261129T111828-VN/resume-runtime/REPORT.md`.
+- Context-first feature complete insoftwareonly; currentprocessnotreloaded. Next: separateowner-scopedruntimeapply andsafeunresolved-sendreconciliation; human50–100postclassificationevaluation/14dayoutcomes/Claudeverifyhandoff/AntiSignoffremainpending. TaskInProgress; noDone/archive,phase5/DF/voucher,commit/push orproductionDB/process/customer/provider/publicaction bythisresume.
+
+**Execution Done. Cần Claude Code verify + handoff.** Context-first software scope only.
+
+## Session 2026-11-29T11:18:28.056481+07:00 — Owner approved context-first Growth acquisition
+
+- Execute PLAN-200 bounded feature: one semantic agent read before keyword/seller/relevance rejection; durable validated decision through queue; preserve account/quota/send-proof/catalog/copy controls. Four source/test files; scope/acceptance in PLAN. Existing WIP backup reports/threads-growth-quality-20261128/contextual-20261129T111828-VN. Baseline/tests/review pending; no runtime operation or live model/public/provider/customer action.
+
+## Session 2026-11-29T10:10:35+07:00 — Customer-count correction and acquisition bottleneck audit
+
+- Important correction: direct readonly Store DB join confirms1new Threads-source user joined08:03:24VN and the SAME user has1done nonrefunded Muse AI1B Tokens BH2D order created08:07:28VN/updated08:07:30VN, plus1paid topup since restart. Source threads_ai_auto_anlinh. No customer identifier/body copied. This is Store attribution, not proof current us28qt/Cashbot scans acquired the user.
+- Growth cycle customers=null was a skipped measurement: worker.py1014–1016 calls conversions.report only when report.acted. Null must not be reported as zero customers. Existing historical checkpoints saying no outcome established describe what had then been checked; this actual Store readback supersedes that limitation for this one outcome.
+- Root readback10:09:53VN:7completedcycles,420scanned occurrences,180reviewed,176blocked before model reader,4newAI-rejected rows,0ingested/posted/failed; every cycle errors[]. Harvest logs738raw occurrences over42searches(min11/max29) truncated to10/search before freshness/dedupe. No unique-person/false-negative claim.
+- Independent public-post review:3initialAI-rejected rows were creator-cart setup, promotion, and unexplainedpayment support; no clear missedCashbot buyer. Fourth was postpurchase fulfillment/question(score25). Label seller for a creator seeking guidance can be overbroad; no proof of losing a suitable current offer buyer.
+- Bottleneck supported: rigid text gate/search-offer mismatch before most AI calls, plus incomplete rejection/attribution telemetry. _fresh exclusions240occurrences and firstgate176 have no detailed persisted reason/target snapshots; cannot quantify false negatives. No model-upgrade diagnosis from this evidence.
+- Next proposed work for Anti/owner scope: record per-stage rejection reason with bounded public-post samples, review false negatives against human labels, then evaluate search/query/gate changes against measured outcomes. This audit does not open phase5, DF/voucher, model changes, account enablement, or public actions. PLAN/TASK remainInProgress, Claude/Anti gates pending.
+
+## Session 2026-11-29T09:26:57+07:00 — PLAN-200 continued runtime observation
+
+- Live process at09:25:39VN: PID3269070 online/restarts6 unchanged; heartbeat09:25:21VN, working, age19.9s, error_type null. Growth stderr unchanged128826bytes/mtime07:50:11VN.
+- Three further full cycles completed08:36:03/08:57:31/09:18:25VN. Each scanned60, ingested0/posted0/failed0/errors[]; reviewed/blocked29/27,30/29,23/23. Five completed cycles since restart total300 search occurrences, not necessarily unique posts.
+- Query-only DB09:26:50VN: total2615 (+3), rejected2051 (+3); posted513/pending32/failed19 unchanged. Known keyword3, unknown2612. New rejected rows2617/2618/2619 retain their actual keyword; source provenance is now observed on new rejected rows.
+- Exact runner logs show2seller/promotion rejections and1low customer likelihood(score5); passing the first opportunity gate did not mean final qualification. No new public reply or DM reported in these cycles. New-post keyword measurement is observed; live successful-send/ambiguity guard and due-service interleaving remain unverified. Claude/Anti gates and14day observation remain open.
+- Read-only check only; no source/config/DB/process/public/provider/customer action. Proof recorded in PLAN-200 and TASK-085.
+
+
+## Session 2026-11-29T08:32:16+07:00 — PLAN-200 runtime readback after authorized apply
+
+- `Threads_Growth` remains online at PID `3269070` (restart count 6). Heartbeat matched that PID, phase `waiting`, age 28.1s against a 180s stale threshold, no reported error.
+- Two full post-restart cycles completed at 07:54:06 and 08:14:08 VN: each scanned 60 posts/6 keywords, 0 qualified, 0 ingested, 0 posted, 0 failed, and `errors=[]`. Inbox checked once per cycle and sent 0; no follow-up pages were checked. One restart-boundary `KeyboardInterrupt` is present in stderr; no cycle error followed.
+- Read-only SQLite readback confirms the new `keyword` column exists; 2,612 rows currently have null/empty keyword provenance. This run did not ingest a post, so live provenance is not yet verified.
+- This confirms the new worker is running through complete cycles, not a customer-growth outcome. Due-service interleaving/browser-overlap proof remains limited; 14-day observation, Claude handoff, and Anti sign-off remain pending. No DB write, public/provider/customer action, or process change during this check.
+- Next action: continue the PLAN-200 runtime observation window and report only measured outcomes; do not open phase 5 or Data Foundation/voucher scope.
+
+## Session 2026-11-29T07:50:09.632491+07:00 — Owner authorized runtime apply of reviewed Growth code
+
+- Explicit restart/apply request received; phase2–4codehashes match verifiedbuild. Captured process/heartbeat/logoffsets/readonlyschema at `reports/threads-growth-quality-20261128/runtime-apply-20261129T075009-VN`. Restart only at quiescent workerphase; existingroles/caps/sharedprofile allocation preserved. Runtimeproofpending; do notinfer success from authorization.
+
+## Session 2026-11-29T00:55:45.365146+07:00 — PLAN200 phases2–4 software execution verified; runtime pending
+
+- Phase2durablefence/strictreader/sameaccountacquisitionhold completedafterexplicitowner4thfileapproval. Phase3financialguard+fixedreasonreject completedafterreviewfalsepositivefixes. Phase4keywordprovenance/per-cyclepostmetrics+SELECT-onlyreport completedsequentially; successfulzero distinctfromfailed/unqueried.
+- Finalactualgrowth+customer suite391passed/10.54s/0socket/exit0; AST4PASS/diffcheck0;7phase4protectedhashesunchanged. Independentreviewnoremainingblocker. Phase2/3/4proofs recordedinPLAN/TASK andrespectiveREPORT/verificationfiles; final `reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/REPORT.md`. ExistingWIPpreserved; nocommit/push.
+- Firstrealreportreadonly/queryonly at2026-11-29T00:54:08.303519+07:00:2610storedposts, keywordcolumnabsent/knownkeyword0, allhistoricalsourceunknown, keywordcustomer/click/orderNone. NoGrowthStorageinit/DDL/productionDBmutation. Thisisbaseline, not liveinstrumentation/liftproof.
+- No runtime restart/stop/apply, public/provider/customeraction. Runtime/schemaapplication+14dayobservationnotstarted; Claudeverify/AntiSignoffremainpending. Phase1due-serviceinterleavingruntimeobservationstilllimited asrecorded. Do notinfercurrentprocesshealth or improvedcustomerflow fromsoftwaretests.
+- Phase5andDataFoundation/product/voucherMXHscope stillnotopened; no22%guarantee/providerlinkgeneration. FullPLAN/TASKInProgress, noDone/archive or selfsignoff.
+
+**Execution Done. Cần Claude Code verify + handoff.** SoftwareexecutionPhases2–4only.
+
+## Session 2026-11-29T00:43:50.028000+07:00 — Phase3 software verified; phase4 starts sequentially
+
+- Phase3actualgrowth+customer suite369passed/9.02s/0socket/exit0; bothreviewfalsepositivesfixed, independentreviewnoremainingblocker.3sourcefilesonly;6protectedhashesunchanged/ASTPASS/diffcheck0. Proof `reports/threads-growth-quality-20261128/phase3-20261129T003029-VN/REPORT.md`.
+- Phase4now starts after phase3proof:4explicitlistedsourcefiles (storage/runner/worker/growthtest), nullablekeyword/nohistoricalbackfill, per-keywordpostcountersnotcustomers/click/order; SELECT-only reports allowed inreports. Inputbytebackups+7protectedhashes at `reports/threads-growth-quality-20261128/phase4-20261129T004350-VN`.
+- No runtime restart/stop, productionDBwrite, provider/public/customeraction, commit/push or AntiSignoff. Phase5/DF/linkremainseparatelygated.
+
+**Execution Done. Cần Claude Code verify + handoff.** Phase3softwareonly; Phase4inprogress/fullPLANnotDone.
+
+## Session 2026-11-29T00:30:29.167721+07:00 — PLAN200 phase3 starts after phase2 actual-source proof
+
+- Phase2176pass proof recorded. Execute phase3 sequentially within acquisition.py/worker.py/tests/test_threads_growth.py only; preserve other copy holds and AIStore behavior; only financial reason rejects. Input backup/readback and6protectedhashes at `reports/threads-growth-quality-20261128/phase3-20261129T003029-VN`. Runtime/public/provider/productionDBwrite/commit/push remain unchanged.
+
+## Session 2026-11-29T00:29:50.124138+07:00 — PLAN200 phase2 software verified on actual source
+
+- Direct owner approved browser.py as fourthfile; exact staged patch applied and readback matched. Real source growthsuite176passed/10.70s/0socket/exit0; AST4PASS; scopeddiffcheck0;7otherprotectedhashesunchanged.
+- Durable pre-submitfence, strictproof/recovery and same-account acquisitionhold complete insoftware; source/WIP preserved. Earlier readergate superseded; no actual-source failingregression remains. Proof `reports/threads-growth-quality-20261128/phase2-20261128T191313-VN/REPORT.md` + `verification-final.json`.
+- No runtime restart/stop, provider/public/customer/productionDBwrite, commit/push or Anti signoff. Runtimeapplicationunverified; existingworker notstopped. Phase3may open sequentiallyunderPLAN; phase4afterthat; DF/linkscope stillpendingAnti.
+
+**Execution Done. Cần Claude Code verify + handoff.** Phase2softwareonly; fullPLAN/TASKInProgress.
+
+## Session 2026-11-29T00:28:00.332582+07:00 — Owner approved phase2 fourth-file reader patch
+
+- Explicit owner approval received for browser.py, total4files; exact staged patch only. Source/proposal/protected hashes rechecked and matched. Applying then verifying actual source, no baseline/audit replay. Runtime restart/public/provider/productionDB actions and Anti sign-off remain outside this approval.
+
+## Session 2026-11-28T23:42:04.189475+07:00 — PLAN200 phase2 partial; specific browser-reader exception required
+
+- Owner explicitly approved the same-account acquisition hold. Partial implementation now exists in3permittedsource/testfiles only; source delta saved against pre-existingWIP. No browser.py/runner.py/acquisition.py/config edit.
+- Independent review + actualrealreader tests reproduce5swallowed read-error cases: current application171passed/5failed in12.55s,0socket,exit1. This is not a complete/greenphase2.
+- Concrete additional patch staged only in reports: opt-instrictFalse defaults on2existing browser readers, propagate5synchronousreaderrors; worker opts in recovery and post-submit embeddedread. Proposal overlay176passed in7.88s,0socket; default5/5 + strict5/5 + emptyreadPASS; independentpatchreview noadditionalblocker. Not applied to browser source/runtime.
+- PLAN/AGENTS explicitly require stop when browser.py is needed / >3files foronebug. Await directowner/Anti exception for4thfile; previousownerapproval covered hold only. Full evidence/nextaction: `reports/threads-growth-quality-20261128/phase2-20261128T191313-VN/READER-SCOPE-GATE.md`; exactpatch `PROPOSED-reader-error-exception.patch`; state/hashes `reader-scope-gate-verification.json`.
+-8protectedhashes unchanged; AST3filePASS; scopeddiffcheck0. No runtime restart/stop, DBproductionwrite/provider/public/customeraction, commit/push. Existingworker notstopped. Phase3/4andDF/link remain gated; no Done/archive/Anti signoff. Afterapproval recheckhashes/applyexactpatch/verifyactualsource; do not replay completed audits or confuse proposalproof with releaseproof.
+
+## Session 2026-11-28T23:29:28.048745+07:00 — PLAN200 phase2 resumes with direct owner guard approval
+
+- Owner explicitly approved the previously proposed supplement. Phase2 resumes within storage.py/worker.py/tests/test_threads_growth.py: durable pre-submit fence, strict evidence reconciliation and same-account acquisition-queue hold for unresolved submissions.
+- Source/test bytes match preflight backups;8protected hashes match. Existing132case baseline need not repeat before edits. Independent reviewer reused; new regressions/review/proof pending.
+- No runtime/process/provider/public/customer/productionDBwrite/commit/push action authorized by this amendment; Data Foundation/link and Anti/Claude gates remain separate.
+
+## Session 2026-11-28 19:15:14 VN — PLAN200 phase2 pauses at new quota-risk gate before code
+
+- Owner authorized implementing the discussed direction. Completed startup/source preflight and actual existing-code baseline132passed in6.92s, SOCKET_CONNECT_ATTEMPTS=0. This is not new implementation proof. Source/test bytes and8protected hashes unchanged.
+- New risk: phase2 ambiguous statuses would remove possibly-sent replies from confirmed-post quota while allowing more approved rows. Proposed minimal three-file amendment: after conservative submitting reconciliation, hold acquisition post_queue for only the same account while submitting/unconfirmed remains; stop current queue on uncertainty. Keep posted KPI accurate, caps/schema/DM/own-post/follow-up/other accounts unchanged.
+- User AGENTS requires stop for risk outside PLAN; no application source edits. Exact source evidence, acceptance and approval request recorded in `reports/threads-growth-quality-20261128/phase2-20261128T191313-VN/SCOPE-GATE.md`, PLAN200 and TASK085. Await Anti scope approval or direct owner exception specifically for this guard; don't repeat completed baseline/preflight absent drift.
+- No runtime restart/provider/public/customer action/productionDBwrite/commit/push. Phase2 implementation and phase3/4/Data Foundation/link are pending. Anti/Claude sign-off unchanged.
+
+## Session 2026-11-28 19:13:13 VN — PLAN200 phase2 execution starts
+
+- Owner requests implementing the discussed improvement direction. Codex starts phase2 only within existing storage/worker/growth-test scope; previous WIP preserved with byte-readback backups. Existing browser primitives support conservative evidence reconciliation; no browser edit planned.
+- Baseline/tests and ambiguous-send quota accounting under review. Later phase gates, Data Foundation/voucher integration scope, Anti Sign-off and Claude handoff remain open. No code change yet, restart/public/provider action or production DB write.
+- Proof `reports/threads-growth-quality-20261128/phase2-20261128T191313-VN/`; proceed only after narrow implementation/verification, stop at plan scope/risk gates.
+
+## Session 2026-11-28 19:00:04 VN — Data Foundation voucher MXH requirement recorded
+
+- Owner asks to include Shopee social-media voucher link generation (22% example) in Data Foundation. Read-only source evidence confirms existing AffiPad tracking-only + bridge/affiliate flow and voucher_posts relay. Link signing is not proof of current voucher eligibility; no fixed22%/cap/expiry inferred.
+- Requirement recorded in PLAN200 as pending Anti scope/location/acceptance; no new assignment, phase2–5 opening, schema or implementation. Keep product/link/voucher/evidence separate; tracking fb/ig differs from distribution Threads; no customer sub-ID reuse or fake-customer calls.
+- Official API docs caution tracking-only ignores subIds, does not resolve/verify product/affiliate and short redirects may drop query. Historical17NovPOC does not verify today or Threads journey. No canonical Data Foundation module located in inspected inventory.
+- Proof `reports/threads-growth-quality-20261128/datafoundation-voucher-20261128T190004-VN/REPORT.md`, `source-sha256.json`, `verification.json`. No application source/config change, DB write, process/provider/customer/public operation, commit/push. Independent reviewer also reported a read-only SQLite inventory; no redemption proof. Integration and live22% eligibility pending; Anti/Claude handoff unchanged.
+
+## Session 2026-11-28 18:46:42 VN — Existing Shopee link sources confirmed read-only
+
+- Owner asks where repo can obtain links. Preferred source: cached URL in Cashbot bot_state.deals_pool, already read by Growth content.load_deals(). Snapshot18:45:21VN:46entries/46cacheds.shopee.vnURLs;30pass Growth freshness/removal/lowest-price flags and HTTPS shortlink shape. Not live destination/stock/commission verification.
+- Existing generation:deals.deal_link()/prefill_links()→shopee_shortener.shorten_shopee_url()→bridge/api/generate_shortlink→batchCustomLink. Local fallback affiliate.build_an_redir(); final bare-product fallback is not an affiliate guarantee. RioHub is TikTok, not Shopee.
+- Cached deal links keep AUTOSALE attribution; not separate Threads/post tracking. No sender/URL guard change or completed-slot replay. Independent source review agrees. No provider/network call/newlink/DBwrite/sourceedit/process/public action/commit/push.
+- Proof `reports/threads-growth-quality-20261128/shopee-link-source-map-20261128T184642-VN/REPORT.md`, catalog-readonly-summary.json, source-sha256.json. Source-finding request complete; future link integration still needs bounded scope and exact-product/link verification.
+
+## Session 2026-11-28 17:48:50 VN — Shopee link request inventoried; destination decision pending
+
+- Owner requests adding Shopee link sharing because acquisition is slow. Read-only source/plan inventory: Cashbot opportunity gate requires Shopee/TikTok token; explicit product-link requests without it are blocked. This is a plausible restriction, not proof of the reasons for all34recent blocked candidates.
+- Growth reply URL guard currently permits exact bot URLs, while original deal-post path already reads cached product links. Direct product replies need separate matching/exact verified-link safeguards. PLAN194helper is Cashbot-URL-only; completed one-post trial must not be replayed and Morning stays stopped.
+- Asked owner to choose direct Shopee affiliate product links vs routing through Cashbot. Decision remains pending; no source/runtime policy/DB/process/public-action change, no provider/vendor call or restart/commit/push. Existing Growth continues unchanged.
+- Proof `reports/threads-growth-quality-20261128/shopee-link-inventory-20261128T174850-VN/REPORT.md`, source-sha256.json. After answer: use one current sender, preserve limits, define bounded plan/source scope and verification before edits/sends. PLAN200phase2–5/AntiGate not opened by this inventory.
+
+## Session 2026-11-28 17:32:17 VN — Threads Growth activity checked read-only
+
+- Threads_GrowthonlinePID2632916,restart5,since16:48:25VN;freshheartbeatmatchesPID. Observedwaiting17:29:42→working17:30:49VN;liveinboxactivity, no evidence of hang in checked slice. No process operation by this check.
+- Latest2cyclesafterstartup:60searchoccurrences,34reviewed/34blocked,ingested0/posted0/errors[] each. Main operational concern is no new accepted opportunity, not an approved queue backlog. Per-candidate rejection causes unproven.
+- Read-only SQLite:2postedtodayVN(last15:33:01VN);rolling24h2/1h0against20/3rolecaps;approved0,pending31old06–18Nov. DMfinalreadback:completed17:31:17VNsent0,afterattempt17:30:49;heartbeatwaiting17:31:17freshat17:32:17. No publicpermalink recheck or new publicaction.
+- HistoricalAIHTTP400chat_completions_disabled16:16hadfallback;do notattribute to latestall-blockedcycles. OldstderrKeyboardInterruptmtime16:48not currentcrash. No source/config/DBwrite/restart/quota/account/schedule/commit/push. PLAN200phases2–5andAntiGateunchanged.
+- Proof `reports/threads-growth-quality-20261128/runtime-check-20261128T173114-VN/REPORT.md`, `runtime-snapshot.json`, `final-readback.json`; PLAN200runtimeobservationappended. Next investigation if needed: representative candidate/rejection reasons; do not loosen limits or replay replies from counters alone.
+
+## Session 2026-11-28 17:26:48 VN — Compact logs workspace refined, verified and served
+
+- Owner requested more professional Nhật ký UI. Scoped PLAN200 refinement completed in2frontend files: page layout plus clearSearch controller action. API/parser/backend/worker/domain component preserved; old WIP preserved.
+- Compact department navigation, integrated search/filters/update toolbar, aligned log rows, restrained historical severity labels, keyboard-expandable raw/source details and clipboard feedback. Render100rows then show more; search still uses loaded dataset. Sources/fetch failures remain distinct from worker incidents; no fabricated timestamps.
+- Final proof:TypeScript/build exit0;20API cases pass;17/17browser fixtures across320/390/768/1440; independent extra2/2(1024multi-source,150rowshow-more/search/reset). Timestamp overflow found by independent review fixed and fully retested; no remaining blocker. First log405.5pxdesktop and471–490.5pxmobile/tablet. No unexpected request/page errors; intentional fixture503s only.
+- Exact QA preview promoted: localhost8000index/JS/CSSHTTP200, byte/hash match; old hashed assets preserved;6protected API/backend hashes and original domain component unchanged. No production process/DB/config/quota/account/schedule/customer operation, commit/push.
+- Proof: `reports/threads-growth-quality-20261128/logs-polish-20261128T165349-VN/REPORT.md`, `REVIEW.md`, `verification.json`, `qa-polish-results.json`, `qa-extra-results.json`, `deployment-verification.json`; PLAN200/TASK085 proof updated. Browser UI fixture-only; real authenticated session/phone acceptance not claimed.
+- Next: Claude verify + handoff / Anti review. Full PLAN/TASK In Progress; phases2–5 unstarted; no Done/archive.
+
+**Execution Done. Cần Claude Code verify + handoff.** UI refinement only.
+
+## Session 2026-11-28 16:53:49 VN — Logs workspace visual refinement in progress
+
+- Owner says logs UI/UX is not professional enough. Scoped PLAN200 amendment recorded before editing;2frontend files only, API/parser/backend/worker preserved.
+- Start with compact workspace, fewer repeated blocks, dense aligned logs and mobile first-row visibility. Backups/assets byte-readback complete at `reports/threads-growth-quality-20261128/logs-polish-20261128T165349-VN/`. Verify desktop/tablet/mobile fixtures and served static bytes; no process/DB/public operation or commit/push.
+
+## Session 2026-11-28 16:28:59 VN — Separated logs UI verified and served
+
+- Resumed owner-authorized UI/UX work from chat “Đáp lại lời chào” after its turn-limit interruption. PLAN200 amendment complete within3existing frontend log feature files plus expected build assets/proof/docs; existing WIP preserved.
+- Nhật ký /app/go/logs now defaults to department activity: Threads kéo khách / Video / Bảo trì / Cổng AI / Tất cả. Selection/view/update preference remembered; attention filter, search, source details, pause/manual refresh; domain events separate. WARN/ERROR visible, partial-source failure isolated, no invented timestamps or process health conclusions.
+- Fresh recovery proof:20API cases pass (unmocked fetch0); TypeScript exit0;9/9browser fixture scenarios at desktop1440/mobile390; scoped diff check exit0. Independent review no blocker and separately20API cases pass. Screenshots visually inspected. Fixture503 network errors are intentional; no page errors/unexpected requests.
+- Static localhost8000 index/JS/CSS HTTP200 and bytes/hash match reviewed build/QA index.18PM2 log sources read via existing service; missing0.8protected source hashes and old hashed assets unchanged. No production process/DB/customer operation, commit/push.
+- Proof: `reports/threads-growth-quality-20261128/logs-ui-20261128T085643Z/REPORT.md`, `resume-terminal-proof.txt`, `resume-served-verification.json`, `resume-verification.json`, `REVIEW.md`. PLAN200 UI notes/proof and TASK085 updated.
+- Limit: browser UI QA is fixture-only; authenticated live session and real-phone acceptance not claimed. Next: Claude verify + handoff / Anti review. Full PLAN/TASK remain In Progress; phases2–5 unstarted; no Done/archive.
+
+**Execution Done. Cần Claude Code verify + handoff.** UI logs scope only.
+
+## Session 2026-11-28 15:56:43 VN — Owner authorized Codex UI/UX for separated logs
+
+- Direct owner exception: implement logs UI/UX in the existing SPA page. Recorded bounded amendment in PLAN200 before source edits;3frontend feature files + generated assets/proof/docs. Existing worker/P2+ remain unchanged.
+- Backed up source/docs/built assets with byte readback at `reports/threads-growth-quality-20261128/logs-ui-20261128T085643Z/`. Next: API parsing/controller/UI, software and desktop/mobile verification, then serve verified build. No process restart/DB/public action/commit/push.
+
+## Session 2026-11-28 15:33:51 VN — Threads_Growth restarted; readable live logs verified
+
+- Owner explicitly requested restart. Ran only `pm2 restart Threads_Growth`, exit0. PID2528734→2573560, online, restart count3→4; observed again at 2026-11-28T15:32:53.015285+07:00. Other PM2 process PID/status/restart/uptime metadata unchanged.
+- Actual new app/PM2 stdout logs: startup and inbox begin15:31:53VN; inbox completed15:32:18VN with0sent/0owner-attention events. Readable Vietnamese messages are live, not synthetic PREVIEW. Technical browser-launch families absent from new INFO stdout.
+- Proof: `reports/threads-growth-quality-20261128/readable-logs-20261128T075426Z/restart-20261128T153049-VN/`. PLAN200/TASK085 readable-logging runtime application recorded. Earlier “await reload” checkpoint is superseded for this log build.
+- No source/DB/config/quota/account/schedule change, manual customer action or commit/push. Phase2–5 unstarted; full-cycle summary/due-service interleaving not inferred from this short slice. Anti/Claude handoff/sign-off still open; not Done/archive.
+
+## Session 2026-11-28 15:02:33 VN — Readable Threads Growth logs software verified
+
+- Owner-authorized logging-only follow-up complete in worker.py/test_threads_growth.py. INFO now describes progress/results in Vietnamese; raw report, browser-launch and per-item diagnostic records remain DEBUG in the Growth process. Warnings/errors remain visible; shared modules unchanged.
+- Actual suite **132passed in8.62s; SOCKET_CONNECT_ATTEMPTS=0**,14newcases vs118phase1. AST/diff/handler-routing PASS;33existing business functions and138existing test/helper functions preserved;6shared file hashes unchanged. Independent review's failed-DM clean-summary finding fixed and retested; no remaining blocker.
+- Proof/backups/incremental diff/preview/review: `reports/threads-growth-quality-20261128/readable-logs-20261128T075426Z/`. Preview is synthetic data, not live runtime. PLAN200 logging amendment and TASK085 updated.
+- No runtime reload/restart/stop, public action, DB/schema/config/quota/account/schedule/conversions-order change or commit/push. Running process still has the previous log implementation until an owner-authorized reload. Phase1 runtime browser-release proof remains historical; new log display runtime unverified.
+- Phases2–5 remain unstarted; Anti/Claude verify/handoff pending, not Done/archive.
+
+**Execution Done. Cần Claude Code verify + handoff.** Logging software only.
+
+## Session 2026-11-28 14:54:26 VN — Owner requested readable Threads Growth logs
+
+- Direct owner follow-up: implement the approved Vietnamese log style. Bounded logging-only amendment recorded in PLAN200 before source changes; worker.py and test_threads_growth.py only. Phases2–5 remain unstarted.
+- Baseline source/test hashes match the118-test phase1 build; existing WIP backed up/read back at `reports/threads-growth-quality-20261128/readable-logs-20261128T075426Z/`.
+- Next: implement INFO milestones/readable summary and DEBUG details, verify with fake events/network-blocked tests, record proof. No runtime reload/stop, commit/push or business behavior change.
+
+## Session 2026-11-28 14:29:22 VN — PLAN-200 phase 1 runtime profile release observed; cycle completed
+
+- Reconciled owner-reported reload with actual log/process/source readback at 2026-11-28 14:28:05 VN. PID2528734 exists and matches growth worker script; source hashes still match the118-test reviewed build. No source/process/config/DB operation in this follow-up.
+- Actual log window07:23:25Z–07:26:06Z (14:23:25–14:26:06VN,28Nov2026):6searches with a new instagram_5 profile-open between each adjacent pair, authenticated as @us28qt; cycle completed scanned60,ingested0,posted0,failed0,errors[],dm_checks1,followup_checks0.
+- This confirms the concrete per-keyword reopen runtime evidence required by PLAN200. Due-service interleaving, runtime browser-overlap count and customer message latency are NOT directly observed; zero follow-up checks alone cannot establish the due/target state.
+- PLAN200/TASK085 and phase1 evidence reconciled; stale “await reload” applies only to the earlier14:19checkpoint. Proof: `reports/threads-growth-quality-20261128/phase1-20261128T071316Z/runtime-20261128T0723Z.json` and numbered `.log`.
+- Phases2–5 remain unstarted; no commit. Next: Anti/Claude review this bounded evidence. Any future due-service observation uses actual events; do not generate customer actions or change schedules to manufacture proof. Not Done/archive.
+
+## Session 2026-11-28 14:19:57 VN — PLAN-200 phase 1 software verified; runtime pending
+
+- Owner authorized phase 1 only. Completed startup against full PLAN-200/TASK-085, audit, RULES/WORKFLOW and ADR-066/067. Existing dirty WIP preserved.
+- Changed exactly two source/test files: growth/worker.py and tests/test_threads_growth.py. Scan closes its browser after each keyword; then existing due DM, queue and follow-up handlers run sequentially for that account. Ingest remains after scan with browser closed.
+- Actual baseline **105 passed in12.62s**; required acceptance command **118 passed in12.49s**; socket-denied run **118 passed in6.40s, SOCKET_CONNECT_ATTEMPTS=0**.13new cases. AST and scoped diff check PASS;30other worker functions and130existing test/helper functions unchanged. Independent read-only review found no blocker.
+- Proof/backups/incremental diff/review: `reports/threads-growth-quality-20261128/phase1-20261128T071316Z/`; PLAN-200 phase1 Execution Notes/Verification Proof and TASK-085 updated.
+- No process reload/restart/stop, production DB/schema/config/account/quota/quiet-hour/link/Morning/gateway change, commit/push/archive. Runtime interleaving and customer latency are unverified; new code has not been loaded into the existing worker by this session.
+- **Next:** Claude Code verify + handoff and Anti review. After owner authorizes process reload, collect real same-cycle profile-open/search log interleaving. Phases2–5 remain unstarted; do not proceed automatically from this phase1 software proof.
+
+**Execution Done. Cần Claude Code verify + handoff.** Software phase1 only; not task/plan Done.
+
+## Session 2026-11-28 14:25 VN — PLAN-200 phase 1 reloaded
+
+- Owner asked to restart Threads Growth after phase 1 software proof. `pm2 restart Threads_Growth --update-env`. New PID 2528734, online, restart count 3. Other PM2 apps left running.
+- Runtime proof in `logs/app.log` 07:23:25Z–07:24:49Z: a new profile open sits between `growth.search` lines for «đồ tết mua ở đâu», «mua ở đâu rẻ» and «xin mã freeship». Account remains `@us28qt`.
+- Phase 2–5 not started. PLAN-200 and TASK-085 are not Done. Anti Sign-off still open. No commit.
+
+## Session 2026-11-28 13:51 VN — PLAN-200 audit only; Codex starts at phase 1
+
+- Owner asked for an audit and plan to improve Threads Growth conversation quality, reply usefulness, inbox/follow-up latency, and uncertain-send duplicates. No implementation this turn.
+- Read current-status, active plans, ADR-066/067, and growth git history. Worker stays on. Morning stays off. No quota or account change.
+- Evidence: `reports/threads-growth-quality-20261128/AUDIT.md`. Plan: `agents/plans/active/PLAN-200-threads-growth-quality.md`. Task: `agents/tasks/TASK-085-threads-growth-quality.md`.
+- Codex may start PLAN-200 phase 1 only. Phases 2–4 wait for the previous phase proof. The 16/4 quota split and the link experiment stay deferred.
+
+## Session 2026-11-28 13:30 VN — Owner dropped Morning; Threads_Growth is on
+
+- Owner: dừng ca sáng, bật Threads Growth. Morning process đã hết từ 13:13 VN, không còn PID. Không mở ca mới.
+- `growth.enabled` False → True (`owner-20261128-start-growth`). PM2 `Threads_Growth` online, PID 2469579, `pm2 save` xong. CapCut supervisor vẫn stopped.
+- Vòng đầu: profile `instagram_5` mở được, handle `@us28qt` ACTIVE. Đã quét `đồ tết mua ở đâu` (13 bài) và `mua ở đâu rẻ` (18 bài). `@anlinh` vẫn tắt vai.
+- Không đụng source, không commit. Không tự bật lại morning shift.
+
+## Session 2026-11-28 12:10 VN — PLAN-199 diagnostics verified; public reply reconciled; resume waiting for spacing
+
+- Owner asked to fix/load the unfinished work from the linked chat. Fresh startup read PLAN199 fully and ADR066/067/070. Previous writer had gracefully stopped at11:25:56VN; no Morning process remained.
+- Current diagnostics code independently reviewed and freshly verified: **340 passed in11.16s; SOCKET_ATTEMPTS=0; AST_PARSE=PASS**, Ruff passed. The old chat's346-test claim is not fresh proof. Source/test scope remains agent_tick.py/morning_agents.py/test_morning_shift.py; the original03:02Z network/provider cause cannot be recovered from the generic persisted error.
+- Byte/readback backups of Morning state/PLAN194 state/policy and SQLite online backup PASS (`quick_check=ok`,7tables). Fresh exact reply readback at11:59:55VN verified `us28qt`, body and parent `DgROceHH0Ts` at `https://www.threads.com/@us28qt/post/DgRRQgxmN_C`.
+- Existing PLAN194 record accepted `posted_verified`, `submit_again=false`; Morning replied/shopee_sent3→4, ready cleared,220closed entries and prior unknown ready/job preserved in a validated sealed receipt; DBunknown0. No resend. Policy and original09:13:17–13:13:17VN window preserved.
+- Launch preflight stopped at `campaign_spacing`; every runtime check passed, `research_allowed=true`, next spacing eligibility **12:44:55VN**. A bounded foreground wait in this execution will recheck status/hash/window/seal/state/unknown/profile/process before launching one existing main; no automation/service/new shift. Runtime reload is pending actual launch/progress proof. Do not bypass spacing or alter conservative readback time.
+- Proof: `reports/first-30k-20261125/runtime-fix-20261128/request-diagnostics-20261128T0450Z/REPORT.md`, suite output/hashes/backups/public-readback/receipt/reconciliation/preflight and independent application review. Store hold remains; no customer/order/revenue proof. Anti/Claude sign-off pending; not Done/archive.
+
+## Session 2026-11-28 11:01 VN — Owner-authorized bounded request diagnostics fix in progress
+
+- Owner asked to find the cause and fix it. Fresh startup read PLAN-199 fully and ADR-066/067/070. Starting step: preserve the verified public reply/unknown claim history, diagnose request failure handling, then implement and test a diagnostics-only change.
+- The03:02:47Z Classifier request failure is unrecoverable from persisted records: current state retained only `request_error`. Source inspection found the safe `RouteError` categories produced by `agent_tick.py` are discarded in `morning_agents.py`. Contemporaneous `chat_completions_disabled` 400s in `app.log` are from viral-intake content generation and fallback, not the direct Morning `/responses` call; they are not being treated as this incident's root cause.
+- Planned source/test boundary: `reports/first-30k-20261125/agent_tick.py`, `reports/first-30k-20261125/morning_agents.py`, and `tests/test_morning_shift.py`. Capture only allowlisted transport/response category, HTTP status, and sanitized request ID; no retries, route changes, or public-action changes.
+- At11:01VN, PID1727230 remains active in the original09:13:17–13:13:17VN window. State remains replies3, closed220, ready=`unknown`, while the public reply is verified at `https://www.threads.com/@us28qt/post/DgRRQgxmN_C`. Existing guard prevents resend; resolve the single-writer state/receipt only after a safe stop and fresh page readback. Store remains held.
+
+## Session 2026-11-28 10:42 VN — PLAN-199 follow-up: public reply verified; runtime state still unknown
+
+- Read-only follow-up to the pasted Shopee log. At03:02:47Z (10:02:47VN), Classifier returned `request_error` with empty text; the runtime recorded no send, held Store, and rested3minutes. The exception class/message was not retained, so this does not establish network, provider, quota, or credential cause.
+- Later log: one Classifier schema failure at03:07Z; Filter removed all candidates at03:10Z. A four-role pass completed at03:13–03:16Z, but the runtime initially found no publication proof and retained the Shopee `tuong_tac` item as `unknown` at03:17Z.
+- Read-only Threads page check around03:39Z showed the matching reply under the target post, authored by `@us28qt`; its text exactly matches the ready draft, and its displayed age (~23 minutes) aligns with the draft's03:16:20Z save time. Public reply permalink: `https://www.threads.com/@us28qt/post/DgRRQgxmN_C`. This verifies the reply publicly.
+- Latest state at10:42VN still has `replied=3`, `closed=220`, ready=`unknown`, `agent_last_outcome=unknown`, and no pending context. PID1727230 remains active in the09:13:17–13:13:17VN window; next rest is scheduled to03:42:50Z. Store remains held. The runtime's safety guard refuses to resend an `unknown` item, but this lock also blocks further research.
+- Source inspection confirms `execute_ready()` refuses an `unknown`/`intent` item without resubmission; the repeated “gửi sau … giây” log is only the rest timer, not a pending send. Internal counters/PLAN-194 ledger have not been reconciled with the newly verified public reply because the single-writer process is still active.
+- Proof: `logs/morning-shift.log` around03:02–03:40Z; read-only `storage/db/config/morning_shift_state.json`; WSL process readback for PID1727230; public page `https://www.threads.com/@_ngt.fank/post/DgROceHH0Ts` with matching reply permalink; source `reports/first-30k-20261125/morning_shift.py` (`research_pass`, `execute_ready`, main loop). No manual source/state/policy/process/public-action change was made; active runtime continued its own log/state updates.
+
+**Next:** do not resend. Preserve the verified public permalink and unknown/claim history; reconcile the internal reply counter and PLAN-194 receipt only after the active single-writer process is safely stopped or handed off. Add sanitized exception class/status/request identifiers in a separate bounded diagnostics change. One public reply is verified; customer conversion, order, and revenue are not.
+
+## Session 2026-11-28 09:22 VN — PLAN-199 runtime active; two classifier schema errors
+
+- Owner asked to run the new verified build. Preflight and backups passed; PID1589760 started at09:13:17VN with a standard four-hour window to13:13:17VN.
+- Startup closed the one old Shopee `draft` (`tuong_tac`, prior `claim_error`) with a consumed `stale_draft` receipt. No `intent`/`unknown` or pending context existed. Existing three replies were preserved; closed count218→219.
+- First pass: Coordinator/Filter completed; all posts filtered out, no interaction. Store remained held.
+- Second and third passes: Coordinator and Filter completed; Classifier ended `invalid_schema:duplicate_or_foreign_post_id` on both, Action was not called, and no post was sent. Store remained held. Latest state: replies3, closed219, ready none. PID1589760 was alive at09:22VN and resting before next pass.
+- Preflight copy and actual logs: `reports/first-30k-20261125/runtime-fix-20261128/apply-20261128T020749Z/APPLICATION.md`; SQLite backup `quick_check=ok`. No new reply, customer, order, or revenue is verified.
+
+**Runtime active under the authorized window. Live pipeline/business outcome pending.**
+
+## Session 2026-11-28 08:51 VN — PLAN-199 runtime failure fix software-verified
+
+- Owner-authorized source fix is complete in the five approved source/test files. Role output caps are 400/1200/2400/1400; no retry or extra request.
+- Shopee claim propagates `profile_owned=True` only in the default submit callback after `live_handle()` verifies the open account. Ordinary status/claims keep the profile lock check.
+- New-shift cleanup closes only an old `draft` ready item and consumes its matching safe agent run with a `stale_draft` receipt. `intent`, `unknown`, and unrecognized phases remain untouched.
+- Actual combined suite: **334 passed in 8.31s; SOCKET_ATTEMPTS=0**. Ruff, AST, baseline hashes, five-file scoped diff, and whitespace checks passed. Independent review finding on unexpected phases was fixed and read back.
+- Proof and reproducible runners: reports/first-30k-20261125/runtime-fix-20261128/REPORT.md, verification.json, suite-runner.py, scope-runner.py, scoped-source.diff.
+- No runtime restart/application, live model/browser/vendor call, public action, Store hold lift, or state/ledger/policy/provider/account/schedule/financial/customer DB change. Runtime application and live behavior remain pending separate authorization.
+
+**Execution Done. Cần Claude Code verify + handoff.**
+
+## Session 2026-11-28 07:26:08 VN — Morning shift log checked; ended with held stale draft
+
+- Read-only: 2026-11-27 18:04–22:04VN shift is stopped; no process.31 jobs:15 terminal_error (12 timeouts,3 schema errors),12 filtered_out,2 handled,1 closed,1 blocked.
+- Four-role calls completed on4 posts; actions doc_them/bo_qua/hoi_ro and tuong_tac blocked. Counters remain3 Shopee/0 Store; no new public reply or business result.
+- Catalog-derived query path was exercised. Store hold remained active.
+- Ready retains a stale blocked Shopee tuong_tac draft: claim_error after repeated profile_unlocked/claim failures; expired window binding means do not force/replay.
+- Exact audit: reports/first-30k-20261125/catalog-acquisition-20261127/log-check-20261128.md. No process/source/state/policy/public action was changed during this check.
+- Next before a new shift: preserve the draft/history; investigate timeouts/claim/profile integration and verify expiry handling.
+
+## Session 2026-11-27 18:07:22 VN — Catalog build loaded; live first pass hit Filter timeout
+
+- Owner requested runtime application. Old shift expired17:47:53VN; backed up/read back Morning+PLAN194+policy and growthSQLite, then launched one existing main, PID192253.
+- **New shift18:04:00–22:04:00VN27Nov2026.** Verified build hashes loaded; all3replied/217closed records and3/0counters retained. No pending/unknown/profile-owner preflight blockers; Store hold preserved.
+- Actual new catalog query for Lenovo LE302 at11:04:00Z; Coordinator completed. Filter timed out18:05:27VN (0text), no Classifier/Action/send; ready=null, then2minrest. Independent read-only check agreed. Runtime remains alive; full pipeline/posting/business proof pending.
+- Application proof/backups: reports/first-30k-20261125/catalog-acquisition-20261127/apply-20261127T110359Z/APPLICATION.md. PLAN199/TASK084/spec/report updated. No source/policy/provider/account/schedule/money/customer DB changes, bypass, commit/push/archive.
+- Next: inspect subsequent operational results/provider timeout and preserve existing claim/profile/Store gates; application itself complete. No new customer/order/profit claim.
+
+**Execution Done. Cần Claude Code verify + handoff.**
+
+## Session 2026-11-27 18:03:59 VN — Owner-authorized runtime application in progress
+
+- Owner requested loading verified catalog code into a shift. Old shift expired17:47:53VN; no running Morning process, pending/unknown job, profile owner/lock or shared unknown own_post.
+- Verified source hashes match. State/PLAN194/policy byte-backups and growth SQLite backup read back/quick_check PASS under reports/first-30k-20261125/catalog-acquisition-20261127/apply-20261127T110359Z.
+- Starting exactly one existing Morning main; standard new4hwindow, history/counters/Store hold/guards preserved. Next: PID/window/first-progress verification.
+
+## Session 2026-11-27 17:35 VN — Catalog acquisition improvement software verified
+
+- Owner approved PLAN199 reconciliation and the bounded three-source-file follow-up. Existing None token caps/process-only Coordinator/newsfeed/parser WIP retained.
+- Exhausted seed searches now try finite sanitized catalog-grounded query variants before generic newsfeed; validated observed model queries retain priority. Unicode/space/case history prevents replay; bootstrap is not confirmed buyer demand.
+- Existing tuong_tac is listed in Action schema. No new public-action permissions or model requests.
+- Actual final suite **328 passed in8.22s; SOCKET_ATTEMPTS=0**;27newcases vs301baseline. Ruff/AST/scoped whitespace PASS;74existing Morning functions and all four protected source/policy hashes unchanged. Independent review finding fixed and read back; no remaining actionable finding in incremental review.
+- Exact before/after fixture examples, hashes, diff, commands/output and review: reports/first-30k-20261125/catalog-acquisition-20261127/REPORT.md. PLAN199/TASK084/spec updated.
+- No runtime application/restart/new shift, real model/browser/vendor/public action, policy/provider/account/schedule/product/money/customer DB change, commit/push/archive. Software verified only; live customer/order outcome unproved.
+- Next: Claude Code verify + handoff; applying to a runtime remains separate with existing state/unknown/deadline/profile/Store gates.
+
+**Execution Done. Cần Claude Code verify + handoff.**
+
+## Session 2026-11-27 17:29 VN — Approved catalog acquisition follow-up in progress
+
+- Owner explicitly approved PLAN199 reconciliation and at most three source/test files. Existing token/coordinator/newsfeed/parser WIP is the preserved input baseline.
+- Implementing validated-model > unchanged seeds > bounded catalog bootstrap > existing newsfeed, consistent dedup, prompt-schema fix and regressions.
+- Baseline: reports/first-30k-20261125/catalog-acquisition-20261127/. Next: verification/review/proof. No live application or new public-action/financial rights.
+
+## Session 2026-11-27 — Acquisition improvement audit; PLAN/code reconciliation required
+
+- Owner requested acquisition improvements and noted token availability. Startup completed against PLAN199/TASK084/ADR070; existing WIP preserved.
+- Current source differs from verified PLAN199: ROLE_CAPS all None, Coordinator forced process, newsfeed/tuong_tac changes and changed shared parser. Per owner's explicit AGENTS conflict gate, no source implementation or runtime application was performed.
+- Actual current baseline suite: **301 passed in7.70s; SOCKET_ATTEMPTS=0**, exit0. Pure function reproduction: all20Shopee/10Store seed queries exhausted plus concrete example catalog still returns[]; choose_queries discards catalog_names.
+- Concrete follow-up: bounded catalog-grounded bootstrap queries, existing history dedup and validated-v2-query priority, plus regression cases in morning_shift.py/test_morning_shift.py. Optional Action schema prompt reconciliation remains within a maximum three-file source scope after approval.
+- Full evidence/source hashes: reports/first-30k-20261125/acquisition-improvement-audit-20261127.md. No source/model/browser/public action, production-state/DB/schedule/provider/account/money change, restart, commit/push/archive.
+- Next: Antigravity reconciles PLAN199 with actual WIP, or owner explicitly authorizes this bounded follow-up as an exception; then implement and verify. No improvement claimed as completed.
+
+## Session 2026-11-27 13:01 VN — PLAN-199 four-agent code verified; not started
+
+- Owner-approved Coordinator + Filter + Classifier + Action implemented in one runtime, four distinct model role protocols. New morning_agents.py; morning_shift.py integration; test_morning_shift.py. Max4HTTP attempts/pass,5400output cap, durable budget/handoff/recovery and delivered-result receipts. Only Action receives existing guarded executor capability.
+- Actual final combined suite **291 passed in14.25s; SOCKET_ATTEMPTS=0**. Focused Morning130passed,46new cases. Ruff/AST/scoped whitespace/hash checks PASS;15baseline guard/executor/main comparisons unchanged. Four shared parser/browser/PLAN194/policy files byte-preserved.
+- Eight fake examples cover four roles, ID remap, rest/filter/error/timeout, verified fake action, unknown/no replay and1+3role restart. Independent Codex review findings fixed; no remaining actionable defect in bounded pass. PLAN199/TASK084/ADR070/spec and multi-agent-20261127/{EXAMPLES.md,REVIEW.md,verification.json,suite-output.txt} retain proof.
+- No runtime restart/stop/model/browser/vendor/public action, policy/provider/account/schedule/product/money/customer DB change, commit/push/archive. Read-only12:59VN27Nov:0Morning processes, original window08:41:36–12:41:36VN retained, ready null/preexisting3/0counters. Morning state hash advanced while old runtime existed; no full-state unchanged claim. New code remains unapplied.
+- Next: Claude Code verify + handoff. Starting after expired window creates a new4hshift; await separate owner application instruction after backup/state/unknown/profile checks. Store account/paid hold and profile_unlocked integration gates remain; do not bypass.180s is request-admission/postreturn checking, not hard total cancellation;900scontext guard remains alongside90min draft cap.
+
+**Execution Done. Cần Claude Code verify + handoff.** Software verification only; live/business outcome pending.
+
+## Session 2026-11-27 — PLAN-199 four-agent implementation in progress
+
+- Owner approved Coordinator + Filter + Classifier + Action and asked for code. PLAN199/TASK084/ADR070 recorded before source edits; six byte-verified baseline copies in reports/first-30k-20261125/multi-agent-20261127/.
+- Exactly three code/test files scoped: new morning_agents.py, morning_shift.py integration, test_morning_shift.py. Four distinct model role protocols, max4 actual HTTP requests/pass, persistent handoff/budget and Action-only guarded submit capability. One existing runtime/state; no new worker/scheduler.
+- Active PLAN198 runtime remains untouched. No restart/model/browser/vendor/public action, policy/provider/account/schedule/money/customer DB change or commit/push/archive. Next: finish module/tests, socket-denied combined suite, independent review, examples/spec/proof.
+
+## Session 2026-11-27 11:59 VN — PLAN-198 loaded into the running shift
+
+- Owner asked to apply the verified disk code. Backed up morning state, continuous-state and threads_growth.sqlite under `reports/first-30k-20261125/closed-loop-20261127/apply-20261127T0458Z/` before stopping PID 4152400. No ready, intent or unknown. Same window kept: ends 12:41 VN. New process started 11:59 VN.
+- First pass logged `phân tích=not_run kết quả=no_useful_direction` for both lanes and did not open a browser. Saved research already covers every seed query, and there is no validated v2 next query. Store hold and the PLAN-194 profile-lock canary were not bypassed.
+- No schedule, price, wallet, customer data, commit or push.
+
+## Session 2026-11-27 11:52 VN — PLAN-198 closed-loop software verified; runtime not applied
+
+- Continued the unfinished owner-authorized Morning shift implementation. Three scoped source/test files only; strict per-post protocol, validated v2 research/model queries, bounded context continuation and linkless draft handling completed. Final review also fixed sales text accepted as hoi_ro using code-owned questions plus held-draft revalidation.
+- Actual combined suite: **245 passed in 14.62s; SOCKET_ATTEMPTS=0**. Ruff/AST/scoped whitespace/hash checks pass. Seven fake examples include every action and policy/capability blocks; same three final hashes in suite/examples/verification. Independent Codex review recorded, not Anti/Claude sign-off.
+- Proof/spec: PLAN-198, TASK-083 and reports/first-30k-20261125/closed-loop-20261127/{EXAMPLES.md,REVIEW.md,verification.json,suite-output.txt}; MORNING-SHIFT-SPEC.md updated. Historical 13 bo_qua raw outputs unavailable; no retroactive diagnosis or real-model success claim.
+- No restart/stop, real browser/model/vendor/public action, production state write by verification, schedule/policy/account/product/money/customer DB change, commit/push/archive. Shared browser/PLAN194 helper/policy hashes match baseline. Active Morning state advanced between read-only snapshots; no byte-for-byte state preservation claim. Read-only 11:51 VN: existing PID4152400, ready null, original 08:41:36–12:41:36 VN window, preexisting counters3/0.
+- Next: Claude Code verify + handoff. Runtime remains unapplied; preserve state/ledger/intent/unknown/deadline before any owner-authorized application. Store policy/account guard and PLAN194 profile_unlocked vs open browser remain live canary blockers; do not bypass them or create a new shift to test.
+
+**Execution Done. Cần Claude Code verify + handoff.** Software verification only; live/business outcome pending.
+
+## Session 2026-11-27 10:20 VN — PLAN-197 morning shift need agent, code on disk only
+
+- Morning shift now picks one observed query per pass, keeps original post text, and only drafts a send after a checked `de_nghi` plus a code-side product match. `@us28qt` claims through the existing PLAN-194 ledger immediately before the click. `None`, a bad parent relation, or a partial caption stays `unknown`. Corrupt state exits instead of starting blank.
+- Proof: pytest command in `agents/plans/active/PLAN-197-morning-shift-need-agent.md`, 27 passed in 1.83s; ruff passed. No Threads session, no Xingchi POST, no production state write, no schedule or money change.
+- The live process pid 4035942 started 2026-11-27T02:12:02Z and is still the older code. Do not treat the edited files as loaded. Restart only when the owner asks.
+
+## Session 2026-11-26 16:29 VN — PLAN-194 tick is one HTTP request
+
+- `agent_tick.py --once` now sends exactly one `/responses` request. Status and metrics are in that request. A tool call in the reply is not followed by a second request. No claim, record, post, price, or wallet action. Codex schedule unchanged.
+- Proof: pytest `tests/test_acquisition_agent.py` 5 passed; ruff passed. Dry-run left `continuous-state.json` sha256 `fa9722b22ac112bb3141b347df0f6fe24b2b58542309857d573b3d91649bdef6`, 14 cycle files, no memory file.
+- Live `--once` at 16:29 VN checkpointed `continuous-cycle-20261126T092949Z.json`, trigger manual, http_calls 1, claims 0, public_actions 0, history length stayed 1. Xingchi returned a body, but the text had no `cycle_result` label, so the result is `model_reply_unusable`. Cashbot source in that snapshot remained 0/0/0. No secret in the report or memory.
+
+## Session 2026-11-26 13:48 VN — PLAN194 first recovered scheduler cycle verified
+- Real native heartbeat arrived13:41:20.334VN on currentchat,turn01a21696-53e6-7921-a904-c93a93c1231c/outputfco_01a21696-53e9-7943-9a46-2889559fb8d6,noowneruser message. Independent Codex verified provenance; subsequent manualview is not source.
+- Actualtools+publicresearch+checkpoint completed: continuous-cycle-20261126T064811Z.json,triggerscheduler13:48:11VN,SHA947e7b9258025e3e28957354336794c8f1434a65fa8e78ae34ab0b46e134f7c8. continuous-recovered-scheduler-proof-20261126.json has12readback/preservationchecksPASS. ONEactualnewtargetexecution gate now verified; no24/7/profit/futurecadence guarantee.
+- CUA2ownpermalinks:comment150views/original5views,bothNo replies yet;likesunknown. For you8cards/fullShopegiftparent+8Topreplycards;0claims/sends,noinbox/productlinks,tabclosedfinally. Avoided duplicatepromotionalreply withoutverifiedadditionalhelp. Views notmoney/customerattribution.
+- Same nativeid/ACTIVE5min/target/caps/policy/history/closedgoal retained. Prompt clarified closedStorehour/currentPLAN195handoff and pendingSKUsource question; native exactprompt SHA6efd687d83794ffb9b89d6c884297de62824dced7c70571321a5f277ecea7f4f. No duplicate/manualscheduleredit,oldworker or financial/source change.
+- Campaign0/0/0/0,netnull;Store159/8areunattributedtotals,salesheld. Stars remainsOFF awaiting verifiedSKUterms/price/proceeds/funds/ownerrollout. Do not repeat priorhourresult or alreadyaskedtermsquestion. Continue useful bounded publicwork; no commit/push/archive/restart/vendor/money action.
+
+**Execution Done. Cần Claude Code verify + handoff.** This verifies one postretargetschedulerexecution,notbusinessgoalcompletion.
+
+## Session 2026-11-26 13:35 VN — PLAN194 retarget and PLAN195 preactivation follow-up
+- Owner approved execution. SAME native heartbeat retargeted via automation_update from exhausted105turn chat to current activechat; ACTIVE/5min/exactprompt/allcaps/history/closedgoal preserved. Nine checks and independent readback PASS in reports/first-30k-20261125/continuous-retarget-20261126.json. No duplicate schedule/oldworker revival. Actual new-target scheduler delivery+tools+checkpoint remains PENDING; current owner turn active and no genuine check-in observed.
+- PLAN195 /paysupport and explicit buyer-bound one-use15min terms/price consent fixed in EXACTLY3source/testfiles. Receipt processingOFF retained; no schema/config/money/runtime change. Independent source reviews found no actionable defect. Actual final suite271passed in42.46s (214Store including70Stars +57heartbeat guards),0live connect/connect_ex attempts; Ruff/AST/scoped diff PASS. Proof: reports/store-stars-20261126/recovery-verification-20261126.json and recovery-suite-output-20261126.txt. REVIEW-MANIFEST-20261126.json ties current hashes, unchanged schema source and unchanged businessPIDs199119/199120 to reviewable scope; original proof retained.
+- Activation packet13:31:57VN: SKU21cachedprice234000/cost217778/stock8; funds91329, arithmetic shortfall126449for1unit,notapprovedfunding. Pending0/localstock0/liveStarstables0; Stars flag/quote/termsunset. ExactSKU6vs6-7month/account/warranty terms, actualproceeds/fees/withdrawal/price/capital/rollout gates remain. reports/store-stars-20261126/ACTIVATION-PACKET-20261126.md and activation-readiness-20261126.json retain exact sanitizedSQL/officialsources; no fakeFX/price/net or blind activation requested.
+- Actual manual cycle read2ownpermalinks,8For youcards,giftparent/pinnedpart2/9Topreplycards;0claims/sends,tabclosedfinally,noinbox/productlink. Fresh campaign0/0/0/0/netnull;Store159customers/8delivered7d are unattributed totals. Checkpoint continuous-cycle-20261126T063545Z.json succeeded; seven preservation/hash/metrics/trigger checksPASS in continuous-recovery-checkpoint-20261126.json. FixedStorehour remains not_achieved,noreset/repeatnotify.
+- Next: observe genuine scheduler turn and execute tools/checkpoint; resolve verified versionedterms and actual price/proceeds/capital evidence before an informed bounded owner rollout/canary decision. No production price/funding/wallet/roles/PM2/config/schema change,vendor/financialTelegramcall,restart,commit,push,archive.
+
+**Execution Done. Cần Claude Code verify + handoff.** PLAN194 configuration/manualcycle only; scheduler/business proof remains pending. PLAN195 software self-handoff under existing owner waiver; live activation/business goal pending.
+
+## Session 2026-11-26 11:56 VN — PLAN-195 Stars code verified; live activation off
+
+- Owner explicitly authorized the one-SKU implementation without Anti/Claude. Codex recorded PLAN195/TASK082/ADR069 and completed isolated XTR checkout/receipt/fulfillment/recovery, shared vendor/QR guards and rollback currency boundary. VND wallets and existing money semantics preserved.
+- Final six-module Store suite: **200 passed in34.76s**, including56Stars tests. Socket connections blocked:0attempts. Ruff/compile/scoped diff exit0. Independent Codex findings resolved and reproduced on temp DBs. Actual output and commands in reports/store-stars-20261126/verification.json and store-suite-output.txt.
+- Read-only live backup, then private-copy migration twice:12legacy table hashes/counts and financial stats preserved, integrity/FK pass,6newStars tables. Copy matches final DDL; live DB still has0Stars tables. Business PIDs199119/199120 and22Nov start times unchanged. No production money/schema/config/price/funding/role/schedule change, vendor/Telegram financial call, restart, commit/push/archive.
+- Feature OFF, XTR price/verified terms unset. Next production gates: SKU terms, actual proceeds/fees and funding readiness; owner-controlled backup and rollout of BOTH services, then real canary. No live Stars payment/delivery or new30k claimed. Campaign hold/caps and closed-hour result retained; legacy counters are VND-only, use Stars ledger separately after activation.
+- docs/STORE_STARS.md documents rollout/rollback, /stars retrieval and proof-referenced recovery. Codex self-handoff complete for software under owner waiver; no Anti/Claude wait.
+
+**Execution Done — Codex tự verify + handoff theo quyền chủ bot; production/business goal pending.**
+
+## Session 2026-11-26 10:52 VN — PLAN-194 concrete next-sale packet
+
+- Owner asks how to finish the business goal. Prepared `reports/first-30k-20261125/STORE-NEXT-SALE-20261126.md`: one CapCut6months candidate, current cached economics/liquidity, verified existing reseller authority, missing exactSKU/payment/actualcost evidence and concrete checkout/proof acceptance checks. No new PLAN or productcode; existing checkout prohibition requires one bounded scope decision from owner, then properly reviewed/assigned PLAN. No spend/reprice/restart approval requested yet.
+- Fresh demand10:48VN:1new/6activetoday,49active7d,0QRintentstoday/0support24h/0pendingorders. Active users are not buyers/broadcast permission. No publicaction/customer/vendorcall or oldnudge; no repeat deadline notification. Primary and independent readonly evidence in packet. Official Telegram Stars docs rechecked.
+- Actual checkpoint `continuous-cycle-20261126T035156Z.json` readback confirms report/hash/freshmetrics and preserves history/enabled/notpaused; closed Store-hour goalfile/hash unchanged. Campaignfunnel0/0/0/0,netnull; heartbeat/hold/caps unchanged. Next: scope decision on reviewable one-SKU checkout+receipt packet; keep authorized research useful, no heldStorepitch.
+
+**Execution Done. Cần Claude Code verify + handoff.** Decision packet verified; implementation and monetary goal pending.
+
+## Session 2026-11-26 10:43 VN - PLAN-194 Store hour closed, campaign continues
+
+- Closed fixed Store-only target09:30:55-10:30:55VN as `not_achieved`; no extension/reset. Read-only primary03:42:14Z and independent03:39:44Z audits agree:0newwhole-Storeorders,0order-paymentdebits,0prewindowupdates,0paidtopups,0recordedexpenses; currentpending/liability0. Actual/agent-attributed contribution remainnull,notclaimed0verifiedprofit. ExactSQL/output: `reports/first-30k-20261125/store-hour-result-20261126T033055Z.json`; goalfile retains originalwindow and finalresult. Notifyfirstdeadlineresultonce.
+- Actual CUA readbothownpermalinks (no responsecards displayed; views/likesnull),7For youcards and completebagbuyerparent+6Topreplycards. Authoralreadyasksproductsizedetails;noverifiednewanswer,0claims/actions. Temporarytabclosedfinally;noinbox/productlinkaccess.
+- Fresh10:43VNcampaigncustomers/links/orders/approved-settled0/0/0/0,errors[],netnull;Store158/8areunattributedaggregates,salesheld. Actualcheckpoint `continuous-cycle-20261126T034301Z.json` verifiedstate/report/hash/metrics,enabledtruepausedfalse,priorpostedhistorypreserved. Triggerowner_continuation,notanactualschedulerheartbeat;no5mincadenceexecutionclaim.
+- Separatetwo-bot30kgoalremains pending;retainexistingheartbeatandallcaps/Storehold/directlinkdisable. Nextfreshfeedback/For youselection;noactionquota,newmoney/price/checkout/roles/runtime/schedulechange,commit/push/archive.
+
+**Execution Done. Cần Claude Code verify + handoff.** Fixedhourassessment/cycleonly;campaignmonetaryoutcomepending.
+
+## Session 2026-11-26 09:28 VN — PLAN-194 shorter research gaps after owner feedback
+
+- Owner asks why main stopped. Actual priorbrowser/turn finished09:22VN;automationstillACTIVE30min,stateenabled/notpaused. Main acknowledged this was scheduled work with idlegaps,not continuousfeedbrowsing.
+- Updated SAME nativeheartbeat to5min READ/RESEARCH ticks,ACTIVE/samechat;exactprompt readback SHAbe2aeef6d9bdc7336677bfc896b71a453b555eb33f55c92df3e6959eed659438,policy5. Allpubliccaps/account/URLgate/Storehold unchanged;1800sactionbucket retained. IndependentCodexreview no blocker. No newworker/chat/scheduler.
+- Main continuedCUA immediately: powerbankbuyercontext +12Topreplycards;budget/deviceneeds unclear,savedclarificationdraftonly.0claims/actions,tabclosedfinally,noinbox/productlink access. Fresh09:28metrics campaign0/0/0,netnull,Store158/8unattributed;spacing untilatleast09:53:15VN+guards.
+- Checkpoint continuous-cycle-20261126T022823Z.json verified;state/history/controls preserved.Fullproof continuous-cadence-20261126.json. Prior09:18actualschedulerexecution remains proved;new5minactualtrigger not yet observed. No between-turn/24h/revenue guarantee.
+- Next: checkfeedback/newfeed without repetitive busywork;observe actual5mintick,keepunchangedresultsquiet. Beforeanysend rereadcontext/identity/allguards. DirectShopee/Storepaidsales prerequisites remain. No productcode/roles/PM2/money/commit/push/archive change.
+
+**Execution Done. Cần Claude Code verify + handoff.**Cadenceconfiguration/manualcontinuation only;businessgoalpending.
+
+## Session 2026-11-26 09:22 VN — PLAN-194 first actual scheduler cycle checkpointed
+
+- Actual same-chat heartbeat arrived09:18:43VN in automation_update output;turn01a215a5-e676-7492-bb32-d615a299e0a4 then ran real tools. Independent Codex confirmed scheduler provenance,no new owner message. Previously pending ONE scheduler-triggered execution gate is now verified after checkpoint/readback;future24/7 reliability/acquisition/profit are not proven.
+- Fresh09:19VN helper metrics: campaign0customers/links/orders/approved-settled,netnull;Store158/8all-store totals,salesheld. Sends blocked by expected spacing/cycle,2of3attempts24h;next spacing eligible at least09:53:15VN plus allruntimeguards.
+- CUA feedback: owncomment9views/no replies;original3views/no replies,likes/rankunknown. Read8For you cards and a fullClaude buyer thread;part2 says official purchase already chosen,so skip.0claims/actions,no privateinbox/productlink access;tabclosedfinally.
+- Checkpoint continuous-cycle-20261126T022236Z.json succeeded,triggerscheduler,hash5874dc4a9f4ed6590ae1550331eb701e9ce56e2f2210c8592c9fe00e3e35b1e6;readback confirms state/report/hash/freshmetrics and preserves onepostedhistory,enabledtruepausedfalse. Full proof continuous-scheduler-proof-20261126.json.
+- Next: inspect existingfeedback/newfeed under originalguard;no stale draftclaim,no Store sale/directShopee link until prerequisites. Heartbeat remains useful for30kpending. DONT_NOTIFY routine unchanged/nonactionable result. No code/policy/schedule/runtime/money changes,commit/push/archive.
+
+**Execution Done. Cần Claude Code verify + handoff.** Single actual scheduler cycle verified;ongoing/business outcome pending.
+
+## Session 2026-11-26 09:17 VN — PLAN-194 owner clarifies feed-first behavior
+
+- Owner wants ordinary news feed browsing, contextual funny comments and relevant offers for both bots. Updated operational policy/native same-id30min prompt to prioritize For you and harmless everyday topics; exact prompt readback SHA256775bb809fb89b117ba120b4fd11157efb3ad4e7c3546cbfdfe82ce8dc7d4ed9b. Existing quotas/account/unknown/Store sales hold preserved.
+- Actual CUA pass read22feed cards in2snapshots and2complete conversations (shopping price-drop,online meeting humor), saved2drafts only;0claims/actions because earlier09:08comment is in45minspacing. Tab closed finally; no private inbox/product link opened. Fresh metrics campaign0customers/links/orders,netnull; Store158/8are all-store totals.
+- Checkpoint continuous-cycle-20261126T021658Z.json succeeded; next public eligibility at least09:53:15VN plus runtime guards and fresh context. Prior comment remains posted_verified. Direct Shopee links remain disabled pending fresh exact item/link and tested operational helper support; owner permission in principle recorded, no stale-link/oldsender bypass.
+- Next: check prior comment feedback, continue feed-first context reading, reread a suitable target before any claim; resolve exact-product-link prerequisite only with a real source-backed item. Unattended execution/engagement/30k outcome still pending. No product source/roles/oldworkers/payment changes,commit/push/archive.
+
+## Session 2026-11-26 09:09 VN — PLAN-194 community participation for both bots
+
+- Owner explicitly authorized witty/contextual public comments to build attention for BOTH Cashbot and AI Pass Store. Updated PLAN194/policy/native heartbeat prompt: shopping/saving plus AI/work/study community comments may be linkless/non-promotional and need no buyer intent. Same us28qt/main-only sender, shared quotas/unknown guards and Store paid-sales/product/checkout hold retained; no An Linh/oldworker/role/product/payment change.
+- Native same automation ACTIVE30min,exactly1matching id,same chat; exact prompt match SHA25607be3d792770446533320aa7bf4fcd5a58f857f95e79358ab7dc42d5fd8f9c7f. Guard suite57passed in2.09s. Independent Codex reviewed scope/code gates and approved exact draft.
+- Real owner-triggered CUA cycle: live us28qt Edit profile/Insights proof,9For you cards,8Top-level replies; one claim/one submit. Comment https://www.threads.com/@us28qt/post/DgL_rjyCdtl verified exact body/author/parent after reload; helper record posted_verified. Temporary tab closed finally. Likes/rank/business effect unknown; parent reply13→14 is our own action.
+- Actual checkpoint09:09:16VN: continuous-cycle-20261126T020916Z.json; state readback confirms fresh metrics/report and posted ledger,pausedfalse.09:08VN campaign customers/links/orders/approved-settled0,netnull; Store158/8delivered7d are non-attributed aggregates. Full evidence reports/first-30k-20261125/community-engagement-update-20261126.json.
+- Next: rotate toward shopping/saving Cashbot audience, observe actual replies/counters on new comment; no further send before at least09:53:15VN and all stricter runtime guards. Subsequent scheduler-triggered execution still unverified;30k target pending. No commit/push/archive.
+
+**Execution Done. Cần Claude Code verify + handoff.** Operational community update/manual comment only, not unattended or business completion.
+
+## Session 2026-11-26 — PLAN-194 recurring-execution repair and fresh cycle
+
+- Owner explicitly requested continuous work and authorized a supporting agent. Independent Codex audit found14actual delivered half-hour heartbeats26/11 00:16–06:46VN that only acknowledged environment/skills or returned empty finals. Thus delivery worked in that interval; task recognition/execution failed. Later daily09:00 schedule-change actor/reason remains unknown.
+- Updated the existing `plan-194-cashbot-acquisition` native same-chat heartbeat to30minutes, ACTIVE, no duplicate. Generated TOML confirms exact operational prompt match/hash and same target chat. New prompt recognizes automation_update heartbeat output despite environment-only user context, uses absolute repo paths, requires useful work/status/metrics/checkpoint before final, and permits a read-only Codex reviewer with only the main agent allowed to claim/send.
+- Added operational checkpoint CLI, preserving pause/unknown/actionhistory/goal/money; cycle-bound freshness/idempotence and stale-slot reuse regression covered. **57tests passed in2.24s; compileexit0.** No product source/UI/schema/payment/roles/oldworker changes.
+- Fresh CUA in-app browser cycle succeeded: owned Cashbot post3views/no replies;13distinct cards inspected in3UI-selected Recent searches. Seller/affiliate/tax/unrelated content, no matched buyer need;0claims/actions. Reviewer agreed skip; temporary tabs closed finally. Historical native Chrome binding issue did not prevent this read-only cycle. Future public claim still requires live owner identity proof.
+- Fresh08:33VN metrics: Cashbot campaign0customers/links/orders/approved-settled conversions, errors=[], realizednetnull. Store158customers/8deliveredorders7d are all-store aggregates, paidpromotionheld; not agent-earned money.
+- Actual cycle checkpoint at08:40:43VN: `continuous-cycle-20261126T014043Z.json`, trigger owner_continuation, state readback now contains fresh cycle/result/metrics. Full repair/scheduler proof `reports/first-30k-20261125/continuous-repair-20261126.json`.
+- **Next:** observe a subsequent actual scheduler-triggered run with tools and checkpoint before declaring unattended operation repaired. Then continue source-backed buyer/help work; next queries xin link shopee / ai mua shopee / hoàn xu shopee. Do not confuse Shopee coins with Cashbot cashback. Local app/machine must remain running;30k target pending. No commit/push.
+
+**Execution Done. Cần Claude Code verify + handoff.** Repair/manual proof only; unattended execution and monetary outcome remain pending.
+
+## Session 2026-11-26 08:21 VN — PLAN-194 current-state audit
+
+- Owner asked for the current agent status. Fresh read-only helper `status`: `ready`, `blocked=[]`, one campaign attempt, all runtime checks true. `metrics`: campaign source customers/links/orders/approved-settled conversions all 0, errors=[], realized net null. Store totals 158 customers/8 delivered orders in 7d are not attributed to this campaign; paid promotion stays held.
+- Scheduler `plan-194-cashbot-acquisition` is still ACTIVE and targets this chat, but actual app-generated TOML now schedules daily09:00 (updated26/11 07:14VN), whereas PLAN-194/policy/prompt still say every30minutes. Actor/reason unknown; current schedule was preserved.
+- Last persisted actual cycle remains25/11 20:29VN, with no additional cycle report, empty PLAN-194 state history and last_metrics null. Independent Codex read-only marketing-ledger audit found only the original PLAN-193 post and zero PLAN-194 rows. Recent automatic chat turns reviewed contained environment/skill acknowledgements or empty final messages, not acquisition execution.
+- The prior setup note proves configuration and one initial research cycle only. It does not prove continued acquisition or earnings. No fresh browser observation was performed; the historical Chrome binding error was not assumed to be current auth failure.
+- **Next:** investigate saved-task execution in automatic turns and reconcile the changed schedule with owner intent. Recurring execution and30k goal remain pending. This audit changed documentation only; no schedule/state/runtime/customer/public action, commit or push.
+- Exact read-only command outputs/timestamps are recorded in PLAN-194's26/11 audit section.
+
+## Session 2026-11-25 22:16 VN — PLAN-194 scheduled setup
+
+- PLAN-194/TASK-081 operational helper, policy/state, prompt, and safety tests are present under `reports/first-30k-20261125/`; `tests/test_first30k_continuous.py` -> **41 passed**.
+- Live read-only helper at 22:09 VN: `status=ready`, `blocked=[]`; current account/role/profile/quiet-hours/quota/spacing checks all true, with legacy growth disabled/stopped. Metrics: Cashbot campaign 0 source customers, 0 links, 0 orders, 0 approved/settled conversions; Store 157 customers and 7 delivered orders in 7d, paid promotion held. Realized net remains null.
+- The first real research cycle (20:24–20:29 VN) inspected the verified trial post and six distinct cards from one Recent search. No qualified Cashbot need was found and the 45-minute spacing guard applied; it correctly took zero public actions. Full evidence: `reports/first-30k-20261125/continuous-cycle-first.json`.
+- Created and read back exactly one same-chat heartbeat: `plan-194-cashbot-acquisition`, ACTIVE, every 30 minutes, on this chat. Generated TOML confirms id/status/cadence/prompt hash/target thread; `continuous-state.json` stores the id. Local app and machine must be running; this is not guaranteed 24/7, and scheduling does not prove revenue.
+- A new Chrome observation attempt at 22:16 VN failed twice with `window id 6949180 no longer belongs to Chrome; current owner is Chrome` after `listWindows` returned the window. No fresh Threads read or public action occurred. The scheduled prompt fails closed if UI access is unavailable.
+- **Next:** next heartbeat checks status/metrics and retries public observation only when CUA can bind the browser; continue to report new settled/attributed money separately. 30k target pending, net null.
+
+**Execution Done. Cần Claude Code verify + handoff.**
+
+## Session 2026-11-25 — saved profiles verified; first Cashbot trial posted
+
+- Owner corrected the stale DB-only profile conclusion and requested checking source profiles. Both mappings/files exist and match: us28qt→storage/profiles/instagram_5,anlinh→storage/profiles/threads_anlinh; no live lock. Existing repository GrowthBrowser verified actual owner EditProfile on both expected handles without login/challenge; screenshot of us28qt owner composer/Insights reviewed. Cookies/tokens not exported; contexts closed finally.
+- Old us28qt INVALID came from24/11 15:33VN. Nav selector lookup was incomplete, not proof of failed auth. Existing session.mark(True) reconciled successful live health; DB read ACTIVE/errorcleared, is_activefalse/roles unchanged. No source code change or forced status without proof.
+- Original PLAN-193 one-off then completed: https://www.threads.com/@us28qt/post/DgKnOdxmJRP . One CUA submit after durable PLAN193 unknown fence; reload verified exact author,normalized full caption and decoded bot destination p30k_cb_20261125; row now posted. No retry/repost. Reports retain initial blocked/ambiguous snapshots and distinguish them from actual launch.
+-20:17:33VN final verification12checks true,errors=[];PM2/businessbots unchanged,growthfalse,legacyagents stopped,profiles unlocked. Immediate source0customers/0links,net=null;30k monetary goal pending. No ongoing acquisition agent or new automation started. Store funding/checkout limitations unchanged.
+- Next: handle only actual inbound demand within existing authority; business outcome requires attribution/settlement/cost evidence. Don't restart the old whole growth system or imply a background monitor exists. Detailed proof reports/first-30k-20261125/.
+- **Execution Done. Cần Claude Code verify + handoff.** Profile check/one-off publication verified; profit target not achieved or archived.
+
+## Session 2026-11-25 — first30k trial prepared; launch held
+
+- Owner requested new30,000VND profit from Cashbot + AI Pass Store. Startup/full relevant plans/ADRs read, PLAN-193/TASK-080 and PLAN-172 coordination recorded under prior direct-owner planning exception. Existing WIP preserved.
+- Fresh read-only audit: Store FatCat cache116,809VND; max theoretical stock-constrained gross9,680VND before costs. Store paid campaign held for funding/product verification and digital-goods QR checkout mismatch against official Telegram Stars rule. Historical money never counted toward new target.
+- One Cashbot original prepared with source p30k_cb_20261125, but fresh preflight14/15pass: configured storage profile login_status=INVALID. IAB is separately authenticated @us28qt; not proof stored profile recovered or account banned. No status force, slot claim or submit.
+- Fresh verification19:53VN:12checks true,errors=[];0newsourcecustomers/links,0marketingrows,0publicationattempts;net=null. PM2/businessbots unchanged,growth=false,legacyagents stopped. No customer/vendor/financial action, restart, extra reminder or automation. Existing26/11 20:30VN approved sale slot retained.
+- reports/first-30k-20261125/ contains campaign,baseline,preflight,account-status,publication,verification and concrete strategies. **Next:** legitimate configured-session recovery before guarded post; separately decide Store funding/checkout scope. No background monitoring promised.
+- **Execution Done. Cần Claude Code verify + handoff.** Audit/preparation only; publication held and30k monetary target pending,notDone/archive.
+
+## Session 2026-11-25 — owner correction on Threads addressing
+
+- Owner feedback: “vẫn xưng bạn à ,em nên học cách xưng hô trên threads”. Audited owner_sheet_v2: eight of ten draft reply items contained bạn. This describes repetitive drafts, not a claim about platform pronoun frequency or a ban on bạn. No executable Codex runtime PLAN was inferred; scope remained the owner-directed research/data packet.
+- Reopened three existing public Threads conversations in the logged-in UI, read replies under Top, then closed the temporary research tab. Added twelve short source-linked examples to foundation addressing_guidance; split self-reference, addressee-reference and politeness markers, labeled two commercial examples separately. Recorded conditional omission, em/e and dạ/ạ, t-bác, bà, b, mình-bạn and tui-bà. No demographic/authorship inference; t not expanded into tao.
+- Revised only eight current-model draft replies in BLIND.md: 01/03/09/11/15/17/19/20. Current sheet owner_sheet_v3_addressing. Kept all four public reference excerpts unchanged, prior sheet hashes and changed-draft wording in ANSWER_KEY.json. Avoided a global bạn→bà/bồ swap or addressing quota. Owner feedback recorded literally; item ratings/outcome remain null and older model reviews stay tied to draft_v1.
+- Actual readback validation: JSON_VALID=true; item_count=20; reply_items=10; draft_replies_with_ban_before=8; after=0; all_20_item_hashes_match=true; four_public_references_untouched=true; addressing_examples=12; source_count=9; owner_ratings_pending=true; source_metadata_hidden=true; bad_evidence_or_authority_refs=[]; errors=[]; whitespace_errors=[]. Scoped git diff --check exit 0, output empty. Full current verification is stored in ANSWER_KEY.json.
+- No public interaction, inbox access, runtime integration, restart, automation, business-data mutation, commit or push. No Canva invitation or token retained. Existing WIP preserved.
+
+**Next action:** owner can rate the corrected sheet; do not treat pronoun cleanup or model review as proof of human-like performance.
+
+## Session 2026-11-25 — owner-approved Threads voice rating packet
+
+- Owner accepted the proposed ~20-item context-based naturalness check. Created reports/threads-voice-check-20261125/BLIND.md (20 items: 10 posts, 10 replies) with source metadata hidden, three simple ratings and a recognized-example marker. ANSWER_KEY.json keeps provenance and text hashes separately; public text authorship remains unverified. This is a curated editorial exercise, not an AI detector or measured human-likeness rate.
+- Two model editorial passes reviewed draft_v1. One reviewer started with no inherited chat and read only BLIND.md; the other had the conversation context. Shared issue: repeated choice questions and unnecessary explanatory tails. Revised seven model drafts; public reference excerpts preserved. Original draft revisions and initial model ratings are retained in ANSWER_KEY.json, explicitly separate from the current owner_sheet_v2.
+- Foundation records evaluation_trials.threads_voice_check_20261125 as awaiting_owner_ratings, owner_ratings=null and approved_examples=[]. No human response or positive outcome inferred; the previous subjective confidence estimate was not upgraded.
+- Actual Node validation: JSON_VALID=true; item_count=20; unique_ids=20; post_items=10; reply_items=10; text_hashes_match=true; source_metadata_hidden_in_sheet=true; owner_ratings_pending=true; validation_errors=[]; whitespace_errors=[]. Scoped git diff --check exit 0, output empty.
+- No public post/comment/DM, runtime integration, automation, restart, commit/push or business-data change. Existing WIP preserved.
+
+**Next action:** owner rates the source-hidden sheet; record his exact ratings and words before promoting any example or preference. Packet preparation complete; human evaluation remains pending.
+
+## Session 2026-11-25 — owner-directed Threads home-feed research
+
+- Owner explicitly requested browsing the real news feed beyond Canva to learn how Vietnamese Threads conversations work. Read-only browser work used the existing logged-in @us28qt tab; no new runtime implementation or assigned executable PLAN was inferred.
+- Inspected 37 distinct For you post cards (36 Vietnamese text, 1 English) across an initial 28-card pass and a 9-card return pass; opened six conversations and read 42 visible replies, including 9 by the original authors. All six used Top sorting. Following (4 cards) and one public profile (6 cards) were recorded separately.
+- Evidence and per-post sources/counter labels: reports/threads-feed-20261125/REPORT.md. The sample is one personalized session, not a platform-wide demographic, ranking or conversion study; omitted counter labels are null, not assumed zero. No raw private stories/contact details or Canva invite token were retained.
+- Updated docs/GENZ_VOICE_FOUNDATION_V1.json to schema 1.1.0: eight sources, six feed examples, six observed conversation behaviors. General Threads guidance now allows short/long, mixed casing and non-question/non-CTA forms; Canva stays in its own overlay. Observation, editorial proposals and unknown distribution causes remain distinct.
+- Actual Node validation output: JSON_VALID=true; sources=8; source_files=15; feed_examples=6; behavior_observations=6; for_you_unique=37; for_you_vietnamese=36; reply_sample=42; original_author_reply_sample=9; missing_source_files=[]; bad_authorities=[]; bad_evidence_refs=[]; bad_example_refs=[]; absent_feed_inventory_rows=[]; invite_token_patterns_found=0. Scoped git diff --check returned exit 0, no output.
+- No like/follow/reply/DM/post, inbox access, external-link visit, runtime integration, restart, automation or business-data mutation. Existing WIP preserved. Historical stopped-growth boundary remains; this request authorized this read-only research only.
+
+**Execution Done. Cần Claude Code verify + handoff.** Research/data artifacts complete; ranking, conversion and any public/runtime trial remain unestablished and were not executed.
+
+## Session 2026-11-25 — Threads voice wording pass
+
+- Owner clarified the target voice: natural Vietnamese Threads wording, not AI or corporate copy.
+- Updated `docs/GENZ_VOICE_FOUNDATION_V1.json` with a provisional `threads_voice_guidelines` section: concrete situation first, short lowercase-friendly sentences, one useful detail, a natural question when needed, restrained slang, and explicit AI/corporate phrasing to avoid.
+- Updated the draft Canva public hook to: `ai đang cần canva pro để làm tập san, slide hay bài gấp thì ib mình chữ canva nha, mình gửi cách nhận riêng`.
+- No invite URL/token was added. No prompt/runtime integration, post, DM, agent restart, or customer action was performed; PLAN-185 remains the stop boundary.
+- Verification: `wsl.exe -d Ubuntu -- /home/vu/toolsauto/venv/bin/python -c ...` → `JSON_VALID True ai đang cần canva pro để làm tập san, slide hay bài gấp thì ib mình chữ canva nha, mình gửi cách nhận riêng`; `git diff --check` exit 0.
+
+## Session 2026-11-25 — owner-directed Gen Z voice foundation
+
+- Owner directly requested implementation of a reusable Gen Z voice foundation after the startup audit. No executable Codex PLAN was assigned; this is a narrow owner-directed data/documentation artifact. Existing WIP was preserved.
+- Added `docs/GENZ_VOICE_FOUNDATION_V1.json` and indexed it in `docs/README.md`. The foundation separates owner-approved Cashback preference, specialized Xe Tet dialogue, Threads observations, existing system guardrails, and provisional guidance. The Canva hook is marked draft; eligibility details remain unset. No invite URL/token was recorded.
+- Corrective Threads search on 2026-11-25: removed the initial Filipino/English samples because they do not match the requested Vietnamese audience. Logged-out public queries `Canva Pro Việt Nam`, `Canva Pro miễn phí`, `Canva Pro mình`, `ai có Canva Pro`, `Canva Pro tặng`, and `Canva Pro giá rẻ` returned no matching Vietnamese posts. A broad `Canva` search showed mixed/foreign-language posts, with no post verified as Vietnamese. No Vietnamese behavior conclusion is recorded.
+- Validation: `venv/bin/python -c ...` → `JSON_VALID sources=7 source_files=14 evidence_refs=5 missing_files=0`; `git diff --check` exit 0. Git emitted LF-to-CRLF warnings for the existing dirty working copy; no whitespace errors. No tests were needed for this data-only artifact.
+- No prompt/runtime integration, agent restart, post, DM, or customer action was performed. Growth remains stopped under PLAN-185.
+
+**Next action:** collect verified Vietnamese evidence before adding campaign behavior conclusions; owner confirms the exact Canva eligibility steps and seat-cost status before any runtime or agent integration.
+
 ## Session 2026-11-25 — owner-delegated sign-off complete; scoped publication
 
 - Owner explicitly directed Codex to continue and perform sign-off itself: “làm tiếp đi êm, sign off luôn đi em”. This delegates reviewer/handoff work to Codex for this completion pass; reviews identify Codex and do not claim Antigravity/Claude attribution. Earlier commit/push request remains authorized for the verified scoped changes.
@@ -6257,3 +7207,12 @@ Smoke process thật (Chromium thật, không đụng job production):
 - 06/11: commit perf — webhook SePay 6,9s → trả lời ngay sau ghi DB (việc Telegram chạy nền); TelegramApi giữ kết nối (0,8s→0,2s/tin). Phần đường Funnel (NAT kép, qua 45.57.137.67 + DERP Singapore ~50ms) không đổi được. Test 84 pass. CHỜ restart store-bot store-api.
 - 06/11: commit perf rà query/loop (chỉ mục, bỏ SCAN, bỏ N+1, vòng nền không giữ khoá ghi, luồng broadcast riêng). Test 86 pass. CHỜ restart store-bot store-api. Chưa làm: gọi lại đơn FatCat tuần tự (FatCat sập + nhiều đơn chờ → mỗi đơn tới 40s); state không dọn khoá cũ (stuck_alerted/announced/menu_sent…).
 - 06/11: commit giờ nghỉ — admin ⚙️ Quản lý shop → 🌙 Giờ nghỉ (khung hằng ngày + đóng tay); gọi lại FatCat ngân sách 60s/vòng + dừng khi offline 2 lần; dọn state mỗi giờ (thử trên bản sao: 49 khoá → dọn 12: announced/callme cũ, await khách nghỉ). Test 92 pass. CHỜ restart store-bot store-api + anh đặt giờ nghỉ.
+
+## Session 2026-11-26 — acquisition reply diagnostic follow-up
+
+- Reviewed the live 16:29 manual checkpoint `continuous-cycle-20261126T092949Z.json`: `http_calls=1`, `claims=0`, `public_actions=0`, Cashbot `0/0/0`, result `model_reply_unusable`; no second Xingchi request was made.
+- Added only a bounded diagnostic and regression test for future missing-label replies. It records response shape/content types, refusal presence, extracted text length, and redacted/truncated reply text; URLs and common token forms are masked before persistence.
+- Proof: targeted suite **6 passed**; py_compile exit 0; Ruff all checks passed; git diff --check exit 0. Dry-run preserved state SHA256 `ad21441526d7268130f03eb0f2b106e97bcd0d1feb50b1b0d66e53458b735b4e`, memory SHA256 `02e34cd3e40f088aba84703d346e1e5680f15ee0f853c5a44c071aae4b3c524e`, and cycle count `15` before/after.
+- No live request, public action, claim, schedule, money, wallet, price, or production mutation in this follow-up. Campaign/business goal remains pending.
+
+**Execution Done. Cần Claude Code verify + handoff.**

@@ -1,0 +1,56 @@
+{
+  "plan": "PLAN-194",
+  "owner_request": "Why did you stop?",
+  "before": {
+    "cadence_minutes": 30,
+    "last_scheduler_cycle_finished_at": "2026-11-26T02:22:36.431Z",
+    "automation_was_active": true,
+    "state_was_paused": false
+  },
+  "after": {
+    "automation_id": "plan-194-cashbot-acquisition",
+    "kind": "heartbeat",
+    "status": "ACTIVE",
+    "rrule": "FREQ=MINUTELY;INTERVAL=5",
+    "target_thread_id": "01a2133b-afb9-7171-9ebd-82c08f739df4",
+    "policy_minutes": 5,
+    "prompt_exact_match": true,
+    "prompt_sha256": "be2aeef6d9bdc7336677bfc896b71a453b555eb33f55c92df3e6959eed659438",
+    "subsequent_actual_5min_trigger_verified": false
+  },
+  "preserved_public_controls": {
+    "max_actions_24h": 3,
+    "min_spacing_seconds": 2700,
+    "max_original_posts_24h": 1,
+    "author_cooldown_days": 7,
+    "context_max_age_seconds": 900,
+    "per_cycle_actions": 1,
+    "allowed_url": "https://t.me/zt_shopee_bot?start=p30k_cb_20261125",
+    "account": "us28qt",
+    "store_paid_promotion_enabled": false
+  },
+  "limits_preserved": true,
+  "main_sender_only": true,
+  "continuous_between_turns_or_24h_not_claimed": true,
+  "manual_continuation_checkpoint": {
+    "status": "checkpointed",
+    "report": "continuous-cycle-20261126T022823Z.json",
+    "sha256": "8994f5725ce3f2cc24960821c73af939255c35df13c55bb2932bcc66d2f4a8e3",
+    "last_cycle_at": "2026-11-26T02:28:23.875000+00:00",
+    "trigger": "owner_continuation",
+    "submit_permitted": false
+  },
+  "read_only_codex_review": "No blocker: cadence metadata not policy_ok gate;1800s action bucket/45minspacing remain stricter. Do not fill ticks with repetitive reads; keep quiet if no actionabledelta.",
+  "app_code_or_oldworker_or_money_change": false,
+  "verified_at": "2026-11-26T02:29:36.742Z",
+  "final_readback": {
+    "new_policy_5": true,
+    "exact_prompt_hash": true,
+    "latest_report": true,
+    "hash_matches": true,
+    "history_preserved": true,
+    "controls_preserved": true,
+    "plan_proof": true,
+    "status_proof": true
+  }
+}

@@ -6,7 +6,7 @@
 | Field | Value |
 |---|---|
 | ID | PLAN-178 |
-| Status | Execution verified. Anti sign-off and Claude handoff pending |
+| Status | Owner stopped under PLAN-185; code/proof preserved; no agent restart authorized |
 | Executor | Codex |
 | Related Task | TASK-064 |
 | Related Decisions | ADR-066, ADR-067; existing PLAN-159/171/172 |

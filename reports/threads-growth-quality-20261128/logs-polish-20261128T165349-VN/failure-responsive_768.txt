@@ -1,0 +1,60 @@
+Nhật ký
+ToolsAuto
+Nhật ký
+
+Theo dõi hoạt động và tra cứu sự cố theo bộ phận.
+
+Giao diện cũ
+Hoạt động
+Sự kiện hệ thống
+Threads kéo khách
+Video
+Bảo trì
+Cổng AI
+Tất cả
+Threads kéo khách
+
+Tìm bài, trả lời và hộp tin của bot Threads.
+
+Tự cập nhật 10 giây
+Tìm
+Hoạt động
+4
+Cần chú ý
+2
+Mọi dòng
+5
+1 cảnh báo · 1 lỗi
+THỜI GIAN
+MỨC ĐỘ
+NỘI DUNG
+—
+Lỗi
+
+THREADS_ERROR gửi tin nhắn chưa thành công.
+
+—
+Cảnh báo
+
+THREADS_WARNING cần kiểm tra giới hạn.
+
+—
+Thông tin
+
+THREADS_SEARCH_MARKER đã lấy 10 bài để lọc.
+
+—
+Thông tin
+
+THREADS_ONLY đang tìm bài cho Cashbot.
+
+4/4 mục · Lấy dữ liệu 17:05:28 (VN)
+2/2 nguồn
+
+Tối đa 200 dòng gần nhất mỗi nguồn. Dấu —: nguồn không ghi thời gian. Các nguồn thiếu mốc giờ được xếp riêng theo tệp.
+
+Tổng quan
+Threads
+Cashback
+Khách
+Menu

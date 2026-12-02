@@ -1,0 +1,127 @@
+worker.py:1041:     def publish_social_actions(self, profile_path: str, cfg: WorkerConfig, report: CycleReport,
+worker.py:1042:                                account: str, role: AccountRole) -> None:
+worker.py:1043:         if (account != "us28qt" or not cfg.enabled or not role.enabled
+worker.py:1044:                 or in_quiet_hours(self.now(), cfg.quiet_hours) or self._public_send_held(account, report)):
+worker.py:1045:             return
+worker.py:1046:         store = SocialStorage(self.runner.storage.db_path)
+worker.py:1047:         try:
+worker.py:1048:             actions = store.list_actions(account, states=("approved",), limit=20)
+worker.py:1049:             if not actions:
+worker.py:1092:                         receipt_valid = bool(current_role and self._social_receipt_valid(current, current_role, fresh))
+worker.py:1093:                         valid = receipt_valid
+worker.py:1094:                         usage = store.budget(account, self.now())
+worker.py:1095:                         if current["lane"] == "original":
+worker.py:1096:                             valid = valid and usage["original_vn_day"] < current_cfg.social_originals_per_day
+worker.py:1097:                             valid = valid and not editorial.near_duplicate(current["text"], self._editorial_history(store, account, current["action_key"]))
+worker.py:1098:                         else:
+worker.py:1099:                             quota = self.runner.posting_quota(self.now(), account=account,
+worker.py:1100:                                 max_per_day=current_role.max_per_day if current_role else 0,
+worker.py:1101:                                 max_per_hour=current_role.max_per_hour if current_role else 0)
+worker.py:1102:                             valid = valid and quota.allowed
+worker.py:1103:                             if current["lane"] == "opener":
+worker.py:1104:                                 valid = valid and usage["opener_24h"] < current_cfg.social_openers_per_day
+worker.py:1105:                             elif current["lane"] == "followup":
+worker.py:1106:                                 valid = valid and usage["followup_24h"] < current_cfg.social_continuations_per_day
+worker.py:1107:                         gate = PublicationGate(allowed=bool(enabled and allowed and not quiet and valid),
+worker.py:1108:                             bindings=current["bindings"], identity_account=account, role_allowed=allowed,
+worker.py:1109:                             enabled=enabled, quiet=quiet, reason="social_preflight")
+worker.py:1110:                         if not gate.allowed:
+worker.py:1111:                             reason = ("feature_disabled" if not enabled else "role_denied" if not allowed else
+worker.py:1112:                                       "quiet_hours" if quiet else "receipt_invalid" if not receipt_valid else "preflight_invalid")
+worker.py:1113:                             self._log_social_gate_hold("publish_preflight", action=current, role=current_role,
+worker.py:1114:                                                        snapshot=fresh, reason=reason)
+worker.py:1153:     def _approve_generated_social_action(self, store: SocialStorage, action: Dict, *,
+worker.py:1154:                                          snapshot=None, conn: sqlite3.Connection) -> bool:
+worker.py:1155:         """Approve only a newly inserted action under the owner's active pilot."""
+worker.py:1156:         cfg = load_worker_config()
+worker.py:1157:         role = load_account_roles().get(action["account"])
+worker.py:1158:         now = self.now()
+worker.py:1159:         lane = action["lane"]
+worker.py:1160:         if (action["account"] != "us28qt" or action["state"] != "draft" or not cfg.enabled
+worker.py:1161:                 or role is None or not role.enabled or not pilot_active(cfg, now)
+worker.py:1162:                 or in_quiet_hours(now, cfg.quiet_hours)
+worker.py:1163:                 or store.unsettled(action["account"], conn=conn)):
+worker.py:1164:             return False
+worker.py:1165:         if lane == "original":
+worker.py:1166:             if (not cfg.editorial_enabled or not cfg.own_posts_enabled or not role.own_posts
+worker.py:1167:                     or cfg.social_originals_per_day <= 0):
+worker.py:1168:                 return False
+worker.py:1169:         elif lane in {"opener", "followup"}:
+worker.py:1170:             if (not cfg.social_enabled or lane == "opener" and cfg.social_openers_per_day <= 0
+worker.py:1171:                     or lane == "followup" and (not cfg.followup_enabled or cfg.social_continuations_per_day <= 0)):
+worker.py:1172:                 return False
+worker.py:1173:         else:
+worker.py:1174:             return False
+worker.py:1175:         target = action.get("target_bot")
+worker.py:1176:         if target is not None:
+worker.py:1177:             memory = store.load_conversation(action["account"], action["root_thread"], now=now, conn=conn)
+worker.py:1178:             if not role.serves(target) or memory and memory["bridge_state"] == "refused":
+worker.py:1179:                 return False
+worker.py:1180:         if not self._social_receipt_valid(action, role, snapshot):
+worker.py:1181:             self._log_social_gate_hold("autoapprove", action=action, role=role, snapshot=snapshot)
+worker.py:1182:             return False
+worker.py:1183:         return store.approve_action(action["action_key"], bindings=action["bindings"], now=now, conn=conn)
+worker.py:1231:         approval_snapshot = refresh_context() if refresh_context is not None else snapshot
+worker.py:1232:         with store.transaction() as conn:
+worker.py:1233:             # Never promote a preexisting backlog entry, including a concurrent insert.
+worker.py:1234:             if store.get_action(key, conn=conn) is not None:
+worker.py:1235:                 return False
+worker.py:1236:             action = store.create_action(key, account=account, lane=lane, text=draft.text,
+worker.py:1237:                 bindings={name: getattr(draft, name) for name in social_storage.BINDING_KEYS},
+worker.py:1238:                 root_thread=snapshot.root.thread_id, parent_thread=snapshot.target.thread_id,
+worker.py:1239:                 target_bot=draft.target_bot, receipt=receipt, now=self.now(), conn=conn)
+worker.py:1240:             self._approve_generated_social_action(store, action, snapshot=approval_snapshot, conn=conn)
+worker.py:1241:         report.social_drafts += 1
+worker.py:1242:         return True
+worker.py:1243: 
+social_storage.py:163:     def list_actions(self, account: str, states: tuple[str, ...] = ("approved",), limit: int = 20,
+social_storage.py:164:                      *, conn: sqlite3.Connection | None = None) -> list[dict]:
+social_storage.py:165:         if not states or not set(states) <= STATES or type(limit) is not int or not 1 <= limit <= 200:
+social_storage.py:166:             raise ValueError("invalid states or bounded limit")
+social_storage.py:167:         with self._scope(conn) as db:
+social_storage.py:168:             sql = "SELECT * FROM growth_public_actions WHERE account=? AND state IN (" + ",".join("?" for _ in states) + ") ORDER BY created_at,action_key LIMIT ?"
+social_storage.py:169:             return [_decode(row) for row in _rows(db, sql, (account, *states, limit))]
+social_storage.py:251:     def budget(self, account: str, now: datetime | None = None, *, conn: sqlite3.Connection | None = None) -> dict:
+social_storage.py:252:         instant = _at(now)
+social_storage.py:253:         with self._scope(conn) as db:
+social_storage.py:254:             actions = _rows(db, "SELECT * FROM growth_public_actions WHERE account=? AND state='posted'", (account,)) if "growth_public_actions" in _tables(db) else []
+social_storage.py:255:             events = {}
+social_storage.py:256:             native_refs = {a["native_ref"] for a in actions if a["native_ref"]}
+social_storage.py:257:             for a in actions:
+social_storage.py:258:                 events[_url_key(a["proof_url"]) or "action:" + a["action_key"]] = (a["lane"], a["posted_at"])
+social_storage.py:259:             for row in self._native_rows(db, account):
+social_storage.py:260:                 if row["native_ref"] in native_refs or row["status"] not in {"posted", "answered"}:
+social_storage.py:261:                     continue
+social_storage.py:262:                 table = row["native_table"]
+social_storage.py:263:                 lane = "original" if table == "own_posts" else "legacy_followup" if table == "followups" else "acquisition"
+social_storage.py:264:                 stamp = row.get("posted_at") if table == "growth_posts" else row.get("created_at")
+social_storage.py:265:                 key = _url_key(row.get("post_url") if table == "own_posts" else row.get("reply_url")) or row["native_ref"]
+social_storage.py:266:                 events.setdefault(key, (lane, stamp))
+social_storage.py:267:             out = dict(reply_24h=0, reply_1h=0, opener_24h=0, followup_24h=0, original_vn_day=0,
+social_storage.py:268:                        last_public_at=None, unknown_history=0, reservations=len(self.unsettled(account, conn=db)))
+social_storage.py:269:             for lane, stamp in events.values():
+social_storage.py:270:                 try:
+social_storage.py:271:                     if not stamp:
+social_storage.py:272:                         raise ValueError("missing history timestamp")
+social_storage.py:273:                     when = _at(stamp)
+social_storage.py:274:                     if when > instant:
+social_storage.py:275:                         raise ValueError("future history timestamp")
+social_storage.py:276:                 except (ValueError, TypeError):
+social_storage.py:277:                     out["unknown_history"] += 1
+social_storage.py:278:                     continue
+social_storage.py:279:                 if out["last_public_at"] is None or when > _at(out["last_public_at"]):
+social_storage.py:280:                     out["last_public_at"] = when.isoformat()
+social_storage.py:281:                 if lane == "original":
+social_storage.py:282:                     out["original_vn_day"] += when.astimezone(ICT).date() == instant.astimezone(ICT).date()
+social_storage.py:283:                 elif when >= instant - timedelta(hours=24):
+social_storage.py:284:                     out["reply_24h"] += 1
+social_storage.py:285:                     out["reply_1h"] += when >= instant - timedelta(hours=1)
+social_storage.py:286:                     out["opener_24h"] += lane == "opener"
+social_storage.py:287:                     out["followup_24h"] += lane == "followup"
+social_storage.py:367:                 else:
+social_storage.py:368:                     if usage["reply_24h"] >= 20 or usage["reply_1h"] >= 3:
+social_storage.py:369:                         return ClaimResult(False, "reply_cap")
+social_storage.py:370:                     if row["lane"] == "opener" and usage["opener_24h"] >= 3:
+social_storage.py:371:                         return ClaimResult(False, "opener_cap")
+social_storage.py:372:                     if row["lane"] == "followup" and usage["followup_24h"] >= 2:
+social_storage.py:373:                         return ClaimResult(False, "followup_cap")

@@ -1,0 +1,22 @@
+COMMAND=venv/bin/ruff check app/features/threads/growth/conversation.py app/features/threads/growth/contextual.py tests/test_threads_conversation.py --select F,E9
+F401 [*] `app.features.threads.growth.social_policy` imported but unused
+  --> tests/test_threads_conversation.py:12:53
+   |
+11 | from app.features.threads.growth import conversation as conv
+12 | from app.features.threads.growth import contextual, social_policy
+   |                                                     ^^^^^^^^^^^^^
+13 | from app.features.threads.growth.catalog import LiveOffer
+14 | from app.features.threads.growth.voice import VoiceLoadError, VoiceSnapshot
+   |
+help: Remove unused import: `app.features.threads.growth.social_policy`
+   |
+11 | from app.features.threads.growth import conversation as conv
+   - from app.features.threads.growth import contextual, social_policy
+12 + from app.features.threads.growth import contextual
+13 | from app.features.threads.growth.catalog import LiveOffer
+   |
+
+Found 1 error.
+[*] 1 fixable with the `--fix` option.
+
+EXIT=1

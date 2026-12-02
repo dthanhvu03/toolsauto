@@ -1,0 +1,37 @@
+{
+  "command": [
+    "venv/bin/python",
+    "reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py",
+    "tests/test_threads_public_actions.py",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--tb=short",
+    "-k",
+    "native_reply_parent"
+  ],
+  "exit_code": 1,
+  "browser_unchanged_from_backup": true,
+  "browser_sha256": "9789d212bdbfc4963a223289bac2d74680e0ebe9b285c35db1e53837f91267f3",
+  "stdout_tail": [
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_resolves_observed_native_id_without_level[True-False-both]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_resolves_observed_native_id_without_level[True-False-pk_only]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_resolves_observed_native_id_without_level[True-False-id_only]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_resolves_observed_native_id_without_level[True-True-both]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_resolves_observed_native_id_without_level[True-True-pk_only]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_resolves_observed_native_id_without_level[True-True-id_only]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[True]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[False]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[1.5]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[bad3]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[bad4]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[-1_0]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[-1_1]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[bad/path]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[4041704098749613625 ]",
+    "21 failed, 27 passed, 122 deselected in 2.84s",
+    "SOCKET_CONNECT_ATTEMPTS=0",
+    "VERIFY_EXIT=1"
+  ],
+  "stderr": ""
+}

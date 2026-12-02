@@ -17,5 +17,17 @@
   "comment_url": "https://www.threads.com/@us28qt/post/DgAtwCAHb_a",
   "test_result": "12 passed in 1.16s",
   "ruff": "All checks passed!",
-  "compile_exit": 0
+  "compile_exit": 0,
+  "completion": {
+    "observed_at": "2026-11-25T01:34:36.010331+00:00",
+    "automation_delete_status": "deleted",
+    "automation_manifest_absent": true,
+    "automation_directory_absent": true,
+    "state_enabled": false,
+    "state_status": "complete",
+    "deadline_elapsed": true,
+    "status_command_disabled_guard": true,
+    "tests": "12 passed in 1.72s",
+    "json_parse_exit": 0
+  }
 }

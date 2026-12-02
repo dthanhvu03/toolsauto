@@ -1,0 +1,21 @@
+{
+  "at": "2026-11-27T05:56:32.120853+00:00",
+  "exit_code": 0,
+  "duration_seconds": 19.91,
+  "socket_connection_attempts": 0,
+  "pytest_args": [
+    "tests/test_morning_shift.py",
+    "tests/test_threads_growth.py",
+    "tests/test_first30k_continuous.py",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--tb=short"
+  ],
+  "ast_parse": "passed",
+  "files": {
+    "reports/first-30k-20261125/morning_shift.py": "b3164a8f443c4a3b4fa4531178cf32600b2474871237e37435ef7400b3b3b992",
+    "reports/first-30k-20261125/morning_agents.py": "7ec6ee5a1361caa6a1131c9e357131839a8713ad7cd207faa37ecfbac332e5de",
+    "tests/test_morning_shift.py": "4d9ba1f97804e844cecf0ca747e895e9d6141e2c641de7a65f7e8b5af7439133"
+  }
+}

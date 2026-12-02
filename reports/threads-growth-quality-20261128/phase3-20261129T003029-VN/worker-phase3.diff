@@ -1,0 +1,45 @@
+--- before/worker.py
++++ worker.py
+@@ -523,6 +523,15 @@
+             allowed.add(CASHBOT_ZALO_URL)
+         return _public_links_allowed(text, allowed)
+ 
++    def _reject_financial_copy(self, post: Dict) -> bool:
++        text = post.get("actual_reply") or post.get("suggested_reply") or ""
++        if (post.get("target_bot") == TargetBot.CASHBOT.value
++                and qualify_reply_copy(TargetBot.CASHBOT, text).reason == "unsupported_financial_product"):
++            self.runner.reject(post["id"], "unsupported_financial_product")
++            logger.info("Threads: bỏ câu trả lời #%s vì nhắc tới sản phẩm tài chính ngoài phạm vi.", post["id"])
++            return True
++        return False
++
+     def _eligible_queue(self, account: str, role: AccountRole, report: CycleReport) -> List[Dict]:
+         """Bounded rotating reads: held rows cannot permanently hide valid rows behind them."""
+         offset = self.queue_offsets.get(account, 0)
+@@ -532,12 +541,16 @@
+             if not page:
+                 offset = 0
+                 break
++            rejected = 0
+             for post in page:
++                if self._reject_financial_copy(post):
++                    rejected += 1
++                    continue
+                 if not self._queue_copy_allowed(post, account):
+                     report.hold_reply(post["id"])
+                     continue
+                 eligible.append(post)
+-            offset += len(page)
++            offset += len(page) - rejected
+             if len(page) < 20:
+                 offset = 0
+                 break
+@@ -614,6 +627,8 @@
+                     break
+                 post = self.runner.storage.get_post_by_id(post["id"])
+                 if not post or post["status"] != "approved" or not role.serves(post["target_bot"]):
++                    continue
++                if self._reject_financial_copy(post):
+                     continue
+                 if not self._queue_copy_allowed(post, account):
+                     report.hold_reply(post["id"])

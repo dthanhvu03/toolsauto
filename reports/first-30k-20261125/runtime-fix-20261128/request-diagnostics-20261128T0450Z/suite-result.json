@@ -1,0 +1,11 @@
+{
+  "exit_code": 0,
+  "socket_attempts": 0,
+  "source_hashes": {
+    "reports/first-30k-20261125/agent_tick.py": "269a16b865243c2c058360a3b1d6004037bac413d2257076820dbb217a4cea2e",
+    "reports/first-30k-20261125/morning_agents.py": "96f254816c7a74bc0bf243e3f1f3d5da7c235bf83c1e6b58e93a559ef5aecf4b",
+    "tests/test_morning_shift.py": "c3ba25faef6e9b125538e37099cf53f6c76793d2e8f5cbfaaef1d443eff40435",
+    "reports/first-30k-20261125/morning_shift.py": "e9cf74b065f1ab4f545ecb4cadd539e4368a769b4e9e0e3ea2dce9d78cc38807",
+    "reports/first-30k-20261125/continuous.py": "031b471ec8f1dd8c4698df311943cc23c03250f4b305cb11fc0e52bbb3ea69f4"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "at_vn": "2026-11-30T20:42:21.730849+07:00",
+  "resume_exit": 0,
+  "growth": {
+    "name": "Threads_Growth",
+    "pid": 316760,
+    "pm_id": 8,
+    "status": "online",
+    "restart_time": 8,
+    "pm_uptime": 1796046137208
+  },
+  "heartbeat": {
+    "worker_pid": 316760,
+    "heartbeat_at": "2026-11-30T13:42:19.903305+00:00",
+    "phase": "working",
+    "error_type": null,
+    "worker_started_at": "2026-11-30T13:42:19.680588+00:00",
+    "last_cycle": null
+  },
+  "checks": {
+    "online_new_pid": true,
+    "matching_fresh_heartbeat": true,
+    "heartbeat_error_null": true,
+    "new_stderr_empty": true,
+    "natural_original_canonical_posted": true,
+    "canonical_and_legacy_unsettled_zero": true,
+    "effective_roles_settings_limits_unchanged": true,
+    "all32_source_hashes_match": true,
+    "all_nine_other_processes_unchanged": true,
+    "reconciliation_preserved_every_other_growth_row": true,
+    "row2622_unchanged_from_initial_resume": true
+  },
+  "passed": 11,
+  "total": 11,
+  "other_process_checks": {
+    "Maintenance": true,
+    "DB_Backup": true,
+    "Web_Dashboard": true,
+    "Studio_Heavy": true,
+    "Studio_Light": true,
+    "VieNeu_TTS": true,
+    "shopee-mcp": true,
+    "9Router_Gateway": true,
+    "CapCut_Agent_Supervisor": true
+  },
+  "natural_original": {
+    "action_key": "original:us28qt:2026-11-30 20:15",
+    "state": "posted",
+    "submitted_at": "2026-11-30T13:32:18.719260+00:00",
+    "posted_at": "2026-11-30T13:42:13.533308+00:00",
+    "proof_url": "https://www.threads.com/@us28qt/post/DgXhP4BiVEo"
+  },
+  "native_created_at": "2026-11-30T13:32:22+00:00",
+  "new_log_offsets": {
+    "stdout": 4078576,
+    "stderr": 135671
+  },
+  "new_stdout": "[INFO] threads_growth: Threads: bot tìm khách đã bắt đầu hoạt động.\n[INFO] threads_growth: Threads — @us28qt: đang kiểm tra hộp tin nhắn và tin nhắn chờ.\n",
+  "remaining_limitations": [
+    "The natural original immediate confirmation recorded RuntimeError; exact source branch/stack not persisted. Fresh strict server evidence resolved its outcome only.",
+    "Reply native reply_to_post_id alias remains unsupported by automatic proof. Future ambiguous sends retain canonical hold; no blind resend."
+  ],
+  "full_natural_cycle_completed": false,
+  "cycle_note": "First natural cycle was interrupted at a browser-free boundary to reconcile its genuinely posted original. Final runtime restarted with zero unsettled. No full-cycle completion claimed."
+}

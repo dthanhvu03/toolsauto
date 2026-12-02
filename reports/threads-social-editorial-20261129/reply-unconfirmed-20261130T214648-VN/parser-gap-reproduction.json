@@ -1,0 +1,14 @@
+{
+  "input_source": "native-reply-relation-diagnostics.json",
+  "native_reply_to_post_id": "4041704098749613625",
+  "observed_root_pk": "4041704098749613625",
+  "parent_keys": [
+    "reply_to_post",
+    "replied_to_post",
+    "reply_to_id",
+    "reply_to_media_id"
+  ],
+  "exact_historical_immediate_payload_available": false,
+  "current_parser_result": null,
+  "actual_native_relation_recognized": false
+}

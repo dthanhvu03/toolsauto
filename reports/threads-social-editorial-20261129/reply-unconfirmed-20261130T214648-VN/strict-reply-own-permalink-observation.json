@@ -1,0 +1,19 @@
+{
+  "mode": "Read-only own-replies discovery followed by bounded exact reply-permalink proof. No submit/approval/reset/DB outcome write.",
+  "action_key": "opener:us28qt:DgXBHbFNgY5",
+  "started_at": "2026-11-30T14:49:50.697168+00:00",
+  "root_evidence_file": "strict-reply-observation.json",
+  "attempts": [],
+  "profile_url": "https://www.threads.com/@us28qt/replies",
+  "profile_discovery_error": null,
+  "own_permalink_candidates": [
+    "https://www.threads.com/@us28qt/post/DgXj2dqGCoY",
+    "https://www.threads.com/@us28qt/post/DgXeBAMGNYI",
+    "https://www.threads.com/@us28qt/post/DgT7cCiiSgL",
+    "https://www.threads.com/@us28qt/post/DgTd0TMksaq"
+  ],
+  "candidate_limit": 4,
+  "completed_at": "2026-11-30T14:50:15.466210+00:00",
+  "profile_unlocked": true,
+  "action_unchanged": true
+}

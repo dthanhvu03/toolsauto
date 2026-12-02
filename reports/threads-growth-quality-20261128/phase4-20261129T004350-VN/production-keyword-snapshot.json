@@ -1,0 +1,37 @@
+{
+  "observed_at_vn": "2026-11-29T00:54:08.303519+07:00",
+  "database_path": "/home/vu/toolsauto/data/threads_growth.sqlite",
+  "read_only": true,
+  "keyword_column_present": false,
+  "unit": "stored_growth_posts",
+  "scope": "whole_table_snapshot",
+  "total_posts": 2610,
+  "rows": [
+    {
+      "keyword": "",
+      "status": "failed",
+      "posts": 19
+    },
+    {
+      "keyword": "",
+      "status": "pending",
+      "posts": 32
+    },
+    {
+      "keyword": "",
+      "status": "posted",
+      "posts": 512
+    },
+    {
+      "keyword": "",
+      "status": "rejected",
+      "posts": 2047
+    }
+  ],
+  "attribution": {
+    "customers_by_keyword": null,
+    "clicks_by_keyword": null,
+    "orders_by_keyword": null
+  },
+  "note": "Counts are stored posts, not customers, clicks or orders. Empty keyword means unknown; no historical backfill."
+}

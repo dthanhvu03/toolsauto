@@ -1,0 +1,97 @@
+{
+  "wide_command": [
+    "venv/bin/python",
+    "reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py",
+    "tests/test_threads_growth.py",
+    "tests/test_customer_acquisition.py",
+    "tests/test_threads_social_policy.py",
+    "tests/test_threads_conversation.py",
+    "tests/test_threads_editorial.py",
+    "tests/test_threads_social_config.py",
+    "tests/test_threads_context_reader.py",
+    "tests/test_threads_social_storage.py",
+    "tests/test_threads_public_actions.py",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--tb=short"
+  ],
+  "wide_exit": 1,
+  "wide_tail": [
+    "........................................................................ [ 60%]",
+    "........................................................................ [ 66%]",
+    "........................................................................ [ 72%]",
+    "........................................................................ [ 79%]",
+    "........................................................................ [ 85%]",
+    "........................................................................ [ 91%]",
+    "........................................................................ [ 97%]",
+    "................................                                         [100%]",
+    "=================================== FAILURES ===================================",
+    "_______________________ test_checkpoint_safeguards_1411 ________________________",
+    "tests/test_threads_growth.py:2160: in test_checkpoint_safeguards_1411",
+    "    assert roles[\"us28qt\"].bots == (\"cashbot\",)  # AI Store đã chuyển @anlinh",
+    "    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "E   AssertionError: assert ('cashbot', 'ai_store') == ('cashbot',)",
+    "E     ",
+    "E     Left contains one more item: 'ai_store'",
+    "E     Use -v to get more diff",
+    "=========================== short test summary info ============================",
+    "FAILED tests/test_threads_growth.py::test_checkpoint_safeguards_1411 - Assert...",
+    "1 failed, 1183 passed in 71.24s (0:01:11)",
+    "SOCKET_CONNECT_ATTEMPTS=0",
+    "VERIFY_EXIT=1"
+  ],
+  "static": [
+    {
+      "name": "ruff",
+      "command": [
+        "venv/bin/python",
+        "-m",
+        "ruff",
+        "check",
+        "app/features/threads/growth/worker.py",
+        "app/features/threads/growth/social_storage.py",
+        "tests/test_threads_social_storage.py"
+      ],
+      "exit": 0,
+      "output": "All checks passed!\n"
+    },
+    {
+      "name": "compile",
+      "command": [
+        "venv/bin/python",
+        "-m",
+        "py_compile",
+        "app/features/threads/growth/worker.py",
+        "app/features/threads/growth/social_storage.py",
+        "tests/test_threads_social_storage.py"
+      ],
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "name": "whitespace",
+      "command": [
+        "git",
+        "diff",
+        "--check",
+        "--",
+        "app/features/threads/growth/worker.py",
+        "app/features/threads/growth/social_storage.py",
+        "tests/test_threads_social_storage.py"
+      ],
+      "exit": 0,
+      "output": ""
+    }
+  ],
+  "changed_source_test_files": [
+    "app/features/threads/growth/social_storage.py",
+    "app/features/threads/growth/worker.py",
+    "tests/test_threads_social_storage.py"
+  ],
+  "hashes": {
+    "app/features/threads/growth/worker.py": "92e6f90e5e784c58e38091be5f887c5ecb478d11597580ebb81e4c197ac147b8",
+    "app/features/threads/growth/social_storage.py": "4518ff854d802de509023a612750c13614c856419f988c475bf7e8254837a5c0",
+    "tests/test_threads_social_storage.py": "484aec1a14c92825c93974624d572cb1626c1969415bfa2aca4111e3d963f974"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "observed_at_vn": "2026-11-28T19:00:04.275608+07:00",
+  "plan_previous_bytes_preserved": true,
+  "handoff_previous_bytes_preserved": true,
+  "protected_source_hashes_unchanged": 10,
+  "application_source_edits": 0,
+  "provider_api_calls": 0,
+  "process_operations": 0,
+  "customer_or_public_actions": 0,
+  "git_commits_or_pushes": 0,
+  "integration_implemented": false,
+  "live_22_percent_eligibility_verified": false,
+  "anti_gate_unchanged": true,
+  "report_path": "reports/threads-growth-quality-20261128/datafoundation-voucher-20261128T190004-VN/REPORT.md",
+  "report_sha256": "58ec7ba844cd07df011701218bcc7d8dc2068edc292469c1c462c42dac344694",
+  "production_database_writes": 0,
+  "independent_readonly_database_audit_reported": true
+}

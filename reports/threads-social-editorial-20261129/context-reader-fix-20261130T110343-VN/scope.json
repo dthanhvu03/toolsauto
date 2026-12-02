@@ -1,0 +1,11 @@
+{
+  "observed_at_vn": "2026-11-30T11:03:43.487773+07:00",
+  "scope": [
+    "app/features/threads/growth/browser.py",
+    "tests/test_threads_context_reader.py"
+  ],
+  "before_hashes": {
+    "app/features/threads/growth/browser.py": "2505f00f9c675d5a783dbbb2e40b8feebf9bd68b1bf2269f9f29f0a5590432e5",
+    "tests/test_threads_context_reader.py": "b81bbe61121af18aaa8f58274775bff37740cc64bd2a9972d411129bfa51f51e"
+  }
+}

@@ -1,0 +1,25 @@
+--- before/app/features/threads/growth/worker.py
++++ after/app/features/threads/growth/worker.py
+@@ -1083,7 +1083,10 @@
+                             fresh = self._visible_social_context(browser, current)
+                             if current["lane"] != "acquisition":
+                                 enabled = enabled and current_cfg.social_enabled and pilot_active(current_cfg, self.now())
+-                                if current["lane"] == "followup":
++                                # Zero disables this lane; positive values no longer impose a subcap.
++                                if current["lane"] == "opener":
++                                    enabled = enabled and current_cfg.social_openers_per_day > 0
++                                elif current["lane"] == "followup":
+                                     enabled = enabled and current_cfg.followup_enabled
+                         if current.get("target_bot") is not None:
+                             allowed = allowed and bool(current_role and current_role.serves(current["target_bot"]))
+@@ -1100,9 +1103,7 @@
+                                 max_per_day=current_role.max_per_day if current_role else 0,
+                                 max_per_hour=current_role.max_per_hour if current_role else 0)
+                             valid = valid and quota.allowed
+-                            if current["lane"] == "opener":
+-                                valid = valid and usage["opener_24h"] < current_cfg.social_openers_per_day
+-                            elif current["lane"] == "followup":
++                            if current["lane"] == "followup":
+                                 valid = valid and usage["followup_24h"] < current_cfg.social_continuations_per_day
+                         gate = PublicationGate(allowed=bool(enabled and allowed and not quiet and valid),
+                             bindings=current["bindings"], identity_account=account, role_allowed=allowed,

@@ -1,0 +1,35 @@
+{
+  "app/features/threads/growth/acquisition.py": {
+    "changed_existing": [
+      "qualify_reply_copy"
+    ],
+    "added": [],
+    "sha256": "aed79fcb9b60cfd77013bc77681269583abd896157b70603ba37bbf9310e5004"
+  },
+  "app/features/threads/growth/worker.py": {
+    "changed_existing": [
+      "GrowthWorker._eligible_queue",
+      "GrowthWorker.post_queue"
+    ],
+    "added": [
+      "GrowthWorker._reject_financial_copy"
+    ],
+    "sha256": "8e67627eeb490e0a9d32dc19b88f91321ed6fc8d838d377e323979244902aca3"
+  },
+  "tests/test_threads_growth.py": {
+    "changed_existing": [],
+    "added": [
+      "test_cashbot_financial_guard_does_not_change_ai_store_copy_rules",
+      "test_cashbot_financial_guard_preserves_generic_disclaimers_and_product_units",
+      "test_cashbot_normal_link_request_and_ai_store_help_engagement_boundaries",
+      "test_cashbot_reply_blocks_named_financial_products",
+      "test_cashbot_url_only_accepts_exact_configured_sources",
+      "test_cashbot_url_only_never_accepts_arbitrary_or_modified_urls",
+      "test_worker_cashbot_source_url_only_stays_sendable",
+      "test_worker_many_rejected_financial_rows_do_not_hide_valid_queue",
+      "test_worker_rechecks_financial_copy_after_loading_approved_queue",
+      "test_worker_rejects_only_financial_copy_and_preserves_other_holds"
+    ],
+    "sha256": "adbecaf7a46f76f019e0506bb17ce96a79ac901a2f1b28a062d41fafb2c8ecc6"
+  }
+}

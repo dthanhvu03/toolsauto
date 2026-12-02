@@ -1,0 +1,21 @@
+{
+  "status": "final_goal_notification_and_checkpoint_readback_verified",
+  "notification_decision": "NOTIFY",
+  "notification_channel": "final_response",
+  "notification_recorded_at": "2026-11-26T03:44:48.606941+00:00",
+  "checks": {
+    "fixed_start_preserved": true,
+    "fixed_deadline_preserved": true,
+    "outcome_not_achieved": true,
+    "contribution_unknown": true,
+    "notification_once_recorded": true,
+    "result_hash": true,
+    "checkpoint_hash": true,
+    "same_checkpoint": true,
+    "campaign_retained": true,
+    "goal_temporary_write_absent": true
+  },
+  "cycle_report": "continuous-cycle-20261126T034301Z.json",
+  "store_result_report": "store-hour-result-20261126T033055Z.json",
+  "automation_id": "plan-194-cashbot-acquisition"
+}

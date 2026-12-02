@@ -1,0 +1,32 @@
+{
+  "documents": {
+    "agents/plans/active/PLAN-199-morning-shift-four-agents.md": {
+      "lines": 141,
+      "sha256": "d64b9719e6c556918369e5d16805341d72060f3dae17dda0937ffc3a79c3048c"
+    },
+    "agents/tasks/TASK-084-morning-shift-four-agents.md": {
+      "lines": 20,
+      "sha256": "e5da4001306125499261580e82e9e6a5a6c8755cf5cfc603100eddc226de330b"
+    },
+    "agents/decisions/ADR-070-morning-shift-four-agents.md": {
+      "lines": 20,
+      "sha256": "c66d58a788d10dcf3f488f696f39a799d3b4b89d3ac49afa7e31f85bdb7b28d8"
+    },
+    "reports/first-30k-20261125/MORNING-SHIFT-SPEC.md": {
+      "lines": 125,
+      "sha256": "2623b3ed9892522b32008fe5d580a84ed28f61a01247592eb68cb8b019cf38ac"
+    },
+    "reports/first-30k-20261125/multi-agent-20261127/EXAMPLES.md": {
+      "lines": 687,
+      "sha256": "7bbd6390f43dfa7e2ac32ce994890972588a65ed8becd0e40fff688e057f052f"
+    },
+    "reports/first-30k-20261125/multi-agent-20261127/REVIEW.md": {
+      "lines": 37,
+      "sha256": "d52cd2ed62e67138ff898f104d953a1e7914f0eeef29e4799a2aee9817a2f0f3"
+    }
+  },
+  "source_hashes_still_match": true,
+  "plan_task_spec_handoff_readback": "passed",
+  "suite": "291 passed in 14.25s",
+  "socket_attempts": 0
+}

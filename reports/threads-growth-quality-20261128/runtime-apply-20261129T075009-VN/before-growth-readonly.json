@@ -1,0 +1,35 @@
+{
+  "columns": [
+    "id",
+    "thread_id",
+    "post_url",
+    "author",
+    "content",
+    "target_bot",
+    "variant",
+    "relevance_score",
+    "ai_analysis",
+    "suggested_reply",
+    "actual_reply",
+    "status",
+    "error_message",
+    "created_at",
+    "posted_at",
+    "reply_url",
+    "auto_approved",
+    "post_created_at",
+    "notified_at",
+    "like_count",
+    "reply_count",
+    "author_followers",
+    "reach",
+    "followup_checked_at",
+    "account"
+  ],
+  "status_counts": {
+    "failed": 19,
+    "pending": 32,
+    "posted": 513,
+    "rejected": 2048
+  }
+}

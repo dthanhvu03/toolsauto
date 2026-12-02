@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from store_bot import pricing
 from store_bot.db import Order, Product, StoreRepository
 from store_bot.pricing import Markup, PriceRow
+from store_bot.stars_ledger import observe_vendor_balance
 from store_bot.upstream import DELIVERED, REJECTED, BuyResult, FatCatClient, UpstreamError, retail_price
 
 logger = logging.getLogger("store_bot")
@@ -44,6 +45,8 @@ class Fulfiller:
         elif result.kind == REJECTED:
             order, newly = self.repo.fail_upstream(order_id, f"FatCat {result.status_code}: {result.message}")
         else:
+            # 202 đã có mã đơn nguồn. Giữ đơn chờ, chưa ghi account để lần giao đủ không ghi trùng.
+            self.repo.note_upstream_order(order_id, result.upstream_order_id)
             return self.repo.get_order(order_id), result, False
         if newly and (result.kind == DELIVERED or result.status_code == 402):
             self.refresh_funds()  # ví vừa bị trừ / vừa báo thiếu: đọc số thật để chặn bán món không nhập nổi
@@ -53,14 +56,16 @@ class Fulfiller:
         """Đọc lại số dư ví FatCat (GET, không trừ tiền). Lỗi mạng thì giữ số cũ."""
         if self.client is None:
             return None
+        snapshot_started_at = datetime.now(timezone.utc)
         try:
             balance = self.client.balance()
         except UpstreamError:
             logger.warning("[Store] không đọc được số dư FatCat")
             return None
-        self.repo.set_state("upstream_balance", str(balance))
+        if not observe_vendor_balance(self.repo, balance, snapshot_started_at):
+            return balance
         try:
-            self.repo.reconcile_funds(balance, datetime.now(timezone.utc))
+            self.repo.reconcile_funds(balance, snapshot_started_at)
         except Exception:
             logger.exception("[Store] tự đối chiếu ví FatCat lỗi")
         return balance

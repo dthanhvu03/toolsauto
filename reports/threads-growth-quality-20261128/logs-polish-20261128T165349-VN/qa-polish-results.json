@@ -1,0 +1,1489 @@
+{
+  "fixture_only": true,
+  "live_server_used": false,
+  "private_preview_used": true,
+  "source_unchanged": true,
+  "build_index_sha256": "78e62bebd0df98b20f2959a5a8851a05fdc5a718910f368a75090ade614c6f82",
+  "build_unchanged": true,
+  "source_sha256": {
+    "frontend/src/features/logs/pages/LogsPage.tsx": "87a03088e1406b43bff036849c99c255c730fa70839a242fc0186899dbf6363b",
+    "frontend/src/features/logs/hooks/useLogsController.ts": "0d1e9671554f90705f4ff438d1ff6a6c4d54ec42d4d1fad7d7ff41cda4943ce7",
+    "frontend/src/features/logs/api/logsApi.ts": "43437b169ec2b2e4cb6565a43b250f12111b01638fd1a77abb6a02df6dda8153"
+  },
+  "scenarios": [
+    {
+      "name": "overview_attention_technical_search",
+      "fixture": "normal",
+      "viewport": 1440,
+      "status": "PASS",
+      "measurements": {
+        "first_log_top": 405.5,
+        "limit": 450
+      },
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "name": "group_memory_pending_isolation",
+      "fixture": "normal",
+      "viewport": 1440,
+      "status": "PASS",
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "name": "pause_manual_refresh_memory",
+      "fixture": "normal",
+      "viewport": 1440,
+      "status": "PASS",
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "name": "partial_source_failure",
+      "fixture": "partial",
+      "viewport": 1440,
+      "status": "PASS",
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ]
+    },
+    {
+      "name": "empty_sources",
+      "fixture": "empty",
+      "viewport": 1440,
+      "status": "PASS",
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "name": "missing_sources",
+      "fixture": "missing",
+      "viewport": 1440,
+      "status": "PASS",
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "name": "all_source_failure",
+      "fixture": "all_failed",
+      "viewport": 1440,
+      "status": "PASS",
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ]
+    },
+    {
+      "name": "domain_events_preserved",
+      "fixture": "normal",
+      "viewport": 1440,
+      "status": "PASS",
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/api/admin/logs",
+          "page": "1"
+        },
+        {
+          "path": "/api/admin/logs",
+          "q": "NO_DOMAIN_MATCH",
+          "page": "1"
+        },
+        {
+          "path": "/api/admin/logs",
+          "page": "1"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "name": "responsive_320",
+      "fixture": "normal",
+      "viewport": 320,
+      "status": "PASS",
+      "measurements": {
+        "first_log_top": 490.5,
+        "limit": 600
+      },
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Web_Dashboard",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Web_Dashboard",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "shopee-mcp",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "shopee-mcp",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "name": "responsive_390",
+      "fixture": "normal",
+      "viewport": 390,
+      "status": "PASS",
+      "measurements": {
+        "first_log_top": 471,
+        "limit": 600
+      },
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Web_Dashboard",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Web_Dashboard",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "shopee-mcp",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "shopee-mcp",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "name": "responsive_768",
+      "fixture": "normal",
+      "viewport": 768,
+      "status": "PASS",
+      "measurements": {
+        "first_log_top": 490.5,
+        "limit": 600
+      },
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Web_Dashboard",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Web_Dashboard",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "shopee-mcp",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "shopee-mcp",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "name": "responsive_1440",
+      "fixture": "normal",
+      "viewport": 1440,
+      "status": "PASS",
+      "measurements": {
+        "first_log_top": 405.5,
+        "limit": 450
+      },
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Web_Dashboard",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Web_Dashboard",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "shopee-mcp",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "shopee-mcp",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "name": "keyboard_raw_disclosure_copy_success_failure_source_badges",
+      "fixture": "normal",
+      "viewport": 1440,
+      "status": "PASS",
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "name": "cached_rows_refresh_failure",
+      "fixture": "normal",
+      "viewport": 1440,
+      "status": "PASS",
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ]
+    },
+    {
+      "name": "long_message_wrapping_320",
+      "fixture": "long",
+      "viewport": 320,
+      "status": "PASS",
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "name": "long_message_wrapping_1440",
+      "fixture": "long",
+      "viewport": 1440,
+      "status": "PASS",
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "name": "timestamp_columns",
+      "fixture": "timestamp",
+      "viewport": 1440,
+      "status": "PASS",
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": []
+    }
+  ]
+}

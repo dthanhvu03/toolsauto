@@ -1,0 +1,5 @@
+COMMAND=venv/bin/python -m pytest tests/test_threads_growth.py -q -p no:cacheprovider --tb=short
+........................................................................ [ 61%]
+..............................................                           [100%]
+118 passed in 12.49s
+EXIT=0

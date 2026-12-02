@@ -1,0 +1,14 @@
+{
+  "/home/vu/toolsauto/logs/app.log": {
+    "size": 1311750,
+    "inode": 20175
+  },
+  "/root/.pm2/logs/Threads-Growth-out.log": {
+    "size": 3875115,
+    "inode": 42414
+  },
+  "/root/.pm2/logs/Threads-Growth-error.log": {
+    "size": 129383,
+    "inode": 43115
+  }
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "target": "application",
+    "exit_code": 1,
+    "log": "pytest-with-real-reader-regression.txt"
+  },
+  {
+    "target": "proposal-only",
+    "exit_code": 0,
+    "log": "pytest-proposal-only.txt"
+  }
+]

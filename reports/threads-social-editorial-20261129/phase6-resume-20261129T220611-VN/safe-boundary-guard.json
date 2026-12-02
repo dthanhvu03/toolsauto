@@ -1,0 +1,8 @@
+{
+  "observed_at": "2026-11-29T15:31:05.982647+00:00",
+  "worker_pid": 3593794,
+  "pm2_pid": 3593794,
+  "phase": "waiting",
+  "error_type": null,
+  "heartbeat_age": 20.266849
+}

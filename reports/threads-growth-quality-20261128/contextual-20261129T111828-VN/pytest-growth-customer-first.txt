@@ -1,0 +1,21 @@
+........................................................................ [ 15%]
+......F................................................................. [ 31%]
+........................................................................ [ 46%]
+........................................................................ [ 62%]
+........................................................................ [ 77%]
+........................................................................ [ 93%]
+..............................                                           [100%]
+=================================== FAILURES ===================================
+__________________ test_worker_rewrites_fallback_when_ai_back __________________
+tests/test_threads_growth.py:1233: in test_worker_rewrites_fallback_when_ai_back
+    assert runner.storage.get_post_by_id(1)["status"] == "pending"  # AI lỗi → câu mẫu, chờ duyệt
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not subscriptable
+------------------------------ Captured log call -------------------------------
+WARNING  app.features.threads.growth.config:config.py:192 growth: profile 'profile' không có trong ACCOUNTS — ghi là us28qt
+WARNING  threads_growth:worker.py:476 Threads: agent chưa đọc được bài P1 (context_invalid_decision); không tự gửi.
+=========================== short test summary info ============================
+FAILED tests/test_threads_growth.py::test_worker_rewrites_fallback_when_ai_back
+1 failed, 461 passed in 15.99s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1

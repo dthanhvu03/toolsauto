@@ -1,0 +1,44 @@
+import ast
+import contextlib
+import hashlib
+import io
+import json
+import socket
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+import pytest
+
+out=Path('reports/first-30k-20261125/multi-agent-20261127')
+attempts=[]
+def deny(*args,**kwargs):
+    attempts.append('denied')
+    raise AssertionError('live sockets forbidden in isolated PLAN199 verification')
+socket.socket.connect=socket.socket.connect_ex=deny
+names=['reports/first-30k-20261125/morning_shift.py','reports/first-30k-20261125/morning_agents.py','tests/test_morning_shift.py']
+for name in names:ast.parse(Path(name).read_text(encoding='utf-8'),filename=name)
+class Tee:
+    def __init__(self,*streams):self.streams=streams
+    def write(self,text):
+        for stream in self.streams:stream.write(text);stream.flush()
+        return len(text)
+    def flush(self):
+        for stream in self.streams:stream.flush()
+    def __getattr__(self,name):return getattr(self.streams[0],name)
+capture=io.StringIO()
+args=['tests/test_morning_shift.py','tests/test_threads_growth.py','tests/test_first30k_continuous.py','-q','-p','no:cacheprovider','--tb=short']
+started=time.monotonic()
+with contextlib.redirect_stdout(Tee(sys.stdout,capture)),contextlib.redirect_stderr(Tee(sys.stderr,capture)):
+    print('PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < reports/first-30k-20261125/multi-agent-20261127/suite-runner.txt')
+    print('pytest.main arguments: '+repr(args))
+    result=pytest.main(args)
+    print('SOCKET_ATTEMPTS='+str(len(attempts)))
+proof={'at':datetime.now(timezone.utc).isoformat(),'exit_code':int(result),
+       'duration_seconds':round(time.monotonic()-started,2),'socket_connection_attempts':len(attempts),
+       'pytest_args':args,'ast_parse':'passed','files':{n:hashlib.sha256(Path(n).read_bytes()).hexdigest() for n in names}}
+(out/'suite-output.txt').write_text(capture.getvalue(),encoding='utf-8')
+(out/'suite-result.json').write_text(json.dumps(proof,indent=2)+'\n',encoding='utf-8')
+assert not attempts
+raise SystemExit(result)
+

@@ -1,0 +1,415 @@
+--- before/frontend/src/features/logs/api/logsApi.ts
++++ after/frontend/src/features/logs/api/logsApi.ts
+@@ -1,4 +1,4 @@
+-import { getJson } from "@/shared/api/http";
++import { getJson, redirectToLoginIfUnauthorized } from "@/shared/api/http";
+ import type { LogsResponse } from "../types/logs.types";
+ 
+ export function fetchLogs(params: { q?: string; level?: string; page?: number }) {
+@@ -8,3 +8,120 @@
+   if (params.page) sp.set("page", String(params.page));
+   return getJson<LogsResponse>(`/api/admin/logs?${sp}`);
+ }
++
++export const LOG_PROCESSES = {
++  Threads_Growth: "Threads kéo khách",
++  Studio_Heavy: "Video · xử lý nặng",
++  Studio_Light: "Video · tải và đăng",
++  VieNeu_TTS: "Video · giọng đọc",
++  Maintenance: "Bảo trì",
++  DB_Backup: "Sao lưu dữ liệu",
++  "9Router_Gateway": "Cổng AI",
++  Web_Dashboard: "Web quản trị",
++  "shopee-mcp": "Kết nối Shopee",
++} as const;
++
++export type LogProcess = keyof typeof LOG_PROCESSES;
++export type ProcessLogLevel = "INFO" | "WARNING" | "ERROR" | "DEBUG" | "UNKNOWN";
++export type ProcessLogEntry = {
++  id: string;
++  process: LogProcess;
++  kind: "out" | "error";
++  level: ProcessLogLevel;
++  message: string;
++  raw: string;
++  timeLabel?: string;
++  timeSort?: number;
++  order: number;
++  technical: boolean;
++};
++export type ProcessLogSource = {
++  process: LogProcess;
++  kind: "out" | "error";
++  status: "ok" | "empty" | "missing" | "error";
++  detail?: string;
++};
++export type ProcessLogs = { entries: ProcessLogEntry[]; sources: ProcessLogSource[] };
++
++/** The source may have no timestamp. Never replace it with the fetch time. */
++export function parseProcessLog(process: LogProcess, kind: "out" | "error", text: string): ProcessLogEntry[] {
++  const entries: ProcessLogEntry[] = [];
++  for (const [order, original] of text.split(/\r?\n/).entries()) {
++    const raw = original.replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "");
++    if (!raw.trim()) continue;
++    const stamp = raw.match(/^(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:?\d{2})?)/);
++    const clock = raw.match(/^\[(\d{2}:\d{2}:\d{2})\]/);
++    const timeLabel = stamp?.[1] || clock?.[1];
++    const rest = raw.slice(stamp?.[0].length || clock?.[0].length || 0).trimStart();
++    const severity = rest.match(/^(?:\[(INFO|WARN|WARNING|ERROR|CRITICAL|FATAL|DEBUG)\]|(INFO|WARN|WARNING|ERROR|CRITICAL|FATAL|DEBUG):)/);
++    const severityName = severity?.[1] || severity?.[2];
++    const errorHeading = /^(?:[\w.]*(?:Error|Exception|Timeout)):/.test(rest);
++    const previous = entries[entries.length - 1];
++    if (!timeLabel && !severity && !errorHeading && previous && (kind === "error" || /^\s/.test(raw))) {
++      previous.raw += `\n${raw}`;
++      previous.message += `\n${raw.trimEnd()}`;
++      continue;
++    }
++    const level: ProcessLogLevel = severityName
++      ? ["WARN", "WARNING"].includes(severityName) ? "WARNING"
++        : ["ERROR", "CRITICAL", "FATAL"].includes(severityName) ? "ERROR"
++          : severityName as ProcessLogLevel
++      : errorHeading ? "ERROR" : "UNKNOWN";
++    let message = severity ? rest.slice((severity.index || 0) + severity[0].length).trimStart() : rest;
++    const module = message.match(/^([A-Za-z_][\w.]*):\s*/);
++    if (module && (module[1].includes(".") || module[1] === "threads_growth")) message = message.slice(module[0].length);
++    const technical = level === "DEBUG" || (level !== "WARNING" && level !== "ERROR" && (
++      (kind === "error" && level === "UNKNOWN") ||
++      /launch_persistent|Opening persistent context|cached authenticated handle|Authenticated indicator found|growth\.search|AI read thread|growth: vòng xong/.test(message)
++    ));
++    const dated = stamp && /(?:Z|[+-]\d{2}:?\d{2})$/.test(stamp[1]) ? Date.parse(stamp[1].replace(",", ".")) : NaN;
++    entries.push({
++      id: `${process}:${kind}:${order}:${raw}`, process, kind, level, message, raw,
++      timeLabel, timeSort: Number.isFinite(dated) ? dated : undefined, order, technical,
++    });
++  }
++  return entries;
++}
++
++async function readProcessLog(process: LogProcess, kind: "out" | "error", signal?: AbortSignal) {
++  const query = new URLSearchParams({ proc: process, kind, lines: "200", category: "all" });
++  const response = await fetch(`/app/logs/tail?${query}`, {
++    credentials: "same-origin", headers: { Accept: "text/plain" }, signal,
++  });
++  if (response.status === 401 || (response.redirected && response.url.includes("/login"))) {
++    redirectToLoginIfUnauthorized(401);
++    throw new Error("Phiên đăng nhập đã hết hạn.");
++  }
++  if (!response.ok) throw new Error(`Không đọc được nhật ký (${response.status}).`);
++  if (response.headers.get("content-type")?.includes("text/html")) throw new Error("Máy chủ chưa trả về dữ liệu nhật ký.");
++  const text = await response.text();
++  let status: ProcessLogSource["status"] = "ok";
++  if (!text.trim() || text.startsWith("Không có dòng log nào.")) status = "empty";
++  else if (/^\[missing\]|^Không tìm thấy file PM2 log/.test(text)) status = "missing";
++  else if (/^\[error reading log\]/.test(text)) status = "error";
++  const source: ProcessLogSource = { process, kind, status };
++  if (status === "error") source.detail = "Không đọc được tệp nhật ký của nguồn này.";
++  return { source, entries: status === "ok" ? parseProcessLog(process, kind, text) : [] };
++}
++
++export async function fetchProcessLogs(processes: readonly LogProcess[], signal?: AbortSignal): Promise<ProcessLogs> {
++  const requests = processes.flatMap((process) => (["out", "error"] as const).map((kind) => ({ process, kind })));
++  const results = await Promise.allSettled(requests.map(({ process, kind }) => readProcessLog(process, kind, signal)));
++  if (signal?.aborted) throw new DOMException("Đã hủy tải nhật ký", "AbortError");
++  const entries: ProcessLogEntry[] = [];
++  const sources: ProcessLogSource[] = [];
++  results.forEach((result, index) => {
++    if (result.status === "fulfilled") {
++      sources.push(result.value.source);
++      entries.push(...result.value.entries);
++    } else {
++      sources.push({ ...requests[index], status: "error", detail: result.reason instanceof Error ? result.reason.message : "Không tải được nguồn nhật ký." });
++    }
++  });
++  if (sources.length && sources.every((source) => source.status === "error")) throw new Error("Chưa tải được nhật ký. Anh thử làm mới lại nhé.");
++  entries.sort((a, b) => {
++    if (a.timeSort != null || b.timeSort != null) return (b.timeSort ?? 0) - (a.timeSort ?? 0);
++    return processes.indexOf(a.process) - processes.indexOf(b.process) || a.kind.localeCompare(b.kind) || b.order - a.order;
++  });
++  return { entries, sources };
++}
+--- before/frontend/src/features/logs/hooks/useLogsController.ts
++++ after/frontend/src/features/logs/hooks/useLogsController.ts
+@@ -1,6 +1,84 @@
+-import { useState } from "react";
++import { useMemo, useState } from "react";
+ import { keepPreviousData, useQuery } from "@tanstack/react-query";
+-import { fetchLogs } from "../api/logsApi";
++import { fetchLogs, fetchProcessLogs, LOG_PROCESSES, type LogProcess } from "../api/logsApi";
++
++export const LOG_GROUPS = [
++  { key: "threads", label: "Threads kéo khách", description: "Tìm bài, trả lời và hộp tin của bot Threads.", processes: ["Threads_Growth"] },
++  { key: "video", label: "Video", description: "Tải video, xử lý nội dung và tạo giọng đọc.", processes: ["Studio_Heavy", "Studio_Light", "VieNeu_TTS"] },
++  { key: "maintenance", label: "Bảo trì", description: "Bảo trì hệ thống và sao lưu dữ liệu.", processes: ["Maintenance", "DB_Backup"] },
++  { key: "ai", label: "Cổng AI", description: "Hoạt động của cổng kết nối AI.", processes: ["9Router_Gateway"] },
++  { key: "all", label: "Tất cả", description: "Mỗi dòng luôn ghi rõ bộ phận phát sinh.", processes: Object.keys(LOG_PROCESSES) as LogProcess[] },
++] as const satisfies readonly { key: string; label: string; description: string; processes: readonly LogProcess[] }[];
++
++function savedChoice(key: string, fallback: string, choices: readonly string[]) {
++  try {
++    const value = window.localStorage.getItem(key);
++    return value && choices.includes(value) ? value : fallback;
++  } catch {
++    return fallback;
++  }
++}
++
++function saveChoice(key: string, value: string) {
++  try { window.localStorage.setItem(key, value); } catch { /* Selection still works when storage is blocked. */ }
++}
++
++export function useLogsView() {
++  const [view, setView] = useState(() => savedChoice("logs.view", "activity", ["activity", "events"]));
++  return {
++    view,
++    changeView: (value: "activity" | "events") => {
++      setView(value);
++      saveChoice("logs.view", value);
++    },
++  };
++}
++
++export function useActivityLogsController() {
++  const [groupKey, setGroupKey] = useState(() => savedChoice("logs.department", "threads", LOG_GROUPS.map((group) => group.key)));
++  const [automatic, setAutomatic] = useState(() => savedChoice("logs.automatic", "yes", ["yes", "no"]) === "yes");
++  const [mode, setMode] = useState<"activity" | "attention" | "all">("activity");
++  const [qDraft, setQDraft] = useState("");
++  const [q, setQ] = useState("");
++  const group = LOG_GROUPS.find((item) => item.key === groupKey) || LOG_GROUPS[0];
++  const query = useQuery({
++    queryKey: ["admin-process-logs", group.key],
++    queryFn: ({ signal }) => fetchProcessLogs(group.processes, signal),
++    refetchInterval: automatic ? 10000 : false,
++    refetchIntervalInBackground: false,
++    refetchOnWindowFocus: automatic,
++    retry: false,
++    staleTime: 4000,
++  });
++  const entries = useMemo(() => query.data?.entries ?? [], [query.data]);
++  const visible = useMemo(() => entries.filter((entry) => {
++    if (mode === "activity" && entry.technical) return false;
++    if (mode === "attention" && entry.level !== "ERROR" && entry.level !== "WARNING") return false;
++    return !q || `${LOG_PROCESSES[entry.process]} ${entry.message}`.toLocaleLowerCase("vi-VN").includes(q.toLocaleLowerCase("vi-VN"));
++  }), [entries, mode, q]);
++  const sources = query.data?.sources ?? [];
++  return {
++    group, query, visible, entries, sources, automatic, mode, setMode, qDraft, setQDraft,
++    warnings: entries.filter((entry) => entry.level === "WARNING").length,
++    errors: entries.filter((entry) => entry.level === "ERROR").length,
++    failedSources: sources.filter((source) => source.status === "error"),
++    missingSources: sources.filter((source) => source.status === "missing"),
++    readSources: sources.filter((source) => source.status === "ok" || source.status === "empty").length,
++    changeGroup: (key: string) => {
++      if (!LOG_GROUPS.some((item) => item.key === key)) return;
++      setGroupKey(key);
++      saveChoice("logs.department", key);
++      setQ("");
++      setQDraft("");
++    },
++    toggleAutomatic: () => {
++      setAutomatic(!automatic);
++      saveChoice("logs.automatic", automatic ? "no" : "yes");
++    },
++    applySearch: () => setQ(qDraft.trim()),
++    clearFilters: () => { setQ(""); setQDraft(""); setMode("activity"); },
++  };
++}
+ 
+ export function useLogsController() {
+   const [qDraft, setQDraft] = useState("");
+--- before/frontend/src/features/logs/pages/LogsPage.tsx
++++ after/frontend/src/features/logs/pages/LogsPage.tsx
+@@ -1,10 +1,133 @@
++import { Activity, AlertTriangle, Pause, Play, RefreshCw } from "lucide-react";
++import { cn } from "@/shared/lib/cn";
+ import { PageHeader } from "@/shared/ui/PageHeader";
+ import { Pagination } from "@/shared/ui/Pagination";
+ import { Panel } from "@/shared/ui/Panel";
+ import { QueryBody } from "@/shared/ui/QueryBody";
+ import { SearchField } from "@/shared/ui/SearchField";
+-import { selectClass } from "@/shared/ui/controls";
+-import { useLogsController } from "../hooks/useLogsController";
++import { ghostBtnClass, selectClass } from "@/shared/ui/controls";
++import { LOG_PROCESSES, type ProcessLogEntry } from "../api/logsApi";
++import { LOG_GROUPS, useActivityLogsController, useLogsController, useLogsView } from "../hooks/useLogsController";
++
++const choiceClass = "min-h-11 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 md:min-h-9";
++
++function ActivityRow({ entry }: { entry: ProcessLogEntry }) {
++  const issue = entry.level === "ERROR" || entry.level === "WARNING";
++  const error = entry.level === "ERROR";
++  return (
++    <li className={cn("flex gap-3 px-4 py-4 sm:px-5", error ? "bg-red-50/60" : issue ? "bg-amber-50/70" : "bg-white")}>
++      <span className={cn("mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full", error ? "bg-red-100 text-red-700" : issue ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-500")}>
++        {issue ? <AlertTriangle className="size-4" aria-hidden="true" /> : <Activity className="size-4" aria-hidden="true" />}
++      </span>
++      <div className="min-w-0 flex-1">
++        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
++          <span className="font-semibold text-slate-700">{LOG_PROCESSES[entry.process]}</span>
++          {issue && <span className={cn("rounded px-1.5 py-0.5 font-semibold", error ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800")}>{error ? "Lỗi" : "Cảnh báo"}</span>}
++          {entry.technical && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-500">Chi tiết kỹ thuật</span>}
++          {entry.timeLabel && <time className="text-slate-400" title="Thời gian có sẵn trong nguồn nhật ký">{entry.timeLabel}</time>}
++        </div>
++        <p className={cn("mt-1.5 whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]", error ? "text-red-900" : "text-slate-800")}>{entry.message.split("\n")[0]}</p>
++        <details className="mt-2 text-xs text-slate-500">
++          <summary className="w-fit cursor-pointer rounded py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">Chi tiết nguồn</summary>
++          <p className="mt-2 break-words">{entry.process} · {entry.kind === "out" ? "Luồng hoạt động" : "Luồng chi tiết hệ thống"}{!entry.timeLabel && " · Nguồn không ghi thời gian"}</p>
++          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-100 p-3 leading-relaxed text-slate-600 [overflow-wrap:anywhere]">{entry.raw}</pre>
++        </details>
++      </div>
++    </li>
++  );
++}
++
++function ActivityLogs() {
++  const ctl = useActivityLogsController();
++  const attention = ctl.warnings + ctl.errors;
++  const updated = ctl.query.dataUpdatedAt ? new Intl.DateTimeFormat("vi-VN", {
++    hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Ho_Chi_Minh",
++  }).format(ctl.query.dataUpdatedAt) : null;
++  return (
++    <section aria-label="Hoạt động theo bộ phận" className="mt-5 space-y-4">
++      <div role="group" aria-label="Chọn bộ phận" className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1">
++        {LOG_GROUPS.map((group) => <button key={group.key} type="button" aria-pressed={ctl.group.key === group.key}
++          onClick={() => ctl.changeGroup(group.key)} className={cn(choiceClass, ctl.group.key === group.key ? "bg-white text-indigo-700 shadow-sm" : "text-slate-600 hover:bg-white/70")}>{group.label}</button>)}
++      </div>
++
++      <Panel className="p-4 sm:p-5">
++        <div className="flex flex-wrap items-start justify-between gap-4">
++          <div className="min-w-0">
++            <h2 className="text-base font-semibold text-slate-900">{ctl.group.label}</h2>
++            <p className="mt-1 text-sm text-slate-500">{ctl.group.description}</p>
++            <p className="mt-2 text-xs text-slate-400" aria-live="polite">{updated ? `Lấy dữ liệu lúc ${updated} · giờ Việt Nam` : "Đang lấy nhật ký…"}{ctl.sources.length > 0 && ` · Đọc được ${ctl.readSources}/${ctl.sources.length} nguồn`}</p>
++          </div>
++          <div className="flex flex-wrap items-center gap-2">
++            <button type="button" className={cn(ghostBtnClass, "inline-flex items-center gap-2")}
++              onClick={ctl.toggleAutomatic} aria-pressed={!ctl.automatic}>
++              {ctl.automatic ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
++              {ctl.automatic ? "Tạm dừng cập nhật" : "Tiếp tục cập nhật"}
++            </button>
++            <button type="button" className={cn(ghostBtnClass, "inline-flex items-center gap-2")}
++              onClick={() => void ctl.query.refetch()} disabled={ctl.query.isFetching}>
++              <RefreshCw className={cn("size-4", ctl.query.isFetching && "animate-spin")} aria-hidden="true" />
++              {ctl.query.isFetching ? "Đang tải…" : "Làm mới"}
++            </button>
++          </div>
++        </div>
++        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
++          <span>{ctl.automatic ? "Tự cập nhật mỗi 10 giây" : "Đã tạm dừng tự cập nhật"}</span>
++          <span>{ctl.entries.filter((entry) => !entry.technical).length} mục hoạt động đã tải</span>
++          <span className={attention ? "font-semibold text-amber-800" : ""}>{ctl.warnings} cảnh báo · {ctl.errors} lỗi trong dữ liệu đã tải</span>
++        </div>
++      </Panel>
++
++      {attention > 0 && ctl.mode !== "attention" && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
++        <div className="flex min-w-0 items-start gap-2 text-sm text-amber-950"><AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><p><strong>Cần chú ý</strong><span className="block text-xs text-amber-800">Có {attention} mục cảnh báo hoặc lỗi trong nhật ký đã tải.</span></p></div>
++        <button type="button" className={cn(ghostBtnClass, "border-amber-300 bg-white text-amber-900")} onClick={() => ctl.setMode("attention")}>Xem mục cần chú ý</button>
++      </div>}
++
++      {ctl.query.isError && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
++        Chưa cập nhật được nhật ký. {ctl.query.data ? "Dữ liệu lần tải trước vẫn được giữ bên dưới." : "Anh bấm Làm mới để thử lại."}
++      </div>}
++      {ctl.failedSources.length > 0 && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
++        <p className="font-medium">Một số nguồn chưa đọc được; các nguồn còn lại vẫn hiển thị.</p>
++        <ul className="mt-2 space-y-1 text-xs">{ctl.failedSources.map((source) => <li key={`${source.process}:${source.kind}`}>{LOG_PROCESSES[source.process]} · {source.kind === "out" ? "hoạt động" : "chi tiết hệ thống"}: {source.detail}</li>)}</ul>
++      </div>}
++      {ctl.missingSources.length > 0 && <p className="px-1 text-xs text-slate-500">{ctl.missingSources.length} nguồn chưa có tệp nhật ký. Điều này chưa cho biết tiến trình đang bật hay tắt.</p>}
++
++      <div className="flex flex-wrap items-center justify-between gap-3">
++        <div role="group" aria-label="Loại hoạt động" className="flex flex-wrap gap-1">
++          {([
++            ["activity", "Hoạt động"], ["attention", "Cần chú ý"], ["all", "Cả chi tiết kỹ thuật"],
++          ] as const).map(([mode, label]) => <button key={mode} type="button" aria-pressed={ctl.mode === mode} onClick={() => ctl.setMode(mode)}
++            className={cn(choiceClass, ctl.mode === mode ? "bg-indigo-50 text-indigo-700" : "text-slate-500 hover:bg-slate-100")}>{label}</button>)}
++        </div>
++        <SearchField placeholder="Tìm trong các dòng đã tải…" value={ctl.qDraft} onChange={ctl.setQDraft} onSubmit={ctl.applySearch} />
++      </div>
++
++      <Panel>
++        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 text-xs text-slate-500">
++          <span>{ctl.mode === "attention" ? "Cảnh báo và lỗi" : ctl.mode === "all" ? "Hoạt động và chi tiết kỹ thuật" : "Hoạt động"}{` · ${ctl.visible.length} mục`}</span>
++          <span>Tối đa 200 dòng gần nhất mỗi nguồn</span>
++        </div>
++        {ctl.query.isLoading ? <p role="status" className="px-4 py-12 text-center text-sm text-slate-400">Đang tải nhật ký {ctl.group.label}…</p>
++          : ctl.visible.length ? <ul aria-label={`Nhật ký ${ctl.group.label}`} className="divide-y divide-slate-100">{ctl.visible.map((entry) => <ActivityRow key={entry.id} entry={entry} />)}</ul>
++            : <div className="px-4 py-12 text-center"><p className="text-sm font-medium text-slate-600">{ctl.entries.length ? "Chưa có mục khớp bộ lọc đang chọn." : "Chưa có nhật ký để hiển thị."}</p>
++              <p className="mt-1 text-xs text-slate-400">Nhật ký trống không đồng nghĩa bot đã dừng.</p>
++              {ctl.entries.length > 0 && <button type="button" onClick={ctl.clearFilters} className={cn(ghostBtnClass, "mt-4")}>Bỏ lọc</button>}</div>}
++      </Panel>
++      <p className="px-1 text-xs leading-relaxed text-slate-400">Chỉ gộp những nguồn thuộc bộ phận anh đã chọn. Dòng không có mốc giờ giữ thứ tự trong từng tệp; khi gộp nhiều nguồn, chưa thể xác định chính xác thứ tự thời gian giữa chúng.</p>
++    </section>
++  );
++}
++
++export function LogsPage() {
++  const ctl = useLogsView();
++  return <div className="mx-auto max-w-6xl">
++    <PageHeader title="Nhật ký" subtitle="Chọn bộ phận cần theo dõi. Chỉ xem chi tiết kỹ thuật khi cần tra lỗi." classicHref="/app/logs" />
++    <div role="group" aria-label="Chế độ nhật ký" className="mt-5 flex flex-wrap gap-1 border-b border-slate-200 pb-2">
++      <button type="button" aria-pressed={ctl.view === "activity"} className={cn(choiceClass, ctl.view === "activity" ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-100")} onClick={() => ctl.changeView("activity")}>Hoạt động theo bộ phận</button>
++      <button type="button" aria-pressed={ctl.view === "events"} className={cn(choiceClass, ctl.view === "events" ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-100")} onClick={() => ctl.changeView("events")}>Sự kiện hệ thống</button>
++    </div>
++    {ctl.view === "activity" ? <ActivityLogs /> : <DomainEvents />}
++  </div>;
++}
+ 
+ function fmtTs(unix?: number | null, fallback?: string) {
+   if (unix) {
+@@ -17,19 +140,15 @@
+   return fallback || "—";
+ }
+ 
+-export function LogsPage() {
++function DomainEvents() {
+   const ctl = useLogsController();
+ 
+   return (
+     <div className="mx-auto max-w-6xl">
+-      <PageHeader
+-        title="Nhật ký hệ thống"
+-        subtitle={ctl.query.data ? `${ctl.total} sự kiện domain` : "—"}
+-        classicHref="/app/logs"
+-      />
++      <p className="mt-5 text-sm text-slate-500">Sự kiện job và thay đổi hệ thống{ctl.query.data ? ` · ${ctl.total} sự kiện` : ""}</p>
+       <div className="mt-4 flex flex-wrap gap-2">
+         <SearchField
+-          placeholder="Tìm message…"
++          placeholder="Tìm nội dung sự kiện…"
+           value={ctl.qDraft}
+           onChange={ctl.setQDraft}
+           onSubmit={ctl.applySearch}
+@@ -39,10 +158,10 @@
+           value={ctl.level}
+           onChange={(e) => ctl.changeLevel(e.target.value)}
+         >
+-          <option value="">Mọi level</option>
+-          <option value="INFO">INFO</option>
+-          <option value="WARN">WARN</option>
+-          <option value="ERROR">ERROR</option>
++          <option value="">Mọi mức độ</option>
++          <option value="INFO">Thông tin</option>
++          <option value="WARN">Cảnh báo</option>
++          <option value="ERROR">Lỗi</option>
+         </select>
+       </div>
+       <Panel className="mt-4">
+@@ -72,9 +191,9 @@
+                   <tr>
+                     <th className="px-3 py-2">Thời gian</th>
+                     <th className="px-3 py-2">Nguồn</th>
+-                    <th className="px-3 py-2">Level</th>
++                    <th className="px-3 py-2">Mức độ</th>
+                     <th className="px-3 py-2">Job</th>
+-                    <th className="px-3 py-2">Message</th>
++                    <th className="px-3 py-2">Nội dung</th>
+                   </tr>
+                 </thead>
+                 <tbody className="divide-y divide-slate-100">
+@@ -86,7 +205,7 @@
+                       <td className="px-3 py-2 text-xs">{e.source}</td>
+                       <td className="px-3 py-2 text-xs">{e.level || "—"}</td>
+                       <td className="px-3 py-2 text-xs tabular-nums">{e.job_id ?? "—"}</td>
+-                      <td className="max-w-[28rem] truncate px-3 py-2 text-xs text-slate-700">
++                      <td className="max-w-[28rem] whitespace-pre-wrap px-3 py-2 text-xs text-slate-700 [overflow-wrap:anywhere]">
+                         {e.message}
+                       </td>
+                     </tr>

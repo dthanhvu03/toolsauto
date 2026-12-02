@@ -1,0 +1,22 @@
+{
+  "observed_at_vn": "2026-11-28T15:32:53.015285+07:00",
+  "target": {
+    "name": "Threads_Growth",
+    "pm_id": 8,
+    "pid": 2573560,
+    "status": "online",
+    "restart_time": 4,
+    "pm_uptime": 1795854710987
+  },
+  "restart_exit": 0,
+  "new_pid_matches_restart": true,
+  "startup_readable_info_observed": true,
+  "readable_activity_observed": true,
+  "technical_browser_lines_in_new_stdout": 0,
+  "non_target_process_changes": {},
+  "phase2_plus": "NOT_STARTED",
+  "commands": [
+    "pm2 restart Threads_Growth",
+    "pm2 jlist (read-only)"
+  ]
+}

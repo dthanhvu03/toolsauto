@@ -1,0 +1,318 @@
+{
+  "owner_authorization_file": "owner-catchup-authorization.json",
+  "target": "original:us28qt:2026-11-30 11:45",
+  "slot": "2026-11-30 11:45",
+  "draft_sha256": "519889c1b0f7b7cbf909e972b9c0087569aa00362ff54e86a9172b59cec370f1",
+  "draft_text": "Chọn quà khi chưa rõ gu người nhận: hỏi kỹ thì bớt bất ngờ, tự chọn thì dễ thành món đúng gu người tặng =)))\n\nMột cái cốc thôi còn phải nghĩ màu gì, to hay nhỏ, có quai không. Đôi khi nghe được câu “đừng mua cốc, nhà nhiều rồi” còn mừng hơn “gì cũng được”.",
+  "started_at_vn": "2026-11-30T17:55:05.333371+07:00",
+  "timing_exception_deadline_vn": "2026-11-30T18:00:05.333371+07:00",
+  "source_config_changes": false,
+  "duplicate_profile_check": {
+    "observations": 5,
+    "exact_own_matches": []
+  },
+  "create_post_calls": 1,
+  "fence_hook_calls": 0,
+  "payload_calls": [
+    {
+      "payloads": [
+        {
+          "index": 0,
+          "encoded_characters": 76953,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 1,
+          "encoded_characters": 383,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 2,
+          "encoded_characters": 1177,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 3,
+          "encoded_characters": 367,
+          "has_code_key": false,
+          "has_user_key": true
+        },
+        {
+          "index": 4,
+          "encoded_characters": 477,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 5,
+          "encoded_characters": 247,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 6,
+          "encoded_characters": 22265,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 7,
+          "encoded_characters": 30605,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 8,
+          "encoded_characters": 210305,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 9,
+          "encoded_characters": 170,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 10,
+          "encoded_characters": 22002,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 11,
+          "encoded_characters": 460,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 12,
+          "encoded_characters": 591,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 13,
+          "encoded_characters": 2771,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 14,
+          "encoded_characters": 180,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 15,
+          "encoded_characters": 206,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 16,
+          "encoded_characters": 202,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 17,
+          "encoded_characters": 525,
+          "has_code_key": false,
+          "has_user_key": true
+        },
+        {
+          "index": 18,
+          "encoded_characters": 379,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 19,
+          "encoded_characters": 184,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 20,
+          "encoded_characters": 291773,
+          "has_code_key": true,
+          "has_user_key": true
+        },
+        {
+          "index": 21,
+          "encoded_characters": 209,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 22,
+          "encoded_characters": 615,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 23,
+          "encoded_characters": 231586,
+          "has_code_key": true,
+          "has_user_key": true
+        },
+        {
+          "index": 24,
+          "encoded_characters": 615,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 25,
+          "encoded_characters": 615,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 26,
+          "encoded_characters": 81386,
+          "has_code_key": true,
+          "has_user_key": true
+        },
+        {
+          "index": 27,
+          "encoded_characters": 76953,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 28,
+          "encoded_characters": 615,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 29,
+          "encoded_characters": 615,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 30,
+          "encoded_characters": 1227,
+          "has_code_key": false,
+          "has_user_key": true
+        },
+        {
+          "index": 31,
+          "encoded_characters": 172,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 32,
+          "encoded_characters": 545,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 33,
+          "encoded_characters": 1082,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 34,
+          "encoded_characters": 165,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 35,
+          "encoded_characters": 267,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 36,
+          "encoded_characters": 189400,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 37,
+          "encoded_characters": 15459,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 38,
+          "encoded_characters": 184,
+          "has_code_key": false,
+          "has_user_key": false
+        },
+        {
+          "index": 39,
+          "encoded_characters": 86865,
+          "has_code_key": true,
+          "has_user_key": true
+        }
+      ],
+      "possible_count": 4,
+      "helper_error": "publication_budget_screen_fanout",
+      "only_possible_result_count": 45
+    }
+  ],
+  "driver_exception_trace": "Traceback (most recent call last):\n  File \"/mnt/c/Users/Admin/Documents/Codex/2026-11-30/t-o-n-i-dung-review/work/threads_editorial_inspect_payloads.py\", line 73, in create_post\n    return super().create_post(text,dry_run=False,before_submit=never_submit,proof=proof)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/vu/toolsauto/app/features/threads/growth/browser.py\", line 1074, in create_post\n    return None\n            ^^^^\n  File \"/mnt/c/Users/Admin/Documents/Codex/2026-11-30/t-o-n-i-dung-review/work/threads_editorial_inspect_payloads.py\", line 54, in inspect_payloads\n    try:return original_nodes(payloads)\n               ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/vu/toolsauto/app/features/threads/growth/browser.py\", line 593, in _publication_nodes\n    raise _publication_budget_error(\"publication_budget_screen_chars\", payloads=len(payloads),\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: publication_budget_screen_fanout\n",
+  "raw_observation": {
+    "submit_attempted": false,
+    "before_submit_called": false
+  },
+  "report": {
+    "scanned": 0,
+    "ingested": 0,
+    "auto": 0,
+    "pending": 0,
+    "posted": 0,
+    "failed": 0,
+    "quota_note": "@us28qt: ValueError",
+    "errors": [],
+    "posted_items": [],
+    "own_posts": [],
+    "followups": [],
+    "dms": [],
+    "rewritten": 0,
+    "customers": null,
+    "opportunities_reviewed": 0,
+    "opportunities_blocked": 0,
+    "queue_replies_blocked": 0,
+    "dm_checks": 0,
+    "followup_checks": 0,
+    "support_handoffs": 0,
+    "buyer_opportunities": 0,
+    "help_opportunities": 0,
+    "buyer_replies_sent": 0,
+    "help_replies_sent": 0,
+    "social_candidates": 0,
+    "social_drafts": 0,
+    "social_posted": 0,
+    "social_held": 1,
+    "keyword_stats": {}
+  },
+  "action_after": {
+    "action_key": "original:us28qt:2026-11-30 11:45",
+    "lane": "original",
+    "state": "approved",
+    "slot": "2026-11-30 11:45",
+    "created_at": "2026-11-30T05:44:38.579245+00:00",
+    "submitted_at": null,
+    "posted_at": null,
+    "draft_sha256": "519889c1b0f7b7cbf909e972b9c0087569aa00362ff54e86a9172b59cec370f1",
+    "proof_url": null,
+    "proof": null,
+    "error": null,
+    "native_ref": null
+  },
+  "profile_unlocked_after_close": true,
+  "completed_at_vn": "2026-11-30T17:56:56.510397+07:00",
+  "unsettled_count": 0
+}

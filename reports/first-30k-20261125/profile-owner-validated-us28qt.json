@@ -1,0 +1,19 @@
+{
+  "account": "us28qt",
+  "expected_handle": "us28qt",
+  "profile": "/home/vu/toolsauto/storage/profiles/instagram_5",
+  "checked_at": "2026-11-25T13:08:52.555985+00:00",
+  "outbound_actions": 0,
+  "auth_health_reconciled": false,
+  "checks": {
+    "no_login_or_challenge": true,
+    "owner_edit_profile_visible": true,
+    "profile_url_matches": true,
+    "navigation_identity_matches": false
+  },
+  "live_profile_navigation_hrefs": [],
+  "status": "ambiguous_do_not_post",
+  "diagnostic_screenshot": "reports/first-30k-20261125/profile-diagnostic-us28qt.png",
+  "context_closed": true,
+  "profile_unlocked_after": true
+}

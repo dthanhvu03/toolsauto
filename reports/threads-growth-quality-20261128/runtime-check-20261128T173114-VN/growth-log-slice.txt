@@ -1,0 +1,43 @@
+2026-11-28 09:48:26 [INFO] threads_growth: Threads: bot tìm khách đã bắt đầu hoạt động.
+2026-11-28 09:48:26 [DEBUG] threads_growth: Threads_Growth worker started
+2026-11-28 09:48:26 [INFO] threads_growth: Threads — @us28qt: đang kiểm tra hộp tin nhắn và tin nhắn chờ.
+2026-11-28 09:50:03 [INFO] threads_growth: Threads — @us28qt: đã kiểm tra hộp tin; gửi 0 tin nhắn; 0 lượt cần chủ shop xử lý.
+2026-11-28 09:50:03 [INFO] threads_growth: Threads — @us28qt: bắt đầu tìm bài với 6 lượt tìm từ khóa.
+2026-11-28 09:50:03 [INFO] threads_growth: Threads — @us28qt: đang tìm «đồ tết mua ở đâu».
+2026-11-28 09:50:17 [INFO] threads_growth: Threads — @us28qt: đã lấy 10 bài từ «đồ tết mua ở đâu» để lọc.
+2026-11-28 09:50:23 [INFO] threads_growth: Threads — @us28qt: đang tìm «mua ở đâu rẻ».
+2026-11-28 09:50:36 [INFO] threads_growth: Threads — @us28qt: đã lấy 10 bài từ «mua ở đâu rẻ» để lọc.
+2026-11-28 09:50:41 [INFO] threads_growth: Threads — @us28qt: đang tìm «xin mã freeship».
+2026-11-28 09:50:56 [INFO] threads_growth: Threads — @us28qt: đã lấy 10 bài từ «xin mã freeship» để lọc.
+2026-11-28 09:51:00 [INFO] threads_growth: Threads — @us28qt: đang tìm «shopee hoàn tiền».
+2026-11-28 09:51:17 [INFO] threads_growth: Threads — @us28qt: đã lấy 10 bài từ «shopee hoàn tiền» để lọc.
+2026-11-28 09:51:24 [INFO] threads_growth: Threads — @us28qt: đang tìm «mua shopee hoàn tiền».
+2026-11-28 09:51:43 [INFO] threads_growth: Threads — @us28qt: đã lấy 10 bài từ «mua shopee hoàn tiền» để lọc.
+2026-11-28 09:51:50 [INFO] threads_growth: Threads — @us28qt: đang tìm «tiết kiệm tiền shopee».
+2026-11-28 09:52:06 [INFO] threads_growth: Threads — @us28qt: đã lấy 10 bài từ «tiết kiệm tiền shopee» để lọc.
+2026-11-28 09:52:13 [INFO] threads_growth: Threads: có 34 bài chuyển sang bước đánh giá nội dung.
+2026-11-28 09:52:13 [INFO] threads_growth: Threads: xong lượt xử lý — nhận 60 lượt bài để lọc; nhận 0 bài để xử lý trả lời; đăng 0 câu trả lời mới | hộp tin: kiểm tra 1 lượt, gửi 0 tin | hỏi lại: kiểm tra 0 trả lời cũ, trả lời thêm 0 lượt | bài riêng: đăng 0 bài | chưa ghi nhận lỗi trong lượt này.
+2026-11-28 09:52:13 [DEBUG] threads_growth: growth: vòng xong {'scanned': 60, 'ingested': 0, 'auto': 0, 'pending': 0, 'posted': 0, 'failed': 0, 'quota_note': '', 'errors': [], 'posted_items': [], 'own_posts': [], 'followups': [], 'dms': [], 'rewritten': 0, 'customers': None, 'opportunities_reviewed': 34, 'opportunities_blocked': 34, 'queue_replies_blocked': 0, 'dm_checks': 1, 'followup_checks': 0, 'support_handoffs': 0, 'buyer_opportunities': 0, 'help_opportunities': 0, 'buyer_replies_sent': 0, 'help_replies_sent': 0}
+2026-11-28 09:58:54 [INFO] threads_growth: Threads — @us28qt: đang kiểm tra hộp tin nhắn và tin nhắn chờ.
+2026-11-28 09:59:25 [INFO] threads_growth: Threads — @us28qt: đã kiểm tra hộp tin; gửi 0 tin nhắn; 0 lượt cần chủ shop xử lý.
+2026-11-28 10:09:51 [INFO] threads_growth: Threads — @us28qt: đang kiểm tra hộp tin nhắn và tin nhắn chờ.
+2026-11-28 10:10:16 [INFO] threads_growth: Threads — @us28qt: đã kiểm tra hộp tin; gửi 0 tin nhắn; 0 lượt cần chủ shop xử lý.
+2026-11-28 10:11:25 [INFO] threads_growth: Threads — @us28qt: bắt đầu tìm bài với 6 lượt tìm từ khóa.
+2026-11-28 10:11:25 [INFO] threads_growth: Threads — @us28qt: đang tìm «sắm tết shopee».
+2026-11-28 10:11:42 [INFO] threads_growth: Threads — @us28qt: đã lấy 10 bài từ «sắm tết shopee» để lọc.
+2026-11-28 10:11:49 [INFO] threads_growth: Threads — @us28qt: đang tìm «quà tết shopee».
+2026-11-28 10:12:04 [INFO] threads_growth: Threads — @us28qt: đã lấy 10 bài từ «quà tết shopee» để lọc.
+2026-11-28 10:12:12 [INFO] threads_growth: Threads — @us28qt: đang tìm «sale 12.12».
+2026-11-28 10:12:25 [INFO] threads_growth: Threads — @us28qt: đã lấy 10 bài từ «sale 12.12» để lọc.
+2026-11-28 10:12:30 [INFO] threads_growth: Threads — @us28qt: đang tìm «12.12 mua gì».
+2026-11-28 10:12:44 [INFO] threads_growth: Threads — @us28qt: đã lấy 10 bài từ «12.12 mua gì» để lọc.
+2026-11-28 10:12:48 [INFO] threads_growth: Threads — @us28qt: đang tìm «black friday shopee».
+2026-11-28 10:13:03 [INFO] threads_growth: Threads — @us28qt: đã lấy 10 bài từ «black friday shopee» để lọc.
+2026-11-28 10:13:08 [INFO] threads_growth: Threads — @us28qt: đang tìm «có nên mua shopee».
+2026-11-28 10:13:27 [INFO] threads_growth: Threads — @us28qt: đã lấy 10 bài từ «có nên mua shopee» để lọc.
+2026-11-28 10:13:34 [INFO] threads_growth: Threads: có 34 bài chuyển sang bước đánh giá nội dung.
+2026-11-28 10:13:34 [INFO] threads_growth: Threads: xong lượt xử lý — nhận 60 lượt bài để lọc; nhận 0 bài để xử lý trả lời; đăng 0 câu trả lời mới | hộp tin: kiểm tra 0 lượt, gửi 0 tin | hỏi lại: kiểm tra 0 trả lời cũ, trả lời thêm 0 lượt | bài riêng: đăng 0 bài | chưa ghi nhận lỗi trong lượt này.
+2026-11-28 10:13:34 [DEBUG] threads_growth: growth: vòng xong {'scanned': 60, 'ingested': 0, 'auto': 0, 'pending': 0, 'posted': 0, 'failed': 0, 'quota_note': '', 'errors': [], 'posted_items': [], 'own_posts': [], 'followups': [], 'dms': [], 'rewritten': 0, 'customers': None, 'opportunities_reviewed': 34, 'opportunities_blocked': 34, 'queue_replies_blocked': 0, 'dm_checks': 0, 'followup_checks': 0, 'support_handoffs': 0, 'buyer_opportunities': 0, 'help_opportunities': 0, 'buyer_replies_sent': 0, 'help_replies_sent': 0}
+2026-11-28 10:20:10 [INFO] threads_growth: Threads — @us28qt: đang kiểm tra hộp tin nhắn và tin nhắn chờ.
+2026-11-28 10:20:38 [INFO] threads_growth: Threads — @us28qt: đã kiểm tra hộp tin; gửi 0 tin nhắn; 0 lượt cần chủ shop xử lý.
+2026-11-28 10:30:49 [INFO] threads_growth: Threads — @us28qt: đang kiểm tra hộp tin nhắn và tin nhắn chờ.

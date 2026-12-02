@@ -1,0 +1,72 @@
+{
+  "report_type": "readonly_existing_store_demand_triage",
+  "observed_at_utc": "2026-11-26T03:48:29.837200+00:00",
+  "since_today_utc": "2026-11-25T17:00:00+00:00",
+  "proof": [
+    {
+      "label": "store_audience",
+      "sql": "SELECT COUNT(*) AS nonadmin_users,SUM(CASE WHEN julianday(u.created_at)>=julianday(?) THEN 1 ELSE 0 END) AS new_users_today,SUM(CASE WHEN julianday(u.last_seen_at)>=julianday(?) THEN 1 ELSE 0 END) AS active_users_today,SUM(CASE WHEN julianday(u.last_seen_at)>=julianday(?) THEN 1 ELSE 0 END) AS active_users_7d FROM users u WHERE u.user_id NOT IN (?)",
+      "non_identifying_time_parameters": [
+        "2026-11-25T17:00:00+00:00",
+        "2026-11-25T17:00:00+00:00",
+        "2026-11-19T03:48:29.837200+00:00"
+      ],
+      "configured_admin_ids_omitted": 1,
+      "output": [
+        {
+          "nonadmin_users": 158,
+          "new_users_today": 1,
+          "active_users_today": 6,
+          "active_users_7d": 49
+        }
+      ]
+    },
+    {
+      "label": "today_purchase_intents",
+      "sql": "SELECT COUNT(*) AS intents,COALESCE(SUM(CASE WHEN t.status='pending' THEN 1 ELSE 0 END),0) AS pending_intents,COALESCE(SUM(CASE WHEN t.status='paid' THEN 1 ELSE 0 END),0) AS paid_intents FROM topups t JOIN users u ON u.user_id=t.user_id WHERE t.intent_product_id IS NOT NULL AND julianday(t.created_at)>=julianday(?) AND u.user_id NOT IN (?)",
+      "non_identifying_time_parameters": [
+        "2026-11-25T17:00:00+00:00"
+      ],
+      "configured_admin_ids_omitted": 1,
+      "output": [
+        {
+          "intents": 0,
+          "pending_intents": 0,
+          "paid_intents": 0
+        }
+      ]
+    },
+    {
+      "label": "recent_requested_support",
+      "sql": "SELECT COUNT(*) AS requests_24h FROM state s JOIN users u ON s.key='callme:'||u.user_id WHERE CAST(s.value AS REAL)>=? AND u.user_id NOT IN (?)",
+      "non_identifying_time_parameters": [
+        1795578509.8372
+      ],
+      "configured_admin_ids_omitted": 1,
+      "output": [
+        {
+          "requests_24h": 0
+        }
+      ]
+    },
+    {
+      "label": "current_funded_pending_orders",
+      "sql": "SELECT COUNT(*) AS pending_orders,COALESCE(SUM(CASE WHEN waiting_funds=1 THEN 1 ELSE 0 END),0) AS waiting_funds FROM orders WHERE status='pending'",
+      "non_identifying_time_parameters": [],
+      "configured_admin_ids_omitted": 1,
+      "output": [
+        {
+          "pending_orders": 0,
+          "waiting_funds": 0
+        }
+      ]
+    }
+  ],
+  "db_mode": "ro",
+  "query_only": true,
+  "transaction": "BEGIN then ROLLBACK",
+  "customer_messages": 0,
+  "db_mutations": 0,
+  "customer_identifiers_exported": false,
+  "interpretation": "Active users, purchase intent and support request counters are separate; none are proven buyers or consent for a new broadcast."
+}

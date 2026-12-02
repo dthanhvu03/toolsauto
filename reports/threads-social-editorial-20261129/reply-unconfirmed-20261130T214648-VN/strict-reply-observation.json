@@ -1,0 +1,35 @@
+{
+  "mode": "Read-only fresh native reply/parent observation only. No submit/claim/reset/reapproval/DB outcome write.",
+  "action_key": "opener:us28qt:DgXBHbFNgY5",
+  "started_at": "2026-11-30T14:48:12.420333+00:00",
+  "source_url": "https://www.threads.com/@rosie.nthn/post/DgXBHbFNgY5",
+  "reply_observed": [],
+  "root_observed": [
+    {
+      "code": "DgXBHbFNgY5",
+      "id": "4041704098749613625_47057945198",
+      "pk": "4041704098749613625",
+      "taken_at": 1796028695,
+      "user": {
+        "username": "rosie.nthn",
+        "id": "47057945198",
+        "pk": "47057945198"
+      },
+      "caption": {
+        "text": "GÓC CẦN TƯ VẤN 🤧\nLàm sao mọi người học được tiếng anh Toeic hay Ielts từ 6.5 trở lên vậy? Mình muốn giao tiếp và phục vụ cv trong môi trường quốc tế\nMình 25 tuổi, đang đi làm nhưng không biết bắt đầu từ đâu, trung tâm nào uy tín, giá cả hợp lý ạ\n\nTham khảo 1 vài bên đắt quá"
+      },
+      "text_post_app_info": {
+        "is_reply": false,
+        "reply_to_post_id": null,
+        "reply_level": null,
+        "reply_to_author": null,
+        "root_post_author": null
+      }
+    }
+  ],
+  "matching_replies": 0,
+  "matching_roots": 1,
+  "completed_at": "2026-11-30T14:48:35.282516+00:00",
+  "profile_unlocked": true,
+  "action_unchanged": true
+}

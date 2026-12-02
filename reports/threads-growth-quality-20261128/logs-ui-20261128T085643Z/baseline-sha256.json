@@ -1,0 +1,25 @@
+{
+  "frontend/src/features/logs/api/logsApi.ts": "88c37f9bf6f10d73bfd521568d038e238eb4622aa4ef56925461439c763694f7",
+  "frontend/src/features/logs/hooks/useLogsController.ts": "77aaf6f4039bb4a4d66239a92c50ac5ba69a055606167ba89164e089893362da",
+  "frontend/src/features/logs/pages/LogsPage.tsx": "1dd9277a3e72740501e6c266d5b3f08fed2c23e09d5133005ba4e03c7ed02a22",
+  "agents/plans/active/PLAN-200-threads-growth-quality.md": "82b86439e148e20bfd0468f674dee3f8095d5a6776a939b4eae9cfd9373a0e17",
+  "agents/tasks/TASK-085-threads-growth-quality.md": "460c3c89732ff5e50c7c17608976a2b059dcc1689a41ff6903311e5090c537fd",
+  "agents/handoffs/current-status.md": "79c61d302a8ba8cced950d107d121ed3a8e373e6d413ba412d3082a91577257b",
+  "built_assets": {
+    "index.html": "a786e524cd4d28f7bcc8070c686f3b20db9d7e92a98119dc5f31cbfa44e169f6",
+    ".vite/manifest.json": "65ecb475f81ff00a879d3de4bc058e8172dc16ef3600c5a6c0a8580bc3a64a22",
+    "assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2": "824f485b5d26e2f2da3c2b236132ece1bc8e4e43373452950bb0e40548b4313f",
+    "assets/index-CL9ibZ50.css": "609fc837c0d1b221d47938b758bdc644385721cf7a9d8b939faddf6dfbd7c3f4",
+    "assets/index-4wXUI2Y4.css": "0d8ca7f90fd9a2d3c845bda5dce50e4b17c12daea8b3a752a2dc2a5fb305c363",
+    "assets/index-HuYiZsyk.js": "88bca345e5be62ee653232ce7020b6e20e2c976204ade73d1bf05cd07df3c3db",
+    "assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2": "8fa40e5d248247735eb97a0bd593b8852440430600d6ba01364c31fe0abc1fe1",
+    "assets/index-B1b83DiV.css": "867dfb17b348ae2827241606f38d93dbe5c233a1414b4bf7b8ce8335f97e81da",
+    "assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2": "2317fa4bb293c9c0b110e18315d529235c47a0ddd3338cea3d8c7955e927899e",
+    "assets/index-DMEdpQqC.js": "7ad969242d59a342852816c302d6772489f4538bb8c3453e62f3c873c7790d19",
+    "assets/index-DdMcHTDv.js": "00bd5a97c43e4c36c41749ccd0642fe6fc6e7c26bdb75765c71514fc645b37ad",
+    "assets/index-DYdiOZ1_.css": "03ae50641f00a59d4bf3cada027785e807a04fb0884bea5a3016777e363bba4b",
+    "assets/geist-latin-wght-normal-BgDaEnEv.woff2": "19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1",
+    "assets/index-Ccd_ML3y.js": "e0cabd8c95467b10644cc2af4d974232cf0c88977800c59ac215d10c751b7912",
+    "assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2": "6894439694946a589d157ece003086960a6a4013d74a813dab7602efdb3d8c09"
+  }
+}

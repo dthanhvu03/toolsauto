@@ -1,0 +1,253 @@
+--- before/app/features/threads/growth/acquisition.py
++++ app/features/threads/growth/acquisition.py
+@@ -10,7 +10,7 @@
+ import unicodedata
+ from dataclasses import dataclass
+ 
+-from app.features.threads.growth.config import TargetBot
++from app.features.threads.growth.config import ACCOUNTS, ABVariant, TargetBot, variant_url
+ 
+ 
+ @dataclass(frozen=True)
+@@ -149,6 +149,30 @@
+     r"\b\d+\s*%"
+ )
+ _CASHBOT_GUARANTEE = re.compile(r"\b(?:bao hanh|bao dam|cam ket|dam bao)\b|\b100\s*%")
++# PLAN-200: Cashbot knows product links/cashback, not named banking offers.
++_CASHBOT_BANK_NAME = re.compile(
++    r"\b(?:vib|vp\s*bank|vietcom\s*bank|vietin\s*bank|techcom\s*bank|tp\s*bank|"
++    r"sacom\s*bank|agri\s*bank|exim\s*bank|hd\s*bank|sea\s*bank|mb\s*bank|"
++    r"lp\s*bank|lienviet\s*post\s*bank|shinhan|hsbc|standard chartered|citi\s*bank|"
++    r"uob|cimb|bidv|ocb|msb|pvcom\s*bank|viet\s*bank|nam a bank|bac a bank|"
++    r"kienlong\s*bank|bao viet bank)\b"
++)
++# Short aliases must belong to the adjacent banking/card phrase, not a distant disclaimer or MB unit.
++_CASHBOT_AMBIGUOUS_BANK = re.compile(
++    r"\b(?:ngan hang(?: tmcp)?|the(?: tin dung| ghi no)?|credit card|debit card|"
++    r"tai khoan|chuyen khoan|lai suat|han muc)\s+"
++    r"(?:(?:cua|tai|qua)\s+)?(?:ngan hang\s+)?(?:mb|acb|tcb|vcb|scb|ncb)\b|"
++    r"\b(?:mb|acb|tcb|vcb|scb|ncb)\s+(?:bank|credit card|debit card|lai suat|han muc)\b"
++)
++_CASHBOT_CREDIT_CARD = re.compile(r"\b(?:the tin dung|credit card)\b")
++_CASHBOT_CARD_NAME = re.compile(
++    r"\b(?:online\s*plus(?:\s*2\s*in\s*1)?|step\s*up|platinum|signature|titanium|"
++    r"world elite|visa|master\s*card|jcb|amex|sapphire|freedom|shopping rewards)\b"
++)
++_CASHBOT_SOURCE_URLS = frozenset(
++    variant_url(TargetBot.CASHBOT, variant, account)
++    for account in ACCOUNTS for variant in ABVariant
++)
+ _SPECIFIC_PRICE = re.compile(
+     r"\b\d[\d.,]*\s*(?:k\b|dong\b|vnd\b|usd\b|dola\b|nghin\b|ngan\b|trieu\b)|"
+     r"\bgia\s+(?:chi\s+)?\d"
+@@ -350,7 +374,15 @@
+     """Reject ungrounded claims. A stated price must equal the live catalog price."""
+     text = _plain(reply)
+     if not text:
++        if target == TargetBot.CASHBOT and (reply or "").strip() in _CASHBOT_SOURCE_URLS:
++            return OpportunityDecision(True, "qualified_reply")
+         return OpportunityDecision(False, "empty_reply")
++    if target == TargetBot.CASHBOT and (
++        _CASHBOT_BANK_NAME.search(text)
++        or _CASHBOT_AMBIGUOUS_BANK.search(text)
++        or (_CASHBOT_CREDIT_CARD.search(text) and _CASHBOT_CARD_NAME.search(text))
++    ):
++        return OpportunityDecision(False, "unsupported_financial_product")
+     if target == TargetBot.AI_STORE:
+         cross = _CROSS_REPLY.get(product) if product else _OTHER_AI_PRODUCT
+         if cross and cross.search(text):
+--- before/app/features/threads/growth/worker.py
++++ app/features/threads/growth/worker.py
+@@ -523,6 +523,15 @@
+             allowed.add(CASHBOT_ZALO_URL)
+         return _public_links_allowed(text, allowed)
+ 
++    def _reject_financial_copy(self, post: Dict) -> bool:
++        text = post.get("actual_reply") or post.get("suggested_reply") or ""
++        if (post.get("target_bot") == TargetBot.CASHBOT.value
++                and qualify_reply_copy(TargetBot.CASHBOT, text).reason == "unsupported_financial_product"):
++            self.runner.reject(post["id"], "unsupported_financial_product")
++            logger.info("Threads: bỏ câu trả lời #%s vì nhắc tới sản phẩm tài chính ngoài phạm vi.", post["id"])
++            return True
++        return False
++
+     def _eligible_queue(self, account: str, role: AccountRole, report: CycleReport) -> List[Dict]:
+         """Bounded rotating reads: held rows cannot permanently hide valid rows behind them."""
+         offset = self.queue_offsets.get(account, 0)
+@@ -532,12 +541,16 @@
+             if not page:
+                 offset = 0
+                 break
++            rejected = 0
+             for post in page:
++                if self._reject_financial_copy(post):
++                    rejected += 1
++                    continue
+                 if not self._queue_copy_allowed(post, account):
+                     report.hold_reply(post["id"])
+                     continue
+                 eligible.append(post)
+-            offset += len(page)
++            offset += len(page) - rejected
+             if len(page) < 20:
+                 offset = 0
+                 break
+@@ -614,6 +627,8 @@
+                     break
+                 post = self.runner.storage.get_post_by_id(post["id"])
+                 if not post or post["status"] != "approved" or not role.serves(post["target_bot"]):
++                    continue
++                if self._reject_financial_copy(post):
+                     continue
+                 if not self._queue_copy_allowed(post, account):
+                     report.hold_reply(post["id"])
+--- before/tests/test_threads_growth.py
++++ tests/test_threads_growth.py
+@@ -15,6 +15,7 @@
+ 
+ from app.features.threads.adapter import ThreadsSessionInvalidError
+ from app.features.threads.growth import actions, browser, cli, content, evaluator, worker
++from app.features.threads.growth.acquisition import OpportunityDecision, qualify_reply, qualify_reply_copy
+ from app.features.threads.growth.config import ABVariant, GrowthLimits, TargetBot, WorkerConfig, load_profiles
+ from app.features.threads.growth.evaluator import GrowthEvaluator
+ from app.features.threads.growth.runner import GrowthRunner
+@@ -2679,3 +2680,139 @@
+     assert failure in calls
+     assert runner.storage.get_post_by_id(pid)["status"] == "submitting"
+     assert fake.replies == [] and report.posted == 0 and report.failed == 0
++
++
++
++@pytest.mark.parametrize("reply", [
++    "Bạn thử thẻ VIB Online Plus 2in1 hoặc VPBank StepUp nhé.",
++    "vib onlineplus2in1", "VP BANK STEP-UP", "Ngân hàng Vietcombank có gói phù hợp.",
++    "Bạn xem ngân hàng Techcombank nhé.", "Dùng thẻ MB để thanh toán.", "Ngân hàng ACB nhé.",
++    "Thẻ tín dụng Platinum có điều kiện riêng.", "the tin dung onlineplus2in1", "THẺ TÍN DỤNG STEPUP",
++    "Credit card Sapphire", "Thẻ tín dụng Shopping Rewards", "Ngân hàng BIDV", "Shinhan",
++])
++def test_cashbot_reply_blocks_named_financial_products(reply):
++    decision = qualify_reply("Mình muốn mua áo trên Shopee, có cách nào tiết kiệm?", TargetBot.CASHBOT, reply)
++    assert decision == OpportunityDecision(False, "unsupported_financial_product")
++
++
++@pytest.mark.parametrize("reply", [
++    "Bot không yêu cầu thông tin thẻ hay tài khoản ngân hàng; bạn thanh toán trên Shopee.",
++    "Bạn không cần cung cấp số thẻ tín dụng, chỉ cần kiểm tra điều kiện trên Shopee.",
++    "Dung lượng tệp tối đa 128 MB, bạn kiểm tra mô tả sản phẩm.",
++    "Thẻ nhớ 128 MB có thông số trong mô tả.", "Bạn chọn mẫu MB 22 theo mô tả sản phẩm.",
++    "Bạn xem điều kiện cashback trước khi mua.", "Bạn chọn gói Step Up theo mô tả sản phẩm.",
++])
++def test_cashbot_financial_guard_preserves_generic_disclaimers_and_product_units(reply):
++    assert qualify_reply("Cần mua đồ Shopee, có mã nào không?", TargetBot.CASHBOT, reply).eligible
++
++
++@pytest.mark.parametrize("reply", ["VIB Online Plus 2in1", "VPBank StepUp", "Thẻ tín dụng Platinum"])
++def test_cashbot_financial_guard_does_not_change_ai_store_copy_rules(reply):
++    assert qualify_reply_copy(TargetBot.AI_STORE, reply) == OpportunityDecision(True, "qualified_reply")
++
++
++@pytest.mark.parametrize("account", tuple(worker.ACCOUNTS))
++@pytest.mark.parametrize("variant", tuple(ABVariant))
++def test_cashbot_url_only_accepts_exact_configured_sources(account, variant):
++    url = worker.variant_url(TargetBot.CASHBOT, variant, account)
++    assert qualify_reply("Xin link mua giày Shopee", TargetBot.CASHBOT, url).eligible
++    assert qualify_reply_copy(TargetBot.CASHBOT, "  " + url + "\n").eligible
++
++
++@pytest.mark.parametrize("url", [
++    "https://example.com", "https://t.me/zt_shopee_bot?start=threads_cb_save&extra=1",
++    "https://t.me/zt_shopee_bot?start=threads_cb_save_fake",
++    "https://t.me/zt_shopee_bot?start=threads_cb_save#other",
++    "https://t.me/zt_shopee_bot?start=threads_cb_save https://example.com",
++    "https://t.me/aipass_shop_bot?start=threads_ai_auto",
++    "https://t.me/zt_shopee_bot.evil?start=threads_cb_save",
++])
++def test_cashbot_url_only_never_accepts_arbitrary_or_modified_urls(url):
++    assert qualify_reply("Xin link mua giày Shopee", TargetBot.CASHBOT, url).reason == "empty_reply"
++
++
++def test_cashbot_normal_link_request_and_ai_store_help_engagement_boundaries():
++    url = worker.variant_url(TargetBot.CASHBOT, ABVariant.VARIANT_A)
++    assert qualify_reply("Xin link mua giày Shopee", TargetBot.CASHBOT, "Bạn dán link để xem số hoàn dự kiến: " + url).eligible
++    assert qualify_reply("CapCut không xuất video được, ai biết cách nào?", TargetBot.AI_STORE, url).reason == "help_link_not_allowed"
++    assert qualify_reply("CapCut chuyển cảnh này trông mượt thật", TargetBot.AI_STORE, url).reason == "engagement_length"
++
++
++@pytest.mark.parametrize("original", ["Xin mã giảm giá Shopee", "Có thẻ tín dụng nào mua vé máy bay?"])
++def test_worker_rejects_only_financial_copy_and_preserves_other_holds(submission_worker, runner, original):
++    financial = _submission_row(runner.storage, "FINANCIAL", text="VIB Online Plus 2in1 hoặc VPBank StepUp nhé.")
++    with runner.storage._connection() as conn:
++        conn.execute("UPDATE growth_posts SET content=? WHERE id=?", (original, financial))
++    held = _submission_row(runner.storage, "OTHER_COPY_HOLD", text="Cam kết hoàn tiền 100% nhé.")
++    other_bot = _submission_row(runner.storage, "AI_HOLD", bot=TargetBot.AI_STORE, text="VIB Online Plus 2in1")
++    valid = _submission_row(runner.storage, "VALID_SHOPPER")
++    fake = FakeBrowser()
++    w, role = submission_worker(fake)
++    report = worker.CycleReport()
++    w.post_queue("/profile", report, account="us28qt", role=role)
++    row = runner.storage.get_post_by_id(financial)
++    assert row["status"] == "rejected" and row["error_message"] == "unsupported_financial_product"
++    assert runner.storage.get_post_by_id(held)["status"] == "approved"
++    assert runner.storage.get_post_by_id(other_bot)["status"] == "approved"
++    assert runner.storage.get_post_by_id(valid)["status"] == "posted" and len(fake.replies) == 1
++    assert report.posted == 1 and report.failed == 0
++
++
++def test_worker_rechecks_financial_copy_after_loading_approved_queue(submission_worker, runner, monkeypatch):
++    pid = _submission_row(runner.storage, "EDITED_AFTER_QUEUE")
++    fake = FakeBrowser()
++    w, role = submission_worker(fake)
++    original_queue = w._eligible_queue
++    def change_after_selection(*args, **kwargs):
++        queue = original_queue(*args, **kwargs)
++        runner.storage.update_status(pid, "approved", actual_reply="Dùng thẻ VIB Online Plus 2in1 nhé.")
++        return queue
++    monkeypatch.setattr(w, "_eligible_queue", change_after_selection)
++    w.post_queue("/profile", worker.CycleReport(), account="us28qt", role=role)
++    row = runner.storage.get_post_by_id(pid)
++    assert row["status"] == "rejected" and row["error_message"] == "unsupported_financial_product"
++    assert fake.replies == []
++
++
++def test_worker_many_rejected_financial_rows_do_not_hide_valid_queue(submission_worker, runner):
++    financial = [_submission_row(runner.storage, f"BAD_BANK{n}", text="Ngân hàng VIB") for n in range(25)]
++    valid = _submission_row(runner.storage, "AFTER_BANK_ROWS")
++    fake = FakeBrowser()
++    w, role = submission_worker(fake)
++    report = worker.CycleReport()
++    w.post_queue("/profile", report, account="us28qt", role=role)
++    assert all(runner.storage.get_post_by_id(pid)["status"] == "rejected" for pid in financial)
++    assert runner.storage.get_post_by_id(valid)["status"] == "posted"
++    assert report.posted == 1 and len(fake.replies) == 1
++
++
++def test_worker_cashbot_source_url_only_stays_sendable(submission_worker, runner):
++    url = worker.variant_url(TargetBot.CASHBOT, ABVariant.VARIANT_A)
++    pid = _submission_row(runner.storage, "SOURCE_ONLY", text=url)
++    fake = FakeBrowser()
++    w, role = submission_worker(fake)
++    w.post_queue("/profile", worker.CycleReport(), account="us28qt", role=role)
++    assert runner.storage.get_post_by_id(pid)["status"] == "posted"
++    assert len(fake.replies) == 1 and url in fake.replies[0][1]
++
++
++
++@pytest.mark.parametrize("reply", [
++    "Bot cashback không yêu cầu số thẻ tín dụng; bạn thanh toán trên Shopee.",
++    "Thẻ nhớ 128 MB; bot không yêu cầu thông tin tài khoản ngân hàng.",
++    "Bạn xem mục Travel; bot không yêu cầu số thẻ tín dụng.",
++    "World là tên mẫu áo; bot không cần số thẻ tín dụng.",
++    "Bạn kiểm tra mục Shopping; bot không yêu cầu số thẻ tín dụng.",
++    "Điểm rewards hiển thị theo điều kiện; bot không cần số thẻ tín dụng.",
++])
++def test_cashbot_financial_guard_preserves_separate_generic_contexts(reply):
++    assert qualify_reply("Xin link mua đồ Shopee", TargetBot.CASHBOT, reply).eligible
++
++
++@pytest.mark.parametrize("reply", [
++    "Ngân hàng MB nhé.", "Thẻ ACB có điều kiện riêng.", "Mở thẻ tín dụng MB nhé.",
++    "Thẻ ghi nợ của VCB nhé.", "Bạn chuyển khoản qua TCB.", "Hạn mức của SCB có điều kiện riêng.",
++])
++def test_cashbot_financial_guard_keeps_locally_related_bank_aliases_blocked(reply):
++    decision = qualify_reply("Xin link mua đồ Shopee", TargetBot.CASHBOT, reply)
++    assert decision == OpportunityDecision(False, "unsupported_financial_product")

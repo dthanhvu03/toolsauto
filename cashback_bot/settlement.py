@@ -291,27 +291,37 @@ class SettlementEngine:
 
     def _revive_rejected(self, conn: sqlite3.Connection, batch_id: int, statement, digest: str, actor: str,
                          now: str) -> int | None:
-        """Chứng từ từng bị gỡ (REJECTED) chặn bản nhập lại vì UNIQUE (sha) / (kind, document_ref) — 2026-11-05: nút
-        «Đã nhận đúng» lỗi duplicate_evidence sau khi gỡ xác nhận bấm nhầm.
+        """Chứng từ cũ chặn bản nhập lại vì UNIQUE (sha) / (kind, document_ref).
 
-        Cùng nội dung, cùng kỳ, cùng loại: dùng lại chứng từ đó (về RECEIVED), trả id. Cùng mã nhưng khác nội dung:
-        đổi document_ref của bản bị gỡ thành «…#rejected-<id>» để nhường chỗ, trả None (nhập bản mới như thường).
-        Chứng từ chưa bị gỡ không đụng tới: vẫn báo duplicate_evidence. Mỗi lần đều ghi settlement_audit.
+        Cùng nội dung, cùng kỳ, bản REJECTED: dùng lại (về RECEIVED), trả id. Cùng mã nhưng khác nội dung, cùng kỳ,
+        bản REJECTED hoặc SUPERSEDED: đổi document_ref để nhường chỗ, trả None. Bản đang dùng không đụng tới.
         """
         same = conn.execute("SELECT * FROM settlement_evidence WHERE content_sha256 = ?", (digest,)).fetchone()
         if same is not None:
-            if same["verification"] != "REJECTED" or same["batch_id"] != batch_id or same["kind"] != statement.kind:
+            if same["batch_id"] != batch_id or same["kind"] != statement.kind:
+                return None
+            if same["verification"] not in ("REJECTED", "SUPERSEDED"):
                 return None
             conn.execute("UPDATE settlement_evidence SET verification = 'RECEIVED' WHERE id = ?", (same["id"],))
             self._audit(conn, batch_id, "evidence_revive", actor, {"evidence_id": int(same["id"]), "sha256": digest})
             return int(same["id"])
         named = conn.execute("SELECT * FROM settlement_evidence WHERE kind = ? AND document_ref = ?",
                              (statement.kind, statement.document_ref)).fetchone()
-        if named is not None and named["verification"] == "REJECTED":
+        if named is None or named["batch_id"] != batch_id:
+            return None
+        if named["verification"] == "REJECTED":
             renamed = f"{named['document_ref']}#rejected-{named['id']}"
-            conn.execute("UPDATE settlement_evidence SET document_ref = ? WHERE id = ?", (renamed, named["id"]))
-            self._audit(conn, batch_id, "evidence_rename_rejected", actor,
-                        {"evidence_id": int(named["id"]), "document_ref": renamed, "at": now})
+            action = "evidence_rename_rejected"
+        elif named["verification"] == "SUPERSEDED":
+            # Gỡ xác nhận rồi nhập bản chờ (mã khác) để bản có thuế ở trạng thái đã thay,
+            # nhưng UNIQUE (kind, document_ref) vẫn giữ mã cũ — lần bấm «Đã nhận đúng» sau bị duplicate_evidence.
+            renamed = f"{named['document_ref']}#superseded-{named['id']}"
+            action = "evidence_rename_superseded"
+        else:
+            return None
+        conn.execute("UPDATE settlement_evidence SET document_ref = ? WHERE id = ?", (renamed, named["id"]))
+        self._audit(conn, batch_id, action, actor,
+                    {"evidence_id": int(named["id"]), "document_ref": renamed, "at": now})
         return None
 
     def mark_viewed(self, evidence_id: int, admin_id: int) -> bool:

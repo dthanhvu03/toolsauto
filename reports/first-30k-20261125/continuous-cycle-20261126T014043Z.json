@@ -1,0 +1,157 @@
+{
+  "plan": "PLAN-194",
+  "trigger": "owner_continuation",
+  "cycle_result": "research_complete_no_qualified_need",
+  "started_at": "2026-11-26T01:25:59.000Z",
+  "finished_at": "2026-11-26T01:40:43Z",
+  "status_snapshot": {
+    "at": "2026-11-26T01:33:45.351860+00:00",
+    "status": "ready",
+    "blocked": [],
+    "public_action_allowed": true,
+    "research_allowed": true,
+    "readonly_metrics_allowed": true,
+    "campaign_actions_24h": 1,
+    "campaign_cap_24h": 3,
+    "next_spacing_eligible_at": "2026-11-26T01:33:45.351860+00:00",
+    "campaign_attempts": 1,
+    "runtime": {
+      "checks": {
+        "growth_disabled": true,
+        "old_agents_stopped": true,
+        "account_active": true,
+        "role_enabled": true,
+        "profile_unlocked": true,
+        "outside_quiet_hours": true,
+        "hour_quota": true,
+        "day_quota": true,
+        "configured_spacing": true
+      },
+      "blocked": [],
+      "posts_last_hour": 0,
+      "posts_last_24h": 1,
+      "author_cooldown_days": 14
+    },
+    "realized_net_vnd": null,
+    "note": "Readiness is not revenue; target remains pending until attributable settled receipts and all costs are verified."
+  },
+  "metrics_snapshot": {
+    "at": "2026-11-26T01:33:45.497012+00:00",
+    "source": "p30k_cb_20261125",
+    "cashbot": {
+      "source_customers": 0,
+      "created_links": 0,
+      "recorded_non_rejected_orders": 0,
+      "orders_with_approved_or_settled_conversion": 0
+    },
+    "store": {
+      "customers": 158,
+      "delivered_orders_7d": 8,
+      "paid_promotion": "held_by_policy"
+    },
+    "realized_net_vnd": null,
+    "errors": [],
+    "notes": [
+      "Source is first-touch/new users only and now shared across the campaign, not per-post or causal attribution.",
+      "Historical balances/topups/pending commissions are not new profit; no settled campaign net is inferred."
+    ]
+  },
+  "public_actions": 0,
+  "claims": 0,
+  "action_slots": [],
+  "own_trial_post": {
+    "url": "https://www.threads.com/@us28qt/post/DgKnOdxmJRP",
+    "visible_view_label": "3 views",
+    "reply_status": "No replies yet",
+    "views_are_not_customers": true
+  },
+  "searches": [
+    {
+      "query": "hoàn tiền shopee",
+      "sort": "Recent",
+      "selected_via_ui": true,
+      "distinct_cards_inspected": 4,
+      "post_urls": [
+        "https://www.threads.com/@thtruenm4n/post/DgL5wGQE_aT",
+        "https://www.threads.com/@thtruenm4n/post/DgL5UdKE4CE",
+        "https://www.threads.com/@myroomissomessyronaldo/post/DgLPRJpE5hF",
+        "https://www.threads.com/@xuanrv9x/post/DgL36Tuj9uS"
+      ],
+      "selection": "Two seller originals and an affiliate-tax question/reply; no Cashbot buyer need. No tax advice or promotion."
+    },
+    {
+      "query": "mua shopee",
+      "sort": "Recent",
+      "selected_via_ui": true,
+      "distinct_cards_inspected": 5,
+      "post_urls": [
+        "https://www.threads.com/@_khanhhau/post/DgK6rPYGcB7",
+        "https://www.threads.com/@uchiha_132/post/DgL6arjivOe",
+        "https://www.threads.com/@lacdau_/post/DgL4D5sgD4C",
+        "https://www.threads.com/@thanhtuyen.97.01/post/DgL31vQxrNA",
+        "https://www.threads.com/@taphoangoanxinhyeu/post/DgL2Vn8kuXX"
+      ],
+      "selection": "One unrelated personal story, one seller-linked reply and three seller promotions; no qualified buying/help need."
+    },
+    {
+      "query": "giỏ hàng shopee",
+      "sort": "Recent",
+      "selected_via_ui": true,
+      "distinct_cards_inspected": 4,
+      "post_urls": [
+        "https://www.threads.com/@kailee.one_/post/DgL1jeIAQmy",
+        "https://www.threads.com/@kailee.one_/post/DgL4qcGgdVq",
+        "https://www.threads.com/@chi_160181/post/DgL3qRDApXQ",
+        "https://www.threads.com/@_suji.14th10_/post/DgK87JMkigw"
+      ],
+      "selection": "Voucher promotion and its second part, clothing promotion, creator-affiliate advice; no qualified buyer question."
+    }
+  ],
+  "distinct_cards_total": 13,
+  "qualified_needs": 0,
+  "conversation_opened": 0,
+  "review": {
+    "reviewer": "Codex subagent agent_evidence",
+    "mode": "independent evaluation of source-backed summaries",
+    "decision": "skip justified; no matching buyer intent",
+    "not_independent_browser_observation": true
+  },
+  "next_queries": [
+    "xin link shopee",
+    "ai mua shopee",
+    "hoàn xu shopee"
+  ],
+  "next_conditions": [
+    "Check actual public inbound first; select Recent and inspect context/replies before any candidate claim.",
+    "Use more specific buyer queries; keep platform coins distinct from Cashbot cashback.",
+    "Do not infer account identity from cached handle; verify live owner identity before any future public claim.",
+    "Verify an actual scheduler-triggered turn runs tools and checkpoints before declaring unattended execution repaired."
+  ],
+  "browser_access": {
+    "method": "CUA in-app browser",
+    "native_chrome_binding_not_used": true,
+    "authentication_challenge_observed": false,
+    "posting_identity_validation_needed_before_claim": true,
+    "temporary_tabs_closed": true
+  },
+  "scheduler_update": {
+    "id": "plan-194-cashbot-acquisition",
+    "kind": "heartbeat",
+    "status": "ACTIVE",
+    "rrule": "FREQ=MINUTELY;INTERVAL=30",
+    "target_thread_id": "01a2133b-afb9-7171-9ebd-82c08f739df4",
+    "updated_at": 1795657171175,
+    "prompt_exact_match": true,
+    "prompt_sha256": "3c7368c3578275aaeb4ee980178a7bf5a6da3028dfeca5d38574b5431e62adb5",
+    "matching_automation_ids": [
+      "plan-194-cashbot-acquisition"
+    ]
+  },
+  "money": {
+    "new_realized_net_vnd": null,
+    "target_achieved": false,
+    "store_metrics_are_campaign_attributed": false
+  },
+  "public_sender_count": 1,
+  "no_private_inbox_or_contacts_collected": true
+}

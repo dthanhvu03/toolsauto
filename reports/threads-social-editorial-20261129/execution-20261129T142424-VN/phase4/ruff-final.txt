@@ -1,0 +1,4 @@
+COMMAND=venv/bin/ruff check app/features/threads/growth/editorial.py app/features/threads/growth/content.py tests/test_threads_editorial.py --select F,E9
+All checks passed!
+
+EXIT=0

@@ -1,0 +1,18 @@
+[PM2] Applying action stopProcessId on app [Threads_Growth](ids: [ 8 ])
+[PM2] [Threads_Growth](8) ✓
+┌────┬────────────────────────────┬─────────────┬─────────┬─────────┬──────────┬────────┬──────┬───────────┬──────────┬──────────┬──────────┬──────────┐
+│ id │ name                       │ namespace   │ version │ mode    │ pid      │ uptime │ ↺    │ status    │ cpu      │ mem      │ user     │ watching │
+├────┼────────────────────────────┼─────────────┼─────────┼─────────┼──────────┼────────┼──────┼───────────┼──────────┼──────────┼──────────┼──────────┤
+│ 7  │ 9Router_Gateway            │ default     │ 0.5.112 │ fork    │ 563      │ 2D     │ 0    │ online    │ 0%       │ 121.0mb  │ root     │ disabled │
+│ 9  │ CapCut_Agent_Supervisor    │ default     │ 1.0.0   │ fork    │ N/A      │ 0      │ 0    │ stopped   │ 0%       │ 0b       │ root     │ disabled │
+│ 1  │ DB_Backup                  │ default     │ 1.0.0   │ fork    │ 0        │ 0      │ 0    │ stopped   │ 0%       │ 0b       │ root     │ disabled │
+│ 0  │ Maintenance                │ default     │ 1.0.0   │ fork    │ 3269942  │ 15h    │ 4    │ online    │ 0%       │ 445.1mb  │ root     │ disabled │
+│ 3  │ Studio_Heavy               │ default     │ 1.0.0   │ fork    │ 2633282  │ 30h    │ 1    │ online    │ 0%       │ 118.8mb  │ root     │ disabled │
+│ 4  │ Studio_Light               │ default     │ 1.0.0   │ fork    │ 2633297  │ 30h    │ 1    │ online    │ 0%       │ 118.7mb  │ root     │ disabled │
+│ 8  │ Threads_Growth             │ default     │ 1.0.0   │ fork    │ 0        │ 0      │ 8    │ stopped   │ 0%       │ 0b       │ root     │ disabled │
+│ 5  │ VieNeu_TTS                 │ default     │ 1.0.0   │ fork    │ 557      │ 2D     │ 0    │ online    │ 0.5%     │ 1.3gb    │ root     │ disabled │
+│ 2  │ Web_Dashboard              │ default     │ 1.0.0   │ fork    │ 3269798  │ 15h    │ 4    │ online    │ 0.5%     │ 172.1mb  │ root     │ disabled │
+│ 6  │ shopee-mcp                 │ default     │ 1.0.0   │ fork    │ 559      │ 2D     │ 0    │ online    │ 0%       │ 2.4mb    │ root     │ disabled │
+└────┴────────────────────────────┴─────────────┴─────────┴─────────┴──────────┴────────┴──────┴───────────┴──────────┴──────────┴──────────┴──────────┘
+
+EXIT=0

@@ -1,0 +1,111 @@
+ M agents/handoffs/current-status.md
+ M agents/plans/active/PLAN-172-bot-growth-ops.md
+ M agents/plans/active/PLAN-176-capcut-live-agent-supervisor.md
+ M agents/plans/active/PLAN-178-customer-acquisition-engagement-agents.md
+ M agents/plans/active/PLAN-179-agent-growth-strategy.md
+ M agents/plans/active/PLAN-180-threads-shopee-content-trial.md
+ M agents/plans/active/PLAN-185-stop-growth-agents.md
+ M agents/plans/active/PLAN-187-monitor-two-threads-posts.md
+ M agents/plans/active/PLAN-189-threads-conversation-agent.md
+ M agents/tasks/TASK-062-capcut-live-agent-supervisor.md
+ M agents/tasks/TASK-064-customer-acquisition-engagement-agents.md
+ M agents/tasks/TASK-065-agent-growth-strategy.md
+ M agents/tasks/TASK-066-threads-shopee-content-trial.md
+ M agents/tasks/TASK-071-stop-growth-agents.md
+ M agents/tasks/TASK-075-threads-conversation-agent.md
+ M app/core/ai/pipeline.py
+ M app/core/settings.py
+ M app/features/buffer/adapter.py
+ M app/features/threads/growth/acquisition.py
+ M app/features/threads/growth/browser.py
+ M app/features/threads/growth/config.py
+ M app/features/threads/growth/content.py
+ M app/features/threads/growth/evaluator.py
+ M app/features/threads/growth/runner.py
+ M app/features/threads/growth/storage.py
+ M app/features/threads/growth/worker.py
+ M app/static/admin/.vite/manifest.json
+ M app/static/admin/index.html
+ M app/templates/pages/cashback_link.html
+ M cashback_bot/admin/handlers/insights.py
+ M cashback_bot/admin/handlers/reconciliation.py
+ M cashback_bot/admin/handlers/settlement.py
+ M cashback_bot/admin/handlers/validation.py
+ M cashback_bot/admin/panel.py
+ M cashback_bot/admin/ui/__init__.py
+ M cashback_bot/admin/ui/views.py
+ M cashback_bot/insights.py
+ M cashback_bot/money_flow.py
+ M cashback_bot/reconciliation.py
+ M cashback_bot/settlement.py
+ M cashback_bot/telegram_api.py
+ M docs/README.md
+ M frontend/src/features/logs/api/logsApi.ts
+ M frontend/src/features/logs/hooks/useLogsController.ts
+ M frontend/src/features/logs/pages/LogsPage.tsx
+ M reports/capcut-20261118/trial-measurement.json
+ M reports/customer-agents/STOP-20261120.md
+ M reports/customer-agents/status.json
+ M reports/threads-conversation-20261121/REPORT.md
+ M reports/threads-conversation-20261121/verification.json
+ M reports/threads-shopee-20261119/REPORT.md
+ M reports/threads-shopee-20261119/measurement.json
+ M store_bot/bot.py
+ M store_bot/config.py
+ M store_bot/db.py
+ M store_bot/fulfill.py
+ M store_bot/messages.py
+ M store_bot/telegram_api.py
+ M tests/test_adversarial_first_comment.py
+ M tests/test_adversarial_m4_comprehensive.py
+ M tests/test_ai_pipeline.py
+ M tests/test_buffer_adversarial_m1.py
+ M tests/test_buffer_first_comment.py
+ M tests/test_buffer_rate_limit_guard.py
+ M tests/test_cashback_reconciliation.py
+ M tests/test_cashback_safety_hardening.py
+ M tests/test_cashback_settlement.py
+ M tests/test_customer_acquisition.py
+ M tests/test_customer_agent_runtime.py
+ M tests/test_threads_growth.py
+?? agents/decisions/ADR-069-store-stars-isolated-ledger.md
+?? agents/decisions/ADR-070-morning-shift-four-agents.md
+?? agents/decisions/ADR-071-threads-public-actions-conversation.md
+?? agents/plans/active/PLAN-193-first-30k-bot-trial.md
+?? agents/plans/active/PLAN-194-continuous-bot-acquisition.md
+?? agents/plans/active/PLAN-195-store-stars-checkout-proof.md
+?? agents/plans/active/PLAN-196-morning-shift-submit-safety.md
+?? agents/plans/active/PLAN-197-morning-shift-need-agent.md
+?? agents/plans/active/PLAN-198-morning-shift-closed-loop.md
+?? agents/plans/active/PLAN-199-morning-shift-four-agents.md
+?? agents/plans/active/PLAN-200-threads-growth-quality.md
+?? agents/plans/active/PLAN-201-threads-conversation-content.md
+?? agents/tasks/TASK-080-first-30k-bot-trial.md
+?? agents/tasks/TASK-081-continuous-bot-acquisition.md
+?? agents/tasks/TASK-082-store-stars-checkout-proof.md
+?? agents/tasks/TASK-083-morning-shift-closed-loop.md
+?? agents/tasks/TASK-084-morning-shift-four-agents.md
+?? agents/tasks/TASK-085-threads-growth-quality.md
+?? agents/tasks/TASK-086-threads-conversation-content.md
+?? app/features/threads/growth/catalog.py
+?? app/features/threads/growth/contextual.py
+?? app/features/threads/growth/floor_agent.py
+?? app/static/admin/assets/index-BFM_5kbE.css
+?? app/static/admin/assets/index-CCc8Uw2L.js
+?? app/static/admin/assets/index-CROBmeol.js
+?? app/static/admin/assets/index-CYzhyBEU.css
+?? docs/GENZ_VOICE_FOUNDATION_V1.json
+?? docs/STORE_STARS.md
+?? reports/first-30k-20261125/
+?? reports/store-stars-20261126/
+?? reports/threads-feed-20261125/
+?? reports/threads-growth-quality-20261128/
+?? reports/threads-social-editorial-20261129/
+?? reports/threads-voice-check-20261125/
+?? store_bot/stars.py
+?? store_bot/stars_ledger.py
+?? tests/test_acquisition_agent.py
+?? tests/test_first30k_continuous.py
+?? tests/test_morning_shift.py
+?? tests/test_store_stars.py
+?? tests/test_threads_floor.py

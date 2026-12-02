@@ -1,0 +1,17 @@
+{
+  "observed_at_vn": "2026-11-28T19:15:14.632807+07:00",
+  "baseline_tests_passed": 132,
+  "baseline_duration_seconds": 6.92,
+  "socket_connect_attempts": 0,
+  "source_test_bytes_unchanged": 3,
+  "protected_hashes_unchanged": 8,
+  "new_implementation": false,
+  "new_tests_added": 0,
+  "runtime_applied": false,
+  "production_database_writes": 0,
+  "provider_api_calls": 0,
+  "public_sends": 0,
+  "process_operations": 0,
+  "status": "awaiting_specific_scope_approval",
+  "report": "reports/threads-growth-quality-20261128/phase2-20261128T191313-VN/SCOPE-GATE.md"
+}

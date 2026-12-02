@@ -1,0 +1,38 @@
+{
+  "checked_at_utc": "2026-11-27T11:05:41.755346+00:00",
+  "pid": 192253,
+  "process_alive": true,
+  "started_at": "2026-11-27T11:04:00.503852+00:00",
+  "ends_at": "2026-11-27T15:04:00.503852+00:00",
+  "new_jobs": [
+    {
+      "run_id": "a841ae9e906f43319a281c66613ddcf8",
+      "lane": "shopee",
+      "status": "terminal_error",
+      "role_calls": [
+        "coordinator",
+        "filter"
+      ],
+      "completed_stages": [
+        "coordinator"
+      ],
+      "error_status": "timeout",
+      "error_reasons": [
+        "timeout"
+      ]
+    }
+  ],
+  "ready_phase": null,
+  "shopee_sent": 3,
+  "store_sent": 0,
+  "new_log_lines": [
+    "2026-11-27 11:04:00,549 Ca bắt đầu. Dừng lúc 22:04",
+    "2026-11-27 11:04:00,586 Shopee — tìm «Tai nghe Bluetooth Lenovo LE302 với chất lượng âm thanh mua ở đâu»",
+    "2026-11-27 11:04:23,070 Shopee — bước 1 — nhận bài và chuyển cho bộ lọc",
+    "2026-11-27 11:04:41,927 Shopee — bước 2 — bỏ bài không liên quan",
+    "2026-11-27 11:05:27,746 shopee diagnostic={'status': 'timeout', 'text_length': 0, 'output_type': 'str', 'errors': ['timeout'], 'sample': ''}",
+    "2026-11-27 11:05:27,766 Shopee — lỗi khi đọc bài, chưa gửi",
+    "2026-11-27 11:05:27,787 Store — đang giữ, không gọi model",
+    "2026-11-27 11:05:27,788 Nghỉ 2 phút rồi tìm tiếp"
+  ]
+}

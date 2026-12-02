@@ -1,0 +1,23 @@
+{
+  "test_file": "tests/test_threads_growth.py",
+  "test_sha256": "bdb5e21c1806378078c48edaf51841cc8f7de887eee5b01955ce8df96d55c3c5",
+  "actual_final_suite": "473 passed in 13.66s",
+  "socket_connect_attempts": 0,
+  "pytest_exit": 0,
+  "new_cases_vs_growth_customer_baseline": 82,
+  "new_contextual_test_functions": 19,
+  "ruff_exit": 0,
+  "outputs": [
+    "pytest-contextual-first.txt",
+    "pytest-growth-customer-first.txt",
+    "pytest-growth-customer-second.txt",
+    "pytest-growth-customer-tests-final.txt",
+    "test-ruff.txt"
+  ],
+  "old_expectations_changed": [],
+  "old_fixtures_changed": [
+    "autouse fake_ai recognizes contextual SOURCE prompt and emits explicit scenario decision; new contextual tests override model and exercise real strict parser.",
+    "test_worker_rewrites_fallback_when_ai_back now has successful contextual classification with draft-generation outage, preserving original pending-to-approved expectations. Failed semantic provider call creates no row and is covered by separate new regression."
+  ],
+  "limitations": "Tests prove wiring and controls with fake model/browser/temp SQLite, not real-model classification accuracy or growth lift."
+}

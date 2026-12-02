@@ -1,0 +1,27 @@
+{
+  "verified_at_vn": "2026-11-29T00:43:50.028000+07:00",
+  "status": "software_verified_runtime_not_applied",
+  "combined_suites": [
+    "tests/test_threads_growth.py",
+    "tests/test_customer_acquisition.py"
+  ],
+  "passed": 369,
+  "failed": 0,
+  "seconds": 9.02,
+  "socket_connect_attempts": 0,
+  "exit_code": 0,
+  "ast_files": 3,
+  "protected_hashes_unchanged": 6,
+  "git_diff_check_exit": 0,
+  "independent_review": "no_remaining_blocker",
+  "source_sha256": {
+    "app/features/threads/growth/acquisition.py": "eb87bbeed47f14a6292960b72b741854443194e04b962ee3f9a16e277fc97863",
+    "app/features/threads/growth/worker.py": "8e67627eeb490e0a9d32dc19b88f91321ed6fc8d838d377e323979244902aca3",
+    "tests/test_threads_growth.py": "c31d63d20b5c214e49f793062c2f623eb1964f9d5513b7457cd5d251a4cef732"
+  },
+  "runtime_applied": false,
+  "production_db_writes": 0,
+  "provider_calls": 0,
+  "public_sends": 0,
+  "runtime_process_operations": 0
+}

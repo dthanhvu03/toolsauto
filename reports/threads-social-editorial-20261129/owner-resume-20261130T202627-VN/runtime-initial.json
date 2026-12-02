@@ -1,0 +1,38 @@
+{
+  "at_vn": "2026-11-30T20:26:32.912187+07:00",
+  "resume_exit": 0,
+  "growth": {
+    "name": "Threads_Growth",
+    "pid": 311231,
+    "pm_id": 8,
+    "status": "online",
+    "restart_time": 8,
+    "pm_uptime": 1796045188799
+  },
+  "heartbeat": {
+    "worker_pid": 311231,
+    "heartbeat_at": "2026-11-30T13:26:32.450804+00:00",
+    "phase": "working",
+    "error_type": null,
+    "worker_started_at": "2026-11-30T13:26:31.731779+00:00"
+  },
+  "other_processes_unchanged": {
+    "Maintenance": true,
+    "DB_Backup": true,
+    "Web_Dashboard": true,
+    "Studio_Heavy": true,
+    "Studio_Light": true,
+    "VieNeu_TTS": true,
+    "shopee-mcp": true,
+    "9Router_Gateway": true,
+    "CapCut_Agent_Supervisor": true
+  },
+  "checks": {
+    "online": true,
+    "new_heartbeat_matches_pid": true,
+    "no_heartbeat_error": true,
+    "all_other_processes_unchanged": true,
+    "effective_unchanged": true,
+    "source_hashes_unchanged": true
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "plan": "PLAN-195",
+  "at": "2026-11-26T04:56:47.113877+00:00",
+  "files": [
+    {
+      "file": "agents/plans/active/PLAN-195-store-stars-checkout-proof.md",
+      "original_body_bytes_preserved": true,
+      "sha256": "5b7c4657f4b2723b33e4739b8d6c4215b4e48e71fc85966df847211c99ee4c89"
+    },
+    {
+      "file": "agents/tasks/TASK-082-store-stars-checkout-proof.md",
+      "original_body_bytes_preserved": true,
+      "sha256": "a9048fad22447daedc2d59bc6e1bdd884ea27d81d3c4683af5eded66d59ddcfe"
+    },
+    {
+      "file": "agents/plans/active/PLAN-194-continuous-bot-acquisition.md",
+      "original_body_bytes_preserved": true,
+      "sha256": "907aca9ba6e2b6ce0bdc52108bb145fe7de478fa7b016c8a6448139d3af03e1d"
+    },
+    {
+      "file": "agents/plans/active/PLAN-172-bot-growth-ops.md",
+      "original_body_bytes_preserved": true,
+      "sha256": "3b80cbd5a28d00a5ab25635c86692b0d312724f2be9df47bb53ad51ea670d2ad"
+    },
+    {
+      "file": "agents/handoffs/current-status.md",
+      "original_body_bytes_preserved": true,
+      "sha256": "d6b0fa04bb4a89fbf7a838d562f4f50e30508a6061b3f5ad14d1f5592d66f9d3"
+    }
+  ],
+  "owner_gate_waiver_applied": true,
+  "software_verified": true,
+  "live_activation": false,
+  "business_target_achieved": false
+}

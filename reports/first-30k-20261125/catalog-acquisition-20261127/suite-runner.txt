@@ -1,0 +1,31 @@
+import contextlib
+import hashlib
+import io
+import json
+import socket
+from pathlib import Path
+
+import pytest
+
+proof = Path('reports/first-30k-20261125/catalog-acquisition-20261127')
+attempts = []
+def deny_socket(*args, **kwargs):
+    attempts.append('denied')
+    raise AssertionError('Live sockets disabled during verification')
+
+socket.socket.connect = deny_socket
+socket.socket.connect_ex = deny_socket
+args = ['tests/test_morning_shift.py', 'tests/test_threads_growth.py', 'tests/test_first30k_continuous.py',
+        '-q', '-p', 'no:cacheprovider', '--tb=short']
+capture = io.StringIO()
+with contextlib.redirect_stdout(capture), contextlib.redirect_stderr(capture):
+    result = pytest.main(args)
+output = capture.getvalue() + '\nSOCKET_ATTEMPTS=' + str(len(attempts)) + '\n'
+(proof / 'suite-output.txt').write_text(output, encoding='utf-8')
+baseline = json.loads((proof / 'baseline.json').read_text())
+hashes = {name: hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in baseline}
+(proof / 'suite-result.json').write_text(json.dumps({
+    'pytest_args': args, 'exit_code': int(result), 'socket_attempts': len(attempts), 'source_sha256': hashes,
+}, indent=2) + '\n')
+print(output)
+raise SystemExit(result)

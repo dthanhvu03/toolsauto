@@ -65,6 +65,21 @@ def test_01_07_nhan_theo_tuoi_dung_bien_giay(tmp_path):
     }
 
 
+def test_don_hoan_thanh_hoa_hong_0_tu_dau_khong_vao_khung_doi_soat(tmp_path):
+    bot = _ready_bot(tmp_path)
+    sub = _link(bot)
+    old = _ts(NOW - timedelta(days=25))
+    shopee = FakeShopee([
+        _order("zero", sub, status="COMPLETED", commission=0, purchase=old),
+        _order("open", sub, status="PENDING", commission=0, purchase=old),
+    ])
+    _coord(bot.repo, shopee, cfg=AutoSyncConfig(), clock=Clock(NOW)).run("manual")
+    reconciliation.evaluate(bot.repo, NOW)
+    tracked = _tracking(bot.repo)
+    assert tracked["zero"][:2] == ("RECONCILED", "no_commission")
+    assert tracked["open"][0] == "APPROACHING_WINDOW"
+
+
 def test_08_mua_cu_shopee_bao_muon_tuoi_tinh_theo_gio_mua(tmp_path):
     bot = _ready_bot(tmp_path)
     _seed(bot, {"late": timedelta(days=28)}, _link(bot))  # lần đầu bot thấy khi đơn đã 28 ngày

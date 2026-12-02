@@ -1,0 +1,20 @@
+{
+  "observed_at": "2026-11-30T03:49:12.132120+00:00",
+  "pid": 32043,
+  "phase": "waiting",
+  "reasons": {
+    "context_reader_context_budget_exceeded": 10
+  },
+  "cycles": {
+    "2026-11-30 03:49:08": {
+      "scanned": 16,
+      "social_candidates": 10,
+      "social_drafts": 0,
+      "social_held": 10,
+      "social_posted": 0,
+      "posted": 0,
+      "failed": 0,
+      "errors": []
+    }
+  }
+}

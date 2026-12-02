@@ -1,0 +1,38 @@
+{
+  "command": [
+    "venv/bin/python",
+    "reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py",
+    "tests/test_threads_public_actions.py",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--tb=short",
+    "-k",
+    "native_reply_parent_review"
+  ],
+  "exit_code": 1,
+  "browser_sha256_before": "42ba56f2db1d42a88613b4cbb49b07200c4e5af7d347f271c66a29339d82a97b",
+  "browser_sha256_after": "42ba56f2db1d42a88613b4cbb49b07200c4e5af7d347f271c66a29339d82a97b",
+  "browser_unchanged_during_test": true,
+  "stdout_tail": [
+    "E    +  where {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} = _reply_observation([{'posts': [{'caption': {'text': 'The observed parent body.'}, 'code': 'PARENT', 'id': '4041704098749613625_1001', 'pk...iết cụ thể, đúng ngữ cảnh này.'}, 'code': 'NEW', 'id': '4041856864912681496_2002', 'pk': '4041856864912681496', ...}]}], 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'PARENT')",
+    "E    +    where _reply_observation = <app.features.threads.growth.browser.GrowthBrowser object at 0x7be5d3edcce0>._reply_observation",
+    "=========================== short test summary info ============================",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_review_full_identity_conflicts_are_held[duplicate_full_compound_id-parent]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_review_full_identity_conflicts_are_held[duplicate_full_compound_id-reply]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_review_full_identity_conflicts_are_held[suffix_vs_user_id-parent]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_review_full_identity_conflicts_are_held[suffix_vs_user_id-reply]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_review_full_identity_conflicts_are_held[suffix_vs_user_pk-parent]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_review_full_identity_conflicts_are_held[suffix_vs_user_pk-reply]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_review_full_identity_conflicts_are_held[duplicate_user_id-parent]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_review_full_identity_conflicts_are_held[duplicate_user_id-reply]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_review_full_identity_conflicts_are_held[duplicate_user_pk-parent]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_review_full_identity_conflicts_are_held[duplicate_user_pk-reply]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_review_full_identity_conflicts_are_held[user_id_pk_disagreement-parent]",
+    "FAILED tests/test_threads_public_actions.py::test_native_reply_parent_review_full_identity_conflicts_are_held[user_id_pk_disagreement-reply]",
+    "12 failed, 1 passed, 172 deselected in 2.77s",
+    "SOCKET_CONNECT_ATTEMPTS=0",
+    "VERIFY_EXIT=1"
+  ],
+  "stderr": ""
+}

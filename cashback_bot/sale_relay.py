@@ -34,7 +34,7 @@ from cashback_bot.telegram_api import TelegramApi
 logger = logging.getLogger("cashback_bot")
 
 DEFAULT_CHANNELS = ["nhomsansale", "sansaletele"]
-POLL_INTERVAL_SEC = 90  # 1.5 phút quét một lần
+POLL_INTERVAL_SEC = 15  # mã hết lượt rất nhanh; quét sát, không chờ 1,5 phút
 REQUEST_TIMEOUT = (3.0, 5.0)
 SUB_ID = "AUTOSALE"
 MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
@@ -45,7 +45,7 @@ CODES_PER_POST = 20  # voucher_posts.message_id = post_id * 100 + thứ tự mã
 # (chủ bot 2026-10-31: «FULL MÃ SHOPEE» relay:65102, [10]–[20] chưa bọc affiliate).
 MAX_LINKS_PER_POST = 30
 # Luồng nền nên chờ bridge rút gọn lâu hơn mặc định: hụt một lượt là breaker 30 s, cả bài rơi về an_redir dài.
-# Đo thật 2026-10-31: 2,1–2,5 s / link, 21 link hết 44 s (lượt quét cách nhau 90 s).
+# Đo thật 2026-10-31: 2,1–2,5 s / link, 21 link hết 44 s.
 SHORTEN_TIMEOUT = 6.0
 CODE_FRESH_FOR = timedelta(hours=24)  # mã đã có trong voucher_posts trong khoảng này thì không ghi lại
 DEDUP_WINDOW = timedelta(hours=12)  # Khoảng thời gian chống trùng deal giữa các kênh relay (12 giờ)

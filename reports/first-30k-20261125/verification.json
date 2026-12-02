@@ -1,0 +1,49 @@
+{
+  "checked_at": "2026-11-25T13:17:33.297878+00:00",
+  "checks": {
+    "public_author_caption_and_destination_verified": true,
+    "exact_claim_row_posted": true,
+    "caption_sha256_matches": true,
+    "one_submit": true,
+    "all_pm2_unchanged": true,
+    "business_bots_unchanged": true,
+    "stored_profile_auth_verified_and_active": true,
+    "growth_disabled": true,
+    "selected_agents_stopped": true,
+    "profiles_unlocked": true,
+    "net_not_fabricated": true,
+    "no_schedule_created": true
+  },
+  "errors": [],
+  "publication": {
+    "plan": "PLAN-193",
+    "status": "posted_verified",
+    "post_url": "https://www.threads.com/@us28qt/post/DgKnOdxmJRP",
+    "verified_at": "2026-11-25T13:17:33.297878+00:00",
+    "submitted_at_exact": null,
+    "submit_count": 1,
+    "account": "us28qt",
+    "source": "p30k_cb_20261125",
+    "caption_sha256": "e2119684b356728bbd6f4e59fd19727aad9ba9f2ee97be882e4279c1baefc596",
+    "verification_method": "CUA live author + normalized visible caption + decoded bot destination; permalink reloaded before final semantic/DOM readback",
+    "author_verified": true,
+    "caption_body_verified": true,
+    "bot_destination_verified": true,
+    "readback_after_reload": true,
+    "db_marketing_row_status": "posted",
+    "no_repost_or_retry": true,
+    "source_customers_at_check": 0,
+    "source_created_links_at_check": 0,
+    "new_realized_net_vnd": null,
+    "business_target": "pending_not_achieved",
+    "persistent_growth_workers_resumed": false,
+    "new_automation_created": false
+  },
+  "notes": [
+    "Initial INVALID was stale from24Nov; owner-directed live stored-profile check proved actual owner auth",
+    "Original invalid/ambiguous probes retained; nav lookup and initial reload were incomplete reads, not repost attempts",
+    "Profile health refreshed only via existing session.mark; roles/is_active unchanged",
+    "No human-profile restriction bypass, cold DM, extra reminder, vendor buy/sync or new funds",
+    "Business result remains pending; no background work implied"
+  ]
+}

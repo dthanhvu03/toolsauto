@@ -1,0 +1,123 @@
+{
+  "at_vn": "2026-11-30T20:33:42.370237+07:00",
+  "process": {
+    "name": "Threads_Growth",
+    "pid": 311231,
+    "pm_id": 8,
+    "status": "online",
+    "restart_time": 8,
+    "pm_uptime": 1796045188799
+  },
+  "heartbeat": {
+    "worker_pid": 311231,
+    "heartbeat_at": "2026-11-30T13:33:04.885436+00:00",
+    "phase": "working",
+    "error_type": null,
+    "current_cycle": {
+      "observed_at": "2026-11-30T13:33:04.885436+00:00",
+      "counts": {
+        "scanned_posts": 0,
+        "opportunities_reviewed": 0,
+        "opportunities_blocked": 0,
+        "buyer_opportunities": 0,
+        "help_opportunities": 0,
+        "queue_replies_blocked": 1,
+        "drafts_created": 0,
+        "public_replies_sent": 0,
+        "buyer_replies_sent": 0,
+        "help_replies_sent": 0,
+        "public_send_failures": 0,
+        "dm_checks": 1,
+        "followup_pages_checked": 0,
+        "public_followups_sent": 0,
+        "dm_replies_sent": 0,
+        "handoffs": 0,
+        "dm_failures": 0,
+        "errors": 0
+      }
+    },
+    "last_cycle": null
+  },
+  "heartbeat_age_seconds": 37.484801,
+  "checks": {
+    "online_same_pid": true,
+    "heartbeat_pid_matches": true,
+    "heartbeat_fresh": true,
+    "no_heartbeat_error": true,
+    "stderr_empty": true,
+    "all_other_processes_unchanged": true,
+    "all32_source_hashes_unchanged": true,
+    "no_unsettled_at_observation": false
+  },
+  "other_processes": {
+    "Maintenance": true,
+    "DB_Backup": true,
+    "Web_Dashboard": true,
+    "Studio_Heavy": true,
+    "Studio_Light": true,
+    "VieNeu_TTS": true,
+    "shopee-mcp": true,
+    "9Router_Gateway": true,
+    "CapCut_Agent_Supervisor": true
+  },
+  "full_natural_cycle_completed": false,
+  "unsettled": {
+    "growth_posts": [],
+    "own_posts": [],
+    "followups": [],
+    "growth_public_actions": [
+      {
+        "action_key": "original:us28qt:2026-11-30 20:15",
+        "account": "us28qt",
+        "lane": "original",
+        "state": "unconfirmed",
+        "submitted_at": "2026-11-30T13:32:18.719260+00:00"
+      }
+    ]
+  },
+  "action_counts": [
+    {
+      "lane": "opener",
+      "state": "approved",
+      "n": 2
+    },
+    {
+      "lane": "opener",
+      "state": "draft",
+      "n": 55
+    },
+    {
+      "lane": "opener",
+      "state": "failed_before_submit",
+      "n": 1
+    },
+    {
+      "lane": "opener",
+      "state": "posted",
+      "n": 1
+    },
+    {
+      "lane": "original",
+      "state": "posted",
+      "n": 2
+    },
+    {
+      "lane": "original",
+      "state": "unconfirmed",
+      "n": 1
+    }
+  ],
+  "stdout_lines": 9,
+  "recent_stdout": [
+    "[INFO] threads_growth: Threads: bot tìm khách đã bắt đầu hoạt động.",
+    "[INFO] threads_growth: Threads — @us28qt: đang kiểm tra hộp tin nhắn và tin nhắn chờ.",
+    "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+    "[INFO] threads_growth: Threads — @us28qt: đã kiểm tra hộp tin; gửi 0 tin nhắn; 0 lượt cần chủ shop xử lý.",
+    "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+    "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+    "[INFO] threads_growth: Threads social gate held (stage=publish_receipt reason=reader_snapshot_changed snapshot_age_ms=351)",
+    "[INFO] threads_growth: Threads social gate held (stage=publish_receipt reason=reader_snapshot_changed snapshot_age_ms=1055)",
+    "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]"
+  ],
+  "stderr": ""
+}

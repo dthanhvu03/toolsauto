@@ -1,0 +1,16 @@
+{
+  "raw_observation": {
+    "submit_attempted": false,
+    "before_submit_called": true,
+    "submitted_at": "2026-11-30T12:41:57.510942+00:00"
+  },
+  "exceptions": [
+    {
+      "stage": "real_reply_driver",
+      "at": "2026-11-30T12:43:04.476320+00:00",
+      "type": "RuntimeError",
+      "message": "Reply submit unavailable before click",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/c/Users/Admin/Documents/Codex/2026-11-30/t-o-n-i-dung-review-3/work/one_reply_publish_once.py\", line 326, in reply\n    value = super().reply(post_url, text, before_submit=one_hook, proof=proof)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/vu/toolsauto/app/features/threads/growth/browser.py\", line 1382, in reply\n    raise RuntimeError(\"Reply submit unavailable before click\")\nRuntimeError: Reply submit unavailable before click\n"
+    }
+  ]
+}

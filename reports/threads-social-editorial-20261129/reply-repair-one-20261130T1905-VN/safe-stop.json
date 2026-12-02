@@ -1,0 +1,15 @@
+{
+  "observed_at_vn": "2026-11-30T19:11:13.279940+07:00",
+  "old_pid": 267658,
+  "heartbeat_age_seconds": 4.254574,
+  "children": [],
+  "unsettled": 0,
+  "legacy_unsettled": 0,
+  "reason": "Owner requests repair and exactly one controlled reply; automatic worker will remain stopped after verification.",
+  "stop_exit": 0,
+  "old_pid_gone": true,
+  "after": {
+    "pid": 0,
+    "status": "stopped"
+  }
+}

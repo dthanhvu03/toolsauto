@@ -1,0 +1,95 @@
+{
+  "observed_at_vn": "2026-11-30T17:35:33.163513+07:00",
+  "stage": "initial",
+  "checks": {
+    "growth_online": true,
+    "old_pid_gone": true,
+    "heartbeat_matches": true,
+    "release_hashes_match": true,
+    "other_processes_unchanged": true,
+    "effective_unchanged": true,
+    "row2622_unchanged": true,
+    "no_unsettled": true,
+    "no_fatal_imports": true,
+    "no_new_growth_stderr_exception": true,
+    "no_publication_budget_holds": true
+  },
+  "growth": {
+    "name": "Threads_Growth",
+    "pid": 235136,
+    "pm_id": 8,
+    "status": "online",
+    "restart_time": 8,
+    "pm_uptime": 1796034799701,
+    "pm_exec_path": "/home/vu/toolsauto/app/features/threads/growth/worker.py",
+    "pm_out_log_path": "/root/.pm2/logs/Threads-Growth-out.log",
+    "pm_err_log_path": "/root/.pm2/logs/Threads-Growth-error.log"
+  },
+  "heartbeat": {
+    "worker_pid": 235136,
+    "heartbeat_at": "2026-11-30T10:34:35.447926+00:00",
+    "phase": "working",
+    "error_type": null,
+    "stale_after_seconds": 2700,
+    "age_seconds": 57.715587
+  },
+  "counts": [
+    {
+      "lane": "opener",
+      "state": "approved",
+      "n": 1
+    },
+    {
+      "lane": "opener",
+      "state": "draft",
+      "n": 45
+    },
+    {
+      "lane": "original",
+      "state": "approved",
+      "n": 1
+    }
+  ],
+  "original": null,
+  "original_strict_proof_verified": false,
+  "cycles": [],
+  "other_processes_unchanged": {
+    "Maintenance": true,
+    "DB_Backup": true,
+    "Web_Dashboard": true,
+    "Studio_Heavy": true,
+    "Studio_Light": true,
+    "VieNeu_TTS": true,
+    "shopee-mcp": true,
+    "9Router_Gateway": true,
+    "CapCut_Agent_Supervisor": true
+  },
+  "logs": {
+    "/home/vu/toolsauto/logs/app.log": {
+      "delta_bytes": 22792,
+      "keyboard_interrupts": 0,
+      "fatal_import_markers": [],
+      "other_tracebacks": 0,
+      "publication_budget_markers": []
+    },
+    "/root/.pm2/logs/Threads-Growth-out.log": {
+      "delta_bytes": 3629,
+      "keyboard_interrupts": 0,
+      "fatal_import_markers": [],
+      "other_tracebacks": 0,
+      "publication_budget_markers": []
+    },
+    "/root/.pm2/logs/Threads-Growth-error.log": {
+      "delta_bytes": 668,
+      "keyboard_interrupts": 1,
+      "fatal_import_markers": [],
+      "other_tracebacks": 0,
+      "publication_budget_markers": []
+    }
+  },
+  "limitations": [
+    "Human corpus/voice review and pilot outcomes remain pending.",
+    "customers/order outcomes not queried; no customer growth claimed.",
+    "Known unchanged Cashbot-only role fixture fails while owner-approved role contains both bots."
+  ]
+}

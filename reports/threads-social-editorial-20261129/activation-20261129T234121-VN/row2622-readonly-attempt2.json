@@ -1,0 +1,22 @@
+{
+  "observed_at": "2026-11-29T16:48:32.779707+00:00",
+  "mode": "read_only_public_proof_search",
+  "row2622_before_sha256": "c3f9dc8bfd01479e985c4aae1b30b5be01e71840df8a4d7aeb24d418c71b4b50",
+  "intended_reply_sha256": "2ca148a0b301430b55f460306b23461e4454717ca38f367eeab9cd97a70573b7",
+  "parent_code": "DgT6ZX9I2C1",
+  "visited": [
+    "https://www.threads.com/@nahbaekjin.2608/post/DgT6ZX9I2C1",
+    "https://www.threads.com/@us28qt/replies"
+  ],
+  "proof": null,
+  "candidate_codes": [
+    "DgT7cCiiSgL"
+  ],
+  "sends": 0,
+  "database_writes": 0,
+  "payload_read_errors": [
+    "publication payload budget exceeded"
+  ],
+  "profile_released": true,
+  "outcome": "unresolved_no_proof_preserve_hold"
+}

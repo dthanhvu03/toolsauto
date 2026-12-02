@@ -1,0 +1,53 @@
+{
+  "pid": 2351076,
+  "at": "2026-11-28T05:44:56.020510+00:00",
+  "command": [
+    "/home/vu/toolsauto/venv/bin/python",
+    "-B",
+    "/home/vu/toolsauto/reports/first-30k-20261125/morning_shift.py"
+  ],
+  "create_time": 1795844695.29,
+  "window": {
+    "started_at": "2026-11-28T02:13:17.004947+00:00",
+    "ends_at": "2026-11-28T06:13:17.004947+00:00"
+  },
+  "source_sha256": {
+    "reports/first-30k-20261125/agent_tick.py": "269a16b865243c2c058360a3b1d6004037bac413d2257076820dbb217a4cea2e",
+    "reports/first-30k-20261125/morning_agents.py": "96f254816c7a74bc0bf243e3f1f3d5da7c235bf83c1e6b58e93a559ef5aecf4b",
+    "tests/test_morning_shift.py": "c3ba25faef6e9b125538e37099cf53f6c76793d2e8f5cbfaaef1d443eff40435",
+    "reports/first-30k-20261125/morning_shift.py": "e9cf74b065f1ab4f545ecb4cadd539e4368a769b4e9e0e3ea2dce9d78cc38807",
+    "reports/first-30k-20261125/continuous.py": "031b471ec8f1dd8c4698df311943cc23c03250f4b305cb11fc0e52bbb3ea69f4"
+  },
+  "stdout_log": "/home/vu/toolsauto/reports/first-30k-20261125/runtime-fix-20261128/request-diagnostics-20261128T0450Z/runtime.stdout.log",
+  "preflight": {
+    "at": "2026-11-28T05:44:55.000955+00:00",
+    "status": "ready",
+    "blocked": [],
+    "public_action_allowed": true,
+    "research_allowed": true,
+    "readonly_metrics_allowed": true,
+    "campaign_actions_24h": 1,
+    "campaign_cap_24h": 3,
+    "next_spacing_eligible_at": "2026-11-28T05:44:55.000955+00:00",
+    "campaign_attempts": 3,
+    "runtime": {
+      "checks": {
+        "growth_disabled": true,
+        "old_agents_stopped": true,
+        "account_active": true,
+        "role_enabled": true,
+        "profile_unlocked": true,
+        "outside_quiet_hours": true,
+        "hour_quota": true,
+        "day_quota": true,
+        "configured_spacing": true
+      },
+      "blocked": [],
+      "posts_last_hour": 0,
+      "posts_last_24h": 1,
+      "author_cooldown_days": 14
+    },
+    "realized_net_vnd": null,
+    "note": "Readiness is not revenue; target remains pending until attributable settled receipts and all costs are verified."
+  }
+}

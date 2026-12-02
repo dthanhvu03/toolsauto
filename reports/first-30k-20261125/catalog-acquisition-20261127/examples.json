@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "lane": "shopee",
+      "fixture_catalog": [
+        "Micro Boya BY-V"
+      ],
+      "baseline": [],
+      "after": [
+        {
+          "query": "Micro Boya BY-V mua ở đâu",
+          "reason": "hướng tìm từ danh mục hiện có; chưa phải nhu cầu khách đã xác nhận",
+          "source": "catalog_bootstrap"
+        }
+      ],
+      "nonrepeating_queries": [
+        "Micro Boya BY-V mua ở đâu",
+        "Micro Boya BY-V có nên mua",
+        "Micro Boya BY-V xin review"
+      ],
+      "after_all_catalog_queries_used": [],
+      "observed_customer_demand": false
+    },
+    {
+      "lane": "store",
+      "fixture_catalog": [
+        "CapCut Pro"
+      ],
+      "baseline": [],
+      "after": [
+        {
+          "query": "CapCut Pro mua ở đâu",
+          "reason": "hướng tìm từ danh mục hiện có; chưa phải nhu cầu khách đã xác nhận",
+          "source": "catalog_bootstrap"
+        }
+      ],
+      "nonrepeating_queries": [
+        "CapCut Pro mua ở đâu",
+        "CapCut Pro có nên mua",
+        "CapCut Pro xin review"
+      ],
+      "after_all_catalog_queries_used": [],
+      "observed_customer_demand": false
+    }
+  ],
+  "unsafe_name_rejected": true,
+  "socket_attempts": 0,
+  "live_model_or_business_proof": false
+}

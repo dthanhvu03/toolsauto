@@ -1,0 +1,103 @@
+--- before/app/features/threads/growth/worker.py
++++ after/app/features/threads/growth/worker.py
+@@ -879,6 +879,53 @@
+         texts.extend(row["text"] for row in self.runner.storage.list_own_posts(limit=100)
+                      if (row.get("account") or DEFAULT_ACCOUNT) == account and row["status"] == "posted")
+         return tuple(texts[-100:])
++
++    def _log_social_gate_hold(self, stage: str, *, action: Dict, role=None, snapshot=None,
++                              reason: str = "receipt_invalid") -> None:
++        """Diagnostic only: fixed codes and bounded ages, never content or identifiers."""
++        try:
++            if stage not in {"autoapprove", "publish_receipt", "publish_preflight"}:
++                stage = "unknown_stage"
++            if reason not in {"receipt_invalid", "preflight_invalid", "activation_invalid", "bridge_invalid",
++                              "feature_disabled", "role_denied", "quiet_hours", "approval_not_saved"}:
++                reason = "unclassified_hold"
++            age_ms = -1
++            if snapshot is not None and snapshot.observed_at is not None:
++                age_ms = max(-1, min(604800000, int((self.now() - snapshot.observed_at).total_seconds() * 1000)))
++            if reason == "receipt_invalid" and action.get("receipt", {}).get("kind") in {"conversation", "acquisition"}:
++                if snapshot is None:
++                    reason = "snapshot_missing"
++                elif snapshot.status != "complete":
++                    reader_codes = {"context_budget_payloads", "context_budget_nodes", "context_budget_depth",
++                                    "context_budget_posts", "context_budget_fanout", "context_text_budget_exceeded",
++                                    "media_metadata_unavailable", "media_changed_during_read", "target_unavailable",
++                                    "focus_unavailable", "parent_unavailable", "parent_ambiguous", "parent_cycle",
++                                    "root_unavailable", "root_kind_unknown", "root_or_branch_mismatch",
++                                    "root_relation_mismatch", "turn_order_ambiguous", "parent_author_mismatch",
++                                    "turn_time_conflict", "conflicting_post_identity", "conflicting_post_kind",
++                                    "conflicting_native_identity", "target_identity_mismatch"}
++                    reason = "reader_" + (snapshot.reason if snapshot.reason in reader_codes else "unclassified_hold")
++                else:
++                    hold = self._social_context_hold_reason(snapshot, action["account"])
++                    context_codes = {"context_truncated", "context_post_missing", "context_observation_missing",
++                                     "context_observation_stale", "profile_identity_mismatch", "root_timestamp_missing",
++                                     "root_outside_window", "turn_timestamp_missing", "turn_outside_window",
++                                     "turn_text_too_long", "self_reply_target"}
++                    if hold is not None:
++                        reason = hold if hold in context_codes else "unclassified_context_hold"
++                    elif role is not None:
++                        material = self._social_context(snapshot, action["account"], role)
++                        receipt = action["receipt"]
++                        if material and material[0] != receipt["root"]:
++                            reason = "root_text_changed"
++                        elif material and self._receipt_hash(material[1]) != self._receipt_hash(receipt["context"]):
++                            reason = "context_material_changed"
++                        elif snapshot.context_hash != receipt["reader_hash"]:
++                            reason = "reader_snapshot_changed"
++            logger.info("Threads social gate held (stage=%s reason=%s snapshot_age_ms=%d)", stage, reason, age_ms)
++        except Exception:
++            # A failed diagnostic must never alter approval, publication or holds.
++            pass
+ 
+     def _social_receipt_valid(self, action: Dict, role: AccountRole, snapshot=None) -> bool:
+         receipt = action.get("receipt") or {}
+@@ -978,9 +1025,11 @@
+                         snapshot = self._read_social_context(browser, action["receipt"].get("target_url", ""), action["root_thread"])
+                         if snapshot is None or not self._social_receipt_valid(action, role, snapshot):
+                             report.social_held += 1
++                            self._log_social_gate_hold("publish_receipt", action=action, role=role, snapshot=snapshot)
+                             continue
+                     elif not self._social_receipt_valid(action, role):
+                         report.social_held += 1
++                        self._log_social_gate_hold("publish_receipt", action=action, role=role)
+                         continue
+ 
+                     def preflight(current: Dict) -> PublicationGate:
+@@ -1003,7 +1052,8 @@
+                             allowed = allowed and bool(current_role and current_role.serves(current["target_bot"]))
+                             memory = store.load_conversation(account, current["root_thread"], now=self.now()) if current["root_thread"] else None
+                             allowed = allowed and not (memory and memory["bridge_state"] == "refused")
+-                        valid = bool(current_role and self._social_receipt_valid(current, current_role, fresh))
++                        receipt_valid = bool(current_role and self._social_receipt_valid(current, current_role, fresh))
++                        valid = receipt_valid
+                         usage = store.budget(account, self.now())
+                         if current["lane"] == "original":
+                             valid = valid and usage["original_vn_day"] < current_cfg.social_originals_per_day
+@@ -1017,9 +1067,15 @@
+                                 valid = valid and usage["opener_24h"] < current_cfg.social_openers_per_day
+                             elif current["lane"] == "followup":
+                                 valid = valid and usage["followup_24h"] < current_cfg.social_continuations_per_day
+-                        return PublicationGate(allowed=bool(enabled and allowed and not quiet and valid),
++                        gate = PublicationGate(allowed=bool(enabled and allowed and not quiet and valid),
+                             bindings=current["bindings"], identity_account=account, role_allowed=allowed,
+                             enabled=enabled, quiet=quiet, reason="social_preflight")
++                        if not gate.allowed:
++                            reason = ("feature_disabled" if not enabled else "role_denied" if not allowed else
++                                      "quiet_hours" if quiet else "receipt_invalid" if not receipt_valid else "preflight_invalid")
++                            self._log_social_gate_hold("publish_preflight", action=current, role=current_role,
++                                                       snapshot=fresh, reason=reason)
++                        return gate
+ 
+                     gate = preflight(action)
+                     if not gate.allowed:
+@@ -1085,6 +1141,7 @@
+             if not role.serves(target) or memory and memory["bridge_state"] == "refused":
+                 return False
+         if not self._social_receipt_valid(action, role, snapshot):
++            self._log_social_gate_hold("autoapprove", action=action, role=role, snapshot=snapshot)
+             return False
+         return store.approve_action(action["action_key"], bindings=action["bindings"], now=now, conn=conn)
+ 

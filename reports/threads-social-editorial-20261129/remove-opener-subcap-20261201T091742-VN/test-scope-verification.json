@@ -1,0 +1,13 @@
+{
+  "changed_existing_test_functions": [
+    "test_common_daily_and_new_lane_subcaps"
+  ],
+  "added_functions": [
+    "test_fourth_opener_can_claim_within_shared_budget_after_three_older_openers",
+    "test_opener_after_subcap_removal_still_obeys_shared_hourly_cap",
+    "test_opener_after_subcap_removal_still_obeys_unknown_hold",
+    "test_worker_opener_preflight_uses_shared_budget_and_preserves_disabled_lane"
+  ],
+  "ruff_exit": 0,
+  "ruff_output": "All checks passed!\n"
+}

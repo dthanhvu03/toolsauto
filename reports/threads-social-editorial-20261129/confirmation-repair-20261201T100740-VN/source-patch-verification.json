@@ -1,0 +1,16 @@
+{
+  "changed_source_test_files": [
+    "app/features/threads/growth/browser.py",
+    "tests/test_threads_public_actions.py"
+  ],
+  "only_existing_production_method_changed": [
+    "reply"
+  ],
+  "protected_existing_methods": 51,
+  "existing_25_second_bound_preserved": true,
+  "opener_cap_removal_worker_storage_hashes_protected": true,
+  "hashes": {
+    "app/features/threads/growth/browser.py": "db89104cc0a5cb3122c09e499781f3a76ea4c5dae34c99992f60baf6ddedfe11",
+    "tests/test_threads_public_actions.py": "40fc954ffd755555c13b04850f3b5da3cb5b2ba5ed8336cd2a0d82a68f3a2d9b"
+  }
+}

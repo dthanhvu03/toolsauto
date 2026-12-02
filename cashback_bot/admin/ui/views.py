@@ -98,6 +98,19 @@ def customer_money_lines(customers, fund=None) -> list[str]:
     return lines
 
 
+def unbilled_line(customers) -> str | None:
+    """Đơn đã ghi sổ nhưng chưa nằm trong kỳ Shopee khớp. Không phải tiền đã về."""
+    if not customers.unbilled_orders:
+        return None
+    owner = (customers.unbilled_commission_vnd - customers.waiting_shopee_vnd
+             - customers.unbilled_fee_vnd - customers.unbilled_tax_vnd)
+    return (
+        f"⏳ Chưa vào kỳ ({customers.unbilled_orders} đơn): "
+        f"Shopee báo {format_vnd(customers.unbilled_commission_vnd)} · "
+        f"khách {format_vnd(customers.waiting_shopee_vnd)} · anh ~<b>{format_vnd(owner)}</b>"
+    )
+
+
 def money_todo(snap) -> list[str]:
     """Việc tiền cần anh làm. snap: money_flow.Snapshot."""
     items = []
@@ -125,6 +138,9 @@ def money_text(snap) -> str:
         lines.append(f"• {OWNER_REAL}: <b>{format_vnd(snap.owner_vnd)}</b> ({len(snap.settled)} kỳ đã về)")
     else:
         lines.append(f"• {OWNER_REAL}: chưa có kỳ Shopee nào khớp")
+    pending = unbilled_line(snap.customers)
+    if pending:
+        lines += [pending, "Số dự kiến, chưa phải tiền đã về tài khoản."]
     for p in snap.upcoming:
         if p.owner_vnd is not None:
             ref = p.payment_ref or ""
@@ -900,6 +916,9 @@ def wallet_owner_text(snap) -> str:
             f"{format_vnd(costs)}. Phí, thuế cả kỳ trừ vào phần anh; khách nhận đúng số đã báo. "
             "Tiền hoàn đang ở đâu: xem 👛 Ví khách.",
         ]
+    pending = unbilled_line(snap.customers)
+    if pending:
+        lines += ["", pending, "Số dự kiến, chưa phải tiền đã về tài khoản."]
     if snap.upcoming:
         lines += ["", f"⏳ <b>{OWNER_SOON}</b> (chưa tính vào {_lower(OWNER_REAL)})"]
         for p in snap.upcoming:
@@ -974,8 +993,9 @@ def wallet_member_text(label: str, balance, entries, bank) -> str:
         "🧾 <b>Đơn</b>",
     ]
     lines += [
-        f"• {html.escape(buyer_name(e['item_name'] or '-'))} · HH {format_vnd(int(e['commission_vnd']))} → "
-        f"<b>{format_vnd(int(e['cashback_vnd']))}</b> · {_ENTRY_ADMIN.get(e['status'], e['status'])}"
+        f"• {html.escape(buyer_name(e['item_name'] or '-'))} · Shopee báo {format_vnd(int(e['commission_vnd']))} · "
+        f"khách <b>{format_vnd(int(e['cashback_vnd']))}</b> · anh <b>{format_vnd(int(e['commission_vnd']) - int(e['cashback_vnd']) - int(e['fee_vnd'] or 0) - int(e['tax_vnd'] or 0))}</b> · "
+        f"{_ENTRY_ADMIN.get(e['status'], e['status'])}"
         for e in entries
     ] or ["Chưa có đơn."]
     return "\n".join(lines)

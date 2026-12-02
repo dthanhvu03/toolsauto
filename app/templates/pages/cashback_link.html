@@ -27,11 +27,14 @@
   <div class="cb-card xl:col-span-2">
     <div class="cb-h">Đơn</div>
     <table class="cb-table">
-      <tr><th>Mã đơn</th><th>Trạng thái</th><th class="num">HH ròng</th><th>Đặt</th><th>Hoàn thành</th></tr>
+      <tr><th>Mã đơn</th><th>Trạng thái</th><th class="num">Shopee báo</th><th class="num">Khách</th><th class="num">Anh</th><th>Đặt</th><th>Hoàn thành</th></tr>
       {% for o in d.orders %}
-      <tr><td>…{{ o.order_sn[-8:] }}</td><td>{{ o.status }}</td><td class="num">{{ vnd(o.net) }}</td>
+      <tr><td>…{{ o.order_sn[-8:] }}</td><td>{{ o.status }}</td>
+        <td class="num">{{ vnd(o.booked if o.booked is not none else o.net) }}</td>
+        <td class="num">{{ 'chưa ghi sổ' if o.cashback is none else vnd(o.cashback) }}</td>
+        <td class="num">{{ '–' if o.owner is none else vnd(o.owner) }}</td>
         <td>{{ when(o.purchase_time) }}</td><td>{{ when(o.complete_time) }}</td></tr>
-      {% else %}<tr><td colspan="5" class="cb-note">Chưa có đơn.</td></tr>{% endfor %}
+      {% else %}<tr><td colspan="7" class="cb-note">Chưa có đơn.</td></tr>{% endfor %}
     </table>
     <div class="cb-h mt-4">Sổ ví</div>
     <table class="cb-table">

@@ -1,0 +1,275 @@
+--- reports/first-30k-20261125/morning_agents.py.before
++++ reports/first-30k-20261125/morning_agents.py
+@@ -19,7 +19,7 @@
+ 
+ SCHEMA_VERSION = 1
+ WORKFLOW_VERSION = 199
+-ROLE_CAPS = {"coordinator": None, "filter": None, "classifier": None, "action": None}
++ROLE_CAPS = {"coordinator": 400, "filter": 1200, "classifier": 2400, "action": 1400}
+ ROLES = tuple(ROLE_CAPS)
+ ACCOUNTS = {"shopee": "us28qt", "store": "anlinh_08_10"}
+ FACT_FIELDS = {"id", "label", "need", "evidence", "state", "missing", "can_help", "product", "reason_code", "reason"}
+@@ -107,11 +107,20 @@
+ def _payload(job, role, stages=None):
+     stages = job["stages"] if stages is None else stages
+     previous = {stage["role"]: stage["payload"] for stage in stages}
+-    sources, ids = _filtered(job, stages) if role in {"classifier", "action"} else (job["sources"], [s["id"] for s in job["sources"]])
+-    return {"scope": dict(_scope_of(job), schema_version=SCHEMA_VERSION, run_id=job["run_id"],
+-                          role=role, deadline=job["deadline"], snapshot_sha256=job["snapshot_sha256"]),
+-            "sources": _model_sources(sources), "original_ids": ids, "context": job["context"],
+-            "handoff": previous}
++    filtered = role in {"classifier", "action"}
++    sources, ids = _filtered(job, stages) if filtered else (job["sources"], [s["id"] for s in job["sources"]])
++    if role == "classifier":
++        previous = {}
++    elif role == "action":
++        previous = {"classifier": previous["classifier"]} if "classifier" in previous else {}
++    payload = {
++        "scope": dict(_scope_of(job), schema_version=SCHEMA_VERSION, run_id=job["run_id"],
++                       role=role, deadline=job["deadline"], snapshot_sha256=job["snapshot_sha256"]),
++        "sources": _model_sources(sources), "context": job["context"], "handoff": previous,
++    }
++    if not filtered:
++        payload["original_ids"] = ids
++    return payload
+ 
+ 
+ _UNTRUSTED = (
+@@ -158,7 +167,9 @@
+                 + '"evidence":"trích nguyên văn ít nhất 8 ký tự","state":"open|resolved|unclear|none",'
+                 + '"missing":"dữ kiện thiếu hoặc chuỗi rỗng","can_help":true,"product":"tên món code đã khớp hoặc rỗng",'
+                 + '"reason_code":"snake_case","reason":"lý do cụ thể"}],"next_query":null}. '
+-                + "Trả đủ ID; không action/reply/support/choose. Bài đã giải quyết không thành nhu cầu mở. "
++                + "Chỉ dùng ID trong sources[].id; đây là ID tuần tự 1..N sau Filter. "
++                + "Không dùng ID trước Filter. Trả đủ mỗi ID đúng một lần; không action/reply/support/choose. "
++                + "Bài đã giải quyết không thành nhu cầu mở. "
+                 + "Bài newsfeed đời thường được label khac, state none, can_help true, product rỗng nếu một câu nhận xét ngắn hợp chủ đề. "
+                 + "Quảng cáo và bài đã xong thì can_help false. "
+                 + "next_query tùy chọn là {query,reason,evidence_ids}, chỉ dựa bài open/unclear/can_help và chủ đề có bằng chứng; "
+@@ -206,6 +217,7 @@
+                 + 'Schema: {"choose":1,"action":"bo_qua|doc_them|hoi_ro|ho_tro|de_nghi|tuong_tac",'
+                 + '"reply":"câu trả lời hoặc rỗng","support":"dữ kiện hỗ trợ hoặc rỗng",'
+                 + '"reason_code":"snake_case","reason":"lý do cụ thể"}. '
++                + "choose là vị trí 1-based trong facts của Classifier sau Filter, không phải ID trước Filter. "
+                 + "Chọn tối đa một ID trong facts của Classifier; mọi facts đều bất biến. Không chọn thì choose=0/action=bo_qua/reply/support rỗng. "
+                 + "doc_them để reply/support rỗng. hoi_ro phải dùng nguyên câu cho missing trong clarification_questions. "
+                 + "ho_tro phải có missing rỗng, support nguyên một dòng support_facts và reply bằng dòng đó. "
+--- reports/first-30k-20261125/morning_shift.py.before
++++ reports/first-30k-20261125/morning_shift.py
+@@ -1243,10 +1243,11 @@
+     }
+ 
+ 
+-def claim_shopee(item):
++def claim_shopee(item, *, profile_owned=False):
+     try:
+         proposal = proposal_for(item)
+-        return plan194().claim(proposal)
++        return (plan194().claim(proposal, profile_owned=True)
++                if profile_owned else plan194().claim(proposal))
+     except Exception as exc:
+         return {"submit_permitted": False, "blocked": ["claim_error"], "error": type(exc).__name__}
+ 
+@@ -1288,6 +1289,26 @@
+     return "unknown" in text
+ 
+ 
++def expire_ready_for_new_shift(state, new_started_at, *, now=None):
++    """Close an old unsubmitted draft so it cannot block a fresh shift."""
++    item = state.get("ready")
++    if not isinstance(item, dict) or item.get("phase") != "draft":
++        return False
++    if item.get("shift_started_at") in {None, new_started_at}:
++        return False
++    moment = now or datetime.now(timezone.utc)
++    _remember_closed(state, item.get("post_url"), "stale_draft")
++    run_id = item.get("agent_run_id")
++    for job in state.get("agent_runs", []):
++        if (isinstance(job, dict) and job.get("run_id") == run_id
++                and job.get("status") in {"bound", "blocked", "complete"}):
++            job.update(status="closed", consumed=True,
++                       receipt={"outcome": "stale_draft", "at": moment.isoformat()})
++            break
++    state["ready"] = None
++    return True
++
++
+ def execute_ready(state, log, end=None, browser_factory=GrowthBrowser, gate=None,
+                   claimer=None, recorder=None, clock=None):
+     """Only Action receives the capability to enter the existing guarded executor."""
+@@ -1354,7 +1375,8 @@
+         if _STOP or (end is not None and clock() >= end):
+             raise _Refuse("hết ca hoặc đã dừng")
+         if item["lane"] == "shopee":
+-            result = (claimer or claim_shopee)(item)
++            result = (claimer(item) if claimer is not None
++                      else claim_shopee(item, profile_owned=True))
+             if not result.get("submit_permitted"):
+                 if _unknown_block(result):
+                     item["phase"] = "unknown"
+@@ -1476,6 +1498,8 @@
+         end = now + SHIFT
+         state["started_at"] = now.isoformat()
+         state["ends_at"] = end.isoformat()
++        if expire_ready_for_new_shift(state, state["started_at"], now=now):
++            log.warning("đóng nháp ca cũ trước khi mở ca mới")
+         save_state(state)
+         log.info("Ca bắt đầu. Dừng lúc %s", end.astimezone(timezone(timedelta(hours=7))).strftime("%H:%M"))
+     else:
+--- reports/first-30k-20261125/continuous.py.before
++++ reports/first-30k-20261125/continuous.py
+@@ -171,7 +171,7 @@
+     return sorted(set(blocked))
+ 
+ 
+-def runtime(at, proposal=None):
++def runtime(at, proposal=None, *, profile_owned=False):
+     h = runpy.run_path(str(ROOT / "reports/threads-genz-20261121/publish_two_posts.py"))
+     role = h["load_account_roles"]()["us28qt"]
+     cfg, limits, pm2 = h["load_worker_config"](), h["load_limits"](), h["pm2_state"]()
+@@ -181,7 +181,7 @@
+     checks = {"growth_disabled": h["runtime_setting"]("growth.enabled") is False and not cfg.enabled,
+               "old_agents_stopped": all(pm2.get(k, {}).get("status") == "stopped" for k in h["WORKER_NAMES"]),
+               "account_active": h["login_active"](), "role_enabled": role.enabled and role.serves("cashbot"),
+-              "profile_unlocked": not h["profile_locked"](h["PROFILE"]),
++              "profile_unlocked": profile_owned or not h["profile_locked"](h["PROFILE"]),
+               "outside_quiet_hours": not h["in_quiet_hours"](at, cfg.quiet_hours),
+               "hour_quota": hour < (role.max_per_hour if role.max_per_hour is not None else limits.max_replies_per_hour),
+               "day_quota": day < (role.max_per_day if role.max_per_day is not None else limits.max_replies_per_day),
+@@ -244,11 +244,13 @@
+             "note": "Readiness is not revenue; target remains pending until attributable settled receipts and all costs are verified."}
+ 
+ 
+-def claim(proposal, policy_path=POLICY, state_path=STATE, db_path=DB, *, at=None, runtime_fn=runtime):
++def claim(proposal, policy_path=POLICY, state_path=STATE, db_path=DB, *,
++          at=None, runtime_fn=runtime, profile_owned=False):
+     at = moment(at or utcnow())
+     with locked(state_path):
+         policy, state = read(policy_path), read(state_path)
+-        rt = runtime_fn(at, proposal)
++        rt = (runtime_fn(at, proposal, profile_owned=True)
++              if profile_owned else runtime_fn(at, proposal))
+         with closing(connect(db_path, write=True)) as db:
+             db.execute("BEGIN IMMEDIATE")
+             rows = campaign_rows(db, state, initial_publication(db_path))
+--- tests/test_morning_shift.py.before
++++ tests/test_morning_shift.py
+@@ -1225,7 +1225,7 @@
+ def test_four_agent_pipeline_uses_distinct_roles_and_bounded_role_requests():
+     result, _state, calls = _four_agent_run()
+     assert [call["role"] for call in calls] == ["coordinator", "filter", "classifier", "action"]
+-    assert [call["max_output_tokens"] for call in calls] == [None, None, None, None]
++    assert [call["max_output_tokens"] for call in calls] == [400, 1200, 2400, 1400]
+     assert all(0 < call["timeout_seconds"] <= 180 for call in calls)
+     assert all(f"ROLE: {call['role']}" in call["prompt"] for call in calls)
+     assert len({call["prompt"] for call in calls}) == 4
+@@ -1248,6 +1248,25 @@
+     assert len(records) == 2
+     assert [record["evidence"] for record in records] == [sources[1]["content"], sources[2]["content"]]
+     assert all(record["label"] == "hoi_mua" for record in records)
++
++
++def test_four_agent_classifier_and_action_only_receive_post_filter_ids():
++    sources = [_four_agent_source(index) for index in range(1, 5)]
++    result, state, calls = _four_agent_run(sources, keep=[2, 4])
++    assert result["analysis"]["status"] == "valid"
++    assert result["original_ids"] == [2, 4]
++    job = state["agent_runs"][-1]
++    classifier_payload = agents._payload(job, "classifier", job["stages"][:2])
++    action_payload = agents._payload(job, "action", job["stages"][:3])
++    assert [source["id"] for source in classifier_payload["sources"]] == [1, 2]
++    assert "original_ids" not in classifier_payload
++    assert classifier_payload["handoff"] == {}
++    assert [source["id"] for source in action_payload["sources"]] == [1, 2]
++    assert "original_ids" not in action_payload
++    assert set(action_payload["handoff"]) == {"classifier"}
++    classifier_call = next(call for call in calls if call["role"] == "classifier")
++    assert "ID trong sources[].id" in classifier_call["prompt"]
++    assert "vị trí 1-based trong facts" in next(call["prompt"] for call in calls if call["role"] == "action")
+ 
+ 
+ @pytest.mark.parametrize(("role", "raw"), [
+@@ -1640,7 +1659,7 @@
+     assert shift.research_pass(state, log, "shopee", [], [])
+     assert reads["look"] == 1
+     assert [call["role"] for call in http_calls] == ["coordinator", "filter", "classifier", "action"]
+-    assert [call["capped"] for call in http_calls] == [False, False, False, False]
++    assert [call["capped"] for call in http_calls] == [True, True, True, True]
+     assert len(role_calls) == 4 and state["research"][-1]["analysis_status"] == "valid"
+     item = state["ready"]
+     assert item["agent_handoff"] and item["action"] == "hoi_ro"
+@@ -2060,3 +2079,58 @@
+     start = prompt.index('{"choose":')
+     schema = json.loads(prompt[start:prompt.index("}", start) + 1])
+     assert set(schema["action"].split("|")) == agents.PUBLIC_ACTIONS | {"bo_qua", "doc_them"}
++
++
++def test_expire_ready_for_new_shift_closes_only_old_draft():
++    state = {
++        "started_at": "2026-11-27T11:00:00+00:00",
++        "ready": {"phase": "draft", "shift_started_at": "2026-11-27T07:00:00+00:00",
++                  "post_url": "https://www.threads.com/@old/post/STALE", "agent_run_id": "old-run"},
++        "agent_runs": [{"run_id": "old-run", "status": "blocked", "consumed": False}],
++        "closed": [],
++    }
++    assert shift.expire_ready_for_new_shift(state, "2026-11-28T00:00:00+00:00",
++                                            now=datetime(2026, 11, 28, tzinfo=timezone.utc))
++    assert state["ready"] is None
++    assert state["agent_runs"][0]["status"] == "closed"
++    assert state["agent_runs"][0]["consumed"] is True
++    assert state["closed"][-1]["reason"] == "stale_draft"
++
++
++@pytest.mark.parametrize("phase", ["unknown", "intent"])
++def test_expire_ready_for_new_shift_preserves_uncertain_phase(phase):
++    state = {
++        "ready": {"phase": phase, "shift_started_at": "2026-11-27T07:00:00+00:00",
++                  "post_url": "https://www.threads.com/@old/post/UNCERTAIN"},
++        "closed": [],
++    }
++    assert not shift.expire_ready_for_new_shift(state, "2026-11-28T00:00:00+00:00")
++    assert state["ready"]["phase"] == phase
++    assert state["closed"] == []
++
++
++def test_expire_ready_for_new_shift_preserves_unrecognized_phase():
++    state = {
++        "ready": {"phase": "unexpected", "shift_started_at": "2026-11-27T07:00:00+00:00",
++                  "post_url": "https://www.threads.com/@old/post/UNRECOGNIZED"},
++        "closed": [],
++    }
++    assert not shift.expire_ready_for_new_shift(state, "2026-11-28T00:00:00+00:00")
++    assert state["ready"]["phase"] == "unexpected"
++    assert state["closed"] == []
++
++
++def test_claim_shopee_marks_owned_browser_only_for_owned_path(monkeypatch):
++    calls = []
++    class Plan:
++        @staticmethod
++        def claim(proposal, **kwargs):
++            calls.append(kwargs)
++            return {"submit_permitted": True, "slot": "slot-1"}
++    monkeypatch.setattr(shift, "plan194", lambda: Plan())
++    item = _draft()
++    assert shift.claim_shopee(item, profile_owned=True)["submit_permitted"] is True
++    assert calls == [{"profile_owned": True}]
++    calls.clear()
++    assert shift.claim_shopee(item)["submit_permitted"] is True
++    assert calls == [{}]
+--- tests/test_first30k_continuous.py.before
++++ tests/test_first30k_continuous.py
+@@ -334,3 +334,13 @@
+     with pytest.raises(ValueError):
+         agent.checkpoint(report_path, env["state_path"], at=AT)
+     assert before == env["state_path"].read_bytes()
++
++
++def test_claim_profile_owned_allows_open_morning_browser_without_relaxing_default(env):
++    seen = {}
++    def runtime_fn(_at, _proposal, *, profile_owned=False):
++        seen["profile_owned"] = profile_owned
++        return {"checks": {"profile_unlocked": profile_owned}, "blocked": [] if profile_owned else ["profile_unlocked"]}
++    env["runtime_fn"] = runtime_fn
++    assert agent.claim(proposal(), profile_owned=True, **env)["submit_permitted"] is True
++    assert seen["profile_owned"] is True

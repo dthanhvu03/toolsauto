@@ -1,0 +1,52 @@
+{
+  "recorded_at_vn": "2026-11-29T13:18:37.300800+07:00",
+  "required_suite": {
+    "tests/test_threads_growth.py": {
+      "passed": 342,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/test_customer_acquisition.py": {
+      "passed": 140,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/test_customer_agent_runtime.py": {
+      "passed": 8,
+      "failed": 3,
+      "skipped": 0
+    }
+  },
+  "required_suite_passed": 482,
+  "wider_passed": 490,
+  "wider_failed": 3,
+  "wider_pytest_exit": 1,
+  "failures_exactly_match_pre_feature_baseline": true,
+  "new_help_product_regressions_passed": 9,
+  "socket_connect_attempts": 0,
+  "full_suite_source_sha256": {
+    "app/features/threads/growth/contextual.py": "9d8a1a2b7b8de1fc2f9b87ff737a18c729537391d269f2c87efcfe1cbee3ead7",
+    "app/features/threads/growth/runner.py": "b3d7f8fbedadd24108372ca49b55a59004799c1c05afe05f16bdb54115f8cef6",
+    "app/features/threads/growth/worker.py": "2f014d0691d3cda308b21f061fcf0efb80128e25db34117545b5cb3954f5abef",
+    "tests/test_threads_growth.py": "9c7d63e9dda408a06ad93791da82357fdd70a40dbe5e4671b3beb502dffd28fc"
+  },
+  "final_source_sha256": {
+    "app/features/threads/growth/contextual.py": "9d8a1a2b7b8de1fc2f9b87ff737a18c729537391d269f2c87efcfe1cbee3ead7",
+    "app/features/threads/growth/runner.py": "b3d7f8fbedadd24108372ca49b55a59004799c1c05afe05f16bdb54115f8cef6",
+    "app/features/threads/growth/worker.py": "341860b551cbd3bbeed8ba8490f9864c729ba7fa883ae059f02e0d04a60dd68f",
+    "tests/test_threads_growth.py": "9c7d63e9dda408a06ad93791da82357fdd70a40dbe5e4671b3beb502dffd28fc"
+  },
+  "post_suite_change": {
+    "only_change_after_full_suite": "Remove unused GrowthEvaluator import left by semantic-gate replacement",
+    "ast_equal_after_removing_exact_unused_import": true,
+    "consumer_search_matches": 0,
+    "source_sha256": "341860b551cbd3bbeed8ba8490f9864c729ba7fa883ae059f02e0d04a60dd68f",
+    "ruff_exit": 0,
+    "worker_import_exit": 0
+  },
+  "protected_hashes_match": 7,
+  "runtime_snapshot_at_vn": "2026-11-29T13:13:23.872261+07:00",
+  "runtime_apply": false,
+  "anti_signoff": false,
+  "claude_handoff_pending": true
+}

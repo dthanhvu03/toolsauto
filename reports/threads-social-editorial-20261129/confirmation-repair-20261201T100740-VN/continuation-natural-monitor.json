@@ -1,0 +1,331 @@
+{
+  "mode": "readonly natural runtime monitor; no browser/process/DB/source mutations",
+  "start_floor_utc": "2026-12-01T04:07:27",
+  "elapsed_seconds": 34.717372315994,
+  "result": "new_strict_confirmed_post",
+  "sample_count": 2,
+  "latest": {
+    "at_vn": "2026-12-01T11:10:22.705901+07:00",
+    "process": {
+      "pid": 807168,
+      "status": "online"
+    },
+    "heartbeat": {
+      "heartbeat_at": "2026-12-01T04:07:30.160037+00:00",
+      "worker_started_at": "2026-12-01T04:07:29.941107+00:00",
+      "worker_pid": 807168,
+      "phase": "working",
+      "error_type": null,
+      "current_cycle": {
+        "observed_at": "2026-12-01T04:07:30.160037+00:00",
+        "counts": {
+          "scanned_posts": 0,
+          "opportunities_reviewed": 0,
+          "opportunities_blocked": 0,
+          "buyer_opportunities": 0,
+          "help_opportunities": 0,
+          "queue_replies_blocked": 0,
+          "drafts_created": 0,
+          "public_replies_sent": 0,
+          "buyer_replies_sent": 0,
+          "help_replies_sent": 0,
+          "public_send_failures": 0,
+          "dm_checks": 1,
+          "followup_pages_checked": 0,
+          "public_followups_sent": 0,
+          "dm_replies_sent": 0,
+          "handoffs": 0,
+          "dm_failures": 0,
+          "errors": 0
+        }
+      },
+      "last_cycle": null
+    },
+    "actions": [
+      {
+        "action_key": "opener:us28qt:DgXqwg9gbwd",
+        "lane": "opener",
+        "state": "posted",
+        "submitted_at": "2026-12-01T04:09:40.258986+00:00",
+        "posted_at": "2026-12-01T04:09:54.851399+00:00",
+        "proof_url": "https://www.threads.com/@us28qt/post/DgZFpf0CWbA",
+        "error": null,
+        "strict_stored_proof_valid_now": true,
+        "submit_to_confirm_seconds": 14.592413
+      }
+    ],
+    "counts": [
+      {
+        "lane": "opener",
+        "state": "approved",
+        "n": 32
+      },
+      {
+        "lane": "opener",
+        "state": "draft",
+        "n": 71
+      },
+      {
+        "lane": "opener",
+        "state": "failed_before_submit",
+        "n": 1
+      },
+      {
+        "lane": "opener",
+        "state": "posted",
+        "n": 5
+      },
+      {
+        "lane": "original",
+        "state": "posted",
+        "n": 3
+      }
+    ],
+    "log_tail": [
+      "[INFO] threads_growth: Threads social candidate held (context_reader_media_metadata_unavailable)",
+      "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+      "[INFO] threads_growth: Threads social candidate held (planner_no_draft)",
+      "[INFO] threads_growth: Threads social planner diagnostic (conversation_source_policy_invalid_decision)",
+      "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+      "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+      "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+      "[INFO] threads_growth: Threads social candidate held (planner_no_draft)",
+      "[INFO] threads_growth: Threads social planner diagnostic (conversation_output_policy_invalid_decision)",
+      "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+      "[INFO] threads_growth: Threads social candidate held (planner_no_draft)",
+      "[INFO] threads_growth: Threads social planner diagnostic (conversation_source_policy_invalid_decision)",
+      "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+      "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+      "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+      "[INFO] threads_growth: Threads social candidate held (context_reader_media_metadata_unavailable)",
+      "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+      "[INFO] threads_growth: Threads: bot tìm khách đã bắt đầu hoạt động.",
+      "[INFO] threads_growth: Threads — @us28qt: đang kiểm tra hộp tin nhắn và tin nhắn chờ.",
+      "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+      "[INFO] threads_growth: Threads — @us28qt: đã kiểm tra hộp tin; gửi 0 tin nhắn; 0 lượt cần chủ shop xử lý.",
+      "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+      "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+      "[INFO] threads_growth: Threads social gate held (stage=publish_receipt reason=reader_snapshot_changed snapshot_age_ms=297)",
+      "[INFO] threads_growth: Threads social gate held (stage=publish_receipt reason=reader_snapshot_changed snapshot_age_ms=53)"
+    ],
+    "stderr_bytes": 137575
+  },
+  "samples": [
+    {
+      "at_vn": "2026-12-01T11:09:49.308988+07:00",
+      "process": {
+        "pid": 807168,
+        "status": "online"
+      },
+      "heartbeat": {
+        "heartbeat_at": "2026-12-01T04:07:30.160037+00:00",
+        "worker_started_at": "2026-12-01T04:07:29.941107+00:00",
+        "worker_pid": 807168,
+        "phase": "working",
+        "error_type": null,
+        "current_cycle": {
+          "observed_at": "2026-12-01T04:07:30.160037+00:00",
+          "counts": {
+            "scanned_posts": 0,
+            "opportunities_reviewed": 0,
+            "opportunities_blocked": 0,
+            "buyer_opportunities": 0,
+            "help_opportunities": 0,
+            "queue_replies_blocked": 0,
+            "drafts_created": 0,
+            "public_replies_sent": 0,
+            "buyer_replies_sent": 0,
+            "help_replies_sent": 0,
+            "public_send_failures": 0,
+            "dm_checks": 1,
+            "followup_pages_checked": 0,
+            "public_followups_sent": 0,
+            "dm_replies_sent": 0,
+            "handoffs": 0,
+            "dm_failures": 0,
+            "errors": 0
+          }
+        },
+        "last_cycle": null
+      },
+      "actions": [
+        {
+          "action_key": "opener:us28qt:DgXqwg9gbwd",
+          "lane": "opener",
+          "state": "submitting",
+          "submitted_at": "2026-12-01T04:09:40.258986+00:00",
+          "posted_at": null,
+          "proof_url": null,
+          "error": null,
+          "strict_stored_proof_valid_now": null
+        }
+      ],
+      "counts": [
+        {
+          "lane": "opener",
+          "state": "approved",
+          "n": 32
+        },
+        {
+          "lane": "opener",
+          "state": "draft",
+          "n": 71
+        },
+        {
+          "lane": "opener",
+          "state": "failed_before_submit",
+          "n": 1
+        },
+        {
+          "lane": "opener",
+          "state": "posted",
+          "n": 4
+        },
+        {
+          "lane": "opener",
+          "state": "submitting",
+          "n": 1
+        },
+        {
+          "lane": "original",
+          "state": "posted",
+          "n": 3
+        }
+      ],
+      "log_tail": [
+        "[INFO] threads_growth: Threads social candidate held (context_reader_media_metadata_unavailable)",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] threads_growth: Threads social candidate held (planner_no_draft)",
+        "[INFO] threads_growth: Threads social planner diagnostic (conversation_source_policy_invalid_decision)",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] threads_growth: Threads social candidate held (planner_no_draft)",
+        "[INFO] threads_growth: Threads social planner diagnostic (conversation_output_policy_invalid_decision)",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] threads_growth: Threads social candidate held (planner_no_draft)",
+        "[INFO] threads_growth: Threads social planner diagnostic (conversation_source_policy_invalid_decision)",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] threads_growth: Threads social candidate held (context_reader_media_metadata_unavailable)",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] threads_growth: Threads: bot tìm khách đã bắt đầu hoạt động.",
+        "[INFO] threads_growth: Threads — @us28qt: đang kiểm tra hộp tin nhắn và tin nhắn chờ.",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] threads_growth: Threads — @us28qt: đã kiểm tra hộp tin; gửi 0 tin nhắn; 0 lượt cần chủ shop xử lý.",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] threads_growth: Threads social gate held (stage=publish_receipt reason=reader_snapshot_changed snapshot_age_ms=297)",
+        "[INFO] threads_growth: Threads social gate held (stage=publish_receipt reason=reader_snapshot_changed snapshot_age_ms=53)"
+      ],
+      "stderr_bytes": 137575
+    },
+    {
+      "at_vn": "2026-12-01T11:10:22.705901+07:00",
+      "process": {
+        "pid": 807168,
+        "status": "online"
+      },
+      "heartbeat": {
+        "heartbeat_at": "2026-12-01T04:07:30.160037+00:00",
+        "worker_started_at": "2026-12-01T04:07:29.941107+00:00",
+        "worker_pid": 807168,
+        "phase": "working",
+        "error_type": null,
+        "current_cycle": {
+          "observed_at": "2026-12-01T04:07:30.160037+00:00",
+          "counts": {
+            "scanned_posts": 0,
+            "opportunities_reviewed": 0,
+            "opportunities_blocked": 0,
+            "buyer_opportunities": 0,
+            "help_opportunities": 0,
+            "queue_replies_blocked": 0,
+            "drafts_created": 0,
+            "public_replies_sent": 0,
+            "buyer_replies_sent": 0,
+            "help_replies_sent": 0,
+            "public_send_failures": 0,
+            "dm_checks": 1,
+            "followup_pages_checked": 0,
+            "public_followups_sent": 0,
+            "dm_replies_sent": 0,
+            "handoffs": 0,
+            "dm_failures": 0,
+            "errors": 0
+          }
+        },
+        "last_cycle": null
+      },
+      "actions": [
+        {
+          "action_key": "opener:us28qt:DgXqwg9gbwd",
+          "lane": "opener",
+          "state": "posted",
+          "submitted_at": "2026-12-01T04:09:40.258986+00:00",
+          "posted_at": "2026-12-01T04:09:54.851399+00:00",
+          "proof_url": "https://www.threads.com/@us28qt/post/DgZFpf0CWbA",
+          "error": null,
+          "strict_stored_proof_valid_now": true,
+          "submit_to_confirm_seconds": 14.592413
+        }
+      ],
+      "counts": [
+        {
+          "lane": "opener",
+          "state": "approved",
+          "n": 32
+        },
+        {
+          "lane": "opener",
+          "state": "draft",
+          "n": 71
+        },
+        {
+          "lane": "opener",
+          "state": "failed_before_submit",
+          "n": 1
+        },
+        {
+          "lane": "opener",
+          "state": "posted",
+          "n": 5
+        },
+        {
+          "lane": "original",
+          "state": "posted",
+          "n": 3
+        }
+      ],
+      "log_tail": [
+        "[INFO] threads_growth: Threads social candidate held (context_reader_media_metadata_unavailable)",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] threads_growth: Threads social candidate held (planner_no_draft)",
+        "[INFO] threads_growth: Threads social planner diagnostic (conversation_source_policy_invalid_decision)",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] threads_growth: Threads social candidate held (planner_no_draft)",
+        "[INFO] threads_growth: Threads social planner diagnostic (conversation_output_policy_invalid_decision)",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] threads_growth: Threads social candidate held (planner_no_draft)",
+        "[INFO] threads_growth: Threads social planner diagnostic (conversation_source_policy_invalid_decision)",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] threads_growth: Threads social candidate held (context_reader_media_metadata_unavailable)",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] threads_growth: Threads: bot tìm khách đã bắt đầu hoạt động.",
+        "[INFO] threads_growth: Threads — @us28qt: đang kiểm tra hộp tin nhắn và tin nhắn chờ.",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] threads_growth: Threads — @us28qt: đã kiểm tra hộp tin; gửi 0 tin nhắn; 0 lượt cần chủ shop xử lý.",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^=\"/@\"]",
+        "[INFO] threads_growth: Threads social gate held (stage=publish_receipt reason=reader_snapshot_changed snapshot_age_ms=297)",
+        "[INFO] threads_growth: Threads social gate held (stage=publish_receipt reason=reader_snapshot_changed snapshot_age_ms=53)"
+      ],
+      "stderr_bytes": 137575
+    }
+  ]
+}

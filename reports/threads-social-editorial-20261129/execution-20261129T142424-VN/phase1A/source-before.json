@@ -1,0 +1,5 @@
+{
+  "app/features/threads/growth/social_policy.py": false,
+  "app/features/threads/growth/voice.py": false,
+  "tests/test_threads_social_policy.py": false
+}

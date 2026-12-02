@@ -1,0 +1,166 @@
+--- before/tests/test_threads_public_actions.py
++++ after/tests/test_threads_public_actions.py
+@@ -336,11 +336,22 @@
+ def browser_fixture(monkeypatch,*,original=True):
+     monkeypatch.setattr(driver,"datetime",FrozenDatetime)
+     page=Page()
++    # Isolated monotonic clock: polling tests exercise the full deadline without
++    # real waits; FrozenDatetime above still supplies the canonical proof time.
++    clock=SimpleNamespace(seconds=0.0,polls=0,on_poll=None)
++    monkeypatch.setattr(driver,"time",SimpleNamespace(time=lambda:clock.seconds))
++    def advance(lo,hi):
++        clock.seconds+=hi
++        if page.clicks and (lo,hi)==(0.5,1.0):
++            clock.polls+=1
++            if clock.on_poll:clock.on_poll(clock.polls)
+     box=Element(page)
+     adapter=SimpleNamespace(page=page,_own_handle="us28qt",_page_needs_login=lambda:False,
+         _page_has_publish_error=lambda:False,_find_first_visible=lambda *args,**kwargs:box,
+         _wait_for_post_button_ready=lambda button:True,_discover_own_handle=lambda:"us28qt")
+     browser=driver.GrowthBrowser("unused",adapter_factory=lambda:adapter)
++    browser._pause=advance
++    browser._test_clock=clock
+     browser._open_composer=lambda:(Element(page,role="dialog"),box)
+     browser._embedded_payloads=lambda **kwargs:[]
+     browser._find_own_post=lambda *args,**kwargs:None
+@@ -858,3 +869,140 @@
+         observed["user"].pop("pk")
+     observation = browser._reply_observation([{"posts": [parent, reply]}], COPY, "PARENT")
+     assert observation is not None and observation["parent_code"] == "PARENT"
++
++
++
++@pytest.mark.parametrize("source", ["response", "embedded"])
++@pytest.mark.parametrize("early_signal", ["composer_cleared", "weak_own_candidate"])
++@pytest.mark.parametrize("arrival_poll", [2, 24])
++def test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof(
++        stores, monkeypatch, source, early_signal, arrival_poll):
++    social, _ = stores
++    action = prepared(stores)
++    browser, page, _ = browser_fixture(monkeypatch, original=False)
++    browser.live_handle = lambda: "us28qt"
++    clock = browser._test_clock
++    parent, reply = _native_reply_parent_nodes(action["text"])
++    claims = []
++    embedded_reads = []
++    if early_signal == "weak_own_candidate":
++        browser._composer_cleared = lambda _box: False
++
++    def clicked():
++        saved = social.get_action("a")
++        assert saved["state"] == "submitting"
++        claims.append(saved["submitted_at"])
++        if early_signal == "weak_own_candidate":
++            browser._payloads.append(node("WEAK", text=action["text"]))
++            assert browser._own_post_in_payloads(action["text"])
++
++    def on_poll(number):
++        if source == "response" and number == arrival_poll:
++            browser._payloads.append({"posts": [parent, reply]})
++
++    def embedded(**kwargs):
++        assert kwargs == {"wide": True, "strict": True}
++        embedded_reads.append(clock.polls)
++        return [{"posts": [parent, reply]}] if source == "embedded" and clock.polls >= arrival_poll else []
++
++    page.on_click = clicked
++    clock.on_poll = on_poll
++    browser._embedded_payloads = embedded
++
++    result = publish(social, action, browser)
++
++    assert result.status == "posted" and result.submitted
++    assert clock.polls == arrival_poll
++    assert len(claims) == len(page.clicks) == 1 and "force" not in page.clicks[0]
++    assert embedded_reads[-1] == arrival_poll
++    saved = social.get_action("a")
++    assert saved["proof"]["verified"] is True and saved["proof"]["parent_code"] == "PARENT"
++    assert saved["proof"]["thread_id"] == "NEW" and not social.unsettled("us28qt")
++    assert publish(social, action, browser).status == "held" and len(page.clicks) == 1
++
++
++@pytest.mark.parametrize("evidence", ["missing", "weak_own_candidate", "ambiguous"])
++def test_guarded_reply_confirmation_timeout_keeps_one_click_and_cross_lane_hold(stores, monkeypatch, evidence):
++    social, _ = stores
++    action = prepared(stores)
++    browser, page, _ = browser_fixture(monkeypatch, original=False)
++    browser.live_handle = lambda: "us28qt"
++    claims = []
++
++    def clicked():
++        assert social.get_action("a")["state"] == "submitting"
++        claims.append(1)
++        if evidence == "weak_own_candidate":
++            browser._payloads.append(node("WEAK", text=action["text"]))
++        elif evidence == "ambiguous":
++            browser._payloads.extend([node("ONE", original=False, text=action["text"]),
++                                      node("TWO", original=False, text=action["text"])])
++
++    page.on_click = clicked
++    result = publish(social, action, browser)
++
++    assert result.status == "unconfirmed" and result.submitted
++    assert browser._test_clock.polls == 25
++    assert len(claims) == len(page.clicks) == 1
++    before = social.get_action("a")
++    assert before["state"] == "unconfirmed" and before["proof_url"] is None
++    assert publish(social, action, browser).reason == "unsettled" and len(page.clicks) == 1
++    for lane in ("acquisition", "followup", "original"):
++        other = prepared(stores, "after_" + lane, lane=lane)
++        later = Driver(social)
++        assert publish(social, other, later).reason == "unsettled"
++        assert later.clicks == later.composes == 0
++    assert social.get_action("a") == before
++
++
++def test_guarded_reply_confirmation_final_strict_read_rejects_late_conflict(stores, monkeypatch):
++    social, _ = stores
++    action = prepared(stores)
++    browser, page, _ = browser_fixture(monkeypatch, original=False)
++    browser.live_handle = lambda: "us28qt"
++    parent, reply = _native_reply_parent_nodes(action["text"])
++    conflicting = deepcopy(reply)
++    conflicting["caption"]["text"] = "Conflicting body arriving after a preliminary match."
++    available_reads = []
++    page.on_click = lambda: None
++
++    def embedded(**_kwargs):
++        if browser._test_clock.polls < 2:
++            return []
++        available_reads.append(1)
++        return [{"posts": [parent, reply] + ([conflicting] if len(available_reads) > 1 else [])}]
++
++    browser._embedded_payloads = embedded
++    result = publish(social, action, browser)
++
++    assert len(available_reads) == 2
++    assert result.status == "unconfirmed" and result.submitted and len(page.clicks) == 1
++    assert social.get_action("a")["state"] == "unconfirmed"
++    assert publish(social, action, browser).reason == "unsettled" and len(page.clicks) == 1
++
++
++@pytest.mark.parametrize("error", ["session", "publish"])
++def test_guarded_reply_confirmation_preserves_session_and_publish_errors(stores, monkeypatch, error):
++    social, _ = stores
++    action = prepared(stores)
++    browser, page, _ = browser_fixture(monkeypatch, original=False)
++    browser.live_handle = lambda: "us28qt"
++    page.on_click = lambda: None
++    clock = browser._test_clock
++    browser.adapter._page_needs_login = lambda: error == "session" and clock.polls >= 2
++    browser.adapter._page_has_publish_error = lambda: error == "publish" and clock.polls >= 2
++
++    result = publish(social, action, browser)
++
++    assert result.status == "unconfirmed" and result.submitted and len(page.clicks) == 1
++    assert result.reason == ("ThreadsSessionInvalidError" if error == "session" else "RuntimeError")
++    assert social.get_action("a")["state"] == "unconfirmed"
++    assert publish(social, action, browser).reason == "unsettled" and len(page.clicks) == 1
++
++
++def test_legacy_reply_without_proof_retains_composer_clear_shortcut(monkeypatch):
++    browser, page, _ = browser_fixture(monkeypatch, original=False)
++    page.on_click = lambda: None
++
++    assert browser.reply(PARENT_URL, COPY) is None
++    assert browser._test_clock.polls == 1 and len(page.clicks) == 1

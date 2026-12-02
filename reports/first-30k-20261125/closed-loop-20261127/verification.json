@@ -1,0 +1,51 @@
+{
+  "at": "2026-11-27T04:51:21.546196+00:00",
+  "checks": {
+    "suite_exit_zero": true,
+    "suite_no_sockets": true,
+    "examples_seven": true,
+    "examples_no_sockets": true,
+    "suite_hashes_match_current": true,
+    "examples_hashes_match_current": true,
+    "shared_code_and_policy_preserved": true,
+    "whitespace_clean:reports/first-30k-20261125/morning_shift.py": true,
+    "whitespace_clean:reports/first-30k-20261125/morning_analysis.py": true,
+    "whitespace_clean:tests/test_morning_shift.py": true,
+    "tracked_scoped_docs_diff_check": true
+  },
+  "source_hashes": {
+    "reports/first-30k-20261125/morning_shift.py": "63d0d11b6f7d9bca09b0abe16a83ebc6196c9bdb71248027e93629fdfe5f5105",
+    "reports/first-30k-20261125/morning_analysis.py": "b3e16884135c41661aac3d2af1443f03a1a78458b77ccdb98454b8fd4207f53b",
+    "tests/test_morning_shift.py": "ae546549c77dcc2bf7510e407000936cf2c07f461e1e66d860b6b1eb3e19c450"
+  },
+  "shared_preservation": {
+    "app/features/threads/growth/browser.py": true,
+    "reports/first-30k-20261125/continuous.py": true,
+    "reports/first-30k-20261125/continuous-policy.json": true
+  },
+  "ast_parse": "passed",
+  "runtime_readonly_snapshot": {
+    "storage/db/config/morning_shift_state.json": {
+      "exists": true,
+      "sha256": "1d382814198012a55cf82f9d716130ed313499ca402e064849d34f54d1717af5"
+    },
+    "reports/first-30k-20261125/continuous-state.json": {
+      "exists": true,
+      "sha256": "ad21441526d7268130f03eb0f2b106e97bcd0d1feb50b1b0d66e53458b735b4e"
+    },
+    "metadata": {
+      "started_at": "2026-11-27T01:41:36.776338+00:00",
+      "ends_at": "2026-11-27T05:41:36.776086+00:00",
+      "shopee_sent": 3,
+      "store_sent": 0,
+      "ready_phase": null
+    },
+    "baseline_pid4152400_exists": true
+  },
+  "runtime_note": "Metadata is read-only; no new-code runtime integration was exercised.",
+  "lint": {
+    "command": "venv/bin/ruff check --no-cache reports/first-30k-20261125/morning_shift.py reports/first-30k-20261125/morning_analysis.py tests/test_morning_shift.py",
+    "observed_output": "All checks passed!",
+    "exit_code": 0
+  }
+}

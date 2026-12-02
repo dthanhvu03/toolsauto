@@ -1,0 +1,203 @@
+{
+  "plan": "PLAN-194",
+  "trigger": "owner_continuation",
+  "started_at": "2026-11-26T02:00:51Z",
+  "cycle_result": "owner_authorized_linkless_ai_community_comment_posted_verified",
+  "status_snapshot": {
+    "at": "2026-11-26T02:08:35.048184+00:00",
+    "status": "blocked",
+    "blocked": [
+      "campaign_spacing",
+      "configured_spacing",
+      "cycle_action_already_claimed"
+    ],
+    "public_action_allowed": false,
+    "research_allowed": true,
+    "readonly_metrics_allowed": true,
+    "campaign_actions_24h": 2,
+    "campaign_cap_24h": 3,
+    "next_spacing_eligible_at": "2026-11-26T02:53:15.484000+00:00",
+    "campaign_attempts": 2,
+    "runtime": {
+      "checks": {
+        "growth_disabled": true,
+        "old_agents_stopped": true,
+        "account_active": true,
+        "role_enabled": true,
+        "profile_unlocked": true,
+        "outside_quiet_hours": true,
+        "hour_quota": true,
+        "day_quota": true,
+        "configured_spacing": false
+      },
+      "blocked": [
+        "configured_spacing"
+      ],
+      "posts_last_hour": 1,
+      "posts_last_24h": 2,
+      "author_cooldown_days": 14
+    },
+    "realized_net_vnd": null,
+    "note": "Readiness is not revenue; target remains pending until attributable settled receipts and all costs are verified."
+  },
+  "metrics_snapshot": {
+    "at": "2026-11-26T02:08:35.197255+00:00",
+    "source": "p30k_cb_20261125",
+    "cashbot": {
+      "source_customers": 0,
+      "created_links": 0,
+      "recorded_non_rejected_orders": 0,
+      "orders_with_approved_or_settled_conversion": 0
+    },
+    "store": {
+      "customers": 158,
+      "delivered_orders_7d": 8,
+      "paid_promotion": "held_by_policy"
+    },
+    "realized_net_vnd": null,
+    "errors": [],
+    "notes": [
+      "Source is first-touch/new users only and now shared across the campaign, not per-post or causal attribution.",
+      "Historical balances/topups/pending commissions are not new profit; no settled campaign net is inferred."
+    ]
+  },
+  "public_actions": 1,
+  "claims": 1,
+  "action_slots": [
+    "p30k194-b535b26854b339c6a8ed8e8b"
+  ],
+  "owner_scope": {
+    "cashbot": true,
+    "ai_pass_store": true,
+    "mode": "contextual non-promotional community participation; buyer-help promotion separate",
+    "store_sales_hold": true
+  },
+  "observations": {
+    "owned_post": {
+      "url": "https://www.threads.com/@us28qt/post/DgKnOdxmJRP",
+      "visible_replies": [],
+      "reply_count": null,
+      "view_count": null,
+      "note": "No public reply cards shown in inspected UI; no explicit numeric zero inferred."
+    },
+    "identity": {
+      "profile": "https://www.threads.com/@us28qt",
+      "observed_controls": [
+        "Edit profile",
+        "Insights"
+      ],
+      "author": "us28qt"
+    },
+    "feed": {
+      "url": "https://www.threads.com/",
+      "sort": "For you",
+      "distinct_cards_inspected": 9,
+      "queries": [],
+      "topics": [
+        "Shopee shipping",
+        "gift suggestions",
+        "AI vibe coding C/C++",
+        "acne question skipped",
+        "power bank question",
+        "gold investing skipped",
+        "salary joke skipped",
+        "menswear request",
+        "dishwashing joke"
+      ]
+    },
+    "target": {
+      "url": "https://www.threads.com/@chau.chou.jpg/post/DgKEuKuEnv3",
+      "parent_text": "@meta.ai nếu đã vibe coding thì có nên dùng C/C++ để phát triển hệ thống backend không",
+      "parent_sha256": "83361f6fda6a8cbea8321efe6909dbdcf91d9b31e523f7d03b4da13a5591e1f5",
+      "context_read_at": "2026-11-26T02:06:24.010Z",
+      "visible_likes": 13,
+      "visible_replies_before": 13,
+      "visible_replies_after": 14,
+      "note": "Reply delta includes our own new comment; no external engagement inferred.",
+      "conversation_sort": "Top",
+      "top_level_replies_read": 8,
+      "reply_sources": [
+        "https://www.threads.com/@meta.ai/post/DgKEv4jjEIp",
+        "https://www.threads.com/@giangpham.gif/post/DgKpP_8H6dH",
+        "https://www.threads.com/@trungngoc.nguyen.7777/post/DgKVThqFODb",
+        "https://www.threads.com/@vig.nk_/post/DgL6-5Hkh77",
+        "https://www.threads.com/@open_tired/post/DgKg411E8F4",
+        "https://www.threads.com/@lone._.rock/post/DgKOWcrkqbR",
+        "https://www.threads.com/@singmeblue.th/post/DgK1l2GgcxI",
+        "https://www.threads.com/@archi_mae_/post/DgKGZaTkyKu"
+      ]
+    },
+    "comment": {
+      "url": "https://www.threads.com/@us28qt/post/DgL_rjyCdtl",
+      "text": "vibe coding mà con trỏ trỏ đi đâu thì chưa biết 🥲",
+      "author": "us28qt",
+      "caption_sha256": "c1a2c223f016d24925cbbe956b1d45ad82f6a60aa54d28585b2d6eb7466f07a1",
+      "readback_at": "2026-11-26T02:08:15.484Z",
+      "verified_after_reload": true,
+      "own_likes_label": "Like",
+      "likes": null,
+      "replies": null,
+      "rank": null,
+      "per_comment_attributed_customers": null,
+      "revenue": null
+    }
+  },
+  "execution": {
+    "claim": {
+      "slot": "p30k194-b535b26854b339c6a8ed8e8b",
+      "kind": "p30k194_comment",
+      "ref": "PLAN-194",
+      "status": "claimed_unknown",
+      "created_at": "2026-11-26T02:06:59.818188+00:00",
+      "target_url": "https://www.threads.com/@chau.chou.jpg/post/DgKEuKuEnv3",
+      "parent_sha256": "83361f6fda6a8cbea8321efe6909dbdcf91d9b31e523f7d03b4da13a5591e1f5",
+      "caption_sha256": "c1a2c223f016d24925cbbe956b1d45ad82f6a60aa54d28585b2d6eb7466f07a1",
+      "author_hash": "7f29028b0d81f22516a29608f03f968b8aec9b1181b6c39c351884ffe8f6936a",
+      "submit_permitted": true,
+      "submit_budget": 1
+    },
+    "record": {
+      "status": "posted_verified",
+      "slot": "p30k194-b535b26854b339c6a8ed8e8b",
+      "post_url": "https://www.threads.com/@us28qt/post/DgL_rjyCdtl",
+      "submit_again": false
+    },
+    "single_cua_submit": true,
+    "temporary_tabs_closed_in_finally": true,
+    "private_inbox_accessed": false,
+    "independent_codex_review": "Approved exact contextual pointer joke; no fake experience/product claim; main sole sender."
+  },
+  "next_work": {
+    "before_public_action": "Respect spacing; next eligible at least 09:53:15VN and all stricter runtime guards.",
+    "priority": "Read actual replies/counters on verified comment and owned trial; rotate Cashbot shopping/saving audience next.",
+    "next_queries": [
+      "phí ship shopee",
+      "xin link shopee"
+    ],
+    "store": "Continue linkless AI/work/study community participation and genuine-question triage; no Store sales claims or link until hold resolved.",
+    "unattended_execution_verified": false
+  },
+  "configuration": {
+    "automation_id": "plan-194-cashbot-acquisition",
+    "same_thread": true,
+    "cadence": "FREQ=MINUTELY;INTERVAL=30",
+    "status": "ACTIVE",
+    "before": {
+      "plan_sha256": "2035013651f0160bffe81a3855727ceff5c76a335076142ef76753d9fb3402ad",
+      "policy_sha256": "9a85076588ab72e7cfa49c529b4b88dd0c71b302f7e3994e107a8c2d513cb479",
+      "prompt_sha256": "ef6d761d937a117286d0a3ad7a76efbd7d18d88a40b9a4b6649f7868aaaad7e6",
+      "state_sha256": "54cc3544a0601e54dc2b70b0120a6cb93fa3774ab8b482a3a29fa84a32f6ea9d"
+    },
+    "after_policy_sha256": "9647fb82c8b4c4943a202228eb54f68c7ebec961121813b1f59e5966760ce6a0",
+    "prepared_prompt_sha256": "efc69a482c198badc461bb1134f9a9c0e87f27521794027e41b569eafa4c2e34",
+    "saved_prompt_sha256": "07be3d792770446533320aa7bf4fcd5a58f857f95e79358ab7dc42d5fd8f9c7f",
+    "native_prompt_trims_final_newline": true,
+    "limits_unchanged": true
+  },
+  "verification": {
+    "guard_test_command": "wsl -d Ubuntu -e /home/vu/toolsauto/venv/bin/python -m pytest /home/vu/toolsauto/tests/test_first30k_continuous.py -q",
+    "guard_test_output": ".........................................................                [100%]\n57 passed in 2.09s",
+    "guard_test_exit": 0
+  },
+  "finished_at": "2026-11-26T02:09:16.328Z"
+}

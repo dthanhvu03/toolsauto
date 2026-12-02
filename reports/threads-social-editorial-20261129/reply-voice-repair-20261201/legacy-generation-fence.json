@@ -1,0 +1,566 @@
+{
+  "at_vn": "2026-12-01T12:26:17.458684+07:00",
+  "old_generation_held_count": 111,
+  "old_generation_approved": 31,
+  "old_generation_draft": 80,
+  "current_generation_count": 0,
+  "legacy_actions_untouched": true,
+  "unknown_preserved": true,
+  "held_actions": [
+    {
+      "action_key": "opener:us28qt:DgWiFhvgX_A",
+      "state": "draft",
+      "text": "hai cục bông gòn đúng là trạm sạc sau giờ làm 😭"
+    },
+    {
+      "action_key": "opener:us28qt:DgWiC1QI6Cw",
+      "state": "draft",
+      "text": "Oscar, Quả cầu vàng rồi thêm nhân viên của tháng nữa là đủ bộ =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgWgALLAiQu",
+      "state": "draft",
+      "text": "Nghe lời khai xong phải vẽ lại sơ đồ gia phả =))))"
+    },
+    {
+      "action_key": "opener:us28qt:DgWkeIqgdjA",
+      "state": "draft",
+      "text": "Mời đông đủ thế này là bữa trưa thành tiệc luôn rồi 😂"
+    },
+    {
+      "action_key": "opener:us28qt:DgWkEVgExvS",
+      "state": "draft",
+      "text": "Nghỉ đông 2 tuần full lương nghe hấp dẫn ghê. Vị trí này đang ưu tiên quay chụp, edit hay design hơn vậy?"
+    },
+    {
+      "action_key": "opener:us28qt:DgWj0NaAV9p",
+      "state": "draft",
+      "text": "Gà chưa lên mâm nhưng nước chấm đã đi trước mở đường rồi 🤣"
+    },
+    {
+      "action_key": "opener:us28qt:DgWoLiOE5xL",
+      "state": "draft",
+      "text": "Không kết bạn trên mạng đâu có nghĩa là không hợp tác ở chỗ làm. Đồng nghiệp vẫn có thể làm việc ăn ý mà không cần biết tối qua nhau đăng gì chứ 🥲"
+    },
+    {
+      "action_key": "opener:us28qt:DgU5YW-HzTR",
+      "state": "draft",
+      "text": "Cà phê một mình được cái muốn ngồi im thì cứ ngồi im, không phải nghĩ chuyện để nói ☕"
+    },
+    {
+      "action_key": "opener:us28qt:DgWoIB3k3Hz",
+      "state": "draft",
+      "text": "Mạnh dạn thì nên, nhưng riêng vụ ngại nhắn cho người yêu cũ lúc 2 giờ sáng thì cứ giữ nguyên sự ngại đó =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgWqmS1lXxr",
+      "state": "draft",
+      "text": "Có thử thu lúc bật quạt chưa, mic có bị lẫn tiếng gió nhiều không? Tò mò khoản này nhất."
+    },
+    {
+      "action_key": "opener:us28qt:DgVk4iGE1O4",
+      "state": "draft",
+      "text": "Mấy chục view với khách chưa đều nghe nản thật. Nhưng một đoạn khởi đầu chông chênh chưa đủ kết luận là chọn sai đâu. Mong sáng mai tỉnh dậy thấy nhẹ lòng hơn một chút 😪"
+    },
+    {
+      "action_key": "opener:us28qt:DgWgispmqQI",
+      "state": "draft",
+      "text": "400k cao hay thấp còn tùy view trung bình, công quay dựng và yêu cầu của từng booking nữa, chỉ gần 50k follow thì chưa đủ để chốt đâu. Nhớ ghi rõ số lần sửa, quyền dùng video chạy ads và điều khoản độc quyền trong báo giá để khỏi nhận một video mà ôm thêm cả đống việc."
+    },
+    {
+      "action_key": "opener:us28qt:DgUsvN7Ezki",
+      "state": "draft",
+      "text": "Review phim chưa biết mấy sao, riêng giấc ngủ chắc 5 sao rồi =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgVSPqNkh2E",
+      "state": "draft",
+      "text": "Đọc đến chữ “vẫn” là thấy bất lực rồi. Bao nhiêu cách giữ người, mà chẳng có cách nào giữ được Oda."
+    },
+    {
+      "action_key": "opener:us28qt:DgWrkuSgVaI",
+      "state": "draft",
+      "text": "Còn tùy ca với cách chia việc ở từng quán nữa á. Hỏi kỹ mỗi ca có mấy người, có phải vừa pha chế, thu ngân vừa dọn quán không, rồi giờ nghỉ thế nào. Ít người mà ôm nhiều việc thì dễ đuối lắm."
+    },
+    {
+      "action_key": "opener:us28qt:DgWtjY1klri",
+      "state": "draft",
+      "text": "Video AI với edit video đúng là combo đang có nhiều đất diễn ghê."
+    },
+    {
+      "action_key": "opener:us28qt:DgWs-UkjybG",
+      "state": "draft",
+      "text": "Chúc Ngọc sớm có lời mời hợp tác đầu tiên 🥰 Thử ghim vài clip review tâm đắc nhất nè, brand ghé qua là xem được phong cách làm nội dung luôn."
+    },
+    {
+      "action_key": "opener:us28qt:DgWiU7Gk79X",
+      "state": "draft",
+      "text": "Tò mò vụ merch: họ dùng AI để lên ý tưởng thôi hay in thẳng hình AI ra bán luôn?"
+    },
+    {
+      "action_key": "opener:us28qt:DgWyLfsgUW6",
+      "state": "draft",
+      "text": "Đang vui vì được khen mà bị mắng một tràng thì tụt mood thật 🥲 Có gì không vừa ý cũng nên nói chuyện đàng hoàng chứ."
+    },
+    {
+      "action_key": "opener:us28qt:DgSzG7bE6X0",
+      "state": "draft",
+      "text": "Mình nghĩ nằm ở cách đối xử hơn là năm sinh. Nuôi con không có nghĩa là luôn đúng, còn con không đồng ý cũng chưa chắc là hỗn. Cứ lấy vai vế chặn lời thì khó mà nói chuyện với nhau được."
+    },
+    {
+      "action_key": "opener:us28qt:DgWyIjik0fp",
+      "state": "draft",
+      "text": "“2 trong 1” là set gồm hai món hay một set mặc được hai kiểu vậy shop?"
+    },
+    {
+      "action_key": "opener:us28qt:DgW0PFBEnb9",
+      "state": "draft",
+      "text": "Mic này có bắt nhiều tiếng gõ phím không nhỉ? Livestream mà bàn phím giành luôn vai chính thì hơi căng =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgWyzRLjmkH",
+      "state": "approved",
+      "text": "Team Flora từ bé tới lớn luôn, vibe dịu dàng mà phép thuật cây cỏ nhìn mê xỉu ✨"
+    },
+    {
+      "action_key": "opener:us28qt:DgWykmokpy1",
+      "state": "draft",
+      "text": "Cái “có tâm” khó đo quá, nên lúc nói chuyện cứ kéo về đầu việc, thời gian và yêu cầu cụ thể. Xem lại phần việc đã thỏa thuận rồi có thể nói: “Tôi muốn tập trung điều hành xe và đề xuất bàn giao phần quảng cáo trong thời gian hai bên thống nhất. Nếu vẫn cần tôi kiêm cả hai, tôi muốn trao đổi lại khối lượng việc và mức lương.” Chuẩn bị sẵn những việc đang làm sẽ dễ trao đổi hơn."
+    },
+    {
+      "action_key": "opener:us28qt:DgW39ITEzUv",
+      "state": "draft",
+      "text": "Đoạn khỏi phải xin mẹ tiền tiêu Tết nghe có động lực ghê =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgW36U_DkKE",
+      "state": "draft",
+      "text": "Tầm này mà dắt xe ra đường đi cày đúng là thử thách nghị lực luôn =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgW4QqhIyt1",
+      "state": "draft",
+      "text": "Lưu prompt với seed là cứu tinh luôn, nhất là mấy đợt clip cắn xu hướng muốn nhân bản thêm góc mới để test. Không lưu lại đúng kiểu mò lại từ đầu trong vô vọng =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgW27mkGAZH",
+      "state": "draft",
+      "text": "Muốn tạo video từ chữ/ảnh hay chỉnh clip có sẵn như cắt ghép, thêm phụ đề vậy? Hai kiểu này chọn tool khác nhau á."
+    },
+    {
+      "action_key": "opener:us28qt:DgWz8pWHULr",
+      "state": "draft",
+      "text": "Mời nhiệt tình vậy thì cho mình ké một miếng pizza với 😍"
+    },
+    {
+      "action_key": "opener:us28qt:DgW9KFugZcm",
+      "state": "draft",
+      "text": "Đi làm lại mà được kiểm tra sức khoẻ luôn thì đúng là thêm một điểm cộng 🥰"
+    },
+    {
+      "action_key": "opener:us28qt:DgWyK6CE2rf",
+      "state": "draft",
+      "text": "Mình nghĩ phần khó là chọn kể gì, bỏ gì. Chọn vài kinh nghiệm sát với vị trí rồi nói rõ mình đã làm được gì sẽ giúp câu giới thiệu có trọng tâm hơn."
+    },
+    {
+      "action_key": "opener:us28qt:DgW70nikvb7",
+      "state": "draft",
+      "text": "Cây thông 60cm mà gánh không khí Noel cho cả góc nhà =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgW_lxlkuqH",
+      "state": "draft",
+      "text": "Mô tả khá rõ phần việc và thời gian rồi, chỉ còn mức lương thỏa thuận là ứng viên khó cân nhắc nhanh thôi 😅"
+    },
+    {
+      "action_key": "opener:us28qt:DgW_wDmH1j6",
+      "state": "draft",
+      "text": "Phần canxi có bác sĩ tư vấn theo tuổi và nhu cầu của bé không ạ? Nên ghi rõ chỗ này để người đọc không áp dụng nguyên lịch cho bé khác."
+    },
+    {
+      "action_key": "opener:us28qt:DgW8hQ2iZva",
+      "state": "draft",
+      "text": "Người về rồi mà thực đơn vẫn ở Nhật =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgXCOonkiii",
+      "state": "draft",
+      "text": "Nếu muốn vừa làm vừa học nghề, có thể thử tìm chỗ tuyển phụ điện nước hoặc điện lạnh có hướng dẫn người mới. Đang tiện đi làm ở khu vực nào của Hà Nội?"
+    },
+    {
+      "action_key": "opener:us28qt:DgXCH20jjOQ",
+      "state": "draft",
+      "text": "Vía hỏi học tới rồi, chúc vía chốt khoá cũng kéo tới luôn 😎"
+    },
+    {
+      "action_key": "opener:us28qt:DgXCGcZlm-9",
+      "state": "draft",
+      "text": "Màu đồng bộ nhìn gọn mắt ghê, tách áo với chân váy ra chắc vẫn phối được nhiều kiểu. Set này đi làm rồi ghé gặp bạn cũng hợp thật."
+    },
+    {
+      "action_key": "opener:us28qt:DgXE5Myko68",
+      "state": "draft",
+      "text": "Thử chia nhỏ ra xem: hôm nay chỉ quay 3 cảnh đóng gói, mai mới dựng. Đặt mục tiêu “có clip trước đã”, chứ nghĩ tới cả một video hoàn chỉnh là dễ ngại bắt đầu 🥲"
+    },
+    {
+      "action_key": "opener:us28qt:DgXDgWtALYR",
+      "state": "draft",
+      "text": "Nhiều khi lướt lại kho video cũ trong máy thấy cảm xúc hơn hẳn lúc cố vác máy ra quay mới =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgXCf8aEo2V",
+      "state": "draft",
+      "text": "Thêm độ dài video với số vòng chỉnh sửa nữa là mọi người dễ cân đối mức 200–400K hơn đó."
+    },
+    {
+      "action_key": "opener:us28qt:DgXHglfn1m3",
+      "state": "draft",
+      "text": "Hiểu rõ mình đang chịu thiệt mà vẫn khó dừng lại, chắc mệt lắm. Giữ lại tiền lo cho bản thân, bớt gánh chuyện của người khác cũng đâu phải ích kỷ. Mình cũng cần được sống ổn mà."
+    },
+    {
+      "action_key": "opener:us28qt:DgXHbJaGGrr",
+      "state": "draft",
+      "text": "Cả đoàn xe cũng dễ thương theo luôn, đọc thôi mà thấy ấm lòng lây 🥹💖"
+    },
+    {
+      "action_key": "opener:us28qt:DgU70w8mWdG",
+      "state": "draft",
+      "text": "“Khảo sát đối tác” thì hợp lý, còn làm HR nghẹn họng chắc không cần :))) Hỏi vị trí này tuyển mới hay thay người, rồi kỳ vọng cụ thể trong 3 tháng đầu là gì. Hai bên nói rõ được với nhau mới đáng đi tiếp."
+    },
+    {
+      "action_key": "opener:us28qt:DgXHKzQCeI4",
+      "state": "draft",
+      "text": "Vibe clean nhìn đơn giản mà font với nhịp chữ phải đúng gu lắm 🥲 Có 1–2 clip mẫu đính kèm brief chắc dễ đối chiếu portfolio hơn, chứ “sang hơn xíu” mỗi người lại hình dung một kiểu."
+    },
+    {
+      "action_key": "opener:us28qt:DgXG7kfj_ty",
+      "state": "draft",
+      "text": "Gắn thêm link TikTok mẫu với deadline cụ thể vào bài đi ạ. Ghi rõ phần nào cần custom cho công ty nữa, người làm nhìn mẫu sẽ dễ xem có nhận kịp không."
+    },
+    {
+      "action_key": "opener:us28qt:DgWTOplksK-",
+      "state": "approved",
+      "text": "Góc khuất của mấy việc sáng tạo: “sửa tí thôi” đôi khi là tên gọi dễ thương của “làm lại từ đầu” 🥲"
+    },
+    {
+      "action_key": "opener:us28qt:DgXMl-0khzE",
+      "state": "draft",
+      "text": "Tan ca xong còn ca đọc 70 tin nhắn nữa =))))"
+    },
+    {
+      "action_key": "opener:us28qt:DgXQs94kolV",
+      "state": "draft",
+      "text": "Học tiếng rồi chuẩn bị hồ sơ đến bước phỏng vấn mà bị từ chối chắc hụt hẫng lắm. Trung tâm có cùng xem lại các câu hỏi và phần trả lời hôm đó chưa, hay mới đưa ra hai hướng là phỏng vấn lại với học tiếp tiếng?"
+    },
+    {
+      "action_key": "opener:us28qt:DgWqhwcGhBq",
+      "state": "draft",
+      "text": "Tết tính sau, hôm nay cứ thở phào cái đã 😮‍💨 Chúc chặng tiếp theo nhẹ đầu hơn."
+    },
+    {
+      "action_key": "opener:us28qt:DgVI3FHEirE",
+      "state": "draft",
+      "text": "Hơn ở khoản giải thuật thi đấu thì có thể. Nhưng từ hai bài đó suy ra hơn người làm IT cả đời thì nhảy cóc hơi xa rồi =))) Chữ “hơn” ở đây đang gánh hơi nhiều."
+    },
+    {
+      "action_key": "opener:us28qt:DgXTSFlIOgD",
+      "state": "draft",
+      "text": "Vị trí này thiên về viết content hay lên hình nhiều hơn ạ?"
+    },
+    {
+      "action_key": "opener:us28qt:DgXP6Iyk_Aj",
+      "state": "draft",
+      "text": "Cho nó tự sinh tồn, nó cho chủ tập sinh tồn với nửa limit còn lại =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgXINEOoxSG",
+      "state": "draft",
+      "text": "“Mỗi vậy hihi” mà riêng khoản bỏ đồ ngọt, bỏ ăn vặt đã thấy không đơn giản rồi 😭"
+    },
+    {
+      "action_key": "opener:us28qt:DgXWN9Tklp8",
+      "state": "draft",
+      "text": "Khoan chốt lúc đang tự chê mình đã =))) Đâu cần hôm nào cũng phải đẹp đúng phong độ, chuyện làm thon cứ cân nhắc từ từ."
+    },
+    {
+      "action_key": "opener:us28qt:DgVCYogE9Jk",
+      "state": "draft",
+      "text": "2m5 là riêng tiền phòng hay đã gồm điện nước rồi ạ? Ghi thêm phường/quận gần UTE nữa thì mọi người dễ giới thiệu đúng khu hơn."
+    },
+    {
+      "action_key": "opener:us28qt:DgXVzE1EivV",
+      "state": "draft",
+      "text": "Măng rô bé tí mà độ phiền thì không hề nhỏ 🥲 Mắc vào tay áo một cái là mùa lạnh hết lãng mạn."
+    },
+    {
+      "action_key": "opener:us28qt:DgXhS72E7c_",
+      "state": "draft",
+      "text": "Câu này nghe buồn thật. Phòng trọ bốn bức tường lúc gần 9h tối chắc im đến mức tiếng chìa khóa mở cửa cũng nghe rõ."
+    },
+    {
+      "action_key": "opener:us28qt:DgXkxNbBSkv",
+      "state": "draft",
+      "text": "Mốc “tính bằng giờ” đã gồm cả lên kịch bản và duyệt sửa chưa? Tò mò nhất là cách giữ đúng sản phẩm, đúng giọng thương hiệu khi làm nhiều mẫu để test."
+    },
+    {
+      "action_key": "opener:us28qt:DgXkqkmm__H",
+      "state": "draft",
+      "text": "Nêu rõ tiêu chí video đạt yêu cầu và mức trả mỗi video sẽ giúp CLB, cá nhân dễ cân nhắc tham gia hơn."
+    },
+    {
+      "action_key": "opener:us28qt:DgXhrrHmdqo",
+      "state": "draft",
+      "text": "Cái “thua” nằm ở chọn cảnh hay nhịp cắt vậy? Tò mò nếu lấy bản AI dựng làm nháp rồi sửa tiếp thì có còn tiết kiệm thời gian không?"
+    },
+    {
+      "action_key": "opener:us28qt:DgXnPwBHzck",
+      "state": "draft",
+      "text": "Lộ trình đi từ kiến thức cơ bản đến nghiệp vụ thực tế nghe khá hợp với người mới bắt đầu. Phần bài tập và tài liệu sau buổi học có được hỗ trợ kỹ không ạ?"
+    },
+    {
+      "action_key": "opener:us28qt:DgXnCfYkxVi",
+      "state": "draft",
+      "text": "Nội quy phòng ngủ: áp dụng với tất cả, trừ Jungkook =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgXnHJ5Fotk",
+      "state": "draft",
+      "text": "Nghe như đang bị kéo về hai phía: đi làm thì uất ức vì lịch trực dày, ở nhà lại sợ stress. Cảm giác chưa có lựa chọn nào nhẹ lòng thật sự."
+    },
+    {
+      "action_key": "opener:us28qt:DgXqq_9H5CK",
+      "state": "approved",
+      "text": "Gần nhà, hết giờ là về, không OT — nghe như tin vui cho hệ ngán cảnh tan làm kẹt xe 🤭"
+    },
+    {
+      "action_key": "opener:us28qt:DgXUfdBGuy4",
+      "state": "approved",
+      "text": "Nghe mô tả thì thử tìm nhóm đỏ gạch pha hồng đất hoặc đỏ nâu hồng á, kiểu trầm mà vẫn có sắc hồng. Nhớ swatch dưới ánh sáng tự nhiên nha, màu son lên môi mỗi người có thể lệch kha khá."
+    },
+    {
+      "action_key": "opener:us28qt:DgXszLiEsUF",
+      "state": "approved",
+      "text": "Vừa đi làm vừa lo hết 3 tháng có được giữ lại không chắc mệt lắm. Có thể thử xin người hướng dẫn góp ý sớm xem mình đang làm ổn ở đâu, cần cải thiện gì, đỡ phải tự đoán rồi trách mình. Có hôm khóc trên xe bus cũng không có nghĩa là mình không đủ khả năng đâu."
+    },
+    {
+      "action_key": "opener:us28qt:DgXyvx9ExsZ",
+      "state": "approved",
+      "text": "Mức ghi trên là lương cứng hay tổng thu nhập khi đạt KPI vậy ạ? Mỗi ca làm mấy tiếng?"
+    },
+    {
+      "action_key": "opener:us28qt:DgX0rVoD85P",
+      "state": "approved",
+      "text": "Ủng hộ live performance luôn, quay trọn bài để còn nghe đi nghe lại trong lúc chờ album =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgXyg8Ikwnw",
+      "state": "approved",
+      "text": "Cái mệt sau giờ làm nó ăn luôn cả phần sáng tạo =))) Tối nay chỉ cần note lại một ý tưởng trong điện thoại thôi, mai đỡ phải bắt đầu từ số 0 là đã thắng rồi."
+    },
+    {
+      "action_key": "opener:us28qt:DgWgAOqEnSB",
+      "state": "draft",
+      "text": "Chưa tới nơi mà tinh thần đã quay xe trước rồi 🥲"
+    },
+    {
+      "action_key": "opener:us28qt:DgX4xyQk6pU",
+      "state": "approved",
+      "text": "Lợi ích kép, thử thách cũng kép: sáng nhớ mang bình đi, chiều nhớ mang bình về =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgX4NyakiX_",
+      "state": "approved",
+      "text": "Sắp xếp lại cả cuộc đời nghe hơi căng, dọn được góc bàn trước đã =))) Khởi đầu mới cũng có thể bé xíu vậy thôi."
+    },
+    {
+      "action_key": "opener:us28qt:DgX4WqpGaQo",
+      "state": "approved",
+      "text": "Bộ ba rửa mặt, chống nắng, dưỡng da đúng kiểu tối giản mà khó bỏ món nào 😆 Chúc rinh được quà BEPLAIN 🌼"
+    },
+    {
+      "action_key": "opener:us28qt:DgX16sNEytN",
+      "state": "draft",
+      "text": "Pass sách để rước album về, tiền vẫn loanh quanh trong hệ đam mê =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgXaqh4mN0l",
+      "state": "draft",
+      "text": "Giai đoạn idol đăng mỗi dấu chấm cũng thấy dễ thương =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgX8Lxkk9GI",
+      "state": "draft",
+      "text": "Nghe hát, nghe xàm, đi ăn rồi quấn quýt… tuyển đồng đội mà đọc ra tiêu chí người yêu luôn =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgYkIy3Eti0",
+      "state": "approved",
+      "text": "Lịch làm + OT trước đó căng quá 😭 Ngủ từ tối tới sáng mà vẫn muốn ngủ thêm, lại ngày nào cũng vậy thì nên đi khám sớm để tìm nguyên nhân. Chỉ qua mô tả này chưa biết có phải kiệt sức không, nhưng đừng cố gồng thêm lúc đang mệt thế."
+    },
+    {
+      "action_key": "opener:us28qt:DgXwz6DE1TY",
+      "state": "approved",
+      "text": "Lúc học thử, có thể nhờ ss nghe mình nói một đoạn ngắn rồi chỉ ra vài chỗ cần ôn lại N5–N4. Cũng tiện xem cách ss gợi ý lúc bí từ có hợp với mình không nữa."
+    },
+    {
+      "action_key": "opener:us28qt:DgYarrKE60f",
+      "state": "approved",
+      "text": "Đi bộ đi làm mà có nhạc hợp mood là tự nhiên quãng đường cũng thành một đoạn MV =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgYh2aCEtpx",
+      "state": "approved",
+      "text": "Gemini tự chọn đoạn nào giữ, đoạn nào bỏ luôn hay vẫn cần chỉ kỹ trong prompt? Phần này mà hiểu đúng ý người quay thì đỡ công thật."
+    },
+    {
+      "action_key": "opener:us28qt:DgYbcjxExX2",
+      "state": "approved",
+      "text": "Máy mạnh cứu tốc độ render, có biên kịch thì editor đỡ kiêm nghề đọc suy nghĩ của sếp =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgYa_oEiiBq",
+      "state": "approved",
+      "text": "Cho năm cũ lên hình vài giây nữa, dù gì cũng đồng hành cả năm rồi =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgYsSLRE4Xj",
+      "state": "approved",
+      "text": "Nạp bún riêu trước, nạp việc sau =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgYsOkxE9IA",
+      "state": "approved",
+      "text": "Có thêm lãi suất, kỳ hạn với bảng minh họa tổng tiền phải trả thì dễ cân nhắc hơn."
+    },
+    {
+      "action_key": "opener:us28qt:DgXwCilEqci",
+      "state": "approved",
+      "text": "Lịch trống, ví trống, được cái cả hội đồng bộ tuyệt đối =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgYKJ9OkyWV",
+      "state": "approved",
+      "text": "Script ghi luôn mỗi đoạn cần cảnh gì thì lúc dựng đỡ màn “ý thì có mà footage đâu” =))) Mỗi video thử một cách kể cũng được, vừa làm vừa tìm ra nhịp riêng."
+    },
+    {
+      "action_key": "opener:us28qt:DgYpCEPnzYR",
+      "state": "approved",
+      "text": "Hóng “cơm cháo” nhưng không đặt deadline =))) có thì vui ké, không có vẫn mong hai người an vui 💕"
+    },
+    {
+      "action_key": "opener:us28qt:DgXdFHiAt2K",
+      "state": "approved",
+      "text": "Cold brew đen hay có thêm đường/sữa, trà nhãn lài size gì nữa? Muốn cộng sát còn thiếu mấy chi tiết này, khoan mở phiên tòa xét xử bữa tối đã =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgXLTbnGjrr",
+      "state": "approved",
+      "text": "Hay dành một buổi chụp ảnh đôi kỉ niệm 14 năm 🥹 Đến mốc 28 năm quay lại chụp đúng dáng cũ, tự nhiên có dự án dài hạn luôn =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgXgnntH3Ml",
+      "state": "approved",
+      "text": "Tự lo được cho mình không có nghĩa là phải quen ngay với việc xa nhà đâu. Nếu lịch học vẫn 2 buổi/tuần và đi lại ổn thì ở nhà cũng hợp lý mà. Khi cần ở gần trường hơn, có thể thử ở lại vài hôm mỗi đợt để quen dần, không cần ép mình thích nghi một phát."
+    },
+    {
+      "action_key": "opener:us28qt:DgYyidZAEMC",
+      "state": "approved",
+      "text": "Một phần quà sáng, hai phần động lực đi làm =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgYlcu3E68m",
+      "state": "approved",
+      "text": "Tháng cuối năm rồi, mong những điều còn dang dở cũng kịp có một cái kết thật êm 🍀"
+    },
+    {
+      "action_key": "opener:us28qt:DgYz9Ccjmt3",
+      "state": "approved",
+      "text": "Bé lên ý tưởng, mẹ lo làm video =))) Nghỉ phép mà nhận thêm việc, được cái mục tiêu về thăm ông bà ngoại nghe cưng quá 🥰"
+    },
+    {
+      "action_key": "opener:us28qt:DgY4snJDcq_",
+      "state": "approved",
+      "text": "Waffle việt quất thêm mật ong, nghe thôi đã muốn xin một miếng rồi =))) Chúc hôm nay đi làm vui, tan ca đúng giờ 🫐"
+    },
+    {
+      "action_key": "opener:us28qt:DgXejgllPxG",
+      "state": "approved",
+      "text": "30t chưa muộn đâu. Nếu mới tìm hiểu ngành và đang thích content, mình nghiêng về khóa nền tảng ngắn có bài tập và người sửa bài trước. Làm thử một dự án nhỏ để xem có thích cả quá trình tìm hiểu khách hàng, lên ý tưởng, sửa bài không. Còn đại học hay chứng chỉ thì cân thêm mục tiêu cần bằng, thời gian và chi phí có thể theo được. Khi chọn khóa, nên xem kỹ đề cương và cách giảng viên góp ý bài, đừng chỉ nhìn chứng chỉ."
+    },
+    {
+      "action_key": "opener:us28qt:DgXMgsaAV_l",
+      "state": "approved",
+      "text": "Đã nói được tặng rồi còn chốt thêm “mình không biết” cho chắc =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgYoDAmkp_l",
+      "state": "draft",
+      "text": "Gà kho mà rưới thêm nước kho lên cơm thì thử thách là giữ hộp cơm nguyên vẹn tới trưa =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgX3ovZH1pw",
+      "state": "draft",
+      "text": "Rồi giặt đồ, dọn nhà, nấu ăn với nằm đơ hồi pin được xếp vào khung giờ nào nữa =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgWMcOTkmb5",
+      "state": "draft",
+      "text": "Mở bằng “Ủa cũng đu chung nhà hả?” rồi hỏi thích idol từ hồi nào =))) Có sẵn keyring làm cái cớ rồi, cứ nói chuyện idol trước, làm quen tính sau."
+    },
+    {
+      "action_key": "opener:us28qt:DgY6j-JAAtw",
+      "state": "draft",
+      "text": "Kén chọn là một chuyện, gặp người diễn giỏi lại là chuyện khác =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgY37UHknBS",
+      "state": "draft",
+      "text": "Có thêm vài mẫu video với slide thì mọi người dễ hình dung phong cách hơn á."
+    },
+    {
+      "action_key": "opener:us28qt:DgXBf-EkzUv",
+      "state": "draft",
+      "text": "Gửi một cái ôm 🫂 Mong những ngày tới bên con có thật nhiều niềm vui. Nhớ chừa chút thời gian nghỉ cho mình nữa, người chăm con cũng cần được chăm mà 💛"
+    },
+    {
+      "action_key": "opener:us28qt:DgZGcoLEaje",
+      "state": "draft",
+      "text": "Đào tạo 5 ngày vẫn có lương luôn nè. Vị trí này làm tại văn phòng hay có cho làm online vậy ạ?"
+    },
+    {
+      "action_key": "opener:us28qt:DgZD13MI44f",
+      "state": "draft",
+      "text": "Nếu mục tiêu rõ ràng là về VN làm cty đa quốc gia thì Op1 thường có lợi thế hơn về mạng lưới cựu sinh viên và độ nhận diện trường trong khu vực. Op2 cho trải nghiệm sống và tính tự lập rất tốt, nhưng nên chọn đúng trường mạnh về ngành mình định học để khi về nước bằng cấp vẫn có sức nặng với tuyển dụng."
+    },
+    {
+      "action_key": "opener:us28qt:DgZIsmYj2bQ",
+      "state": "draft",
+      "text": "Ví dụ bàn phím điện thoại dễ hình dung thật =))) gõ vài chữ là thấy nó đoán từ tiếp theo y như vậy luôn."
+    },
+    {
+      "action_key": "opener:us28qt:DgZIl4CkrnV",
+      "state": "draft",
+      "text": "Tay nhanh hơn não đúng nghĩa luôn =))) chính chủ lên tiếng mà cũng không giải thích nổi thì fan chịu rồi."
+    },
+    {
+      "action_key": "opener:us28qt:DgY6_R7kiCU",
+      "state": "draft",
+      "text": "Mới bắt đầu thì làm quen trước với quy trình cơ bản: viết kịch bản (ChatGPT), tạo ảnh nhân vật với bối cảnh (Midjourney hoặc Leonardo), rồi mới dùng tool biến ảnh thành video (Runway, Pika, Luma). Cứ thử làm đoạn video ngắn vài giây trước cho quen luồng đã rồi tính tiếp."
+    },
+    {
+      "action_key": "opener:us28qt:DgZLGFHD3yw",
+      "state": "draft",
+      "text": "Đam mê nghe tiếng ting ting ngày nhận lương có được tính không =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgZLFclgfTI",
+      "state": "draft",
+      "text": "Đọc tới 7,8 triệu/show phải quay lại nhìn chữ “tạm” thêm lần nữa =)))"
+    },
+    {
+      "action_key": "opener:us28qt:DgZK0C5GmiM",
+      "state": "draft",
+      "text": "Bàn làm việc còn tan ca trước cả người =)))"
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "command": [
+    "/home/vu/toolsauto/venv/bin/python",
+    "-B",
+    "reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py",
+    "tests/test_threads_growth.py",
+    "tests/test_customer_acquisition.py",
+    "tests/test_customer_agent_runtime.py",
+    "tests/test_threads_social_policy.py",
+    "tests/test_threads_social_storage.py",
+    "tests/test_threads_context_reader.py",
+    "tests/test_threads_conversation.py",
+    "tests/test_threads_editorial.py",
+    "tests/test_threads_public_actions.py",
+    "tests/test_threads_social_config.py",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--tb=short",
+    "--junitxml=/home/vu/toolsauto/reports/threads-social-editorial-20261129/phase6-resume-20261129T220611-VN/pytest-final.xml"
+  ],
+  "pytest_exit": 1,
+  "modules": {
+    "tests.test_threads_growth": {
+      "passed": 368,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests.test_customer_acquisition": {
+      "passed": 140,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests.test_customer_agent_runtime": {
+      "passed": 8,
+      "failed": 3,
+      "skipped": 0
+    },
+    "tests.test_threads_social_policy": {
+      "passed": 87,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests.test_threads_social_storage": {
+      "passed": 85,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests.test_threads_context_reader": {
+      "passed": 61,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests.test_threads_conversation": {
+      "passed": 65,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests.test_threads_editorial": {
+      "passed": 34,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests.test_threads_public_actions": {
+      "passed": 97,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests.test_threads_social_config": {
+      "passed": 74,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "failures": [
+    "tests.test_customer_agent_runtime::test_scan_stops_after_two_consecutive_page_errors_and_closes_browser",
+    "tests.test_customer_agent_runtime::test_queue_reaches_eligible_row_after_hold_and_does_not_mutate_held_rows",
+    "tests.test_customer_agent_runtime::test_help_reply_without_legacy_metadata_never_gets_sales_link"
+  ],
+  "ast": "4 passed",
+  "ruff": {
+    "exit": 0,
+    "output": "All checks passed!\n"
+  },
+  "diff_check": {
+    "exit": 0,
+    "output": ""
+  },
+  "protected_unchanged": {
+    "app/features/threads/growth/browser.py": true,
+    "app/features/threads/growth/storage.py": true,
+    "app/features/threads/growth/social_storage.py": true,
+    "app/features/threads/growth/public_actions.py": true,
+    "app/features/threads/growth/config.py": true,
+    "app/core/settings.py": true,
+    "docs/GENZ_VOICE_FOUNDATION_V1.json": true,
+    "storage/db/config/threads_growth_accounts.json": true
+  },
+  "release_hashes": {
+    "app/features/threads/growth/worker.py": "276384fe6ee964b9c1866d7cc6e0cacd88028016afe77cc180b9b497c05d342a",
+    "app/features/threads/growth/runner.py": "5ec25a5c2a2de50b56a7e56c97771d8a572d513cb696a74a284219d6bf07519e",
+    "app/features/threads/growth/search_strategy.py": "cbb3bc8e8db6469eb09bae1d4ac4d69bfc54b9efa4fc5851246d1d514ebf972b",
+    "tests/test_threads_growth.py": "7d9e8fcacdf4d1aedf2c683cf93f767f6718a13cdaa3dee9eb3208309db8c858"
+  }
+}

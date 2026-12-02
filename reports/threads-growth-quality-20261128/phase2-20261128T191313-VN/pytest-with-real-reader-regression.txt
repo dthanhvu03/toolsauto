@@ -1,0 +1,48 @@
+........................................................................ [ 40%]
+........................................................................ [ 81%]
+...........................FFFFF                                         [100%]
+=================================== FAILURES ===================================
+_______ test_worker_submission_real_reader_failure_preserves_fence[goto] _______
+tests/test_threads_growth.py:2680: in test_worker_submission_real_reader_failure_preserves_fence
+    assert runner.storage.get_post_by_id(pid)["status"] == "submitting"
+E   AssertionError: assert 'unconfirmed' == 'submitting'
+E     
+E     - submitting
+E     + unconfirmed
+_ test_worker_submission_real_reader_failure_preserves_fence[eval_on_selector_all] _
+tests/test_threads_growth.py:2680: in test_worker_submission_real_reader_failure_preserves_fence
+    assert runner.storage.get_post_by_id(pid)["status"] == "submitting"
+E   AssertionError: assert 'unconfirmed' == 'submitting'
+E     
+E     - submitting
+E     + unconfirmed
+_____ test_worker_submission_real_reader_failure_preserves_fence[evaluate] _____
+tests/test_threads_growth.py:2680: in test_worker_submission_real_reader_failure_preserves_fence
+    assert runner.storage.get_post_by_id(pid)["status"] == "submitting"
+E   AssertionError: assert 'unconfirmed' == 'submitting'
+E     
+E     - submitting
+E     + unconfirmed
+_______ test_worker_submission_real_reader_failure_preserves_fence[json] _______
+tests/test_threads_growth.py:2680: in test_worker_submission_real_reader_failure_preserves_fence
+    assert runner.storage.get_post_by_id(pid)["status"] == "submitting"
+E   AssertionError: assert 'unconfirmed' == 'submitting'
+E     
+E     - submitting
+E     + unconfirmed
+______ test_worker_submission_real_reader_failure_preserves_fence[scroll] ______
+tests/test_threads_growth.py:2680: in test_worker_submission_real_reader_failure_preserves_fence
+    assert runner.storage.get_post_by_id(pid)["status"] == "submitting"
+E   AssertionError: assert 'unconfirmed' == 'submitting'
+E     
+E     - submitting
+E     + unconfirmed
+=========================== short test summary info ============================
+FAILED tests/test_threads_growth.py::test_worker_submission_real_reader_failure_preserves_fence[goto]
+FAILED tests/test_threads_growth.py::test_worker_submission_real_reader_failure_preserves_fence[eval_on_selector_all]
+FAILED tests/test_threads_growth.py::test_worker_submission_real_reader_failure_preserves_fence[evaluate]
+FAILED tests/test_threads_growth.py::test_worker_submission_real_reader_failure_preserves_fence[json]
+FAILED tests/test_threads_growth.py::test_worker_submission_real_reader_failure_preserves_fence[scroll]
+5 failed, 171 passed in 12.55s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1

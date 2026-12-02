@@ -1,0 +1,69 @@
+{
+  "plan": "PLAN-194",
+  "at": "2026-11-26T06:28:22.520530+00:00",
+  "owner_authorization": "oke vậy triển khai cho anh đi",
+  "operation": "native automation_update retarget SAME heartbeat after old chat session_turn_limit_exceeded; no manual scheduler TOML edit",
+  "before": {
+    "id": "plan-194-cashbot-acquisition",
+    "kind": "heartbeat",
+    "name": "PLAN-194 Store30k/1h + bot acquisition",
+    "status": "ACTIVE",
+    "rrule": "FREQ=MINUTELY;INTERVAL=5",
+    "target_thread_id": "01a2133b-afb9-7171-9ebd-82c08f739df4",
+    "created_at": 1795619783658,
+    "updated_at": 1795660433160,
+    "prompt_sha256": "07c7e7e517a27495a98812c871318c0d2516b22ba0e2f8056eeec38d0cbad0de"
+  },
+  "after": {
+    "id": "plan-194-cashbot-acquisition",
+    "kind": "heartbeat",
+    "name": "PLAN-194 Store30k/1h + bot acquisition",
+    "status": "ACTIVE",
+    "rrule": "FREQ=MINUTELY;INTERVAL=5",
+    "target_thread_id": "01a21676-4779-7ef3-bde0-5afa30572c3d",
+    "created_at": 1795619783658,
+    "updated_at": 1795674228448
+  },
+  "after_prompt_sha256": "07c7e7e517a27495a98812c871318c0d2516b22ba0e2f8056eeec38d0cbad0de",
+  "checks": {
+    "same_id": true,
+    "same_kind_name_status_cadence_created": true,
+    "new_target": true,
+    "exact_prompt_preserved": true,
+    "saved_prompt_matches": true,
+    "exactly_one_scheduler": true,
+    "policy_unchanged": true,
+    "closed_goal_unchanged": true,
+    "state_protected_fields_unchanged": true
+  },
+  "policy_sha256": "ddfbecaa43078d7aa6ec82ec0ba054bd1dd5ba025ef62c1957d14db2b851d1b3",
+  "closed_goal_sha256": "b8af378784d1bba90bb7679b1ac2aa5bb1ef7dee0bc2259bd13d203ffa4276c7",
+  "state_protected": {
+    "enabled": true,
+    "paused": false,
+    "history": [
+      {
+        "slot": "p30k194-b535b26854b339c6a8ed8e8b",
+        "kind": "p30k194_comment",
+        "ref": "PLAN-194",
+        "status": "posted",
+        "created_at": "2026-11-26T02:06:59.818188+00:00",
+        "target_url": "https://www.threads.com/@chau.chou.jpg/post/DgKEuKuEnv3",
+        "parent_sha256": "83361f6fda6a8cbea8321efe6909dbdcf91d9b31e523f7d03b4da13a5591e1f5",
+        "caption_sha256": "c1a2c223f016d24925cbbe956b1d45ad82f6a60aa54d28585b2d6eb7466f07a1",
+        "author_hash": "7f29028b0d81f22516a29608f03f968b8aec9b1181b6c39c351884ffe8f6936a",
+        "post_url": "https://www.threads.com/@us28qt/post/DgL_rjyCdtl",
+        "verified_at": "2026-11-26T02:08:15.484Z"
+      }
+    ],
+    "automation_id": "plan-194-cashbot-acquisition",
+    "target_status": "pending_not_achieved",
+    "new_realized_net_vnd": null,
+    "cycle_actions": {},
+    "meaningful_changes_reported": {}
+  },
+  "actual_scheduler_verification": "pending_new_target_heartbeat_with_tools_and_checkpoint",
+  "source_or_financial_config_changes": 0,
+  "public_claims_or_actions": 0,
+  "duplicate_scheduler_created": false
+}

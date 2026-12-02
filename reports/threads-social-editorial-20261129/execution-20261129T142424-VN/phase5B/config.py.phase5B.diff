@@ -1,0 +1,115 @@
+--- before/app/features/threads/growth/config.py
++++ app/features/threads/growth/config.py
+@@ -12,6 +12,7 @@
+ import logging
+ import os
+ from dataclasses import asdict, dataclass, field, replace
++from datetime import datetime, timedelta, timezone
+ from enum import Enum
+ from pathlib import Path
+ from typing import Dict, List, Optional, Tuple
+@@ -357,6 +358,91 @@
+     # (0 = không giới hạn). Mặc định dataclass tắt cả hai; giá trị thật đọc runtime_settings (mặc định bật bên dưới).
+     quiet_hours: str = ""
+     max_searches_per_scan: int = 0
++    # PLAN-201: inert until separately approved flags and an aware bounded pilot window.
++    social_enabled: bool = False
++    editorial_enabled: bool = False
++    social_pilot_start: str = ""
++    social_pilot_end: str = ""
++    social_post_times: str = "11:45,17:30,20:15"
++    social_originals_per_day: int = 3
++    social_openers_per_day: int = 3
++    social_continuations_per_day: int = 2
++    social_max_candidates_per_scan: int = 10
++    social_max_drafts_per_scan: int = 3
++    social_max_sources_per_scan: int = 4
++
++
++SOCIAL_LIMITS = {
++    "social_originals_per_day": 3,
++    "social_openers_per_day": 3,
++    "social_continuations_per_day": 2,
++    "social_max_candidates_per_scan": 10,
++    "social_max_drafts_per_scan": 3,
++    "social_max_sources_per_scan": 4,
++}
++SOCIAL_POST_SLOTS = ("11:45", "17:30", "20:15")
++
++
++def _pilot_window(cfg: WorkerConfig):
++    try:
++        if not isinstance(cfg.social_pilot_start, str) or not isinstance(cfg.social_pilot_end, str):
++            return None
++        start = datetime.fromisoformat(cfg.social_pilot_start.strip().replace("Z", "+00:00"))
++        end = datetime.fromisoformat(cfg.social_pilot_end.strip().replace("Z", "+00:00"))
++        if start.tzinfo is None or end.tzinfo is None:
++            return None
++        start, end = start.astimezone(timezone.utc), end.astimezone(timezone.utc)
++        return (start, end) if timedelta(0) < end - start <= timedelta(days=7) else None
++    except (ValueError, TypeError, OverflowError):
++        return None
++
++
++def pilot_adopted(cfg: WorkerConfig) -> bool:
++    """A valid configured pilot stays adopted after expiry or flags-off: never auto-revive old sales."""
++    return _pilot_window(cfg) is not None
++
++
++def social_post_slots(cfg: WorkerConfig) -> tuple[str, ...]:
++    """Approved initial test slots only; these are not measured optimal hours."""
++    if not isinstance(cfg.social_post_times, str):
++        return ()
++    slots = tuple(part.strip() for part in cfg.social_post_times.split(",") if part.strip())
++    if not slots or len(slots) != len(set(slots)) or not set(slots) <= set(SOCIAL_POST_SLOTS):
++        return ()
++    return slots
++
++
++def pilot_active(cfg: WorkerConfig, now: datetime) -> bool:
++    """Pure feature/window/config check; global role/login/quiet/send guards still apply."""
++    window = _pilot_window(cfg)
++    if window is None or not isinstance(now, datetime) or now.tzinfo is None:
++        return False
++    if type(cfg.social_enabled) is not bool or type(cfg.editorial_enabled) is not bool:
++        return False
++    if cfg.social_enabled is not True and cfg.editorial_enabled is not True:
++        return False
++    if not social_post_slots(cfg):
++        return False
++    if any(type(getattr(cfg, key)) is not int or not 0 <= getattr(cfg, key) <= cap for key, cap in SOCIAL_LIMITS.items()):
++        return False
++    return window[0] <= now.astimezone(timezone.utc) < window[1]
++
++
++def _social_limit(name: str, default: int, cap: int) -> int:
++    value = settings.get("growth." + name)
++    if value is None:
++        return default
++    if isinstance(value, str):
++        raw = value.strip()
++        if not raw or not raw.lstrip("+-").isdigit() or raw in {"+", "-"}:
++            return 0
++        try:
++            value = int(raw)
++        except ValueError:
++            return 0
++    if type(value) is not int:
++        return 0
++    return max(0, min(cap, value))
+ 
+ 
+ def load_worker_config() -> WorkerConfig:
+@@ -381,6 +467,12 @@
+             followup_lookback_hours=settings.get_int("growth.followup_lookback_hours", d.followup_lookback_hours),
+             quiet_hours=str(settings.get("growth.quiet_hours") or "00:30-06:30"),
+             max_searches_per_scan=settings.get_int("growth.max_searches_per_scan", 10),
++            social_enabled=settings.get_bool("growth.social_enabled", False),
++            editorial_enabled=settings.get_bool("growth.editorial_enabled", False),
++            social_pilot_start=settings.get_str("growth.social_pilot_start", ""),
++            social_pilot_end=settings.get_str("growth.social_pilot_end", ""),
++            social_post_times=settings.get_str("growth.social_post_times", d.social_post_times),
++            **{key: _social_limit(key, getattr(d, key), cap) for key, cap in SOCIAL_LIMITS.items()},
+         )
+     except Exception as exc:
+         logger.warning("growth: không đọc được cài đặt worker, dùng mặc định — TẮT (%s)", exc)

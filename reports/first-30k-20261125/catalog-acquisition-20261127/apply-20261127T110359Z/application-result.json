@@ -1,0 +1,35 @@
+{
+  "checked_at_utc": "2026-11-27T11:07:22.230493+00:00",
+  "status": "runtime_applied_first_pass_filter_timeout",
+  "pid": 192253,
+  "alive": true,
+  "start_vn": "2026-11-27T18:04:00.503852+07:00",
+  "end_vn": "2026-11-27T22:04:00.503852+07:00",
+  "standard_shift_hours": 4,
+  "exactly_one_runtime_launched": true,
+  "verified_source_hashes_match": true,
+  "backup_hash_readback": true,
+  "sqlite_backup_quick_check": "ok",
+  "initial_replied_preserved": 3,
+  "initial_closed_preserved": 217,
+  "store_paid_hold_preserved": true,
+  "first_pass": {
+    "run_id": "a841ae9e906f43319a281c66613ddcf8",
+    "lane": "shopee",
+    "status": "terminal_error",
+    "role_calls": [
+      "coordinator",
+      "filter"
+    ],
+    "completed_stages": [
+      "coordinator"
+    ],
+    "error_status": "timeout",
+    "error_reasons": [
+      "timeout"
+    ]
+  },
+  "posting_verified": false,
+  "business_outcome_verified": false,
+  "independent_review": "process/window/history/catalog-query/coordinator-completion/filter-timeout/no-send independently confirmed"
+}

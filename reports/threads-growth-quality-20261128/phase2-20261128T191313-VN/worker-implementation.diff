@@ -1,0 +1,215 @@
+--- before/worker.py
++++ worker.py
+@@ -28,13 +28,14 @@
+ from datetime import datetime, timedelta, timezone
+ from functools import partial
+ from typing import Callable, Dict, List, Optional
++from urllib.parse import urlsplit
+ 
+ from app.core import settings
+ from app.core.database.core import SessionLocal
+ from app.features.threads.adapter import ThreadsSessionInvalidError
+ from app.features.threads.growth import content, conversions, dm_agent, notify
+ from app.features.threads.growth import session as growth_session
+-from app.features.threads.growth.browser import GrowthBrowser
++from app.features.threads.growth.browser import GrowthBrowser, posts_from_payload, relation_parent
+ from app.features.threads.growth.acquisition import (
+     matched_product,
+     qualify_opportunity,
+@@ -62,7 +63,7 @@
+ )
+ from app.features.threads.growth.evaluator import GrowthEvaluator, link_for
+ from app.features.threads.growth.runner import GrowthRunner
+-from app.features.threads.growth.scanner import ScannedPost, is_vietnamese
++from app.features.threads.growth.scanner import ScannedPost, ThreadsScanner, is_vietnamese
+ from app.features.threads.growth.search_strategy import plan_searches
+ from app.utils.logger import setup_shared_logger
+ 
+@@ -147,6 +148,58 @@
+     identify = getattr(browser, "own_handle", None)
+     handle = identify() if identify else None
+     return not handle or handle.lower() == ACCOUNTS[account].handle.lower()
++
++
++def _reply_permalink(url: str) -> Optional[tuple[str, str]]:
++    """Chỉ permalink HTTPS thật của Threads, không nhận URL chứa một URL giả bên trong."""
++    parts = urlsplit(url or '')
++    if parts.scheme != 'https' or parts.netloc.lower() not in (
++        'threads.com', 'www.threads.com', 'threads.net', 'www.threads.net',
++    ):
++        return None
++    parsed = ThreadsScanner.parse_post_url(url)
++    if parsed and parts.path.rstrip('/') == f'/@{parsed[0]}/post/{parsed[1]}':
++        return parsed
++    return None
++
++
++def _reply_proof_url(post: Dict, account: str, text: str, proof: Dict) -> Optional[str]:
++    """Permalink riêng lẻ / text prefix không chứng minh một reply đã tới đúng bài cha."""
++    target = _reply_permalink(post.get('post_url') or '')
++    reply = _reply_permalink(proof.get('post_url') or '')
++    expected = ACCOUNTS[account].handle.lower().lstrip('@')
++    full_text = ' '.join((text or '').split())
++    if (not target or not reply or reply[1] == target[1] or reply[0].lower() != expected
++            or str(proof.get('author') or '').lower().lstrip('@') != expected
++            or not full_text or ' '.join(str(proof.get('content') or '').split()) != full_text
++            or proof.get('parent_code') != target[1] or proof.get('parent_source') != 'reply_relation'):
++        return None
++    return ThreadsScanner.canonical_post_url(proof['post_url'])
++
++
++def _confirmed_reply_url(browser: GrowthBrowser, post: Dict, account: str, text: str,
++                         proof: Optional[Dict] = None, *, recover: bool = False) -> Optional[str]:
++    if proof:
++        confirmed = _reply_proof_url(post, account, text, proof)
++        if confirmed:
++            return confirmed
++    target = _reply_permalink(post.get('post_url') or '')
++    if not target or not text:
++        return None
++    if recover:
++        # Hàm sẵn có chỉ tìm ứng viên / tải profile. Không tin kết quả fuzzy hay DOM-only của nó.
++        browser._find_own_post(text)
++    payloads = [*browser._payloads, *browser._embedded_payloads(wide=True)]
++    for payload in payloads:
++        for candidate in posts_from_payload(payload, '', keep_closed=True):
++            confirmed = _reply_proof_url(post, account, text, {
++                'author': candidate.author, 'content': candidate.content, 'post_url': candidate.post_url,
++                'parent_code': relation_parent(payloads, candidate.author, candidate.thread_id, target[1]),
++                'parent_source': 'reply_relation',
++            })
++            if confirmed:
++                return confirmed
++    return None
+ 
+ 
+ def browser_dead(exc: BaseException) -> bool:
+@@ -500,24 +553,60 @@
+         role = role or load_account_roles().get(account)
+         if role is None or not role.enabled:
+             return
+-        queue = self._eligible_queue(account, role, report)
+-        if not queue:
+-            return
++        storage = self.runner.storage
++
++        def hold_unsettled():
++            report.quota_note = f"@{ACCOUNTS[account].handle}: chờ xác minh lần gửi trước"
+ 
+         def quota_now():
+             return self.runner.posting_quota(self.now(), account=account,
+                                              max_per_day=role.max_per_day, max_per_hour=role.max_per_hour)
+ 
+-        quota = quota_now()
+-        if not quota.allowed:
+-            report.quota_note = f"@{ACCOUNTS[account].handle}: {quota.reason}"
+-            return
++        unsettled = storage.unsettled_replies(account)
++        submitting = [post for post in unsettled if post["status"] == "submitting"]
++        if unsettled and not submitting:
++            hold_unsettled()
++            return
++        queue = [] if submitting else self._eligible_queue(account, role, report)
++        if not submitting:
++            if not queue:
++                return
++            quota = quota_now()
++            if not quota.allowed:
++                report.quota_note = f"@{ACCOUNTS[account].handle}: {quota.reason}"
++                return
+         cfg = load_worker_config()
+         done_authors: set[str] = set()
+         with self.browser_factory(profile_path) as browser:
+-            if not _browser_matches_account(browser, account):
++            handle = browser.own_handle()
++            if not handle or handle.lower().lstrip("@") != ACCOUNTS[account].handle.lower().lstrip("@"):
+                 report.errors.append("Threads profile identity mismatch")
++                if unsettled:
++                    hold_unsettled()
+                 return
++            try:
++                for post in submitting:
++                    url = _confirmed_reply_url(browser, post, account, post.get("actual_reply") or "", recover=True)
++                    changed = storage.finish_submission(
++                        post["id"], account, "posted" if url else "unconfirmed", reply_url=url,
++                        error_message=None if url else "lần gửi trước chưa đủ bằng chứng — không tự gửi lại",
++                    )
++                    if changed:
++                        logger.info("Threads: đã đối chiếu lượt gửi #%s: %s.",
++                                    post["id"], "đã đăng" if url else "chờ xác minh")
++            except ThreadsSessionInvalidError:
++                raise
++            except Exception as exc:
++                # Reader/DB lỗi không phải bằng chứng chưa đăng. Fence đã commit vẫn giữ nguyên.
++                hold_unsettled()
++                report.errors.append("chưa đối chiếu được lần gửi trước")
++                logger.warning("growth: đối chiếu reply @%s lỗi: %s", ACCOUNTS[account].handle, exc)
++                return
++            if storage.unsettled_replies(account):
++                hold_unsettled()
++                return
++            if submitting:
++                queue = self._eligible_queue(account, role, report)
+             for i, post in enumerate(queue):
+                 quota = quota_now()
+                 if not quota.allowed:
+@@ -555,22 +644,42 @@
+                     if not _public_links_allowed(text, allowed):
+                         report.hold_reply(post["id"])
+                         continue
++                def before_submit():
++                    # Sau link_for: commit đúng text cuối cùng + account trước mọi thao tác gửi.
++                    if not storage.begin_submission(post["id"], text, account):
++                        raise RuntimeError("không lưu được trạng thái trước khi gửi — giữ hàng chờ")
++
+                 try:
+-                    url = browser.reply(post["post_url"], text)
++                    proof: Dict = {}
++                    browser.reply(post["post_url"], text, before_submit=before_submit, proof=proof)
++                    url = _confirmed_reply_url(browser, post, account, text, proof)
++                    if not url:
++                        storage.finish_submission(
++                            post["id"], account, "unconfirmed",
++                            error_message="chưa đủ bằng chứng reply đã đăng — không tự gửi lại",
++                        )
++                        hold_unsettled()
++                        logger.warning("Threads: lượt gửi #%s chờ xác minh; tạm giữ hàng trả lời mới.", post["id"])
++                        break
++                    if not storage.finish_submission(post["id"], account, "posted", reply_url=url):
++                        hold_unsettled()
++                        report.errors.append("trạng thái lượt gửi đã thay đổi; dừng để đối chiếu")
++                        break
+                 except ThreadsSessionInvalidError:
+                     raise
+                 except Exception as exc:
++                    # DB là nguồn xác định fence, kể cả persist xong rồi callback bị ngắt.
++                    if storage.unsettled_replies(account):
++                        hold_unsettled()
++                        report.errors.append("lượt gửi chưa xác minh; tạm giữ hàng trả lời mới")
++                        logger.warning("growth: reply #%s chưa rõ kết quả: %s", post["id"], exc)
++                        break
++                    report.errors.append("chưa tới bước gửi; giữ bài trong hàng chờ")
++                    logger.warning("growth: chưa gửi reply #%s: %s", post["id"], exc)
+                     if browser_dead(exc):
+-                        # Bài này + phần còn lại giữ nguyên «Chờ đăng», vòng sau mở trình duyệt mới đăng tiếp.
+-                        report.errors.append("trình duyệt bị đóng giữa chừng — vòng sau đăng tiếp")
+-                        logger.warning("growth: trình duyệt bị đóng khi đăng #%s — dừng, giữ hàng chờ", post["id"])
+                         break
+-                    self.runner.mark_failed(post["id"], str(exc), account=account)
+-                    report.failed += 1
+-                    logger.warning("growth: đăng reply #%s lỗi: %s", post["id"], exc)
+                 else:
+                     done_authors.add(author)
+-                    self.runner.mark_posted(post["id"], reply_url=url, account=account, actual_reply=text)
+                     report.posted += 1
+                     if lane == "help_first":
+                         report.help_replies_sent += 1
+@@ -580,7 +689,7 @@
+                         "id": post["id"], "bot": post["target_bot"], "variant": post["variant"], "account": account,
+                         "author": post["author"], "post_url": post["post_url"], "reply_url": url, "text": text,
+                     })
+-                    logger.info("growth: đã reply #%s → %s", post["id"], url or post["post_url"])
++                    logger.info("growth: đã reply #%s → %s", post["id"], url)
+                 if i < len(queue) - 1:
+                     self.sleep(self.runner.next_delay_sec())
+ 

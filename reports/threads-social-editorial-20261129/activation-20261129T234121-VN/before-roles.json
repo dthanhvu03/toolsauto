@@ -1,0 +1,24 @@
+{
+  "us28qt": {
+    "enabled": true,
+    "bots": [
+      "cashbot"
+    ],
+    "max_per_day": 20,
+    "max_per_hour": 3,
+    "own_posts": true,
+    "dm": true,
+    "note": "14/11: giam nhip sau checkpoint (reply 20/ngay, 3/gio, DM 15/ngay); chia bot: chi lo Cashbot, giao AI Store cho @anlinh"
+  },
+  "anlinh": {
+    "enabled": false,
+    "bots": [
+      "ai_store"
+    ],
+    "max_per_day": 16,
+    "max_per_hour": 4,
+    "own_posts": false,
+    "dm": false,
+    "note": "24/11: @anlinh nhường cho Threads_Floor, worker cũ không mở profile này nữa"
+  }
+}

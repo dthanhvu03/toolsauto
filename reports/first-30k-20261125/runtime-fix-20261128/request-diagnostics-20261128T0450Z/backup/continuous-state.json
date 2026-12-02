@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "plan": "PLAN-194",
+  "enabled": true,
+  "paused": false,
+  "created_at": "2026-11-25T13:25:11.005942+00:00",
+  "last_cycle_at": "2026-11-26T09:29:49.380104+00:00",
+  "history": [
+    {
+      "slot": "p30k194-b535b26854b339c6a8ed8e8b",
+      "kind": "p30k194_comment",
+      "ref": "PLAN-194",
+      "status": "posted",
+      "created_at": "2026-11-26T02:06:59.818188+00:00",
+      "target_url": "https://www.threads.com/@chau.chou.jpg/post/DgKEuKuEnv3",
+      "parent_sha256": "83361f6fda6a8cbea8321efe6909dbdcf91d9b31e523f7d03b4da13a5591e1f5",
+      "caption_sha256": "c1a2c223f016d24925cbbe956b1d45ad82f6a60aa54d28585b2d6eb7466f07a1",
+      "author_hash": "7f29028b0d81f22516a29608f03f968b8aec9b1181b6c39c351884ffe8f6936a",
+      "post_url": "https://www.threads.com/@us28qt/post/DgL_rjyCdtl",
+      "verified_at": "2026-11-26T02:08:15.484Z"
+    },
+    {
+      "slot": "p30k194-0952080ec64e8c243282845d",
+      "kind": "p30k194_reply",
+      "ref": "PLAN-194",
+      "status": "unknown",
+      "created_at": "2026-11-28T03:17:10.079141+00:00",
+      "target_url": "https://www.threads.com/@_ngt.fank/post/DgROceHH0Ts",
+      "parent_sha256": "0cd2c058ee73689217d6773f2bcfa7b3a619391f328011c40acf68bfbc02f398",
+      "caption_sha256": "ec94a02ad5b2fc01b1232a615192d0d0b83ec1013ae9d1d7adac8cfced580ab7",
+      "author_hash": "4db34d91d457b0eb0e58072bc151a8025d946ebc8be181b786b3cbd71e1c2935"
+    }
+  ],
+  "cycle_actions": {},
+  "meaningful_changes_reported": {},
+  "automation_id": "plan-194-cashbot-acquisition",
+  "target_status": "pending_not_achieved",
+  "new_realized_net_vnd": null,
+  "last_cycle_result": "model_reply_unusable",
+  "last_cycle_report": "continuous-cycle-20261126T092949Z.json",
+  "last_metrics": {
+    "at": "2026-11-26T09:29:32.965879+00:00",
+    "source": "p30k_cb_20261125",
+    "cashbot": {
+      "source_customers": 0,
+      "created_links": 0,
+      "recorded_non_rejected_orders": 0,
+      "orders_with_approved_or_settled_conversion": 0
+    },
+    "store": {
+      "customers": 159,
+      "delivered_orders_7d": 8,
+      "paid_promotion": "held_by_policy"
+    },
+    "realized_net_vnd": null,
+    "errors": [],
+    "notes": [
+      "Source is first-touch/new users only and now shared across the campaign, not per-post or causal attribution.",
+      "Historical balances/topups/pending commissions are not new profit; no settled campaign net is inferred."
+    ]
+  },
+  "last_cycle_report_sha256": "cd9dd82f39415a59ea99c3dbb8b83195c8f5476037bc01e7e10ef1b2d90dc891",
+  "last_cycle_trigger": "manual",
+  "last_runtime_status": {
+    "at": "2026-11-26T09:29:31.174269+00:00",
+    "status": "ready",
+    "blocked": [],
+    "public_action_allowed": true,
+    "research_allowed": true,
+    "readonly_metrics_allowed": true,
+    "campaign_actions_24h": 2,
+    "campaign_cap_24h": 3,
+    "next_spacing_eligible_at": "2026-11-26T09:29:31.174269+00:00",
+    "campaign_attempts": 2,
+    "runtime": {
+      "checks": {
+        "growth_disabled": true,
+        "old_agents_stopped": true,
+        "account_active": true,
+        "role_enabled": true,
+        "profile_unlocked": true,
+        "outside_quiet_hours": true,
+        "hour_quota": true,
+        "day_quota": true,
+        "configured_spacing": true
+      },
+      "blocked": [],
+      "posts_last_hour": 0,
+      "posts_last_24h": 2,
+      "author_cooldown_days": 14
+    },
+    "realized_net_vnd": null,
+    "note": "Readiness is not revenue; target remains pending until attributable settled receipts and all costs are verified."
+  }
+}

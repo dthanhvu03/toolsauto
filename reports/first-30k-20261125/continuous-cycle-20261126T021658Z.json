@@ -1,0 +1,141 @@
+{
+  "plan": "PLAN-194",
+  "trigger": "owner_continuation",
+  "started_at": "2026-11-26T02:12:37.619Z",
+  "cycle_result": "feed_first_context_research_complete_spacing_no_new_submit",
+  "status_snapshot": {
+    "at": "2026-11-26T02:16:19.284428+00:00",
+    "status": "blocked",
+    "blocked": [
+      "campaign_spacing",
+      "cycle_action_already_claimed"
+    ],
+    "public_action_allowed": false,
+    "research_allowed": true,
+    "readonly_metrics_allowed": true,
+    "campaign_actions_24h": 2,
+    "campaign_cap_24h": 3,
+    "next_spacing_eligible_at": "2026-11-26T02:53:15.484000+00:00",
+    "campaign_attempts": 2,
+    "runtime": {
+      "checks": {
+        "growth_disabled": true,
+        "old_agents_stopped": true,
+        "account_active": true,
+        "role_enabled": true,
+        "profile_unlocked": true,
+        "outside_quiet_hours": true,
+        "hour_quota": true,
+        "day_quota": true,
+        "configured_spacing": true
+      },
+      "blocked": [],
+      "posts_last_hour": 1,
+      "posts_last_24h": 2,
+      "author_cooldown_days": 14
+    },
+    "realized_net_vnd": null,
+    "note": "Readiness is not revenue; target remains pending until attributable settled receipts and all costs are verified."
+  },
+  "metrics_snapshot": {
+    "at": "2026-11-26T02:16:19.376063+00:00",
+    "source": "p30k_cb_20261125",
+    "cashbot": {
+      "source_customers": 0,
+      "created_links": 0,
+      "recorded_non_rejected_orders": 0,
+      "orders_with_approved_or_settled_conversion": 0
+    },
+    "store": {
+      "customers": 158,
+      "delivered_orders_7d": 8,
+      "paid_promotion": "held_by_policy"
+    },
+    "realized_net_vnd": null,
+    "errors": [],
+    "notes": [
+      "Source is first-touch/new users only and now shared across the campaign, not per-post or causal attribution.",
+      "Historical balances/topups/pending commissions are not new profit; no settled campaign net is inferred."
+    ]
+  },
+  "public_actions": 0,
+  "claims": 0,
+  "observed": {
+    "feed_url": "https://www.threads.com/",
+    "feed_sort": "For you",
+    "cards_in_inspected_ax_snapshots": 22,
+    "snapshots_card_counts": [
+      9,
+      13
+    ],
+    "full_conversations_read": 2,
+    "browser_observation_finished_at": "2026-11-26T02:15:20.730Z",
+    "contexts": [
+      {
+        "url": "https://www.threads.com/@d4ydx0/post/DgKdg-vIP-E",
+        "parent_text": "Hàng về rồi check lại shopee mới thấy giá giảm tiếp 30%",
+        "sort": "Top",
+        "visible_likes": 3,
+        "visible_replies": 3,
+        "reply_cards_read": 3,
+        "selection": "Contextual shopping joke; not a request to buy another item; no promotion justified.",
+        "draft_only": "đơn đã giao, niềm vui đã hoàn 🥲"
+      },
+      {
+        "url": "https://www.threads.com/@johny.copperhand/post/DgKiaV4gdpM",
+        "topic": "Routine online meeting screen/mic checks",
+        "sort": "Top",
+        "continuation_url": "https://www.threads.com/@johny.copperhand/post/DgK1JIqASxC",
+        "continuation_read": true,
+        "other_reply_cards_read": 9,
+        "draft_only": "đến lúc share nhầm tab thì ai cũng thấy rõ 🥲",
+        "selection": "Harmless work humor; no relevant product need or pitch."
+      }
+    ],
+    "other_feed_decisions": [
+      "Return/refund complaint is not Cashbot cashback; no sales pitch.",
+      "AI job-replacement fear not treated as a sales opening.",
+      "Shopping suggestions need actual requirements and verified current product before a product link."
+    ],
+    "ui_recovery": "Feed layout changed and stale AX node click returned no node; read current tree before navigating observed permalink; no public side effect."
+  },
+  "execution": {
+    "temporary_tab_closed_in_finally": true,
+    "private_inbox_accessed": false,
+    "product_links_opened": 0,
+    "public_composer_typed": false,
+    "cooldown_respected": true,
+    "prior_verified_public_comment": "https://www.threads.com/@us28qt/post/DgL_rjyCdtl"
+  },
+  "policy_update": {
+    "feed_first": true,
+    "everyday_humor_allowed": true,
+    "cashbot_and_ai_pass_store": true,
+    "existing_limits_preserved": true,
+    "store_paid_sales_held": true,
+    "direct_shopee_authorized_in_principle": true,
+    "direct_shopee_enabled": false,
+    "direct_link_prerequisite": "Fresh inspected exact item/link manifest and bounded tested helper support; do not bypass existing Cashbot-only URL guard."
+  },
+  "scheduler": {
+    "id": "plan-194-cashbot-acquisition",
+    "kind": "heartbeat",
+    "status": "ACTIVE",
+    "rrule": "FREQ=MINUTELY;INTERVAL=30",
+    "thread": "01a2133b-afb9-7171-9ebd-82c08f739df4",
+    "prompt_exact_match": true,
+    "prompt_sha256": "775bb809fb89b117ba120b4fd11157efb3ad4e7c3546cbfdfe82ce8dc7d4ed9b",
+    "feed_first": true,
+    "direct_link_limit_explicit": true
+  },
+  "next_work": {
+    "public_send_not_before": "2026-11-26T02:53:15.484000+00:00",
+    "revalidate_all_runtime_guards": true,
+    "reread_context_within_15min_before_any_claim": true,
+    "drafts_are_not_claims": true,
+    "check_prior_comment_feedback_first": true,
+    "default_selection": "For you feed/contextual conversation; search only when useful",
+    "unattended_execution_verified": false
+  },
+  "finished_at": "2026-11-26T02:16:58.473Z"
+}

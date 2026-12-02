@@ -1,0 +1,75 @@
+{
+  "static_checks": [
+    {
+      "name": "ruff",
+      "command": [
+        "venv/bin/python",
+        "-m",
+        "ruff",
+        "check",
+        "app/features/threads/growth/browser.py",
+        "tests/test_threads_public_actions.py"
+      ],
+      "exit": 0,
+      "output": "All checks passed!\n"
+    },
+    {
+      "name": "compile",
+      "command": [
+        "venv/bin/python",
+        "-m",
+        "py_compile",
+        "app/features/threads/growth/browser.py",
+        "tests/test_threads_public_actions.py"
+      ],
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "name": "tracked_whitespace",
+      "command": [
+        "git",
+        "diff",
+        "--check",
+        "--",
+        "app/features/threads/growth/browser.py"
+      ],
+      "exit": 0,
+      "output": ""
+    }
+  ],
+  "changed_files": [
+    "app/features/threads/growth/browser.py",
+    "tests/test_threads_public_actions.py"
+  ],
+  "all_existing_test_definitions_unchanged": true,
+  "wide_exit": 1,
+  "wide_tail": [
+    "........................................................................ [ 61%]",
+    "........................................................................ [ 67%]",
+    "........................................................................ [ 73%]",
+    "........................................................................ [ 79%]",
+    "........................................................................ [ 85%]",
+    "........................................................................ [ 91%]",
+    "........................................................................ [ 97%]",
+    "..........................                                               [100%]",
+    "=================================== FAILURES ===================================",
+    "_______________________ test_checkpoint_safeguards_1411 ________________________",
+    "tests/test_threads_growth.py:2160: in test_checkpoint_safeguards_1411",
+    "    assert roles[\"us28qt\"].bots == (\"cashbot\",)  # AI Store \u0111\u00e3 chuy\u1ec3n @anlinh",
+    "    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "E   AssertionError: assert ('cashbot', 'ai_store') == ('cashbot',)",
+    "E     ",
+    "E     Left contains one more item: 'ai_store'",
+    "E     Use -v to get more diff",
+    "=========================== short test summary info ============================",
+    "FAILED tests/test_threads_growth.py::test_checkpoint_safeguards_1411 - Assert...",
+    "1 failed, 1177 passed in 42.94s",
+    "SOCKET_CONNECT_ATTEMPTS=0",
+    "VERIFY_EXIT=1"
+  ],
+  "source_hashes": {
+    "app/features/threads/growth/browser.py": "2a65d7d737fcb5a2d69583b2c23078ce09334c0a84c54ca52cbbf5c65d71cf54",
+    "tests/test_threads_public_actions.py": "cb2a7f0e9e3dd4f530547901f6a6f1b61f87368e4fedc206889b5719c5f85d89"
+  }
+}

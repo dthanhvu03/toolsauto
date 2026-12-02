@@ -1,0 +1,18 @@
+{
+  "keyword_column": {
+    "cid": 25,
+    "name": "keyword",
+    "type": "TEXT",
+    "notnull": 0,
+    "default": null,
+    "pk": 0
+  },
+  "status_counts": {
+    "failed": 19,
+    "pending": 32,
+    "posted": 513,
+    "rejected": 2048
+  },
+  "known_keyword_posts": 0,
+  "unknown_keyword_posts": 2612
+}

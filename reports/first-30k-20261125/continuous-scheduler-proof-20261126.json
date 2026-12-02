@@ -1,0 +1,57 @@
+{
+  "plan": "PLAN-194",
+  "automation_id": "plan-194-cashbot-acquisition",
+  "trigger_evidence": {
+    "automation_id": "plan-194-cashbot-acquisition",
+    "current_time_iso": "2026-11-26T02:18:43.674Z",
+    "turn_id": "01a215a5-e676-7492-bb32-d615a299e0a4",
+    "automation_output_id": "fco_01a215a5-e676-7492-bb32-d62f6d441c15"
+  },
+  "checkpoint": {
+    "status": "checkpointed",
+    "report": "continuous-cycle-20261126T022236Z.json",
+    "sha256": "5874dc4a9f4ed6590ae1550331eb701e9ce56e2f2210c8592c9fe00e3e35b1e6",
+    "last_cycle_at": "2026-11-26T02:22:36.431000+00:00",
+    "trigger": "scheduler",
+    "submit_permitted": false
+  },
+  "state_readback": {
+    "report": "continuous-cycle-20261126T022236Z.json",
+    "trigger": "scheduler",
+    "last_cycle_at": "2026-11-26T02:22:36.431000+00:00",
+    "hash_matches": true,
+    "report_trigger": "scheduler",
+    "metrics_at": "2026-11-26T02:19:43.554511+00:00",
+    "paused": false,
+    "enabled": true,
+    "history_count": 1,
+    "history_statuses": [
+      "posted"
+    ],
+    "net": null
+  },
+  "verified_scope": "One actual scheduler-triggered turn executed repository status/metrics, useful bounded CUA feedback/feed review, saved a fresh report and checkpointed/read back state.",
+  "not_proven": [
+    "24/7 reliability",
+    "future unattended attendance",
+    "engagement causality",
+    "customer acquisition or realized profit"
+  ],
+  "notification": {
+    "decision": "DONT_NOTIFY",
+    "reason": "No new actionable demand, campaign use/order/settlement or changed blocker; persistence of routine work alone is not an alert."
+  },
+  "verified_at": "2026-11-26T02:23:39.544Z",
+  "independent_review": "Codex scoped PASS: native scheduler provenance, report/state hash and matching snapshots; one prior posted history/enabled/pause/money retained; no action under spacing/closed need.",
+  "final_readback_checks": {
+    "scheduler_trigger": true,
+    "report_hash": true,
+    "plan_proof_present": true,
+    "task_proof_present": true,
+    "latest_status_present": true,
+    "one_prior_post_preserved": true,
+    "pause_enabled_preserved": true,
+    "money_unknown": true
+  },
+  "scoped_git_diff_check_exit": 0
+}

@@ -11,6 +11,10 @@ from cashback_bot.messages import BOT_COMMANDS
 from cashback_bot.redact import error_brief, redact
 
 logger = logging.getLogger("cashback_bot")
+# Nối mạng chết từng treo cả lệnh sửa tin 35 giây (19:21 25/11: editMessageText ConnectionError).
+# Lệnh bấm nút fail nhanh. getUpdates vẫn chờ long-poll đủ timeout Telegram.
+CONNECT_TIMEOUT_SEC = 5
+ACTION_READ_TIMEOUT_SEC = 12
 
 
 class TelegramDeliveryError(Exception):
@@ -64,6 +68,7 @@ class TelegramApi:
     def __init__(self, token: str, timeout: float = 35):
         self._base = f"https://api.telegram.org/bot{token}"
         self._timeout = timeout
+        self._action_timeout = (CONNECT_TIMEOUT_SEC, ACTION_READ_TIMEOUT_SEC)
 
     def get_updates(self, offset: int, timeout_sec: int = 30) -> list[dict]:
         response = requests.get(
@@ -71,7 +76,7 @@ class TelegramApi:
             # channel_post: tin AddLiveTag trong kênh báo mã (PLAN-104, voucher.py).
             params={"offset": offset, "timeout": timeout_sec,
                     "allowed_updates": '["message","callback_query","channel_post","edited_channel_post"]'},
-            timeout=self._timeout,
+            timeout=(CONNECT_TIMEOUT_SEC, max(self._timeout, timeout_sec + 5)),
         )
         response.raise_for_status()
         payload = response.json()
@@ -81,7 +86,7 @@ class TelegramApi:
         return result if isinstance(result, list) else []
 
     def _post_ok(self, method: str, body: dict) -> bool:
-        response = requests.post(f"{self._base}/{method}", json=body, timeout=self._timeout)
+        response = requests.post(f"{self._base}/{method}", json=body, timeout=self._action_timeout)
         if response.status_code >= 400:
             logger.error("[Cashback] %s http=%s", method, response.status_code)
             return False
@@ -107,7 +112,7 @@ class TelegramApi:
             requests.post(
                 f"{self._base}/sendChatAction",
                 json={"chat_id": chat_id, "action": action},
-                timeout=self._timeout,
+                timeout=self._action_timeout,
             )
         except requests.RequestException:
             logger.error("[Cashback] sendChatAction failed")
@@ -134,7 +139,7 @@ class TelegramApi:
             response = requests.post(
                 f"{self._base}/sendMessage",
                 json=body,
-                timeout=self._timeout,
+                timeout=self._action_timeout,
             )
         except requests.RequestException as exc:
             raise TelegramDeliveryError("offline" if never_sent(exc) else "ambiguous") from exc
@@ -176,7 +181,7 @@ class TelegramApi:
             response = requests.post(
                 f"{self._base}/editMessageText",
                 json=body,
-                timeout=self._timeout,
+                timeout=self._action_timeout,
             )
         except requests.RequestException as exc:
             # Chuỗi lỗi của requests chứa URL /bot<TOKEN>/…: chỉ log bản đã che (P1-8).
@@ -210,7 +215,7 @@ class TelegramApi:
             requests.post(
                 f"{self._base}/answerCallbackQuery",
                 json=body,
-                timeout=self._timeout,
+                timeout=self._action_timeout,
             )
         except requests.RequestException:
             logger.error("[Cashback] answerCallback failed")
@@ -221,7 +226,7 @@ class TelegramApi:
             response = requests.post(
                 f"{self._base}/deleteMessage",
                 json=body,
-                timeout=self._timeout,
+                timeout=self._action_timeout,
             )
             if response.status_code >= 400:
                 logger.warning("[Cashback] deleteMessage http=%s: %s", response.status_code, redact(response.text)[:200])
@@ -241,7 +246,7 @@ class TelegramApi:
                 f"{self._base}/sendDocument",
                 data=body,
                 files={"document": (filename, data)},
-                timeout=self._timeout,
+                timeout=self._action_timeout,
             )
         except requests.RequestException as exc:
             logger.error("[Cashback] sendDocument network error: %s", type(exc).__name__)
@@ -260,7 +265,7 @@ class TelegramApi:
                 f"{self._base}/sendPhoto",
                 data=body,
                 files={"photo": (filename, data, "image/png")},
-                timeout=self._timeout,
+                timeout=self._action_timeout,
             )
         except requests.RequestException as exc:
             logger.error("[Cashback] sendPhoto network error: %s", type(exc).__name__)

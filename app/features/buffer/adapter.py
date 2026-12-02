@@ -177,7 +177,6 @@ class BufferAdapter(AdapterInterface):
                 error_code="VALIDATION",
             )
         try:
-            from app.features.buffer.first_comment import get_or_create_first_comment
             from app.features.buffer.manager import get_buffer_manager
 
             client = self._client or get_buffer_manager().get_client_for_channel(channel)
@@ -203,59 +202,17 @@ class BufferAdapter(AdapterInterface):
             else:
                 svc = str(svc).strip().lower()
 
+            # Gói Free không có bình luận đầu. Gửi kèm bị từ chối và tốn thêm 1 request.
             first_comment = None
-            if svc != "tiktok" and not first_comment_off(client):
-                job_comment = (getattr(job, "auto_comment_text", None) or "").strip()
-                if job_comment:
-                    first_comment = job_comment
-                else:
-                    topic = str(getattr(job, "ai_style", "") or "")
-                    first_comment = get_or_create_first_comment(caption=text, topic=topic)
-                    try:
-                        job.auto_comment_text = first_comment
-                    except Exception:
-                        pass
-
-            try:
-                post = client.create_post(
-                    text=text,
-                    channel_id=channel,
-                    mode=mode,
-                    media_url=media,
-                    due_at=due_at,
-                    service=svc,
-                    first_comment=first_comment,
-                )
-            except BufferError as fc_exc:
-                # Gói Free: first comment → 422 "paid plan". Đăng lại không comment (1 call thêm, tránh fail vòng).
-                err_l = str(fc_exc).lower()
-                if first_comment and (
-                    "first comment" in err_l
-                    or "paid plan" in err_l
-                    or "upgrade" in err_l
-                ):
-                    logger.warning(
-                        "[Buffer][job_%s] Bo first_comment (plan khong ho tro): %s",
-                        getattr(job, "id", "?"),
-                        fc_exc,
-                    )
-                    _mark_first_comment_off(client)
-                    first_comment = None
-                    try:
-                        job.auto_comment_text = ""
-                    except Exception:
-                        pass
-                    post = client.create_post(
-                        text=text,
-                        channel_id=channel,
-                        mode=mode,
-                        media_url=media,
-                        due_at=due_at,
-                        service=svc,
-                        first_comment=None,
-                    )
-                else:
-                    raise
+            post = client.create_post(
+                text=text,
+                channel_id=channel,
+                mode=mode,
+                media_url=media,
+                due_at=due_at,
+                service=svc,
+                first_comment=None,
+            )
         except BufferError as exc:
             logger.warning("[Buffer][job_%s] %s", getattr(job, "id", "?"), exc)
             if getattr(exc, "status_code", None) == 429 and self._client is None:

@@ -1,0 +1,64 @@
+{
+  "plan": "PLAN-194",
+  "at": "2026-11-26T06:48:11.554017+00:00",
+  "scheduler_provenance": {
+    "automation_id": "plan-194-cashbot-acquisition",
+    "checkin_at": "2026-11-26T06:41:20.334Z",
+    "turn_id": "01a21696-53e6-7921-a904-c93a93c1231c",
+    "heartbeat_output_id": "fco_01a21696-53e9-7943-9a46-2889559fb8d6",
+    "source_namespace": "codex_app",
+    "source_name": "automation_update",
+    "no_user_message": true,
+    "thread_id": "01a21676-4779-7ef3-bde0-5afa30572c3d"
+  },
+  "native_prompt_update": {
+    "purpose": "replace expired one-hour priority with closed result/current campaign and PLAN195 handoff, avoid duplicate owner question",
+    "same_id_target_cadence_and_controls": true,
+    "new_prompt_sha256": "6efd687d83794ffb9b89d6c884297de62824dced7c70571321a5f277ecea7f4f",
+    "old_prompt_sha256": "07c7e7e517a27495a98812c871318c0d2516b22ba0e2f8056eeec38d0cbad0de"
+  },
+  "cycle_report": "continuous-cycle-20261126T064811Z.json",
+  "cycle_sha256": "947e7b9258025e3e28957354336794c8f1434a65fa8e78ae34ab0b46e134f7c8",
+  "checkpoint_command": [
+    "/home/vu/toolsauto/venv/bin/python",
+    "/home/vu/toolsauto/reports/first-30k-20261125/continuous.py",
+    "checkpoint",
+    "--report",
+    "/home/vu/toolsauto/reports/first-30k-20261125/continuous-cycle-20261126T064811Z.json"
+  ],
+  "checkpoint_output": {
+    "status": "checkpointed",
+    "report": "continuous-cycle-20261126T064811Z.json",
+    "sha256": "947e7b9258025e3e28957354336794c8f1434a65fa8e78ae34ab0b46e134f7c8",
+    "last_cycle_at": "2026-11-26T06:48:11.419768+00:00",
+    "trigger": "scheduler",
+    "submit_permitted": false
+  },
+  "checks": {
+    "genuine_heartbeat_record": true,
+    "post_retarget_checkin": true,
+    "new_target_same_single_heartbeat": true,
+    "same_native_controls": true,
+    "saved_prompt_matches": true,
+    "state_report_matches": true,
+    "state_hash_matches": true,
+    "state_scheduler_trigger": true,
+    "state_metrics_match": true,
+    "protected_state_preserved": true,
+    "policy_preserved": true,
+    "closed_goal_preserved": true
+  },
+  "verification_scope": "ONE actual new-target scheduler execution with tools/public research/checkpoint; no24/7 or profit claim",
+  "independent_review": {
+    "reviewer": "read-only Codex subagent",
+    "decision": "PASS",
+    "scope": "genuine new-target delivery + actual tools/CUA/checkpoint + state/report/hash + protected controls",
+    "operational_prompt_tail_byte_exact": true,
+    "operational_prompt_tail_sha256": "659539ecb88125bc558913b00227ad99b68a9fbf19372a8b7cea7a1e9b33d865",
+    "one_cycle_only_not_24_7_or_profit": true
+  },
+  "notification_decision": "NOTIFY",
+  "source_code_financial_config_roles_runtime_changes": 0,
+  "public_claims_or_actions": 0,
+  "independent_review_recorded_at": "2026-11-26T06:51:26.068337+00:00"
+}

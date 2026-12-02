@@ -1,0 +1,39 @@
+{
+  "at_vn": "2026-11-30T23:15:37.504903+07:00",
+  "report": "/home/vu/toolsauto/reports/threads-social-editorial-20261129/reply-parent-parser-20261130T223030-VN/REPORT.md",
+  "output": "C:/Users/Admin/Documents/Codex/2026-11-30/t-o-n-i-dung-review-5/outputs/threads-reply-parser-verified-2026-11-30.md",
+  "document_readback": [
+    {
+      "file": "agents/plans/active/PLAN-201-threads-conversation-content.md",
+      "before_sha256": "94fd8a5bedea2a7053f01c04aece12cb791e06eb3bc2ec53b99516f3f5a9e248",
+      "after_sha256": "1e62fb0c425fdd2dbd13edc6f6973e21fc4b1f632b6e6ff90375d9cc076860d9",
+      "readback_verified": true
+    },
+    {
+      "file": "agents/tasks/TASK-086-threads-conversation-content.md",
+      "before_sha256": "f8903932ded38608a044f138961b019d9156965159214e71e7b3d8218c725beb",
+      "after_sha256": "87f510a42838fc563d35481bb1c5d53854269dd245707462b2c96ecf21af10b0",
+      "readback_verified": true
+    },
+    {
+      "file": "agents/handoffs/current-status.md",
+      "before_sha256": "b7296a6aa183a0e673561dac0a7b95e6f1007891261ec9d746becf1fffa2c6a5",
+      "after_sha256": "7d18bd66466b91d15985cd2549ee6fe6e3c3113c210385cc3578a4b051ea5a11",
+      "readback_verified": true
+    }
+  ],
+  "report_output_identical": true,
+  "all38releasehashes_unchanged": true,
+  "runtime": {
+    "pid": 391869,
+    "status": "online",
+    "session": "ACTIVE",
+    "unsettled": 0,
+    "heartbeat_at": "2026-11-30T16:06:40.332161+00:00",
+    "heartbeat_age_seconds": 537.2,
+    "reported_stale_after_seconds": 2700,
+    "last_cycle": null
+  },
+  "full_plan_task_status": "In Progress; no archive/signoff",
+  "completion": "Execution Done. Cần Claude Code verify + handoff."
+}

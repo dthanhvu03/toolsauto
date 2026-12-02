@@ -1,0 +1,20 @@
+{
+  "query_only": 1,
+  "status_counts": {
+    "failed": 19,
+    "pending": 32,
+    "posted": 513,
+    "rejected": 2053,
+    "unconfirmed": 1
+  },
+  "contextual_receipts": 0,
+  "unconfirmed_row": {
+    "id": 2622,
+    "status": "unconfirmed",
+    "account": "us28qt",
+    "target_bot": "cashbot",
+    "created_at": "2026-11-29T04:03:40.985340+00:00",
+    "posted_at": null
+  },
+  "unconfirmed_row_sha256": "4c7be8df134853e4b028660c6fc227ea65680120fac5d73cedf8f2a5b212638e"
+}

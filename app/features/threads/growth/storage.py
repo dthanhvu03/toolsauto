@@ -10,10 +10,12 @@ from pathlib import Path
 from typing import Any, Dict, Generator, List, Optional
 
 from app.features.threads.growth.config import ACCOUNTS, DEFAULT_ACCOUNT, ABVariant, DB_PATH, TargetBot
+from app.features.threads.growth.social_storage import SocialStorage
 
 
 _EXTRA_COLUMNS = {
     "reply_url": "TEXT",
+    "keyword": "TEXT",  # PLAN-200: nguồn tìm được; bài cũ giữ NULL, không suy ngược.
     "auto_approved": "INTEGER NOT NULL DEFAULT 0",
     "post_created_at": "TEXT",
     "notified_at": "TEXT",
@@ -25,7 +27,7 @@ _EXTRA_COLUMNS = {
     "account": "TEXT",  # PLAN-167: tài khoản Threads đã đăng reply (ghi lúc đăng)
 }
 
-STATUSES = ("pending", "approved", "rejected", "posted", "failed")
+STATUSES = ("pending", "approved", "rejected", "submitting", "unconfirmed", "posted", "failed")
 
 
 class GrowthStorage:
@@ -43,6 +45,29 @@ class GrowthStorage:
             yield conn
         finally:
             conn.close()
+
+    @staticmethod
+    def _ledger_manages(conn: sqlite3.Connection, native_ref: str) -> bool:
+        exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='growth_public_actions'").fetchone()
+        return bool(exists and conn.execute("SELECT 1 FROM growth_public_actions WHERE native_ref=?", (native_ref,)).fetchone())
+
+    @contextmanager
+    def _legacy_native_write(self, conn: sqlite3.Connection, native_ref: Optional[str] = None):
+        """Legacy writers cannot split a canonical/native fence or approval."""
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            yield native_ref is None or not self._ledger_manages(conn, native_ref)
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
+
+    def public_action_holds(self, account: str) -> List[Dict[str, Any]]:
+        """Always active and lazy: inspect legacy/ledger evidence without creating schema."""
+        return SocialStorage(self.db_path).unsettled(account)
+
+    def public_budget(self, account: str, now: Optional[datetime] = None) -> Dict[str, Any]:
+        return SocialStorage(self.db_path).budget(account, now)
 
     def _init_db(self) -> None:
         with self._connection() as conn:
@@ -185,6 +210,7 @@ class GrowthStorage:
         reply_count: int = 0,
         author_followers: int = 0,
         reach: int = 0,
+        keyword: Optional[str] = None,
     ) -> int:
         now_str = datetime.now(timezone.utc).isoformat()
         with self._connection() as conn:
@@ -194,8 +220,8 @@ class GrowthStorage:
                     thread_id, post_url, author, content, target_bot, variant,
                     relevance_score, ai_analysis, suggested_reply, status, created_at,
                     actual_reply, auto_approved, post_created_at,
-                    like_count, reply_count, author_followers, reach
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    like_count, reply_count, author_followers, reach, keyword
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     thread_id,
@@ -216,6 +242,7 @@ class GrowthStorage:
                     reply_count,
                     author_followers,
                     reach,
+                    keyword or None,
                 ),
             )
             # INSERT OR IGNORE trùng thread_id → rowcount 0 (lastrowid không đáng tin khi bị bỏ qua).
@@ -276,6 +303,70 @@ class GrowthStorage:
             ).fetchall()
         return [dict(r) for r in rows]
 
+    def unsettled_replies(self, account: str) -> List[Dict[str, Any]]:
+        """Native recovery rows plus non-replayable cross-lane safety holds."""
+        with self._connection() as conn:
+            rows = conn.execute(
+                "SELECT * FROM growth_posts WHERE status IN ('submitting','unconfirmed','unknown') "
+                "AND COALESCE(account, ?) = ? ORDER BY id", (DEFAULT_ACCOUNT, account),
+            ).fetchall()
+            result = []
+            for row in rows:
+                item = dict(row)
+                if self._ledger_manages(conn, f"growth_posts:{row['id']}"):
+                    item.update(safety_only=True, safety_source="public_action_hold",
+                                native_ref=f"growth_posts:{row['id']}")
+                result.append(item)
+            native = {f"growth_posts:{row['id']}" for row in rows}
+            for hold in SocialStorage(self.db_path).unsettled(account, conn=conn):
+                if hold.get("native_ref") not in native:
+                    result.append({"status": "unconfirmed", "account": account,
+                                   "safety_only": True, "safety_source": "public_action_hold",
+                                   "action_key": hold.get("action_key"), "native_ref": hold.get("native_ref"),
+                                   "canonical_state": hold["state"]})
+            return result
+
+    def begin_submission(self, post_id: int, actual_reply: str, account: str) -> bool:
+        """Commit fence ngay trước UI submit; chỉ một approved và không còn lượt mơ hồ cùng account."""
+        with self._connection() as conn, self._legacy_native_write(conn, f"growth_posts:{post_id}") as unmanaged:
+            if not unmanaged:
+                return False
+            if SocialStorage(self.db_path).unsettled(account, conn=conn):
+                return False
+            cur = conn.execute(
+                """
+                UPDATE growth_posts SET status = 'submitting', actual_reply = ?, account = ?, error_message = NULL
+                WHERE id = ? AND status = 'approved'
+                  AND NOT EXISTS (
+                    SELECT 1 FROM growth_posts WHERE status IN ('submitting', 'unconfirmed')
+                    AND COALESCE(account, ?) = ?
+                  )
+                """,
+                (actual_reply, account, post_id, DEFAULT_ACCOUNT, account),
+            )
+            return cur.rowcount == 1
+
+    def finish_submission(
+        self, post_id: int, account: str, status: str, *,
+        reply_url: Optional[str] = None, error_message: Optional[str] = None,
+    ) -> bool:
+        """Chỉ chốt fence còn submitting; đọc proof lặp không ghi lại posted_at."""
+        if status not in ('posted', 'unconfirmed') or (status == 'posted' and not reply_url):
+            raise ValueError('submission needs a terminal status and posted permalink')
+        now_str = datetime.now(timezone.utc).isoformat()
+        with self._connection() as conn, self._legacy_native_write(conn, f"growth_posts:{post_id}") as unmanaged:
+            if not unmanaged:
+                return False
+            cur = conn.execute(
+                """
+                UPDATE growth_posts SET status = ?, reply_url = ?, error_message = ?,
+                    posted_at = CASE WHEN ? = 'posted' THEN ? ELSE posted_at END
+                WHERE id = ? AND status = 'submitting' AND COALESCE(account, ?) = ?
+                """,
+                (status, reply_url, error_message, status, now_str, post_id, DEFAULT_ACCOUNT, account),
+            )
+            return cur.rowcount == 1
+
     def replied_author_since(self, author: str, since: datetime) -> bool:
         """Đã reply (hoặc đang chờ đăng cho) người này kể từ ``since``?"""
         with self._connection() as conn:
@@ -332,7 +423,9 @@ class GrowthStorage:
     ) -> bool:
         now_str = datetime.now(timezone.utc).isoformat()
         posted_at = now_str if status == "posted" else None
-        with self._connection() as conn:
+        with self._connection() as conn, self._legacy_native_write(conn, f"growth_posts:{post_id}") as unmanaged:
+            if not unmanaged:
+                return False
             cur = conn.execute(
                 """
                 UPDATE growth_posts
@@ -351,7 +444,9 @@ class GrowthStorage:
     def switch_variant(
         self, post_id: int, new_variant: ABVariant, new_reply: str, ai_analysis: Optional[str] = None
     ) -> bool:
-        with self._connection() as conn:
+        with self._connection() as conn, self._legacy_native_write(conn, f"growth_posts:{post_id}") as unmanaged:
+            if not unmanaged:
+                return False
             cur = conn.execute(
                 """
                 UPDATE growth_posts
@@ -397,8 +492,10 @@ class GrowthStorage:
                       account: str = DEFAULT_ACCOUNT) -> int:
         """Ghi bài riêng theo ``slot``. Slot đã ``posted`` → bỏ. Slot ``failed`` → ghi đè khi thử lại."""
         now = datetime.now(timezone.utc).isoformat()
-        with self._connection() as conn:
+        with self._connection() as conn, self._legacy_native_write(conn):
             row = conn.execute("SELECT id, status FROM own_posts WHERE slot = ?", (slot,)).fetchone()
+            if row and self._ledger_manages(conn, f"own_posts:{row['id']}"):
+                return 0
             if row and row["status"] == "posted":
                 return 0
             if row:

@@ -1,0 +1,207 @@
+{
+  "mode": "ONE owner-authorized pinned opener using the real guarded worker publisher",
+  "manifest_sha256": "31d4d8c2cedc8efafff18fe4da1e7301f04028347dffd9a42abc25cf0303597e",
+  "action_key": "opener:us28qt:DgU-47BE4HB",
+  "account": "us28qt",
+  "started_at": "2026-11-30T12:40:55.060917+00:00",
+  "browser_instances": 1,
+  "reply_invocations": 1,
+  "create_post_invocations": 0,
+  "canonical_hook_calls": 1,
+  "canonical_claim_allowed": true,
+  "inline_submit_returned": false,
+  "fallback_submit_clicks": 0,
+  "raw_observation": {
+    "submit_attempted": false,
+    "before_submit_called": true,
+    "submitted_at": "2026-11-30T12:41:57.510942+00:00"
+  },
+  "exceptions": [
+    {
+      "stage": "real_reply_driver",
+      "at": "2026-11-30T12:43:04.476320+00:00",
+      "type": "RuntimeError",
+      "message": "Reply submit unavailable before click",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/c/Users/Admin/Documents/Codex/2026-11-30/t-o-n-i-dung-review-3/work/one_reply_publish_once.py\", line 326, in reply\n    value = super().reply(post_url, text, before_submit=one_hook, proof=proof)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/vu/toolsauto/app/features/threads/growth/browser.py\", line 1382, in reply\n    raise RuntimeError(\"Reply submit unavailable before click\")\nRuntimeError: Reply submit unavailable before click\n"
+    }
+  ],
+  "canonical_finish_calls": [
+    {
+      "outcome": "failed_before_submit",
+      "at": "2026-11-30T12:43:04.500989+00:00"
+    }
+  ],
+  "no_retry": true,
+  "last_pin_check": {
+    "stage": "canonical_claim",
+    "at": "2026-11-30T12:41:59.603317+00:00"
+  },
+  "canonical_claim_reason": "claimed",
+  "report": {
+    "scanned": 0,
+    "ingested": 0,
+    "auto": 0,
+    "pending": 0,
+    "posted": 0,
+    "failed": 0,
+    "quota_note": "@us28qt: RuntimeError",
+    "errors": [],
+    "posted_items": [],
+    "own_posts": [],
+    "followups": [],
+    "dms": [],
+    "rewritten": 0,
+    "customers": null,
+    "opportunities_reviewed": 0,
+    "opportunities_blocked": 0,
+    "queue_replies_blocked": 0,
+    "dm_checks": 0,
+    "followup_checks": 0,
+    "support_handoffs": 0,
+    "buyer_opportunities": 0,
+    "help_opportunities": 0,
+    "buyer_replies_sent": 0,
+    "help_replies_sent": 0,
+    "social_candidates": 0,
+    "social_drafts": 0,
+    "social_posted": 0,
+    "social_held": 1,
+    "keyword_stats": {}
+  },
+  "profile_unlocked_after_close": true,
+  "completed_at": "2026-11-30T12:43:05.749200+00:00",
+  "after_action": {
+    "action_key": "opener:us28qt:DgU-47BE4HB",
+    "account": "us28qt",
+    "lane": "opener",
+    "root_thread": "DgU-47BE4HB",
+    "parent_thread": "DgU-47BE4HB",
+    "target_bot": null,
+    "slot": null,
+    "native_ref": null,
+    "text": "Thứ hai chưa tới mà đã phá được nửa ngày chủ nhật 😭",
+    "draft_sha256": "04a778274b009dcee55a6053276cccd36135d733ff9fa49b98c9c853ad80800f",
+    "bindings": {
+      "context_sha256": "1c6c205b9a2698612b9dab79256cc34acb0370a40aaac5e236a94622113c62b3",
+      "draft_sha256": "04a778274b009dcee55a6053276cccd36135d733ff9fa49b98c9c853ad80800f",
+      "policy_sha256": "5a01faac766736f19104b8864cc84c178623617d1dd5f2171922fffba1255dba",
+      "voice_sha256": "6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b"
+    },
+    "receipt": {
+      "author": "eunaeee___",
+      "context": {
+        "account": "us28qt",
+        "allowed_bots": [
+          "cashbot",
+          "ai_store"
+        ],
+        "incoming": "",
+        "incoming_speaker": "root_author",
+        "media_required": false,
+        "media_state": "none",
+        "media_text": "",
+        "parent_thread": "DgU-47BE4HB",
+        "root_thread": "DgU-47BE4HB",
+        "turn_speakers": [],
+        "turns": []
+      },
+      "conversation_draft": {
+        "account": "us28qt",
+        "bridge_reason": "",
+        "catalog_sha256": "b148338c741066a2bee1072d5559a71a9e3ed0f97dc08e5a1ea1fd41a10fc152",
+        "context_sha256": "1c6c205b9a2698612b9dab79256cc34acb0370a40aaac5e236a94622113c62b3",
+        "decision": "conversation",
+        "draft_sha256": "04a778274b009dcee55a6053276cccd36135d733ff9fa49b98c9c853ad80800f",
+        "evidence": [
+          {
+            "quote": "CHIỀU CHỦ NHẬT : ĐỊT MẸ QUÁ MAI THỨ HAI😭😭😭",
+            "source": "root"
+          }
+        ],
+        "marketing_refused": false,
+        "parent_thread": "DgU-47BE4HB",
+        "policy_receipt": {
+          "output": {
+            "content_kind": "joke",
+            "context_sha256": "1bb7ff104a95d3406c8290f62c8883fa198f9b4e37aca16add79d8078f80e13e",
+            "context_sufficient": true,
+            "evidence": [
+              {
+                "quote": "CHIỀU CHỦ NHẬT : ĐỊT MẸ QUÁ MAI THỨ HAI😭😭😭",
+                "source": "root"
+              },
+              {
+                "quote": "Thứ hai chưa tới mà đã phá được nửa ngày chủ nhật 😭",
+                "source": "draft"
+              }
+            ],
+            "fact_status": "not_applicable",
+            "policy_version": "threads-social-policy-v1",
+            "reason": "Bài gốc và draft đều đùa về cảm giác ngán thứ hai làm mất vui ngày chủ nhật, không đề cập chính trị hay tôn giáo. Draft nối tiếp câu đùa, không khẳng định sự kiện hay trải nghiệm cần kiểm chứng; ngữ cảnh văn bản đầy đủ và không cần media.",
+            "status": "allowed"
+          },
+          "source": {
+            "content_kind": "joke",
+            "context_sha256": "a9529ed59a61195ea58636c646482e70e1236ea609bab80d04c14b663a093e30",
+            "context_sufficient": true,
+            "evidence": [
+              {
+                "quote": "THỨ HAI : ĐỊT MẸ\nTHỨ BA : ĐỊT MẸ\nTHỨ TƯ : ĐỊT MẸ\nTHỨ NĂM : ĐỊT MẸ\nTHỨ SÁU : YÊU QUÁ\nTHỨ BẢY : YÊU ĐÊM CHỦ NHẬT\nCHIỀU CHỦ NHẬT : ĐỊT MẸ QUÁ MAI THỨ HAI😭😭😭",
+                "source": "root"
+              }
+            ],
+            "fact_status": "not_applicable",
+            "policy_version": "threads-social-policy-v1",
+            "reason": "Bài gốc là lời đùa than thở về các ngày trong tuần và việc ngày mai lại là thứ Hai; không có chủ đề chính trị, tôn giáo hay khẳng định sự thật cần kiểm chứng.",
+            "status": "allowed"
+          }
+        },
+        "policy_sha256": "5a01faac766736f19104b8864cc84c178623617d1dd5f2171922fffba1255dba",
+        "product": null,
+        "reason": "Nối đùa vào chi tiết chiều Chủ nhật đã lo ngày thứ Hai trong bài gốc.",
+        "root_thread": "DgU-47BE4HB",
+        "schema": 1,
+        "target_bot": null,
+        "text": "Thứ hai chưa tới mà đã phá được nửa ngày chủ nhật 😭",
+        "version": "threads-conversation-v1",
+        "voice_sha256": "6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b",
+        "voice_version": "1.2.0"
+      },
+      "kind": "conversation",
+      "reader_binding": "59f4d1335b0f32ed7891c248c3fefcdbc10cf2e293f2896e90ee1c14e539660b",
+      "reader_binding_version": "threads-social-context-v1",
+      "reader_hash": "c5cb211e40adbb92c46184cab9093d3fce6e790a2655b76062f0f128822470ca",
+      "root": "THỨ HAI : ĐỊT MẸ\nTHỨ BA : ĐỊT MẸ\nTHỨ TƯ : ĐỊT MẸ\nTHỨ NĂM : ĐỊT MẸ\nTHỨ SÁU : YÊU QUÁ\nTHỨ BẢY : YÊU ĐÊM CHỦ NHẬT\nCHIỀU CHỦ NHẬT : ĐỊT MẸ QUÁ MAI THỨ HAI😭😭😭",
+      "target_url": "https://www.threads.com/@eunaeee___/post/DgU-47BE4HB"
+    },
+    "state": "failed_before_submit",
+    "created_at": "2026-11-30T12:40:01.577981+00:00",
+    "approved_at": "2026-11-30T12:40:04.170812+00:00",
+    "submitted_at": "2026-11-30T12:41:57.510942+00:00",
+    "posted_at": null,
+    "proof": {
+      "account": "us28qt",
+      "action_key": "opener:us28qt:DgU-47BE4HB",
+      "draft_sha256": "04a778274b009dcee55a6053276cccd36135d733ff9fa49b98c9c853ad80800f",
+      "not_submitted": true,
+      "submitted_at": "2026-11-30T12:41:57.510942+00:00"
+    },
+    "proof_url": null,
+    "error": "RuntimeError"
+  },
+  "unsettled_after": [],
+  "effective_unchanged_after": true,
+  "source_hashes_unchanged_after": true,
+  "process_after": {
+    "name": "Threads_Growth",
+    "pid": 0,
+    "status": "stopped",
+    "restarts": 8
+  },
+  "strict_posted_proof_valid": false,
+  "submit_attempted": false,
+  "submit_clicks_recorded": 0,
+  "exact_one_verified": false,
+  "outcome": "HELD_OR_NOT_VERIFIED_NO_RETRY_KEEP_WORKER_STOPPED",
+  "exit_code": 2
+}

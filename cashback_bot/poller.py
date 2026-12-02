@@ -10,6 +10,7 @@ import json
 import logging
 import queue
 import sqlite3
+import threading
 import time
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
@@ -629,11 +630,24 @@ def _check_sale_relay(
         logger.warning("[Cashback] sale_relay tick error: %s", exc)
 
 
+def _sale_relay_timer(repo: TrackingRepository, telegram: TelegramApi, affiliate_id: str | None) -> None:
+    """Quét kênh nguồn riêng, không chờ getUpdates (tối đa 30 giây). Voucher hết lượt nếu giữ ~2 phút."""
+    while True:
+        _check_sale_relay(repo, telegram, affiliate_id)
+        time.sleep(sale_relay.POLL_INTERVAL_SEC)
+
+
 def _loop(service: CashbackService, telegram: TelegramApi, repo: TrackingRepository, admin_notifier: AdminNotifier,
           coordinator: SyncCoordinator) -> None:
     alt_orders = addlivetag_orders.AltOrdersClient(service.settings.api_key)
     alt_cfg = NotifyConfig(service.settings.customer_notifications_enabled,
                            service.settings.customer_notification_test_ids)
+    threading.Thread(
+        target=_sale_relay_timer,
+        args=(repo, telegram, service.settings.affiliate_id),
+        name="sale-relay-timer",
+        daemon=True,
+    ).start()
     while True:
         try:
             ops_watch.beat(repo)

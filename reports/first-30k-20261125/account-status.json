@@ -1,0 +1,10 @@
+{
+  "configured_profile_login_status": "INVALID",
+  "is_active": false,
+  "intentional_legacy_worker_isolation": true,
+  "last_login_check": "1795509195",
+  "login_error_class": "stored_error_present_not_exported",
+  "separate_iab_session_authenticated_as": "us28qt",
+  "conclusion": "configured_profile_invalid_not_proof_of_ban_or_checkpoint",
+  "posting_attempts": 0
+}

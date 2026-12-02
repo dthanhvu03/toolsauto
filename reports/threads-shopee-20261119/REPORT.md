@@ -39,10 +39,18 @@ Review độc lập trên artifact:12kiểm chéo PASS, không blocker. Reviewer
 ## Đo kết quả và theo dõi
 Đo bằng `PYTHONPATH=. venv/bin/python reports/threads-shopee-20261119/measure_trial.py`, chỉ đọcSQLite, không gọi sync. Hai mãcampaign chưa từng dùng, không trùng link khách; conversionkhôngkhớpkhách vẫn được hệ thống lưu, không tạo cashback cá nhân.
 
-00:14:16VN20/11:0bản ghi click/đơn đã import cho hai mã. **Chưa có dữ liệu để kết luận lượt bấm/đơn thực sau đăng**: importthànhcông cuối20:45:47VN19/11, window_end20:45:34VN, trước bài; completed_after_attempt=false và window_covers_attempt=false. Giữ measurement-baseline.json/measurement.json để đối chiếu sau những lần sync tự nhiên. Không đồng bộ thủ công.
+00:14:16VN20/11 là baseline trước bài:0bản ghi click/đơn đã import cho hai mã, nhưng import window kết thúc trước lúc đăng nên không kết luận kết quả sau đăng. Giữ baseline để đối chiếu; không đồng bộ thủ công.
+
+Post-attempt snapshot trong `measurement.json`, observed `2026-11-20T04:04:50.603147Z`: lần import thành công `2026-11-20T01:46:10Z`–`01:46:13Z`, window `2026-10-21T01:46:11Z`–`2026-11-20T01:46:11Z`; `successful_import_completed_after_attempt=true` và `successful_import_window_covers_attempt=true`. Với cả `TH180A02` và `TH180A01`, snapshot có0 imported click records,0 conversion rows,0 reported orders và0 recorded net commission. Điều này chỉ nói snapshot không có record được import cho hai mã; không chứng minh không có lượt bấm thực. Impressions, cash received và khách Cashbot quy nguồn vẫn `null`/unavailable. Không gọi sync thủ công hoặc tuyên bố uplift.
 
 Clicks là bản ghi, không phải người; linkpreview/tựclick có thể ảnh hưởng. Tách conversionrows/distinctorders và trạng thái validation/settlement; commissionquoted/recorded/pending không là tiền đã nhận/lợi nhuận. Impressions, cashreceived và Cashbotcustomeruse quy cho bài hiệnunavailable. Không cộng campaign này vào PLAN1795hội thoại/2kháchdùng nếu thiếu bằng chứng độc lập.
 
-Heartbeat hiện có idtheo-d-i-t-th-capcut đã cập nhật qua automation_update, ACTIVE/15phút/cùngchat, readbackhasPLAN180+URL=true. Theo dõi mãcampaign/nguồn đọcreadonly, chỉ báo kết quả hoặc vấn đề đáng xử lý; việc xuất bản đã báo trongchat nên không báo lại. Không thêm automation/sender và không cho heartbeat chạy--publish/--verify, sửaqueue hoặc restart.
+Heartbeat từng được cập nhật read-only để theo dõi mã campaign. PLAN-185 sau đó dừng lịch tăng trưởng; không khôi phục lịch. Lần đo mới nhất có trong repo là snapshot `2026-11-20T04:04:50Z`; hiện không có bằng chứng nhập dữ liệu mới hơn. Không gọi sync, không thêm automation/sender, không sửa queue hoặc restart.
 
 **Execution Done. Cần Claude Code verify + handoff.** Lượt thử kỹ thuật đã có bài thật; hiệu quả khách/đơn/hoa hồng còn chờ dữ liệu và Anti/Claude reviewpending, không Done/archive mục tiêu tăng trưởng.
+
+
+### Follow-up measurement recorded 2026-11-25
+- Ran `PYTHONPATH=. venv/bin/python reports/threads-shopee-20261119/measure_trial.py` at 2026-11-25T02:16:49.083982Z. It used source DB mode `ro`, `sync_requested=false`, and read the latest successful natural import completed 2026-11-25T02:07:18Z. Its import window (`2026-10-26T02:07:15Z`–`2026-11-25T02:07:15Z`) covers the publication attempt.
+- Both sub IDs show zero imported click, conversion, order, and net-commission records in this snapshot. This describes imported records only; it does not prove zero real clicks. Impressions, cash received, and Cashbot attribution remain unavailable. No manual sync or production change was made.
+- Re-run at 2026-11-25T03:11:53.006438Z: last successful natural import still completed 2026-11-25T02:07:18Z; its window covers the publication attempt. Both IDs still have zero imported click, conversion, order, and net-commission records. Source was SQLite mode=ro, sync_requested=false; impressions, received cash, and customer attribution remain unavailable.

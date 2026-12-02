@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 
 from cashback_bot.db import TrackingRepository
 from cashback_bot.messages import BotReply, buyer_name
+from cashback_bot.money import format_vnd
 from cashback_bot.reconciliation import REASON_LABELS, backlog
 
 ICT = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -70,6 +71,13 @@ class ReconciliationAdmin:
                 name = html.escape(buyer_name(row["product_name"] or "")[:40]) or "-"
                 seen = _vn(row["last_seen_at"]) + (" (suy ra)" if row["last_seen_source"] == "backfill_updated_at" else "")
                 lines.append(f"{STATUS_LABELS[row['tracking_status']]} · {order} · {name}")
+                if row["cashback_vnd"] is not None and row["commission_vnd"] is not None:
+                    owner = (int(row["commission_vnd"]) - int(row["cashback_vnd"])
+                             - int(row["fee_vnd"] or 0) - int(row["tax_vnd"] or 0))
+                    lines.append(
+                        f"  Shopee báo {format_vnd(int(row['commission_vnd']))} · "
+                        f"khách {format_vnd(int(row['cashback_vnd']))} · anh {format_vnd(owner)}"
+                    )
                 lines.append(f"  mua {_vn(row['purchase_time'])} ({_age(row['purchase_time'], now)}) · lần cuối bot thấy: {seen}")
                 if row["last_attempt_at"]:
                     lines.append(f"  lần tra Shopee gần nhất: {_vn(row['last_attempt_at'])} · "

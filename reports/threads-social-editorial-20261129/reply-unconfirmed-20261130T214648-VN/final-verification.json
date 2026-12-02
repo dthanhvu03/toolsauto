@@ -1,0 +1,14 @@
+{
+  "at_vn": "2026-11-30T21:56:19.141774+07:00",
+  "worker_pid": 350483,
+  "online": true,
+  "heartbeat_pid": 350483,
+  "heartbeat_phase": "working",
+  "heartbeat_error": null,
+  "unsettled": 0,
+  "reply_url": "https://www.threads.com/@us28qt/post/DgXj2dqGCoY",
+  "reply_native_created_at_vn": "2026-11-30T20:55:07+07:00",
+  "checks": "11/11 PASS",
+  "report_and_plan_task_status_readback": "PASS",
+  "deliverable": "C:/Users/Admin/Documents/Codex/2026-11-30/t-o-n-i-dung-review-4/outputs/threads-reply-unblocked-2026-11-30.md"
+}

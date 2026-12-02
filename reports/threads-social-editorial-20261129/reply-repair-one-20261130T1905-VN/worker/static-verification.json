@@ -1,0 +1,18 @@
+{
+  "app/features/threads/growth/worker.py": {
+    "sha256": "1638a3a29cd70a3e09b532370ad382d5bf90eb021aa528b774b131399f525b41",
+    "ast_parse": "PASS"
+  },
+  "tests/test_threads_growth.py": {
+    "sha256": "254d2353710c6ebfc056a3face63b8a05d616be832e3e8f6cbd207f80686d2a7",
+    "ast_parse": "PASS"
+  },
+  "ruff": {
+    "exit": 0,
+    "output": "All checks passed!\n"
+  },
+  "diff_check": {
+    "exit": 0,
+    "output": ""
+  }
+}

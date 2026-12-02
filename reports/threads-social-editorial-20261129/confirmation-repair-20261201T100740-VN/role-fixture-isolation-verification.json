@@ -1,0 +1,14 @@
+{
+  "only_test_function_changed": [
+    "test_checkpoint_safeguards_1411"
+  ],
+  "all_original_assertions_preserved": true,
+  "live_roles_file_hash_unchanged": true,
+  "source_scope": [
+    "app/features/threads/growth/browser.py",
+    "tests/test_threads_public_actions.py",
+    "tests/test_threads_growth.py"
+  ],
+  "test_sha256": "751cde68198680cf2ccf6ea21956be53663f7a4313c5b53c93658bad3d953e95",
+  "targeted_exit": 0
+}

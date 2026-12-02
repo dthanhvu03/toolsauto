@@ -1,0 +1,452 @@
+{
+  "report_type": "store_hour_read_only_baseline",
+  "created_at_utc": "2026-11-26T02:42:05.019160+00:00",
+  "observed_at_utc": "2026-11-26T02:42:04.878718+00:00",
+  "observed_at_vn": "2026-11-26T09:42:04.878718+07:00",
+  "fixed_window": {
+    "start_utc": "2026-11-26T02:30:55+00:00",
+    "end_utc": "2026-11-26T03:30:55+00:00",
+    "query_through_exclusive_utc": "2026-11-26T02:42:04.878718+00:00",
+    "target_vnd": 30000,
+    "target": "new paid/delivered Store order contribution; Cashbot excluded"
+  },
+  "scope": {
+    "business_db_read_only": true,
+    "sqlite_mode": "ro",
+    "query_only": true,
+    "transaction": "BEGIN then ROLLBACK",
+    "config_import_only": "store_bot.config.load_settings; no StoreDB construction/migration",
+    "writes": [
+      "reports/first-30k-20261125/store-hour-baseline-20261126T023055Z.json"
+    ],
+    "vendor_http_calls": 0,
+    "db_mutations": 0,
+    "public_or_customer_actions": 0,
+    "commit_push": false
+  },
+  "summary": {
+    "new_vs_updated_all_store": [
+      {
+        "bucket": "new_created_in_window",
+        "orders": 0
+      },
+      {
+        "bucket": "prewindow_orders_updated_in_window",
+        "orders": 0
+      }
+    ],
+    "new_vs_updated_nonadmin_not_explicit_test": [
+      {
+        "bucket": "new_created_in_window",
+        "orders": 0,
+        "done_or_partial_orders": 0,
+        "pending_orders": 0
+      },
+      {
+        "bucket": "prewindow_orders_updated_in_window",
+        "orders": 0,
+        "done_or_partial_orders": 0,
+        "pending_orders": 0
+      }
+    ],
+    "new_paid_delivered_candidates": {
+      "fulfilled_candidate_orders": 0,
+      "delivered_units": 0,
+      "matching_full_order_wallet_debits": 0,
+      "recorded_order_gross_vnd": 0,
+      "recorded_customer_refunds_vnd": 0,
+      "recorded_receipts_after_refunds_vnd": 0,
+      "recorded_vendor_cost_vnd": 0,
+      "orders_missing_unit_cost": 0
+    },
+    "prewindow_fulfilled_updates_excluded": {
+      "prewindow_done_or_partial_orders_updated_in_window": 0
+    },
+    "paid_topups_not_profit": {
+      "paid_topups": 0,
+      "credited_vnd": 0
+    },
+    "recorded_expenses": {
+      "rows": 0,
+      "amount_vnd": 0
+    },
+    "pending_orders": {
+      "pending_orders": 0,
+      "customer_liability_vnd": 0,
+      "waiting_funds_orders": 0
+    },
+    "local_stock": {
+      "available_units": 0,
+      "product_types": 0
+    },
+    "cached_vendor_balance_vnd": 92309,
+    "funds_base": {
+      "balance": 92309,
+      "at": "2026-11-26T02:41:30+00:00"
+    },
+    "conditional_allowed_catalog_capacity": {
+      "max_recorded_gross_spread_vnd": 9180,
+      "vendor_cost_at_optimum_vnd": 92120,
+      "recorded_sales_at_optimum_vnd": 101300,
+      "cached_product_types": 8,
+      "shortfall_against_30000_target_before_any_fees_vnd": 20820,
+      "affordable_cached_product_types": 4
+    },
+    "new_whole_store_verified_contribution_vnd": null,
+    "agent_attributed_verified_contribution_vnd": null,
+    "goal_achieved": false
+  },
+  "capacity_assumptions": [
+    "This is a bounded-knapsack upper bound on recorded catalog price minus cached vendor cost, conditional on all included products being legitimate, authorized and deliverable, all listed stock being purchasable, exact costs matching cache and sufficient buyers arriving. It is not a sales recommendation, verified net income, or permission to lift the Store hold.",
+    "One fixed cached vendor balance; no extra topup, credit, recycling customer receipts into vendor funds, discounts, fees, refunds or campaign costs. Stock and funding may change after this observation.",
+    "Local available stock is counted separately; no unverified zero-cost inventory profit is added.",
+    "upstream_max is per order, not lifetime stock; separate orders could be needed.",
+    "Excluded product IDs 22,28,29,30 are OTP/verification/student-related and never included in this capacity. API-credit provenance and other product permissions remain unverified; inclusion in the conditional arithmetic does not authorize promotion or purchase."
+  ],
+  "measurement_limits": [
+    "No new paid/delivered candidate orders exist at observation; zero recorded order spread is distinct from verified contribution, which remains null pending full receipts/cost/fee/liability proof.",
+    "orders.unit_cost is initially catalog cost and can remain a fallback when upstream charged/refunded evidence is absent; no cost provenance flag is persisted. Even non-null unit_cost is not proof of actual settled vendor cost.",
+    "updated_at is mutable order state time, not a dedicated delivery event timestamp. Prewindow created orders only updated during the window are separately counted and excluded.",
+    "Configured admin users and explicit source labels admin/test/manual_test/test_order excluded; NULL or unknown source remains included in whole-Store totals but is not evidence of agent attribution. Schema contains no general test-order provenance flag; no customer identifiers, credentials or order contents are exported.",
+    "Paid topups are wallet liabilities or payment inflows, not profit. No attribution to the agent is inferred from whole-Store totals.",
+    "No exact-deadline snapshot is claimed; this is an in-window baseline through the recorded observation cutoff."
+  ],
+  "proof": {
+    "command": "PowerShell $py here-string | wsl -d Ubuntu -e /home/vu/toolsauto/venv/bin/python -",
+    "working_root": "/home/vu/toolsauto",
+    "actual_sql_and_sanitized_outputs": [
+      {
+        "label": "read_only_snapshot",
+        "sql": "SELECT sqlite_version() AS sqlite_version, (SELECT query_only FROM pragma_query_only) AS query_only, CURRENT_TIMESTAMP AS database_current_utc",
+        "parameters": [],
+        "observed_at_utc": "2026-11-26T02:42:04.882844+00:00",
+        "output": [
+          {
+            "sqlite_version": "3.45.1",
+            "query_only": 1,
+            "database_current_utc": "2026-11-26 02:42:04"
+          }
+        ]
+      },
+      {
+        "label": "new_vs_updated_prewindow_all_store",
+        "sql": "SELECT 'new_created_in_window' AS bucket,COUNT(*) AS orders FROM orders WHERE julianday(created_at)>=julianday(?) AND julianday(created_at)<julianday(?) UNION ALL SELECT 'prewindow_orders_updated_in_window',COUNT(*) FROM orders WHERE julianday(created_at)<julianday(?) AND julianday(updated_at)>=julianday(?) AND julianday(updated_at)<julianday(?)",
+        "parameters": [
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T02:42:04.878718+00:00",
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T02:42:04.878718+00:00"
+        ],
+        "observed_at_utc": "2026-11-26T02:42:04.882937+00:00",
+        "output": [
+          {
+            "bucket": "new_created_in_window",
+            "orders": 0
+          },
+          {
+            "bucket": "prewindow_orders_updated_in_window",
+            "orders": 0
+          }
+        ]
+      },
+      {
+        "label": "new_created_in_window_nonadmin_not_explicit_test",
+        "sql": "SELECT COUNT(*) AS orders,COALESCE(SUM(CASE WHEN o.status IN ('done','partial') THEN 1 ELSE 0 END),0) AS done_or_partial_orders,COALESCE(SUM(CASE WHEN o.status='pending' THEN 1 ELSE 0 END),0) AS pending_orders FROM orders o WHERE julianday(o.created_at)>=julianday(?) AND julianday(o.created_at)<julianday(?) AND o.user_id NOT IN (?) AND lower(COALESCE(o.source,'')) NOT IN ('admin','test','manual_test','test_order')",
+        "parameters": [
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T02:42:04.878718+00:00",
+          {
+            "configured_admin_ids": "omitted",
+            "count": 1
+          }
+        ],
+        "observed_at_utc": "2026-11-26T02:42:04.883006+00:00",
+        "output": [
+          {
+            "orders": 0,
+            "done_or_partial_orders": 0,
+            "pending_orders": 0
+          }
+        ]
+      },
+      {
+        "label": "prewindow_orders_updated_in_window_nonadmin_not_explicit_test",
+        "sql": "SELECT COUNT(*) AS orders,COALESCE(SUM(CASE WHEN o.status IN ('done','partial') THEN 1 ELSE 0 END),0) AS done_or_partial_orders,COALESCE(SUM(CASE WHEN o.status='pending' THEN 1 ELSE 0 END),0) AS pending_orders FROM orders o WHERE julianday(o.created_at)<julianday(?) AND julianday(o.updated_at)>=julianday(?) AND julianday(o.updated_at)<julianday(?) AND o.user_id NOT IN (?) AND lower(COALESCE(o.source,'')) NOT IN ('admin','test','manual_test','test_order')",
+        "parameters": [
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T02:42:04.878718+00:00",
+          {
+            "configured_admin_ids": "omitted",
+            "count": 1
+          }
+        ],
+        "observed_at_utc": "2026-11-26T02:42:04.883089+00:00",
+        "output": [
+          {
+            "orders": 0,
+            "done_or_partial_orders": 0,
+            "pending_orders": 0
+          }
+        ]
+      },
+      {
+        "label": "new_paid_delivered_candidates",
+        "sql": "WITH eligible AS (SELECT o.*,(SELECT COUNT(*) FROM order_items i WHERE i.order_id=o.id) AS delivered_units,EXISTS(SELECT 1 FROM ledger l WHERE l.kind='order' AND l.ref='order:'||o.id AND l.user_id=o.user_id AND l.delta=-o.total) AS wallet_debit_matches FROM orders o WHERE julianday(o.created_at)>=julianday(?) AND julianday(o.created_at)<julianday(?) AND julianday(o.updated_at)>=julianday(?) AND julianday(o.updated_at)<julianday(?) AND o.status IN ('done','partial') AND o.user_id NOT IN (?) AND lower(COALESCE(o.source,'')) NOT IN ('admin','test','manual_test','test_order')) SELECT COUNT(*) AS fulfilled_candidate_orders,COALESCE(SUM(delivered_units),0) AS delivered_units,COALESCE(SUM(wallet_debit_matches),0) AS matching_full_order_wallet_debits,COALESCE(SUM(total),0) AS recorded_order_gross_vnd,COALESCE(SUM(refunded),0) AS recorded_customer_refunds_vnd,COALESCE(SUM(total-refunded),0) AS recorded_receipts_after_refunds_vnd,COALESCE(SUM(COALESCE(unit_cost,0)*delivered_units),0) AS recorded_vendor_cost_vnd,COALESCE(SUM(CASE WHEN unit_cost IS NULL THEN 1 ELSE 0 END),0) AS orders_missing_unit_cost FROM eligible WHERE delivered_units>0 AND wallet_debit_matches=1",
+        "parameters": [
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T02:42:04.878718+00:00",
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T02:42:04.878718+00:00",
+          {
+            "configured_admin_ids": "omitted",
+            "count": 1
+          }
+        ],
+        "observed_at_utc": "2026-11-26T02:42:04.883411+00:00",
+        "output": [
+          {
+            "fulfilled_candidate_orders": 0,
+            "delivered_units": 0,
+            "matching_full_order_wallet_debits": 0,
+            "recorded_order_gross_vnd": 0,
+            "recorded_customer_refunds_vnd": 0,
+            "recorded_receipts_after_refunds_vnd": 0,
+            "recorded_vendor_cost_vnd": 0,
+            "orders_missing_unit_cost": 0
+          }
+        ]
+      },
+      {
+        "label": "exclude_prewindow_fulfilled_updates",
+        "sql": "SELECT COUNT(*) AS prewindow_done_or_partial_orders_updated_in_window FROM orders o WHERE julianday(o.created_at)<julianday(?) AND julianday(o.updated_at)>=julianday(?) AND julianday(o.updated_at)<julianday(?) AND o.status IN ('done','partial') AND o.user_id NOT IN (?) AND lower(COALESCE(o.source,'')) NOT IN ('admin','test','manual_test','test_order')",
+        "parameters": [
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T02:42:04.878718+00:00",
+          {
+            "configured_admin_ids": "omitted",
+            "count": 1
+          }
+        ],
+        "observed_at_utc": "2026-11-26T02:42:04.883496+00:00",
+        "output": [
+          {
+            "prewindow_done_or_partial_orders_updated_in_window": 0
+          }
+        ]
+      },
+      {
+        "label": "paid_topups_separate_not_profit",
+        "sql": "SELECT COUNT(*) AS paid_topups,COALESCE(SUM(credited),0) AS credited_vnd FROM topups o WHERE status='paid' AND julianday(resolved_at)>=julianday(?) AND julianday(resolved_at)<julianday(?) AND o.user_id NOT IN (?)",
+        "parameters": [
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T02:42:04.878718+00:00",
+          {
+            "configured_admin_ids": "omitted",
+            "count": 1
+          }
+        ],
+        "observed_at_utc": "2026-11-26T02:42:04.883698+00:00",
+        "output": [
+          {
+            "paid_topups": 0,
+            "credited_vnd": 0
+          }
+        ]
+      },
+      {
+        "label": "recorded_window_expenses",
+        "sql": "SELECT COUNT(*) AS rows,COALESCE(SUM(amount),0) AS amount_vnd FROM expenses WHERE julianday(created_at)>=julianday(?) AND julianday(created_at)<julianday(?)",
+        "parameters": [
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T02:42:04.878718+00:00"
+        ],
+        "observed_at_utc": "2026-11-26T02:42:04.883777+00:00",
+        "output": [
+          {
+            "rows": 0,
+            "amount_vnd": 0
+          }
+        ]
+      },
+      {
+        "label": "current_pending_orders",
+        "sql": "SELECT COUNT(*) AS pending_orders,COALESCE(SUM(total-refunded),0) AS customer_liability_vnd,COALESCE(SUM(CASE WHEN waiting_funds=1 THEN 1 ELSE 0 END),0) AS waiting_funds_orders FROM orders WHERE status='pending'",
+        "parameters": [],
+        "observed_at_utc": "2026-11-26T02:42:04.883821+00:00",
+        "output": [
+          {
+            "pending_orders": 0,
+            "customer_liability_vnd": 0,
+            "waiting_funds_orders": 0
+          }
+        ]
+      },
+      {
+        "label": "cached_vendor_funds",
+        "sql": "SELECT key,value FROM state WHERE key IN ('funds_base','upstream_balance') ORDER BY key",
+        "parameters": [],
+        "observed_at_utc": "2026-11-26T02:42:04.883871+00:00",
+        "output": [
+          {
+            "key": "funds_base",
+            "value": "{\"balance\": 92309, \"at\": \"2026-11-26T02:41:30+00:00\"}"
+          },
+          {
+            "key": "upstream_balance",
+            "value": "92309"
+          }
+        ]
+      },
+      {
+        "label": "local_available_stock",
+        "sql": "SELECT COUNT(*) AS available_units,COUNT(DISTINCT product_id) AS product_types FROM stock_items WHERE status='available'",
+        "parameters": [],
+        "observed_at_utc": "2026-11-26T02:42:04.883946+00:00",
+        "output": [
+          {
+            "available_units": 0,
+            "product_types": 0
+          }
+        ]
+      },
+      {
+        "label": "cached_catalog_for_conditional_capacity",
+        "sql": "SELECT id AS product_id,price AS unit_sale_vnd,upstream_cost AS unit_cost_vnd,upstream_stock AS cached_stock,upstream_max AS per_order_max,synced_at FROM products WHERE active=1 AND upstream_available=1 AND upstream_id IS NOT NULL AND upstream_stock>0 AND upstream_cost>0 ORDER BY id",
+        "parameters": [],
+        "observed_at_utc": "2026-11-26T02:42:04.884155+00:00",
+        "output": [
+          {
+            "product_id": 3,
+            "unit_sale_vnd": 113000,
+            "unit_cost_vnd": 104860,
+            "cached_stock": 4,
+            "per_order_max": 100,
+            "synced_at": "2026-11-26T02:41:29+00:00"
+          },
+          {
+            "product_id": 9,
+            "unit_sale_vnd": 1100,
+            "unit_cost_vnd": 980,
+            "cached_stock": 42,
+            "per_order_max": 100,
+            "synced_at": "2026-11-26T02:41:29+00:00"
+          },
+          {
+            "product_id": 13,
+            "unit_sale_vnd": 167000,
+            "unit_cost_vnd": 155820,
+            "cached_stock": 1,
+            "per_order_max": 100,
+            "synced_at": "2026-11-26T02:41:29+00:00"
+          },
+          {
+            "product_id": 16,
+            "unit_sale_vnd": 52000,
+            "unit_cost_vnd": 48020,
+            "cached_stock": 58,
+            "per_order_max": 100,
+            "synced_at": "2026-11-26T02:41:29+00:00"
+          },
+          {
+            "product_id": 21,
+            "unit_sale_vnd": 234000,
+            "unit_cost_vnd": 217778,
+            "cached_stock": 9,
+            "per_order_max": 100,
+            "synced_at": "2026-11-26T02:41:29+00:00"
+          },
+          {
+            "product_id": 22,
+            "unit_sale_vnd": 5300,
+            "unit_cost_vnd": 4900,
+            "cached_stock": 21,
+            "per_order_max": 100,
+            "synced_at": "2026-11-26T02:41:29+00:00"
+          },
+          {
+            "product_id": 23,
+            "unit_sale_vnd": 184000,
+            "unit_cost_vnd": 171500,
+            "cached_stock": 14,
+            "per_order_max": 100,
+            "synced_at": "2026-11-26T02:41:29+00:00"
+          },
+          {
+            "product_id": 25,
+            "unit_sale_vnd": 6300,
+            "unit_cost_vnd": 5880,
+            "cached_stock": 122,
+            "per_order_max": 100,
+            "synced_at": "2026-11-26T02:41:29+00:00"
+          },
+          {
+            "product_id": 26,
+            "unit_sale_vnd": 5300,
+            "unit_cost_vnd": 4900,
+            "cached_stock": 447,
+            "per_order_max": 100,
+            "synced_at": "2026-11-26T02:41:29+00:00"
+          }
+        ]
+      },
+      {
+        "label": "order_cost_provenance_column_names",
+        "sql": "SELECT name FROM pragma_table_info('orders') WHERE lower(name) LIKE '%cost%' OR lower(name) LIKE '%charge%' OR lower(name) LIKE '%paid%' OR lower(name) LIKE '%deliver%'",
+        "parameters": [],
+        "observed_at_utc": "2026-11-26T02:42:04.884280+00:00",
+        "output": [
+          {
+            "name": "unit_cost"
+          }
+        ]
+      },
+      {
+        "label": "null_source_filter_semantics",
+        "sql": "SELECT lower(COALESCE(NULL,'')) NOT IN ('admin','test','manual_test','test_order') AS null_source_included",
+        "parameters": [],
+        "observed_at_utc": "2026-11-26T02:42:04.884373+00:00",
+        "output": [
+          {
+            "null_source_included": 1
+          }
+        ]
+      }
+    ],
+    "source_inspection": {
+      "file": "store_bot/db.py",
+      "observed_semantics": [
+        "buy records product.cost into orders.unit_cost and wallet debit before vendor delivery",
+        "complete_upstream replaces unit_cost only when _net_charge can determine an exact divisible vendor charge; otherwise retained estimate",
+        "POST_MIGRATE may backfill unit_cost from current products.upstream_cost",
+        "order_items count is delivered-unit count used by Store _SOLD_SQL"
+      ]
+    },
+    "capacity_calculation": {
+      "method": "exact bounded knapsack at integer VND resolution",
+      "inputs": "cached_catalog_for_conditional_capacity output, excluding product IDs 22/28/29/30; budget cached_vendor_funds upstream_balance",
+      "objective": "maximize SUM(quantity * (unit_sale_vnd-unit_cost_vnd)) subject to SUM(quantity*unit_cost_vnd)<=92309 and 0<=quantity<=cached_stock",
+      "algorithm": "Initialize dp[0]=0 and dp[1..budget]=-1. For each included product, cap quantity at min(cached_stock,floor(budget/unit_cost_vnd)); split cap into powers-of-two bundles and a remainder. For each bundle iterate budget downward, updating dp[b]=max(dp[b],dp[b-bundle_cost]+bundle_margin) only if dp[b-bundle_cost]>=0. max(dp) is the optimum; the first index with max(dp) is its least vendor cost; sales=cost+margin.",
+      "output": {
+        "max_recorded_gross_spread_vnd": 9180,
+        "vendor_cost_at_optimum_vnd": 92120,
+        "recorded_sales_at_optimum_vnd": 101300,
+        "cached_product_types": 8,
+        "shortfall_against_30000_target_before_any_fees_vnd": 20820,
+        "affordable_cached_product_types": 4
+      },
+      "not_a_purchase_or_promotion_recommendation": true
+    },
+    "source_filter_correction": {
+      "changed_sql_occurrences": 4,
+      "predicate": "lower(COALESCE(o.source,'')) NOT IN ('admin','test','manual_test','test_order')",
+      "null_or_unknown_sources_included_in_whole_store_totals": true,
+      "null_or_unknown_source_proves_agent_attribution": false,
+      "semantic_query_result": {
+        "null_source_included": 1
+      }
+    }
+  }
+}

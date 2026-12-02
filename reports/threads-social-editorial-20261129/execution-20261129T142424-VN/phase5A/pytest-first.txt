@@ -1,0 +1,24 @@
+..F.......................................F............................. [ 33%]
+........................................................................ [ 67%]
+......................................................................   [100%]
+=================================== FAILURES ===================================
+_ test_real_sqlite_fences_ledger_and_projection_before_click_and_finishes_both[followup-followup] _
+tests/test_threads_public_actions.py:136: in test_real_sqlite_fences_ledger_and_projection_before_click_and_finishes_both
+    assert result.status == "posted" and result.submitted and browser.clicks == 1
+E   AssertionError: assert ('held' == 'posted'
+E     
+E     - posted
+E     + held)
+_ test_fuzzy_wrong_or_missing_reply_proof_holds_with_no_reclick[submit_attempted-False] _
+tests/test_threads_public_actions.py:224: in test_fuzzy_wrong_or_missing_reply_proof_holds_with_no_reclick
+    assert result.status=="unconfirmed" and browser.clicks==1
+E   AssertionError: assert ('failed_before_submit' == 'unconfirmed'
+E     
+E     - unconfirmed
+E     + failed_before_submit)
+=========================== short test summary info ============================
+FAILED tests/test_threads_public_actions.py::test_real_sqlite_fences_ledger_and_projection_before_click_and_finishes_both[followup-followup]
+FAILED tests/test_threads_public_actions.py::test_fuzzy_wrong_or_missing_reply_proof_holds_with_no_reclick[submit_attempted-False]
+2 failed, 212 passed in 30.12s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1

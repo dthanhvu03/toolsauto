@@ -1,0 +1,381 @@
+{
+  "report_type": "store_hour_fixed_window_final_result",
+  "plan": "PLAN-194",
+  "task": "TASK-081",
+  "observed_at_utc": "2026-11-26T03:42:14.719940+00:00",
+  "fixed_window": {
+    "started_at": "2026-11-26T02:30:55Z",
+    "deadline_at": "2026-11-26T03:30:55Z",
+    "query_cutoff_exclusive": "2026-11-26T03:30:55+00:00",
+    "deadline_extended": false,
+    "target_vnd": 30000
+  },
+  "outcome": "not_achieved",
+  "achieved": false,
+  "actual_contribution_vnd": null,
+  "agent_attributed_contribution_vnd": null,
+  "realized_net_vnd": null,
+  "summary": {
+    "all_store_new_orders": 0,
+    "nonadmin_not_explicit_test": {
+      "orders": 0,
+      "done_or_partial_orders": 0,
+      "pending_orders": 0
+    },
+    "paid_delivered_candidates": {
+      "fulfilled_candidate_orders": 0,
+      "delivered_units": 0,
+      "matching_full_order_wallet_debits": 0,
+      "recorded_order_gross_vnd": 0,
+      "recorded_customer_refunds_vnd": 0,
+      "recorded_receipts_after_refunds_vnd": 0,
+      "recorded_vendor_cost_vnd": 0,
+      "orders_missing_unit_cost": 0
+    },
+    "order_payment_debits": {
+      "debit_rows": 0,
+      "debits_vnd": 0
+    },
+    "paid_topups_not_profit": {
+      "paid_topups": 0,
+      "credited_vnd": 0
+    },
+    "recorded_expenses": {
+      "rows": 0,
+      "amount_vnd": 0
+    },
+    "current_pending_liabilities": {
+      "pending_orders": 0,
+      "customer_liability_vnd": 0,
+      "waiting_funds_orders": 0
+    },
+    "prewindow_updates_excluded": {
+      "bucket": "prewindow_orders_updated_in_window",
+      "orders": 0
+    },
+    "postdeadline_orders_excluded": {
+      "orders": 0
+    },
+    "unparseable_order_created_times": 0
+  },
+  "interpretation": "No orders exist with creation in the fixed window, and no order payment debits occurred in that window, so the 30000VND target was not achieved. Zero recorded order spread is not a claim of verified contribution/net. Costs, payment/delivery provenance and agent attribution remain unproven rather than fabricated.",
+  "measurement_limits": [
+    "Observed after deadline, not a snapshot taken at the exact deadline.",
+    "orders.updated_at is mutable and not a dedicated delivery event; orders has no dedicated paid/delivered timestamps.",
+    "unit_cost can be a catalog fallback and is not durable proof of actual settled vendor cost.",
+    "order_items has no timestamp establishing delivery before deadline; no candidate orders require such proof in this fixed window.",
+    "Whole-store aggregates are separate from agent attribution; no Cashbot income, historical balances, topups or later sales counted."
+  ],
+  "proof": {
+    "command": "PowerShell here-string piped to wsl.exe -d Ubuntu --cd /home/vu/toolsauto -- /home/vu/toolsauto/venv/bin/python -",
+    "db_mode": "ro",
+    "query_only": 1,
+    "transaction": "BEGIN then ROLLBACK",
+    "actual_sql_and_sanitized_outputs": [
+      {
+        "label": "read_only_snapshot",
+        "sql": "SELECT sqlite_version() AS sqlite_version, (SELECT query_only FROM pragma_query_only) AS query_only, CURRENT_TIMESTAMP AS database_current_utc",
+        "parameters": [],
+        "observed_at_utc": "2026-11-26T03:42:14.724562+00:00",
+        "output": [
+          {
+            "sqlite_version": "3.45.1",
+            "query_only": 1,
+            "database_current_utc": "2026-11-26 03:42:14"
+          }
+        ]
+      },
+      {
+        "label": "new_vs_updated_prewindow_all_store",
+        "sql": "SELECT 'new_created_in_window' AS bucket,COUNT(*) AS orders FROM orders WHERE julianday(created_at)>=julianday(?) AND julianday(created_at)<julianday(?) UNION ALL SELECT 'prewindow_orders_updated_in_window',COUNT(*) FROM orders WHERE julianday(created_at)<julianday(?) AND julianday(updated_at)>=julianday(?) AND julianday(updated_at)<julianday(?)",
+        "parameters": [
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T03:30:55+00:00",
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T03:30:55+00:00"
+        ],
+        "observed_at_utc": "2026-11-26T03:42:14.724659+00:00",
+        "output": [
+          {
+            "bucket": "new_created_in_window",
+            "orders": 0
+          },
+          {
+            "bucket": "prewindow_orders_updated_in_window",
+            "orders": 0
+          }
+        ]
+      },
+      {
+        "label": "new_created_in_window_nonadmin_not_explicit_test",
+        "sql": "SELECT COUNT(*) AS orders,COALESCE(SUM(CASE WHEN o.status IN ('done','partial') THEN 1 ELSE 0 END),0) AS done_or_partial_orders,COALESCE(SUM(CASE WHEN o.status='pending' THEN 1 ELSE 0 END),0) AS pending_orders FROM orders o WHERE julianday(o.created_at)>=julianday(?) AND julianday(o.created_at)<julianday(?) AND o.user_id NOT IN (?) AND lower(COALESCE(o.source,'')) NOT IN ('admin','test','manual_test','test_order')",
+        "parameters": [
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T03:30:55+00:00",
+          {
+            "configured_admin_ids": "omitted",
+            "count": 1
+          }
+        ],
+        "observed_at_utc": "2026-11-26T03:42:14.724729+00:00",
+        "output": [
+          {
+            "orders": 0,
+            "done_or_partial_orders": 0,
+            "pending_orders": 0
+          }
+        ]
+      },
+      {
+        "label": "prewindow_orders_updated_in_window_nonadmin_not_explicit_test",
+        "sql": "SELECT COUNT(*) AS orders,COALESCE(SUM(CASE WHEN o.status IN ('done','partial') THEN 1 ELSE 0 END),0) AS done_or_partial_orders,COALESCE(SUM(CASE WHEN o.status='pending' THEN 1 ELSE 0 END),0) AS pending_orders FROM orders o WHERE julianday(o.created_at)<julianday(?) AND julianday(o.updated_at)>=julianday(?) AND julianday(o.updated_at)<julianday(?) AND o.user_id NOT IN (?) AND lower(COALESCE(o.source,'')) NOT IN ('admin','test','manual_test','test_order')",
+        "parameters": [
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T03:30:55+00:00",
+          {
+            "configured_admin_ids": "omitted",
+            "count": 1
+          }
+        ],
+        "observed_at_utc": "2026-11-26T03:42:14.724796+00:00",
+        "output": [
+          {
+            "orders": 0,
+            "done_or_partial_orders": 0,
+            "pending_orders": 0
+          }
+        ]
+      },
+      {
+        "label": "new_paid_delivered_candidates",
+        "sql": "WITH eligible AS (SELECT o.*,(SELECT COUNT(*) FROM order_items i WHERE i.order_id=o.id) AS delivered_units,EXISTS(SELECT 1 FROM ledger l WHERE l.kind='order' AND l.ref='order:'||o.id AND l.user_id=o.user_id AND l.delta=-o.total) AS wallet_debit_matches FROM orders o WHERE julianday(o.created_at)>=julianday(?) AND julianday(o.created_at)<julianday(?) AND julianday(o.updated_at)>=julianday(?) AND julianday(o.updated_at)<julianday(?) AND o.status IN ('done','partial') AND o.user_id NOT IN (?) AND lower(COALESCE(o.source,'')) NOT IN ('admin','test','manual_test','test_order')) SELECT COUNT(*) AS fulfilled_candidate_orders,COALESCE(SUM(delivered_units),0) AS delivered_units,COALESCE(SUM(wallet_debit_matches),0) AS matching_full_order_wallet_debits,COALESCE(SUM(total),0) AS recorded_order_gross_vnd,COALESCE(SUM(refunded),0) AS recorded_customer_refunds_vnd,COALESCE(SUM(total-refunded),0) AS recorded_receipts_after_refunds_vnd,COALESCE(SUM(COALESCE(unit_cost,0)*delivered_units),0) AS recorded_vendor_cost_vnd,COALESCE(SUM(CASE WHEN unit_cost IS NULL THEN 1 ELSE 0 END),0) AS orders_missing_unit_cost FROM eligible WHERE delivered_units>0 AND wallet_debit_matches=1",
+        "parameters": [
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T03:30:55+00:00",
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T03:30:55+00:00",
+          {
+            "configured_admin_ids": "omitted",
+            "count": 1
+          }
+        ],
+        "observed_at_utc": "2026-11-26T03:42:14.725105+00:00",
+        "output": [
+          {
+            "fulfilled_candidate_orders": 0,
+            "delivered_units": 0,
+            "matching_full_order_wallet_debits": 0,
+            "recorded_order_gross_vnd": 0,
+            "recorded_customer_refunds_vnd": 0,
+            "recorded_receipts_after_refunds_vnd": 0,
+            "recorded_vendor_cost_vnd": 0,
+            "orders_missing_unit_cost": 0
+          }
+        ]
+      },
+      {
+        "label": "exclude_prewindow_fulfilled_updates",
+        "sql": "SELECT COUNT(*) AS prewindow_done_or_partial_orders_updated_in_window FROM orders o WHERE julianday(o.created_at)<julianday(?) AND julianday(o.updated_at)>=julianday(?) AND julianday(o.updated_at)<julianday(?) AND o.status IN ('done','partial') AND o.user_id NOT IN (?) AND lower(COALESCE(o.source,'')) NOT IN ('admin','test','manual_test','test_order')",
+        "parameters": [
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T03:30:55+00:00",
+          {
+            "configured_admin_ids": "omitted",
+            "count": 1
+          }
+        ],
+        "observed_at_utc": "2026-11-26T03:42:14.725240+00:00",
+        "output": [
+          {
+            "prewindow_done_or_partial_orders_updated_in_window": 0
+          }
+        ]
+      },
+      {
+        "label": "paid_topups_separate_not_profit",
+        "sql": "SELECT COUNT(*) AS paid_topups,COALESCE(SUM(credited),0) AS credited_vnd FROM topups o WHERE status='paid' AND julianday(resolved_at)>=julianday(?) AND julianday(resolved_at)<julianday(?) AND o.user_id NOT IN (?)",
+        "parameters": [
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T03:30:55+00:00",
+          {
+            "configured_admin_ids": "omitted",
+            "count": 1
+          }
+        ],
+        "observed_at_utc": "2026-11-26T03:42:14.725433+00:00",
+        "output": [
+          {
+            "paid_topups": 0,
+            "credited_vnd": 0
+          }
+        ]
+      },
+      {
+        "label": "recorded_window_expenses",
+        "sql": "SELECT COUNT(*) AS rows,COALESCE(SUM(amount),0) AS amount_vnd FROM expenses WHERE julianday(created_at)>=julianday(?) AND julianday(created_at)<julianday(?)",
+        "parameters": [
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T03:30:55+00:00"
+        ],
+        "observed_at_utc": "2026-11-26T03:42:14.725516+00:00",
+        "output": [
+          {
+            "rows": 0,
+            "amount_vnd": 0
+          }
+        ]
+      },
+      {
+        "label": "current_pending_orders",
+        "sql": "SELECT COUNT(*) AS pending_orders,COALESCE(SUM(total-refunded),0) AS customer_liability_vnd,COALESCE(SUM(CASE WHEN waiting_funds=1 THEN 1 ELSE 0 END),0) AS waiting_funds_orders FROM orders WHERE status='pending'",
+        "parameters": [],
+        "observed_at_utc": "2026-11-26T03:42:14.725566+00:00",
+        "output": [
+          {
+            "pending_orders": 0,
+            "customer_liability_vnd": 0,
+            "waiting_funds_orders": 0
+          }
+        ]
+      },
+      {
+        "label": "order_cost_provenance_column_names",
+        "sql": "SELECT name FROM pragma_table_info('orders') WHERE lower(name) LIKE '%cost%' OR lower(name) LIKE '%charge%' OR lower(name) LIKE '%paid%' OR lower(name) LIKE '%deliver%'",
+        "parameters": [],
+        "observed_at_utc": "2026-11-26T03:42:14.725694+00:00",
+        "output": [
+          {
+            "name": "unit_cost"
+          }
+        ]
+      },
+      {
+        "label": "null_source_filter_semantics",
+        "sql": "SELECT lower(COALESCE(NULL,'')) NOT IN ('admin','test','manual_test','test_order') AS null_source_included",
+        "parameters": [],
+        "observed_at_utc": "2026-11-26T03:42:14.725842+00:00",
+        "output": [
+          {
+            "null_source_included": 1
+          }
+        ]
+      },
+      {
+        "label": "postdeadline_orders_excluded",
+        "sql": "SELECT COUNT(*) AS orders FROM orders WHERE julianday(created_at)>=julianday(?) AND julianday(created_at)<=julianday(?)",
+        "parameters": [
+          "2026-11-26T03:30:55+00:00",
+          "2026-11-26T03:42:14.719940+00:00"
+        ],
+        "observed_at_utc": "2026-11-26T03:42:14.725885+00:00",
+        "output": [
+          {
+            "orders": 0
+          }
+        ]
+      },
+      {
+        "label": "inwindow_orders_updated_at_or_afterdeadline",
+        "sql": "SELECT COUNT(*) AS orders FROM orders WHERE julianday(created_at)>=julianday(?) AND julianday(created_at)<julianday(?) AND julianday(updated_at)>=julianday(?)",
+        "parameters": [
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T03:30:55+00:00",
+          "2026-11-26T03:30:55+00:00"
+        ],
+        "observed_at_utc": "2026-11-26T03:42:14.725920+00:00",
+        "output": [
+          {
+            "orders": 0
+          }
+        ]
+      },
+      {
+        "label": "order_payment_debits_in_window",
+        "sql": "SELECT COUNT(*) AS debit_rows,COALESCE(SUM(-delta),0) AS debits_vnd FROM ledger WHERE kind='order' AND delta<0 AND julianday(created_at)>=julianday(?) AND julianday(created_at)<julianday(?)",
+        "parameters": [
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T03:30:55+00:00"
+        ],
+        "observed_at_utc": "2026-11-26T03:42:14.726083+00:00",
+        "output": [
+          {
+            "debit_rows": 0,
+            "debits_vnd": 0
+          }
+        ]
+      },
+      {
+        "label": "all_store_paid_topups_not_profit",
+        "sql": "SELECT COUNT(*) AS paid_topups,COALESCE(SUM(credited),0) AS credited_vnd FROM topups WHERE status='paid' AND julianday(resolved_at)>=julianday(?) AND julianday(resolved_at)<julianday(?)",
+        "parameters": [
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T03:30:55+00:00"
+        ],
+        "observed_at_utc": "2026-11-26T03:42:14.726137+00:00",
+        "output": [
+          {
+            "paid_topups": 0,
+            "credited_vnd": 0
+          }
+        ]
+      },
+      {
+        "label": "inwindow_orders_with_matching_debit_beforedeadline",
+        "sql": "SELECT COUNT(*) AS orders FROM orders o WHERE julianday(o.created_at)>=julianday(?) AND julianday(o.created_at)<julianday(?) AND EXISTS(SELECT 1 FROM ledger l WHERE l.kind='order' AND l.ref='order:'||o.id AND l.user_id=o.user_id AND l.delta=-o.total AND julianday(l.created_at)>=julianday(?) AND julianday(l.created_at)<julianday(?))",
+        "parameters": [
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T03:30:55+00:00",
+          "2026-11-26T02:30:55+00:00",
+          "2026-11-26T03:30:55+00:00"
+        ],
+        "observed_at_utc": "2026-11-26T03:42:14.726198+00:00",
+        "output": [
+          {
+            "orders": 0
+          }
+        ]
+      },
+      {
+        "label": "orders_with_unparseable_created_timestamp",
+        "sql": "SELECT COUNT(*) AS orders FROM orders WHERE created_at IS NULL OR julianday(created_at) IS NULL",
+        "parameters": [],
+        "observed_at_utc": "2026-11-26T03:42:14.726228+00:00",
+        "output": [
+          {
+            "orders": 0
+          }
+        ]
+      },
+      {
+        "label": "delivery_item_timestamp_schema",
+        "sql": "SELECT name FROM pragma_table_info('order_items') WHERE lower(name) LIKE '%time%' OR lower(name) LIKE '%date%' OR lower(name) LIKE '%deliver%'",
+        "parameters": [],
+        "observed_at_utc": "2026-11-26T03:42:14.726270+00:00",
+        "output": []
+      }
+    ]
+  },
+  "independent_codex_review": {
+    "observed_at_utc": "2026-11-26T03:39:44.064203+00:00",
+    "all_store_new_orders": 0,
+    "order_payment_debit_rows": 0,
+    "postdeadline_orders_excluded": 0,
+    "recommended_outcome": "not_achieved",
+    "actual_contribution_vnd": null,
+    "file_writes": 0,
+    "db_mutations": 0,
+    "agreement_with_primary": true
+  },
+  "controls": {
+    "store_sales_hold_preserved": true,
+    "extra_funding_or_purchase_authorized": false,
+    "money_ledger_mutations": 0,
+    "vendor_http_calls": 0,
+    "customer_messages": 0,
+    "prior_two_bot_goal_remains_pending": true,
+    "heartbeat_not_deleted": true
+  }
+}

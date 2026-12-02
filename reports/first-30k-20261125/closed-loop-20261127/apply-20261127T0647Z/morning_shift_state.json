@@ -1,0 +1,3137 @@
+{
+  "replied": [
+    "https://www.threads.com/@dung899898/post/DgOMmodD2Wi",
+    "https://www.threads.com/@ngoctuan_96cb/post/DgOkGa6EZFF",
+    "https://www.threads.com/@hmm.m139/post/DgNmm__kvg2"
+  ],
+  "shopee_sent": 3,
+  "store_sent": 0,
+  "started_at": "2026-11-27T01:41:36.776338+00:00",
+  "ends_at": "2026-11-27T05:41:36.776086+00:00",
+  "rest_until": "2026-11-27T05:40:47.789296+00:00",
+  "classified": [
+    {
+      "post_url": "https://www.threads.com/@jerrynguyen9x/post/DgNgnMck0eC",
+      "author": "jerrynguyen9x",
+      "hanh_vi": "khac",
+      "lane": "shopee",
+      "at": "2026-11-27T05:24:09.386488+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "no_actionable_need"
+    },
+    {
+      "post_url": "https://www.threads.com/@spacespeakerslabel/post/DgMassNmXrT",
+      "author": "spacespeakerslabel",
+      "hanh_vi": "marketing",
+      "lane": "shopee",
+      "at": "2026-11-27T05:24:09.386488+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "marketing_post"
+    },
+    {
+      "post_url": "https://www.threads.com/@meemethepom/post/DgO4grKEqZb",
+      "author": "meemethepom",
+      "hanh_vi": "da_mua",
+      "lane": "shopee",
+      "at": "2026-11-27T05:24:09.386488+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "open",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "out_of_scope"
+    },
+    {
+      "post_url": "https://www.threads.com/@nicetoseeme._/post/DgO4ohcE71F",
+      "author": "nicetoseeme._",
+      "hanh_vi": "khac",
+      "lane": "shopee",
+      "at": "2026-11-27T05:24:09.386488+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "no_actionable_need"
+    },
+    {
+      "post_url": "https://www.threads.com/@mycaycayvai/post/DgO64MOE-q4",
+      "author": "mycaycayvai",
+      "hanh_vi": "khac",
+      "lane": "store",
+      "at": "2026-11-27T05:25:01.551742+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "unclear",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "missing_parent_context"
+    },
+    {
+      "post_url": "https://www.threads.com/@meta.ai/post/DgO66iTEwZM",
+      "author": "meta.ai",
+      "hanh_vi": "khac",
+      "lane": "store",
+      "at": "2026-11-27T05:25:01.551742+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "unrelated_content"
+    },
+    {
+      "post_url": "https://www.threads.com/@phuong104725/post/DgOzdJIGEYS",
+      "author": "phuong104725",
+      "hanh_vi": "hoi_mua",
+      "lane": "store",
+      "at": "2026-11-27T05:25:01.551742+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "open",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "out_of_catalog"
+    },
+    {
+      "post_url": "https://www.threads.com/@ngochaan_110/post/DgO3DlZIE86",
+      "author": "ngochaan_110",
+      "hanh_vi": "khac",
+      "lane": "store",
+      "at": "2026-11-27T05:25:01.551742+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "personal_wish"
+    },
+    {
+      "post_url": "https://www.threads.com/@mintchoco_chan/post/DgO34-RE-fj",
+      "author": "mintchoco_chan",
+      "hanh_vi": "khac",
+      "lane": "store",
+      "at": "2026-11-27T05:29:35.679758+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "unrelated_content"
+    },
+    {
+      "post_url": "https://www.threads.com/@ltn.25_/post/DgO6cQLI92U",
+      "author": "ltn.25_",
+      "hanh_vi": "khac",
+      "lane": "store",
+      "at": "2026-11-27T05:29:35.679758+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "unrelated_content"
+    },
+    {
+      "post_url": "https://www.threads.com/@ilg.trandoanaquar/post/DgNGvy5Fk1s",
+      "author": "ilg.trandoanaquar",
+      "hanh_vi": "khac",
+      "lane": "store",
+      "at": "2026-11-27T05:29:35.679758+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "unrelated_content"
+    },
+    {
+      "post_url": "https://www.threads.com/@seedphrase12/post/DgOc0n3GAbz",
+      "author": "seedphrase12",
+      "hanh_vi": "khac",
+      "lane": "store",
+      "at": "2026-11-27T05:29:35.679758+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "open",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "blocked_policy"
+    },
+    {
+      "post_url": "https://www.threads.com/@violetrosevietnamese/post/DgO7Fu-gZ9G",
+      "author": "violetrosevietnamese",
+      "hanh_vi": "marketing",
+      "lane": "shopee",
+      "at": "2026-11-27T05:30:42.535630+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "marketing_content"
+    },
+    {
+      "post_url": "https://www.threads.com/@t.huyen_14/post/DgOxH-6GhNW",
+      "author": "t.huyen_14",
+      "hanh_vi": "hoi_mua",
+      "lane": "shopee",
+      "at": "2026-11-27T05:30:42.535630+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "open",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "no_matched_product"
+    },
+    {
+      "post_url": "https://www.threads.com/@sondatunhien.389/post/DgOtFh2ASWi",
+      "author": "sondatunhien.389",
+      "hanh_vi": "khac",
+      "lane": "shopee",
+      "at": "2026-11-27T05:30:42.535630+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "no_actionable_need"
+    },
+    {
+      "post_url": "https://www.threads.com/@deployedbyai/post/DgO1CfnFXdc",
+      "author": "deployedbyai",
+      "hanh_vi": "khac",
+      "lane": "shopee",
+      "at": "2026-11-27T05:30:42.535630+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "no_actionable_need"
+    },
+    {
+      "post_url": "https://www.threads.com/@tytyaraaa/post/DgOdqXKiLyp",
+      "author": "tytyaraaa",
+      "hanh_vi": "khac",
+      "lane": "store",
+      "at": "2026-11-27T05:31:39.319281+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "open",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "out_of_scope"
+    },
+    {
+      "post_url": "https://www.threads.com/@chairul_pua_tingga/post/DgO57U6CfYZ",
+      "author": "chairul_pua_tingga",
+      "hanh_vi": "marketing",
+      "lane": "store",
+      "at": "2026-11-27T05:31:39.319281+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "marketing_post"
+    },
+    {
+      "post_url": "https://www.threads.com/@_hawngf/post/DgO5Dkpn1y2",
+      "author": "_hawngf",
+      "hanh_vi": "khac",
+      "lane": "store",
+      "at": "2026-11-27T05:31:39.319281+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "no_relevant_need"
+    },
+    {
+      "post_url": "https://www.threads.com/@dor.latte/post/DgOxZhumeZb",
+      "author": "dor.latte",
+      "hanh_vi": "khac",
+      "lane": "store",
+      "at": "2026-11-27T05:31:39.319281+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "open",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "out_of_scope"
+    },
+    {
+      "post_url": "https://www.threads.com/@vanzz_choeee/post/DgNRqixkwP6",
+      "author": "vanzz_choeee",
+      "hanh_vi": "khac",
+      "lane": "shopee",
+      "at": "2026-11-27T05:34:42.528020+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "unclear",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "missing_parent_context"
+    },
+    {
+      "post_url": "https://www.threads.com/@vanzz_choeee/post/DgO8BKbky5D",
+      "author": "vanzz_choeee",
+      "hanh_vi": "khac",
+      "lane": "shopee",
+      "at": "2026-11-27T05:34:42.528020+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "unclear",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "missing_parent_context"
+    },
+    {
+      "post_url": "https://www.threads.com/@marcuschensoreal/post/DgO6cX6k9Tj",
+      "author": "marcuschensoreal",
+      "hanh_vi": "khac",
+      "lane": "shopee",
+      "at": "2026-11-27T05:34:42.528020+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "open",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "out_of_scope"
+    },
+    {
+      "post_url": "https://www.threads.com/@lealeaf_8/post/DgMlasBk-iM",
+      "author": "lealeaf_8",
+      "hanh_vi": "khac",
+      "lane": "shopee",
+      "at": "2026-11-27T05:34:42.528020+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "no_actionable_need"
+    },
+    {
+      "post_url": "https://www.threads.com/@bekhimap24/post/DgO7f0LE81W",
+      "author": "bekhimap24",
+      "hanh_vi": "khac",
+      "lane": "store",
+      "at": "2026-11-27T05:35:54.837499+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "unclear",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "outside_catalog"
+    },
+    {
+      "post_url": "https://www.threads.com/@zenith.kluat/post/DgO7tDzkd-T",
+      "author": "zenith.kluat",
+      "hanh_vi": "khac",
+      "lane": "store",
+      "at": "2026-11-27T05:35:54.837499+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "open",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "outside_catalog"
+    },
+    {
+      "post_url": "https://www.threads.com/@lchecs/post/DgO6iimD9Y5",
+      "author": "lchecs",
+      "hanh_vi": "khac",
+      "lane": "store",
+      "at": "2026-11-27T05:35:54.837499+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "personal_sharing"
+    },
+    {
+      "post_url": "https://www.threads.com/@mxjannn/post/DgO6oYftMgI",
+      "author": "mxjannn",
+      "hanh_vi": "khac",
+      "lane": "store",
+      "at": "2026-11-27T05:35:54.837499+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "unrelated_commentary"
+    },
+    {
+      "post_url": "https://www.threads.com/@tuilacutj/post/DgO7VxVn0-w",
+      "author": "tuilacutj",
+      "hanh_vi": "khac",
+      "lane": "shopee",
+      "at": "2026-11-27T05:38:07.567286+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "out_of_scope"
+    },
+    {
+      "post_url": "https://www.threads.com/@minki_ki_ki/post/DgO8VCCE6Oo",
+      "author": "minki_ki_ki",
+      "hanh_vi": "khac",
+      "lane": "shopee",
+      "at": "2026-11-27T05:38:07.567286+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "out_of_scope"
+    },
+    {
+      "post_url": "https://www.threads.com/@phamlagom/post/DgO65LXEWrS",
+      "author": "phamlagom",
+      "hanh_vi": "marketing",
+      "lane": "shopee",
+      "at": "2026-11-27T05:38:07.567286+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "marketing_content"
+    },
+    {
+      "post_url": "https://www.threads.com/@arlanwashere/post/DgOpl8qm8-g",
+      "author": "arlanwashere",
+      "hanh_vi": "khac",
+      "lane": "shopee",
+      "at": "2026-11-27T05:38:07.567286+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "open",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "out_of_scope"
+    },
+    {
+      "post_url": "https://www.threads.com/@_kittyiuuuu_/post/DgOYFosEjXt",
+      "author": "_kittyiuuuu_",
+      "hanh_vi": "khac",
+      "lane": "store",
+      "at": "2026-11-27T05:40:05.650566+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "no_identifiable_need"
+    },
+    {
+      "post_url": "https://www.threads.com/@tagandglow/post/DgO74HigUTG",
+      "author": "tagandglow",
+      "hanh_vi": "marketing",
+      "lane": "store",
+      "at": "2026-11-27T05:40:05.650566+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "marketing_content"
+    },
+    {
+      "post_url": "https://www.threads.com/@khoang_lang_official/post/DgO6u1ukZgk",
+      "author": "khoang_lang_official",
+      "hanh_vi": "khac",
+      "lane": "store",
+      "at": "2026-11-27T05:40:05.650566+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "unrelated_content"
+    },
+    {
+      "post_url": "https://www.threads.com/@panda.pap0213/post/DgOycU4Era3",
+      "author": "panda.pap0213",
+      "hanh_vi": "hoi_mua",
+      "lane": "store",
+      "at": "2026-11-27T05:40:05.650566+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "open",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "out_of_catalog"
+    },
+    {
+      "post_url": "https://www.threads.com/@hynashouse.clothing/post/DgO8xskFtWs",
+      "author": "hynashouse.clothing",
+      "hanh_vi": "marketing",
+      "lane": "shopee",
+      "at": "2026-11-27T05:42:07.880946+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "marketing_post"
+    },
+    {
+      "post_url": "https://www.threads.com/@mt12_11/post/DgO8u6nEwMD",
+      "author": "mt12_11",
+      "hanh_vi": "marketing",
+      "lane": "shopee",
+      "at": "2026-11-27T05:42:07.880946+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "marketing_post"
+    },
+    {
+      "post_url": "https://www.threads.com/@_hthuc.54_/post/DgOuIHikoZh",
+      "author": "_hthuc.54_",
+      "hanh_vi": "khac",
+      "lane": "shopee",
+      "at": "2026-11-27T05:42:07.880946+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "no_purchase_or_support_need"
+    },
+    {
+      "post_url": "https://www.threads.com/@kailee.one_/post/DgO6DmhAT4j",
+      "author": "kailee.one_",
+      "hanh_vi": "marketing",
+      "lane": "shopee",
+      "at": "2026-11-27T05:42:07.880946+00:00",
+      "schema_version": 2,
+      "action": "bo_qua",
+      "state": "none",
+      "can_help": false,
+      "selected": false,
+      "reason_code": "marketing_post"
+    }
+  ],
+  "ready": null,
+  "closed": [],
+  "research": [
+    {
+      "at": "2026-11-27T04:04:26.936892+00:00",
+      "lane": "shopee",
+      "query": "còn hàng không",
+      "reason": "chưa có quan sát mới, dùng câu khởi đầu",
+      "seen": 12,
+      "eligible": 4,
+      "seller_posts": 1,
+      "buyer_posts": 4,
+      "open_need": "Cho t hỏi bth mấy b seller pass card xong buyer nhận đc card r thì mấy b có nhắn xin clg ko á, bữa trc có buyer nhận đc card r xg t nhắn xin clg mà ngta coi th ",
+      "schema_version": 1
+    },
+    {
+      "at": "2026-11-27T04:05:10.360639+00:00",
+      "lane": "store",
+      "query": "mua muse ai",
+      "reason": "chưa có quan sát mới, dùng câu khởi đầu",
+      "seen": 12,
+      "eligible": 4,
+      "seller_posts": 0,
+      "buyer_posts": 4,
+      "open_need": "📰 오늘의 핫한 AI 뉴스 3개:\n- Meta, IG DM에 Muse AI 탑재 (https://vff.ai/trending)\n- GPT6.2 Astra 한도 40% 이슈 보도 (https://aidr.today/?DR)\n\n- Top10 AI 급상승 기사 모음 (https://www.n",
+      "schema_version": 1
+    },
+    {
+      "at": "2026-11-27T04:07:07.905622+00:00",
+      "lane": "shopee",
+      "query": "ship về tỉnh được không",
+      "reason": "chưa có quan sát mới, dùng câu khởi đầu",
+      "seen": 12,
+      "eligible": 3,
+      "seller_posts": 0,
+      "buyer_posts": 3,
+      "open_need": "TRẠI GIAM HẠNH PHÚC (THE HAPPIEST CELL) \nHôm nay mình đi coi phim cùng gia đình và đã rơi lệ rất nhiều có lẽ là do có nhiều sự đồng cảm với bộ phim\n 📷Trong cuộc",
+      "schema_version": 1
+    },
+    {
+      "at": "2026-11-27T04:07:41.689906+00:00",
+      "lane": "store",
+      "query": "ai meta ig dm",
+      "reason": "thấy nhu cầu còn mở trong bài vừa đọc",
+      "seen": 12,
+      "eligible": 3,
+      "seller_posts": 0,
+      "buyer_posts": 3,
+      "open_need": "🇲🇽 LIGA MX - 4tos 🇲🇽\n\n📩 Cruz Azul hándicap 0 [×1.50] 📈\n📩 Ambos Marcan [×1.61] ⚽\n📩 +3.5 Tarjetas [×1.37] 📒\n📩 León +3.5 Remates al Arco [×1.47] 🎯\n🚨 Resultados: 1-",
+      "schema_version": 1
+    },
+    {
+      "at": "2026-11-27T04:09:46.942969+00:00",
+      "lane": "shopee",
+      "query": "xin tư vấn trước khi mua",
+      "reason": "chưa có quan sát mới, dùng câu khởi đầu",
+      "seen": 12,
+      "eligible": 4,
+      "seller_posts": 1,
+      "buyer_posts": 4,
+      "open_need": "CHẠY HÀ GIANG TỰ TÚC 3N2Đ – ĐỦ COMBO, KHÔNG LO LẮT NHẮT✨\nLịch trình tự do, chủ động thời gian, đầy đủ dịch vụ cần thiết cho chuyến khám phá Hà Giang trọn vẹn:\n▪",
+      "schema_version": 1
+    },
+    {
+      "at": "2026-11-27T04:13:04.412198+00:00",
+      "lane": "shopee",
+      "query": "chay ha giang tu",
+      "reason": "thấy nhu cầu còn mở trong bài vừa đọc",
+      "seen": 12,
+      "eligible": 3,
+      "seller_posts": 1,
+      "buyer_posts": 3,
+      "open_need": "Nếu đã chán những chuyến đi chỉ quanh quẩn phố xá, thử một lần lên Shangri-La xem sao!\n\nNgắm cờ cầu nguyện tung bay giữa cao nguyên, khám phá tu viện Tây Tạng v",
+      "schema_version": 1
+    },
+    {
+      "at": "2026-11-27T04:16:26.668636+00:00",
+      "lane": "shopee",
+      "query": "size này có vừa không",
+      "reason": "chưa có quan sát mới, dùng câu khởi đầu",
+      "seen": 12,
+      "eligible": 4,
+      "seller_posts": 2,
+      "buyer_posts": 4,
+      "open_need": "🛍️TRỌN BỘ 3 TẬP HỒNG LÂU MỘNG – BẢN BÌA CỨNG SƯU TẦM- CÒN NGUYÊN ÁO CẢ 3 TẬP\n\n👉Một bộ Hồng Lâu Mộng rất đẹp dành cho người yêu văn học Trung Quốc và đặc biệt là",
+      "schema_version": 1
+    },
+    {
+      "at": "2026-11-27T04:19:16.313470+00:00",
+      "lane": "shopee",
+      "query": "áo thun nữ mua ở đâu",
+      "reason": "chưa có quan sát mới, dùng câu khởi đầu",
+      "seen": 12,
+      "eligible": 3,
+      "seller_posts": 2,
+      "buyer_posts": 3,
+      "open_need": "Dòng nc giặt này không một điểm trừ luoin ấy. Thơm điên mà mùi bám rất lâu nhé, quần áo giặt xong trắng tinh ko bị ố vàng như những dòng nc giặt khác. \n Chị em ",
+      "schema_version": 1
+    },
+    {
+      "at": "2026-11-27T04:22:37.871458+00:00",
+      "lane": "shopee",
+      "query": "giày chạy bộ mua ở đâu",
+      "reason": "chưa có quan sát mới, dùng câu khởi đầu",
+      "seen": 12,
+      "eligible": 4,
+      "seller_posts": 1,
+      "buyer_posts": 4,
+      "open_need": "Bài làm của bạn HV team Phương Trâm ❤️\n\nBài vẫn còn những lỗi cần khắc phục, nhưng Trâm luôn trân trọng từng chút tiến bộ của các bạn.\n\nBởi vì mỗi bài làm hôm n",
+      "schema_version": 1
+    },
+    {
+      "at": "2026-11-27T04:25:39.902936+00:00",
+      "lane": "shopee",
+      "query": "sữa rửa mặt nào dùng ổn",
+      "reason": "chưa có quan sát mới, dùng câu khởi đầu",
+      "seen": 12,
+      "eligible": 4,
+      "seller_posts": 0,
+      "buyer_posts": 4,
+      "open_need": "Tìm mãi mới ưng được cái bình giữ nhiệt mang nước ấm pha sữa / cho bé đi học mà nhìn cưng xỉu 💖\"\nLúc đầu mua vì thấy họa tiết kỳ lân pastel dễ thương quá, có sẵ",
+      "schema_version": 1
+    },
+    {
+      "at": "2026-11-27T04:29:02.346205+00:00",
+      "lane": "shopee",
+      "query": "cáp sạc nào bền",
+      "reason": "chưa có quan sát mới, dùng câu khởi đầu",
+      "seen": 12,
+      "eligible": 4,
+      "seller_posts": 0,
+      "buyer_posts": 4,
+      "open_need": "GÓC THẮC MẮC\nMấy bà làm thế nào mà đàn ông chịu chi tiền cho vậy?\nKiểu chưa là gì của nhau mà người ta đã chi mạnh tay, quà cáp, tiền bạc chẳng tiếc...\n2️⃣2️⃣",
+      "schema_version": 1
+    },
+    {
+      "at": "2026-11-27T04:32:30.850392+00:00",
+      "lane": "shopee",
+      "query": "túi xách nữ mua ở đâu",
+      "reason": "chưa có quan sát mới, dùng câu khởi đầu",
+      "seen": 12,
+      "eligible": 3,
+      "seller_posts": 1,
+      "buyer_posts": 3,
+      "open_need": "con tiểu tam có chồng mà nhắn với chồng mình như này nên xử lý thế nào ạ ?",
+      "schema_version": 1
+    },
+    {
+      "at": "2026-11-27T04:34:53.136797+00:00",
+      "lane": "shopee",
+      "query": "nước tẩy trang nào ổn",
+      "reason": "chưa có quan sát mới, dùng câu khởi đầu",
+      "seen": 12,
+      "eligible": 4,
+      "seller_posts": 1,
+      "buyer_posts": 4,
+      "open_need": "Nay Black friday tui cũng lên deal sale chấn động nha cả nhà\n\n- toner sen cocoon 110k\n- sữa tẩy trang dr ceutics 30k\n- serum tóc Dove 100k\n- serum CNP PDRN 200k",
+      "schema_version": 1
+    },
+    {
+      "at": "2026-11-27T04:37:49.307489+00:00",
+      "lane": "shopee",
+      "query": "kem dưỡng ẩm mua ở đâu",
+      "reason": "chưa có quan sát mới, dùng câu khởi đầu",
+      "seen": 12,
+      "eligible": 3,
+      "seller_posts": 0,
+      "buyer_posts": 3,
+      "open_need": "Kem dưỡng tay nào có thể cân được dân spa mùa này v mn🥺\nTay nứt nẻ quá rùi😭",
+      "schema_version": 1
+    },
+    {
+      "at": "2026-11-27T04:40:03.481987+00:00",
+      "lane": "shopee",
+      "query": "kem duong tay co",
+      "reason": "thấy nhu cầu còn mở trong bài vừa đọc",
+      "seen": 12,
+      "eligible": 4,
+      "seller_posts": 0,
+      "buyer_posts": 4,
+      "open_need": "Công nhận nhiều khi trang điểm cứ tưởng mình làm đúng bước nào ngờ tạo khối sai bét nhè từ A đến Z thảo nào mặt toàn bị lem nhem thô kệch, đổi cách cái khác bọt",
+      "schema_version": 1
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T04:59:32.185251+00:00",
+      "lane": "shopee",
+      "query": "",
+      "analysis_status": "not_run",
+      "model_input_count": 0,
+      "analyzed_count": 0,
+      "buyer_posts": 0,
+      "seller_posts": 0,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [],
+      "sources": {
+        "feed": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {},
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {},
+      "reason": "no_direction",
+      "seen": 0,
+      "stage": "search",
+      "outcome": "no_useful_direction",
+      "blocked": [
+        "no_useful_direction"
+      ]
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T04:59:32.193995+00:00",
+      "lane": "store",
+      "query": "",
+      "analysis_status": "not_run",
+      "model_input_count": 0,
+      "analyzed_count": 0,
+      "buyer_posts": 0,
+      "seller_posts": 0,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [],
+      "sources": {
+        "feed": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {},
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {},
+      "reason": "no_direction",
+      "seen": 0,
+      "stage": "search",
+      "outcome": "no_useful_direction",
+      "blocked": [
+        "no_useful_direction"
+      ]
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:01:48.298598+00:00",
+      "lane": "shopee",
+      "query": "",
+      "analysis_status": "not_run",
+      "model_input_count": 0,
+      "analyzed_count": 0,
+      "buyer_posts": 0,
+      "seller_posts": 0,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [],
+      "sources": {
+        "feed": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {},
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {},
+      "reason": "no_direction",
+      "seen": 0,
+      "stage": "search",
+      "outcome": "no_useful_direction",
+      "blocked": [
+        "no_useful_direction"
+      ]
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:01:48.782637+00:00",
+      "lane": "store",
+      "query": "",
+      "analysis_status": "not_run",
+      "model_input_count": 0,
+      "analyzed_count": 0,
+      "buyer_posts": 0,
+      "seller_posts": 0,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [],
+      "sources": {
+        "feed": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {},
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {},
+      "reason": "no_direction",
+      "seen": 0,
+      "stage": "search",
+      "outcome": "no_useful_direction",
+      "blocked": [
+        "no_useful_direction"
+      ]
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:03:52.228617+00:00",
+      "lane": "shopee",
+      "query": "",
+      "analysis_status": "not_run",
+      "model_input_count": 0,
+      "analyzed_count": 0,
+      "buyer_posts": 0,
+      "seller_posts": 0,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [],
+      "sources": {
+        "feed": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {},
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {},
+      "reason": "no_direction",
+      "seen": 0,
+      "stage": "search",
+      "outcome": "no_useful_direction",
+      "blocked": [
+        "no_useful_direction"
+      ]
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:03:52.288305+00:00",
+      "lane": "store",
+      "query": "",
+      "analysis_status": "not_run",
+      "model_input_count": 0,
+      "analyzed_count": 0,
+      "buyer_posts": 0,
+      "seller_posts": 0,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [],
+      "sources": {
+        "feed": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {},
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {},
+      "reason": "no_direction",
+      "seen": 0,
+      "stage": "search",
+      "outcome": "no_useful_direction",
+      "blocked": [
+        "no_useful_direction"
+      ]
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:06:17.368382+00:00",
+      "lane": "shopee",
+      "query": "mua ở đâu vậy",
+      "analysis_status": "valid",
+      "model_input_count": 4,
+      "analyzed_count": 4,
+      "buyer_posts": 0,
+      "seller_posts": 0,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [
+        {
+          "id": 1,
+          "label": "khac",
+          "need": "Không nêu nhu cầu mua hay hỗ trợ sản phẩm; chỉ có lời đối đáp.",
+          "evidence": "lè nhà lè nhè nhức cả đầu hỏi m à?",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "no_relevant_need",
+          "reason": "Bình luận thiếu bài cha, không nêu sản phẩm hay yêu cầu cụ thể để xác định nhu cầu có thể đáp ứng.",
+          "product": "",
+          "reply": "",
+          "keyword": "mua ở đâu vậy",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@huongheocuteahihi/post/DgO4k9CEnYC"
+        },
+        {
+          "id": 2,
+          "label": "khac",
+          "need": "Không nêu nhu cầu mua hay hỗ trợ sản phẩm; đang đối đáp với người khác.",
+          "evidence": "t trả lời ngẫu nhiên, tự dưng Hương Heo ở đâu nhảy vào tranh ăn vậy?",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "no_relevant_need",
+          "reason": "Nội dung nói về việc trả lời và tranh luận, không có câu hỏi mua hàng hay vấn đề liên quan đến sản phẩm được xác nhận.",
+          "product": "",
+          "reply": "",
+          "keyword": "mua ở đâu vậy",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@tkhiinedn/post/DgO4zPIIRBS"
+        },
+        {
+          "id": 3,
+          "label": "khac",
+          "need": "Chia sẻ sự ngưỡng mộ đối với một bác sĩ trong nội dung về trào lưu, không nêu nhu cầu sản phẩm.",
+          "evidence": "Trend này ít ai làm lại bác sĩ...quá ngưỡng mộ 🥰",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "unrelated_social_content",
+          "reason": "Bài chia sẻ cảm nhận về một trào lưu và bác sĩ, không có nhu cầu mua hoặc hỗ trợ thuộc danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@theanh28entertainment/post/DgO3An7o-7S"
+        },
+        {
+          "id": 4,
+          "label": "khac",
+          "need": "Chia sẻ tin về album của Hoàng Thùy Linh và sự góp mặt của Đen Vâu, không nêu nhu cầu mua hay hỗ trợ.",
+          "evidence": "Đen Vâu là nghệ sĩ khách mời duy nhất góp giọng trong album lần này",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "unrelated_entertainment_news",
+          "reason": "Nội dung là tin giải trí về album và nghệ sĩ tham gia, không có yêu cầu mua hàng hoặc hỗ trợ liên quan đến danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@kenh14official/post/DgO3L34Geve"
+        }
+      ],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 2,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {
+          "mua ở đâu vậy": {
+            "model_input_count": 2,
+            "analyzed_count": 2,
+            "buyer_posts": 0,
+            "seller_posts": 0
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "valid",
+        "text_length": 2196,
+        "output_type": "ModelReply",
+        "errors": [],
+        "sample": " \n{\n  \"posts\": [\n    {\n      \"id\": 1,\n      \"label\": \"khac\",\n      \"need\": \"Không nêu nhu cầu mua hay hỗ trợ sản phẩm; chỉ có lời đối đáp.\",\n      \"evidence\": \"lè nhà lè nhè nhức cả đầu hỏi m à?\",\n      \"state\": \"none\",\n      \"missing\": \"\","
+      },
+      "reason": "lịch sử cũ hoặc phân tích lỗi không dùng làm nhu cầu đã xác nhận; đổi câu khởi đầu",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "valid_skip",
+      "blocked": []
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:07:21.609031+00:00",
+      "lane": "store",
+      "query": "mua capcut pro",
+      "analysis_status": "valid",
+      "model_input_count": 4,
+      "analyzed_count": 4,
+      "buyer_posts": 0,
+      "seller_posts": 0,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [
+        {
+          "id": 1,
+          "label": "da_mua",
+          "need": "Cần giải đáp vì đã đăng ký CapCut Pro một năm nhưng tài khoản vẫn hiển thị Standard.",
+          "evidence": "Coba langganan promo capcut pro setaun 365k, tapi kenapa status langganan akunku standard ya bukan pro",
+          "state": "open",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "blocked_policy",
+          "reason": "Có nhu cầu hỗ trợ chưa được giải quyết, nhưng chính sách chặn hỗ trợ và hỏi rõ. CapCut cũng không có sản phẩm khớp được code xác nhận hay dữ kiện hỗ trợ phù hợp.",
+          "product": "",
+          "reply": "",
+          "keyword": "mua capcut pro",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@ksmvvti_/post/DgO4TcID895"
+        },
+        {
+          "id": 2,
+          "label": "khac",
+          "need": "Chia sẻ kết quả làm corn dog và hỏi mọi người đang nấu món gì; không nêu nhu cầu mua hoặc hỗ trợ sản phẩm.",
+          "evidence": "Doesn’t look nice but tasted amazing. What else are we cooking today?",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "no_relevant_need",
+          "reason": "Nội dung là chia sẻ nấu ăn. Việc nhắc CapCut edit không thể hiện nhu cầu mua hay xử lý vấn đề với CapCut.",
+          "product": "",
+          "reply": "",
+          "keyword": "mua capcut pro",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@introvertedgoodness/post/DgO3w8QErBT"
+        },
+        {
+          "id": 3,
+          "label": "khac",
+          "need": "Nhờ viết một website phục vụ học digital và chạy quảng cáo.",
+          "evidence": "ai Code giúp em cái web học digital chạy ads đồ á dc khum",
+          "state": "open",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "out_of_scope",
+          "reason": "Có nhu cầu nhờ viết website, nhưng dịch vụ này nằm ngoài danh mục và không có sản phẩm khớp được code xác nhận.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@siiren1004/post/DgO1x00EVN9"
+        },
+        {
+          "id": 4,
+          "label": "khac",
+          "need": "Hỏi chuyện mùa thu ở Sài Gòn; không nêu nhu cầu mua hoặc hỗ trợ sản phẩm.",
+          "evidence": "Mùa Thu ở Sài Gòn hả mn…??",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "no_relevant_need",
+          "reason": "Câu hỏi giao lưu về mùa thu ở Sài Gòn không thể hiện nhu cầu liên quan đến sản phẩm trong danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@tidilungtung_/post/DgMp9ton5QG"
+        }
+      ],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 2,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {
+          "mua capcut pro": {
+            "model_input_count": 2,
+            "analyzed_count": 2,
+            "buyer_posts": 0,
+            "seller_posts": 0
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "valid",
+        "text_length": 2250,
+        "output_type": "ModelReply",
+        "errors": [],
+        "sample": " \n{\n  \"posts\": [\n    {\n      \"id\": 1,\n      \"label\": \"da_mua\",\n      \"need\": \"Cần giải đáp vì đã đăng ký CapCut Pro một năm nhưng tài khoản vẫn hiển thị Standard.\",\n      \"evidence\": \"Coba langganan promo capcut pro setaun 365k, tapi kenapa"
+      },
+      "reason": "lịch sử cũ hoặc phân tích lỗi không dùng làm nhu cầu đã xác nhận; đổi câu khởi đầu",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "valid_skip",
+      "blocked": []
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:10:09.058374+00:00",
+      "lane": "shopee",
+      "query": "shop nào uy tín",
+      "analysis_status": "timeout",
+      "model_input_count": 4,
+      "analyzed_count": 0,
+      "buyer_posts": 0,
+      "seller_posts": 0,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {
+          "shop nào uy tín": {
+            "model_input_count": 2,
+            "analyzed_count": 0,
+            "buyer_posts": 0,
+            "seller_posts": 0
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "timeout",
+        "text_length": 0,
+        "output_type": "str",
+        "errors": [
+          "timeout"
+        ],
+        "sample": ""
+      },
+      "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "analysis_error",
+      "blocked": [
+        "timeout"
+      ]
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:13:03.751821+00:00",
+      "lane": "store",
+      "query": "capcut không xuất được",
+      "analysis_status": "valid",
+      "model_input_count": 4,
+      "analyzed_count": 4,
+      "buyer_posts": 0,
+      "seller_posts": 1,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [
+        {
+          "id": 1,
+          "label": "da_mua",
+          "need": "Chia sẻ trải nghiệm đã dùng thuốc nhuộm Garnier, không nêu nhu cầu mua hay hỗ trợ.",
+          "evidence": "Tóc t vốn màu đen mà nhuộm lên được màu nâu trà sữa (milk tea) đẹp xuất sắc lại còn không bị hư tổn!",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "usage_review",
+          "reason": "Bài chia sẻ kết quả sử dụng thuốc nhuộm, không có yêu cầu cần xử lý và không khớp món nào trong danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "capcut không xuất được",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@matcha.latte838688/post/DgO5eixoJnG"
+        },
+        {
+          "id": 2,
+          "label": "marketing",
+          "need": "Giới thiệu mức lương và thưởng của một vị trí tuyển dụng.",
+          "evidence": "Điểm mình thấy rõ ràng nhất ở JD này là phân chia lương cứng + thưởng theo kinh nghiệm lên hình luôn:",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "recruitment_marketing",
+          "reason": "Nội dung giới thiệu đãi ngộ tuyển dụng, không phải nhu cầu mua hoặc hỗ trợ sản phẩm trong danh mục; không tương tác công khai với bài marketing.",
+          "product": "",
+          "reply": "",
+          "keyword": "capcut không xuất được",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@huongnoinghienremotejobs/post/DgO5ZHqEb2g"
+        },
+        {
+          "id": 3,
+          "label": "khac",
+          "need": "Bày tỏ muốn bỏ nghề ở tháng thứ ba, không nêu yêu cầu mua hay hỗ trợ sản phẩm.",
+          "evidence": "Tháng thứ 3 rồi muốn bỏ nghề luôn 🥲",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "no_actionable_need",
+          "reason": "Bài chỉ bày tỏ tâm trạng về công việc, không xác định được nhu cầu thuộc danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@iris.158_/post/DgOw94OEjUW"
+        },
+        {
+          "id": 4,
+          "label": "hoi_mua",
+          "need": "Tìm người làm camera đến cài đặt giúp.",
+          "evidence": "Bác nào lm camera qua cài giúp em phát.",
+          "state": "open",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "out_of_scope",
+          "reason": "Đang tìm người đến cài camera, nhưng danh mục không có dịch vụ này và code không xác nhận món phù hợp.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@ngocbarber/post/DgOqdl_gXEW"
+        }
+      ],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 2,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {
+          "capcut không xuất được": {
+            "model_input_count": 2,
+            "analyzed_count": 2,
+            "buyer_posts": 0,
+            "seller_posts": 1
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "valid",
+        "text_length": 1732,
+        "output_type": "ModelReply",
+        "errors": [],
+        "sample": "{\"posts\":[{\"id\":1,\"label\":\"da_mua\",\"need\":\"Chia sẻ trải nghiệm đã dùng thuốc nhuộm Garnier, không nêu nhu cầu mua hay hỗ trợ.\",\"evidence\":\"Tóc t vốn màu đen mà nhuộm lên được màu nâu trà sữa (milk tea) đẹp xuất sắc lại còn không bị hư tổn!\""
+      },
+      "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "valid_skip",
+      "blocked": []
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:15:26.715213+00:00",
+      "lane": "shopee",
+      "query": "ai biết chỗ mua",
+      "analysis_status": "valid",
+      "model_input_count": 4,
+      "analyzed_count": 4,
+      "buyer_posts": 0,
+      "seller_posts": 0,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [
+        {
+          "id": 1,
+          "label": "khac",
+          "need": "Muốn hiểu cách đồng nghiệp nam nhìn nhận mối quan hệ khi anh chỉ nhắn hỏi han lúc mình nhập viện.",
+          "evidence": "Có phải anh chỉ xem mình là đồng nghiệp bình thường không?",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "out_of_scope",
+          "reason": "Câu hỏi về quan hệ đồng nghiệp, không có nhu cầu liên quan đến sản phẩm trong danh mục Shopee.",
+          "product": "",
+          "reply": "",
+          "keyword": "ai biết chỗ mua",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@jerryhcmc/post/DgOVrf9D08k"
+        },
+        {
+          "id": 2,
+          "label": "khac",
+          "need": "Chia sẻ quan điểm về tình bạn ở chỗ học và chỗ làm.",
+          "evidence": "Có bạn thân ở 2 nơi đó thì cũng hiếm á.",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "no_product_need",
+          "reason": "Nội dung là nhận xét về tình bạn và xung đột lợi ích, không nêu nhu cầu mua hàng hay hỗ trợ sản phẩm.",
+          "product": "",
+          "reply": "",
+          "keyword": "ai biết chỗ mua",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@hi_the1111/post/DgO51yIkTpa"
+        },
+        {
+          "id": 3,
+          "label": "khac",
+          "need": "Thu thập trải nghiệm và lý do đánh giá công cụ AI đáng tiền để viết bài tổng hợp.",
+          "evidence": "Mình muốn làm 1 bài tổng hợp từ kinh nghiệm thật của mọi người.",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "out_of_scope",
+          "reason": "Bài xin ý kiến về trải nghiệm công cụ AI để tổng hợp nội dung; không hỏi mua và không khớp sản phẩm nào trong danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@nam_viet150/post/DgO4dIxI-Kz"
+        },
+        {
+          "id": 4,
+          "label": "khac",
+          "need": "Bày tỏ cảm xúc, không nêu nhu cầu cụ thể.",
+          "evidence": "Hơn cả chữ thương...",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "no_stated_need",
+          "reason": "Bài chỉ có một câu bày tỏ cảm xúc, không có yêu cầu mua hàng hay hỗ trợ để đáp ứng.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@theanh28entertainment/post/DgO3BOttewb"
+        }
+      ],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 2,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {
+          "ai biết chỗ mua": {
+            "model_input_count": 2,
+            "analyzed_count": 2,
+            "buyer_posts": 0,
+            "seller_posts": 0
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "valid",
+        "text_length": 2036,
+        "output_type": "ModelReply",
+        "errors": [],
+        "sample": "{\n  \"posts\": [\n    {\n      \"id\": 1,\n      \"label\": \"khac\",\n      \"need\": \"Muốn hiểu cách đồng nghiệp nam nhìn nhận mối quan hệ khi anh chỉ nhắn hỏi han lúc mình nhập viện.\",\n      \"evidence\": \"Có phải anh chỉ xem mình là đồng nghiệp bình th"
+      },
+      "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "valid_skip",
+      "blocked": []
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:16:54.966354+00:00",
+      "lane": "store",
+      "query": "capcut báo pro",
+      "analysis_status": "valid",
+      "model_input_count": 4,
+      "analyzed_count": 4,
+      "buyer_posts": 0,
+      "seller_posts": 2,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [
+        {
+          "id": 1,
+          "label": "marketing",
+          "need": "Kêu gọi tương tác chéo và hứa trả tương tác khi nhận thông báo.",
+          "evidence": "Chéo mn oi, nhận thông báo mình trả liền",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "engagement_promotion",
+          "reason": "Bài kêu gọi tương tác chéo, không có nhu cầu mua hoặc hỗ trợ sản phẩm trong danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "capcut báo pro",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@_queenlash_87/post/DgO6CXxE-Px"
+        },
+        {
+          "id": 2,
+          "label": "marketing",
+          "need": "Giới thiệu thiết kế và đặc điểm đồng hồ Orient Star RK-AV0133L.",
+          "evidence": "Orient Star RK-AV0133L sở hữu mặt số Blue Grey Gradient",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "marketing_post",
+          "reason": "Bài quảng bá đồng hồ Orient Star, không có sản phẩm khớp danh mục và không tương tác công khai với bài marketing.",
+          "product": "",
+          "reply": "",
+          "keyword": "capcut báo pro",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@hpauthenticvn/post/DgO5_q3EejZ"
+        },
+        {
+          "id": 3,
+          "label": "khac",
+          "need": "Hỏi liệu có nhất thiết phải đi làm văn phòng.",
+          "evidence": "có phải nhất thiết đi làm văn phòng không vậy mọi người???????",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "out_of_scope",
+          "reason": "Câu hỏi về lựa chọn công việc văn phòng, không thể hiện nhu cầu mua hoặc hỗ trợ sản phẩm trong danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@brazil.dontknow/post/DgOfpO-kaFc"
+        },
+        {
+          "id": 4,
+          "label": "khac",
+          "need": "Bày tỏ lo lắng về nguy cơ thất nghiệp và tự động viên.",
+          "evidence": "đã đến độ tuổi lo lắng rằng mình sẽ thất nghiệp",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "personal_sharing",
+          "reason": "Bài chia sẻ tâm trạng về nguy cơ thất nghiệp, không yêu cầu mua hoặc hỗ trợ sản phẩm trong danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@bunnixoxo._/post/DgO3tAdmFpf"
+        }
+      ],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 2,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {
+          "capcut báo pro": {
+            "model_input_count": 2,
+            "analyzed_count": 2,
+            "buyer_posts": 0,
+            "seller_posts": 2
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "valid",
+        "text_length": 1599,
+        "output_type": "ModelReply",
+        "errors": [],
+        "sample": "{\"posts\":[{\"id\":1,\"label\":\"marketing\",\"need\":\"Kêu gọi tương tác chéo và hứa trả tương tác khi nhận thông báo.\",\"evidence\":\"Chéo mn oi, nhận thông báo mình trả liền\",\"state\":\"none\",\"missing\":\"\",\"can_help\":false,\"action\":\"bo_qua\",\"reason_code"
+      },
+      "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "valid_skip",
+      "blocked": []
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:19:05.082789+00:00",
+      "lane": "shopee",
+      "query": "xin review trước khi mua",
+      "analysis_status": "valid",
+      "model_input_count": 4,
+      "analyzed_count": 4,
+      "buyer_posts": 0,
+      "seller_posts": 2,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [
+        {
+          "id": 1,
+          "label": "marketing",
+          "need": "Quảng bá ưu đãi ăn uống và kêu gọi đặt bàn tại BBQ Chicken.",
+          "evidence": "Nếu đi ăn hôm nay, đừng quên **đặt bàn trước qua Hotline hoặc Fanpage** để nhận ưu đãi trong tuần:",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "marketing_post",
+          "reason": "Bài quảng cáo nhà hàng, không nêu nhu cầu mua hoặc hỗ trợ; không tương tác công khai với bài marketing.",
+          "product": "",
+          "reply": "",
+          "keyword": "xin review trước khi mua",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@bbqchickencanhvien/post/DgO6OgxoDS_"
+        },
+        {
+          "id": 2,
+          "label": "marketing",
+          "need": "Quảng bá ưu đãi ăn uống và kêu gọi đặt bàn tại BBQ Chicken.",
+          "evidence": "Nếu đi ăn hôm nay, đừng quên **đặt bàn trước qua Hotline hoặc Fanpage** để nhận ưu đãi trong tuần:",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "marketing_post",
+          "reason": "Bài quảng cáo nhà hàng, không nêu nhu cầu mua hoặc hỗ trợ; không tương tác công khai với bài marketing.",
+          "product": "",
+          "reply": "",
+          "keyword": "xin review trước khi mua",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@bbqchickencanhvien/post/DgO6H3XIG05"
+        },
+        {
+          "id": 3,
+          "label": "khac",
+          "need": "Chia sẻ việc tụ tập trước concert và hẹn gặp tuần sau, không nêu nhu cầu mua hoặc hỗ trợ.",
+          "evidence": "Tụ tập trước thềm Concert D3 D4. Mà ngồi sáng giờ chưa thấy chú Thỏ đâu, thôi hẹn gặp chú tuần sau vậy nha!!",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "no_purchase_or_support_need",
+          "reason": "Nội dung là chia sẻ cá nhân về buổi tụ tập, không có yêu cầu có thể đáp ứng trong phạm vi được cung cấp.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@phuongemc/post/DgO1gQDgVN7"
+        },
+        {
+          "id": 4,
+          "label": "marketing",
+          "need": "Quảng bá chương trình Black Friday của Dyson cho máy lọc không khí, máy sấy tóc và máy hút bụi.",
+          "evidence": "Black friday tại Dyson Estella. MUA 1 TẶNG 1 đối với dòng máy LỌC KHÔNG KHÍ, và có rất nhiều ưu đãi cho máy sấy tóc và máy hút bụi",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "marketing_post",
+          "reason": "Bài giới thiệu khuyến mãi Dyson, không phải yêu cầu hỏi mua hoặc hỗ trợ; không tương tác công khai với bài marketing.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@maai.adao__/post/DgO1WXPo-Ud"
+        }
+      ],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 2,
+          "buyer_posts": 0,
+          "seller_posts": 1
+        },
+        "queries": {
+          "xin review trước khi mua": {
+            "model_input_count": 2,
+            "analyzed_count": 2,
+            "buyer_posts": 0,
+            "seller_posts": 2
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "valid",
+        "text_length": 2385,
+        "output_type": "ModelReply",
+        "errors": [],
+        "sample": " \n{\n  \"posts\": [\n    {\n      \"id\": 1,\n      \"label\": \"marketing\",\n      \"need\": \"Quảng bá ưu đãi ăn uống và kêu gọi đặt bàn tại BBQ Chicken.\",\n      \"evidence\": \"Nếu đi ăn hôm nay, đừng quên **đặt bàn trước qua Hotline hoặc Fanpage** để nhậ"
+      },
+      "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "valid_skip",
+      "blocked": []
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:20:55.955904+00:00",
+      "lane": "store",
+      "query": "hết tiền capcut",
+      "analysis_status": "valid",
+      "model_input_count": 4,
+      "analyzed_count": 4,
+      "buyer_posts": 0,
+      "seller_posts": 1,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [
+        {
+          "id": 1,
+          "label": "hoi_mua",
+          "need": "Muốn được tư vấn chọn mua khi chỉ đủ tiền mua một món, nhưng chưa nêu các món đang cân nhắc.",
+          "evidence": "tui chỉ đủ mua 1 thứ thì nên mua cnao ạ😭😭 phân vân quá huhu cú emmm",
+          "state": "open",
+          "missing": "Mẫu sản phẩm",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "blocked_policy",
+          "reason": "Có nhu cầu chọn mua nhưng chưa xác định sản phẩm khớp danh mục; chính sách hiện chặn hỏi rõ và đề nghị công khai.",
+          "product": "",
+          "reply": "",
+          "keyword": "hết tiền capcut",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@h_sawhnj/post/DgMbqmkk8ma"
+        },
+        {
+          "id": 2,
+          "label": "marketing",
+          "need": "Rao nhượng slot share lẻ ptb để lấy tiền mua vé đi gda.",
+          "evidence": "Nhượng slot share lẻ ptb cân T-V trợ cân 23k/kg, bà cần ib t😭 hết tiền và cần vé đi gda nên nhượng.",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "marketing_post",
+          "reason": "Bài rao nhượng slot và mời người mua liên hệ, thuộc nội dung marketing nên không tương tác công khai.",
+          "product": "",
+          "reply": "",
+          "keyword": "hết tiền capcut",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@1va.ncauhoivisao/post/DgO6YEEk1pH"
+        },
+        {
+          "id": 3,
+          "label": "khac",
+          "need": "Muốn Facebook ngừng hiển thị các Reels có nội dung lỗ lỗ gây khó chịu.",
+          "evidence": "Mấy nay fb  nó cứ hiện lên mấy cái Reels lỗ lỗ kinh vcd .. có cách nào cho nó đừng hiện nữa không mn.",
+          "state": "open",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "out_of_scope",
+          "reason": "Đang cần hướng dẫn điều chỉnh nội dung Reels trên Facebook; nhu cầu nằm ngoài danh mục và không có dữ kiện hỗ trợ tương ứng.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@ph.anh.1109/post/DgOtWs1kkOx"
+        },
+        {
+          "id": 4,
+          "label": "khac",
+          "need": "Muốn biết cách sống và suy nghĩ thực tế hơn.",
+          "evidence": "Làm sao để sống và suy nghĩ thực tế hơn?",
+          "state": "open",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "out_of_scope",
+          "reason": "Đây là câu hỏi về cách sống và suy nghĩ, nằm ngoài phạm vi các sản phẩm được xác nhận.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@overrated.vn/post/DgOphlvk589"
+        }
+      ],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 2,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {
+          "hết tiền capcut": {
+            "model_input_count": 2,
+            "analyzed_count": 2,
+            "buyer_posts": 0,
+            "seller_posts": 1
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "valid",
+        "text_length": 2200,
+        "output_type": "ModelReply",
+        "errors": [],
+        "sample": "{\n  \"posts\": [\n    {\n      \"id\": 1,\n      \"label\": \"hoi_mua\",\n      \"need\": \"Muốn được tư vấn chọn mua khi chỉ đủ tiền mua một món, nhưng chưa nêu các món đang cân nhắc.\",\n      \"evidence\": \"tui chỉ đủ mua 1 thứ thì nên mua cnao ạ😭😭 phân vâ"
+      },
+      "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "valid_skip",
+      "blocked": []
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:23:26.497029+00:00",
+      "lane": "shopee",
+      "query": "có nên mua không",
+      "analysis_status": "valid",
+      "model_input_count": 4,
+      "analyzed_count": 4,
+      "buyer_posts": 0,
+      "seller_posts": 1,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [
+        {
+          "id": 1,
+          "label": "khac",
+          "need": "Bình luận về giá mô hình epoxy và mức độ phù hợp với các nhóm người hâm mộ, không nêu nhu cầu mua hay hỗ trợ.",
+          "evidence": "Nói chung, không nắm insight của fan thì đáng bị góp ý",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "no_actionable_need",
+          "reason": "Bài chỉ đưa ra nhận xét về thị trường mô hình sưu tầm, không có yêu cầu cần đáp ứng và không khớp sản phẩm nào do code xác nhận.",
+          "product": "",
+          "reply": "",
+          "keyword": "có nên mua không",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@jerrynguyen9x/post/DgNgnMck0eC"
+        },
+        {
+          "id": 2,
+          "label": "marketing",
+          "need": "Quảng bá mô hình SpaceBot bằng thông tin về chất liệu, quy trình chế tác và số lượng mở bán giới hạn.",
+          "evidence": "chỉ sản xuất cũng như mở bán 1 lần duy nhất với số lượng giới hạn.",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "marketing_post",
+          "reason": "Đây là bài giới thiệu sản phẩm nhằm quảng bá SpaceBot; bài marketing không tương tác công khai.",
+          "product": "",
+          "reply": "",
+          "keyword": "có nên mua không",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@spacespeakerslabel/post/DgMassNmXrT"
+        },
+        {
+          "id": 3,
+          "label": "da_mua",
+          "need": "Phàn nàn về việc VP Bank gọi thúc thanh toán thẻ tín dụng khi chưa đến hạn và nêu quyết định hủy thẻ.",
+          "evidence": "tui mở thẻ tín dụng bên này, chưa đến hạn thanh toán mà 1 ngày tổng đài gọi chục cuộc giục đóng tiền",
+          "state": "open",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "out_of_scope",
+          "reason": "Người viết đã sử dụng dịch vụ thẻ tín dụng và đang gặp phiền toái, nhưng chưa xác nhận vấn đề đã được giải quyết. Dịch vụ ngân hàng nằm ngoài danh mục và không có sản phẩm phù hợp do code xác nhận.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@meemethepom/post/DgO4grKEqZb"
+        },
+        {
+          "id": 4,
+          "label": "khac",
+          "need": "Chia sẻ việc đã có lịch trình và chuẩn bị cho buổi biểu diễn, không nêu nhu cầu mua hay hỗ trợ.",
+          "evidence": "Được gòy có timeline rồi, bắt đầu cuộc sống ồn ào chuẩn bị 1 tuần trước con sợt kkk",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "no_actionable_need",
+          "reason": "Bài là cập nhật cá nhân về lịch trình chuẩn bị đi xem biểu diễn, không có yêu cầu cần đáp ứng hoặc sản phẩm phù hợp do code xác nhận.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@nicetoseeme._/post/DgO4ohcE71F"
+        }
+      ],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 2,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {
+          "có nên mua không": {
+            "model_input_count": 2,
+            "analyzed_count": 2,
+            "buyer_posts": 0,
+            "seller_posts": 1
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "valid",
+        "text_length": 2467,
+        "output_type": "ModelReply",
+        "errors": [],
+        "sample": "{\n  \"posts\": [\n    {\n      \"id\": 1,\n      \"label\": \"khac\",\n      \"need\": \"Bình luận về giá mô hình epoxy và mức độ phù hợp với các nhóm người hâm mộ, không nêu nhu cầu mua hay hỗ trợ.\",\n      \"evidence\": \"Nói chung, không nắm insight của fa"
+      },
+      "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "valid_skip",
+      "blocked": []
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:24:39.007752+00:00",
+      "lane": "store",
+      "query": "capcut không lưu được video",
+      "analysis_status": "valid",
+      "model_input_count": 4,
+      "analyzed_count": 4,
+      "buyer_posts": 0,
+      "seller_posts": 0,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [
+        {
+          "id": 1,
+          "label": "khac",
+          "need": "Chưa xác định được nhu cầu từ lời gọi @meta.ai; thiếu nội dung bài cha.",
+          "evidence": "Check @meta.ai",
+          "state": "unclear",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "missing_parent_context",
+          "reason": "Nội dung chỉ gọi @meta.ai, thiếu bài cha và không có căn cứ xác định nhu cầu thuộc danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "capcut không lưu được video",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@mycaycayvai/post/DgO64MOE-q4"
+        },
+        {
+          "id": 2,
+          "label": "khac",
+          "need": "Luận giải tử vi về khả năng quay lại trong tình cảm, không nêu nhu cầu mua hoặc hỗ trợ sản phẩm.",
+          "evidence": "Chỉ có vài tín hiệu nhẹ thôi",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "unrelated_content",
+          "reason": "Bài viết phân tích tử vi và tình cảm, không đề cập nhu cầu liên quan đến sản phẩm trong danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "capcut không lưu được video",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@meta.ai/post/DgO66iTEwZM"
+        },
+        {
+          "id": 3,
+          "label": "hoi_mua",
+          "need": "Tìm khóa học AI cho kế toán.",
+          "evidence": "Cần tìm khóa học AI cho kế toana",
+          "state": "open",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "out_of_catalog",
+          "reason": "Đang tìm khóa học AI cho kế toán nhưng danh mục không có khóa học và code không xác nhận sản phẩm khớp.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@phuong104725/post/DgOzdJIGEYS"
+        },
+        {
+          "id": 4,
+          "label": "khac",
+          "need": "Gửi lời chúc sức khỏe, bình an và hồi phục nhanh chóng.",
+          "evidence": "Hoàng Thúy Hậu mạnh khỏe, bình an, hồi phục nhanh chóng.",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "personal_wish",
+          "reason": "Đây là lời chúc cá nhân, không có nhu cầu mua hoặc hỗ trợ sản phẩm.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@ngochaan_110/post/DgO3DlZIE86"
+        }
+      ],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 2,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {
+          "capcut không lưu được video": {
+            "model_input_count": 2,
+            "analyzed_count": 2,
+            "buyer_posts": 0,
+            "seller_posts": 0
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "valid",
+        "text_length": 1507,
+        "output_type": "ModelReply",
+        "errors": [],
+        "sample": "{\"posts\":[{\"id\":1,\"label\":\"khac\",\"need\":\"Chưa xác định được nhu cầu từ lời gọi @[url redacted]; thiếu nội dung bài cha.\",\"evidence\":\"Check @[url redacted]\",\"state\":\"unclear\",\"missing\":\"\",\"can_help\":false,\"action\":\"bo_qua\",\"reason_code\":\"mis"
+      },
+      "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "valid_skip",
+      "blocked": []
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:27:03.057076+00:00",
+      "lane": "shopee",
+      "query": "hàng này có tốt không",
+      "analysis_status": "request_error",
+      "model_input_count": 4,
+      "analyzed_count": 0,
+      "buyer_posts": 0,
+      "seller_posts": 0,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {
+          "hàng này có tốt không": {
+            "model_input_count": 2,
+            "analyzed_count": 0,
+            "buyer_posts": 0,
+            "seller_posts": 0
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "request_error",
+        "text_length": 0,
+        "output_type": "str",
+        "errors": [
+          "request_error"
+        ],
+        "sample": ""
+      },
+      "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "analysis_error",
+      "blocked": [
+        "request_error"
+      ]
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:28:05.005193+00:00",
+      "lane": "store",
+      "query": "gemini hết lượt",
+      "analysis_status": "valid",
+      "model_input_count": 4,
+      "analyzed_count": 4,
+      "buyer_posts": 0,
+      "seller_posts": 0,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [
+        {
+          "id": 1,
+          "label": "khac",
+          "need": "Không thể hiện nhu cầu mua hoặc hỗ trợ; chỉ bình luận về việc bị sếp liếc.",
+          "evidence": "bị síp liếc quài hjhjjj",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "unrelated_content",
+          "reason": "Nội dung không nêu sản phẩm hay vấn đề cần hỗ trợ; code không xác nhận sản phẩm khớp.",
+          "product": "",
+          "reply": "",
+          "keyword": "gemini hết lượt",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@mintchoco_chan/post/DgO34-RE-fj"
+        },
+        {
+          "id": 2,
+          "label": "khac",
+          "need": "Không thể hiện nhu cầu mua hoặc hỗ trợ; chỉ nói sếp liếc một lượt người hâm mộ Việt.",
+          "evidence": "Sếp liếc hết một lượt fan Việt chúng tôi",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "unrelated_content",
+          "reason": "Cụm hết một lượt mô tả việc liếc nhìn, không thể hiện nhu cầu về lượt sử dụng Gemini hay sản phẩm trong danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "gemini hết lượt",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@ltn.25_/post/DgO6cQLI92U"
+        },
+        {
+          "id": 3,
+          "label": "khac",
+          "need": "Không thể hiện nhu cầu mua hoặc hỗ trợ; đang bình luận về Binz và các meme.",
+          "evidence": "mấy meme của ảnh toàn viral :)))",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "unrelated_content",
+          "reason": "Đây là bình luận giải trí, không có yêu cầu mua hay vấn đề liên quan đến sản phẩm được code xác nhận.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@ilg.trandoanaquar/post/DgNGvy5Fk1s"
+        },
+        {
+          "id": 4,
+          "label": "khac",
+          "need": "Tìm cách giữ skill Claude hoạt động ổn định, tránh tự thay đổi hoặc thêm thắt khi lặp lại tác vụ.",
+          "evidence": "Có tip gì để cho skill nó luôn chạy ổn định ko mọi người?",
+          "state": "open",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "blocked_policy",
+          "reason": "Bài có nhu cầu hỗ trợ đang mở, nhưng chính sách chặn hỗ trợ và hỏi rõ. Code không xác nhận sản phẩm khớp, còn support_facts chỉ liệt kê danh mục, không cung cấp cách xử lý vấn đề skill Claude.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@seedphrase12/post/DgOc0n3GAbz"
+        }
+      ],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 2,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {
+          "gemini hết lượt": {
+            "model_input_count": 2,
+            "analyzed_count": 2,
+            "buyer_posts": 0,
+            "seller_posts": 0
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "valid",
+        "text_length": 2174,
+        "output_type": "ModelReply",
+        "errors": [],
+        "sample": "{\n  \"posts\": [\n    {\n      \"id\": 1,\n      \"label\": \"khac\",\n      \"need\": \"Không thể hiện nhu cầu mua hoặc hỗ trợ; chỉ bình luận về việc bị sếp liếc.\",\n      \"evidence\": \"bị síp liếc quài hjhjjj\",\n      \"state\": \"none\",\n      \"missing\": \"\",\n"
+      },
+      "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "valid_skip",
+      "blocked": []
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:30:05.953024+00:00",
+      "lane": "shopee",
+      "query": "mua hộ giúp với",
+      "analysis_status": "valid",
+      "model_input_count": 4,
+      "analyzed_count": 4,
+      "buyer_posts": 0,
+      "seller_posts": 1,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [
+        {
+          "id": 1,
+          "label": "marketing",
+          "need": "Thông báo điều kiện bán doll theo cặp và các lưu ý khi mua hàng.",
+          "evidence": "Doll bán theo cặp, không tách lẻ từng bé.",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "marketing_content",
+          "reason": "Đây là nội dung bán hàng và hướng dẫn khách mua doll, không có yêu cầu mua hoặc hỗ trợ cần phản hồi.",
+          "product": "",
+          "reply": "",
+          "keyword": "mua hộ giúp với",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@violetrosevietnamese/post/DgO7Fu-gZ9G"
+        },
+        {
+          "id": 2,
+          "label": "hoi_mua",
+          "need": "Tìm gợi ý mua quà tặng cho bạn nam.",
+          "evidence": "Quà tặng cho bạn ( nam ) nên mua gì ạ",
+          "state": "open",
+          "missing": "Mẫu sản phẩm",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "no_matched_product",
+          "reason": "Đang hỏi mua quà nhưng chưa xác định món cụ thể; code đánh dấu không liên quan và không xác nhận sản phẩm phù hợp.",
+          "product": "",
+          "reply": "",
+          "keyword": "mua hộ giúp với",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@t.huyen_14/post/DgOxH-6GhNW"
+        },
+        {
+          "id": 3,
+          "label": "khac",
+          "need": "Chia sẻ lời tạm biệt Hà Tĩnh, TP Vinh và hẹn quay lại thi công sau hai tháng.",
+          "evidence": "Hẹn 2 tháng nữa e vào thi công",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "no_actionable_need",
+          "reason": "Bài chỉ chia sẻ lịch quay lại thi công, không yêu cầu mua sản phẩm hay hỗ trợ.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@sondatunhien.389/post/DgOtFh2ASWi"
+        },
+        {
+          "id": 4,
+          "label": "khac",
+          "need": "Chia sẻ thông tin về phiên bản và tần suất phát hành của openai-node.",
+          "evidence": "openai-node v7.64.0. 17 versions in 30 days",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "no_actionable_need",
+          "reason": "Bài nêu thông tin phiên bản phần mềm, không có câu hỏi mua hàng hoặc yêu cầu hỗ trợ.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@deployedbyai/post/DgO1CfnFXdc"
+        }
+      ],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 2,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {
+          "mua hộ giúp với": {
+            "model_input_count": 2,
+            "analyzed_count": 2,
+            "buyer_posts": 0,
+            "seller_posts": 1
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "valid",
+        "text_length": 1999,
+        "output_type": "ModelReply",
+        "errors": [],
+        "sample": "{\n  \"posts\": [\n    {\n      \"id\": 1,\n      \"label\": \"marketing\",\n      \"need\": \"Thông báo điều kiện bán doll theo cặp và các lưu ý khi mua hàng.\",\n      \"evidence\": \"Doll bán theo cặp, không tách lẻ từng bé.\",\n      \"state\": \"none\",\n      \"m"
+      },
+      "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "valid_skip",
+      "blocked": []
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:31:11.715835+00:00",
+      "lane": "store",
+      "query": "mua chatgpt plus",
+      "analysis_status": "valid",
+      "model_input_count": 4,
+      "analyzed_count": 4,
+      "buyer_posts": 0,
+      "seller_posts": 1,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [
+        {
+          "id": 1,
+          "label": "khac",
+          "need": "Cần hướng dẫn viết prompt để làm luận văn.",
+          "evidence": "gimana yaa caranya promt-promt ngerjaii tesis?",
+          "state": "open",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "out_of_scope",
+          "reason": "Bài xin hướng dẫn viết prompt làm luận văn, không hỏi mua và không có món phù hợp được code xác nhận.",
+          "product": "",
+          "reply": "",
+          "keyword": "mua chatgpt plus",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@tytyaraaa/post/DgOdqXKiLyp"
+        },
+        {
+          "id": 2,
+          "label": "marketing",
+          "need": "Chào mời hướng dẫn dùng ChatGPT Plus phục vụ nghiên cứu luận văn qua Zoom.",
+          "evidence": "DM saya, kita bertemu d zoom, saya ajarin langsung dgn konteks penelitian tesis nya kakak.",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "marketing_post",
+          "reason": "Người viết mời nhắn riêng và học trực tiếp qua Zoom; đây là lời chào mời, không phải nhu cầu mua. Không tương tác công khai với bài marketing.",
+          "product": "",
+          "reply": "",
+          "keyword": "mua chatgpt plus",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@chairul_pua_tingga/post/DgO57U6CfYZ"
+        },
+        {
+          "id": 3,
+          "label": "khac",
+          "need": "Không nêu nhu cầu mua hay hỗ trợ; chỉ chia sẻ chuyện làm hai công việc.",
+          "evidence": "sáng làm nhân viên văn phòng, tối về chạy qua làm nhân viên bán hàng.",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "no_relevant_need",
+          "reason": "Nội dung kể về công việc ban ngày và buổi tối, không thể hiện nhu cầu liên quan đến danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@_hawngf/post/DgO5Dkpn1y2"
+        },
+        {
+          "id": 4,
+          "label": "khac",
+          "need": "Muốn đi music box.",
+          "evidence": "Mún đi music box quáaaa",
+          "state": "open",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "out_of_scope",
+          "reason": "Mong muốn đi music box không khớp món nào trong danh mục được code xác nhận.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@dor.latte/post/DgOxZhumeZb"
+        }
+      ],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 2,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {
+          "mua chatgpt plus": {
+            "model_input_count": 2,
+            "analyzed_count": 2,
+            "buyer_posts": 0,
+            "seller_posts": 1
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "valid",
+        "text_length": 2040,
+        "output_type": "ModelReply",
+        "errors": [],
+        "sample": "{\n  \"posts\": [\n    {\n      \"id\": 1,\n      \"label\": \"khac\",\n      \"need\": \"Cần hướng dẫn viết prompt để làm luận văn.\",\n      \"evidence\": \"gimana yaa caranya promt-promt ngerjaii tesis?\",\n      \"state\": \"open\",\n      \"missing\": \"\",\n      \"ca"
+      },
+      "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "valid_skip",
+      "blocked": []
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:34:14.293907+00:00",
+      "lane": "shopee",
+      "query": "order giúp mình",
+      "analysis_status": "valid",
+      "model_input_count": 4,
+      "analyzed_count": 4,
+      "buyer_posts": 0,
+      "seller_posts": 0,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [
+        {
+          "id": 1,
+          "label": "khac",
+          "need": "Xin số liên hệ để kết bạn lại; chưa rõ nhu cầu trong bài cha.",
+          "evidence": "Mk k thấy b . B cho mk số mk kb lại nha",
+          "state": "unclear",
+          "missing": "Nội dung bài cha",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "missing_parent_context",
+          "reason": "Chỉ có trao đổi xin số để kết bạn, thiếu bài cha và không có sản phẩm khớp được xác nhận.",
+          "product": "",
+          "reply": "",
+          "keyword": "order giúp mình",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@vanzz_choeee/post/DgNRqixkwP6"
+        },
+        {
+          "id": 2,
+          "label": "khac",
+          "need": "Nhờ xem giúp sau khi báo đã kết bạn; chưa rõ việc cần xem.",
+          "evidence": "Mình kb rui nha b xem giúp mình nha",
+          "state": "unclear",
+          "missing": "Nội dung bài cha",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "missing_parent_context",
+          "reason": "Lời nhờ xem giúp không nêu nội dung cụ thể, thiếu bài cha và không có sản phẩm khớp được xác nhận.",
+          "product": "",
+          "reply": "",
+          "keyword": "order giúp mình",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@vanzz_choeee/post/DgO8BKbky5D"
+        },
+        {
+          "id": 3,
+          "label": "khac",
+          "need": "Nhờ giải đáp kỹ thuật cho nghiên cứu dùng tin địa chính trị để dự báo các đợt tấn công DDoS.",
+          "evidence": "Mình đang làm một nghiên cứu nhỏ về việc dùng tin tức địa chính trị (GDELT) để dự báo trước 1-3 ngày các đợt tấn công DDoS nhắm vào một quốc gia (dữ liệu từ Cloudflare Radar).",
+          "state": "open",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "out_of_scope",
+          "reason": "Nhu cầu là giải đáp kỹ thuật nghiên cứu mạng và dữ liệu, ngoài phạm vi các sản phẩm được cung cấp; dữ kiện hỗ trợ về Shopee không giải đáp được nhu cầu này.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@marcuschensoreal/post/DgO6cX6k9Tj"
+        },
+        {
+          "id": 4,
+          "label": "khac",
+          "need": "Chia sẻ việc thường ghé một nhà sách khi đến Sài Gòn.",
+          "evidence": "Mỗi lần đến Sài Gòn là phải ghé nhà sách này",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "no_actionable_need",
+          "reason": "Bài chỉ chia sẻ thói quen ghé nhà sách, không nêu nhu cầu mua hàng hoặc yêu cầu hỗ trợ.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@lealeaf_8/post/DgMlasBk-iM"
+        }
+      ],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 2,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {
+          "order giúp mình": {
+            "model_input_count": 2,
+            "analyzed_count": 2,
+            "buyer_posts": 0,
+            "seller_posts": 0
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "valid",
+        "text_length": 1795,
+        "output_type": "ModelReply",
+        "errors": [],
+        "sample": "{\"posts\":[{\"id\":1,\"label\":\"khac\",\"need\":\"Xin số liên hệ để kết bạn lại; chưa rõ nhu cầu trong bài cha.\",\"evidence\":\"Mk k thấy b . B cho mk số mk kb lại nha\",\"state\":\"unclear\",\"missing\":\"Nội dung bài cha\",\"can_help\":false,\"action\":\"bo_qua\",\""
+      },
+      "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "valid_skip",
+      "blocked": []
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:35:17.498602+00:00",
+      "lane": "store",
+      "query": "claude mắc quá",
+      "analysis_status": "valid",
+      "model_input_count": 4,
+      "analyzed_count": 4,
+      "buyer_posts": 0,
+      "seller_posts": 0,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [
+        {
+          "id": 1,
+          "label": "khac",
+          "need": "Hỏi người khác có định kiện về chuyện tiền bạc; chưa rõ vụ việc do thiếu bài cha.",
+          "evidence": "Mom có tính kiện ko, chớ tiền của mình mà",
+          "state": "unclear",
+          "missing": "Nội dung bài cha",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "outside_catalog",
+          "reason": "Nội dung đề cập chuyện kiện tụng và tiền bạc, không thể hiện nhu cầu liên quan đến danh mục và không có sản phẩm được xác nhận khớp.",
+          "product": "",
+          "reply": "",
+          "keyword": "claude mắc quá",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@bekhimap24/post/DgO7f0LE81W"
+        },
+        {
+          "id": 2,
+          "label": "khac",
+          "need": "Muốn xử lý việc công ty chưa trả tiền ứng sau khi ổn định công việc và chỗ ở.",
+          "evidence": "chưa trả tiền ứng cho t chứ ai thèm quỵt của t.",
+          "state": "open",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "outside_catalog",
+          "reason": "Vấn đề chưa được giải quyết là tiền ứng từ công ty, nằm ngoài phạm vi các sản phẩm trong danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "claude mắc quá",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@zenith.kluat/post/DgO7tDzkd-T"
+        },
+        {
+          "id": 3,
+          "label": "khac",
+          "need": "Chia sẻ cảm giác hạnh phúc khi có người ở nhà nấu cơm chờ về ăn; không nêu nhu cầu mua hay hỗ trợ.",
+          "evidence": "có người ở nhà nấu cơm chờ về ăn là điều gì đó siêu hạnh phúc",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "personal_sharing",
+          "reason": "Đây là chia sẻ đời sống cá nhân, không có nhu cầu liên quan đến sản phẩm trong danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@lchecs/post/DgO6iimD9Y5"
+        },
+        {
+          "id": 4,
+          "label": "khac",
+          "need": "Bình luận chuyện k8 và BGD; không nêu nhu cầu mua hay hỗ trợ.",
+          "evidence": "Năm đó cả thế giới đều biết k8 đã đánh 1 trận mà BGD 10 sau vẫn sợ=))))",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "unrelated_commentary",
+          "reason": "Nội dung chỉ bình luận chuyện k8 và BGD, không đề cập sản phẩm hoặc vấn đề thuộc phạm vi danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@mxjannn/post/DgO6oYftMgI"
+        }
+      ],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 2,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {
+          "claude mắc quá": {
+            "model_input_count": 2,
+            "analyzed_count": 2,
+            "buyer_posts": 0,
+            "seller_posts": 0
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "valid",
+        "text_length": 2174,
+        "output_type": "ModelReply",
+        "errors": [],
+        "sample": "{\n  \"posts\": [\n    {\n      \"id\": 1,\n      \"label\": \"khac\",\n      \"need\": \"Hỏi người khác có định kiện về chuyện tiền bạc; chưa rõ vụ việc do thiếu bài cha.\",\n      \"evidence\": \"Mom có tính kiện ko, chớ tiền của mình mà\",\n      \"state\": \"unc"
+      },
+      "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "valid_skip",
+      "blocked": []
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:37:41.645355+00:00",
+      "lane": "shopee",
+      "query": "giá này ổn không",
+      "analysis_status": "valid",
+      "model_input_count": 4,
+      "analyzed_count": 4,
+      "buyer_posts": 0,
+      "seller_posts": 0,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [
+        {
+          "id": 1,
+          "label": "khac",
+          "need": "Bình luận về chi phí tổ chức và giá vé sự kiện tại Việt Nam, không nêu nhu cầu mua sản phẩm trong danh mục.",
+          "evidence": "vì các phần chiếm nhiều nhất như phí tổ chức, venue, lineup (cái này ngốn dữ nhất)… sẽ không tự động giảm theo thu nhập của khán giả.",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "out_of_scope",
+          "reason": "Nội dung bàn về giá vé sự kiện; code không xác nhận sản phẩm phù hợp trong danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "giá này ổn không",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@tuilacutj/post/DgO7VxVn0-w"
+        },
+        {
+          "id": 2,
+          "label": "khac",
+          "need": "Bày tỏ quan điểm rằng giá vé sự kiện cần phù hợp với thu nhập người Việt, không hỏi mua sản phẩm trong danh mục.",
+          "evidence": "VN mình thu nhập k cao thì chấp nhận giảm giá để tiếp cận với nhiều đối tượng hơn",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "out_of_scope",
+          "reason": "Đây là bình luận về chính sách giá vé, không phải nhu cầu mua hay hỗ trợ đối với sản phẩm được code xác nhận.",
+          "product": "",
+          "reply": "",
+          "keyword": "giá này ổn không",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@minki_ki_ki/post/DgO8VCCE6Oo"
+        },
+        {
+          "id": 3,
+          "label": "marketing",
+          "need": "Đăng lời cảm ơn và quảng bá lễ khai trương Cửa hàng Dịch vụ HUAWEI.",
+          "evidence": "Mong rằng sẽ có thêm nhiều dịp hợp tác cùng HUAWEI trong tương lai",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "marketing_content",
+          "reason": "Bài quảng bá sự kiện và quan hệ hợp tác với HUAWEI; không tương tác công khai với bài marketing.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@phamlagom/post/DgO65LXEWrS"
+        },
+        {
+          "id": 4,
+          "label": "khac",
+          "need": "Hỏi thông tin cập nhật về vụ việc tại Cornell.",
+          "evidence": "What’s happening to the Cornell rapists? I haven’t heard anything in weeks.",
+          "state": "open",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "out_of_scope",
+          "reason": "Câu hỏi tìm tin tức về vụ việc tại Cornell, nằm ngoài phạm vi sản phẩm và dữ kiện hỗ trợ được cung cấp.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@arlanwashere/post/DgOpl8qm8-g"
+        }
+      ],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 2,
+          "buyer_posts": 0,
+          "seller_posts": 1
+        },
+        "queries": {
+          "giá này ổn không": {
+            "model_input_count": 2,
+            "analyzed_count": 2,
+            "buyer_posts": 0,
+            "seller_posts": 0
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "valid",
+        "text_length": 1833,
+        "output_type": "ModelReply",
+        "errors": [],
+        "sample": "{\"posts\":[{\"id\":1,\"label\":\"khac\",\"need\":\"Bình luận về chi phí tổ chức và giá vé sự kiện tại Việt Nam, không nêu nhu cầu mua sản phẩm trong danh mục.\",\"evidence\":\"vì các phần chiếm nhiều nhất như phí tổ chức, venue, lineup (cái này ngốn dữ n"
+      },
+      "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "valid_skip",
+      "blocked": []
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:38:45.361076+00:00",
+      "lane": "store",
+      "query": "canva pro hết hạn",
+      "analysis_status": "valid",
+      "model_input_count": 4,
+      "analyzed_count": 4,
+      "buyer_posts": 0,
+      "seller_posts": 1,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [
+        {
+          "id": 1,
+          "label": "khac",
+          "need": "Chỉ bày tỏ lời khen, không nêu nhu cầu mua hoặc hỗ trợ.",
+          "evidence": "xinh zậy sốp",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "no_identifiable_need",
+          "reason": "Nội dung không thể hiện nhu cầu mua hay vấn đề cần hỗ trợ; không có sản phẩm khớp được xác nhận.",
+          "product": "",
+          "reply": "",
+          "keyword": "canva pro hết hạn",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@_kittyiuuuu_/post/DgOYFosEjXt"
+        },
+        {
+          "id": 2,
+          "label": "marketing",
+          "need": "Kêu gọi đặt hàng vì số lượng có hạn, không nêu sản phẩm cụ thể.",
+          "evidence": "Đặt liền tay, kẻo hết hàng vì số lượng có hạn ạaa",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "marketing_content",
+          "reason": "Đây là lời quảng bá thúc giục đặt hàng, nên không tương tác công khai.",
+          "product": "",
+          "reply": "",
+          "keyword": "canva pro hết hạn",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@tagandglow/post/DgO74HigUTG"
+        },
+        {
+          "id": 3,
+          "label": "khac",
+          "need": "Chia sẻ chuyện khó ngủ trưa và lo ngủ quên.",
+          "evidence": "5 phút còn lại dành để lo mình ngủ quên.",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "unrelated_content",
+          "reason": "Bài chia sẻ chuyện ngủ trưa, không có nhu cầu mua hoặc hỗ trợ liên quan đến danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@khoang_lang_official/post/DgO6u1ukZgk"
+        },
+        {
+          "id": 4,
+          "label": "hoi_mua",
+          "need": "Tìm gợi ý quà chia tay đồng nghiệp trước khi nghỉ việc.",
+          "evidence": "Mình sắp nghỉ việc mà chưa biết mua quà gì tặng chia tay đồng nghiệp, mn có gợi ý quà gì hay ho hông ạ",
+          "state": "open",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "out_of_catalog",
+          "reason": "Nhu cầu tìm quà chia tay đồng nghiệp đang mở nhưng không có sản phẩm khớp được xác nhận trong danh mục.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@panda.pap0213/post/DgOycU4Era3"
+        }
+      ],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 2,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        },
+        "queries": {
+          "canva pro hết hạn": {
+            "model_input_count": 2,
+            "analyzed_count": 2,
+            "buyer_posts": 0,
+            "seller_posts": 1
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "valid",
+        "text_length": 1985,
+        "output_type": "ModelReply",
+        "errors": [],
+        "sample": "{\n  \"posts\": [\n    {\n      \"id\": 1,\n      \"label\": \"khac\",\n      \"need\": \"Chỉ bày tỏ lời khen, không nêu nhu cầu mua hoặc hỗ trợ.\",\n      \"evidence\": \"xinh zậy sốp\",\n      \"state\": \"none\",\n      \"missing\": \"\",\n      \"can_help\": false,\n     "
+      },
+      "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "valid_skip",
+      "blocked": []
+    },
+    {
+      "schema_version": 2,
+      "version": 2,
+      "at": "2026-11-27T05:41:49.286206+00:00",
+      "lane": "shopee",
+      "query": "còn hàng không",
+      "analysis_status": "valid",
+      "model_input_count": 4,
+      "analyzed_count": 4,
+      "buyer_posts": 0,
+      "seller_posts": 2,
+      "open_need": "",
+      "open_needs": [],
+      "unresolved": [],
+      "records": [
+        {
+          "id": 1,
+          "label": "marketing",
+          "need": "Quảng cáo toner LANCOME 400ml; không nêu nhu cầu mua hoặc cần hỗ trợ.",
+          "evidence": "Toner dạng sữa lỏng nhẹ, thấm nhanh, giúp cấp ẩm, làm dịu và làm mềm da sau khi rửa mặt.",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "marketing_post",
+          "reason": "Bài quảng cáo sản phẩm, không có nhu cầu cần đáp ứng và không có món khớp được code xác nhận.",
+          "product": "",
+          "reply": "",
+          "keyword": "còn hàng không",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@hynashouse.clothing/post/DgO8xskFtWs"
+        },
+        {
+          "id": 2,
+          "label": "marketing",
+          "need": "Quảng bá ưu đãi combo 3 món fullsize TIME PHORIA trên livestream.",
+          "evidence": "Nhà TIME PHORIA tung deal chấn động Combo 3 món fullsize",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "marketing_post",
+          "reason": "Bài giới thiệu ưu đãi và kêu gọi săn hàng, không phải hỏi mua hay yêu cầu hỗ trợ; không tương tác công khai.",
+          "product": "",
+          "reply": "",
+          "keyword": "còn hàng không",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@mt12_11/post/DgO8u6nEwMD"
+        },
+        {
+          "id": 3,
+          "label": "khac",
+          "need": "Chia sẻ cảm xúc vui vẻ về ngày lễ; không có nhu cầu mua hàng hoặc hỗ trợ.",
+          "evidence": "Ý là thêm nhiều nhiều ngày lễ iii, duii quá.",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "no_purchase_or_support_need",
+          "reason": "Nội dung là chia sẻ cá nhân, không nêu sản phẩm cần mua hay vấn đề cần hỗ trợ.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": false,
+          "post_url": "https://www.threads.com/@_hthuc.54_/post/DgOuIHikoZh"
+        },
+        {
+          "id": 4,
+          "label": "marketing",
+          "need": "Quảng bá giá Airpod 5 trên Shopee và hướng dẫn áp voucher.",
+          "evidence": "Ae cứ làm theo cách mình hướng dẫn để áp được voucher nha!!!",
+          "state": "none",
+          "missing": "",
+          "can_help": false,
+          "action": "bo_qua",
+          "reason_code": "marketing_post",
+          "reason": "Bài kêu gọi làm theo hướng dẫn để áp voucher, không nêu nhu cầu hỏi mua; code không xác nhận món khớp nên không đề nghị tai nghe X55 thay thế.",
+          "product": "",
+          "reply": "",
+          "keyword": "newsfeed",
+          "relevant": true,
+          "post_url": "https://www.threads.com/@kailee.one_/post/DgO6DmhAT4j"
+        }
+      ],
+      "sources": {
+        "feed": {
+          "model_input_count": 2,
+          "analyzed_count": 2,
+          "buyer_posts": 0,
+          "seller_posts": 1
+        },
+        "queries": {
+          "còn hàng không": {
+            "model_input_count": 2,
+            "analyzed_count": 2,
+            "buyer_posts": 0,
+            "seller_posts": 2
+          }
+        },
+        "unknown": {
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0
+        }
+      },
+      "next_query": null,
+      "diagnostic": {
+        "status": "valid",
+        "text_length": 1714,
+        "output_type": "ModelReply",
+        "errors": [],
+        "sample": "{\"posts\":[{\"id\":1,\"label\":\"marketing\",\"need\":\"Quảng cáo toner LANCOME 400ml; không nêu nhu cầu mua hoặc cần hỗ trợ.\",\"evidence\":\"Toner dạng sữa lỏng nhẹ, thấm nhanh, giúp cấp ẩm, làm dịu và làm mềm da sau khi rửa mặt.\",\"state\":\"none\",\"missi"
+      },
+      "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+      "seen": 12,
+      "stage": "search",
+      "outcome": "valid_skip",
+      "blocked": []
+    }
+  ],
+  "looks_shopee": 32,
+  "looks_store": 20,
+  "pending_context": {},
+  "query_history": {
+    "shopee": [
+      "mua ở đâu vậy",
+      "shop nào uy tín",
+      "ai biết chỗ mua",
+      "xin review trước khi mua",
+      "có nên mua không",
+      "hàng này có tốt không",
+      "mua hộ giúp với",
+      "order giúp mình",
+      "giá này ổn không",
+      "còn hàng không"
+    ],
+    "store": [
+      "mua capcut pro",
+      "capcut không xuất được",
+      "capcut báo pro",
+      "hết tiền capcut",
+      "capcut không lưu được video",
+      "gemini hết lượt",
+      "mua chatgpt plus",
+      "claude mắc quá",
+      "canva pro hết hạn"
+    ]
+  },
+  "context_reads": {}
+}

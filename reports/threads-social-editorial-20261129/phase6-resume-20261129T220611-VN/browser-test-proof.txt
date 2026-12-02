@@ -1,0 +1,8 @@
+COMMAND: /home/vu/toolsauto/venv/bin/python -B reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py tests/test_threads_growth.py::test_reply_does_not_reclick_when_inline_click_has_no_confirmation tests/test_threads_growth.py::test_reply_uses_post_button_only_when_no_inline_click_occurred tests/test_threads_growth.py::test_reply_missing_composer_stops_before_submit -q -p no:cacheprovider --tb=short
+
+....                                                                     [100%]
+4 passed in 2.74s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=0
+
+EXIT=0

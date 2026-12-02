@@ -1,0 +1,49 @@
+import ast
+import contextlib
+import hashlib
+import io
+import json
+import shutil
+import socket
+import sys
+import time
+from pathlib import Path
+import pytest
+
+out=Path('reports/first-30k-20261125/closed-loop-20261127')
+for name in ['suite-result.json','suite-output.txt']:
+    source=out/name
+    preserved=out/('pre-clarification-'+name)
+    if source.exists() and not preserved.exists(): shutil.copy2(source,preserved)
+attempts=[]
+def block(*args,**kwargs):
+    attempts.append('denied')
+    raise AssertionError('live sockets forbidden in isolated verification')
+socket.socket.connect=socket.socket.connect_ex=block
+paths=['reports/first-30k-20261125/morning_shift.py','reports/first-30k-20261125/morning_analysis.py','tests/test_morning_shift.py']
+for path in paths: ast.parse(Path(path).read_text(encoding='utf-8'),filename=path)
+class Tee:
+    def __init__(self,*streams): self.streams=streams
+    def write(self,data):
+        for stream in self.streams: stream.write(data); stream.flush()
+        return len(data)
+    def flush(self):
+        for stream in self.streams: stream.flush()
+    def __getattr__(self,name): return getattr(self.streams[0],name)
+log=io.StringIO()
+args=['tests/test_morning_shift.py','tests/test_threads_growth.py','tests/test_first30k_continuous.py','-q','-p','no:cacheprovider','--tb=short']
+start=time.monotonic()
+with contextlib.redirect_stdout(Tee(sys.stdout,log)),contextlib.redirect_stderr(Tee(sys.stderr,log)):
+    print('PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < reports/first-30k-20261125/closed-loop-20261127/suite-runner.txt')
+    print('pytest.main arguments: '+repr(args))
+    result=pytest.main(args)
+    print('SOCKET_ATTEMPTS='+str(len(attempts)))
+proof={'exit_code':int(result),'duration_seconds':round(time.monotonic()-start,2),
+       'socket_connection_attempts':len(attempts),'pytest_args':args,'ast_parse':'passed',
+       'invocation':'stdin Python -B runner denies socket.connect/connect_ex then calls pytest.main',
+       'files':{p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in paths}}
+(out/'suite-output.txt').write_text(log.getvalue(),encoding='utf-8')
+(out/'suite-result.json').write_text(json.dumps(proof,indent=2)+'\n',encoding='utf-8')
+assert not attempts
+raise SystemExit(result)
+

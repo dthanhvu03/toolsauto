@@ -1,0 +1,19 @@
+{
+  "requested_at_vn": "2026-11-30T17:47:35.139461+07:00",
+  "owner_instruction": "đăng lịch bị miss hany đi em",
+  "interpreted_action": "one-time catch-up of the existing approved 2026-11-30 11:45 editorial now",
+  "target_action_key": "original:us28qt:2026-11-30 11:45",
+  "permanent_code_config_change": false,
+  "retained_guards": [
+    "identity",
+    "current role/flags/pilot/quiet",
+    "receipt and duplicate checks",
+    "original 3/day and unique original slot",
+    "spacing",
+    "atomic claim/fence",
+    "single click",
+    "strict fresh-original proof",
+    "unconfirmed holds"
+  ],
+  "timing_exception": "only the expired two-hour timing check for this exact existing same-day action; no new action/reset/reapproval"
+}

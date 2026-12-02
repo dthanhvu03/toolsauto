@@ -1,0 +1,18 @@
+COMMAND=/home/vu/toolsauto/venv/bin/python -B reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py tests/test_threads_growth.py -k phase6 or activation -q -p no:cacheprovider --tb=short
+..............F........................                                  [100%]
+=================================== FAILURES ===================================
+__ test_phase6_own_post_comment_has_correct_parent_speaker_and_bounded_memory __
+tests/test_threads_growth.py:3828: in test_phase6_own_post_comment_has_correct_parent_speaker_and_bounded_memory
+    assert action and action["state"] == "draft", report.errors
+E   AssertionError: []
+E   assert ({'account': 'us28qt', 'action_key': 'followup:us28qt:P6COMMENT', 'approved_at': '2026-11-29T16:45:10.032587+00:00', 'b...05999c98a8da0e841ae00bf748c', 'voice_sha256': '6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b'}, ...} and 'approved' == 'draft'
+E     
+E     - draft
+E     + approved)
+=========================== short test summary info ============================
+FAILED tests/test_threads_growth.py::test_phase6_own_post_comment_has_correct_parent_speaker_and_bounded_memory
+1 failed, 38 passed, 347 deselected in 5.43s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1
+
+EXIT=1

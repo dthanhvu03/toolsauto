@@ -1,0 +1,51 @@
+--- phase1B-before/app/features/threads/growth/scanner.py
++++ app/features/threads/growth/scanner.py
+@@ -30,10 +30,48 @@
+     likes: int = 0
+     replies: int = 0
+     author_followers: int = 0
++    media_presence: Optional[bool] = None
++    media_understanding: str = "unknown"  # unknown / unread / not_applicable; no visual inference
++    media_context_sha256: Optional[str] = None  # fingerprint of bounded metadata, not media meaning
++    parent_thread_id: Optional[str] = None
++    root_thread_id: Optional[str] = None
++    reply_to_author: Optional[str] = None
+ 
+     @property
+     def reach(self) -> int:
+         return reach_score(self.likes, self.replies, self.author_followers)
++
++
++@dataclass(frozen=True)
++class ThreadContextTurn:
++    post: ScannedPost
++    speaker_role: str  # self / root_author / other; derived from actual handles
++    parent_thread_id: Optional[str]
++    order: int
++    is_self_continuation: bool = False
++    is_author_continuation: bool = False
++    directed_to_self: bool = False
++
++
++@dataclass(frozen=True)
++class ThreadContext:
++    """A bounded visible text snapshot, never a claim to understand attached media."""
++
++    status: str  # complete / ambiguous / held
++    reason: str
++    source_url: str
++    root: Optional[ScannedPost] = None
++    target: Optional[ScannedPost] = None
++    parent: Optional[ScannedPost] = None
++    turns: tuple[ThreadContextTurn, ...] = ()
++    observed_at: Optional[datetime] = None
++    context_hash: str = ""
++    order_basis: str = "unknown"
++    truncated: bool = False
++    media_presence: Optional[bool] = None
++    media_understanding: str = "unknown"
++    own_handle: Optional[str] = None
++    scope: str = "bounded_visible_branch"
+ 
+ 
+ def reach_score(likes: int, replies: int, followers: int) -> int:

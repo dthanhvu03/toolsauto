@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/home/vu/toolsauto/reports/threads-growth-quality-20261128/phase2-20261128T191313-VN/verify-reader-strict-opt-in.py", line 45, in <module>
+    assert reader(failure)._find_own_post("toan bo noi dung hop le") is None
+           ^^^^^^^^^^^^^^^
+  File "/home/vu/toolsauto/reports/threads-growth-quality-20261128/phase2-20261128T191313-VN/verify-reader-strict-opt-in.py", line 40, in reader
+    b.page = Page(failure)
+    ^^^^^^
+AttributeError: property 'page' of 'GrowthBrowser' object has no setter

@@ -1,0 +1,32 @@
+{
+  "created_at_utc": "2026-11-28T02:35:29Z",
+  "files": {
+    "storage/db/config/morning_shift_state.json": {
+      "sha256": "cd13c8f13566a0cfe579fb0403fbff445ecde148a8d02704ff7b3e6f8eaa2a90",
+      "backup": "morning_shift_state.json"
+    },
+    "reports/first-30k-20261125/continuous-state.json": {
+      "sha256": "ad21441526d7268130f03eb0f2b106e97bcd0d1feb50b1b0d66e53458b735b4e",
+      "backup": "continuous-state.json"
+    },
+    "reports/first-30k-20261125/continuous-policy.json": {
+      "sha256": "ddfbecaa43078d7aa6ec82ec0ba054bd1dd5ba025ef62c1957d14db2b851d1b3",
+      "backup": "continuous-policy.json"
+    }
+  },
+  "sqlite": {
+    "source": "/home/vu/toolsauto/data/threads_growth.sqlite",
+    "backup": "/home/vu/toolsauto/reports/first-30k-20261125/runtime-fix-20261128/reload-20261128T023529Z/threads_growth.sqlite",
+    "sha256": "591d86c5b09ce64c4ff65bb0407d1d15c37142a3d63189ba98951a5ff9449f9a",
+    "quick_check": "ok",
+    "table_count": 6,
+    "row_counts": {
+      "dm_messages": 36,
+      "dm_threads": 28,
+      "followups": 15,
+      "growth_posts": 2590,
+      "own_posts": 47,
+      "t": 0
+    }
+  }
+}

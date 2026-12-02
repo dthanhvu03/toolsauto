@@ -1,0 +1,85 @@
+ToolsAuto
+Tổng quan
+
+Video
+
+Studio
+Audio→Doc
+Lấy từ TikTok
+Nguyên liệu
+Kênh & mẫu
+Kho video
+Nguồn video
+
+Buffer
+
+Lịch đăng
+Cụm Buffer
+
+Nội dung & AI
+
+AI
+Từ khoá cấm
+Threads kéo khách
+Khách các bot
+Cashback
+
+Hệ thống
+
+Nhật ký
+Cài đặt vận hành
+Panel hệ thống
+Dữ liệu (DocType)
+Database
+Telegram
+Đăng xuất
+Nhật ký
+ToolsAuto
+Nhật ký
+
+Theo dõi hoạt động và tra cứu sự cố theo bộ phận.
+
+Giao diện cũ
+Hoạt động
+Sự kiện hệ thống
+
+BỘ PHẬN
+
+Threads kéo khách
+Video
+Bảo trì
+Cổng AI
+Tất cả
+
+Chỉ hiển thị nhật ký của bộ phận đang chọn.
+
+Threads kéo khách
+
+Tìm bài, trả lời và hộp tin của bot Threads.
+
+Tự cập nhật 10 giây
+Tìm
+Hoạt động
+2
+Cần chú ý
+1
+Mọi dòng
+2
+0 cảnh báo · 1 lỗi
+THỜI GIAN
+MỨC ĐỘ
+NỘI DUNG
+2026-11-28 09:00:01Z
+Thông tin
+
+TIMESTAMP_INFO_ONLY xong mẫu.
+
+2026-11-28T09:00:00.123+07:00
+Lỗi
+
+TIMESTAMP_ERROR_ONLY lỗi mẫu.
+
+2/2 mục · Lấy dữ liệu 17:07:04 (VN)
+2/2 nguồn
+
+Tối đa 200 dòng gần nhất mỗi nguồn. Dấu —: nguồn không ghi thời gian. Các nguồn thiếu mốc giờ được xếp riêng theo tệp.

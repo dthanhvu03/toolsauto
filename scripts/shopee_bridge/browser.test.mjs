@@ -327,3 +327,33 @@ test('main-frame navigation during settling or validation never caches a fresh d
     await f.backend.close();
   }
 });
+
+test('buyer detail timeout closes the product tab and leaves the browser context open', async () => {
+  const pages = [];
+  const closed = { context: 0 };
+  const portal = { kind: 'portal', gone: false, isClosed() { return this.gone; }, url() { return 'https://affiliate.shopee.vn/offer/product_offer'; }, async close() { this.gone = true; } };
+  pages.push(portal);
+  const context = {
+    pages() { return pages.filter(page => !page.gone); },
+    async newPage() {
+      const page = {
+        kind: 'buyer', gone: false,
+        isClosed() { return this.gone; },
+        url() { return 'about:blank'; },
+        on() {}, off() {},
+        async goto() { throw Object.assign(new Error('slow'), { name: 'TimeoutError' }); },
+        async close() { this.gone = true; },
+      };
+      pages.push(page);
+      return page;
+    },
+  };
+  const backend = createBrowserBackend({ session: { async getContext() { return context; }, async closeContext() { closed.context += 1; } }, async getShopVouchersRaw() { return []; } });
+  const job = { signal: new AbortController().signal, remaining: () => 5000 };
+  await assert.rejects(backend.productDetail({ shopId: '12', itemId: '34' }, job), error => error.code === 'timeout');
+  assert.equal(portal.gone, false);
+  assert.equal(pages.filter(page => page.kind === 'buyer' && page.gone).length, 1);
+  assert.equal(closed.context, 0);
+  await backend.close();
+  assert.equal(closed.context, 1);
+});

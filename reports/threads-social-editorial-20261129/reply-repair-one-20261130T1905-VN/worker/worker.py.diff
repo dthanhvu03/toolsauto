@@ -1,0 +1,164 @@
+--- before/app/features/threads/growth/worker.py
++++ after/app/features/threads/growth/worker.py
+@@ -38,7 +38,14 @@
+ from app.features.threads.adapter import ThreadsSessionInvalidError
+ from app.features.threads.growth import content, contextual, conversation, conversions, dm_agent, editorial, notify, social_policy, social_storage
+ from app.features.threads.growth import session as growth_session
+-from app.features.threads.growth.browser import GrowthBrowser, posts_from_payload, relation_parent, thread_context_from_payloads
++from app.features.threads.growth.browser import (
++    SOCIAL_CONTEXT_BINDING_VERSION,
++    GrowthBrowser,
++    posts_from_payload,
++    relation_parent,
++    screened_thread_context,
++    social_context_binding,
++)
+ from app.features.threads.growth.acquisition import (
+     matched_product,
+     qualify_opportunity,
+@@ -868,6 +875,30 @@
+         return browser.read_thread_context(target_url, own_handle=ACCOUNTS["us28qt"].handle,
+                                            focus_thread_id=target[1], expected_root_id=root_id, max_turns=6)
+ 
++    def _refresh_social_context(self, profile_path: str, target_url: str, root_id: str, account: str):
++        expected = ACCOUNTS[account].handle.lower()
++        with self.browser_factory(profile_path) as browser:
++            if ((browser.own_handle() or "").lower().lstrip("@") != expected
++                    or (browser.live_handle() or "").lower().lstrip("@") != expected):
++                return None
++            return self._read_social_context(browser, target_url, root_id)
++
++    @staticmethod
++    def _social_binding_media_required(receipt: Dict, *, record_valid: bool) -> bool:
++        policies = receipt.get("conversation_draft", {}).get("policy_receipt", {})
++        return not (record_valid and receipt.get("context", {}).get("media_required") is False
++                    and all(isinstance(policies.get(kind), dict) and policies[kind].get("status") == "allowed"
++                            and policies[kind].get("context_sufficient") is True for kind in ("source", "output")))
++
++    def _social_reader_binding_matches(self, receipt: Dict, snapshot, *, record_valid: bool = False) -> bool:
++        if "reader_binding_version" not in receipt and "reader_binding" not in receipt:
++            return snapshot.context_hash == receipt["reader_hash"]
++        if (receipt.get("reader_binding_version") != SOCIAL_CONTEXT_BINDING_VERSION
++                or not isinstance(receipt.get("reader_binding"), str) or not record_valid):
++            return False
++        required = self._social_binding_media_required(receipt, record_valid=record_valid)
++        return receipt["reader_binding"] == social_context_binding(snapshot, media_required=required)
++
+     @staticmethod
+     def _receipt_hash(value) -> str:
+         return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True,
+@@ -897,7 +928,8 @@
+                     reason = "snapshot_missing"
+                 elif snapshot.status != "complete":
+                     reader_codes = {"context_budget_payloads", "context_budget_nodes", "context_budget_depth",
+-                                    "context_budget_posts", "context_budget_fanout", "context_text_budget_exceeded",
++                                    "context_budget_posts", "context_budget_fanout", "context_budget_screen_chars",
++                                    "context_screen_encoding", "context_text_budget_exceeded",
+                                     "media_metadata_unavailable", "media_changed_during_read", "target_unavailable",
+                                     "focus_unavailable", "parent_unavailable", "parent_ambiguous", "parent_cycle",
+                                     "root_unavailable", "root_kind_unknown", "root_or_branch_mismatch",
+@@ -920,7 +952,9 @@
+                             reason = "root_text_changed"
+                         elif material and self._receipt_hash(material[1]) != self._receipt_hash(receipt["context"]):
+                             reason = "context_material_changed"
+-                        elif snapshot.context_hash != receipt["reader_hash"]:
++                        elif not self._social_reader_binding_matches(receipt, snapshot, record_valid=(
++                                receipt.get("kind") == "conversation" and conversation.revalidate_draft(
++                                    receipt["conversation_draft"], receipt["root"], text=action["text"], **receipt["context"]))):
+                             reason = "reader_snapshot_changed"
+             logger.info("Threads social gate held (stage=%s reason=%s snapshot_age_ms=%d)", stage, reason, age_ms)
+         except Exception:
+@@ -945,8 +979,8 @@
+                     return False
+                 if snapshot is not None:
+                     material = self._social_context(snapshot, action["account"], role)
+-                    if (not material or material[0] != receipt["root"] or self._receipt_hash(material[1]) != self._receipt_hash(context)
+-                            or snapshot.context_hash != receipt["reader_hash"]):
++                    if (not material or material[0] != receipt["root"]
++                            or self._receipt_hash(material[1]) != self._receipt_hash(context)):
+                         return False
+                 else:
+                     return False
+@@ -955,11 +989,14 @@
+                 context["turn_speakers"] = tuple(context.get("turn_speakers", ()))
+                 if kind == "conversation":
+                     record = receipt["conversation_draft"]
+-                    return (action["lane"] in {"opener", "followup"}
+-                            and action["target_bot"] == record["target_bot"]
+-                            and all(action[key] == record[key] for key in ("account", "root_thread", "parent_thread"))
+-                            and action["bindings"] == {key: record[key] for key in social_storage.BINDING_KEYS}
+-                            and conversation.revalidate_draft(record, receipt["root"], text=action["text"], **context))
++                    record_valid = (action["lane"] in {"opener", "followup"}
++                                    and action["target_bot"] == record["target_bot"]
++                                    and all(action[key] == record[key] for key in ("account", "root_thread", "parent_thread"))
++                                    and action["bindings"] == {key: record[key] for key in social_storage.BINDING_KEYS}
++                                    and conversation.revalidate_draft(record, receipt["root"], text=action["text"], **context))
++                    return bool(record_valid and self._social_reader_binding_matches(receipt, snapshot, record_valid=True))
++                if snapshot.context_hash != receipt["reader_hash"]:
++                    return False
+                 native = self.runner.storage.get_post_by_id(receipt["native_id"])
+                 if (not native or native["status"] != "approved" or action["lane"] != "acquisition"
+                         or action["native_ref"] != f"growth_posts:{native['id']}"
+@@ -995,7 +1032,7 @@
+ 
+     def _visible_social_context(self, browser, action: Dict):
+         receipt = action["receipt"]
+-        return thread_context_from_payloads(
++        return screened_thread_context(
+             [*browser._payloads, *browser._embedded_payloads(wide=True, strict=True)],
+             receipt["target_url"], own_handle=ACCOUNTS[action["account"]].handle,
+             focus_thread_id=action["parent_thread"], expected_root_id=action["root_thread"], max_turns=6,
+@@ -1146,7 +1183,7 @@
+         return store.approve_action(action["action_key"], bindings=action["bindings"], now=now, conn=conn)
+ 
+     def _save_social_draft(self, store: SocialStorage, snapshot, account: str, role: AccountRole,
+-                           lane: str, report: CycleReport) -> bool:
++                           lane: str, report: CycleReport, *, refresh_context: Optional[Callable] = None) -> bool:
+         material = self._social_context(snapshot, account, role)
+         if material is None:
+             reason = self._social_context_hold_reason(snapshot, account) or "context_unavailable"
+@@ -1185,6 +1222,13 @@
+         receipt = dict(kind="conversation", root=root, context=context, author=snapshot.target.author,
+                        reader_hash=snapshot.context_hash, target_url=snapshot.target.post_url,
+                        conversation_draft=draft.to_dict())
++        record_valid = conversation.revalidate_draft(receipt["conversation_draft"], root, text=draft.text, **context)
++        receipt["reader_binding_version"] = SOCIAL_CONTEXT_BINDING_VERSION
++        receipt["reader_binding"] = social_context_binding(snapshot,
++            media_required=self._social_binding_media_required(receipt, record_valid=record_valid))
++        # Keep the AI's original semantic binding; a new read only supplies current
++        # observation evidence and must match that binding before any approval.
++        approval_snapshot = refresh_context() if refresh_context is not None else snapshot
+         with store.transaction() as conn:
+             # Never promote a preexisting backlog entry, including a concurrent insert.
+             if store.get_action(key, conn=conn) is not None:
+@@ -1193,7 +1237,7 @@
+                 bindings={name: getattr(draft, name) for name in social_storage.BINDING_KEYS},
+                 root_thread=snapshot.root.thread_id, parent_thread=snapshot.target.thread_id,
+                 target_bot=draft.target_bot, receipt=receipt, now=self.now(), conn=conn)
+-            self._approve_generated_social_action(store, action, snapshot=snapshot, conn=conn)
++            self._approve_generated_social_action(store, action, snapshot=approval_snapshot, conn=conn)
+         report.social_drafts += 1
+         return True
+ 
+@@ -1310,7 +1354,9 @@
+                             or snapshot.target.content != comment.content):
+                         report.social_held += 1
+                         continue
+-                    self._save_social_draft(store, snapshot, account, role, "followup", report)
++                    self._save_social_draft(store, snapshot, account, role, "followup", report,
++                        refresh_context=partial(self._refresh_social_context, profile_path,
++                                                snapshot.target.post_url, snapshot.root.thread_id, account))
+                     self.sleep(random.uniform(1, 3))
+         except ThreadsSessionInvalidError:
+             raise
+@@ -1371,7 +1417,9 @@
+                 if snapshot.target.content != post.content:
+                     self._hold_social_candidate(report, "candidate_text_changed")
+                     continue
+-                self._save_social_draft(store, snapshot, account, role, "opener", report)
++                self._save_social_draft(store, snapshot, account, role, "opener", report,
++                    refresh_context=partial(self._refresh_social_context, profile_path,
++                                            snapshot.target.post_url, snapshot.root.thread_id, account))
+                 self.sleep(random.uniform(1, 3))
+         except ThreadsSessionInvalidError:
+             raise

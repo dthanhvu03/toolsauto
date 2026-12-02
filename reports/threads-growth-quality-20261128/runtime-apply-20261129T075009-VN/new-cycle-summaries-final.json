@@ -1,0 +1,52 @@
+[
+  {
+    "scanned": 60,
+    "ingested": 0,
+    "posted": 0,
+    "failed": 0,
+    "errors": [],
+    "opportunities_reviewed": 26,
+    "opportunities_blocked": 26,
+    "keyword_stats": {
+      "đồ tết mua ở đâu": {
+        "found": 10,
+        "qualified": 0,
+        "ingested": 0,
+        "posted": 0
+      },
+      "mua ở đâu rẻ": {
+        "found": 10,
+        "qualified": 0,
+        "ingested": 0,
+        "posted": 0
+      },
+      "xin mã freeship": {
+        "found": 10,
+        "qualified": 0,
+        "ingested": 0,
+        "posted": 0
+      },
+      "shopee hoàn tiền": {
+        "found": 10,
+        "qualified": 0,
+        "ingested": 0,
+        "posted": 0
+      },
+      "mua shopee hoàn tiền": {
+        "found": 10,
+        "qualified": 0,
+        "ingested": 0,
+        "posted": 0
+      },
+      "tiết kiệm tiền shopee": {
+        "found": 10,
+        "qualified": 0,
+        "ingested": 0,
+        "posted": 0
+      }
+    },
+    "dm_checks": 1,
+    "followup_checks": 0,
+    "customers": null
+  }
+]

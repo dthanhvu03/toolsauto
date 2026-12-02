@@ -1,0 +1,26 @@
+COMMAND=npm run build -- --emptyOutDir false
+
+> toolsauto-admin@0.2.0 build
+> tsc --noEmit && vite build --emptyOutDir false
+
+vite v5.4.21 building for production...
+transforming...
+✓ 1871 modules transformed.
+rendering chunks...
+computing gzip size...
+../app/static/admin/index.html                                              0.94 kB │ gzip:   0.43 kB
+../app/static/admin/.vite/manifest.json                                     1.75 kB │ gzip:   0.35 kB
+../app/static/admin/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB
+../app/static/admin/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB
+../app/static/admin/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB
+../app/static/admin/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB
+../app/static/admin/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB
+../app/static/admin/assets/index-CYzhyBEU.css                              80.62 kB │ gzip:  13.27 kB
+../app/static/admin/assets/index-CROBmeol.js                              623.12 kB │ gzip: 185.26 kB
+✓ built in 8.10s
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+EXIT=0

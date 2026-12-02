@@ -1,0 +1,33 @@
+{
+  "source_files": [
+    "app/features/threads/growth/worker.py",
+    "tests/test_threads_growth.py"
+  ],
+  "sha256": {
+    "app/features/threads/growth/worker.py": "3c2e8c0119badf6e8ffef74ae904bbb6d30eac9fc32297a02c7e6d9eca8ffdcf",
+    "tests/test_threads_growth.py": "3e3263939ba3908b124d9cdedf934d8da5cb1fbe5a517e9d72666ad9f647f654"
+  },
+  "pytest_exit": 0,
+  "pytest_output": "pytest-no-network-final.txt",
+  "socket_connect_attempts": 0,
+  "business_ast_unchanged_functions": 33,
+  "existing_test_functions_unchanged": 138,
+  "shared_source_unchanged": {
+    "app/features/threads/growth/browser.py": "59072aa9676556b7788b25cd7c29a0a4015e3b1e3c2e8e8fd1a87e572e7b7efe",
+    "app/features/threads/growth/runner.py": "ef584c20f0bb638bbd85e1de3daa0e84888f4d3e4fb54a8f237d787fd6d47cf0",
+    "app/features/threads/adapter.py": "2fb90045f5c193ec52c5b2fed784597324e089141d99f94312c329b360dca7f1",
+    "app/adapters/common/session.py": "fe52217fb6767f76b391f6213232ac18162946f341f07d264e2182b7cf93fedc",
+    "app/core/observability/log_service.py": "0f77017c90f26fa23681e6ec8228fa20abbf9eb831b8124f5ea102275f2e3561",
+    "app/core/observability/log_normalizer.py": "1297631b07a1cb08bd7d8278d79c9b46be115722749f5d45ac2df0cd016e9bbf"
+  },
+  "ast_parse": "PASS",
+  "diff_check_exit": 0,
+  "runtime": "RELOADED_OWNER_AUTHORIZED; READABLE_STARTUP_AND_INBOX_OBSERVED",
+  "phase2_plus": "NOT_STARTED",
+  "handler_routing": "PASS",
+  "preview": "PREVIEW.txt",
+  "review": "No remaining blocker after DM-failure formatter correction; no live runtime verification",
+  "verified_at_vn": "2026-11-28T15:01:25.595063+07:00",
+  "handoff": "Logging implementation complete; runtime reload/display pending; phase2+ not started",
+  "runtime_application": "restart-20261128T153049-VN/runtime-verification.json"
+}

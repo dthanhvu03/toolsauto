@@ -1,0 +1,19 @@
+{
+  "plan": "PLAN-193",
+  "checked_at": "2026-11-25T12:53:22.849181+00:00",
+  "status": "not_attempted_preflight_blocked",
+  "blocked": [
+    "configured_posting_profile_login_status_INVALID"
+  ],
+  "attempt_count": 0,
+  "post_url": null,
+  "slot_claimed": false,
+  "source": "p30k_cb_20261125",
+  "caption_sha256": "e2119684b356728bbd6f4e59fd19727aad9ba9f2ee97be882e4279c1baefc596",
+  "separate_iab_logged_in_not_used_as_bypass": true,
+  "source_customers": 0,
+  "source_created_links": 0,
+  "campaign_marketing_rows": 0,
+  "new_realized_net_vnd": null,
+  "target_status": "not_achieved"
+}

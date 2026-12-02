@@ -1,0 +1,137 @@
+--- before/app/features/threads/growth/worker.py
++++ after/app/features/threads/growth/worker.py
+@@ -904,6 +904,47 @@
+         return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True,
+                                          separators=(",", ":")).encode()).hexdigest()
+ 
++    def _reply_history(self, store: SocialStorage, account: str, exclude: str = "", *,
++                       conn: sqlite3.Connection | None = None) -> tuple[str, ...]:
++        """Read newest delivered/unknown and current-generation pending replies, not oldest actions."""
++        groups = []
++        with store._scope(conn) as db:
++            for states in (("posted", "submitting", "unconfirmed"), ("approved", "draft")):
++                marks = ",".join("?" for _ in states)
++                eligible = ("" if states[0] == "posted" else
++                            " AND CASE WHEN json_valid(receipt) THEN json_extract(receipt,'$.reply_style.version') END=?")
++                args = (account, exclude, *states) + (() if states[0] == "posted" else (conversation.REPLY_STYLE_VERSION,))
++                rows = db.execute("SELECT text,COALESCE(submitted_at,posted_at,created_at),action_key "
++                    "FROM growth_public_actions WHERE account=? AND action_key<>? "
++                    "AND lane IN ('acquisition','opener','followup') AND state IN (" + marks + ")" + eligible +
++                    " ORDER BY COALESCE(submitted_at,posted_at,created_at) DESC,action_key DESC LIMIT 30", args).fetchall()
++                groups.append(rows)
++        # Reserve space for both actual sends and this generation's sibling drafts.
++        selected = groups[0][:15] + groups[1][:15]
++        selected += (groups[0][15:] + groups[1][15:])[:30 - len(selected)]
++        selected.sort(key=lambda row: (row[1], row[2]), reverse=True)
++        texts, size = [], 0
++        for text, _when, _key in selected:
++            if not isinstance(text, str) or not text.strip() or len(text) > 500:
++                raise ValueError("reply_history_invalid")
++            if text in texts:
++                continue
++            if size + len(text) > 12000:
++                break
++            texts.append(text)
++            size += len(text)
++        return tuple(texts)
++
++    @staticmethod
++    def _publishable_social_actions(store: SocialStorage, account: str) -> list[dict]:
++        # Filter generation BEFORE LIMIT; legacy approvals remain unchanged, not a permanent head-of-line block.
++        with store._scope() as db:
++            keys = db.execute("SELECT action_key FROM growth_public_actions WHERE account=? AND state='approved' "
++                "AND (lane NOT IN ('opener','followup') OR "
++                "CASE WHEN json_valid(receipt) THEN json_extract(receipt,'$.reply_style.version') END=?) "
++                "ORDER BY created_at,action_key LIMIT 20", (account, conversation.REPLY_STYLE_VERSION)).fetchall()
++            return [store.get_action(row[0], conn=db) for row in keys]
++
+     def _editorial_history(self, store: SocialStorage, account: str, exclude: str = "") -> tuple[str, ...]:
+         actions = store.list_actions(account, states=("posted", "approved", "draft"), limit=100)
+         texts = [a["text"] for a in actions if a["lane"] == "original" and a["action_key"] != exclude]
+@@ -994,7 +1035,9 @@
+                                     and all(action[key] == record[key] for key in ("account", "root_thread", "parent_thread"))
+                                     and action["bindings"] == {key: record[key] for key in social_storage.BINDING_KEYS}
+                                     and conversation.revalidate_draft(record, receipt["root"], text=action["text"], **context))
+-                    return bool(record_valid and self._social_reader_binding_matches(receipt, snapshot, record_valid=True))
++                    return bool(record_valid and conversation.reply_style_valid(
++                        receipt.get("reply_style"), record, receipt["root"], **context)
++                        and self._social_reader_binding_matches(receipt, snapshot, record_valid=True))
+                 if snapshot.context_hash != receipt["reader_hash"]:
+                     return False
+                 native = self.runner.storage.get_post_by_id(receipt["native_id"])
+@@ -1045,7 +1088,7 @@
+             return
+         store = SocialStorage(self.runner.storage.db_path)
+         try:
+-            actions = store.list_actions(account, states=("approved",), limit=20)
++            actions = self._publishable_social_actions(store, account)
+             if not actions:
+                 return
+             with self.browser_factory(profile_path) as browser:
+@@ -1058,6 +1101,18 @@
+                     if lane not in {"acquisition", "opener", "followup", "original"}:
+                         report.social_held += 1
+                         continue
++                    publication_style = None
++                    if lane in {"opener", "followup"}:
++                        receipt = action["receipt"]
++                        history = self._reply_history(store, account, action["action_key"])
++                        publication_style = receipt.get("reply_style")
++                        if not conversation.reply_style_valid(publication_style, receipt["conversation_draft"],
++                                receipt["root"], recent_replies=history, **receipt["context"]):
++                            publication_style, style_error = _run_async(conversation.assess_reply_style(
++                                receipt["conversation_draft"], receipt["root"], recent_replies=history, **receipt["context"]))
++                            if publication_style is None:
++                                self._hold_social_candidate(report, style_error or "reply_style_held")
++                                continue
+                     if lane != "original":
+                         snapshot = self._read_social_context(browser, action["receipt"].get("target_url", ""), action["root_thread"])
+                         if snapshot is None or not self._social_receipt_valid(action, role, snapshot):
+@@ -1094,6 +1149,11 @@
+                             allowed = allowed and not (memory and memory["bridge_state"] == "refused")
+                         receipt_valid = bool(current_role and self._social_receipt_valid(current, current_role, fresh))
+                         valid = receipt_valid
++                        if current["lane"] in {"opener", "followup"}:
++                            receipt = current["receipt"]
++                            valid = valid and conversation.reply_style_valid(publication_style,
++                                receipt["conversation_draft"], receipt["root"],
++                                recent_replies=self._reply_history(store, account, current["action_key"]), **receipt["context"])
+                         usage = store.budget(account, self.now())
+                         if current["lane"] == "original":
+                             valid = valid and usage["original_vn_day"] < current_cfg.social_originals_per_day
+@@ -1196,7 +1256,8 @@
+             return False
+         memory = store.load_conversation(account, snapshot.root.thread_id, now=self.now())
+         refused = bool(memory and memory["bridge_state"] == "refused")
+-        draft, error = _run_async(conversation.plan_conversation(root, **context))
++        history = self._reply_history(store, account, key)
++        draft, error = _run_async(conversation.plan_conversation(root, recent_replies=history, **context))
+         public_turns = [dict(thread_id=post.thread_id, parent_thread=post.parent_thread_id,
+             speaker=speaker, author=post.author, text=post.content, created_at=post.created_at.isoformat())
+             for post, speaker in [(snapshot.root, "self" if snapshot.root.author.lower() == ACCOUNTS[account].handle.lower() else "root_author"),
+@@ -1220,9 +1281,13 @@
+             if error:
+                 logger.info("Threads social planner diagnostic (%s)", _social_reason_code(error))
+             return False
++        style, style_error = _run_async(conversation.assess_reply_style(draft, root, recent_replies=history, **context))
++        if style is None:
++            self._hold_social_candidate(report, style_error or "reply_style_held")
++            return False
+         receipt = dict(kind="conversation", root=root, context=context, author=snapshot.target.author,
+                        reader_hash=snapshot.context_hash, target_url=snapshot.target.post_url,
+-                       conversation_draft=draft.to_dict())
++                       conversation_draft=draft.to_dict(), reply_style=style)
+         record_valid = conversation.revalidate_draft(receipt["conversation_draft"], root, text=draft.text, **context)
+         receipt["reader_binding_version"] = SOCIAL_CONTEXT_BINDING_VERSION
+         receipt["reader_binding"] = social_context_binding(snapshot,
+@@ -1233,6 +1298,10 @@
+         with store.transaction() as conn:
+             # Never promote a preexisting backlog entry, including a concurrent insert.
+             if store.get_action(key, conn=conn) is not None:
++                return False
++            if not conversation.reply_style_valid(style, draft, root,
++                    recent_replies=self._reply_history(store, account, key, conn=conn), **context):
++                self._hold_social_candidate(report, "reply_history_changed")
+                 return False
+             action = store.create_action(key, account=account, lane=lane, text=draft.text,
+                 bindings={name: getattr(draft, name) for name in social_storage.BINDING_KEYS},

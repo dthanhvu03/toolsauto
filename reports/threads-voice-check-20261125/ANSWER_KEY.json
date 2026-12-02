@@ -1,0 +1,606 @@
+{
+  "trial_id": "threads_voice_check_20261125",
+  "schema_version": "1.0.0",
+  "status": "awaiting_owner_ratings",
+  "purpose": "Chấm sự tự nhiên và hợp ngữ cảnh của câu chữ; không phải phép phát hiện tác giả AI/người.",
+  "source_authorship_verified": false,
+  "construction": {
+    "total": 20,
+    "current_model_drafts": 16,
+    "observed_public_post_references": 4,
+    "ordering": "Manually mixed; no randomization claim.",
+    "publication": "not_published"
+  },
+  "owner_scale": [
+    "ổn",
+    "hơi cấn",
+    "cấn"
+  ],
+  "owner_ratings": null,
+  "owner_outcome": null,
+  "independent_model_review": {
+    "scope": "editorial_precheck_not_human_outcome",
+    "version_reviewed": "draft_v1",
+    "clean_context_review": {
+      "agent": "blind_voice_rater",
+      "inherited_chat_history": false,
+      "input_file": "BLIND.md only",
+      "source_key_read": false,
+      "ratings": [
+        {
+          "id": "01",
+          "naturalness": "ổn",
+          "context_fit": "ổn"
+        },
+        {
+          "id": "02",
+          "naturalness": "hơi cấn",
+          "context_fit": "ổn"
+        },
+        {
+          "id": "03",
+          "naturalness": "ổn",
+          "context_fit": "ổn"
+        },
+        {
+          "id": "04",
+          "naturalness": "ổn",
+          "context_fit": "ổn"
+        },
+        {
+          "id": "05",
+          "naturalness": "ổn",
+          "context_fit": "ổn"
+        },
+        {
+          "id": "06",
+          "naturalness": "hơi cấn",
+          "context_fit": "ổn"
+        },
+        {
+          "id": "07",
+          "naturalness": "ổn",
+          "context_fit": "ổn"
+        },
+        {
+          "id": "08",
+          "naturalness": "ổn",
+          "context_fit": "ổn"
+        },
+        {
+          "id": "09",
+          "naturalness": "ổn",
+          "context_fit": "ổn"
+        },
+        {
+          "id": "10",
+          "naturalness": "ổn",
+          "context_fit": "ổn"
+        },
+        {
+          "id": "11",
+          "naturalness": "ổn",
+          "context_fit": "hơi cấn"
+        },
+        {
+          "id": "12",
+          "naturalness": "hơi cấn",
+          "context_fit": "ổn"
+        },
+        {
+          "id": "13",
+          "naturalness": "ổn",
+          "context_fit": "ổn"
+        },
+        {
+          "id": "14",
+          "naturalness": "ổn",
+          "context_fit": "ổn"
+        },
+        {
+          "id": "15",
+          "naturalness": "hơi cấn",
+          "context_fit": "ổn"
+        },
+        {
+          "id": "16",
+          "naturalness": "ổn",
+          "context_fit": "ổn"
+        },
+        {
+          "id": "17",
+          "naturalness": "ổn",
+          "context_fit": "ổn"
+        },
+        {
+          "id": "18",
+          "naturalness": "ổn",
+          "context_fit": "ổn"
+        },
+        {
+          "id": "19",
+          "naturalness": "hơi cấn",
+          "context_fit": "ổn"
+        },
+        {
+          "id": "20",
+          "naturalness": "ổn",
+          "context_fit": "ổn"
+        }
+      ],
+      "shared_findings": [
+        "Nhịp hỏi lựa chọn A/B rồi giải thích lặp nhiều.",
+        "Phần giải thích thừa tạo cảm giác tư vấn.",
+        "Sửa cụm gượng có ích hơn thêm slang."
+      ]
+    },
+    "additional_contextual_review": {
+      "agent": "voice_test_review",
+      "inherited_chat_history": true,
+      "source_key_read": false,
+      "summary": "Tìm thấy phần giải thích dài, cụm kẹt ở nghĩ nội dung và tách hai cái ra còn gượng."
+    },
+    "not_a_naturalness_success_rate": true,
+    "final_sheet_rerated": false,
+    "applicability_note": "Các đánh giá đã lưu thuộc draft_v1. Không chuyển điểm đó sang owner_sheet_v2 hoặc owner_sheet_v3_addressing; bản mới cần chấm lại."
+  },
+  "limits": [
+    "Nguồn công khai không xác nhận con người viết hoàn toàn.",
+    "Mẫu có chủ đích, một người đọc dự kiến; không suy tỷ lệ người thật hay mức tự tin thống kê.",
+    "Người chấm có thể đã thấy một số câu tham khảo; không tuyên bố chấm mù hoàn toàn.",
+    "Ảnh của một câu được thay bằng mô tả; mức tự nhiên có thể phụ thuộc ảnh gốc.",
+    "Các draft giả định không được xem là trải nghiệm/thông tin thật của tài khoản."
+  ],
+  "items": [
+    {
+      "id": "01",
+      "format": "reply",
+      "context": "Có người xin gợi ý quà cho nam, chưa nói sở thích hoặc ngân sách.",
+      "origin": "current_model_draft",
+      "text_location": "BLIND.md section 01",
+      "text_sha256": "a956bc98bf052c1bfdd1c69d5c59a66763b85d3619b6e4184139727aaaa9c207"
+    },
+    {
+      "id": "02",
+      "format": "post",
+      "context": "Đăng bài nhờ gợi ý quà sinh nhật.",
+      "origin": "observed_public_post",
+      "source_url": "https://www.threads.com/@engfa.xing/post/DgKYgBbkYki",
+      "provenance_note": "Nguyên văn đã thấy trên UI; giữ lỗi gõ. Tác giả là người thật hay dùng AI chưa xác minh.",
+      "text_location": "BLIND.md section 02",
+      "text_sha256": "7933be4a0c2129c014d71187c7c43455f9bfec60462dc40edaa10489f710e284"
+    },
+    {
+      "id": "03",
+      "format": "reply",
+      "context": "Có người đang phân vân mua khóa học dựng video bằng AI.",
+      "origin": "current_model_draft",
+      "text_location": "BLIND.md section 03",
+      "text_sha256": "1612ab65d63e14f893c6ce8aa36646c4747b2c3cf736ef935261b8c044335f12"
+    },
+    {
+      "id": "04",
+      "format": "post",
+      "context": "Một câu quan sát vui về mua sắm, không kèm ảnh.",
+      "origin": "current_model_draft",
+      "text_location": "BLIND.md section 04",
+      "text_sha256": "63724f5b72273aefc4c99fbe4d0edbd9ffb87634ad19dbcba567185340415089"
+    },
+    {
+      "id": "05",
+      "format": "post",
+      "context": "Một câu tự nhắc về việc chi tiêu.",
+      "origin": "observed_public_post",
+      "source_url": "https://www.threads.com/@sochill.100/post/DgIIblsk38U",
+      "provenance_note": "Nguyên văn đã thấy trên UI. Không xác minh ai soạn; không xem lượng tương tác là điểm tự nhiên.",
+      "text_location": "BLIND.md section 05",
+      "text_sha256": "09b12edea631e40e87a5d797f7e81a5aea7b828a589d9a52e9e938fb5b51afb8"
+    },
+    {
+      "id": "06",
+      "format": "reply",
+      "context": "Có người hỏi lần đầu ăn Pizza 4P nên gọi gì với ngân sách 700k, chưa nói số người.",
+      "origin": "current_model_draft",
+      "text_location": "BLIND.md section 06",
+      "text_sha256": "5590118dd0105f5fd9bfd0f64187e30e3f962ba57f4774d0cbeedc01b2eac22b"
+    },
+    {
+      "id": "07",
+      "format": "post",
+      "context": "Mở chuyện về những món đồ mua về ít dùng.",
+      "origin": "current_model_draft",
+      "text_location": "BLIND.md section 07",
+      "text_sha256": "5f43cd6e083b5d2f46d7d2293f52054e20bf626cc6cd1f465eb8d1f371a7d70f"
+    },
+    {
+      "id": "08",
+      "format": "post",
+      "context": "Caption đi cùng ảnh một người đang được phỏng vấn trong lúc trang điểm; dùng để đùa về ngành học/nghề.",
+      "origin": "observed_public_post",
+      "source_url": "https://www.threads.com/@_wlowii/post/DgIqDcIEo8e",
+      "provenance_note": "Nguyên văn đã thấy trên UI. Bản chấm chỉ mô tả ảnh bằng chữ, không tái hiện đầy đủ trải nghiệm xem ảnh; tác giả văn bản chưa xác minh.",
+      "text_location": "BLIND.md section 08",
+      "text_sha256": "b9718d29d0ae0a42613d11932f13b1ddd8fda75fb39d9ea3db9e1d102b28474a"
+    },
+    {
+      "id": "09",
+      "format": "reply",
+      "context": "Có người cần thuê làm slide nhưng chưa nói phần việc và hạn nộp.",
+      "origin": "current_model_draft",
+      "text_location": "BLIND.md section 09",
+      "text_sha256": "627058f3097c15d009d33c119fc7a73dc033079d8b1f72d9f0c7c27e43c51cd8"
+    },
+    {
+      "id": "10",
+      "format": "post",
+      "context": "Đăng bài tìm người hỗ trợ làm bài thuyết trình.",
+      "origin": "observed_public_post",
+      "source_url": "https://www.threads.com/@tuantnw/post/DgKV3I6j1fL",
+      "provenance_note": "Nguyên văn đã thấy trên UI; chưa xác minh tác giả văn bản.",
+      "text_location": "BLIND.md section 10",
+      "text_sha256": "beb079638e00875538de5e95b40e03931705c4a93088273ef0b2e3e0c6a1ddbc"
+    },
+    {
+      "id": "11",
+      "format": "reply",
+      "context": "Có người nói đơn Shopee nằm ở kho nhiều ngày, chưa đưa trạng thái cụ thể.",
+      "origin": "current_model_draft",
+      "text_location": "BLIND.md section 11",
+      "text_sha256": "f1db46169d47353f954ac2fc16d2c57a434e24016ebbfe2ceeaaa4f5be778a1b"
+    },
+    {
+      "id": "12",
+      "format": "post",
+      "context": "Mở chuyện về việc làm slide.",
+      "origin": "current_model_draft",
+      "text_location": "BLIND.md section 12",
+      "text_sha256": "aef26f539795d32e066139f5780630c81ca25f0a1a9db4690bdb52f58b9b53a7"
+    },
+    {
+      "id": "13",
+      "format": "reply",
+      "context": "Đáp lại meme về việc từng rất muốn vào một ngành rồi thấy học quá vất vả.",
+      "origin": "current_model_draft",
+      "text_location": "BLIND.md section 13",
+      "text_sha256": "49a6018fd7c01f25c0bc1605f5b257b9821fd8de8d522694200e8cc78b21faaa"
+    },
+    {
+      "id": "14",
+      "format": "post",
+      "context": "Đùa về những tệp công việc liên tục bị sửa.",
+      "origin": "current_model_draft",
+      "text_location": "BLIND.md section 14",
+      "text_sha256": "7288ecc1966f5a6801675f6e33daf57f25d44fcd6f9b0905dd5825a178e29039"
+    },
+    {
+      "id": "15",
+      "format": "reply",
+      "context": "Có người hỏi ứng dụng miễn phí thay CapCut, chưa nói tính năng cần dùng.",
+      "origin": "current_model_draft",
+      "text_location": "BLIND.md section 15",
+      "text_sha256": "74c01ea6dfdd8d149b89fcadeda451d9f113fb13c72956023b82ea1c375eeb1a"
+    },
+    {
+      "id": "16",
+      "format": "post",
+      "context": "Tình huống giả định: đang chọn một món quà chung cho cả nhóm.",
+      "origin": "current_model_draft",
+      "text_location": "BLIND.md section 16",
+      "text_sha256": "8ef1966f1da20bd444a05efb1515737078d6636f366c01b210bed5bad834efcd"
+    },
+    {
+      "id": "17",
+      "format": "reply",
+      "context": "Một bài xin gợi ý quà nhưng chưa có tầm giá.",
+      "origin": "current_model_draft",
+      "text_location": "BLIND.md section 17",
+      "text_sha256": "97cb5d200e32d1dabdaed3ca79bae9bcbd68a3e4817c8abf2dbbf7dec0ebe298"
+    },
+    {
+      "id": "18",
+      "format": "post",
+      "context": "Một quan sát đùa về các cuộc họp.",
+      "origin": "current_model_draft",
+      "text_location": "BLIND.md section 18",
+      "text_sha256": "b2ef07b3808eab8f14e4594be05830f8867eac095dfb2251725b9a1f13596261"
+    },
+    {
+      "id": "19",
+      "format": "reply",
+      "context": "Có người hỏi cách xử lý áo bị ố; ảnh không đủ rõ để biết chất liệu.",
+      "origin": "current_model_draft",
+      "text_location": "BLIND.md section 19",
+      "text_sha256": "937bfe007fd085bd36a2363e17d738c8cf77b23b10e9027bc5dd002c98ad9e5e"
+    },
+    {
+      "id": "20",
+      "format": "reply",
+      "context": "Tình huống giả định: vừa được một người góp ý cách làm, muốn cảm ơn và kết thúc đoạn hỏi đáp.",
+      "origin": "current_model_draft",
+      "text_location": "BLIND.md section 20",
+      "text_sha256": "0dffb30e03703fc9112a8c46d8aafa5edc8c28f29c70eeef52b778a45f1de579"
+    }
+  ],
+  "current_sheet_version": "owner_sheet_v3_addressing",
+  "revision_history": [
+    {
+      "id": "01",
+      "version_from": "draft_v1",
+      "version_to": "owner_sheet_v2",
+      "before": "người nhận thích gì với bạn định chi tầm bao nhiêu á? chứ quà cho nam rộng quá, dễ mua trúng món người ta không dùng",
+      "after": "người nhận thích gì với bạn định chi tầm bao nhiêu á?",
+      "reason": "Rút phần giải thích dài; giữ thông tin thực sự cần hỏi."
+    },
+    {
+      "id": "03",
+      "version_from": "draft_v1",
+      "version_to": "owner_sheet_v2",
+      "before": "bạn muốn học dựng từ đầu hay đang biết dựng rồi, muốn làm nhanh hơn? hai cái này chọn khóa khác nhau á",
+      "after": "bạn học dựng từ đầu hay biết dựng rồi, muốn làm nhanh hơn á?",
+      "reason": "Bỏ cụm đang biết và lời kết luận thừa."
+    },
+    {
+      "id": "06",
+      "version_from": "draft_v1",
+      "version_to": "owner_sheet_v2",
+      "before": "700k là cho mấy người á? biết số người rồi mới tính món được",
+      "after": "700k là cho mấy người á?",
+      "reason": "Bỏ đuôi có thể nghe như bắt người hỏi cung cấp đủ thông tin."
+    },
+    {
+      "id": "11",
+      "version_from": "draft_v1",
+      "version_to": "owner_sheet_v2",
+      "before": "trên app đang ghi giao không thành công hay vẫn đang ở kho vậy bạn?",
+      "after": "trên app đang ghi trạng thái gì vậy bạn?",
+      "reason": "Hỏi mở thay vì tự đưa trạng thái chưa biết."
+    },
+    {
+      "id": "12",
+      "version_from": "draft_v1",
+      "version_to": "owner_sheet_v2",
+      "before": "mấy bồ làm slide hay kẹt ở nghĩ nội dung hay chỉnh cho đẹp",
+      "after": "mấy bồ làm slide thường bí nội dung hay bí chỗ trình bày hơn",
+      "reason": "Sửa cụm kẹt ở nghĩ nội dung."
+    },
+    {
+      "id": "15",
+      "version_from": "draft_v1",
+      "version_to": "owner_sheet_v2",
+      "before": "bạn cần cắt ghép cơ bản hay cần cả phụ đề tự động nữa? tách hai cái ra mới dễ tìm app á",
+      "after": "bạn cần cắt ghép thôi hay có dùng phụ đề tự động nữa?",
+      "reason": "Bỏ lý giải tách hai cái ra."
+    },
+    {
+      "id": "19",
+      "version_from": "draft_v1",
+      "version_to": "owner_sheet_v2",
+      "before": "bạn cho xem ảnh tổng thể với nhãn giặt được không? chỗ ố nhìn giống nhau mà mỗi loại vải xử lý khác á",
+      "after": "áo vải gì vậy bạn? có nhãn giặt thì chụp thêm nha",
+      "reason": "Bỏ nhận định về vết ố và xin thông tin còn thiếu."
+    },
+    {
+      "id": "01",
+      "version_from": "owner_sheet_v2",
+      "version_to": "owner_sheet_v3_addressing",
+      "before": "người nhận thích gì với bạn định chi tầm bao nhiêu á?",
+      "after": "người nhận thích gì, tính chi tầm bao nhiêu á?",
+      "reason": "Chủ bot phản hồi lặp bạn. Bỏ từ gọi không cần thiết, chỉnh câu theo vai; không tự thay bằng bà/bồ."
+    },
+    {
+      "id": "03",
+      "version_from": "owner_sheet_v2",
+      "version_to": "owner_sheet_v3_addressing",
+      "before": "bạn học dựng từ đầu hay biết dựng rồi, muốn làm nhanh hơn á?",
+      "after": "học dựng từ đầu hay biết dựng rồi, giờ muốn làm nhanh hơn?",
+      "reason": "Chủ bot phản hồi lặp bạn. Bỏ từ gọi không cần thiết, chỉnh câu theo vai; không tự thay bằng bà/bồ."
+    },
+    {
+      "id": "09",
+      "version_from": "owner_sheet_v2",
+      "version_to": "owner_sheet_v3_addressing",
+      "before": "bạn có nội dung chưa hay cần làm từ đầu luôn? với hạn nộp là khi nào á",
+      "after": "có nội dung sẵn chưa hay cần làm từ đầu luôn? hạn nộp khi nào á",
+      "reason": "Chủ bot phản hồi lặp bạn. Bỏ từ gọi không cần thiết, chỉnh câu theo vai; không tự thay bằng bà/bồ."
+    },
+    {
+      "id": "11",
+      "version_from": "owner_sheet_v2",
+      "version_to": "owner_sheet_v3_addressing",
+      "before": "trên app đang ghi trạng thái gì vậy bạn?",
+      "after": "app đang báo trạng thái gì á?",
+      "reason": "Chủ bot phản hồi lặp bạn. Bỏ từ gọi không cần thiết, chỉnh câu theo vai; không tự thay bằng bà/bồ."
+    },
+    {
+      "id": "15",
+      "version_from": "owner_sheet_v2",
+      "version_to": "owner_sheet_v3_addressing",
+      "before": "bạn cần cắt ghép thôi hay có dùng phụ đề tự động nữa?",
+      "after": "cần cắt ghép thôi hay có dùng phụ đề tự động nữa?",
+      "reason": "Chủ bot phản hồi lặp bạn. Bỏ từ gọi không cần thiết, chỉnh câu theo vai; không tự thay bằng bà/bồ."
+    },
+    {
+      "id": "17",
+      "version_from": "owner_sheet_v2",
+      "version_to": "owner_sheet_v3_addressing",
+      "before": "cho thêm tầm giá đi bạn, không là từ đôi tất tới cái ipad đều được đề cử hết á",
+      "after": "cho xin tầm giá với, không là từ đôi tất tới cái ipad đều được đề cử hết á",
+      "reason": "Chủ bot phản hồi lặp bạn. Bỏ từ gọi không cần thiết, chỉnh câu theo vai; không tự thay bằng bà/bồ."
+    },
+    {
+      "id": "19",
+      "version_from": "owner_sheet_v2",
+      "version_to": "owner_sheet_v3_addressing",
+      "before": "áo vải gì vậy bạn? có nhãn giặt thì chụp thêm nha",
+      "after": "áo vải gì vậy? có nhãn giặt thì chụp thêm nha",
+      "reason": "Chủ bot phản hồi lặp bạn. Bỏ từ gọi không cần thiết, chỉnh câu theo vai; không tự thay bằng bà/bồ."
+    },
+    {
+      "id": "20",
+      "version_from": "owner_sheet_v2",
+      "version_to": "owner_sheet_v3_addressing",
+      "before": "à hiểu rồi, để mình thử cách này trước. cảm ơn bạn nha",
+      "after": "à hiểu rồi, để mình thử cách này trước. cảm ơn nha",
+      "reason": "Chủ bot phản hồi lặp bạn. Bỏ từ gọi không cần thiết, chỉnh câu theo vai; không tự thay bằng bà/bồ."
+    }
+  ],
+  "sheet_history": [
+    {
+      "version": "owner_sheet_v2",
+      "sheet_sha256": "20048937554f5b572aacb4a21260d7654915af49b96a13e3f937aaafe4017b70",
+      "item_hashes": [
+        {
+          "id": "01",
+          "sha256": "b5e4ec0a8ebe8d6178da91620f75b31f4a34f11c1d81dd05dcac72fbb5e23551"
+        },
+        {
+          "id": "02",
+          "sha256": "7933be4a0c2129c014d71187c7c43455f9bfec60462dc40edaa10489f710e284"
+        },
+        {
+          "id": "03",
+          "sha256": "f83eba2eaa3102816eed2bbaa403a7a28ed9a46c4b26b3d5416637658aaa3e45"
+        },
+        {
+          "id": "04",
+          "sha256": "63724f5b72273aefc4c99fbe4d0edbd9ffb87634ad19dbcba567185340415089"
+        },
+        {
+          "id": "05",
+          "sha256": "09b12edea631e40e87a5d797f7e81a5aea7b828a589d9a52e9e938fb5b51afb8"
+        },
+        {
+          "id": "06",
+          "sha256": "5590118dd0105f5fd9bfd0f64187e30e3f962ba57f4774d0cbeedc01b2eac22b"
+        },
+        {
+          "id": "07",
+          "sha256": "5f43cd6e083b5d2f46d7d2293f52054e20bf626cc6cd1f465eb8d1f371a7d70f"
+        },
+        {
+          "id": "08",
+          "sha256": "b9718d29d0ae0a42613d11932f13b1ddd8fda75fb39d9ea3db9e1d102b28474a"
+        },
+        {
+          "id": "09",
+          "sha256": "5c5abf8b450edc23221a8b5ccc441b5751c2bb9e0a6e8a3f6aaf912c9a37e963"
+        },
+        {
+          "id": "10",
+          "sha256": "beb079638e00875538de5e95b40e03931705c4a93088273ef0b2e3e0c6a1ddbc"
+        },
+        {
+          "id": "11",
+          "sha256": "5df353c78665fd80acd44c594e6c14c91982763b42e18ce01beb82ff74710583"
+        },
+        {
+          "id": "12",
+          "sha256": "aef26f539795d32e066139f5780630c81ca25f0a1a9db4690bdb52f58b9b53a7"
+        },
+        {
+          "id": "13",
+          "sha256": "49a6018fd7c01f25c0bc1605f5b257b9821fd8de8d522694200e8cc78b21faaa"
+        },
+        {
+          "id": "14",
+          "sha256": "7288ecc1966f5a6801675f6e33daf57f25d44fcd6f9b0905dd5825a178e29039"
+        },
+        {
+          "id": "15",
+          "sha256": "efc4392367ac7e0781575acd4a8098e49a3d73ed60cfc534dc450e38a3a4d4b8"
+        },
+        {
+          "id": "16",
+          "sha256": "8ef1966f1da20bd444a05efb1515737078d6636f366c01b210bed5bad834efcd"
+        },
+        {
+          "id": "17",
+          "sha256": "729d493e7762482ef23678a5f118a52a67ab41d3dfff877160432bcd90eada2c"
+        },
+        {
+          "id": "18",
+          "sha256": "b2ef07b3808eab8f14e4594be05830f8867eac095dfb2251725b9a1f13596261"
+        },
+        {
+          "id": "19",
+          "sha256": "b96863fcb3b1b06d8430fa63d590bd71b2f135cb5373e1e9607c289189293190"
+        },
+        {
+          "id": "20",
+          "sha256": "9c73f49df09b349354532607cc5bd1f0c56fdc673bd28c8f1f99c25a97009b62"
+        }
+      ],
+      "status": "superseded_after_owner_addressing_feedback"
+    }
+  ],
+  "owner_feedback": [
+    {
+      "recorded_date": "2026-11-25",
+      "exact_feedback": "vẫn xưng bạn à ,em nên học cách xưng hô trên threads",
+      "scope": "Bộ nháp dùng bạn theo quán tính; chưa phải điểm chấm20câu.",
+      "applied_in_version": "owner_sheet_v3_addressing",
+      "is_item_rating": false
+    }
+  ],
+  "verification_history": [
+    {
+      "version": "owner_sheet_v2",
+      "result": {
+        "tool": "mcp__node_repl__js: JSON.parse + sheet sections + SHA-256 matching + source-label/whitespace checks",
+        "actual_output": {
+          "JSON_VALID": true,
+          "item_count": 20,
+          "unique_ids": 20,
+          "post_items": 10,
+          "reply_items": 10,
+          "text_hashes_match": true,
+          "source_metadata_hidden_in_sheet": true,
+          "owner_ratings_pending": true,
+          "validation_errors": [],
+          "whitespace_errors": []
+        },
+        "git_diff_check": {
+          "command": "git diff --check -- docs/GENZ_VOICE_FOUNDATION_V1.json agents/handoffs/current-status.md reports/threads-voice-check-20261125",
+          "exit_code": 0,
+          "output": ""
+        }
+      }
+    }
+  ],
+  "verification": {
+    "version": "owner_sheet_v3_addressing",
+    "tool": "Node.js JSON.parse, text/SHA-256 readback, source/authority validation and whitespace scan",
+    "actual_output": {
+      "JSON_VALID": true,
+      "sheet_version": "owner_sheet_v3_addressing",
+      "item_count": 20,
+      "reply_items": 10,
+      "draft_replies_with_ban_before": 8,
+      "draft_replies_with_ban_after": 0,
+      "changed_draft_ids": [
+        "01",
+        "03",
+        "09",
+        "11",
+        "15",
+        "17",
+        "19",
+        "20"
+      ],
+      "all_20_item_hashes_match": true,
+      "four_public_references_untouched": true,
+      "addressing_examples": 12,
+      "source_count": 9,
+      "owner_ratings_pending": true,
+      "source_metadata_hidden": true,
+      "bad_evidence_or_authority_refs": [],
+      "errors": [],
+      "whitespace_errors": []
+    },
+    "git_diff_check": {
+      "exit_code": 0,
+      "output": ""
+    },
+    "interpretation": "Số lần bạn mô tả bộ draft trước/sau sửa, không phải quota viết, phép đo tự nhiên hoặc thống kê Threads."
+  }
+}

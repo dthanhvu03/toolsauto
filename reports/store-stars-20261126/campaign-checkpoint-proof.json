@@ -1,0 +1,20 @@
+{
+  "checkpoint": {
+    "status": "checkpointed",
+    "report": "continuous-cycle-20261126T045739Z.json",
+    "sha256": "a5bd72ad1a2ead113a043b5672dfcbb708d58fbf56e730584968b1cd377b921e",
+    "last_cycle_at": "2026-11-26T04:57:39.932935+00:00",
+    "trigger": "owner_continuation",
+    "submit_permitted": false
+  },
+  "readback_checks": {
+    "report": true,
+    "hash": true,
+    "metrics": true,
+    "history_unchanged": true,
+    "enabled_pause_unchanged": true,
+    "closed_goal_untouched": true,
+    "final_source_hashes_match": true
+  },
+  "business_new_net_vnd": null
+}

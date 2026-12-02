@@ -1,0 +1,10 @@
+{
+  "source_hashes_match_release": true,
+  "protected_hashes_match": 7,
+  "git_diff_check_exit": 0,
+  "plan_task_status_readback": true,
+  "output_file_windows": "C:\\Users\\Admin\\Documents\\Codex\\2026-11-29\\p-l-i-l-i-ch-2\\outputs\\bao-cao-threads-growth-20261129-1318.md",
+  "output_sha256": "a5d7467e1f144137e3db5a2182aa32781517d0ee8de7fe3e699242d0844de067",
+  "runtime_snapshot_at_vn": "2026-11-29T13:13:23.872261+07:00",
+  "runtime_apply": false
+}

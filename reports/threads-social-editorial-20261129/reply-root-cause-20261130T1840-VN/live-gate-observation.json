@@ -1,0 +1,53 @@
+{
+  "observed_at_vn": "2026-11-30T19:00:00.220963+07:00",
+  "worker_pid": 267658,
+  "worker_status": "online",
+  "heartbeat": {
+    "heartbeat_at": "2026-11-30T11:56:35.712892+00:00",
+    "worker_pid": 267658,
+    "phase": "working",
+    "error_type": null
+  },
+  "events": [
+    {
+      "first_observed_at_vn": "2026-11-30T18:56:37.383140+07:00",
+      "stage": "publish_receipt",
+      "reason": "reader_snapshot_changed",
+      "snapshot_age_ms": 17
+    },
+    {
+      "first_observed_at_vn": "2026-11-30T18:56:37.383140+07:00",
+      "stage": "publish_receipt",
+      "reason": "reader_snapshot_changed",
+      "snapshot_age_ms": 1
+    },
+    {
+      "first_observed_at_vn": "2026-11-30T19:00:00.220963+07:00",
+      "stage": "autoapprove",
+      "reason": "context_observation_stale",
+      "snapshot_age_ms": 80184
+    }
+  ],
+  "action_counts": [
+    {
+      "lane": "opener",
+      "state": "approved",
+      "n": 2
+    },
+    {
+      "lane": "opener",
+      "state": "draft",
+      "n": 53
+    },
+    {
+      "lane": "original",
+      "state": "posted",
+      "n": 2
+    }
+  ],
+  "unsettled": 0,
+  "new_stderr_bytes": 0,
+  "new_tracebacks": 0,
+  "limit_minutes": 20,
+  "mode": "Observe existing natural worker only; no action/retry/config/process mutation"
+}

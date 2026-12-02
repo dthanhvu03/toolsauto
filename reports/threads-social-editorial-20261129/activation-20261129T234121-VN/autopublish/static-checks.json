@@ -1,0 +1,25 @@
+{
+  "ast": "2 passed",
+  "ruff": {
+    "command": [
+      "/home/vu/toolsauto/venv/bin/ruff",
+      "check",
+      "app/features/threads/growth/worker.py",
+      "tests/test_threads_growth.py"
+    ],
+    "exit": 0,
+    "output": "All checks passed!\n"
+  },
+  "diff_check": {
+    "command": [
+      "git",
+      "diff",
+      "--check",
+      "--",
+      "app/features/threads/growth/worker.py",
+      "tests/test_threads_growth.py"
+    ],
+    "exit": 0,
+    "output": ""
+  }
+}

@@ -54,6 +54,11 @@ class Settings:
     restock_announce_min: int = 5
     # PLAN-172 T4: username bot hoàn tiền để mời sau đơn done (không @).
     cashbot_username: str = "zt_shopee_bot"
+    # PLAN-195: opt-in one-SKU XTR pilot. No price or terms approval is guessed.
+    stars_enabled: bool = False
+    stars_product_id: int | None = None
+    stars_price_xtr: int | None = None
+    stars_terms_ref: str = ""
 
 
 def default_dotenv() -> Path:
@@ -111,8 +116,26 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
     if not admin_ids:
         raise ConfigError(["STORE_ADMIN_IDS"])
 
+    stars_enabled_raw = (env.get("STORE_STARS_ENABLED") or "false").strip().lower()
+    if stars_enabled_raw not in {"true", "false", "1", "0"}:
+        raise ConfigError(["STORE_STARS_ENABLED"])
+    stars_enabled = stars_enabled_raw in {"true", "1"}
+    stars_product_id = (_bounded_int(env, "STORE_STARS_PRODUCT_ID", 0, 1, 2**63-1)
+                        if (env.get("STORE_STARS_PRODUCT_ID") or "").strip() else None)
+    stars_price_xtr = (_bounded_int(env, "STORE_STARS_PRICE_XTR", 0, 1, 100000)
+                       if (env.get("STORE_STARS_PRICE_XTR") or "").strip() else None)
+    stars_terms_ref = (env.get("STORE_STARS_TERMS_REF") or "").strip()
+    if len(stars_terms_ref) > 180:
+        raise ConfigError(["STORE_STARS_TERMS_REF"])
+    if stars_enabled and (stars_product_id is None or stars_price_xtr is None or not stars_terms_ref):
+        raise ConfigError(["STORE_STARS_PRODUCT_ID", "STORE_STARS_PRICE_XTR", "STORE_STARS_TERMS_REF"])
+
     return Settings(
         bot_token=env["STORE_BOT_TOKEN"].strip(),
+        stars_enabled=stars_enabled,
+        stars_product_id=stars_product_id,
+        stars_price_xtr=stars_price_xtr,
+        stars_terms_ref=stars_terms_ref,
         admin_ids=admin_ids,
         db_path=(env.get("STORE_DB_PATH") or "./data/store.sqlite").strip(),
         shop_name=(env.get("STORE_SHOP_NAME") or "Store").strip(),

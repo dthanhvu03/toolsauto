@@ -1,0 +1,196 @@
+{
+  "observed_at_vn": "2026-11-28T16:21:59.232864+07:00",
+  "served_assets": [
+    {
+      "asset": "/static/admin/index.html",
+      "status": 200,
+      "sha256": "310e343d1a54a15a6685ad36c49473fe2fcf4519f12bedc70409391a0ae19a6f",
+      "matches_disk": true
+    },
+    {
+      "asset": "/static/admin/assets/index-CROBmeol.js",
+      "status": 200,
+      "sha256": "7e8d9317cab045e6367cef9779c9d3c6be390d39f8c778f9f58a7ab0bb91f671",
+      "matches_disk": true
+    },
+    {
+      "asset": "/static/admin/assets/index-CYzhyBEU.css",
+      "status": 200,
+      "sha256": "3c57f523bf77794e0b5837a9177161b62055f3b579b71c63ea7c8fb342db9a0c",
+      "matches_disk": true
+    }
+  ],
+  "backend_readonly_sources": [
+    {
+      "process": "Maintenance",
+      "kind": "out",
+      "status_code": 200,
+      "lines": 50,
+      "missing": false,
+      "contains_html": false,
+      "body_sha256": "6313002fa0469639ecfa57cfc4a20f57426e494ec9f9ab91dc4744d78dbe9265"
+    },
+    {
+      "process": "Maintenance",
+      "kind": "error",
+      "status_code": 200,
+      "lines": 50,
+      "missing": false,
+      "contains_html": false,
+      "body_sha256": "b28691452f2281e8c1832221bec4a1fd627c936a7ac7c1cf31cdee6ba0838577"
+    },
+    {
+      "process": "Web_Dashboard",
+      "kind": "out",
+      "status_code": 200,
+      "lines": 50,
+      "missing": false,
+      "contains_html": false,
+      "body_sha256": "250087f6047d5665aa10886468614455ba6801881feeb1697255f46176f37897"
+    },
+    {
+      "process": "Web_Dashboard",
+      "kind": "error",
+      "status_code": 200,
+      "lines": 50,
+      "missing": false,
+      "contains_html": false,
+      "body_sha256": "b82e9869ff3d6fd09aebd023da30ce3ae0b480d87ebb9376433b1aaf03446670"
+    },
+    {
+      "process": "Threads_Growth",
+      "kind": "out",
+      "status_code": 200,
+      "lines": 50,
+      "missing": false,
+      "contains_html": false,
+      "body_sha256": "217fdffded498467e7cab4b81d77f90ed42275ef4929e2db3953d541c4e86676"
+    },
+    {
+      "process": "Threads_Growth",
+      "kind": "error",
+      "status_code": 200,
+      "lines": 50,
+      "missing": false,
+      "contains_html": false,
+      "body_sha256": "e26261e739475ab7eb0f513ab33c1f6ebf28671751601e6c8453e07b9fe27075"
+    },
+    {
+      "process": "Studio_Heavy",
+      "kind": "out",
+      "status_code": 200,
+      "lines": 50,
+      "missing": false,
+      "contains_html": false,
+      "body_sha256": "338e71a5e94df1524bce494ce95e9824142334083a6877d398dbe44bbc6763b6"
+    },
+    {
+      "process": "Studio_Heavy",
+      "kind": "error",
+      "status_code": 200,
+      "lines": 50,
+      "missing": false,
+      "contains_html": false,
+      "body_sha256": "31cb22aac6864b34f629d141ff2fdf381d5bccdc67eeb50b17b48ba3d69ccab8"
+    },
+    {
+      "process": "Studio_Light",
+      "kind": "out",
+      "status_code": 200,
+      "lines": 50,
+      "missing": false,
+      "contains_html": false,
+      "body_sha256": "6dc94f82ba60ed0aabd8b8acbede9a47d83e7d341da140ff1a390d582da79007"
+    },
+    {
+      "process": "Studio_Light",
+      "kind": "error",
+      "status_code": 200,
+      "lines": 50,
+      "missing": false,
+      "contains_html": false,
+      "body_sha256": "31cb22aac6864b34f629d141ff2fdf381d5bccdc67eeb50b17b48ba3d69ccab8"
+    },
+    {
+      "process": "VieNeu_TTS",
+      "kind": "out",
+      "status_code": 200,
+      "lines": 2,
+      "missing": false,
+      "contains_html": false,
+      "body_sha256": "63e825dbe1ad470ade2490839026afc8ce5e16d5e7fb5e33e836f11f17d8ac25"
+    },
+    {
+      "process": "VieNeu_TTS",
+      "kind": "error",
+      "status_code": 200,
+      "lines": 50,
+      "missing": false,
+      "contains_html": false,
+      "body_sha256": "6df90e74a847101065a1c7f6538e82cbea9677873602c5d5874dbf56cbe2f2f2"
+    },
+    {
+      "process": "9Router_Gateway",
+      "kind": "out",
+      "status_code": 200,
+      "lines": 50,
+      "missing": false,
+      "contains_html": false,
+      "body_sha256": "37f2ac5dd0913620e820ec793ff795551e6c4aa81c4fe7e7f99dab19bc3b0e5f"
+    },
+    {
+      "process": "9Router_Gateway",
+      "kind": "error",
+      "status_code": 200,
+      "lines": 50,
+      "missing": false,
+      "contains_html": false,
+      "body_sha256": "0b3a962a8838ce5848b3a360721c56fc2e960872ffe54f9189207185bf661204"
+    },
+    {
+      "process": "shopee-mcp",
+      "kind": "out",
+      "status_code": 200,
+      "lines": 6,
+      "missing": false,
+      "contains_html": false,
+      "body_sha256": "4ff24970084ec43ad0d79cd927a8e0af02b7171e9e99e162074db36b618b896e"
+    },
+    {
+      "process": "shopee-mcp",
+      "kind": "error",
+      "status_code": 200,
+      "lines": 50,
+      "missing": false,
+      "contains_html": false,
+      "body_sha256": "22c0ee6373dfd5ff2226bb2fcc804a7b2bffeaa8827c052b45578130b7005fb3"
+    },
+    {
+      "process": "DB_Backup",
+      "kind": "out",
+      "status_code": 200,
+      "lines": 50,
+      "missing": false,
+      "contains_html": false,
+      "body_sha256": "0e04f05b3f65ad03646f4e214e3efc62c4bbda377a1c432ef7c1b0b56d31a9c8"
+    },
+    {
+      "process": "DB_Backup",
+      "kind": "error",
+      "status_code": 200,
+      "lines": 2,
+      "missing": false,
+      "contains_html": false,
+      "body_sha256": "63e825dbe1ad470ade2490839026afc8ce5e16d5e7fb5e33e836f11f17d8ac25"
+    }
+  ],
+  "old_hashed_assets_preserved": true,
+  "browser_qa_fixture": {
+    "passed": 9,
+    "total": 9,
+    "live_server_used": false
+  },
+  "production_process_operations": 0,
+  "database_operations": 0,
+  "note": "Localhost static bytes verified; existing PM2 files read via existing service, no authenticated end-to-end session claimed."
+}

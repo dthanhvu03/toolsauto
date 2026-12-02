@@ -1,0 +1,34 @@
+{
+  "case_count": 80,
+  "unique_targets": 80,
+  "kinds": {
+    "feed_excerpt": 6,
+    "addressing_excerpt": 11,
+    "visible_reply_sample": 20,
+    "cached_original": 43
+  },
+  "all_human_labels_null": true,
+  "draft_count": 4,
+  "network_calls": 0,
+  "model_calls": 0,
+  "public_actions": 0,
+  "source_hashes": {
+    "reports/threads-content-research-20261120/search-sample.json": "8e8c2dd27163b9e03efbd451813baf25fdfd6b0b6c9ad6d81f1250b63de78dab",
+    "reports/threads-content-research-20261120/selected-posts.json": "dcce1d1ff358e69de6f1d35fab7a75e1b5df2b236b32fd265cbe0f1ce81d8fef",
+    "docs/GENZ_VOICE_FOUNDATION_V1.json": "6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b",
+    "reports/threads-social-editorial-20261129/CONTENT-201.md": "c9740f7d305d4c04d89ee8b767d13018ed5ac7d239d14a82eabd4e665cacb737",
+    "reports/threads-feed-20261125/REPORT.md": "3a89b35e5292687f115cc2542cb4f2150b1575e263e4e2b4f51c7a84e9565536"
+  },
+  "output_hashes": {
+    "review-cases.json": "d26aa7c89ec8857bb3c1530c1f2cf32349cbbe240c5a2f282c737c609e20aa51",
+    "DRAFT-REVIEW.md": "b208f48d1472d7d68fa3fc8483756eba138fcb43ff123e4d0097f89343ae81e3",
+    "verify-readback.py": "aef63e141ad455048fb10186a01c7295ee1ce43fd48b19cfa0052df19633a852",
+    "draft-review.json": "69464814a5d812220f96cf74e39b4d05468a0e4fbe2374f53caa99c997a2bca0",
+    "REVIEW.md": "5335ea718a0a20db563df5d3b0e5fdc92d06b19b549781ae8921b71231c3ec89"
+  },
+  "redactions": {
+    "urls": 20,
+    "emails": 0,
+    "phones": 1
+  }
+}

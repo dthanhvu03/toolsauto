@@ -1,0 +1,33 @@
+COMMAND: /home/vu/toolsauto/venv/bin/python -B reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py tests/test_threads_growth.py -q -p no:cacheprovider --tb=short -k reply_repair_refreshes or reply_repair_raw_preflight_noise or reply_repair_stable_binding_ignores
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+________ test_reply_repair_refreshes_after_slow_ai_before_new_approval _________
+tests/test_threads_growth.py:4117: in test_reply_repair_refreshes_after_slow_ai_before_new_approval
+    assert action["state"] == "approved" and driver.reads == 2 and driver.peak == 1 and driver.active == 0
+E   AssertionError: assert ('draft' == 'approved'
+E     
+E     - approved
+E     + draft)
+___________ test_reply_repair_raw_preflight_noise_uses_shared_screen ___________
+tests/test_threads_growth.py:4160: in test_reply_repair_raw_preflight_noise_uses_shared_screen
+    assert store.get_action(action["action_key"])["state"] == "posted"
+E   AssertionError: assert 'approved' == 'posted'
+E     
+E     - posted
+E     + approved
+______ test_reply_repair_stable_binding_ignores_only_unrequired_raw_media ______
+tests/test_threads_growth.py:4176: in test_reply_repair_stable_binding_ignores_only_unrequired_raw_media
+    assert store.get_action(action["action_key"])["state"] == "posted" and len(driver.replies) == 1
+E   AssertionError: assert ('approved' == 'posted'
+E     
+E     - posted
+E     + approved)
+=========================== short test summary info ============================
+FAILED tests/test_threads_growth.py::test_reply_repair_refreshes_after_slow_ai_before_new_approval
+FAILED tests/test_threads_growth.py::test_reply_repair_raw_preflight_noise_uses_shared_screen
+FAILED tests/test_threads_growth.py::test_reply_repair_stable_binding_ignores_only_unrequired_raw_media
+3 failed, 406 deselected in 4.41s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1
+
+EXIT=1

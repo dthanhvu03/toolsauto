@@ -1,0 +1,65 @@
+{
+  "observed_at": "2026-11-25T13:06:45.595425+00:00",
+  "profiles": [
+    {
+      "account": "us28qt",
+      "expected_handle": "us28qt",
+      "configured_profile": "/home/vu/toolsauto/storage/profiles/instagram_5",
+      "database_resolved_profile": "/home/vu/toolsauto/storage/profiles/instagram_5",
+      "paths_match": true,
+      "profile_exists": true,
+      "chromium_default_exists": true,
+      "profile_health": "valid",
+      "profile_locked": false,
+      "login_status": "INVALID",
+      "last_login_check_utc": "2026-11-24T08:33:15+00:00",
+      "stored_error_flags": {
+        "checkpoint": true,
+        "challenge": true,
+        "login": false,
+        "cookie": false,
+        "timeout": false,
+        "asyncio": false,
+        "closed": false
+      },
+      "cookie_databases_present": [
+        {
+          "relative_path": "Default/Cookies",
+          "bytes": 20480,
+          "modified_at_utc": "2026-11-24T08:45:45.870110+00:00"
+        }
+      ]
+    },
+    {
+      "account": "anlinh",
+      "expected_handle": "anlinh_08_10",
+      "configured_profile": "/home/vu/toolsauto/storage/profiles/threads_anlinh",
+      "database_resolved_profile": "/home/vu/toolsauto/storage/profiles/threads_anlinh",
+      "paths_match": true,
+      "profile_exists": true,
+      "chromium_default_exists": true,
+      "profile_health": "valid",
+      "profile_locked": false,
+      "login_status": "ACTIVE",
+      "last_login_check_utc": "2026-11-14T10:03:53+00:00",
+      "stored_error_flags": {
+        "checkpoint": false,
+        "challenge": false,
+        "login": false,
+        "cookie": false,
+        "timeout": false,
+        "asyncio": false,
+        "closed": false
+      },
+      "cookie_databases_present": [
+        {
+          "relative_path": "Default/Cookies",
+          "bytes": 20480,
+          "modified_at_utc": "2026-11-25T01:07:37.226701+00:00"
+        }
+      ]
+    }
+  ],
+  "no_cookie_or_token_values_read": true,
+  "live_session_validation": "not_yet_run"
+}

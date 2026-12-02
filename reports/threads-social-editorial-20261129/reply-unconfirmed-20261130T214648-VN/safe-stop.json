@@ -1,0 +1,31 @@
+{
+  "at_vn": "2026-11-30T21:46:53.512096+07:00",
+  "old_pid": 316760,
+  "checks": {
+    "stopped": true,
+    "profile_free": true,
+    "unconfirmed_record_unchanged": true,
+    "all_nine_other_processes_unchanged": true
+  },
+  "boundary_samples": [
+    {
+      "at_vn": "2026-11-30T21:46:50.054877+07:00",
+      "profile_locked": false,
+      "children": 0,
+      "phase": "waiting",
+      "heartbeat_at": "2026-11-30T14:45:51.167849+00:00"
+    }
+  ],
+  "unsettled": {
+    "growth_posts": [],
+    "own_posts": [],
+    "followups": [],
+    "growth_public_actions": [
+      {
+        "action_key": "opener:us28qt:DgXBHbFNgY5",
+        "account": "us28qt",
+        "state": "unconfirmed"
+      }
+    ]
+  }
+}

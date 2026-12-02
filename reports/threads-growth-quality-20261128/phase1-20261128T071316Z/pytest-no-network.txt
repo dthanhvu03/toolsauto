@@ -1,0 +1,5 @@
+PYTEST_ARGS=tests/test_threads_growth.py -q -p no:cacheprovider --tb=short
+........................................................................ [ 61%]
+..............................................                           [100%]
+118 passed in 6.40s
+SOCKET_CONNECT_ATTEMPTS=0

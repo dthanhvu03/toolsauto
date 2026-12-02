@@ -1,0 +1,65 @@
+{
+  "config": {
+    "enabled": true,
+    "scan_interval_min": 20,
+    "auto_post_min_relevance": 50,
+    "max_post_age_hours": 48,
+    "author_cooldown_days": 14,
+    "posts_per_keyword": 10,
+    "vietnamese_only": true,
+    "top_level_only": true,
+    "telegram_review": false,
+    "search_top": true,
+    "min_reach": 0,
+    "own_posts_enabled": true,
+    "own_post_times": "11:45, 17:30, 20:15",
+    "followup_enabled": true,
+    "followup_max_per_day": 15,
+    "followup_lookback_hours": 48,
+    "quiet_hours": "00:30-06:30",
+    "max_searches_per_scan": 10,
+    "social_enabled": true,
+    "editorial_enabled": true,
+    "social_pilot_start": "2026-11-29T23:49:02.854543+07:00",
+    "social_pilot_end": "2026-12-06T23:49:02.854543+07:00",
+    "social_post_times": "11:45,17:30,20:15",
+    "social_originals_per_day": 3,
+    "social_openers_per_day": 3,
+    "social_continuations_per_day": 2,
+    "social_max_candidates_per_scan": 10,
+    "social_max_drafts_per_scan": 3,
+    "social_max_sources_per_scan": 4
+  },
+  "roles": {
+    "us28qt": {
+      "enabled": true,
+      "bots": [
+        "cashbot",
+        "ai_store"
+      ],
+      "max_per_day": 20,
+      "max_per_hour": 3,
+      "own_posts": true,
+      "dm": true,
+      "note": "PLAN-201 owner-enabled seven-day conversation/editorial pilot; shared reply caps20/24h3/1h, originals3/dayVN."
+    },
+    "anlinh": {
+      "enabled": false,
+      "bots": [
+        "ai_store"
+      ],
+      "max_per_day": 16,
+      "max_per_hour": 4,
+      "own_posts": false,
+      "dm": false,
+      "note": "24/11: @anlinh nhường cho Threads_Floor, worker cũ không mở profile này nữa"
+    }
+  },
+  "limits": {
+    "max_replies_per_hour": 5,
+    "max_replies_per_day": 25,
+    "min_delay_sec": 180,
+    "max_delay_sec": 420,
+    "min_relevance": 40
+  }
+}

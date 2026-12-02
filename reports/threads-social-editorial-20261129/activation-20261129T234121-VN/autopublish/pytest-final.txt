@@ -1,0 +1,49 @@
+COMMAND=/home/vu/toolsauto/venv/bin/python -B reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py tests/test_threads_growth.py tests/test_customer_acquisition.py tests/test_customer_agent_runtime.py tests/test_threads_social_policy.py tests/test_threads_social_storage.py tests/test_threads_context_reader.py tests/test_threads_conversation.py tests/test_threads_editorial.py tests/test_threads_public_actions.py tests/test_threads_social_config.py -q -p no:cacheprovider --tb=short --junitxml=/home/vu/toolsauto/reports/threads-social-editorial-20261129/activation-20261129T234121-VN/autopublish/pytest-final.xml
+........................................................................ [  6%]
+........................................................................ [ 13%]
+........................................................................ [ 20%]
+........................................................................ [ 27%]
+........................................................................ [ 34%]
+........................................................................ [ 41%]
+........................................................................ [ 48%]
+......................FF.......F........................................ [ 55%]
+........................................................................ [ 62%]
+........................................................................ [ 69%]
+........................................................................ [ 76%]
+........................................................................ [ 83%]
+........................................................................ [ 90%]
+........................................................................ [ 96%]
+................................                                         [100%]
+=================================== FAILURES ===================================
+_____ test_scan_stops_after_two_consecutive_page_errors_and_closes_browser _____
+tests/test_customer_agent_runtime.py:107: in test_scan_stops_after_two_consecutive_page_errors_and_closes_browser
+    assert len(report.errors) == 2 and closed == [True]
+E   AssertionError: assert (2 == 2 and [True, True] == [True]
+E    +  where 2 = len(['tìm «one»: page load timeout', 'tìm «two»: page load timeout'])
+E    +    where ['tìm «one»: page load timeout', 'tìm «two»: page load timeout'] = CycleReport(scanned=0, ingested=0, auto=0, pending=0, posted=0, failed=0, quota_note='', errors=['tìm «one»: page load...es_sent=0, help_replies_sent=0, social_candidates=0, social_drafts=0, social_posted=0, social_held=0, keyword_stats={}).errors
+E     
+E     Left contains one more item: True
+E     Use -v to get more diff)
+------------------------------ Captured log call -------------------------------
+WARNING  app.features.threads.growth.config:config.py:193 growth: profile 'profile' không có trong ACCOUNTS — ghi là us28qt
+WARNING  threads_growth:worker.py:451 growth: tìm 'one' lỗi: page load timeout
+WARNING  threads_growth:worker.py:451 growth: tìm 'two' lỗi: page load timeout
+___ test_queue_reaches_eligible_row_after_hold_and_does_not_mutate_held_rows ___
+tests/test_customer_agent_runtime.py:119: in test_queue_reaches_eligible_row_after_hold_and_does_not_mutate_held_rows
+    assert report.posted == 1 and browser.opened == 1
+E   AssertionError: assert (0 == 1)
+E    +  where 0 = CycleReport(scanned=0, ingested=0, auto=0, pending=0, posted=0, failed=0, quota_note='', errors=['Threads profile iden...es_sent=0, help_replies_sent=0, social_candidates=0, social_drafts=0, social_posted=0, social_held=0, keyword_stats={}).posted
+________ test_help_reply_without_legacy_metadata_never_gets_sales_link _________
+tests/test_customer_agent_runtime.py:235: in test_help_reply_without_legacy_metadata_never_gets_sales_link
+    assert report.posted == report.help_replies_sent == 1
+E   AssertionError: assert 0 == 1
+E    +  where 0 = CycleReport(scanned=0, ingested=0, auto=0, pending=0, posted=0, failed=0, quota_note='', errors=['Threads profile iden...es_sent=0, help_replies_sent=0, social_candidates=0, social_drafts=0, social_posted=0, social_held=0, keyword_stats={}).help_replies_sent
+=========================== short test summary info ============================
+FAILED tests/test_customer_agent_runtime.py::test_scan_stops_after_two_consecutive_page_errors_and_closes_browser
+FAILED tests/test_customer_agent_runtime.py::test_queue_reaches_eligible_row_after_hold_and_does_not_mutate_held_rows
+FAILED tests/test_customer_agent_runtime.py::test_help_reply_without_legacy_metadata_never_gets_sales_link
+3 failed, 1037 passed in 28.81s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1
+
+EXIT=1

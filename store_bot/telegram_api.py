@@ -29,10 +29,10 @@ class TelegramApi:
         return session
 
     def _call(self, method: str, *, json: dict | None = None, data: dict | None = None,
-              files: dict | None = None) -> dict | list | bool | None:
+              files: dict | None = None, timeout: float | None = None) -> dict | list | bool | None:
         try:
             response = self._http.post(f"{self._base}/{method}", json=json, data=data, files=files,
-                                     timeout=self._timeout)
+                                     timeout=timeout if timeout is not None else self._timeout)
         except requests.RequestException as exc:
             logger.error("[Store] %s network error: %s", method, type(exc).__name__)
             return None
@@ -58,12 +58,37 @@ class TelegramApi:
         """Lỗi mạng ném lên để vòng lặp nghỉ rồi thử lại."""
         response = self._http.get(
             f"{self._base}/getUpdates",
-            params={"offset": offset, "timeout": 30, "allowed_updates": '["message","callback_query"]'},
+            params={"offset": offset, "timeout": 30, "allowed_updates": '["message","callback_query","pre_checkout_query"]'},
             timeout=self._timeout,
         )
         response.raise_for_status()
         result = response.json().get("result")
         return result if isinstance(result, list) else []
+
+    def send_invoice(self, chat_id: int, title: str, description: str, payload: str, amount_xtr: int) -> int | None:
+        result = self._call("sendInvoice", json={
+            "chat_id": chat_id, "title": title, "description": description[:255],
+            "payload": payload, "provider_token": "", "currency": "XTR",
+            "prices": [{"label": title, "amount": amount_xtr}],
+            "start_parameter": "stars",  # Forwarded invoices require opening this bot.
+        })
+        return result.get("message_id") if isinstance(result, dict) else None
+
+    def answer_pre_checkout(self, query_id: str, ok: bool, error: str | None = None) -> bool:
+        body = {"pre_checkout_query_id": query_id, "ok": ok}
+        if not ok:
+            body["error_message"] = error or "Sản phẩm hiện chưa thể giao."
+        return self._call("answerPreCheckoutQuery", json=body, timeout=5) is True
+
+    def refund_star_payment(self, user_id: int, charge_id: str) -> bool:
+        # Caller must journal authorization + in-flight state before this money call.
+        return self._call("refundStarPayment", json={"user_id": user_id,
+                          "telegram_payment_charge_id": charge_id}) is True
+
+    def send_document_receipt(self, chat_id: int, filename: str, data: bytes, caption: str) -> int | None:
+        result = self._call("sendDocument", data={"chat_id": chat_id, "caption": caption, "parse_mode": "HTML"},
+                            files={"document": (filename, data)})
+        return result.get("message_id") if isinstance(result, dict) else None
 
     def get_me(self) -> dict | None:
         result = self._call("getMe", json={})

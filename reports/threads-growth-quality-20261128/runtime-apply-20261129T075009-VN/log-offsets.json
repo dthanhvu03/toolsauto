@@ -1,0 +1,14 @@
+{
+  "app": {
+    "path": "/home/vu/toolsauto/logs/app.log",
+    "size": 6334
+  },
+  "growth_out": {
+    "path": "/root/.pm2/logs/Threads-Growth-out.log",
+    "size": 3516651
+  },
+  "growth_err": {
+    "path": "/root/.pm2/logs/Threads-Growth-error.log",
+    "size": 128168
+  }
+}

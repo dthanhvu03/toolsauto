@@ -1,0 +1,83 @@
+{
+  "at": "2026-11-25T13:11:31.458498+00:00",
+  "checks": {
+    "actual_stored_profile_identity_verified": true,
+    "health_readback_active": true,
+    "isolation_unchanged": true,
+    "caption_hash": true,
+    "only_campaign_link": true,
+    "growth_stays_disabled": true,
+    "agents_stopped": true,
+    "role_allows_cashbot_original": true,
+    "profile_unlocked": true,
+    "outside_quiet_hours": true,
+    "hour_quota": true,
+    "day_quota": true,
+    "spacing": true,
+    "slot_unused": true,
+    "not_duplicate_caption": true
+  },
+  "blocked": [],
+  "posts_last_hour": 0,
+  "posts_last_24h": 0,
+  "runtime_before": {
+    "pm2": {
+      "Maintenance": {
+        "pid": 26007,
+        "status": "online",
+        "restarts": 0
+      },
+      "DB_Backup": {
+        "pid": 0,
+        "status": "stopped",
+        "restarts": 0
+      },
+      "Web_Dashboard": {
+        "pid": 26011,
+        "status": "online",
+        "restarts": 0
+      },
+      "Studio_Heavy": {
+        "pid": 26012,
+        "status": "online",
+        "restarts": 0
+      },
+      "Studio_Light": {
+        "pid": 26013,
+        "status": "online",
+        "restarts": 0
+      },
+      "VieNeu_TTS": {
+        "pid": 26014,
+        "status": "online",
+        "restarts": 0
+      },
+      "shopee-mcp": {
+        "pid": 1908353,
+        "status": "online",
+        "restarts": 0
+      },
+      "9Router_Gateway": {
+        "pid": 26023,
+        "status": "online",
+        "restarts": 0
+      },
+      "Threads_Growth": {
+        "pid": 0,
+        "status": "stopped",
+        "restarts": 2
+      },
+      "CapCut_Agent_Supervisor": {
+        "pid": 0,
+        "status": "stopped",
+        "restarts": 0
+      }
+    },
+    "bots": {
+      "store-bot": "MainPID=199119\nActiveState=active\nActiveEnterTimestamp=Sun 2026-11-22 06:47:57 UTC",
+      "cashback-bot": "MainPID=2016566\nActiveState=active\nActiveEnterTimestamp=Wed 2026-11-25 12:25:15 UTC",
+      "cashback-zalo": "MainPID=1977432\nActiveState=active\nActiveEnterTimestamp=Wed 2026-11-25 12:17:34 UTC"
+    }
+  },
+  "caption_sha256": "e2119684b356728bbd6f4e59fd19727aad9ba9f2ee97be882e4279c1baefc596"
+}

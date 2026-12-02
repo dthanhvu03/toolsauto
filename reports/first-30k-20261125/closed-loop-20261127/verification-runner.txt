@@ -1,0 +1,54 @@
+import ast
+import hashlib
+import json
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+
+root=Path('.')
+out=root/'reports/first-30k-20261125/closed-loop-20261127'
+suite=json.loads((out/'suite-result.json').read_text())
+examples=json.loads((out/'examples.json').read_text())
+baseline=json.loads((out/'baseline-manifest.json').read_text())
+sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+sources={p:sha(root/p) for p in suite['files']}
+checks={'suite_exit_zero':suite['exit_code']==0,'suite_no_sockets':suite['socket_connection_attempts']==0,
+        'examples_seven':examples['case_count']==7,'examples_no_sockets':examples['socket_connection_attempts']==0,
+        'suite_hashes_match_current':sources==suite['files'],
+        'examples_hashes_match_current':sources==examples['source_hashes']}
+for p in sources:ast.parse((root/p).read_text(encoding='utf-8'),filename=p)
+preserved={p:sha(root/p)==row['sha256'] for p,row in baseline['files'].items() if p not in sources}
+checks['shared_code_and_policy_preserved']=all(preserved.values())
+diffs=[]
+for p in sources:
+    old=out/'baseline'/p
+    left=str(old) if old.exists() else '/dev/null'
+    args=['git','diff','--no-index','--',left,p]
+    diff=subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,encoding='utf-8',errors='replace')
+    if diff.returncode not in (0,1):raise RuntimeError(diff.stderr)
+    diffs.append('$ '+' '.join(args)+'\n'+diff.stdout)
+    wc=subprocess.run(['git','diff','--no-index','--check','--',left,p],text=True,capture_output=True,encoding='utf-8',errors='replace')
+    checks['whitespace_clean:'+p]=not wc.stdout.strip() and wc.returncode in (0,1)
+    if wc.stdout.strip():print(wc.stdout)
+(out/'scoped-source.diff').write_text('\n'.join(diffs),encoding='utf-8')
+tracked=subprocess.run(['git','diff','--check','--','agents/plans/active/PLAN-198-morning-shift-closed-loop.md',
+                        'agents/tasks/TASK-083-morning-shift-closed-loop.md','reports/first-30k-20261125/MORNING-SHIFT-SPEC.md'],
+                       text=True,capture_output=True,encoding='utf-8',errors='replace')
+checks['tracked_scoped_docs_diff_check']=tracked.returncode==0
+runtime={}
+for p in ['storage/db/config/morning_shift_state.json','reports/first-30k-20261125/continuous-state.json']:
+    x=root/p
+    runtime[p]={'exists':x.exists(),'sha256':sha(x) if x.exists() else None}
+sp=root/'storage/db/config/morning_shift_state.json'
+state=json.loads(sp.read_text())
+runtime['metadata']={k:state.get(k) for k in ['started_at','ends_at','shopee_sent','store_sent']}
+runtime['metadata']['ready_phase']=(state.get('ready') or {}).get('phase')
+runtime['baseline_pid4152400_exists']=Path('/proc/4152400').exists()
+report={'at':datetime.now(timezone.utc).isoformat(),'checks':checks,'source_hashes':sources,
+        'shared_preservation':preserved,'ast_parse':'passed','runtime_readonly_snapshot':runtime,
+        'runtime_note':'Metadata is read-only; no new-code runtime integration was exercised.',
+        'lint':{'command':'venv/bin/ruff check --no-cache reports/first-30k-20261125/morning_shift.py reports/first-30k-20261125/morning_analysis.py tests/test_morning_shift.py','observed_output':'All checks passed!','exit_code':0}}
+(out/'verification.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+print(json.dumps(report,ensure_ascii=False,indent=2))
+assert all(checks.values())
+

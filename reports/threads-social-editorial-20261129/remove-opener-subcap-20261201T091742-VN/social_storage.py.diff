@@ -1,0 +1,11 @@
+--- before/app/features/threads/growth/social_storage.py
++++ after/app/features/threads/growth/social_storage.py
+@@ -367,8 +367,6 @@
+                 else:
+                     if usage["reply_24h"] >= 20 or usage["reply_1h"] >= 3:
+                         return ClaimResult(False, "reply_cap")
+-                    if row["lane"] == "opener" and usage["opener_24h"] >= 3:
+-                        return ClaimResult(False, "opener_cap")
+                     if row["lane"] == "followup" and usage["followup_24h"] >= 2:
+                         return ClaimResult(False, "followup_cap")
+                 self._move_native(db, row, "submitting", instant.isoformat(), expected=("approved",))

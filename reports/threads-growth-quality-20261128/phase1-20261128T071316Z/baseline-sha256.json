@@ -1,0 +1,7 @@
+{
+  "app/features/threads/growth/worker.py": "d6e9778260fe4d689a21f48c39f7d6118acbe9fc00736f2fc89c856366dba13b",
+  "tests/test_threads_growth.py": "becff7b7068f4ae8592998e3de147b2f27c4a276d1fc430bc57cf5c64e1b71f3",
+  "agents/plans/active/PLAN-200-threads-growth-quality.md": "daed609fb1e5457af1e6e7426a91712d0632fa9797b0c1fe20314e46a931cd20",
+  "agents/tasks/TASK-085-threads-growth-quality.md": "926de49504dd503f9e40eb6f0ca51f1ba6816949f4a2306cc7a212f466c88c7f",
+  "agents/handoffs/current-status.md": "4251160a09d744e1feae01200110389753bc54ad6cbb26d67a08ce323a53938e"
+}

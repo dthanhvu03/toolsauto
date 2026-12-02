@@ -1,0 +1,26 @@
+{
+  "growth_posts": {
+    "row_count": 3316,
+    "sha256": "eb342c212d147a30509b50964c0ff95d6503d2a96e0b4ad447762c65ad048a58"
+  },
+  "own_posts": {
+    "row_count": 53,
+    "sha256": "5b40a05e314103aa379587d2327d38b7fcf36db496fd76c2b326aa13cf0b23f5"
+  },
+  "followups": {
+    "row_count": 16,
+    "sha256": "2c694e9738648208cb7f3ac05889f7f862faaeeb5f04ea8e6079457196529ba9"
+  },
+  "growth_public_actions": {
+    "row_count": 59,
+    "sha256": "c9704e42208286cd35ecd2d468d0c7d8710df0cac344f5317655e88cf34eb504"
+  },
+  "growth_conversations": {
+    "row_count": 94,
+    "sha256": "e3e469656fe68dcc60d99787040f6810358b82e7321146c897a5e7004bda7461"
+  },
+  "row2622_sha256": "be74e623fafa73a7527d806edd1e3a62c06be69c93a499ee9033a0beff2d227e",
+  "observed_at": "2026-11-30T12:39:41.622280+00:00",
+  "excluded_new_action": "opener:us28qt:DgU-47BE4HB",
+  "excluded_conversation_root": "DgU-47BE4HB"
+}

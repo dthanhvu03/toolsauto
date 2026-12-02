@@ -1,0 +1,3 @@
+# Independent Codex read-only reconciliation assessment
+
+16/16 material and unchanged-canonical-validator checks passed against readonly SQLite action and saved native direct-page observation. Exact own reply DgXj2dqGCoY, author/fullbody/draft hash, native created20:55:07VN, observed reply FK4041704098749613625 equals same-page observed root.pk. Rootcode/actionparent/receipt author/fulltext match; nativepost/user IDs and relationauthors consistent. replyis_replyTrue/rootFalse. reply_level absent/null is preserved; canonical validators do not require level. No level invented. No source/browser/runtime/DB outcome mutations by reviewer. This is independent Codex review, not Anti/Claude sign-off. Profile-Replies fanout failure is not proof and not used for the outcome.

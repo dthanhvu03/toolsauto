@@ -1,0 +1,26 @@
+{
+  "verified_at_vn": "2026-11-29T00:29:50.124138+07:00",
+  "status": "software_verified_runtime_not_applied",
+  "owner_fourth_file_approval": true,
+  "actual_growth_tests_passed": 176,
+  "actual_growth_tests_failed": 0,
+  "actual_growth_test_seconds": 10.7,
+  "socket_connect_attempts": 0,
+  "test_exit_code": 0,
+  "ast_files_passed": 4,
+  "git_diff_check_exit": 0,
+  "other_protected_hashes_unchanged": 7,
+  "source_sha256": {
+    "app/features/threads/growth/storage.py": "f448f99728cca7f5e0f1297fd05f87e74a424a1206fa8b07642abaa765c21b47",
+    "app/features/threads/growth/worker.py": "2f17e48bdbd2b093a8caf9628a549b4a47989fe395cb0611ea549f590258ec93",
+    "app/features/threads/growth/browser.py": "aa4b0a21751619a28dfa2487fbe5e55d35593e0ba4e0bf13be4b61999eb1db1c",
+    "tests/test_threads_growth.py": "f6a0e38bacfad63a462e6c67951294871900b3f421c257bf0ed7126f782526d3"
+  },
+  "new_cases_vs_baseline": 44,
+  "runtime_applied": false,
+  "production_db_writes": 0,
+  "runtime_process_operations": 0,
+  "public_sends": 0,
+  "provider_calls": 0,
+  "anti_signoff": false
+}

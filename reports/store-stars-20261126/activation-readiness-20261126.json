@@ -1,0 +1,202 @@
+{
+  "report_type": "readonly_one_sku_stars_activation_readiness",
+  "plan": "PLAN-195",
+  "task": "TASK-082",
+  "status": "not_ready_for_production_activation",
+  "started_at_utc": "2026-11-26T06:31:57.554465+00:00",
+  "finished_at_utc": "2026-11-26T06:31:57.558123+00:00",
+  "finished_at_vn": "2026-11-26T13:31:57.558123+07:00",
+  "timezone": "Asia/Saigon",
+  "access": {
+    "mode": "ro",
+    "query_only": true,
+    "transaction": "BEGIN then ROLLBACK",
+    "production_mutations": 0,
+    "vendor_or_telegram_http_calls": 0,
+    "customer_identifiers_exported": false,
+    "secrets_exported": false,
+    "goods_exported": false
+  },
+  "sql_setup": [
+    "PRAGMA query_only=ON",
+    "BEGIN"
+  ],
+  "queries": {
+    "selected_sku": "SELECT id,name,description,price,active,upstream_cost,upstream_stock,upstream_max,upstream_available,synced_at FROM products WHERE id=21",
+    "cached_funds": "SELECT key,value FROM state WHERE key IN ('funds_base','upstream_balance') ORDER BY key",
+    "available_local_stock_units": "SELECT COUNT(*) AS count FROM stock_items WHERE status='available'",
+    "pending_orders": "SELECT COUNT(*) AS count FROM orders WHERE status='pending'",
+    "production_stars_schema_table_count": "SELECT COUNT(*) AS count FROM sqlite_master WHERE type='table' AND name LIKE 'stars_%'"
+  },
+  "sql_end": "ROLLBACK",
+  "sanitized_results": {
+    "selected_sku": [
+      {
+        "id": 21,
+        "name": "Capcut Pro Cá Nhân 6 Tháng (BHF)",
+        "description": "Capcut Pro Individual - 6-7 Tháng - Bảo Hành Gói\n\n- Đổi mail của acc sau khi mua (hạn 2 ngày để đổi mail của acc)\n\n- Định dạng: Mail | Password | Date | Link to mail box\n\n- Đăng nhập tối đa 2 thiết bị (Không bảo hành lỗi đăng nhập nhiều thiết bị).",
+        "price": 234000,
+        "active": 1,
+        "upstream_cost": 217778,
+        "upstream_stock": 8,
+        "upstream_max": 100,
+        "upstream_available": 1,
+        "synced_at": "2026-11-26T06:31:10+00:00"
+      }
+    ],
+    "cached_funds": [
+      {
+        "key": "funds_base",
+        "value": "{\"balance\": 91329, \"at\": \"2026-11-26T06:31:11+00:00\"}"
+      },
+      {
+        "key": "upstream_balance",
+        "value": "91329"
+      }
+    ],
+    "available_local_stock_units": [{ "count": 0 }],
+    "pending_orders": [{ "count": 0 }],
+    "production_stars_schema_table_count": [{ "count": 0 }]
+  },
+  "cache_freshness": {
+    "sync_seconds_configured": 60,
+    "catalog_age_seconds": 47.558123,
+    "funds_base_age_seconds": 46.558123,
+    "within_configured_sync_period_at_observation": true,
+    "provider_balance_not_independently_refreshed": true,
+    "not_a_future_stock_or_balance_guarantee": true
+  },
+  "configuration_presence_only": {
+    "stars_enabled": false,
+    "stars_product_configured": false,
+    "stars_price_configured": false,
+    "stars_terms_configured": false
+  },
+  "funding_arithmetic": {
+    "cost_vnd_cache": 217778,
+    "funds_vnd_cache": 91329,
+    "one_unit_cost_vnd": 217778,
+    "one_unit_shortfall_vnd": 126449,
+    "two_unit_cost_vnd": 435556,
+    "two_unit_shortfall_vnd": 344227,
+    "not_a_funding_request_or_authorization": true,
+    "stars_receipts_are_not_immediate_vendor_wallet_funds": true
+  },
+  "product_terms_review": {
+    "evidence_type": "local_vendor_catalog_cache_only",
+    "general_reseller_authority_already_recorded_in": "agents/plans/active/PLAN-097-store-bot.md",
+    "exact_sku_public_source_verified": false,
+    "unresolved": [
+      "name states 6 months while description states 6-7 months; exact remaining term and start date unverified",
+      "supplied account and mailbox control, issuer/resale/transfer authority for this exact SKU unverified",
+      "scope and remedies of BHF/package warranty and refund exclusions unverified",
+      "2-day email change deadline and 2-device limitation require verified customer terms"
+    ],
+    "no_blanket_catalog_legality_claim": true
+  },
+  "official_sources": [
+    {
+      "url": "https://core.telegram.org/bots/payments-stars",
+      "retrieved_on_vn": "2026-11-26",
+      "supported_claims": [
+        "digital sales in bots use Stars",
+        "bots must respond to /paysupport and handle payment issues",
+        "pre-live checklist requires accessible terms and buyer confirmation before purchase"
+      ]
+    },
+    {
+      "url": "https://telegram.org/tos/bot-developers",
+      "retrieved_on_vn": "2026-11-26",
+      "sections": ["6.2.4", "6.2.5", "6.2.6"],
+      "nominal_reward_usd_per_earned_star_current_terms": 0.013,
+      "reward_subject_to_change": true,
+      "availability_delay_up_to_days": 21,
+      "fragment_and_jurisdiction_restrictions_apply": true,
+      "private_chat_topics_fee_when_applicable": 0.15,
+      "this_bot_topics_or_withdrawal_eligibility_verified": false
+    },
+    {
+      "url": "https://core.telegram.org/api/stars",
+      "retrieved_on_vn": "2026-11-26",
+      "supported_claims": [
+        "actual withdrawal limits and availability require applicable server/account state; documented config examples are not this bot's verified live values"
+      ]
+    },
+    {
+      "url": "https://www.capcut.com/help/membership-benefits",
+      "retrieved_on_vn": "2026-11-26",
+      "supported_claims": [
+        "general membership benefits remain with original account and cannot be transferred between accounts"
+      ],
+      "does_not_prove_exact_fatcat_sku_authorized_or_unauthorized": true
+    }
+  ],
+  "public_source_limitations": {
+    "fragment_public_page_status_observed": 403,
+    "owner_fragment_eligibility_verified": false,
+    "actual_withdrawal_minimum_verified": false,
+    "actual_conversion_and_additional_fees_verified": false,
+    "tax_treatment_verified": false
+  },
+  "planning_model": {
+    "stars_price_selected": false,
+    "arbitrary_fx_rate_selected": false,
+    "variables": {
+      "N": "owner-selected integer Stars price; unset",
+      "r": "nominal USD reward per earned Star; currently 0.013 in official terms, subject to change",
+      "q": "evidenced VND received per reward USD through actual conversion path; unknown",
+      "t": "applicable earned-Star deduction including private-chat-topics fee if relevant; unverified",
+      "C": "actual net vendor cost; current cache is planning input only",
+      "F": "additional fees not already netted from settlement",
+      "L": "outstanding customer liabilities",
+      "D": "direct costs",
+      "M": "target contribution, not settled net profit"
+    },
+    "nominal_planning_proceeds_formula": "N * (1 - t) * r * q",
+    "planning_contribution_formula": "N * (1 - t) * r * q - C - F - L - D",
+    "indicative_integer_price_threshold_formula": "ceil((C + F + L + D + M) / ((1 - t) * r * q))",
+    "recognized_contribution_formula": "independently_evidenced_net_settled_proceeds_vnd - actual_net_vendor_cost_vnd - additional_fees_not_already_netted_vnd - outstanding_liability_vnd - direct_cost_vnd",
+    "zero_requires_evidence_missing_stays_null": true,
+    "no_double_deduction_of_settlement_fees": true,
+    "cached_vnd_spread_per_unit": 16222,
+    "cached_vnd_spread_two_units": 32444,
+    "two_unit_cost_headroom_for_30000_target_before_other_costs": 2444,
+    "not_realized_profit_or_stars_quote": true
+  },
+  "software_verification_gate": {
+    "prior_baseline_suite_passed": 200,
+    "prior_baseline_not_final_for_new_patch": true,
+    "root_paysupport_and_explicit_consent_patch": "being verified by root agent",
+    "final_suite_compile_lint_diff_and_independent_review_required": true,
+    "this_reviewer_did_not_test_or_modify_patch": true
+  },
+  "activation_gates_remaining": [
+    "final support/consent patch verification and independent review",
+    "dated exact-SKU source, transfer, duration, warranty and refund evidence",
+    "owner-selected integer Stars quote after proceeds and fee review",
+    "actual topics setting, withdrawal/account availability and conversion economics evidence",
+    "fresh verified vendor capital and fulfillment capacity, with bounded funding/spend authority if needed",
+    "reconcile pending and paid QR obligations; pending-order count alone does not clear them",
+    "rollout-time private backup and explicit migration/restart authority for both services on same guards",
+    "explicitly authorized bounded real canary and transaction reconciliation",
+    "separate Store marketing hold/allowlist gate remains unchanged"
+  ],
+  "closed_store_hour": {
+    "start_vn": "2026-11-26T09:30:55+07:00",
+    "end_vn": "2026-11-26T10:30:55+07:00",
+    "recorded_result": "not_achieved",
+    "reset_or_extension": false,
+    "new_stars_payment_delivery_or_profit_claimed": false
+  },
+  "write_scope": [
+    "reports/store-stars-20261126/ACTIVATION-PACKET-20261126.md",
+    "reports/store-stars-20261126/activation-readiness-20261126.json"
+  ],
+  "prohibited_actions_performed": {
+    "config_or_product_price_changes": 0,
+    "topups_purchases_refunds": 0,
+    "live_migrations_restarts": 0,
+    "contact_messages": 0,
+    "commits_pushes_archives": 0
+  }
+}

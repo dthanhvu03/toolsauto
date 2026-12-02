@@ -1,0 +1,92 @@
+[
+  {
+    "name": "Maintenance",
+    "pid": 3269942,
+    "status": "online",
+    "restart_time": 4,
+    "pm_uptime": 1795913544213,
+    "out_log": "/root/.pm2/logs/Maintenance-out.log",
+    "err_log": "/root/.pm2/logs/Maintenance-error.log"
+  },
+  {
+    "name": "DB_Backup",
+    "pid": 0,
+    "status": "stopped",
+    "restart_time": 0,
+    "pm_uptime": 1795921200142,
+    "out_log": "/root/.pm2/logs/DB-Backup-out.log",
+    "err_log": "/root/.pm2/logs/DB-Backup-error.log"
+  },
+  {
+    "name": "Web_Dashboard",
+    "pid": 3269798,
+    "status": "online",
+    "restart_time": 4,
+    "pm_uptime": 1795913516650,
+    "out_log": "/root/.pm2/logs/Web-Dashboard-out.log",
+    "err_log": "/root/.pm2/logs/Web-Dashboard-error.log"
+  },
+  {
+    "name": "Studio_Heavy",
+    "pid": 2633282,
+    "status": "online",
+    "restart_time": 1,
+    "pm_uptime": 1795859369663,
+    "out_log": "/root/.pm2/logs/Studio-Heavy-out.log",
+    "err_log": "/root/.pm2/logs/Studio-Heavy-error.log"
+  },
+  {
+    "name": "Studio_Light",
+    "pid": 2633297,
+    "status": "online",
+    "restart_time": 1,
+    "pm_uptime": 1795859374946,
+    "out_log": "/root/.pm2/logs/Studio-Light-out.log",
+    "err_log": "/root/.pm2/logs/Studio-Light-error.log"
+  },
+  {
+    "name": "VieNeu_TTS",
+    "pid": 557,
+    "status": "online",
+    "restart_time": 0,
+    "pm_uptime": 1795761819391,
+    "out_log": "/root/.pm2/logs/VieNeu-TTS-out.log",
+    "err_log": "/root/.pm2/logs/VieNeu-TTS-error.log"
+  },
+  {
+    "name": "shopee-mcp",
+    "pid": 559,
+    "status": "online",
+    "restart_time": 0,
+    "pm_uptime": 1795761819521,
+    "out_log": "/root/.pm2/logs/shopee-mcp-out.log",
+    "err_log": "/root/.pm2/logs/shopee-mcp-error.log"
+  },
+  {
+    "name": "9Router_Gateway",
+    "pid": 563,
+    "status": "online",
+    "restart_time": 0,
+    "pm_uptime": 1795761819549,
+    "out_log": "/root/.pm2/logs/9Router-Gateway-out.log",
+    "err_log": "/root/.pm2/logs/9Router-Gateway-error.log"
+  },
+  {
+    "name": "Threads_Growth",
+    "pid": 3863029,
+    "status": "online",
+    "restart_time": 8,
+    "pm_uptime": 1795966268152,
+    "out_log": "/root/.pm2/logs/Threads-Growth-out.log",
+    "err_log": "/root/.pm2/logs/Threads-Growth-error.log"
+  },
+  {
+    "name": "CapCut_Agent_Supervisor",
+    "pid": null,
+    "status": "stopped",
+    "restart_time": 0,
+    "pm_uptime": 1795113227349,
+    "out_log": "/root/.pm2/logs/CapCut-Agent-Supervisor-out.log",
+    "err_log": "/root/.pm2/logs/CapCut-Agent-Supervisor-error.log"
+  }
+]

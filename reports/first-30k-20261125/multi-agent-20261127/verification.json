@@ -1,0 +1,77 @@
+{
+  "at": "2026-11-27T05:59:06.296954+00:00",
+  "checks": {
+    "suite_passed": true,
+    "suite_sockets_zero": true,
+    "suite_matches_current": true,
+    "examples_match_current": true,
+    "examples_eight": true,
+    "examples_sockets_zero": true,
+    "shared_source_policy_preserved": true,
+    "guard_ast_preserved_15": true,
+    "whitespace:reports/first-30k-20261125/morning_shift.py": true,
+    "whitespace:reports/first-30k-20261125/morning_agents.py": true,
+    "whitespace:tests/test_morning_shift.py": true
+  },
+  "source_hashes": {
+    "reports/first-30k-20261125/morning_shift.py": "b3164a8f443c4a3b4fa4531178cf32600b2474871237e37435ef7400b3b3b992",
+    "reports/first-30k-20261125/morning_agents.py": "7ec6ee5a1361caa6a1131c9e357131839a8713ad7cd207faa37ecfbac332e5de",
+    "tests/test_morning_shift.py": "4d9ba1f97804e844cecf0ca747e895e9d6141e2c641de7a65f7e8b5af7439133"
+  },
+  "shared_preservation": {
+    "reports/first-30k-20261125/morning_analysis.py": true,
+    "app/features/threads/growth/browser.py": true,
+    "reports/first-30k-20261125/continuous.py": true,
+    "reports/first-30k-20261125/continuous-policy.json": true
+  },
+  "ast_guards": {
+    "choose_queries": true,
+    "_research_posts": true,
+    "load_state": true,
+    "save_state": true,
+    "context_ready": true,
+    "read_context": true,
+    "still_fits": true,
+    "draft_fresh": true,
+    "proposal_for": true,
+    "claim_shopee": true,
+    "record_shopee": true,
+    "submit_ready": true,
+    "verified": true,
+    "main": true,
+    "original_executor_body_preserved": true
+  },
+  "ast_parse": "passed",
+  "lint": {
+    "command": "venv/bin/ruff check --no-cache reports/first-30k-20261125/morning_agents.py reports/first-30k-20261125/morning_shift.py tests/test_morning_shift.py",
+    "exit_code": 0,
+    "observed_output": "All checks passed!"
+  },
+  "runtime_readonly_snapshots": {
+    "storage/db/config/morning_shift_state.json": {
+      "exists": true,
+      "sha256": "9e7583c32fa1873f1940b820599089705d6b3dca6353c04a76ac0bd79707e76c",
+      "matches_start_snapshot": false
+    },
+    "reports/first-30k-20261125/continuous-state.json": {
+      "exists": true,
+      "sha256": "ad21441526d7268130f03eb0f2b106e97bcd0d1feb50b1b0d66e53458b735b4e",
+      "matches_start_snapshot": true
+    }
+  },
+  "runtime_metadata": {
+    "started_at": "2026-11-27T01:41:36.776338+00:00",
+    "ends_at": "2026-11-27T05:41:36.776086+00:00",
+    "shopee_sent": 3,
+    "store_sent": 0,
+    "ready_phase": null
+  },
+  "runtime_note": "Source-only implementation; active runtime and production state not controlled by verification. Hash drift of Morning state may occur; no all-state unchanged claim.",
+  "limitations": [
+    "Four-role semantic quality unproved on real model",
+    "No real browser/claim integration canary",
+    "180s is request admission/post-return deadline, not hard total cancellation",
+    "Draft handoff max90min/end; PLAN194 context freshness900s remains separate",
+    "Store hold/profile_unlocked integration gates unchanged"
+  ]
+}

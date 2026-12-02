@@ -1,0 +1,130 @@
+COMMAND: venv/bin/python reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py tests/test_threads_public_actions.py -q -p no:cacheprovider --tb=short -k native_reply_parent
+FFFFFFFFFFFF....FFFFFFFFF.......................                         [100%]
+=================================== FAILURES ===================================
+_ test_native_reply_parent_resolves_observed_native_id_without_level[False-False-both] _
+tests/test_threads_public_actions.py:683: in test_native_reply_parent_resolves_observed_native_id_without_level
+    assert observation is not None
+E   assert None is not None
+_ test_native_reply_parent_resolves_observed_native_id_without_level[False-False-pk_only] _
+tests/test_threads_public_actions.py:683: in test_native_reply_parent_resolves_observed_native_id_without_level
+    assert observation is not None
+E   assert None is not None
+_ test_native_reply_parent_resolves_observed_native_id_without_level[False-False-id_only] _
+tests/test_threads_public_actions.py:683: in test_native_reply_parent_resolves_observed_native_id_without_level
+    assert observation is not None
+E   assert None is not None
+_ test_native_reply_parent_resolves_observed_native_id_without_level[False-True-both] _
+tests/test_threads_public_actions.py:683: in test_native_reply_parent_resolves_observed_native_id_without_level
+    assert observation is not None
+E   assert None is not None
+_ test_native_reply_parent_resolves_observed_native_id_without_level[False-True-pk_only] _
+tests/test_threads_public_actions.py:683: in test_native_reply_parent_resolves_observed_native_id_without_level
+    assert observation is not None
+E   assert None is not None
+_ test_native_reply_parent_resolves_observed_native_id_without_level[False-True-id_only] _
+tests/test_threads_public_actions.py:683: in test_native_reply_parent_resolves_observed_native_id_without_level
+    assert observation is not None
+E   assert None is not None
+_ test_native_reply_parent_resolves_observed_native_id_without_level[True-False-both] _
+tests/test_threads_public_actions.py:683: in test_native_reply_parent_resolves_observed_native_id_without_level
+    assert observation is not None
+E   assert None is not None
+_ test_native_reply_parent_resolves_observed_native_id_without_level[True-False-pk_only] _
+tests/test_threads_public_actions.py:683: in test_native_reply_parent_resolves_observed_native_id_without_level
+    assert observation is not None
+E   assert None is not None
+_ test_native_reply_parent_resolves_observed_native_id_without_level[True-False-id_only] _
+tests/test_threads_public_actions.py:683: in test_native_reply_parent_resolves_observed_native_id_without_level
+    assert observation is not None
+E   assert None is not None
+_ test_native_reply_parent_resolves_observed_native_id_without_level[True-True-both] _
+tests/test_threads_public_actions.py:683: in test_native_reply_parent_resolves_observed_native_id_without_level
+    assert observation is not None
+E   assert None is not None
+_ test_native_reply_parent_resolves_observed_native_id_without_level[True-True-pk_only] _
+tests/test_threads_public_actions.py:683: in test_native_reply_parent_resolves_observed_native_id_without_level
+    assert observation is not None
+E   assert None is not None
+_ test_native_reply_parent_resolves_observed_native_id_without_level[True-True-id_only] _
+tests/test_threads_public_actions.py:683: in test_native_reply_parent_resolves_observed_native_id_without_level
+    assert observation is not None
+E   assert None is not None
+___ test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[True] ____
+tests/test_threads_public_actions.py:716: in test_native_reply_parent_invalid_alias_never_uses_legacy_fallback
+    assert browser._reply_observation([{"posts": [parent, reply]}], COPY, "PARENT") is None
+E   AssertionError: assert {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} is None
+E    +  where {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} = _reply_observation([{'posts': [{'caption': {'text': 'The observed parent body.'}, 'code': 'PARENT', 'id': '4041704098749613625_1001', 'pk...iết cụ thể, đúng ngữ cảnh này.'}, 'code': 'NEW', 'id': '4041856864912681496_2002', 'pk': '4041856864912681496', ...}]}], 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'PARENT')
+E    +    where _reply_observation = <app.features.threads.growth.browser.GrowthBrowser object at 0x7e6963accbc0>._reply_observation
+___ test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[False] ___
+tests/test_threads_public_actions.py:716: in test_native_reply_parent_invalid_alias_never_uses_legacy_fallback
+    assert browser._reply_observation([{"posts": [parent, reply]}], COPY, "PARENT") is None
+E   AssertionError: assert {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} is None
+E    +  where {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} = _reply_observation([{'posts': [{'caption': {'text': 'The observed parent body.'}, 'code': 'PARENT', 'id': '4041704098749613625_1001', 'pk...iết cụ thể, đúng ngữ cảnh này.'}, 'code': 'NEW', 'id': '4041856864912681496_2002', 'pk': '4041856864912681496', ...}]}], 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'PARENT')
+E    +    where _reply_observation = <app.features.threads.growth.browser.GrowthBrowser object at 0x7e6968fd9100>._reply_observation
+____ test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[1.5] ____
+tests/test_threads_public_actions.py:716: in test_native_reply_parent_invalid_alias_never_uses_legacy_fallback
+    assert browser._reply_observation([{"posts": [parent, reply]}], COPY, "PARENT") is None
+E   AssertionError: assert {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} is None
+E    +  where {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} = _reply_observation([{'posts': [{'caption': {'text': 'The observed parent body.'}, 'code': 'PARENT', 'id': '4041704098749613625_1001', 'pk...iết cụ thể, đúng ngữ cảnh này.'}, 'code': 'NEW', 'id': '4041856864912681496_2002', 'pk': '4041856864912681496', ...}]}], 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'PARENT')
+E    +    where _reply_observation = <app.features.threads.growth.browser.GrowthBrowser object at 0x7e6968fd9790>._reply_observation
+___ test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[bad3] ____
+tests/test_threads_public_actions.py:716: in test_native_reply_parent_invalid_alias_never_uses_legacy_fallback
+    assert browser._reply_observation([{"posts": [parent, reply]}], COPY, "PARENT") is None
+E   AssertionError: assert {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} is None
+E    +  where {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} = _reply_observation([{'posts': [{'caption': {'text': 'The observed parent body.'}, 'code': 'PARENT', 'id': '4041704098749613625_1001', 'pk...iết cụ thể, đúng ngữ cảnh này.'}, 'code': 'NEW', 'id': '4041856864912681496_2002', 'pk': '4041856864912681496', ...}]}], 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'PARENT')
+E    +    where _reply_observation = <app.features.threads.growth.browser.GrowthBrowser object at 0x7e6968ff6bd0>._reply_observation
+___ test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[bad4] ____
+tests/test_threads_public_actions.py:716: in test_native_reply_parent_invalid_alias_never_uses_legacy_fallback
+    assert browser._reply_observation([{"posts": [parent, reply]}], COPY, "PARENT") is None
+E   AssertionError: assert {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} is None
+E    +  where {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} = _reply_observation([{'posts': [{'caption': {'text': 'The observed parent body.'}, 'code': 'PARENT', 'id': '4041704098749613625_1001', 'pk...iết cụ thể, đúng ngữ cảnh này.'}, 'code': 'NEW', 'id': '4041856864912681496_2002', 'pk': '4041856864912681496', ...}]}], 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'PARENT')
+E    +    where _reply_observation = <app.features.threads.growth.browser.GrowthBrowser object at 0x7e6968ff42c0>._reply_observation
+___ test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[-1_0] ____
+tests/test_threads_public_actions.py:716: in test_native_reply_parent_invalid_alias_never_uses_legacy_fallback
+    assert browser._reply_observation([{"posts": [parent, reply]}], COPY, "PARENT") is None
+E   AssertionError: assert {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} is None
+E    +  where {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} = _reply_observation([{'posts': [{'caption': {'text': 'The observed parent body.'}, 'code': 'PARENT', 'id': '4041704098749613625_1001', 'pk...iết cụ thể, đúng ngữ cảnh này.'}, 'code': 'NEW', 'id': '4041856864912681496_2002', 'pk': '4041856864912681496', ...}]}], 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'PARENT')
+E    +    where _reply_observation = <app.features.threads.growth.browser.GrowthBrowser object at 0x7e6968ff4080>._reply_observation
+___ test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[-1_1] ____
+tests/test_threads_public_actions.py:716: in test_native_reply_parent_invalid_alias_never_uses_legacy_fallback
+    assert browser._reply_observation([{"posts": [parent, reply]}], COPY, "PARENT") is None
+E   AssertionError: assert {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} is None
+E    +  where {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} = _reply_observation([{'posts': [{'caption': {'text': 'The observed parent body.'}, 'code': 'PARENT', 'id': '4041704098749613625_1001', 'pk...iết cụ thể, đúng ngữ cảnh này.'}, 'code': 'NEW', 'id': '4041856864912681496_2002', 'pk': '4041856864912681496', ...}]}], 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'PARENT')
+E    +    where _reply_observation = <app.features.threads.growth.browser.GrowthBrowser object at 0x7e6968c9af30>._reply_observation
+_ test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[bad/path] __
+tests/test_threads_public_actions.py:716: in test_native_reply_parent_invalid_alias_never_uses_legacy_fallback
+    assert browser._reply_observation([{"posts": [parent, reply]}], COPY, "PARENT") is None
+E   AssertionError: assert {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} is None
+E    +  where {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} = _reply_observation([{'posts': [{'caption': {'text': 'The observed parent body.'}, 'code': 'PARENT', 'id': '4041704098749613625_1001', 'pk...iết cụ thể, đúng ngữ cảnh này.'}, 'code': 'NEW', 'id': '4041856864912681496_2002', 'pk': '4041856864912681496', ...}]}], 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'PARENT')
+E    +    where _reply_observation = <app.features.threads.growth.browser.GrowthBrowser object at 0x7e6968c98200>._reply_observation
+_ test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[4041704098749613625 ] _
+tests/test_threads_public_actions.py:716: in test_native_reply_parent_invalid_alias_never_uses_legacy_fallback
+    assert browser._reply_observation([{"posts": [parent, reply]}], COPY, "PARENT") is None
+E   AssertionError: assert {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} is None
+E    +  where {'author': 'us28qt', 'content': 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'is_original': False, 'observed_at': '2026-11-29T05:20:00+00:00', ...} = _reply_observation([{'posts': [{'caption': {'text': 'The observed parent body.'}, 'code': 'PARENT', 'id': '4041704098749613625_1001', 'pk...iết cụ thể, đúng ngữ cảnh này.'}, 'code': 'NEW', 'id': '4041856864912681496_2002', 'pk': '4041856864912681496', ...}]}], 'Góp thêm một chi tiết cụ thể, đúng ngữ cảnh này.', 'PARENT')
+E    +    where _reply_observation = <app.features.threads.growth.browser.GrowthBrowser object at 0x7e6968cbd4c0>._reply_observation
+=========================== short test summary info ============================
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_resolves_observed_native_id_without_level[False-False-both]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_resolves_observed_native_id_without_level[False-False-pk_only]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_resolves_observed_native_id_without_level[False-False-id_only]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_resolves_observed_native_id_without_level[False-True-both]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_resolves_observed_native_id_without_level[False-True-pk_only]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_resolves_observed_native_id_without_level[False-True-id_only]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_resolves_observed_native_id_without_level[True-False-both]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_resolves_observed_native_id_without_level[True-False-pk_only]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_resolves_observed_native_id_without_level[True-False-id_only]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_resolves_observed_native_id_without_level[True-True-both]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_resolves_observed_native_id_without_level[True-True-pk_only]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_resolves_observed_native_id_without_level[True-True-id_only]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[True]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[False]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[1.5]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[bad3]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[bad4]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[-1_0]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[-1_1]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[bad/path]
+FAILED tests/test_threads_public_actions.py::test_native_reply_parent_invalid_alias_never_uses_legacy_fallback[4041704098749613625 ]
+21 failed, 27 passed, 122 deselected in 2.84s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1

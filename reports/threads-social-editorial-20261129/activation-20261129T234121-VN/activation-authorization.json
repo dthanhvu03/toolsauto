@@ -1,0 +1,33 @@
+{
+  "owner_instruction": "em bật đi em cho chạy đi em",
+  "observed_at": "2026-11-29T23:49:02.854543+07:00",
+  "scope": "Enable PLAN201 social/editorial seven-day pilot, both planned us28qt bots, bounded caps, safe new-action approval and source reload",
+  "review_exception": "Owner requested immediate activation after pending-review gates were explained; human labels remain absent, no invented signoff",
+  "unresolved_rule": "No blind retry/clear/reapproval; reconcile only with strict actual public proof",
+  "changes": {
+    "growth.social_post_times": "11:45,17:30,20:15",
+    "growth.social_originals_per_day": "3",
+    "growth.social_openers_per_day": "3",
+    "growth.social_continuations_per_day": "2",
+    "growth.social_max_candidates_per_scan": "10",
+    "growth.social_max_drafts_per_scan": "3",
+    "growth.social_max_sources_per_scan": "4",
+    "growth.social_pilot_start": "2026-11-29T23:49:02.854543+07:00",
+    "growth.social_pilot_end": "2026-12-06T23:49:02.854543+07:00",
+    "growth.social_enabled": "true",
+    "growth.editorial_enabled": "true"
+  },
+  "backup": "reports/threads-social-editorial-20261129/activation-20261129T234121-VN/threads_growth-before-activation.sqlite",
+  "backup_sha256": "c69a8f81e3d9a6fc32a4a9db4bf97f85ea0b49b2672ab393fbd1a4a3d1a7f7d3",
+  "backup_integrity": "ok",
+  "row2622_before_sha256": "c3f9dc8bfd01479e985c4aae1b30b5be01e71840df8a4d7aeb24d418c71b4b50",
+  "before_schema": [
+    "t",
+    "growth_posts",
+    "sqlite_sequence",
+    "own_posts",
+    "followups",
+    "dm_threads",
+    "dm_messages"
+  ]
+}

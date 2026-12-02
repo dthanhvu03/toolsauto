@@ -1,0 +1,196 @@
+{
+  "observed_at": "2026-11-29T17:03:52.691990+00:00",
+  "observed_at_vn": "2026-11-30T00:03:52.691990+07:00",
+  "checks": {
+    "release_hashes_match": true,
+    "process_online": true,
+    "heartbeat_matches": true,
+    "other_processes_unchanged": true,
+    "flags_enabled": true,
+    "pilot_window_active": true,
+    "schema_ready": true,
+    "both_bots_enabled": true,
+    "anlinh_unchanged_disabled": true,
+    "caps_preserved": true,
+    "row2622_reconciled": true,
+    "no_unsettled": true,
+    "no_fatal_import": true
+  },
+  "growth": {
+    "name": "Threads_Growth",
+    "pid": 3915557,
+    "status": "online",
+    "restart_time": 8,
+    "pm_uptime": 1795971469769,
+    "out_log": "/root/.pm2/logs/Threads-Growth-out.log",
+    "err_log": "/root/.pm2/logs/Threads-Growth-error.log"
+  },
+  "heartbeat": {
+    "worker_pid": 3915557,
+    "worker_started_at": "2026-11-29T16:57:50.962537+00:00",
+    "heartbeat_at": "2026-11-29T17:03:40.054957+00:00",
+    "phase": "waiting",
+    "error_type": null,
+    "stale_after_seconds": 180,
+    "age_seconds": 12.637033
+  },
+  "config": {
+    "enabled": true,
+    "scan_interval_min": 20,
+    "auto_post_min_relevance": 50,
+    "max_post_age_hours": 48,
+    "author_cooldown_days": 14,
+    "posts_per_keyword": 10,
+    "vietnamese_only": true,
+    "top_level_only": true,
+    "telegram_review": false,
+    "search_top": true,
+    "min_reach": 0,
+    "own_posts_enabled": true,
+    "own_post_times": "11:45, 17:30, 20:15",
+    "followup_enabled": true,
+    "followup_max_per_day": 15,
+    "followup_lookback_hours": 48,
+    "quiet_hours": "00:30-06:30",
+    "max_searches_per_scan": 10,
+    "social_enabled": true,
+    "editorial_enabled": true,
+    "social_pilot_start": "2026-11-29T23:49:02.854543+07:00",
+    "social_pilot_end": "2026-12-06T23:49:02.854543+07:00",
+    "social_post_times": "11:45,17:30,20:15",
+    "social_originals_per_day": 3,
+    "social_openers_per_day": 3,
+    "social_continuations_per_day": 2,
+    "social_max_candidates_per_scan": 10,
+    "social_max_drafts_per_scan": 3,
+    "social_max_sources_per_scan": 4
+  },
+  "roles": {
+    "us28qt": {
+      "enabled": true,
+      "bots": [
+        "cashbot",
+        "ai_store"
+      ],
+      "max_per_day": 20,
+      "max_per_hour": 3,
+      "own_posts": true,
+      "dm": true,
+      "note": "PLAN-201 owner-enabled seven-day conversation/editorial pilot; shared reply caps20/24h3/1h, originals3/dayVN."
+    },
+    "anlinh": {
+      "enabled": false,
+      "bots": [
+        "ai_store"
+      ],
+      "max_per_day": 16,
+      "max_per_hour": 4,
+      "own_posts": false,
+      "dm": false,
+      "note": "24/11: @anlinh nhường cho Threads_Floor, worker cũ không mở profile này nữa"
+    }
+  },
+  "release_matches": {
+    "app/features/threads/growth/worker.py": true,
+    "tests/test_threads_growth.py": true
+  },
+  "other_processes_unchanged": {
+    "Maintenance": true,
+    "DB_Backup": true,
+    "Web_Dashboard": true,
+    "Studio_Heavy": true,
+    "Studio_Light": true,
+    "VieNeu_TTS": true,
+    "shopee-mcp": true,
+    "9Router_Gateway": true,
+    "CapCut_Agent_Supervisor": true
+  },
+  "row2622": {
+    "id": 2622,
+    "status": "posted",
+    "posted_at": "2026-11-29T04:04:15+00:00",
+    "reply_url": "https://www.threads.com/@us28qt/post/DgT7cCiiSgL"
+  },
+  "unsettled_count": 0,
+  "action_counts": [],
+  "conversation_count": 0,
+  "social_searches_observed": 2,
+  "completed_cycles": [
+    {
+      "log_utc": "2026-11-29 17:03:40",
+      "counts": {
+        "scanned": 20,
+        "ingested": 0,
+        "posted": 0,
+        "failed": 0,
+        "social_candidates": 10,
+        "social_drafts": 0,
+        "social_posted": 0,
+        "social_held": 10,
+        "dm_checks": 1,
+        "followup_checks": 6
+      },
+      "errors": [],
+      "quota_note": "",
+      "customers_measured": false,
+      "own_posts": 0
+    }
+  ],
+  "logs": {
+    "/home/vu/toolsauto/logs/app.log": {
+      "continuous": true,
+      "before": {
+        "size": 1422623,
+        "inode": 20175
+      },
+      "after": {
+        "size": 1448700,
+        "inode": 20175
+      },
+      "delta_bytes": 26077,
+      "markers": [
+        "2026-11-29 16:57:50 [INFO] threads_growth: Threads: bot tìm khách đã bắt đầu hoạt động.",
+        "2026-11-29 16:58:44 [DEBUG] app.features.threads.growth.browser: growth.search 'đi làm' → 22 bài",
+        "2026-11-29 16:59:04 [DEBUG] app.features.threads.growth.browser: growth.search 'bàn làm việc' → 14 bài",
+        "2026-11-29 17:03:40 [INFO] threads_growth: Threads: xong lượt xử lý — nhận 20 lượt bài để lọc; nhận 0 bài để xử lý trả lời; đăng 0 câu trả lời mới | hộp tin: kiểm tra 1 lượt, gửi 0 tin | hỏi lại: kiểm tra 6 trả lời cũ, trả lời thêm 0 lượt | bài riêng: đăng 0 bài | social: 10 bài đọc, 0 bản nháp, 0 lượt đã xác minh, 10 lượt đang giữ | chưa ghi nhận lỗi trong lượt này.",
+        "2026-11-29 17:03:40 [DEBUG] threads_growth: growth: vòng xong {'scanned': 20, 'ingested': 0, 'auto': 0, 'pending': 0, 'posted': 0, 'failed': 0, 'quota_note': '', 'errors': [], 'posted_items': [], 'own_posts': [], 'followups': [], 'dms': [], 'rewritten': 0, 'customers': None, 'opportunities_reviewed': 0, 'opportunities_blocked': 0, 'queue_replies_blocked': 1, 'dm_checks': 1, 'followup_checks': 6, 'support_handoffs': 0, 'buyer_opportunities': 0, 'help_opportunities': 0, 'buyer_replies_sent': 0, 'help_replies_sent': 0, 'social_candidates': 10, 'social_drafts': 0, 'social_posted': 0, 'social_held': 10, 'keyword_stats': {}}"
+      ]
+    },
+    "/root/.pm2/logs/Threads-Growth-out.log": {
+      "continuous": true,
+      "before": {
+        "size": 3917468,
+        "inode": 42414
+      },
+      "after": {
+        "size": 3920267,
+        "inode": 42414
+      },
+      "delta_bytes": 2799,
+      "markers": [
+        "[INFO] threads_growth: Threads: bot tìm khách đã bắt đầu hoạt động.",
+        "[INFO] threads_growth: Threads: xong lượt xử lý — nhận 20 lượt bài để lọc; nhận 0 bài để xử lý trả lời; đăng 0 câu trả lời mới | hộp tin: kiểm tra 1 lượt, gửi 0 tin | hỏi lại: kiểm tra 6 trả lời cũ, trả lời thêm 0 lượt | bài riêng: đăng 0 bài | social: 10 bài đọc, 0 bản nháp, 0 lượt đã xác minh, 10 lượt đang giữ | chưa ghi nhận lỗi trong lượt này."
+      ]
+    },
+    "/root/.pm2/logs/Threads-Growth-error.log": {
+      "continuous": true,
+      "before": {
+        "size": 130074,
+        "inode": 43115
+      },
+      "after": {
+        "size": 130806,
+        "inode": 43115
+      },
+      "delta_bytes": 732,
+      "markers": [],
+      "restart_interrupts": 1,
+      "other_tracebacks": 0,
+      "fatal_import_markers": []
+    }
+  },
+  "limitations": [
+    "Immediate owner activation; historical human-review labels and shadow accuracy remain unmeasured.",
+    "No new original should be forced outside the three approved slots."
+  ]
+}

@@ -1,0 +1,25 @@
+[INFO] threads_growth: Threads — @us28qt: đã kiểm tra hộp tin; gửi 0 tin nhắn; 0 lượt cần chủ shop xử lý.
+[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^="/@"]
+[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^="/@"]
+[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^="/@"]
+[INFO] threads_growth: Threads social candidate held (context_reader_media_metadata_unavailable)
+[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^="/@"]
+[INFO] threads_growth: Threads social candidate held (context_reader_media_metadata_unavailable)
+[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^="/@"]
+[INFO] threads_growth: Threads social candidate held (context_reader_media_metadata_unavailable)
+[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^="/@"]
+[ERROR] app.core.ai.pipeline: Server API returned 400: {"error":{"message":"Upstream request failed","type":"upstream_error"}}
+[WARNING] app.core.ai.pipeline: [AI] xingchi fail (temporary_network_error); thử gateway tiếp theo
+[ERROR] app.core.ai.pipeline: Server API returned 503: {"error":{"message":"[antigravity/gemini-3.8-flash] [404]: {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"Requested entity was not found.\",\n    \"status\": \"NOT_FOUND\"\n  }\n}\n (reset 
+[WARNING] app.core.ai.pipeline: [AI FALLBACK ASYNC] 9Router failed (reason=temporary_network_error); switching to native Gemini
+[INFO] app.core.ai.native_fallback: [AI FALLBACK ASYNC] Trying gemini-3.5-flash
+[INFO] app.core.ai.native_fallback: [AI FALLBACK ASYNC] gemini-3.5-flash succeeded in 24461ms
+[INFO] threads_growth: Threads social candidate held (reply_style_held)
+[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^="/@"]
+[INFO] threads_growth: Threads social candidate held (context_reader_media_metadata_unavailable)
+[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^="/@"]
+[ERROR] app.core.ai.pipeline: Server API returned 400: {"error":{"message":"Upstream request failed","type":"upstream_error"}}
+[WARNING] app.core.ai.pipeline: [AI] xingchi fail (temporary_network_error); thử gateway tiếp theo
+[ERROR] app.core.ai.pipeline: Server API returned 503: {"error":{"message":"[antigravity/gemini-3.8-flash] [404]: {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"Requested entity was not found.\",\n    \"status\": \"NOT_FOUND\"\n  }\n}\n (reset 
+[WARNING] app.core.ai.pipeline: [AI FALLBACK ASYNC] 9Router failed (reason=temporary_network_error); switching to native Gemini
+[INFO] app.core.ai.native_fallback: [AI FALLBACK ASYNC] Trying gemini-3.5-flash

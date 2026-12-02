@@ -1,0 +1,18 @@
+{
+  "created_at_vn": "2026-11-29T14:08:25.112232+07:00",
+  "instruction": "Lên plan xây dựng để anh xem, kèm đăng content từ những bài Threads đã học/us28qt; hỏi chọn content nào",
+  "plan": "PLAN-201",
+  "task": "TASK-086",
+  "adr": "ADR-071",
+  "planning_only": true,
+  "execution_authorized": false,
+  "source_file_count": 28,
+  "owner_constraints": [
+    "exclude politics and religion in every stage",
+    "understand factual/media context",
+    "broad conversation-first interaction",
+    "Foundation voice",
+    "optional transparent bridge to two bots",
+    "original Threads content based on learned mechanics"
+  ]
+}

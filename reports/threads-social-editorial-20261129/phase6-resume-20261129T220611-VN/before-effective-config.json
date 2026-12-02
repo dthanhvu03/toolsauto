@@ -1,0 +1,40 @@
+{
+  "config": {
+    "enabled": true,
+    "scan_interval_min": 20,
+    "quiet_hours": "00:30-06:30",
+    "social_enabled": false,
+    "editorial_enabled": false,
+    "social_pilot_start": "",
+    "social_pilot_end": ""
+  },
+  "roles": {
+    "us28qt": {
+      "enabled": true,
+      "bots": [
+        "cashbot"
+      ],
+      "max_per_day": 20,
+      "max_per_hour": 3,
+      "own_posts": true,
+      "dm": true
+    },
+    "anlinh": {
+      "enabled": false,
+      "bots": [
+        "ai_store"
+      ],
+      "max_per_day": 16,
+      "max_per_hour": 4,
+      "own_posts": false,
+      "dm": false
+    }
+  },
+  "limits": {
+    "max_replies_per_hour": 5,
+    "max_replies_per_day": 25,
+    "min_delay_sec": 180,
+    "max_delay_sec": 420,
+    "min_relevance": 40
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "choose_queries": true,
+  "_research_posts": true,
+  "load_state": true,
+  "save_state": true,
+  "context_ready": true,
+  "read_context": true,
+  "still_fits": true,
+  "draft_fresh": true,
+  "proposal_for": true,
+  "claim_shopee": true,
+  "record_shopee": true,
+  "submit_ready": true,
+  "verified": true,
+  "main": true,
+  "original_executor_body_preserved": true
+}

@@ -139,6 +139,7 @@ def error_text(exc: StoreError) -> str:
         "product_blocked": "Sản phẩm này không mở cho khóa của bạn.",
         "out_of_stock": f"Không đủ hàng: chỉ còn {info.get('available', 0)}.",
         "shop_closed": "Shop đang tạm nghỉ, chưa nhận đơn. Thử lại khi shop mở cửa.",
+        "vendor_reserved": "Shop đang xử lý một đơn thanh toán. Vui lòng thử lại sau; ví chưa bị trừ.",
         "insufficient_balance": (
             f"Số dư không đủ: cần {vnd(info.get('need', 0))}, bạn có {vnd(info.get('balance', 0))}."
         ),

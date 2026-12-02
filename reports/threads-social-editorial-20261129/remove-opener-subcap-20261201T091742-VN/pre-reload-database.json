@@ -1,0 +1,792 @@
+{
+  "at_vn": "2026-12-01T09:34:47.528460+07:00",
+  "budget": {
+    "reply_24h": 3,
+    "reply_1h": 0,
+    "opener_24h": 3,
+    "followup_24h": 0,
+    "original_vn_day": 0,
+    "last_public_at": "2026-11-30T16:05:09.905280+00:00",
+    "unknown_history": 0,
+    "reservations": 0
+  },
+  "actions": [
+    {
+      "action_key": "opener:us28qt:DgWiFhvgX_A",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWiC1QI6Cw",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWgALLAiQu",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWkeIqgdjA",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWkEVgExvS",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWj0NaAV9p",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWoLiOE5xL",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgU5YW-HzTR",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWoIB3k3Hz",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWqmS1lXxr",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgVk4iGE1O4",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWgispmqQI",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "original:us28qt:2026-11-30 11:45",
+      "state": "posted",
+      "submitted_at": "2026-11-30T11:02:48.582943+00:00",
+      "posted_at": "2026-11-30T11:06:27.853020+00:00",
+      "proof_url": "https://www.threads.com/@us28qt/post/DgXQIgkkhf8"
+    },
+    {
+      "action_key": "opener:us28qt:DgUsvN7Ezki",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgVSPqNkh2E",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWrkuSgVaI",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWtjY1klri",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWs-UkjybG",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWiU7Gk79X",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWyLfsgUW6",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgSzG7bE6X0",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWyIjik0fp",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgW0PFBEnb9",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWyzRLjmkH",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWykmokpy1",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgW39ITEzUv",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgW36U_DkKE",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgW4QqhIyt1",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgW27mkGAZH",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWz8pWHULr",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgW9KFugZcm",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWyK6CE2rf",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgW70nikvb7",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgW_lxlkuqH",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgW_wDmH1j6",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgW8hQ2iZva",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXCOonkiii",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXCH20jjOQ",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXCGcZlm-9",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXE5Myko68",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXDgWtALYR",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXCf8aEo2V",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXHglfn1m3",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXHbJaGGrr",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgU70w8mWdG",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXHKzQCeI4",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXG7kfj_ty",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWTOplksK-",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXMl-0khzE",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXQs94kolV",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWqhwcGhBq",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgVI3FHEirE",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "original:us28qt:2026-11-30 17:30",
+      "state": "posted",
+      "submitted_at": "2026-11-30T11:22:20.101438+00:00",
+      "posted_at": "2026-11-30T11:22:23.058771+00:00",
+      "proof_url": "https://www.threads.com/@us28qt/post/DgXSXgzCT1-"
+    },
+    {
+      "action_key": "opener:us28qt:DgXTSFlIOgD",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXP6Iyk_Aj",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXINEOoxSG",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXWN9Tklp8",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgVCYogE9Jk",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXVzE1EivV",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgU-47BE4HB",
+      "state": "failed_before_submit",
+      "submitted_at": "2026-11-30T12:41:57.510942+00:00",
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXMtCoGBD5",
+      "state": "posted",
+      "submitted_at": "2026-11-30T13:04:06.522334+00:00",
+      "posted_at": "2026-11-30T13:12:41.455488+00:00",
+      "proof_url": "https://www.threads.com/@us28qt/post/DgXeBAMGNYI"
+    },
+    {
+      "action_key": "original:us28qt:2026-11-30 20:15",
+      "state": "posted",
+      "submitted_at": "2026-11-30T13:32:18.719260+00:00",
+      "posted_at": "2026-11-30T13:42:13.533308+00:00",
+      "proof_url": "https://www.threads.com/@us28qt/post/DgXhP4BiVEo"
+    },
+    {
+      "action_key": "opener:us28qt:DgXhS72E7c_",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXBHbFNgY5",
+      "state": "posted",
+      "submitted_at": "2026-11-30T13:55:05.628912+00:00",
+      "posted_at": "2026-11-30T14:54:43.740801+00:00",
+      "proof_url": "https://www.threads.com/@us28qt/post/DgXj2dqGCoY"
+    },
+    {
+      "action_key": "opener:us28qt:DgXibnZkwMY",
+      "state": "posted",
+      "submitted_at": "2026-11-30T15:05:51.760753+00:00",
+      "posted_at": "2026-11-30T16:05:09.905280+00:00",
+      "proof_url": "https://www.threads.com/@us28qt/post/DgXr8qWCaKz"
+    },
+    {
+      "action_key": "opener:us28qt:DgXiUPGk9sd",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXkxNbBSkv",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXkqkmm__H",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXhrrHmdqo",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXnPwBHzck",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXnCfYkxVi",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXnHJ5Fotk",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXqwg9gbwd",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXqruQElVS",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXqq_9H5CK",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXUfdBGuy4",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXszLiEsUF",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXyvx9ExsZ",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgX0rVoD85P",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXyg8Ikwnw",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgWgAOqEnSB",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgX4xyQk6pU",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgX4NyakiX_",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgX4WqpGaQo",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgX16sNEytN",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXaqh4mN0l",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgX8Lxkk9GI",
+      "state": "draft",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgYkIy3Eti0",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXwz6DE1TY",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgYarrKE60f",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgYh2aCEtpx",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgYbcjxExX2",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgYa_oEiiBq",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgYsSLRE4Xj",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgYsOkxE9IA",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXwCilEqci",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgYKJ9OkyWV",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgYpCEPnzYR",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXdFHiAt2K",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXLTbnGjrr",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXgnntH3Ml",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgYyidZAEMC",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgYlcu3E68m",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgYz9Ccjmt3",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgY4snJDcq_",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXejgllPxG",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    },
+    {
+      "action_key": "opener:us28qt:DgXMgsaAV_l",
+      "state": "approved",
+      "submitted_at": null,
+      "posted_at": null,
+      "proof_url": null
+    }
+  ],
+  "row2622": {
+    "id": 2622,
+    "thread_id": "DgT6ZX9I2C1",
+    "post_url": "https://www.threads.com/@nahbaekjin.2608/post/DgT6ZX9I2C1",
+    "author": "nahbaekjin.2608",
+    "content": "Tìm chỗ mua sạc nhanh IPhone type C uy tín , em đặt shopee cứ 2 tháng lại hư , nản quá 😪. Nhờ cư dân sợi chỉ giúp em",
+    "target_bot": "cashbot",
+    "variant": "A",
+    "relevance_score": 60,
+    "ai_analysis": "AI [A · rewrite] - 9router:gpt-6.1-sol · kb: niem-tin/so-lua-dao, gia-va-gia-tri/dat-qua | Đọc: hỏi xin tư vấn · Nản, ngán ngẩm vì mua sạc cứ dùng được ít lâu lại hỏng. · cần: Tìm nơi bán sạc nhanh USB-C cho iPhone uy tín, dùng bền. · sắp mua · băn khoăn: Sợ tiếp tục mua phải sạc nhanh hỏng trên Shopee. · điểm 60 | lane:buyer",
+    "suggested_reply": "B ưu tiên gian hàng chính hãng nha; b đang dùng iPhone đời nào, cần củ sạc hay cả dây nữa? Mình là trợ lý shop, bot của shop ở https://t.me/zt_shopee_bot?start=threads_cb_save, nhưng có hoàn tiền không đồng nghĩa sạc sẽ bền đâu nha.",
+    "actual_reply": "B ưu tiên gian hàng chính hãng nha; b đang dùng iPhone đời nào, cần củ sạc hay cả dây nữa? Mình là trợ lý shop, bot của shop ở https://t.me/zt_shopee_bot?start=threads_cb_save, nhưng có hoàn tiền không đồng nghĩa sạc sẽ bền đâu nha.",
+    "status": "posted",
+    "error_message": "chưa đủ bằng chứng reply đã đăng — không tự gửi lại",
+    "created_at": "2026-11-29T04:03:40.985340+00:00",
+    "posted_at": "2026-11-29T04:04:15+00:00",
+    "reply_url": "https://www.threads.com/@us28qt/post/DgT7cCiiSgL",
+    "auto_approved": 1,
+    "post_created_at": "2026-11-29T03:55:09+00:00",
+    "notified_at": null,
+    "like_count": 0,
+    "reply_count": 2,
+    "author_followers": 0,
+    "reach": 6,
+    "followup_checked_at": null,
+    "account": "us28qt",
+    "keyword": "review giúp shopee"
+  }
+}

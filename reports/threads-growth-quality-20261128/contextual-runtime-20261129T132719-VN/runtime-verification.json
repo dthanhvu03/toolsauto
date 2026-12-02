@@ -1,0 +1,45 @@
+{
+  "recorded_at_vn": "2026-11-29T13:33:04.194913+07:00",
+  "command": "pm2 restart Threads_Growth",
+  "restart_exit": 0,
+  "safe_boundary": {
+    "checked_at_vn": "2026-11-29T13:27:55.578924+07:00",
+    "worker_pid": 3269070,
+    "phase": "waiting",
+    "heartbeat_age_seconds": 69.5,
+    "error_type": null
+  },
+  "old_pid": 3269070,
+  "old_pid_exited": true,
+  "new_process": {
+    "name": "Threads_Growth",
+    "pid": 3593794,
+    "status": "online",
+    "restarts": 7,
+    "started": 1795933677444
+  },
+  "matching_fresh_heartbeat": {
+    "heartbeat_at": "2026-11-29T06:31:33.274372+00:00",
+    "worker_started_at": "2026-11-29T06:27:59.415746+00:00",
+    "worker_pid": 3593794,
+    "phase": "working",
+    "error_type": null,
+    "stale_after_seconds": 2700,
+    "age_seconds": 11.6
+  },
+  "context_observation_at_vn": "2026-11-29T13:31:44.920766+07:00",
+  "context_decisions": 2,
+  "context_receipts": 2,
+  "context_errors": 0,
+  "receipt_body_hash_matches": true,
+  "unconfirmed_row2622_unchanged": true,
+  "other_process_metadata_changed": [],
+  "source4_hash_match": true,
+  "protected7_hash_match": true,
+  "first_complete_cycle_observed": false,
+  "restart_boundary_keyboardinterrupt_count": 1,
+  "runtime_apply": true,
+  "human_classification_accuracy_proven": false,
+  "anti_signoff": false,
+  "claude_handoff_pending": true
+}

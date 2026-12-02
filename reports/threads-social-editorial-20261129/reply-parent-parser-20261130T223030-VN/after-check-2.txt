@@ -1,0 +1,1 @@
+COMMAND ["venv/bin/python", "-m", "py_compile", "app/features/threads/growth/browser.py", "tests/test_threads_public_actions.py"]

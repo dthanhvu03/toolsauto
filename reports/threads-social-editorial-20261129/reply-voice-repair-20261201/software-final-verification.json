@@ -1,0 +1,175 @@
+{
+  "at_vn": "2026-12-01T12:25:08.101849+07:00",
+  "source_hashes": {
+    "app/features/threads/growth/acquisition.py": "eb87bbeed47f14a6292960b72b741854443194e04b962ee3f9a16e277fc97863",
+    "app/features/threads/growth/social_policy.py": "b0a755e07efa694260f8ca950e007ab83c4a95d2a7beae8d557b06a58f1fbf31",
+    "app/features/threads/growth/config.py": "07cc8103c4921d725cedd963909f17ae55d575f31460c97d51d7f6e458aea894",
+    "app/features/threads/growth/cli.py": "ff3c4f0fe97b80f5532606cffa77b732e071d8d0f36b3e9ad87764935ac40e5c",
+    "app/features/threads/growth/editorial.py": "52d30edd091b90fc3121f34199f1db345e77db6e01286efcb84e15cfea77e063",
+    "app/features/threads/growth/storage.py": "0d0be8d2b72bd90d6f44e31ea75fa9ab7741a734da4394642c12680784811148",
+    "app/features/threads/growth/router.py": "728607e276c81b45e0c22d86cc7836a7c0b25fe4327618ebc3dd6e37a36c0ea3",
+    "app/features/threads/growth/evaluator.py": "affd61d0e1a7185d70ce17c66e0a700d09f224ee7a067e6699704a3cedffbb4b",
+    "app/features/threads/growth/actions.py": "3fc0d18a8c42fa79d26e3407fce62b6a97c51d303a5f2a9366adb28bf3efb3f0",
+    "app/features/threads/growth/scanner.py": "cc9d99faefa85d8a49ce1c72562d6e90e49986ab6a747ba2363b5a92187dcbb5",
+    "app/features/threads/growth/public_actions.py": "43b623ce6f36402125b6327eb7872494a1cc913af95bb089e31b4915fda0e5c6",
+    "app/features/threads/growth/content.py": "05f6cb93a1905969bcf434a76937ffc7ed1c35558531e0d320cd8a340cdc0e9d",
+    "app/features/threads/growth/session.py": "73cc1f6fb380feb74ee776d029bc59f6d69d2804def62c17559f12e9a5f5d128",
+    "app/features/threads/growth/social_storage.py": "4518ff854d802de509023a612750c13614c856419f988c475bf7e8254837a5c0",
+    "app/features/threads/growth/floor_agent.py": "0852097270becf6d349480cb8825e6dd96d392e2d264e9e98cc1957a14b1860c",
+    "app/features/threads/growth/dm_agent.py": "003229f2c537e8220550de798bee9abeb13ed432281a1c41ec890bb3f183214f",
+    "app/features/threads/growth/notify.py": "7d6a6d43abf33a601658546ff719a2b5bb77f3c0748bff45e0f5f2cf5c2e0c42",
+    "app/features/threads/growth/contextual.py": "65d58eb7ff386260472b0e1a918f16fc200bab1cb3a17064bd0624462fbbe70f",
+    "app/features/threads/growth/conversation.py": "efd5166dee7350c03c8e02b95e5aa706a26b068e29e1c6d5e19bd53a19daab6f",
+    "app/features/threads/growth/__init__.py": "b25e95456a3e5ace46bfb5bbd374c50260d13394de3bf477955cca6d2477d4c5",
+    "app/features/threads/growth/conversions.py": "cbd4d85d551a68118cf067b8db9cbc8235adb3686ad8daa7f50f6488efacd06d",
+    "app/features/threads/growth/strategy_review.py": "1c6a31009d2f14b195b83c0fdda88fecc74b07e99e8f643202cb40221f1ddb4c",
+    "app/features/threads/growth/worker.py": "a916bee83a1c14ae4de7cc1de715e7c9b825262ddc267bb53aafb062aabecc1a",
+    "app/features/threads/growth/search_strategy.py": "cbb3bc8e8db6469eb09bae1d4ac4d69bfc54b9efa4fc5851246d1d514ebf972b",
+    "app/features/threads/growth/voice.py": "472f3d836cc052e05d4d635b226c78f8ef6c8c654bfaffc5802cee893be48761",
+    "app/features/threads/growth/dm.py": "058586bd78dd625138bde88ae14b05a130f2168830da9d6c4197d1e953654c73",
+    "app/features/threads/growth/catalog.py": "8ae2874c2d1f07ca6d9f161aa327350a564cb16304c5febf3601b77087f7097a",
+    "app/features/threads/growth/customer_agents.py": "7c2028db01d9342ec561bc9977f50a516f090d576d6dd1c095dc75fbef90a9d3",
+    "app/features/threads/growth/browser.py": "db89104cc0a5cb3122c09e499781f3a76ea4c5dae34c99992f60baf6ddedfe11",
+    "app/features/threads/growth/runner.py": "5ec25a5c2a2de50b56a7e56c97771d8a572d513cb696a74a284219d6bf07519e",
+    "app/features/threads/growth/capcut_supervisor.py": "0ece7710b5ee0196a48152fca3eb3ee47d0ab0929b82912a3972ce7173bc141d",
+    "tests/test_threads_growth.py": "076b4064df9952c291f76135121aac7204c2974f6ed044c65df05a751b80f8e1",
+    "tests/test_threads_conversation.py": "5d994344967963aee18c1abc6fd2134165ebfb3fb6fb3f7c283c9d6b6e75c9cf",
+    "tests/test_threads_public_actions.py": "40fc954ffd755555c13b04850f3b5da3cb5b2ba5ed8336cd2a0d82a68f3a2d9b",
+    "tests/test_threads_social_storage.py": "484aec1a14c92825c93974624d572cb1626c1969415bfa2aca4111e3d963f974",
+    "tests/test_threads_social_policy.py": "25ecbffb976e1eb6b75d5ca1e00bbf2061c380e71b725ba0f452f9bd9167f5b4",
+    "app/features/threads/adapter.py": "2fb90045f5c193ec52c5b2fed784597324e089141d99f94312c329b360dca7f1",
+    "app/core/settings.py": "90f73287875b7588a4abc8f89f52d1b0e349220269f532dd6443e6e735ec8bbc",
+    "docs/GENZ_VOICE_FOUNDATION_V1.json": "6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b",
+    "storage/db/config/threads_growth_accounts.json": "7471bc82121914f84ac98caac0e47ad40bddde2fa2429c8a81a29f7aa996741c"
+  },
+  "changed_source_test_files": [
+    "app/features/threads/growth/conversation.py",
+    "app/features/threads/growth/worker.py",
+    "tests/test_threads_growth.py"
+  ],
+  "protected_path_count": 37,
+  "ast": {
+    "app/features/threads/growth/conversation.py": {
+      "changed_existing": [
+        "plan_conversation"
+      ],
+      "new_definitions": [
+        "_reply_history_data",
+        "reply_repetition_reason",
+        "_style_evaluation",
+        "reply_style_valid",
+        "assess_reply_style"
+      ],
+      "untouched_existing": 20
+    },
+    "app/features/threads/growth/worker.py": {
+      "changed_existing": [
+        "GrowthWorker._social_receipt_valid",
+        "GrowthWorker.publish_social_actions",
+        "GrowthWorker._save_social_draft"
+      ],
+      "new_definitions": [
+        "GrowthWorker._reply_history",
+        "GrowthWorker._publishable_social_actions"
+      ],
+      "untouched_existing": 59
+    },
+    "tests/test_threads_growth.py": {
+      "changed_existing": [
+        "_phase6_model"
+      ],
+      "new_definitions": [
+        "_reply_voice_seed",
+        "_reply_voice_record",
+        "test_reply_voice_repetition_rejects_normalized_near_and_reused_formula",
+        "test_reply_voice_repetition_preserves_distinct_short_contextual_answers",
+        "test_reply_voice_review_binds_draft_context_and_untrusted_history",
+        "test_reply_voice_review_rejects_untrusted_or_malformed_model_results",
+        "test_reply_voice_quality_hold_cannot_create_an_approved_action",
+        "test_reply_voice_history_uses_newest_rows_beyond_old_two_hundred",
+        "test_reply_voice_history_filters_account_lane_legacy_pending_and_current_action",
+        "test_reply_voice_legacy_approved_cannot_starve_or_send_before_new_generation",
+        "test_reply_voice_creation_race_rechecks_latest_history_before_autoapproval",
+        "test_reply_voice_preclick_race_holds_without_model_call_or_claim",
+        "test_reply_voice_existing_unknown_still_blocks_all_new_public_send",
+        "test_reply_voice_audit_video_loan_formula_including_softening_marker_is_rejected",
+        "test_reply_voice_marker_abuse_rejects_third_same_ending_in_recent_five",
+        "test_reply_voice_review_malformed_field_types_hold_without_exception",
+        "test_reply_voice_unique_specific_questions_survive_formula_filter",
+        "test_reply_voice_history_read_failure_cannot_generate_or_approve",
+        "test_reply_voice_current_worker_preserves_removed_subcap_and_disabled_lane",
+        "test_reply_voice_current_worker_still_enforces_shared_caps_and_unknown_hold"
+      ],
+      "untouched_existing": 279
+    }
+  },
+  "static": [
+    {
+      "name": "ruff",
+      "command": [
+        "venv/bin/python",
+        "-m",
+        "ruff",
+        "check",
+        "app/features/threads/growth/conversation.py",
+        "app/features/threads/growth/worker.py",
+        "tests/test_threads_growth.py"
+      ],
+      "exit": 0,
+      "output": "All checks passed!\n"
+    },
+    {
+      "name": "compile",
+      "command": [
+        "venv/bin/python",
+        "-m",
+        "py_compile",
+        "app/features/threads/growth/conversation.py",
+        "app/features/threads/growth/worker.py",
+        "tests/test_threads_growth.py"
+      ],
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "name": "whitespace",
+      "command": [
+        "git",
+        "diff",
+        "--check",
+        "--",
+        "app/features/threads/growth/conversation.py",
+        "app/features/threads/growth/worker.py",
+        "tests/test_threads_growth.py"
+      ],
+      "exit": 0,
+      "output": ""
+    }
+  ],
+  "wide_result": "1235 passed, 3 deselected in54.42s;0socketattempts;exit0",
+  "wide_exceptions": "Three prior SimpleNamespace-only opener-preflight harness cases fail in full initial run; preserved unchanged, not hidden. Equivalent six real-current-worker cap+unknown tests pass. Updating that fourth file requires explicit scope amendment.",
+  "unknown_preserved": true,
+  "growth_stopped": true,
+  "db_fingerprints": {
+    "growth_posts": {
+      "count": 3316,
+      "sha256": "ae219d9abfd467c332d503373d753f4165c03e7b6fe441c1a55a5d0cc8c085e7"
+    },
+    "own_posts": {
+      "count": 53,
+      "sha256": "5b40a05e314103aa379587d2327d38b7fcf36db496fd76c2b326aa13cf0b23f5"
+    },
+    "followups": {
+      "count": 16,
+      "sha256": "2c694e9738648208cb7f3ac05889f7f862faaeeb5f04ea8e6079457196529ba9"
+    },
+    "growth_public_actions": {
+      "count": 121,
+      "sha256": "075b8018946286e575a8f2cd02c80ae503979874d828877f1d00cc8ff8ccc228"
+    },
+    "growth_conversations": {
+      "count": 177,
+      "sha256": "1961663b11a081924cee5127c5834826b3a154a20ee7704d6661780405550f81"
+    }
+  }
+}

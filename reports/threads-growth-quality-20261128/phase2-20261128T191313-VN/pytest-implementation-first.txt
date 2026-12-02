@@ -1,0 +1,16 @@
+........................................................................ [ 42%]
+........................................................................ [ 84%]
+......................F....                                              [100%]
+=================================== FAILURES ===================================
+_____ test_worker_submission_hold_is_per_account_and_preserves_old_failed ______
+tests/test_threads_growth.py:2569: in test_worker_submission_hold_is_per_account_and_preserves_old_failed
+    assert runner.storage.get_post_by_id(other)["status"] == "posted"
+E   AssertionError: assert 'approved' == 'posted'
+E     
+E     - posted
+E     + approved
+=========================== short test summary info ============================
+FAILED tests/test_threads_growth.py::test_worker_submission_hold_is_per_account_and_preserves_old_failed
+1 failed, 170 passed in 9.03s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1

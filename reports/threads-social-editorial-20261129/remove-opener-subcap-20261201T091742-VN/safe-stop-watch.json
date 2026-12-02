@@ -1,0 +1,532 @@
+{
+  "stopped": true,
+  "samples": [
+    {
+      "at_vn": "2026-12-01T09:25:50.141882+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 475.265423,
+      "pid_matches": true,
+      "children": [],
+      "profile_locked": false,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:25:52.611205+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 477.8578,
+      "pid_matches": true,
+      "children": [],
+      "profile_locked": false,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:25:55.092409+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 480.337586,
+      "pid_matches": true,
+      "children": [],
+      "profile_locked": false,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:25:57.631792+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 482.829708,
+      "pid_matches": true,
+      "children": [],
+      "profile_locked": false,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:26:00.281395+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 485.52076,
+      "pid_matches": true,
+      "children": [],
+      "profile_locked": false,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:26:02.837046+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 488.079446,
+      "pid_matches": true,
+      "children": [],
+      "profile_locked": false,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:26:05.455965+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 490.681869,
+      "pid_matches": true,
+      "children": [],
+      "profile_locked": false,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:26:07.920184+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 493.169159,
+      "pid_matches": true,
+      "children": [],
+      "profile_locked": false,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:26:10.815868+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 496.006572,
+      "pid_matches": true,
+      "children": [
+        "763811  391869 MainThread"
+      ],
+      "profile_locked": false,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:26:14.530055+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 499.398857,
+      "pid_matches": true,
+      "children": [
+        "763811  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:26:17.696860+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 502.657383,
+      "pid_matches": true,
+      "children": [
+        "763811  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:26:21.611103+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 506.484655,
+      "pid_matches": true,
+      "children": [
+        "763811  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:28:02.589939+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 607.272727,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:28:06.369985+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 611.492978,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:28:10.818750+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 615.326417,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:28:14.781138+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 619.456065,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:28:22.501115+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 627.212501,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:28:26.743980+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 630.978162,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:28:29.799773+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 634.904575,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:28:32.954786+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 638.132022,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:28:37.229331+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 642.030796,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:28:40.092736+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 645.319081,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:28:43.111658+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 648.171704,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:28:46.621120+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 651.666946,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:30:23.699497+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 747.584046,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:30:29.263539+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 754.189668,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:30:33.444988+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 758.37463,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:30:38.539095+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 763.327787,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:30:46.829119+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 771.272787,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:30:53.669735+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 777.063485,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:31:08.701190+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 792.218482,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:31:20.539515+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 804.316574,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:31:24.825015+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 809.852846,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:31:29.044600+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 814.024191,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:31:33.838936+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 818.671254,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:31:39.561231+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 823.98501,
+      "pid_matches": true,
+      "children": [
+        "764118  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:33:07.241205+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 58.444792,
+      "pid_matches": true,
+      "children": [
+        "765556  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:33:22.326550+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 71.889052,
+      "pid_matches": true,
+      "children": [
+        "765556  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:33:29.522154+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 81.306323,
+      "pid_matches": true,
+      "children": [
+        "765556  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:33:33.122056+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 85.323659,
+      "pid_matches": true,
+      "children": [
+        "765556  391869 MainThread"
+      ],
+      "profile_locked": true,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:33:36.852045+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "working",
+      "heartbeat_age_seconds": 88.675151,
+      "pid_matches": true,
+      "children": [],
+      "profile_locked": false,
+      "unsettled": 0
+    },
+    {
+      "at_vn": "2026-12-01T09:33:40.487390+07:00",
+      "pid": 391869,
+      "status": "online",
+      "phase": "waiting",
+      "heartbeat_age_seconds": 3.194147,
+      "pid_matches": true,
+      "children": [],
+      "profile_locked": false,
+      "unsettled": 0
+    }
+  ],
+  "release_files": 38
+}

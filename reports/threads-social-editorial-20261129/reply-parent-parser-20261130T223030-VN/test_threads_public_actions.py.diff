@@ -1,0 +1,225 @@
+--- before/tests/test_threads_public_actions.py
++++ after/tests/test_threads_public_actions.py
+@@ -1,5 +1,6 @@
+ """PLAN-201 phase5A: no-network publication fences and browser proof contracts."""
+ 
++from copy import deepcopy
+ from datetime import datetime, timedelta, timezone
+ import sqlite3
+ from types import SimpleNamespace
+@@ -645,3 +646,215 @@
+     monkeypatch.setattr(driver, "PUBLICATION_MAX_SCREEN_CHARS", 200)
+     with pytest.raises(ValueError, match="publication_budget_screen_chars"):
+         driver._publication_nodes([{"background": "x" * 120}, {"background": "y" * 120}])
++
++
++# Native relation shape observed in PLAN-201; no live page or customer text.
++def _native_reply_parent_nodes(text=COPY):
++    parent = node("PARENT", author="alice", text="The observed parent body.")
++    parent.update(id="4041704098749613625_1001", pk="4041704098749613625")
++    parent["user"].update(id="1001", pk="1001")
++    reply = node("NEW", original=False, text=text)
++    reply.update(id="4041856864912681496_2002", pk="4041856864912681496")
++    reply["user"].update(id="2002", pk="2002")
++    info = reply["text_post_app_info"]
++    info.pop("reply_to_post")
++    info.update(reply_to_post_id="4041704098749613625",
++                reply_to_author={"username": "alice", "id": "1001"})
++    return parent, reply
++
++
++@pytest.mark.parametrize("identity", ["both", "pk_only", "id_only"])
++@pytest.mark.parametrize("native_int", [False, True])
++@pytest.mark.parametrize("parent_is_reply", [False, True])
++def test_native_reply_parent_resolves_observed_native_id_without_level(
++        monkeypatch, identity, native_int, parent_is_reply):
++    browser, _, _ = browser_fixture(monkeypatch, original=False)
++    parent, reply = _native_reply_parent_nodes()
++    if identity == "pk_only":
++        parent.pop("id")
++    elif identity == "id_only":
++        parent.pop("pk")
++    if native_int:
++        reply["text_post_app_info"]["reply_to_post_id"] = 4041704098749613625
++    if parent_is_reply:
++        parent["text_post_app_info"].update(is_reply=True, reply_to_post={"code": "ROOT"})
++    assert "reply_level" not in reply["text_post_app_info"]
++    observation = browser._reply_observation([{"posts": [parent, reply]}], COPY, "PARENT")
++    assert observation is not None
++    assert observation["parent_code"] == "PARENT"
++    assert observation["parent_source"] == "reply_relation"
++    assert observation["author"] == "us28qt" and observation["content"] == COPY
++    assert observation["post_url"] == "https://www.threads.com/@us28qt/post/NEW"
++    assert observation["is_original"] is False
++
++
++def test_native_reply_parent_preserves_legacy_direct_code_without_parent_node(monkeypatch):
++    browser, _, _ = browser_fixture(monkeypatch, original=False)
++    observation = browser._reply_observation([node(original=False)], COPY, "PARENT")
++    assert observation is not None and observation["parent_code"] == "PARENT"
++
++
++@pytest.mark.parametrize("location", ["info", "node", "both"])
++def test_native_reply_parent_accepts_consistent_legacy_and_native_aliases(monkeypatch, location):
++    browser, _, _ = browser_fixture(monkeypatch, original=False)
++    parent, reply = _native_reply_parent_nodes()
++    info = reply["text_post_app_info"]
++    info["reply_to_post"] = {"code": "PARENT"}
++    if location in {"node", "both"}:
++        reply["reply_to_post_id"] = info["reply_to_post_id"]
++    if location == "node":
++        info.pop("reply_to_post_id")
++    observation = browser._reply_observation([{"posts": [parent, reply]}], COPY, "PARENT")
++    assert observation is not None and observation["parent_code"] == "PARENT"
++
++
++@pytest.mark.parametrize("bad", [True, False, 1.5, {}, [], -1, "-1", "bad/path", "4041704098749613625 "])
++def test_native_reply_parent_invalid_alias_never_uses_legacy_fallback(monkeypatch, bad):
++    browser, _, _ = browser_fixture(monkeypatch, original=False)
++    parent, reply = _native_reply_parent_nodes()
++    reply["text_post_app_info"].update(reply_to_post={"code": "PARENT"}, reply_to_post_id=bad)
++    assert browser._reply_observation([{"posts": [parent, reply]}], COPY, "PARENT") is None
++
++
++@pytest.mark.parametrize("changed", [
++    "missing_parent", "missing_native_identity", "wrong_native_fk", "wrong_expected_code",
++    "parent_id_pk_mismatch", "parent_malformed_id", "parent_malformed_pk",
++    "shared_native_id_between_codes", "parent_code_two_native_ids", "parent_code_wrong_body",
++    "parent_code_wrong_author", "candidate_code_two_native_ids", "candidate_code_wrong_body",
++    "candidate_code_wrong_author", "candidate_code_wrong_parent", "conflicting_legacy_alias",
++    "conflicting_native_owners", "legacy_alias_on_other_owner", "wrong_author", "wrong_text",
++    "not_reply", "two_candidates", "parent_is_self",
++])
++def test_native_reply_parent_conflicting_or_unresolved_evidence_is_held(monkeypatch, changed):
++    browser, _, _ = browser_fixture(monkeypatch, original=False)
++    parent, reply = _native_reply_parent_nodes()
++    nodes = [parent, reply]
++    if changed == "missing_parent":
++        nodes.remove(parent)
++    elif changed == "missing_native_identity":
++        parent.pop("id"); parent.pop("pk")
++    elif changed == "wrong_native_fk":
++        reply["text_post_app_info"]["reply_to_post_id"] = "4041704098749613999"
++    elif changed == "wrong_expected_code":
++        parent["code"] = "OTHER_PARENT"
++    elif changed == "parent_id_pk_mismatch":
++        parent["id"] = "4041704098749613999_1001"
++    elif changed == "parent_malformed_id":
++        parent["id"] = "not-a-native-id"
++    elif changed == "parent_malformed_pk":
++        parent["pk"] = True
++    elif changed == "shared_native_id_between_codes":
++        other = deepcopy(parent); other["code"] = "OTHER_PARENT"; nodes.append(other)
++    elif changed == "parent_code_two_native_ids":
++        other = deepcopy(parent); other.update(id="4041704098749613999_1001", pk="4041704098749613999"); nodes.append(other)
++    elif changed == "parent_code_wrong_body":
++        other = deepcopy(parent); other["caption"]["text"] = "Conflicting parent body."; nodes.append(other)
++    elif changed == "parent_code_wrong_author":
++        other = deepcopy(parent); other["user"]["username"] = "mallory"; nodes.append(other)
++    elif changed == "candidate_code_two_native_ids":
++        other = deepcopy(reply); other.update(id="4041856864912681999_2002", pk="4041856864912681999"); nodes.append(other)
++    elif changed == "candidate_code_wrong_body":
++        other = deepcopy(reply); other["caption"]["text"] = "Conflicting own body."; nodes.append(other)
++    elif changed == "candidate_code_wrong_author":
++        other = deepcopy(reply); other["user"]["username"] = "someone_else"; nodes.append(other)
++    elif changed == "candidate_code_wrong_parent":
++        other = deepcopy(reply); other["text_post_app_info"]["reply_to_post_id"] = "4041704098749613999"; nodes.append(other)
++    elif changed == "conflicting_legacy_alias":
++        reply["text_post_app_info"]["reply_to_post"] = {"code": "OTHER_PARENT"}
++    elif changed == "conflicting_native_owners":
++        reply["reply_to_post_id"] = "4041704098749613999"
++    elif changed == "legacy_alias_on_other_owner":
++        reply["reply_to_post"] = {"code": "OTHER_PARENT"}
++    elif changed == "wrong_author":
++        reply["user"]["username"] = "someone_else"
++    elif changed == "wrong_text":
++        reply["caption"]["text"] = COPY[:20]
++    elif changed == "not_reply":
++        reply["text_post_app_info"]["is_reply"] = False
++    elif changed == "two_candidates":
++        other = deepcopy(reply); other.update(code="OTHER_REPLY", id="4041856864912681999_2002", pk="4041856864912681999"); nodes.append(other)
++    else:
++        reply["code"] = "PARENT"
++    assert browser._reply_observation([{"posts": nodes}], COPY, "PARENT") is None
++
++
++@pytest.mark.parametrize("parent_present", [True, False])
++def test_native_reply_parent_real_driver_keeps_fence_and_never_resends(stores, monkeypatch, parent_present):
++    social, _ = stores
++    action = prepared(stores)
++    browser, page, _ = browser_fixture(monkeypatch, original=False)
++    browser.live_handle = lambda: "us28qt"
++    parent, reply = _native_reply_parent_nodes(action["text"])
++    claim_snapshots = []
++
++    def capture_after_click():
++        saved = social.get_action("a")
++        assert saved["state"] == "submitting"
++        claim_snapshots.append(saved["submitted_at"])
++        browser._payloads.append({"posts": [parent, reply] if parent_present else [reply]})
++
++    page.on_click = capture_after_click
++    result = publish(social, action, browser)
++    expected = "posted" if parent_present else "unconfirmed"
++    assert result.status == expected and result.submitted
++    assert len(claim_snapshots) == len(page.clicks) == 1
++    saved = social.get_action("a")
++    assert saved["state"] == expected
++    if parent_present:
++        assert saved["proof"]["verified"] is True
++        assert saved["proof"]["parent_code"] == "PARENT"
++        assert saved["proof"]["parent_source"] == "reply_relation"
++        assert not social.unsettled("us28qt")
++    else:
++        assert social.unsettled("us28qt")[0]["action_key"] == "a"
++    assert publish(social, action, browser).status == "held"
++    assert len(page.clicks) == 1 and "force" not in page.clicks[0]
++
++
++@pytest.mark.parametrize("owner", ["parent", "reply"])
++@pytest.mark.parametrize("changed", [
++    "duplicate_full_compound_id", "suffix_vs_user_id", "suffix_vs_user_pk",
++    "duplicate_user_id", "duplicate_user_pk", "user_id_pk_disagreement",
++])
++def test_native_reply_parent_review_full_identity_conflicts_are_held(monkeypatch, owner, changed):
++    browser, _, _ = browser_fixture(monkeypatch, original=False)
++    parent, reply = _native_reply_parent_nodes()
++    target = parent if owner == "parent" else reply
++    nodes = [parent, reply]
++    if changed == "duplicate_full_compound_id":
++        target["user"].pop("id")
++        target["user"].pop("pk")
++        other = deepcopy(target)
++        other["id"] = target["id"].split("_")[0] + "_9999"
++        nodes.append(other)
++    elif changed == "suffix_vs_user_id":
++        target["user"].pop("pk")
++        target["id"] = target["id"].split("_")[0] + "_9999"
++    elif changed == "suffix_vs_user_pk":
++        target["user"].pop("id")
++        target["id"] = target["id"].split("_")[0] + "_9999"
++    elif changed == "duplicate_user_id":
++        target.pop("id")
++        target["user"].pop("pk")
++        other = deepcopy(target)
++        other["user"]["id"] = "9999"
++        nodes.append(other)
++    elif changed == "duplicate_user_pk":
++        target.pop("id")
++        target["user"].pop("id")
++        other = deepcopy(target)
++        other["user"]["pk"] = "9999"
++        nodes.append(other)
++    else:
++        target["user"]["id"] = "9999"
++    assert browser._reply_observation([{"posts": nodes}], COPY, "PARENT") is None
++
++
++def test_native_reply_parent_review_missing_optional_user_ids_does_not_invent_them(monkeypatch):
++    browser, _, _ = browser_fixture(monkeypatch, original=False)
++    parent, reply = _native_reply_parent_nodes()
++    for observed in (parent, reply):
++        observed["user"].pop("id")
++        observed["user"].pop("pk")
++    observation = browser._reply_observation([{"posts": [parent, reply]}], COPY, "PARENT")
++    assert observation is not None and observation["parent_code"] == "PARENT"

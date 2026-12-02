@@ -1,0 +1,210 @@
+{
+  "observed_at": "2026-11-30T04:20:46.110994+00:00",
+  "observed_at_vn": "2026-11-30T11:20:46.110994+07:00",
+  "checks": {
+    "process_online": true,
+    "new_pid": true,
+    "old_pid_gone": true,
+    "heartbeat_matches": true,
+    "heartbeat_fresh": true,
+    "heartbeat_no_error": true,
+    "source_hashes_match": true,
+    "other_processes_unchanged": true,
+    "config_unchanged": true,
+    "roles_unchanged": true,
+    "no_unsettled": true,
+    "row2622_unchanged": true,
+    "no_fatal_import": true,
+    "full_cycle_observed": false,
+    "hold_reason_observed": false
+  },
+  "growth": {
+    "pid": 53060,
+    "status": "online",
+    "restart_time": 8,
+    "pm_uptime": 1796012416457
+  },
+  "heartbeat": {
+    "worker_pid": 53060,
+    "worker_started_at": "2026-11-30T04:20:18.086543+00:00",
+    "heartbeat_at": "2026-11-30T04:20:18.201907+00:00",
+    "phase": "working",
+    "error_type": null
+  },
+  "heartbeat_age_seconds": 27.909087,
+  "config": {
+    "enabled": true,
+    "scan_interval_min": 20,
+    "auto_post_min_relevance": 50,
+    "max_post_age_hours": 48,
+    "author_cooldown_days": 14,
+    "posts_per_keyword": 10,
+    "vietnamese_only": true,
+    "top_level_only": true,
+    "telegram_review": false,
+    "search_top": true,
+    "min_reach": 0,
+    "own_posts_enabled": true,
+    "own_post_times": "11:45, 17:30, 20:15",
+    "followup_enabled": true,
+    "followup_max_per_day": 15,
+    "followup_lookback_hours": 48,
+    "quiet_hours": "00:30-06:30",
+    "max_searches_per_scan": 10,
+    "social_enabled": true,
+    "editorial_enabled": true,
+    "social_pilot_start": "2026-11-29T23:49:02.854543+07:00",
+    "social_pilot_end": "2026-12-06T23:49:02.854543+07:00",
+    "social_post_times": "11:45,17:30,20:15",
+    "social_originals_per_day": 3,
+    "social_openers_per_day": 3,
+    "social_continuations_per_day": 2,
+    "social_max_candidates_per_scan": 10,
+    "social_max_drafts_per_scan": 3,
+    "social_max_sources_per_scan": 4
+  },
+  "roles": {
+    "us28qt": {
+      "enabled": true,
+      "bots": [
+        "cashbot",
+        "ai_store"
+      ],
+      "max_per_day": 20,
+      "max_per_hour": 3,
+      "own_posts": true,
+      "dm": true,
+      "note": "PLAN-201 owner-enabled seven-day conversation/editorial pilot; shared reply caps20/24h3/1h, originals3/dayVN."
+    },
+    "anlinh": {
+      "enabled": false,
+      "bots": [
+        "ai_store"
+      ],
+      "max_per_day": 16,
+      "max_per_hour": 4,
+      "own_posts": false,
+      "dm": false,
+      "note": "24/11: @anlinh nhường cho Threads_Floor, worker cũ không mở profile này nữa"
+    }
+  },
+  "hashes": {
+    "app/features/threads/growth/acquisition.py": true,
+    "app/features/threads/growth/social_policy.py": true,
+    "app/features/threads/growth/config.py": true,
+    "app/features/threads/growth/cli.py": true,
+    "app/features/threads/growth/editorial.py": true,
+    "app/features/threads/growth/storage.py": true,
+    "app/features/threads/growth/router.py": true,
+    "app/features/threads/growth/evaluator.py": true,
+    "app/features/threads/growth/actions.py": true,
+    "app/features/threads/growth/scanner.py": true,
+    "app/features/threads/growth/public_actions.py": true,
+    "app/features/threads/growth/content.py": true,
+    "app/features/threads/growth/session.py": true,
+    "app/features/threads/growth/social_storage.py": true,
+    "app/features/threads/growth/floor_agent.py": true,
+    "app/features/threads/growth/dm_agent.py": true,
+    "app/features/threads/growth/notify.py": true,
+    "app/features/threads/growth/contextual.py": true,
+    "app/features/threads/growth/conversation.py": true,
+    "app/features/threads/growth/__init__.py": true,
+    "app/features/threads/growth/conversions.py": true,
+    "app/features/threads/growth/strategy_review.py": true,
+    "app/features/threads/growth/worker.py": true,
+    "app/features/threads/growth/search_strategy.py": true,
+    "app/features/threads/growth/voice.py": true,
+    "app/features/threads/growth/dm.py": true,
+    "app/features/threads/growth/catalog.py": true,
+    "app/features/threads/growth/customer_agents.py": true,
+    "app/features/threads/growth/browser.py": true,
+    "app/features/threads/growth/runner.py": true,
+    "app/features/threads/growth/capcut_supervisor.py": true,
+    "app/core/settings.py": true,
+    "tests/test_threads_growth.py": true,
+    "tests/test_threads_context_reader.py": true
+  },
+  "other_processes": {
+    "Maintenance": true,
+    "DB_Backup": true,
+    "Web_Dashboard": true,
+    "Studio_Heavy": true,
+    "Studio_Light": true,
+    "VieNeu_TTS": true,
+    "shopee-mcp": true,
+    "9Router_Gateway": true,
+    "CapCut_Agent_Supervisor": true
+  },
+  "unsettled_count": 0,
+  "action_counts": [],
+  "conversation_stages": [
+    {
+      "stage": "hold",
+      "count": 2,
+      "newest": "2026-11-29T23:58:24.467591+00:00"
+    }
+  ],
+  "row2622_unchanged": true,
+  "cycles": [],
+  "hold_reason_counts": {},
+  "logs": {
+    "/home/vu/toolsauto/logs/app.log": {
+      "continuous": true,
+      "delta_bytes": 1016,
+      "before": {
+        "size": 353049,
+        "inode": 20147
+      },
+      "after": {
+        "size": 354065,
+        "inode": 20147
+      },
+      "hold_markers": []
+    },
+    "/home/vu/toolsauto/logs/app.log.2026-11-29": {
+      "continuous": true,
+      "delta_bytes": 0,
+      "before": {
+        "size": 1870615,
+        "inode": 20175
+      },
+      "after": {
+        "size": 1870615,
+        "inode": 20175
+      },
+      "hold_markers": []
+    },
+    "/root/.pm2/logs/Threads-Growth-out.log": {
+      "continuous": true,
+      "delta_bytes": 279,
+      "before": {
+        "size": 3990586,
+        "inode": 42414
+      },
+      "after": {
+        "size": 3990865,
+        "inode": 42414
+      },
+      "hold_markers": []
+    },
+    "/root/.pm2/logs/Threads-Growth-error.log": {
+      "continuous": true,
+      "delta_bytes": 0,
+      "before": {
+        "size": 132066,
+        "inode": 43115
+      },
+      "after": {
+        "size": 132066,
+        "inode": 43115
+      },
+      "hold_markers": []
+    }
+  },
+  "stderr": {
+    "delta_bytes": 0,
+    "restart_interrupts": 0,
+    "tracebacks": 0,
+    "fatal_import_markers": []
+  }
+}

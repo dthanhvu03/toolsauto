@@ -1,0 +1,15 @@
+{
+  "changed_existing_definitions": [
+    "browser_fixture"
+  ],
+  "existing_assertions_preserved": true,
+  "fixture_adaptation": "Isolated driver.time namespace, fake pause advances bounded confirmation loop; NOW/FrozenDatetime unchanged; no real sleeps or network.",
+  "added_definitions": [
+    "test_guarded_reply_confirmation_waits_for_delayed_strict_native_proof",
+    "test_guarded_reply_confirmation_timeout_keeps_one_click_and_cross_lane_hold",
+    "test_guarded_reply_confirmation_final_strict_read_rejects_late_conflict",
+    "test_guarded_reply_confirmation_preserves_session_and_publish_errors",
+    "test_legacy_reply_without_proof_retains_composer_clear_shortcut"
+  ],
+  "test_sha256": "40fc954ffd755555c13b04850f3b5da3cb5b2ba5ed8336cd2a0d82a68f3a2d9b"
+}

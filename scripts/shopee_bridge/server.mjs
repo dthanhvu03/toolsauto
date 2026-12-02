@@ -4,7 +4,9 @@ import { performance } from 'node:perf_hooks';
 import { BridgeError, BrowserQueue } from './queue.mjs';
 import { positiveId } from './quote.mjs';
 
-const ROUTES = new Set(['/health', '/api/generate_shortlink', '/api/shop_vouchers', '/api/product_quote']);
+const ROUTES = new Set(['/health', '/api/generate_shortlink', '/api/shop_vouchers', '/api/product_quote', '/api/product_detail', '/api/product_reviews']);
+const BUYER_ROUTES = new Set(['/api/product_detail', '/api/product_reviews']);
+const REVIEW_FILTERS = new Set(['all', '5', '4', '3', '2', '1', 'with_comments', 'with_media']);
 const LOOPBACK = ['127.0.0.1', '::1'];
 const MAX_BODY = 8192;
 // Existing sale-relay/shortener origins. Never navigate these input URLs here;
@@ -68,6 +70,19 @@ async function readBody(req, remaining) {
   });
 }
 
+function reviewFilter(value) {
+  if (value === null || value === '') return 'all';
+  if (REVIEW_FILTERS.has(value)) return value;
+  throw new BridgeError('invalid_filter', 400);
+}
+
+function reviewPage(value) {
+  if (value === null || value === '') return 1;
+  const page = Number(value);
+  if (!Number.isInteger(page) || page < 1 || page > 10) throw new BridgeError('invalid_page', 400);
+  return page;
+}
+
 function shopeeUrl(value) {
   let url;
   try { url = new URL(value); } catch { throw new BridgeError('invalid_url', 400); }
@@ -113,19 +128,35 @@ export function createBridgeServer({ backend, allowedPeers = LOOPBACK, maxTimeou
       if (!['GET', 'POST'].includes(req.method) || req.method === 'POST' && url.pathname !== '/api/generate_shortlink') {
         throw new BridgeError('method_not_allowed', 405);
       }
+      const buyerRoute = BUYER_ROUTES.has(url.pathname);
+      const timeoutCap = buyerRoute ? 45000 : maxTimeoutMs;
       const requested = url.searchParams.get('timeout_ms');
-      const timeout = requested === null ? maxTimeoutMs : Number(requested);
-      if (!Number.isInteger(timeout) || timeout < 1 || timeout > maxTimeoutMs) throw new BridgeError('invalid_timeout', 400);
+      const timeout = requested === null ? (buyerRoute ? 30000 : maxTimeoutMs) : Number(requested);
+      if (!Number.isInteger(timeout) || timeout < 1 || timeout > timeoutCap) throw new BridgeError('invalid_timeout', 400);
       const remaining = () => Math.max(0, received + timeout - performance.now());
       const run = task => queue.run(task, remaining(), controller.signal);
       if (url.pathname === '/health') {
-        respond(res, 200, { status: 'ok', server: 'shopee-mcp', version: '0.3.0', implementation: 'toolsauto', quote_schema: 1 });
+        respond(res, 200, { status: 'ok', server: 'shopee-mcp', version: '0.3.0', implementation: 'toolsauto', quote_schema: 1, buyer_schema: 1 });
       } else if (url.pathname === '/api/product_quote') {
         const shopId = positiveId(url.searchParams.get('shop_id'));
         const itemId = positiveId(url.searchParams.get('item_id'));
         if (!shopId || !itemId) throw new BridgeError('invalid_identity', 400);
         const quote = await run(job => backend.quote({ shopId, itemId }, job));
         respond(res, 200, { success: true, quote });
+      } else if (url.pathname === '/api/product_detail') {
+        const shopId = positiveId(url.searchParams.get('shop_id'));
+        const itemId = positiveId(url.searchParams.get('item_id'));
+        if (!shopId || !itemId) throw new BridgeError('invalid_identity', 400);
+        const detail = await run(job => backend.productDetail({ shopId, itemId }, job));
+        respond(res, 200, { success: true, detail });
+      } else if (url.pathname === '/api/product_reviews') {
+        const shopId = positiveId(url.searchParams.get('shop_id'));
+        const itemId = positiveId(url.searchParams.get('item_id'));
+        if (!shopId || !itemId) throw new BridgeError('invalid_identity', 400);
+        const filter = reviewFilter(url.searchParams.get('filter'));
+        const page = reviewPage(url.searchParams.get('page'));
+        const reviews = await run(job => backend.productReviews({ shopId, itemId, filter, page }, job));
+        respond(res, 200, { success: true, reviews });
       } else if (url.pathname === '/api/generate_shortlink') {
         const body = req.method === 'POST' ? await readBody(req, remaining) : {};
         const target = shopeeUrl(body.url ?? url.searchParams.get('url'));
@@ -153,7 +184,7 @@ export function createBridgeServer({ backend, allowedPeers = LOOPBACK, maxTimeou
       res.off('close', disconnected);
     }
   });
-  server.requestTimeout = 25000;
+  server.requestTimeout = 50000;
   server.headersTimeout = 10000;
   return { server, async close() { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); await queue.close(); await backend.close(); } };
 }

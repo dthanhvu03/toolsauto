@@ -1,0 +1,29 @@
+COMMAND: ./venv/bin/python -B reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py tests/test_threads_growth.py tests/test_threads_editorial.py tests/test_threads_social_policy.py tests/test_threads_conversation.py tests/test_threads_social_config.py tests/test_customer_acquisition.py -q -p no:cacheprovider --tb=short
+........................................................................ [  9%]
+..................................................F..................... [ 18%]
+........................................................................ [ 27%]
+........................................................................ [ 36%]
+........................................................................ [ 45%]
+........................................................................ [ 54%]
+........................................................................ [ 63%]
+........................................................................ [ 72%]
+........................................................................ [ 81%]
+........................................................................ [ 91%]
+.......................................................................  [100%]
+=================================== FAILURES ===================================
+_______________________ test_checkpoint_safeguards_1411 ________________________
+tests/test_threads_growth.py:2160: in test_checkpoint_safeguards_1411
+    assert roles["us28qt"].bots == ("cashbot",)  # AI Store đã chuyển @anlinh
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: assert ('cashbot', 'ai_store') == ('cashbot',)
+E     
+E     Left contains one more item: 'ai_store'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_threads_growth.py::test_checkpoint_safeguards_1411 - Assert...
+1 failed, 790 passed in 61.08s (0:01:01)
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1
+
+PROCESS_EXIT=1
+ELAPSED_SECONDS=64.88

@@ -1,0 +1,36 @@
+{
+  "status": "software_verified_runtime_not_restarted",
+  "verified_at": "2026-11-28T09:45:20.289298+07:00",
+  "approved_scope_files": [
+    "reports/first-30k-20261125/morning_agents.py",
+    "reports/first-30k-20261125/morning_shift.py",
+    "reports/first-30k-20261125/continuous.py",
+    "tests/test_morning_shift.py",
+    "tests/test_first30k_continuous.py"
+  ],
+  "source_sha256": {
+    "reports/first-30k-20261125/morning_agents.py": "a1e4f7d5e6ffa07fec20edbdbe3981a0bab62473d68aaa8a0fae8fd70f888d14",
+    "reports/first-30k-20261125/morning_shift.py": "e9cf74b065f1ab4f545ecb4cadd539e4368a769b4e9e0e3ea2dce9d78cc38807",
+    "reports/first-30k-20261125/continuous.py": "031b471ec8f1dd8c4698df311943cc23c03250f4b305cb11fc0e52bbb3ea69f4",
+    "tests/test_morning_shift.py": "b6e9cb0d8c529f33744fc3dffe5d774abd0b8077cb68dacaa016f11fec55c5ee",
+    "tests/test_first30k_continuous.py": "d87020c3bbaf13f0ff50ff56e3e6befc91d2ca0a37c0f09c0602b45f949a6666"
+  },
+  "tests_passed": 335,
+  "duration_seconds": 10.88,
+  "socket_attempts": 0,
+  "ruff": "passed",
+  "ast_parse": "passed",
+  "scoped_whitespace": "passed",
+  "changes": {
+    "role_caps": {
+      "coordinator": 400,
+      "filter": 1200,
+      "classifier": 2400,
+      "action": 1400
+    },
+    "profile_owned_claim": "passed only by the default Morning claim path after live_handle verification",
+    "stale_ready": "only old draft phase is closed; intent, unknown, and unrecognized phases are preserved"
+  },
+  "no_runtime_application": true,
+  "no_public_action": true
+}

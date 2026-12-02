@@ -1,0 +1,18 @@
+--- before/app/features/threads/growth/runner.py
++++ app/features/threads/growth/runner.py
+@@ -114,6 +114,7 @@
+                 post_created_at=post.created_at.isoformat() if post.created_at else None,
+                 like_count=post.likes, reply_count=post.replies, author_followers=post.author_followers,
+                 reach=post.reach,
++                keyword=post.keyword or None,
+             )
+             logger.info("AI read thread %s: skip (%s)", post.thread_id, why)
+             return None
+@@ -168,6 +169,7 @@
+             reply_count=post.replies,
+             author_followers=post.author_followers,
+             reach=post.reach,
++            keyword=post.keyword or None,
+         )
+         logger.info(
+             "Ingested thread %s (ID=%s) for %s [Variant %s]%s",

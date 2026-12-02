@@ -23,3 +23,17 @@ PM2jlist before/after, `pm2 stop` hai tên chính xác, settings growth.enabled=
 -Fullreports/customer-agents/STOP-20261120.md vàstop-20261120.json. PLAN176/178/179 đãcóbannerownerstopped ưu tiênhơnchỉdẫnchạynềncũ; research126mẫu/nháp/history/queuegiữnguyên. Khôngđăng/DM/reply/like/AI/Shopeesync/commit/push hoặcchạyhướngmới.
 
 **Execution Done. Cần Claude Code verify + handoff.** Toàn bộ agent tăngtrưởng/lịchtựđộngcũđãhủy; khôngtựbậtlạitrướcchỉđạomới. Chiếnlượcmớichờchọn từresearch, khôngbịkhóabởireviewcũ.
+
+## Follow-up runtime drift and saved public-action evidence — 2026-11-25
+- Read-only PM2 inspection found Threads_Growth online as PID 1045046. Stopped only that process with pm2 stop Threads_Growth, then pm2 save; command output confirmed the process stopped. Final PM2: Threads_Growth stopped/PID 0/restarts 2; CapCut_Agent_Supervisor stopped/PID 0/restarts 0. A worker/supervisor process scan found 0 matching scripts.
+- The read-only settings audit showed growth.enabled=True, updated at epoch 1795484829 by cursor-store-offers-20261124, newer than the original stop proof. Under the owner instruction to clean the repo and honor the existing PLAN-185 stop, set the setting back to False via the existing settings API. Actual output: before growth.enabled=True; after growth.enabled=False. No business rows were changed.
+- The unplanned Threads_Floor process had already stopped. Its retained PM2 log has 32 distinct successful-reply permalink lines, without per-line timestamps. Read-only data/threads_growth.sqlite has 16 matching posted rows / 16 distinct reply URLs dated 2026-11-24 10:02:15Z–17:17:13Z; this narrower DB history does not account for every log line. Preserve logs, rows, source, and snapshots; do not infer outcomes for unrecorded entries.
+- Removed the stopped Threads_Floor process from the saved PM2 registry and removed only its app entry from ecosystem.config.js. Its source/test files and output logs remain in the worktree/runtime for audit; no reply, scan, AI call, restart, or customer action occurred in this follow-up. Final PM2 list and dump no longer contain Threads_Floor; both authorized growth processes remain stopped.
+
+### Final read-only verification — 2026-11-25
+- `pm2 list --no-color`: `Threads_Growth` stopped, PID 0, restarts 2; `CapCut_Agent_Supervisor` stopped, PID 0, restarts 0.
+- Parsed `/root/.pm2/dump.pm2`: both named processes have `status=stopped`; `Threads_Floor count: 0`.
+- `ecosystem.config.js`: `Threads_Floor refs: 0`.
+- Project venv settings API readback: `growth.enabled: False`.
+- The preserved `reports/customer-agents/status.json` is a runtime snapshot from the worker's prior heartbeat, not current process evidence. `STOP-20261120.md` records the final PM2/settings readback; no customer or business rows were modified.
+- The owner’s later repo-clean instruction authorized removal of the already-stopped, unplanned `Threads_Floor` launch entry only. Source, tests, SQLite rows, and logs remain preserved for scope/review; no other PM2 definition was changed.

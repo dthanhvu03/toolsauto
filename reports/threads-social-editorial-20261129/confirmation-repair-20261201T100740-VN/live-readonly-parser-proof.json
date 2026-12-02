@@ -1,0 +1,114 @@
+{
+  "mode": "Live read-only proof with reviewed _reply_observation implementation; no public send/approval/claim/outcome write",
+  "action_key": "opener:us28qt:DgXiUPGk9sd",
+  "started_at": "2026-12-01T03:10:31.222319+00:00",
+  "attempts": [
+    {
+      "url": "https://www.threads.com/@us28qt/post/DgY7NVWmDAi",
+      "observed_at": "2026-12-01T03:10:58.360328+00:00",
+      "reviewed_parser_matched": true
+    }
+  ],
+  "bounded_unknown_own_candidates": [
+    "https://www.threads.com/@us28qt/post/DgY7NVWmDAi"
+  ],
+  "reply_nodes": [
+    {
+      "code": "DgY7NVWmDAi",
+      "id": "4042241066590023714_66785638095",
+      "pk": "4042241066590023714",
+      "taken_at": 1796092707,
+      "user": {
+        "username": "us28qt",
+        "id": "66785638095",
+        "pk": "66785638095"
+      },
+      "caption": {
+        "text": "Một việc nhỏ thôi cũng có thể là hỏi nhau hôm nay đang cần gì, rồi chia nhau một phần cụ thể. Đỡ phải biến chuyện ai mệt hơn thành cuộc thi."
+      },
+      "text_post_app_info": {
+        "is_reply": true,
+        "reply_to_post_id": "4041850114775702301",
+        "reply_to_author": {
+          "profile_pic_url": "https://scontent.cdninstagram.com/v/t51.82787-19/728240450_18108608155838913_7971133066783844606_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=102&ig_cache_key=GEIRaCvBaYHkrlVAAP5oBZdKJ59ubmNDAQAB1501500j-ccb7-5&ccb=7-5&_nc_sid=43db74&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xNTAuQzMifQ%3D%3D&_nc_ohc=A8zund1LYfgQ7kNvwGv_TOp&_nc_oc=AdpHA5wxX8nZ2EMrrMbmn9B1b_Ktkh-PjVPiSWUC6c_0VbVt8oykyKDzdSzmMwEM6Mw&_nc_zt=24&_nc_ht=scontent.cdninstagram.com&_nc_gid=Q3_EjBABBsLdSRIyiZFavQ&_nc_ss=7b3a8&_nc_ct=RQosPBUCFQIAAAA&oh=00_AQWCEVvI5oeEjPb6aInUkC5VwozVIx4mGaPjLnSzNyRdnQ&oe=6B1400A0",
+          "username": "chuyen.nguoitruongthanh",
+          "id": "24971318912"
+        },
+        "root_post_author": {
+          "profile_pic_url": "https://scontent.cdninstagram.com/v/t51.82787-19/728240450_18108608155838913_7971133066783844606_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=102&ig_cache_key=GEIRaCvBaYHkrlVAAP5oBZdKJ59ubmNDAQAB1501500j-ccb7-5&ccb=7-5&_nc_sid=43db74&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xNTAuQzMifQ%3D%3D&_nc_ohc=A8zund1LYfgQ7kNvwGv_TOp&_nc_oc=AdpHA5wxX8nZ2EMrrMbmn9B1b_Ktkh-PjVPiSWUC6c_0VbVt8oykyKDzdSzmMwEM6Mw&_nc_zt=24&_nc_ht=scontent.cdninstagram.com&_nc_gid=Q3_EjBABBsLdSRIyiZFavQ&_nc_ss=7b3a8&_nc_ct=RQosPBUCFQIAAAA&oh=00_AQWCEVvI5oeEjPb6aInUkC5VwozVIx4mGaPjLnSzNyRdnQ&oe=6B1400A0",
+          "id": "24971318912",
+          "username": "chuyen.nguoitruongthanh",
+          "pk": "24971318912"
+        }
+      }
+    }
+  ],
+  "parent_nodes": [
+    {
+      "code": "DgXiUPGk9sd",
+      "id": "4041850114775702301_24971318912",
+      "pk": "4041850114775702301",
+      "taken_at": 1796046133,
+      "user": {
+        "username": "chuyen.nguoitruongthanh",
+        "id": "24971318912",
+        "pk": "24971318912"
+      },
+      "caption": {
+        "text": "Có một điều dễ bị quên trong hôn nhân: người đi làm bên ngoài cần được nghỉ, nhưng người ở nhà chăm con cũng không phải đang nghỉ ngơi. Nếu cả hai đều mệt, có lẽ điều cần thiết nhất không phải phân định ai vất vả hơn, mà là cùng nhau bắt đầu từ một việc nhỏ."
+      },
+      "text_post_app_info": {
+        "is_reply": false,
+        "reply_to_post_id": null,
+        "reply_level": 0,
+        "reply_to_author": null,
+        "root_post_author": null
+      }
+    }
+  ],
+  "parser_observation": {
+    "author": "us28qt",
+    "content": "Một việc nhỏ thôi cũng có thể là hỏi nhau hôm nay đang cần gì, rồi chia nhau một phần cụ thể. Đỡ phải biến chuyện ai mệt hơn thành cuộc thi.",
+    "thread_id": "DgY7NVWmDAi",
+    "post_url": "https://www.threads.com/@us28qt/post/DgY7NVWmDAi",
+    "parent_code": "DgXiUPGk9sd",
+    "parent_source": "reply_relation",
+    "is_original": false,
+    "observed_at": "2026-12-01T03:10:58.499482+00:00"
+  },
+  "canonical_observation": {
+    "author": "us28qt",
+    "content": "Một việc nhỏ thôi cũng có thể là hỏi nhau hôm nay đang cần gì, rồi chia nhau một phần cụ thể. Đỡ phải biến chuyện ai mệt hơn thành cuộc thi.",
+    "thread_id": "DgY7NVWmDAi",
+    "post_url": "https://www.threads.com/@us28qt/post/DgY7NVWmDAi",
+    "parent_code": "DgXiUPGk9sd",
+    "parent_source": "reply_relation",
+    "is_original": false,
+    "observed_at": "2026-12-01T03:10:58.499482+00:00",
+    "submit_attempted": true,
+    "submitted_at": "2026-12-01T02:38:26.038135+00:00",
+    "created_at": "2026-12-01T02:38:27+00:00",
+    "source": "fresh_page_payload"
+  },
+  "canonical_proof": {
+    "verified": true,
+    "action_key": "opener:us28qt:DgXiUPGk9sd",
+    "account": "us28qt",
+    "draft_sha256": "bfaea03f5db83ed75be669339c34f40b10fb76365ed5e5f2baeb14902a34cd20",
+    "submitted_at": "2026-12-01T02:38:26.038135+00:00",
+    "parent_thread": "DgXiUPGk9sd",
+    "is_original": false,
+    "url": "https://www.threads.com/@us28qt/post/DgY7NVWmDAi",
+    "thread_id": "DgY7NVWmDAi",
+    "observed_at": "2026-12-01T03:10:58.499482+00:00",
+    "author": "us28qt",
+    "content": "Một việc nhỏ thôi cũng có thể là hỏi nhau hôm nay đang cần gì, rồi chia nhau một phần cụ thể. Đỡ phải biến chuyện ai mệt hơn thành cuộc thi.",
+    "parent_code": "DgXiUPGk9sd",
+    "parent_source": "reply_relation"
+  },
+  "both_canonical_validators_pass": true,
+  "native_created_at": "2026-12-01T02:38:27+00:00",
+  "completed_at": "2026-12-01T03:10:59.338350+00:00",
+  "profile_unlocked": true,
+  "action_unchanged": true
+}

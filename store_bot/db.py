@@ -18,6 +18,9 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from store_bot.stars_ledger import SCHEMA as STARS_SCHEMA
+from store_bot.stars_ledger import finish_reconciliation, reconciliation_cost, vendor_hold
+
 logger = logging.getLogger("store_bot")
 
 SCHEMA = """
@@ -266,6 +269,7 @@ class Order:
     note: str | None = None
     waiting_funds: bool = False
     upstream_order_id: str | None = None  # mã đơn FatCat trả về (vd DH5FG3NW) — khách đưa mã này khi khiếu nại
+    client_ref: str | None = None
 
 
 @dataclass(frozen=True)
@@ -340,9 +344,11 @@ class StoreRepository:
             conn.close()
 
     @contextmanager
-    def _tx(self) -> Iterator[sqlite3.Connection]:
+    def _tx(self, *, busy_timeout_ms: int | None = None) -> Iterator[sqlite3.Connection]:
         conn = self._connect()
         try:
+            if busy_timeout_ms is not None:
+                conn.execute(f"PRAGMA busy_timeout = {max(0, min(int(busy_timeout_ms), 15000))}")
             conn.execute("BEGIN IMMEDIATE")
             try:
                 yield conn
@@ -357,7 +363,7 @@ class StoreRepository:
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         with self._read() as conn:
             conn.execute("PRAGMA journal_mode = WAL")
-            conn.executescript(SCHEMA)
+            conn.executescript(SCHEMA + STARS_SCHEMA)
             for table, columns in ADDED_COLUMNS.items():
                 have = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
                 for column, ddl in columns.items():
@@ -558,6 +564,8 @@ class StoreRepository:
                 raise StoreError("product_blocked")
             if product.stock < quantity:
                 raise StoreError("out_of_stock", available=product.stock)
+            if product.upstream_id is not None and vendor_hold(conn):
+                raise StoreError("vendor_reserved")
             funds = _upstream_funds(conn) if product.upstream_id is not None and product.cost else None
             # Ví FatCat không đủ nhập: vẫn bán, nhưng giữ đơn chờ admin nạp ví — không gọi FatCat để khỏi bị 402
             # rồi hoàn tiền bắt khách mua lại (sự cố 04/11 đơn #2 #3).
@@ -618,6 +626,19 @@ class StoreRepository:
             ).fetchone()
         return (row[0], row[1], row[2]) if row else None
 
+    def note_upstream_order(self, order_id: int, upstream_order_id: str | None) -> None:
+        """Ghi mã đơn FatCat khi nguồn đã cấp mã nhưng hàng chưa về đủ. Không đổi trạng thái, không ghi account."""
+        if not isinstance(upstream_order_id, str) or not upstream_order_id.strip():
+            return
+        code = upstream_order_id.strip()
+        with self._tx() as conn:
+            conn.execute(
+                """UPDATE orders SET upstream_order_id = ?, updated_at = ?
+                   WHERE id = ? AND status = 'pending'
+                     AND (upstream_order_id IS NULL OR upstream_order_id = ?)""",
+                (code, utcnow(), order_id, code),
+            )
+
     def pending_upstream_orders(self, older_than_sec: int) -> list[int]:
         cutoff = (datetime.now(timezone.utc) - timedelta(seconds=older_than_sec)).isoformat(timespec="seconds")
         with self._read() as conn:
@@ -676,6 +697,8 @@ class StoreRepository:
         if not self.waiting_summary()[0]:
             return released  # không giữ khoá ghi mỗi 10 giây khi chẳng có đơn chờ
         with self._tx() as conn:
+            if vendor_hold(conn):
+                return []
             funds = _upstream_funds(conn)
             if funds is None:
                 return []
@@ -872,11 +895,24 @@ class StoreRepository:
             ).fetchall()
         return [_order(row) for row in rows]
 
+    def list_source_orders(self, user_id: int, source: str, limit: int) -> list[Order]:
+        """Đơn mới nhất của một nguồn, kèm hàng đã giao. Dùng cho đối tác lấy lại đơn khi mất phản hồi."""
+        with self._read() as conn:
+            rows = conn.execute(
+                "SELECT id FROM orders WHERE user_id = ? AND source = ? ORDER BY id DESC LIMIT ?",
+                (user_id, source, limit),
+            ).fetchall()
+            return [_load_order(conn, row["id"]) for row in rows]
+
     # ---------- topups ----------
 
     def create_topup(self, user_id: int, amount: int, product_id: int | None = None,
                      quantity: int | None = None, unit_price: int | None = None) -> Topup:
         with self._tx() as conn:
+            if product_id is not None:
+                product = conn.execute("SELECT upstream_id FROM products WHERE id=?", (product_id,)).fetchone()
+                if product and product['upstream_id'] is not None and vendor_hold(conn):
+                    raise StoreError("vendor_reserved")
             for _ in range(10):
                 code = "NAP" + "".join(secrets.choice(_CODE_ALPHABET) for _ in range(6))
                 try:
@@ -1222,19 +1258,25 @@ class StoreRepository:
         trạng thái trong FUNDS_QUIET_SEC giây (tránh tính đơn FatCat đã trừ mà bot chưa ghi). Lệch nhỏ cộng dồn.
         Lần đầu chỉ đặt mốc. Trả id dòng sổ vốn vừa ghi, hoặc None."""
         read_iso = read_at.astimezone(timezone.utc).isoformat(timespec="seconds")
+        snapshot_iso = read_at.astimezone(timezone.utc).isoformat()
         with self._tx() as conn:
+            stars_cost = reconciliation_cost(conn, snapshot_iso)
+            if stars_cost is None:
+                return None  # Unresolved XTR exposure must not become phantom capital.
             row = conn.execute("SELECT value FROM state WHERE key = ?", (FUNDS_BASE_KEY,)).fetchone()
             base = json.loads(row["value"]) if row else None
 
             def save(expected: int) -> None:
                 conn.execute(
                     "INSERT INTO state(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                    (FUNDS_BASE_KEY, json.dumps({"balance": expected, "at": read_iso})))
+                    (FUNDS_BASE_KEY, json.dumps({"balance": expected, "at": read_iso,
+                                                "snapshot_started_at": snapshot_iso})))
 
             if base is None:
                 save(balance)
+                finish_reconciliation(conn, snapshot_iso)
                 return None
-            if read_iso < base["at"]:
+            if read_at < datetime.fromisoformat(base.get("snapshot_started_at", base["at"])):
                 return None  # số đọc cũ hơn mốc (tiến trình kia vừa đối chiếu)
             quiet_from = (read_at - timedelta(seconds=FUNDS_QUIET_SEC)).astimezone(timezone.utc).isoformat(
                 timespec="seconds")
@@ -1247,7 +1289,7 @@ class StoreRepository:
                 f"""SELECT SUM(COALESCE(o.unit_cost, 0) * {_SOLD_SQL}) FROM orders o
                     WHERE o.status IN ('done', 'partial') AND o.updated_at >= ? AND o.updated_at <= ?""",
                 (base["at"], read_iso)).fetchone()[0] or 0)
-            expected = int(base["balance"]) - bot_cost
+            expected = int(base["balance"]) - bot_cost - stars_cost
             delta = balance - expected
             capital_id = None
             if abs(delta) >= FUNDS_MIN_DELTA:
@@ -1258,6 +1300,7 @@ class StoreRepository:
                     (delta, note, AUTO_CAPITAL_BY, read_iso)).lastrowid)
                 expected = balance
             save(expected)
+            finish_reconciliation(conn, snapshot_iso)
             return capital_id
 
     def auto_capital_after(self, last_id: int) -> list[dict]:
@@ -1434,7 +1477,8 @@ def _order(row: sqlite3.Row, **extra) -> Order:
                  row["unit_price"], row["total"], row["source"], row["created_at"], status=row["status"],
                  refunded=row["refunded"], note=row["note"],
                  waiting_funds=bool(row["waiting_funds"]) if "waiting_funds" in row.keys() else False,
-                 upstream_order_id=row["upstream_order_id"] if "upstream_order_id" in row.keys() else None, **extra)
+                 upstream_order_id=row["upstream_order_id"] if "upstream_order_id" in row.keys() else None,
+                 client_ref=row["client_ref"] if "client_ref" in row.keys() else None, **extra)
 
 
 def _load_order(conn: sqlite3.Connection, order_id: int, replayed: bool = False) -> Order:

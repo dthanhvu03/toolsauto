@@ -1,0 +1,403 @@
+--- phase1B-before/app/features/threads/growth/browser.py
++++ app/features/threads/growth/browser.py
+@@ -8,16 +8,21 @@
+ 
+ from __future__ import annotations
+ 
++import hashlib
+ import json
+ import logging
+ import random
+ import re
+ import time
++from dataclasses import asdict, replace
+ from datetime import datetime, timezone
+ from typing import Any, Callable, Iterable, List, Optional
++from urllib.parse import urlsplit
+ 
+ from app.features.threads.adapter import ThreadsAdapter, ThreadsSessionInvalidError
+-from app.features.threads.growth.scanner import THREADS_HOST, ScannedPost, ThreadsScanner
++from app.features.threads.growth.scanner import (
++    THREADS_HOST, ScannedPost, ThreadContext, ThreadContextTurn, ThreadsScanner,
++)
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -88,6 +93,89 @@
+         return max(int(value or 0), 0)
+     except (TypeError, ValueError):
+         return 0
++
++
++_CONTEXT_ID = re.compile(r"[A-Za-z0-9_-]{1,80}")
++_PARENT_KEYS = ("reply_to_post", "replied_to_post", "reply_to_id", "reply_to_media_id")
++_ROOT_KEYS = ("root_post", "root_thread", "thread_root", "root_post_id", "root_thread_id")
++
++
++def _relation_refs(node: dict, keys: tuple[str, ...]) -> tuple[str, ...]:
++    info = node.get("text_post_app_info")
++    owners = (node, info if isinstance(info, dict) else {})
++    refs = []
++    for owner in owners:
++        for key in keys:
++            value = owner.get(key)
++            values = [value.get("code") or value.get("id") or value.get("pk")] if isinstance(value, dict) else [value]
++            for ref in values:
++                if isinstance(ref, (str, int)) and not isinstance(ref, bool) and _CONTEXT_ID.fullmatch(str(ref)):
++                    if str(ref) not in refs:
++                        refs.append(str(ref))
++    return tuple(refs)
++
++
++def _media_context_signature(node: dict) -> Optional[str]:
++    metadata = {key: node[key] for key in ("image_versions2", "video_versions", "carousel_media", "media_type") if key in node}
++    if not metadata:
++        return None
++    stack, count, characters = [(metadata, 0)], 0, 0
++    while stack:
++        value, depth = stack.pop()
++        count += 1
++        if count > 1024 or depth > 12:
++            return None
++        if isinstance(value, dict):
++            if len(value) > 1024 - count or any(not isinstance(key, str) for key in value):
++                return None
++            characters += sum(len(key) for key in value)
++            stack.extend((item, depth + 1) for item in value.values())
++        elif isinstance(value, (list, tuple)):
++            if len(value) > 1024 - count:
++                return None
++            stack.extend((item, depth + 1) for item in value)
++        elif isinstance(value, str):
++            characters += len(value)
++        elif value is not None and type(value) not in (bool, int, float):
++            return None
++        if characters > 16000:
++            return None
++    try:
++        encoded = json.dumps(metadata, ensure_ascii=False, sort_keys=True, allow_nan=False)
++    except (ValueError, TypeError, RecursionError):
++        return None
++    return hashlib.sha256(encoded.encode()).hexdigest()
++
++
++def _post_context_fields(node: dict) -> dict:
++    info = node.get("text_post_app_info")
++    info = info if isinstance(info, dict) else {}
++    signals = []
++    for key in ("video_versions", "carousel_media"):
++        if isinstance(node.get(key), list):
++            signals.append(bool(node[key]))
++    images = node.get("image_versions2")
++    if isinstance(images, dict) and isinstance(images.get("candidates"), list):
++        signals.append(bool(images["candidates"]))
++    if type(node.get("media_type")) is int and node["media_type"] in (1, 2, 8):
++        signals.append(True)
++    elif type(node.get("media_type")) is int and node["media_type"] == 19:
++        signals.append(False)
++    presence = True if any(signals) else (False if signals else None)
++    parent_refs, root_refs = _relation_refs(node, _PARENT_KEYS), _relation_refs(node, _ROOT_KEYS)
++    parent = parent_refs[0] if len(parent_refs) == 1 and not parent_refs[0].isdigit() else None
++    root = root_refs[0] if len(root_refs) == 1 and not root_refs[0].isdigit() else None
++    if info.get("is_reply") is False and not parent_refs:
++        root = str(node.get("code") or "") or None
++    to_author = info.get("reply_to_author")
++    to_author = to_author.get("username") if isinstance(to_author, dict) else None
++    return {
++        "media_presence": presence,
++        "media_understanding": "unread" if presence else ("not_applicable" if presence is False else "unknown"),
++        "media_context_sha256": _media_context_signature(node),
++        "parent_thread_id": parent, "root_thread_id": root,
++        "reply_to_author": to_author.lower().lstrip("@") if isinstance(to_author, str) else None,
++    }
+ 
+ 
+ def posts_from_payload(payload: Any, keyword: str, keep_closed: bool = False) -> List[ScannedPost]:
+@@ -121,6 +209,7 @@
+                         likes=_int(node.get("like_count")),
+                         replies=_int(info.get("direct_reply_count")),
+                         author_followers=_int(user.get("follower_count")),
++                        **_post_context_fields(node),
+                     )
+             for v in node.values():
+                 visit(v)
+@@ -216,6 +305,7 @@
+                     found[code] = ScannedPost(
+                         thread_id=code, post_url=f"{THREADS_HOST}/@{author}/post/{code}", author=author,
+                         content=str(text), keyword="", created_at=_as_dt(node.get("taken_at")), is_reply=True,
++                        **_post_context_fields(node),
+                     )
+             for v in node.values():
+                 visit(v)
+@@ -225,6 +315,230 @@
+ 
+     visit(payload)
+     return list(found.values())
++
++
++CONTEXT_MAX_NODES = 12000
++CONTEXT_MAX_POSTS = 128
++CONTEXT_MAX_CHARS = 16000
++
++
++def _context_url(url: str) -> Optional[tuple[str, str, str]]:
++    if not isinstance(url, str):
++        return None
++    try:
++        parts = urlsplit(url)
++        valid = (parts.scheme == "https" and parts.hostname in
++                 {"threads.com", "www.threads.com", "threads.net", "www.threads.net"}
++                 and parts.port in (None, 443) and not parts.username and not parts.password)
++    except ValueError:
++        return None
++    match = re.fullmatch(r"/@([A-Za-z0-9._]+)/post/([A-Za-z0-9_-]{1,80})/?", parts.path)
++    if not valid or not match:
++        return None
++    author, code = match.groups()
++    return f"{THREADS_HOST}/@{author}/post/{code}", author.lower(), code
++
++
++def _context_snapshot(status: str, reason: str, url: str, own_handle: Optional[str], **values) -> ThreadContext:
++    context = ThreadContext(status, reason, url, own_handle=own_handle,
++                            observed_at=datetime.now(timezone.utc), **values)
++    payload = asdict(context)
++    payload.pop("observed_at")
++    payload.pop("context_hash")
++    digest = hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True,
++                                      default=lambda value: value.isoformat()).encode()).hexdigest()
++    return replace(context, context_hash=digest)
++
++
++def thread_context_from_payloads(
++    payloads: list[Any], post_url: str, *, own_handle: Optional[str] = None,
++    focus_thread_id: Optional[str] = None, expected_root_id: Optional[str] = None,
++    max_turns: int = 6, max_nodes: int = CONTEXT_MAX_NODES,
++) -> ThreadContext:
++    """Resolve a bounded visible branch; missing identity, topology or order never becomes complete.
++
++    The root is separate from at most six oldest-to-newest selected turns. A bounded
++    snapshot is not the entire server-side conversation, and never interprets media.
++    """
++    parsed = _context_url(post_url)
++    own = own_handle.lower().lstrip("@") if isinstance(own_handle, str) else None
++    if parsed is None:
++        return _context_snapshot("held", "invalid_context_url", "", own)
++    url, url_author, url_code = parsed
++    if type(max_turns) is not int or not 1 <= max_turns <= 6 or type(max_nodes) is not int or not 1 <= max_nodes <= CONTEXT_MAX_NODES:
++        return _context_snapshot("held", "invalid_context_bounds", url, own)
++    if any(value is not None and (not isinstance(value, str) or not _CONTEXT_ID.fullmatch(value))
++           for value in (focus_thread_id, expected_root_id)):
++        return _context_snapshot("held", "invalid_context_identity", url, own)
++    if not isinstance(payloads, (list, tuple)) or len(payloads) > 16:
++        return _context_snapshot("held", "context_budget_exceeded", url, own)
++    stack, visited, records, aliases, direct = [(item, 0) for item in payloads], 0, {}, {}, set()
++    while stack:
++        node, depth = stack.pop()
++        visited += 1
++        if visited > max_nodes or depth > 40:
++            return _context_snapshot("held", "context_budget_exceeded", url, own)
++        if isinstance(node, dict):
++            user, caption, code = node.get("user"), node.get("caption"), node.get("code")
++            if (isinstance(code, str) and _CONTEXT_ID.fullmatch(code) and isinstance(user, dict)
++                    and isinstance(user.get("username"), str) and user["username"]
++                    and isinstance(caption, dict) and isinstance(caption.get("text"), str) and caption["text"]):
++                info = node.get("text_post_app_info")
++                info = info if isinstance(info, dict) else {}
++                flat_info = {key: info.get(key) if type(info.get(key)) is bool else None
++                             for key in ("is_reply", "has_viewer_replied", "can_reply")}
++                reply_author = info.get("reply_to_author")
++                if isinstance(reply_author, dict) and isinstance(reply_author.get("username"), str):
++                    flat_info["reply_to_author"] = {"username": reply_author["username"]}
++                taken_at = node.get("taken_at")
++                flat = {"code": code, "user": {"username": user["username"]},
++                        "caption": {"text": caption["text"]},
++                        "taken_at": taken_at if type(taken_at) in (str, int, float) else None,
++                        "text_post_app_info": flat_info}
++                post = replace(posts_from_payload(flat, "context", keep_closed=True)[0], **_post_context_fields(node))
++                previous = records.get(code)
++                parents, roots = _relation_refs(node, _PARENT_KEYS), _relation_refs(node, _ROOT_KEYS)
++                kind = info.get("is_reply") if type(info.get("is_reply")) is bool else None
++                if len(post.content) > CONTEXT_MAX_CHARS:
++                    return _context_snapshot("held", "context_text_budget_exceeded", url, own)
++                if post.media_presence is True and post.media_context_sha256 is None:
++                    return _context_snapshot("held", "media_metadata_unavailable", url, own)
++                if previous:
++                    old = previous["post"]
++                    if (old.author.lower(), old.content) != (post.author.lower(), post.content):
++                        return _context_snapshot("ambiguous", "conflicting_post_identity", url, own)
++                    if kind is not None and previous["kind"] is not None and kind != previous["kind"]:
++                        return _context_snapshot("ambiguous", "conflicting_post_kind", url, own)
++                    if old.media_context_sha256 and post.media_context_sha256 and old.media_context_sha256 != post.media_context_sha256:
++                        return _context_snapshot("ambiguous", "media_changed_during_read", url, own)
++                    if post.media_context_sha256 is None:
++                        post = replace(post, media_context_sha256=old.media_context_sha256)
++                    parents = tuple(dict.fromkeys((*previous["parents"], *parents)))
++                    roots = tuple(dict.fromkeys((*previous["roots"], *roots)))
++                    kind = kind if kind is not None else previous["kind"]
++                    if old.media_presence is True or post.media_presence is True:
++                        post = replace(post, media_presence=True, media_understanding="unread")
++                    elif post.media_presence is None:
++                        post = replace(post, media_presence=old.media_presence, media_understanding=old.media_understanding)
++                    if post.created_at is None:
++                        post = replace(post, created_at=old.created_at)
++                records[code] = {"post": post, "parents": parents, "roots": roots, "kind": kind}
++                direct.update(item.thread_id for item in replies_to_me(flat, own or ""))
++                for raw in (code, node.get("id"), node.get("pk")):
++                    if isinstance(raw, (str, int)) and not isinstance(raw, bool) and _CONTEXT_ID.fullmatch(str(raw)):
++                        if str(raw) in aliases and aliases[str(raw)] != code:
++                            return _context_snapshot("ambiguous", "conflicting_native_identity", url, own)
++                        aliases[str(raw)] = code
++                if len(records) > CONTEXT_MAX_POSTS:
++                    return _context_snapshot("held", "context_budget_exceeded", url, own)
++            values = list(node.values())
++        elif isinstance(node, (list, tuple)):
++            values = node
++        else:
++            continue
++        if len(values) > max_nodes - visited:
++            return _context_snapshot("held", "context_budget_exceeded", url, own)
++        stack.extend((value, depth + 1) for value in values)
++    if url_code not in records:
++        return _context_snapshot("held", "target_unavailable", url, own)
++    if records[url_code]["post"].author.lower() != url_author:
++        return _context_snapshot("ambiguous", "target_identity_mismatch", url, own)
++    focus = focus_thread_id or url_code
++    if focus not in records:
++        return _context_snapshot("held", "focus_unavailable", url, own)
++
++    def chain(code):
++        path, seen = [], set()
++        while code:
++            if code in seen:
++                return None, "parent_cycle"
++            if code not in records:
++                return None, "parent_unavailable"
++            seen.add(code)
++            path.append(code)
++            item = records[code]
++            resolved = {aliases.get(ref) for ref in item["parents"]}
++            if None in resolved:
++                return None, "parent_unavailable"
++            if len(resolved) > 1 or (resolved and item["kind"] is False):
++                return None, "parent_ambiguous"
++            if not resolved:
++                if item["kind"] is True:
++                    return None, "parent_unavailable"
++                roots = {aliases.get(ref) for ref in item["roots"]}
++                if item["kind"] is not False and roots != {code}:
++                    return None, "root_kind_unknown"
++                return path, ""
++            code = next(iter(resolved))
++        return None, "root_unavailable"
++
++    path, reason = chain(focus)
++    target = records[focus]["post"]
++    if path is None:
++        return _context_snapshot("ambiguous" if reason in {"parent_cycle", "parent_ambiguous"} else "held",
++                                 reason, url, own, target=target)
++    root_id = path[-1]
++    if url_code not in path or (expected_root_id is not None and expected_root_id != root_id):
++        return _context_snapshot("ambiguous", "root_or_branch_mismatch", url, own, target=target)
++    related, paths = set(path[:-1]), {focus: path}
++    for code, item in records.items():
++        candidate, why = chain(code)
++        roots = {aliases.get(ref) for ref in item["roots"]}
++        if candidate is None:
++            if (root_id in roots or any(aliases.get(ref) in related | {root_id} for ref in item["parents"])
++                    or code in direct):
++                return _context_snapshot("ambiguous", why, url, own, target=target)
++            continue
++        if candidate[-1] != root_id:
++            continue
++        if roots and roots != {root_id}:
++            return _context_snapshot("ambiguous", "root_relation_mismatch", url, own, target=target)
++        if focus_thread_id is None and url_code in candidate:
++            related.add(code)
++            paths[code] = candidate
++    related.discard(root_id)
++    parents = {code: paths.get(code, chain(code)[0])[1] for code in related}
++    ordered, basis = [], "parent_chain"
++    while len(ordered) < len(related):
++        available = [code for code in related - set(ordered) if parents[code] == root_id or parents[code] in ordered]
++        if not available:
++            return _context_snapshot("ambiguous", "turn_order_ambiguous", url, own, target=target)
++        if len(available) > 1:
++            stamps = [records[code]["post"].created_at for code in available]
++            if any(stamp is None or stamp.utcoffset() is None for stamp in stamps) or len(set(stamps)) != len(stamps):
++                return _context_snapshot("ambiguous", "turn_order_ambiguous", url, own, target=target)
++            available.sort(key=lambda code: records[code]["post"].created_at)
++            basis = "parent_chain_and_timestamp"
++        code = available[0]
++        post, parent = records[code]["post"], records[parents[code]]["post"]
++        if post.reply_to_author and post.reply_to_author != parent.author.lower():
++            return _context_snapshot("ambiguous", "parent_author_mismatch", url, own, target=target)
++        if (post.created_at and parent.created_at and post.created_at.utcoffset() is not None
++                and parent.created_at.utcoffset() is not None and post.created_at < parent.created_at):
++            return _context_snapshot("ambiguous", "turn_time_conflict", url, own, target=target)
++        ordered.append(code)
++    root = replace(records[root_id]["post"], root_thread_id=root_id, parent_thread_id=None)
++    chosen, truncated = ordered[-max_turns:], len(ordered) > max_turns
++    posts = {root_id: root}
++    for code in set(chosen) | {focus} | ({path[1]} if len(path) > 1 else set()):
++        posts[code] = replace(records[code]["post"], root_thread_id=root_id,
++                              parent_thread_id=chain(code)[0][1] if code != root_id else None)
++    turns = []
++    for order, code in enumerate(chosen):
++        post, parent_post = posts[code], records[parents[code]]["post"]
++        role = "self" if own and post.author.lower() == own else ("root_author" if post.author.lower() == root.author.lower() else "other")
++        turns.append(ThreadContextTurn(post, role, parents[code], order,
++                     bool(own and post.author.lower() == own and parent_post.author.lower() == own),
++                     post.author.lower() == parent_post.author.lower(), code in direct or bool(own and parent_post.author.lower() == own)))
++    selected = [root, *[turn.post for turn in turns]]
++    if sum(len(post.content) for post in selected) > CONTEXT_MAX_CHARS:
++        return _context_snapshot("held", "context_text_budget_exceeded", url, own)
++    presence = True if any(post.media_presence is True for post in selected) else (
++        False if all(post.media_presence is False for post in selected) else None)
++    return _context_snapshot("complete", "bounded_visible_context", url, own, root=root, target=posts[focus],
++                             parent=posts.get(path[1]) if len(path) > 1 else None, turns=tuple(turns),
++                             order_basis=basis, truncated=truncated, media_presence=presence,
++                             media_understanding="unread" if presence else ("not_applicable" if presence is False else "unknown"))
+ 
+ 
+ class GrowthBrowser:
+@@ -380,6 +694,40 @@
+         ]
+         logger.info("growth.feed → %d bài", len(result))
+         return result[:limit]
++
++    def read_thread_context(
++        self, post_url: str, *, own_handle: Optional[str] = None,
++        focus_thread_id: Optional[str] = None, expected_root_id: Optional[str] = None,
++        max_turns: int = 6,
++    ) -> ThreadContext:
++        """Read one canonical page in the existing session; never open media or send.
++
++        Complete describes only the bounded visible text branch. Callers must still
++        check topic/fact policy and media dependency, and reread before publication.
++        """
++        parsed = _context_url(post_url)
++        own = own_handle if own_handle is not None else self.own_handle()
++        if parsed is None:
++            return _context_snapshot("held", "invalid_context_url", "", own)
++        if type(max_turns) is not int or not 1 <= max_turns <= 6:
++            return _context_snapshot("held", "invalid_context_bounds", parsed[0], own)
++        url = parsed[0]
++        self._payloads.clear()
++        try:
++            self.page.goto(url, wait_until="domcontentloaded", timeout=60000)
++            self._pause(3.0, 5.0)
++            self._check_session()
++            actual = _context_url(self.page.url)
++            if actual is None or actual[1:] != parsed[1:]:
++                return _context_snapshot("held", "context_redirected", url, own)
++            payloads = [*self._embedded_payloads(wide=True, strict=True), *self._payloads]
++        except ThreadsSessionInvalidError:
++            raise
++        except Exception:
++            return _context_snapshot("held", "context_read_error", url, own)
++        return thread_context_from_payloads(payloads, url, own_handle=own,
++                                            focus_thread_id=focus_thread_id,
++                                            expected_root_id=expected_root_id, max_turns=max_turns)
+ 
+     # ── trả lời lại / bài riêng (PLAN-159) ─────────────────────
+     def replies_to_me(self, reply_url: str) -> List[ScannedPost]:

@@ -1,0 +1,23 @@
+COMMAND=venv/bin/ruff check app/features/threads/growth/scanner.py app/features/threads/growth/browser.py tests/test_threads_context_reader.py --select F,E9
+F401 [*] `datetime.datetime` imported but unused
+ --> tests/test_threads_context_reader.py:5:22
+  |
+3 | import json
+4 | from copy import deepcopy
+5 | from datetime import datetime, timezone
+  |                      ^^^^^^^^
+6 |
+7 | import pytest
+  |
+help: Remove unused import: `datetime.datetime`
+  |
+4 | from copy import deepcopy
+  - from datetime import datetime, timezone
+5 + from datetime import timezone
+6 |
+  |
+
+Found 1 error.
+[*] 1 fixable with the `--fix` option.
+
+EXIT=1

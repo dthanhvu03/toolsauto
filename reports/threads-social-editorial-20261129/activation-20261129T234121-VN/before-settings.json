@@ -1,0 +1,13 @@
+{
+  "growth.social_post_times": null,
+  "growth.social_originals_per_day": null,
+  "growth.social_openers_per_day": null,
+  "growth.social_continuations_per_day": null,
+  "growth.social_max_candidates_per_scan": null,
+  "growth.social_max_drafts_per_scan": null,
+  "growth.social_max_sources_per_scan": null,
+  "growth.social_pilot_start": null,
+  "growth.social_pilot_end": null,
+  "growth.social_enabled": null,
+  "growth.editorial_enabled": null
+}

@@ -1,0 +1,21 @@
+{
+  "exit_code": 0,
+  "duration_seconds": 16.45,
+  "socket_connection_attempts": 0,
+  "pytest_args": [
+    "tests/test_morning_shift.py",
+    "tests/test_threads_growth.py",
+    "tests/test_first30k_continuous.py",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--tb=short"
+  ],
+  "ast_parse": "passed",
+  "invocation": "stdin Python -B runner denies socket.connect/connect_ex then calls pytest.main",
+  "files": {
+    "reports/first-30k-20261125/morning_shift.py": "63d0d11b6f7d9bca09b0abe16a83ebc6196c9bdb71248027e93629fdfe5f5105",
+    "reports/first-30k-20261125/morning_analysis.py": "b3e16884135c41661aac3d2af1443f03a1a78458b77ccdb98454b8fd4207f53b",
+    "tests/test_morning_shift.py": "ae546549c77dcc2bf7510e407000936cf2c07f461e1e66d860b6b1eb3e19c450"
+  }
+}

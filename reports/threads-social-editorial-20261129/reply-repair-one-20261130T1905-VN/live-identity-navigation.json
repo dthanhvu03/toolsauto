@@ -1,0 +1,13 @@
+{
+  "mode": "Read-only navigation side-effect diagnosis; no composer, model, claim or submit",
+  "started_at": "2026-11-30T12:46:42.626933+00:00",
+  "reader_status": "complete",
+  "reader_reason": "bounded_visible_context",
+  "url_before_identity": "https://www.threads.com/@eunaeee___/post/DgU-47BE4HB",
+  "live_identity_result": "us28qt",
+  "url_after_identity": "https://www.threads.com/@us28qt",
+  "navigated_away_from_target": true,
+  "completed_at": "2026-11-30T12:47:15.586288+00:00",
+  "profile_unlocked": true,
+  "action_unchanged": true
+}

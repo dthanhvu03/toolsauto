@@ -1,0 +1,39 @@
+Fresh recovery verification commands and observed results:
+
+wsl.exe -d Ubuntu --cd /home/vu/toolsauto -- node reports/threads-growth-quality-20261128/logs-ui-20261128T085643Z/verify-api.cjs
+API_TESTS_PASSED=20; UNMOCKED_FETCH_ATTEMPTS=0
+exit=0
+
+wsl.exe -d Ubuntu --cd /home/vu/toolsauto/frontend -- node node_modules/typescript/bin/tsc --noEmit
+(no diagnostic output)
+exit=0
+
+wsl.exe -d Ubuntu --cd /home/vu/toolsauto -- venv/bin/python reports/threads-growth-quality-20261128/logs-ui-20261128T085643Z/qa-fixture.py
+desktop_overview_attention_technical_search=PASS
+group_memory_pending_isolation=PASS
+pause_manual_refresh_memory=PASS
+partial_source_failure=PASS
+empty_sources=PASS
+missing_sources=PASS
+all_source_failure=PASS
+domain_events_preserved=PASS
+mobile_layout_and_group_switch=PASS
+VISUAL_QA=9/9; SOURCE_UNCHANGED=True
+exit=0
+
+wsl.exe -d Ubuntu --cd /home/vu/toolsauto -- git diff --check -- frontend/src/features/logs/api/logsApi.ts frontend/src/features/logs/hooks/useLogsController.ts frontend/src/features/logs/pages/LogsPage.tsx
+(no diagnostic output)
+exit=0
+
+Read-only localhost static/read-log verification (resume-served-verification.json):
+LIVE_STATIC_ASSETS_MATCH_BUILD=PASS FILES=3
+READONLY_LOG_SOURCES=PASS COUNT=18
+MISSING_LOG_FILES=0
+OLD_HASHED_ASSETS_PRESERVED=PASS
+BROWSER_QA_FRESH=9/9 FIXTURE_ONLY=True
+PRODUCTION_PROCESS_OPERATIONS=0; DATABASE_OPERATIONS=0; CUSTOMER_ACTIONS=0
+exit=0
+
+Hash comparison against earlier verified worker and shared sources:
+WORKER_AND_SHARED_HASHES_UNCHANGED=PASS FILES=8
+exit=0

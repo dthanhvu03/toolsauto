@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 from cashback_bot.admin.notify.admin_notify import change_value, short_order
+from cashback_bot.admin.ui.glossary import _ENTRY_ADMIN
 from cashback_bot.commission_validation import APPROVED, FRAUD, NEEDS_REVIEW, PENDING, REJECTED, UNKNOWN
 from cashback_bot.db import TrackingRepository
 from cashback_bot.messages import BotReply, buyer_name
@@ -153,6 +154,7 @@ class ValidationAdmin:
         with self.repo.connect() as conn:
             counts = self._counts(conn)
             last = conn.execute("SELECT status, completed_at FROM shopee_sync_runs ORDER BY id DESC LIMIT 1").fetchone()
+            recent = _recent_orders(conn)
         rows = [
             ("Chờ xác minh", counts["pending"]),
             ("Shopee đã trả", counts["approved"]),
@@ -172,6 +174,9 @@ class ValidationAdmin:
         ]
         if counts["approved"] == 0:
             lines.append(NO_APPROVAL_NOTE)
+        if recent:
+            lines += ["", "<b>Đơn mới</b> — Shopee báo, khách nhận, phần của anh"]
+            lines += recent
         lines += ["", SOURCE_NOTE]
         keyboard = (
             ((f"📋 Chờ xác minh ({counts['pending']})", "c:cv:l:pending"), (f"{PAID_LABEL} ({counts['approved']})", "c:cv:l:approved")),
@@ -193,16 +198,18 @@ class ValidationAdmin:
                 ORDER BY COALESCE(purchase_time, created_at) DESC LIMIT 10
                 """
             ).fetchall()
+            entries = _entries_by_id(conn, [row["conversion_id"] for row in rows])
         lines = [_title(SECTION, "Duyệt hoa hồng", label.split(" ", 1)[1]), ""]
         if not rows:
             lines.append(NO_APPROVAL_NOTE if key == "approved" else "Chưa có đơn nào trong mục này.")
         else:
-            lines.append("Bấm một đơn để xem chi tiết và lịch sử.")
+            lines.append("Bấm một đơn để xem Shopee báo, khách nhận và phần của anh.")
+            lines.append("«anh …đ» là số dự kiến, chưa phải tiền đã về tài khoản.")
         buttons = []
         for row in rows:
             icon = "✅" if row["settlement_status"] == "SETTLED" else STATUS_LABELS.get(row["validation_status"], "❔").split(" ", 1)[0]
-            name = buyer_name(row["item_name"] or row["order_sn"] or "-")[:28]
-            amount = "-" if row["net_commission_vnd"] is None else format_vnd(int(row["net_commission_vnd"]))
+            name = buyer_name(row["item_name"] or row["order_sn"] or "-")[:22]
+            amount = _button_amount(row, entries.get(row["conversion_id"]))
             mark = "🎵 " if row["platform"] == "tiktok" else ""
             buttons.append(((f"{icon} {mark}{name} · {amount}", f"c:cv:o:{row['conversion_id']}"),))
         return BotReply("\n".join(lines), inline_keyboard=(*buttons, BACK_HOME_ROW))
@@ -231,10 +238,18 @@ class ValidationAdmin:
         settled = row["settlement_status"] == "SETTLED"
         if notice:
             lines += [notice, ""]
+        with self.repo.connect() as conn:
+            entry = conn.execute(
+                "SELECT commission_vnd, cashback_vnd, fee_vnd, tax_vnd, status FROM cashback_entries WHERE conversion_id = ?",
+                (conversion_id,),
+            ).fetchone()
         lines += [
             f"🛍️ {html.escape(buyer_name(row['item_name'] or '-'))}" + (" · 🎵 TikTok Shop" if tiktok else ""),
             f"• Mã đơn: <code>{html.escape(short_order(row['order_sn']))}</code> · Sub ID: <code>{html.escape(row['sub_id'] or '-')}</code>",
             f"• Người được ghi nhận: {who}",
+            "",
+            *_split_lines(entry, current, settled),
+            "",
             f"• Trạng thái đơn: <b>{_order_label(row['order_status'])}</b>",
             (f"• Duyệt hoa hồng: <b>{PAID_LABEL.replace('Shopee', market)}</b> (đơn nằm trong kỳ thanh toán đã khớp)" if settled else
              f"• Duyệt hoa hồng: <b>{STATUS_LABELS.get(row['validation_status'], row['validation_status']).replace('Shopee', market)}</b> · "
@@ -288,6 +303,83 @@ class ValidationAdmin:
 
 def _money(value) -> str:
     return "-" if value is None else format_vnd(int(value))
+
+
+def _recent_orders(conn: sqlite3.Connection) -> list[str]:
+    """Năm đơn mới nhất, ngay trên màn Duyệt hoa hồng. Không bắt anh bấm thêm một bộ lọc."""
+    rows = conn.execute(
+        f"""
+        SELECT c.item_name, c.net_commission_vnd, e.commission_vnd, e.cashback_vnd, e.fee_vnd, e.tax_vnd
+        FROM shopee_conversions c
+        LEFT JOIN cashback_entries e ON e.conversion_id = c.conversion_id
+        WHERE c.{_BOT}
+        ORDER BY COALESCE(c.purchase_time, c.created_at) DESC LIMIT 5
+        """
+    ).fetchall()
+    lines = []
+    for row in rows:
+        name = html.escape(buyer_name(row["item_name"] or "-")[:32])
+        if row["cashback_vnd"] is None:
+            lines.append(f"• {name} · Shopee báo {_money(row['net_commission_vnd'])} · chưa ghi sổ")
+            continue
+        owner = int(row["commission_vnd"]) - int(row["cashback_vnd"]) - int(row["fee_vnd"] or 0) - int(row["tax_vnd"] or 0)
+        lines.append(
+            f"• {name}\n"
+            f"  Shopee báo <b>{format_vnd(int(row['commission_vnd']))}</b> · "
+            f"khách <b>{format_vnd(int(row['cashback_vnd']))}</b> · anh <b>{format_vnd(owner)}</b>"
+        )
+    return lines
+
+
+def _entries_by_id(conn: sqlite3.Connection, ids: list[str]) -> dict:
+    if not ids:
+        return {}
+    marks = ",".join("?" for _ in ids)
+    rows = conn.execute(
+        f"SELECT conversion_id, commission_vnd, cashback_vnd, fee_vnd, tax_vnd, status "
+        f"FROM cashback_entries WHERE conversion_id IN ({marks})",
+        ids,
+    ).fetchall()
+    return {row["conversion_id"]: row for row in rows}
+
+
+def _owner_vnd(entry) -> int | None:
+    if entry is None or entry["commission_vnd"] is None or entry["cashback_vnd"] is None:
+        return None
+    return int(entry["commission_vnd"]) - int(entry["cashback_vnd"]) - int(entry["fee_vnd"] or 0) - int(entry["tax_vnd"] or 0)
+
+
+def _button_amount(row, entry) -> str:
+    owner = _owner_vnd(entry)
+    if owner is None:
+        return "HH " + _money(row["net_commission_vnd"])
+    return "anh " + format_vnd(owner)
+
+
+def _split_lines(entry, net, settled: bool) -> list[str]:
+    """Ba số anh cần đọc: Shopee báo, khách nhận, phần của anh. Sổ là số đã ghi, không tính lại."""
+    lines = ["💰 <b>Chia tiền</b>"]
+    if entry is None or entry["cashback_vnd"] is None:
+        lines.append(f"• Shopee báo: <b>{_money(net)}</b>")
+        lines.append("• Chưa ghi sổ phần khách và phần anh.")
+        return lines
+    booked = int(entry["commission_vnd"])
+    cashback = int(entry["cashback_vnd"])
+    fee = int(entry["fee_vnd"] or 0)
+    tax = int(entry["tax_vnd"] or 0)
+    owner = booked - cashback - fee - tax
+    state = _ENTRY_ADMIN.get(entry["status"], entry["status"] or "-")
+    lines.append(f"• Shopee báo: <b>{format_vnd(booked)}</b>")
+    if net is not None and int(net) != booked:
+        lines.append(f"• Shopee đang báo: <b>{format_vnd(int(net))}</b> (khác số đã ghi sổ)")
+    lines.append(f"• Khách nhận: <b>{format_vnd(cashback)}</b> · {html.escape(state)}")
+    lines.append(f"• Dự phòng phí: {format_vnd(fee)} · thuế: {format_vnd(tax)}")
+    lines.append(f"• Phần của anh: <b>{format_vnd(owner)}</b>")
+    if settled:
+        lines.append("• Kỳ này đã về tài khoản.")
+    else:
+        lines.append("• Chưa về tài khoản. Đây là số dự kiến khi Shopee trả kỳ.")
+    return lines
 
 
 _FIELD_LABELS = {

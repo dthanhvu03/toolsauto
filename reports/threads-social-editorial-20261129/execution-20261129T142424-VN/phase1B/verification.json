@@ -1,0 +1,28 @@
+{
+  "pytest_exit": 0,
+  "ruff_exit": 0,
+  "diff_check_exit": 0,
+  "socket_connect_attempts": 0,
+  "per_module_passed": {
+    "tests.test_threads_context_reader": 61,
+    "tests.test_threads_growth": 110
+  },
+  "existing_method_signatures_unchanged": true,
+  "existing_functions_unchanged_except_intended_metadata_parsers": true,
+  "existing_function_checks": 40,
+  "source_sha256_before_test": {
+    "app/features/threads/growth/scanner.py": "cc9d99faefa85d8a49ce1c72562d6e90e49986ab6a747ba2363b5a92187dcbb5",
+    "app/features/threads/growth/browser.py": "29b19bbe55e49c68cb7b1e0888221806a7b940dc5f27e9f883c5c842de005ab9",
+    "tests/test_threads_context_reader.py": "b81bbe61121af18aaa8f58274775bff37740cc64bd2a9972d411129bfa51f51e"
+  },
+  "source_sha256_after_test": {
+    "app/features/threads/growth/scanner.py": "cc9d99faefa85d8a49ce1c72562d6e90e49986ab6a747ba2363b5a92187dcbb5",
+    "app/features/threads/growth/browser.py": "29b19bbe55e49c68cb7b1e0888221806a7b940dc5f27e9f883c5c842de005ab9",
+    "tests/test_threads_context_reader.py": "b81bbe61121af18aaa8f58274775bff37740cc64bd2a9972d411129bfa51f51e"
+  },
+  "scope": [
+    "app/features/threads/growth/scanner.py",
+    "app/features/threads/growth/browser.py",
+    "tests/test_threads_context_reader.py"
+  ]
+}

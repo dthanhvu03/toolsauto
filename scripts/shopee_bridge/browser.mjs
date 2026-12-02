@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
 import { BridgeError } from './queue.mjs';
 import { sanitizeQuote } from './quote.mjs';
+import { captureDetail, captureReviews } from './buyer-read.mjs';
 
 const PORTAL = 'https://affiliate.shopee.vn';
 
@@ -10,7 +11,7 @@ function check(job) {
 }
 
 export function createBrowserBackend({ session, getShopVouchersRaw, cookiePath, diagnostics }) {
-  let portalPage, portalContext, ready = false, portalSettled = false, portalNavigation = 0, sequence = 0;
+  let portalPage, portalContext, buyerPage, buyerContext, ready = false, portalSettled = false, portalNavigation = 0, sequence = 0;
   const active = new Set();
 
   function measured(job, operation) {
@@ -104,6 +105,57 @@ export function createBrowserBackend({ session, getShopVouchersRaw, cookiePath, 
       if (cancellation) await cancellation;
       job.mark('cleanup_done');
     }
+  }
+
+  async function ensureBuyerPage(ctx) {
+    if (!buyerPage || buyerContext !== ctx || buyerPage.isClosed() || buyerPage === portalPage) {
+      buyerPage = await ctx.newPage();
+      buyerContext = ctx;
+    }
+    if (buyerPage === portalPage) throw new BridgeError('session_or_transport_error');
+    return buyerPage;
+  }
+
+  async function executeBuyer(job, task) {
+    let page;
+    let cancellation;
+    const cancel = () => {
+      job.mark('abort');
+      cancellation ??= (async () => {
+        if (page && !page.isClosed()) await page.close().catch(() => {});
+        if (buyerPage === page) { buyerPage = undefined; buyerContext = undefined; }
+      })();
+    };
+    job.signal.addEventListener('abort', cancel, { once: true });
+    try {
+      check(job);
+      const ctx = await session.getContext();
+      page = await ensureBuyerPage(ctx);
+      check(job);
+      return await task(page, job);
+    } catch (error) {
+      if (page && buyerPage === page) {
+        if (!page.isClosed()) await page.close().catch(() => {});
+        buyerPage = undefined;
+        buyerContext = undefined;
+      }
+      if (error instanceof BridgeError) throw error;
+      if (job.signal.aborted || error?.name === 'TimeoutError') throw new BridgeError('timeout', 504);
+      throw new BridgeError('session_or_transport_error', 502);
+    } finally {
+      job.signal.removeEventListener('abort', cancel);
+      if (cancellation) await cancellation;
+      job.mark('cleanup_done');
+    }
+  }
+
+  function buyerOwned(job, operation, task) {
+    const measuredJob = measured(job, operation);
+    measuredJob.mark('start');
+    const taskPromise = executeBuyer(measuredJob, task);
+    active.add(taskPromise);
+    taskPromise.then(() => active.delete(taskPromise), () => active.delete(taskPromise));
+    return taskPromise;
   }
 
   function owned(job, operation, task, needsPage = true) {
@@ -255,6 +307,12 @@ export function createBrowserBackend({ session, getShopVouchersRaw, cookiePath, 
         return row.shortLink;
       });
     },
+    async productDetail(request, job) {
+      return buyerOwned(job, 'product_detail', async page => captureDetail(page, request, Math.max(1, Math.floor(job.remaining()))));
+    },
+    async productReviews(request, job) {
+      return buyerOwned(job, 'product_reviews', async page => captureReviews(page, request, Math.max(1, Math.floor(job.remaining()))));
+    },
     async vouchers(shopId, job) {
       return owned(job, 'vouchers', async (_page, currentJob) => {
         const result = await getShopVouchersRaw(shopId);
@@ -267,6 +325,9 @@ export function createBrowserBackend({ session, getShopVouchersRaw, cookiePath, 
       ready = false;
       portalSettled = false;
       await Promise.allSettled([...active]);
+      try { if (buyerPage && !buyerPage.isClosed()) await buyerPage.close(); } catch {}
+      buyerPage = undefined;
+      buyerContext = undefined;
       try { if (portalPage) await portalPage.close(); } finally {
         portalPage = undefined;
         portalContext = undefined;

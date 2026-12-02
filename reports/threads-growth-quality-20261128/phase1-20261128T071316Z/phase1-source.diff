@@ -1,0 +1,264 @@
+--- before/app/features/threads/growth/worker.py
++++ after/app/features/threads/growth/worker.py
+@@ -26,6 +26,7 @@
+ from concurrent.futures import ThreadPoolExecutor
+ from dataclasses import dataclass, field
+ from datetime import datetime, timedelta, timezone
++from functools import partial
+ from typing import Callable, Dict, List, Optional
+ 
+ from app.core import settings
+@@ -286,7 +287,8 @@
+ 
+     # ── quét ───────────────────────────────────────────────────
+     def scan(self, profile_path: str, cfg: WorkerConfig, report: CycleReport,
+-             bots: Optional[set] = None) -> List[tuple[ScannedPost, TargetBot]]:
++             bots: Optional[set] = None,
++             after_keyword: Optional[Callable[[], None]] = None) -> List[tuple[ScannedPost, TargetBot]]:
+         """Quét từ khóa của các bot ``bots`` (bot mà ít nhất một tài khoản đang bật phục vụ); None = mọi bot."""
+         found: Dict[str, tuple[ScannedPost, TargetBot]] = {}
+         authors: set[str] = set()  # mỗi vòng tối đa 1 bài / tác giả (cooldown chỉ thấy bài đã lưu)
+@@ -295,8 +297,9 @@
+                              cap=cfg.max_searches_per_scan, search_top=cfg.search_top)
+         self.search_rounds[profile_path] = turn + 1
+         consecutive_errors = 0
+-        with self.browser_factory(profile_path) as browser:
+-            for bot, kw, top in jobs:
++        for bot, kw, top in jobs:
++            posts = None
++            with self.browser_factory(profile_path) as browser:
+                 try:
+                     posts = browser.search_recent(kw, limit=cfg.posts_per_keyword, top=top)
+                 except ThreadsSessionInvalidError:
+@@ -311,7 +314,7 @@
+                     consecutive_errors += 1
+                     if consecutive_errors >= 2:
+                         break
+-                    continue
++            if posts is not None:
+                 consecutive_errors = 0
+                 report.scanned += len(posts)
+                 for p in posts:
+@@ -320,7 +323,17 @@
+                         found[p.thread_id] = (p, bot)
+                         authors.add(author)
+                 self.sleep(random.uniform(4, 9))
++            if after_keyword is not None:
++                after_keyword()
+         return list(found.values())
++
++    def _between_keywords(self, profile_path: str, cfg: WorkerConfig, report: CycleReport,
++                          account: str, role: AccountRole) -> None:
++        """Browser quét đã đóng; các tác vụ giữ nguyên interval và hạn mức riêng."""
++        if role.dm:
++            self.dm_inbox(profile_path, report, account=account)
++        self.post_queue(profile_path, report, account=account, role=role)
++        self.followups(profile_path, cfg, report, account=account)
+ 
+     def _race_queue(self, items: List[tuple]) -> List[tuple]:
+         """Người hỏi mua đi trước. Comment dạo chỉ lấy bài mới, ít reply, tối đa 4 bài/vòng."""
+@@ -772,7 +785,11 @@
+                 # 14/11: mỗi tài khoản tự quét từ khoá bot của mình (trước: tài khoản đầu quét cho cả nhóm).
+                 for current, profile in ready.items():
+                     self._publish_agents("working", report, active_role="acquisition")
+-                    self.ingest(self.scan(profile, cfg, report, bots=set(roles[current].bots)), cfg, report)
++                    items = self.scan(
++                        profile, cfg, report, bots=set(roles[current].bots),
++                        after_keyword=partial(self._between_keywords, profile, cfg, report, current, roles[current]),
++                    )
++                    self.ingest(items, cfg, report)
+             self.rewrite_fallbacks(cfg, report)
+             for current, profile in ready.items():
+                 role = roles[current]
+--- before/tests/test_threads_growth.py
++++ after/tests/test_threads_growth.py
+@@ -421,6 +421,189 @@
+     return make
+ 
+ 
++@pytest.fixture
++def scan_gaps(make_worker, monkeypatch):
++    """PLAN-200: thời gian và browser giả, kiểm tra cả đường tác vụ thật của worker."""
++    profiles = worker.load_profiles()
++    profiles[TargetBot.CASHBOT].keywords[:] = [f"kw{i}" for i in range(1, 7)]
++    make_worker.cfg["value"] = WorkerConfig(
++        enabled=True, quiet_hours="", search_top=False, max_searches_per_scan=6,
++        own_posts_enabled=False, followup_enabled=True,
++    )
++    roles = {"us28qt": worker.AccountRole(
++        enabled=True, bots=("cashbot",), dm=True, own_posts=False, max_per_day=20, max_per_hour=3,
++    )}
++    monkeypatch.setattr(worker, "load_account_roles", lambda: roles)
++    state = SimpleNamespace(now=NOW, active=0, peak=0, searches=0, events=[],
++                            on_search=None, search_errors={}, dm_error=None)
++
++    class GapBrowser(FakeBrowser):
++        def __enter__(self):
++            state.active += 1
++            state.peak = max(state.peak, state.active)
++            assert state.active == 1, "hai browser cùng profile"
++            state.events.append("open")
++            return self
++
++        def __exit__(self, *exc):
++            state.events.append("close")
++            state.active -= 1
++            return False
++
++        def search_recent(self, keyword, limit=10, top=False):
++            state.searches += 1
++            state.events.append(f"search:{keyword}")
++            state.now += timedelta(minutes=5)
++            if state.on_search:
++                state.on_search(state.searches)
++            if state.searches in state.search_errors:
++                raise RuntimeError(state.search_errors[state.searches])
++            return super().search_recent(keyword, limit=limit, top=top)
++
++        def replies_to_me(self, url):
++            state.events.append(f"followup:{state.searches}")
++            return super().replies_to_me(url)
++
++        def reply(self, url, text):
++            state.events.append(f"reply:{state.searches}")
++            return super().reply(url, text)
++
++    def inbox(*args, **kwargs):
++        assert state.active == 1
++        state.events.append(f"dm:{state.searches}")
++        if state.dm_error and state.searches == 2:
++            raise state.dm_error
++        return []
++
++    original_gap = worker.GrowthWorker._between_keywords
++    original_ingest = worker.GrowthWorker.ingest
++
++    def gap(self, *args, **kwargs):
++        assert state.active == 0, "chưa đóng browser quét"
++        state.events.append(f"gap:{state.searches}")
++        return original_gap(self, *args, **kwargs)
++
++    def ingest(self, *args, **kwargs):
++        assert state.active == 0, "AI ingest khi browser còn mở"
++        state.events.append("ingest")
++        return original_ingest(self, *args, **kwargs)
++
++    monkeypatch.setattr(worker, "DmBrowser", lambda b: b)
++    monkeypatch.setattr(worker.dm_agent, "handle_inbox", inbox)
++    monkeypatch.setattr(worker.GrowthWorker, "_between_keywords", gap)
++    monkeypatch.setattr(worker.GrowthWorker, "ingest", ingest)
++    fb = GapBrowser()
++    w, _ = make_worker(fb)
++    w.now = lambda: state.now
++    w.last_followup["us28qt"] = NOW
++    return w, fb, state, roles
++
++
++def test_worker_scan_services_due_dm_after_keyword_two(scan_gaps):
++    w, fb, state, _ = scan_gaps
++    report = w.tick()
++    assert state.searches == 6 and report.dm_checks == 4
++    assert [e for e in state.events if e.startswith("dm:")] == ["dm:0", "dm:2", "dm:4", "dm:6"]
++    gap = state.events.index("gap:2")
++    assert state.events[gap - 1] == "close"
++    assert state.events.index("search:kw2") < gap < state.events.index("dm:2") < state.events.index("search:kw3")
++    assert state.events.index("dm:0") < state.events.index("search:kw1")
++    assert state.events.count("ingest") == 1 and state.events[-1] == "ingest"
++    assert state.active == 0 and state.peak == 1 and fb.opened == 10
++
++
++def test_worker_scan_services_due_followup_between_keywords(scan_gaps, runner):
++    w, _, state, _ = scan_gaps
++    pid = _save(runner.storage, "MINE")
++    runner.storage.update_status(pid, "posted", reply_url="https://r/MINE")
++    report = w.tick()
++    assert report.followup_checks == 1
++    assert [e for e in state.events if e.startswith("followup:")] == ["followup:4"]
++    assert state.events.index("gap:4") < state.events.index("followup:4") < state.events.index("search:kw5")
++    assert state.active == 0 and state.peak == 1
++
++
++@pytest.mark.parametrize("exhausted", [False, True], ids=["available", "hourly_quota"])
++def test_worker_scan_services_queue_and_keeps_searching(scan_gaps, runner, exhausted):
++    w, fb, state, _ = scan_gaps
++    if exhausted:
++        for i in range(3):
++            pid = _save(runner.storage, f"SENT{i}")
++            runner.storage.update_status(pid, "posted")
++    queued = []
++
++    def approve_after_second_keyword(number):
++        if number == 2:
++            queued.append(_save(runner.storage, "NEW"))
++            runner.approve_and_prepare(queued[0])
++
++    state.on_search = approve_after_second_keyword
++    report = w.tick()
++    assert state.searches == 6 and state.active == 0 and state.peak == 1
++    row = runner.storage.get_post_by_id(queued[0])
++    if exhausted:
++        assert row["status"] == "approved" and not fb.replies and report.posted == 0
++        assert "/ giờ" in report.quota_note
++    else:
++        assert row["status"] == "posted" and report.posted == 1
++        assert state.events.index("gap:2") < state.events.index("reply:2") < state.events.index("search:kw3")
++
++
++@pytest.mark.parametrize("gate", ["disabled", "role_disabled", "quiet_hours", "profile_unavailable"])
++def test_worker_scan_gaps_respect_tick_gates(scan_gaps, make_worker, monkeypatch, gate):
++    w, fb, state, roles = scan_gaps
++    if gate == "disabled":
++        make_worker.cfg["value"] = WorkerConfig(enabled=False)
++    elif gate == "role_disabled":
++        roles["us28qt"] = worker.AccountRole(enabled=False)
++    elif gate == "quiet_hours":
++        make_worker.cfg["value"] = WorkerConfig(enabled=True, quiet_hours="00:30-06:30")
++        state.now = NOW.replace(hour=18)  # 01:00 VN hôm sau
++    else:
++        monkeypatch.setattr(w, "_profile_path", lambda account: None)
++    assert w.tick() is None
++    assert fb.opened == 0 and state.searches == 0 and state.active == 0
++
++
++def test_worker_scan_gap_checkpoint_stops_and_disables_account(scan_gaps, make_worker):
++    w, _, state, _ = scan_gaps
++    state.dm_error = ThreadsSessionInvalidError("checkpoint between keywords")
++    report = w.tick()
++    assert state.searches == 2 and state.active == 0 and state.peak == 1
++    assert "ingest" not in state.events
++    assert report.errors == ["@us28qt: checkpoint between keywords"]
++    assert ("role", "us28qt", {"enabled": False}) in make_worker.disabled
++    assert ("growth.enabled", "false") not in make_worker.disabled
++
++
++@pytest.mark.parametrize("bad_searches,expected", [([1], 6), ([1, 2], 2), ([1, 3], 6)])
++def test_worker_scan_gaps_preserve_search_error_policy(scan_gaps, bad_searches, expected):
++    w, _, state, _ = scan_gaps
++    state.search_errors = {number: "temporary search failure" for number in bad_searches}
++    report = w.tick()
++    assert state.searches == expected and len(report.errors) == len(bad_searches)
++    assert state.events.index("gap:1") < state.events.index("search:kw2")
++    assert state.active == 0 and state.peak == 1
++
++
++def test_worker_scan_gap_followup_ai_error_closes_browser_and_continues(scan_gaps, runner, monkeypatch):
++    w, fb, state, _ = scan_gaps
++    pid = _save(runner.storage, "MINE")
++    runner.storage.update_status(pid, "posted", reply_url="https://r/MINE")
++    fb.comments = {"https://r/MINE": [ScannedPost("C1", "https://x/C1", "lan", "bot gì", "")]}
++
++    async def down(*args, **kwargs):
++        return "error", None
++
++    monkeypatch.setattr(content, "write_followup", down)
++    report = w.tick()
++    assert "followup draft unavailable" in report.errors
++    assert runner.storage.list_followups() == []
++    assert runner.storage.get_post_by_id(pid)["followup_checked_at"] is None
++    assert state.searches == 6 and state.active == 0 and state.peak == 1
++    assert state.events.index("followup:4") < state.events.index("search:kw5") < state.events.index("ingest")
++
++
+ def test_worker_cycle_filters_ingests_and_posts(make_worker, runner):
+     posts = [
+         _post("P1", "lan"),                                        # tự đăng

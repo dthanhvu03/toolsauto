@@ -1,0 +1,117 @@
+--- before/agents/plans/active/PLAN-200-threads-growth-quality.md
++++ after/agents/plans/active/PLAN-200-threads-growth-quality.md
+@@ -1,6 +1,6 @@
+ # PLAN-200 — Chất lượng hội thoại Threads Growth
+ 
+-Executor: Codex. TASK-085. Date: 2026-11-28 Asia/Saigon. Status: Planned. Chưa execute.
++Executor: Codex. TASK-085. Date: 2026-11-28 Asia/Saigon. Status: In Progress. Pha 1 software-verified; runtime pending. Pha 2–5 chưa execute.
+ 
+ Audit: `reports/threads-growth-quality-20261128/AUDIT.md`.
+ 
+@@ -73,11 +73,60 @@
+ 
+ ### Execution Notes
+ 
+-Chưa chạy.
+-
+-### Verification Proof
+-
+-Chưa có.
++- 2026-11-28 14:19:57 VN — Codex chỉ thực thi pha 1 trong lượt giao này. Đã đọc đầy đủ PLAN-200/TASK-085, audit, RULES/WORKFLOW và ADR-066/067 trước khi sửa.
++- Giữ bản WIP đầu vào của hai file; backup byte/readback và git diff nền tại `reports/threads-growth-quality-20261128/phase1-20261128T071316Z/before/` và `git-source-wip-before.diff`. Không revert, commit hoặc push.
++- `scan` mở/đóng context browser riêng cho từng từ khóa. Hook `after_keyword` chỉ chạy sau khi context đã đóng; `_between_keywords` gọi DM, hàng chờ và follow-up của đúng account/profile/role.
++- Dùng nguyên DM_EVERY/FOLLOWUP_EVERY và quota gate của `post_queue`; không thêm timer, bộ đếm hoặc process. AI ingest vẫn một batch sau scan, khi browser đã đóng.
++- Giữ đường dừng browser chết, hai lỗi tìm liên tiếp và checkpoint. Không refresh cấu hình giữa tick hoặc thay đổi semantics force-scan.
++- Rà soát độc lập không có blocker; `reports/threads-growth-quality-20261128/phase1-20261128T071316Z/REVIEW.md`. Đối chiếu AST xác nhận 30 hàm worker ngoài scan/_tick và 130 hàm test/helper cũ giữ nguyên.
++- Chưa reload/restart worker, chưa có proof browser thật xen giữa hai dòng `growth.search`. Phần này **software-only**; thời gian khách thực sự chờ và overhead mở browser nhiều lần chưa được đo.
++- Pha 2–5 chưa thực hiện. Không đổi trạng thái gửi, DB/schema, quota, vai tài khoản, giờ nghỉ, link, câu chữ, Morning shift hoặc gateway.
++
++**Execution Done. Cần Claude Code verify + handoff.** Chỉ áp dụng phần mềm pha 1; runtime và Anti Sign-off vẫn pending, không mark toàn PLAN/TASK Done.
++
++### Verification Proof
++
++Bằng chứng: `reports/threads-growth-quality-20261128/phase1-20261128T071316Z/`.
++
++Nền trước sửa (lệnh pytest của PLAN):
++
++```text
++105 passed in 12.62s
++BASELINE_EXIT=0
++```
++
++Lệnh acceptance đã chạy sau sửa:
++
++```text
++venv/bin/python -m pytest tests/test_threads_growth.py -q -p no:cacheprovider --tb=short
++118 passed in 12.49s
++REQUIRED_PYTEST_EXIT=0
++```
++
++Kiểm tra cùng bộ test có chặn kết nối socket:
++
++```text
++PYTHONPATH=. venv/bin/python reports/threads-growth-quality-20261128/phase1-20261128T071316Z/verify-no-network.py
++118 passed in 6.40s
++SOCKET_CONNECT_ATTEMPTS=0
++VERIFY_EXIT=0
++AST_PARSE=PASS FILES=2
++GIT_DIFF_CHECK_EXIT=0
++```
++
++13 trường hợp mới qua 7 test functions, gồm các bộ tham số:
++
++- `test_worker_scan_services_due_dm_after_keyword_two`: 6 từ khóa; DM sau từ khóa 2 trước từ khóa 3; interval giữ đúng; peak browser = 1; ingest khi active = 0.
++- `test_worker_scan_services_due_followup_between_keywords`: follow-up đến hạn sau từ khóa 4, trước từ khóa 5.
++- `test_worker_scan_services_queue_and_keeps_searching` (2): có quota thì đăng approved mới trước từ khóa tiếp; hết quota giờ giữ approved và vẫn quét đủ 6.
++- `test_worker_scan_gaps_respect_tick_gates` (4): disabled, role disabled, quiet hours, profile unavailable đều không mở browser.
++- `test_worker_scan_gap_checkpoint_stops_and_disables_account`: đóng browser, dừng sau từ khóa 2, tắt đúng account; không tắt toàn growth.
++- `test_worker_scan_gaps_preserve_search_error_policy` (3): một lỗi tiếp tục, hai lỗi liền dừng, lỗi cách nhau được reset.
++- `test_worker_scan_gap_followup_ai_error_closes_browser_and_continues`: AI lỗi không ghi answered, không đánh dấu đã kiểm, không rò browser và vẫn quét tiếp.
++
++Output đầy đủ: `baseline-pytest.txt`, `pytest-required-command.txt`, `pytest-no-network.txt`, `git-diff-check.txt`, `verification.json`; diff riêng pha 1: `phase1-source.diff`.
++
++**Runtime: PENDING.** Chờ chủ bot cho tải lại đúng process và thu log mở profile xen giữa hai dòng `growth.search` cùng vòng. Không dùng log của worker cũ làm proof pha 1. Không tự chuyển sang pha 2 trong lượt giao này.
+ 
+ ## Pha 2 — Không gửi lại khi chưa có bằng chứng
+ 
+--- before/agents/tasks/TASK-085-threads-growth-quality.md
++++ after/agents/tasks/TASK-085-threads-growth-quality.md
+@@ -1,6 +1,6 @@
+ # TASK-085 — Chất lượng và độ trễ Threads Growth
+ 
+-- Status: Planned
++- Status: In Progress — pha 1 software-verified; runtime pending. Toàn TASK chưa Verified/Done.
+ - Owner: Codex cho các pha được PLAN-200 mở. Claude Code không sửa worker.
+ - PLAN: PLAN-200
+ - Date: 2026-11-28 Asia/Saigon
+@@ -25,3 +25,13 @@
+ ## Out of scope
+ 
+ Sửa gateway `chat_completions_disabled`, HTML, ví, giá, đơn Shopee, Morning shift.
++
++## Execution checkpoint — 2026-11-28 14:19:57 VN
++
++- Chỉ pha 1 đã triển khai trong `worker.py` và `tests/test_threads_growth.py`. Không reload/restart, commit hoặc push.
++- Baseline 105 passed in 12.62s; acceptance 118 passed in 12.49s (13 ca mới). Network-deny run: 118 passed in 6.40s, SOCKET_CONNECT_ATTEMPTS=0. AST và scoped diff check PASS.
++- Proof đầy đủ và tên test tại PLAN-200 > Pha 1 > Verification Proof; artifacts `reports/threads-growth-quality-20261128/phase1-20261128T071316Z/`. Rà soát độc lập không có blocker.
++- Runtime browser thật chưa kiểm chứng; cần chủ bot cho tải lại worker và thu log xen kẽ cùng vòng. Không ghi runtime pass từ unit test.
++- Pha 2–5 chưa thực hiện. Anti Sign-off và Claude verify/handoff còn chờ.
++
++**Execution Done. Cần Claude Code verify + handoff.** Phạm vi: phần mềm pha 1.
+--- before/agents/handoffs/current-status.md
++++ after/agents/handoffs/current-status.md
+@@ -1,3 +1,14 @@
++## Session 2026-11-28 14:19:57 VN — PLAN-200 phase 1 software verified; runtime pending
++
++- Owner authorized phase 1 only. Completed startup against full PLAN-200/TASK-085, audit, RULES/WORKFLOW and ADR-066/067. Existing dirty WIP preserved.
++- Changed exactly two source/test files: growth/worker.py and tests/test_threads_growth.py. Scan closes its browser after each keyword; then existing due DM, queue and follow-up handlers run sequentially for that account. Ingest remains after scan with browser closed.
++- Actual baseline **105 passed in12.62s**; required acceptance command **118 passed in12.49s**; socket-denied run **118 passed in6.40s, SOCKET_CONNECT_ATTEMPTS=0**.13new cases. AST and scoped diff check PASS;30other worker functions and130existing test/helper functions unchanged. Independent read-only review found no blocker.
++- Proof/backups/incremental diff/review: `reports/threads-growth-quality-20261128/phase1-20261128T071316Z/`; PLAN-200 phase1 Execution Notes/Verification Proof and TASK-085 updated.
++- No process reload/restart/stop, production DB/schema/config/account/quota/quiet-hour/link/Morning/gateway change, commit/push/archive. Runtime interleaving and customer latency are unverified; new code has not been loaded into the existing worker by this session.
++- **Next:** Claude Code verify + handoff and Anti review. After owner authorizes process reload, collect real same-cycle profile-open/search log interleaving. Phases2–5 remain unstarted; do not proceed automatically from this phase1 software proof.
++
++**Execution Done. Cần Claude Code verify + handoff.** Software phase1 only; not task/plan Done.
++
+ ## Session 2026-11-28 13:51 VN — PLAN-200 audit only; Codex starts at phase 1
+ 
+ - Owner asked for an audit and plan to improve Threads Growth conversation quality, reply usefulness, inbox/follow-up latency, and uncertain-send duplicates. No implementation this turn.

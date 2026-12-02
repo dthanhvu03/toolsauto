@@ -1,0 +1,104 @@
+{
+  "observed_at_vn": "2026-11-30T19:03:04.284859+07:00",
+  "checks": {
+    "natural_live_snapshot_over_60s_captured": true,
+    "two_natural_fresh_reader_hash_holds_captured": true,
+    "two_real_page_raw_preflight_budget_holds_captured": true,
+    "reviewed_release_source_hashes_match": true,
+    "effective_config_roles_limits_unchanged": true,
+    "protected_row2622_unchanged": true,
+    "other_processes_unchanged": true,
+    "diagnostic_worker_online": true,
+    "matching_fresh_error_free_heartbeat": true,
+    "no_unsettled": true,
+    "no_new_stderr": true
+  },
+  "actual_stale_event": {
+    "first_observed_at_vn": "2026-11-30T19:00:00.220963+07:00",
+    "stage": "autoapprove",
+    "reason": "context_observation_stale",
+    "snapshot_age_ms": 80184
+  },
+  "actual_fresh_hash_events": [
+    {
+      "first_observed_at_vn": "2026-11-30T18:56:37.383140+07:00",
+      "stage": "publish_receipt",
+      "reason": "reader_snapshot_changed",
+      "snapshot_age_ms": 17
+    },
+    {
+      "first_observed_at_vn": "2026-11-30T18:56:37.383140+07:00",
+      "stage": "publish_receipt",
+      "reason": "reader_snapshot_changed",
+      "snapshot_age_ms": 1
+    }
+  ],
+  "real_page_preflight_observations": [
+    {
+      "action_key": "opener:us28qt:DgWyzRLjmkH",
+      "state": "approved",
+      "initial_read_status": "complete",
+      "initial_read_reason": "bounded_visible_context",
+      "initial_worker_hold_reason": null,
+      "snapshot_age_ms": 2,
+      "raw_captured_payloads": 22,
+      "root_text_equal": true,
+      "worker_material_equal": true,
+      "reader_hash_equal": false,
+      "stored_receipt_valid_with_current_read": false,
+      "visible_preflight_status": "held",
+      "visible_preflight_reason": "context_budget_payloads",
+      "visible_preflight_worker_hold_reason": "reader_context_budget_payloads",
+      "in_memory_current_reader_hash_receipt_valid": true,
+      "same_in_memory_receipt_valid_at_visible_preflight": false
+    },
+    {
+      "action_key": "opener:us28qt:DgWTOplksK-",
+      "state": "approved",
+      "initial_read_status": "complete",
+      "initial_read_reason": "bounded_visible_context",
+      "initial_worker_hold_reason": null,
+      "snapshot_age_ms": 1,
+      "raw_captured_payloads": 22,
+      "root_text_equal": true,
+      "worker_material_equal": true,
+      "reader_hash_equal": false,
+      "stored_receipt_valid_with_current_read": false,
+      "visible_preflight_status": "held",
+      "visible_preflight_reason": "context_budget_payloads",
+      "visible_preflight_worker_hold_reason": "reader_context_budget_payloads",
+      "in_memory_current_reader_hash_receipt_valid": true,
+      "same_in_memory_receipt_valid_at_visible_preflight": false
+    }
+  ],
+  "action_counts": [
+    {
+      "lane": "opener",
+      "state": "approved",
+      "n": 2
+    },
+    {
+      "lane": "opener",
+      "state": "draft",
+      "n": 53
+    },
+    {
+      "lane": "original",
+      "state": "posted",
+      "n": 2
+    }
+  ],
+  "growth": {
+    "pid": 267658,
+    "status": "online"
+  },
+  "heartbeat": {
+    "worker_pid": 267658,
+    "heartbeat_at": "2026-11-30T11:56:35.712892+00:00",
+    "phase": "working",
+    "error_type": null
+  },
+  "unsettled": 0,
+  "legacy_unsettled": 0,
+  "limitation": "Diagnosis and bounded logging only. No behavior repair, manual public action, bulk approval, retry or historical age attribution to every saved draft."
+}

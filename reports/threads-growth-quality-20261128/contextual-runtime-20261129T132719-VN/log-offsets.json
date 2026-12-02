@@ -1,0 +1,17 @@
+{
+  "app": {
+    "path": "/home/vu/toolsauto/logs/app.log",
+    "bytes": 437065,
+    "mtime": 1795933606.031863
+  },
+  "stdout": {
+    "path": "/root/.pm2/logs/Threads-Growth-out.log",
+    "bytes": 3582722,
+    "mtime": 1795933606.031863
+  },
+  "stderr": {
+    "path": "/root/.pm2/logs/Threads-Growth-error.log",
+    "bytes": 128826,
+    "mtime": 1795913411.2311149
+  }
+}

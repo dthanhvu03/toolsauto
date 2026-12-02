@@ -1,0 +1,50 @@
+{
+  "worker_sha256": "1638a3a29cd70a3e09b532370ad382d5bf90eb021aa528b774b131399f525b41",
+  "tests_sha256": "254d2353710c6ebfc056a3face63b8a05d616be832e3e8f6cbd207f80686d2a7",
+  "before_regressions": "3 failed,406deselected,0socketattempts",
+  "focused_after": "62passed,347deselected,0socketattempts",
+  "full_growth_after": "408passed,1knownbaselinefixturefailure,0socketattempts",
+  "protected_functions_unchanged": {
+    "_social_context_hold_reason": true,
+    "_approve_generated_social_action": true,
+    "_public_send_held": true,
+    "_draft_editorial_actions": true,
+    "post_queue": true
+  },
+  "worker_changed_functions": [
+    "_draft_social_followups",
+    "_log_social_gate_hold",
+    "_save_social_draft",
+    "_social_receipt_valid",
+    "_visible_social_context",
+    "scan_social"
+  ],
+  "worker_added_functions": [
+    "_refresh_social_context",
+    "_social_binding_media_required",
+    "_social_reader_binding_matches"
+  ],
+  "static": {
+    "app/features/threads/growth/worker.py": {
+      "sha256": "1638a3a29cd70a3e09b532370ad382d5bf90eb021aa528b774b131399f525b41",
+      "ast_parse": "PASS"
+    },
+    "tests/test_threads_growth.py": {
+      "sha256": "254d2353710c6ebfc056a3face63b8a05d616be832e3e8f6cbd207f80686d2a7",
+      "ast_parse": "PASS"
+    },
+    "ruff": {
+      "exit": 0,
+      "output": "All checks passed!\n"
+    },
+    "diff_check": {
+      "exit": 0,
+      "output": ""
+    }
+  },
+  "source_scope": [
+    "app/features/threads/growth/worker.py",
+    "tests/test_threads_growth.py"
+  ],
+  "runtime_actions": "none by this helper"
+}

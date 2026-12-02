@@ -1,0 +1,18 @@
+{
+  "source_sha256_before_test": {
+    "app/features/threads/growth/conversation.py": "746fb76ea02ceea5d9184b19ce650fc8fd424bb7500e00b31bbcae0839ca526f",
+    "app/features/threads/growth/contextual.py": "65d58eb7ff386260472b0e1a918f16fc200bab1cb3a17064bd0624462fbbe70f",
+    "tests/test_threads_conversation.py": "5d994344967963aee18c1abc6fd2134165ebfb3fb6fb3f7c283c9d6b6e75c9cf"
+  },
+  "source_sha256_after_test": {
+    "app/features/threads/growth/conversation.py": "746fb76ea02ceea5d9184b19ce650fc8fd424bb7500e00b31bbcae0839ca526f",
+    "app/features/threads/growth/contextual.py": "65d58eb7ff386260472b0e1a918f16fc200bab1cb3a17064bd0624462fbbe70f",
+    "tests/test_threads_conversation.py": "5d994344967963aee18c1abc6fd2134165ebfb3fb6fb3f7c283c9d6b6e75c9cf"
+  },
+  "source_unchanged_during_test": true,
+  "pytest_exit": 0,
+  "ruff_exit": 0,
+  "ast_passed": 3,
+  "review_fix": "Neutral cannot smuggle owned bot identities/disclosed bot promotion through target=None; ordinary mua/shop/bot words still allowed.",
+  "limitations": "Synthetic semantic labels; no live model/browser/public action or human accuracy ground truth. Scope is helper only, publisher/worker must enforce actual flag/role/current identity."
+}

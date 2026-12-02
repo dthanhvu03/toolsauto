@@ -1,0 +1,105 @@
+{
+  "at_vn": "2026-12-01T09:13:26.751258+07:00",
+  "mode": "Diagnosis only. Direct production SQLite mode=ro + PRAGMA query_only; no browser, claim, approval, submit, restart, quota/config/source or production DB write.",
+  "actual_command": "SocialStorage.budget(us28qt, now, conn=read_only_sqlite); SocialStorage.list_actions(us28qt, states=(approved,), limit=200, conn=read_only_sqlite)",
+  "budget": {
+    "reply_24h": 3,
+    "reply_1h": 0,
+    "opener_24h": 3,
+    "followup_24h": 0,
+    "original_vn_day": 0,
+    "last_public_at": "2026-11-30T16:05:09.905280+00:00",
+    "unknown_history": 0,
+    "reservations": 0
+  },
+  "configured_opener_subcap": 3,
+  "opener_gate_comparison": "3 < 3",
+  "opener_gate_allowed": false,
+  "approved_count": 31,
+  "receipt_generation_counts": {
+    "old_without_reader_binding": 2,
+    "new_with_reader_binding": 29
+  },
+  "legacy_receipt_action_keys": [
+    "opener:us28qt:DgWyzRLjmkH",
+    "opener:us28qt:DgWTOplksK-"
+  ],
+  "publication_batch_limit": 20,
+  "batch_count": 20,
+  "outside_current_batch_count": 11,
+  "current_batch_action_keys": [
+    "opener:us28qt:DgWyzRLjmkH",
+    "opener:us28qt:DgWTOplksK-",
+    "opener:us28qt:DgXiUPGk9sd",
+    "opener:us28qt:DgXqwg9gbwd",
+    "opener:us28qt:DgXqruQElVS",
+    "opener:us28qt:DgXqq_9H5CK",
+    "opener:us28qt:DgXUfdBGuy4",
+    "opener:us28qt:DgXszLiEsUF",
+    "opener:us28qt:DgXyvx9ExsZ",
+    "opener:us28qt:DgX0rVoD85P",
+    "opener:us28qt:DgXyg8Ikwnw",
+    "opener:us28qt:DgX4xyQk6pU",
+    "opener:us28qt:DgX4NyakiX_",
+    "opener:us28qt:DgX4WqpGaQo",
+    "opener:us28qt:DgYkIy3Eti0",
+    "opener:us28qt:DgXwz6DE1TY",
+    "opener:us28qt:DgYarrKE60f",
+    "opener:us28qt:DgYh2aCEtpx",
+    "opener:us28qt:DgYbcjxExX2",
+    "opener:us28qt:DgYa_oEiiBq"
+  ],
+  "outside_batch_action_keys": [
+    "opener:us28qt:DgYsSLRE4Xj",
+    "opener:us28qt:DgYsOkxE9IA",
+    "opener:us28qt:DgXwCilEqci",
+    "opener:us28qt:DgYKJ9OkyWV",
+    "opener:us28qt:DgYpCEPnzYR",
+    "opener:us28qt:DgXdFHiAt2K",
+    "opener:us28qt:DgXLTbnGjrr",
+    "opener:us28qt:DgXgnntH3Ml",
+    "opener:us28qt:DgYyidZAEMC",
+    "opener:us28qt:DgYlcu3E68m",
+    "opener:us28qt:DgYz9Ccjmt3"
+  ],
+  "approved_without_submit_count": 31,
+  "counted_openers": [
+    {
+      "action_key": "opener:us28qt:DgXMtCoGBD5",
+      "submitted_at": "2026-11-30T13:04:06.522334+00:00",
+      "posted_at": "2026-11-30T13:12:41.455488+00:00",
+      "proof_url": "https://www.threads.com/@us28qt/post/DgXeBAMGNYI",
+      "confirmed_at_vn": "2026-11-30T20:12:41.455488+07:00",
+      "leaves_window_after_vn": "2026-12-01T20:12:41.455488+07:00",
+      "submitted_at_vn": "2026-11-30T20:04:06.522334+07:00"
+    },
+    {
+      "action_key": "opener:us28qt:DgXBHbFNgY5",
+      "submitted_at": "2026-11-30T13:55:05.628912+00:00",
+      "posted_at": "2026-11-30T14:54:43.740801+00:00",
+      "proof_url": "https://www.threads.com/@us28qt/post/DgXj2dqGCoY",
+      "confirmed_at_vn": "2026-11-30T21:54:43.740801+07:00",
+      "leaves_window_after_vn": "2026-12-01T21:54:43.740801+07:00",
+      "submitted_at_vn": "2026-11-30T20:55:05.628912+07:00"
+    },
+    {
+      "action_key": "opener:us28qt:DgXibnZkwMY",
+      "submitted_at": "2026-11-30T15:05:51.760753+00:00",
+      "posted_at": "2026-11-30T16:05:09.905280+00:00",
+      "proof_url": "https://www.threads.com/@us28qt/post/DgXr8qWCaKz",
+      "confirmed_at_vn": "2026-11-30T23:05:09.905280+07:00",
+      "leaves_window_after_vn": "2026-12-01T23:05:09.905280+07:00",
+      "submitted_at_vn": "2026-11-30T22:05:51.760753+07:00"
+    }
+  ],
+  "earliest_quota_reopens_after_vn": "2026-12-01T20:12:41.455488+07:00",
+  "unsettled_count": 0,
+  "all38_release_hashes_unchanged": true,
+  "caveats": [
+    "Logs omit action IDs, so do not map the two reader_snapshot_changed markers to exact rows as proven.",
+    "Opener cap alone currently prevents all otherwise-valid new opener submissions; not proof every receipt is valid.",
+    "Batch membership is current oldest20; not a claim any excluded action was never examined historically.",
+    "Quota reopening is earliest eligibility only, subject to scan timing and all fresh checks.",
+    "Counter uses canonical posted_at confirmation, not actual native publication time."
+  ]
+}

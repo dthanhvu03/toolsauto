@@ -1,0 +1,39 @@
+{
+  "recorded_at_vn": "2026-11-28T23:42:04.189475+07:00",
+  "status": "partial_waiting_explicit_fourth_file_exception",
+  "owner_acquisition_hold_approved": true,
+  "fourth_file_approved": false,
+  "actual_source_tests": {
+    "passed": 171,
+    "failed": 5,
+    "seconds": 12.55,
+    "socket_connect_attempts": 0,
+    "exit_code": 1
+  },
+  "proposal_only_tests": {
+    "passed": 176,
+    "failed": 0,
+    "seconds": 7.88,
+    "socket_connect_attempts": 0,
+    "exit_code": 0
+  },
+  "proposal_legacy_default_checks": 5,
+  "proposal_strict_error_checks": 5,
+  "source_hashes": {
+    "app/features/threads/growth/storage.py": "f448f99728cca7f5e0f1297fd05f87e74a424a1206fa8b07642abaa765c21b47",
+    "app/features/threads/growth/worker.py": "7c5597a0c1e3d66e83fe4fa1d8d362912f531db4dd47c9be0b1a803c4573cb86",
+    "tests/test_threads_growth.py": "f6a0e38bacfad63a462e6c67951294871900b3f421c257bf0ed7126f782526d3"
+  },
+  "protected_hashes_unchanged": 8,
+  "proposal_hashes": {
+    "browser.py": "aa4b0a21751619a28dfa2487fbe5e55d35593e0ba4e0bf13be4b61999eb1db1c",
+    "worker.py": "2f17e48bdbd2b093a8caf9628a549b4a47989fe395cb0611ea549f590258ec93"
+  },
+  "git_diff_check_exit": 0,
+  "runtime_applied": false,
+  "runtime_process_operations": 0,
+  "production_db_writes": 0,
+  "public_sends": 0,
+  "provider_calls": 0,
+  "report": "READER-SCOPE-GATE.md"
+}

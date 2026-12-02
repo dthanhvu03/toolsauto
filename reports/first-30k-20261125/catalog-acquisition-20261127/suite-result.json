@@ -1,0 +1,22 @@
+{
+  "pytest_args": [
+    "tests/test_morning_shift.py",
+    "tests/test_threads_growth.py",
+    "tests/test_first30k_continuous.py",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--tb=short"
+  ],
+  "exit_code": 0,
+  "socket_attempts": 0,
+  "source_sha256": {
+    "reports/first-30k-20261125/morning_shift.py": "7dd171ddea344b3b3801d8be4da2eb959d6fdf6554499cbe9a9a42bdd3b46f9e",
+    "reports/first-30k-20261125/morning_agents.py": "8ea685cc4620fd5642dbae5a1d34c456a206857c1869b7aef1f7b1eea32a3e83",
+    "tests/test_morning_shift.py": "d9a2cc0a8a9dfb67a052033bb85d9183a7f02bb760322aadbe7a2346ef383fb9",
+    "reports/first-30k-20261125/morning_analysis.py": "14617de0a2278d1f115e2c5d73af1eadc41b2617d10acc763e4b879e1f7e44fe",
+    "app/features/threads/growth/browser.py": "59072aa9676556b7788b25cd7c29a0a4015e3b1e3c2e8e8fd1a87e572e7b7efe",
+    "reports/first-30k-20261125/continuous.py": "883e5940e7d7f75a2999468193264ec411c3e1fca454c6c17587697b32ab80ff",
+    "reports/first-30k-20261125/continuous-policy.json": "ddfbecaa43078d7aa6ec82ec0ba054bd1dd5ba025ef62c1957d14db2b851d1b3"
+  }
+}

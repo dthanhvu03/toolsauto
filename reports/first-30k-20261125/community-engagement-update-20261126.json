@@ -1,0 +1,77 @@
+{
+  "plan": "PLAN-194",
+  "date_vn": "2026-11-26",
+  "owner_direction": "Contextual witty/funny community comments for Cashbot AND AI Pass Store",
+  "scope": "Operational selection/copy guidance only; same main sender, same limits; Store sales hold retained",
+  "automation": {
+    "id": "plan-194-cashbot-acquisition",
+    "matching_count": 1,
+    "kind": "heartbeat",
+    "status": "ACTIVE",
+    "rrule": "FREQ=MINUTELY;INTERVAL=30",
+    "target_thread_id": "01a2133b-afb9-7171-9ebd-82c08f739df4",
+    "prompt_exact_match": true,
+    "prompt_sha256": "07be3d792770446533320aa7bf4fcd5a58f857f95e79358ab7dc42d5fd8f9c7f",
+    "native_tool_stripped_final_newline": true
+  },
+  "before": {
+    "plan_sha256": "2035013651f0160bffe81a3855727ceff5c76a335076142ef76753d9fb3402ad",
+    "policy_sha256": "9a85076588ab72e7cfa49c529b4b88dd0c71b302f7e3994e107a8c2d513cb479",
+    "prompt_sha256": "ef6d761d937a117286d0a3ad7a76efbd7d18d88a40b9a4b6649f7868aaaad7e6",
+    "state_sha256": "54cc3544a0601e54dc2b70b0120a6cb93fa3774ab8b482a3a29fa84a32f6ea9d"
+  },
+  "policy_sha256": "9647fb82c8b4c4943a202228eb54f68c7ebec961121813b1f59e5966760ce6a0",
+  "limits_preserved": true,
+  "application_code_changed": false,
+  "product_checkout_financial_roles_changed": false,
+  "tests": {
+    "command": "wsl -d Ubuntu -e /home/vu/toolsauto/venv/bin/python -m pytest /home/vu/toolsauto/tests/test_first30k_continuous.py -q",
+    "exit_code": 0,
+    "output": ".........................................................                [100%]\n57 passed in 2.09s"
+  },
+  "cycle_checkpoint": {
+    "status": "checkpointed",
+    "report": "continuous-cycle-20261126T020916Z.json",
+    "sha256": "1be9716c6806ad259bd4a018b6f69b064a026cb3d516b3c5cf49ba5c4dc2182e",
+    "last_cycle_at": "2026-11-26T02:09:16.328000+00:00",
+    "trigger": "owner_continuation",
+    "submit_permitted": false
+  },
+  "comment": {
+    "url": "https://www.threads.com/@us28qt/post/DgL_rjyCdtl",
+    "text": "vibe coding mà con trỏ trỏ đi đâu thì chưa biết 🥲",
+    "author": "us28qt",
+    "parent": "https://www.threads.com/@chau.chou.jpg/post/DgKEuKuEnv3",
+    "single_submit": true,
+    "verified_after_reload": true,
+    "readback_at": "2026-11-26T02:08:15.484Z",
+    "record_status": "posted_verified",
+    "slot": "p30k194-b535b26854b339c6a8ed8e8b"
+  },
+  "engagement_effect": {
+    "likes": null,
+    "rank": null,
+    "per_comment_attribution": null,
+    "realized_net_vnd": null
+  },
+  "next_spacing_eligible_at": "2026-11-26T02:53:15.484000+00:00",
+  "unattended_execution_verified": false,
+  "verified_at": "2026-11-26T02:10:51.245Z",
+  "final_verification": {
+    "at": "2026-11-26T02:11:17.272Z",
+    "checks": {
+      "plan_has_scope_and_actual_proof": true,
+      "task_has_scope_and_verified_action": true,
+      "status_heads_with_latest": true,
+      "coord_has_update": true,
+      "policy_both_audiences": true,
+      "store_sales_held": true,
+      "shared_limits_unchanged": true,
+      "prompt_exact_saved_hash": true,
+      "cycle_hash_preserved": true,
+      "unattended_not_claimed": true
+    },
+    "independent_codex_review": "Scoped PASS: same scheduler/limits/Store hold; cycle/state hashes, exact verified comment and honest unknown outcomes checked.",
+    "scoped_git_diff_check_exit": 0
+  }
+}

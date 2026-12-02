@@ -1,0 +1,30 @@
+{
+  "pytest_exit": 0,
+  "pytest_output": "..................................                                       [100%]\n34 passed in 5.35s\nSOCKET_CONNECT_ATTEMPTS=0\nVERIFY_EXIT=0\n",
+  "socket_connect_attempts": 0,
+  "ruff_exit": 0,
+  "ruff_output": "All checks passed!\n",
+  "ast_parse_files": [
+    "app/features/threads/growth/editorial.py",
+    "app/features/threads/growth/content.py",
+    "tests/test_threads_editorial.py"
+  ],
+  "diff_check_exit": 0,
+  "source_sha256_before": {
+    "app/features/threads/growth/editorial.py": "52d30edd091b90fc3121f34199f1db345e77db6e01286efcb84e15cfea77e063",
+    "app/features/threads/growth/content.py": "05f6cb93a1905969bcf434a76937ffc7ed1c35558531e0d320cd8a340cdc0e9d",
+    "tests/test_threads_editorial.py": "6883a4d538a199bd8458e1b29442898435fb924b82ea31bf739f3a0b9212d344"
+  },
+  "source_sha256_after": {
+    "app/features/threads/growth/editorial.py": "52d30edd091b90fc3121f34199f1db345e77db6e01286efcb84e15cfea77e063",
+    "app/features/threads/growth/content.py": "05f6cb93a1905969bcf434a76937ffc7ed1c35558531e0d320cd8a340cdc0e9d",
+    "tests/test_threads_editorial.py": "6883a4d538a199bd8458e1b29442898435fb924b82ea31bf739f3a0b9212d344"
+  },
+  "source_unchanged_during_tests": true,
+  "production_db_opened": false,
+  "runtime_or_public_actions": false,
+  "independent_review_fixes": [
+    "reject noncanonical/forged idea definitions before provider",
+    "revalidate pillar and mechanic against canonical idea"
+  ]
+}

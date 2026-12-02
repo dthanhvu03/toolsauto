@@ -1,0 +1,10 @@
+{
+  "worker_pid": 3593794,
+  "worker_started_at": "2026-11-29T06:27:59.415746+00:00",
+  "heartbeat_at": "2026-11-29T15:28:59.385351+00:00",
+  "phase": "working",
+  "error_type": null,
+  "stale_after_seconds": 2700,
+  "observed_at": "2026-11-29T15:29:14.755078+00:00",
+  "age_seconds": 15.369727
+}

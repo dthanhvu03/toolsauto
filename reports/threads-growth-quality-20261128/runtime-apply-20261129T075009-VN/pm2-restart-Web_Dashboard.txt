@@ -1,0 +1,19 @@
+Use --update-env to update environment variables
+[PM2] Applying action restartProcessId on app [Web_Dashboard](ids: [ 2 ])
+[PM2] [Web_Dashboard](2) ✓
+┌────┬────────────────────────────┬─────────────┬─────────┬─────────┬──────────┬────────┬──────┬───────────┬──────────┬──────────┬──────────┬──────────┐
+│ id │ name                       │ namespace   │ version │ mode    │ pid      │ uptime │ ↺    │ status    │ cpu      │ mem      │ user     │ watching │
+├────┼────────────────────────────┼─────────────┼─────────┼─────────┼──────────┼────────┼──────┼───────────┼──────────┼──────────┼──────────┼──────────┤
+│ 7  │ 9Router_Gateway            │ default     │ 0.5.112 │ fork    │ 563      │ 42h    │ 0    │ online    │ 0.3%     │ 118.9mb  │ root     │ disabled │
+│ 9  │ CapCut_Agent_Supervisor    │ default     │ 1.0.0   │ fork    │ N/A      │ 0      │ 0    │ stopped   │ 0%       │ 0b       │ root     │ disabled │
+│ 1  │ DB_Backup                  │ default     │ 1.0.0   │ fork    │ 0        │ 0      │ 0    │ stopped   │ 0%       │ 0b       │ root     │ disabled │
+│ 0  │ Maintenance                │ default     │ 1.0.0   │ fork    │ 2633103  │ 15h    │ 3    │ online    │ 0%       │ 149.1mb  │ root     │ disabled │
+│ 3  │ Studio_Heavy               │ default     │ 1.0.0   │ fork    │ 2633282  │ 15h    │ 1    │ online    │ 0.9%     │ 126.7mb  │ root     │ disabled │
+│ 4  │ Studio_Light               │ default     │ 1.0.0   │ fork    │ 2633297  │ 15h    │ 1    │ online    │ 1.6%     │ 126.7mb  │ root     │ disabled │
+│ 8  │ Threads_Growth             │ default     │ 1.0.0   │ fork    │ 3269070  │ 102s   │ 6    │ online    │ 1.8%     │ 145.2mb  │ root     │ disabled │
+│ 5  │ VieNeu_TTS                 │ default     │ 1.0.0   │ fork    │ 557      │ 42h    │ 0    │ online    │ 0.1%     │ 1.3gb    │ root     │ disabled │
+│ 2  │ Web_Dashboard              │ default     │ 1.0.0   │ fork    │ 3269798  │ 0s     │ 4    │ online    │ 0%       │ 9.5mb    │ root     │ disabled │
+│ 6  │ shopee-mcp                 │ default     │ 1.0.0   │ fork    │ 559      │ 42h    │ 0    │ online    │ 0%       │ 2.4mb    │ root     │ disabled │
+└────┴────────────────────────────┴─────────────┴─────────┴─────────┴──────────┴────────┴──────┴───────────┴──────────┴──────────┴──────────┴──────────┘
+
+EXIT=0

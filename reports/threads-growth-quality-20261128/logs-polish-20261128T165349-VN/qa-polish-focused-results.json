@@ -1,0 +1,280 @@
+{
+  "fixture_only": true,
+  "live_server_used": false,
+  "private_preview_used": true,
+  "source_unchanged": true,
+  "build_index_sha256": "45628383070e4990fe99fb4be2ba12842ed5e49fdf0b2fed688c22bc4d7f0bf2",
+  "build_unchanged": true,
+  "source_sha256": {
+    "frontend/src/features/logs/pages/LogsPage.tsx": "5b3e314630ccec95706cdce1c34ab4df9c1678a609c69003411ff8afcc91ed1b",
+    "frontend/src/features/logs/hooks/useLogsController.ts": "0d1e9671554f90705f4ff438d1ff6a6c4d54ec42d4d1fad7d7ff41cda4943ce7",
+    "frontend/src/features/logs/api/logsApi.ts": "43437b169ec2b2e4cb6565a43b250f12111b01638fd1a77abb6a02df6dda8153"
+  },
+  "scenarios": [
+    {
+      "name": "responsive_768",
+      "fixture": "normal",
+      "viewport": 768,
+      "status": "PASS",
+      "measurements": {
+        "first_log_top": 490.5,
+        "limit": 600
+      },
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Heavy",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Studio_Light",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "VieNeu_TTS",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Maintenance",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "DB_Backup",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "9Router_Gateway",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Web_Dashboard",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Web_Dashboard",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "shopee-mcp",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "shopee-mcp",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "name": "timestamp_columns",
+      "fixture": "timestamp",
+      "viewport": 1440,
+      "status": "FAIL",
+      "error": "Traceback (most recent call last):\n  File \"/home/vu/toolsauto/reports/threads-growth-quality-20261128/logs-polish-20261128T165349-VN/qa-polish.py\", line 323, in main\n    measurements = test(page, fixture)\n                   ^^^^^^^^^^^^^^^^^^^\n  File \"/home/vu/toolsauto/reports/threads-growth-quality-20261128/logs-polish-20261128T165349-VN/qa-polish.py\", line 274, in scenario_timestamp\n    assert geometry[\"timeTextRight\"] <= geometry[\"badgeLeft\"] - 3, f\"Timestamp overlaps level column: {geometry}\"\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Timestamp overlaps level column: {'timeTextRight': 628.078125, 'badgeLeft': 605, 'timeText': '2026-11-28T09:00:00.123+07:00', 'rowWidth': 942}\n",
+      "requests": [
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "out",
+          "lines": "200",
+          "category": "all"
+        },
+        {
+          "path": "/app/logs/tail",
+          "proc": "Threads_Growth",
+          "kind": "error",
+          "lines": "200",
+          "category": "all"
+        }
+      ],
+      "unexpected_requests": [],
+      "page_errors": [],
+      "console_errors": []
+    }
+  ]
+}

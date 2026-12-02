@@ -1,0 +1,65 @@
+--- before/app/core/settings.py
++++ app/core/settings.py
+@@ -1738,6 +1738,62 @@
+         min=0,
+         max=200,
+         unit="điểm",
++    ),
++    # PLAN-201: default-off proposed capabilities; registration never writes runtime overrides.
++    "growth.social_enabled": SettingSpec(
++        key="growth.social_enabled", type="bool", default_getter=lambda: False,
++        title="Bật tương tác hội thoại thử nghiệm", section="Threads — Hội thoại và Content",
++        description="Mặc định tắt. Chỉ us28qt theo plan đã duyệt; vẫn cần thời gian pilot hợp lệ, quyền tài khoản và mọi chốt gửi.",
++    ),
++    "growth.editorial_enabled": SettingSpec(
++        key="growth.editorial_enabled", type="bool", default_getter=lambda: False,
++        title="Bật content hội thoại thử nghiệm", section="Threads — Hội thoại và Content",
++        description="Mặc định tắt. Thay chế độ sale/deal trong pilot được duyệt, không cộng thêm lịch hoặc tự bật lại sale khi hết hạn.",
++    ),
++    "growth.social_pilot_start": SettingSpec(
++        key="growth.social_pilot_start", type="str", default_getter=lambda: "",
++        title="Pilot: thời điểm bắt đầu có múi giờ", section="Threads — Hội thoại và Content",
++        description="ISO8601 có múi giờ; chưa cấu hình hoặc sai định dạng thì không kích hoạt.",
++    ),
++    "growth.social_pilot_end": SettingSpec(
++        key="growth.social_pilot_end", type="str", default_getter=lambda: "",
++        title="Pilot: thời điểm kết thúc có múi giờ", section="Threads — Hội thoại và Content",
++        description="ISO8601 có múi giờ, sau bắt đầu và không quá 7 ngày. Hết hạn ngừng nhánh mới; không khôi phục lịch cũ.",
++    ),
++    "growth.social_post_times": SettingSpec(
++        key="growth.social_post_times", type="str", default_getter=lambda: "11:45,17:30,20:15",
++        title="Content: ba khung giờ thử ban đầu", section="Threads — Hội thoại và Content",
++        description="Giờ Việt Nam, chọn trong 11:45,17:30,20:15; tối đa 3 bài/ngày. Đây là lịch thử hiện có, chưa chứng minh giờ tối ưu.",
++    ),
++    "growth.social_originals_per_day": SettingSpec(
++        key="growth.social_originals_per_day", type="int", default_getter=lambda: 3,
++        title="Content: tối đa bài gốc / ngày VN", section="Threads — Hội thoại và Content",
++        description="Trần con 3 bài/ngày VN theo slot đã duyệt; vẫn chịu hold chưa xác minh.", min=0, max=3,
++    ),
++    "growth.social_openers_per_day": SettingSpec(
++        key="growth.social_openers_per_day", type="int", default_getter=lambda: 3,
++        title="Hội thoại: tối đa lời mở / rolling 24h", section="Threads — Hội thoại và Content",
++        description="Trần con trong ngân sách reply chung 20/24h,3/1h; không cộng thêm allowance.", min=0, max=3,
++    ),
++    "growth.social_continuations_per_day": SettingSpec(
++        key="growth.social_continuations_per_day", type="int", default_getter=lambda: 2,
++        title="Hội thoại: tối đa lượt nối mới / rolling 24h", section="Threads — Hội thoại và Content",
++        description="Trần con 2 lượt mới trong ngân sách chung, không thay quyền hoặc bỏ hold.", min=0, max=2,
++    ),
++    "growth.social_max_candidates_per_scan": SettingSpec(
++        key="growth.social_max_candidates_per_scan", type="int", default_getter=lambda: 10,
++        title="Hội thoại: tối đa bài đánh giá / vòng", section="Threads — Hội thoại và Content",
++        description="Giới hạn tài nguyên; không đồng nghĩa số người hoặc số khách.", min=0, max=10,
++    ),
++    "growth.social_max_drafts_per_scan": SettingSpec(
++        key="growth.social_max_drafts_per_scan", type="int", default_getter=lambda: 3,
++        title="Hội thoại: tối đa nháp / vòng", section="Threads — Hội thoại và Content",
++        description="Nháp chưa phải hành động gửi; vẫn phải qua topic/fact/voice/quyền và bằng chứng.", min=0, max=3,
++    ),
++    "growth.social_max_sources_per_scan": SettingSpec(
++        key="growth.social_max_sources_per_scan", type="int", default_getter=lambda: 4,
++        title="Hội thoại: tối đa nguồn đọc / vòng", section="Threads — Hội thoại và Content",
++        description="Tối đa 3 query và 1 lượt feed theo plan; không tăng trần quét hiện có.", min=0, max=4,
+     ),
+     "growth.own_posts_enabled": SettingSpec(
+         key="growth.own_posts_enabled",

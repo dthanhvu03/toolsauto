@@ -1,0 +1,28 @@
+{
+  "type": "manual_historical_reconciliation",
+  "row_id": 2622,
+  "observed_at": "2026-11-29T16:57:45.709164+00:00",
+  "author": "us28qt",
+  "reply_code": "DgT7cCiiSgL",
+  "reply_url": "https://www.threads.com/@us28qt/post/DgT7cCiiSgL",
+  "parent_code": "DgT6ZX9I2C1",
+  "parent_source": "observed_server_containing_thread_reply_level_1_and_visible_connected_cards",
+  "exact_reply_sha256": "2ca148a0b301430b55f460306b23461e4454717ca38f367eeab9cd97a70573b7",
+  "posted_at": "2026-11-29T04:04:15+00:00",
+  "evidence": [
+    "row2622-readonly-proof.json",
+    "row2622-relation-diagnostic.json",
+    "row2622-visible-parent-chain.png"
+  ],
+  "before_row_sha256": "c3f9dc8bfd01479e985c4aae1b30b5be01e71840df8a4d7aeb24d418c71b4b50",
+  "after_row_sha256": "32ae8dd134169bf541acf901d8d834cf5cd1753714f33149e237845e72f13f9d",
+  "changed_fields": [
+    "status",
+    "posted_at",
+    "reply_url"
+  ],
+  "cas_rows": 1,
+  "new_public_sends": 0,
+  "automatic_validator_unchanged": true,
+  "note": "Actual historical send reconciled; never cleared/reapproved/retried and no fabricated reply_relation field."
+}

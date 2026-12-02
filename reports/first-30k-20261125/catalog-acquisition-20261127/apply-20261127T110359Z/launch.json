@@ -1,0 +1,1122 @@
+{
+  "owner_authorization": "em nạp vào ca chạy đi em",
+  "started_by_apply_at_utc": "2026-11-27T11:03:59.177572+00:00",
+  "old_started_at": "2026-11-27T06:47:53.716840+00:00",
+  "old_ends_at": "2026-11-27T10:47:53.716840+00:00",
+  "old_state_sha256": "310debe8048f5cb7c0861781e9f4f953e9f62e2ae6d528aafc347640b6025bcb",
+  "old_ledger_sha256": "ad21441526d7268130f03eb0f2b106e97bcd0d1feb50b1b0d66e53458b735b4e",
+  "policy_sha256": "ddfbecaa43078d7aa6ec82ec0ba054bd1dd5ba025ef62c1957d14db2b851d1b3",
+  "ready": null,
+  "unsafe_agent_jobs": 0,
+  "profile_owners": 0,
+  "shared_unknown_own_posts": 0,
+  "initial_replied": [
+    "https://www.threads.com/@dung899898/post/DgOMmodD2Wi",
+    "https://www.threads.com/@ngoctuan_96cb/post/DgOkGa6EZFF",
+    "https://www.threads.com/@hmm.m139/post/DgNmm__kvg2"
+  ],
+  "initial_closed": [
+    {
+      "post_url": "https://www.threads.com/@hanalereview/post/DgPRfCNIQbf",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T08:55:00.293981+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@nguyenduytuananh_chatgpt/post/DgPOjlDknO7",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T08:55:00.294024+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@haken169/post/DgOsPwygaoT",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T08:55:00.294034+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@vantan456/post/DgPPFIHm4Oj",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T08:55:00.294038+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@vu_nucuoi/post/DgNdb-0mMUW",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T08:55:00.294041+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@tiennumecua/post/DgM5LkHk_jk",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T08:55:00.294044+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@mynamesis7686/post/DgPJfuZn9c2",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T08:56:37.849758+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@bun.bokhonghanh_/post/DgPEuWZD0WH",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T08:56:37.849771+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@lalatoi15/post/DgPSAYvMA5-",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T08:56:37.849774+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@zxcvbnmcallmebii/post/DgOfPy3E6Sj",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T08:56:37.849778+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@dim_kieuz1502/post/DgPLMehEbi6",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T08:56:37.849781+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@thuw.ii02/post/DgNTRVdH1Pn",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T08:56:37.849783+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@wss.genz/post/DgPTuQVAazz",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:01:19.829685+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@futon1203/post/DgPQTWrFOm4",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:01:19.829745+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@pw_anne/post/DgOlwF3H2Rb",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:01:19.829754+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@waitforquan/post/DgPJQtOE9ls",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:01:19.829758+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@alexmacgregor__/post/DgM0wk1EVXL",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:01:19.829803+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@filmby.phuong/post/DgPMzFtkWpU",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:01:19.829811+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@longtran4869/post/DgPPIWCkroD",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:03:51.619715+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@vian.mecafe/post/DgPK5JhERMF",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:03:51.619771+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@hoaithuongne/post/DgPHcnwEUnZ",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:03:51.619914+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@hannele.01/post/DgMwYb8Ew0i",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:03:51.619925+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@min_min_23_23/post/DgPKRLbEtYJ",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:03:51.619930+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@wolf.2795791/post/DgPK5Y6GNpN",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:03:51.619936+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@sinh.le.e/post/DgPSQBjgZ9H",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:05:36.645356+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@hoaianhh0211/post/DgO-3fcmOFA",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:05:36.645376+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@saa.iu.oi.875/post/DgNHp5fEsif",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:05:36.645382+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@donyetaylor/post/DgNnaQEm-ar",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:05:36.645387+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@mini_chubbyyy/post/DgPSdW7oA8O",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:05:36.645392+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@nabi.saturn/post/DgPO4B-H2aY",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:05:36.645398+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@chipmunk.56097158/post/DgNORQ9Er15",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:06:31.095080+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@rnhoi/post/DgOvwNJGD3Z",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:06:31.095096+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@_may.3rd_/post/DgNoF-XEhxj",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:06:31.095101+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@toilaanh13/post/DgPR6BkkuPP",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:06:31.095106+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@maiquynh36981/post/DgO9ujdkwL0",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:06:31.095110+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@enchipchip._041/post/DgPNQ7gGCNt",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:06:31.095115+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@thinhinofyou2.0/post/DgPStBIEuIO",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:09:13.831519+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@minhhang2206/post/DgPTc-bkq0Q",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:09:13.831597+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@phucanh7371/post/DgPTKjRk8Up",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:09:13.831606+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@phanthanhtuan478/post/DgPStSJm57Y",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:09:13.831612+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@vanmarksony111288/post/DgPIDXcIxGT",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:09:13.831658+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@kenh14official/post/DgK8r-imZPV",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:09:13.831769+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@h.d.ng/post/DgPS-oREbut",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:10:38.229615+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@user1648_6843/post/DgNFIz6GHhT",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:10:38.229638+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@tlq1109/post/DgPLDsek7-2",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:10:38.229645+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@juthaocute_02/post/DgPJrz4kue7",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:10:38.229652+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@pvt.vinyn/post/DgPJilxgbK9",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:10:38.229659+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@songanthoi/post/DgPMkrvmIYP",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:10:38.229665+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@_trekland.outdoor/post/DgPT5vbkZ7_",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:13:47.544529+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@challenger.m.o.a/post/DgPTln8E72n",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:13:47.544547+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@sakitran2k3/post/DgPTsB8E-S0",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:13:47.544554+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@ttmay_xing/post/DgPTuRWETrJ",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:13:47.544560+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@bossybruja/post/DgNpfsJmvYr",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:13:47.544566+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@winnie_mm_/post/DgPCSdzHyoa",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:13:47.544572+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@beyu.diemhuong/post/DgPTImGmlZB",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:14:49.210037+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@tg.unfold/post/DgPTDQ5Fj-8",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:14:49.210082+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@yuicaelum/post/DgO8MVOmuQf",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:14:49.210258+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@beauti.pho10/post/DgPTJmWkg5U",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:14:49.210269+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@chloe_ravicill/post/DgPAh1RBVWU",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:14:49.210276+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@haiduowng._oder/post/DgPTg3NGExm",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:16:08.527620+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@ilg.trandoanaquar/post/DgNGvy5Fk1s",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:16:08.527681+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@im.tea___/post/DgPSS4xI9uz",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:16:08.527693+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@christianselig/post/DgNzkIKHS11",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:16:08.527700+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@kenh14official/post/DgNXZrMEof-",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:16:08.527730+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@theanh28entertainment/post/DgOc9D0qS95",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:16:08.527739+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@youbelongwithme25/post/DgMSSifkwPS",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:17:39.432938+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@meoconditbu/post/DgPSBXcD55Q",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:17:39.432966+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@tienkiepla/post/DgPP1FWkyMk",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:17:39.432976+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@lt.lime._1401/post/DgPTB0-AiFb",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:17:39.433013+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@hathanhweddingnarrative/post/DgPUMfiEwXx",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:19:54.473420+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@highfiv3___/post/DgPOxkkEi1O",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:19:54.473452+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@chriskaii_/post/DgPUfKZGbGx",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:19:54.473488+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@meofin.p/post/DgO0wy-AXZt",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:19:54.473499+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@wss.genz/post/DgKzVl8DuWN",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:19:54.473548+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@linhlihn__/post/DgPR0_PGRe_",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:19:54.473559+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@miibeestore/post/DgMcqicJbTh",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:20:53.982077+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@hanahhhhh_123/post/DgPUTvHmSQU",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:20:53.982101+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@kicmmat17/post/DgPT9pIk8pl",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:20:53.982113+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@winenchantix_2/post/DgPIPNsIECG",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:20:53.982200+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@lylifoxrain/post/DgO6C6sDokH",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:20:53.982209+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@ba_me_la_que_huong/post/DgPUQTpI_iP",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:22:53.002634+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@doanthuanftu/post/DgM8QAbkkZM",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:22:53.002668+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@embeiu.oilaiu/post/DgPFQbMkZYY",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:22:53.002684+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@melody.le23/post/DgOxzYHmrAp",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:22:53.002699+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@truongnguoita/post/DgPBac7ExGh",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:22:53.002713+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@tramyluna/post/DgNJo0TGkQF",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:24:01.111231+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@ethanstruong/post/DgNMrZtGeYq",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:24:01.111267+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@queawnballoony/post/DgPJ2wEI0Rw",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:24:01.111284+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@tieumy_________/post/DgPRZB7gcO9",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:24:01.111300+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@lil_penquin/post/DgPDGkDk6bf",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:24:01.111314+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@andy.trq12/post/DgPVGNzErqv",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:26:36.832552+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@tuilamireine/post/DgPUS1Kkp-j",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:26:36.832586+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@kenh14official/post/DgMYX0CmRV_",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:26:36.832605+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@theanh28entertainment/post/DgNdH7vAUkN",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:26:36.832622+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@ntuan16/post/Df43CD3gW_w",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:26:36.832641+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@anhthuanz/post/DgNN0I-E_Da",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:28:08.364050+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@nohopeman26/post/DgNPdt_FJce",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:28:08.364076+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@yeah1showofficial/post/DgPTzvMI4g7",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:28:08.364085+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@bankerdiban/post/DgPIv_mAe5b",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:28:08.364093+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@troubles.hater808/post/DgOzL_KGBpm",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:30:46.789770+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@tieusharkk__/post/DgPKfaTkxwI",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:30:46.789956+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@geewonii_taiwan/post/DgOh-HQkzOG",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:30:46.789986+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@thanhtamofficial1606/post/DgPLbONFLjc",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:30:46.790010+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@yahn22000/post/DgPSuyCmEfs",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:30:46.790033+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@28unique.podcast/post/DgOsssEEmze",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:30:46.790055+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@alimiri02_/post/DgPVzwlgVKd",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:32:58.209074+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@ord_ca_the_gioii/post/DgPV7NNIEEI",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:32:58.209115+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@nguyenthilap2000/post/DgPUa4nGBTZ",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:32:58.209127+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@phamth_11/post/DgPPtUTn2Cr",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:32:58.209137+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@panther.3126528/post/DgPVQ98m5IE",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:32:58.209191+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@mig_phg9/post/DgPCFXzkiUS",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:32:58.209206+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@tuyntt97/post/DgPWiCWmP8N",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:35:33.248920+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@doph.08/post/DgPV9aMEm7i",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:35:33.248942+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@ashutosh.s.ai/post/DgPSP4AnTRn",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:35:33.248953+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@dg_.duy/post/DgPWcvIEtjF",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:37:59.214701+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@_nhuthaoo/post/DgPHvMVE3KI",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:37:59.214767+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@_manhhung.tn/post/DgPDdP_GbEX",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:37:59.214787+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@minhhy209_/post/DgPSEJlEYPh",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:37:59.214799+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@lifeatfptis/post/DgPWoovEz0_",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:39:54.989555+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@thungomean/post/DgPWSb6nQQl",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:39:54.989754+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@xhanxeli/post/DgPTs8TEcvX",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:39:54.989788+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@minhthu012210/post/DgPWE3nkvRX",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:39:54.989817+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@chiitan7407/post/DgKQJj7D9LG",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:39:54.989844+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@kenh14official/post/DgMJS6Smcpu",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:39:54.989870+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@theanh28entertainment/post/DgPYSErI1JS",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:45:12.536863+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@phuonghoang2761/post/DgPVcDak1Pg",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:45:12.536914+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@ngolamanh2204/post/DgPU3pvCQJE",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:45:12.536932+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@anri_wip/post/DgPVkRqmqIb",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:45:12.536944+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@chiitan7407/post/DgKk5WoD1zx",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:45:12.536955+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@wss.genz/post/DgK6OIcEyZm",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:45:12.536968+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@salserschissler2337/post/DgPW3NxI-im",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:49:09.952219+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@chiitan7407/post/DgPZGeMD0ZR",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:49:09.952280+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@mdha88888/post/DgPX3HZkcqC",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:49:09.952296+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@daynek_sunflower/post/DgPVSfqCDbB",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:49:09.952342+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@hello_ngoctan/post/DgPIcoVk_fk",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:49:09.952445+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@tien.velour/post/DgO0D3qEvY-",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:49:09.952459+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@chiitan7407/post/DgPZVKWj4fW",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:52:56.413616+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@maria.quintiens/post/DgPYP2nCFDZ",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:52:56.413698+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@ngl_nhchii/post/DgPXzIToyyX",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:52:56.413715+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@chiitan7407/post/DgMVP07D_3J",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:52:56.413726+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@felixnguyenai/post/DgOaLa0k0sb",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:52:56.413794+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@banhkemdau1234/post/DgPW3eTk05g",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:52:56.413809+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@hoaccohoackhong/post/DgPYoU_GHar",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:56:21.243446+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@_reverii_/post/DgPVwX1k9UP",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:56:21.243655+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@applynow0221/post/DgPYrDrD6z3",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:56:21.243693+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@tthcha_/post/DgPWYSxmNmd",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:56:21.243722+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@_mianhs.wtpi_/post/DgO7iGpiImz",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T09:56:21.243752+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@chiitan7407/post/DgPaKiPD3KL",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:00:05.031889+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@highclub.vn/post/DgPOEztEztz",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:00:05.031912+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@nglap_/post/DgPLQ-UgWv0",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:00:05.031924+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@cobepassdo.badminton/post/DgPNr72oCZW",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:00:05.031934+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@nartisme/post/DgPQPsKn-tD",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:00:05.031944+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@kenh14official/post/DgMiI8AmTek",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:00:05.031953+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@wss.genz/post/DgPaprSAViS",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:04:09.866868+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@huyjoy1994/post/DgPYBjPj8GI",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:04:09.866975+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@victoriabichdao/post/DgPWffrkxfC",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:04:09.867006+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@soobin.hoangson/post/DKJVZXdynaM",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:04:09.867021+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@theanh28entertainment/post/DgM0OsFvYHJ",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:04:09.867034+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@avocado.5002/post/DgPaESRGOFt",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:07:36.924254+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@chucholongxoan/post/DgPZa7AE9i9",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:07:36.924384+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@ronrobinsoncosmeticchemist/post/DgNHgdXDe_U",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:07:36.924399+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@forbes/post/DgPYSE4IAZ_",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:07:36.924411+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@machi_toa/post/DgPIiazowdi",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:07:36.924422+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@wss.genz/post/DgKuJvQCaYV",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:07:36.924433+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@ngocphat896/post/DgPXpcfE14u",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:09:41.685041+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@nmaiii1102/post/DgPZ9Eto3uQ",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:09:41.685209+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@financialtimes/post/DgNxcYIGilu",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:09:41.685229+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@_tkao.huyein9_/post/DgO0F2jAcne",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:09:41.685245+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@dangkhanhha0712/post/DgPCd4xkyTx",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:09:41.685260+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@huyentrancr/post/DgPaU25mC1k",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:13:02.872626+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@onlyhaaannn/post/DgPYSvPkmab",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:13:02.872650+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@nhathotinhtuyetvong/post/DgPZapEmcQu",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:13:02.872663+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@p_thao86/post/DgPaUKgn4eM",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:13:02.872677+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@chiitan7407/post/DgKlPaGjy0C",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:13:02.872714+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@thaohoang2405/post/DgPan4GEyUR",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:17:04.289131+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@ngannguyen1515/post/DgPRGcokVOo",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:17:04.289225+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@chiitan7407/post/DgMUiPSj-B_",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:17:04.289251+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@thichkimlonglam.d/post/DgPUUF4k9Xs",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:17:04.289270+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@danem.anhlong/post/DgPUPF9kQwe",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:17:04.289289+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@kochibluee/post/DgPay-QkxmR",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:21:11.577158+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@whoscap_/post/DgPZqR5EduI",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:21:11.577251+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@u.archive00/post/DgOYMkNk9KE",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:21:11.577267+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@slackhq/post/DgN94AXj3HC",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:25:21.784906+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@tnhiivo/post/DgNCzA7mv_H",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:25:21.785038+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@minhahnguy/post/DgPTM5bDzlb",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:25:21.785058+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@babidayne03/post/DgPMgyhE4pb",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:25:21.785075+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@chiitan7407/post/DgO4j2qj3Ez",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:25:21.785091+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@lunaaaaaaajl/post/DgPEWvmE00E",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:25:21.785107+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@g.thy/post/DgPccQwgdai",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:29:45.281366+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@meifu.ne/post/DgPU4Pck6wq",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:29:45.281394+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@ngl_iainh/post/DgPcRH_kmxt",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:29:45.281410+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@chiitan7407/post/DgNGBLbD8yL",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:29:45.281424+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@vitamilu/post/DgO0N5-H2LG",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:29:45.281438+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@vitamilu/post/DRjQQfwCT_Z",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:29:45.281452+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@bangnogang/post/DgPbfHBP1ou",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:33:23.623420+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@j2teamnnl/post/DgPTqDTGRes",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:33:23.623589+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@luv4ngocphuocc/post/DgPLzlLmGKc",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:33:23.623612+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@ceiceibie/post/DgOkPo6E1ta",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:33:23.623630+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@amankharwal.official/post/DgPdBl2kxiJ",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:36:39.325870+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@xoxochy__/post/DgPdL4REbKH",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:36:39.326074+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@njw_1224/post/DgPb1QSEgHO",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:36:39.326278+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@cse.ssh/post/DgPcnetEg58",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:36:39.326316+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@aaronw.dev/post/DgNeGEpm2RH",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:40:29.771469+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@heobbi_159/post/DgPc9UmnzQh",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:40:29.771625+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@rfuong/post/DgPc47VIWpt",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:40:29.771643+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@zackkcore/post/DgPF7lJG6L7",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:40:29.771656+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@hieu.edr/post/DgPS1VGk3HG",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:40:29.771669+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@mood.lac/post/DgPZM6pHRbP",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:43:48.235440+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@deployedbyai/post/DgPKR0AlVbM",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:43:48.235629+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@thasi_een/post/DgPbCfoEuw7",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:43:48.235676+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@mammam.sgnha/post/DgNMx4Vk_hd",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:43:48.235715+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@_nnganle/post/DgPeSN1mysZ",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:43:48.235753+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@andra.rafiiii/post/DgPcULrkhg7",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:43:48.235791+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@sukem_0304/post/DgPeatwmq7i",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:47:07.108899+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@deployedbyai/post/DgPdwo6lWRU",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:47:07.108969+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@ntq_tr/post/DgNGQoqH7WM",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:47:07.109146+00:00"
+    },
+    {
+      "post_url": "https://www.threads.com/@lfn_aze/post/DgPcD0KE1Rd",
+      "reason": "newsfeed_read",
+      "at": "2026-11-27T10:47:07.109164+00:00"
+    }
+  ],
+  "initial_counters": {
+    "shopee_sent": 3,
+    "store_sent": 0
+  },
+  "source_sha256": {
+    "reports/first-30k-20261125/morning_shift.py": "7dd171ddea344b3b3801d8be4da2eb959d6fdf6554499cbe9a9a42bdd3b46f9e",
+    "reports/first-30k-20261125/morning_agents.py": "8ea685cc4620fd5642dbae5a1d34c456a206857c1869b7aef1f7b1eea32a3e83",
+    "tests/test_morning_shift.py": "d9a2cc0a8a9dfb67a052033bb85d9183a7f02bb760322aadbe7a2346ef383fb9",
+    "reports/first-30k-20261125/morning_analysis.py": "14617de0a2278d1f115e2c5d73af1eadc41b2617d10acc763e4b879e1f7e44fe",
+    "app/features/threads/growth/browser.py": "59072aa9676556b7788b25cd7c29a0a4015e3b1e3c2e8e8fd1a87e572e7b7efe",
+    "reports/first-30k-20261125/continuous.py": "883e5940e7d7f75a2999468193264ec411c3e1fca454c6c17587697b32ab80ff",
+    "reports/first-30k-20261125/continuous-policy.json": "ddfbecaa43078d7aa6ec82ec0ba054bd1dd5ba025ef62c1957d14db2b851d1b3"
+  },
+  "log_offset": 170244,
+  "sqlite_backup_quick_check": "ok",
+  "pid": 192253,
+  "process_start_ticks": "1563445"
+}

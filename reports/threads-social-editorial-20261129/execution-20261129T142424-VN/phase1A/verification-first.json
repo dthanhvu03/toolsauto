@@ -1,0 +1,16 @@
+{
+  "source_sha256_before_test": {
+    "app/features/threads/growth/social_policy.py": "2cb4115a007c38d78ede751b573431ae81e2ffec7af679a16d63401a4b5c953f",
+    "app/features/threads/growth/voice.py": "472f3d836cc052e05d4d635b226c78f8ef6c8c654bfaffc5802cee893be48761",
+    "tests/test_threads_social_policy.py": "849d22e9cc9be70f355e4f4a0cd6d4fe2910cdcedc531924a5d77006d1bda819"
+  },
+  "source_sha256_after_test": {
+    "app/features/threads/growth/social_policy.py": "2cb4115a007c38d78ede751b573431ae81e2ffec7af679a16d63401a4b5c953f",
+    "app/features/threads/growth/voice.py": "472f3d836cc052e05d4d635b226c78f8ef6c8c654bfaffc5802cee893be48761",
+    "tests/test_threads_social_policy.py": "849d22e9cc9be70f355e4f4a0cd6d4fe2910cdcedc531924a5d77006d1bda819"
+  },
+  "source_unchanged_during_test": true,
+  "pytest_exit": 0,
+  "ruff_exit": 0,
+  "ast_passed": 3
+}

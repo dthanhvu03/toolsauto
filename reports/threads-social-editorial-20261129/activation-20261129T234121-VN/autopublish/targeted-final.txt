@@ -1,0 +1,7 @@
+COMMAND=/home/vu/toolsauto/venv/bin/python -B reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py tests/test_threads_growth.py -k phase6 or activation -q -p no:cacheprovider --tb=short
+.......................................                                  [100%]
+39 passed, 347 deselected in 5.93s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=0
+
+EXIT=0

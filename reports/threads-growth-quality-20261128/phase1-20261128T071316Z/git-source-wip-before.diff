@@ -1,0 +1,384 @@
+diff --git a/app/features/threads/growth/worker.py b/app/features/threads/growth/worker.py
+index e5560c2..8543dbd 100644
+--- a/app/features/threads/growth/worker.py
++++ b/app/features/threads/growth/worker.py
+@@ -34,7 +34,13 @@ from app.features.threads.adapter import ThreadsSessionInvalidError
+ from app.features.threads.growth import content, conversions, dm_agent, notify
+ from app.features.threads.growth import session as growth_session
+ from app.features.threads.growth.browser import GrowthBrowser
+-from app.features.threads.growth.acquisition import qualify_opportunity, qualify_reply, qualify_reply_copy
++from app.features.threads.growth.acquisition import (
++    matched_product,
++    qualify_opportunity,
++    qualify_reply,
++    qualify_reply_copy,
++)
++from app.features.threads.growth.catalog import sellable
+ from app.features.threads.growth.customer_agents import CustomerAgentStatus
+ from app.features.threads.growth.dm import DmBrowser
+ from app.features.threads.growth.config import (
+@@ -316,7 +322,28 @@ class GrowthWorker:
+                 self.sleep(random.uniform(4, 9))
+         return list(found.values())
+ 
++    def _race_queue(self, items: List[tuple]) -> List[tuple]:
++        """Người hỏi mua đi trước. Comment dạo chỉ lấy bài mới, ít reply, tối đa 4 bài/vòng."""
++        buyers: List[tuple] = []
++        engage: List[tuple] = []
++        cutoff = self.now() - timedelta(hours=6)
++        for post, bot in items:
++            decision = qualify_opportunity(post.content, bot)
++            if decision.lane != "engagement":
++                buyers.append((post, bot))
++                continue
++            fresh = post.created_at is None or post.created_at >= cutoff
++            if fresh and post.replies <= 6:
++                engage.append((post, bot))
++        engage.sort(key=lambda item: (
++            item[0].replies,
++            -(item[0].created_at.timestamp() if item[0].created_at else 0),
++        ))
++        return buyers + engage[:4]
++
+     def ingest(self, items: List[tuple[ScannedPost, TargetBot]], cfg: WorkerConfig, report: CycleReport) -> None:
++        items = self._race_queue(items)
++
+         async def _all():
+             for post, kw_bot in items:
+                 poke_watchdog()  # mỗi bài AI có thể 10–20s; nhiều bài → vượt watchdog cũ 20'
+@@ -326,9 +353,13 @@ class GrowthWorker:
+                 if not opportunity.eligible:
+                     report.opportunities_blocked += 1
+                     continue
++                if (bot == TargetBot.AI_STORE and opportunity.lane not in ("help_first", "engagement")
++                        and not sellable(matched_product(post.content) or "")):
++                    report.opportunities_blocked += 1
++                    continue
+                 if getattr(opportunity, "lane", "buyer") == "help_first":
+                     report.help_opportunities += 1
+-                else:
++                elif getattr(opportunity, "lane", "buyer") != "engagement":
+                     report.buyer_opportunities += 1
+                 self._publish_agents("working", report, active_role="acquisition")
+                 pid = await self.runner.ingest_scanned_post(
+@@ -360,6 +391,10 @@ class GrowthWorker:
+         except ValueError:
+             return False
+         opportunity = qualify_opportunity(post.get("content") or "", post.get("target_bot"))
++        if (bot == TargetBot.AI_STORE
++                and getattr(opportunity, "lane", "buyer") not in ("help_first", "engagement")
++                and not sellable(matched_product(post.get("content") or "") or "")):
++            return False
+         if getattr(opportunity, "lane", "buyer") == "help_first" or "no_link" in (post.get("ai_analysis") or ""):
+             return _public_links_allowed(text, set())
+         allowed = {variant_url(bot, variant), variant_url(bot, variant, account)}
+@@ -443,7 +478,7 @@ class GrowthWorker:
+                 # Reply viết trước 12/11 nằm hàng chờ chưa có link: gắn link đúng mã nguồn trước khi đăng.
+                 # 14/11: Reply chỉ trò chuyện (no_link) thì không gắn link.
+                 lane = getattr(qualify_opportunity(post["content"], post["target_bot"]), "lane", "buyer")
+-                if lane != "help_first" and "no_link" not in (post.get("ai_analysis") or ""):
++                if lane not in ("help_first", "engagement") and "no_link" not in (post.get("ai_analysis") or ""):
+                     text = link_for(text, post["target_bot"], post["variant"], account)
+                     bot = TargetBot(post["target_bot"])
+                     allowed = {variant_url(bot, ABVariant(post["variant"]), account)}
+@@ -471,7 +506,7 @@ class GrowthWorker:
+                     report.posted += 1
+                     if lane == "help_first":
+                         report.help_replies_sent += 1
+-                    else:
++                    elif lane != "engagement":
+                         report.buyer_replies_sent += 1
+                     report.posted_items.append({
+                         "id": post["id"], "bot": post["target_bot"], "variant": post["variant"], "account": account,
+diff --git a/tests/test_threads_growth.py b/tests/test_threads_growth.py
+index c44a862..d86af25 100644
+--- a/tests/test_threads_growth.py
++++ b/tests/test_threads_growth.py
+@@ -80,9 +80,10 @@ def runner(storage):
+ 
+ def _save(storage, tid, bot=TargetBot.CASHBOT, variant=ABVariant.VARIANT_A, author=None):
+     need = "Cần mua CapCut Pro 30 ngày" if bot == TargetBot.AI_STORE else "Xin mã giảm giá Shopee"
++    reply = "Shop có CapCut Pro 7 ngày, xem mô tả và giá hiện tại trong bot." if bot == TargetBot.AI_STORE else "r"
+     return storage.save_post(
+         thread_id=tid, post_url="u", author=author or f"a_{tid}", content=need,
+-        target_bot=bot, variant=variant, suggested_reply="r",
++        target_bot=bot, variant=variant, suggested_reply=reply,
+     )
+ 
+ 
+@@ -149,6 +150,7 @@ def test_ai_failure_falls_back_with_reason(runner, monkeypatch):
+     async def _empty(prompt, *, purpose="generic"):
+         return None, {"primary_fail_reason": "router_disabled"}
+ 
++    monkeypatch.setattr("app.features.threads.growth.runner.random.random", lambda: 1.0)
+     monkeypatch.setattr(evaluator.AIUseCases, "generate_text_async", staticmethod(_empty))
+     pid = asyncio.run(runner.ingest_scanned_post(ScannedPost("t1", "u", "a", "Săn sale Shopee nhận mã giảm giá", "k")))
+     post = runner.storage.get_post_by_id(pid)
+@@ -390,6 +392,7 @@ def make_worker(runner, monkeypatch):
+     # PLAN-167: chỉ @us28qt bật, cả 2 bot, hạn mức chung — như trước khi có nhiều tài khoản.
+     roles = {"us28qt": worker.AccountRole(enabled=True, bots=("cashbot", "ai_store"), own_posts=True)}
+     monkeypatch.setattr(worker, "load_account_roles", lambda: roles)
++    monkeypatch.setattr(worker, "sellable", lambda *_args, **_kwargs: True)
+     monkeypatch.setattr(worker.conversions, "report", lambda: {"total": 1, "last_24h": 1, "active": 0})
+     # Bài riêng: mặc định không có deal / dịp sale (không đọc DB Cashbot thật); test riêng tự đặt.
+     monkeypatch.setattr(content, "load_deals", lambda now, path=None: [])
+@@ -1331,6 +1334,250 @@ def test_failed_own_post_slot_can_retry(tmp_path):
+     assert s.list_own_posts(1)[0]["status"] == "posted" and s.list_own_posts(1)[0]["error_message"] is None
+ 
+ 
++def test_reply_clicks_unlabeled_round_send_button():
++    """24/11: nút gửi là vòng tròn mũi tên, không chữ Đăng. Bấm nút vuông sát mép phải."""
++    from app.features.threads.growth.browser import GrowthBrowser
++
++    clicked = {}
++
++    class Mouse:
++        def click(self, x, y):
++            clicked["xy"] = (x, y)
++
++    class Page:
++        mouse = Mouse()
++
++    class Box:
++        def evaluate(self, js):
++            return {"x": 420, "y": 310}
++
++    b = GrowthBrowser.__new__(GrowthBrowser)
++    b.adapter = type("A", (), {"page": Page()})()
++    assert b._click_inline_send(Box()) is True
++    assert clicked["xy"] == (420, 310)
++    assert b._click_inline_send(object()) is False
++
++
++def test_reply_inserts_text_when_keyboard_type_is_swallowed():
++    """24/11 #2550 @us28qt: keyboard.type không vào ô Lexical → nút Đăng khoá. insert_text thì nút sáng."""
++    from app.features.threads.growth.browser import GrowthBrowser
++
++    state = {"text": "", "clicked": False, "inserted": False}
++
++    class Btn:
++        def is_visible(self):
++            return True
++
++        def get_attribute(self, name):
++            return None if state["text"] else "true"
++
++        def click(self, **k):
++            state["clicked"] = True
++            state["text"] = ""
++
++    class Cands:
++        def count(self):
++            return 1
++
++        def nth(self, i):
++            return Btn()
++
++    class Scope:
++        def count(self):
++            return 1
++
++        @property
++        def first(self):
++            return self
++
++        def locator(self, xpath):
++            return Cands()
++
++    class Box:
++        def click(self, force=False):
++            pass
++
++        def inner_text(self):
++            return state["text"]
++
++        def fill(self, value):
++            state["text"] = value
++
++        def locator(self, xpath):
++            return Scope()
++
++    class Keyboard:
++        def type(self, text, delay=0):
++            pass
++
++        def insert_text(self, text):
++            state["inserted"] = True
++            state["text"] = text
++
++        def press(self, key):
++            raise AssertionError(key)
++
++    class Page:
++        url = "https://www.threads.com/@jst.kwz/post/DgHDqVQmHoF"
++        keyboard = Keyboard()
++
++        def goto(self, *a, **k):
++            pass
++
++        def wait_for_timeout(self, ms):
++            pass
++
++    box = Box()
++    adapter = type("A", (), {
++        "page": Page(),
++        "_own_handle": "@us28qt",
++        "_page_needs_login": lambda self: False,
++        "_page_has_publish_error": lambda self: False,
++        "_find_first_visible": lambda self, *a, **k: box,
++        "_wait_for_post_button_ready": lambda self, loc: loc.get_attribute("aria-disabled") != "true",
++    })()
++    b = GrowthBrowser.__new__(GrowthBrowser)
++    b.adapter, b._payloads = adapter, []
++    assert b.reply(Page.url, "Cuối tháng ví mỏng muốn vét thêm") is None
++    assert state["inserted"] and state["clicked"]
++
++
++def test_reply_uses_the_post_button_when_the_round_button_does_not_send():
++    """Nút tròn trả True nhưng chữ còn trong ô: phải bấm nút Đăng, không bỏ cuộc."""
++    from app.features.threads.growth.browser import GrowthBrowser
++
++    state = {"text": "câu trả lời", "posts": 0, "pressed": False}
++
++    class Btn:
++        def is_visible(self):
++            return True
++
++        def get_attribute(self, name):
++            return None
++
++        def click(self, **k):
++            state["posts"] += 1
++            state["text"] = ""
++
++    class Cands:
++        def count(self):
++            return 1
++
++        def nth(self, i):
++            return Btn()
++
++    class Scope:
++        def count(self):
++            return 1
++
++        @property
++        def first(self):
++            return self
++
++        def locator(self, xpath):
++            return Cands()
++
++    class Box:
++        def click(self, force=False):
++            pass
++
++        def inner_text(self):
++            return state["text"]
++
++        def fill(self, value):
++            state["text"] = value
++
++        def evaluate(self, js):
++            return {"x": 10, "y": 10}
++
++        def locator(self, xpath):
++            return Scope()
++
++    class Keyboard:
++        def type(self, text, delay=0):
++            state["text"] = text
++
++        def insert_text(self, text):
++            state["text"] = text
++
++        def press(self, key):
++            state["pressed"] = True
++
++    class Mouse:
++        def click(self, x, y):
++            pass
++
++    class Page:
++        url = "https://www.threads.com/@buyer/post/PARENT1"
++        keyboard = Keyboard()
++        mouse = Mouse()
++
++        def goto(self, *a, **k):
++            pass
++
++        def wait_for_timeout(self, ms):
++            pass
++
++    box = Box()
++    adapter = type("A", (), {
++        "page": Page(),
++        "_own_handle": "@us28qt",
++        "_page_needs_login": lambda self: False,
++        "_page_has_publish_error": lambda self: False,
++        "_find_first_visible": lambda self, *a, **k: box,
++        "_wait_for_post_button_ready": lambda self, loc: True,
++    })()
++    b = GrowthBrowser.__new__(GrowthBrowser)
++    b.adapter, b._payloads = adapter, []
++    assert b.reply(Page.url, "Mình gửi link hoàn tiền đây.") is None
++    assert state["posts"] == 1 and state["pressed"] is False
++
++
++def test_parent_code_comes_from_the_reply_relation():
++    from app.features.threads.growth.browser import parent_code_from_relation, relation_parent
++
++    node = {
++        "code": "REPLY1",
++        "user": {"username": "us28qt"},
++        "text_post_app_info": {"reply_to_post": {"code": "PARENT1"}},
++    }
++    assert parent_code_from_relation(node, "PARENT1") == "PARENT1"
++    assert parent_code_from_relation(node, "OTHER") is None
++    assert relation_parent([{"thread_items": [node]}], "us28qt", "REPLY1", "PARENT1") == "PARENT1"
++    assert relation_parent([node], "us28qt", "REPLY1", "PARENT1") == "PARENT1"
++
++
++def test_reply_refuses_a_composer_on_the_wrong_post():
++    from app.features.threads.growth.browser import GrowthBrowser
++
++    called = {"submit": False}
++
++    class Page:
++        url = "https://www.threads.com/"
++
++        def goto(self, *args, **kwargs):
++            pass
++
++        def wait_for_timeout(self, ms):
++            pass
++
++    box = type("Box", (), {"click": lambda self, force=False: None})()
++    adapter = type("A", (), {
++        "page": Page(),
++        "_page_needs_login": lambda self: False,
++        "_find_first_visible": lambda self, *args, **kwargs: box,
++    })()
++    browser = GrowthBrowser.__new__(GrowthBrowser)
++    browser.adapter, browser._payloads = adapter, []
++    with pytest.raises(RuntimeError, match="đúng bài đích"):
++        browser.reply(
++            "https://www.threads.com/@buyer/post/PARENT1",
++            "Xin chào bạn.",
++            before_submit=lambda: called.__setitem__("submit", True),
++        )
++    assert called["submit"] is False
++
++
+ def test_reply_reports_deleted_post_when_threads_redirects_home():
+     """Bài gốc bị xoá: Threads chuyển về trang chủ → báo rõ «đã bị xoá», không phải «không thấy nút Trả lời»."""
+     from app.features.threads.growth.browser import GrowthBrowser
+@@ -1462,7 +1709,7 @@ def test_checkpoint_safeguards_1411(monkeypatch):
+     assert roles["us28qt"].max_per_day <= 30
+     assert roles["us28qt"].max_per_hour <= 4
+     assert roles["us28qt"].bots == ("cashbot",)  # AI Store đã chuyển @anlinh
+-    assert roles["anlinh"].enabled is True
++    assert roles["anlinh"].bots == ("ai_store",)
+     assert roles["anlinh"].bots == ("ai_store",)
+ 
+     # 3. no_link reply

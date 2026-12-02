@@ -1,0 +1,17 @@
+{
+  "source_sha256_before_test": {
+    "app/features/threads/growth/social_policy.py": "b0a755e07efa694260f8ca950e007ab83c4a95d2a7beae8d557b06a58f1fbf31",
+    "app/features/threads/growth/voice.py": "472f3d836cc052e05d4d635b226c78f8ef6c8c654bfaffc5802cee893be48761",
+    "tests/test_threads_social_policy.py": "25ecbffb976e1eb6b75d5ca1e00bbf2061c380e71b725ba0f452f9bd9167f5b4"
+  },
+  "source_sha256_after_test": {
+    "app/features/threads/growth/social_policy.py": "b0a755e07efa694260f8ca950e007ab83c4a95d2a7beae8d557b06a58f1fbf31",
+    "app/features/threads/growth/voice.py": "472f3d836cc052e05d4d635b226c78f8ef6c8c654bfaffc5802cee893be48761",
+    "tests/test_threads_social_policy.py": "25ecbffb976e1eb6b75d5ca1e00bbf2061c380e71b725ba0f452f9bd9167f5b4"
+  },
+  "source_unchanged_during_test": true,
+  "pytest_exit": 0,
+  "ruff_exit": 0,
+  "ast_passed": 3,
+  "limitations": "Fake semantic labels validate contracts, not real-model topic/fact accuracy or human review. No runtime wiring/activation. Source file still draft; authority retained. Hashes bind input, not account permissions."
+}

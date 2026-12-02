@@ -1,0 +1,96 @@
+{
+  "mode": "Read-only exact observed author/body/native parent-FK proof; no submit, approval, claim or DB transition",
+  "started_at": "2026-11-30T13:09:21.716191+00:00",
+  "source_url": "https://www.threads.com/@ronaldtran_com/post/DgXMtCoGBD5",
+  "reply_observed": [
+    {
+      "code": "DgXeBAMGNYI",
+      "id": "4041831200906073608_66785638095",
+      "pk": "4041831200906073608",
+      "taken_at": 1796043847,
+      "user": {
+        "username": "us28qt",
+        "id": "66785638095",
+        "pk": "66785638095"
+      },
+      "caption": {
+        "text": "Bớt canh token, chuyển sang canh giờ kẻo hỏi một câu rồi tò mò thêm mười câu =)))"
+      },
+      "text_post_app_info": {
+        "is_reply": true,
+        "reply_to_post_id": "4041755062343045369",
+        "reply_level": 1,
+        "reply_to_author": {
+          "username": "ronaldtran_com",
+          "id": "63652440465",
+          "pk": null
+        },
+        "root_post_author": {
+          "username": "ronaldtran_com",
+          "id": "63652440465",
+          "pk": "63652440465"
+        }
+      }
+    }
+  ],
+  "root_observed": [
+    {
+      "code": "DgXMtCoGBD5",
+      "id": "4041755062343045369_63652440465",
+      "pk": "4041755062343045369",
+      "taken_at": 1796034771,
+      "user": {
+        "username": "ronaldtran_com",
+        "id": "63652440465",
+        "pk": "63652440465"
+      },
+      "caption": {
+        "text": "Tự dưng ChatGPT tặng gói business. \nCảm giác xài AI ko cần ngó giới hạn token, nó đẽ....."
+      },
+      "text_post_app_info": {
+        "is_reply": false,
+        "reply_to_post_id": null,
+        "reply_level": null,
+        "reply_to_author": null,
+        "root_post_author": null
+      }
+    }
+  ],
+  "parent_fk_equals_observed_root_pk": true,
+  "parent_code_resolved_from_observed_root": true,
+  "native_created_at": "2026-11-30T13:04:07+00:00",
+  "canonical_observation": {
+    "author": "us28qt",
+    "content": "Bớt canh token, chuyển sang canh giờ kẻo hỏi một câu rồi tò mò thêm mười câu =)))",
+    "thread_id": "DgXeBAMGNYI",
+    "post_url": "https://www.threads.com/@us28qt/post/DgXeBAMGNYI",
+    "parent_code": "DgXMtCoGBD5",
+    "parent_source": "reply_relation",
+    "is_original": false,
+    "submit_attempted": true,
+    "submitted_at": "2026-11-30T13:04:06.522334+00:00",
+    "observed_at": "2026-11-30T13:09:44.549580+00:00",
+    "source": "fresh_page_payload",
+    "created_at": "2026-11-30T13:04:07+00:00"
+  },
+  "canonical_proof": {
+    "verified": true,
+    "action_key": "opener:us28qt:DgXMtCoGBD5",
+    "account": "us28qt",
+    "draft_sha256": "623dea5b67e145a4b222373fdbffc697fa75689a7240d15a71df20d95f938612",
+    "submitted_at": "2026-11-30T13:04:06.522334+00:00",
+    "parent_thread": "DgXMtCoGBD5",
+    "is_original": false,
+    "url": "https://www.threads.com/@us28qt/post/DgXeBAMGNYI",
+    "thread_id": "DgXeBAMGNYI",
+    "observed_at": "2026-11-30T13:09:44.549580+00:00",
+    "author": "us28qt",
+    "content": "Bớt canh token, chuyển sang canh giờ kẻo hỏi một câu rồi tò mò thêm mười câu =)))",
+    "parent_code": "DgXMtCoGBD5",
+    "parent_source": "reply_relation"
+  },
+  "unchanged_ledger_validator_passed": true,
+  "completed_at": "2026-11-30T13:09:45.416469+00:00",
+  "profile_unlocked": true,
+  "action_unchanged": true
+}

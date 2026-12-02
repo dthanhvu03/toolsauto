@@ -1,0 +1,19 @@
+{
+  "created_at_vn": "2026-11-29T11:18:28.056481+07:00",
+  "source_scope": [
+    "app/features/threads/growth/contextual.py",
+    "app/features/threads/growth/runner.py",
+    "app/features/threads/growth/worker.py",
+    "tests/test_threads_growth.py"
+  ],
+  "protected": [
+    "app/features/threads/growth/acquisition.py",
+    "app/features/threads/growth/evaluator.py",
+    "app/features/threads/growth/browser.py",
+    "app/features/threads/growth/storage.py",
+    "app/features/threads/growth/config.py",
+    "app/features/threads/growth/search_strategy.py",
+    "storage/db/config/threads_growth_accounts.json"
+  ],
+  "runtime_apply": false
+}

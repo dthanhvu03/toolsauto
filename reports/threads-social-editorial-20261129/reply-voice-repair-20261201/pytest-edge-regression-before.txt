@@ -1,0 +1,25 @@
+COMMAND ['venv/bin/python', 'reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py', 'tests/test_threads_growth.py', '-q', '-p', 'no:cacheprovider', '--tb=short', '-k', 'audit_video_loan_formula or marker_abuse or malformed_field_types or unique_specific_questions or history_read_failure']
+FF.........                                                              [100%]
+=================================== FAILURES ===================================
+_ test_reply_voice_audit_video_loan_formula_including_softening_marker_is_rejected[C\xf3 th\xeam v\xe0i m\u1eabu video v\u1edbi slide th\xec m\u1ecdi ng\u01b0\u1eddi d\u1ec5 h\xecnh dung phong c\xe1ch h\u01a1n \xe1.-C\xf3 th\xeam l\xe3i su\u1ea5t, k\u1ef3 h\u1ea1n v\u1edbi b\u1ea3ng minh h\u1ecda t\u1ed5ng ti\u1ec1n ph\u1ea3i tr\u1ea3 th\xec d\u1ec5 c\xe2n nh\u1eafc h\u01a1n.] _
+tests/test_threads_growth.py:4605: in test_reply_voice_audit_video_loan_formula_including_softening_marker_is_rejected
+    assert worker.conversation.reply_repetition_reason(candidate, (previous,))
+E   AssertionError: assert ''
+E    +  where '' = <function reply_repetition_reason at 0x7a5843084a40>('Có thêm vài mẫu video với slide thì mọi người dễ hình dung phong cách hơn á.', ('Có thêm lãi suất, kỳ hạn với bảng minh họa tổng tiền phải trả thì dễ cân nhắc hơn.',))
+E    +    where <function reply_repetition_reason at 0x7a5843084a40> = <module 'app.features.threads.growth.conversation' from '/home/vu/toolsauto/app/features/threads/growth/conversation.py'>.reply_repetition_reason
+E    +      where <module 'app.features.threads.growth.conversation' from '/home/vu/toolsauto/app/features/threads/growth/conversation.py'> = worker.conversation
+_ test_reply_voice_audit_video_loan_formula_including_softening_marker_is_rejected[C\xf3 th\xeam l\xe3i su\u1ea5t, k\u1ef3 h\u1ea1n v\u1edbi b\u1ea3ng minh h\u1ecda t\u1ed5ng ti\u1ec1n ph\u1ea3i tr\u1ea3 th\xec d\u1ec5 c\xe2n nh\u1eafc h\u01a1n.-C\xf3 th\xeam v\xe0i m\u1eabu video v\u1edbi slide th\xec m\u1ecdi ng\u01b0\u1eddi d\u1ec5 h\xecnh dung phong c\xe1ch h\u01a1n \xe1.] _
+tests/test_threads_growth.py:4605: in test_reply_voice_audit_video_loan_formula_including_softening_marker_is_rejected
+    assert worker.conversation.reply_repetition_reason(candidate, (previous,))
+E   AssertionError: assert ''
+E    +  where '' = <function reply_repetition_reason at 0x7a5843084a40>('Có thêm lãi suất, kỳ hạn với bảng minh họa tổng tiền phải trả thì dễ cân nhắc hơn.', ('Có thêm vài mẫu video với slide thì mọi người dễ hình dung phong cách hơn á.',))
+E    +    where <function reply_repetition_reason at 0x7a5843084a40> = <module 'app.features.threads.growth.conversation' from '/home/vu/toolsauto/app/features/threads/growth/conversation.py'>.reply_repetition_reason
+E    +      where <module 'app.features.threads.growth.conversation' from '/home/vu/toolsauto/app/features/threads/growth/conversation.py'> = worker.conversation
+=========================== short test summary info ============================
+FAILED tests/test_threads_growth.py::test_reply_voice_audit_video_loan_formula_including_softening_marker_is_rejected[C\xf3 th\xeam v\xe0i m\u1eabu video v\u1edbi slide th\xec m\u1ecdi ng\u01b0\u1eddi d\u1ec5 h\xecnh dung phong c\xe1ch h\u01a1n \xe1.-C\xf3 th\xeam l\xe3i su\u1ea5t, k\u1ef3 h\u1ea1n v\u1edbi b\u1ea3ng minh h\u1ecda t\u1ed5ng ti\u1ec1n ph\u1ea3i tr\u1ea3 th\xec d\u1ec5 c\xe2n nh\u1eafc h\u01a1n.]
+FAILED tests/test_threads_growth.py::test_reply_voice_audit_video_loan_formula_including_softening_marker_is_rejected[C\xf3 th\xeam l\xe3i su\u1ea5t, k\u1ef3 h\u1ea1n v\u1edbi b\u1ea3ng minh h\u1ecda t\u1ed5ng ti\u1ec1n ph\u1ea3i tr\u1ea3 th\xec d\u1ec5 c\xe2n nh\u1eafc h\u01a1n.-C\xf3 th\xeam v\xe0i m\u1eabu video v\u1edbi slide th\xec m\u1ecdi ng\u01b0\u1eddi d\u1ec5 h\xecnh dung phong c\xe1ch h\u01a1n \xe1.]
+2 failed, 9 passed, 456 deselected in 4.05s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1
+
+EXIT=1

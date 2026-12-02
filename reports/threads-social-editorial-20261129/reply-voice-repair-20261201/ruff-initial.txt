@@ -1,0 +1,2 @@
+COMMAND ["venv/bin/python", "-m", "ruff", "check", "app/features/threads/growth/conversation.py", "app/features/threads/growth/worker.py", "tests/test_threads_growth.py"]
+All checks passed!

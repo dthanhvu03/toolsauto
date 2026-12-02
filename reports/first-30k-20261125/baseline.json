@@ -1,0 +1,26 @@
+{
+  "observed_at": "2026-11-25T12:51:05.546101+00:00",
+  "source": "p30k_cb_20261125",
+  "source_customers": 0,
+  "source_created_links": 0,
+  "cashbot_historical": {
+    "matched_periods": 4,
+    "bank_receipts_vnd": 87108,
+    "customer_obligations_vnd": 58293,
+    "owner_before_operating_cost_vnd": 28815,
+    "non_bot_commission_vnd": 4510,
+    "configured_operating_cost_monthly_vnd": 1000000
+  },
+  "new_campaign_realized_net_vnd": null,
+  "attribution_notes": [
+    "First touch only; existing customers not reattributed",
+    "Historical settlement changes are not campaign attribution",
+    "No configured campaign cost allocation; net unknown"
+  ],
+  "profile_readonly_ui": {
+    "account": "us28qt",
+    "followers_displayed": 2090,
+    "observed_on": "2026-11-25",
+    "does_not_prove_reach": true
+  }
+}

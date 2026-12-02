@@ -1,0 +1,17 @@
+--- before/app/features/threads/growth/browser.py
++++ after/app/features/threads/growth/browser.py
+@@ -1521,7 +1521,13 @@
+             self._pause(0.5, 1.0)
+             if self.adapter._page_has_publish_error():
+                 raise RuntimeError("Threads reported a reply error")
+-            if self._composer_cleared(box) or self._own_post_in_payloads(text):
++            if isinstance(proof, dict):
++                # Composer clearance is not evidence that the exact reply was observed.
++                self._check_session()
++                observed_payloads = [*self._payloads, *self._embedded_payloads(wide=True, strict=True)]
++                if self._reply_observation(observed_payloads, text, target[2]) is not None:
++                    break
++            elif self._composer_cleared(box) or self._own_post_in_payloads(text):
+                 break
+         self._check_session()
+         payloads = [*self._payloads]

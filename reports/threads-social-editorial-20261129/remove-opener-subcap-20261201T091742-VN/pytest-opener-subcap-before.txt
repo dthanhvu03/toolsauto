@@ -1,0 +1,25 @@
+COMMAND ["venv/bin/python", "reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py", "tests/test_threads_social_storage.py", "-k", "fourth_opener_can_claim or worker_opener_preflight", "-q", "-p", "no:cacheprovider", "--tb=short"]
+F.FF                                                                     [100%]
+=================================== FAILURES ===================================
+_ test_fourth_opener_can_claim_within_shared_budget_after_three_older_openers __
+tests/test_threads_social_storage.py:563: in test_fourth_opener_can_claim_within_shared_budget_after_three_older_openers
+    assert result.allowed and result.reason == "claimed"
+E   AssertionError: assert (False)
+E    +  where False = ClaimResult(allowed=False, reason='opener_cap', action=None).allowed
+_ test_worker_opener_preflight_uses_shared_budget_and_preserves_disabled_lane[1-1] _
+tests/test_threads_social_storage.py:652: in test_worker_opener_preflight_uses_shared_budget_and_preserves_disabled_lane
+    assert len(calls) == expected_calls
+E   assert 0 == 1
+E    +  where 0 = len([])
+_ test_worker_opener_preflight_uses_shared_budget_and_preserves_disabled_lane[3-1] _
+tests/test_threads_social_storage.py:652: in test_worker_opener_preflight_uses_shared_budget_and_preserves_disabled_lane
+    assert len(calls) == expected_calls
+E   assert 0 == 1
+E    +  where 0 = len([])
+=========================== short test summary info ============================
+FAILED tests/test_threads_social_storage.py::test_fourth_opener_can_claim_within_shared_budget_after_three_older_openers
+FAILED tests/test_threads_social_storage.py::test_worker_opener_preflight_uses_shared_budget_and_preserves_disabled_lane[1-1]
+FAILED tests/test_threads_social_storage.py::test_worker_opener_preflight_uses_shared_budget_and_preserves_disabled_lane[3-1]
+3 failed, 1 passed, 87 deselected in 4.37s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1

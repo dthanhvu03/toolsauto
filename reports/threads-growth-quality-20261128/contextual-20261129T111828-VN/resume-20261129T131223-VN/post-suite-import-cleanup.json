@@ -1,0 +1,8 @@
+{
+  "only_change_after_full_suite": "Remove unused GrowthEvaluator import left by semantic-gate replacement",
+  "ast_equal_after_removing_exact_unused_import": true,
+  "consumer_search_matches": 0,
+  "source_sha256": "341860b551cbd3bbeed8ba8490f9864c729ba7fa883ae059f02e0d04a60dd68f",
+  "ruff_exit": 0,
+  "worker_import_exit": 0
+}

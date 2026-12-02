@@ -1,0 +1,39 @@
+{
+  "checked_at": "2026-11-27T04:39:38.772609+00:00",
+  "recovered_suite_exit": 0,
+  "recovered_suite_output": "PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < guarded pytest.main runner\npytest.main arguments: ['tests/test_morning_shift.py', 'tests/test_threads_growth.py', 'tests/test_first30k_continuous.py', '-q', '-p', 'no:cacheprovider', '--tb=short']\n........................................................................ [ 32%]\n........................................................................ [ 65%]\n........................................................................ [ 97%]\n.....                                                                    [100%]\n221 passed in 17.90s\nSOCKET_ATTEMPTS=0\n",
+  "source_hash_match": {
+    "reports/first-30k-20261125/morning_shift.py": true,
+    "reports/first-30k-20261125/morning_analysis.py": true,
+    "tests/test_morning_shift.py": true
+  },
+  "unmodified_shared_files": {
+    "app/features/threads/growth/browser.py": true,
+    "reports/first-30k-20261125/continuous.py": true,
+    "reports/first-30k-20261125/continuous-policy.json": true
+  },
+  "ast_parse": "passed",
+  "production_readonly_baseline": {
+    "storage/db/config/morning_shift_state.json": {
+      "exists": true,
+      "sha256": "f44ccdffee81ffeb55514621d7d82f3e0215f999c9ea6a12f22ac2401c78c58d"
+    },
+    "reports/first-30k-20261125/continuous-state.json": {
+      "exists": true,
+      "sha256": "ad21441526d7268130f03eb0f2b106e97bcd0d1feb50b1b0d66e53458b735b4e"
+    },
+    "reports/first-30k-20261125/continuous-policy.json": {
+      "exists": true,
+      "sha256": "ddfbecaa43078d7aa6ec82ec0ba054bd1dd5ba025ef62c1957d14db2b851d1b3"
+    }
+  },
+  "runtime_metadata": {
+    "started_at": "2026-11-27T01:41:36.776338+00:00",
+    "ends_at": "2026-11-27T05:41:36.776086+00:00",
+    "shopee_sent": 3,
+    "store_sent": 0,
+    "ready_phase": null,
+    "pending_context_lanes": [],
+    "baseline_pid4152400_exists": true
+  }
+}

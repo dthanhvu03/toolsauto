@@ -93,7 +93,8 @@ def evaluate(repo: TrackingRepository, now: datetime, run_id: int | None = None,
     with repo.connect() as conn:
         rows = conn.execute(
             """
-            SELECT c.conversion_id, c.order_sn, c.purchase_time, c.validation_status, c.settlement_status,
+            SELECT c.conversion_id, c.order_sn, c.order_status, c.purchase_time, c.validation_status,
+                   c.settlement_status, c.net_commission_vnd, c.first_commission_vnd, c.fraud_flag,
                    c.last_seen_run_id, c.last_seen_at, c.last_seen_source, r.tracking_status, r.missed_runs, r.last_run_id
             FROM shopee_conversions c LEFT JOIN conversion_reconciliation r ON r.conversion_id = c.conversion_id
             WHERE c.matched_link_id IS NOT NULL AND c.platform = 'shopee'
@@ -106,6 +107,9 @@ def evaluate(repo: TrackingRepository, now: datetime, run_id: int | None = None,
                 if current is None or current == "RECONCILED":
                     continue
                 status, reason = "RECONCILED", "shopee_data"
+            elif _no_commission(row):
+                # Hoa hồng từ lần ghi đầu đã là 0: không có khoản Shopee sẽ trả, không chờ khung 30 ngày.
+                status, reason = "RECONCILED", "no_commission"
             else:
                 if run_id is not None and run_success and row["last_run_id"] != run_id:
                     in_window = window_start is None or (row["purchase_time"] or "") >= window_start
@@ -205,7 +209,18 @@ REASON_LABELS = {
     "missing_in_window": "vắng trong 2 lượt đồng bộ liên tiếp dù còn trong khung",
     "no_purchase_time": "Shopee không trả giờ mua",
     "shopee_data": "đã có kết luận từ dữ liệu Shopee / chứng từ",
+    "no_commission": "hoa hồng từ đầu là 0đ, không có khoản cần đối soát",
 }
+
+
+def _no_commission(row) -> bool:
+    """Đơn đã hoàn thành, không gian lận, hoa hồng ròng và hoa hồng lần đầu đều đúng 0."""
+    return (
+        str(row["order_status"] or "").upper() == "COMPLETED"
+        and row["fraud_flag"] == 0
+        and row["net_commission_vnd"] == 0
+        and row["first_commission_vnd"] == 0
+    )
 
 
 def _order_ref(conn: sqlite3.Connection, conversion_id: str) -> str:
@@ -263,10 +278,12 @@ def backlog(repo: TrackingRepository) -> list[sqlite3.Row]:
         return conn.execute(
             """
             SELECT r.*, c.order_sn, c.purchase_time, c.last_seen_at, c.last_seen_source, c.order_status,
-                   c.validation_status, c.settlement_status, l.product_name
+                   c.validation_status, c.settlement_status, l.product_name,
+                   e.commission_vnd, e.cashback_vnd, e.fee_vnd, e.tax_vnd
             FROM conversion_reconciliation r
             JOIN shopee_conversions c ON c.conversion_id = r.conversion_id
             LEFT JOIN link_requests l ON l.id = c.matched_link_id
+            LEFT JOIN cashback_entries e ON e.conversion_id = c.conversion_id
             ORDER BY CASE r.tracking_status WHEN 'RECONCILIATION_REQUIRED' THEN 0 WHEN 'OUTSIDE_WINDOW_UNVERIFIED' THEN 1
                      WHEN 'APPROACHING_WINDOW' THEN 2 WHEN 'OBSERVED_RECENTLY' THEN 3 ELSE 4 END, c.purchase_time
             """

@@ -1,0 +1,382 @@
+--- before/app/features/threads/growth/browser.py
++++ app/features/threads/growth/browser.py
+@@ -541,6 +541,52 @@
+                              media_understanding="unread" if presence else ("not_applicable" if presence is False else "unknown"))
+ 
+ 
++def _publication_nodes(payloads: list[Any]) -> list[dict]:
++    """Bounded raw post observations for publication proof, without DOM guesses."""
++    if len(payloads) > 16:
++        raise ValueError("publication payload budget exceeded")
++    stack, seen, posts = [(item, 0) for item in payloads], 0, []
++    while stack:
++        item, depth = stack.pop()
++        seen += 1
++        if seen > CONTEXT_MAX_NODES or depth > 40:
++            raise ValueError("publication payload budget exceeded")
++        if isinstance(item, dict):
++            if isinstance(item.get("code"), str) and isinstance(item.get("user"), dict):
++                posts.append(item)
++                if len(posts) > 128:
++                    raise ValueError("publication post budget exceeded")
++            values = item.values()
++        elif isinstance(item, list):
++            values = item
++        else:
++            continue
++        if len(values) > CONTEXT_MAX_NODES - seen:
++            raise ValueError("publication payload budget exceeded")
++        stack.extend((value, depth + 1) for value in values)
++    return posts
++
++
++def _publication_conflicts(nodes: list[dict]) -> set[str]:
++    """Conflicting observed identities cannot be spliced into one proof."""
++    known, conflicting = {}, set()
++    for node in nodes:
++        user, caption, info = node.get("user"), node.get("caption"), node.get("text_post_app_info")
++        info = info if isinstance(info, dict) else {}
++        facts = {"author": str(user.get("username")).lower() if isinstance(user, dict) and user.get("username") else None,
++                 "text": " ".join(caption["text"].split()) if isinstance(caption, dict) and isinstance(caption.get("text"), str) else None,
++                 "kind": info.get("is_reply") if type(info.get("is_reply")) is bool else None,
++                 "created": _as_dt(node.get("taken_at")),
++                 "parent": tuple(sorted(_relation_refs(node, _PARENT_KEYS))) or None}
++        prior = known.setdefault(node["code"], {})
++        for key, value in facts.items():
++            if value is not None:
++                if key in prior and prior[key] != value:
++                    conflicting.add(node["code"])
++                prior[key] = value
++    return conflicting
++
++
+ class GrowthBrowser:
+     """Bọc ``ThreadsAdapter`` (Playwright sync). Dùng: ``with GrowthBrowser(profile) as b: ...``."""
+ 
+@@ -858,20 +904,67 @@
+             return pg.locator("body"), box
+         raise RuntimeError("Không thấy ô soạn bài")
+ 
+-    def create_post(self, text: str, dry_run: bool = False) -> Optional[str]:
+-        """Đăng bài mới trên tường. Trả link bài nếu tìm thấy, None nếu đăng được mà không rõ link.
+-
+-        Mở ô soạn bằng nút ``[aria-label="New thread"]`` (@us28qt, 06/11) hoặc chữ «What’s new?» đầu feed (@anlinh_08_10,
+-        09/11 — không có nút New thread) → hộp thoại → gõ → nút «Post». Đăng xong = (1) JSON Threads trả về có bài mới của
+-        mình, hoặc (2) thông báo «Posted», hoặc (3) hộp soạn đóng — không dựa riêng vào hộp đóng (PLAN-167: 6/6 lần báo
+-        «hộp soạn không đóng» ở @us28qt và bài KHÔNG lên). Hết giờ chờ → mở trang cá nhân tìm bài rồi mới báo lỗi
+-        (không đăng lại lần 2). ``dry_run`` = gõ xong thì huỷ, không bấm Post (để chẩn đoán).
+-
+-        Lỗi trước khi bấm Post → ``RuntimeError`` (chưa đăng gì). Bấm rồi mà không thấy bài → ``RuntimeError``.
+-        """
++    def _original_observation(self, text: str, baseline: set[str], submitted: datetime) -> Optional[dict]:
++        now = datetime.now(timezone.utc)
++        response_nodes = _publication_nodes(list(self._payloads))
++        response_ids = {node.get("code") for node in response_nodes}
++        nodes = _publication_nodes([*self._payloads, *self._embedded_payloads(wide=True, strict=True)])
++        conflicting = _publication_conflicts(nodes)
++        matches = {}
++        for node in nodes:
++            info = node.get("text_post_app_info")
++            info = info if isinstance(info, dict) else {}
++            user, caption, code = node.get("user") or {}, node.get("caption") or {}, node.get("code")
++            author = user.get("username") if isinstance(user, dict) else None
++            content = caption.get("text") if isinstance(caption, dict) else None
++            created = _as_dt(node.get("taken_at"))
++            if (not isinstance(code, str) or not _CONTEXT_ID.fullmatch(code) or code in baseline or code in conflicting
++                    or not isinstance(author, str) or author.lower() != self.own_handle()
++                    or not isinstance(content, str) or " ".join(content.split()) != " ".join(text.split())
++                    or info.get("is_reply") is not False
++                    or any(owner.get(key) not in (None, "", False) for owner in (node, info) for key in _PARENT_KEYS)
++                    or info.get("reply_to_author") or created is None or created.utcoffset() is None):
++                continue
++            floor = datetime.fromtimestamp(int(submitted.timestamp()), timezone.utc)
++            if not floor <= created <= now:
++                continue
++            matches[code] = dict(author=author, content=content, thread_id=code,
++                post_url=f"{THREADS_HOST}/@{author}/post/{code}", parent_code=None,
++                is_original=True, created_at=created.isoformat(), observed_at=now.isoformat(),
++                baseline_ids=sorted(baseline), baseline_read=True, fresh=True,
++                source="response_payload" if code in response_ids else "fresh_page_payload")
++        return next(iter(matches.values())) if len(matches) == 1 else None
++
++    def _reply_observation(self, payloads: list[Any], text: str, parent: str) -> Optional[dict]:
++        nodes = _publication_nodes(payloads)
++        conflicting = _publication_conflicts(nodes)
++        matches = {}
++        for node in nodes:
++            code = node.get("code")
++            user, caption, info = node.get("user"), node.get("caption"), node.get("text_post_app_info")
++            info = info if isinstance(info, dict) else {}
++            author = user.get("username") if isinstance(user, dict) else None
++            content = caption.get("text") if isinstance(caption, dict) else None
++            if (not isinstance(code, str) or not _CONTEXT_ID.fullmatch(code) or code == parent or code in conflicting
++                    or not isinstance(author, str) or author.lower() != self.own_handle()
++                    or not isinstance(content, str) or " ".join(content.split()) != " ".join(text.split())
++                    or info.get("is_reply") is not True or _relation_refs(node, _PARENT_KEYS) != (parent,)):
++                continue
++            matches[code] = dict(author=author, content=content, thread_id=code,
++                post_url=f"{THREADS_HOST}/@{author}/post/{code}", parent_code=parent,
++                parent_source="reply_relation", is_original=False,
++                observed_at=datetime.now(timezone.utc).isoformat())
++        return next(iter(matches.values())) if len(matches) == 1 else None
++
++    def create_post(self, text: str, dry_run: bool = False, *, before_submit=None, proof=None) -> Optional[str]:
++        """Compose exact text and attempt one submit. Guarded callers require fresh original proof."""
++        state = proof if isinstance(proof, dict) else {}
++        state.clear()
++        state.update(submit_attempted=False, before_submit_called=False)
++        guarded = before_submit is not None or isinstance(proof, dict)
+         pg = self.page
+         if (pg.viewport_size or {}).get("width", 0) < 1100:
+-            pg.set_viewport_size({"width": 1280, "height": 900})  # khổ hẹp không có nút «New thread»
++            pg.set_viewport_size({"width": 1280, "height": 900})
+         self._payloads.clear()
+         pg.goto(f"{THREADS_HOST}/", wait_until="domcontentloaded", timeout=60000)
+         self._pause(3.0, 5.0)
+@@ -879,7 +972,6 @@
+         try:
+             dialog, box = self._open_composer()
+         except RuntimeError:
+-            # 17/11: overlay / feed chậm — reload 1 lần rồi mở lại
+             self._dismiss_blocking_ui()
+             pg.goto(f"{THREADS_HOST}/", wait_until="domcontentloaded", timeout=60000)
+             self._pause(3.0, 5.0)
+@@ -892,61 +984,67 @@
+             if line:
+                 pg.keyboard.type(line, delay=random.randint(12, 35))
+         self._pause(1.0, 2.0)
+-        head = (text.strip().split("\n")[0] or "")[:20]
+-        typed = " ".join((box.inner_text() or "").split())
+-        if head and head not in typed:
+-            # Dự phòng: gõ lại bằng insert_text (một số layout nuốt keyboard.type)
+-            try:
+-                box.fill("")
+-            except Exception:
+-                pg.keyboard.press("Control+A")
+-                pg.keyboard.press("Backspace")
++        if " ".join((box.inner_text() or "").split()) != " ".join(text.split()):
++            box.fill("")
+             box.click(force=True)
+             pg.keyboard.insert_text(text)
+             self._pause(0.8, 1.2)
+-            typed = " ".join((box.inner_text() or "").split())
+-            if head and head not in typed:
+-                pg.keyboard.press("Escape")
+-                raise RuntimeError("Gõ nội dung không vào ô soạn")
++            if " ".join((box.inner_text() or "").split()) != " ".join(text.split()):
++                raise RuntimeError("Exact composer text mismatch")
+         buttons = dialog.get_by_role("button", name=POST_BUTTON_RE)
+         if not buttons.count():
+             buttons = pg.get_by_role("button", name=POST_BUTTON_RE)
+-        if not buttons.count():
+-            raise RuntimeError("Không thấy nút Post trong hộp soạn")
+-        button = buttons.last
++        if buttons.count() != 1:
++            raise RuntimeError("Post button missing or ambiguous")
++        button = buttons.first
+         deadline = time.time() + 10
+         while time.time() < deadline and button.get_attribute("aria-disabled") == "true":
+             time.sleep(0.5)
+         if button.get_attribute("aria-disabled") == "true":
+-            raise RuntimeError("Nút Post vẫn khoá sau 10s — chưa đăng")
++            raise RuntimeError("Post button disabled before submit")
+         if dry_run:
+             pg.keyboard.press("Escape")
+             return None
++        baseline = set()
++        if guarded:
++            nodes = _publication_nodes([*self._payloads, *self._embedded_payloads(wide=True, strict=True)])
++            baseline = {node["code"] for node in nodes if isinstance(node.get("code"), str)
++                        and str((node.get("user") or {}).get("username", "")).lower() == self.own_handle()}
++            state.update(baseline_ids=sorted(baseline), baseline_read=True)
++        if before_submit is not None:
++            state["before_submit_called"] = True
++            before_submit()
++        submitted = _as_dt(state.get("submitted_at")) or datetime.now(timezone.utc)
+         self._payloads.clear()
+-        try:
+-            button.click(timeout=10000)
+-        except Exception:
+-            button.click(timeout=10000, force=True)
+-
+-        deadline = time.time() + 45
+-        url: Optional[str] = None
+-        confirmed = False
++        state["submit_attempted"] = True
++        button.click(timeout=10000)  # Never retry a possibly successful click.
++        deadline, url, confirmed = time.time() + 45, None, False
+         while time.time() < deadline:
+             self._pause(1.0, 1.5)
+             if self.adapter._page_has_publish_error():
+-                raise RuntimeError("Threads báo lỗi khi đăng bài")
+-            url = self._own_post_in_payloads(text)
+-            if url or pg.get_by_text(POSTED_TOAST_RE).count():
+-                confirmed = True
++                raise RuntimeError("Threads reported a publish error")
++            if guarded:
++                observation = self._original_observation(text, baseline, submitted)
++                if observation:
++                    state.update(observation)
++                    return observation["post_url"]
++            else:
++                url = self._own_post_in_payloads(text)
++                if url or pg.get_by_text(POSTED_TOAST_RE).count():
++                    confirmed = True
++                    break
++            if not pg.locator('div[role="dialog"]:has(div[role="textbox"][contenteditable="true"])').count():
+                 break
+-            if not pg.locator('div[role="dialog"]:has(div[role="textbox"][contenteditable="true"])').count():
+-                break  # hộp đóng: chưa chắc đã đăng — phải thấy bài trên trang cá nhân
+-        if url:
+-            return url
+-        found = self._find_own_post(text)  # mở trang cá nhân kiểm — tránh báo lỗi oan / đăng lại lần 2
++        found = self._find_own_post(text, strict=guarded)
++        if guarded:
++            observation = self._original_observation(text, baseline, submitted)
++            if observation:
++                state.update(observation)
++                return observation["post_url"]
++            raise RuntimeError("Original submission is unconfirmed; no fresh exact original proof")
+         if found or confirmed:
+-            return found
+-        raise RuntimeError("Đã bấm Post nhưng không thấy bài trên trang cá nhân — kiểm tra tay trên Threads")
++            return found or url
++        raise RuntimeError("Submission is unconfirmed; do not retry")
+ 
+     def _own_post_in_payloads(self, text: str) -> Optional[str]:
+         """Bài vừa đăng có trong JSON Threads trả về cho trang (response mutation tạo bài / feed) chưa."""
+@@ -1103,79 +1201,74 @@
+ 
+     # ── đăng reply ─────────────────────────────────────────────
+     def reply(self, post_url: str, text: str, *, before_submit=None, proof=None) -> Optional[str]:
+-        """Đăng ``text`` làm reply cho ``post_url``. Trả link reply nếu bắt được, None nếu không rõ.
+-
+-        ``before_submit`` chạy sau khi chữ đã vào ô và ngay trước cú bấm gửi. Lỗi trước đó
+-        chưa gửi. Lỗi (không thấy nút / ô soạn / nút Đăng, trang báo lỗi, sai bài) → ``RuntimeError``.
+-        """
++        """Compose exact copy and make at most one actual submit; no click/key replay."""
++        state = proof if isinstance(proof, dict) else {}
++        state.clear()
++        state.update(submit_attempted=False, before_submit_called=False)
++        target = _context_url(post_url)
++        if target is None:
++            raise RuntimeError("Invalid Threads parent URL")
+         self._payloads.clear()
+-        self.page.goto(post_url, wait_until="domcontentloaded", timeout=60000)
++        self.page.goto(target[0], wait_until="domcontentloaded", timeout=60000)
+         self._pause(3.0, 5.0)
+         self._check_session()
+-
+-        target = ThreadsScanner.parse_post_url(post_url)
+-        # Trang bài có sẵn ô «Reply to @…» ngay dưới bài (06/11); không có thì mở hộp reply bằng nút.
+         box = self.adapter._find_first_visible(INLINE_REPLY_SELECTORS, timeout_ms=8000)
+         if box is None:
+             button = self.adapter._find_first_visible(REPLY_BUTTON_SELECTORS, timeout_ms=5000)
+             if button is None:
+-                here = ThreadsScanner.parse_post_url(self.page.url)
+-                if target and (not here or here[1] != target[1]):  # Threads chuyển về trang chủ = bài đã xoá / ẩn
+-                    raise RuntimeError("Bài gốc đã bị xoá hoặc ẩn (Threads chuyển về trang chủ)")
+-                raise RuntimeError("Không thấy ô / nút Trả lời trên bài")
++                raise RuntimeError("Reply composer unavailable")
+             button.click()
+             self._pause(1.2, 2.2)
+             box = self.adapter._find_first_visible(tuple(self.adapter.TEXTBOX_SELECTORS), timeout_ms=10000)
+         if box is None:
+-            raise RuntimeError("Không mở được ô soạn reply")
+-        here = ThreadsScanner.parse_post_url(self.page.url)
+-        if target and (not here or here[1] != target[1]):
++            raise RuntimeError("Reply textbox unavailable")
++        here = _context_url(self.page.url)
++        if here is None or here[1:] != target[1:]:
+             raise RuntimeError("Trang không còn đúng bài đích")
+         self._fill_reply_box(box, text)
++        if " ".join((box.inner_text() or "").split()) != " ".join(text.split()):
++            raise RuntimeError("Exact reply composer text mismatch")
+         if before_submit is not None:
++            state["before_submit_called"] = True
+             before_submit()
+-        # Nút tròn cạnh ô đôi khi không phải nút gửi. Còn chữ thì bấm nút Đăng, rồi Ctrl+Enter một lần.
+-        self._click_inline_send(box)
+-        self._pause(0.4, 0.8)
+-        if not self._composer_cleared(box):
+-            post_btn = self._reply_post_button(box)
+-            if post_btn is not None and self.adapter._wait_for_post_button_ready(post_btn):
+-                post_btn.click()
+-            self._pause(0.4, 0.8)
+-        if not self._composer_cleared(box):
+-            self.page.keyboard.press("Control+Enter")
+-            self._pause(1.0, 1.6)
+-        if not self._composer_cleared(box) and not self._own_post_in_payloads(text):
+-            deadline = time.time() + 25
+-            while time.time() < deadline:
+-                self._pause(1.0, 1.5)
+-                if self.adapter._page_has_publish_error():
+-                    raise RuntimeError("Threads báo lỗi khi đăng reply")
+-                if self._composer_cleared(box) or self._own_post_in_payloads(text):
+-                    break
+-            else:
+-                if not self._find_own_post(text):
+-                    raise RuntimeError("Ô soạn vẫn còn chữ sau 25s — chưa đăng được")
+-
+-        snippet = " ".join(text.split())[:40]
++        self._payloads.clear()
++        state["submit_attempted"] = True
++        if not self._click_inline_send(box):  # False guarantees no inline click occurred.
++            state["submit_attempted"] = False
++            button = self._reply_post_button(box)
++            if button is None or not self.adapter._wait_for_post_button_ready(button):
++                raise RuntimeError("Reply submit unavailable before click")
++            state["submit_attempted"] = True
++            button.click(timeout=10000)
++        deadline = time.time() + 25
++        while time.time() < deadline:
++            self._pause(0.5, 1.0)
++            if self.adapter._page_has_publish_error():
++                raise RuntimeError("Threads reported a reply error")
++            if self._composer_cleared(box) or self._own_post_in_payloads(text):
++                break
+         self._check_session()
+-
+-        me = self.own_handle()
+-        for payload in self._payloads:
+-            for p in posts_from_payload(payload, ""):
+-                if snippet and snippet in p.content and (not me or p.author.lower() == me):
+-                    if not target or p.thread_id != target[1]:
+-                        parent = relation_parent(
+-                            self._payloads, p.author, p.thread_id, target[1] if target else None,
+-                        )
+-                        if isinstance(proof, dict):
+-                            proof.clear()
+-                            proof.update({
+-                                "author": p.author,
+-                                "content": p.content,
+-                                "post_url": p.post_url,
+-                                "parent_code": parent,
+-                                "parent_source": "reply_relation" if parent else None,
+-                            })
+-                        return p.post_url
+-        return None
++        payloads = [*self._payloads]
++        if isinstance(proof, dict):
++            payloads.extend(self._embedded_payloads(wide=True, strict=True))
++            observation = self._reply_observation(payloads, text, target[2])
++            if observation is None:
++                return None
++            state.update(observation)
++            return observation["post_url"]
++        matches = {}
++        for payload in payloads:
++            for post in posts_from_payload(payload, "", keep_closed=True):
++                if (post.author.lower() == self.own_handle()
++                        and " ".join(post.content.split()) == " ".join(text.split())
++                        and post.thread_id != target[2]):
++                    parent = relation_parent(payloads, post.author, post.thread_id, target[2])
++                    if parent:
++                        matches[post.thread_id] = (post, parent)
++        if len(matches) != 1:
++            return None
++        post, parent = next(iter(matches.values()))
++        state.update(author=post.author, content=post.content, post_url=post.post_url,
++                     thread_id=post.thread_id, parent_code=parent, parent_source="reply_relation",
++                     is_original=False, observed_at=datetime.now(timezone.utc).isoformat())
++        return post.post_url

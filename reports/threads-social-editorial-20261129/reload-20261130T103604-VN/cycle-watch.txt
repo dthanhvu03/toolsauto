@@ -1,0 +1,12 @@
+{"observed_at": "2026-11-30T03:42:15.021836+00:00", "pid": 32043, "phase": "working", "reasons": {}, "cycles": {}}
+{"observed_at": "2026-11-30T03:42:45.035346+00:00", "pid": 32043, "phase": "working", "reasons": {"context_reader_context_budget_exceeded": 1}, "cycles": {}}
+{"observed_at": "2026-11-30T03:43:05.054812+00:00", "pid": 32043, "phase": "working", "reasons": {"context_reader_context_budget_exceeded": 2}, "cycles": {}}
+{"observed_at": "2026-11-30T03:43:25.070303+00:00", "pid": 32043, "phase": "working", "reasons": {"context_reader_context_budget_exceeded": 3}, "cycles": {}}
+{"observed_at": "2026-11-30T03:43:40.123972+00:00", "pid": 32043, "phase": "working", "reasons": {"context_reader_context_budget_exceeded": 4}, "cycles": {}}
+{"observed_at": "2026-11-30T03:44:00.317354+00:00", "pid": 32043, "phase": "working", "reasons": {"context_reader_context_budget_exceeded": 5}, "cycles": {}}
+{"observed_at": "2026-11-30T03:44:45.841799+00:00", "pid": 32043, "phase": "working", "reasons": {"context_reader_context_budget_exceeded": 6}, "cycles": {}}
+{"observed_at": "2026-11-30T03:45:06.094414+00:00", "pid": 32043, "phase": "working", "reasons": {"context_reader_context_budget_exceeded": 7}, "cycles": {}}
+{"observed_at": "2026-11-30T03:45:31.232947+00:00", "pid": 32043, "phase": "working", "reasons": {"context_reader_context_budget_exceeded": 8}, "cycles": {}}
+{"observed_at": "2026-11-30T03:45:46.317163+00:00", "pid": 32043, "phase": "working", "reasons": {"context_reader_context_budget_exceeded": 9}, "cycles": {}}
+{"observed_at": "2026-11-30T03:46:36.627252+00:00", "pid": 32043, "phase": "working", "reasons": {"context_reader_context_budget_exceeded": 10}, "cycles": {}}
+{"observed_at": "2026-11-30T03:49:12.132120+00:00", "pid": 32043, "phase": "waiting", "reasons": {"context_reader_context_budget_exceeded": 10}, "cycles": {"2026-11-30 03:49:08": {"scanned": 16, "social_candidates": 10, "social_drafts": 0, "social_held": 10, "social_posted": 0, "posted": 0, "failed": 0, "errors": []}}}

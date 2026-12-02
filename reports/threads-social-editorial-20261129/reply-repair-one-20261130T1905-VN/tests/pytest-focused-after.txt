@@ -1,0 +1,6 @@
+COMMAND: venv/bin/python -B reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py tests/test_threads_growth.py -q -p no:cacheprovider --tb=short -k 'reply_repair or reply_gate_diagnostic or activation or phase6'
+Actual completed tool output:
+..............................................................           [100%]
+62 passed, 347 deselected in 7.93s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=0

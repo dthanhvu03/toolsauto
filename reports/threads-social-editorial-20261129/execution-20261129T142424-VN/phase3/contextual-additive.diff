@@ -1,0 +1,15 @@
+--- before/contextual.py
++++ contextual.py
+@@ -414,3 +414,12 @@
+             return OpportunityDecision(False, "cross_product_reply", decision.lane)
+         return qualify_help_reply_copy(decision.target_bot, reply)
+     return qualify_reply_copy(decision.target_bot, reply, product=decision.product)
++
++
++# PLAN-201 has a separate receipt namespace; v1 parsing/behavior stays unchanged.
++SOCIAL_CONTEXT_MARKER = "[threads_social_v1]:"
++
++
++def has_social_context(analysis: str) -> bool:
++    """Recognize malformed/future social receipts too, so new callers can hold."""
++    return isinstance(analysis, str) and "[threads_social_" in analysis

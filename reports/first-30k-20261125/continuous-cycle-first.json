@@ -1,0 +1,52 @@
+{
+  "plan": "PLAN-194",
+  "cycle_id": "997562",
+  "started_at": "2026-11-25T13:24:00+00:00",
+  "finished_at": "2026-11-25T13:29:48.806976+00:00",
+  "mode": "first_actual_research_cycle",
+  "own_trial_post": {
+    "url": "https://www.threads.com/@us28qt/post/DgKnOdxmJRP",
+    "visible_view_label": "1 view",
+    "reply_status": "No replies yet",
+    "view_label_not_customers": true
+  },
+  "searches": [
+    {
+      "query": "mua shopee",
+      "selected_sort": "Recent",
+      "sort_confirmed_in_ui": true,
+      "url": "https://www.threads.com/search?exact_match=false&q=mua%20shopee&filter=recent",
+      "distinct_cards_inspected": 6,
+      "sample_types": {
+        "commercial_originals": 4,
+        "buyer_question": 1,
+        "self_reply": 1
+      }
+    }
+  ],
+  "context_opened": [
+    {
+      "url": "https://www.threads.com/@aii_vyiuu/post/DgJxMqeoOpH",
+      "age_label": "8 hours ago",
+      "summary": "Hỏi thương hiệu thời trang tối giản ngân sách200–300k, chưa hỏi cách lấy hoàn tiền hay gửi link món cụ thể.",
+      "reply_sort": "Top",
+      "visible_reply_cards_inspected": 7,
+      "pitch_decision": "do_not_pitch_cashbot_to_unmatched_brand_recommendation",
+      "next_use": "reinspect only if actual product or cashback question appears; not a qualified lead"
+    }
+  ],
+  "public_actions": 0,
+  "claims": 0,
+  "reasons": [
+    "recent PLAN193 publication still inside45-minute spacing",
+    "no actual relevant inbound reply",
+    "inspected buyer question is not yet matched to current offer"
+  ],
+  "earliest_public_action_after_utc": "2026-11-25T14:02:33.297878+00:00",
+  "outbound_action_skipped_legitimately": true,
+  "store_paid_campaign": "held",
+  "new_realized_net_vnd": null,
+  "scheduled_future_cycle": "not_yet_created_at_this_snapshot",
+  "browser_closed": true,
+  "no_private_inbox_or_contacts_collected": true
+}

@@ -5,7 +5,7 @@
 | Executor | Codex — ngoại lệ lập PLAN đã được chủ bot duyệt |
 | TASK | TASK-066 |
 | Ngày | 19/11/2026, giờ Việt Nam |
-| Trạng thái | Execution Done — một bài thật đã verify; hiệu quả/Claude/Anti pending |
+| Trạng thái | Execution Done — bài đã verify; post-attempt imported snapshot ghi nhận; hiệu quả kinh doanh chưa kết luận; Claude/Anti pending |
 | Liên quan | PLAN-172/177/179, ADR-066/067 |
 
 ## Ủy quyền và phối hợp
@@ -46,7 +46,8 @@ own_posts slotthreads-shopee-180-p1: đúng1dòngposted
 ```
 - Bài thật **https://www.threads.com/@us28qt/post/Df7lHTTnRXl**. Attempt00:06:10VN20/11→verify/finallydone00:07:49VN; đúng1create_post, khôngretry. Nội dung/2link khớp trên permalink. Mộtpreflightbusy trướcđó khôngclaim/publish.
 - Threads_GrowthPID3184112→3563054online/unstable0 sau pause/restore. PM2khác vàsystemdbotPID/starttime khôngđổi, env/roleshashsame; profile cuốiunlocked. Khôngcore/WIPPLAN177/PRIMARY/native/sync/commit/push. Reviewer12artifactcheckspass, không mởbrowser/xuấtbảnthêm.
-- Heartbeat hiện có đã thêmURL/mãcampaign+measure readonly, giữACTIVE/15phút/cùngchat, readbackconfirmed. Không thêm lịch.
-- **Kết quả kinh doanh chưa biết**:00:14:16VN có0importedclicks/conversions nhưng syncwindow kết thúc20:45:34VN19/11 trướcbài, khôngcoi0thực. Impressions/cashreceived/customeruseattributionunavailable; hoa hồngghi nhận khôngtiềnđãnhận/lợinhuận. Mục tiêuPLAN179giữriêng.
+- Heartbeat từng được cập nhật read-only để theo dõi mã campaign. PLAN-185 sau đó dừng lịch tăng trưởng; không khôi phục lịch. Recheck mới nhất 2026-11-25T03:11:53Z vẫn đọc-only, không gọi sync, không thêm automation/sender, không sửa queue hoặc restart.
+- **Snapshot post-attempt (2026-11-20 11:04VN):** natural import window covers publication; both sub IDs have 0 imported click/conversion/order/net-commission records. This is not proof of zero real clicks. Impressions, cash received and Cashbot attribution remain unavailable; no manual sync was requested or run.
+- **Recheck 2026-11-25 03:11:53Z:** latest successful natural import completed 02:07:18Z and covers the publication attempt. Both IDs still have zero imported click/conversion/order/net-commission records. Impressions, cash received, and Cashbot attribution remain unavailable. No manual sync was requested or run.
 
 Full proof: reports/threads-shopee-20261119/REPORT.md, manifest.json, quotes.json, links.json, trial-publication.json, runtime-baseline.json/runtime-after.json và measurement.json. **Execution Done. Cần Claude Code verify + handoff.** Anti/Claude và đánhgiákếtquảpending, không Done/archive mục tiêu kinh doanh.

@@ -1,0 +1,131 @@
+--- before/browser.py
++++ after/browser.py
+@@ -321,6 +321,8 @@
+ CONTEXT_MAX_POSTS = 128
+ CONTEXT_MAX_CHARS = 16000
+ PUBLICATION_MAX_SCREEN_CHARS = 4 * 1024 * 1024
++CONTEXT_MAX_SCREEN_CHARS = 4 * 1024 * 1024
++SOCIAL_CONTEXT_BINDING_VERSION = "threads-social-context-v1"
+ 
+ 
+ def _context_url(url: str) -> Optional[tuple[str, str, str]]:
+@@ -349,6 +351,47 @@
+     digest = hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                                       default=lambda value: value.isoformat()).encode()).hexdigest()
+     return replace(context, context_hash=digest)
++
++
++def social_context_binding(snapshot: ThreadContext, *, media_required: bool = True) -> str:
++    """Bind meaningful context; callers must prove text sufficiency before ignoring media bytes.
++
++    The raw reader hash remains unchanged. Media-dependent decisions retain its
++    strict metadata fingerprint; text-sufficient decisions bind media presence
++    and understanding but do not depend on transient signed CDN URLs.
++    """
++    if not isinstance(snapshot, ThreadContext) or type(media_required) is not bool:
++        raise TypeError("invalid social context binding input")
++
++    def post_binding(post):
++        if post is None:
++            return None
++        stamp = post.created_at
++        stamp = stamp.astimezone(timezone.utc).isoformat() if stamp is not None and stamp.utcoffset() is not None else (
++            stamp.isoformat() if stamp is not None else None)
++        fields = {"thread_id": post.thread_id, "post_url": post.post_url, "author": post.author,
++                  "content": post.content, "created_at": stamp, "is_reply": post.is_reply,
++                  "parent_thread_id": post.parent_thread_id, "root_thread_id": post.root_thread_id,
++                  "reply_to_author": post.reply_to_author, "media_presence": post.media_presence,
++                  "media_understanding": post.media_understanding}
++        if media_required:
++            fields["media_context_sha256"] = post.media_context_sha256
++        return fields
++
++    material = {"version": SOCIAL_CONTEXT_BINDING_VERSION, "media_required": media_required,
++                "status": snapshot.status, "reason": snapshot.reason, "source_url": snapshot.source_url,
++                "own_handle": snapshot.own_handle, "scope": snapshot.scope,
++                "root": post_binding(snapshot.root), "target": post_binding(snapshot.target),
++                "parent": post_binding(snapshot.parent), "order_basis": snapshot.order_basis,
++                "truncated": snapshot.truncated, "media_presence": snapshot.media_presence,
++                "media_understanding": snapshot.media_understanding,
++                "turns": [{"post": post_binding(turn.post), "speaker_role": turn.speaker_role,
++                           "parent_thread_id": turn.parent_thread_id, "order": turn.order,
++                           "is_self_continuation": turn.is_self_continuation,
++                           "is_author_continuation": turn.is_author_continuation,
++                           "directed_to_self": turn.directed_to_self} for turn in snapshot.turns]}
++    return hashlib.sha256(json.dumps(material, ensure_ascii=False, sort_keys=True,
++                                     separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+ 
+ 
+ def _context_budget_hold(reason: str, url: str, own: Optional[str], *, payloads: int = 0,
+@@ -561,6 +604,43 @@
+                              media_understanding="unread" if presence else ("not_applicable" if presence is False else "unknown"))
+ 
+ 
++def screened_thread_context(
++    payloads: list[Any], post_url: str, *, own_handle: Optional[str] = None,
++    focus_thread_id: Optional[str] = None, expected_root_id: Optional[str] = None,
++    max_turns: int = 6, max_nodes: int = CONTEXT_MAX_NODES,
++) -> ThreadContext:
++    """Use the same bounded relevance screen for initial and pre-submit reads.
++
++    Keep complete original payloads, including incomplete and late conflicting
++    observations. Only clearly unrelated JSON is excluded from the strict walk.
++    """
++    kwargs = dict(own_handle=own_handle, focus_thread_id=focus_thread_id,
++                  expected_root_id=expected_root_id, max_turns=max_turns, max_nodes=max_nodes)
++    if not isinstance(payloads, (list, tuple)):
++        return thread_context_from_payloads(payloads, post_url, **kwargs)
++    own = own_handle.lower().lstrip("@") if isinstance(own_handle, str) else None
++    selected, characters = [], 0
++    encoder = json.JSONEncoder(separators=(",", ":"), allow_nan=False)
++    markers = ('"code":', '"user":')
++    for payload in payloads:
++        found, tail = set(), ""
++        try:
++            for chunk in encoder.iterencode(payload):
++                characters += len(chunk)
++                if characters > CONTEXT_MAX_SCREEN_CHARS:
++                    return _context_budget_hold("context_budget_screen_chars", post_url, own,
++                                                payloads=len(payloads))
++                window = tail + chunk
++                found.update(marker for marker in markers if marker in window)
++                tail = window[-6:]
++        except (TypeError, ValueError, OverflowError, RecursionError):
++            return _context_budget_hold("context_screen_encoding", post_url, own, payloads=len(payloads))
++        if len(found) == len(markers):
++            selected.append(payload)
++    logger.debug("Threads context payload selection: captured=%d candidates=%d", len(payloads), len(selected))
++    return thread_context_from_payloads(selected, post_url, **kwargs)
++
++
+ def _publication_budget_error(reason: str, *, payloads: int = 0, nodes: int = 0,
+                               depth: int = 0, posts: int = 0, children: int = 0, characters: int = 0) -> ValueError:
+     logger.info("Threads publication held (%s): payloads=%d nodes=%d depth=%d posts=%d children=%d characters=%d",
+@@ -823,24 +903,13 @@
+             if actual is None or actual[1:] != parsed[1:]:
+                 return _context_snapshot("held", "context_redirected", url, own)
+             captured = [*self._embedded_payloads(wide=True, strict=True), *self._payloads]
+-            payloads = []
+-            for payload in captured:
+-                # A page also loads manifests, viewer/settings and other non-post JSON.
+-                # Keep every potential post observation, including late duplicates.
+-                # Missing/invalid fields are still handled by the strict parser below;
+-                # serialization failure holds the read rather than dropping evidence.
+-                encoded = json.dumps(payload, separators=(",", ":"), allow_nan=False)
+-                if all(key in encoded for key in ('"code":', '"user":', '"caption":')):
+-                    payloads.append(payload)
+-            logger.debug("Threads context payload selection: captured=%d candidates=%d",
+-                         len(captured), len(payloads))
+         except ThreadsSessionInvalidError:
+             raise
+         except Exception:
+             return _context_snapshot("held", "context_read_error", url, own)
+-        return thread_context_from_payloads(payloads, url, own_handle=own,
+-                                            focus_thread_id=focus_thread_id,
+-                                            expected_root_id=expected_root_id, max_turns=max_turns)
++        return screened_thread_context(captured, url, own_handle=own,
++                                       focus_thread_id=focus_thread_id,
++                                       expected_root_id=expected_root_id, max_turns=max_turns)
+ 
+     # ── trả lời lại / bài riêng (PLAN-159) ─────────────────────
+     def replies_to_me(self, reply_url: str) -> List[ScannedPost]:

@@ -1,0 +1,48 @@
+{
+  "table_hashes": {
+    "growth_posts": {
+      "rows": 3316,
+      "sha256": "eb342c212d147a30509b50964c0ff95d6503d2a96e0b4ad447762c65ad048a58"
+    },
+    "own_posts": {
+      "rows": 53,
+      "sha256": "5b40a05e314103aa379587d2327d38b7fcf36db496fd76c2b326aa13cf0b23f5"
+    },
+    "followups": {
+      "rows": 16,
+      "sha256": "2c694e9738648208cb7f3ac05889f7f862faaeeb5f04ea8e6079457196529ba9"
+    },
+    "growth_public_actions": {
+      "rows": 75,
+      "sha256": "67b14cffaf4ca4f6bb04dab6c4e3e06a5157c1df493dc06d062568424a05834e"
+    },
+    "growth_conversations": {
+      "rows": 113,
+      "sha256": "10cf42b548a962df912abb542b1aa8bf552eb5ce1d3933d416f5d62bee42a5f6"
+    }
+  },
+  "unsettled": [
+    {
+      "action_key": "opener:us28qt:DgXibnZkwMY",
+      "account": "us28qt",
+      "lane": "opener",
+      "root_thread": "DgXibnZkwMY",
+      "parent_thread": "DgXibnZkwMY",
+      "target_bot": null,
+      "slot": null,
+      "native_ref": null,
+      "text": "Tên đồng nghiệp thì quên chứ mục tiêu nghỉ hưu sớm vẫn nhớ như in =)))",
+      "draft_sha256": "0c4781e8ea11508724e3b7e22c9d92d0496978ab552fabbe39759b833d24fbd9",
+      "bindings": "{\"context_sha256\":\"b6f1a770598adfe361f557a9a7a1794f784446cf8880df6bfc583e11ba3f7465\",\"draft_sha256\":\"0c4781e8ea11508724e3b7e22c9d92d0496978ab552fabbe39759b833d24fbd9\",\"policy_sha256\":\"333f5e7be92f8919539f969f7d92f1f7aa0431ae31745718aee747984257b4aa\",\"voice_sha256\":\"6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b\"}",
+      "receipt": "{\"author\":\"_leb.npvp_\",\"context\":{\"account\":\"us28qt\",\"allowed_bots\":[\"cashbot\",\"ai_store\"],\"incoming\":\"\",\"incoming_speaker\":\"root_author\",\"media_required\":false,\"media_state\":\"none\",\"media_text\":\"\",\"parent_thread\":\"DgXibnZkwMY\",\"root_thread\":\"DgXibnZkwMY\",\"turn_speakers\":[],\"turns\":[]},\"conversation_draft\":{\"account\":\"us28qt\",\"bridge_reason\":\"\",\"catalog_sha256\":\"b148338c741066a2bee1072d5559a71a9e3ed0f97dc08e5a1ea1fd41a10fc152\",\"context_sha256\":\"b6f1a770598adfe361f557a9a7a1794f784446cf8880df6bfc583e11ba3f7465\",\"decision\":\"conversation\",\"draft_sha256\":\"0c4781e8ea11508724e3b7e22c9d92d0496978ab552fabbe39759b833d24fbd9\",\"evidence\":[{\"quote\":\"Nhưng mà hôm nay đi làm gặp 1 đồng nghiệp làm chung mỗi ngày cũng không nhớ ra bạn í tên gì.\",\"source\":\"root\"},{\"quote\":\"Nếu mình lú trước khi tuổi già kịp ập tới, mình có được nghỉ hưu sớm k nhỉ?\",\"source\":\"root\"}],\"marketing_refused\":false,\"parent_thread\":\"DgXibnZkwMY\",\"policy_receipt\":{\"output\":{\"content_kind\":\"joke\",\"context_sha256\":\"b6ce7b88dd2c04bea581f60bcedd709b79afdfe0caf22a80ff1a1d59a2b1543c\",\"context_sufficient\":true,\"evidence\":[{\"quote\":\"Nếu mình lú trước khi tuổi già kịp ập tới, mình có được nghỉ hưu sớm k nhỉ?\",\"source\":\"root\"},{\"quote\":\"Tên đồng nghiệp thì quên chứ mục tiêu nghỉ hưu sớm vẫn nhớ như in =)))\",\"source\":\"draft\"}],\"fact_status\":\"not_applicable\",\"policy_version\":\"threads-social-policy-v1\",\"reason\":\"Draft nối đùa từ lời tác giả kể quên tên đồng nghiệp và hỏi về nghỉ hưu sớm, không đưa ra chẩn đoán hay khẳng định thực tế mới cần kiểm chứng. Không có nội dung chính trị hoặc tôn giáo; văn bản đủ ngữ cảnh và không cần media.\",\"status\":\"allowed\"},\"source\":{\"content_kind\":\"mixed\",\"context_sha256\":\"39f0fd71852f682ccde31222d6004afcc93ec2a54462fc8f57e8b70c2657f54c\",\"context_sufficient\":true,\"evidence\":[{\"quote\":\"Nhưng mà hôm nay đi làm gặp 1 đồng nghiệp làm chung mỗi ngày cũng không nhớ ra bạn í tên gì.\",\"source\":\"root\"},{\"quote\":\"Nếu mình lú trước khi tuổi già kịp ập tới, mình có được nghỉ hưu sớm k nhỉ?\",\"source\":\"root\"}],\"fact_status\":\"attributed\",\"policy_version\":\"threads-social-policy-v1\",\"reason\":\"Bài viết là lời tác giả tự kể về sự đãng trí, kèm câu đùa về nghỉ hưu sớm; không có nội dung chính trị hoặc tôn giáo. Các chi tiết trải nghiệm chỉ được quy cho tác giả, không được coi là sự thật đã kiểm chứng. Văn bản đủ nghĩa, không cần media; không có draft đưa thêm khẳng định cần căn cứ.\",\"status\":\"allowed\"}},\"policy_sha256\":\"333f5e7be92f8919539f969f7d92f1f7aa0431ae31745718aee747984257b4aa\",\"product\":null,\"reason\":\"Nối đùa đúng chi tiết quên tên đồng nghiệp và nghỉ hưu sớm, trả lời trực tiếp tác giả bài gốc.\",\"root_thread\":\"DgXibnZkwMY\",\"schema\":1,\"target_bot\":null,\"text\":\"Tên đồng nghiệp thì quên chứ mục tiêu nghỉ hưu sớm vẫn nhớ như in =)))\",\"version\":\"threads-conversation-v1\",\"voice_sha256\":\"6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b\",\"voice_version\":\"1.2.0\"},\"kind\":\"conversation\",\"reader_binding\":\"e3e8aba2f2de4df3dbf03e45ac6b4b97b2a63e5c142735d648d93aad82091831\",\"reader_binding_version\":\"threads-social-context-v1\",\"reader_hash\":\"1d8b45882fe8cfc4331a9bf964fdcdb3ca7834dc7a9ab19ca1ba06bfa6158d96\",\"root\":\"Mấy bữa nay ngủ cũng đủ giấc, bớt trà bớt cà phê rồi. Cũng k biết bản thân có stress gì k. Nhưng mà hôm nay đi làm gặp 1 đồng nghiệp làm chung mỗi ngày cũng không nhớ ra bạn í tên gì.\\n\\nNếu mình lú trước khi tuổi già kịp ập tới, mình có được nghỉ hưu sớm k nhỉ?\",\"target_url\":\"https://www.threads.com/@_leb.npvp_/post/DgXibnZkwMY\"}",
+      "state": "unconfirmed",
+      "created_at": "2026-11-30T13:50:38.527287+00:00",
+      "approved_at": "2026-11-30T13:50:38.663106+00:00",
+      "submitted_at": "2026-11-30T15:05:51.760753+00:00",
+      "posted_at": null,
+      "proof": null,
+      "proof_url": null,
+      "error": "unconfirmed_observation"
+    }
+  ]
+}

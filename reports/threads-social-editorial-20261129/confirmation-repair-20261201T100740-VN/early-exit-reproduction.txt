@@ -1,0 +1,18 @@
+Actual command: WSL Ubuntu /home/vu/toolsauto/venv/bin/python - (reviewer Python stdin; no-network fake driver replay).
+{
+  "evidence_origin": "Actual reviewer Python-stdin run output preserved without rerunning the completed reproduction",
+  "mode": "Pure offline existingfake driver; no real browser/profile/DB/network or source write",
+  "simulated_arrival": "valid parent+reply payload arrives on second post-click pause tick",
+  "current_method_return": {
+    "url": null,
+    "fake_clicks": 1,
+    "post_click_pause_ticks": 1,
+    "strict_observation_calls": 1,
+    "proof_has_parent": false,
+    "submit_attempted": true
+  },
+  "same_strict_parser_matches_after_simulated_arrival": true,
+  "not_historical_live_cause_proof": true,
+  "socket_connect_attempts": 0,
+  "before_browser_sha256": "2a65d7d737fcb5a2d69583b2c23078ce09334c0a84c54ca52cbbf5c65d71cf54"
+}

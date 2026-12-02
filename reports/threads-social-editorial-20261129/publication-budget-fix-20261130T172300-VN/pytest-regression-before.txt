@@ -1,0 +1,38 @@
+FFF.....F......                                                          [100%]
+=================================== FAILURES ===================================
+__ test_original_real_driver_ignores_nonpost_captures_and_fences_once[before] __
+tests/test_threads_public_actions.py:513: in test_original_real_driver_ignores_nonpost_captures_and_fences_once
+    assert result.status == "posted" and result.submitted and len(clicks) == len(page.clicks) == 1
+E   AssertionError: assert ('held' == 'posted'
+E     
+E     - posted
+E     + held)
+__ test_original_real_driver_ignores_nonpost_captures_and_fences_once[after] ___
+tests/test_threads_public_actions.py:513: in test_original_real_driver_ignores_nonpost_captures_and_fences_once
+    assert result.status == "posted" and result.submitted and len(clicks) == len(page.clicks) == 1
+E   AssertionError: assert ('unconfirmed' == 'posted'
+E     
+E     - posted
+E     + unconfirmed)
+___ test_original_real_driver_ignores_nonpost_captures_and_fences_once[both] ___
+tests/test_threads_public_actions.py:513: in test_original_real_driver_ignores_nonpost_captures_and_fences_once
+    assert result.status == "posted" and result.submitted and len(clicks) == len(page.clicks) == 1
+E   AssertionError: assert ('held' == 'posted'
+E     
+E     - posted
+E     + held)
+_ test_publication_payload_selection_keeps_nested_and_incomplete_post_observations _
+tests/test_threads_public_actions.py:552: in test_publication_payload_selection_keeps_nested_and_incomplete_post_observations
+    observations = driver._publication_nodes(payloads)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/features/threads/growth/browser.py:566: in _publication_nodes
+    raise ValueError("publication payload budget exceeded")
+E   ValueError: publication payload budget exceeded
+=========================== short test summary info ============================
+FAILED tests/test_threads_public_actions.py::test_original_real_driver_ignores_nonpost_captures_and_fences_once[before]
+FAILED tests/test_threads_public_actions.py::test_original_real_driver_ignores_nonpost_captures_and_fences_once[after]
+FAILED tests/test_threads_public_actions.py::test_original_real_driver_ignores_nonpost_captures_and_fences_once[both]
+FAILED tests/test_threads_public_actions.py::test_publication_payload_selection_keeps_nested_and_incomplete_post_observations
+4 failed, 11 passed, 97 deselected in 22.24s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1

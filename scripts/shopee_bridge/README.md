@@ -40,6 +40,15 @@ the HTTP boundary. Do not publish this listener to WAN.
 - `GET /api/product_quote?shop_id=...&item_id=...&timeout_ms=...`:
   `{success:true,quote:{...}}`. Timeout is 1..20000 ms and includes queue time.
   Structured safe failures use `{success:false,error:"code"}` with 4xx/5xx.
+- `GET /api/product_detail?shop_id=...&item_id=...`: buyer PDP read
+  (`pdp/get_pc`) on a second tab. `{success:true,detail:{...}}`.
+- `GET /api/product_reviews?shop_id=...&item_id=...&filter=all&page=1`:
+  buyer reviews (`item/get_ratings`) on that same product tab. If the page
+  does not fire the request itself, the tab fetches that endpoint with the
+  buyer session. `filter` is `all`, `1`–`5`,
+  `with_comments`, or `with_media`. `page` is 1..10. These two routes accept
+  `timeout_ms` up to 45000 and default to 30000. A timeout closes only the
+  product tab. The affiliate tab and browser context stay up.
 
 `quote` schema version 1:
 
@@ -66,6 +75,7 @@ remain at most 20s and are separate from process initialization. The CLI has a
 55s fail-safe exit for a dependency that cannot drain after preparation expires.
 
 One bridge-owned portal page is reused across successful quotes/shortlinks.
+Buyer product detail and reviews use a different tab in the same browser and the same queue, so they never navigate the affiliate tab.
 If a persistent context already has an initial open page, the bridge adopts it
 and navigates directly to the fixed Affiliate offer URL before reading content;
 it opens a new page only when no open page exists. This avoids creating an extra

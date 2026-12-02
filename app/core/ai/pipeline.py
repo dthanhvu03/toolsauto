@@ -38,6 +38,56 @@ def _router_headers(api_key: str, base_url: str = "") -> dict:
     return headers
 
 
+def _uses_responses_api(base_url: str) -> bool:
+    """Xingchi đã tắt /chat/completions và yêu cầu /responses."""
+    host = (base_url or "").lower()
+    return any(marker in host for marker in _XINGCHI_HOST_MARKERS)
+
+
+def _responses_input(messages: list) -> list:
+    """Đổi nội dung chat-completions sang input của Responses API."""
+    converted = []
+    for message in messages:
+        content = message.get("content")
+        if isinstance(content, str):
+            converted.append({"role": message.get("role") or "user", "content": content})
+            continue
+        parts = []
+        for block in content or []:
+            if not isinstance(block, dict):
+                continue
+            if block.get("type") == "text":
+                parts.append({"type": "input_text", "text": block.get("text") or ""})
+            elif block.get("type") == "image_url":
+                image = block.get("image_url") or {}
+                url = image.get("url") if isinstance(image, dict) else image
+                if url:
+                    parts.append({"type": "input_image", "image_url": url})
+        converted.append({"role": message.get("role") or "user", "content": parts or ""})
+    return converted
+
+
+def _response_text(data: dict) -> str:
+    """Lấy chữ từ Responses API. Bỏ qua shape chat-completions."""
+    if isinstance(data.get("output_text"), str) and data["output_text"].strip():
+        return data["output_text"]
+    parts = []
+    for item in data.get("output") or []:
+        if not isinstance(item, dict):
+            continue
+        if item.get("type") == "output_text":
+            parts.append(str(item.get("text") or ""))
+            continue
+        for block in item.get("content") or []:
+            if isinstance(block, dict) and block.get("type") in {"output_text", "text"}:
+                parts.append(str(block.get("text") or ""))
+    return "\n".join(part for part in parts if part)
+
+
+def _completion_text(data: dict) -> str:
+    return data.get("choices", [{}])[0].get("message", {}).get("content", "") or ""
+
+
 class CircuitState(Enum):
     CLOSED = "CLOSED"
     OPEN = "OPEN"
@@ -194,14 +244,22 @@ class AICaptionPipeline:
 
     def test_connection(self, temp_base_url: str, temp_api_key: str, temp_model: str) -> dict:
         start_time = time.perf_counter()
-        url = temp_base_url.rstrip("/") + "/chat/completions"
         headers = _router_headers(temp_api_key, temp_base_url)
-        payload = {
-            "model": temp_model,
-            "messages": [{"role": "user", "content": "ping"}],
-            "max_tokens": 10,
-            "stream": False,
-        }
+        if _uses_responses_api(temp_base_url):
+            url = temp_base_url.rstrip("/") + "/responses"
+            payload = {
+                "model": temp_model,
+                "input": [{"role": "user", "content": "ping"}],
+                "max_output_tokens": 10,
+            }
+        else:
+            url = temp_base_url.rstrip("/") + "/chat/completions"
+            payload = {
+                "model": temp_model,
+                "messages": [{"role": "user", "content": "ping"}],
+                "max_tokens": 10,
+                "stream": False,
+            }
         
         try:
             resp = requests.post(url, headers=headers, json=payload, timeout=10.0)
@@ -294,20 +352,29 @@ class AICaptionPipeline:
         model: str,
         messages: list,
     ) -> Tuple[Optional[str], Optional[str], FailReason]:
-        url = base_url.rstrip("/") + "/chat/completions"
+        responses = _uses_responses_api(base_url)
+        url = base_url.rstrip("/") + ("/responses" if responses else "/chat/completions")
         headers = _router_headers(api_key, base_url)
-        payload = {
-            "model": model,
-            "messages": messages,
-            "max_tokens": 4096,
-            "temperature": 0.5,
-            "stream": False,
-        }
+        if responses:
+            payload = {
+                "model": model,
+                "input": _responses_input(messages),
+                "max_output_tokens": 4096,
+                "temperature": 0.5,
+            }
+        else:
+            payload = {
+                "model": model,
+                "messages": messages,
+                "max_tokens": 4096,
+                "temperature": 0.5,
+                "stream": False,
+            }
         try:
             resp = requests.post(url, headers=headers, json=payload, timeout=(5.0, 90.0))
             if resp.status_code == 200:
                 data = resp.json()
-                raw_out = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+                raw_out = _response_text(data) if responses else _completion_text(data)
                 actual_model = data.get("model", model)
                 return raw_out, actual_model, FailReason.NONE
             if resp.status_code == 429:
@@ -333,22 +400,32 @@ class AICaptionPipeline:
         model: str,
         prompt: str,
     ) -> Tuple[Optional[str], Optional[str], FailReason]:
-        url = base_url.rstrip("/") + "/chat/completions"
+        responses = _uses_responses_api(base_url)
+        messages = [{"role": "user", "content": [{"type": "text", "text": prompt}]}]
+        url = base_url.rstrip("/") + ("/responses" if responses else "/chat/completions")
         headers = _router_headers(api_key, base_url)
-        payload = {
-            "model": model,
-            "messages": [{"role": "user", "content": [{"type": "text", "text": prompt}]}],
-            "max_tokens": 4096,
-            "temperature": 0.5,
-            "stream": False,
-        }
+        if responses:
+            payload = {
+                "model": model,
+                "input": _responses_input(messages),
+                "max_output_tokens": 4096,
+                "temperature": 0.5,
+            }
+        else:
+            payload = {
+                "model": model,
+                "messages": messages,
+                "max_tokens": 4096,
+                "temperature": 0.5,
+                "stream": False,
+            }
         try:
             timeout = httpx.Timeout(90.0, connect=5.0)
             async with httpx.AsyncClient(timeout=timeout) as client:
                 resp = await client.post(url, headers=headers, json=payload)
             if resp.status_code == 200:
                 data = resp.json()
-                raw_out = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+                raw_out = _response_text(data) if responses else _completion_text(data)
                 actual_model = data.get("model", model)
                 return raw_out, actual_model, FailReason.NONE
             if resp.status_code == 429:

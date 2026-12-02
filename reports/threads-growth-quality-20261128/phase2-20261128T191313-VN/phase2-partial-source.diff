@@ -1,0 +1,826 @@
+--- before/app/features/threads/growth/storage.py
++++ app/features/threads/growth/storage.py
+@@ -25,7 +25,7 @@
+     "account": "TEXT",  # PLAN-167: tài khoản Threads đã đăng reply (ghi lúc đăng)
+ }
+ 
+-STATUSES = ("pending", "approved", "rejected", "posted", "failed")
++STATUSES = ("pending", "approved", "rejected", "submitting", "unconfirmed", "posted", "failed")
+ 
+ 
+ class GrowthStorage:
+@@ -276,6 +276,51 @@
+             ).fetchall()
+         return [dict(r) for r in rows]
+ 
++    def unsettled_replies(self, account: str) -> List[Dict[str, Any]]:
++        """Lượt đã tới bước gửi nhưng chưa có proof; account cũ NULL thuộc tài khoản mặc định."""
++        with self._connection() as conn:
++            rows = conn.execute(
++                "SELECT * FROM growth_posts WHERE status IN ('submitting', 'unconfirmed') "
++                "AND COALESCE(account, ?) = ? ORDER BY id",
++                (DEFAULT_ACCOUNT, account),
++            ).fetchall()
++        return [dict(row) for row in rows]
++
++    def begin_submission(self, post_id: int, actual_reply: str, account: str) -> bool:
++        """Commit fence ngay trước UI submit; chỉ một approved và không còn lượt mơ hồ cùng account."""
++        with self._connection() as conn:
++            cur = conn.execute(
++                """
++                UPDATE growth_posts SET status = 'submitting', actual_reply = ?, account = ?, error_message = NULL
++                WHERE id = ? AND status = 'approved'
++                  AND NOT EXISTS (
++                    SELECT 1 FROM growth_posts WHERE status IN ('submitting', 'unconfirmed')
++                    AND COALESCE(account, ?) = ?
++                  )
++                """,
++                (actual_reply, account, post_id, DEFAULT_ACCOUNT, account),
++            )
++            return cur.rowcount == 1
++
++    def finish_submission(
++        self, post_id: int, account: str, status: str, *,
++        reply_url: Optional[str] = None, error_message: Optional[str] = None,
++    ) -> bool:
++        """Chỉ chốt fence còn submitting; đọc proof lặp không ghi lại posted_at."""
++        if status not in ('posted', 'unconfirmed') or (status == 'posted' and not reply_url):
++            raise ValueError('submission needs a terminal status and posted permalink')
++        now_str = datetime.now(timezone.utc).isoformat()
++        with self._connection() as conn:
++            cur = conn.execute(
++                """
++                UPDATE growth_posts SET status = ?, reply_url = ?, error_message = ?,
++                    posted_at = CASE WHEN ? = 'posted' THEN ? ELSE posted_at END
++                WHERE id = ? AND status = 'submitting' AND COALESCE(account, ?) = ?
++                """,
++                (status, reply_url, error_message, status, now_str, post_id, DEFAULT_ACCOUNT, account),
++            )
++            return cur.rowcount == 1
++
+     def replied_author_since(self, author: str, since: datetime) -> bool:
+         """Đã reply (hoặc đang chờ đăng cho) người này kể từ ``since``?"""
+         with self._connection() as conn:
+--- before/app/features/threads/growth/worker.py
++++ app/features/threads/growth/worker.py
+@@ -28,13 +28,14 @@
+ from datetime import datetime, timedelta, timezone
+ from functools import partial
+ from typing import Callable, Dict, List, Optional
++from urllib.parse import urlsplit
+ 
+ from app.core import settings
+ from app.core.database.core import SessionLocal
+ from app.features.threads.adapter import ThreadsSessionInvalidError
+ from app.features.threads.growth import content, conversions, dm_agent, notify
+ from app.features.threads.growth import session as growth_session
+-from app.features.threads.growth.browser import GrowthBrowser
++from app.features.threads.growth.browser import GrowthBrowser, posts_from_payload, relation_parent
+ from app.features.threads.growth.acquisition import (
+     matched_product,
+     qualify_opportunity,
+@@ -62,7 +63,7 @@
+ )
+ from app.features.threads.growth.evaluator import GrowthEvaluator, link_for
+ from app.features.threads.growth.runner import GrowthRunner
+-from app.features.threads.growth.scanner import ScannedPost, is_vietnamese
++from app.features.threads.growth.scanner import ScannedPost, ThreadsScanner, is_vietnamese
+ from app.features.threads.growth.search_strategy import plan_searches
+ from app.utils.logger import setup_shared_logger
+ 
+@@ -147,6 +148,58 @@
+     identify = getattr(browser, "own_handle", None)
+     handle = identify() if identify else None
+     return not handle or handle.lower() == ACCOUNTS[account].handle.lower()
++
++
++def _reply_permalink(url: str) -> Optional[tuple[str, str]]:
++    """Chỉ permalink HTTPS thật của Threads, không nhận URL chứa một URL giả bên trong."""
++    parts = urlsplit(url or '')
++    if parts.scheme != 'https' or parts.netloc.lower() not in (
++        'threads.com', 'www.threads.com', 'threads.net', 'www.threads.net',
++    ):
++        return None
++    parsed = ThreadsScanner.parse_post_url(url)
++    if parsed and parts.path.rstrip('/') == f'/@{parsed[0]}/post/{parsed[1]}':
++        return parsed
++    return None
++
++
++def _reply_proof_url(post: Dict, account: str, text: str, proof: Dict) -> Optional[str]:
++    """Permalink riêng lẻ / text prefix không chứng minh một reply đã tới đúng bài cha."""
++    target = _reply_permalink(post.get('post_url') or '')
++    reply = _reply_permalink(proof.get('post_url') or '')
++    expected = ACCOUNTS[account].handle.lower().lstrip('@')
++    full_text = ' '.join((text or '').split())
++    if (not target or not reply or reply[1] == target[1] or reply[0].lower() != expected
++            or str(proof.get('author') or '').lower().lstrip('@') != expected
++            or not full_text or ' '.join(str(proof.get('content') or '').split()) != full_text
++            or proof.get('parent_code') != target[1] or proof.get('parent_source') != 'reply_relation'):
++        return None
++    return ThreadsScanner.canonical_post_url(proof['post_url'])
++
++
++def _confirmed_reply_url(browser: GrowthBrowser, post: Dict, account: str, text: str,
++                         proof: Optional[Dict] = None, *, recover: bool = False) -> Optional[str]:
++    if proof:
++        confirmed = _reply_proof_url(post, account, text, proof)
++        if confirmed:
++            return confirmed
++    target = _reply_permalink(post.get('post_url') or '')
++    if not target or not text:
++        return None
++    if recover:
++        # Hàm sẵn có chỉ tìm ứng viên / tải profile. Không tin kết quả fuzzy hay DOM-only của nó.
++        browser._find_own_post(text)
++    payloads = [*browser._payloads, *browser._embedded_payloads(wide=True)]
++    for payload in payloads:
++        for candidate in posts_from_payload(payload, '', keep_closed=True):
++            confirmed = _reply_proof_url(post, account, text, {
++                'author': candidate.author, 'content': candidate.content, 'post_url': candidate.post_url,
++                'parent_code': relation_parent(payloads, candidate.author, candidate.thread_id, target[1]),
++                'parent_source': 'reply_relation',
++            })
++            if confirmed:
++                return confirmed
++    return None
+ 
+ 
+ def browser_dead(exc: BaseException) -> bool:
+@@ -500,24 +553,60 @@
+         role = role or load_account_roles().get(account)
+         if role is None or not role.enabled:
+             return
+-        queue = self._eligible_queue(account, role, report)
+-        if not queue:
+-            return
++        storage = self.runner.storage
++
++        def hold_unsettled():
++            report.quota_note = f"@{ACCOUNTS[account].handle}: chờ xác minh lần gửi trước"
+ 
+         def quota_now():
+             return self.runner.posting_quota(self.now(), account=account,
+                                              max_per_day=role.max_per_day, max_per_hour=role.max_per_hour)
+ 
+-        quota = quota_now()
+-        if not quota.allowed:
+-            report.quota_note = f"@{ACCOUNTS[account].handle}: {quota.reason}"
+-            return
++        unsettled = storage.unsettled_replies(account)
++        submitting = [post for post in unsettled if post["status"] == "submitting"]
++        if unsettled and not submitting:
++            hold_unsettled()
++            return
++        queue = [] if submitting else self._eligible_queue(account, role, report)
++        if not submitting:
++            if not queue:
++                return
++            quota = quota_now()
++            if not quota.allowed:
++                report.quota_note = f"@{ACCOUNTS[account].handle}: {quota.reason}"
++                return
+         cfg = load_worker_config()
+         done_authors: set[str] = set()
+         with self.browser_factory(profile_path) as browser:
+-            if not _browser_matches_account(browser, account):
++            handle = browser.own_handle()
++            if not handle or handle.lower().lstrip("@") != ACCOUNTS[account].handle.lower().lstrip("@"):
+                 report.errors.append("Threads profile identity mismatch")
++                if unsettled:
++                    hold_unsettled()
+                 return
++            try:
++                for post in submitting:
++                    url = _confirmed_reply_url(browser, post, account, post.get("actual_reply") or "", recover=True)
++                    changed = storage.finish_submission(
++                        post["id"], account, "posted" if url else "unconfirmed", reply_url=url,
++                        error_message=None if url else "lần gửi trước chưa đủ bằng chứng — không tự gửi lại",
++                    )
++                    if changed:
++                        logger.info("Threads: đã đối chiếu lượt gửi #%s: %s.",
++                                    post["id"], "đã đăng" if url else "chờ xác minh")
++            except ThreadsSessionInvalidError:
++                raise
++            except Exception as exc:
++                # Reader/DB lỗi không phải bằng chứng chưa đăng. Fence đã commit vẫn giữ nguyên.
++                hold_unsettled()
++                report.errors.append("chưa đối chiếu được lần gửi trước")
++                logger.warning("growth: đối chiếu reply @%s lỗi: %s", ACCOUNTS[account].handle, exc)
++                return
++            if storage.unsettled_replies(account):
++                hold_unsettled()
++                return
++            if submitting:
++                queue = self._eligible_queue(account, role, report)
+             for i, post in enumerate(queue):
+                 quota = quota_now()
+                 if not quota.allowed:
+@@ -555,22 +644,42 @@
+                     if not _public_links_allowed(text, allowed):
+                         report.hold_reply(post["id"])
+                         continue
++                def before_submit():
++                    # Sau link_for: commit đúng text cuối cùng + account trước mọi thao tác gửi.
++                    if not storage.begin_submission(post["id"], text, account):
++                        raise RuntimeError("không lưu được trạng thái trước khi gửi — giữ hàng chờ")
++
+                 try:
+-                    url = browser.reply(post["post_url"], text)
++                    proof: Dict = {}
++                    browser.reply(post["post_url"], text, before_submit=before_submit, proof=proof)
++                    url = _confirmed_reply_url(browser, post, account, text, proof)
++                    if not url:
++                        storage.finish_submission(
++                            post["id"], account, "unconfirmed",
++                            error_message="chưa đủ bằng chứng reply đã đăng — không tự gửi lại",
++                        )
++                        hold_unsettled()
++                        logger.warning("Threads: lượt gửi #%s chờ xác minh; tạm giữ hàng trả lời mới.", post["id"])
++                        break
++                    if not storage.finish_submission(post["id"], account, "posted", reply_url=url):
++                        hold_unsettled()
++                        report.errors.append("trạng thái lượt gửi đã thay đổi; dừng để đối chiếu")
++                        break
+                 except ThreadsSessionInvalidError:
+                     raise
+                 except Exception as exc:
++                    # DB là nguồn xác định fence, kể cả persist xong rồi callback bị ngắt.
++                    if storage.unsettled_replies(account):
++                        hold_unsettled()
++                        report.errors.append("lượt gửi chưa xác minh; tạm giữ hàng trả lời mới")
++                        logger.warning("growth: reply #%s chưa rõ kết quả: %s", post["id"], exc)
++                        break
++                    report.errors.append("chưa tới bước gửi; giữ bài trong hàng chờ")
++                    logger.warning("growth: chưa gửi reply #%s: %s", post["id"], exc)
+                     if browser_dead(exc):
+-                        # Bài này + phần còn lại giữ nguyên «Chờ đăng», vòng sau mở trình duyệt mới đăng tiếp.
+-                        report.errors.append("trình duyệt bị đóng giữa chừng — vòng sau đăng tiếp")
+-                        logger.warning("growth: trình duyệt bị đóng khi đăng #%s — dừng, giữ hàng chờ", post["id"])
+                         break
+-                    self.runner.mark_failed(post["id"], str(exc), account=account)
+-                    report.failed += 1
+-                    logger.warning("growth: đăng reply #%s lỗi: %s", post["id"], exc)
+                 else:
+                     done_authors.add(author)
+-                    self.runner.mark_posted(post["id"], reply_url=url, account=account, actual_reply=text)
+                     report.posted += 1
+                     if lane == "help_first":
+                         report.help_replies_sent += 1
+@@ -580,7 +689,7 @@
+                         "id": post["id"], "bot": post["target_bot"], "variant": post["variant"], "account": account,
+                         "author": post["author"], "post_url": post["post_url"], "reply_url": url, "text": text,
+                     })
+-                    logger.info("growth: đã reply #%s → %s", post["id"], url or post["post_url"])
++                    logger.info("growth: đã reply #%s → %s", post["id"], url)
+                 if i < len(queue) - 1:
+                     self.sleep(self.runner.next_delay_sec())
+ 
+--- before/tests/test_threads_growth.py
++++ tests/test_threads_growth.py
+@@ -5,6 +5,9 @@
+ 
+ import asyncio
+ import logging
++import sqlite3
++from concurrent.futures import ThreadPoolExecutor
++from threading import Barrier
+ from datetime import datetime, timedelta, timezone
+ from types import SimpleNamespace
+ 
+@@ -83,7 +86,8 @@
+     need = "Cần mua CapCut Pro 30 ngày" if bot == TargetBot.AI_STORE else "Xin mã giảm giá Shopee"
+     reply = "Shop có CapCut Pro 7 ngày, xem mô tả và giá hiện tại trong bot." if bot == TargetBot.AI_STORE else "r"
+     return storage.save_post(
+-        thread_id=tid, post_url="u", author=author or f"a_{tid}", content=need,
++        thread_id=tid, post_url=f"https://www.threads.com/@{author or f'a_{tid}'}/post/{tid}",
++        author=author or f"a_{tid}", content=need,
+         target_bot=bot, variant=variant, suggested_reply=reply,
+     )
+ 
+@@ -325,10 +329,40 @@
+         self.invalid = invalid
+         self.replies = []
+         self.opened = 0
++        self.profile_path = ""
++        self.identity_override = "AUTO"
++        self._payloads = []
++        self.recovery_payloads = []
++        self.embedded_payloads = []
++        self.recovery_url = None
++        self.lookup_error = None
++        self.embedded_error = None
++        self.lookups = []
+ 
+     def __call__(self, profile_path):
+         self.opened += 1
++        self.profile_path = profile_path
+         return self
++
++    def own_handle(self):
++        if self.identity_override != "AUTO":
++            return self.identity_override
++        name = self.profile_path.rsplit("/", 1)[-1]
++        account = next((key for key, value in worker.ACCOUNTS.items() if name in (key, value.profile)),
++                       worker.DEFAULT_ACCOUNT)
++        return worker.ACCOUNTS[account].handle
++
++    def _find_own_post(self, text, *, strict=False):
++        self.lookups.append(text)
++        if self.lookup_error:
++            raise self.lookup_error
++        self._payloads = list(self.recovery_payloads)
++        return self.recovery_url
++
++    def _embedded_payloads(self, wide=False, *, strict=False):
++        if self.embedded_error:
++            raise self.embedded_error
++        return list(self.embedded_payloads)
+ 
+     def __enter__(self):
+         return self
+@@ -352,11 +386,25 @@
+     def replies_to_me(self, reply_url):
+         return list(self.comments.get(reply_url, []))
+ 
+-    def reply(self, url, text):
++    def reply(self, url, text, *, before_submit=None, proof=None):
+         if self.reply_error:
+             raise RuntimeError(self.reply_error)
++        if before_submit is not None:
++            before_submit()
+         self.replies.append((url, text))
+-        return url + "/reply"
++        if before_submit is None and proof is None:  # follow-up path keeps its existing contract
++            return url + "/reply"
++        target = ThreadsScanner.parse_post_url(url)
++        code = f"REPLY{len(self.replies)}"
++        reply_url = f"https://www.threads.com/@{self.own_handle()}/post/{code}"
++        parent = target[1] if target else None
++        node = {"code": code, "user": {"username": self.own_handle()}, "caption": {"text": text},
++                "text_post_app_info": {"is_reply": True, "reply_to_post": {"code": parent}}}
++        self._payloads = [node]
++        if isinstance(proof, dict):
++            proof.update({"author": self.own_handle(), "content": text, "post_url": reply_url,
++                          "parent_code": parent, "parent_source": "reply_relation"})
++        return reply_url
+ 
+ 
+ class FakeNotify:
+@@ -465,9 +513,9 @@
+             state.events.append(f"followup:{state.searches}")
+             return super().replies_to_me(url)
+ 
+-        def reply(self, url, text):
++        def reply(self, url, text, **kwargs):
+             state.events.append(f"reply:{state.searches}")
+-            return super().reply(url, text)
++            return super().reply(url, text, **kwargs)
+ 
+     def inbox(*args, **kwargs):
+         assert state.active == 1
+@@ -625,7 +673,7 @@
+     assert "https://t.me/" in fb.replies[0][1] and "?start=threads_" in fb.replies[0][1], "reply luôn có link bot"
+     p1 = runner.storage.get_post_by_id(1)
+     assert p1["actual_reply"] == fb.replies[0][1] or p1["suggested_reply"] == fb.replies[0][1]
+-    assert p1["status"] == "posted" and p1["reply_url"].endswith("/P1/reply")
++    assert p1["status"] == "posted" and p1["reply_url"] == "https://www.threads.com/@us28qt/post/REPLY1"
+     assert n.pending == []  # mặc định tự động hoàn toàn: không hỏi duyệt trên Telegram
+     assert any(s.startswith("cycle") for s in n.sent)
+ 
+@@ -761,16 +809,16 @@
+     assert w.tick().ingested == 0
+ 
+ 
+-def test_worker_stops_at_quota_and_marks_failures(make_worker, runner):
++def test_worker_stops_at_quota_and_keeps_pre_submit_failures(make_worker, runner):
+     for i in range(3):
+         _save(runner.storage, f"Q{i}")
+         runner.approve_and_prepare(i + 1)
+     fb = FakeBrowser(reply_error="Không thấy nút Trả lời")
+     w, _ = make_worker(fb)
+     report = w.tick()
+-    assert report.failed == 3 and runner.storage.get_post_by_id(1)["status"] == "failed"
+-
+-    # Hết hạn mức giờ (LIMITS: 2/giờ) → chỉ đăng 2, bài thứ 3 nằm lại approved.
++    assert report.failed == 0 and all(runner.storage.get_post_by_id(i)["status"] == "approved" for i in range(1, 4))
++
++    # Hết hạn mức giờ: chỉ đăng 2; ba bài lỗi trước hook vẫn ở approved, không bị bỏ mất.
+     for i in range(3, 6):
+         _save(runner.storage, f"Q{i}")
+         runner.approve_and_prepare(i + 1)
+@@ -780,7 +828,7 @@
+     w2.runner._limits = lambda: GrowthLimits(max_replies_per_hour=2, max_replies_per_day=10, min_delay_sec=0, max_delay_sec=0)
+     report = w2.tick()
+     assert report.posted == 2 and "/ giờ" in report.quota_note
+-    assert len(runner.storage.approved_queue()) == 1
++    assert len(runner.storage.approved_queue()) == 4
+ 
+ 
+ def test_worker_dead_browser_keeps_queue(make_worker, runner):
+@@ -1387,11 +1435,11 @@
+         self.profile = profile_path
+         return super().__call__(profile_path)
+ 
+-    def reply(self, url, text):
++    def reply(self, url, text, **kwargs):
+         if self.profile == self.bad_profile:
+             raise ThreadsSessionInvalidError("checkpoint")
+         self.by_profile.append((self.profile, url))
+-        return super().reply(url, text)
++        return super().reply(url, text, **kwargs)
+ 
+ 
+ def _two_accounts(monkeypatch, us=None, an=None):
+@@ -2243,3 +2291,391 @@
+ 
+     assert "nêu điều hữu ích cho người đọc" in prompt
+     assert "Không bắt buộc đặt câu hỏi" in prompt
++
++
++# PLAN-200 phase 2: all sending/evidence below uses fakes and temporary SQLite.
++SUBMISSION_TEXT = "Bạn dán link sản phẩm vào bot để xem số hoàn dự kiến nhé."
++
++
++def _submission_row(storage, code, *, account=None, status="approved", text=SUBMISSION_TEXT, bot=TargetBot.CASHBOT):
++    pid = _save(storage, code, bot=bot)
++    storage.update_status(pid, status, actual_reply=text, account=account)
++    return pid
++
++
++def _recovery_evidence(fake, row, text, *, account="us28qt", mode="valid", embedded=False):
++    handle = worker.ACCOUNTS[account].handle
++    node = {"code": "RECOVERED", "user": {"username": handle}, "caption": {"text": text},
++            "text_post_app_info": {"is_reply": True, "reply_to_post": {"code": row["thread_id"]}}}
++    if mode == "wrong_account":
++        node["user"]["username"] = "someone_else"
++    elif mode == "wrong_parent":
++        node["text_post_app_info"]["reply_to_post"]["code"] = "OTHER_PARENT"
++    elif mode == "missing_parent":
++        node["text_post_app_info"] = {"is_reply": True}
++    elif mode == "partial_text":
++        node["caption"]["text"] = text[:24]
++    elif mode == "same_as_parent":
++        node["code"] = row["thread_id"]
++    fake.recovery_url = f"https://www.threads.com/@{handle}/post/{node['code']}"
++    target = fake.embedded_payloads if embedded else fake.recovery_payloads
++    if mode != "candidate_only":
++        target.append(node)
++    return fake.recovery_url
++
++
++class SubmissionBrowser(FakeBrowser):
++    def __init__(self, outcome="posted"):
++        super().__init__()
++        self.outcome = outcome
++        self.attempts = 0
++
++    def reply(self, url, text, *, before_submit=None, proof=None):
++        self.attempts += 1
++        result = super().reply(url, text, before_submit=before_submit, proof=proof)
++        if self.outcome == "crash":
++            raise SystemExit("simulated process exit after submit")
++        if self.outcome == "after_error":
++            raise RuntimeError("result unavailable after submit")
++        if self.outcome in {"unknown", "unproven_permalink"}:
++            proof.clear()
++            self._payloads = []
++            return result if self.outcome == "unproven_permalink" else None
++        if self.outcome == "payload_only":
++            proof.clear()
++            return None
++        if self.outcome == "proof_only":
++            self._payloads = []
++        if self.outcome in {"wrong_account", "wrong_parent", "missing_parent", "partial_text", "bad_domain"}:
++            self._payloads = []
++            if self.outcome == "wrong_account":
++                proof["author"] = "someone_else"
++            elif self.outcome == "wrong_parent":
++                proof["parent_code"] = "OTHER_PARENT"
++            elif self.outcome == "missing_parent":
++                proof.pop("parent_code", None)
++                proof.pop("parent_source", None)
++            elif self.outcome == "partial_text":
++                proof["content"] = text[:24]
++            else:
++                result = result.replace("www.threads.com", "invalid.example")
++                proof["post_url"] = result
++        return result
++
++
++@pytest.fixture
++def submission_worker(make_worker, runner):
++    role = worker.AccountRole(enabled=True, bots=("cashbot", "ai_store"), max_per_day=20, max_per_hour=3)
++    def build(fake):
++        w, _ = make_worker(fake)
++        w.now = lambda: datetime.now(timezone.utc)
++        runner._limits = lambda: GrowthLimits(min_delay_sec=0, max_delay_sec=0)
++        return w, role
++    return build
++
++
++def test_storage_submission_fence_is_atomic_and_durable(storage):
++    first = _submission_row(storage, "FENCE1")
++    second = _submission_row(storage, "FENCE2")
++    barrier = Barrier(2)
++    def begin(pid):
++        barrier.wait(timeout=5)
++        return storage.begin_submission(pid, SUBMISSION_TEXT, "us28qt")
++    with ThreadPoolExecutor(max_workers=2) as pool:
++        results = list(pool.map(begin, (first, second)))
++    assert sorted(results) == [False, True]
++    reopened = GrowthStorage(db_path=storage.db_path)
++    rows = reopened.unsettled_replies("us28qt")
++    assert len(rows) == 1 and rows[0]["status"] == "submitting"
++    assert rows[0]["actual_reply"] == SUBMISSION_TEXT and rows[0]["account"] == "us28qt"
++    assert len(reopened.approved_queue()) == 1
++
++
++@pytest.mark.parametrize("status", ["pending", "rejected", "failed", "posted", "submitting", "unconfirmed"])
++def test_storage_begin_submission_never_reopens_other_status(storage, status):
++    pid = _submission_row(storage, "NO_REOPEN", account="us28qt", status=status)
++    assert not storage.begin_submission(pid, "replacement", "us28qt")
++    row = storage.get_post_by_id(pid)
++    assert row["status"] == status and row["actual_reply"] == SUBMISSION_TEXT
++
++
++def test_storage_submission_finish_is_account_scoped_compare_and_swap(storage):
++    pid = _submission_row(storage, "CAS")
++    assert storage.begin_submission(pid, SUBMISSION_TEXT, "us28qt")
++    assert not storage.finish_submission(pid, "anlinh", "posted", reply_url="https://wrong")
++    assert storage.finish_submission(pid, "us28qt", "posted", reply_url="https://www.threads.com/@us28qt/post/R1")
++    posted = storage.get_post_by_id(pid)
++    assert not storage.finish_submission(pid, "us28qt", "unconfirmed", error_message="late")
++    assert storage.get_post_by_id(pid) == posted
++
++
++def test_storage_unsettled_is_account_scoped_and_handles_legacy_null(storage):
++    legacy = _submission_row(storage, "LEGACY", status="submitting")
++    uncertain = _submission_row(storage, "UNCERTAIN", account="us28qt", status="unconfirmed")
++    other = _submission_row(storage, "OTHER", account="anlinh", status="submitting")
++    _submission_row(storage, "DONE", account="us28qt", status="posted")
++    assert {r["id"] for r in storage.unsettled_replies("us28qt")} == {legacy, uncertain}
++    assert [r["id"] for r in storage.unsettled_replies("anlinh")] == [other]
++    held = _submission_row(storage, "HELD")
++    assert not storage.begin_submission(held, SUBMISSION_TEXT, "us28qt")
++
++
++def test_worker_crash_after_submission_hook_restart_never_resends(submission_worker, runner):
++    pid = _submission_row(runner.storage, "CRASH")
++    later = _submission_row(runner.storage, "AFTER_CRASH")
++    fake = SubmissionBrowser("crash")
++    w, role = submission_worker(fake)
++    with pytest.raises(SystemExit):
++        w.post_queue("/profile", worker.CycleReport(), account="us28qt", role=role)
++    row = runner.storage.get_post_by_id(pid)
++    assert row["status"] == "submitting" and row["actual_reply"] == fake.replies[0][1]
++    assert "?start=threads_cb_" in row["actual_reply"]
++    runner.storage = GrowthStorage(db_path=runner.storage.db_path)
++    restarted, role = submission_worker(fake)
++    report = worker.CycleReport()
++    restarted.post_queue("/profile", report, account="us28qt", role=role)
++    assert runner.storage.get_post_by_id(pid)["status"] == "unconfirmed"
++    assert runner.storage.get_post_by_id(later)["status"] == "approved"
++    assert fake.attempts == 1 and len(fake.replies) == 1
++    assert report.posted == report.failed == 0 and report.quota_note
++    opened = fake.opened
++    restarted.now = lambda: datetime.now(timezone.utc) + timedelta(days=60)
++    restarted.post_queue("/profile", worker.CycleReport(), account="us28qt", role=role)
++    assert runner.storage.get_post_by_id(pid)["status"] == "unconfirmed"
++    assert fake.attempts == 1 and fake.opened == opened
++
++
++@pytest.mark.parametrize("outcome", ["after_error", "unknown", "unproven_permalink"])
++def test_worker_uncertain_submission_holds_same_account_without_posted_kpi(submission_worker, runner, outcome):
++    pid = _submission_row(runner.storage, "UNKNOWN")
++    later = _submission_row(runner.storage, "WAITING")
++    fake = SubmissionBrowser(outcome)
++    w, role = submission_worker(fake)
++    report = worker.CycleReport()
++    w.post_queue("/profile", report, account="us28qt", role=role)
++    expected = "submitting" if outcome == "after_error" else "unconfirmed"
++    assert runner.storage.get_post_by_id(pid)["status"] == expected
++    assert runner.storage.get_post_by_id(later)["status"] == "approved"
++    assert fake.attempts == len(fake.replies) == 1
++    assert report.posted == report.failed == 0 and report.posted_items == []
++    assert runner.storage.count_posted_since(datetime(2000, 1, 1, tzinfo=timezone.utc), account="us28qt") == 0
++    w.post_queue("/profile", worker.CycleReport(), account="us28qt", role=role)
++    assert runner.storage.get_post_by_id(pid)["status"] == "unconfirmed" and fake.attempts == 1
++
++
++@pytest.mark.parametrize("failure", ["before_hook", "save_false", "save_error"])
++def test_worker_before_submission_hook_failure_keeps_approved(submission_worker, runner, monkeypatch, failure):
++    pid = _submission_row(runner.storage, "BEFORE")
++    fake = SubmissionBrowser()
++    if failure == "before_hook":
++        fake.reply_error = "composer unavailable"
++    elif failure == "save_false":
++        monkeypatch.setattr(runner.storage, "begin_submission", lambda *a, **k: False)
++    else:
++        def fail(*args, **kwargs):
++            raise sqlite3.OperationalError("temporary write unavailable")
++        monkeypatch.setattr(runner.storage, "begin_submission", fail)
++    w, role = submission_worker(fake)
++    report = worker.CycleReport()
++    w.post_queue("/profile", report, account="us28qt", role=role)
++    assert runner.storage.get_post_by_id(pid)["status"] == "approved"
++    assert fake.replies == [] and fake.attempts == 1 and report.failed == report.posted == 0
++
++
++@pytest.mark.parametrize("outcome", ["wrong_account", "wrong_parent", "missing_parent", "partial_text", "bad_domain"])
++def test_worker_submission_rejects_invalid_immediate_proof(submission_worker, runner, outcome):
++    pid = _submission_row(runner.storage, "BAD_PROOF")
++    fake = SubmissionBrowser(outcome)
++    w, role = submission_worker(fake)
++    report = worker.CycleReport()
++    w.post_queue("/profile", report, account="us28qt", role=role)
++    row = runner.storage.get_post_by_id(pid)
++    assert row["status"] == "unconfirmed" and row["error_message"]
++    assert report.posted == report.failed == 0
++
++
++@pytest.mark.parametrize("outcome", ["posted", "payload_only", "proof_only"])
++def test_worker_submission_posts_only_with_strict_matching_evidence(submission_worker, runner, outcome):
++    pid = _submission_row(runner.storage, "GOOD_PROOF")
++    fake = SubmissionBrowser(outcome)
++    w, role = submission_worker(fake)
++    report = worker.CycleReport()
++    w.post_queue("/profile", report, account="us28qt", role=role)
++    row = runner.storage.get_post_by_id(pid)
++    assert row["status"] == "posted" and row["account"] == "us28qt" and row["reply_url"]
++    assert report.posted == 1 and fake.attempts == 1
++    w.post_queue("/profile", report, account="us28qt", role=role)
++    assert runner.storage.get_post_by_id(pid) == row and fake.attempts == 1
++
++
++@pytest.mark.parametrize("mode", ["wrong_account", "wrong_parent", "missing_parent", "partial_text", "same_as_parent", "candidate_only"])
++def test_worker_submission_recovery_never_accepts_fuzzy_or_unrelated_proof(submission_worker, runner, mode):
++    pid = _submission_row(runner.storage, "RECOVERY")
++    assert runner.storage.begin_submission(pid, SUBMISSION_TEXT, "us28qt")
++    fake = FakeBrowser()
++    _recovery_evidence(fake, runner.storage.get_post_by_id(pid), SUBMISSION_TEXT, mode=mode)
++    w, role = submission_worker(fake)
++    report = worker.CycleReport()
++    w.post_queue("/profile", report, account="us28qt", role=role)
++    assert runner.storage.get_post_by_id(pid)["status"] == "unconfirmed"
++    assert fake.replies == [] and report.posted == 0
++
++
++@pytest.mark.parametrize("embedded", [False, True])
++def test_worker_submission_recovers_with_empty_queue_and_exhausted_quota(submission_worker, runner, embedded):
++    pid = _submission_row(runner.storage, "RECOVER_OK")
++    assert runner.storage.begin_submission(pid, SUBMISSION_TEXT, "us28qt")
++    for n in range(3):
++        _submission_row(runner.storage, f"EXISTING{n}", account="us28qt", status="posted")
++    assert runner.storage.approved_queue() == []
++    fake = FakeBrowser()
++    url = _recovery_evidence(fake, runner.storage.get_post_by_id(pid), "  " + SUBMISSION_TEXT.replace(" ", "  ") + "\n", embedded=embedded)
++    w, role = submission_worker(fake)
++    assert not runner.posting_quota(w.now(), account="us28qt", max_per_hour=3).allowed
++    report = worker.CycleReport()
++    w.post_queue("/profile", report, account="us28qt", role=role)
++    row = runner.storage.get_post_by_id(pid)
++    assert row["status"] == "posted" and row["reply_url"] == url and row["posted_at"]
++    assert report.posted == 0 and report.posted_items == [] and fake.replies == []
++    w.post_queue("/profile", report, account="us28qt", role=role)
++    assert runner.storage.get_post_by_id(pid) == row and len(fake.lookups) == 1
++
++
++@pytest.mark.parametrize("reader", ["lookup_error", "embedded_error"])
++def test_worker_submission_recovery_read_error_preserves_fence(submission_worker, runner, reader):
++    pid = _submission_row(runner.storage, "READ_ERROR")
++    assert runner.storage.begin_submission(pid, SUBMISSION_TEXT, "us28qt")
++    fake = FakeBrowser()
++    _recovery_evidence(fake, runner.storage.get_post_by_id(pid), SUBMISSION_TEXT, mode="candidate_only")
++    setattr(fake, reader, RuntimeError("read failed"))
++    w, role = submission_worker(fake)
++    report = worker.CycleReport()
++    w.post_queue("/profile", report, account="us28qt", role=role)
++    assert runner.storage.get_post_by_id(pid)["status"] == "submitting"
++    assert fake.replies == [] and report.posted == 0
++
++
++def test_worker_submission_hold_is_per_account_and_preserves_old_failed(submission_worker, runner):
++    held = _submission_row(runner.storage, "HELD_US", account="us28qt", status="unconfirmed")
++    failed = _submission_row(runner.storage, "OLD_FAILED", account="us28qt", status="failed")
++    other = _submission_row(
++        runner.storage, "OTHER_ACCOUNT", bot=TargetBot.AI_STORE,
++        text="Shop có CapCut Pro 7 ngày, xem mô tả và giá hiện tại trong bot.",
++    )
++    fake = FakeBrowser()
++    w, _ = submission_worker(fake)
++    role = worker.AccountRole(enabled=True, bots=("ai_store",), max_per_day=20, max_per_hour=3)
++    report = worker.CycleReport()
++    w.post_queue("/p/anlinh", report, account="anlinh", role=role)
++    assert runner.storage.get_post_by_id(held)["status"] == "unconfirmed"
++    assert runner.storage.get_post_by_id(failed)["status"] == "failed"
++    assert runner.storage.get_post_by_id(other)["status"] == "posted"
++    assert report.posted == 1 and len(fake.replies) == 1
++
++
++@pytest.mark.parametrize("identity", [None, "someone_else"])
++def test_worker_acquisition_requires_matching_real_identity(submission_worker, runner, identity):
++    pid = _submission_row(runner.storage, "IDENTITY")
++    fake = FakeBrowser()
++    fake.identity_override = identity
++    w, role = submission_worker(fake)
++    report = worker.CycleReport()
++    w.post_queue("/profile", report, account="us28qt", role=role)
++    assert runner.storage.get_post_by_id(pid)["status"] == "approved"
++    assert fake.replies == [] and report.errors
++
++
++
++def test_worker_submission_hook_persists_final_account_link_before_send(submission_worker, runner):
++    original = "Shop có CapCut Pro 7 ngày, xem mô tả và giá hiện tại trong bot: " + worker.variant_url(
++        TargetBot.AI_STORE, ABVariant.VARIANT_A,
++    )
++    pid = _submission_row(runner.storage, "FINAL_ACCOUNT_LINK", bot=TargetBot.AI_STORE, text=original)
++    observed = []
++    class ObserveFence(SubmissionBrowser):
++        def reply(self, url, text, *, before_submit=None, proof=None):
++            def persisted():
++                before_submit()
++                observed.append(runner.storage.get_post_by_id(pid))
++            return super().reply(url, text, before_submit=persisted, proof=proof)
++    fake = ObserveFence("unknown")
++    w, _ = submission_worker(fake)
++    role = worker.AccountRole(enabled=True, bots=("ai_store",), max_per_day=20, max_per_hour=3)
++    w.post_queue("/p/anlinh", worker.CycleReport(), account="anlinh", role=role)
++    row = runner.storage.get_post_by_id(pid)
++    assert len(observed) == 1 and observed[0]["status"] == "submitting"
++    assert observed[0]["account"] == "anlinh" and row["status"] == "unconfirmed"
++    assert observed[0]["actual_reply"] == row["actual_reply"] == fake.replies[0][1]
++    assert "?start=threads_ai_auto_anlinh" in row["actual_reply"]
++    assert row["actual_reply"].count("?start=") == 1
++
++
++def test_worker_unconfirmed_hold_does_not_gate_dm_own_posts_or_followups(make_worker, runner, monkeypatch):
++    pid = _submission_row(runner.storage, "ONLY_ACQUISITION", account="us28qt", status="unconfirmed")
++    make_worker.cfg["value"] = WorkerConfig(
++        enabled=True, quiet_hours="", own_posts_enabled=True, followup_enabled=True,
++    )
++    roles = {"us28qt": worker.AccountRole(enabled=True, bots=("cashbot",), dm=True, own_posts=True)}
++    monkeypatch.setattr(worker, "load_account_roles", lambda: roles)
++    fake = FakeBrowser()
++    w, _ = make_worker(fake)
++    w.last_scan = NOW
++    calls = []
++    for name in ("dm_inbox", "post_own", "followups"):
++        monkeypatch.setattr(w, name, lambda *a, _name=name, **k: calls.append(_name))
++    report = w.tick()
++    assert set(calls) == {"dm_inbox", "post_own", "followups"}
++    assert runner.storage.get_post_by_id(pid)["status"] == "unconfirmed"
++    assert fake.replies == [] and report.posted == 0
++
++
++
++@pytest.mark.parametrize("failure", ["goto", "eval_on_selector_all", "evaluate", "json", "scroll"])
++def test_worker_submission_real_reader_failure_preserves_fence(submission_worker, runner, failure):
++    """Use the production reader bodies: a swallowed page failure is not evidence of absence."""
++    pid = _submission_row(runner.storage, "REAL_READER_ERROR")
++    assert runner.storage.begin_submission(pid, SUBMISSION_TEXT, "us28qt")
++    calls = []
++    class Page:
++        url = "https://www.threads.com/@us28qt"
++        def __init__(self):
++            self.mouse = SimpleNamespace(wheel=lambda *args: self._read("scroll"))
++
++        def _read(self, operation):
++            calls.append(operation)
++            if operation == failure:
++                raise RuntimeError(f"simulated {operation} read failure")
++            return []
++
++        def goto(self, *args, **kwargs):
++            return self._read("goto")
++
++        def eval_on_selector_all(self, *args, **kwargs):
++            if failure == "json":
++                calls.append("json")
++                return ['{"text_post_app_info":']
++            return self._read("eval_on_selector_all")
++
++        def evaluate(self, *args, **kwargs):
++            return self._read("evaluate")
++
++    class RealReaders(FakeBrowser):
++        _find_own_post = browser.GrowthBrowser._find_own_post
++        _embedded_payloads = browser.GrowthBrowser._embedded_payloads
++        _content_matches_own = browser.GrowthBrowser._content_matches_own
++        _own_text_needles = staticmethod(browser.GrowthBrowser._own_text_needles)
++
++        def __init__(self):
++            super().__init__()
++            self.page = Page()
++
++        def _pause(self, *args):
++            pass
++
++    fake = RealReaders()
++    w, role = submission_worker(fake)
++    report = worker.CycleReport()
++    w.post_queue("/profile", report, account="us28qt", role=role)
++    assert failure in calls
++    assert runner.storage.get_post_by_id(pid)["status"] == "submitting"
++    assert fake.replies == [] and report.posted == 0 and report.failed == 0

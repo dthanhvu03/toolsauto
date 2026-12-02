@@ -1,0 +1,9 @@
+INFO_CHANNEL:
+WARNING Cảnh báo giả lập để kiểm tra hiển thị.
+
+DETAIL_CHANNEL:
+DEBUG ThreadsAdapter: Opening persistent context at profile: /fake/profile
+WARNING Cảnh báo giả lập để kiểm tra hiển thị.
+
+HANDLER_ROUTING=PASS
+SOCKET_CONNECT_ATTEMPTS=0

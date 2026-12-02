@@ -1,0 +1,18 @@
+{
+  "at_vn": "2026-11-29T13:12:23.037694+07:00",
+  "source_sha256": {
+    "app/features/threads/growth/contextual.py": "a6cb2f3d396b2f8950b430ae848d536dd6c27459f6c5b006d28da70b0ff50089",
+    "app/features/threads/growth/runner.py": "b3d7f8fbedadd24108372ca49b55a59004799c1c05afe05f16bdb54115f8cef6",
+    "app/features/threads/growth/worker.py": "2f014d0691d3cda308b21f061fcf0efb80128e25db34117545b5cb3954f5abef",
+    "tests/test_threads_growth.py": "bdb5e21c1806378078c48edaf51841cc8f7de887eee5b01955ce8df96d55c3c5"
+  },
+  "protected_match": {
+    "app/features/threads/growth/acquisition.py": true,
+    "app/features/threads/growth/evaluator.py": true,
+    "app/features/threads/growth/browser.py": true,
+    "app/features/threads/growth/storage.py": true,
+    "app/features/threads/growth/config.py": true,
+    "app/features/threads/growth/search_strategy.py": true,
+    "storage/db/config/threads_growth_accounts.json": true
+  }
+}

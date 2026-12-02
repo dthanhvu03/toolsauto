@@ -1,0 +1,10 @@
+{
+  "name": "Threads_Growth",
+  "pid": 3269070,
+  "status": "online",
+  "restarts": 6,
+  "started": 1795913414702,
+  "script": "/home/vu/toolsauto/app/features/threads/growth/worker.py",
+  "stdout": "/root/.pm2/logs/Threads-Growth-out.log",
+  "stderr": "/root/.pm2/logs/Threads-Growth-error.log"
+}

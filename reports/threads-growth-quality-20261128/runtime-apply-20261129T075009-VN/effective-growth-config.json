@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "own_posts_enabled": true,
+  "followup_enabled": true,
+  "quiet_hours": "00:30-06:30",
+  "scan_interval_min": 20,
+  "max_replies_per_day": 25,
+  "max_replies_per_hour": 5
+}

@@ -66,10 +66,7 @@ def test_explicit_compatible_capcut_buyer(text):
     ("Mình không muốn mua CapCut Pro", "purchase_refusal"),
     ("Khong can mua capcut pro", "purchase_refusal"),
     ("Đừng mua CapCut Pro nhé", "purchase_refusal"),
-    ("Mẫu Capcut này đẹp quá", "no_purchase_need"),
-    ("Mình muốn video Capcut lên xu hướng", "no_purchase_need"),
-    ("CapCut không đủ dài để ghép doll", "no_purchase_need"),
-    ("Bí kíp nào edit Capcut đẹp hơn?", "no_purchase_need"),
+    ("Capcut", "no_purchase_need"),
 ])
 def test_ai_mentions_and_incompatible_contexts_are_not_buyers(text, reason):
     assert qualify_opportunity(text, "ai_store") == OpportunityDecision(False, reason)
@@ -149,9 +146,10 @@ def test_old_reply_copy_must_match_offer_and_evidence(reply, reason):
 
 
 def test_honest_offer_faq_with_current_price_pointer_passes():
-    reply = "Shop có CapCut Pro 30 ngày, tài khoản cấp sẵn; bạn xem mô tả và giá hiện tại trong bot: https://t.me/aipass_shop_bot?start=threads_ai_auto"
+    reply = "Shop có CapCut Pro 7 ngày; bạn xem mô tả và giá hiện tại trong bot: https://t.me/aipass_shop_bot?start=threads_ai_auto"
     assert qualify_reply("Cần mua Capcut Pro", TargetBot.AI_STORE, reply) == OpportunityDecision(True, "qualified_reply")
-    assert qualify_reply("Cần mua Capcut Pro", "ai_store", "Shop có CapCut Pro 30D, xem giá hiện tại trong bot").eligible
+    assert qualify_reply("Cần mua Capcut Pro", "ai_store", "Shop có CapCut Pro 7 ngày, xem giá hiện tại trong bot").eligible
+    assert qualify_reply("Cần mua Capcut Pro", "ai_store", "Shop có CapCut Pro 30 ngày, xem giá hiện tại trong bot").reason == "wrong_offer"
 
 
 def test_copy_cannot_rescue_unqualified_original_post():
@@ -255,9 +253,6 @@ def test_specific_capcut_question_uses_help_lane(text):
 
 
 @pytest.mark.parametrize("text", [
-    "CapCut xuất video lên xu hướng thế nào?",
-    "Làm sao edit CapCut đẹp hơn?",
-    "CapCut có hiệu ứng nào viral không?",
     "Xin CapCut miễn phí để xuất video?",
     "CapCut mod bị lỗi xuất video, giúp mình?",
     "Không muốn dùng CapCut nữa vì không xuất video được",
@@ -266,6 +261,15 @@ def test_specific_capcut_question_uses_help_lane(text):
 ])
 def test_help_lane_does_not_bypass_existing_boundaries(text):
     assert not qualify_opportunity(text, "ai_store").eligible
+
+
+@pytest.mark.parametrize("text", [
+    "CapCut xuất video lên xu hướng thế nào?",
+    "Làm sao edit CapCut đẹp hơn?",
+    "CapCut có hiệu ứng nào viral không?",
+])
+def test_general_editing_talk_is_engagement(text):
+    assert qualify_opportunity(text, "ai_store") == OpportunityDecision(True, "engagement_on_topic", "engagement")
 
 
 @pytest.mark.parametrize(("reply", "reason"), [
@@ -358,7 +362,7 @@ def test_store_buyer_lane_does_not_randomly_drop_cta(monkeypatch, tmp_path, prom
 
     async def generate(*_args, **kwargs):
         include_link.append(kwargs["include_link"])
-        return "Shop có gói CapCut Pro 30 ngày, bạn xem mô tả trong bot nhé", "AI"
+        return "Shop có gói CapCut Pro 7 ngày, bạn xem mô tả trong bot nhé", "AI"
 
     monkeypatch.setattr(evaluator.GrowthEvaluator, "read_post", read)
     monkeypatch.setattr(evaluator.GrowthEvaluator, "generate_reply", generate)
@@ -370,3 +374,105 @@ def test_store_buyer_lane_does_not_randomly_drop_cta(monkeypatch, tmp_path, prom
         forced_bot=TargetBot.AI_STORE, forced_variant=ABVariant.VARIANT_A, auto_post_min=70,
     ))
     assert include_link == [True] and storage.get_post_by_id(post_id)["status"] == "approved"
+
+
+@pytest.mark.parametrize("text", [
+    "Mình cần mua tài khoản Muse AI",
+    "Muse AI giá bao nhiêu vậy?",
+    "Có ai bán Muse không ạ?",
+])
+def test_muse_buyer_qualifies(text):
+    assert qualify_opportunity(text, "ai_store") == OpportunityDecision(True, "qualified_muse_need")
+
+
+@pytest.mark.parametrize("text", [
+    "Cần mua Gemini Plus 6 tháng",
+    "Gemini Plus giá bao nhiêu?",
+    "Cho mình xin chỗ mua Gemini",
+])
+def test_gemini_buyer_qualifies(text):
+    assert qualify_opportunity(text, "ai_store") == OpportunityDecision(True, "qualified_gemini_need")
+
+
+@pytest.mark.parametrize(("text", "reason"), [
+    ("Cần mua Muse 31 tỷ token", "offer_mismatch"),
+    ("Cần Gemini 18 tháng", "offer_mismatch"),
+    ("Mình muốn mua CapCut và Muse", "ambiguous_product"),
+])
+def test_store_posts_outside_the_three_offers_stay_blocked(text, reason):
+    assert qualify_opportunity(text, "ai_store").reason == reason
+
+
+@pytest.mark.parametrize("text", [
+    "Mẫu Capcut này đẹp quá",
+    "Mình muốn video Capcut lên xu hướng",
+    "CapCut không đủ dài để ghép doll",
+    "Bí kíp nào edit Capcut đẹp hơn?",
+    "Muse AI dùng ổn không",
+])
+def test_on_topic_chatter_is_an_engagement_comment(text):
+    decision = qualify_opportunity(text, "ai_store")
+    assert decision == OpportunityDecision(True, "engagement_on_topic", "engagement")
+
+
+def test_engagement_reply_stays_a_comment():
+    post = "Mẫu Capcut này đẹp quá"
+    assert qualify_reply(post, "ai_store", "chuyển cảnh mượt, xuất 1080p trước rồi tăng nét sau").eligible
+    assert qualify_reply(post, "ai_store", "shop có CapCut Pro 7 ngày, giá 5.300đ").reason == "engagement_sales"
+
+
+def test_reply_names_only_the_matching_live_offer(monkeypatch):
+    monkeypatch.setattr(
+        "app.features.threads.growth.catalog.price_of",
+        lambda key: {"capcut": 5300, "muse": 6300, "gemini": 15000}[key],
+    )
+    assert qualify_reply(
+        "Cần mua Muse AI", "ai_store",
+        "Shop có Muse AI 1 tỷ token, bảo hành 2 ngày, giá 6.300đ, xem trong bot",
+    ).eligible
+    assert qualify_reply(
+        "Cần mua Muse AI", "ai_store",
+        "Lấy CapCut Pro 7 ngày nha",
+    ).reason == "cross_product_reply"
+    assert qualify_reply(
+        "Cần mua Gemini Plus", "ai_store",
+        "Gemini Plus 6 tháng, giá 15.000đ, xem mô tả trong bot",
+    ).eligible
+    assert qualify_reply(
+        "Cần mua CapCut Pro", "ai_store",
+        "CapCut Pro 7 ngày giá 34k nha",
+    ).reason == "ungrounded_price_claim"
+
+
+def test_catalog_sells_only_the_three_in_stock_skus(tmp_path):
+    import sqlite3
+
+    from app.features.threads.growth.catalog import find_offer
+
+    path = tmp_path / "store.sqlite"
+    conn = sqlite3.connect(path)
+    conn.executescript(
+        """
+        CREATE TABLE products (
+            id INTEGER PRIMARY KEY, name TEXT, price INTEGER, active INTEGER,
+            upstream_cost INTEGER, upstream_stock INTEGER, upstream_available INTEGER
+        );
+        CREATE TABLE state (key TEXT PRIMARY KEY, value TEXT);
+        INSERT INTO state VALUES ('upstream_balance', '102549');
+        INSERT INTO products VALUES
+            (27, 'Capcut Pro 7D (BHF)', 5300, 1, 4900, 75, 1),
+            (2, 'Capcut Pro 30D BHF acc cấp', 34000, 1, 31360, 0, 1),
+            (25, 'Muse AI 1B Tokens BH2D', 6300, 1, 5880, 31, 1),
+            (26, 'Muse AI 2B Tokens (NW)', 5300, 1, 4900, 195, 1),
+            (19, 'Link Gemini AI Plus 6M (NW)', 15000, 1, 13230, 27, 1);
+        """
+    )
+    conn.close()
+    assert find_offer("capcut", path).price == 5300
+    assert find_offer("muse", path).product_id == 25
+    assert find_offer("gemini", path).price == 15000
+    conn = sqlite3.connect(path)
+    conn.execute("UPDATE state SET value = '1000' WHERE key = 'upstream_balance'")
+    conn.commit()
+    conn.close()
+    assert find_offer("capcut", path) is None

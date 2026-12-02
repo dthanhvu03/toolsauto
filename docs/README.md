@@ -6,6 +6,7 @@ Bắt đầu ở đây nếu mới vào repo.
 |-----|----------|
 | [COMMANDS.md](COMMANDS.md) | **Sổ tay câu lệnh vận hành** — systemd, PM2, bot, test, logs |
 | [CONFIG.md](CONFIG.md) | **.env + config.py + storage/db/config** — map cấu hình tập trung |
+| [GENZ_VOICE_FOUNDATION_V1.json](GENZ_VOICE_FOUNDATION_V1.json) | Foundation có cấu trúc cho văn phong Gen Z, có nguồn, giới hạn bằng chứng và quy tắc dùng theo kênh |
 | [TREE.md](TREE.md) | **Map thư mục + “đọc feature X từ đâu”** |
 | [01_ARCHITECTURE.md](01_ARCHITECTURE.md) | Tổng quan FastAPI / queue / workers / adapters |
 | [ADR-007](../agents/decisions/ADR-007-module-boundary.md) | Module boundary (core / features / platform) |

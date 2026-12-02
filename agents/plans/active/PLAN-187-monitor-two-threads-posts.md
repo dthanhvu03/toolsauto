@@ -24,4 +24,4 @@ Lưu baseline URL/metrics/time hiện tại, automation result/id/status/schedul
 - Automation  active FREQ=MINUTELY;INTERVAL=15; exact7-day cutoff27/11 14:33VN in state/prompt. Prompt deletes automation when script marks complete.
 - State stores aggregate metrics only (no comment text/usernames/reply IDs); each post gets a fresh temporary page that closes after reading. Guard checks growth.enabled=false+bothold workersstopped.
 
-**Execution Done. Cần Claude Code verify + handoff.** Monitor remains active until deadline; no agent workers, publishing, reply, follow, like, DMs or customer causality claim.
+**Execution Done. Cần Claude Code verify + handoff.** This pre-cancellation handoff text is superseded by the owner-cancelled status above; monitoring was not resumed, and no agent workers or public actions occurred after cancellation.

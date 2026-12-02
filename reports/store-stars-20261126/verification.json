@@ -1,0 +1,22 @@
+{
+  "plan": "PLAN-195",
+  "at": "2026-11-26T04:53:13.888970+00:00",
+  "test_command": "project venv Python pytest.main on tests/test_store_stars.py, tests/test_store_bot.py, tests/test_store_nudge.py, tests/test_store_cashbot_invite.py, tests/test_store_chat_ai.py, tests/test_store_campaign.py -q; socket.socket.connect blocked",
+  "test_exit_code": 0,
+  "live_socket_connect_attempts": 0,
+  "stdout_file": "store-suite-output.txt",
+  "tests_use_temporary_databases_and_fake_telegram_vendor": true,
+  "production_payment_or_schema_actions": 0,
+  "ruff": {
+    "exit_code": 0,
+    "output": "All checks passed!\n"
+  },
+  "compile": {
+    "exit_code": 0,
+    "output": ""
+  },
+  "diff_check": {
+    "exit_code": 0,
+    "output": ""
+  }
+}

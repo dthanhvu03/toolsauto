@@ -1,0 +1,38 @@
+{
+  "at": "2026-11-27T04:04:55.875158+00:00",
+  "files": {
+    "reports/first-30k-20261125/morning_shift.py": {
+      "sha256": "f13b86aa5be96d031b4bd171cd4c2b25c4e69539880a658291a86de5f1da1578",
+      "bytes": 39974,
+      "baseline_matches": true
+    },
+    "tests/test_morning_shift.py": {
+      "sha256": "893681ebb905ee170aacbfa9abee77d9635b8fa4c5b5493dc245c10f43bd9cdf",
+      "bytes": 21008,
+      "baseline_matches": true
+    },
+    "app/features/threads/growth/browser.py": {
+      "sha256": "03a8c6766996026a035661e066e22ec789a874353c9bc7c939296e041358c830",
+      "bytes": 37957,
+      "baseline_matches": true
+    },
+    "reports/first-30k-20261125/continuous.py": {
+      "sha256": "883e5940e7d7f75a2999468193264ec411c3e1fca454c6c17587697b32ab80ff",
+      "bytes": 27475,
+      "baseline_matches": true
+    },
+    "reports/first-30k-20261125/continuous-policy.json": {
+      "sha256": "ddfbecaa43078d7aa6ec82ec0ba054bd1dd5ba025ef62c1957d14db2b851d1b3",
+      "bytes": 3393,
+      "baseline_matches": true
+    }
+  },
+  "runtime": {
+    "pid4152400_exists": true,
+    "started_at": "2026-11-27T01:41:36.776338+00:00",
+    "ends_at": "2026-11-27T05:41:36.776086+00:00",
+    "ready_phase": null,
+    "shopee_sent": 3,
+    "store_sent": 0
+  }
+}

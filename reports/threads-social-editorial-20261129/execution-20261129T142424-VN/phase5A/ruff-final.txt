@@ -1,0 +1,3 @@
+COMMAND: ['/home/vu/toolsauto/venv/bin/ruff', 'check', '--select', 'F,E9', 'app/features/threads/growth/public_actions.py', 'app/features/threads/growth/storage.py', 'app/features/threads/growth/browser.py', 'tests/test_threads_public_actions.py']
+All checks passed!
+EXIT=0

@@ -1,0 +1,19 @@
+{
+  "observed_at": "2026-11-25T13:07:17.896968+00:00",
+  "account": "us28qt",
+  "profile": "/home/vu/toolsauto/storage/profiles/instagram_5",
+  "expected_handle": "us28qt",
+  "validation_method": "existing_repository_GrowthBrowser_one_open_no_outbound",
+  "checks": {
+    "page_not_login_or_challenge": true,
+    "own_profile_navigation_matches_expected": false
+  },
+  "outbound_actions": 0,
+  "database_writes": 0,
+  "landing_url_without_query": "https://www.threads.com/",
+  "visible_profile_nav_hrefs": [],
+  "cached_handle_matches_expected": true,
+  "status": "ambiguous_do_not_post",
+  "closed_after_validation": true,
+  "profile_unlocked_after": true
+}

@@ -1,0 +1,81 @@
+{
+  "phase": "PLAN-201 phase5A",
+  "status": "software verified; phase6 integration/review/runtime gates remain",
+  "verified_at": "2026-11-29T15:09:16.160172+07:00",
+  "owned_files": [
+    "app/features/threads/growth/public_actions.py",
+    "app/features/threads/growth/storage.py",
+    "app/features/threads/growth/browser.py",
+    "tests/test_threads_public_actions.py"
+  ],
+  "file_sha256": {
+    "app/features/threads/growth/public_actions.py": "1297e2f5bee00ae54c949ca8ee77c5d89da14dc32e89997c70514a33f91c532d",
+    "app/features/threads/growth/storage.py": "0d0be8d2b72bd90d6f44e31ea75fa9ab7741a734da4394642c12680784811148",
+    "app/features/threads/growth/browser.py": "18ce7b3ee45c75255c13a41110abc92479590a4c0039e0fb4d795a28426b45ef",
+    "tests/test_threads_public_actions.py": "e5786492d2c137220110fe651228c0b13e77a40cecb8cfbb173a89b171b1df6d"
+  },
+  "baseline_sha256": {
+    "app/features/threads/growth/storage.py": "5f45683111ce08317e8c6784e46d7af93964d4ad044d1a3dcd99cad61854750c",
+    "app/features/threads/growth/browser.py": "29b19bbe55e49c68cb7b1e0888221806a7b940dc5f27e9f883c5c842de005ab9"
+  },
+  "pytest": {
+    "passed": 240,
+    "failed": 0,
+    "seconds": 62.34,
+    "sockets": 0,
+    "exit": 0,
+    "by_module": {
+      "tests.test_threads_public_actions": 97,
+      "tests.test_threads_social_storage": 69,
+      "tests.test_threads_context_reader": 61,
+      "tests.test_threads_growth": 13
+    },
+    "command_file": "pytest-command.json"
+  },
+  "static_checks": {
+    "ruff-final.txt": 0,
+    "diff-check.txt": 0
+  },
+  "ast_changes_relative_phase5A_baseline": {
+    "app/features/threads/growth/storage.py": {
+      "changed_existing": [
+        "unsettled_replies",
+        "begin_submission",
+        "finish_submission",
+        "update_status",
+        "switch_variant",
+        "save_own_post"
+      ],
+      "added": [
+        "_ledger_manages",
+        "_legacy_native_write",
+        "public_action_holds",
+        "public_budget"
+      ],
+      "unchanged_existing_count": 32,
+      "changed_existing_signatures": []
+    },
+    "app/features/threads/growth/browser.py": {
+      "changed_existing": [
+        "create_post",
+        "reply"
+      ],
+      "added": [
+        "_publication_nodes",
+        "_publication_conflicts",
+        "_original_observation",
+        "_reply_observation"
+      ],
+      "unchanged_existing_count": 43,
+      "changed_existing_signatures": [
+        "create_post"
+      ]
+    }
+  },
+  "production_actions": [],
+  "limitations": [
+    "No real browser, provider/model call, public send, production DB/config/role change or process restart.",
+    "Caller supplies fresh topic/copy/context/voice/deadline preflight and effective authorization; phase6 must wire all public lanes.",
+    "Unknown/unconfirmed #2622 remains untouched and blocks activation; software proof is not runtime authorization."
+  ]
+}

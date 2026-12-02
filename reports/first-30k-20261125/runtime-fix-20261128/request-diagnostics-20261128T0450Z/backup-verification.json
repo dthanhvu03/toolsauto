@@ -1,0 +1,32 @@
+{
+  "at": "2026-11-28T04:54:11.046996+00:00",
+  "processes": [],
+  "files": [
+    {
+      "source": "storage/db/config/morning_shift_state.json",
+      "backup": "reports/first-30k-20261125/runtime-fix-20261128/request-diagnostics-20261128T0450Z/backup/morning_shift_state.json",
+      "bytes": 927991,
+      "sha256": "7f986303741a3f329d49cde37350b008c2ed77ef65567cd7481de0313fd6c322"
+    },
+    {
+      "source": "reports/first-30k-20261125/continuous-state.json",
+      "backup": "reports/first-30k-20261125/runtime-fix-20261128/request-diagnostics-20261128T0450Z/backup/continuous-state.json",
+      "bytes": 3545,
+      "sha256": "8792e08ee5f93e4dd6d41e31390c5ce05e0a12aebffebc5a08894af32aad01e1"
+    },
+    {
+      "source": "reports/first-30k-20261125/continuous-policy.json",
+      "backup": "reports/first-30k-20261125/runtime-fix-20261128/request-diagnostics-20261128T0450Z/backup/continuous-policy.json",
+      "bytes": 3393,
+      "sha256": "ddfbecaa43078d7aa6ec82ec0ba054bd1dd5ba025ef62c1957d14db2b851d1b3"
+    }
+  ],
+  "sqlite": {
+    "source": "data/threads_growth.sqlite",
+    "backup": "reports/first-30k-20261125/runtime-fix-20261128/request-diagnostics-20261128T0450Z/backup/threads_growth.sqlite",
+    "sha256": "7ca88bc53f1936f6c1b8040cc3149f34a71bf51516516ffc370558969ae6a878",
+    "bytes": 2957312,
+    "quick_check": "ok",
+    "tables": 7
+  }
+}

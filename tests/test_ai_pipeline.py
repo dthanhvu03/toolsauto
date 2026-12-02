@@ -369,3 +369,34 @@ def test_extract_and_parse_json_valid_and_invalid(monkeypatch):
     assert parsed.hashtags is None
     assert parsed.keywords is None
     assert invalid is None
+
+
+def test_xingchi_uses_responses_api(monkeypatch):
+    pipeline = _pipeline(monkeypatch)
+    pipeline.base_url = "https://api.xingchiapi.com/v1"
+    pipeline.default_model = "gpt-test"
+    _disable_native_fallback(monkeypatch)
+
+    def fake_post(url, headers, json, timeout):
+        assert url == "https://api.xingchiapi.com/v1/responses"
+        assert headers["User-Agent"] == "Cursor/1.0"
+        assert json["input"][0]["content"][0] == {"type": "input_text", "text": "hello"}
+        assert json["max_output_tokens"] == 4096
+        assert "messages" not in json
+        assert timeout == (5.0, 90.0)
+        return DummyResponse(
+            200,
+            {
+                "model": "gpt-test",
+                "output": [{
+                    "type": "message",
+                    "content": [{"type": "output_text", "text": "xin chào"}],
+                }],
+            },
+        )
+
+    monkeypatch.setattr("app.core.ai.pipeline.requests.post", fake_post)
+    text, meta = pipeline.generate_text("hello")
+    assert text == "xin chào"
+    assert meta["ok"] is True
+    assert meta["fallback_used"] is False

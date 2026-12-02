@@ -1,0 +1,441 @@
+--- before/app/features/threads/growth/storage.py
++++ app/features/threads/growth/storage.py
+@@ -14,6 +14,7 @@
+ 
+ _EXTRA_COLUMNS = {
+     "reply_url": "TEXT",
++    "keyword": "TEXT",  # PLAN-200: nguồn tìm được; bài cũ giữ NULL, không suy ngược.
+     "auto_approved": "INTEGER NOT NULL DEFAULT 0",
+     "post_created_at": "TEXT",
+     "notified_at": "TEXT",
+@@ -185,6 +186,7 @@
+         reply_count: int = 0,
+         author_followers: int = 0,
+         reach: int = 0,
++        keyword: Optional[str] = None,
+     ) -> int:
+         now_str = datetime.now(timezone.utc).isoformat()
+         with self._connection() as conn:
+@@ -194,8 +196,8 @@
+                     thread_id, post_url, author, content, target_bot, variant,
+                     relevance_score, ai_analysis, suggested_reply, status, created_at,
+                     actual_reply, auto_approved, post_created_at,
+-                    like_count, reply_count, author_followers, reach
+-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
++                    like_count, reply_count, author_followers, reach, keyword
++                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 """,
+                 (
+                     thread_id,
+@@ -216,6 +218,7 @@
+                     reply_count,
+                     author_followers,
+                     reach,
++                    keyword or None,
+                 ),
+             )
+             # INSERT OR IGNORE trùng thread_id → rowcount 0 (lastrowid không đáng tin khi bị bỏ qua).
+--- before/app/features/threads/growth/runner.py
++++ app/features/threads/growth/runner.py
+@@ -114,6 +114,7 @@
+                 post_created_at=post.created_at.isoformat() if post.created_at else None,
+                 like_count=post.likes, reply_count=post.replies, author_followers=post.author_followers,
+                 reach=post.reach,
++                keyword=post.keyword or None,
+             )
+             logger.info("AI read thread %s: skip (%s)", post.thread_id, why)
+             return None
+@@ -168,6 +169,7 @@
+             reply_count=post.replies,
+             author_followers=post.author_followers,
+             reach=post.reach,
++            keyword=post.keyword or None,
+         )
+         logger.info(
+             "Ingested thread %s (ID=%s) for %s [Variant %s]%s",
+--- before/app/features/threads/growth/worker.py
++++ app/features/threads/growth/worker.py
+@@ -24,7 +24,7 @@
+ import sys
+ import time
+ from concurrent.futures import ThreadPoolExecutor
+-from dataclasses import dataclass, field
++from dataclasses import dataclass, field, replace
+ from datetime import datetime, timedelta, timezone
+ from functools import partial
+ from typing import Callable, Dict, List, Optional
+@@ -244,11 +244,26 @@
+     help_opportunities: int = 0
+     buyer_replies_sent: int = 0
+     help_replies_sent: int = 0
++    keyword_stats: Dict[str, Dict[str, int]] = field(default_factory=dict)
++    _keyword_seen: set[tuple[str, str, str]] = field(default_factory=set, repr=False)
+     _held_ids: set[int] = field(default_factory=set, repr=False)
+ 
+     def hold_reply(self, post_id: int) -> None:
+         self._held_ids.add(post_id)
+         self.queue_replies_blocked = len(self._held_ids)
++
++    def count_keyword(self, keyword: Optional[str], stage: str, thread_id: str) -> None:
++        """Đếm bài duy nhất theo keyword/bước trong vòng; khóa rỗng là nguồn chưa biết, không phải khách."""
++        stages = ("found", "qualified", "ingested", "posted")
++        if stage not in stages:
++            raise ValueError("unknown keyword measurement stage")
++        key = keyword or ""
++        seen = (stage, key, str(thread_id))
++        if seen in self._keyword_seen:
++            return
++        self._keyword_seen.add(seen)
++        counts = self.keyword_stats.setdefault(key, dict.fromkeys(stages, 0))
++        counts[stage] += 1
+ 
+     @property
+     def acted(self) -> bool:
+@@ -422,12 +437,15 @@
+                         break
+             if posts is not None:
+                 consecutive_errors = 0
++                # Kết quả rỗng đã đọc thành công khác với chưa quét / lỗi đọc.
++                report.keyword_stats.setdefault(kw, dict.fromkeys(("found", "qualified", "ingested", "posted"), 0))
+                 report.scanned += len(posts)
+                 logger.info("Threads — @%s: đã lấy %d bài từ «%s» để lọc.", handle, len(posts), kw)
+                 for p in posts:
++                    report.count_keyword(kw, "found", p.thread_id)
+                     author = (p.author or "").lower()
+                     if p.thread_id not in found and author not in authors and self._fresh(p, cfg):
+-                        found[p.thread_id] = (p, bot)
++                        found[p.thread_id] = (replace(p, keyword=kw), bot)
+                         authors.add(author)
+                 self.sleep(random.uniform(4, 9))
+             if after_keyword is not None:
+@@ -478,6 +496,7 @@
+                         and not sellable(matched_product(post.content) or "")):
+                     report.opportunities_blocked += 1
+                     continue
++                report.count_keyword(post.keyword, "qualified", post.thread_id)
+                 if getattr(opportunity, "lane", "buyer") == "help_first":
+                     report.help_opportunities += 1
+                 elif getattr(opportunity, "lane", "buyer") != "engagement":
+@@ -489,6 +508,7 @@
+                 if not pid:
+                     continue
+                 report.ingested += 1
++                report.count_keyword(post.keyword, "ingested", post.thread_id)
+                 row = self.runner.storage.get_post_by_id(pid)
+                 if row and row["status"] == "approved":
+                     report.auto += 1
+@@ -696,6 +716,7 @@
+                 else:
+                     done_authors.add(author)
+                     report.posted += 1
++                    report.count_keyword(post.get("keyword"), "posted", post["thread_id"])
+                     if lane == "help_first":
+                         report.help_replies_sent += 1
+                     elif lane != "engagement":
+@@ -990,12 +1011,19 @@
+             return report
+         if due or report.acted:
+             logger.info("Threads: xong lượt xử lý — %s.", report.log_text())
+-            logger.debug("growth: vòng xong %s", report.as_dict())
+             if report.acted:
+                 try:
+                     report.customers = conversions.report()
+                 except Exception as exc:  # báo cáo khách không được làm hỏng vòng
+                     logger.warning("growth: đọc khách mới lỗi: %s", exc)
++            for keyword, counts in report.keyword_stats.items():
++                logger.info(
++                    "Threads: từ khóa «%s»: tìm thấy %d bài, qua lọc %d, nhận xử lý %d, đã trả lời %d.",
++                    keyword or "chưa có nguồn từ khóa", counts["found"], counts["qualified"],
++                    counts["ingested"], counts["posted"],
++                )
++            logger.debug("growth: vòng xong %s", report.as_dict())
++            if report.acted:
+                 self.notify.send(self.notify.cycle_text(report.as_dict()))
+         return report
+ 
+--- before/tests/test_threads_growth.py
++++ tests/test_threads_growth.py
+@@ -4,11 +4,15 @@
+ """
+ 
+ import asyncio
++import json
+ import logging
+ import sqlite3
++import subprocess
++import sys
+ from concurrent.futures import ThreadPoolExecutor
+ from threading import Barrier
+ from datetime import datetime, timedelta, timezone
++from pathlib import Path
+ from types import SimpleNamespace
+ 
+ import pytest
+@@ -83,13 +87,13 @@
+     return GrowthRunner(storage=storage, limits=lambda: LIMITS)
+ 
+ 
+-def _save(storage, tid, bot=TargetBot.CASHBOT, variant=ABVariant.VARIANT_A, author=None):
++def _save(storage, tid, bot=TargetBot.CASHBOT, variant=ABVariant.VARIANT_A, author=None, keyword=None):
+     need = "Cần mua CapCut Pro 30 ngày" if bot == TargetBot.AI_STORE else "Xin mã giảm giá Shopee"
+     reply = "Shop có CapCut Pro 7 ngày, xem mô tả và giá hiện tại trong bot." if bot == TargetBot.AI_STORE else "r"
+     return storage.save_post(
+         thread_id=tid, post_url=f"https://www.threads.com/@{author or f'a_{tid}'}/post/{tid}",
+         author=author or f"a_{tid}", content=need,
+-        target_bot=bot, variant=variant, suggested_reply=reply,
++        target_bot=bot, variant=variant, suggested_reply=reply, keyword=keyword,
+     )
+ 
+ 
+@@ -2816,3 +2820,251 @@
+ def test_cashbot_financial_guard_keeps_locally_related_bank_aliases_blocked(reply):
+     decision = qualify_reply("Xin link mua đồ Shopee", TargetBot.CASHBOT, reply)
+     assert decision == OpportunityDecision(False, "unsupported_financial_product")
++
++
++
++# PLAN-200 phase 4: source keywords count posts only, never inferred customers/clicks/orders.
++KEYWORD_REPORT = Path(__file__).resolve().parents[1] / "reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/keyword-report.py"
++
++
++@pytest.mark.parametrize("keyword", [None, "", "xin mã Shopee", "  nguồn gốc  "])
++def test_keyword_column_preserves_raw_source_and_unknown_values(storage, keyword):
++    pid = _save(storage, "KEYWORD", keyword=keyword)
++    assert storage.get_post_by_id(pid)["keyword"] == (keyword or None)
++
++
++def test_keyword_migration_keeps_legacy_rows_unknown_without_backfill(tmp_path):
++    path = tmp_path / "legacy-growth.sqlite"
++    with sqlite3.connect(path) as conn:
++        conn.executescript("""
++            CREATE TABLE growth_posts (
++                id INTEGER PRIMARY KEY AUTOINCREMENT, thread_id TEXT UNIQUE NOT NULL, post_url TEXT NOT NULL,
++                author TEXT NOT NULL, content TEXT NOT NULL, target_bot TEXT NOT NULL, variant TEXT NOT NULL,
++                relevance_score INTEGER DEFAULT 0, ai_analysis TEXT, suggested_reply TEXT NOT NULL,
++                actual_reply TEXT, status TEXT NOT NULL DEFAULT 'pending', error_message TEXT,
++                created_at TEXT NOT NULL, posted_at TEXT
++            );
++            INSERT INTO growth_posts (thread_id,post_url,author,content,target_bot,variant,suggested_reply,status,created_at)
++            VALUES ('OLD','https://www.threads.com/@khach/post/OLD','khach','Xin mã Shopee','cashbot','A','r','pending','2026-11-01');
++        """)
++    legacy = GrowthStorage(db_path=path)
++    assert legacy.get_post_by_id(1)["keyword"] is None
++    fresh = _save(legacy, "NEW", keyword="xin mã Shopee")
++    assert legacy.get_post_by_id(fresh)["keyword"] == "xin mã Shopee"
++    reopened = GrowthStorage(db_path=path)
++    assert reopened.get_post_by_id(1)["keyword"] is None
++
++
++def test_runner_retained_and_rejected_posts_keep_original_keyword(runner, monkeypatch):
++    post = _post("RETAIN_KEYWORD", "nguon_mot")
++    post.keyword = "tìm mã gốc"
++    pid = asyncio.run(runner.ingest_scanned_post(post, forced_bot=TargetBot.CASHBOT, auto_post_min=100))
++    assert runner.storage.get_post_by_id(pid)["keyword"] == post.keyword
++    async def low_score(*args, **kwargs):
++        return SimpleNamespace(buy_score=0, is_seller=False, summary=lambda: "điểm thấp"), None
++    monkeypatch.setattr(evaluator.GrowthEvaluator, "read_post", staticmethod(low_score))
++    rejected = _post("REJECT_KEYWORD", "nguon_hai")
++    rejected.keyword = "nguồn bị loại"
++    assert asyncio.run(runner.ingest_scanned_post(rejected, forced_bot=TargetBot.CASHBOT)) is None
++    assert runner.storage.list_posts("rejected")[0]["keyword"] == rejected.keyword
++
++
++def test_keyword_stats_deduplicate_by_stage_keyword_thread_and_serialize():
++    report = worker.CycleReport()
++    for _ in range(2):
++        for stage in ("found", "qualified", "ingested", "posted"):
++            report.count_keyword("nguồn A", stage, "SAME")
++    report.count_keyword("nguồn B", "found", "SAME")
++    report.count_keyword(None, "posted", "OLD")
++    assert report.keyword_stats["nguồn A"] == {"found": 1, "qualified": 1, "ingested": 1, "posted": 1}
++    assert report.keyword_stats["nguồn B"] == {"found": 1, "qualified": 0, "ingested": 0, "posted": 0}
++    assert report.keyword_stats[""]["posted"] == 1
++    assert report.scanned == report.ingested == report.posted == 0
++    assert json.loads(json.dumps(report.as_dict(), ensure_ascii=False))["keyword_stats"] == report.keyword_stats
++
++
++def _keyword_scan_config(make_worker, keywords, *, top=False):
++    worker.load_profiles()[TargetBot.CASHBOT].keywords[:] = keywords
++    make_worker.cfg["value"] = WorkerConfig(
++        enabled=True, quiet_hours="", search_top=top, max_searches_per_scan=10,
++        auto_post_min_relevance=100, own_posts_enabled=False, followup_enabled=False,
++    )
++
++
++def test_scan_uses_actual_keyword_without_mutating_provider_post(make_worker, runner):
++    post = _post("ACTUAL_KEYWORD", "khach_mot")
++    post.keyword = "stale provider keyword"
++    _keyword_scan_config(make_worker, ["nguồn tìm thật"])
++    w, _ = make_worker(FakeBrowser({"nguồn tìm thật": [post]}))
++    report = w.tick(force_scan=True)
++    assert post.keyword == "stale provider keyword"
++    assert runner.storage.list_posts()[0]["keyword"] == "nguồn tìm thật"
++    assert report.keyword_stats["nguồn tìm thật"] == {"found": 1, "qualified": 1, "ingested": 1, "posted": 0}
++
++
++def test_keyword_stats_repeated_thread_across_recent_top_and_keywords_ingests_once(make_worker, runner):
++    post = _post("ONE_THREAD", "mot_nguoi")
++    _keyword_scan_config(make_worker, ["nguồn A", "nguồn B"], top=True)
++    fake = FakeBrowser({"nguồn A": [post], ("nguồn A", "top"): [post],
++                        "nguồn B": [post], ("nguồn B", "top"): [post]})
++    w, _ = make_worker(fake)
++    report = w.tick(force_scan=True)
++    assert report.keyword_stats["nguồn A"]["found"] == report.keyword_stats["nguồn B"]["found"] == 1
++    assert sum(row["ingested"] for row in report.keyword_stats.values()) == report.ingested == 1
++    assert len(runner.storage.list_posts()) == 1
++    assert runner.storage.list_posts()[0]["keyword"] in {"nguồn A", "nguồn B"}
++    assert all(set(row) == {"found", "qualified", "ingested", "posted"} for row in report.keyword_stats.values())
++
++
++def test_keyword_found_deduplicates_shared_thread_across_accounts(make_worker, runner, monkeypatch):
++    _keyword_scan_config(make_worker, ["nguồn chung"])
++    _two_accounts(
++        monkeypatch, us=worker.AccountRole(enabled=True, bots=("cashbot",), own_posts=False),
++        an=worker.AccountRole(enabled=True, bots=("cashbot",), own_posts=False),
++    )
++    post = _post("SHARED_ACCOUNT_THREAD", "mot_khach")
++    w, _ = make_worker(FakeBrowser({"nguồn chung": [post]}))
++    report = w.tick(force_scan=True)
++    assert report.keyword_stats["nguồn chung"]["found"] == 1
++    assert report.keyword_stats["nguồn chung"]["ingested"] == report.ingested == 1
++    assert len(runner.storage.list_posts()) == 1
++
++
++def test_keyword_qualified_excludes_opportunity_gate_rejections(make_worker, runner):
++    good = _post("QUALIFIED", "co_nhu_cau")
++    blocked = _post("BLOCKED", "khong_dung_nhu_cau", text="Shopee bị refund tiền, ai biết cách nào không?")
++    _keyword_scan_config(make_worker, ["nguồn lọc"])
++    w, _ = make_worker(FakeBrowser({"nguồn lọc": [good, blocked]}))
++    report = w.tick(force_scan=True)
++    assert report.keyword_stats["nguồn lọc"] == {"found": 2, "qualified": 1, "ingested": 1, "posted": 0}
++    assert report.opportunities_blocked == 1
++
++
++def test_keyword_new_confirmed_sends_use_stored_keyword_and_unknown_bucket(submission_worker, runner):
++    known = _save(runner.storage, "KNOWN_SOURCE", keyword="nguồn đã lưu")
++    unknown = _save(runner.storage, "LEGACY_SOURCE")
++    for pid in (known, unknown):
++        runner.storage.update_status(pid, "approved")
++    w, role = submission_worker(FakeBrowser())
++    report = worker.CycleReport()
++    w.post_queue("/profile", report, account="us28qt", role=role)
++    assert report.keyword_stats["nguồn đã lưu"]["posted"] == report.keyword_stats[""]["posted"] == 1
++    assert report.posted == 2 and all(row["found"] == 0 for row in report.keyword_stats.values())
++
++
++@pytest.mark.parametrize("recover", [False, True])
++def test_keyword_unknown_send_or_recovery_never_inflates_new_posted(submission_worker, runner, recover):
++    pid = _save(runner.storage, "NO_NEW_POSTED", keyword="nguồn đang xác minh")
++    runner.storage.update_status(pid, "approved", actual_reply=SUBMISSION_TEXT)
++    fake = FakeBrowser() if recover else SubmissionBrowser("unknown")
++    if recover:
++        assert runner.storage.begin_submission(pid, SUBMISSION_TEXT, "us28qt")
++        _recovery_evidence(fake, runner.storage.get_post_by_id(pid), SUBMISSION_TEXT)
++    w, role = submission_worker(fake)
++    report = worker.CycleReport()
++    w.post_queue("/profile", report, account="us28qt", role=role)
++    assert report.keyword_stats.get("nguồn đang xác minh", {}).get("posted", 0) == 0
++    assert report.posted == 0
++    assert runner.storage.get_post_by_id(pid)["status"] == ("posted" if recover else "unconfirmed")
++
++
++@pytest.mark.parametrize("conversion_error", [False, True])
++def test_final_debug_report_uses_conversion_result_after_query(submission_worker, runner, monkeypatch, caplog, conversion_error):
++    pid = _save(runner.storage, "FINAL_SUMMARY", keyword="nguồn tổng kết")
++    runner.storage.update_status(pid, "approved")
++    fake = FakeBrowser()
++    w, _ = submission_worker(fake)
++    w.last_scan = w.now()
++    monkeypatch.setattr(worker, "load_worker_config", lambda: WorkerConfig(
++        enabled=True, quiet_hours="", own_posts_enabled=False, followup_enabled=False,
++    ))
++    calls = []
++    expected = {"total": 17, "last_24h": 1, "active": 0}
++    def conversions_report():
++        calls.append("query")
++        if conversion_error:
++            raise RuntimeError("conversion report unavailable")
++        return expected
++    monkeypatch.setattr(worker.conversions, "report", conversions_report)
++    with caplog.at_level(logging.DEBUG, logger="threads_growth"):
++        report = w.tick()
++    assert calls == ["query"] and report.posted == 1
++    summaries = [record.getMessage() for record in caplog.records if record.getMessage().startswith("growth: vòng xong ")]
++    assert len(summaries) == 1
++    assert ("'customers': None" if conversion_error else "'customers': " + repr(expected)) in summaries[0]
++    assert report.customers == (None if conversion_error else expected)
++    assert report.keyword_stats["nguồn tổng kết"]["posted"] == 1
++    assert any(record.levelno == logging.INFO and "nguồn tổng kết" in record.getMessage() for record in caplog.records)
++    assert all(set(row) == {"found", "qualified", "ingested", "posted"} for row in report.keyword_stats.values())
++
++
++def test_conversion_query_cadence_unchanged_when_cycle_does_not_act(make_worker, monkeypatch):
++    _keyword_scan_config(make_worker, [])
++    w, _ = make_worker(FakeBrowser())
++    def unexpected():
++        raise AssertionError("no conversion query without existing acted cadence")
++    monkeypatch.setattr(worker.conversions, "report", unexpected)
++    report = w.tick(force_scan=True)
++    assert report.customers is None and report.keyword_stats == {}
++
++
++def _run_keyword_report(path):
++    result = subprocess.run([sys.executable, str(KEYWORD_REPORT), "--db", str(path)],
++                            capture_output=True, text=True, check=True)
++    return json.loads(result.stdout)
++
++
++def test_keyword_report_reads_current_schema_without_writing_database(storage):
++    for code, keyword, status in (("A1", "nguồn A", "posted"), ("A2", "nguồn A", "approved"),
++                                  ("B1", "nguồn B", "posted"), ("OLD", None, "failed")):
++        pid = _save(storage, code, keyword=keyword)
++        storage.update_status(pid, status)
++    before = storage.db_path.read_bytes()
++    report = _run_keyword_report(storage.db_path)
++    assert storage.db_path.read_bytes() == before
++    assert report["read_only"] and report["keyword_column_present"] and report["total_posts"] == 4
++    assert {(r["keyword"], r["status"], r["posts"]) for r in report["rows"]} == {
++        ("nguồn A", "posted", 1), ("nguồn A", "approved", 1), ("nguồn B", "posted", 1), ("", "failed", 1),
++    }
++    assert report["unit"] == "stored_growth_posts"
++    assert all(value is None for value in report["attribution"].values())
++
++
++def test_keyword_report_legacy_schema_is_unknown_and_requires_existing_explicit_path(tmp_path):
++    path = tmp_path / "legacy ? source.sqlite"
++    with sqlite3.connect(path) as conn:
++        conn.execute("CREATE TABLE growth_posts (id INTEGER PRIMARY KEY, status TEXT)")
++        conn.executemany("INSERT INTO growth_posts VALUES (?,?)", [(1, "posted"), (2, "approved")])
++    before = path.read_bytes()
++    report = _run_keyword_report(path)
++    assert path.read_bytes() == before
++    assert report["read_only"] and not report["keyword_column_present"]
++    assert report["total_posts"] == 2 and {r["keyword"] for r in report["rows"]} == {""}
++    missing = tmp_path / "must-not-create.sqlite"
++    result = subprocess.run([sys.executable, str(KEYWORD_REPORT), "--db", str(missing)], capture_output=True, text=True)
++    assert result.returncode != 0 and not missing.exists()
++    no_path = subprocess.run([sys.executable, str(KEYWORD_REPORT)], capture_output=True, text=True)
++    assert no_path.returncode != 0
++
++
++@pytest.mark.parametrize("outcome", ["empty", "failed", "unqueried"])
++def test_keyword_successful_empty_search_is_zero_not_unknown(make_worker, monkeypatch, outcome):
++    keyword = "từ khóa không có bài"
++    jobs = [] if outcome == "unqueried" else [(TargetBot.CASHBOT, keyword, False)]
++    monkeypatch.setattr(worker, "plan_searches", lambda *args, **kwargs: jobs)
++
++    class EmptySearch(FakeBrowser):
++        def search_recent(self, keyword, limit=10, top=False):
++            if outcome == "failed":
++                raise RuntimeError("simulated search read failure")
++            return []
++
++    fake = EmptySearch()
++    w, _ = make_worker(fake)
++    report = worker.CycleReport()
++    assert w.scan("/profile", make_worker.cfg["value"], report) == []
++    expected = {keyword: dict.fromkeys(("found", "qualified", "ingested", "posted"), 0)} if outcome == "empty" else {}
++    assert report.keyword_stats == expected
++    assert report.scanned == report.ingested == report.posted == 0
++    assert bool(report.errors) == (outcome == "failed")
++    assert fake.opened == (0 if outcome == "unqueried" else 1)

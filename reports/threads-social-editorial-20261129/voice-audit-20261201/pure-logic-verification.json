@@ -1,0 +1,55 @@
+{
+  "at_vn": "2026-12-01T11:34:02.030599+07:00",
+  "mode": "readonly real receipt revalidation + selected voice prompt presence; socket denied; no model request",
+  "sample_revalidations": [
+    {
+      "action_key": "opener:us28qt:DgXBHbFNgY5",
+      "state": "posted",
+      "text": "Nếu chủ yếu cần giao tiếp lúc đi làm thì khoan chốt khóa luyện thi đã. Thử kiểm tra trình độ rồi tập nghe–nói theo mấy tình huống như họp, giới thiệu bản thân, trao đổi với đồng nghiệp. Với trung tâm, nên học thử xem có được nói và sửa lỗi nhiều không, rồi so học phí theo tổng số giờ học. À, 6.5 là mốc IELTS, TOEIC dùng thang điểm khác nên cần xác định có cần chứng chỉ cho công việc không nữa.",
+      "current_existing_revalidation_pass": true
+    },
+    {
+      "action_key": "opener:us28qt:DgXejgllPxG",
+      "state": "approved",
+      "text": "30t chưa muộn đâu. Nếu mới tìm hiểu ngành và đang thích content, mình nghiêng về khóa nền tảng ngắn có bài tập và người sửa bài trước. Làm thử một dự án nhỏ để xem có thích cả quá trình tìm hiểu khách hàng, lên ý tưởng, sửa bài không. Còn đại học hay chứng chỉ thì cân thêm mục tiêu cần bằng, thời gian và chi phí có thể theo được. Khi chọn khóa, nên xem kỹ đề cương và cách giảng viên góp ý bài, đừng chỉ nhìn chứng chỉ.",
+      "current_existing_revalidation_pass": true
+    },
+    {
+      "action_key": "opener:us28qt:DgY37UHknBS",
+      "state": "draft",
+      "text": "Có thêm vài mẫu video với slide thì mọi người dễ hình dung phong cách hơn á.",
+      "current_existing_revalidation_pass": true
+    },
+    {
+      "action_key": "opener:us28qt:DgYsOkxE9IA",
+      "state": "approved",
+      "text": "Có thêm lãi suất, kỳ hạn với bảng minh họa tổng tiền phải trả thì dễ cân nhắc hơn.",
+      "current_existing_revalidation_pass": true
+    },
+    {
+      "action_key": "opener:us28qt:DgYyidZAEMC",
+      "state": "approved",
+      "text": "Một phần quà sáng, hai phần động lực đi làm =)))",
+      "current_existing_revalidation_pass": true
+    }
+  ],
+  "all5_existing_revalidation_pass": true,
+  "voice_prompt_presence": {
+    "owner_instruction_in_prompt": true,
+    "all_thread_rules_in_prompt": true,
+    "reply_available_shape_in_prompt": false,
+    "addressing_default_strategy_in_prompt": false,
+    "first_observed_example_excerpt_in_prompt": false
+  },
+  "prompt_characters": 5051,
+  "socket_connect_attempts": 0,
+  "source_and_role_hashes": {
+    "app/features/threads/growth/voice.py": "472f3d836cc052e05d4d635b226c78f8ef6c8c654bfaffc5802cee893be48761",
+    "app/features/threads/growth/conversation.py": "746fb76ea02ceea5d9184b19ce650fc8fd424bb7500e00b31bbcae0839ca526f",
+    "app/features/threads/growth/worker.py": "92e6f90e5e784c58e38091be5f887c5ecb478d11597580ebb81e4c197ac147b8",
+    "app/features/threads/growth/editorial.py": "52d30edd091b90fc3121f34199f1db345e77db6e01286efcb84e15cfea77e063",
+    "app/features/threads/growth/social_storage.py": "4518ff854d802de509023a612750c13614c856419f988c475bf7e8254837a5c0",
+    "docs/GENZ_VOICE_FOUNDATION_V1.json": "6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b",
+    "storage/db/config/threads_growth_accounts.json": "7471bc82121914f84ac98caac0e47ad40bddde2fa2429c8a81a29f7aa996741c"
+  }
+}

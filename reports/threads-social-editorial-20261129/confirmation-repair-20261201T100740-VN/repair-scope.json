@@ -1,0 +1,13 @@
+{
+  "at_vn": "2026-12-01T10:13:22.831752+07:00",
+  "source_scope": [
+    "app/features/threads/growth/browser.py",
+    "tests/test_threads_public_actions.py",
+    "tests/test_threads_growth.py"
+  ],
+  "production_method": "GrowthBrowser.reply",
+  "historical_immediate_payload_available": false,
+  "fresh_parser_proof_pass": true,
+  "all38_baseline_hashes_match": true,
+  "test_only_addendum": "Isolate historical checkpoint_safeguards_1411 from live account-role file; preserve every existing assertion and production config."
+}

@@ -1,0 +1,20 @@
+{
+  "at": "2026-11-28T05:04:04.933510+00:00",
+  "receipt": {
+    "status": "posted_verified",
+    "slot": "p30k194-0952080ec64e8c243282845d",
+    "post_url": "https://www.threads.com/@us28qt/post/DgRRQgxmN_C",
+    "submit_again": false
+  },
+  "replied_before": 3,
+  "replied_after": 4,
+  "shopee_sent_before": 3,
+  "shopee_sent_after": 4,
+  "closed_preserved": true,
+  "ready": null,
+  "prior_ready_preserved_in_job": true,
+  "db_unknown_count": 0,
+  "window_preserved": true,
+  "policy_sha256": "ddfbecaa43078d7aa6ec82ec0ba054bd1dd5ba025ef62c1957d14db2b851d1b3",
+  "public_submissions": 0
+}

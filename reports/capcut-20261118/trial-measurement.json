@@ -1,11 +1,11 @@
 {
-  "observed_at": "2026-11-19T09:31:23.057081+00:00",
+  "observed_at": "2026-11-25T03:07:38.159720+00:00",
   "post_url": "https://www.threads.com/@anlinh_08_10/post/Df4LF2IFIlg",
   "source": "threads_ai_cc18_anlinh_p1",
   "since_is_attempt_start_not_exact_publish_time": true,
   "report": {
     "since": "2026-11-18T09:21:32.743565+00:00",
-    "until": "2026-11-19T09:31:23.057081+00:00",
+    "until": "2026-11-25T03:07:38.159720+00:00",
     "product_id": 2,
     "source_prefix": "threads_ai_cc18_anlinh_p1",
     "source_exact": true,
@@ -19,8 +19,8 @@
       "upstream_id": 30,
       "upstream_available": 1,
       "upstream_cost": 31360,
-      "upstream_stock": 18,
-      "synced_at": "2026-11-19T09:31:12+00:00",
+      "upstream_stock": 0,
+      "synced_at": "2026-11-25T03:07:34+00:00",
       "stock_is_cached": true
     },
     "cohort": {

@@ -1,0 +1,7 @@
+PROPOSAL_ONLY_OVERLAY=browser.py,worker.py; APPLICATION_BROWSER_UNCHANGED
+........................................................................ [ 40%]
+........................................................................ [ 81%]
+................................                                         [100%]
+176 passed in 7.88s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=0

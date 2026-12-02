@@ -1,0 +1,4 @@
+COMMAND=venv/bin/ruff check app/features/threads/growth/conversation.py app/features/threads/growth/contextual.py tests/test_threads_conversation.py --select F,E9
+All checks passed!
+
+EXIT=0

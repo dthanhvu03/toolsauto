@@ -1,0 +1,8 @@
+{
+  "new_browser_sha256": "2a65d7d737fcb5a2d69583b2c23078ce09334c0a84c54ca52cbbf5c65d71cf54",
+  "only_function_changed": [
+    "_reply_observation"
+  ],
+  "protected_existing_functions": 51,
+  "review_blocker_fixed": "Retain full compound post IDs and numeric user identities across duplicate observations; reject suffix/owner contradictions without inventing missing IDs."
+}

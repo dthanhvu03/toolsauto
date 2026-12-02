@@ -1,0 +1,39 @@
+{
+  "launched_at_utc": "2026-11-28T02:13:16.138775+00:00",
+  "launched_at_asia_saigon": "2026-11-28T09:13:16.161575+07:00",
+  "pid": 1589760,
+  "command": [
+    "/home/vu/toolsauto/venv/bin/python",
+    "-B",
+    "/home/vu/toolsauto/reports/first-30k-20261125/morning_shift.py"
+  ],
+  "working_directory": "/home/vu/toolsauto",
+  "new_window_hours": 4,
+  "source_sha256": {
+    "reports/first-30k-20261125/morning_agents.py": "c5fb42abd007caef59ccc35caa9fa66ebf8e2d5d23fd91b148e1feab45cefae0",
+    "reports/first-30k-20261125/morning_shift.py": "e9cf74b065f1ab4f545ecb4cadd539e4368a769b4e9e0e3ea2dce9d78cc38807",
+    "reports/first-30k-20261125/continuous.py": "031b471ec8f1dd8c4698df311943cc23c03250f4b305cb11fc0e52bbb3ea69f4",
+    "tests/test_morning_shift.py": "1ccd3c7956b424b1fc14114a9948b0eb61669478e1f4293ce193fb81b006c5b2",
+    "tests/test_first30k_continuous.py": "d87020c3bbaf13f0ff50ff56e3e6befc91d2ca0a37c0f09c0602b45f949a6666"
+  },
+  "preflight": {
+    "morning_processes_before_launch": [],
+    "prior_shift_ended_at": "2026-11-27T15:04:00.503852+00:00",
+    "old_ready_phase": "draft",
+    "old_ready_lane": "shopee",
+    "old_ready_action": "tuong_tac",
+    "old_ready_last_outcome": "blocked_policy",
+    "old_ready_blocked": [
+      "claim_error"
+    ],
+    "linked_run_status": "blocked",
+    "linked_run_consumed": false,
+    "pending_context_count": 0,
+    "plan194_status": "ready",
+    "plan194_public_action_allowed": true,
+    "profile_unlocked": true,
+    "store_paid_promotion_enabled": false
+  },
+  "backup_verification": "/home/vu/toolsauto/reports/first-30k-20261125/runtime-fix-20261128/apply-20261128T020749Z/backup-verification.json",
+  "stdout_log": "/home/vu/toolsauto/reports/first-30k-20261125/runtime-fix-20261128/apply-20261128T020749Z/runtime.stdout.log"
+}

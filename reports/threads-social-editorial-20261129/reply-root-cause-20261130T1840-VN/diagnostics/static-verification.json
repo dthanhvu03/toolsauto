@@ -1,0 +1,29 @@
+{
+  "app/features/threads/growth/worker.py": {
+    "sha256": "59672d9e99ad060bf9bbc7ea669ba87f82a398abd389ef723ecda41c7c318cf2",
+    "ast_parse": "PASS"
+  },
+  "tests/test_threads_growth.py": {
+    "sha256": "8c8d5c1b36ea68ee525aaad36d3b5f1a1b4f70390a197090b5bda69072428ce9",
+    "ast_parse": "PASS"
+  },
+  "worker_functions": {
+    "changed": [
+      "_approve_generated_social_action",
+      "preflight",
+      "publish_social_actions"
+    ],
+    "added": [
+      "_log_social_gate_hold"
+    ],
+    "unchanged": 60
+  },
+  "ruff": {
+    "exit": 0,
+    "output": "All checks passed!\n"
+  },
+  "git_diff_check": {
+    "exit": 0,
+    "output": ""
+  }
+}

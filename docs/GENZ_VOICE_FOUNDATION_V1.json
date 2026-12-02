@@ -1,0 +1,1002 @@
+{
+  "foundation_id": "vietnamese_gen_z_voice",
+  "schema_version": "1.2.0",
+  "status": "draft_needs_owner_review",
+  "language": "vi-VN",
+  "purpose": "Nguồn tham chiếu có cấu trúc cho agent viết nội dung tiếng Việt thân mật, trẻ trung. Mọi dữ kiện, sở thích đã duyệt và giả thuyết phải được phân biệt.",
+  "scope": [
+    "Dùng làm nền cho nội dung mạng xã hội và tin nhắn bot khi đã chọn đúng nhóm người đọc.",
+    "Không coi Gen Z là một giọng nói đồng nhất; không tự suy đoán tuổi, giới tính hoặc sở thích của người đọc.",
+    "Từ 2026-11-27 chủ bot yêu cầu dùng foundation này cho câu reply de_nghi của ca sáng. Câu hoi_ro và ho_tro vẫn giữ nguyên câu bắt buộc của code."
+  ],
+  "authority_levels": {
+    "owner_approved": "Sở thích hoặc điều kiện chủ bot đã chọn trực tiếp; chỉ áp dụng trong ngữ cảnh ghi ở bản ghi.",
+    "source_observed": "Nội dung hoặc hành vi được ghi trong nguồn; không tự động chứng minh hiệu quả hay đại diện cho một nhóm tuổi.",
+    "system_guardrail": "Quy tắc đã có trong prompt/engine hiện tại; giữ nguyên khi tạo biến thể giọng.",
+    "provisional": "Đề xuất khởi điểm, chưa được chủ bot duyệt và chưa có phép đo đủ để gọi là kết luận."
+  },
+  "sources": [
+    {
+      "id": "cashback_gen_z_bold_choice",
+      "authority": "owner_approved",
+      "recorded_date": "2026-10-27",
+      "source_files": [
+        "reports/CASHBACK_SALE_REMINDERS.md",
+        "cashback_bot/messages.py"
+      ],
+      "facts": [
+        "Chủ bot xem ba mức giọng và chọn Gen Z đậm cho tin nhắc mùa sale Cashback.",
+        "Từ ngữ được nêu trong tài liệu nguồn gồm: ét o ét, đỉnh nóc kịch trần, khum, bestie, mấy bà, quăng link, toang, chill.",
+        "Tài liệu yêu cầu không hứa số tiền hoàn, giữ tin ngắn và xem lại slang sau 2–3 tháng."
+      ],
+      "limits": [
+        "Lựa chọn này dành cho tin nhắc sale Cashback, không phải phê duyệt dùng mọi từ cho mọi bot hoặc mọi người đọc.",
+        "Nguồn chưa chứng minh giọng đậm tăng chuyển đổi; tài liệu đề nghị theo dõi phản hồi và tỷ lệ tắt nhắc."
+      ]
+    },
+    {
+      "id": "xe_tet_gen_z_dialogue",
+      "authority": "source_observed",
+      "source_files": [
+        "agents/plans/active/PLAN-131-xe-tet-talk-styles.md",
+        "xe_tet/server/game/talk.py",
+        "xe_tet/server/voice.py"
+      ],
+      "facts": [
+        "Xe Tết có kiểu genz riêng bên cạnh ben, geny và mix; câu thoại được viết theo các tình huống trong game.",
+        "Ví dụ trong code dùng các cách nói như khum, quay xe, gét gô, uy tín, đỉnh nóc và xịn xò.",
+        "PLAN-131 báo cáo 147 câu và các ràng buộc đọc đều, không dùng dấu chấm than hoặc từ nha; con số 147 chưa được đếm lại trong foundation này."
+      ],
+      "limits": [
+        "Đây là giọng nhân vật lơ xe trong game Tết; không chuyển nguyên văn sang bot bán hàng hoặc nội dung Canva.",
+        "Cách viết phục vụ TTS và cơ chế game là ràng buộc riêng của Xe Tết."
+      ]
+    },
+    {
+      "id": "threads_shopping_content_research_20261120",
+      "authority": "source_observed",
+      "source_files": [
+        "reports/threads-content-research-20261120/RESEARCH.md",
+        "reports/threads-content-research-20261120/search-sample.json",
+        "reports/threads-content-research-20261120/selected-posts.json"
+      ],
+      "sample": {
+        "unique_search_post_codes": 126,
+        "directly_opened_permalink_posts": 10,
+        "search_queries": 10,
+        "keywords": 7
+      },
+      "facts": [
+        "Báo cáo gợi ý thử nội dung xoay quanh một món hàng và một vấn đề cụ thể để người đọc có điều muốn phản hồi.",
+        "Báo cáo tự nêu các giới hạn về tuổi bài, snapshot tương tác, mẫu replies và khả năng khái quát."
+      ],
+      "limits": [
+        "Mẫu này không được gắn nhãn tuổi; không phải nghiên cứu riêng về Gen Z.",
+        "Kết quả là nhận định biên tập, chưa chứng minh một công thức có khách hoặc một nguyên nhân phân phối."
+      ]
+    },
+    {
+      "id": "threads_gen_z_exploration_20261121",
+      "authority": "owner_approved",
+      "source_files": [
+        "agents/plans/active/PLAN-188-publish-genz-threads-content.md",
+        "reports/threads-genz-20261121/REPORT.md",
+        "reports/threads-genz-20261121/verification.json"
+      ],
+      "examples": [
+        {
+          "topic": "bàn phím cơ",
+          "style": "đùa nhẹ, hỏi trải nghiệm cụ thể",
+          "caption": "có bàn phím nào người gõ thấy vui mà người ngồi cạnh không muốn chuyển chỗ không =))))\n\nmấy bà mang phím cơ đi làm có từng bị nhắc chưa"
+        },
+        {
+          "topic": "hộp cơm hâm nóng",
+          "style": "trò chuyện, nêu chi tiết sử dụng thực tế",
+          "caption": "ai còn dùng hộp cơm hâm nóng sau vài tháng mua về không?\n\nmuốn nghe nhất chuyện rửa hộp với mang đi mang về á. lúc xem review cứ để ý cơm nóng ngon, xong quên mất ngày nào cũng phải làm mấy việc đó."
+        }
+      ],
+      "limits": [
+        "Hai bài đã được duyệt và đăng nhưng là thử khám phá hai chủ đề/kiểu viết khác nhau, không phải A/B nhân quả.",
+        "Báo cáo không xác nhận hiệu quả kéo khách hoặc hiệu quả riêng của giọng Gen Z."
+      ]
+    },
+    {
+      "id": "orchestrator_style_guardrails",
+      "authority": "system_guardrail",
+      "source_files": [
+        "app/core/orchestrator.py"
+      ],
+      "facts": [
+        "Kiểu humor hiện có yêu cầu hóm hỉnh vừa đủ và không ép tiếng lóng hoặc giọng Gen Z.",
+        "Các quy tắc sales yêu cầu chỉ nêu ưu đãi có căn cứ, không tạo FOMO giả và không giả trải nghiệm cá nhân."
+      ]
+    },
+    {
+      "id": "legacy_funny_persona_prompt",
+      "authority": "source_observed",
+      "source_files": [
+        "app/config.py",
+        "app/core/settings.py"
+      ],
+      "facts": [
+        "Persona cũ mô tả Gen-Z Creative bằng cách dùng nhiều slang trending và ưu tiên viral factor."
+      ],
+      "use_policy": "legacy_reference_only",
+      "limits": [
+        "Không dùng làm quy tắc chuẩn: prompt này không ràng buộc slang theo ngữ cảnh, dữ kiện hoặc độ tin cậy."
+      ]
+    },
+    {
+      "id": "threads_vietnamese_search_coverage_20261125",
+      "authority": "source_observed",
+      "observed_at": "2026-11-25",
+      "collection_method": "Tìm kiếm công khai trên Threads khi chưa đăng nhập; không like, reply, follow, DM hoặc mở link trong bài/reply.",
+      "queries": [
+        "Canva Pro Việt Nam",
+        "Canva Pro miễn phí",
+        "Canva Pro mình",
+        "ai có Canva Pro",
+        "Canva Pro tặng",
+        "Canva Pro giá rẻ"
+      ],
+      "sample": {
+        "vietnamese_intent_query_results": 0,
+        "visible_posts_from_broad_canva_query": 7,
+        "verified_vietnamese_posts_retained": 0
+      },
+      "result": "Các truy vấn có dấu hiệu tiếng Việt không trả bài phù hợp. Truy vấn rộng Canva có bài hiện ra nhưng không xác minh được bài nào là người Việt; không giữ chúng làm bằng chứng hành vi.",
+      "limits": [
+        "Tìm kiếm công khai khi chưa đăng nhập có thể thiếu bài và không đại diện toàn bộ Threads.",
+        "Không có bài Việt phù hợp không chứng minh rằng người Việt không có nhu cầu.",
+        "Không đưa mẫu Filipino/English đã thấy ban đầu vào foundation vì sai thị trường mục tiêu."
+      ]
+    },
+    {
+      "id": "threads_home_feed_20261125",
+      "authority": "source_observed",
+      "observed_at": "2026-11-25T12:03:40.997Z",
+      "source_files": [
+        "reports/threads-feed-20261125/REPORT.md"
+      ],
+      "collection_method": "Đọc trực tiếp UI Threads bằng phiên đang đăng nhập @us28qt: For you, Following, sáu permalink và một profile công khai. Chỉ điều hướng/scroll/mở nhánh, không gửi tương tác.",
+      "sample": {
+        "for_you_first_pass_cards": 28,
+        "for_you_return_pass_cards": 9,
+        "for_you_unique_cards": 37,
+        "for_you_vietnamese_text_cards": 36,
+        "for_you_english_text_cards": 1,
+        "permalink_conversations_inspected": 6,
+        "visible_reply_sample_count": 42,
+        "original_author_replies_in_sample": 9,
+        "following_visible_cards": 4,
+        "public_profiles_inspected": 1,
+        "profile_visible_post_cards": 6
+      },
+      "facts": [
+        "For you hiển thị xen bài có tuổi từ vài phút đến nhiều giờ, có nhãn First thread và có nút Follow ở nhiều tác giả; thứ tự phần đầu không tăng/giảm đều theo tuổi bài.",
+        "Trong mẫu có câu rất ngắn, đoạn dài, lowercase, chữ HOA và câu viết thông thường; không có một kiểu chữ hoặc độ dài chung.",
+        "Sáu permalink đều hiển thị sort Top. Một mẫu có reply Pinned; không coi thứ tự đang thấy là trình tự thời gian.",
+        "Chín trong 42 reply được đọc có nhãn tác giả gốc; một nhánh khác là người bình luận tự nối lời. Không quy các con số này thành số người hay số khách.",
+        "Có reply gợi ý đúng vấn đề, kể thêm, cảm ơn, nối đùa và giới thiệu hàng/app; sự hiện diện không chứng minh hiệu quả hoặc độ tin cậy.",
+        "Following có bốn card ban đầu thuộc hai tài khoản; mẫu này được ghi riêng, không cộng vào tổng For you."
+      ],
+      "limits": [
+        "Mẫu cá nhân hóa của một phiên/account, trong một buổi; không đại diện Threads Việt hoặc toàn bộ Gen Z.",
+        "Các bài trong viewport/AX UI được ghi thủ công; không phải lấy mẫu ngẫu nhiên hay dữ liệu backend.",
+        "K được giữ nguyên như nhãn làm tròn. Nút không hiện số được ghi null, không tự coi bằng 0. Không có views của bài hoặc số khách.",
+        "Không xác minh danh tính/quốc tịch/tuổi từ tiếng Việt, tên profile hay nickname.",
+        "Các phát biểu, giá và trải nghiệm trong bài/reply là lời của tác giả, chưa được kiểm chứng.",
+        "Không thể suy hệ số thuật toán, khung giờ tối ưu, penalty link hay conversion từ lượt đọc này."
+      ]
+    },
+    {
+      "id": "threads_addressing_recheck_20261125",
+      "authority": "source_observed",
+      "observed_at": "2026-11-25T12:31:48.486Z",
+      "collection_method": "Mở lại ba permalink đã quan sát bằng UI của phiên đăng nhập; đọc câu gốc và reply dưới sort Top. Chỉ điều hướng/đọc, đóng tab nghiên cứu sau khi xong.",
+      "source_permalinks": [
+        "https://www.threads.com/@pduonng/post/DgKP_I5ETLT",
+        "https://www.threads.com/@bbi_iu.06/post/DgH-Ay6E5eH",
+        "https://www.threads.com/@engfa.xing/post/DgKYgBbkYki"
+      ],
+      "sample": {
+        "reopened_conversations": 3,
+        "addressing_excerpts_retained": 12
+      },
+      "facts": [
+        "Đã đọc lại các cách tự xưng t, tôi, mình, e và tui; các từ gọi người nghe gồm bác, bà, bạn, b và các bác.",
+        "Có câu trả lời không dùng từ gọi trực tiếp người nghe; có lời cảm ơn tự xưng e cùng dạ/ạ.",
+        "Hai trích đoạn được đánh dấu thương mại để tránh nhầm vai bán hàng với hội thoại góp ý."
+      ],
+      "limits": [
+        "Chọn mẫu có chủ đích trong ba nhánh Top, không thống kê mức phổ biến đại từ toàn Threads.",
+        "Ngôn ngữ và cách xưng hô không xác minh tuổi, giới tính, quốc tịch, thân quen hay con người/AI soạn câu.",
+        "Mấy bồ là hướng thử/nguồn cũ trong foundation, không được gọi là kết quả xuất hiện ở lượt đối chiếu này.",
+        "Không lưu lại các số tương tác mới làm phép so sánh; mục tiêu chỉ là đối chiếu ngôn ngữ."
+      ]
+    }
+  ],
+  "behavior_observations": [
+    {
+      "id": "specific_request_and_acknowledgement",
+      "authority": "source_observed",
+      "observation": "Ở mẫu hỏi món ăn có ngân sách, người đọc gợi ý cụ thể và chủ bài cảm ơn ngắn; tổng reply gồm cả hai phía.",
+      "evidence_ids": [
+        "threads_home_feed_20261125"
+      ],
+      "example_ids": [
+        "feed_pizza_budget"
+      ],
+      "limits": "Chưa đo mức hữu ích hoặc kết quả mua."
+    },
+    {
+      "id": "reply_continuation",
+      "authority": "source_observed",
+      "observation": "Ở mẫu AI công việc, một người bình luận tự mở rộng câu trả lời trong nhánh; không được ghi nhầm thành chủ bài hỏi tiếp.",
+      "evidence_ids": [
+        "threads_home_feed_20261125"
+      ],
+      "example_ids": [
+        "feed_ai_work"
+      ],
+      "limits": "Bốn reply nhìn thấy; không biết phản hồi ngoài mẫu."
+    },
+    {
+      "id": "long_story_dialogue",
+      "authority": "source_observed",
+      "observation": "Mẫu chuyện mua sắm là đoạn dài và tác giả tiếp tục bổ sung ngữ cảnh khi trả lời; sự tự nhiên không đồng nghĩa mọi câu phải ngắn.",
+      "evidence_ids": [
+        "threads_home_feed_20261125"
+      ],
+      "example_ids": [
+        "feed_shopping_story"
+      ],
+      "limits": "Không xác nhận nội dung cáo buộc trong bài."
+    },
+    {
+      "id": "meme_as_open_conversation",
+      "authority": "source_observed",
+      "observation": "Caption meme không hỏi/CTA nhưng các reply vẫn nối đùa và liên hệ chuyện của người đọc.",
+      "evidence_ids": [
+        "threads_home_feed_20261125"
+      ],
+      "example_ids": [
+        "feed_study_meme"
+      ],
+      "limits": "Chưa chứng minh meme tạo reach hoặc kéo khách tốt hơn."
+    },
+    {
+      "id": "commercial_replies_are_separate",
+      "authority": "source_observed",
+      "observation": "Năm reply đầu ở mẫu quà tặng đều là offer/giới thiệu. Một mẫu đời sống có reply ghim chuyển sang giới thiệu app.",
+      "evidence_ids": [
+        "threads_home_feed_20261125"
+      ],
+      "example_ids": [
+        "feed_gift_request",
+        "feed_life_opener"
+      ],
+      "limits": "Không quy thành spam, quảng cáo trả phí, niềm tin cộng đồng hay giao dịch thành công."
+    },
+    {
+      "id": "multiple_voices_on_same_profile",
+      "authority": "source_observed",
+      "observation": "Profile công khai được mở có cả meme, câu đùa và bài nhờ giúp thực tế; không rút một giọng duy nhất từ bài nổi bật.",
+      "evidence_ids": [
+        "threads_home_feed_20261125"
+      ],
+      "source_permalinks": [
+        "https://www.threads.com/@_wlowii",
+        "https://www.threads.com/@_wlowii/post/DfVvnrIEgCt",
+        "https://www.threads.com/@_wlowii/post/DcDiS21Es33"
+      ],
+      "limits": "Chỉ một profile, tuổi bài khác nhau và identity chưa kiểm chứng độc lập."
+    }
+  ],
+  "data_gaps": [
+    "Mẫu Canva tìm kiếm trước đó chưa có permalink tiếng Việt được lưu trong foundation; lượt feed này không lấp khoảng trống nghiên cứu Canva.",
+    "Chưa có mẫu đại diện nhiều tài khoản/ngày hoặc gắn nhãn tuổi có căn cứ; không suy Gen Z từ tiếng Việt hay nickname.",
+    "Reply chỉ được đọc một phần dưới sort Top; chưa có toàn bộ cuộc hội thoại, post views hoặc nguồn phân phối.",
+    "Cần số liệu first-party theo khoảng đo trước khi kết luận trust, khách mới hoặc conversion; chưa kiểm chứng nguyên nhân được đề xuất lên feed."
+  ],
+  "voice_principles": [
+    {
+      "id": "context_before_slang",
+      "authority": "provisional",
+      "rule": "Bắt đầu bằng ý rõ và chi tiết cụ thể. Chỉ thêm slang khi hợp người đọc, kênh và mục đích; không chèn slang để chứng minh nội dung là Gen Z.",
+      "evidence_ids": [
+        "cashback_gen_z_bold_choice",
+        "orchestrator_style_guardrails"
+      ]
+    },
+    {
+      "id": "natural_humor",
+      "authority": "system_guardrail",
+      "rule": "Dùng quan sát vui hoặc punchline vừa đủ khi có chi tiết làm nền; không bịa trải nghiệm và không hy sinh độ rõ để lấy viral factor.",
+      "evidence_ids": [
+        "orchestrator_style_guardrails",
+        "threads_gen_z_exploration_20261121"
+      ]
+    },
+    {
+      "id": "audience_is_not_a_stereotype",
+      "authority": "provisional",
+      "rule": "Không mặc định người trẻ thích mọi slang, emoji hoặc cách xưng hô giới tính. Chọn cách xưng hô trung tính nếu chưa biết nhóm đọc.",
+      "evidence_ids": [
+        "cashback_gen_z_bold_choice"
+      ]
+    },
+    {
+      "id": "claims_and_experience",
+      "authority": "system_guardrail",
+      "rule": "Không bịa giá, ưu đãi, số lượng, thời hạn, kết quả, lời chứng thực hoặc trải nghiệm cá nhân.",
+      "evidence_ids": [
+        "orchestrator_style_guardrails"
+      ]
+    }
+  ],
+  "lexicon": [
+    {
+      "terms": [
+        "ét o ét",
+        "đỉnh nóc kịch trần",
+        "khum",
+        "bestie",
+        "mấy bà",
+        "quăng link",
+        "toang",
+        "chill"
+      ],
+      "source_id": "cashback_gen_z_bold_choice",
+      "use_policy": "contextual_only",
+      "note": "Có trong giọng nhắc sale Cashback đã chọn; kiểm tra ngữ cảnh, nhóm đọc và độ mới trước khi tái sử dụng."
+    },
+    {
+      "terms": [
+        "gét gô",
+        "quay xe",
+        "uy tín",
+        "xịn xò",
+        "dễ ợt",
+        "mấy bồ"
+      ],
+      "source_id": "xe_tet_gen_z_dialogue",
+      "use_policy": "domain_specific",
+      "note": "Ví dụ từ thoại Xe Tết; không coi là từ vựng chung cho bot hoặc khách hàng."
+    }
+  ],
+  "channel_guidance": {
+    "threads_public": {
+      "authority": "provisional",
+      "preferred_shape": "Chọn theo mục đích: hỏi cụ thể, kể chuyện, quan sát, chia sẻ hoặc đùa; chỉ thêm câu hỏi/CTA khi hợp ngữ cảnh.",
+      "evidence_ids": [
+        "threads_shopping_content_research_20261120",
+        "threads_home_feed_20261125"
+      ],
+      "limits": "Các dạng câu được quan sát trong mẫu; chưa xác định kiểu nào tăng reach hoặc chuyển đổi."
+    },
+    "private_dm": {
+      "authority": "provisional",
+      "preferred_shape": "Gần gũi, rõ điều kiện và bước tiếp theo; nói đủ điều kiện trước khi yêu cầu người nhận làm gì.",
+      "limits": "Không dùng giọng thân mật để che điều kiện, chi phí hoặc giới hạn của ưu đãi."
+    },
+    "cashback_reminder": {
+      "authority": "owner_approved",
+      "preferred_shape": "Ngắn, một việc cần làm, không hứa số tiền; slang chỉ theo lựa chọn Gen Z đậm của ngữ cảnh này.",
+      "evidence_id": "cashback_gen_z_bold_choice"
+    },
+    "xe_tet_dialogue": {
+      "authority": "source_observed",
+      "preferred_shape": "Dùng bảng câu và ràng buộc TTS riêng của game.",
+      "evidence_id": "xe_tet_gen_z_dialogue"
+    }
+  },
+  "threads_voice_guidelines": {
+    "authority": "provisional",
+    "owner_preference": {
+      "authority": "owner_approved",
+      "instruction": "Văn phong Threads tiếng Việt tự nhiên, tránh văn phong AI; mở rộng ra đời sống và nhiều chủ đề ngoài Canva."
+    },
+    "purpose": "Học cách mở và nối chuyện từ bài tiếng Việt thực tế; chọn giọng theo tình huống thay vì dùng checklist slang.",
+    "rules": [
+      "Chọn một việc muốn nói: quan sát, kể chuyện, nhờ tư vấn, chia sẻ mẹo, đùa hoặc đáp lại. Không bắt mọi bài kết bằng câu hỏi hay CTA.",
+      "Dùng chi tiết đúng ngữ cảnh trước khi thêm slang. Giọng tự nhiên không chỉ đến từ thay bạn thành bồ hoặc thêm huhu.",
+      "Lowercase, viết hoa, emoji, kéo dài chữ và =))) là lựa chọn biểu đạt; không phải điều kiện bắt buộc hoặc bằng chứng Gen Z.",
+      "Giữ ý rõ, nhịp câu hợp chuyện. Có thể dùng một câu cụt, vài câu ngắn hoặc đoạn dài khi cần; không ép độ dài để giả giọng Threads.",
+      "Xưng hô theo vai và nhánh, không chèn bạn máy móc. Có thể lược từ gọi nếu câu đã rõ; không tự thay thành bà/bồ hoặc suy tuổi, giới tính. Đối chiếu addressing_guidance.",
+      "Reply vào đúng chi tiết đang được nói: trả lời, hỏi tiếp chỗ chưa rõ, thêm thông tin hoặc nối đùa phù hợp. Không khen chung rồi bẻ sang bot/link.",
+      "Nhìn cả ảnh/video và nhánh trước khi học một câu. Caption ngắn có thể phụ thuộc ngữ cảnh ảnh, không phải mẫu văn bản đứng riêng.",
+      "Có thể học nhịp câu và cách hỏi; không mượn trải nghiệm, giá, kết quả hoặc chuyện riêng của tác giả khác làm của mình.",
+      "Bỏ câu quảng cáo sáo rỗng và lời tự giới thiệu dài khi không cần; không kết luận một reply là AI chỉ vì câu chữ.",
+      "Giữ lời mời thương mại rõ ý và đúng luồng; không học nguyên một lời chào hàng chỉ vì nó xuất hiện ở Top hoặc được ghim."
+    ],
+    "available_shapes": [
+      {
+        "kind": "nhờ tư vấn",
+        "shape": "Việc đang cần + ràng buộc thật + câu hỏi cụ thể"
+      },
+      {
+        "kind": "quan sát hoặc kể chuyện",
+        "shape": "Một chi tiết đáng nói + ngữ cảnh đủ hiểu; câu hỏi chỉ khi cần"
+      },
+      {
+        "kind": "meme hoặc đùa",
+        "shape": "Một liên tưởng phù hợp + ảnh/ngữ cảnh nếu có; có thể để người đọc tự nối"
+      },
+      {
+        "kind": "chia sẻ hữu ích",
+        "shape": "Điều có ích + cách dùng hoặc giới hạn; không cần gắn lời bán"
+      },
+      {
+        "kind": "reply",
+        "shape": "Bám một chi tiết của câu trước, không nhắc lại toàn bộ bài"
+      }
+    ],
+    "avoid_examples": [
+      "Mình cung cấp giải pháp tối ưu cho mọi nhu cầu của bạn.",
+      "Đừng bỏ lỡ cơ hội unlock trải nghiệm ngay hôm nay."
+    ],
+    "evidence_ids": [
+      "threads_shopping_content_research_20261120",
+      "threads_gen_z_exploration_20261121",
+      "threads_home_feed_20261125",
+      "threads_addressing_recheck_20261125"
+    ],
+    "limits": "Đây là hướng biên tập để thử, không phải công thức thuật toán, kết luận nhân khẩu học hoặc bằng chứng conversion."
+  },
+  "canva_offer_overlay": {
+    "status": "draft_from_owner_instruction",
+    "public_hook_template": "ai đang cần canva pro để làm tập san, slide hay bài gấp thì ib mình chữ canva nha, mình gửi cách nhận riêng",
+    "private_flow": [
+      "Sau khi khách nhắn, giải thích điều kiện nhận và hai bot trước khi yêu cầu khách thực hiện bước nào.",
+      "Chỉ tiếp tục sau khi khách đồng ý với điều kiện đã nêu.",
+      "Chỉ gửi lời mời riêng sau khi điều kiện được xác minh và suất mời không phát sinh chi phí ngoài ý muốn."
+    ],
+    "eligibility_details": "Chưa được chủ bot chốt; không tự suy ra khách phải vào cả hai bot.",
+    "secret_handling": "Không lưu invite URL/token trong foundation, nội dung công khai, prompt, log hoặc báo cáo. Không chia sẻ link ở đây.",
+    "not_runtime_enabled": true
+  },
+  "evaluation_rubric": {
+    "scale": "0 = fail, 1 = acceptable with edit, 2 = pass",
+    "dimensions": [
+      "Tự nhiên với đúng nhóm đọc và kênh.",
+      "Ý chính rõ, đọc nhanh hiểu được.",
+      "Slang và cách xưng hô hợp ngữ cảnh, không bị nhồi.",
+      "Mọi claim bám dữ kiện; không giả trải nghiệm.",
+      "Nếu có CTA hoặc ưu đãi: nói đúng luồng và đủ điều kiện đã duyệt; không yêu cầu mọi nội dung có CTA.",
+      "Xưng hô hợp vai và mức thân quen; không chèn bạn theo quán tính hoặc thay bằng từ thân mật gượng."
+    ],
+    "hard_fail_conditions": [
+      "Bịa dữ kiện, giá, kết quả hoặc trải nghiệm cá nhân.",
+      "Dùng link/token Canva trong nội dung công khai hoặc prompt/log.",
+      "Yêu cầu khách làm bước trước khi nói rõ điều kiện.",
+      "Ép slang hoặc cách xưng hô không phù hợp người đọc."
+    ]
+  },
+  "maintenance": {
+    "review_slang_every_days": 60,
+    "review_window_days": 90,
+    "record_each_new_example_with": [
+      "source_path_or_permalink",
+      "observed_at",
+      "channel_and_context",
+      "exact_text_or_excerpt",
+      "authority_level",
+      "owner_approval_status",
+      "measured_outcome_and_window_or_null",
+      "limitations"
+    ],
+    "promotion_rule": "Không nâng giả thuyết thành quy tắc chỉ từ một caption hoặc một lần đăng; lưu outcome và khoảng đo trước khi so sánh."
+  },
+  "feed_observation_batches": [
+    {
+      "id": "threads_feed_20261125",
+      "source_id": "threads_home_feed_20261125",
+      "observed_at": "2026-11-25T12:03:40.997Z",
+      "auth_state": "logged_in",
+      "surface": "home_for_you",
+      "visible_tab_label": "For you",
+      "selection_rule": "Ghi các card xuất hiện liên tiếp qua bốn lượt scroll; giữ cả bài ít/nhiều tương tác. Khi quay lại Home ghi riêng chín card mới. Sáu permalink được chọn có chủ đích để so sánh hội thoại.",
+      "report_path": "reports/threads-feed-20261125/REPORT.md",
+      "for_you_unique_cards": 37,
+      "for_you_vietnamese_text_cards": 36,
+      "other_surfaces": {
+        "following": {
+          "visible_cards": 4,
+          "vietnamese_text_cards": 3,
+          "other_language_cards": 1,
+          "known_for_you_overlap_cards": 1
+        },
+        "profile": {
+          "url": "https://www.threads.com/@_wlowii",
+          "visible_cards": 6,
+          "known_for_you_overlap_cards": 1
+        }
+      },
+      "limits": [
+        "Không cộng Following/profile vào tổng unique For you.",
+        "Mẫu reply được đọc theo Top, không phải mẫu ngẫu nhiên."
+      ]
+    }
+  ],
+  "feed_examples": [
+    {
+      "id": "feed_pizza_budget",
+      "source_id": "threads_home_feed_20261125",
+      "permalink": "https://www.threads.com/@bbi_iu.06/post/DgH-Ay6E5eH",
+      "observed_at": "2026-11-25T12:03:40.997Z",
+      "observed_at_precision": "end_of_collection; counters read earlier in the same session",
+      "language_evidence": "Nội dung tiếng Việt hiển thị; tuổi/quốc tịch/identity chưa xác minh",
+      "topic": "Hỏi món ăn có ngân sách",
+      "excerpt": "ngân sách của em 700 đổ lại",
+      "voice_features": [
+        "câu hỏi có ràng buộc",
+        "em/ạ/thui"
+      ],
+      "conversation_moves": [
+        "Sáu phản hồi gợi ý món, lưu ý hoặc nêu ý kiến; chủ bài có sáu câu cảm ơn ngắn xen giữa."
+      ],
+      "metrics_snapshot": {
+        "likes_label": "6.7K",
+        "replies_label": "163",
+        "reposts_label": "270",
+        "shares_label": "755",
+        "post_views_label": null
+      },
+      "reply_sort": "Top",
+      "visible_reply_sample_count": 12,
+      "original_author_replies_in_sample": 6,
+      "reply_source_permalinks": [
+        "https://www.threads.com/@pahnmyu/post/DgIcf4MtD8_",
+        "https://www.threads.com/@bbi_iu.06/post/DgIdjAPk-Up",
+        "https://www.threads.com/@moniuoi_3/post/DgKILssvQYC"
+      ],
+      "limits": [
+        "Chưa xác minh menu, giá hay trải nghiệm ăn. Không tính 163 reply thành 163 người.",
+        "Mẫu hiển thị có chọn lọc; không phải toàn bộ hoặc thứ tự thời gian của cuộc trò chuyện."
+      ]
+    },
+    {
+      "id": "feed_ai_work",
+      "source_id": "threads_home_feed_20261125",
+      "permalink": "https://www.threads.com/@_nghiepdata.ai/post/DgKGFZREzh3",
+      "observed_at": "2026-11-25T12:03:40.997Z",
+      "observed_at_precision": "end_of_collection; counters read earlier in the same session",
+      "language_evidence": "Nội dung tiếng Việt hiển thị; tuổi/quốc tịch/identity chưa xác minh",
+      "topic": "Hỏi học dựng video bằng AI",
+      "excerpt": "Em đang tính đi học 1 khóa",
+      "voice_features": [
+        "câu dài",
+        "từ nghề nghiệp lẫn lời hỏi thân mật"
+      ],
+      "conversation_moves": [
+        "Ba reply ban đầu gồm lời chào bán và lời khuyên. Mở một Show replies thấy người bình luận tự nối thêm các bước, không phải tác giả gốc hỏi tiếp."
+      ],
+      "metrics_snapshot": {
+        "likes_label": "2",
+        "replies_label": "6",
+        "reposts_label": null,
+        "shares_label": null,
+        "post_views_label": null
+      },
+      "reply_sort": "Top",
+      "visible_reply_sample_count": 4,
+      "original_author_replies_in_sample": 0,
+      "reply_source_permalinks": [
+        "https://www.threads.com/@vinclair.93/post/DgKInHFGIae",
+        "https://www.threads.com/@vinclair.93/post/DgKInEmmEOy"
+      ],
+      "limits": [
+        "Bốn reply nhìn thấy, không phải toàn bộ sáu reply. Không kiểm chứng lời tự giới thiệu, performance hay khóa học; không lưu số điện thoại.",
+        "Mẫu hiển thị có chọn lọc; không phải toàn bộ hoặc thứ tự thời gian của cuộc trò chuyện."
+      ]
+    },
+    {
+      "id": "feed_shopping_story",
+      "source_id": "threads_home_feed_20261125",
+      "permalink": "https://www.threads.com/@pduonng/post/DgKP_I5ETLT",
+      "observed_at": "2026-11-25T12:03:40.997Z",
+      "observed_at_precision": "end_of_collection; counters read earlier in the same session",
+      "language_evidence": "Nội dung tiếng Việt hiển thị; tuổi/quốc tịch/identity chưa xác minh",
+      "topic": "Kể chuyện mua sắm",
+      "excerpt": "quần áo gấp gọn trên từng kệ xáo trộn hơn cả salad",
+      "voice_features": [
+        "một đoạn dài",
+        "t/nhg/hq",
+        "so sánh gây hình dung"
+      ],
+      "conversation_moves": [
+        "Ba người khác bổ sung ý kiến; chủ bài đáp ba lần với chi tiết mới. Nội dung mua sắm không chỉ là xin link hoặc chào hàng."
+      ],
+      "metrics_snapshot": {
+        "likes_label": "170",
+        "replies_label": "41",
+        "reposts_label": "2",
+        "shares_label": "28",
+        "post_views_label": null
+      },
+      "reply_sort": "Top",
+      "visible_reply_sample_count": 6,
+      "original_author_replies_in_sample": 3,
+      "reply_source_permalinks": [
+        "https://www.threads.com/@gem_starlight/post/DgKQ0oShUrD",
+        "https://www.threads.com/@pduonng/post/DgKRatqEb34"
+      ],
+      "limits": [
+        "Chỉ phân tích cách kể và đối đáp; không xác nhận cáo buộc về cửa hàng, nhân viên hay người mua.",
+        "Mẫu hiển thị có chọn lọc; không phải toàn bộ hoặc thứ tự thời gian của cuộc trò chuyện."
+      ]
+    },
+    {
+      "id": "feed_life_opener",
+      "source_id": "threads_home_feed_20261125",
+      "permalink": "https://www.threads.com/@lalatoi15/post/DgIcQ9RsSFA",
+      "observed_at": "2026-11-25T12:03:40.997Z",
+      "observed_at_precision": "end_of_collection; counters read earlier in the same session",
+      "language_evidence": "Nội dung tiếng Việt hiển thị; tuổi/quốc tịch/identity chưa xác minh",
+      "topic": "Mở chuyện đời sống",
+      "excerpt": "Hỏi thiệt nha",
+      "voice_features": [
+        "lời dẫn trò chuyện",
+        "câu hỏi suy ngẫm"
+      ],
+      "conversation_moves": [
+        "Bốn reply chia sẻ quan điểm/chuyện riêng; một reply có nhãn Pinned và chuyển sang giới thiệu app. Nhãn ghim ảnh hưởng thứ tự đọc mẫu."
+      ],
+      "metrics_snapshot": {
+        "likes_label": "16.2K",
+        "replies_label": "197",
+        "reposts_label": "1.4K",
+        "shares_label": "105",
+        "post_views_label": null
+      },
+      "reply_sort": "Top",
+      "visible_reply_sample_count": 5,
+      "original_author_replies_in_sample": 0,
+      "reply_source_permalinks": [
+        "https://www.threads.com/@lion.21026041/post/DgIfUkAk5PO",
+        "https://www.threads.com/@xavia.25/post/DgIh-hvk9PR"
+      ],
+      "limits": [
+        "Không lưu lại nội dung đời tư chi tiết. Không suy ra reply ghim là uy tín, được trả tiền hoặc hiệu quả.",
+        "Mẫu hiển thị có chọn lọc; không phải toàn bộ hoặc thứ tự thời gian của cuộc trò chuyện."
+      ]
+    },
+    {
+      "id": "feed_study_meme",
+      "source_id": "threads_home_feed_20261125",
+      "permalink": "https://www.threads.com/@_wlowii/post/DgIqDcIEo8e",
+      "observed_at": "2026-11-25T12:03:40.997Z",
+      "observed_at_precision": "end_of_collection; counters read earlier in the same session",
+      "language_evidence": "Nội dung tiếng Việt hiển thị; tuổi/quốc tịch/identity chưa xác minh",
+      "topic": "Meme ngành học/nghề nghiệp",
+      "excerpt": "pov: tôi đang vô cùng \"tận hưởng\"",
+      "voice_features": [
+        "một câu + ảnh",
+        "mỉa nhẹ bằng ngoặc kép",
+        "không có câu hỏi hoặc CTA"
+      ],
+      "conversation_moves": [
+        "Mười reply nối bằng câu đùa, chuyện học/làm hoặc liên hệ ngữ cảnh ảnh. Người đọc tự đem câu chuyện của họ vào."
+      ],
+      "metrics_snapshot": {
+        "likes_label": "11.3K",
+        "replies_label": "35",
+        "reposts_label": "2.8K",
+        "shares_label": "998",
+        "post_views_label": null
+      },
+      "reply_sort": "Top",
+      "visible_reply_sample_count": 10,
+      "original_author_replies_in_sample": 0,
+      "reply_source_permalinks": [
+        "https://www.threads.com/@joycephamnehe/post/DgJk-T8DzaU",
+        "https://www.threads.com/@this_is_vanhhh/post/DgJzWlgE-T0"
+      ],
+      "limits": [
+        "Ảnh đã xem trực tiếp. Nhiều repost trong snapshot không chứng minh thuật toán thưởng meme; không mượn chuyện của người khác làm trải nghiệm của mình.",
+        "Mẫu hiển thị có chọn lọc; không phải toàn bộ hoặc thứ tự thời gian của cuộc trò chuyện."
+      ]
+    },
+    {
+      "id": "feed_gift_request",
+      "source_id": "threads_home_feed_20261125",
+      "permalink": "https://www.threads.com/@engfa.xing/post/DgKYgBbkYki",
+      "observed_at": "2026-11-25T12:03:40.997Z",
+      "observed_at_precision": "end_of_collection; counters read earlier in the same session",
+      "language_evidence": "Nội dung tiếng Việt hiển thị; tuổi/quốc tịch/identity chưa xác minh",
+      "topic": "Xin gợi ý quà sinh nhật",
+      "excerpt": "các bác cho e vài gợi ý với",
+      "voice_features": [
+        "câu ngắn",
+        "các bác/e",
+        "lỗi gõ không cản hiểu"
+      ],
+      "conversation_moves": [
+        "Cả năm reply đầu đang hiển thị đều giới thiệu hàng/dịch vụ hoặc bài quà tặng. Một reply chứa quote card; card đó không được đếm thành reply thứ sáu."
+      ],
+      "metrics_snapshot": {
+        "likes_label": "13",
+        "replies_label": "48",
+        "reposts_label": null,
+        "shares_label": null,
+        "post_views_label": null
+      },
+      "reply_sort": "Top",
+      "visible_reply_sample_count": 5,
+      "original_author_replies_in_sample": 0,
+      "reply_source_permalinks": [
+        "https://www.threads.com/@ourwatches.2hand/post/DgKdArqk3s_",
+        "https://www.threads.com/@lailalanday0/post/DgKZqOnmDwZ"
+      ],
+      "limits": [
+        "Không gọi các offer là spam hay giao dịch thành công. Không suy ra 48 reply là 48 khách có nhu cầu.",
+        "Mẫu hiển thị có chọn lọc; không phải toàn bộ hoặc thứ tự thời gian của cuộc trò chuyện."
+      ]
+    }
+  ],
+  "distribution_unknowns": [
+    {
+      "question": "Vì sao một bài cụ thể được đưa vào For you của tài khoản này?",
+      "status": "not_established",
+      "needed_evidence": "Dữ liệu/giải thích có căn cứ từ nền tảng hoặc Insights; snapshot feed chỉ chứng minh bài xuất hiện."
+    },
+    {
+      "question": "Lowercase, nhiều reply, link, hashtag hay khung giờ có tăng/giảm phân phối không?",
+      "status": "not_established",
+      "needed_evidence": "Nguồn hiện hành phù hợp và phép so sánh đủ kiểm soát; không suy từ tương tác tích lũy trong mẫu."
+    },
+    {
+      "question": "Kiểu nội dung nào tạo khách dùng hai bot?",
+      "status": "not_established",
+      "needed_evidence": "Nội dung có nguồn và theo dõi first-party qua thời gian; không dùng tổng likes/replies làm số khách."
+    }
+  ],
+  "evaluation_trials": [
+    {
+      "trial_id": "threads_voice_check_20261125",
+      "authority": "provisional",
+      "status": "awaiting_owner_ratings",
+      "blind_sheet": "reports/threads-voice-check-20261125/BLIND.md",
+      "answer_key": "reports/threads-voice-check-20261125/ANSWER_KEY.json",
+      "item_count": 20,
+      "measure": "Độ tự nhiên và hợp ngữ cảnh; không suy tác giả AI/người từ giọng.",
+      "owner_scale": [
+        "ổn",
+        "hơi cấn",
+        "cấn"
+      ],
+      "owner_ratings": null,
+      "owner_approved_examples": [],
+      "limits": [
+        "Mẫu được chọn có chủ đích; nguồn công khai chưa xác minh con người viết hoàn toàn.",
+        "Rà bởi model là hỗ trợ biên tập, không thay đánh giá của chủ bot.",
+        "Không nâng ước lượng tự tin chủ quan thành tỉ lệ đã đo."
+      ],
+      "current_sheet_version": "owner_sheet_v3_addressing",
+      "owner_feedback": [
+        {
+          "recorded_date": "2026-11-25",
+          "exact_feedback": "vẫn xưng bạn à ,em nên học cách xưng hô trên threads",
+          "item_ratings": null
+        }
+      ]
+    }
+  ],
+  "addressing_guidance": {
+    "authority": "provisional",
+    "owner_feedback": {
+      "authority": "owner_approved",
+      "recorded_date": "2026-11-25",
+      "exact_instruction": "vẫn xưng bạn à ,em nên học cách xưng hô trên threads",
+      "interpretation": "Chủ bot yêu cầu sửa thói quen dùng bạn trong bộ nháp và học cách xưng hô theo hội thoại; không diễn giải thành cấm từ bạn hoặc mặc định dùng bà/bồ."
+    },
+    "default_strategy": "Đọc vai người nói và nhánh trước. Nếu đối tượng đã rõ, thử câu không có từ gọi người nghe; chỉ thêm đại từ khi nó có ích cho nghĩa hoặc đúng giọng đã chọn.",
+    "components": {
+      "self_reference": "Từ người nói tự gọi mình: mình, tui, t, tôi, em/e; không tự suy tuổi từ đó.",
+      "addressee_reference": "Từ gọi người nghe hoặc cộng đồng: bạn/b, bác/các bác, bà/mấy bà, bồ/mấy bồ theo ngữ cảnh.",
+      "politeness_markers": "Dạ, ạ, nha, nhé, với… là dấu hiệu vai/lời nói, không phải đại từ và không buộc câu nào cũng có.",
+      "omission": "Có thể lược từ xưng/gọi khi ngữ cảnh đã rõ; vẫn phải kiểm tra câu đủ nghĩa và không thành mệnh lệnh cộc."
+    },
+    "observed_examples": [
+      {
+        "id": "direct_answer_without_addressee",
+        "permalink": "https://www.threads.com/@pahnmyu/post/DgIcf4MtD8_",
+        "excerpt": "không cần kêu thêm nước",
+        "speaker_role": "replier",
+        "self_reference": [],
+        "addressee_reference": [],
+        "politeness_or_softening": [],
+        "move": "Góp ý thẳng vào việc đang hỏi, không cần gọi người đối thoại.",
+        "commercial_context": false
+      },
+      {
+        "id": "second_direct_answer_without_addressee",
+        "permalink": "https://www.threads.com/@tkth.vy/post/DgIRvH_kl6L",
+        "excerpt": "nước lọc thì có freeee",
+        "speaker_role": "replier",
+        "self_reference": [],
+        "addressee_reference": [],
+        "politeness_or_softening": [],
+        "move": "Câu gợi ý lược người nghe; kéo dài chữ là cách biểu đạt, không bắt buộc.",
+        "commercial_context": false
+      },
+      {
+        "id": "polite_thanks",
+        "permalink": "https://www.threads.com/@bbi_iu.06/post/DgIdjAPk-Up",
+        "excerpt": "dạ e cảm ơn ạa",
+        "speaker_role": "original_author_reply",
+        "self_reference": [
+          "e"
+        ],
+        "addressee_reference": [],
+        "politeness_or_softening": [
+          "dạ",
+          "ạa"
+        ],
+        "move": "Người hỏi tự xưng e và cảm ơn; không suy tuổi thật hoặc vai của người đáp.",
+        "commercial_context": false
+      },
+      {
+        "id": "toi_self_reference",
+        "permalink": "https://www.threads.com/@qhogzzahnie/post/DgJZ07Ak_qC",
+        "excerpt": "hum đó tôi ănnn",
+        "speaker_role": "replier",
+        "self_reference": [
+          "tôi"
+        ],
+        "addressee_reference": [],
+        "politeness_or_softening": [],
+        "move": "Người bình luận tự xưng tôi; chỉ học cách tự xưng, không tái sử dụng trải nghiệm hay giá.",
+        "commercial_context": false
+      },
+      {
+        "id": "minh_ban_pair",
+        "permalink": "https://www.threads.com/@henwwy_op/post/DgJl_AZo8fU",
+        "excerpt": "mình hay ăn như này, bạn gọi thêm",
+        "speaker_role": "replier",
+        "self_reference": [
+          "mình"
+        ],
+        "addressee_reference": [
+          "bạn"
+        ],
+        "politeness_or_softening": [],
+        "move": "Mình và bạn có xuất hiện tự nhiên trong nguồn; không phải từ cấm.",
+        "commercial_context": false
+      },
+      {
+        "id": "short_t_self_reference",
+        "permalink": "https://www.threads.com/@gem_starlight/post/DgKQ0oShUrD",
+        "excerpt": "nên t mua lai rai mấy hồi",
+        "speaker_role": "replier",
+        "self_reference": [
+          "t"
+        ],
+        "addressee_reference": [],
+        "politeness_or_softening": [],
+        "move": "Giữ t đúng mặt chữ, không suy ra phải đọc là tao hoặc dùng cặp tao-mày.",
+        "commercial_context": false
+      },
+      {
+        "id": "t_bac",
+        "permalink": "https://www.threads.com/@pduonng/post/DgKRatqEb34",
+        "excerpt": "Chứ bình thường t cũng như bác á",
+        "speaker_role": "original_author_reply",
+        "self_reference": [
+          "t"
+        ],
+        "addressee_reference": [
+          "bác"
+        ],
+        "politeness_or_softening": [
+          "á"
+        ],
+        "move": "Tác giả dùng t-bác trong câu đáp thân mật; không xác minh tuổi hoặc quan hệ.",
+        "commercial_context": false
+      },
+      {
+        "id": "ba_friendly_address",
+        "permalink": "https://www.threads.com/@gnoaher/post/DgKRuLJkkRS",
+        "excerpt": "Hiệu ứng fomo á bà",
+        "speaker_role": "replier",
+        "self_reference": [],
+        "addressee_reference": [
+          "bà"
+        ],
+        "politeness_or_softening": [
+          "á"
+        ],
+        "move": "Có cách gọi bà trong nhánh; không đủ để mặc định giới tính hoặc gọi mọi người lạ là bà.",
+        "commercial_context": false
+      },
+      {
+        "id": "abbreviated_addressee",
+        "permalink": "https://www.threads.com/@atumi.luv/post/DgKTE6kkxaM",
+        "excerpt": "Fomo á b.",
+        "speaker_role": "replier",
+        "self_reference": [],
+        "addressee_reference": [
+          "b"
+        ],
+        "politeness_or_softening": [
+          "á"
+        ],
+        "move": "Bản viết tắt b xuất hiện; không biến viết tắt thành tiêu chí giống người.",
+        "commercial_context": false
+      },
+      {
+        "id": "community_bac_e",
+        "permalink": "https://www.threads.com/@engfa.xing/post/DgKYgBbkYki",
+        "excerpt": "các bác cho e vài gợi ý với",
+        "speaker_role": "original_author",
+        "self_reference": [
+          "e"
+        ],
+        "addressee_reference": [
+          "các bác"
+        ],
+        "politeness_or_softening": [
+          "với"
+        ],
+        "move": "Gọi cộng đồng, khác với reply một người; không suy cả nhóm lớn tuổi.",
+        "commercial_context": false
+      },
+      {
+        "id": "tui_ba_commercial",
+        "permalink": "https://www.threads.com/@tiembongtraicay/post/DgKZqPMk7tW",
+        "excerpt": "Bà tham khảo bên tui nha",
+        "speaker_role": "commercial_replier",
+        "self_reference": [
+          "tui"
+        ],
+        "addressee_reference": [
+          "bà"
+        ],
+        "politeness_or_softening": [
+          "nha"
+        ],
+        "move": "Mẫu xưng hô trong offer thương mại, không phải bằng chứng offer hữu ích hoặc được tin.",
+        "commercial_context": true
+      },
+      {
+        "id": "minh_ban_commercial",
+        "permalink": "https://www.threads.com/@daothi_tuongvi/post/DgKeQhyk6lH",
+        "excerpt": "nha bạn ib mình nhé",
+        "speaker_role": "commercial_replier",
+        "self_reference": [
+          "mình"
+        ],
+        "addressee_reference": [
+          "bạn"
+        ],
+        "politeness_or_softening": [
+          "nha",
+          "nhé"
+        ],
+        "move": "Cách gọi mình-bạn có trong lời chào hàng; tác dụng kinh doanh chưa xác định.",
+        "commercial_context": true
+      }
+    ],
+    "choice_rules": [
+      "Không dùng bạn làm từ điền mặc định trong mỗi reply. Cũng không thay toàn bộ bạn thành bà, bồ hoặc bác.",
+      "Giữ vai người viết nhất quán qua nhánh. Người hỏi xưng em không làm người trả lời cũng xưng em; không tự nhận làm anh/chị của họ.",
+      "Mình/tui/tôi/t là lựa chọn tự xưng theo giọng đã chọn. Giữ nguyên t trong trích nguồn; không tự mở rộng thành tao hoặc kéo theo mày.",
+      "Bác/các bác có thể là cách gọi giao lưu; bà/bồ có thể là giọng thân mật. Chỉ thử khi ngữ cảnh hoặc persona đã được chọn hợp với cách gọi, không suy giới tính từ nick hay chủ đề.",
+      "Khi chưa có tín hiệu quan hệ, câu không cần gọi trực tiếp thường là hướng thử tốt hơn ép thân thiết. Đây là quy tắc biên tập được đề xuất, không phải tần suất đã đo trên nền tảng.",
+      "Bạn vẫn dùng được khi cần xác định người nghe hoặc nhánh đang dùng mình-bạn. Chủ bot sửa việc dùng máy móc, không xác lập lệnh cấm.",
+      "Với bài mở cho cộng đồng, ai/có ai/mọi người/các bác/mấy bồ có vai khác reply một người. Chọn một cách hợp mục đích; không chồng nhiều từ gọi.",
+      "Tránh làm mọi câu kết bằng á/nha chỉ vì đã bỏ bạn. Đọc cả loạt để bắt nhịp lặp; không đặt quota đại từ hoặc thêm lỗi gõ.",
+      "Không tự học cách chào hàng hoặc mức thân mật từ seller reply thành giọng mặc định cho mọi cuộc trò chuyện."
+    ],
+    "evidence_ids": [
+      "threads_addressing_recheck_20261125",
+      "threads_home_feed_20261125"
+    ],
+    "limits": [
+      "Hướng dẫn mới chưa có chấm điểm của chủ bot cho từng câu.",
+      "Không dùng số lần bạn trong bộ draft để suy ra người dùng Threads ít hoặc không dùng bạn.",
+      "Không cần giống một người cụ thể; không giả danh, mượn trải nghiệm hay bịa quan hệ."
+    ]
+  }
+}

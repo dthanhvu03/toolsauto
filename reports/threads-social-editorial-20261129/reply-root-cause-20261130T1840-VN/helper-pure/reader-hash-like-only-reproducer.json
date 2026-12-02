@@ -1,0 +1,13 @@
+{
+  "mode": "Pure causal diagnostic with real saved model receipt and two reconstructed dataclass reader snapshots; only likes differs; no browser/network/model/production writes",
+  "limitation": "Does not prove historical approved actions changed likes; original reader snapshot metadata is not persisted in their receipts.",
+  "base_receipt_valid": true,
+  "like_plus_one_receipt_valid": false,
+  "model_material_equal": true,
+  "reader_hash_equal": false,
+  "before_reader_hash": "1f56f235b301393a0d509415a820704208745b76ac7aadec081bfce6e9df8596",
+  "after_reader_hash": "6681b053603c3a092289730cf6c58a83b60c224ce223a378f23a88641e77b3b5",
+  "root_text_equal": true,
+  "parent_id_equal": true,
+  "applicability_correction": "Excluded as an actual current reader cause: thread_context_from_payloads builds ScannedPost at browser406-409 without engagement counts, so real reader likes/replies/followers remain0. This synthetic dataclass API effect is not reachable by changed live engagement counts in current reader."
+}

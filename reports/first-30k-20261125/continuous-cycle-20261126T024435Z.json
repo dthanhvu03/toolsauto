@@ -1,0 +1,117 @@
+{
+  "plan": "PLAN-194",
+  "trigger": "owner_continuation",
+  "started_at": "2026-11-26T02:30:55Z",
+  "cycle_result": "store_only_30k_one_hour_goal_registered_and_feasibility_baseline_verified",
+  "status_snapshot": {
+    "at": "2026-11-26T02:36:54.233111+00:00",
+    "status": "blocked",
+    "blocked": [
+      "campaign_spacing"
+    ],
+    "public_action_allowed": false,
+    "research_allowed": true,
+    "readonly_metrics_allowed": true,
+    "campaign_actions_24h": 2,
+    "campaign_cap_24h": 3,
+    "next_spacing_eligible_at": "2026-11-26T02:53:15.484000+00:00",
+    "campaign_attempts": 2,
+    "runtime": {
+      "checks": {
+        "growth_disabled": true,
+        "old_agents_stopped": true,
+        "account_active": true,
+        "role_enabled": true,
+        "profile_unlocked": true,
+        "outside_quiet_hours": true,
+        "hour_quota": true,
+        "day_quota": true,
+        "configured_spacing": true
+      },
+      "blocked": [],
+      "posts_last_hour": 1,
+      "posts_last_24h": 2,
+      "author_cooldown_days": 14
+    },
+    "realized_net_vnd": null,
+    "note": "Readiness is not revenue; target remains pending until attributable settled receipts and all costs are verified."
+  },
+  "metrics_snapshot": {
+    "at": "2026-11-26T02:36:54.324960+00:00",
+    "source": "p30k_cb_20261125",
+    "cashbot": {
+      "source_customers": 0,
+      "created_links": 0,
+      "recorded_non_rejected_orders": 0,
+      "orders_with_approved_or_settled_conversion": 0
+    },
+    "store": {
+      "customers": 158,
+      "delivered_orders_7d": 8,
+      "paid_promotion": "held_by_policy"
+    },
+    "realized_net_vnd": null,
+    "errors": [],
+    "notes": [
+      "Source is first-touch/new users only and now shared across the campaign, not per-post or causal attribution.",
+      "Historical balances/topups/pending commissions are not new profit; no settled campaign net is inferred."
+    ]
+  },
+  "public_actions": 0,
+  "claims": 0,
+  "goal": {
+    "id": "store30k_1h_20261126T023055Z",
+    "file": "store-hour-goal-20261126T023055Z.json",
+    "target_vnd": 30000,
+    "business": "AI Pass Store",
+    "metric": "new_paid_delivered_order_contribution_vnd",
+    "started_at": "2026-11-26T02:30:55Z",
+    "deadline_at": "2026-11-26T03:30:55Z",
+    "window_reset": false,
+    "native_goal_status": "active",
+    "baseline_file": "store-hour-baseline-20261126T023055Z.json",
+    "baseline_sha256": "5a4bd3f95a6867f9df92ab780c32c9cd6f2f0336bd4f6632f00517a653076fbf",
+    "baseline_observed_at": "2026-11-26T02:42:04.878718+00:00",
+    "recorded_new_paid_delivered_orders": 0,
+    "verified_contribution_vnd": null,
+    "achieved": false
+  },
+  "feasibility": {
+    "cached_vendor_balance_vnd": 92309,
+    "conditional_catalog_spread_vnd": 9180,
+    "conditional_vendor_cost_vnd": 92120,
+    "conditional_sales_vnd": 101300,
+    "local_stock_units": 0,
+    "spread_is_not_actual_profit": true,
+    "extra_funding_or_vendor_purchase_authorized": false,
+    "store_sales_hold_preserved": true,
+    "actual_cost_provenance_required": true
+  },
+  "execution": {
+    "two_codex_read_only_audits": true,
+    "primary_recalculated_capacity": true,
+    "sql_null_source_semantics_corrected_before_baseline_freeze": true,
+    "db_mutations": 0,
+    "vendor_http_calls": 0,
+    "public_actions": 0,
+    "customer_messages": 0,
+    "application_source_changes": false
+  },
+  "configuration": {
+    "automation_id": "plan-194-cashbot-acquisition",
+    "status": "ACTIVE",
+    "rrule": "FREQ=MINUTELY;INTERVAL=5",
+    "same_thread": true,
+    "prompt_exact_match": true,
+    "prompt_sha256": "07c7e7e517a27495a98812c871318c0d2516b22ba0e2f8056eeec38d0cbad0de",
+    "native_explicit_goal_registered": true,
+    "prior_two_bot_net_goal_kept_separate": true
+  },
+  "next_work": {
+    "priority": "Store-only fixed-hour goal; preserve readiness hold and no extra money permissions; inspect eligible new orders/real demand and exact cost/payment evidence when it exists.",
+    "deadline_behavior": "At or after03:30:55Z assess only fixed window and notify once achieved/not_achieved/unverifiable;never reset deadline/count later orders.",
+    "do_not_use_activity_or_cashbot_as_store_profit": true,
+    "blocker_requires_scope_or_external_state_change": "Current held sales readiness and insufficient conditional catalog capacity; no autonomous topup/price/payment change."
+  },
+  "finished_at": "2026-11-26T02:44:35.635Z"
+}

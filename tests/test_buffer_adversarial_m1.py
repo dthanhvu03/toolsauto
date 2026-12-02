@@ -610,10 +610,10 @@ def test_adapter_publish_handles_extreme_auto_comment_text(monkeypatch):
 
     assert result.ok is True
     assert result.external_post_id == "adv_job_post_01"
-    assert result.details["firstComment"] == extreme_comment
+    assert result.details["firstComment"] is None
 
     kwargs = client.create_post.call_args.kwargs
-    assert kwargs["first_comment"] == extreme_comment
+    assert kwargs["first_comment"] is None
 
 
 # ════════════════════════════════════════════════════════════════════════════

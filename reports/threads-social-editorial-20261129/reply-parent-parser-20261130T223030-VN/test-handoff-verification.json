@@ -1,0 +1,8 @@
+{
+  "appended_integration_cases": 2,
+  "test_file_lines": 811,
+  "browser_still_before": false,
+  "browser_sha256": "42ba56f2db1d42a88613b4cbb49b07200c4e5af7d347f271c66a29339d82a97b",
+  "ruff_exit": 0,
+  "ruff_output": "All checks passed!\n"
+}

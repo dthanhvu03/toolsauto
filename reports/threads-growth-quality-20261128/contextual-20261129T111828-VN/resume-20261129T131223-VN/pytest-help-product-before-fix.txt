@@ -1,0 +1,37 @@
+COMMAND=venv/bin/python -B reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py tests/test_threads_growth.py -q -p no:cacheprovider --tb=short -k contextual_help_copy_keeps_the_receipt_product or contextual_help_wrong_product_edit_is_held_at_sender
+FF.....FF                                                                [100%]
+=================================== FAILURES ===================================
+____ test_contextual_help_copy_keeps_the_receipt_product[muse-CapCut-False] ____
+tests/test_threads_growth.py:3464: in test_contextual_help_copy_keeps_the_receipt_product
+    assert contextual.copy_check(decision, reply).eligible is allowed
+E   AssertionError: assert True is False
+E    +  where True = OpportunityDecision(eligible=True, reason='qualified_reply', lane='help_first').eligible
+E    +    where OpportunityDecision(eligible=True, reason='qualified_reply', lane='help_first') = <function copy_check at 0x7492de8a7b00>(ContextDecision(decision='help', target_bot=<TargetBot.AI_STORE: 'ai_store'>, product='muse', is_seller=False, need='T...?',), missing_info=(), reason='Có nhu cầu cụ thể trong bài', reply_goal='Trả lời đúng nhu cầu trong phạm vi', score=90), 'Bạn đang dùng CapCut trên thiết bị nào và màn hình đang báo lỗi gì vậy?')
+E    +      where <function copy_check at 0x7492de8a7b00> = contextual.copy_check
+___ test_contextual_help_copy_keeps_the_receipt_product[gemini-CapCut-False] ___
+tests/test_threads_growth.py:3464: in test_contextual_help_copy_keeps_the_receipt_product
+    assert contextual.copy_check(decision, reply).eligible is allowed
+E   AssertionError: assert True is False
+E    +  where True = OpportunityDecision(eligible=True, reason='qualified_reply', lane='help_first').eligible
+E    +    where OpportunityDecision(eligible=True, reason='qualified_reply', lane='help_first') = <function copy_check at 0x7492de8a7b00>(ContextDecision(decision='help', target_bot=<TargetBot.AI_STORE: 'ai_store'>, product='gemini', is_seller=False, need=...?',), missing_info=(), reason='Có nhu cầu cụ thể trong bài', reply_goal='Trả lời đúng nhu cầu trong phạm vi', score=90), 'Bạn đang dùng CapCut trên thiết bị nào và màn hình đang báo lỗi gì vậy?')
+E    +      where <function copy_check at 0x7492de8a7b00> = contextual.copy_check
+_______ test_contextual_help_wrong_product_edit_is_held_at_sender[muse] ________
+tests/test_threads_growth.py:3487: in test_contextual_help_wrong_product_edit_is_held_at_sender
+    assert report.posted == 0 and fake.replies == [] and row["status"] == "approved"
+E   AssertionError: assert (1 == 0)
+E    +  where 1 = CycleReport(scanned=0, ingested=0, auto=0, pending=0, posted=1, failed=0, quota_note='', errors=[], posted_items=[{'id...er_replies_sent=0, help_replies_sent=1, keyword_stats={'kw': {'found': 0, 'qualified': 0, 'ingested': 0, 'posted': 1}}).posted
+______ test_contextual_help_wrong_product_edit_is_held_at_sender[gemini] _______
+tests/test_threads_growth.py:3487: in test_contextual_help_wrong_product_edit_is_held_at_sender
+    assert report.posted == 0 and fake.replies == [] and row["status"] == "approved"
+E   AssertionError: assert (1 == 0)
+E    +  where 1 = CycleReport(scanned=0, ingested=0, auto=0, pending=0, posted=1, failed=0, quota_note='', errors=[], posted_items=[{'id...er_replies_sent=0, help_replies_sent=1, keyword_stats={'kw': {'found': 0, 'qualified': 0, 'ingested': 0, 'posted': 1}}).posted
+=========================== short test summary info ============================
+FAILED tests/test_threads_growth.py::test_contextual_help_copy_keeps_the_receipt_product[muse-CapCut-False]
+FAILED tests/test_threads_growth.py::test_contextual_help_copy_keeps_the_receipt_product[gemini-CapCut-False]
+FAILED tests/test_threads_growth.py::test_contextual_help_wrong_product_edit_is_held_at_sender[muse]
+FAILED tests/test_threads_growth.py::test_contextual_help_wrong_product_edit_is_held_at_sender[gemini]
+4 failed, 5 passed, 333 deselected in 4.66s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1
+
+EXIT=1

@@ -1,0 +1,117 @@
+{
+  "command": [
+    "/home/vu/toolsauto/venv/bin/python",
+    "-B",
+    "reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py",
+    "tests/test_threads_growth.py",
+    "tests/test_customer_acquisition.py",
+    "tests/test_customer_agent_runtime.py",
+    "tests/test_threads_social_policy.py",
+    "tests/test_threads_social_storage.py",
+    "tests/test_threads_context_reader.py",
+    "tests/test_threads_conversation.py",
+    "tests/test_threads_editorial.py",
+    "tests/test_threads_public_actions.py",
+    "tests/test_threads_social_config.py",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--tb=short",
+    "--junitxml=/home/vu/toolsauto/reports/threads-social-editorial-20261129/activation-20261129T234121-VN/autopublish/pytest-final.xml"
+  ],
+  "pytest_exit": 1,
+  "modules": {
+    "tests.test_threads_growth": {
+      "passed": 386,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests.test_customer_acquisition": {
+      "passed": 140,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests.test_customer_agent_runtime": {
+      "passed": 8,
+      "failed": 3,
+      "skipped": 0
+    },
+    "tests.test_threads_social_policy": {
+      "passed": 87,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests.test_threads_social_storage": {
+      "passed": 85,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests.test_threads_context_reader": {
+      "passed": 61,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests.test_threads_conversation": {
+      "passed": 65,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests.test_threads_editorial": {
+      "passed": 34,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests.test_threads_public_actions": {
+      "passed": 97,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests.test_threads_social_config": {
+      "passed": 74,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "failures": [
+    "tests.test_customer_agent_runtime::test_scan_stops_after_two_consecutive_page_errors_and_closes_browser",
+    "tests.test_customer_agent_runtime::test_queue_reaches_eligible_row_after_hold_and_does_not_mutate_held_rows",
+    "tests.test_customer_agent_runtime::test_help_reply_without_legacy_metadata_never_gets_sales_link"
+  ],
+  "baseline_failures_match": true,
+  "socket_attempts": 0,
+  "static": {
+    "ast": "2 passed",
+    "ruff": {
+      "command": [
+        "/home/vu/toolsauto/venv/bin/ruff",
+        "check",
+        "app/features/threads/growth/worker.py",
+        "tests/test_threads_growth.py"
+      ],
+      "exit": 0,
+      "output": "All checks passed!\n"
+    },
+    "diff_check": {
+      "command": [
+        "git",
+        "diff",
+        "--check",
+        "--",
+        "app/features/threads/growth/worker.py",
+        "tests/test_threads_growth.py"
+      ],
+      "exit": 0,
+      "output": ""
+    }
+  },
+  "release_hashes": {
+    "app/features/threads/growth/worker.py": "dc99df20a4af07365d416e619bb31e36948a1d3dbc4bf8d59f9f44b905b83878",
+    "tests/test_threads_growth.py": "cbfae1f83c816a1a92d981c3b4a860adc0b424fd3da6fbf542a715e9458817d8"
+  },
+  "release_ready": true,
+  "independent_review": {
+    "reviewer": "Codex helper /root/unconfirmed_evidence",
+    "result": "No remaining blocker found in autopublish delta",
+    "kind": "read-only software review, not Claude/Antigravity sign-off"
+  }
+}

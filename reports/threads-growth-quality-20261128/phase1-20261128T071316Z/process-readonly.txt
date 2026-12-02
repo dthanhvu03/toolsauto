@@ -1,0 +1,6 @@
+OBSERVED_AT=2026-11-28 14:19:57 VN
+2469579 Sat Nov 28 06:29:53 2026 python
+your 131072x1 screen size is bogus. expect trouble
+GROWTH_MODULE_MATCH=False
+No process reload/restart/stop command was issued.
+READBACK_RELEVANT_ARGV=["/home/vu/toolsauto/app/features/threads/growth/worker.py"]

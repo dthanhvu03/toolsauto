@@ -1,0 +1,46 @@
+import ast
+import difflib
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+
+proof = Path('reports/first-30k-20261125/catalog-acquisition-20261127')
+baseline = json.loads((proof / 'baseline.json').read_text())
+files = list(baseline)[:3]
+result = subprocess.run(['venv/bin/ruff','check','--no-cache',*files], text=True, capture_output=True)
+output = result.stdout + result.stderr
+(proof / 'lint-output.txt').write_text(output)
+print(output)
+if result.returncode:
+    raise SystemExit(result.returncode)
+patches = []
+for name in files:
+    path = Path(name)
+    before = (proof / (path.name + '.baseline')).read_text(encoding='utf-8')
+    after = path.read_text(encoding='utf-8')
+    ast.parse(after)
+    patches.extend(difflib.unified_diff(before.splitlines(True), after.splitlines(True), fromfile=name+'.before', tofile=name))
+    for line in after.splitlines():
+        assert line == line.rstrip(), 'Trailing whitespace: ' + name
+(proof / 'scoped-source.diff').write_text(''.join(patches), encoding='utf-8')
+before_shift = ast.parse((proof / 'morning_shift.py.baseline').read_text())
+after_shift = ast.parse(Path(files[0]).read_text())
+old_functions = {n.name: ast.dump(n) for n in before_shift.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+new_functions = {n.name: ast.dump(n) for n in after_shift.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+unchanged = [name for name in old_functions if name != 'choose_queries']
+assert all(old_functions[name] == new_functions[name] for name in unchanged)
+assert set(new_functions) - set(old_functions) == {'_catalog_queries', '_query_key'}
+before_agents = ast.parse((proof / 'morning_agents.py.baseline').read_text())
+after_agents = ast.parse(Path(files[1]).read_text())
+old_agents = {n.name: ast.dump(n) for n in before_agents.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+new_agents = {n.name: ast.dump(n) for n in after_agents.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+assert all(old_agents[name] == new_agents[name] for name in old_agents if name != 'ActionAgent')
+assert set(old_agents) == set(new_agents)
+for name in list(baseline)[3:]:
+    assert hashlib.sha256(Path(name).read_bytes()).hexdigest() == baseline[name], name
+print('AST_PARSE=PASS')
+print('UNCHANGED_MORNING_FUNCTIONS=' + str(len(unchanged)))
+print('ONLY_ACTION_CLASS_PROMPT_CHANGED=PASS')
+print('SHARED_GUARD_HASHES_UNCHANGED=PASS')
+print('SCOPED_WHITESPACE=PASS')

@@ -1,0 +1,47 @@
+{
+  "heartbeat_at": "2026-11-29T00:57:29.993624+00:00",
+  "worker_started_at": "2026-11-29T00:50:17.763639+00:00",
+  "worker_pid": 3269070,
+  "phase": "waiting",
+  "error_type": null,
+  "stale_after_seconds": 180,
+  "accounts": {
+    "primary": {
+      "enabled": true,
+      "bots": [
+        "cashbot"
+      ],
+      "dm_enabled": true
+    },
+    "store": {
+      "enabled": false,
+      "bots": [
+        "ai_store"
+      ],
+      "dm_enabled": false
+    }
+  },
+  "last_cycle": {
+    "observed_at": "2026-11-29T00:57:29.993624+00:00",
+    "counts": {
+      "scanned_posts": 0,
+      "opportunities_reviewed": 0,
+      "opportunities_blocked": 0,
+      "buyer_opportunities": 0,
+      "help_opportunities": 0,
+      "queue_replies_blocked": 0,
+      "drafts_created": 0,
+      "public_replies_sent": 0,
+      "buyer_replies_sent": 0,
+      "help_replies_sent": 0,
+      "public_send_failures": 0,
+      "dm_checks": 0,
+      "followup_pages_checked": 0,
+      "public_followups_sent": 0,
+      "dm_replies_sent": 0,
+      "handoffs": 0,
+      "dm_failures": 0,
+      "errors": 0
+    }
+  }
+}

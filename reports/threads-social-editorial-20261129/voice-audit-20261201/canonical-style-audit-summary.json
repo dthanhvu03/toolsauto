@@ -1,0 +1,151 @@
+{
+  "sampled_at_vn": "2026-12-01T11:31:11.194147+07:00",
+  "sample_size": 55,
+  "posted": {
+    "n": 5,
+    "words_mean": 32.4,
+    "words_min": 10,
+    "words_max": 86,
+    "contains_smiley_equal_parentheses": 2
+  },
+  "recent50": {
+    "n": 50,
+    "states": {
+      "draft": 21,
+      "approved": 29
+    },
+    "word_mean": 27.9,
+    "word_median": 24.0,
+    "word_min": 8,
+    "word_max": 93,
+    "over40_whitespace_words": 6,
+    "contains_smiley_equal_parentheses": 25,
+    "created_from_vn": "2026-11-30T19:07:02.524029+07:00",
+    "created_to_vn": "2026-12-01T11:22:58.866441+07:00"
+  },
+  "exact_duplicates_55": [],
+  "contains_smiley_55": 27,
+  "contains_nghe_55": 12,
+  "contains_to_mo_55": 3,
+  "repeated_exact4word_sequences": [
+    [
+      "thì mọi người dễ",
+      2
+    ],
+    [
+      "không có nghĩa là",
+      2
+    ]
+  ],
+  "examples": [
+    {
+      "action_key": "opener:us28qt:DgXBHbFNgY5",
+      "lane": "opener",
+      "state": "posted",
+      "created_at": "2026-11-30T13:48:54.538963+00:00",
+      "submitted_at": "2026-11-30T13:55:05.628912+00:00",
+      "posted_at": "2026-11-30T14:54:43.740801+00:00",
+      "text": "Nếu chủ yếu cần giao tiếp lúc đi làm thì khoan chốt khóa luyện thi đã. Thử kiểm tra trình độ rồi tập nghe–nói theo mấy tình huống như họp, giới thiệu bản thân, trao đổi với đồng nghiệp. Với trung tâm, nên học thử xem có được nói và sửa lỗi nhiều không, rồi so học phí theo tổng số giờ học. À, 6.5 là mốc IELTS, TOEIC dùng thang điểm khác nên cần xác định có cần chứng chỉ cho công việc không nữa.",
+      "proof_url": "https://www.threads.com/@us28qt/post/DgXj2dqGCoY",
+      "source_author": "rosie.nthn",
+      "source_root": "GÓC CẦN TƯ VẤN 🤧\nLàm sao mọi người học được tiếng anh Toeic hay Ielts từ 6.5 trở lên vậy? Mình muốn giao tiếp và phục vụ cv trong môi trường quốc tế\nMình 25 tuổi, đang đi làm nhưng không biết bắt đầu từ đâu, trung tâm nào uy tín, giá cả hợp lý ạ\n\nTham khảo 1 vài bên đắt quá",
+      "target_url": "https://www.threads.com/@rosie.nthn/post/DgXBHbFNgY5",
+      "words": 86,
+      "sentences": 4,
+      "receipt_kind": "conversation",
+      "created_at_vn": "2026-11-30T20:48:54.538963+07:00"
+    },
+    {
+      "action_key": "opener:us28qt:DgXejgllPxG",
+      "lane": "opener",
+      "state": "approved",
+      "created_at": "2026-12-01T02:23:53.060334+00:00",
+      "submitted_at": null,
+      "posted_at": null,
+      "text": "30t chưa muộn đâu. Nếu mới tìm hiểu ngành và đang thích content, mình nghiêng về khóa nền tảng ngắn có bài tập và người sửa bài trước. Làm thử một dự án nhỏ để xem có thích cả quá trình tìm hiểu khách hàng, lên ý tưởng, sửa bài không. Còn đại học hay chứng chỉ thì cân thêm mục tiêu cần bằng, thời gian và chi phí có thể theo được. Khi chọn khóa, nên xem kỹ đề cương và cách giảng viên góp ý bài, đừng chỉ nhìn chứng chỉ.",
+      "proof_url": null,
+      "source_author": "tulinhrico",
+      "source_root": "30t HỌC MARKETING có muộn ko?\nHi các ac trong chuyên nghành. Mình đang muốn đăng kí khoá học marketing cho người mới bắt đầu ở HCM. Mn đi trước có kinh nghiệm cho mh xin 1 vài chổ học uy tín có cấp chứng chỉ và nên lưu ý gì khi học nghành này ko ạ? Mình phân vân giữa học vb1 trường ĐH Marketing và học lấy chứng chỉ thì nên học cái nào hơn vậy mn. Nên tập trung vào phần nào của mkt sẽ uci hơn (mh qtam đến content và chỉ hiểu mỗi content còn các mục khác mh ko có kiến thức lắm ạ)",
+      "target_url": "https://www.threads.com/@tulinhrico/post/DgXejgllPxG",
+      "words": 93,
+      "sentences": 5,
+      "receipt_kind": "conversation",
+      "created_at_vn": "2026-12-01T09:23:53.060334+07:00"
+    },
+    {
+      "action_key": "opener:us28qt:DgY37UHknBS",
+      "lane": "opener",
+      "state": "draft",
+      "created_at": "2026-12-01T03:06:38.797926+00:00",
+      "submitted_at": null,
+      "posted_at": null,
+      "text": "Có thêm vài mẫu video với slide thì mọi người dễ hình dung phong cách hơn á.",
+      "proof_url": null,
+      "source_author": "irost_nhu",
+      "source_root": "Mình nhận làm video Al và slide nha mọi người \n+ Đảm bảo đúng yêu cầu \n+ Sửa lại nếu chưa đảm bảo nha \nCHI PHÍ TÙY VÀO YÊU CẦU \nZALO :0385601788",
+      "target_url": "https://www.threads.com/@irost_nhu/post/DgY37UHknBS",
+      "words": 17,
+      "sentences": 1,
+      "receipt_kind": "conversation",
+      "created_at_vn": "2026-12-01T10:06:38.797926+07:00"
+    },
+    {
+      "action_key": "opener:us28qt:DgYsOkxE9IA",
+      "lane": "opener",
+      "state": "approved",
+      "created_at": "2026-12-01T00:33:08.173349+00:00",
+      "submitted_at": null,
+      "posted_at": null,
+      "text": "Có thêm lãi suất, kỳ hạn với bảng minh họa tổng tiền phải trả thì dễ cân nhắc hơn.",
+      "proof_url": null,
+      "source_author": "baobuiquoc1782",
+      "source_root": "💰 CẦN TIỀN CHI TIÊU – ĐÃ CÓ EM HỖ TRỢ!\n\nShinhan Finance hỗ trợ vay tín chấp từ 20 – 500 TRIỆU.\n\n✅ Từ 21 tuổi, đang đi làm\n\n✅ Có BHXH, lương chuyển khoản\n\n✅ Không có nợ xấu\n\n✅ Không thu phí hồ sơ\n\n✅ Hỗ trợ toàn quốc\n\n📲 Liên hệ Quốc Bảo – 0914081716",
+      "target_url": "https://www.threads.com/@baobuiquoc1782/post/DgYsOkxE9IA",
+      "words": 19,
+      "sentences": 1,
+      "receipt_kind": "conversation",
+      "created_at_vn": "2026-12-01T07:33:08.173349+07:00"
+    },
+    {
+      "action_key": "opener:us28qt:DgYyidZAEMC",
+      "lane": "opener",
+      "state": "approved",
+      "created_at": "2026-12-01T01:32:10.809550+00:00",
+      "submitted_at": null,
+      "posted_at": null,
+      "text": "Một phần quà sáng, hai phần động lực đi làm =)))",
+      "proof_url": null,
+      "source_author": "diemthuy4994",
+      "source_root": "Quà sáng cho chồng khi đi làm !!!\n#caphesang\n#xaykenh\n#xuhuong",
+      "target_url": "https://www.threads.com/@diemthuy4994/post/DgYyidZAEMC",
+      "words": 11,
+      "sentences": 1,
+      "receipt_kind": "conversation",
+      "created_at_vn": "2026-12-01T08:32:10.809550+07:00"
+    }
+  ],
+  "positive_counterexample": {
+    "action_key": "opener:us28qt:DgXqwg9gbwd",
+    "lane": "opener",
+    "state": "posted",
+    "created_at": "2026-11-30T14:58:41.666330+00:00",
+    "submitted_at": "2026-12-01T04:09:40.258986+00:00",
+    "posted_at": "2026-12-01T04:09:54.851399+00:00",
+    "text": "Lương tính bằng củ, nghị lực tính bằng tấn 🥲",
+    "proof_url": "https://www.threads.com/@us28qt/post/DgZFpf0CWbA",
+    "source_author": "lanlan.198",
+    "source_root": "Ngày nào cũng vượt 10km đi làm đổi lấy lương 5 củ 🤓",
+    "target_url": "https://www.threads.com/@lanlan.198/post/DgXqwg9gbwd",
+    "words": 10,
+    "sentences": 1,
+    "receipt_kind": "conversation"
+  },
+  "interpretation": [
+    "All55sampled texts differ exactly; self similarity here means recurring rhetorical structure, not copy paste.",
+    "GenZ voice is subjective; no numeric GenZ score claimed.",
+    "Content alternates casual quips and polished advisory paragraphs; =))) is heavily reused.",
+    "Two unrelated topic examples share Can-add-details-so-people-can-evaluate formula.",
+    "Advice on English/marketing stays relevant but long multi-step well-formed wording reads like consultation.",
+    "Latest real posted wage reply is short and colloquial, so saying every reply lacks casual voice would be inaccurate."
+  ]
+}

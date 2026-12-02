@@ -1,0 +1,38 @@
+{
+  "diff_exit": 0,
+  "output": "",
+  "runtime_checks": {
+    "release_hashes_match": true,
+    "process_online": true,
+    "heartbeat_matches": true,
+    "other_processes_unchanged": true,
+    "flags_enabled": true,
+    "pilot_window_active": true,
+    "schema_ready": true,
+    "both_bots_enabled": true,
+    "anlinh_unchanged_disabled": true,
+    "caps_preserved": true,
+    "row2622_reconciled": true,
+    "no_unsettled": true,
+    "no_fatal_import": true
+  },
+  "completed_cycle": {
+    "log_utc": "2026-11-29 17:03:40",
+    "counts": {
+      "scanned": 20,
+      "ingested": 0,
+      "posted": 0,
+      "failed": 0,
+      "social_candidates": 10,
+      "social_drafts": 0,
+      "social_posted": 0,
+      "social_held": 10,
+      "dm_checks": 1,
+      "followup_checks": 6
+    },
+    "errors": [],
+    "quota_note": "",
+    "customers_measured": false,
+    "own_posts": 0
+  }
+}

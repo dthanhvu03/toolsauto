@@ -1,0 +1,14 @@
+COMMAND: /home/vu/toolsauto/venv/bin/python -B /mnt/c/Users/Admin/Documents/Codex/2026-11-30/t-o-n-i-dung-review-3/work/one_reply_publish_once.py /home/vu/toolsauto/reports/threads-social-editorial-20261129/reply-repair-one-20261130T1905-VN/one-reply-manifest.json --execute
+{
+  "outcome": "HELD_OR_NOT_VERIFIED_NO_RETRY_KEEP_WORKER_STOPPED",
+  "action_key": "opener:us28qt:DgU-47BE4HB",
+  "reply_invocations": 1,
+  "canonical_hook_calls": 1,
+  "submit_attempted": false,
+  "strict_posted_proof_valid": false,
+  "profile_unlocked_after_close": true,
+  "effective_unchanged_after": true,
+  "exit_code": 2
+}
+
+EXIT=2

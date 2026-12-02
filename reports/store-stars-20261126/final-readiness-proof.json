@@ -1,0 +1,48 @@
+{
+  "plan": "PLAN-195",
+  "at": "2026-11-26T04:53:45.702835+00:00",
+  "checks": {
+    "feature_default_off_live_config": true,
+    "no_xtr_price_configured": true,
+    "no_verified_terms_configured": true,
+    "production_stars_schema_still_absent": true,
+    "migration_copy_matches_final_schema": true,
+    "business_service_pids_unchanged": true
+  },
+  "schema_sha256": "946d16d30c7465b46ece945de174b31615fef0c9e7ae001790dc400aa06d35bf",
+  "file_hashes": {
+    "store_bot/stars.py": "8843de8a5cf49f7604d81def3ac8e235f1a2c3c8d94550c6dbbc7cf1a0e1f70a",
+    "store_bot/stars_ledger.py": "e6e83b279a7f46892d6563214014cfbf2dce91acbdd6818add8b8b8abcb6cdb0",
+    "store_bot/config.py": "4b096cd4d4159c9f499d42331de587b6e59012af9d84eef67ab13048afa8750c",
+    "store_bot/db.py": "b946e17ff98c86ece71eb1cf082aabd299527b696e0ca3e3fce3793a0c5dd7cb",
+    "store_bot/bot.py": "e943f607b26b5a330d1d8284f5726fe0ded732017acdfd69f5a30a7fcb2bee3c",
+    "store_bot/fulfill.py": "1b82c702eb11b6f08a198e92aba19faa48bbd566365029266e366e65258ae28b",
+    "store_bot/messages.py": "6899051d60da6afbde93cdbd7b08f8da91c72d7f32e44cded26ea18fe3c86385",
+    "store_bot/telegram_api.py": "a05fdbb49f72bc4bf16e9c68d75ceda06ea7af05604aba7d21bbe3c1b279867c",
+    "tests/test_store_stars.py": "84829b456226427eadbdba3167e01958ccb50418e60e98b0d7e5b4ad8cda79ed",
+    "docs/STORE_STARS.md": "9a7f82c00800797ba4186a4900bf37502934424bc8d715a96580f67773dc7a0f"
+  },
+  "runtime_readback": "MainPID=199119\nExecMainStartTimestamp=Sun 2026-11-22 06:47:57 UTC\nId=store-bot.service\nActiveState=active\n\nMainPID=199120\nExecMainStartTimestamp=Sun 2026-11-22 06:47:58 UTC\nId=store-api.service\nActiveState=active\n",
+  "production_schema_mutations": 0,
+  "native_api_or_vendor_calls": 0,
+  "review": {
+    "reviewer": "independent Codex read-only subagent",
+    "production_mutations": 0,
+    "all_reported_P0_P1_findings_resolved": true,
+    "temporary_database_repros_verified": [
+      "same-key post-provider persistence recovery",
+      "extra-charge refund and primary replay",
+      "refund during delivery preserves cost and unknown profit",
+      "old paid QR obligation priority retained",
+      "rollback Stars currency boundary",
+      "optional financial message sender metadata"
+    ],
+    "later_crosscurrency_QR_guard_covered_by_primary_concurrency_tests": true
+  },
+  "activation_gates_remaining": [
+    "owner-approved XTR quote and proceeds economics",
+    "verified selected-SKU terms reference",
+    "sufficient vendor capital and verified fulfillment readiness",
+    "owner-authorized rollout/restart of both services with backup and a real canary"
+  ]
+}

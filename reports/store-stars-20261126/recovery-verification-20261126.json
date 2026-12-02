@@ -1,0 +1,45 @@
+{
+  "plan": "PLAN-195",
+  "related_plan": "PLAN-194",
+  "started_at": "2026-11-26T06:32:06.449399+00:00",
+  "finished_at": "2026-11-26T06:32:50.777445+00:00",
+  "test_files": [
+    "tests/test_store_stars.py",
+    "tests/test_store_bot.py",
+    "tests/test_store_nudge.py",
+    "tests/test_store_cashbot_invite.py",
+    "tests/test_store_chat_ai.py",
+    "tests/test_store_campaign.py",
+    "tests/test_first30k_continuous.py"
+  ],
+  "test_options": [
+    "-q",
+    "-p",
+    "no:cacheprovider"
+  ],
+  "test_exit_code": 0,
+  "stdout_file": "recovery-suite-output-20261126.txt",
+  "live_socket_connect_attempts": 0,
+  "providers": "temporary databases and fake Telegram/vendor",
+  "ruff": {
+    "exit_code": 0,
+    "output": "All checks passed!\n"
+  },
+  "syntax": "AST parse all scoped files passed",
+  "diff_check": {
+    "exit_code": 0,
+    "output": ""
+  },
+  "production_schema_config_money_or_runtime_mutations": 0,
+  "file_hashes": {
+    "store_bot/stars.py": "3d45f9f4ecdd03882d1a3f64ea237fd0bb5cc72970dd3c4242052157081005c2",
+    "store_bot/stars_ledger.py": "e6e83b279a7f46892d6563214014cfbf2dce91acbdd6818add8b8b8abcb6cdb0",
+    "store_bot/config.py": "4b096cd4d4159c9f499d42331de587b6e59012af9d84eef67ab13048afa8750c",
+    "store_bot/db.py": "b946e17ff98c86ece71eb1cf082aabd299527b696e0ca3e3fce3793a0c5dd7cb",
+    "store_bot/telegram_api.py": "a05fdbb49f72bc4bf16e9c68d75ceda06ea7af05604aba7d21bbe3c1b279867c",
+    "store_bot/bot.py": "db2be7b5ed2c6d2a64233a5cb109c2d36cde6fea40253bcce8bcc923b26d9531",
+    "store_bot/messages.py": "6899051d60da6afbde93cdbd7b08f8da91c72d7f32e44cded26ea18fe3c86385",
+    "store_bot/fulfill.py": "1b82c702eb11b6f08a198e92aba19faa48bbd566365029266e366e65258ae28b",
+    "tests/test_store_stars.py": "04b8b46f0c746c8a037084c1f0c6c05784efe90781ec607bd8fbcaa91ce98038"
+  }
+}

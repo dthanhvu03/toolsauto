@@ -16,7 +16,7 @@ from app.features.threads.growth.storage import GrowthStorage
 
 NOW = datetime(2026, 11, 19, 3, tzinfo=timezone.utc)
 NEED = "Mình cần mua CapCut Pro 30 ngày để dựng video"
-DRAFT = "Bạn có thể xem gói CapCut Pro 30 ngày và giá hiện tại trong bot."
+DRAFT = "Bạn có thể xem gói CapCut Pro 7 ngày và giá hiện tại trong bot."
 STORE = AccountRole(enabled=True, bots=("ai_store",), max_per_day=16, max_per_hour=4)
 
 
@@ -66,6 +66,7 @@ def setup(tmp_path, monkeypatch):
     cfg = WorkerConfig(enabled=True, own_posts_enabled=False, followup_enabled=False)
     roles = {"anlinh": STORE}
     monkeypatch.setattr(worker, "load_worker_config", lambda: cfg)
+    monkeypatch.setattr(worker, "sellable", lambda *_args, **_kwargs: True)
     monkeypatch.setattr(worker, "load_account_roles", lambda: roles)
     monkeypatch.setattr(w, "_profile_path", lambda _account: "/profile")
     monkeypatch.setattr(worker.conversions, "report", lambda: {})

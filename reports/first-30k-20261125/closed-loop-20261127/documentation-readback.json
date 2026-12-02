@@ -1,0 +1,36 @@
+{
+  "checks": {
+    "agents/plans/active/PLAN-198-morning-shift-closed-loop.md": {
+      "bytes": 12997,
+      "lines": 134,
+      "sha256": "aac243ca93aa8275e020b6d2f473ce19b3aa8dac0e83424d8dfcf3cfad5017ea",
+      "trailing_whitespace": false
+    },
+    "agents/tasks/TASK-083-morning-shift-closed-loop.md": {
+      "bytes": 1716,
+      "lines": 19,
+      "sha256": "d11ca4e70e292e20c6c2ec19906fc5c3a5a48a888a8ae6afd3396da709b0edeb",
+      "trailing_whitespace": false
+    },
+    "reports/first-30k-20261125/MORNING-SHIFT-SPEC.md": {
+      "bytes": 14771,
+      "lines": 98,
+      "sha256": "b62f4c8486b10d8b54d5c02120360b54b1a57f1f0d9423eaec1d1b72c0ba2e09",
+      "trailing_whitespace": false
+    },
+    "reports/first-30k-20261125/closed-loop-20261127/EXAMPLES.md": {
+      "bytes": 8910,
+      "lines": 365,
+      "sha256": "42efc35b512f1dc0a7e58cd3997ed13b77523f6c8f8d6a9712349e18df61de5d",
+      "trailing_whitespace": false
+    },
+    "reports/first-30k-20261125/closed-loop-20261127/REVIEW.md": {
+      "bytes": 2342,
+      "lines": 10,
+      "sha256": "aa1e6cf509b01a3041ce23ae62b9eac76ea36121819e5e69b6133c7a1291d032",
+      "trailing_whitespace": false
+    }
+  },
+  "plan_task_spec_handoff_readback": "passed",
+  "final_source_hashes_still_match": true
+}

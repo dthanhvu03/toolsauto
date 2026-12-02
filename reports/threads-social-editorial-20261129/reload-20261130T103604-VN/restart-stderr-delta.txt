@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/home/vu/toolsauto/app/features/threads/growth/worker.py", line 1650, in <module>
+    or current == "us28qt" and pilot_adopted(cfg)):
+
+  File "/home/vu/toolsauto/app/features/threads/growth/worker.py", line 1645, in main
+    self.rewrite_fallbacks(cfg, report)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vu/toolsauto/app/features/threads/growth/worker.py", line 1628, in run_forever
+    current = next(iter(ready))
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vu/toolsauto/app/features/threads/growth/worker.py", line 141, in watchdog_sleep
+    time.sleep(seconds)
+KeyboardInterrupt

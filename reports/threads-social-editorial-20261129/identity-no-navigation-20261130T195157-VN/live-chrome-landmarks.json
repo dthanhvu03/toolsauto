@@ -1,0 +1,37 @@
+[
+  {
+    "tag": "DIV",
+    "role": "navigation",
+    "label": null,
+    "inContent": false,
+    "hrefs": [
+      "/",
+      "/",
+      "/search",
+      "/messages/",
+      "/activity",
+      "/@us28qt",
+      "/insights/",
+      "/following/",
+      "/saved/",
+      "/liked/",
+      "/ghost_posts/",
+      "/archive/"
+    ]
+  },
+  {
+    "tag": "DIV",
+    "role": "navigation",
+    "label": null,
+    "inContent": false,
+    "hrefs": [
+      "/",
+      "/",
+      "/search",
+      "/messages/",
+      "/activity",
+      "/@us28qt",
+      "/insights/"
+    ]
+  }
+]

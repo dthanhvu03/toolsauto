@@ -1,0 +1,31 @@
+{
+  "pid": 192253,
+  "process_alive": true,
+  "start_vn": "2026-11-27T18:04:00.503852+07:00",
+  "end_vn": "2026-11-27T22:04:00.503852+07:00",
+  "preserved_replied_count": 3,
+  "preserved_closed_count": 217,
+  "sent_counters": {
+    "shopee_sent": 3,
+    "store_sent": 0
+  },
+  "source_hash_match": true,
+  "policy_hash_unchanged": true,
+  "continuous_state_hash_unchanged": true,
+  "new_agent_jobs": [
+    {
+      "run_id": "a841ae9e906f43319a281c66613ddcf8",
+      "lane": "shopee",
+      "status": "active",
+      "role_calls": [
+        "coordinator"
+      ],
+      "completed_stages": []
+    }
+  ],
+  "new_log_lines": [
+    "2026-11-27 11:04:00,549 Ca bắt đầu. Dừng lúc 22:04",
+    "2026-11-27 11:04:00,586 Shopee — tìm «Tai nghe Bluetooth Lenovo LE302 với chất lượng âm thanh mua ở đâu»",
+    "2026-11-27 11:04:23,070 Shopee — bước 1 — nhận bài và chuyển cho bộ lọc"
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "at_vn": "2026-12-01T11:35:55.351752+07:00",
+  "process": {
+    "pid": 807168,
+    "status": "online"
+  },
+  "counts": [
+    {
+      "lane": "opener",
+      "state": "approved",
+      "n": 31
+    },
+    {
+      "lane": "opener",
+      "state": "draft",
+      "n": 74
+    },
+    {
+      "lane": "opener",
+      "state": "failed_before_submit",
+      "n": 1
+    },
+    {
+      "lane": "opener",
+      "state": "posted",
+      "n": 5
+    },
+    {
+      "lane": "opener",
+      "state": "unconfirmed",
+      "n": 1
+    },
+    {
+      "lane": "original",
+      "state": "posted",
+      "n": 3
+    }
+  ],
+  "unsettled": [
+    {
+      "action_key": "opener:us28qt:DgXqruQElVS",
+      "state": "unconfirmed",
+      "submitted_at": "2026-12-01T04:16:56.517992+00:00",
+      "error": "unconfirmed_observation"
+    }
+  ],
+  "audit_source_and_roles_unchanged": true,
+  "model_calls": 0,
+  "operator_public_actions": 0,
+  "production_writes": 0
+}

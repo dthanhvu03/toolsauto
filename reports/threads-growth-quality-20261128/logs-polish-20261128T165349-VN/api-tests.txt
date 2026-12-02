@@ -1,0 +1,23 @@
+PASS bracketed severity and neutral keyword text
+PASS bare Uvicorn levels remain separate and visible in stderr
+PASS quoted severity is not an actual severity
+PASS typed exceptions without a level remain visible
+PASS source identity and no fabricated timestamp
+PASS time-only source is not assigned today or a timezone
+PASS explicit UTC timestamp may be sorted
+PASS naive timestamp retains only source text
+PASS continuation remains attached to the error
+PASS unknown stderr is technical rather than an invented error
+PASS old browser details are quiet but not discarded
+PASS ANSI stripped and URL / HTML payload retained as plain text
+PASS only selected process GETs with category=all and same-origin cookies
+PASS partial source failure preserves successful sources
+PASS missing and empty sources are not worker events
+PASS read errors are source errors rather than worker incidents
+PASS all HTTP failures are surfaced
+PASS HTML login page cannot become a log row
+PASS 401 follows the shared login redirect contract
+PASS aborted old query cannot be returned as a successful group
+API_TESTS_PASSED=20; UNMOCKED_FETCH_ATTEMPTS=0
+
+EXIT=0

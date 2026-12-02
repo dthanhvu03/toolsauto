@@ -1,0 +1,169 @@
+{
+  "at_vn": "2026-11-30T20:38:44.336197+07:00",
+  "mode": "Temporary browser-free unit-boundary pause for strict read-only reconciliation; no public send/reset/reapproval. Existing unknown hold already blocked all account sends.",
+  "samples": [
+    {
+      "at_vn": "2026-11-30T20:36:34.125042+07:00",
+      "locked": false,
+      "child_count": 1,
+      "phase": "working",
+      "heartbeat_at": "2026-11-30T13:33:04.885436+00:00",
+      "unsettled": [
+        {
+          "action_key": "original:us28qt:2026-11-30 20:15",
+          "state": "unconfirmed"
+        }
+      ]
+    },
+    {
+      "at_vn": "2026-11-30T20:36:37.002673+07:00",
+      "locked": true,
+      "child_count": 7,
+      "phase": "working",
+      "heartbeat_at": "2026-11-30T13:33:04.885436+00:00",
+      "unsettled": [
+        {
+          "action_key": "original:us28qt:2026-11-30 20:15",
+          "state": "unconfirmed"
+        }
+      ]
+    },
+    {
+      "at_vn": "2026-11-30T20:36:39.760209+07:00",
+      "locked": true,
+      "child_count": 9,
+      "phase": "working",
+      "heartbeat_at": "2026-11-30T13:33:04.885436+00:00",
+      "unsettled": [
+        {
+          "action_key": "original:us28qt:2026-11-30 20:15",
+          "state": "unconfirmed"
+        }
+      ]
+    },
+    {
+      "at_vn": "2026-11-30T20:36:42.555707+07:00",
+      "locked": true,
+      "child_count": 8,
+      "phase": "working",
+      "heartbeat_at": "2026-11-30T13:33:04.885436+00:00",
+      "unsettled": [
+        {
+          "action_key": "original:us28qt:2026-11-30 20:15",
+          "state": "unconfirmed"
+        }
+      ]
+    },
+    {
+      "at_vn": "2026-11-30T20:36:45.231849+07:00",
+      "locked": true,
+      "child_count": 8,
+      "phase": "working",
+      "heartbeat_at": "2026-11-30T13:33:04.885436+00:00",
+      "unsettled": [
+        {
+          "action_key": "original:us28qt:2026-11-30 20:15",
+          "state": "unconfirmed"
+        }
+      ]
+    },
+    {
+      "at_vn": "2026-11-30T20:36:47.842767+07:00",
+      "locked": true,
+      "child_count": 8,
+      "phase": "working",
+      "heartbeat_at": "2026-11-30T13:33:04.885436+00:00",
+      "unsettled": [
+        {
+          "action_key": "original:us28qt:2026-11-30 20:15",
+          "state": "unconfirmed"
+        }
+      ]
+    },
+    {
+      "at_vn": "2026-11-30T20:36:56.790130+07:00",
+      "locked": true,
+      "child_count": 8,
+      "phase": "working",
+      "heartbeat_at": "2026-11-30T13:33:04.885436+00:00",
+      "unsettled": [
+        {
+          "action_key": "original:us28qt:2026-11-30 20:15",
+          "state": "unconfirmed"
+        }
+      ]
+    },
+    {
+      "at_vn": "2026-11-30T20:37:01.010253+07:00",
+      "locked": true,
+      "child_count": 8,
+      "phase": "working",
+      "heartbeat_at": "2026-11-30T13:33:04.885436+00:00",
+      "unsettled": [
+        {
+          "action_key": "original:us28qt:2026-11-30 20:15",
+          "state": "unconfirmed"
+        }
+      ]
+    },
+    {
+      "at_vn": "2026-11-30T20:37:19.109241+07:00",
+      "locked": true,
+      "child_count": 9,
+      "phase": "working",
+      "heartbeat_at": "2026-11-30T13:33:04.885436+00:00",
+      "unsettled": [
+        {
+          "action_key": "original:us28qt:2026-11-30 20:15",
+          "state": "unconfirmed"
+        }
+      ]
+    },
+    {
+      "at_vn": "2026-11-30T20:37:25.382408+07:00",
+      "locked": true,
+      "child_count": 9,
+      "phase": "working",
+      "heartbeat_at": "2026-11-30T13:33:04.885436+00:00",
+      "unsettled": [
+        {
+          "action_key": "original:us28qt:2026-11-30 20:15",
+          "state": "unconfirmed"
+        }
+      ]
+    },
+    {
+      "at_vn": "2026-11-30T20:37:33.036299+07:00",
+      "locked": false,
+      "child_count": 1,
+      "phase": "working",
+      "heartbeat_at": "2026-11-30T13:33:04.885436+00:00",
+      "unsettled": [
+        {
+          "action_key": "original:us28qt:2026-11-30 20:15",
+          "state": "unconfirmed"
+        }
+      ]
+    },
+    {
+      "at_vn": "2026-11-30T20:37:36.010588+07:00",
+      "locked": false,
+      "child_count": 0,
+      "phase": "working",
+      "heartbeat_at": "2026-11-30T13:33:04.885436+00:00",
+      "unsettled": [
+        {
+          "action_key": "original:us28qt:2026-11-30 20:15",
+          "state": "unconfirmed"
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "stopped": true,
+    "profile_unlocked": true,
+    "unconfirmed_row_unchanged": true,
+    "only_target_unconfirmed": true
+  },
+  "old_pid": 311231
+}

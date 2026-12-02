@@ -1,0 +1,190 @@
+{
+  "schema_version": 1,
+  "id": "store30k_1h_20261126T023055Z",
+  "plan": "PLAN-194",
+  "task": "TASK-081",
+  "owner_authorization": "anh giao cho em mục tiêu là 1 tiếng kiieems được 30k , cho anh , 30k biên lợi nhuận từ ai pass store thêm vào đi em",
+  "business": "AI Pass Store",
+  "target_vnd": 30000,
+  "metric": "new_paid_delivered_order_contribution_vnd",
+  "window_type": "one_fixed_one_hour_trial_not_recurring_hourly",
+  "started_at": "2026-11-26T02:30:55Z",
+  "deadline_at": "2026-11-26T03:30:55Z",
+  "started_at_vn": "2026-11-26 09:30:55+07:00",
+  "deadline_at_vn": "2026-11-26 10:30:55+07:00",
+  "time_source": "User turn01a215b1-0f0c-7f50-9c98-a4e3554be53b startedAt1795660255; fixed at receipt, not reset when configuring",
+  "measurement": {
+    "formula": "Recognized receipts for eligible NEW paid and delivered Store orders minus refunds/customer liabilities/actual delivered vendor cost/transaction fees/direct campaign cost; subtract costs once only.",
+    "margin_is_currency_not_percent": true,
+    "eligible_orders": "Created in [started_at,deadline_at), paid and delivered with timestamped evidence bydeadline; exclude admin/test,prewindoworders,pending/failed/unfulfilled sales.",
+    "standalone_wallet_topups_count_as_profit": false,
+    "old_balances_or_historical_profit_count": false,
+    "estimated_catalog_spread_counts": false,
+    "missing_actual_cost_or_payment_evidence": "actual_contribution_vnd=null; outcome unverifiable,not success",
+    "fixed_operating_costs": "Report separately; this contribution target is not the prior campaign realized-net metric.",
+    "attribution": "Report whole-Store eligible-window contribution and separately agent-attributed contribution when proven. No causal attribution from views/likes or preexisting customers alone."
+  },
+  "status": "not_achieved",
+  "actual_contribution_vnd": null,
+  "agent_attributed_contribution_vnd": null,
+  "achieved": false,
+  "baseline": {
+    "file": "store-hour-baseline-20261126T023055Z.json",
+    "sha256": "5a4bd3f95a6867f9df92ab780c32c9cd6f2f0336bd4f6632f00517a653076fbf",
+    "observed_at_utc": "2026-11-26T02:42:04.878718+00:00",
+    "summary": {
+      "new_vs_updated_all_store": [
+        {
+          "bucket": "new_created_in_window",
+          "orders": 0
+        },
+        {
+          "bucket": "prewindow_orders_updated_in_window",
+          "orders": 0
+        }
+      ],
+      "new_vs_updated_nonadmin_not_explicit_test": [
+        {
+          "bucket": "new_created_in_window",
+          "orders": 0,
+          "done_or_partial_orders": 0,
+          "pending_orders": 0
+        },
+        {
+          "bucket": "prewindow_orders_updated_in_window",
+          "orders": 0,
+          "done_or_partial_orders": 0,
+          "pending_orders": 0
+        }
+      ],
+      "new_paid_delivered_candidates": {
+        "fulfilled_candidate_orders": 0,
+        "delivered_units": 0,
+        "matching_full_order_wallet_debits": 0,
+        "recorded_order_gross_vnd": 0,
+        "recorded_customer_refunds_vnd": 0,
+        "recorded_receipts_after_refunds_vnd": 0,
+        "recorded_vendor_cost_vnd": 0,
+        "orders_missing_unit_cost": 0
+      },
+      "prewindow_fulfilled_updates_excluded": {
+        "prewindow_done_or_partial_orders_updated_in_window": 0
+      },
+      "paid_topups_not_profit": {
+        "paid_topups": 0,
+        "credited_vnd": 0
+      },
+      "recorded_expenses": {
+        "rows": 0,
+        "amount_vnd": 0
+      },
+      "pending_orders": {
+        "pending_orders": 0,
+        "customer_liability_vnd": 0,
+        "waiting_funds_orders": 0
+      },
+      "local_stock": {
+        "available_units": 0,
+        "product_types": 0
+      },
+      "cached_vendor_balance_vnd": 92309,
+      "funds_base": {
+        "balance": 92309,
+        "at": "2026-11-26T02:41:30+00:00"
+      },
+      "conditional_allowed_catalog_capacity": {
+        "max_recorded_gross_spread_vnd": 9180,
+        "vendor_cost_at_optimum_vnd": 92120,
+        "recorded_sales_at_optimum_vnd": 101300,
+        "cached_product_types": 8,
+        "shortfall_against_30000_target_before_any_fees_vnd": 20820,
+        "affordable_cached_product_types": 4
+      },
+      "new_whole_store_verified_contribution_vnd": null,
+      "agent_attributed_verified_contribution_vnd": null,
+      "goal_achieved": false
+    },
+    "measurement_limits": [
+      "No new paid/delivered candidate orders exist at observation; zero recorded order spread is distinct from verified contribution, which remains null pending full receipts/cost/fee/liability proof.",
+      "orders.unit_cost is initially catalog cost and can remain a fallback when upstream charged/refunded evidence is absent; no cost provenance flag is persisted. Even non-null unit_cost is not proof of actual settled vendor cost.",
+      "updated_at is mutable order state time, not a dedicated delivery event timestamp. Prewindow created orders only updated during the window are separately counted and excluded.",
+      "Configured admin users and explicit source labels admin/test/manual_test/test_order excluded; NULL or unknown source remains included in whole-Store totals but is not evidence of agent attribution. Schema contains no general test-order provenance flag; no customer identifiers, credentials or order contents are exported.",
+      "Paid topups are wallet liabilities or payment inflows, not profit. No attribution to the agent is inferred from whole-Store totals.",
+      "No exact-deadline snapshot is claimed; this is an in-window baseline through the recorded observation cutoff."
+    ]
+  },
+  "progress_evidence": [
+    {
+      "at": "2026-11-26T02:42:04.878718+00:00",
+      "proof_file": "store-hour-baseline-20261126T023055Z.json",
+      "sha256": "5a4bd3f95a6867f9df92ab780c32c9cd6f2f0336bd4f6632f00517a653076fbf",
+      "new_orders": 0,
+      "new_paid_delivered_candidate_orders": 0,
+      "recorded_order_spread_vnd": 0,
+      "verified_contribution_vnd": null,
+      "achieved": false
+    },
+    {
+      "at": "2026-11-26T03:42:14.719940+00:00",
+      "proof_file": "store-hour-result-20261126T033055Z.json",
+      "sha256": "76c6a74b606319ee4e363b35e5bacec5a36e9e38b05a04415d24611ec8b4c2bf",
+      "new_orders": 0,
+      "new_paid_delivered_candidate_orders": 0,
+      "recorded_order_spread_vnd": 0,
+      "verified_contribution_vnd": null,
+      "achieved": false,
+      "outcome": "not_achieved",
+      "fixed_window_closed": true
+    }
+  ],
+  "operational_priority": "Prioritize genuine Store demand and readiness/fulfillment evidence during this hour; Cashbot general goal retained separately.",
+  "permissions": {
+    "extra_funding_or_purchase_authorized": false,
+    "store_sales_hold_lifted": false,
+    "price_or_wallet_or_payment_change_authorized": false,
+    "shared_existing_public_limits_unchanged": true
+  },
+  "deadline_behavior": "Atfirstexecution at/afterdeadline,read actualorders/eventslimitedtofixedwindow,persist achieved/not_achieved/unverifiable andnotifyonce.Neverextend/resetdeadline orcountlaterorders.No fabricatedsale/profit.",
+  "prior_goal": "Existing two-bot30k realized-net goal remains distinct and unachieved; Cashbot money does not satisfy this Store-only hour.",
+  "blockers": [
+    {
+      "code": "store_sales_hold",
+      "status": "unchanged",
+      "detail": "Existing funding/checkout/product verification hold remains; one-hour target did not authorize bypass."
+    },
+    {
+      "code": "current_conditional_catalog_capacity_below_target",
+      "as_of": "2026-11-26T02:42:04.878718+00:00",
+      "conditional_spread_vnd": 9180,
+      "target_vnd": 30000,
+      "margin_shortfall_vnd": 20820,
+      "capital_topup_required_vnd": null,
+      "detail": "Conditional one-balance cached-stock arithmetic only, before fees and legitimacy/delivery/buyer assumptions; not actual income, not a topup amount or sales authorization."
+    },
+    {
+      "code": "actual_cost_payment_provenance_required",
+      "detail": "Recorded unit_cost may be catalog fallback; future nonzero contributions require actual receipts/cost/fee/liability proof."
+    }
+  ],
+  "notifications": {
+    "deadline_notified_at": "2026-11-26T03:44:48.606941+00:00",
+    "deadline_result_file": "store-hour-result-20261126T033055Z.json",
+    "deadline_notification_pending": false,
+    "deadline_notification_channel": "final_response",
+    "deadline_notification_decision": "NOTIFY",
+    "deadline_notification_cycle_report": "continuous-cycle-20261126T034301Z.json"
+  },
+  "last_updated_at": "2026-11-26T03:44:48.606941+00:00",
+  "outcome": "not_achieved",
+  "deadline_assessed_at": "2026-11-26T03:42:14.719940+00:00",
+  "final_result": {
+    "file": "store-hour-result-20261126T033055Z.json",
+    "sha256": "76c6a74b606319ee4e363b35e5bacec5a36e9e38b05a04415d24611ec8b4c2bf",
+    "observed_at_utc": "2026-11-26T03:42:14.719940+00:00",
+    "outcome": "not_achieved",
+    "all_store_new_orders": 0,
+    "recorded_order_spread_vnd": 0,
+    "verified_contribution_vnd": null,
+    "agent_attributed_contribution_vnd": null
+  }
+}

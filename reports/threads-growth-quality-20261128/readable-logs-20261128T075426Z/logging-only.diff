@@ -1,0 +1,268 @@
+--- before/app/features/threads/growth/worker.py
++++ after/app/features/threads/growth/worker.py
+@@ -68,6 +68,35 @@
+ 
+ logger = logging.getLogger("threads_growth")
+ 
++_DETAIL_LOGS = {
++    "app.features.threads.adapter": (
++        "ThreadsAdapter: Opening persistent context",
++        "ThreadsAdapter: Loaded cached authenticated handle",
++        "ThreadsAdapter: Session opened successfully.",
++    ),
++    "app.adapters.common.session": ("%s: launch_persistent headless=",),
++    "app.features.threads.growth.browser": ("growth.search ",),
++    "app.features.threads.growth.runner": ("AI read thread ",),
++}
++
++
++class _GrowthDetailFilter(logging.Filter):
++    def filter(self, record: logging.LogRecord) -> bool:
++        if (record.levelno == logging.INFO and isinstance(record.msg, str)
++                and record.msg.startswith(_DETAIL_LOGS.get(record.name, ()))):
++            record.levelno = logging.DEBUG
++            record.levelname = "DEBUG"
++        return True
++
++
++def _setup_growth_detail_logging() -> None:
++    """Chỉ process Growth: giữ chi tiết trong file DEBUG, bớt ồn ở log INFO."""
++    for name in _DETAIL_LOGS:
++        detail_logger = logging.getLogger(name)
++        if not any(isinstance(item, _GrowthDetailFilter) for item in detail_logger.filters):
++            detail_logger.addFilter(_GrowthDetailFilter())
++
++
+ TICK_SEC = 60
+ FOLLOWUP_EVERY = timedelta(minutes=20)   # nhịp kiểm người hỏi lại
+ FOLLOWUP_RECHECK = timedelta(hours=3)    # mỗi reply của mình kiểm lại tối đa 3 giờ / lần
+@@ -177,6 +206,27 @@
+         return {**{k: v for k, v in self.__dict__.items() if not k.startswith("_")},
+                 "errors": list(self.errors), "posted_items": list(self.posted_items),
+                 "own_posts": list(self.own_posts), "followups": list(self.followups), "dms": list(self.dms)}
++
++    def log_text(self) -> str:
++        sent = sum(event.get("sent") is True for event in self.dms)
++        dm_failed = sum(event.get("action") == "failed" for event in self.dms)
++        parts = [
++            f"nhận {self.scanned} lượt bài để lọc; nhận {self.ingested} bài để xử lý trả lời; đăng {self.posted} câu trả lời mới",
++            f"hộp tin: kiểm tra {self.dm_checks} lượt, gửi {sent} tin",
++            f"hỏi lại: kiểm tra {self.followup_checks} trả lời cũ, trả lời thêm {len(self.followups)} lượt",
++            f"bài riêng: đăng {len(self.own_posts)} bài",
++        ]
++        if self.quota_note:
++            parts.append(f"tạm chờ: {self.quota_note}")
++        if self.support_handoffs or any(event.get("action") in ("handoff", "handoff_more", "failed") for event in self.dms):
++            parts.append("có cuộc trò chuyện cần chủ shop xử lý")
++        if dm_failed:
++            parts.append(f"gửi tin nhắn chưa thành công {dm_failed} lượt")
++        if self.failed or self.errors:
++            parts.append(f"đăng chưa thành công {self.failed} lượt; ghi nhận {len(self.errors)} cảnh báo")
++        elif not dm_failed:
++            parts.append("chưa ghi nhận lỗi trong lượt này")
++        return " | ".join(parts)
+ 
+ 
+ def in_quiet_hours(now: datetime, spec: str) -> bool:
+@@ -297,8 +347,11 @@
+                              cap=cfg.max_searches_per_scan, search_top=cfg.search_top)
+         self.search_rounds[profile_path] = turn + 1
+         consecutive_errors = 0
++        handle = ACCOUNTS[account_for_profile(profile_path)].handle
++        logger.info("Threads — @%s: bắt đầu tìm bài với %d lượt tìm từ khóa.", handle, len(jobs))
+         for bot, kw, top in jobs:
+             posts = None
++            logger.info("Threads — @%s: đang tìm «%s»%s.", handle, kw, " ở mục Hàng đầu" if top else "")
+             with self.browser_factory(profile_path) as browser:
+                 try:
+                     posts = browser.search_recent(kw, limit=cfg.posts_per_keyword, top=top)
+@@ -317,6 +370,7 @@
+             if posts is not None:
+                 consecutive_errors = 0
+                 report.scanned += len(posts)
++                logger.info("Threads — @%s: đã lấy %d bài từ «%s» để lọc.", handle, len(posts), kw)
+                 for p in posts:
+                     author = (p.author or "").lower()
+                     if p.thread_id not in found and author not in authors and self._fresh(p, cfg):
+@@ -356,6 +410,7 @@
+ 
+     def ingest(self, items: List[tuple[ScannedPost, TargetBot]], cfg: WorkerConfig, report: CycleReport) -> None:
+         items = self._race_queue(items)
++        logger.info("Threads: có %d bài chuyển sang bước đánh giá nội dung.", len(items))
+ 
+         async def _all():
+             for post, kw_bot in items:
+@@ -605,6 +660,8 @@
+         if not targets:
+             return
+         ai_unavailable = False
++        logger.info("Threads — @%s: đang kiểm tra người hỏi lại dưới %d câu trả lời cũ.",
++                    ACCOUNTS[account].handle, len(targets))
+         with self.browser_factory(profile_path) as browser:
+             if not _browser_matches_account(browser, account):
+                 report.errors.append("Threads profile identity mismatch")
+@@ -689,6 +746,7 @@
+         self.last_dm[account] = now
+         report.dm_checks += 1
+         self._publish_agents("working", report, active_role="engagement")
++        logger.info("Threads — @%s: đang kiểm tra hộp tin nhắn và tin nhắn chờ.", ACCOUNTS[account].handle)
+         with self.browser_factory(profile_path) as browser:
+             if not _browser_matches_account(browser, account):
+                 report.errors.append("Threads profile identity mismatch")
+@@ -708,10 +766,13 @@
+                 return
+         for ev in events:
+             ev["account"] = account
+-            logger.info("growth.dm: @%s %s — %s", ev["handle"], ev["action"], (ev.get("note") or "")[:120])
++            logger.debug("growth.dm: @%s %s — %s", ev["handle"], ev["action"], (ev.get("note") or "")[:120])
+             if ev["action"] in ("handoff", "handoff_more", "failed"):
+                 self.notify.send(self.notify.dm_handoff_text(ev))
+         report.dms.extend(events)
++        logger.info("Threads — @%s: đã kiểm tra hộp tin; gửi %d tin nhắn; %d lượt cần chủ shop xử lý.",
++                    ACCOUNTS[account].handle, sum(ev.get("sent") is True for ev in events),
++                    sum(ev.get("action") in ("handoff", "handoff_more", "failed") for ev in events))
+ 
+     # ── AI viết lại bài đang dùng câu mẫu ──────────────────────
+     def rewrite_fallbacks(self, cfg: WorkerConfig, report: CycleReport) -> None:
+@@ -804,7 +865,8 @@
+             report.errors.append(f"@{ACCOUNTS[current].handle}: {exc}")
+             return report
+         if due or report.acted:
+-            logger.info("growth: vòng xong %s", report.as_dict())
++            logger.info("Threads: xong lượt xử lý — %s.", report.log_text())
++            logger.debug("growth: vòng xong %s", report.as_dict())
+             if report.acted:
+                 try:
+                     report.customers = conversions.report()
+@@ -814,7 +876,8 @@
+         return report
+ 
+     def run_forever(self) -> None:
+-        logger.info("Threads_Growth worker started")
++        logger.info("Threads: bot tìm khách đã bắt đầu hoạt động.")
++        logger.debug("Threads_Growth worker started")
+         while True:
+             try:
+                 self.tick()
+@@ -828,6 +891,7 @@
+ def main(argv: Optional[List[str]] = None) -> int:
+     setup_shared_logger("app")
+     setup_shared_logger("threads_growth")
++    _setup_growth_detail_logging()
+     parser = argparse.ArgumentParser(description="Threads Growth worker")
+     parser.add_argument("--once", action="store_true", help="Chạy đúng một vòng (quét + đăng) rồi thoát")
+     args = parser.parse_args(argv)
+--- before/tests/test_threads_growth.py
++++ after/tests/test_threads_growth.py
+@@ -4,6 +4,7 @@
+ """
+ 
+ import asyncio
++import logging
+ from datetime import datetime, timedelta, timezone
+ from types import SimpleNamespace
+ 
+@@ -637,6 +638,103 @@
+     assert runner.storage.unnotified_pending() == []
+ 
+ 
++def test_cycle_log_text_uses_neutral_counts_and_preserves_payload():
++    report = worker.CycleReport(scanned=60, ingested=0, dm_checks=1)
++    before = report.as_dict()
++    text = report.log_text()
++    assert "nhận 60 lượt bài để lọc; nhận 0 bài để xử lý trả lời; đăng 0 câu trả lời mới" in text
++    assert "hộp tin: kiểm tra 1 lượt, gửi 0 tin" in text
++    assert "hỏi lại: kiểm tra 0 trả lời cũ, trả lời thêm 0 lượt" in text
++    assert "không có bài phù hợp" not in text and "không có người hỏi" not in text
++    assert "customers" not in text and "None" not in text
++    assert report.as_dict() == before and not report.acted
++
++
++def test_cycle_log_text_counts_only_sent_dms_and_shows_attention():
++    report = worker.CycleReport(
++        posted=2, failed=1, quota_note="đủ 3 reply / giờ", errors=["draft unavailable"],
++        followup_checks=3, followups=[{"author": "lan"}], own_posts=[{"kind": "deal"}],
++        dms=[{"action": "reply", "sent": True}, {"action": "reply", "sent": False},
++             {"action": "handoff", "sent": False}, {"action": "skip"},
++             {"action": "failed", "sent": False}],
++    )
++    text = report.log_text()
++    assert "đăng 2 câu trả lời mới" in text and "gửi 1 tin" in text
++    assert "kiểm tra 3 trả lời cũ, trả lời thêm 1 lượt" in text
++    assert "bài riêng: đăng 1 bài" in text and "tạm chờ: đủ 3 reply / giờ" in text
++    assert "cần chủ shop xử lý" in text and "đã báo Telegram" not in text
++    assert "đăng chưa thành công 1 lượt; ghi nhận 1 cảnh báo" in text
++
++
++def test_cycle_log_text_failed_dm_needs_attention_without_other_errors():
++    report = worker.CycleReport(dms=[{"action": "failed", "sent": False}])
++    text = report.log_text()
++    assert "gửi 0 tin" in text and "gửi tin nhắn chưa thành công 1 lượt" in text
++    assert "cần chủ shop xử lý" in text and "chưa ghi nhận lỗi" not in text
++    assert report.failed == 0 and report.errors == [] and report.acted
++
++
++def test_worker_failed_dm_log_counts_owner_attention(scan_gaps, monkeypatch, caplog):
++    w, _, _, _ = scan_gaps
++    monkeypatch.setattr(worker.dm_agent, "handle_inbox", lambda *a, **k: [
++        {"action": "failed", "handle": "khach", "sent": False},
++    ])
++    monkeypatch.setattr(w.notify, "dm_handoff_text", lambda event: "Cần chủ shop xử lý", raising=False)
++    report = worker.CycleReport()
++    with caplog.at_level(logging.INFO, logger="threads_growth"):
++        w.dm_inbox("/profile", report, account="us28qt")
++    assert "gửi 0 tin nhắn; 1 lượt cần chủ shop xử lý" in caplog.text
++
++
++def test_worker_readable_info_and_raw_report_debug(make_worker, caplog):
++    w, _ = make_worker(FakeBrowser())
++    with caplog.at_level(logging.DEBUG, logger="threads_growth"):
++        w.tick()
++    info = [record.getMessage() for record in caplog.records
++            if record.name == "threads_growth" and record.levelno == logging.INFO]
++    debug = [record.getMessage() for record in caplog.records
++             if record.name == "threads_growth" and record.levelno == logging.DEBUG]
++    assert any("bắt đầu tìm bài" in message for message in info)
++    assert any("đang tìm «kw»" in message for message in info)
++    assert any("đã lấy 0 bài" in message for message in info)
++    assert any("xong lượt xử lý" in message for message in info)
++    assert all("'scanned':" not in message and "'customers':" not in message for message in info)
++    assert any(message.startswith("growth: vòng xong {'scanned':") for message in debug)
++
++
++@pytest.mark.parametrize("name,message", [
++    ("app.features.threads.adapter", "ThreadsAdapter: Opening persistent context at profile: %s"),
++    ("app.features.threads.adapter", "ThreadsAdapter: Loaded cached authenticated handle %s for profile %s."),
++    ("app.adapters.common.session", "%s: launch_persistent headless=%s profile=%s"),
++    ("app.features.threads.growth.browser", "growth.search %r%s → %d bài"),
++    ("app.features.threads.growth.runner", "AI read thread %s: skip (%s)"),
++])
++def test_growth_detail_filter_keeps_details_at_debug(name, message):
++    record = logging.LogRecord(name, logging.INFO, __file__, 1, message, (), None)
++    assert worker._GrowthDetailFilter().filter(record)
++    assert record.levelno == logging.DEBUG and record.levelname == "DEBUG"
++
++
++@pytest.mark.parametrize("level", [logging.WARNING, logging.ERROR, logging.CRITICAL])
++def test_growth_detail_filter_preserves_errors(level):
++    record = logging.LogRecord("app.features.threads.adapter", level, __file__, 1,
++                               "ThreadsAdapter: Opening persistent context failed", (), None)
++    assert worker._GrowthDetailFilter().filter(record)
++    assert record.levelno == level
++
++
++def test_growth_detail_filter_preserves_other_info_and_setup_is_idempotent(monkeypatch):
++    record = logging.LogRecord("app.features.threads.adapter", logging.INFO, __file__, 1,
++                               "Đã đăng bài thành công", (), None)
++    assert worker._GrowthDetailFilter().filter(record)
++    assert record.levelno == logging.INFO
++    for name in worker._DETAIL_LOGS:
++        monkeypatch.setattr(logging.getLogger(name), "filters", [])
++    worker._setup_growth_detail_logging()
++    worker._setup_growth_detail_logging()
++    assert all(len(logging.getLogger(name).filters) == 1 for name in worker._DETAIL_LOGS)
++
++
+ def test_cycle_text_lists_posted_replies():
+     from app.features.threads.growth import notify
+ 

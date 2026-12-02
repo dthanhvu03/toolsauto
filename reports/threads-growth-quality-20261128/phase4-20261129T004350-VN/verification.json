@@ -1,0 +1,43 @@
+{
+  "verified_at_vn": "2026-11-29T00:55:45.365146+07:00",
+  "status": "software_verified_runtime_not_applied",
+  "suites": [
+    "tests/test_threads_growth.py",
+    "tests/test_customer_acquisition.py"
+  ],
+  "passed": 391,
+  "failed": 0,
+  "seconds": 10.54,
+  "socket_connect_attempts": 0,
+  "exit_code": 0,
+  "ast_source_test_files": 4,
+  "git_diff_check_exit": 0,
+  "protected_hashes_unchanged": 7,
+  "independent_review": "no_remaining_blocker_after_zero_yield_fix",
+  "source_sha256": {
+    "app/features/threads/growth/storage.py": "5f45683111ce08317e8c6784e46d7af93964d4ad044d1a3dcd99cad61854750c",
+    "app/features/threads/growth/runner.py": "0b52f7ab71d0943b196b5eea69318c53403fa28a825602e7312592e79bc92616",
+    "app/features/threads/growth/worker.py": "556b046d92c16d4c990ad971fd3b930316718dcb8e012161c503e68f92492426",
+    "tests/test_threads_growth.py": "f7d0535e1012bb74d87729643ca299ab2713ff2cdfe3e91e16c77e4fb8357f68"
+  },
+  "report_script_sha256": "8712f3e3bc8b02f584c0b209f4699d88521d90962581ea414d0170ad81d61e36",
+  "production_readonly_snapshot": {
+    "observed_at_vn": "2026-11-29T00:54:08.303519+07:00",
+    "read_only": true,
+    "keyword_column_present": false,
+    "stored_posts": 2610,
+    "posts_with_known_keyword": 0,
+    "attribution": {
+      "customers_by_keyword": null,
+      "clicks_by_keyword": null,
+      "orders_by_keyword": null
+    }
+  },
+  "runtime_applied": false,
+  "production_db_mutations": 0,
+  "provider_calls": 0,
+  "public_sends": 0,
+  "runtime_process_operations": 0,
+  "commit_push_operations": 0,
+  "anti_signoff": false
+}

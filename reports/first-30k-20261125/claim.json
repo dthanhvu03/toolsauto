@@ -1,0 +1,14 @@
+{
+  "claimed_at": "2026-11-25T13:13:39.150377+00:00",
+  "slot": "first-30k-20261125-cashbot-01",
+  "ref": "PLAN-193",
+  "status": "unknown",
+  "account": "us28qt",
+  "caption_sha256": "e2119684b356728bbd6f4e59fd19727aad9ba9f2ee97be882e4279c1baefc596",
+  "caption_matches_manifest": true,
+  "verified_iab_identity": "us28qt with Edit profile; composer author us28qt",
+  "composer_exact_readback": true,
+  "attempt_budget": 1,
+  "source_customers_before_submit": 0,
+  "note": "Durable unknown fence before one UI submit; no retry if outcome unclear"
+}

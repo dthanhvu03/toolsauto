@@ -227,8 +227,8 @@ def test_adapter_retries_without_first_comment_on_paid_plan(monkeypatch):
     result = BufferAdapter(client=FakeClient()).publish(job)
     assert result.ok is True
     assert result.external_post_id == "post_ok"
-    assert calls["n"] == 2
-    assert calls["with_fc"] == 1
+    assert calls["n"] == 1
+    assert calls["with_fc"] == 0
 
 
 # --- PLAN-068: đọc suất 24 giờ từ header RateLimit ----------------------------------

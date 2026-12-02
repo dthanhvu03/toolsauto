@@ -181,6 +181,24 @@ test('queue wait counts in caller deadline and expired jobs never run', async ()
   assert.equal(expiredRan, false);
 });
 
+test('buyer routes validate ids, filter and page before opening a tab', async t => {
+  const { base, calls } = await fixture(t, {
+    async productDetail(request) { calls.push(['detail', request]); return { shop_id: request.shopId, item_id: request.itemId, title: 'Giày' }; },
+    async productReviews(request) { calls.push(['reviews', request]); return { shop_id: request.shopId, filter: request.filter, page: request.page, reviews: [] }; },
+  });
+  const detail = await fetch(base + '/api/product_detail?shop_id=68656428&item_id=53365418544');
+  assert.equal(detail.status, 200);
+  assert.equal((await detail.json()).detail.title, 'Giày');
+  const reviews = await fetch(base + '/api/product_reviews?shop_id=12&item_id=34&filter=1&page=2');
+  assert.deepEqual((await reviews.json()).reviews, { shop_id: '12', filter: '1', page: 2, reviews: [] });
+  assert.equal((await fetch(base + '/api/product_reviews?shop_id=12&item_id=34&filter=9')).status, 400);
+  assert.equal((await fetch(base + '/api/product_reviews?shop_id=12&item_id=34&page=11')).status, 400);
+  assert.equal((await fetch(base + '/api/product_detail?shop_id=0&item_id=3')).status, 400);
+  assert.equal((await fetch(base + '/api/product_detail?shop_id=12&item_id=34&timeout_ms=45000')).status, 200);
+  assert.equal((await fetch(base + '/api/product_quote?shop_id=12&item_id=34&timeout_ms=30000')).status, 400);
+  assert.deepEqual(calls.map(call => call[0]), ['detail', 'reviews', 'detail']);
+});
+
 test('HTTP timeout aborts active work and the next browser route waits', async t => {
   let aborted = false;
   const { base } = await fixture(t, { async quote(_request, job) {

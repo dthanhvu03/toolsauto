@@ -1,0 +1,59 @@
+{
+  "verified_at_vn": "2026-11-28T17:25:01.480960+07:00",
+  "source_files": [
+    "frontend/src/features/logs/pages/LogsPage.tsx",
+    "frontend/src/features/logs/hooks/useLogsController.ts"
+  ],
+  "typescript_exit": 0,
+  "build_exit": 0,
+  "browser_fixture": "17/17",
+  "api_fixture": "20/20",
+  "measurements": {
+    "overview_attention_technical_search": {
+      "first_log_top": 405.5,
+      "limit": 450
+    },
+    "responsive_320": {
+      "first_log_top": 490.5,
+      "limit": 600
+    },
+    "responsive_390": {
+      "first_log_top": 471,
+      "limit": 600
+    },
+    "responsive_768": {
+      "first_log_top": 490.5,
+      "limit": 600
+    },
+    "responsive_1440": {
+      "first_log_top": 405.5,
+      "limit": 450
+    }
+  },
+  "domain_events_component_unchanged": true,
+  "api_parser_unchanged": true,
+  "diff_check_exit": 0,
+  "served_assets_exact_preview": true,
+  "source_sha256": {
+    "frontend/src/features/logs/pages/LogsPage.tsx": "87a03088e1406b43bff036849c99c255c730fa70839a242fc0186899dbf6363b",
+    "frontend/src/features/logs/hooks/useLogsController.ts": "0d1e9671554f90705f4ff438d1ff6a6c4d54ec42d4d1fad7d7ff41cda4943ce7",
+    "frontend/src/features/logs/api/logsApi.ts": "43437b169ec2b2e4cb6565a43b250f12111b01638fd1a77abb6a02df6dda8153"
+  },
+  "protected_source_sha256": {
+    "app/features/threads/growth/worker.py": "3c2e8c0119badf6e8ffef74ae904bbb6d30eac9fc32297a02c7e6d9eca8ffdcf",
+    "app/features/threads/growth/browser.py": "59072aa9676556b7788b25cd7c29a0a4015e3b1e3c2e8e8fd1a87e572e7b7efe",
+    "app/features/threads/growth/runner.py": "ef584c20f0bb638bbd85e1de3daa0e84888f4d3e4fb54a8f237d787fd6d47cf0",
+    "app/core/observability/log_service.py": "0f77017c90f26fa23681e6ec8228fa20abbf9eb831b8124f5ea102275f2e3561",
+    "app/core/observability/log_normalizer.py": "1297631b07a1cb08bd7d8278d79c9b46be115722749f5d45ac2df0cd016e9bbf",
+    "frontend/src/features/logs/api/logsApi.ts": "43437b169ec2b2e4cb6565a43b250f12111b01638fd1a77abb6a02df6dda8153"
+  },
+  "phase2_plus": "NOT_STARTED",
+  "authenticated_runtime_ui": "NOT_CLAIMED",
+  "production_process_operations": 0,
+  "database_operations": 0,
+  "customer_actions": 0,
+  "commit_push": false,
+  "independent_extra_qa": "2/2",
+  "independent_review": "NO_REMAINING_BLOCKER",
+  "plan_task_status_readback": true
+}

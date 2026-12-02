@@ -263,6 +263,51 @@ def test_api_errors_have_codes(api, repo, product):
     assert too_many.status_code == 400
 
 
+def test_partner_api_matches_fatcat_buy_and_replay(api, repo, product):
+    client, headers, _, _ = api
+    ping = client.get("/ping").json()
+    assert ping["ok"] is True and isinstance(ping["ts"], int)
+    denied = client.get("/api/products")
+    assert denied.status_code == 401 and denied.json()["error"] is True
+    poor = client.post("/api/buy", json={"product_id": product, "quantity": 1, "request_id": "het-tien"}, headers=headers)
+    assert poor.status_code == 402 and poor.json() == {
+        "error": True, "message": "Số dư không đủ.", "need": 19_600, "missing": 19_600,
+    }
+
+    repo.adjust_balance(RESELLER, 100_000, "test", "admin")
+    listed = client.get("/api/products", headers=headers).json()["products"]
+    assert listed == [{
+        "id": product, "name": "Link Gemini Pro 18 tháng", "price_vnd": 19_600, "regular_price_vnd": 19_600,
+        "sale_qty": 0, "stock": 5, "max_quantity": 100, "description": "Dùng trong 1 tiếng",
+    }]
+    assert client.get("/api/balance", headers=headers).json() == {
+        "balance_vnd": 100_000, "balance_usdt": 0, "usdt_rate": 0,
+    }
+
+    body = {"product_id": product, "quantity": 2, "request_id": "don-00871"}
+    first = client.post("/api/buy", json=body, headers=headers)
+    again = client.post("/api/buy", json=body, headers=headers)
+    order = first.json()["order"]
+    assert first.status_code == 200 and "duplicate" not in first.json()
+    assert order["fulfillment"] == "complete" and order["delivered"] == 2 and order["price"] == 39_200
+    assert order["items"] == ["https://g.co/0", "https://g.co/1"]
+    assert order["id"] is None and order["order_group"] is None and order["total_price"] == order["price"]
+    assert again.status_code == 200 and again.json()["duplicate"] is True
+    assert again.json()["order"]["id"] == order["id"]
+    assert repo.get_user(RESELLER).balance == 60_800
+
+    empty = client.post("/api/buy", json={"product_id": product, "quantity": 4, "request_id": "het-hang"}, headers=headers)
+    assert empty.status_code == 400 and empty.json()["error"] is True
+    assert repo.get_user(RESELLER).balance == 60_800
+
+    repo.buy(RESELLER, product, 1)  # đơn bấm trên bot, không được lộ trong lịch sử API
+    history = client.get("/api/orders?limit=50", headers=headers).json()["orders"]
+    assert [row["request_id"] for row in history] == ["don-00871"]
+    assert history[0]["status"] == "paid" and history[0]["items"] == order["items"]
+    assert isinstance(history[0]["created_at"], int)
+    assert client.get("/api/orders?limit=0", headers=headers).status_code == 400
+
+
 def test_sepay_webhook_credits_once_and_flags_unknown(api, repo):
     client, _, _, telegram = api
     topup = repo.create_topup(BUYER, 100_000)
@@ -1176,6 +1221,39 @@ def test_api_order_waits_for_wallet_with_202(fatcat, repo):
                       headers={"X-API-Key": raw})
     assert res.status_code == 202 and res.json()["status"] == "pending"
     assert fake.calls == [] and any("chờ anh nạp ví FatCat" in h for h in telegram.texts_to(ADMIN))
+    partner = client.post("/api/buy", json={"product_id": products[34].id, "quantity": 1, "request_id": "r1"},
+                          headers={"X-API-Key": raw})
+    assert partner.status_code == 202 and partner.json()["duplicate"] is True
+    assert partner.json()["order"]["fulfillment"] == "pending" and partner.json()["order"]["delivered"] == 0
+    assert partner.json()["order"]["id"] is None
+
+
+def test_partner_order_id_is_the_fatcat_code(fatcat, repo):
+    store, telegram, fake, products = fatcat
+    raw, _key = repo.issue_key(RESELLER, 0)
+    repo.adjust_balance(RESELLER, 500_000, "test", "admin")
+    client = TestClient(create_app(_settings(), repo, telegram, store.fulfiller, InlineExecutor()))
+    headers = {"X-API-Key": raw}
+    body = {"product_id": products[34].id, "quantity": 1, "request_id": "don-1"}
+    fake.results = [BuyResult(PENDING, [], "DH5FG3NW", None, 202)]
+    waiting = client.post("/api/buy", json=body, headers=headers)
+    assert waiting.status_code == 202
+    assert waiting.json()["order"]["id"] == "DH5FG3NW"
+    assert waiting.json()["order"]["fulfillment"] == "pending" and waiting.json()["order"]["items"] == []
+
+    fake.results = [BuyResult(DELIVERED, ["acc-1"], "DH5FG3NW", 151_900, 200, "complete")]
+    done = client.post("/api/buy", json=body, headers=headers)
+    assert done.status_code == 200 and done.json()["duplicate"] is True
+    assert done.json()["order"]["id"] == done.json()["order"]["order_group"] == "DH5FG3NW"
+    assert done.json()["order"]["items"] == ["acc-1"] and done.json()["order"]["fulfillment"] == "complete"
+    listed = client.get("/api/orders", headers=headers).json()["orders"]
+    assert listed[0]["id"] == "DH5FG3NW" and listed[0]["request_id"] == "don-1"
+
+    fake.results = [BuyResult(REJECTED, status_code=400, message="hết hàng")]
+    refused = client.post("/api/buy", json={**body, "request_id": "don-2"}, headers=headers)
+    assert refused.status_code == 400 and refused.json()["error"] is True
+    assert "partial" not in refused.text
+    assert repo.get_user(RESELLER).balance == 500_000 - 155_000
 
 
 def test_pressing_qr_again_reuses_code_and_old_codes_expire(fatcat, repo):

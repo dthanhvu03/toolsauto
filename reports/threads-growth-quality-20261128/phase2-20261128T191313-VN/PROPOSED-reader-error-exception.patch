@@ -1,0 +1,83 @@
+--- a/app/features/threads/growth/browser.py
++++ b/app/features/threads/growth/browser.py
+@@ -285,12 +285,14 @@
+         except Exception:
+             pass  # ảnh / stream / body đã giải phóng
+ 
+-    def _embedded_payloads(self, wide: bool = False) -> list[Any]:
++    def _embedded_payloads(self, wide: bool = False, *, strict: bool = False) -> list[Any]:
+         try:
+             raw = self.page.eval_on_selector_all(
+                 'script[type="application/json"]', "els => els.map(e => e.textContent)"
+             )
+         except Exception:
++            if strict:
++                raise
+             return []
+         out = []
+         for txt in raw or []:
+@@ -301,6 +303,8 @@
+                 try:
+                     out.append(json.loads(txt))
+                 except ValueError:
++                    if strict:
++                        raise
+                     continue
+         return out
+ 
+@@ -607,20 +611,22 @@
+                     return p.post_url
+         return None
+ 
+-    def _find_own_post(self, text: str) -> Optional[str]:
++    def _find_own_post(self, text: str, *, strict: bool = False) -> Optional[str]:
+         """Link bài vừa đăng: tìm trong JSON đã bắt, không có thì mở trang cá nhân."""
+         me = self.own_handle()
+         if not me:
+             return None
+ 
+         def lookup() -> Optional[str]:
+-            for payload in [*self._payloads, *self._embedded_payloads(wide=True)]:
++            for payload in [*self._payloads, *self._embedded_payloads(wide=True, strict=strict)]:
+                 for p in posts_from_payload(payload, "", keep_closed=True):
+                     if p.author.lower() == me and self._content_matches_own(p.content, text):
+                         return p.post_url
+             try:
+                 rows = self.page.evaluate(_DOM_EXTRACT_JS)
+             except Exception:
++                if strict:
++                    raise
+                 rows = []
+             for p in posts_from_dom_rows(rows or [], ""):
+                 if p.author.lower() == me and self._content_matches_own(p.content, text):
+@@ -634,6 +640,8 @@
+             self._payloads.clear()
+             self.page.goto(f"{THREADS_HOST}/@{me}", wait_until="domcontentloaded", timeout=60000)
+         except Exception:
++            if strict:
++                raise
+             return None
+         for i in range(OWN_POST_LOOKUPS):
+             self._pause(3.0, 4.0)
+@@ -641,6 +649,8 @@
+                 try:
+                     self.page.mouse.wheel(0, random.randint(400, 900))
+                 except Exception:
++                    if strict:
++                        raise
+                     pass
+             url = lookup()
+             if url:
+--- a/app/features/threads/growth/worker.py
++++ b/app/features/threads/growth/worker.py
+@@ -188,8 +188,8 @@
+         return None
+     if recover:
+         # Hàm sẵn có chỉ tìm ứng viên / tải profile. Không tin kết quả fuzzy hay DOM-only của nó.
+-        browser._find_own_post(text)
+-    payloads = [*browser._payloads, *browser._embedded_payloads(wide=True)]
++        browser._find_own_post(text, strict=True)
++    payloads = [*browser._payloads, *browser._embedded_payloads(wide=True, strict=True)]
+     for payload in payloads:
+         for candidate in posts_from_payload(payload, '', keep_closed=True):
+             confirmed = _reply_proof_url(post, account, text, {

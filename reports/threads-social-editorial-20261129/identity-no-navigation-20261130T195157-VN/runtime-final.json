@@ -1,0 +1,113 @@
+{
+  "at_vn": "2026-11-30T20:12:43.350060+07:00",
+  "result": "Exactly one actual reply posted and strictly reconciled; worker remains stopped",
+  "checks": {
+    "one_actual_click_across_both_attempts": true,
+    "one_reply_invocation_this_authorization": true,
+    "one_hook_and_claim": true,
+    "one_inline_submit_no_fallback": true,
+    "strict_canonical_posted_proof": true,
+    "exact_native_parent_relation": true,
+    "exact_observed_author_and_text": true,
+    "worker_stopped": true,
+    "profile_closed": true,
+    "zero_unsettled": true,
+    "effective_unchanged": true,
+    "sources_match_send_pins": true,
+    "exact_two_assigned_files_changed": true,
+    "unrelated_db_rows_unchanged": true,
+    "row2622_unchanged": true,
+    "prior_failed_action_unchanged": true,
+    "other_processes_unchanged": true
+  },
+  "passed": 17,
+  "total": 17,
+  "process": {
+    "name": "Threads_Growth",
+    "pid": 0,
+    "pm_id": 8,
+    "status": "stopped",
+    "restart_time": 8,
+    "pm_uptime": 1796039728568
+  },
+  "other_process_checks": {
+    "Maintenance": true,
+    "DB_Backup": true,
+    "Web_Dashboard": true,
+    "Studio_Heavy": true,
+    "Studio_Light": true,
+    "VieNeu_TTS": true,
+    "shopee-mcp": true,
+    "9Router_Gateway": true,
+    "CapCut_Agent_Supervisor": true
+  },
+  "database_checks": {
+    "growth_posts": {
+      "current": {
+        "row_count": 3316,
+        "sha256": "eb342c212d147a30509b50964c0ff95d6503d2a96e0b4ad447762c65ad048a58"
+      },
+      "unchanged": true
+    },
+    "own_posts": {
+      "current": {
+        "row_count": 53,
+        "sha256": "5b40a05e314103aa379587d2327d38b7fcf36db496fd76c2b326aa13cf0b23f5"
+      },
+      "unchanged": true
+    },
+    "followups": {
+      "current": {
+        "row_count": 16,
+        "sha256": "2c694e9738648208cb7f3ac05889f7f862faaeeb5f04ea8e6079457196529ba9"
+      },
+      "unchanged": true
+    },
+    "growth_public_actions": {
+      "current": {
+        "row_count": 60,
+        "sha256": "2fb351d22e50b2c3f18bf6c5492b27fccf49e22d03c11f88fccc3809cd270d15"
+      },
+      "unchanged": true
+    },
+    "growth_conversations": {
+      "current": {
+        "row_count": 95,
+        "sha256": "1423f0c50c4e155073dc47b6026c902fa9da36e9a610df79a82a797b333b592d"
+      },
+      "unchanged": true
+    }
+  },
+  "counts": [
+    {
+      "lane": "opener",
+      "state": "approved",
+      "n": 2
+    },
+    {
+      "lane": "opener",
+      "state": "draft",
+      "n": 55
+    },
+    {
+      "lane": "opener",
+      "state": "failed_before_submit",
+      "n": 1
+    },
+    {
+      "lane": "opener",
+      "state": "posted",
+      "n": 1
+    },
+    {
+      "lane": "original",
+      "state": "posted",
+      "n": 2
+    }
+  ],
+  "proof_url": "https://www.threads.com/@us28qt/post/DgXeBAMGNYI",
+  "native_created_at": "2026-11-30T13:04:07+00:00",
+  "posted_at": "2026-11-30T13:12:41.455488+00:00",
+  "immediate_auto_confirmation": false,
+  "remaining_automatic_proof_gap": "Automatic _reply_observation does not handle the observed reply_to_post_id native alias; no source change here. Keep automatic worker stopped until separately assigned."
+}

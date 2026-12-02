@@ -1,0 +1,182 @@
+COMMAND: venv/bin/python -B reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py tests/test_threads_growth.py -q -p no:cacheprovider --tb=short -k live_identity_repair
+FFFFFFFFFFFFFFFFFFFFFFFFF                                                [100%]
+=================================== FAILURES ===================================
+_ test_live_identity_repair_preserves_page_composer_and_accepts_agreeing_navigation _
+tests/test_threads_growth.py:4318: in test_live_identity_repair_preserves_page_composer_and_accepts_agreeing_navigation
+    assert (page.url, page.composer) == initial
+E   AssertionError: assert ('https://www.../@us28qt', '') == ('https://www...ending reply')
+E     
+E     At index 0 diff: 'https://www.threads.com/@us28qt' != 'https://www.threads.com/@author/post/PARENT'
+E     Use -v to get more diff
+_ test_live_identity_repair_uses_only_strict_current_navigation[links0-another_account] _
+tests/test_threads_growth.py:4339: in test_live_identity_repair_uses_only_strict_current_navigation
+    assert driver.live_handle() == expected
+E   AssertionError: assert 'us28qt' == 'another_account'
+E     
+E     - another_account
+E     + us28qt
+_ test_live_identity_repair_uses_only_strict_current_navigation[links1-us28qt] _
+tests/test_threads_growth.py:4340: in test_live_identity_repair_uses_only_strict_current_navigation
+    assert page.discovery_calls == 0 and page.composer == "Exact pending reply"
+E   AssertionError: assert (1 == 0)
+E    +  where 1 = namespace(url='https://www.threads.com/@us28qt', composer='', evaluations=0, discovery_calls=1, evaluate=<function _identity_reader.<locals>.evaluate at 0x7d903f351080>).discovery_calls
+_ test_live_identity_repair_uses_only_strict_current_navigation[links2-us28qt] _
+tests/test_threads_growth.py:4340: in test_live_identity_repair_uses_only_strict_current_navigation
+    assert page.discovery_calls == 0 and page.composer == "Exact pending reply"
+E   AssertionError: assert (1 == 0)
+E    +  where 1 = namespace(url='https://www.threads.com/@us28qt', composer='', evaluations=0, discovery_calls=1, evaluate=<function _identity_reader.<locals>.evaluate at 0x7d903f3511c0>).discovery_calls
+__ test_live_identity_repair_uses_only_strict_current_navigation[links3-None] __
+tests/test_threads_growth.py:4339: in test_live_identity_repair_uses_only_strict_current_navigation
+    assert driver.live_handle() == expected
+E   AssertionError: assert 'us28qt' == None
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d903e985dc0>.live_handle
+__ test_live_identity_repair_uses_only_strict_current_navigation[links4-None] __
+tests/test_threads_growth.py:4339: in test_live_identity_repair_uses_only_strict_current_navigation
+    assert driver.live_handle() == expected
+E   AssertionError: assert 'us28qt' == None
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d903e38b950>.live_handle
+__ test_live_identity_repair_uses_only_strict_current_navigation[links5-None] __
+tests/test_threads_growth.py:4339: in test_live_identity_repair_uses_only_strict_current_navigation
+    assert driver.live_handle() == expected
+E   AssertionError: assert 'us28qt' == None
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d9040296780>.live_handle
+__ test_live_identity_repair_uses_only_strict_current_navigation[links6-None] __
+tests/test_threads_growth.py:4339: in test_live_identity_repair_uses_only_strict_current_navigation
+    assert driver.live_handle() == expected
+E   AssertionError: assert 'us28qt' == None
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d90402d4b90>.live_handle
+__ test_live_identity_repair_uses_only_strict_current_navigation[links7-None] __
+tests/test_threads_growth.py:4339: in test_live_identity_repair_uses_only_strict_current_navigation
+    assert driver.live_handle() == expected
+E   AssertionError: assert 'us28qt' == None
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d90402d62a0>.live_handle
+__ test_live_identity_repair_uses_only_strict_current_navigation[links8-None] __
+tests/test_threads_growth.py:4339: in test_live_identity_repair_uses_only_strict_current_navigation
+    assert driver.live_handle() == expected
+E   AssertionError: assert 'us28qt' == None
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d90402d7710>.live_handle
+__ test_live_identity_repair_uses_only_strict_current_navigation[links9-None] __
+tests/test_threads_growth.py:4339: in test_live_identity_repair_uses_only_strict_current_navigation
+    assert driver.live_handle() == expected
+E   AssertionError: assert 'us28qt' == None
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d90402f4440>.live_handle
+_ test_live_identity_repair_uses_only_strict_current_navigation[links10-None] __
+tests/test_threads_growth.py:4339: in test_live_identity_repair_uses_only_strict_current_navigation
+    assert driver.live_handle() == expected
+E   AssertionError: assert 'us28qt' == None
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d90402f5bb0>.live_handle
+_ test_live_identity_repair_uses_only_strict_current_navigation[links11-None] __
+tests/test_threads_growth.py:4339: in test_live_identity_repair_uses_only_strict_current_navigation
+    assert driver.live_handle() == expected
+E   AssertionError: assert 'us28qt' == None
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d90402f79b0>.live_handle
+_ test_live_identity_repair_uses_only_strict_current_navigation[links12-None] __
+tests/test_threads_growth.py:4339: in test_live_identity_repair_uses_only_strict_current_navigation
+    assert driver.live_handle() == expected
+E   AssertionError: assert 'us28qt' == None
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d903ff980b0>.live_handle
+_ test_live_identity_repair_missing_malformed_conflicting_evidence_holds[None] _
+tests/test_threads_growth.py:4349: in test_live_identity_repair_missing_malformed_conflicting_evidence_holds
+    assert driver.live_handle() is None
+E   AssertionError: assert 'us28qt' is None
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d903ff99fa0>.live_handle
+_ test_live_identity_repair_missing_malformed_conflicting_evidence_holds[navigation1] _
+tests/test_threads_growth.py:4349: in test_live_identity_repair_missing_malformed_conflicting_evidence_holds
+    assert driver.live_handle() is None
+E   AssertionError: assert 'us28qt' is None
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d903ffbd0d0>.live_handle
+_ test_live_identity_repair_missing_malformed_conflicting_evidence_holds[navigation2] _
+tests/test_threads_growth.py:4349: in test_live_identity_repair_missing_malformed_conflicting_evidence_holds
+    assert driver.live_handle() is None
+E   AssertionError: assert 'us28qt' is None
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d903ff9aea0>.live_handle
+_ test_live_identity_repair_missing_malformed_conflicting_evidence_holds[navigation3] _
+tests/test_threads_growth.py:4349: in test_live_identity_repair_missing_malformed_conflicting_evidence_holds
+    assert driver.live_handle() is None
+E   AssertionError: assert 'us28qt' is None
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d903ff99010>.live_handle
+_ test_live_identity_repair_missing_malformed_conflicting_evidence_holds[navigation4] _
+tests/test_threads_growth.py:4349: in test_live_identity_repair_missing_malformed_conflicting_evidence_holds
+    assert driver.live_handle() is None
+E   AssertionError: assert 'us28qt' is None
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d90402f42c0>.live_handle
+_ test_live_identity_repair_missing_malformed_conflicting_evidence_holds[navigation5] _
+tests/test_threads_growth.py:4349: in test_live_identity_repair_missing_malformed_conflicting_evidence_holds
+    assert driver.live_handle() is None
+E   AssertionError: assert 'us28qt' is None
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d90402f4980>.live_handle
+_ test_live_identity_repair_missing_malformed_conflicting_evidence_holds[navigation6] _
+tests/test_threads_growth.py:4349: in test_live_identity_repair_missing_malformed_conflicting_evidence_holds
+    assert driver.live_handle() is None
+E   AssertionError: assert 'us28qt' is None
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d90402d76b0>.live_handle
+_ test_live_identity_repair_missing_malformed_conflicting_evidence_holds[navigation7] _
+tests/test_threads_growth.py:4349: in test_live_identity_repair_missing_malformed_conflicting_evidence_holds
+    assert driver.live_handle() is None
+E   AssertionError: assert 'us28qt' is None
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d90402d68a0>.live_handle
+_________ test_live_identity_repair_dom_error_holds_without_discovery __________
+tests/test_threads_growth.py:4355: in test_live_identity_repair_dom_error_holds_without_discovery
+    assert driver.live_handle() is None and page.discovery_calls == 0
+E   AssertionError: assert ('us28qt' is None)
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d9040296ff0>.live_handle
+____________ test_live_identity_repair_rejects_page_navigation_race ____________
+tests/test_threads_growth.py:4368: in test_live_identity_repair_rejects_page_navigation_race
+    assert driver.live_handle() is None and page.discovery_calls == 0
+E   AssertionError: assert ('us28qt' is None)
+E    +  where 'us28qt' = live_handle()
+E    +    where live_handle = <app.features.threads.growth.browser.GrowthBrowser object at 0x7d903e986030>.live_handle
+____________ test_live_identity_repair_checkpoint_still_propagates _____________
+tests/test_threads_growth.py:4374: in test_live_identity_repair_checkpoint_still_propagates
+    with pytest.raises(ThreadsSessionInvalidError):
+E   Failed: DID NOT RAISE <class 'app.features.threads.adapter.ThreadsSessionInvalidError'>
+=========================== short test summary info ============================
+FAILED tests/test_threads_growth.py::test_live_identity_repair_preserves_page_composer_and_accepts_agreeing_navigation
+FAILED tests/test_threads_growth.py::test_live_identity_repair_uses_only_strict_current_navigation[links0-another_account]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_uses_only_strict_current_navigation[links1-us28qt]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_uses_only_strict_current_navigation[links2-us28qt]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_uses_only_strict_current_navigation[links3-None]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_uses_only_strict_current_navigation[links4-None]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_uses_only_strict_current_navigation[links5-None]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_uses_only_strict_current_navigation[links6-None]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_uses_only_strict_current_navigation[links7-None]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_uses_only_strict_current_navigation[links8-None]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_uses_only_strict_current_navigation[links9-None]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_uses_only_strict_current_navigation[links10-None]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_uses_only_strict_current_navigation[links11-None]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_uses_only_strict_current_navigation[links12-None]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_missing_malformed_conflicting_evidence_holds[None]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_missing_malformed_conflicting_evidence_holds[navigation1]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_missing_malformed_conflicting_evidence_holds[navigation2]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_missing_malformed_conflicting_evidence_holds[navigation3]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_missing_malformed_conflicting_evidence_holds[navigation4]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_missing_malformed_conflicting_evidence_holds[navigation5]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_missing_malformed_conflicting_evidence_holds[navigation6]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_missing_malformed_conflicting_evidence_holds[navigation7]
+FAILED tests/test_threads_growth.py::test_live_identity_repair_dom_error_holds_without_discovery
+FAILED tests/test_threads_growth.py::test_live_identity_repair_rejects_page_navigation_race
+FAILED tests/test_threads_growth.py::test_live_identity_repair_checkpoint_still_propagates
+25 failed, 409 deselected in 7.77s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1
+
+EXIT=1

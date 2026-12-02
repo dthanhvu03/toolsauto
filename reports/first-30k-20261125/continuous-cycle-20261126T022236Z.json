@@ -1,0 +1,131 @@
+{
+  "plan": "PLAN-194",
+  "trigger": "scheduler",
+  "started_at": "2026-11-26T02:18:43.674Z",
+  "cycle_result": "scheduler_executed_owned_feedback_and_feed_context_spacing_no_outbound",
+  "status_snapshot": {
+    "at": "2026-11-26T02:19:43.435800+00:00",
+    "status": "blocked",
+    "blocked": [
+      "campaign_spacing",
+      "cycle_action_already_claimed"
+    ],
+    "public_action_allowed": false,
+    "research_allowed": true,
+    "readonly_metrics_allowed": true,
+    "campaign_actions_24h": 2,
+    "campaign_cap_24h": 3,
+    "next_spacing_eligible_at": "2026-11-26T02:53:15.484000+00:00",
+    "campaign_attempts": 2,
+    "runtime": {
+      "checks": {
+        "growth_disabled": true,
+        "old_agents_stopped": true,
+        "account_active": true,
+        "role_enabled": true,
+        "profile_unlocked": true,
+        "outside_quiet_hours": true,
+        "hour_quota": true,
+        "day_quota": true,
+        "configured_spacing": true
+      },
+      "blocked": [],
+      "posts_last_hour": 1,
+      "posts_last_24h": 2,
+      "author_cooldown_days": 14
+    },
+    "realized_net_vnd": null,
+    "note": "Readiness is not revenue; target remains pending until attributable settled receipts and all costs are verified."
+  },
+  "metrics_snapshot": {
+    "at": "2026-11-26T02:19:43.554511+00:00",
+    "source": "p30k_cb_20261125",
+    "cashbot": {
+      "source_customers": 0,
+      "created_links": 0,
+      "recorded_non_rejected_orders": 0,
+      "orders_with_approved_or_settled_conversion": 0
+    },
+    "store": {
+      "customers": 158,
+      "delivered_orders_7d": 8,
+      "paid_promotion": "held_by_policy"
+    },
+    "realized_net_vnd": null,
+    "errors": [],
+    "notes": [
+      "Source is first-touch/new users only and now shared across the campaign, not per-post or causal attribution.",
+      "Historical balances/topups/pending commissions are not new profit; no settled campaign net is inferred."
+    ]
+  },
+  "public_actions": 0,
+  "claims": 0,
+  "scheduler_trigger_evidence": {
+    "automation_id": "plan-194-cashbot-acquisition",
+    "current_time_iso": "2026-11-26T02:18:43.674Z",
+    "turn_id": "01a215a5-e676-7492-bb32-d615a299e0a4",
+    "automation_output_id": "fco_01a215a5-e676-7492-bb32-d62f6d441c15"
+  },
+  "observations": {
+    "owned_comment": {
+      "url": "https://www.threads.com/@us28qt/post/DgL_rjyCdtl",
+      "observed_at": "2026-11-26T02:20:24.319Z",
+      "visible_views": 9,
+      "views_are_not_unique_or_attributed_customers": true,
+      "like_label": "Like",
+      "likes": null,
+      "replies": 0,
+      "reply_label": "No replies yet",
+      "rank": null,
+      "exact_author_and_body_still_visible": true
+    },
+    "owned_original": {
+      "url": "https://www.threads.com/@us28qt/post/DgKnOdxmJRP",
+      "observed_at": "2026-11-26T02:20:46.700Z",
+      "visible_views": 3,
+      "likes": null,
+      "replies": 0,
+      "reply_label": "No replies yet"
+    },
+    "feed": {
+      "url": "https://www.threads.com/",
+      "sort": "For you",
+      "distinct_cards_inspected": 8,
+      "search_queries": [],
+      "opened_conversation": "https://www.threads.com/@super_heo_raikou/post/DgKIlE-kUwC",
+      "continuation_url": "https://www.threads.com/@super_heo_raikou/post/DgKhjwOEUsO",
+      "continuation_text": "em cảm ơn anh chị đã khuyên ạ, em quyết định sẽ mua chính hãng ạ",
+      "sort_of_replies": "Top",
+      "source_read_at": "2026-11-26T02:21:54.089Z",
+      "selection": "Skip apparent Claude purchase request: full part2 says author already chose official purchase13h ago, so not a currently open matched Store need. No resale pitch. Store sales hold and spacing also apply.",
+      "other_skips": [
+        "Zalo AI integration request is not itself a Store license-buying need.",
+        "Medical/hospital and banking controversy skipped; no opportunistic sales or advice."
+      ]
+    }
+  },
+  "execution": {
+    "public_outbound_attempts": 0,
+    "claim_attempts": 0,
+    "private_inbox_accessed": false,
+    "product_links_opened": 0,
+    "temporary_tab_closed_in_finally": true,
+    "scope": "read-only owned-post feedback and a bounded For you pass"
+  },
+  "decision": {
+    "notify": false,
+    "reason": "No new actionable inbound, matched buying need, campaign usage/order/settlement or changed blocker. Scheduler cycle proof is persisted without treating task firing/work alone as notification."
+  },
+  "next_work": {
+    "public_action_not_before": "2026-11-26T02:53:15.484000+00:00",
+    "must_revalidate_runtime_and_fresh_identity_and_context": true,
+    "default_selection": "Check verified own comment/trial feedback, then ordinary For you context; no forced sales.",
+    "closed_need_not_to_pitch_again": "https://www.threads.com/@super_heo_raikou/post/DgKIlE-kUwC",
+    "direct_product_links": "not enabled; needs current inspected exact item and tested bounded helper support",
+    "store_sales": "held",
+    "money_target": "pending;netnull",
+    "single_scheduler_execution_observed": true,
+    "continuous_24h_reliability_or_revenue_proven": false
+  },
+  "finished_at": "2026-11-26T02:22:36.431Z"
+}

@@ -1,0 +1,9 @@
+MINH HỌA BẰNG DỮ LIỆU GIẢ; KHÔNG PHẢI LOG RUNTIME.
+INFO Threads — @us28qt: bắt đầu tìm bài với 6 lượt tìm từ khóa.
+INFO Threads — @us28qt: đang tìm «đồ tết mua ở đâu».
+INFO Threads — @us28qt: đã lấy 10 bài từ «đồ tết mua ở đâu» để lọc.
+INFO Threads — @us28qt: đã kiểm tra hộp tin; gửi 0 tin nhắn; 0 lượt cần chủ shop xử lý.
+INFO Threads: xong lượt xử lý — nhận 60 lượt bài để lọc; nhận 0 bài để xử lý trả lời; đăng 0 câu trả lời mới | hộp tin: kiểm tra 1 lượt, gửi 0 tin | hỏi lại: kiểm tra 0 trả lời cũ, trả lời thêm 0 lượt | bài riêng: đăng 0 bài | chưa ghi nhận lỗi trong lượt này.
+
+MẪU CHỈ CÓ LỖI GỬI TIN NHẮN:
+INFO Threads: xong lượt xử lý — nhận 0 lượt bài để lọc; nhận 0 bài để xử lý trả lời; đăng 0 câu trả lời mới | hộp tin: kiểm tra 1 lượt, gửi 0 tin | hỏi lại: kiểm tra 0 trả lời cũ, trả lời thêm 0 lượt | bài riêng: đăng 0 bài | có cuộc trò chuyện cần chủ shop xử lý | gửi tin nhắn chưa thành công 1 lượt.

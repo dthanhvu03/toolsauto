@@ -1,0 +1,135 @@
+COMMAND ["venv/bin/python", "reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py", "tests/test_threads_growth.py", "-k", "reply_voice", "-q", "-p", "no:cacheprovider", "--tb=short"]
+FFFFFFFFFFFFFFFFFFFF..                                                   [100%]
+=================================== FAILURES ===================================
+_ test_reply_voice_repetition_rejects_normalized_near_and_reused_formula[  G\u1eccN nh\xecn \u0111\xe3 m\u1eaft... nh\u01b0ng c\u1ea5t h\u1ebft \u0111\u1ed3 th\xec l\u1ea1i qu\xean ch\u1ed7 \u0111\u1ec3!!! -G\u1ecdn nh\xecn \u0111\xe3 m\u1eaft, nh\u01b0ng c\u1ea5t h\u1ebft \u0111\u1ed3 th\xec l\u1ea1i qu\xean ch\u1ed7 \u0111\u1ec3.] _
+tests/test_threads_growth.py:4427: in test_reply_voice_repetition_rejects_normalized_near_and_reused_formula
+    assert worker.conversation.reply_repetition_reason(candidate, (previous,))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'app.features.threads.growth.conversation' has no attribute 'reply_repetition_reason'
+_ test_reply_voice_repetition_rejects_normalized_near_and_reused_formula[G\u1ecdn nh\xecn \u0111\xe3 m\u1eaft, nh\u01b0ng c\u1ea5t h\u1ebft \u0111\u1ed3 th\xec l\u1ea1i qu\xean m\u1ea5t ch\u1ed7 \u0111\u1ec3.-G\u1ecdn nh\xecn \u0111\xe3 m\u1eaft, nh\u01b0ng c\u1ea5t h\u1ebft \u0111\u1ed3 th\xec l\u1ea1i qu\xean ch\u1ed7 \u0111\u1ec3.] _
+tests/test_threads_growth.py:4427: in test_reply_voice_repetition_rejects_normalized_near_and_reused_formula
+    assert worker.conversation.reply_repetition_reason(candidate, (previous,))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'app.features.threads.growth.conversation' has no attribute 'reply_repetition_reason'
+_ test_reply_voice_repetition_rejects_normalized_near_and_reused_formula[Video ch\u01b0a k\u1ecbp d\u1ef1ng xong m\xe0 deadline \u0111\xe3 t\u1edbi \u0111\xf2i n\u1ee3 r\u1ed3i.-Clip ch\u01b0a k\u1ecbp d\u1ef1ng xong m\xe0 deadline \u0111\xe3 t\u1edbi \u0111\xf2i n\u1ee3 r\u1ed3i.] _
+tests/test_threads_growth.py:4427: in test_reply_voice_repetition_rejects_normalized_near_and_reused_formula
+    assert worker.conversation.reply_repetition_reason(candidate, (previous,))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'app.features.threads.growth.conversation' has no attribute 'reply_repetition_reason'
+_ test_reply_voice_repetition_rejects_normalized_near_and_reused_formula[C\xf4ng vi\u1ec7c ch\u01b0a k\u1ecbp l\xe0m xong m\xe0 deadline \u0111\xe3 t\u1edbi \u0111\xf2i n\u1ee3 r\u1ed3i.-Video ch\u01b0a k\u1ecbp d\u1ef1ng xong m\xe0 deadline \u0111\xe3 t\u1edbi \u0111\xf2i n\u1ee3 r\u1ed3i.] _
+tests/test_threads_growth.py:4427: in test_reply_voice_repetition_rejects_normalized_near_and_reused_formula
+    assert worker.conversation.reply_repetition_reason(candidate, (previous,))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'app.features.threads.growth.conversation' has no attribute 'reply_repetition_reason'
+_ test_reply_voice_repetition_preserves_distinct_short_contextual_answers[\u0111\u1ec3 c\u1ea1nh chu\u1ed9t \u1ea5y-c\u1ea5t trong ng\u0103n k\xe9o] _
+tests/test_threads_growth.py:4436: in test_reply_voice_repetition_preserves_distinct_short_contextual_answers
+    assert worker.conversation.reply_repetition_reason(candidate, (previous,)) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'app.features.threads.growth.conversation' has no attribute 'reply_repetition_reason'
+_ test_reply_voice_repetition_preserves_distinct_short_contextual_answers[c\xe1i deadline bi\u1ebft \u0111i :))-\u0111\u1ec3 c\u1ea1nh chu\u1ed9t \u1ea5y] _
+tests/test_threads_growth.py:4436: in test_reply_voice_repetition_preserves_distinct_short_contextual_answers
+    assert worker.conversation.reply_repetition_reason(candidate, (previous,)) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'app.features.threads.growth.conversation' has no attribute 'reply_repetition_reason'
+_ test_reply_voice_repetition_preserves_distinct_short_contextual_answers[M\xe0 c\xe1i b\xe0n c\xf3 ng\u0103n k\xe9o kh\xf4ng?-Ng\u0103n k\xe9o d\u1ec5 gi\u1ea5u \u0111\u1ed3 th\u1eadt.] _
+tests/test_threads_growth.py:4436: in test_reply_voice_repetition_preserves_distinct_short_contextual_answers
+    assert worker.conversation.reply_repetition_reason(candidate, (previous,)) == ""
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'app.features.threads.growth.conversation' has no attribute 'reply_repetition_reason'
+______ test_reply_voice_review_binds_draft_context_and_untrusted_history _______
+tests/test_threads_growth.py:4444: in test_reply_voice_review_binds_draft_context_and_untrusted_history
+    review, error = asyncio.run(worker.conversation.assess_reply_style(
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'app.features.threads.growth.conversation' has no attribute 'assess_reply_style'
+_ test_reply_voice_review_rejects_untrusted_or_malformed_model_results[provider] _
+tests/test_threads_growth.py:4484: in test_reply_voice_review_rejects_untrusted_or_malformed_model_results
+    review, error = asyncio.run(worker.conversation.assess_reply_style(draft, root, **context))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'app.features.threads.growth.conversation' has no attribute 'assess_reply_style'
+_ test_reply_voice_review_rejects_untrusted_or_malformed_model_results[malformed] _
+tests/test_threads_growth.py:4484: in test_reply_voice_review_rejects_untrusted_or_malformed_model_results
+    review, error = asyncio.run(worker.conversation.assess_reply_style(draft, root, **context))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'app.features.threads.growth.conversation' has no attribute 'assess_reply_style'
+_ test_reply_voice_review_rejects_untrusted_or_malformed_model_results[extra_field] _
+tests/test_threads_growth.py:4484: in test_reply_voice_review_rejects_untrusted_or_malformed_model_results
+    review, error = asyncio.run(worker.conversation.assess_reply_style(draft, root, **context))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'app.features.threads.growth.conversation' has no attribute 'assess_reply_style'
+_ test_reply_voice_review_rejects_untrusted_or_malformed_model_results[false_source_quote] _
+tests/test_threads_growth.py:4484: in test_reply_voice_review_rejects_untrusted_or_malformed_model_results
+    review, error = asyncio.run(worker.conversation.assess_reply_style(draft, root, **context))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'app.features.threads.growth.conversation' has no attribute 'assess_reply_style'
+_ test_reply_voice_review_rejects_untrusted_or_malformed_model_results[invalid_issue] _
+tests/test_threads_growth.py:4484: in test_reply_voice_review_rejects_untrusted_or_malformed_model_results
+    review, error = asyncio.run(worker.conversation.assess_reply_style(draft, root, **context))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'app.features.threads.growth.conversation' has no attribute 'assess_reply_style'
+_ test_reply_voice_quality_hold_cannot_create_an_approved_action[template_repeat] _
+tests/test_threads_growth.py:4505: in test_reply_voice_quality_hold_cannot_create_an_approved_action
+    assert action is None or action["state"] == "draft"
+E   AssertionError: assert ({'account': 'us28qt', 'action_key': 'opener:us28qt:P6ROOT', 'approved_at': '2026-12-01T05:11:07.132796+00:00', 'bindin...fdd3df31149c646703fd9b8271d', 'voice_sha256': '6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b'}, ...} is None or 'approved' == 'draft'
+E     
+E     - draft
+E     + approved)
+_ test_reply_voice_quality_hold_cannot_create_an_approved_action[generic_advice] _
+tests/test_threads_growth.py:4505: in test_reply_voice_quality_hold_cannot_create_an_approved_action
+    assert action is None or action["state"] == "draft"
+E   AssertionError: assert ({'account': 'us28qt', 'action_key': 'opener:us28qt:P6ROOT', 'approved_at': '2026-12-01T05:11:07.606471+00:00', 'bindin...fdd3df31149c646703fd9b8271d', 'voice_sha256': '6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b'}, ...} is None or 'approved' == 'draft'
+E     
+E     - draft
+E     + approved)
+_ test_reply_voice_quality_hold_cannot_create_an_approved_action[over_explained] _
+tests/test_threads_growth.py:4505: in test_reply_voice_quality_hold_cannot_create_an_approved_action
+    assert action is None or action["state"] == "draft"
+E   AssertionError: assert ({'account': 'us28qt', 'action_key': 'opener:us28qt:P6ROOT', 'approved_at': '2026-12-01T05:11:08.139301+00:00', 'bindin...fdd3df31149c646703fd9b8271d', 'voice_sha256': '6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b'}, ...} is None or 'approved' == 'draft'
+E     
+E     - draft
+E     + approved)
+_______ test_reply_voice_history_uses_newest_rows_beyond_old_two_hundred _______
+tests/test_threads_growth.py:4514: in test_reply_voice_history_uses_newest_rows_beyond_old_two_hundred
+    history = w._reply_history(store, "us28qt")
+              ^^^^^^^^^^^^^^^^
+E   AttributeError: 'GrowthWorker' object has no attribute '_reply_history'
+_ test_reply_voice_history_filters_account_lane_legacy_pending_and_current_action _
+tests/test_threads_growth.py:4529: in test_reply_voice_history_filters_account_lane_legacy_pending_and_current_action
+    _reply_voice_seed(store, f"included{index}", text, now=now, state=state,
+tests/test_threads_growth.py:4392: in _reply_voice_seed
+    receipt.setdefault("reply_style", {"version": worker.conversation.REPLY_STYLE_VERSION})
+                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'app.features.threads.growth.conversation' has no attribute 'REPLY_STYLE_VERSION'
+_ test_reply_voice_legacy_approved_cannot_starve_or_send_before_new_generation _
+tests/test_threads_growth.py:4547: in test_reply_voice_legacy_approved_cannot_starve_or_send_before_new_generation
+    selected = w._publishable_social_actions(store, "us28qt")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'GrowthWorker' object has no attribute '_publishable_social_actions'. Did you mean: 'publish_social_actions'?
+__ test_reply_voice_creation_race_rechecks_latest_history_before_autoapproval __
+tests/test_threads_growth.py:4560: in test_reply_voice_creation_race_rechecks_latest_history_before_autoapproval
+    original = worker.conversation.assess_reply_style
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'app.features.threads.growth.conversation' has no attribute 'assess_reply_style'
+=========================== short test summary info ============================
+FAILED tests/test_threads_growth.py::test_reply_voice_repetition_rejects_normalized_near_and_reused_formula[  G\u1eccN nh\xecn \u0111\xe3 m\u1eaft... nh\u01b0ng c\u1ea5t h\u1ebft \u0111\u1ed3 th\xec l\u1ea1i qu\xean ch\u1ed7 \u0111\u1ec3!!! -G\u1ecdn nh\xecn \u0111\xe3 m\u1eaft, nh\u01b0ng c\u1ea5t h\u1ebft \u0111\u1ed3 th\xec l\u1ea1i qu\xean ch\u1ed7 \u0111\u1ec3.]
+FAILED tests/test_threads_growth.py::test_reply_voice_repetition_rejects_normalized_near_and_reused_formula[G\u1ecdn nh\xecn \u0111\xe3 m\u1eaft, nh\u01b0ng c\u1ea5t h\u1ebft \u0111\u1ed3 th\xec l\u1ea1i qu\xean m\u1ea5t ch\u1ed7 \u0111\u1ec3.-G\u1ecdn nh\xecn \u0111\xe3 m\u1eaft, nh\u01b0ng c\u1ea5t h\u1ebft \u0111\u1ed3 th\xec l\u1ea1i qu\xean ch\u1ed7 \u0111\u1ec3.]
+FAILED tests/test_threads_growth.py::test_reply_voice_repetition_rejects_normalized_near_and_reused_formula[Video ch\u01b0a k\u1ecbp d\u1ef1ng xong m\xe0 deadline \u0111\xe3 t\u1edbi \u0111\xf2i n\u1ee3 r\u1ed3i.-Clip ch\u01b0a k\u1ecbp d\u1ef1ng xong m\xe0 deadline \u0111\xe3 t\u1edbi \u0111\xf2i n\u1ee3 r\u1ed3i.]
+FAILED tests/test_threads_growth.py::test_reply_voice_repetition_rejects_normalized_near_and_reused_formula[C\xf4ng vi\u1ec7c ch\u01b0a k\u1ecbp l\xe0m xong m\xe0 deadline \u0111\xe3 t\u1edbi \u0111\xf2i n\u1ee3 r\u1ed3i.-Video ch\u01b0a k\u1ecbp d\u1ef1ng xong m\xe0 deadline \u0111\xe3 t\u1edbi \u0111\xf2i n\u1ee3 r\u1ed3i.]
+FAILED tests/test_threads_growth.py::test_reply_voice_repetition_preserves_distinct_short_contextual_answers[\u0111\u1ec3 c\u1ea1nh chu\u1ed9t \u1ea5y-c\u1ea5t trong ng\u0103n k\xe9o]
+FAILED tests/test_threads_growth.py::test_reply_voice_repetition_preserves_distinct_short_contextual_answers[c\xe1i deadline bi\u1ebft \u0111i :))-\u0111\u1ec3 c\u1ea1nh chu\u1ed9t \u1ea5y]
+FAILED tests/test_threads_growth.py::test_reply_voice_repetition_preserves_distinct_short_contextual_answers[M\xe0 c\xe1i b\xe0n c\xf3 ng\u0103n k\xe9o kh\xf4ng?-Ng\u0103n k\xe9o d\u1ec5 gi\u1ea5u \u0111\u1ed3 th\u1eadt.]
+FAILED tests/test_threads_growth.py::test_reply_voice_review_binds_draft_context_and_untrusted_history
+FAILED tests/test_threads_growth.py::test_reply_voice_review_rejects_untrusted_or_malformed_model_results[provider]
+FAILED tests/test_threads_growth.py::test_reply_voice_review_rejects_untrusted_or_malformed_model_results[malformed]
+FAILED tests/test_threads_growth.py::test_reply_voice_review_rejects_untrusted_or_malformed_model_results[extra_field]
+FAILED tests/test_threads_growth.py::test_reply_voice_review_rejects_untrusted_or_malformed_model_results[false_source_quote]
+FAILED tests/test_threads_growth.py::test_reply_voice_review_rejects_untrusted_or_malformed_model_results[invalid_issue]
+FAILED tests/test_threads_growth.py::test_reply_voice_quality_hold_cannot_create_an_approved_action[template_repeat]
+FAILED tests/test_threads_growth.py::test_reply_voice_quality_hold_cannot_create_an_approved_action[generic_advice]
+FAILED tests/test_threads_growth.py::test_reply_voice_quality_hold_cannot_create_an_approved_action[over_explained]
+FAILED tests/test_threads_growth.py::test_reply_voice_history_uses_newest_rows_beyond_old_two_hundred
+FAILED tests/test_threads_growth.py::test_reply_voice_history_filters_account_lane_legacy_pending_and_current_action
+FAILED tests/test_threads_growth.py::test_reply_voice_legacy_approved_cannot_starve_or_send_before_new_generation
+FAILED tests/test_threads_growth.py::test_reply_voice_creation_race_rechecks_latest_history_before_autoapproval
+20 failed, 2 passed, 434 deselected in 16.99s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1

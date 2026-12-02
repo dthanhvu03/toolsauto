@@ -1,0 +1,8 @@
+{
+  "heartbeat_at": "2026-11-29T06:26:46.035612+00:00",
+  "worker_started_at": "2026-11-29T00:50:17.763639+00:00",
+  "worker_pid": 3269070,
+  "phase": "waiting",
+  "error_type": null,
+  "stale_after_seconds": 180
+}

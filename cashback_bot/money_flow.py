@@ -82,6 +82,10 @@ class Customers:
     reserved_vnd: int  # đang chờ chuyển (yêu cầu rút còn mở)
     paid_vnd: int  # đã chuyển
     open_requests: int
+    unbilled_commission_vnd: int = 0  # Shopee báo của đơn chưa nằm trong kỳ khớp
+    unbilled_fee_vnd: int = 0
+    unbilled_tax_vnd: int = 0
+    unbilled_orders: int = 0
 
     @property
     def waiting_vnd(self) -> int:
@@ -193,7 +197,11 @@ def _customers(conn: sqlite3.Connection) -> Customers:
     waiting = conn.execute(
         """
         SELECT COALESCE(SUM(CASE WHEN COALESCE(c.settlement_status, '') != 'SETTLED' THEN e.cashback_vnd END), 0),
-               COALESCE(SUM(CASE WHEN c.settlement_status = 'SETTLED' THEN e.cashback_vnd END), 0)
+               COALESCE(SUM(CASE WHEN c.settlement_status = 'SETTLED' THEN e.cashback_vnd END), 0),
+               COALESCE(SUM(CASE WHEN COALESCE(c.settlement_status, '') != 'SETTLED' THEN e.commission_vnd END), 0),
+               COALESCE(SUM(CASE WHEN COALESCE(c.settlement_status, '') != 'SETTLED' THEN COALESCE(e.fee_vnd, 0) END), 0),
+               COALESCE(SUM(CASE WHEN COALESCE(c.settlement_status, '') != 'SETTLED' THEN COALESCE(e.tax_vnd, 0) END), 0),
+               COALESCE(SUM(CASE WHEN COALESCE(c.settlement_status, '') != 'SETTLED' THEN 1 END), 0)
         FROM cashback_entries e LEFT JOIN shopee_conversions c ON c.conversion_id = e.conversion_id
         WHERE e.status IN ('pending', 'holding')
         """
@@ -206,7 +214,10 @@ def _customers(conn: sqlite3.Connection) -> Customers:
     reserved, paid = payouts.payout_totals(conn)
     marks = ", ".join("?" for _ in payouts.OPEN)
     requests = conn.execute(f"SELECT COUNT(*) FROM cashback_payouts WHERE status IN ({marks})", payouts.OPEN).fetchone()
-    return Customers(int(waiting[0]), int(waiting[1]), in_wallet, owed, reserved, paid, int(requests[0]))
+    return Customers(
+        int(waiting[0]), int(waiting[1]), in_wallet, owed, reserved, paid, int(requests[0]),
+        int(waiting[2]), int(waiting[3]), int(waiting[4]), int(waiting[5]),
+    )
 
 
 def snapshot(conn: sqlite3.Connection) -> Snapshot:

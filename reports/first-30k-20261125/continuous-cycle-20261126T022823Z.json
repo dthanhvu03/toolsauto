@@ -1,0 +1,106 @@
+{
+  "plan": "PLAN-194",
+  "trigger": "owner_continuation",
+  "started_at": "2026-11-26T02:24:56Z",
+  "cycle_result": "owner_continuation_cadence_reduced_5min_and_shopping_context_reviewed",
+  "status_snapshot": {
+    "at": "2026-11-26T02:28:21.095156+00:00",
+    "status": "blocked",
+    "blocked": [
+      "campaign_spacing",
+      "cycle_action_already_claimed"
+    ],
+    "public_action_allowed": false,
+    "research_allowed": true,
+    "readonly_metrics_allowed": true,
+    "campaign_actions_24h": 2,
+    "campaign_cap_24h": 3,
+    "next_spacing_eligible_at": "2026-11-26T02:53:15.484000+00:00",
+    "campaign_attempts": 2,
+    "runtime": {
+      "checks": {
+        "growth_disabled": true,
+        "old_agents_stopped": true,
+        "account_active": true,
+        "role_enabled": true,
+        "profile_unlocked": true,
+        "outside_quiet_hours": true,
+        "hour_quota": true,
+        "day_quota": true,
+        "configured_spacing": true
+      },
+      "blocked": [],
+      "posts_last_hour": 1,
+      "posts_last_24h": 2,
+      "author_cooldown_days": 14
+    },
+    "realized_net_vnd": null,
+    "note": "Readiness is not revenue; target remains pending until attributable settled receipts and all costs are verified."
+  },
+  "metrics_snapshot": {
+    "at": "2026-11-26T02:28:21.195200+00:00",
+    "source": "p30k_cb_20261125",
+    "cashbot": {
+      "source_customers": 0,
+      "created_links": 0,
+      "recorded_non_rejected_orders": 0,
+      "orders_with_approved_or_settled_conversion": 0
+    },
+    "store": {
+      "customers": 158,
+      "delivered_orders_7d": 8,
+      "paid_promotion": "held_by_policy"
+    },
+    "realized_net_vnd": null,
+    "errors": [],
+    "notes": [
+      "Source is first-touch/new users only and now shared across the campaign, not per-post or causal attribution.",
+      "Historical balances/topups/pending commissions are not new profit; no settled campaign net is inferred."
+    ]
+  },
+  "public_actions": 0,
+  "claims": 0,
+  "owner_question": "Why did you stop?",
+  "cause": "Previous turn finished at09:22VN and same-chat heartbeat was30minutes; not a continuously running browser session. Automation was ACTIVE and state not paused.",
+  "cadence_update": {
+    "automation_id": "plan-194-cashbot-acquisition",
+    "same_thread": "01a2133b-afb9-7171-9ebd-82c08f739df4",
+    "before_minutes": 30,
+    "after_minutes": 5,
+    "status": "ACTIVE",
+    "rrule": "FREQ=MINUTELY;INTERVAL=5",
+    "exact_prompt_match": true,
+    "prompt_sha256": "be2aeef6d9bdc7336677bfc896b71a453b555eb33f55c92df3e6959eed659438",
+    "public_limits_preserved": true,
+    "scope": "read/research cadence only; same3attempts24h/45minspacing/1original24h/1800sbucket",
+    "subsequent_actual_5min_tick_verified": false
+  },
+  "observations": {
+    "target_url": "https://www.threads.com/@deer.emhy/post/DgJ85UPGJk_",
+    "parent_text": "sạc dự phòng nào sử dụng bền vậy ạ, dung lượng lớn, sạc đc cho nhiều máy",
+    "sort": "Top",
+    "reply_cards_read": 12,
+    "read_at": "2026-11-26T02:27:45.742Z",
+    "draft_only": "mình sạc điện thoại thôi hay có cả laptop, tầm ngân sách bao nhiêu á?",
+    "selection": "Genuine product-help question, but budget/device requirements unspecified; no product chosen/verified, no unverified brand/safety/quality claim or external affiliate URL reused."
+  },
+  "execution": {
+    "claim_attempts": 0,
+    "submit_attempts": 0,
+    "product_links_opened": 0,
+    "private_inbox_accessed": false,
+    "temporary_tab_closed_in_finally": true,
+    "public_spacing_respected": true
+  },
+  "next_work": {
+    "not_before_send": "2026-11-26T02:53:15.484000+00:00",
+    "reread_context_identity_and_all_guards": true,
+    "default": "Fresh feedback/For you context; no repeated review merely to fill a5min tick",
+    "candidate_question_only_not_yet_qualified_product": "https://www.threads.com/@deer.emhy/post/DgJ85UPGJk_",
+    "store_sales": "held",
+    "direct_shopee_links": "not enabled",
+    "money_target": "pending;netnull",
+    "actual_5min_scheduler_tick": "await evidence; prior09:18scheduler cycle verified at earlier cadence"
+  },
+  "finished_at": "2026-11-26T02:28:23.875Z"
+}

@@ -1,0 +1,317 @@
+{
+  "at_vn": "2026-12-01T12:29:10.952832+07:00",
+  "mode": "cached source shadow only; production SQLite mode=ro; no browser/publication/action insertion",
+  "max_cases": 6,
+  "max_calls": 24,
+  "max_calls_per_case": 4,
+  "actual_calls": 21,
+  "cases": [
+    {
+      "key": "opener:us28qt:DgXBHbFNgY5",
+      "source": "GÓC CẦN TƯ VẤN 🤧\nLàm sao mọi người học được tiếng anh Toeic hay Ielts từ 6.5 trở lên vậy? Mình muốn giao tiếp và phục vụ cv trong môi trường quốc tế\nMình 25 tuổi, đang đi làm nhưng không biết bắt đầu từ đâu, trung tâm nào uy tín, giá cả hợp lý ạ\n\nTham khảo 1 vài bên đắt quá",
+      "before": "Nếu chủ yếu cần giao tiếp lúc đi làm thì khoan chốt khóa luyện thi đã. Thử kiểm tra trình độ rồi tập nghe–nói theo mấy tình huống như họp, giới thiệu bản thân, trao đổi với đồng nghiệp. Với trung tâm, nên học thử xem có được nói và sửa lỗi nhiều không, rồi so học phí theo tổng số giờ học. À, 6.5 là mốc IELTS, TOEIC dùng thang điểm khác nên cần xác định có cần chứng chỉ cho công việc không nữa.",
+      "generation_error": "",
+      "decision": "conversation",
+      "after": "Học phí tầm bao nhiêu một tháng thì thấy vừa sức?",
+      "style_error": "",
+      "review": {
+        "version": "threads-reply-style-v2",
+        "draft_sha256": "6771302b9406b02a8d7a65d0c3a337038393dd41fc1e0fbadd68f13554bccec8",
+        "context_sha256": "667c327e3aef6bda559ac3e39bbda269bdcc669dc0916eb2e881bf69cc62dfee",
+        "voice_sha256": "6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b",
+        "history_sha256": "359975a5ed5452aede8264e50bffcb9508f5ef511634abf6e5630360be2b5b66",
+        "evaluation": {
+          "verdict": "allow",
+          "issues": [],
+          "repeat_indices": [],
+          "source_quote": "Tham khảo 1 vài bên đắt quá",
+          "draft_quote": "Học phí tầm bao nhiêu một tháng thì thấy vừa sức?",
+          "move": "question"
+        }
+      },
+      "accepted": true,
+      "calls": 4,
+      "elapsed_seconds": 112.57
+    },
+    {
+      "key": "opener:us28qt:DgXiUPGk9sd",
+      "source": "Có một điều dễ bị quên trong hôn nhân: người đi làm bên ngoài cần được nghỉ, nhưng người ở nhà chăm con cũng không phải đang nghỉ ngơi. Nếu cả hai đều mệt, có lẽ điều cần thiết nhất không phải phân định ai vất vả hơn, mà là cùng nhau bắt đầu từ một việc nhỏ.",
+      "before": "Một việc nhỏ thôi cũng có thể là hỏi nhau hôm nay đang cần gì, rồi chia nhau một phần cụ thể. Đỡ phải biến chuyện ai mệt hơn thành cuộc thi.",
+      "generation_error": "",
+      "decision": "conversation",
+      "after": "Nghỉ mà vẫn phải nghe ngóng xem con có cần gì không thì vẫn là đang trực thôi.",
+      "style_error": "",
+      "review": {
+        "version": "threads-reply-style-v2",
+        "draft_sha256": "8e5d9f1713f62a5a915a64e1867760d167a9a152d3dc2e4afd135a281d76b129",
+        "context_sha256": "5f54ba57ebafd884348a194bc950d04b0b271a102c08e3a13fa1d76d21733e4d",
+        "voice_sha256": "6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b",
+        "history_sha256": "a28488840a7f41f45afb779201acee3acf732fe5ab293a4431d451f077bea777",
+        "evaluation": {
+          "verdict": "allow",
+          "issues": [],
+          "repeat_indices": [],
+          "source_quote": "người ở nhà chăm con cũng không phải đang nghỉ ngơi.",
+          "draft_quote": "Nghỉ mà vẫn phải nghe ngóng xem con có cần gì không thì vẫn là đang trực thôi.",
+          "move": "observation"
+        }
+      },
+      "accepted": true,
+      "calls": 4,
+      "elapsed_seconds": 113.74
+    },
+    {
+      "key": "opener:us28qt:DgXibnZkwMY",
+      "source": "Mấy bữa nay ngủ cũng đủ giấc, bớt trà bớt cà phê rồi. Cũng k biết bản thân có stress gì k. Nhưng mà hôm nay đi làm gặp 1 đồng nghiệp làm chung mỗi ngày cũng không nhớ ra bạn í tên gì.\n\nNếu mình lú trước khi tuổi già kịp ập tới, mình có được nghỉ hưu sớm k nhỉ?",
+      "before": "Tên đồng nghiệp thì quên chứ mục tiêu nghỉ hưu sớm vẫn nhớ như in =)))",
+      "generation_error": "",
+      "decision": "conversation",
+      "after": "Giờ chỉ chờ người khác gọi tên rồi gật gù như mình vẫn nhớ từ đầu.",
+      "style_error": "",
+      "review": {
+        "version": "threads-reply-style-v2",
+        "draft_sha256": "a335643bb998df035b1dc071fd2128815bbf8f7c2b36e40adf06f8cc82e9e0b6",
+        "context_sha256": "b6f1a770598adfe361f557a9a7a1794f784446cf8880df6bfc583e11ba3f7465",
+        "voice_sha256": "6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b",
+        "history_sha256": "08015cc83113ae323ed6aed5d9ee76e6d3a53f206cbfd4d3eee853703540497c",
+        "evaluation": {
+          "verdict": "allow",
+          "issues": [],
+          "repeat_indices": [],
+          "source_quote": "hôm nay đi làm gặp 1 đồng nghiệp làm chung mỗi ngày cũng không nhớ ra bạn í tên gì.",
+          "draft_quote": "Giờ chỉ chờ người khác gọi tên rồi gật gù như mình vẫn nhớ từ đầu.",
+          "move": "banter"
+        }
+      },
+      "accepted": true,
+      "calls": 4,
+      "elapsed_seconds": 95.49
+    },
+    {
+      "key": "opener:us28qt:DgXejgllPxG",
+      "source": "30t HỌC MARKETING có muộn ko?\nHi các ac trong chuyên nghành. Mình đang muốn đăng kí khoá học marketing cho người mới bắt đầu ở HCM. Mn đi trước có kinh nghiệm cho mh xin 1 vài chổ học uy tín có cấp chứng chỉ và nên lưu ý gì khi học nghành này ko ạ? Mình phân vân giữa học vb1 trường ĐH Marketing và học lấy chứng chỉ thì nên học cái nào hơn vậy mn. Nên tập trung vào phần nào của mkt sẽ uci hơn (mh qtam đến content và chỉ hiểu mỗi content còn các mục khác mh ko có kiến thức lắm ạ)",
+      "before": "30t chưa muộn đâu. Nếu mới tìm hiểu ngành và đang thích content, mình nghiêng về khóa nền tảng ngắn có bài tập và người sửa bài trước. Làm thử một dự án nhỏ để xem có thích cả quá trình tìm hiểu khách hàng, lên ý tưởng, sửa bài không. Còn đại học hay chứng chỉ thì cân thêm mục tiêu cần bằng, thời gian và chi phí có thể theo được. Khi chọn khóa, nên xem kỹ đề cương và cách giảng viên góp ý bài, đừng chỉ nhìn chứng chỉ.",
+      "generation_error": "",
+      "decision": "conversation",
+      "after": "Đang muốn chuyển hẳn sang làm marketing hay học thêm để hỗ trợ công việc hiện tại?",
+      "style_error": "",
+      "review": {
+        "version": "threads-reply-style-v2",
+        "draft_sha256": "ea372928abf45f1d0ed9fd064121a457f89a72b4be8de6f052cbc6fde15bb998",
+        "context_sha256": "92f8b3510d2c18ac5e3715ac4446b1592a8eca887e08318bc8e3f2ec9897afac",
+        "voice_sha256": "6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b",
+        "history_sha256": "e6fc8099d1583ba5497073215ecad009d92360b8406216e1c1cd5425bebea379",
+        "evaluation": {
+          "verdict": "allow",
+          "issues": [],
+          "repeat_indices": [],
+          "source_quote": "Mình phân vân giữa học vb1 trường ĐH Marketing và học lấy chứng chỉ thì nên học cái nào hơn vậy mn.",
+          "draft_quote": "Đang muốn chuyển hẳn sang làm marketing hay học thêm để hỗ trợ công việc hiện tại?",
+          "move": "question"
+        }
+      },
+      "accepted": true,
+      "calls": 4,
+      "elapsed_seconds": 78.0
+    },
+    {
+      "key": "opener:us28qt:DgY37UHknBS",
+      "source": "Mình nhận làm video Al và slide nha mọi người \n+ Đảm bảo đúng yêu cầu \n+ Sửa lại nếu chưa đảm bảo nha \nCHI PHÍ TÙY VÀO YÊU CẦU \nZALO :0385601788",
+      "before": "Có thêm vài mẫu video với slide thì mọi người dễ hình dung phong cách hơn á.",
+      "generation_error": "conversation_source_policy_invalid_decision",
+      "decision": null,
+      "after": null,
+      "accepted": false,
+      "calls": 1,
+      "elapsed_seconds": 16.05
+    },
+    {
+      "key": "opener:us28qt:DgXqwg9gbwd",
+      "source": "Ngày nào cũng vượt 10km đi làm đổi lấy lương 5 củ 🤓",
+      "before": "Lương tính bằng củ, nghị lực tính bằng tấn 🥲",
+      "generation_error": "",
+      "decision": "conversation",
+      "after": "5 củ mà kèm luôn gói cardio hơn 10km mỗi ngày, phúc lợi này hơi nhiều mồ hôi 🤓",
+      "style_error": "reply_style_held",
+      "review": null,
+      "accepted": false,
+      "calls": 4,
+      "elapsed_seconds": 101.82
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "case": 0,
+      "purpose": "threads_reply",
+      "prompt_sha256": "11351d1d519c6d5a5fe9661e886b3f02cca481f3e43403f0f85469d3336554e7",
+      "stage": "ĐÁNH GIÁ CHỦ ĐỀ VÀ CĂN CỨ CỦA MỘT HỘI THOẠI THREADS.",
+      "success": true
+    },
+    {
+      "n": 2,
+      "case": 0,
+      "purpose": "threads_reply",
+      "prompt_sha256": "ed292d82785be69b67591f8dbde554b2614d149a904f9e0eab4e8370cc341593",
+      "stage": "LẬP MỘT LƯỢT TRÒ CHUYỆN THREADS, chỉ JSON; không gửi hay đổi quyền.",
+      "success": true
+    },
+    {
+      "n": 3,
+      "case": 0,
+      "purpose": "threads_reply",
+      "prompt_sha256": "c4b352045cb1164c23dfcb83c093ff2600f5bf8fdeaa55fa4453039b241497bf",
+      "stage": "ĐÁNH GIÁ CHỦ ĐỀ VÀ CĂN CỨ CỦA MỘT HỘI THOẠI THREADS.",
+      "success": true
+    },
+    {
+      "n": 4,
+      "case": 0,
+      "purpose": "threads_reply",
+      "prompt_sha256": "38c3209b5b455b89ed6d45580f2a2cfbef0fbfa5ba7e929d2a3fae2a0b93c60f",
+      "stage": "KIỂM GIỌNG REPLY THREADS, chỉ JSON; không viết lại hoặc cấp quyền gửi.",
+      "success": true
+    },
+    {
+      "n": 5,
+      "case": 1,
+      "purpose": "threads_reply",
+      "prompt_sha256": "cb48765a73849335bdd86a321cf65a9112b86c8c6d73a28f02d4ec06e456fb99",
+      "stage": "ĐÁNH GIÁ CHỦ ĐỀ VÀ CĂN CỨ CỦA MỘT HỘI THOẠI THREADS.",
+      "success": true
+    },
+    {
+      "n": 6,
+      "case": 1,
+      "purpose": "threads_reply",
+      "prompt_sha256": "471ab82a074ed665b8cba8533aef9b1d2243b0c0add096e97a0d26ce7e771922",
+      "stage": "LẬP MỘT LƯỢT TRÒ CHUYỆN THREADS, chỉ JSON; không gửi hay đổi quyền.",
+      "success": true
+    },
+    {
+      "n": 7,
+      "case": 1,
+      "purpose": "threads_reply",
+      "prompt_sha256": "a81de8976d8b8e360acd6dc4e9845aa68b0819d3e32b51b9ac09144f4a698de6",
+      "stage": "ĐÁNH GIÁ CHỦ ĐỀ VÀ CĂN CỨ CỦA MỘT HỘI THOẠI THREADS.",
+      "success": true
+    },
+    {
+      "n": 8,
+      "case": 1,
+      "purpose": "threads_reply",
+      "prompt_sha256": "b767f012212556b3529334ffdb2050f0c724cac97471ca9fd8073349914aca8b",
+      "stage": "KIỂM GIỌNG REPLY THREADS, chỉ JSON; không viết lại hoặc cấp quyền gửi.",
+      "success": true
+    },
+    {
+      "n": 9,
+      "case": 2,
+      "purpose": "threads_reply",
+      "prompt_sha256": "31803906e9456b8e3bd7508055d7bcf77cc2a7402feec823cb6d084d46bddc79",
+      "stage": "ĐÁNH GIÁ CHỦ ĐỀ VÀ CĂN CỨ CỦA MỘT HỘI THOẠI THREADS.",
+      "success": true
+    },
+    {
+      "n": 10,
+      "case": 2,
+      "purpose": "threads_reply",
+      "prompt_sha256": "b6da69565e57a2ed0f2ef95fbcc46609fa67656026a3973b69eeb8f9f6e652ad",
+      "stage": "LẬP MỘT LƯỢT TRÒ CHUYỆN THREADS, chỉ JSON; không gửi hay đổi quyền.",
+      "success": true
+    },
+    {
+      "n": 11,
+      "case": 2,
+      "purpose": "threads_reply",
+      "prompt_sha256": "278c8c3e894d83981f99cec866256fd0c7b5027ff7fe81633d43914c5d3cd22f",
+      "stage": "ĐÁNH GIÁ CHỦ ĐỀ VÀ CĂN CỨ CỦA MỘT HỘI THOẠI THREADS.",
+      "success": true
+    },
+    {
+      "n": 12,
+      "case": 2,
+      "purpose": "threads_reply",
+      "prompt_sha256": "aba77516931c6662f846ff7ea05a8c5cda4b141ddb664cc5f538ee4841254aec",
+      "stage": "KIỂM GIỌNG REPLY THREADS, chỉ JSON; không viết lại hoặc cấp quyền gửi.",
+      "success": true
+    },
+    {
+      "n": 13,
+      "case": 3,
+      "purpose": "threads_reply",
+      "prompt_sha256": "08b10e7b62697bc60f0cee86277ba65177ad6bb0c3a3217e73a6f527961d0025",
+      "stage": "ĐÁNH GIÁ CHỦ ĐỀ VÀ CĂN CỨ CỦA MỘT HỘI THOẠI THREADS.",
+      "success": true
+    },
+    {
+      "n": 14,
+      "case": 3,
+      "purpose": "threads_reply",
+      "prompt_sha256": "dada0a875a22584cf6ee038430e699e88971519a4db65f1e4be2ac190f6a239e",
+      "stage": "LẬP MỘT LƯỢT TRÒ CHUYỆN THREADS, chỉ JSON; không gửi hay đổi quyền.",
+      "success": true
+    },
+    {
+      "n": 15,
+      "case": 3,
+      "purpose": "threads_reply",
+      "prompt_sha256": "ed24a4e04b0c8e0f2d1071f74b4f42c481c18220abbf6f27b2bb07fc2a573085",
+      "stage": "ĐÁNH GIÁ CHỦ ĐỀ VÀ CĂN CỨ CỦA MỘT HỘI THOẠI THREADS.",
+      "success": true
+    },
+    {
+      "n": 16,
+      "case": 3,
+      "purpose": "threads_reply",
+      "prompt_sha256": "b0a1000737833bd86289c99469f60d4d6f7c033372e80ac9657c8b4a44ef8365",
+      "stage": "KIỂM GIỌNG REPLY THREADS, chỉ JSON; không viết lại hoặc cấp quyền gửi.",
+      "success": true
+    },
+    {
+      "n": 17,
+      "case": 4,
+      "purpose": "threads_reply",
+      "prompt_sha256": "50bb3e8bdab444c402e02383ce9b1166a451a4bbcb529ba4326786e63cdfd18f",
+      "stage": "ĐÁNH GIÁ CHỦ ĐỀ VÀ CĂN CỨ CỦA MỘT HỘI THOẠI THREADS.",
+      "success": true
+    },
+    {
+      "n": 18,
+      "case": 5,
+      "purpose": "threads_reply",
+      "prompt_sha256": "2feb2ef7912f71225c7e79b23587e413db1b52ab9e976329795056b164c3ae97",
+      "stage": "ĐÁNH GIÁ CHỦ ĐỀ VÀ CĂN CỨ CỦA MỘT HỘI THOẠI THREADS.",
+      "success": true
+    },
+    {
+      "n": 19,
+      "case": 5,
+      "purpose": "threads_reply",
+      "prompt_sha256": "71f6795a868d4779f0847d038567dc54842b0c7a47d77c552c76df8200bee4b7",
+      "stage": "LẬP MỘT LƯỢT TRÒ CHUYỆN THREADS, chỉ JSON; không gửi hay đổi quyền.",
+      "success": true
+    },
+    {
+      "n": 20,
+      "case": 5,
+      "purpose": "threads_reply",
+      "prompt_sha256": "f01bacf6a868e1e6cbdeb3b9a3d531b6d3a82e337a8a5798679bc10a4b99bcb3",
+      "stage": "ĐÁNH GIÁ CHỦ ĐỀ VÀ CĂN CỨ CỦA MỘT HỘI THOẠI THREADS.",
+      "success": true
+    },
+    {
+      "n": 21,
+      "case": 5,
+      "purpose": "threads_reply",
+      "prompt_sha256": "7c8d7d1c080fff9bff64a2399a5e8da308197e1168dc9d6fd9cbed22cccb86c7",
+      "stage": "KIỂM GIỌNG REPLY THREADS, chỉ JSON; không viết lại hoặc cấp quyền gửi.",
+      "success": true
+    }
+  ],
+  "hashes": {
+    "app/features/threads/growth/conversation.py": "efd5166dee7350c03c8e02b95e5aa706a26b068e29e1c6d5e19bd53a19daab6f",
+    "app/features/threads/growth/worker.py": "a916bee83a1c14ae4de7cc1de715e7c9b825262ddc267bb53aafb062aabecc1a",
+    "tests/test_threads_growth.py": "2c8bab0868a245e29c456f83daa5ca75d412bcbf701db7cd9666b12fe1362ca1"
+  }
+}

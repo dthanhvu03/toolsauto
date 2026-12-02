@@ -1,0 +1,1179 @@
+{
+  "at": "2026-11-27T04:50:02.916165+00:00",
+  "simulated_only": true,
+  "case_count": 7,
+  "socket_connection_attempts": 0,
+  "state": "TemporaryDirectory only",
+  "store_policy_readonly": {
+    "hoi_ro": {
+      "allowed": false,
+      "blocked": [
+        "store_account_guard_unavailable"
+      ]
+    },
+    "ho_tro": {
+      "allowed": false,
+      "blocked": [
+        "store_account_guard_unavailable"
+      ]
+    },
+    "de_nghi": {
+      "allowed": false,
+      "blocked": [
+        "store_sales_hold"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "case": "bo_qua",
+      "first_pass": {
+        "observation": {
+          "schema_version": 2,
+          "version": 2,
+          "at": "2026-11-27T04:50:02.839013+00:00",
+          "lane": "shopee",
+          "query": "mua ở đâu vậy",
+          "analysis_status": "valid",
+          "model_input_count": 1,
+          "analyzed_count": 1,
+          "buyer_posts": 0,
+          "seller_posts": 0,
+          "open_need": "",
+          "open_needs": [],
+          "unresolved": [],
+          "records": [
+            {
+              "id": 1,
+              "label": "da_mua",
+              "need": "Chủ bài đang chia sẻ một câu chuyện.",
+              "evidence": "Mình mua rồi tai nghe Bluetooth Sony, việc chọn mua đã giải quyết xong.",
+              "state": "resolved",
+              "missing": "",
+              "can_help": false,
+              "action": "bo_qua",
+              "reason_code": "already_resolved",
+              "reason": "Chủ bài nói đã giải quyết rồi.",
+              "product": "",
+              "reply": "",
+              "keyword": "mua ở đâu vậy",
+              "relevant": true,
+              "post_url": "https://www.threads.com/@offline_bo_qua/post/offline_bo_qua"
+            }
+          ],
+          "sources": {
+            "feed": {
+              "model_input_count": 0,
+              "analyzed_count": 0,
+              "buyer_posts": 0,
+              "seller_posts": 0
+            },
+            "queries": {
+              "mua ở đâu vậy": {
+                "model_input_count": 1,
+                "analyzed_count": 1,
+                "buyer_posts": 0,
+                "seller_posts": 0
+              }
+            },
+            "unknown": {
+              "model_input_count": 0,
+              "analyzed_count": 0,
+              "buyer_posts": 0,
+              "seller_posts": 0
+            }
+          },
+          "next_query": null,
+          "diagnostic": {
+            "status": "valid",
+            "text_length": 391,
+            "output_type": "str",
+            "errors": [],
+            "sample": "{\"posts\": [{\"id\": 1, \"label\": \"da_mua\", \"need\": \"Chủ bài đang chia sẻ một câu chuyện.\", \"evidence\": \"Mình mua rồi tai nghe Bluetooth Sony, việc chọn mua đã giải quyết xong.\", \"state\": \"resolved\", \"missing\": \"\", \"can_help\": false, \"action\": "
+          },
+          "reason": "chưa có phân tích hợp lệ; dùng câu khởi đầu chưa tìm",
+          "seen": 1,
+          "stage": "search",
+          "outcome": "valid_skip",
+          "blocked": []
+        },
+        "draft": null,
+        "next_search": [
+          {
+            "query": "shop nào uy tín",
+            "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+            "source": "bootstrap"
+          }
+        ],
+        "console": [
+          "shopee tìm «mua ở đâu vậy» vì chưa có phân tích hợp lệ; dùng câu khởi đầu chưa tìm",
+          "shopee bài=1 nhãn=da_mua hành động=bo_qua lý do=already_resolved",
+          "shopee phân tích=valid kết quả=valid_skip chặn=[]"
+        ]
+      },
+      "search_calls": 1
+    },
+    {
+      "case": "doc_them",
+      "first_pass": {
+        "observation": {
+          "schema_version": 2,
+          "version": 2,
+          "at": "2026-11-27T04:50:02.854474+00:00",
+          "lane": "shopee",
+          "query": "mua ở đâu vậy",
+          "analysis_status": "valid",
+          "model_input_count": 1,
+          "analyzed_count": 1,
+          "buyer_posts": 0,
+          "seller_posts": 0,
+          "open_need": "",
+          "open_needs": [],
+          "unresolved": [
+            {
+              "id": 1,
+              "label": "khac",
+              "need": "Cần đọc tiếp ngữ cảnh chọn tai nghe.",
+              "evidence": "Mình muốn chọn tai nghe trên Shopee, xem thêm ngữ cảnh giúp mình với.",
+              "state": "unclear",
+              "missing": "Bài cha hoặc thông tin thiết bị",
+              "can_help": true,
+              "action": "doc_them",
+              "reason_code": "missing_context",
+              "reason": "Chưa đủ ngữ cảnh để đóng góp.",
+              "product": "",
+              "reply": "",
+              "keyword": "mua ở đâu vậy",
+              "relevant": true,
+              "post_url": "https://www.threads.com/@offline_doc_them/post/offline_doc_them"
+            }
+          ],
+          "records": [
+            {
+              "id": 1,
+              "label": "khac",
+              "need": "Cần đọc tiếp ngữ cảnh chọn tai nghe.",
+              "evidence": "Mình muốn chọn tai nghe trên Shopee, xem thêm ngữ cảnh giúp mình với.",
+              "state": "unclear",
+              "missing": "Bài cha hoặc thông tin thiết bị",
+              "can_help": true,
+              "action": "doc_them",
+              "reason_code": "missing_context",
+              "reason": "Chưa đủ ngữ cảnh để đóng góp.",
+              "product": "",
+              "reply": "",
+              "keyword": "mua ở đâu vậy",
+              "relevant": true,
+              "post_url": "https://www.threads.com/@offline_doc_them/post/offline_doc_them"
+            }
+          ],
+          "sources": {
+            "feed": {
+              "model_input_count": 0,
+              "analyzed_count": 0,
+              "buyer_posts": 0,
+              "seller_posts": 0
+            },
+            "queries": {
+              "mua ở đâu vậy": {
+                "model_input_count": 1,
+                "analyzed_count": 1,
+                "buyer_posts": 0,
+                "seller_posts": 0
+              }
+            },
+            "unknown": {
+              "model_input_count": 0,
+              "analyzed_count": 0,
+              "buyer_posts": 0,
+              "seller_posts": 0
+            }
+          },
+          "next_query": null,
+          "diagnostic": {
+            "status": "valid",
+            "text_length": 416,
+            "output_type": "str",
+            "errors": [],
+            "sample": "{\"posts\": [{\"id\": 1, \"label\": \"khac\", \"need\": \"Cần đọc tiếp ngữ cảnh chọn tai nghe.\", \"evidence\": \"Mình muốn chọn tai nghe trên Shopee, xem thêm ngữ cảnh giúp mình với.\", \"state\": \"unclear\", \"missing\": \"Bài cha hoặc thông tin thiết bị\", \"ca"
+          },
+          "reason": "chưa có phân tích hợp lệ; dùng câu khởi đầu chưa tìm",
+          "seen": 1,
+          "stage": "search",
+          "outcome": "pending_context",
+          "blocked": []
+        },
+        "draft": null,
+        "next_search": [
+          {
+            "query": "shop nào uy tín",
+            "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+            "source": "bootstrap"
+          }
+        ],
+        "console": [
+          "shopee tìm «mua ở đâu vậy» vì chưa có phân tích hợp lệ; dùng câu khởi đầu chưa tìm",
+          "shopee bài=1 nhãn=khac hành động=doc_them lý do=missing_context",
+          "shopee phân tích=valid kết quả=pending_context chặn=[]"
+        ]
+      },
+      "continuation": {
+        "observation": {
+          "schema_version": 2,
+          "version": 2,
+          "at": "2026-11-27T04:50:02.858407+00:00",
+          "lane": "shopee",
+          "query": "mua ở đâu vậy",
+          "analysis_status": "valid",
+          "model_input_count": 1,
+          "analyzed_count": 1,
+          "buyer_posts": 0,
+          "seller_posts": 0,
+          "open_need": "",
+          "open_needs": [],
+          "unresolved": [
+            {
+              "id": 1,
+              "label": "hoi_mua",
+              "need": "Chọn tai nghe theo nhu cầu.",
+              "evidence": "Mình muốn chọn tai nghe trên Shopee, xem thêm ngữ cảnh giúp mình với.",
+              "state": "unclear",
+              "missing": "Ngân sách và thiết bị đang dùng",
+              "can_help": true,
+              "action": "hoi_ro",
+              "reason_code": "missing_context",
+              "reason": "Cần hỏi đúng dữ kiện chưa được cung cấp.",
+              "product": "",
+              "reply": "Bạn dự tính ngân sách và dùng với thiết bị nào?",
+              "keyword": "mua ở đâu vậy",
+              "relevant": true,
+              "post_url": "https://www.threads.com/@offline_doc_them/post/offline_doc_them"
+            }
+          ],
+          "records": [
+            {
+              "id": 1,
+              "label": "hoi_mua",
+              "need": "Chọn tai nghe theo nhu cầu.",
+              "evidence": "Mình muốn chọn tai nghe trên Shopee, xem thêm ngữ cảnh giúp mình với.",
+              "state": "unclear",
+              "missing": "Ngân sách và thiết bị đang dùng",
+              "can_help": true,
+              "action": "hoi_ro",
+              "reason_code": "missing_context",
+              "reason": "Cần hỏi đúng dữ kiện chưa được cung cấp.",
+              "product": "",
+              "reply": "Bạn dự tính ngân sách và dùng với thiết bị nào?",
+              "keyword": "mua ở đâu vậy",
+              "relevant": true,
+              "post_url": "https://www.threads.com/@offline_doc_them/post/offline_doc_them"
+            }
+          ],
+          "sources": {
+            "feed": {
+              "model_input_count": 0,
+              "analyzed_count": 0,
+              "buyer_posts": 0,
+              "seller_posts": 0
+            },
+            "queries": {
+              "mua ở đâu vậy": {
+                "model_input_count": 1,
+                "analyzed_count": 1,
+                "buyer_posts": 0,
+                "seller_posts": 0
+              }
+            },
+            "unknown": {
+              "model_input_count": 0,
+              "analyzed_count": 0,
+              "buyer_posts": 0,
+              "seller_posts": 0
+            }
+          },
+          "next_query": null,
+          "diagnostic": {
+            "status": "valid",
+            "text_length": 466,
+            "output_type": "str",
+            "errors": [],
+            "sample": "{\"posts\": [{\"id\": 1, \"label\": \"hoi_mua\", \"need\": \"Chọn tai nghe theo nhu cầu.\", \"evidence\": \"Mình muốn chọn tai nghe trên Shopee, xem thêm ngữ cảnh giúp mình với.\", \"state\": \"unclear\", \"missing\": \"Ngân sách và thiết bị đang dùng\", \"can_help"
+          },
+          "reason": "context",
+          "seen": 1,
+          "stage": "context",
+          "outcome": "draft_ready",
+          "blocked": []
+        },
+        "draft": {
+          "lane": "shopee",
+          "post_url": "https://www.threads.com/@offline_doc_them/post/offline_doc_them",
+          "author": "offline_doc_them",
+          "content": "Mình muốn chọn tai nghe trên Shopee, xem thêm ngữ cảnh giúp mình với.",
+          "text": "Bạn dự tính ngân sách và dùng với thiết bị nào?",
+          "link": "",
+          "matched_name": "",
+          "reason": "Cần hỏi đúng dữ kiện chưa được cung cấp.",
+          "hanh_vi": "hoi_mua",
+          "phase": "draft",
+          "saved_at": "2026-11-27T04:50:02.860476+00:00",
+          "context_read_at": "2026-11-27T04:50:02.854269+00:00",
+          "shift_started_at": "2026-11-27T04:50:02.853241+00:00",
+          "action": "hoi_ro",
+          "action_schema": 2,
+          "decision": {
+            "id": 1,
+            "label": "hoi_mua",
+            "need": "Chọn tai nghe theo nhu cầu.",
+            "evidence": "Mình muốn chọn tai nghe trên Shopee, xem thêm ngữ cảnh giúp mình với.",
+            "state": "unclear",
+            "missing": "Ngân sách và thiết bị đang dùng",
+            "can_help": true,
+            "action": "hoi_ro",
+            "reason_code": "missing_context",
+            "reason": "Cần hỏi đúng dữ kiện chưa được cung cấp.",
+            "product": "",
+            "reply": "Bạn dự tính ngân sách và dùng với thiết bị nào?"
+          },
+          "parent_text": "",
+          "context_more": "Chủ bài: Mình cần hỏi thêm về ngân sách và thiết bị."
+        },
+        "next_search": [
+          {
+            "query": "shop nào uy tín",
+            "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+            "source": "bootstrap"
+          }
+        ],
+        "console": [
+          "shopee tìm «mua ở đâu vậy» vì chưa có phân tích hợp lệ; dùng câu khởi đầu chưa tìm",
+          "shopee bài=1 nhãn=khac hành động=doc_them lý do=missing_context",
+          "shopee phân tích=valid kết quả=pending_context chặn=[]",
+          "shopee bài=1 nhãn=hoi_mua hành động=hoi_ro lý do=missing_context",
+          "shopee phân tích=valid kết quả=draft_ready chặn=[]"
+        ]
+      },
+      "context_reads": 1,
+      "fake_submit": {
+        "simulated_only": true,
+        "execute_ready_result": true,
+        "browser_calls": 1,
+        "claims": 1,
+        "records": 1
+      },
+      "search_calls": 1
+    },
+    {
+      "case": "hoi_ro",
+      "first_pass": {
+        "observation": {
+          "schema_version": 2,
+          "version": 2,
+          "at": "2026-11-27T04:50:02.873201+00:00",
+          "lane": "shopee",
+          "query": "mua ở đâu vậy",
+          "analysis_status": "valid",
+          "model_input_count": 1,
+          "analyzed_count": 1,
+          "buyer_posts": 0,
+          "seller_posts": 0,
+          "open_need": "",
+          "open_needs": [],
+          "unresolved": [
+            {
+              "id": 1,
+              "label": "hoi_mua",
+              "need": "Chọn tai nghe theo nhu cầu.",
+              "evidence": "Mình muốn mua tai nghe Bluetooth Sony trên Shopee, cần chọn cho đúng.",
+              "state": "unclear",
+              "missing": "Ngân sách và thiết bị đang dùng",
+              "can_help": true,
+              "action": "hoi_ro",
+              "reason_code": "missing_context",
+              "reason": "Cần hỏi đúng dữ kiện chưa được cung cấp.",
+              "product": "",
+              "reply": "Bạn dự tính ngân sách và dùng với thiết bị nào?",
+              "keyword": "mua ở đâu vậy",
+              "relevant": true,
+              "post_url": "https://www.threads.com/@offline_hoi_ro/post/offline_hoi_ro"
+            }
+          ],
+          "records": [
+            {
+              "id": 1,
+              "label": "hoi_mua",
+              "need": "Chọn tai nghe theo nhu cầu.",
+              "evidence": "Mình muốn mua tai nghe Bluetooth Sony trên Shopee, cần chọn cho đúng.",
+              "state": "unclear",
+              "missing": "Ngân sách và thiết bị đang dùng",
+              "can_help": true,
+              "action": "hoi_ro",
+              "reason_code": "missing_context",
+              "reason": "Cần hỏi đúng dữ kiện chưa được cung cấp.",
+              "product": "",
+              "reply": "Bạn dự tính ngân sách và dùng với thiết bị nào?",
+              "keyword": "mua ở đâu vậy",
+              "relevant": true,
+              "post_url": "https://www.threads.com/@offline_hoi_ro/post/offline_hoi_ro"
+            }
+          ],
+          "sources": {
+            "feed": {
+              "model_input_count": 0,
+              "analyzed_count": 0,
+              "buyer_posts": 0,
+              "seller_posts": 0
+            },
+            "queries": {
+              "mua ở đâu vậy": {
+                "model_input_count": 1,
+                "analyzed_count": 1,
+                "buyer_posts": 0,
+                "seller_posts": 0
+              }
+            },
+            "unknown": {
+              "model_input_count": 0,
+              "analyzed_count": 0,
+              "buyer_posts": 0,
+              "seller_posts": 0
+            }
+          },
+          "next_query": {
+            "query": "tai nghe Bluetooth Sony",
+            "reason": "Bài đang cần chọn tai nghe Bluetooth Sony.",
+            "evidence_ids": [
+              1
+            ]
+          },
+          "diagnostic": {
+            "status": "valid",
+            "text_length": 575,
+            "output_type": "str",
+            "errors": [],
+            "sample": "{\"posts\": [{\"id\": 1, \"label\": \"hoi_mua\", \"need\": \"Chọn tai nghe theo nhu cầu.\", \"evidence\": \"Mình muốn mua tai nghe Bluetooth Sony trên Shopee, cần chọn cho đúng.\", \"state\": \"unclear\", \"missing\": \"Ngân sách và thiết bị đang dùng\", \"can_help"
+          },
+          "reason": "chưa có phân tích hợp lệ; dùng câu khởi đầu chưa tìm",
+          "seen": 1,
+          "stage": "search",
+          "outcome": "draft_ready",
+          "blocked": []
+        },
+        "draft": {
+          "lane": "shopee",
+          "post_url": "https://www.threads.com/@offline_hoi_ro/post/offline_hoi_ro",
+          "author": "offline_hoi_ro",
+          "content": "Mình muốn mua tai nghe Bluetooth Sony trên Shopee, cần chọn cho đúng.",
+          "text": "Bạn dự tính ngân sách và dùng với thiết bị nào?",
+          "link": "",
+          "matched_name": "",
+          "reason": "Cần hỏi đúng dữ kiện chưa được cung cấp.",
+          "hanh_vi": "hoi_mua",
+          "phase": "draft",
+          "saved_at": "2026-11-27T04:50:02.876798+00:00",
+          "context_read_at": "2026-11-27T04:50:02.873016+00:00",
+          "shift_started_at": "2026-11-27T04:50:02.871548+00:00",
+          "action": "hoi_ro",
+          "action_schema": 2,
+          "decision": {
+            "id": 1,
+            "label": "hoi_mua",
+            "need": "Chọn tai nghe theo nhu cầu.",
+            "evidence": "Mình muốn mua tai nghe Bluetooth Sony trên Shopee, cần chọn cho đúng.",
+            "state": "unclear",
+            "missing": "Ngân sách và thiết bị đang dùng",
+            "can_help": true,
+            "action": "hoi_ro",
+            "reason_code": "missing_context",
+            "reason": "Cần hỏi đúng dữ kiện chưa được cung cấp.",
+            "product": "",
+            "reply": "Bạn dự tính ngân sách và dùng với thiết bị nào?"
+          },
+          "parent_text": "",
+          "context_more": ""
+        },
+        "next_search": [
+          {
+            "query": "tai nghe Bluetooth Sony",
+            "reason": "Bài đang cần chọn tai nghe Bluetooth Sony.",
+            "source": "validated_model"
+          }
+        ],
+        "console": [
+          "shopee tìm «mua ở đâu vậy» vì chưa có phân tích hợp lệ; dùng câu khởi đầu chưa tìm",
+          "shopee bài=1 nhãn=hoi_mua hành động=hoi_ro lý do=missing_context",
+          "shopee phân tích=valid kết quả=draft_ready chặn=[]"
+        ]
+      },
+      "fake_submit": {
+        "simulated_only": true,
+        "execute_ready_result": true,
+        "browser_calls": 1,
+        "claims": 1,
+        "records": 1
+      },
+      "search_calls": 1
+    },
+    {
+      "case": "ho_tro",
+      "first_pass": {
+        "observation": {
+          "schema_version": 2,
+          "version": 2,
+          "at": "2026-11-27T04:50:02.883498+00:00",
+          "lane": "shopee",
+          "query": "mua ở đâu vậy",
+          "analysis_status": "valid",
+          "model_input_count": 1,
+          "analyzed_count": 1,
+          "buyer_posts": 0,
+          "seller_posts": 0,
+          "open_need": "",
+          "open_needs": [],
+          "unresolved": [
+            {
+              "id": 1,
+              "label": "khac",
+              "need": "Hiểu bước gửi link sản phẩm Shopee.",
+              "evidence": "Mình cần biết cách gửi link sản phẩm Shopee để kiểm tra hoàn tiền.",
+              "state": "open",
+              "missing": "",
+              "can_help": true,
+              "action": "ho_tro",
+              "reason_code": "supported_help",
+              "reason": "Bài đang hỏi cách gửi link sản phẩm.",
+              "product": "",
+              "reply": "Bạn có thể gửi link sản phẩm Shopee vào Cashbot để kiểm tra thông tin hoàn tiền.",
+              "support": "Bạn có thể gửi link sản phẩm Shopee vào Cashbot để kiểm tra thông tin hoàn tiền.",
+              "keyword": "mua ở đâu vậy",
+              "relevant": true,
+              "post_url": "https://www.threads.com/@offline_ho_tro/post/offline_ho_tro"
+            }
+          ],
+          "records": [
+            {
+              "id": 1,
+              "label": "khac",
+              "need": "Hiểu bước gửi link sản phẩm Shopee.",
+              "evidence": "Mình cần biết cách gửi link sản phẩm Shopee để kiểm tra hoàn tiền.",
+              "state": "open",
+              "missing": "",
+              "can_help": true,
+              "action": "ho_tro",
+              "reason_code": "supported_help",
+              "reason": "Bài đang hỏi cách gửi link sản phẩm.",
+              "product": "",
+              "reply": "Bạn có thể gửi link sản phẩm Shopee vào Cashbot để kiểm tra thông tin hoàn tiền.",
+              "support": "Bạn có thể gửi link sản phẩm Shopee vào Cashbot để kiểm tra thông tin hoàn tiền.",
+              "keyword": "mua ở đâu vậy",
+              "relevant": true,
+              "post_url": "https://www.threads.com/@offline_ho_tro/post/offline_ho_tro"
+            }
+          ],
+          "sources": {
+            "feed": {
+              "model_input_count": 0,
+              "analyzed_count": 0,
+              "buyer_posts": 0,
+              "seller_posts": 0
+            },
+            "queries": {
+              "mua ở đâu vậy": {
+                "model_input_count": 1,
+                "analyzed_count": 1,
+                "buyer_posts": 0,
+                "seller_posts": 0
+              }
+            },
+            "unknown": {
+              "model_input_count": 0,
+              "analyzed_count": 0,
+              "buyer_posts": 0,
+              "seller_posts": 0
+            }
+          },
+          "next_query": null,
+          "diagnostic": {
+            "status": "valid",
+            "text_length": 557,
+            "output_type": "str",
+            "errors": [],
+            "sample": "{\"posts\": [{\"id\": 1, \"label\": \"khac\", \"need\": \"Hiểu bước gửi link sản phẩm Shopee.\", \"evidence\": \"Mình cần biết cách gửi link sản phẩm Shopee để kiểm tra hoàn tiền.\", \"state\": \"open\", \"missing\": \"\", \"can_help\": true, \"action\": \"ho_tro\", \"re"
+          },
+          "reason": "chưa có phân tích hợp lệ; dùng câu khởi đầu chưa tìm",
+          "seen": 1,
+          "stage": "search",
+          "outcome": "draft_ready",
+          "blocked": []
+        },
+        "draft": {
+          "lane": "shopee",
+          "post_url": "https://www.threads.com/@offline_ho_tro/post/offline_ho_tro",
+          "author": "offline_ho_tro",
+          "content": "Mình cần biết cách gửi link sản phẩm Shopee để kiểm tra hoàn tiền.",
+          "text": "Bạn có thể gửi link sản phẩm Shopee vào Cashbot để kiểm tra thông tin hoàn tiền.",
+          "link": "",
+          "matched_name": "",
+          "reason": "Bài đang hỏi cách gửi link sản phẩm.",
+          "hanh_vi": "khac",
+          "phase": "draft",
+          "saved_at": "2026-11-27T04:50:02.884193+00:00",
+          "context_read_at": "2026-11-27T04:50:02.883392+00:00",
+          "shift_started_at": "2026-11-27T04:50:02.882011+00:00",
+          "action": "ho_tro",
+          "action_schema": 2,
+          "decision": {
+            "id": 1,
+            "label": "khac",
+            "need": "Hiểu bước gửi link sản phẩm Shopee.",
+            "evidence": "Mình cần biết cách gửi link sản phẩm Shopee để kiểm tra hoàn tiền.",
+            "state": "open",
+            "missing": "",
+            "can_help": true,
+            "action": "ho_tro",
+            "reason_code": "supported_help",
+            "reason": "Bài đang hỏi cách gửi link sản phẩm.",
+            "product": "",
+            "reply": "Bạn có thể gửi link sản phẩm Shopee vào Cashbot để kiểm tra thông tin hoàn tiền.",
+            "support": "Bạn có thể gửi link sản phẩm Shopee vào Cashbot để kiểm tra thông tin hoàn tiền."
+          },
+          "parent_text": "",
+          "context_more": ""
+        },
+        "next_search": [
+          {
+            "query": "shop nào uy tín",
+            "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+            "source": "bootstrap"
+          }
+        ],
+        "console": [
+          "shopee tìm «mua ở đâu vậy» vì chưa có phân tích hợp lệ; dùng câu khởi đầu chưa tìm",
+          "shopee bài=1 nhãn=khac hành động=ho_tro lý do=supported_help",
+          "shopee phân tích=valid kết quả=draft_ready chặn=[]"
+        ]
+      },
+      "fake_submit": {
+        "simulated_only": true,
+        "execute_ready_result": true,
+        "browser_calls": 1,
+        "claims": 1,
+        "records": 1
+      },
+      "search_calls": 1
+    },
+    {
+      "case": "de_nghi",
+      "first_pass": {
+        "observation": {
+          "schema_version": 2,
+          "version": 2,
+          "at": "2026-11-27T04:50:02.891903+00:00",
+          "lane": "shopee",
+          "query": "mua ở đâu vậy",
+          "analysis_status": "valid",
+          "model_input_count": 1,
+          "analyzed_count": 1,
+          "buyer_posts": 1,
+          "seller_posts": 0,
+          "open_need": "Mua tai nghe Bluetooth Sony.",
+          "open_needs": [
+            {
+              "id": 1,
+              "label": "hoi_mua",
+              "need": "Mua tai nghe Bluetooth Sony.",
+              "evidence": "Mình muốn mua tai nghe Bluetooth Sony trên Shopee, cần chọn cho đúng.",
+              "state": "open",
+              "missing": "",
+              "can_help": true,
+              "action": "de_nghi",
+              "reason_code": "matched_open_need",
+              "reason": "Đang hỏi mua đúng món đối chiếu được.",
+              "product": "Tai nghe Bluetooth Sony",
+              "reply": "Mình có thể giúp bạn kiểm tra thông tin món này trong bot.",
+              "keyword": "mua ở đâu vậy",
+              "relevant": true,
+              "post_url": "https://www.threads.com/@offline_de_nghi/post/offline_de_nghi"
+            }
+          ],
+          "unresolved": [
+            {
+              "id": 1,
+              "label": "hoi_mua",
+              "need": "Mua tai nghe Bluetooth Sony.",
+              "evidence": "Mình muốn mua tai nghe Bluetooth Sony trên Shopee, cần chọn cho đúng.",
+              "state": "open",
+              "missing": "",
+              "can_help": true,
+              "action": "de_nghi",
+              "reason_code": "matched_open_need",
+              "reason": "Đang hỏi mua đúng món đối chiếu được.",
+              "product": "Tai nghe Bluetooth Sony",
+              "reply": "Mình có thể giúp bạn kiểm tra thông tin món này trong bot.",
+              "keyword": "mua ở đâu vậy",
+              "relevant": true,
+              "post_url": "https://www.threads.com/@offline_de_nghi/post/offline_de_nghi"
+            }
+          ],
+          "records": [
+            {
+              "id": 1,
+              "label": "hoi_mua",
+              "need": "Mua tai nghe Bluetooth Sony.",
+              "evidence": "Mình muốn mua tai nghe Bluetooth Sony trên Shopee, cần chọn cho đúng.",
+              "state": "open",
+              "missing": "",
+              "can_help": true,
+              "action": "de_nghi",
+              "reason_code": "matched_open_need",
+              "reason": "Đang hỏi mua đúng món đối chiếu được.",
+              "product": "Tai nghe Bluetooth Sony",
+              "reply": "Mình có thể giúp bạn kiểm tra thông tin món này trong bot.",
+              "keyword": "mua ở đâu vậy",
+              "relevant": true,
+              "post_url": "https://www.threads.com/@offline_de_nghi/post/offline_de_nghi"
+            }
+          ],
+          "sources": {
+            "feed": {
+              "model_input_count": 0,
+              "analyzed_count": 0,
+              "buyer_posts": 0,
+              "seller_posts": 0
+            },
+            "queries": {
+              "mua ở đâu vậy": {
+                "model_input_count": 1,
+                "analyzed_count": 1,
+                "buyer_posts": 1,
+                "seller_posts": 0
+              }
+            },
+            "unknown": {
+              "model_input_count": 0,
+              "analyzed_count": 0,
+              "buyer_posts": 0,
+              "seller_posts": 0
+            }
+          },
+          "next_query": {
+            "query": "tai nghe Bluetooth Sony",
+            "reason": "Bài đang cần chọn tai nghe Bluetooth Sony.",
+            "evidence_ids": [
+              1
+            ]
+          },
+          "diagnostic": {
+            "status": "valid",
+            "text_length": 576,
+            "output_type": "str",
+            "errors": [],
+            "sample": "{\"posts\": [{\"id\": 1, \"label\": \"hoi_mua\", \"need\": \"Mua tai nghe Bluetooth Sony.\", \"evidence\": \"Mình muốn mua tai nghe Bluetooth Sony trên Shopee, cần chọn cho đúng.\", \"state\": \"open\", \"missing\": \"\", \"can_help\": true, \"action\": \"de_nghi\", \"re"
+          },
+          "reason": "chưa có phân tích hợp lệ; dùng câu khởi đầu chưa tìm",
+          "seen": 1,
+          "stage": "search",
+          "outcome": "draft_ready",
+          "blocked": []
+        },
+        "draft": {
+          "lane": "shopee",
+          "post_url": "https://www.threads.com/@offline_de_nghi/post/offline_de_nghi",
+          "author": "offline_de_nghi",
+          "content": "Mình muốn mua tai nghe Bluetooth Sony trên Shopee, cần chọn cho đúng.",
+          "text": "Mình có thể giúp bạn kiểm tra thông tin món này trong bot.\nhttps://t.me/zt_shopee_bot?start=p30k_cb_20261125",
+          "link": "https://t.me/zt_shopee_bot?start=p30k_cb_20261125",
+          "matched_name": "Tai nghe Bluetooth Sony",
+          "reason": "Đang hỏi mua đúng món đối chiếu được.",
+          "hanh_vi": "hoi_mua",
+          "phase": "draft",
+          "saved_at": "2026-11-27T04:50:02.893294+00:00",
+          "context_read_at": "2026-11-27T04:50:02.891739+00:00",
+          "shift_started_at": "2026-11-27T04:50:02.890984+00:00",
+          "action": "de_nghi",
+          "action_schema": 2,
+          "decision": {
+            "id": 1,
+            "label": "hoi_mua",
+            "need": "Mua tai nghe Bluetooth Sony.",
+            "evidence": "Mình muốn mua tai nghe Bluetooth Sony trên Shopee, cần chọn cho đúng.",
+            "state": "open",
+            "missing": "",
+            "can_help": true,
+            "action": "de_nghi",
+            "reason_code": "matched_open_need",
+            "reason": "Đang hỏi mua đúng món đối chiếu được.",
+            "product": "Tai nghe Bluetooth Sony",
+            "reply": "Mình có thể giúp bạn kiểm tra thông tin món này trong bot."
+          },
+          "parent_text": "",
+          "context_more": ""
+        },
+        "next_search": [
+          {
+            "query": "tai nghe Bluetooth Sony",
+            "reason": "Bài đang cần chọn tai nghe Bluetooth Sony.",
+            "source": "validated_model"
+          }
+        ],
+        "console": [
+          "shopee tìm «mua ở đâu vậy» vì chưa có phân tích hợp lệ; dùng câu khởi đầu chưa tìm",
+          "shopee bài=1 nhãn=hoi_mua hành động=de_nghi lý do=matched_open_need",
+          "shopee phân tích=valid kết quả=draft_ready chặn=[]"
+        ]
+      },
+      "fake_submit": {
+        "simulated_only": true,
+        "execute_ready_result": true,
+        "browser_calls": 1,
+        "claims": 1,
+        "records": 1
+      },
+      "search_calls": 1
+    },
+    {
+      "case": "blocked_policy",
+      "first_pass": {
+        "observation": {
+          "schema_version": 2,
+          "version": 2,
+          "at": "2026-11-27T04:50:02.900593+00:00",
+          "lane": "shopee",
+          "query": "mua ở đâu vậy",
+          "analysis_status": "valid",
+          "model_input_count": 1,
+          "analyzed_count": 1,
+          "buyer_posts": 0,
+          "seller_posts": 0,
+          "open_need": "",
+          "open_needs": [],
+          "unresolved": [
+            {
+              "id": 1,
+              "label": "hoi_mua",
+              "need": "Chọn tai nghe theo nhu cầu.",
+              "evidence": "Mình muốn mua tai nghe Bluetooth Sony trên Shopee, cần chọn cho đúng.",
+              "state": "unclear",
+              "missing": "Ngân sách và thiết bị đang dùng",
+              "can_help": true,
+              "action": "hoi_ro",
+              "reason_code": "missing_context",
+              "reason": "Cần hỏi đúng dữ kiện chưa được cung cấp.",
+              "product": "",
+              "reply": "Bạn dự tính ngân sách và dùng với thiết bị nào?",
+              "keyword": "mua ở đâu vậy",
+              "relevant": true,
+              "post_url": "https://www.threads.com/@offline_blocked_policy/post/offline_blocked_policy"
+            }
+          ],
+          "records": [
+            {
+              "id": 1,
+              "label": "hoi_mua",
+              "need": "Chọn tai nghe theo nhu cầu.",
+              "evidence": "Mình muốn mua tai nghe Bluetooth Sony trên Shopee, cần chọn cho đúng.",
+              "state": "unclear",
+              "missing": "Ngân sách và thiết bị đang dùng",
+              "can_help": true,
+              "action": "hoi_ro",
+              "reason_code": "missing_context",
+              "reason": "Cần hỏi đúng dữ kiện chưa được cung cấp.",
+              "product": "",
+              "reply": "Bạn dự tính ngân sách và dùng với thiết bị nào?",
+              "keyword": "mua ở đâu vậy",
+              "relevant": true,
+              "post_url": "https://www.threads.com/@offline_blocked_policy/post/offline_blocked_policy"
+            }
+          ],
+          "sources": {
+            "feed": {
+              "model_input_count": 0,
+              "analyzed_count": 0,
+              "buyer_posts": 0,
+              "seller_posts": 0
+            },
+            "queries": {
+              "mua ở đâu vậy": {
+                "model_input_count": 1,
+                "analyzed_count": 1,
+                "buyer_posts": 0,
+                "seller_posts": 0
+              }
+            },
+            "unknown": {
+              "model_input_count": 0,
+              "analyzed_count": 0,
+              "buyer_posts": 0,
+              "seller_posts": 0
+            }
+          },
+          "next_query": {
+            "query": "tai nghe Bluetooth Sony",
+            "reason": "Bài đang cần chọn tai nghe Bluetooth Sony.",
+            "evidence_ids": [
+              1
+            ]
+          },
+          "diagnostic": {
+            "status": "valid",
+            "text_length": 575,
+            "output_type": "str",
+            "errors": [],
+            "sample": "{\"posts\": [{\"id\": 1, \"label\": \"hoi_mua\", \"need\": \"Chọn tai nghe theo nhu cầu.\", \"evidence\": \"Mình muốn mua tai nghe Bluetooth Sony trên Shopee, cần chọn cho đúng.\", \"state\": \"unclear\", \"missing\": \"Ngân sách và thiết bị đang dùng\", \"can_help"
+          },
+          "reason": "chưa có phân tích hợp lệ; dùng câu khởi đầu chưa tìm",
+          "seen": 1,
+          "stage": "search",
+          "outcome": "blocked_policy",
+          "blocked": [
+            "campaign_spacing"
+          ]
+        },
+        "draft": null,
+        "next_search": [
+          {
+            "query": "tai nghe Bluetooth Sony",
+            "reason": "Bài đang cần chọn tai nghe Bluetooth Sony.",
+            "source": "validated_model"
+          }
+        ],
+        "console": [
+          "shopee tìm «mua ở đâu vậy» vì chưa có phân tích hợp lệ; dùng câu khởi đầu chưa tìm",
+          "shopee bài=1 nhãn=hoi_mua hành động=hoi_ro lý do=missing_context",
+          "shopee phân tích=valid kết quả=blocked_policy chặn=['campaign_spacing']"
+        ]
+      },
+      "search_calls": 1
+    },
+    {
+      "case": "blocked_capability",
+      "first_pass": {
+        "observation": {
+          "schema_version": 2,
+          "version": 2,
+          "at": "2026-11-27T04:50:02.909218+00:00",
+          "lane": "shopee",
+          "query": "mua ở đâu vậy",
+          "analysis_status": "valid",
+          "model_input_count": 1,
+          "analyzed_count": 1,
+          "buyer_posts": 0,
+          "seller_posts": 0,
+          "open_need": "",
+          "open_needs": [],
+          "unresolved": [
+            {
+              "id": 1,
+              "label": "khac",
+              "need": "Cần đọc tiếp ngữ cảnh chọn tai nghe.",
+              "evidence": "Mình muốn chọn tai nghe trên Shopee, xem thêm ngữ cảnh giúp mình với.",
+              "state": "unclear",
+              "missing": "Bài cha hoặc thông tin thiết bị",
+              "can_help": true,
+              "action": "doc_them",
+              "reason_code": "missing_context",
+              "reason": "Chưa đủ ngữ cảnh để đóng góp.",
+              "product": "",
+              "reply": "",
+              "keyword": "mua ở đâu vậy",
+              "relevant": true,
+              "post_url": "https://www.threads.com/@offline_blocked_capability/post/offline_blocked_capability"
+            }
+          ],
+          "records": [
+            {
+              "id": 1,
+              "label": "khac",
+              "need": "Cần đọc tiếp ngữ cảnh chọn tai nghe.",
+              "evidence": "Mình muốn chọn tai nghe trên Shopee, xem thêm ngữ cảnh giúp mình với.",
+              "state": "unclear",
+              "missing": "Bài cha hoặc thông tin thiết bị",
+              "can_help": true,
+              "action": "doc_them",
+              "reason_code": "missing_context",
+              "reason": "Chưa đủ ngữ cảnh để đóng góp.",
+              "product": "",
+              "reply": "",
+              "keyword": "mua ở đâu vậy",
+              "relevant": true,
+              "post_url": "https://www.threads.com/@offline_blocked_capability/post/offline_blocked_capability"
+            }
+          ],
+          "sources": {
+            "feed": {
+              "model_input_count": 0,
+              "analyzed_count": 0,
+              "buyer_posts": 0,
+              "seller_posts": 0
+            },
+            "queries": {
+              "mua ở đâu vậy": {
+                "model_input_count": 1,
+                "analyzed_count": 1,
+                "buyer_posts": 0,
+                "seller_posts": 0
+              }
+            },
+            "unknown": {
+              "model_input_count": 0,
+              "analyzed_count": 0,
+              "buyer_posts": 0,
+              "seller_posts": 0
+            }
+          },
+          "next_query": null,
+          "diagnostic": {
+            "status": "valid",
+            "text_length": 416,
+            "output_type": "str",
+            "errors": [],
+            "sample": "{\"posts\": [{\"id\": 1, \"label\": \"khac\", \"need\": \"Cần đọc tiếp ngữ cảnh chọn tai nghe.\", \"evidence\": \"Mình muốn chọn tai nghe trên Shopee, xem thêm ngữ cảnh giúp mình với.\", \"state\": \"unclear\", \"missing\": \"Bài cha hoặc thông tin thiết bị\", \"ca"
+          },
+          "reason": "chưa có phân tích hợp lệ; dùng câu khởi đầu chưa tìm",
+          "seen": 1,
+          "stage": "search",
+          "outcome": "pending_context",
+          "blocked": []
+        },
+        "draft": null,
+        "next_search": [
+          {
+            "query": "shop nào uy tín",
+            "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+            "source": "bootstrap"
+          }
+        ],
+        "console": [
+          "shopee tìm «mua ở đâu vậy» vì chưa có phân tích hợp lệ; dùng câu khởi đầu chưa tìm",
+          "shopee bài=1 nhãn=khac hành động=doc_them lý do=missing_context",
+          "shopee phân tích=valid kết quả=pending_context chặn=[]"
+        ]
+      },
+      "continuation": {
+        "observation": {
+          "schema_version": 2,
+          "version": 2,
+          "at": "2026-11-27T04:50:02.913623+00:00",
+          "lane": "shopee",
+          "query": "mua ở đâu vậy",
+          "analysis_status": "not_run",
+          "model_input_count": 0,
+          "analyzed_count": 0,
+          "buyer_posts": 0,
+          "seller_posts": 0,
+          "open_need": "",
+          "open_needs": [],
+          "unresolved": [],
+          "records": [],
+          "sources": {
+            "feed": {
+              "model_input_count": 0,
+              "analyzed_count": 0,
+              "buyer_posts": 0,
+              "seller_posts": 0
+            },
+            "queries": {},
+            "unknown": {
+              "model_input_count": 0,
+              "analyzed_count": 0,
+              "buyer_posts": 0,
+              "seller_posts": 0
+            }
+          },
+          "next_query": null,
+          "diagnostic": {},
+          "reason": "context",
+          "seen": 0,
+          "stage": "context",
+          "outcome": "blocked_capability",
+          "blocked": [
+            "media_context_unavailable"
+          ]
+        },
+        "draft": null,
+        "next_search": [
+          {
+            "query": "shop nào uy tín",
+            "reason": "đã đánh giá nhưng chưa có truy vấn mới hợp lệ chưa trùng; dùng câu khởi đầu khác",
+            "source": "bootstrap"
+          }
+        ],
+        "console": [
+          "shopee tìm «mua ở đâu vậy» vì chưa có phân tích hợp lệ; dùng câu khởi đầu chưa tìm",
+          "shopee bài=1 nhãn=khac hành động=doc_them lý do=missing_context",
+          "shopee phân tích=valid kết quả=pending_context chặn=[]",
+          "shopee phân tích=not_run kết quả=blocked_capability chặn=['media_context_unavailable']"
+        ]
+      },
+      "context_reads": 1,
+      "search_calls": 1
+    }
+  ],
+  "error_cases": {
+    "empty": {
+      "status": "empty_output",
+      "records": [],
+      "choose": 0,
+      "next_query": null,
+      "diagnostic": {
+        "status": "empty_output",
+        "text_length": 0,
+        "output_type": "str",
+        "errors": [
+          "no_output_text"
+        ],
+        "sample": ""
+      }
+    },
+    "malformed": {
+      "status": "invalid_json",
+      "records": [],
+      "choose": 0,
+      "next_query": null,
+      "diagnostic": {
+        "status": "invalid_json",
+        "text_length": 8,
+        "output_type": "str",
+        "errors": [
+          "json_error_at:0"
+        ],
+        "sample": "not JSON"
+      }
+    },
+    "cutoff": {
+      "status": "truncated_output",
+      "records": [],
+      "choose": 0,
+      "next_query": null,
+      "diagnostic": {
+        "status": "truncated_output",
+        "text_length": 9,
+        "output_type": "str",
+        "errors": [
+          "json_error_at:9"
+        ],
+        "sample": "{\"posts\":"
+      }
+    },
+    "timeout": {
+      "status": "timeout",
+      "records": [],
+      "choose": 0,
+      "next_query": null,
+      "diagnostic": {
+        "status": "timeout",
+        "text_length": 0,
+        "output_type": "str",
+        "errors": [
+          "timeout"
+        ],
+        "sample": ""
+      }
+    }
+  },
+  "source_hashes": {
+    "reports/first-30k-20261125/morning_shift.py": "63d0d11b6f7d9bca09b0abe16a83ebc6196c9bdb71248027e93629fdfe5f5105",
+    "reports/first-30k-20261125/morning_analysis.py": "b3e16884135c41661aac3d2af1443f03a1a78458b77ccdb98454b8fd4207f53b",
+    "tests/test_morning_shift.py": "ae546549c77dcc2bf7510e407000936cf2c07f461e1e66d860b6b1eb3e19c450"
+  }
+}

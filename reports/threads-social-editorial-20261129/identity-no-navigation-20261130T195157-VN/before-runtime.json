@@ -1,0 +1,190 @@
+{
+  "at_vn": "2026-11-30T19:51:57.204870+07:00",
+  "owner_instruction": "anh duyệt nhé",
+  "authorization": "Amend PLAN-201 scope to fix non-navigating live identity in browser.py + tests/test_threads_growth.py, then complete exactly one actual reply; retain failed-before-submit record and all backlog; no retry of unknown send, worker remains stopped.",
+  "source_scope": [
+    "app/features/threads/growth/browser.py",
+    "tests/test_threads_growth.py"
+  ],
+  "source_hashes": {
+    "app/features/threads/growth/acquisition.py": "eb87bbeed47f14a6292960b72b741854443194e04b962ee3f9a16e277fc97863",
+    "app/features/threads/growth/social_policy.py": "b0a755e07efa694260f8ca950e007ab83c4a95d2a7beae8d557b06a58f1fbf31",
+    "app/features/threads/growth/config.py": "07cc8103c4921d725cedd963909f17ae55d575f31460c97d51d7f6e458aea894",
+    "app/features/threads/growth/cli.py": "ff3c4f0fe97b80f5532606cffa77b732e071d8d0f36b3e9ad87764935ac40e5c",
+    "app/features/threads/growth/editorial.py": "52d30edd091b90fc3121f34199f1db345e77db6e01286efcb84e15cfea77e063",
+    "app/features/threads/growth/storage.py": "0d0be8d2b72bd90d6f44e31ea75fa9ab7741a734da4394642c12680784811148",
+    "app/features/threads/growth/router.py": "728607e276c81b45e0c22d86cc7836a7c0b25fe4327618ebc3dd6e37a36c0ea3",
+    "app/features/threads/growth/evaluator.py": "affd61d0e1a7185d70ce17c66e0a700d09f224ee7a067e6699704a3cedffbb4b",
+    "app/features/threads/growth/actions.py": "3fc0d18a8c42fa79d26e3407fce62b6a97c51d303a5f2a9366adb28bf3efb3f0",
+    "app/features/threads/growth/scanner.py": "cc9d99faefa85d8a49ce1c72562d6e90e49986ab6a747ba2363b5a92187dcbb5",
+    "app/features/threads/growth/public_actions.py": "43b623ce6f36402125b6327eb7872494a1cc913af95bb089e31b4915fda0e5c6",
+    "app/features/threads/growth/content.py": "05f6cb93a1905969bcf434a76937ffc7ed1c35558531e0d320cd8a340cdc0e9d",
+    "app/features/threads/growth/session.py": "73cc1f6fb380feb74ee776d029bc59f6d69d2804def62c17559f12e9a5f5d128",
+    "app/features/threads/growth/social_storage.py": "667e21be15bde8714ddc525233c2c5321593135d26f4414a052d2c63e3f85d1d",
+    "app/features/threads/growth/floor_agent.py": "0852097270becf6d349480cb8825e6dd96d392e2d264e9e98cc1957a14b1860c",
+    "app/features/threads/growth/dm_agent.py": "003229f2c537e8220550de798bee9abeb13ed432281a1c41ec890bb3f183214f",
+    "app/features/threads/growth/notify.py": "7d6a6d43abf33a601658546ff719a2b5bb77f3c0748bff45e0f5f2cf5c2e0c42",
+    "app/features/threads/growth/contextual.py": "65d58eb7ff386260472b0e1a918f16fc200bab1cb3a17064bd0624462fbbe70f",
+    "app/features/threads/growth/conversation.py": "746fb76ea02ceea5d9184b19ce650fc8fd424bb7500e00b31bbcae0839ca526f",
+    "app/features/threads/growth/__init__.py": "b25e95456a3e5ace46bfb5bbd374c50260d13394de3bf477955cca6d2477d4c5",
+    "app/features/threads/growth/conversions.py": "cbd4d85d551a68118cf067b8db9cbc8235adb3686ad8daa7f50f6488efacd06d",
+    "app/features/threads/growth/strategy_review.py": "1c6a31009d2f14b195b83c0fdda88fecc74b07e99e8f643202cb40221f1ddb4c",
+    "app/features/threads/growth/worker.py": "1638a3a29cd70a3e09b532370ad382d5bf90eb021aa528b774b131399f525b41",
+    "app/features/threads/growth/search_strategy.py": "cbb3bc8e8db6469eb09bae1d4ac4d69bfc54b9efa4fc5851246d1d514ebf972b",
+    "app/features/threads/growth/voice.py": "472f3d836cc052e05d4d635b226c78f8ef6c8c654bfaffc5802cee893be48761",
+    "app/features/threads/growth/dm.py": "058586bd78dd625138bde88ae14b05a130f2168830da9d6c4197d1e953654c73",
+    "app/features/threads/growth/catalog.py": "8ae2874c2d1f07ca6d9f161aa327350a564cb16304c5febf3601b77087f7097a",
+    "app/features/threads/growth/customer_agents.py": "7c2028db01d9342ec561bc9977f50a516f090d576d6dd1c095dc75fbef90a9d3",
+    "app/features/threads/growth/browser.py": "38951dda0f3000e3c8b9f69b5902fc184e578c3103480d86070cf2a59a02912d",
+    "app/features/threads/growth/runner.py": "5ec25a5c2a2de50b56a7e56c97771d8a572d513cb696a74a284219d6bf07519e",
+    "app/features/threads/growth/capcut_supervisor.py": "0ece7710b5ee0196a48152fca3eb3ee47d0ab0929b82912a3972ce7173bc141d",
+    "tests/test_threads_growth.py": "254d2353710c6ebfc056a3face63b8a05d616be832e3e8f6cbd207f80686d2a7"
+  },
+  "effective": {
+    "config": {
+      "enabled": true,
+      "scan_interval_min": 20,
+      "auto_post_min_relevance": 50,
+      "max_post_age_hours": 48,
+      "author_cooldown_days": 14,
+      "posts_per_keyword": 10,
+      "vietnamese_only": true,
+      "top_level_only": true,
+      "telegram_review": false,
+      "search_top": true,
+      "min_reach": 0,
+      "own_posts_enabled": true,
+      "own_post_times": "11:45, 17:30, 20:15",
+      "followup_enabled": true,
+      "followup_max_per_day": 15,
+      "followup_lookback_hours": 48,
+      "quiet_hours": "00:30-06:30",
+      "max_searches_per_scan": 10,
+      "social_enabled": true,
+      "editorial_enabled": true,
+      "social_pilot_start": "2026-11-29T23:49:02.854543+07:00",
+      "social_pilot_end": "2026-12-06T23:49:02.854543+07:00",
+      "social_post_times": "11:45,17:30,20:15",
+      "social_originals_per_day": 3,
+      "social_openers_per_day": 3,
+      "social_continuations_per_day": 2,
+      "social_max_candidates_per_scan": 10,
+      "social_max_drafts_per_scan": 3,
+      "social_max_sources_per_scan": 4
+    },
+    "roles": {
+      "us28qt": {
+        "enabled": true,
+        "bots": [
+          "cashbot",
+          "ai_store"
+        ],
+        "max_per_day": 20,
+        "max_per_hour": 3,
+        "own_posts": true,
+        "dm": true,
+        "note": "PLAN-201 owner-enabled seven-day conversation/editorial pilot; shared reply caps20/24h3/1h, originals3/dayVN."
+      },
+      "anlinh": {
+        "enabled": false,
+        "bots": [
+          "ai_store"
+        ],
+        "max_per_day": 16,
+        "max_per_hour": 4,
+        "own_posts": false,
+        "dm": false,
+        "note": "24/11: @anlinh nhường cho Threads_Floor, worker cũ không mở profile này nữa"
+      }
+    },
+    "limits": {
+      "max_replies_per_hour": 5,
+      "max_replies_per_day": 25,
+      "min_delay_sec": 180,
+      "max_delay_sec": 420,
+      "min_relevance": 40
+    }
+  },
+  "processes": [
+    {
+      "name": "Maintenance",
+      "pid": 3269942,
+      "pm_id": 0,
+      "status": "online",
+      "restart_time": 4,
+      "pm_uptime": 1795913544213
+    },
+    {
+      "name": "DB_Backup",
+      "pid": 0,
+      "pm_id": 1,
+      "status": "stopped",
+      "restart_time": 0,
+      "pm_uptime": 1796007600055
+    },
+    {
+      "name": "Web_Dashboard",
+      "pid": 3269798,
+      "pm_id": 2,
+      "status": "online",
+      "restart_time": 4,
+      "pm_uptime": 1795913516650
+    },
+    {
+      "name": "Studio_Heavy",
+      "pid": 2633282,
+      "pm_id": 3,
+      "status": "online",
+      "restart_time": 1,
+      "pm_uptime": 1795859369663
+    },
+    {
+      "name": "Studio_Light",
+      "pid": 2633297,
+      "pm_id": 4,
+      "status": "online",
+      "restart_time": 1,
+      "pm_uptime": 1795859374946
+    },
+    {
+      "name": "VieNeu_TTS",
+      "pid": 557,
+      "pm_id": 5,
+      "status": "online",
+      "restart_time": 0,
+      "pm_uptime": 1795761819391
+    },
+    {
+      "name": "shopee-mcp",
+      "pid": 158266,
+      "pm_id": 6,
+      "status": "online",
+      "restart_time": 11,
+      "pm_uptime": 1796026371582
+    },
+    {
+      "name": "9Router_Gateway",
+      "pid": 563,
+      "pm_id": 7,
+      "status": "online",
+      "restart_time": 0,
+      "pm_uptime": 1795761819549
+    },
+    {
+      "name": "Threads_Growth",
+      "pid": 0,
+      "pm_id": 8,
+      "status": "stopped",
+      "restart_time": 8,
+      "pm_uptime": 1796039728568
+    },
+    {
+      "name": "CapCut_Agent_Supervisor",
+      "pid": null,
+      "pm_id": 9,
+      "status": "stopped",
+      "restart_time": 0,
+      "pm_uptime": 1795113227349
+    }
+  ]
+}

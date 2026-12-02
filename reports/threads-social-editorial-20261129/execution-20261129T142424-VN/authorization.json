@@ -1,0 +1,19 @@
+{
+  "at_vn": "2026-11-29T14:24:24.891635+07:00",
+  "owner_approved": true,
+  "original_posts_per_vn_day": 3,
+  "slots_vn": [
+    "11:45",
+    "17:30",
+    "20:15"
+  ],
+  "optimal_hour_evidence": null,
+  "software_execution": true,
+  "public_activation_gates_preserved": true,
+  "phase_scope_parallel": [
+    "1A",
+    "1B",
+    "2"
+  ],
+  "baseline_reused_source_matches": 28
+}

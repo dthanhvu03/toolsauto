@@ -1,0 +1,260 @@
+{
+  "at_vn": "2026-11-30T22:53:13.613534+07:00",
+  "session": {
+    "account_id": 52,
+    "account": "us28qt",
+    "profile_path": "/home/vu/toolsauto/storage/profiles/instagram_5",
+    "login_status": "ACTIVE",
+    "login_error": null,
+    "logging_in": false,
+    "profile_exists": true
+  },
+  "effective": {
+    "config": {
+      "enabled": true,
+      "scan_interval_min": 20,
+      "auto_post_min_relevance": 50,
+      "max_post_age_hours": 48,
+      "author_cooldown_days": 14,
+      "posts_per_keyword": 10,
+      "vietnamese_only": true,
+      "top_level_only": true,
+      "telegram_review": false,
+      "search_top": true,
+      "min_reach": 0,
+      "own_posts_enabled": true,
+      "own_post_times": "11:45, 17:30, 20:15",
+      "followup_enabled": true,
+      "followup_max_per_day": 15,
+      "followup_lookback_hours": 48,
+      "quiet_hours": "00:30-06:30",
+      "max_searches_per_scan": 10,
+      "social_enabled": true,
+      "editorial_enabled": true,
+      "social_pilot_start": "2026-11-29T23:49:02.854543+07:00",
+      "social_pilot_end": "2026-12-06T23:49:02.854543+07:00",
+      "social_post_times": "11:45,17:30,20:15",
+      "social_originals_per_day": 3,
+      "social_openers_per_day": 3,
+      "social_continuations_per_day": 2,
+      "social_max_candidates_per_scan": 10,
+      "social_max_drafts_per_scan": 3,
+      "social_max_sources_per_scan": 4
+    },
+    "roles": {
+      "us28qt": {
+        "enabled": true,
+        "bots": [
+          "cashbot",
+          "ai_store"
+        ],
+        "max_per_day": 20,
+        "max_per_hour": 3,
+        "own_posts": true,
+        "dm": true,
+        "note": "PLAN-201 owner-enabled seven-day conversation/editorial pilot; shared reply caps20/24h3/1h, originals3/dayVN."
+      },
+      "anlinh": {
+        "enabled": false,
+        "bots": [
+          "ai_store"
+        ],
+        "max_per_day": 16,
+        "max_per_hour": 4,
+        "own_posts": false,
+        "dm": false,
+        "note": "24/11: @anlinh nhường cho Threads_Floor, worker cũ không mở profile này nữa"
+      }
+    },
+    "limits": {
+      "max_replies_per_hour": 5,
+      "max_replies_per_day": 25,
+      "min_delay_sec": 180,
+      "max_delay_sec": 420,
+      "min_relevance": 40
+    }
+  },
+  "processes": [
+    {
+      "name": "Maintenance",
+      "pid": 3269942,
+      "pm_id": 0,
+      "status": "online",
+      "restart_time": 4,
+      "pm_uptime": 1795913544213
+    },
+    {
+      "name": "DB_Backup",
+      "pid": 0,
+      "pm_id": 1,
+      "status": "stopped",
+      "restart_time": 0,
+      "pm_uptime": 1796007600055
+    },
+    {
+      "name": "Web_Dashboard",
+      "pid": 3269798,
+      "pm_id": 2,
+      "status": "online",
+      "restart_time": 4,
+      "pm_uptime": 1795913516650
+    },
+    {
+      "name": "Studio_Heavy",
+      "pid": 2633282,
+      "pm_id": 3,
+      "status": "online",
+      "restart_time": 1,
+      "pm_uptime": 1795859369663
+    },
+    {
+      "name": "Studio_Light",
+      "pid": 2633297,
+      "pm_id": 4,
+      "status": "online",
+      "restart_time": 1,
+      "pm_uptime": 1795859374946
+    },
+    {
+      "name": "VieNeu_TTS",
+      "pid": 557,
+      "pm_id": 5,
+      "status": "online",
+      "restart_time": 0,
+      "pm_uptime": 1795761819391
+    },
+    {
+      "name": "shopee-mcp",
+      "pid": 158266,
+      "pm_id": 6,
+      "status": "online",
+      "restart_time": 11,
+      "pm_uptime": 1796026371582
+    },
+    {
+      "name": "9Router_Gateway",
+      "pid": 563,
+      "pm_id": 7,
+      "status": "online",
+      "restart_time": 0,
+      "pm_uptime": 1795761819549
+    },
+    {
+      "name": "Threads_Growth",
+      "pid": 382317,
+      "pm_id": 8,
+      "status": "online",
+      "restart_time": 8,
+      "pm_uptime": 1796053644563
+    },
+    {
+      "name": "CapCut_Agent_Supervisor",
+      "pid": null,
+      "pm_id": 9,
+      "status": "stopped",
+      "restart_time": 0,
+      "pm_uptime": 1795113227349
+    }
+  ],
+  "heartbeat": {
+    "schema_version": 1,
+    "plan": "PLAN-178",
+    "strategy_plan": "PLAN-179",
+    "strategy_review_path": "reports/customer-agents/strategy/latest.json",
+    "missions": {
+      "acquisition": "Tìm nhu cầu mua và câu hỏi CapCut cụ thể; trợ giúp không link.",
+      "engagement": "Trả lời inbound đúng nhu cầu; chuyển ca tiền/đơn/bảo hành cho chủ shop.",
+      "measurement": "Đo khách mới dùng thật và hội thoại theo cửa sổ 24h/7 ngày.",
+      "conversion": "Mỗi6giờ chọn tối đa2 thử nghiệm với điều kiện giữ/bỏ.",
+      "content": "Mỗi6giờ chuẩn bị2 nháp từ nhu cầu có bằng chứng, chưa tự đăng."
+    },
+    "heartbeat_at": "2026-11-30T15:48:57.252934+00:00",
+    "worker_started_at": "2026-11-30T15:47:26.696499+00:00",
+    "worker_pid": 382317,
+    "phase": "working",
+    "error_type": null,
+    "stale_after_seconds": 2700,
+    "quiet_hours_vn": "00:30-06:30",
+    "scan_interval_minutes": 20,
+    "accounts": {
+      "primary": {
+        "enabled": true,
+        "bots": [
+          "cashbot",
+          "ai_store"
+        ],
+        "dm_enabled": true
+      },
+      "store": {
+        "enabled": false,
+        "bots": [
+          "ai_store"
+        ],
+        "dm_enabled": false
+      }
+    },
+    "agents": {
+      "acquisition": {
+        "state": "working",
+        "channel": "public_posts",
+        "last_scan_started_at": "2026-11-30T15:48:57.252767+00:00"
+      },
+      "engagement": {
+        "state": "waiting",
+        "channels": [
+          "public_inbound",
+          "dm_inbound"
+        ],
+        "dm_enabled_accounts": [
+          "primary"
+        ],
+        "last_dm_attempt_at": {
+          "primary": "2026-11-30T15:48:31.437650+00:00"
+        },
+        "last_followup_attempt_at": {}
+      }
+    },
+    "current_cycle": {
+      "observed_at": "2026-11-30T15:48:57.252934+00:00",
+      "counts": {
+        "scanned_posts": 0,
+        "opportunities_reviewed": 0,
+        "opportunities_blocked": 0,
+        "buyer_opportunities": 0,
+        "help_opportunities": 0,
+        "queue_replies_blocked": 0,
+        "drafts_created": 0,
+        "public_replies_sent": 0,
+        "buyer_replies_sent": 0,
+        "help_replies_sent": 0,
+        "public_send_failures": 0,
+        "dm_checks": 1,
+        "followup_pages_checked": 0,
+        "public_followups_sent": 0,
+        "dm_replies_sent": 0,
+        "handoffs": 0,
+        "dm_failures": 0,
+        "errors": 0
+      }
+    },
+    "last_cycle": null,
+    "last_activity": null,
+    "limits": [
+      "single_existing_sender",
+      "inbound_only_dm",
+      "existing_quotas_and_quiet_hours",
+      "counts_are_not_acquired_customers"
+    ]
+  },
+  "profile_locked": false,
+  "profile_processes": [],
+  "unsettled": [
+    {
+      "action_key": "opener:us28qt:DgXibnZkwMY",
+      "state": "unconfirmed",
+      "submitted_at": "2026-11-30T15:05:51.760753+00:00",
+      "error": "unconfirmed_observation"
+    }
+  ],
+  "user_authorization": "User says account has logged back in; record current ACTIVE/enabled changes as user-originated. Do not restore earlier INVALID/disabled snapshot."
+}

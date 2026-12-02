@@ -1,0 +1,38 @@
+{
+  "fixture_only": true,
+  "live_server_used": false,
+  "private_preview_used": true,
+  "source_unchanged": true,
+  "scenarios": [
+    {
+      "name": "video_and_all_sources_at1024",
+      "status": "PASS",
+      "measurements": {
+        "Video": {
+          "first_row_top": 405.5,
+          "first_row_width": 528,
+          "count": 3
+        },
+        "Tất cả": {
+          "first_row_top": 405.5,
+          "first_row_width": 528,
+          "count": 12
+        }
+      },
+      "unexpected_requests": [],
+      "page_errors": []
+    },
+    {
+      "name": "more_than100_rows_show_more_search_reset",
+      "status": "PASS",
+      "measurements": {
+        "initial_rows": 100,
+        "expanded_rows": 150,
+        "search_rows": 1,
+        "reset_rows": 100
+      },
+      "unexpected_requests": [],
+      "page_errors": []
+    }
+  ]
+}

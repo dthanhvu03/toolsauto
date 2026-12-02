@@ -16,10 +16,13 @@ from app.features.threads.growth.config import (
     TargetBot,
     load_limits,
 )
+from app.features.threads.growth import contextual
 from app.features.threads.growth.evaluator import GrowthEvaluator
 from app.features.threads.growth.acquisition import qualify_opportunity, qualify_reply
 from app.features.threads.growth.scanner import ScannedPost
 from app.features.threads.growth.storage import GrowthStorage
+from app.features.threads.growth.social_storage import SocialStorage
+import sqlite3
 
 logger = logging.getLogger(__name__)
 
@@ -94,8 +97,8 @@ class GrowthRunner:
             return None
 
         # 2c. AI đọc tâm lý / nhu cầu / câu chữ. Đọc được thì điểm = khả năng thành khách, thay điểm từ khoá.
-        if opportunity.lane == "help_first":
-            reading, read_fail = await GrowthEvaluator.read_post(post.content, bot_type, lane="help_first")
+        if opportunity.lane in ("help_first", "engagement"):
+            reading, read_fail = await GrowthEvaluator.read_post(post.content, bot_type, lane=opportunity.lane)
         else:
             reading, read_fail = await GrowthEvaluator.read_post(post.content, bot_type)
         if reading is not None:
@@ -114,6 +117,7 @@ class GrowthRunner:
                 post_created_at=post.created_at.isoformat() if post.created_at else None,
                 like_count=post.likes, reply_count=post.replies, author_followers=post.author_followers,
                 reach=post.reach,
+                keyword=post.keyword or None,
             )
             logger.info("AI read thread %s: skip (%s)", post.thread_id, why)
             return None
@@ -168,12 +172,69 @@ class GrowthRunner:
             reply_count=post.replies,
             author_followers=post.author_followers,
             reach=post.reach,
+            keyword=post.keyword or None,
         )
         logger.info(
             "Ingested thread %s (ID=%s) for %s [Variant %s]%s",
             post.thread_id, post_id, bot_type.value, variant.value, " auto" if auto else "",
         )
         return post_id or None
+
+    async def ingest_contextual_post(
+        self, post: ScannedPost, bot: TargetBot, auto_post_min: Optional[int] = None,
+    ) -> tuple[Optional[int], Optional[contextual.ContextDecision], str]:
+        """Read once before semantic rejection; keep the scan mission's authorized offer."""
+        if self.storage.is_thread_scanned(post.thread_id):
+            return None, None, ""
+        decision, error = await contextual.analyze_post(post.content, bot)
+        if decision is None:
+            return None, None, error
+        variant = self._next_variant_for(bot)
+        summary = (
+            f"Agent: {decision.decision} · {decision.reason} · cần: {decision.need}"
+            f" · điểm phù hợp {decision.score} | lane:{decision.lane}"
+        )
+        rejected = decision.decision == "irrelevant" or (
+            decision.accepted and decision.score < self.limits.min_relevance
+        )
+        if rejected or not decision.accepted:
+            self.storage.save_post(
+                thread_id=post.thread_id, post_url=post.post_url, author=post.author, content=post.content,
+                target_bot=bot, variant=variant, relevance_score=decision.score,
+                ai_analysis=contextual.pack_analysis(summary, decision, post.content), suggested_reply="",
+                status="rejected" if rejected else "pending", auto_approved=False,
+                post_created_at=post.created_at.isoformat() if post.created_at else None,
+                like_count=post.likes, reply_count=post.replies, author_followers=post.author_followers,
+                reach=post.reach, keyword=post.keyword or None,
+            )
+            return None, decision, ""
+        asks_link = bool(re.search(
+            r"(xin link|cho mình link|link ở|mua ở đâu|chỗ nào|ai biết|xin chỗ|có link|gửi link|ib link|xin app|xin bot|dùng bot|dùng app)",
+            post.content, re.IGNORECASE,
+        ))
+        include_link = decision.decision == "buyer" and (
+            bot == TargetBot.AI_STORE or asks_link or random.random() >= 0.15
+        )
+        reply, analysis = await GrowthEvaluator.generate_reply(
+            post.content, bot, variant, reading=decision.reading(), include_link=include_link,
+        )
+        copy = contextual.copy_check(decision, reply)
+        if not copy.eligible:
+            analysis += f" | Agent hold: {copy.reason}"
+        auto = (
+            auto_post_min is not None and decision.score >= auto_post_min
+            and bool(reply.strip()) and not analysis.startswith("Fallback") and copy.eligible
+        )
+        pid = self.storage.save_post(
+            thread_id=post.thread_id, post_url=post.post_url, author=post.author, content=post.content,
+            target_bot=bot, variant=variant, relevance_score=decision.score,
+            ai_analysis=contextual.pack_analysis(f"{analysis} | {summary}", decision, post.content),
+            suggested_reply=reply, status="approved" if auto else "pending", auto_approved=auto,
+            post_created_at=post.created_at.isoformat() if post.created_at else None,
+            like_count=post.likes, reply_count=post.replies, author_followers=post.author_followers,
+            reach=post.reach, keyword=post.keyword or None,
+        )
+        return pid or None, decision, ""
 
     async def ingest_batch(self, posts: List[ScannedPost]) -> List[int]:
         ingested_ids: List[int] = []
@@ -188,11 +249,22 @@ class GrowthRunner:
         post = self.storage.get_post_by_id(post_id)
         if not post:
             return None
-        reply, analysis = await GrowthEvaluator.generate_reply(
-            content=post["content"],
-            bot_type=TargetBot(post["target_bot"]),
-            variant=new_variant,
-        )
+        decision = contextual.decision_from_post(post)
+        if contextual.has_context(post.get("ai_analysis") or ""):
+            if decision is None or not decision.accepted:
+                return post
+            reply, analysis = await GrowthEvaluator.generate_reply(
+                content=post["content"], bot_type=decision.target_bot, variant=new_variant,
+                reading=decision.reading(),
+                include_link=decision.decision == "buyer" and "no_link" not in (post.get("ai_analysis") or ""),
+            )
+            analysis = contextual.pack_analysis(analysis, decision, post["content"])
+        else:
+            reply, analysis = await GrowthEvaluator.generate_reply(
+                content=post["content"],
+                bot_type=TargetBot(post["target_bot"]),
+                variant=new_variant,
+            )
         self.storage.switch_variant(post_id, new_variant, reply, ai_analysis=analysis)
         return self.storage.get_post_by_id(post_id)
 
@@ -223,9 +295,36 @@ class GrowthRunner:
         Bên đăng bài PHẢI gọi hàm này trước mỗi lần đăng; ``mark_posted`` chỉ ghi nhận sau khi đã đăng.
         """
         lim = self.limits
+        now = now or datetime.now(timezone.utc)
+        if account == "us28qt":
+            # PLAN-201: count canonical ledger events and legacy projections once; unknown
+            # history or any unresolved attempt blocks every new public reply.
+            per_day = min(20, max(0, lim.max_replies_per_day if max_per_day is None else max_per_day))
+            per_hour = min(3, max(0, lim.max_replies_per_hour if max_per_hour is None else max_per_hour))
+            try:
+                usage = SocialStorage(self.storage.db_path).budget(account, now)
+            except (OSError, sqlite3.Error, TypeError, ValueError):
+                return PostingQuota(False, "không đọc được sổ gửi công khai", 600, 0, 0)
+            hour, day = usage["reply_1h"], usage["reply_24h"]
+
+            def deny_social(reason: str, wait: float) -> PostingQuota:
+                return PostingQuota(False, reason, max(int(wait), 1), hour, day)
+
+            if usage["reservations"] or usage["unknown_history"]:
+                return deny_social("lần gửi trước chưa xác minh hoặc lịch sử quota không rõ", 600)
+            if day >= per_day:
+                return deny_social(f"đủ {per_day} reply / 24 giờ", 3600)
+            if hour >= per_hour:
+                return deny_social(f"đủ {per_hour} reply / giờ", 600)
+            last_value = usage["last_public_at"]
+            if last_value:
+                last = datetime.fromisoformat(last_value.replace("Z", "+00:00"))
+                gap = (now - last).total_seconds()
+                if gap < lim.min_delay_sec:
+                    return deny_social(f"mới đăng {int(gap)}s trước (tối thiểu {lim.min_delay_sec}s)", lim.min_delay_sec - gap)
+            return PostingQuota(True, "", 0, hour, day)
         per_day = lim.max_replies_per_day if max_per_day is None else max_per_day
         per_hour = lim.max_replies_per_hour if max_per_hour is None else max_per_hour
-        now = now or datetime.now(timezone.utc)
         hour = self.storage.count_posted_since(now - timedelta(hours=1), account=account)
         day = self.storage.count_posted_since(now - timedelta(days=1), account=account)
 

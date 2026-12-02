@@ -4,7 +4,7 @@
 | Field | Value |
 |---|---|
 | ID | TASK-062 |
-| Status | Verified — Anti sign-off / Claude handoff pending |
+| Status | Implementation verified; process stopped by owner under PLAN-185; do not resume without new direction |
 | Priority | P1 |
 | Executor | Codex — owner trực tiếp yêu cầu triển khai 2026-11-18 |
 | Related Plan | PLAN-176 |
@@ -37,5 +37,9 @@ No customer-facing post/reply/DM/broadcast, purchase/QR/FatCat/SePay operation, 
 
 ### Final operational note
 A rollout-only empty QR-field shape change emitted3AI suggestions on all-zero evidence before compatibility normalization. Full evidence remains preserved and row marked ignored; fix + regression test prevents recurrence. It triggered no customer-facing action. No organic trial event has yet called production specialist path. Forced termination can repeat unfinished role at-least-once; not exactly-once.
+
+### Owner stop / latest measurement — 2026-11-25
+- PLAN-185 supersedes the former instruction to keep this process running. PM2 is stopped/PID 0 and its saved state remains stopped.
+- Read-only CapCut measurement at 2026-11-25T03:07:38.159720Z reported errors=[], exact-source cohort=0, all product steps=0, delivered orders=0, revenue=0, mature_24h=0. This is not an outcome claim and does not resume monitoring.
 
 **Execution Done. Cần Claude Code verify + handoff.** Anti sign-off pending; task remains active.

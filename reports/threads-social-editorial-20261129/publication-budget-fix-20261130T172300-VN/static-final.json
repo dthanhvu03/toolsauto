@@ -1,0 +1,38 @@
+{
+  "ruff": {
+    "command": [
+      "./venv/bin/ruff",
+      "check",
+      "app/features/threads/growth/worker.py",
+      "tests/test_threads_growth.py",
+      "app/features/threads/growth/browser.py",
+      "tests/test_threads_public_actions.py"
+    ],
+    "exit": 0,
+    "output": "All checks passed!\n"
+  },
+  "diff_check": {
+    "command": [
+      "git",
+      "diff",
+      "--check",
+      "--",
+      "app/features/threads/growth/worker.py",
+      "tests/test_threads_growth.py",
+      "app/features/threads/growth/browser.py",
+      "tests/test_threads_public_actions.py"
+    ],
+    "exit": 0,
+    "output": ""
+  },
+  "ast": {
+    "app/features/threads/growth/worker.py": "PASS",
+    "tests/test_threads_growth.py": "PASS",
+    "app/features/threads/growth/browser.py": "PASS",
+    "tests/test_threads_public_actions.py": "PASS"
+  },
+  "hash_changes_since_resume": [
+    "app/features/threads/growth/browser.py",
+    "tests/test_threads_public_actions.py"
+  ]
+}

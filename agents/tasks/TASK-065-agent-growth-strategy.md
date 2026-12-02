@@ -4,7 +4,7 @@
 |---|---|
 | Executor | Codex — chủ bot yêu cầu trực tiếp, ngoại lệ quy trình đã có |
 | PLAN | PLAN-179 |
-| Trạng thái | Execution Done — code/runtime; verify/handoff và kết quả48h pending |
+| Trạng thái | Owner stopped under PLAN-185; code/history retained; do not resume until direction is reselected |
 
 - [x] Acquisition có lane hỏi mua và trợ giúp không link, kiểm nội dung trước gửi.
 - [x] Search ưu tiên/xoay truy vấn trong budget hiện tại; không tăng quota.

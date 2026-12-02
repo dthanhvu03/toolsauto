@@ -1223,6 +1223,17 @@ class LinkOrder:
     net: int
     purchase_time: str | None
     complete_time: str | None
+    cashback: int | None = None
+    fee: int = 0
+    tax: int = 0
+    booked: int | None = None
+
+    @property
+    def owner(self) -> int | None:
+        if self.cashback is None:
+            return None
+        base = self.net if self.booked is None else self.booked
+        return base - self.cashback - self.fee - self.tax
 
 
 @dataclass(frozen=True)
@@ -1263,9 +1274,20 @@ def link_detail(conn: sqlite3.Connection, link_id: int) -> LinkDetail | None:
         "SELECT COUNT(*), MAX(click_time) FROM shopee_clicks WHERE sub_id = ?", (row["sub_id"],)
     ).fetchone() if row["sub_id"] else (0, None)
     orders = tuple(
-        LinkOrder(r[0] or r[1], r[2] or "-", int(r[3] or 0), r[4], r[5]) for r in conn.execute(
-            "SELECT order_sn, conversion_id, order_status, net_commission_vnd, purchase_time, complete_time "
-            "FROM shopee_conversions WHERE matched_link_id = ? ORDER BY COALESCE(purchase_time, created_at)",
+        LinkOrder(
+            r["order_sn"] or r["conversion_id"], r["order_status"] or "-", int(r["net_commission_vnd"] or 0),
+            r["purchase_time"], r["complete_time"],
+            None if r["cashback_vnd"] is None else int(r["cashback_vnd"]),
+            int(r["fee_vnd"] or 0), int(r["tax_vnd"] or 0),
+            None if r["commission_vnd"] is None else int(r["commission_vnd"]),
+        ) for r in conn.execute(
+            """
+            SELECT c.order_sn, c.conversion_id, c.order_status, c.net_commission_vnd, c.purchase_time, c.complete_time,
+                   e.commission_vnd, e.cashback_vnd, e.fee_vnd, e.tax_vnd
+            FROM shopee_conversions c
+            LEFT JOIN cashback_entries e ON e.conversion_id = c.conversion_id
+            WHERE c.matched_link_id = ? ORDER BY COALESCE(c.purchase_time, c.created_at)
+            """,
             (link_id,),
         )
     )

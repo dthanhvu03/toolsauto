@@ -1,0 +1,4 @@
+COMMAND=venv/bin/ruff check app/features/threads/growth/social_policy.py app/features/threads/growth/voice.py tests/test_threads_social_policy.py --select F,E9
+All checks passed!
+
+EXIT=0

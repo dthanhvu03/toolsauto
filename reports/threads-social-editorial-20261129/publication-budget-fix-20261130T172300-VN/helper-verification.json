@@ -1,0 +1,25 @@
+{
+  "app/features/threads/growth/browser.py": {
+    "before_sha256": "30b5393ee4a330a183cc51272aaff37f3a2baad3175910ba4891dd2ff380e834",
+    "after_sha256": "38d77296bb6add1b91cb4af5c12a73e99d8b6954766931cd47e93622d579cc85",
+    "ast_parse": "PASS"
+  },
+  "tests/test_threads_public_actions.py": {
+    "before_sha256": "e187072f512d53bcc391473bbea21f4c30cfdfaf9f5ed1eed4ae921341862e4d",
+    "after_sha256": "a25ec07deb4280bf3b2bb2eb72fc03cba585b86b43f75fcabfb0fa64339d456d",
+    "ast_parse": "PASS"
+  },
+  "browser_ast": {
+    "changed": [
+      "_publication_nodes"
+    ],
+    "added": [
+      "_publication_budget_error"
+    ],
+    "unchanged_existing": 49
+  },
+  "git_diff_check": {
+    "exit": 0,
+    "output": ""
+  }
+}

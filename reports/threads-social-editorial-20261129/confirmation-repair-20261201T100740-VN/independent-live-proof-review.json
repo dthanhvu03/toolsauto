@@ -1,0 +1,29 @@
+{
+  "at_vn": "2026-12-01T10:16:13.790829+07:00",
+  "mode": "Offline independent replay of persisted fresh native nodes plus current production action read through mode=ro/query_only. No browser/profile/network/runtime/productionDB/source mutation.",
+  "action_key": "opener:us28qt:DgXiUPGk9sd",
+  "current_state": "unconfirmed",
+  "only_unsettled_is_target": true,
+  "parser_current_sha256": "2a65d7d737fcb5a2d69583b2c23078ce09334c0a84c54ca52cbbf5c65d71cf54",
+  "same_parser_observation_except_new_replay_timestamp": true,
+  "saved_fresh_observed_at": "2026-12-01T03:10:58.499482+00:00",
+  "offline_replay_not_a_new_fresh_observation": true,
+  "strict_public_proof_matches_saved": true,
+  "ledger_valid_proof_pass": true,
+  "exact_author_body_parent_native_fk_receipt_root_pass": true,
+  "native_created_at_vn": "2026-12-01T09:38:27+07:00",
+  "submitted_at_vn": "2026-12-01T09:38:26.038135+07:00",
+  "negative_checks": {
+    "wrong_reply_author": true,
+    "wrong_reply_text": true,
+    "wrong_native_parent": true,
+    "malformed_native_parent": true,
+    "conflicting_parent_identity": true,
+    "second_matching_reply": true,
+    "strict_wrong_parent": true,
+    "strict_wrong_body": true,
+    "strict_wrong_claim_time": true
+  },
+  "ready_for_canonical_reconciliation_if_root_preconditions_still_hold": true,
+  "historical_immediate_payload_available": false
+}

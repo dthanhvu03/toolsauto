@@ -1,0 +1,80 @@
+{
+  "plan": "PLAN-195",
+  "observed_at_utc": "2026-11-26T04:40:51.172119+00:00",
+  "operation": "read-only live backup then migrate only private test copy twice",
+  "private_directory": "/home/vu/.cache/toolsauto/plan195/20261126T044051Z",
+  "backup_sha256": "5dbfd94d372a82b3eefa09a7a3973918316b79b5af8bc56e12b2f16627bb201a",
+  "sqlite_source_query_only": true,
+  "production_schema_mutations": 0,
+  "tests_on_copy_only": true,
+  "checks": {
+    "legacy_table_bytes_and_rowcounts_preserved": true,
+    "legacy_stats_preserved": true,
+    "integrity_ok": true,
+    "foreign_keys_ok": true,
+    "new_stars_table_count": true,
+    "production_had_no_stars_schema": true,
+    "private_backup_permissions": true
+  },
+  "legacy_tables": {
+    "api_key_blocks": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "api_keys": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "capital": {
+      "rows": 14,
+      "sha256": "bf120b9624688365b23a5982414151038db61c9fb078b6cc38516113994269fd"
+    },
+    "expenses": {
+      "rows": 1,
+      "sha256": "737e1195d14340c14d6d82d813e7d04d38b6269204d586c0441f8dc99ef6b2f3"
+    },
+    "ledger": {
+      "rows": 57,
+      "sha256": "26e682d2e5957023b4140d91ae711fe4bc3d7284e579e78e92f0f8da3d6d873b"
+    },
+    "order_items": {
+      "rows": 33,
+      "sha256": "2741b7e71069673e54c17a49242b6ec9a25b15135bd97acc5f35c2ccf216526a"
+    },
+    "orders": {
+      "rows": 31,
+      "sha256": "e1e0b93bcec2b641b386d2eb984a268a4ba98c46c15d9153d18996f5b1b9cada"
+    },
+    "products": {
+      "rows": 30,
+      "sha256": "79b9ee31557cf6563efc9a9925f694e1886323ed28a39665017287843d833fa2"
+    },
+    "state": {
+      "rows": 422,
+      "sha256": "12e018c73717ca396b60149974efcff5397194fae8938db5cd0eddf1b67a967d"
+    },
+    "stock_items": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "topups": {
+      "rows": 38,
+      "sha256": "4e0602753c05f1f187728dabba1789882feca6b59b7aeabebaabef0d89c07e0c"
+    },
+    "users": {
+      "rows": 159,
+      "sha256": "2432641aa8cb908c9f980c2eee1d1e47255ef4503a609958ac2e771f7b8d1e66"
+    }
+  },
+  "new_stars_tables": [
+    "stars_charges",
+    "stars_checkouts",
+    "stars_delivery_attempts",
+    "stars_operator_reviews",
+    "stars_precheckouts",
+    "stars_vnd_evidence"
+  ],
+  "legacy_stats_equal": true,
+  "customer_identifiers_or_goods_exported_in_report": false,
+  "vendor_or_telegram_http_calls": 0
+}

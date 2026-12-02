@@ -1,0 +1,16 @@
+{
+  "source_sha256_before_test": {
+    "app/features/threads/growth/conversation.py": "b15582d599a77b58938f5b596ddf7cdafad6770ec63719e1e39d2508d960416f",
+    "app/features/threads/growth/contextual.py": "65d58eb7ff386260472b0e1a918f16fc200bab1cb3a17064bd0624462fbbe70f",
+    "tests/test_threads_conversation.py": "60e1633411c601bcd66f0f3d4c38e583cd591d64160af049a41af6170e5bca5a"
+  },
+  "source_sha256_after_test": {
+    "app/features/threads/growth/conversation.py": "b15582d599a77b58938f5b596ddf7cdafad6770ec63719e1e39d2508d960416f",
+    "app/features/threads/growth/contextual.py": "65d58eb7ff386260472b0e1a918f16fc200bab1cb3a17064bd0624462fbbe70f",
+    "tests/test_threads_conversation.py": "60e1633411c601bcd66f0f3d4c38e583cd591d64160af049a41af6170e5bca5a"
+  },
+  "source_unchanged_during_test": true,
+  "pytest_exit": 0,
+  "ruff_exit": 1,
+  "ast_passed": 3
+}

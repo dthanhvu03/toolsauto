@@ -1,0 +1,16 @@
+COMMAND ["venv/bin/python", "reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py", "tests/test_threads_growth.py::test_checkpoint_safeguards_1411", "-q", "-p", "no:cacheprovider", "--tb=short"]
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________________ test_checkpoint_safeguards_1411 ________________________
+tests/test_threads_growth.py:2160: in test_checkpoint_safeguards_1411
+    assert roles["us28qt"].bots == ("cashbot",)  # AI Store đã chuyển @anlinh
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: assert ('cashbot', 'ai_store') == ('cashbot',)
+E     
+E     Left contains one more item: 'ai_store'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_threads_growth.py::test_checkpoint_safeguards_1411 - Assert...
+1 failed in 2.18s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=1

@@ -1,0 +1,34 @@
+{
+  "command": [
+    "venv/bin/python",
+    "-B",
+    "reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py",
+    "tests/test_threads_social_storage.py",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--tb=short",
+    "--junitxml=/home/vu/toolsauto/reports/threads-social-editorial-20261129/execution-20261129T142424-VN/phase2/pytest-final-junit.xml"
+  ],
+  "pytest_exit": 0,
+  "socket_connect_attempts": 0,
+  "ruff_exit": 0,
+  "ast_files_passed": 2,
+  "diff_check_exit": 0,
+  "source_sha256_before": {
+    "app/features/threads/growth/social_storage.py": "29b27742a6a99f6694797c1d239010a8a9eea5f7e657ba2006c23a011cf979de",
+    "tests/test_threads_social_storage.py": "0a845c298e02f70eabd5f0a034f4b4a36a1a13edb992441541d87650619b81b5"
+  },
+  "source_sha256_after": {
+    "app/features/threads/growth/social_storage.py": "29b27742a6a99f6694797c1d239010a8a9eea5f7e657ba2006c23a011cf979de",
+    "tests/test_threads_social_storage.py": "0a845c298e02f70eabd5f0a034f4b4a36a1a13edb992441541d87650619b81b5"
+  },
+  "source_unchanged_during_tests": true,
+  "production_db_opened": false,
+  "production_schema_created": false,
+  "source_scope": [
+    "app/features/threads/growth/social_storage.py",
+    "tests/test_threads_social_storage.py"
+  ],
+  "legacy_unknown_alias_supported": true
+}

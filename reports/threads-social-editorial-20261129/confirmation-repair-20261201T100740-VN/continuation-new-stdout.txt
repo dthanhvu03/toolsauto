@@ -1,0 +1,8 @@
+[INFO] threads_growth: Threads: bot tìm khách đã bắt đầu hoạt động.
+[INFO] threads_growth: Threads — @us28qt: đang kiểm tra hộp tin nhắn và tin nhắn chờ.
+[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^="/@"]
+[INFO] threads_growth: Threads — @us28qt: đã kiểm tra hộp tin; gửi 0 tin nhắn; 0 lượt cần chủ shop xử lý.
+[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^="/@"]
+[INFO] app.adapters.common.session: ThreadsSession: Authenticated indicator found: a[href^="/@"]
+[INFO] threads_growth: Threads social gate held (stage=publish_receipt reason=reader_snapshot_changed snapshot_age_ms=297)
+[INFO] threads_growth: Threads social gate held (stage=publish_receipt reason=reader_snapshot_changed snapshot_age_ms=53)

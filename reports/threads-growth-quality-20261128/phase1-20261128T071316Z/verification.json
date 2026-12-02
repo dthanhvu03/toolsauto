@@ -1,0 +1,47 @@
+{
+  "verified_at_utc": "2026-11-28T07:18:39.766043+00:00",
+  "scope": [
+    "app/features/threads/growth/worker.py",
+    "tests/test_threads_growth.py"
+  ],
+  "required_pytest_command": "venv/bin/python -m pytest tests/test_threads_growth.py -q -p no:cacheprovider --tb=short",
+  "required_pytest_exit": 0,
+  "socket_connect_attempts": 0,
+  "network_proof": "pytest-no-network.txt",
+  "ast_parse": "PASS",
+  "git_diff_check_exit": 0,
+  "preserved": {
+    "app/features/threads/growth/worker.py": {
+      "unchanged_existing_functions": 30,
+      "added_functions": [
+        "GrowthWorker._between_keywords"
+      ]
+    },
+    "tests/test_threads_growth.py": {
+      "unchanged_existing_functions": 130,
+      "added_functions": [
+        "scan_gaps",
+        "test_worker_scan_gap_checkpoint_stops_and_disables_account",
+        "test_worker_scan_gap_followup_ai_error_closes_browser_and_continues",
+        "test_worker_scan_gaps_preserve_search_error_policy",
+        "test_worker_scan_gaps_respect_tick_gates",
+        "test_worker_scan_services_due_dm_after_keyword_two",
+        "test_worker_scan_services_due_followup_between_keywords",
+        "test_worker_scan_services_queue_and_keeps_searching"
+      ]
+    }
+  },
+  "sha256": {
+    "app/features/threads/growth/worker.py": "b3883c6c0e814e27a55e6b5401a446133b34ea97d39696f217e895a410c7e65c",
+    "tests/test_threads_growth.py": "164c684b2fa4ebbb94832169aa6cf670101c32fa3ce0983a4c8377c4449ab0cf"
+  },
+  "runtime": "BROWSER_RELEASE_AND_CYCLE_COMPLETION_OBSERVED; DUE_SERVICE_INTERLEAVING_NOT_DIRECTLY_OBSERVED",
+  "phase2_plus": "NOT_STARTED",
+  "document_readback": {
+    "phase2_plus_and_anti_gate_unchanged": true,
+    "handoff_prior_bytes_preserved": true,
+    "runtime_pending_explicit": true,
+    "source_hashes_match_tested_reviewed": true
+  },
+  "runtime_observation": "runtime-20261128T0723Z.json"
+}

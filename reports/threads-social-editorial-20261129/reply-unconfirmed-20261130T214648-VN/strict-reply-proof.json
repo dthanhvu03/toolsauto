@@ -1,0 +1,43 @@
+{
+  "mode": "Proof construction from saved complete direct-page native evidence only; no send/claim/approval/outcome mutation",
+  "action_key": "opener:us28qt:DgXBHbFNgY5",
+  "evidence_file": "native-reply-relation-diagnostics.json",
+  "evidence_sha256": "4df8fef8ef9196b391b924efc3ced126c5f63da0ef39ce12c08fcf38e45e1c82",
+  "same_page_exact_parent_fk": true,
+  "reply_level_observed": null,
+  "reply_level_note": "Absent/null. Parent is established directly by actual native FK equality to same-page observed root pk; no level inferred or invented.",
+  "native_created_at": "2026-11-30T13:55:07+00:00",
+  "native_created_at_vn": "2026-11-30T20:55:07+07:00",
+  "canonical_observation": {
+    "author": "us28qt",
+    "content": "Nếu chủ yếu cần giao tiếp lúc đi làm thì khoan chốt khóa luyện thi đã. Thử kiểm tra trình độ rồi tập nghe–nói theo mấy tình huống như họp, giới thiệu bản thân, trao đổi với đồng nghiệp. Với trung tâm, nên học thử xem có được nói và sửa lỗi nhiều không, rồi so học phí theo tổng số giờ học. À, 6.5 là mốc IELTS, TOEIC dùng thang điểm khác nên cần xác định có cần chứng chỉ cho công việc không nữa.",
+    "thread_id": "DgXj2dqGCoY",
+    "post_url": "https://www.threads.com/@us28qt/post/DgXj2dqGCoY",
+    "parent_code": "DgXBHbFNgY5",
+    "parent_source": "reply_relation",
+    "is_original": false,
+    "submit_attempted": true,
+    "submitted_at": "2026-11-30T13:55:05.628912+00:00",
+    "observed_at": "2026-11-30T14:51:36.059540+00:00",
+    "source": "fresh_page_payload",
+    "created_at": "2026-11-30T13:55:07+00:00"
+  },
+  "canonical_proof": {
+    "verified": true,
+    "action_key": "opener:us28qt:DgXBHbFNgY5",
+    "account": "us28qt",
+    "draft_sha256": "8f3976913a4975f2162301552d3a45ccf379189e76eeaa060d9fdd2117d3b4e8",
+    "submitted_at": "2026-11-30T13:55:05.628912+00:00",
+    "parent_thread": "DgXBHbFNgY5",
+    "is_original": false,
+    "url": "https://www.threads.com/@us28qt/post/DgXj2dqGCoY",
+    "thread_id": "DgXj2dqGCoY",
+    "observed_at": "2026-11-30T14:51:36.059540+00:00",
+    "author": "us28qt",
+    "content": "Nếu chủ yếu cần giao tiếp lúc đi làm thì khoan chốt khóa luyện thi đã. Thử kiểm tra trình độ rồi tập nghe–nói theo mấy tình huống như họp, giới thiệu bản thân, trao đổi với đồng nghiệp. Với trung tâm, nên học thử xem có được nói và sửa lỗi nhiều không, rồi so học phí theo tổng số giờ học. À, 6.5 là mốc IELTS, TOEIC dùng thang điểm khác nên cần xác định có cần chứng chỉ cho công việc không nữa.",
+    "parent_code": "DgXBHbFNgY5",
+    "parent_source": "reply_relation"
+  },
+  "both_unchanged_canonical_validators_passed": true,
+  "action_unchanged": true
+}

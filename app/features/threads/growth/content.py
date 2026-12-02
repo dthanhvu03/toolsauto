@@ -24,6 +24,7 @@ from cashback_bot.messages import BUY_RULE, CART_RULE, ITEM_RULE
 
 from app.core.ai.use_cases import AIPurpose, AIUseCases
 from app.features.psych_kb.prompting import guidance_block
+from app.features.threads.growth import editorial
 from app.features.threads.growth.config import DEFAULT_ACCOUNT, TargetBot, channel_url, load_profiles
 from app.features.threads.growth.conversions import cashback_db
 from app.features.threads.growth.evaluator import _TME_TOKEN, clean_reply
@@ -310,7 +311,7 @@ _NOT_WORTH = re.compile(r"^\W*$")
 # Người sợ bấm link lạ (chủ bot 12/11): nói điều bot thật sự KHÔNG làm, để họ tự tìm bot thay vì bấm link.
 _SAFE_NOTE = {
     TargetBot.CASHBOT: "chỉ cần dán link món Shopee vào bot, tiền hoàn rút về đúng tài khoản ngân hàng của mình.",
-    TargetBot.AI_STORE: "xem giá CapCut Pro 30D trước rồi mới nạp, chuyển khoản qua mã QR ngân hàng, bot gửi acc tự động.",
+    TargetBot.AI_STORE: "xem giá món trong bot trước khi chuyển khoản qua mã QR ngân hàng; bot gửi hàng sau khi nhận tiền.",
 }
 _HOW_TO = {
     TargetBot.CASHBOT: (
@@ -319,7 +320,9 @@ _HOW_TO = {
         "mở lại bằng link bot rồi mới thêm giỏ."
     ),
     TargetBot.AI_STORE: (
-        "Chỉ giải thích gói CapCut Pro 30 ngày, tài khoản cấp sẵn; mời xem mô tả và giá hiện tại trong bot. "
+        "Chỉ nói đúng một món khớp câu hỏi: CapCut Pro 7 ngày, Muse AI 1 tỷ token bảo hành 2 ngày, "
+        "hoặc Gemini Plus 6 tháng. Mời xem mô tả và giá hiện tại trong bot. "
+        "Không nói CapCut 30 ngày, Muse 2 tỷ hay Gemini 12/18 tháng. "
         "Cách mua: chọn món rồi xem hướng dẫn thanh toán của bot; không yêu cầu nạp ví trước để xem giá. "
         "Không hướng dẫn dán link mua sắm, xoá giỏ hay hoàn tiền Cashbot. "
         "Vấn đề đã thanh toán/chưa nhận hàng, hoàn tiền hoặc bảo hành cần chủ shop kiểm tra, không tự hứa kết quả."
@@ -363,3 +366,11 @@ Chỉ xuất câu trả lời (hoặc SKIP), không giải thích."""
     if text.upper().startswith("SKIP"):
         return "skip", None
     return "answer", clean_reply(text, link)
+
+
+async def write_editorial_post(idea: editorial.EditorialIdea, *, account: str = DEFAULT_ACCOUNT,
+                               history: tuple[str, ...] = (), voice_path=None,
+                               allowed_bots: tuple[str, ...] = ()) -> tuple[Optional[editorial.EditorialDraft], str]:
+    """Separate neutral editorial path; never apply sale/cart/link formatters."""
+    return await editorial.generate_editorial(idea, account=account, history=history,
+                                              voice_path=voice_path, allowed_bots=allowed_bots)

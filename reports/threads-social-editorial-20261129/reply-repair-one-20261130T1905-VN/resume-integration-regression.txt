@@ -1,0 +1,1 @@
+Independent root integration before compatibility correction: 153 passed, 1 failed, 536 deselected; SOCKET_CONNECT_ATTEMPTS=0. Exact failure: tests/test_threads_context_reader.py::test_context_reader_serialization_failure_never_discards_possible_evidence expected context_read_error, received context_screen_encoding. Hold behavior remained safe.

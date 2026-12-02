@@ -1,0 +1,97 @@
+--- before/app/features/threads/growth/browser.py
++++ after/app/features/threads/growth/browser.py
+@@ -1134,6 +1134,85 @@
+     def _reply_observation(self, payloads: list[Any], text: str, parent: str) -> Optional[dict]:
+         nodes = _publication_nodes(payloads)
+         conflicting = _publication_conflicts(nodes)
++        aliases, identities, full_ids, user_ids = {}, {}, {}, {}
++        native_parents, legacy_parents = {}, {}
++        observed, malformed = set(), set()
++
++        def native_id(value):
++            if type(value) is int:
++                value = str(value)
++            if (not isinstance(value, str) or len(value) > 80
++                    or re.fullmatch(r"[1-9][0-9]*(?:_[1-9][0-9]*)?", value) is None):
++                return None
++            return value
++
++        # Preserve every identity and relation observation before selecting a reply.
++        # A duplicate/partial record must not overwrite a conflicting native ID.
++        for node in nodes:
++            code = node.get("code")
++            if not isinstance(code, str) or not _CONTEXT_ID.fullmatch(code):
++                continue
++            user, caption, info = node.get("user"), node.get("caption"), node.get("text_post_app_info")
++            info = info if isinstance(info, dict) else {}
++            if (isinstance(user, dict) and isinstance(user.get("username"), str) and user["username"].strip()
++                    and isinstance(caption, dict) and isinstance(caption.get("text"), str)
++                    and type(info.get("is_reply")) is bool):
++                observed.add(code)
++            if isinstance(user, dict):
++                for key in ("id", "pk"):
++                    if user.get(key) is None:
++                        continue
++                    owner = native_id(user[key])
++                    if owner is None or "_" in owner:
++                        conflicting.add(code)
++                    else:
++                        user_ids.setdefault(code, set()).add(owner)
++            for key in ("id", "pk"):
++                if node.get(key) is None:
++                    continue
++                ref = native_id(node[key])
++                if ref is None or (key == "pk" and "_" in ref):
++                    conflicting.add(code)
++                    continue
++                identity = ref.split("_", 1)[0]
++                identities.setdefault(code, set()).add(identity)
++                if key == "id" and "_" in ref:
++                    full_ids.setdefault(code, set()).add(ref)
++                for alias in (ref, identity):
++                    aliases.setdefault(alias, set()).add(code)
++            legacy_parents.setdefault(code, set()).update(_relation_refs(node, _PARENT_KEYS))
++            for owner in (node, info):
++                if owner.get("reply_to_post_id") is None:
++                    continue
++                ref = native_id(owner["reply_to_post_id"])
++                if ref is None:
++                    malformed.add(code)
++                else:
++                    native_parents.setdefault(code, set()).add(ref)
++        conflicting.update(code for code, values in identities.items() if len(values) != 1)
++        conflicting.update(code for code, values in user_ids.items() if len(values) != 1)
++        for code, values in full_ids.items():
++            owners = {value.split("_", 1)[1] for value in values}
++            if len(values) != 1 or (user_ids.get(code) and owners != user_ids[code]):
++                conflicting.add(code)
++        for codes in aliases.values():
++            if len(codes) > 1:
++                conflicting.update(codes)
++
++        def resolved_parents(code):
++            if code in malformed:
++                return None
++            relations = set(legacy_parents.get(code, ()))
++            for ref in native_parents.get(code, ()):
++                codes = aliases.get(ref, set())
++                if len(codes) != 1:
++                    return None
++                target = next(iter(codes))
++                if target not in observed or target in conflicting:
++                    return None
++                relations.add(target)
++            return relations
++
+         matches = {}
+         for node in nodes:
+             code = node.get("code")
+@@ -1144,7 +1223,7 @@
+             if (not isinstance(code, str) or not _CONTEXT_ID.fullmatch(code) or code == parent or code in conflicting
+                     or not isinstance(author, str) or author.lower() != self.own_handle()
+                     or not isinstance(content, str) or " ".join(content.split()) != " ".join(text.split())
+-                    or info.get("is_reply") is not True or _relation_refs(node, _PARENT_KEYS) != (parent,)):
++                    or info.get("is_reply") is not True or resolved_parents(code) != {parent}):
+                 continue
+             matches[code] = dict(author=author, content=content, thread_id=code,
+                 post_url=f"{THREADS_HOST}/@{author}/post/{code}", parent_code=parent,

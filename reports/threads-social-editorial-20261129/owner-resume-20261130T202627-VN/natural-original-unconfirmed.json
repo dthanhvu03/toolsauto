@@ -1,0 +1,22 @@
+{
+  "action_key": "original:us28qt:2026-11-30 20:15",
+  "account": "us28qt",
+  "lane": "original",
+  "root_thread": null,
+  "parent_thread": null,
+  "target_bot": null,
+  "slot": "2026-11-30 20:15",
+  "native_ref": null,
+  "text": "đi làm mang đủ laptop, sạc, tai nghe mà quên cây bút thì tới lúc cần ký giấy vẫn phải đi mượn.\n\nnguyên balo đồ công nghệ chịu thua ô “ký và ghi rõ họ tên” =)))",
+  "draft_sha256": "d059686e40db31a73850772a8aad816da7a8634e46777bd122e88e33bd533f79",
+  "bindings": "{\"context_sha256\":\"83aca42b8371059765eb50fb49518410ce30917dfda1079b0cd1467f78948993\",\"draft_sha256\":\"d059686e40db31a73850772a8aad816da7a8634e46777bd122e88e33bd533f79\",\"policy_sha256\":\"3748cec31807d07ffbf786db992edacfcfa7d02e2083941b131e7b2a12138ec1\",\"voice_sha256\":\"6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b\"}",
+  "receipt": "{\"editorial_draft\":{\"account\":\"us28qt\",\"bindings\":{\"context_sha256\":\"83aca42b8371059765eb50fb49518410ce30917dfda1079b0cd1467f78948993\",\"draft_sha256\":\"d059686e40db31a73850772a8aad816da7a8634e46777bd122e88e33bd533f79\",\"policy_sha256\":\"3748cec31807d07ffbf786db992edacfcfa7d02e2083941b131e7b2a12138ec1\",\"voice_sha256\":\"6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b\"},\"idea_key\":\"carry_small\",\"mechanic\":\"quan sát\",\"pillar\":\"everyday\",\"receipt\":{\"account\":\"us28qt\",\"bindings\":{\"context_sha256\":\"83aca42b8371059765eb50fb49518410ce30917dfda1079b0cd1467f78948993\",\"draft_sha256\":\"d059686e40db31a73850772a8aad816da7a8634e46777bd122e88e33bd533f79\",\"policy_sha256\":\"3748cec31807d07ffbf786db992edacfcfa7d02e2083941b131e7b2a12138ec1\",\"voice_sha256\":\"6e2fccd239a26cc6e6ebeff9c2735d2cec8e36ba1c89c0daf150d40571d6a49b\"},\"idea_key\":\"carry_small\",\"policy\":{\"output\":{\"content_kind\":\"joke\",\"context_sha256\":\"3d395f32dc37545e0cb3205bcf6601a39d7a464e63a48572ae66dc6357921f50\",\"context_sufficient\":true,\"evidence\":[{\"quote\":\"Một đồ vật nhỏ mang đi làm và một bất tiện cụ thể nếu thiếu\",\"source\":\"root\"},{\"quote\":\"quên cây bút thì tới lúc cần ký giấy vẫn phải đi mượn.\",\"source\":\"draft\"}],\"fact_status\":\"not_applicable\",\"policy_version\":\"threads-social-policy-v1\",\"reason\":\"Draft phù hợp với chủ đề đời thường của root: nêu cây bút và bất tiện khi thiếu, rồi nối bằng một câu đùa. Không tự nhận trải nghiệm cá nhân hay đưa ra fact cần kiểm chứng.\",\"status\":\"allowed\"},\"source\":{\"content_kind\":\"opinion\",\"context_sha256\":\"9b79fd4f61defa8e0a3422ea28049137c9670a518255fde75ce10250072126bf\",\"context_sufficient\":true,\"evidence\":[{\"quote\":\"Một đồ vật nhỏ mang đi làm và một bất tiện cụ thể nếu thiếu; để người đọc kể trải nghiệm của họ.\",\"source\":\"root\"}],\"fact_status\":\"not_applicable\",\"policy_version\":\"threads-social-policy-v1\",\"reason\":\"Nội dung được cung cấp là ý tưởng đời thường về đồ vật mang đi làm và bất tiện khi thiếu, không đề cập chính trị hoặc tôn giáo. Ý tưởng tự đủ nghĩa, không phụ thuộc media và không đưa ra khẳng định thực tế cần kiểm chứng.\",\"status\":\"allowed\"}},\"policy_version\":\"threads-social-policy-v1\",\"required_bots\":[],\"source_ids\":[\"feed_life_opener\"],\"source_text\":\"{\\\"idea\\\": \\\"Một đồ vật nhỏ mang đi làm và một bất tiện cụ thể nếu thiếu; để người đọc kể trải nghiệm của họ.\\\", \\\"pillar\\\": \\\"everyday\\\", \\\"learning_mechanics_only\\\": [\\\"feed_life_opener\\\"], \\\"required_bots\\\": []}\",\"supported_facts\":[],\"voice_version\":\"1.2.0\"},\"source_ids\":[\"feed_life_opener\"],\"text\":\"đi làm mang đủ laptop, sạc, tai nghe mà quên cây bút thì tới lúc cần ký giấy vẫn phải đi mượn.\\n\\nnguyên balo đồ công nghệ chịu thua ô “ký và ghi rõ họ tên” =)))\"},\"kind\":\"editorial\"}",
+  "state": "unconfirmed",
+  "created_at": "2026-11-30T13:29:30.102897+00:00",
+  "approved_at": "2026-11-30T13:29:30.286261+00:00",
+  "submitted_at": "2026-11-30T13:32:18.719260+00:00",
+  "posted_at": null,
+  "proof": "{\"baseline_ids\":[],\"baseline_read\":true,\"baseline_read_at\":\"2026-11-30T13:32:13.412322+00:00\"}",
+  "proof_url": null,
+  "error": "RuntimeError"
+}

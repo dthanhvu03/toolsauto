@@ -1,0 +1,74 @@
+--- before/tests/test_threads_context_reader.py
++++ after/tests/test_threads_context_reader.py
+@@ -376,3 +376,71 @@
+     post = browser.posts_from_payload(node(video_versions=[{"url": "x" * 16001}]), "k")[0]
+     assert post.media_presence is True and post.media_context_sha256 is None
+     assert post.media_understanding == "unread"
++
++
++def test_context_reader_does_not_walk_unrelated_metadata_inside_a_recognized_post():
++    root = node(media_type=1, image_versions2={
++        "candidates": [{"url": "https://image.invalid/a", "width": 320, "height": 240}],
++    })
++    root["user"]["profile_metadata"] = {"values": list(range(browser.CONTEXT_MAX_NODES + 1))}
++    result = context([root], focus_thread_id="ROOT", expected_root_id="ROOT")
++    assert result.status == "complete"
++    assert result.root.thread_id == result.target.thread_id == "ROOT"
++    assert result.parent is None and result.turns == ()
++    assert result.media_presence is True and result.media_understanding == "unread"
++    assert len(result.root.media_context_sha256) == 64
++
++
++def test_context_reader_ignores_unrelated_captured_json_responses(monkeypatch):
++    reader, page = fake_browser([[node(media_type=19)]])
++    navigate = page.goto
++
++    def capture_metadata(url, **kwargs):
++        navigate(url, **kwargs)
++        reader._payloads.extend({"data": {"viewer": {"sequence": i}}} for i in range(24))
++
++    monkeypatch.setattr(page, "goto", capture_metadata)
++    result = reader.read_thread_context(ROOT_URL, focus_thread_id="ROOT", expected_root_id="ROOT")
++    assert result.status == "complete" and result.root.thread_id == "ROOT"
++    assert result.target.thread_id == "ROOT" and result.turns == ()
++    assert result.media_presence is False and page.visits == [ROOT_URL]
++
++
++def test_context_reader_still_rejects_changed_root_in_a_late_captured_response(monkeypatch):
++    reader, page = fake_browser([[node(id="777", media_type=19)]])
++    navigate = page.goto
++    changed = node(id="777", media_type=19, text="Nội dung đã thay đổi trong lần đọc này")
++
++    def capture_late_duplicate(url, **kwargs):
++        navigate(url, **kwargs)
++        reader._payloads.extend({"data": {"viewer": {"sequence": i}}} for i in range(24))
++        reader._payloads.append({"thread_items": [{"post": changed}]})
++
++    monkeypatch.setattr(page, "goto", capture_late_duplicate)
++    result = reader.read_thread_context(ROOT_URL, focus_thread_id="ROOT", expected_root_id="ROOT")
++    assert result.status == "ambiguous" and result.reason == "conflicting_post_identity"
++
++
++@pytest.mark.parametrize("relation", ["reply_to_post", "root_post"])
++def test_context_reader_preserves_inline_parent_objects_and_native_aliases(relation):
++    root = node(id="12345", media_type=19)
++    child = node("CHILD", "bob", "ROOT", 1, media_type=19)
++    child["text_post_app_info"] = {"is_reply": True, "reply_to_id": "12345", relation: root}
++    result = browser.thread_context_from_payloads(
++        [{"thread_items": [{"post": child}]}], ROOT_URL,
++        own_handle="us28qt", focus_thread_id="CHILD", expected_root_id="ROOT",
++    )
++    assert result.status == "complete" and result.root.thread_id == "ROOT"
++    assert result.target.thread_id == "CHILD" and result.parent.thread_id == "ROOT"
++    assert len(result.turns) == 1 and result.turns[0].post.parent_thread_id == "ROOT"
++    assert result.turns[0].speaker_role == "other" and not result.truncated
++
++
++def test_context_reader_keeps_the_relevant_post_budget_fail_closed():
++    nodes = [node(media_type=19), *[
++        node(f"REPLY{i}", "bob", "ROOT", i + 1, media_type=19)
++        for i in range(browser.CONTEXT_MAX_POSTS)
++    ]]
++    result = context(nodes)
++    assert result.status == "held"
++    assert result.root is None and result.target is None and result.turns == ()

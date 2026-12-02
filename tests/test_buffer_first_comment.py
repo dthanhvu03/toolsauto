@@ -351,14 +351,13 @@ def test_adapter_publish_facebook_flow(monkeypatch):
 
     assert result.ok is True
     assert result.external_post_id == "buffer_p100"
-    assert result.details["firstComment"] == "Có ai đã thử mẹo này chưa? Cho mình xin review nhé! 👇"
-    assert getattr(job, "auto_comment_text", None) == "Có ai đã thử mẹo này chưa? Cho mình xin review nhé! 👇"
+    assert result.details["firstComment"] is None
 
     client.create_post.assert_called_once()
     kwargs = client.create_post.call_args.kwargs
     assert kwargs["channel_id"] == "chan_fb_page"
     assert kwargs["service"] == "facebook"
-    assert kwargs["first_comment"] == "Có ai đã thử mẹo này chưa? Cho mình xin review nhé! 👇"
+    assert kwargs["first_comment"] is None
 
 
 def test_adapter_publish_facebook_uses_existing_auto_comment_text(monkeypatch):
@@ -385,12 +384,11 @@ def test_adapter_publish_facebook_uses_existing_auto_comment_text(monkeypatch):
     result = adapter.publish(job)
 
     assert result.ok is True
-    assert result.details["firstComment"] == "Bình luận đã được định sẵn bởi người dùng"
-    # Ensure generator was not called since auto_comment_text was already provided
+    assert result.details["firstComment"] is None
     generator_mock.assert_not_called()
 
     kwargs = client.create_post.call_args.kwargs
-    assert kwargs["first_comment"] == "Bình luận đã được định sẵn bởi người dùng"
+    assert kwargs["first_comment"] is None
 
 
 def test_adapter_publish_tiktok_omits_first_comment(monkeypatch):
@@ -526,15 +524,17 @@ def test_paid_plan_error_is_remembered_per_key(monkeypatch):
 
     first = adapter.publish(_fb_job(1))
     assert first.ok is True
-    assert client.create_post.call_count == 2  # lần đầu như cũ: thử kèm bình luận, gửi lại không kèm
-    assert ai.call_count == 1
+    assert client.create_post.call_count == 1
+    assert client.create_post.call_args.kwargs["first_comment"] is None
+    assert first.details["firstComment"] is None
+    assert ai.call_count == 0
 
     second = adapter.publish(_fb_job(2))
     assert second.ok is True
-    assert client.create_post.call_count == 3  # chỉ 1 request
+    assert client.create_post.call_count == 2
     assert client.create_post.call_args.kwargs["first_comment"] is None
     assert second.details["firstComment"] is None
-    assert ai.call_count == 1  # không gọi AI nữa
+    assert ai.call_count == 0
 
 
 def test_other_key_still_tries_first_comment(monkeypatch):
@@ -551,8 +551,8 @@ def test_other_key_still_tries_first_comment(monkeypatch):
     paid.create_post.return_value = {"id": "p_b", "dueAt": None}
     result = BufferAdapter(paid).publish(_fb_job(2))
 
-    assert paid.create_post.call_args.kwargs["first_comment"] == "Bình luận AI"
-    assert result.details["firstComment"] == "Bình luận AI"
+    assert paid.create_post.call_args.kwargs["first_comment"] is None
+    assert result.details["firstComment"] is None
 
 
 def test_first_comment_retried_after_recheck_window(monkeypatch):
@@ -564,11 +564,10 @@ def test_first_comment_retried_after_recheck_window(monkeypatch):
         lambda caption, topic="": ("Bình luận AI", {"ok": True}),
     )
     client = _free_client("key_free_A")
-    BufferAdapter(client).publish(_fb_job(1))
-    assert adapter_mod.first_comment_off(client) is True
-
-    real_time = adapter_mod.time.time
-    monkeypatch.setattr(adapter_mod.time, "time", lambda: real_time() + adapter_mod.FIRST_COMMENT_RECHECK_SEC + 1)
+    result = BufferAdapter(client).publish(_fb_job(1))
+    assert result.ok is True
+    assert client.create_post.call_count == 1
+    assert client.create_post.call_args.kwargs["first_comment"] is None
     assert adapter_mod.first_comment_off(client) is False
 
 

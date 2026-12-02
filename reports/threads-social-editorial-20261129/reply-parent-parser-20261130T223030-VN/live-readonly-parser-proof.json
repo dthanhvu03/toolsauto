@@ -1,0 +1,118 @@
+{
+  "mode": "Live read-only proof with reviewed _reply_observation implementation; no public send/approval/claim/outcome write",
+  "action_key": "opener:us28qt:DgXibnZkwMY",
+  "started_at": "2026-11-30T16:02:31.428300+00:00",
+  "attempts": [
+    {
+      "url": "https://www.threads.com/@us28qt/post/DgXr8qWCaKz",
+      "observed_at": "2026-11-30T16:02:53.413848+00:00",
+      "reviewed_parser_matched": true
+    }
+  ],
+  "profile_discovery_error": {
+    "type": "ValueError",
+    "message": "publication_budget_nodes"
+  },
+  "bounded_unknown_own_candidates": [
+    "https://www.threads.com/@us28qt/post/DgXr8qWCaKz"
+  ],
+  "reply_nodes": [
+    {
+      "code": "DgXr8qWCaKz",
+      "id": "4041892475223777971_66785638095",
+      "pk": "4041892475223777971",
+      "taken_at": 1796051152,
+      "user": {
+        "username": "us28qt",
+        "id": "66785638095",
+        "pk": "66785638095"
+      },
+      "caption": {
+        "text": "Tên đồng nghiệp thì quên chứ mục tiêu nghỉ hưu sớm vẫn nhớ như in =)))"
+      },
+      "text_post_app_info": {
+        "is_reply": true,
+        "reply_to_post_id": "4041850621900555032",
+        "reply_to_author": {
+          "profile_pic_url": "https://scontent.cdninstagram.com/v/t51.82787-19/639676151_17943675081113008_4877455259804508735_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=108&ig_cache_key=GPeuICawvSxrrb8-AD8igoi3M7BDbmNDAQAB1501500j-ccb7-5&ccb=7-5&_nc_sid=43db74&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xMDgwLkMzIn0%3D&_nc_ohc=ONXnaPb6fkYQ7kNvwFDdUF1&_nc_oc=Adprnp_m909FXR2hrvcxa3-bu2LNSC_2gWtbhP-OlPtr0x4Hqs4fK8tohtj6Jywcwoc&_nc_zt=24&_nc_ht=scontent.cdninstagram.com&_nc_gid=ZBiMLNwCg0D-FyBEv6PbZQ&_nc_ss=7b3a8&_nc_ct=RQosPBUCFQIAAAA&oh=00_AQWtuqbplb--Ki2LHNlgoCFuTAI4XWVZ-2bQ80kZa69bCg&oe=6B137FA3",
+          "username": "_leb.npvp_",
+          "id": "63395713007"
+        },
+        "root_post_author": {
+          "profile_pic_url": "https://scontent.cdninstagram.com/v/t51.82787-19/639676151_17943675081113008_4877455259804508735_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=108&ig_cache_key=GPeuICawvSxrrb8-AD8igoi3M7BDbmNDAQAB1501500j-ccb7-5&ccb=7-5&_nc_sid=43db74&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xMDgwLkMzIn0%3D&_nc_ohc=ONXnaPb6fkYQ7kNvwFDdUF1&_nc_oc=Adprnp_m909FXR2hrvcxa3-bu2LNSC_2gWtbhP-OlPtr0x4Hqs4fK8tohtj6Jywcwoc&_nc_zt=24&_nc_ht=scontent.cdninstagram.com&_nc_gid=ZBiMLNwCg0D-FyBEv6PbZQ&_nc_ss=7b3a8&_nc_ct=RQosPBUCFQIAAAA&oh=00_AQWtuqbplb--Ki2LHNlgoCFuTAI4XWVZ-2bQ80kZa69bCg&oe=6B137FA3",
+          "id": "63395713007",
+          "username": "_leb.npvp_",
+          "pk": "63395713007"
+        }
+      }
+    }
+  ],
+  "parent_nodes": [
+    {
+      "code": "DgXibnZkwMY",
+      "id": "4041850621900555032_63395713007",
+      "pk": "4041850621900555032",
+      "taken_at": 1796046162,
+      "user": {
+        "username": "_leb.npvp_",
+        "id": "63395713007",
+        "pk": "63395713007"
+      },
+      "caption": {
+        "text": "Mấy bữa nay ngủ cũng đủ giấc, bớt trà bớt cà phê rồi. Cũng k biết bản thân có stress gì k. Nhưng mà hôm nay đi làm gặp 1 đồng nghiệp làm chung mỗi ngày cũng không nhớ ra bạn í tên gì.\n\nNếu mình lú trước khi tuổi già kịp ập tới, mình có được nghỉ hưu sớm k nhỉ?"
+      },
+      "text_post_app_info": {
+        "is_reply": false,
+        "reply_to_post_id": null,
+        "reply_level": 0,
+        "reply_to_author": null,
+        "root_post_author": null
+      }
+    }
+  ],
+  "parser_observation": {
+    "author": "us28qt",
+    "content": "Tên đồng nghiệp thì quên chứ mục tiêu nghỉ hưu sớm vẫn nhớ như in =)))",
+    "thread_id": "DgXr8qWCaKz",
+    "post_url": "https://www.threads.com/@us28qt/post/DgXr8qWCaKz",
+    "parent_code": "DgXibnZkwMY",
+    "parent_source": "reply_relation",
+    "is_original": false,
+    "observed_at": "2026-11-30T16:02:53.532193+00:00"
+  },
+  "canonical_observation": {
+    "author": "us28qt",
+    "content": "Tên đồng nghiệp thì quên chứ mục tiêu nghỉ hưu sớm vẫn nhớ như in =)))",
+    "thread_id": "DgXr8qWCaKz",
+    "post_url": "https://www.threads.com/@us28qt/post/DgXr8qWCaKz",
+    "parent_code": "DgXibnZkwMY",
+    "parent_source": "reply_relation",
+    "is_original": false,
+    "observed_at": "2026-11-30T16:02:53.532193+00:00",
+    "submit_attempted": true,
+    "submitted_at": "2026-11-30T15:05:51.760753+00:00",
+    "created_at": "2026-11-30T15:05:52+00:00",
+    "source": "fresh_page_payload"
+  },
+  "canonical_proof": {
+    "verified": true,
+    "action_key": "opener:us28qt:DgXibnZkwMY",
+    "account": "us28qt",
+    "draft_sha256": "0c4781e8ea11508724e3b7e22c9d92d0496978ab552fabbe39759b833d24fbd9",
+    "submitted_at": "2026-11-30T15:05:51.760753+00:00",
+    "parent_thread": "DgXibnZkwMY",
+    "is_original": false,
+    "url": "https://www.threads.com/@us28qt/post/DgXr8qWCaKz",
+    "thread_id": "DgXr8qWCaKz",
+    "observed_at": "2026-11-30T16:02:53.532193+00:00",
+    "author": "us28qt",
+    "content": "Tên đồng nghiệp thì quên chứ mục tiêu nghỉ hưu sớm vẫn nhớ như in =)))",
+    "parent_code": "DgXibnZkwMY",
+    "parent_source": "reply_relation"
+  },
+  "both_canonical_validators_pass": true,
+  "native_created_at": "2026-11-30T15:05:52+00:00",
+  "completed_at": "2026-11-30T16:02:54.030878+00:00",
+  "profile_unlocked": true,
+  "action_unchanged": true
+}

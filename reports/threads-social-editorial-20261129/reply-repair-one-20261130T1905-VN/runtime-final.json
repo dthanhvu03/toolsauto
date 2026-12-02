@@ -1,0 +1,114 @@
+{
+  "at_vn": "2026-11-30T19:48:45.294724+07:00",
+  "scope": "Software repair + one bounded verification invocation; actual one-reply objective NOT achieved",
+  "checks": {
+    "worker_stopped": true,
+    "profile_closed": true,
+    "exactly_one_reply_driver_invocation": true,
+    "one_canonical_claim": true,
+    "zero_actual_submit_clicks": true,
+    "no_actual_submit": true,
+    "honest_failed_before_submit": true,
+    "zero_unsettled": true,
+    "effective_unchanged": true,
+    "sources_match_pinned_release": true,
+    "only_three_assigned_files_changed": true,
+    "protected_databases_unchanged": true,
+    "row2622_unchanged": true,
+    "other_processes_unchanged": true,
+    "identity_navigation_reproduced": true
+  },
+  "checks_passed": 15,
+  "checks_total": 15,
+  "process": {
+    "name": "Threads_Growth",
+    "pid": 0,
+    "pm_id": 8,
+    "status": "stopped",
+    "restart_time": 8,
+    "pm_uptime": 1796039728568,
+    "pm_out_log_path": "/root/.pm2/logs/Threads-Growth-out.log",
+    "pm_err_log_path": "/root/.pm2/logs/Threads-Growth-error.log"
+  },
+  "other_process_checks": {
+    "Maintenance": true,
+    "DB_Backup": true,
+    "Web_Dashboard": true,
+    "Studio_Heavy": true,
+    "Studio_Light": true,
+    "VieNeu_TTS": true,
+    "shopee-mcp": true,
+    "9Router_Gateway": true,
+    "CapCut_Agent_Supervisor": true
+  },
+  "database_checks": {
+    "growth_posts": {
+      "current": {
+        "row_count": 3316,
+        "sha256": "eb342c212d147a30509b50964c0ff95d6503d2a96e0b4ad447762c65ad048a58"
+      },
+      "unchanged": true
+    },
+    "own_posts": {
+      "current": {
+        "row_count": 53,
+        "sha256": "5b40a05e314103aa379587d2327d38b7fcf36db496fd76c2b326aa13cf0b23f5"
+      },
+      "unchanged": true
+    },
+    "followups": {
+      "current": {
+        "row_count": 16,
+        "sha256": "2c694e9738648208cb7f3ac05889f7f862faaeeb5f04ea8e6079457196529ba9"
+      },
+      "unchanged": true
+    },
+    "growth_public_actions": {
+      "current": {
+        "row_count": 59,
+        "sha256": "c9704e42208286cd35ecd2d468d0c7d8710df0cac344f5317655e88cf34eb504"
+      },
+      "unchanged": true
+    },
+    "growth_conversations": {
+      "current": {
+        "row_count": 94,
+        "sha256": "e3e469656fe68dcc60d99787040f6810358b82e7321146c897a5e7004bda7461"
+      },
+      "unchanged": true
+    }
+  },
+  "new_action": {
+    "action_key": "opener:us28qt:DgU-47BE4HB",
+    "state": "failed_before_submit",
+    "submitted_at": "2026-11-30T12:41:57.510942+00:00",
+    "posted_at": null,
+    "proof_url": null,
+    "error": "RuntimeError"
+  },
+  "action_counts": [
+    {
+      "lane": "opener",
+      "state": "approved",
+      "n": 2
+    },
+    {
+      "lane": "opener",
+      "state": "draft",
+      "n": 55
+    },
+    {
+      "lane": "opener",
+      "state": "failed_before_submit",
+      "n": 1
+    },
+    {
+      "lane": "original",
+      "state": "posted",
+      "n": 2
+    }
+  ],
+  "actual_submit_clicks": 0,
+  "confirmed_replies_from_this_attempt": 0,
+  "next_step": "Escalate unassigned navigation side-effect in live_handle identity check; do not alter identity guard or retry/restore failed action without explicit scope amendment."
+}

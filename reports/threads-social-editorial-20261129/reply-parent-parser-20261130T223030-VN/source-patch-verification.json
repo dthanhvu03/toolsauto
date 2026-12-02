@@ -1,0 +1,9 @@
+{
+  "source_file": "/home/vu/toolsauto/app/features/threads/growth/browser.py",
+  "only_existing_function_changed": [
+    "_reply_observation"
+  ],
+  "protected_existing_functions": 51,
+  "sha256": "42ba56f2db1d42a88613b4cbb49b07200c4e5af7d347f271c66a29339d82a97b",
+  "new_function_lines": 82
+}

@@ -1,0 +1,10 @@
+{
+  "recorded_at_vn": "2026-11-29T07:50:09.632491+07:00",
+  "owner_message": "em restart áp dụng code mới đi em nhé , bật hết lên em nhé",
+  "scope": "reload reviewed Threads Growth code on existing assigned account/roles; new features are always on, no extra toggles",
+  "phase_before": "waiting",
+  "heartbeat_age_seconds": 30.753444,
+  "old_pid": 2632916,
+  "automatic_schema_addition": "keyword TEXT nullable via approved _EXTRA_COLUMNS; no backfill/DELETE/DROP",
+  "no_account_quota_profile_reallocation": true
+}

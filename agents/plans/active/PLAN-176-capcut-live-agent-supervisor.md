@@ -6,7 +6,7 @@
 | Field | Value |
 |---|---|
 | ID | PLAN-176 |
-| Status | In Progress — implementation/verification |
+| Status | Stopped per PLAN-185; implementation preserved; no resume pending owner direction |
 | Executor | Codex — direct owner authorization 2026-11-18 |
 | Related Task | TASK-062 |
 | Related Decisions | DECISION-005 (Phase 1 suggest-only), ADR-066, ADR-067 |

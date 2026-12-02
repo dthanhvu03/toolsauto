@@ -1,5 +1,5 @@
 ﻿# PLAN-189 — Agent bình luận hội thoại Threads
-Executor: Codex. TASK-075. Status: Execution Done — agent hourly active72h; kết quả/Anti/Claude pending. Chủ bot: “bỏ theo dõi threads đi … cho agent để đi tương tác và bình luận từ các bài viral ở threads”. Ngoại lệ lập PLAN đã duyệt trong phiên tiếp tục áp dụng.
+Executor: Codex. TASK-075. Status: 72-hour trial expired and disabled; one verified comment; outcome metrics and independent review pending. Chủ bot: “bỏ theo dõi threads đi … cho agent để đi tương tác và bình luận từ các bài viral ở threads”. Ngoại lệ lập PLAN đã duyệt trong phiên tiếp tục áp dụng.
 
 ## Startup
 Đã đọc current-status, PLAN178/179/185/187/188, ADR066/067 và workflow/rules trong phiên. Monitor cũ đã tool delete và source automation.toml không tồn tại. Không khôi phục worker growth/supervisor cũ hoặc nhiệm vụ bán hàng cũ.
@@ -20,7 +20,14 @@ Lưu cancellation tool proof/readback, scan/inspect/attempt/status/runtime snaps
 ## Execution Notes / Verification Proof
 - `venv/bin/python -m pytest -q tests/test_threads_conversation_agent.py`: 12 passed in 1.16s; Ruff: `All checks passed!`; `py_compile` exit 0 (recorded in reports/threads-conversation-20261121/verification.json).
 - Monitor cancellation readback: `deleteStatus=deleted`, `readback_automation_file_exists=false`; final state records `operator_cancelled` (stop-monitor.json and state.json).
-- Conversation automation readback: ACTIVE hourly with bounded deadline `2026-11-24T16:51:57.547775+00:00 UTC`; first scan used 3 searches and inspected 4 candidates. One comment was submitted once and read back at https://www.threads.com/@us28qt/post/DgAtwCAHb_a; parent https://www.threads.com/@trang19958/post/DgAA424k2fe and exact text verified. No link/CTA/DM/like/follow was sent.
+- Conversation automation readback at start: ACTIVE hourly with bounded deadline `2026-11-24T16:51:57.547775+00:00 UTC`; first scan used 3 searches and inspected 4 candidates. One comment was submitted once and read back at https://www.threads.com/@us28qt/post/DgAtwCAHb_a; parent https://www.threads.com/@trang19958/post/DgAA424k2fe and exact text verified. No link/CTA/DM/like/follow was sent.
 - Runtime proof: PM2 and business bot snapshots unchanged, `growth.enabled=false`, legacy workers stopped, browser/profile closed and unlocked. Full details: reports/threads-conversation-20261121/REPORT.md, verification.json, runtime-before.json, runtime-after.json, state.json.
 
-**Execution Done. Cần Claude Code verify + handoff.** Hourly trial remains active until its stated deadline; outcomes and Anti/Claude review remain pending.
+## Expiry and disable proof — 2026-11-25
+- At `2026-11-25T01:32:09Z`, `agent.py status` showed the fixed 72-hour deadline had passed while `state.enabled=true`; the guard returned `complete` and did not scan or publish.
+- Deleted the expired heartbeat with `automation_update`; tool result `deleteStatus=deleted`. Verified `automation.toml` and its directory are absent.
+- Set `state.enabled=false`, `status=complete`, `completed_at=2026-11-25T01:34:36.010331+00:00`, and `completion_reason=deadline_elapsed_automation_deleted`.
+- Proof: post-disable `agent.py status` returned `blocked=["account_active","disabled","growth_stays_disabled","selected_agent_processes_stopped"]`; deadline and disabled guards are present. `pytest -q tests/test_threads_conversation_agent.py` → **12 passed in 1.72s**; `python3 -m json.tool state.json` exited 0.
+- Final saved history contains one verified comment and one attempt. No public reply/top-comment/conversion metric is available in the saved evidence; the available public web reader could not open either permalink, so no outcome is inferred.
+
+**Execution Done. Cần Claude Code verify + handoff.** Trial expired and the automation is disabled. Outcome metrics and Anti/Claude review remain pending; no new scan, comment, or agent schedule was started.

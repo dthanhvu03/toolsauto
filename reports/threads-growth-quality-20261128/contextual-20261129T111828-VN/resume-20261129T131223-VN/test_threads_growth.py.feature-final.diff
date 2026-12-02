@@ -1,0 +1,447 @@
+--- feature-before/tests/test_threads_growth.py
++++ tests/test_threads_growth.py
+@@ -18,7 +18,7 @@
+ import pytest
+ 
+ from app.features.threads.adapter import ThreadsSessionInvalidError
+-from app.features.threads.growth import actions, browser, cli, content, evaluator, worker
++from app.features.threads.growth import actions, browser, cli, content, contextual, evaluator, worker
+ from app.features.threads.growth.acquisition import OpportunityDecision, qualify_reply, qualify_reply_copy
+ from app.features.threads.growth.config import ABVariant, GrowthLimits, TargetBot, WorkerConfig, load_profiles
+ from app.features.threads.growth.evaluator import GrowthEvaluator
+@@ -47,6 +47,18 @@
+ 
+     async def _gen(prompt, *, purpose="generic"):
+         calls.append(purpose)
++        if prompt.startswith("ĐỌC NGỮ CẢNH BÀI THREADS"):
++            body = json.loads(prompt.rsplit("SOURCE = ", 1)[1])
++            bot = TargetBot.CASHBOT if "Đích được phép đánh giá: cashbot." in prompt else TargetBot.AI_STORE
++            # Legacy worker fixtures retain their explicit scenarios; new contextual regressions
++            # override the model and exercise real schema parsing and receipt validation.
++            old = worker.qualify_opportunity(body, bot)
++            kind = ("help" if old.lane in ("help_first", "engagement") else "buyer") if old.eligible else "irrelevant"
++            score = 99 if "voucher shopee, áp mã shopee" in body else 80
++            payload = _context_payload(body, bot=bot, decision=kind, score=score)
++            payload["product"] = worker.matched_product(body) if bot == TargetBot.AI_STORE else None
++            payload["is_seller"] = old.reason == "seller_or_promotion"
++            return json.dumps(payload, ensure_ascii=False), {"provider": "fake", "model": "m"}
+         if prompt.startswith("PHÂN TÍCH BÀI"):  # PLAN-163: bước AI đọc bài trả JSON
+             # Bài nhiều từ khoá của bot → điểm cao hơn (giữ thứ tự các test cũ dựa trên điểm).
+             score = 99 if "voucher shopee, áp mã shopee" in prompt else 80
+@@ -1208,6 +1220,11 @@
+     ai_up = {"value": False}
+ 
+     async def _flaky(prompt, *, purpose="generic"):
++        # Classification succeeded; only draft generation is down in this recovery scenario.
++        # A failed contextual reading is separately tested to create no sendable fallback.
++        if prompt.startswith("ĐỌC NGỮ CẢNH BÀI THREADS"):
++            body = json.loads(prompt.rsplit("SOURCE = ", 1)[1])
++            return json.dumps(_context_payload(body), ensure_ascii=False), {}
+         if ai_up["value"]:
+             return "Bạn có thể xem mức hoàn dự kiến trong bot nha", {"provider": "fake", "model": "m"}
+         return "", {"fail_reason": "circuit_open"}
+@@ -3068,3 +3085,404 @@
+     assert report.scanned == report.ingested == report.posted == 0
+     assert bool(report.errors) == (outcome == "failed")
+     assert fake.opened == (0 if outcome == "unqueried" else 1)
++
++
++# ── PLAN-200: one contextual decision before semantic keyword rejection ────────
++
++def _context_payload(body, *, bot=TargetBot.CASHBOT, decision="buyer", product=None, score=90):
++    return {
++        "decision": decision, "target_bot": bot.value, "product": product,
++        "is_seller": False, "need": "Tìm cách hỗ trợ đúng nhu cầu đã nêu",
++        "evidence": [body], "missing_info": [],
++        "reason": "Có nhu cầu cụ thể trong bài", "reply_goal": "Trả lời đúng nhu cầu trong phạm vi",
++        "score": score,
++    }
++
++
++def _context_model(monkeypatch, body, payload, *, reply=None, provider_error=False):
++    calls = []
++    monkeypatch.setattr("app.features.threads.growth.runner.random.random", lambda: 1.0)
++    reply = reply or "Bạn có thể dán link món vào bot để xem số hoàn dự kiến và điều kiện áp dụng nhé."
++
++    async def generate(prompt, *, purpose="generic"):
++        calls.append(prompt)
++        if prompt.startswith("ĐỌC NGỮ CẢNH BÀI THREADS"):
++            assert json.loads(prompt.rsplit("SOURCE = ", 1)[1]) == body
++            if provider_error:
++                raise RuntimeError("synthetic context provider outage")
++            return payload if isinstance(payload, str) or payload is None else json.dumps(payload, ensure_ascii=False), {}
++        if prompt.startswith("PHÂN TÍCH BÀI"):
++            raise AssertionError("contextual acquisition must not read the same post a second time")
++        if prompt.startswith("KIỂM TRA REPLY"):
++            return "KEEP", {}
++        return reply, {"provider": "fake", "model": "m"}
++
++    monkeypatch.setattr(evaluator.AIUseCases, "generate_text_async", staticmethod(generate))
++    return calls
++
++
++def _context_worker(make_worker, body, *, code="CONTEXT", bot=TargetBot.CASHBOT):
++    profiles = worker.load_profiles()
++    for profile in profiles.values():
++        profile.keywords.clear()
++    profiles[bot].keywords[:] = ["nguồn tìm kiếm"]
++    make_worker.cfg["value"] = WorkerConfig(
++        enabled=True, quiet_hours="", search_top=False, max_searches_per_scan=1,
++        own_posts_enabled=False, followup_enabled=False, auto_post_min_relevance=70,
++    )
++    post = _post(code, "khach_context", text=body)
++    fake = FakeBrowser({"nguồn tìm kiếm": [post]})
++    w, notify = make_worker(fake)
++    return w, fake, notify
++
++
++@pytest.mark.parametrize("body", [
++    "Mình sắp đặt món bên sàn cam mà phí vận chuyển cao quá, có cách nào tiết kiệm hơn không?",
++    "Mình muốn mua áo trên Shopee, người bán cứ bảo mua ngay nhưng mình đang cần mã giảm giá.",
++    "Mình muốn đặt đơn từ ứng dụng màu cam, nhưng chưa biết có cách giảm phí nào hay không.",
++])
++def test_contextual_buyer_reaches_agent_and_sender_without_lexical_veto(make_worker, runner, monkeypatch, body):
++    payload = _context_payload(body)
++    calls = _context_model(monkeypatch, body, payload)
++    def forbidden(*_args, **_kwargs):
++        raise AssertionError("legacy keyword/seller/reader gate ran before contextual acceptance")
++    monkeypatch.setattr(evaluator.GrowthEvaluator, "calculate_relevance", forbidden)
++    monkeypatch.setattr(evaluator.GrowthEvaluator, "looks_like_seller", forbidden)
++    monkeypatch.setattr(evaluator.GrowthEvaluator, "classify_target_bot", forbidden)
++    monkeypatch.setattr(evaluator.GrowthEvaluator, "read_post", forbidden)
++    w, fake, _notify = _context_worker(make_worker, body)
++    report = w.tick(force_scan=True)
++    row = runner.storage.list_posts()[0]
++    assert report.opportunities_reviewed == report.ingested == report.posted == 1
++    assert report.opportunities_blocked == 0 and report.errors == []
++    assert row["status"] == "posted" and row["target_bot"] == "cashbot"
++    assert contextual.decision_from_post(row).decision == "buyer"
++    assert len(fake.replies) == 1
++    assert sum(prompt.startswith("ĐỌC NGỮ CẢNH BÀI THREADS") for prompt in calls) == 1
++    assert not any(prompt.startswith("PHÂN TÍCH BÀI") for prompt in calls)
++    assert "?start=threads_cb_" in fake.replies[0][1]
++
++
++@pytest.mark.parametrize(("decision", "score", "expected_status"), [
++    ("irrelevant", 90, "rejected"), ("uncertain", 90, "pending"), ("buyer", 15, "rejected"),
++])
++def test_contextual_nonaccepted_decision_never_drafts_or_sends(make_worker, runner, monkeypatch,
++                                                               decision, score, expected_status):
++    body = "Mình đang tìm cách tiết kiệm khi mua áo trên Shopee, cần hỏi thêm thông tin."
++    payload = _context_payload(body, decision=decision, score=score)
++    if decision == "uncertain":
++        payload["missing_info"] = ["Chưa rõ món định mua"]
++    calls = _context_model(monkeypatch, body, payload)
++    w, fake, _notify = _context_worker(make_worker, body)
++    report = w.tick(force_scan=True)
++    row = runner.storage.list_posts()[0]
++    assert row["status"] == expected_status and row["suggested_reply"] == ""
++    assert not row["auto_approved"] and report.posted == report.ingested == 0
++    assert report.opportunities_blocked == 1 and fake.replies == []
++    assert len(calls) == 1
++    w.last_rewrite = None
++    w.rewrite_fallbacks(make_worker.cfg["value"], worker.CycleReport())
++    assert runner.storage.get_post_by_id(row["id"])["status"] == expected_status
++
++
++@pytest.mark.parametrize("raw", [None, "", "not JSON", "[]", "{}", '{"decision":"buyer"}',
++                                '{"decision":"buyer","decision":"help"}', "NaN"])
++def test_contextual_invalid_model_response_is_error_not_zero_need_or_fallback(make_worker, runner, monkeypatch, raw):
++    body = "Mình muốn mua áo trên Shopee và cần xem cách tiết kiệm tiền."
++    calls = _context_model(monkeypatch, body, raw)
++    w, fake, _notify = _context_worker(make_worker, body)
++    report = w.tick(force_scan=True)
++    assert len(calls) == 1 and report.errors
++    assert "context_invalid_decision" in report.errors[0]
++    assert report.ingested == report.posted == report.opportunities_blocked == 0
++    assert runner.storage.list_posts() == [] and fake.replies == []
++
++
++def test_contextual_provider_error_cannot_create_or_auto_approve_fallback(make_worker, runner, monkeypatch):
++    body = "Mình muốn mua áo trên Shopee và cần mã phù hợp."
++    calls = _context_model(monkeypatch, body, None, provider_error=True)
++    w, fake, _notify = _context_worker(make_worker, body)
++    report = w.tick(force_scan=True)
++    assert len(calls) == 1 and "context_provider_error" in report.errors[0]
++    assert report.ingested == report.posted == 0 and fake.replies == []
++    assert runner.storage.list_posts() == []
++
++
++@pytest.mark.parametrize(("field", "value"), [
++    ("score", True), ("score", 90.0), ("score", "90"), ("score", -1), ("score", 101),
++    ("score", None), ("is_seller", True), ("is_seller", "false"), ("is_seller", 0), ("is_seller", None),
++    ("decision", "engagement"), ("decision", None), ("target_bot", "ai_store"),
++    ("product", "capcut"), ("need", []), ("need", ""),
++    ("reply_goal", ""), ("reason", ""), ("evidence", []), ("evidence", "Shopee"),
++    ("evidence", ["invented evidence"]), ("evidence", [1]), ("evidence", ["Shopee", "Shopee"]),
++    ("missing_info", "none"), ("missing_info", ["unclear need"]), ("unknown_field", "extra"),
++])
++def test_contextual_schema_rejects_unsafe_types_missing_context_and_fabrication(field, value):
++    body = "Mình cần mua áo trên Shopee, có cách nào tiết kiệm hơn?"
++    payload = _context_payload(body)
++    payload[field] = value
++    assert contextual.parse_decision(payload, body, TargetBot.CASHBOT) is None
++
++
++@pytest.mark.parametrize("field", ["decision", "target_bot", "product", "is_seller", "need",
++                                   "evidence", "missing_info", "reason", "reply_goal", "score"])
++def test_contextual_schema_requires_every_field(field):
++    body = "Mình cần mua áo trên Shopee, có cách nào tiết kiệm hơn?"
++    payload = _context_payload(body)
++    del payload[field]
++    assert contextual.parse_decision(payload, body, TargetBot.CASHBOT) is None
++
++
++@pytest.mark.parametrize(("body", "product"), [
++    ("Mình cần mua CapCut Pro 6 tháng.", "capcut"),
++    ("Mình cần mua CapCut Pro 30 ngày.", "capcut"),
++    ("Mình cần mua CapCut Pro tài khoản cá nhân chính chủ.", "capcut"),
++    ("Mình cần mua Muse AI 31 tỷ token.", "muse"),
++    ("Mình cần mua Muse AI 2 tỷ token.", "muse"),
++    ("Mình cần mua Gemini Plus 18 tháng.", "gemini"),
++])
++def test_contextual_agent_high_score_does_not_authorize_incompatible_fixed_offer(body, product):
++    payload = _context_payload(body, bot=TargetBot.AI_STORE, product=product, score=99)
++    assert contextual.parse_decision(payload, body, TargetBot.AI_STORE) is None
++
++
++def test_contextual_final_offer_guard_respects_negated_wrong_term_and_help():
++    body = "Mình không cần CapCut Pro 1 năm, chỉ muốn mua CapCut Pro 7 ngày."
++    payload = _context_payload(body, bot=TargetBot.AI_STORE, product="capcut")
++    assert contextual.parse_decision(payload, body, TargetBot.AI_STORE).accepted
++    question = "Mình có CapCut Pro 6 tháng nhưng không xuất được video, cần kiểm tra thông báo gì?"
++    payload = _context_payload(question, bot=TargetBot.AI_STORE, decision="help", product="capcut")
++    assert contextual.parse_decision(payload, question, TargetBot.AI_STORE).decision == "help"
++
++
++@pytest.mark.parametrize(("body", "product"), [
++    ("Mình muốn mua một công cụ AI, chưa chọn sản phẩm.", None),
++    ("Mình cần mua ChatGPT Plus.", "capcut"),
++    ("Mình cần mua CapCut và Muse AI.", "capcut"),
++])
++def test_contextual_store_unknown_or_conflicting_product_never_becomes_default_capcut(body, product):
++    payload = _context_payload(body, bot=TargetBot.AI_STORE, product=product)
++    assert contextual.parse_decision(payload, body, TargetBot.AI_STORE) is None
++
++
++def test_contextual_receipt_survives_reload_and_rejects_changed_body_target_and_envelope(storage):
++    body = "Mình muốn mua áo trên Shopee, cần tiết kiệm phí vận chuyển."
++    decision = contextual.parse_decision(_context_payload(body), body, TargetBot.CASHBOT)
++    analysis = contextual.pack_analysis("AI có bằng chứng", decision, body)
++    pid = storage.save_post(
++        thread_id="DURABLE_CONTEXT", post_url="https://threads.com/@khach/post/DURABLE_CONTEXT",
++        author="khach", content=body, target_bot=TargetBot.CASHBOT, variant=ABVariant.VARIANT_A,
++        suggested_reply="Bạn xem số hoàn dự kiến trong bot nhé.", ai_analysis=analysis,
++    )
++    row = GrowthStorage(storage.db_path).get_post_by_id(pid)
++    assert contextual.decision_from_post(row) == decision
++    for changes in [
++        {"content": body + " Đã sửa."}, {"target_bot": "ai_store"},
++        {"ai_analysis": analysis + "\n" + contextual.CONTEXT_MARKER + "{}"},
++        {"ai_analysis": analysis.replace('"schema":1', '"schema":true')},
++        {"ai_analysis": analysis.replace('"score":90', '"score":true')},
++        {"ai_analysis": "[threads_context_v99]:{}"},
++    ]:
++        assert contextual.has_context(changes.get("ai_analysis", row["ai_analysis"]))
++        assert contextual.decision_from_post({**row, **changes}) is None
++
++
++@pytest.mark.parametrize("unsafe_reply", [
++    "Bạn dùng thẻ VIB Online Plus 2in1 nhé.",
++    "Bạn thử https://evil.example/offer để lấy hoàn tiền nhé.",
++    "Cam kết hoàn tiền 100% cho đơn hàng bạn nhé.",
++    "Mình đã dùng và đã nhận hoàn tiền rồi nhé.",
++])
++def test_contextual_accepted_buyer_keeps_final_copy_and_allowed_link_controls(make_worker, runner, monkeypatch,
++                                                                            unsafe_reply):
++    body = "Mình sắp đặt đồ trên sàn cam, có cách nào tiết kiệm thêm không?"
++    _context_model(monkeypatch, body, _context_payload(body), reply=unsafe_reply)
++    w, fake, _notify = _context_worker(make_worker, body)
++    make_worker.cfg["value"] = WorkerConfig(enabled=True, quiet_hours="", search_top=False, max_searches_per_scan=1,
++                                           own_posts_enabled=False, followup_enabled=False, auto_post_min_relevance=100)
++    report = w.tick(force_scan=True)
++    row = runner.storage.list_posts()[0]
++    assert row["status"] != "posted" and report.posted == 0 and fake.replies == []
++    # Even an operator approval cannot make edited unsafe copy bypass the final sender guards.
++    runner.storage.update_status(row["id"], "approved", actual_reply=unsafe_reply)
++    w.post_queue("/profile", worker.CycleReport(), account="us28qt",
++                 role=worker.load_account_roles()["us28qt"])
++    assert runner.storage.get_post_by_id(row["id"])["status"] != "posted" and fake.replies == []
++
++
++def test_contextual_help_regeneration_retains_receipt_and_never_adds_cta(runner, monkeypatch):
++    body = "CapCut không xuất được video, cần xem lỗi nào trước?"
++    payload = _context_payload(body, bot=TargetBot.AI_STORE, decision="help", product="capcut")
++    calls = _context_model(monkeypatch, body, payload,
++                           reply="Bạn dùng máy tính hay điện thoại và màn hình đang báo lỗi gì vậy?")
++    pid, decision, error = asyncio.run(runner.ingest_contextual_post(
++        _post("CONTEXT_HELP", "khach_help", text=body), TargetBot.AI_STORE, auto_post_min=70,
++    ))
++    assert error == "" and decision.decision == "help"
++    original = runner.storage.get_post_by_id(pid)
++    assert original["status"] == "approved" and "http" not in original["suggested_reply"]
++    switched = asyncio.run(runner.switch_variant(pid, ABVariant.VARIANT_B))
++    assert contextual.decision_from_post(switched) == decision
++    assert "http" not in switched["suggested_reply"] and "no_link" in switched["ai_analysis"]
++    assert sum(prompt.startswith("ĐỌC NGỮ CẢNH BÀI THREADS") for prompt in calls) == 1
++    assert not contextual.copy_check(decision, "Bạn mua Pro ở https://t.me/aipass_shop_bot nhé.").eligible
++
++
++def test_contextual_scan_mission_cannot_grant_store_target_to_cashbot_account(make_worker, runner, monkeypatch):
++    body = "Mình cần mua CapCut Pro 7 ngày, có chỗ nào bán không?"
++    payload = _context_payload(body, bot=TargetBot.AI_STORE, product="capcut")
++    calls = _context_model(monkeypatch, body, payload)
++    monkeypatch.setattr(worker, "load_account_roles", lambda: {
++        "us28qt": worker.AccountRole(enabled=True, bots=("cashbot",), own_posts=False),
++    })
++    w, fake, _notify = _context_worker(make_worker, body, bot=TargetBot.CASHBOT)
++    report = w.tick(force_scan=True)
++    assert len(calls) == 1 and report.errors and report.posted == report.ingested == 0
++    assert runner.storage.list_posts() == [] and fake.replies == []
++
++
++def test_contextual_duplicate_does_not_reread_or_consume_another_send(runner, monkeypatch):
++    body = "Mình muốn mua áo trên Shopee, cần xin mã giảm giá."
++    calls = _context_model(monkeypatch, body, _context_payload(body))
++    post = _post("CONTEXT_ONCE", "khach_once", text=body)
++    first = asyncio.run(runner.ingest_contextual_post(post, TargetBot.CASHBOT, auto_post_min=70))
++    assert first[0]
++    count = len(calls)
++    assert asyncio.run(runner.ingest_contextual_post(post, TargetBot.CASHBOT, auto_post_min=70)) == (None, None, "")
++    assert len(calls) == count and len(runner.storage.list_posts()) == 1
++
++
++@pytest.mark.parametrize("body", [
++    "Mình đã dùng CapCut 1 năm rồi, giờ muốn mua CapCut Pro 7 ngày.",
++    "Mình tìm từ 3 ngày trước, cần mua CapCut Pro 7 ngày.",
++    "Mình muốn mua CapCut Pro 7 ngày để xuất video 10 phút.",
++])
++def test_contextual_offer_check_uses_requested_terms_not_history_search_age_or_video_length(body):
++    payload = _context_payload(body, bot=TargetBot.AI_STORE, product="capcut")
++    assert contextual.parse_decision(payload, body, TargetBot.AI_STORE).accepted
++
++
++@pytest.mark.parametrize("changed_field", ["content", "target_bot", "ai_analysis"])
++def test_contextual_tampered_receipt_is_held_by_sender_and_not_regenerated(make_worker, runner, monkeypatch,
++                                                                         changed_field):
++    body = "Mình muốn mua áo trên Shopee, cần xem cách tiết kiệm."
++    calls = _context_model(monkeypatch, body, _context_payload(body))
++    pid, decision, error = asyncio.run(runner.ingest_contextual_post(
++        _post("CONTEXT_TAMPER", "khach_tamper", text=body), TargetBot.CASHBOT, auto_post_min=70,
++    ))
++    assert pid and decision.accepted and not error
++    row = runner.storage.get_post_by_id(pid)
++    changes = {
++        "content": body + " Đây là nội dung bị thay.",
++        "target_bot": "ai_store",
++        "ai_analysis": row["ai_analysis"].replace('"score":90', '"score":true'),
++    }
++    with runner.storage._connection() as conn:
++        conn.execute(f"UPDATE growth_posts SET {changed_field}=? WHERE id=?", (changes[changed_field], pid))
++    before_calls = len(calls)
++    fake = FakeBrowser()
++    w, _notify = make_worker(fake)
++    w.post_queue("/profile", worker.CycleReport(), account="us28qt",
++                 role=worker.load_account_roles()["us28qt"])
++    assert fake.replies == [] and runner.storage.get_post_by_id(pid)["status"] == "approved"
++    after = asyncio.run(runner.switch_variant(pid, ABVariant.VARIANT_B))
++    assert after["suggested_reply"] == row["suggested_reply"]
++    assert len(calls) == before_calls
++
++
++def test_contextual_accepted_buyer_still_respects_daily_account_quota(make_worker, runner, monkeypatch):
++    body = "Mình muốn mua áo trên Shopee, cần mã để tiết kiệm."
++    _context_model(monkeypatch, body, _context_payload(body))
++    previous = _save(runner.storage, "QUOTA_BEFORE_CONTEXT", author="nguoi_khac")
++    runner.storage.update_status(previous, "posted", account="us28qt")
++    with runner.storage._connection() as conn:
++        conn.execute("UPDATE growth_posts SET posted_at=? WHERE id=?", (NOW.isoformat(), previous))
++    pid, decision, error = asyncio.run(runner.ingest_contextual_post(
++        _post("CONTEXT_QUOTA", "khach_quota", text=body), TargetBot.CASHBOT, auto_post_min=70,
++    ))
++    assert pid and decision.accepted and not error
++    fake = FakeBrowser()
++    w, _notify = make_worker(fake)
++    report = worker.CycleReport()
++    role = worker.AccountRole(enabled=True, bots=("cashbot",), max_per_day=1, max_per_hour=3)
++    w.post_queue("/profile", report, account="us28qt", role=role)
++    assert fake.replies == [] and report.posted == 0 and "24 giờ" in report.quota_note
++    assert runner.storage.get_post_by_id(pid)["status"] == "approved"
++
++
++def test_contextual_store_buyer_cannot_bypass_unavailable_catalog_at_sender(make_worker, runner, monkeypatch):
++    body = "Mình cần mua CapCut Pro 7 ngày."
++    payload = _context_payload(body, bot=TargetBot.AI_STORE, product="capcut")
++    _context_model(monkeypatch, body, payload,
++                   reply="Shop có CapCut Pro 7 ngày, xem mô tả và giá hiện tại trong bot.")
++    pid, decision, error = asyncio.run(runner.ingest_contextual_post(
++        _post("CONTEXT_STOCK", "khach_stock", text=body), TargetBot.AI_STORE, auto_post_min=70,
++    ))
++    assert pid and decision.accepted and not error
++    monkeypatch.setattr(worker, "sellable", lambda *_args, **_kwargs: False)
++    fake = FakeBrowser()
++    w, _notify = make_worker(fake)
++    w.post_queue("/profile", worker.CycleReport(), account="us28qt",
++                 role=worker.AccountRole(enabled=True, bots=("ai_store",)))
++    assert fake.replies == [] and runner.storage.get_post_by_id(pid)["status"] == "approved"
++
++
++@pytest.mark.parametrize("format_error", ["duplicate", "fenced", "prose", "nan", "infinity"])
++def test_contextual_full_schema_response_rejects_duplicate_fields_and_non_json_wrappers(monkeypatch, format_error):
++    body = "Mình muốn mua áo trên Shopee, cần mã giảm giá."
++    raw = json.dumps(_context_payload(body), ensure_ascii=False)
++    if format_error == "duplicate":
++        raw = raw.replace('"score": 90', '"score": 90, "score": 99')
++    elif format_error == "fenced":
++        raw = "~~~json\n" + raw + "\n~~~"
++    elif format_error == "prose":
++        raw = "Đây là kết quả: " + raw
++    elif format_error == "nan":
++        raw = raw.replace('"score": 90', '"score": NaN')
++    else:
++        raw = raw.replace('"score": 90', '"score": Infinity')
++    calls = _context_model(monkeypatch, body, raw)
++    assert asyncio.run(contextual.analyze_post(body, TargetBot.CASHBOT)) == (None, "context_invalid_decision")
++    assert len(calls) == 1
++
++
++@pytest.mark.parametrize(("product", "reply_product", "allowed"), [
++    ("muse", "CapCut", False),
++    ("gemini", "CapCut", False),
++    ("capcut", "Muse", False),
++    ("capcut", "Gemini", False),
++    ("capcut", "CapCut", True),
++    ("muse", "", True),
++    ("gemini", "", True),
++])
++def test_contextual_help_copy_keeps_the_receipt_product(product, reply_product, allowed):
++    body = f"{product} đang báo lỗi, mình cần xem thông báo nào trước?"
++    payload = _context_payload(body, bot=TargetBot.AI_STORE, decision="help", product=product)
++    decision = contextual.parse_decision(payload, body, TargetBot.AI_STORE)
++    assert decision is not None and decision.accepted
++    reply = f"Bạn đang dùng {reply_product} trên thiết bị nào và màn hình đang báo lỗi gì vậy?"
++    assert contextual.copy_check(decision, reply).eligible is allowed
++
++
++@pytest.mark.parametrize("product", ["muse", "gemini"])
++def test_contextual_help_wrong_product_edit_is_held_at_sender(make_worker, runner, monkeypatch, product):
++    body = f"{product} đang báo lỗi, mình cần xem thông báo nào trước?"
++    payload = _context_payload(body, bot=TargetBot.AI_STORE, decision="help", product=product)
++    _context_model(monkeypatch, body, payload,
++                   reply="Bạn đang dùng thiết bị nào và màn hình đang báo lỗi gì vậy?")
++    pid, decision, error = asyncio.run(runner.ingest_contextual_post(
++        _post("CONTEXT_HELP_PRODUCT", "khach_help_product", text=body), TargetBot.AI_STORE,
++        auto_post_min=70,
++    ))
++    assert pid and decision.accepted and not error
++    assert runner.storage.get_post_by_id(pid)["status"] == "approved"
++    wrong_reply = "Bạn thử kiểm tra thông báo lỗi trong CapCut rồi cho biết thiết bị đang dùng nhé."
++    runner.storage.update_status(pid, "approved", actual_reply=wrong_reply)
++    fake = FakeBrowser()
++    w, _notify = make_worker(fake)
++    report = worker.CycleReport()
++    w.post_queue("/profile", report, account="us28qt",
++                 role=worker.AccountRole(enabled=True, bots=("ai_store",)))
++    row = runner.storage.get_post_by_id(pid)
++    assert report.posted == 0 and fake.replies == [] and row["status"] == "approved"
++    assert contextual.decision_from_post(row) == decision

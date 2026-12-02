@@ -1,0 +1,7 @@
+COMMAND=venv/bin/python -B reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/verify-no-network.py tests/test_threads_social_storage.py -q -p no:cacheprovider --tb=short --junitxml=/home/vu/toolsauto/reports/threads-social-editorial-20261129/execution-20261129T142424-VN/phase2/pytest-final-junit.xml
+.....................................................................    [100%]
+69 passed in 6.20s
+SOCKET_CONNECT_ATTEMPTS=0
+VERIFY_EXIT=0
+
+EXIT=0

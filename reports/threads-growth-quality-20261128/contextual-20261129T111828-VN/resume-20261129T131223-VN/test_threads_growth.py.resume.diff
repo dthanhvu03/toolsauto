@@ -1,0 +1,48 @@
+--- resume-before/tests/test_threads_growth.py
++++ tests/test_threads_growth.py
+@@ -3444,3 +3444,45 @@
+     calls = _context_model(monkeypatch, body, raw)
+     assert asyncio.run(contextual.analyze_post(body, TargetBot.CASHBOT)) == (None, "context_invalid_decision")
+     assert len(calls) == 1
++
++
++@pytest.mark.parametrize(("product", "reply_product", "allowed"), [
++    ("muse", "CapCut", False),
++    ("gemini", "CapCut", False),
++    ("capcut", "Muse", False),
++    ("capcut", "Gemini", False),
++    ("capcut", "CapCut", True),
++    ("muse", "", True),
++    ("gemini", "", True),
++])
++def test_contextual_help_copy_keeps_the_receipt_product(product, reply_product, allowed):
++    body = f"{product} đang báo lỗi, mình cần xem thông báo nào trước?"
++    payload = _context_payload(body, bot=TargetBot.AI_STORE, decision="help", product=product)
++    decision = contextual.parse_decision(payload, body, TargetBot.AI_STORE)
++    assert decision is not None and decision.accepted
++    reply = f"Bạn đang dùng {reply_product} trên thiết bị nào và màn hình đang báo lỗi gì vậy?"
++    assert contextual.copy_check(decision, reply).eligible is allowed
++
++
++@pytest.mark.parametrize("product", ["muse", "gemini"])
++def test_contextual_help_wrong_product_edit_is_held_at_sender(make_worker, runner, monkeypatch, product):
++    body = f"{product} đang báo lỗi, mình cần xem thông báo nào trước?"
++    payload = _context_payload(body, bot=TargetBot.AI_STORE, decision="help", product=product)
++    _context_model(monkeypatch, body, payload,
++                   reply="Bạn đang dùng thiết bị nào và màn hình đang báo lỗi gì vậy?")
++    pid, decision, error = asyncio.run(runner.ingest_contextual_post(
++        _post("CONTEXT_HELP_PRODUCT", "khach_help_product", text=body), TargetBot.AI_STORE,
++        auto_post_min=70,
++    ))
++    assert pid and decision.accepted and not error
++    assert runner.storage.get_post_by_id(pid)["status"] == "approved"
++    wrong_reply = "Bạn thử kiểm tra thông báo lỗi trong CapCut rồi cho biết thiết bị đang dùng nhé."
++    runner.storage.update_status(pid, "approved", actual_reply=wrong_reply)
++    fake = FakeBrowser()
++    w, _notify = make_worker(fake)
++    report = worker.CycleReport()
++    w.post_queue("/profile", report, account="us28qt",
++                 role=worker.AccountRole(enabled=True, bots=("ai_store",)))
++    row = runner.storage.get_post_by_id(pid)
++    assert report.posted == 0 and fake.replies == [] and row["status"] == "approved"
++    assert contextual.decision_from_post(row) == decision
