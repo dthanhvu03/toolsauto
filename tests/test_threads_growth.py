@@ -3724,6 +3724,34 @@ def _phase6_approved_opener(w, driver, store, cfg, role):
     return action
 
 
+def test_social_scan_replies_only_to_the_higher_reach_post(make_worker, monkeypatch):
+    w, driver, store, cfg, role, _calls = _phase6_setup(make_worker, monkeypatch)
+    low = _phase6_node("LOW1", "mai", "Bữa trưa nay ăn gì cũng được, miễn là nhanh.")
+    low["like_count"] = 1
+    high = _phase6_node("HIGH1", "lan", "Bàn làm việc gọn mắt hay tiện lấy đồ thì thích hơn nhỉ?")
+    high["like_count"] = 40
+    high["text_post_app_info"]["direct_reply_count"] = 8
+    driver.nodes = [low, high]
+    tops = []
+    original = driver.search_recent
+
+    def search_recent(keyword, limit=10, top=False):
+        tops.append(top)
+        return original(keyword, limit=limit, top=top)
+
+    driver.search_recent = search_recent
+    cfg = replace(cfg, min_reach=30, social_max_drafts_per_scan=1)
+
+    report = worker.CycleReport()
+    w.scan_social("/profile", cfg, report, role)
+
+    assert tops and all(tops)
+    assert report.social_candidates == 1
+    assert store.get_action("opener:us28qt:LOW1") is None
+    action = store.get_action("opener:us28qt:HIGH1")
+    assert action and action["state"] == "approved"
+
+
 @pytest.mark.parametrize("media_metadata", ["missing", "attached"])
 def test_phase6_text_sufficient_opener_allows_unread_or_unknown_media(make_worker, monkeypatch, media_metadata):
     w, driver, store, cfg, role, calls = _phase6_setup(make_worker, monkeypatch)

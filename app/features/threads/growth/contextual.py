@@ -206,7 +206,7 @@ class ContextDecision:
 
     @property
     def accepted(self) -> bool:
-        return self.decision in {"buyer", "help"}
+        return self.decision in {"buyer", "help", "comment"}
 
     @property
     def lane(self) -> str:

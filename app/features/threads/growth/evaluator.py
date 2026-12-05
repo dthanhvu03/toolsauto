@@ -18,6 +18,7 @@ from app.features.psych_kb.prompting import guidance_block
 from app.features.threads.growth.acquisition import (
     is_seller_offer,
     matched_product,
+    qualify_engagement_reply,
     qualify_help_reply_copy,
     qualify_reply_copy,
 )
@@ -338,6 +339,44 @@ Không suy diễn người nhắc tên sản phẩm thành khách. Không tự g
         return with_link(draft, cfg.tracking_url, profile.handle)
 
     @classmethod
+    async def _comment_reply(cls, content: str, comment_style: str) -> Tuple[str, str]:
+        """Comment ngắn, không link. Bài AI thì nói chuyện; bài đông thì xin phép quảng cáo."""
+        if comment_style == "ask_permission":
+            task = (
+                "Câu đầu bám một chi tiết có thật trong bài. "
+                "Câu sau xin phép quảng cáo cho duyên, kiểu «cho mình xin phép quảng cáo một câu được không, "
+                "không tiện thì thôi». Không chào bán thẳng."
+            )
+        else:
+            task = (
+                "Bám một chi tiết AI trong bài. Góp một mẹo nhỏ hoặc hỏi đúng chỗ họ đang kẹt. "
+                "Không chào bán."
+            )
+        prompt = f"""Viết MỘT comment Threads, giọng người thật đang nói chuyện.
+
+Bài đăng:
+\"\"\"{(content or '')[:800]}\"\"\"
+
+{task}
+Viết 1 hoặc 2 câu, một dòng, từ 40 đến 150 ký tự.
+Không gắn link. Không nêu giá. Không nói mình đã mua, đã dùng, đã nhận.
+Không viết các chữ: shop, bot, inbox, zalo, telegram, mua ngay, bảo hành, cam kết, giảm giá.
+Chỉ xuất câu comment, không giải thích, không ngoặc kép.
+"""
+        try:
+            reply, meta = await AIUseCases.generate_text_async(prompt, purpose=AIPurpose.THREADS_REPLY)
+            meta = meta or {}
+        except Exception as exc:
+            return "", f"comment_style:{comment_style} · no_link · lỗi AI ({type(exc).__name__})"
+        text = (reply or "").strip().strip('"').strip("'")
+        text = " ".join(text.split())
+        check = qualify_engagement_reply(text)
+        provider = f"{meta.get('provider', '?')}:{meta.get('model', '?')}"
+        if not check.eligible:
+            return "", f"comment_style:{comment_style} · no_link · bỏ ({check.reason}) · {provider}"
+        return text, f"comment_style:{comment_style} · no_link · {provider}"
+
+    @classmethod
     async def generate_reply(
         cls,
         content: str,
@@ -346,11 +385,15 @@ Không suy diễn người nhắc tên sản phẩm thành khách. Không tự g
         reading: Optional[PostReading] = None,
         channel: Optional[str] = None,
         include_link: Optional[bool] = None,
+        comment_style: Optional[str] = None,
     ) -> Tuple[str, str]:
         """Sinh câu trả lời thông minh dựa trên biến thể A hoặc B.
 
         Trả về: (câu_trả_lời, phân_tích_ai)
         """
+        if comment_style in {"ai_comment", "ask_permission"}:
+            return await cls._comment_reply(content, comment_style)
+
         profile: BotGrowthProfile = load_profiles()[bot_type]
         cfg: VariantConfig = profile.variants[variant]
 

@@ -18,8 +18,13 @@ from app.features.threads.growth.config import (
 )
 from app.features.threads.growth import contextual
 from app.features.threads.growth.evaluator import GrowthEvaluator
-from app.features.threads.growth.acquisition import qualify_opportunity, qualify_reply
-from app.features.threads.growth.scanner import ScannedPost
+from app.features.threads.growth.acquisition import (
+    mentions_ai,
+    qualify_engagement_reply,
+    qualify_opportunity,
+    qualify_reply,
+)
+from app.features.threads.growth.scanner import ScannedPost, high_engagement
 from app.features.threads.growth.storage import GrowthStorage
 from app.features.threads.growth.social_storage import SocialStorage
 import sqlite3
@@ -180,6 +185,46 @@ class GrowthRunner:
         )
         return post_id or None
 
+    async def _comment_on_post(
+        self, post: ScannedPost, bot: TargetBot, decision: contextual.ContextDecision,
+    ) -> tuple[Optional[int], Optional[contextual.ContextDecision]]:
+        """Bài có AI thì comment. Bài đông người tương tác thì xin phép quảng cáo, không gắn link."""
+        if decision.is_seller:
+            return None, None
+        blocked = {"seller_or_promotion", "recruitment_or_job", "support_or_dispute",
+                   "purchase_refusal", "empty_content"}
+        if qualify_opportunity(post.content, bot).reason in blocked:
+            return None, None
+        if high_engagement(post.likes, post.replies, post.author_followers):
+            style = "ask_permission"
+        elif not decision.accepted and mentions_ai(post.content):
+            style = "ai_comment"
+        else:
+            return None, None
+        variant = self._next_variant_for(bot)
+        reply, analysis = await GrowthEvaluator.generate_reply(
+            post.content, bot, variant, comment_style=style, include_link=False,
+        )
+        if not reply.strip() or not qualify_engagement_reply(reply).eligible:
+            return None, None
+        score = max(decision.score, self.limits.min_relevance, 80)
+        pid = self.storage.save_post(
+            thread_id=post.thread_id, post_url=post.post_url, author=post.author, content=post.content,
+            target_bot=bot, variant=variant, relevance_score=score,
+            ai_analysis=analysis, suggested_reply=reply, status="approved", auto_approved=True,
+            post_created_at=post.created_at.isoformat() if post.created_at else None,
+            like_count=post.likes, reply_count=post.replies, author_followers=post.author_followers,
+            reach=post.reach, keyword=post.keyword or None,
+        )
+        if not pid:
+            return None, None
+        comment = contextual.ContextDecision(
+            "comment", bot, None, False, "comment", decision.evidence, (),
+            decision.reason or style, style, score,
+        )
+        logger.info("Threads: soạn comment %s cho bài %s.", "xin phép quảng cáo" if style == "ask_permission" else "về AI", post.thread_id)
+        return pid, comment
+
     async def ingest_contextual_post(
         self, post: ScannedPost, bot: TargetBot, auto_post_min: Optional[int] = None,
     ) -> tuple[Optional[int], Optional[contextual.ContextDecision], str]:
@@ -189,6 +234,9 @@ class GrowthRunner:
         decision, error = await contextual.analyze_post(post.content, bot)
         if decision is None:
             return None, None, error
+        comment_id, comment = await self._comment_on_post(post, bot, decision)
+        if comment_id:
+            return comment_id, comment, ""
         variant = self._next_variant_for(bot)
         summary = (
             f"Agent: {decision.decision} · {decision.reason} · cần: {decision.need}"

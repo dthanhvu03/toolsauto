@@ -185,6 +185,17 @@ def is_seller_offer(content: str) -> bool:
     return bool(_SELLER.search(_plain(content)))
 
 
+_AI_TOPIC = re.compile(
+    r"\b(?:cap\s?cut|muse|gemini|chatgpt|chat\s?gpt|gpt|claude|midjourney|perplexity)\b|"
+    r"tri tue nhan tao|(?:cong cu|tai khoan|ung dung|app|video|lam video|dung|xai|su dung|bang|voi)\s+ai\b"
+)
+
+
+def mentions_ai(content: str) -> bool:
+    """Bài nói về công cụ AI. Không lấy chữ «ai» đứng một mình, vì đó là đại từ tiếng Việt."""
+    return bool(_AI_TOPIC.search(_plain(content)))
+
+
 def store_products(content: str) -> list[str]:
     """Một bài chỉ được khớp một món: capcut, muse hoặc gemini."""
     text = _plain(content)

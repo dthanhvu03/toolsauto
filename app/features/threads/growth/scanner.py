@@ -74,6 +74,15 @@ class ThreadContext:
     scope: str = "bounded_visible_branch"
 
 
+# 80 ≈ 80 lượt thích, hoặc khoảng 27 bình luận. Dưới mức này vẫn trả lời bài AI; từ mức này trở lên thì xin phép quảng cáo.
+HIGH_ENGAGEMENT_REACH = 80
+
+
+def high_engagement(likes: int, replies: int, followers: int = 0) -> bool:
+    """Bài nhiều người bấm thích hoặc trả lời, không phải số lượt xem thật."""
+    return reach_score(likes, replies, followers) >= HIGH_ENGAGEMENT_REACH
+
+
 def reach_score(likes: int, replies: int, followers: int) -> int:
     """Ước lượng bao nhiêu người sẽ thấy reply của mình dưới bài này (06/11: reply dưới bài vắng chỉ 3–24 lượt xem).
 

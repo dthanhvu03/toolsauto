@@ -48,6 +48,7 @@ from app.features.threads.growth.browser import (
 )
 from app.features.threads.growth.acquisition import (
     matched_product,
+    qualify_engagement_reply,
     qualify_opportunity,
     qualify_reply,
     qualify_reply_copy,
@@ -77,7 +78,7 @@ from app.features.threads.growth.config import (
 from app.features.threads.growth.evaluator import link_for
 from app.features.threads.growth.public_actions import PublicationGate, PublicActionPublisher
 from app.features.threads.growth.runner import GrowthRunner
-from app.features.threads.growth.scanner import ScannedPost, ThreadsScanner, is_vietnamese
+from app.features.threads.growth.scanner import ScannedPost, ThreadsScanner, high_engagement, is_vietnamese
 from app.features.threads.growth.search_strategy import plan_social_sources
 from app.features.threads.growth.search_strategy import plan_searches
 from app.features.threads.growth.social_storage import SocialStorage
@@ -159,6 +160,14 @@ def _public_links_allowed(text: str, allowed: set[str]) -> bool:
     return len(urls) <= 1 and all(url in allowed for url in urls) and not _BARE_DOMAIN.search(
         _PUBLIC_URL.sub("", text)
     )
+
+
+def _comment_style(analysis: str) -> str:
+    if "comment_style:ask_permission" in analysis:
+        return "ask_permission"
+    if "comment_style:ai_comment" in analysis:
+        return "ai_comment"
+    return ""
 
 
 def _browser_matches_account(browser: GrowthBrowser, account: str) -> bool:
@@ -435,6 +444,39 @@ class GrowthWorker:
         return True
 
     # ── quét ───────────────────────────────────────────────────
+    def _collect_hot_feed(self, profile_path: str, cfg: WorkerConfig, report: CycleReport,
+                          found: Dict[str, tuple[ScannedPost, TargetBot]], authors: set[str], handle: str) -> None:
+        """Lấy vài bài đông trên bảng tin. Bài AI lẻ vẫn đi từ khóa, không lấy bài vắng."""
+        if account_for_profile(profile_path) != "us28qt":
+            return
+        try:
+            with self.browser_factory(profile_path) as browser:
+                read_feed = getattr(browser, "read_feed", None)
+                if read_feed is None:
+                    return
+                posts = read_feed(limit=8, max_scrolls=1) or []
+        except ThreadsSessionInvalidError:
+            raise
+        except Exception as exc:
+            logger.info("Threads — @%s: chưa đọc được bảng tin bài đông (%s).", handle, type(exc).__name__)
+            return
+        added = 0
+        for post in posts:
+            if added >= 3:
+                break
+            if not high_engagement(post.likes, post.replies, post.author_followers):
+                continue
+            author = (post.author or "").lower()
+            if post.thread_id in found or author in authors or not self._fresh(post, cfg):
+                continue
+            found[post.thread_id] = (replace(post, keyword="tương tác cao"), TargetBot.AI_STORE)
+            authors.add(author)
+            report.scanned += 1
+            added += 1
+        if added:
+            logger.info("Threads — @%s: lấy %d bài tương tác cao trên bảng tin để xin phép quảng cáo.",
+                        handle, added)
+
     def scan(self, profile_path: str, cfg: WorkerConfig, report: CycleReport,
              bots: Optional[set] = None,
              after_keyword: Optional[Callable[[], None]] = None) -> List[tuple[ScannedPost, TargetBot]]:
@@ -450,10 +492,12 @@ class GrowthWorker:
         logger.info("Threads — @%s: bắt đầu tìm bài với %d lượt tìm từ khóa.", handle, len(jobs))
         for bot, kw, top in jobs:
             posts = None
-            logger.info("Threads — @%s: đang tìm «%s»%s.", handle, kw, " ở mục Hàng đầu" if top else "")
+            # Ngưỡng độ phủ > 0: đọc tab Hàng đầu để gặp bài nhiều người xem, không lấy bài mới nhất.
+            use_top = bool(top or (cfg.search_top and cfg.min_reach > 0))
+            logger.info("Threads — @%s: đang tìm «%s»%s.", handle, kw, " ở mục Hàng đầu" if use_top else "")
             with self.browser_factory(profile_path) as browser:
                 try:
-                    posts = browser.search_recent(kw, limit=cfg.posts_per_keyword, top=top)
+                    posts = browser.search_recent(kw, limit=cfg.posts_per_keyword, top=use_top)
                 except ThreadsSessionInvalidError:
                     raise
                 except Exception as exc:
@@ -481,7 +525,15 @@ class GrowthWorker:
                 self.sleep(random.uniform(4, 9))
             if after_keyword is not None:
                 after_keyword()
-        return list(found.values())
+        self._collect_hot_feed(profile_path, cfg, report, found, authors, handle)
+        ranked = list(found.values())
+        if cfg.min_reach > 0:
+            ranked.sort(key=lambda item: (item[0].reach, item[0].likes, item[0].replies), reverse=True)
+            ranked = ranked[:3]
+            if ranked:
+                logger.info("Threads — @%s: giữ %d bài độ phủ cao nhất, cao nhất %d.",
+                            handle, len(ranked), ranked[0][0].reach)
+        return ranked
 
     def _between_keywords(self, profile_path: str, cfg: WorkerConfig, report: CycleReport,
                           account: str, role: AccountRole) -> None:
@@ -509,14 +561,15 @@ class GrowthWorker:
                 if decision is None:
                     continue
                 label = {"buyer": "nhu cầu phù hợp", "help": "có thể trợ giúp",
-                         "irrelevant": "không phù hợp", "uncertain": "cần xem thêm"}[decision.decision]
+                         "irrelevant": "không phù hợp", "uncertain": "cần xem thêm",
+                         "comment": "soạn comment"}[decision.decision]
                 logger.info("Threads: agent đánh giá bài %s — %s (%s).",
                             post.thread_id, label, decision.reason)
                 if not decision.accepted or decision.score < self.runner.limits.min_relevance:
                     report.opportunities_blocked += 1
                     continue
                 report.count_keyword(post.keyword, "qualified", post.thread_id)
-                if decision.decision == "help":
+                if decision.decision in {"help", "comment"}:
                     report.help_opportunities += 1
                 else:
                     report.buyer_opportunities += 1
@@ -540,6 +593,8 @@ class GrowthWorker:
     # ── đăng ───────────────────────────────────────────────────
     def _queue_copy_allowed(self, post: Dict, account: str) -> bool:
         text = post.get("actual_reply") or post.get("suggested_reply") or ""
+        if _comment_style(post.get("ai_analysis") or ""):
+            return qualify_engagement_reply(text).eligible and _public_links_allowed(text, set())
         decision = contextual.decision_from_post(post)
         if contextual.has_context(post.get("ai_analysis") or ""):
             if decision is None or not decision.accepted or not contextual.copy_check(decision, text).eligible:
@@ -573,7 +628,8 @@ class GrowthWorker:
             return True
         return False
 
-    def _eligible_queue(self, account: str, role: AccountRole, report: CycleReport) -> List[Dict]:
+    def _eligible_queue(self, account: str, role: AccountRole, report: CycleReport,
+                        kind: str = "offer") -> List[Dict]:
         """Bounded rotating reads: held rows cannot permanently hide valid rows behind them."""
         offset = self.queue_offsets.get(account, 0)
         eligible: List[Dict] = []
@@ -584,11 +640,20 @@ class GrowthWorker:
                 break
             rejected = 0
             for post in page:
+                style = _comment_style(post.get("ai_analysis") or "")
+                if kind == "offer" and style:
+                    continue
+                if kind == "comment" and not style:
+                    continue
                 if self._reject_financial_copy(post):
                     rejected += 1
                     continue
                 if not self._queue_copy_allowed(post, account):
-                    report.hold_reply(post["id"])
+                    if kind == "comment":
+                        self.runner.reject(post["id"], "comment không đạt")
+                        rejected += 1
+                    else:
+                        report.hold_reply(post["id"])
                     continue
                 eligible.append(post)
             offset += len(page) - rejected
@@ -611,6 +676,7 @@ class GrowthWorker:
         if self._uses_public_ledger(account, cfg):
             if not self._public_send_held(account, report):
                 self._prepare_acquisition_actions(profile_path, cfg, report, account, role)
+                self._post_comment_replies(profile_path, cfg, report, account, role)
                 # Draft the due editorial action before publishing the ledger.
                 # Previously post_own() created it after this publish pass, so a
                 # draft generated near a slot could wait another full cycle and
@@ -1060,6 +1126,11 @@ class GrowthWorker:
                         and all((value := social_policy.restore_policy(policy[key], receipt["root"],
                                   draft=action["text"] if key == "output" else "", **kwargs)) is not None and value.allowed
                                 for key in ("source", "output")))
+            if kind == "review_compare":
+                from cashback_bot.product_review import same_post
+                return (action["lane"] == "original" and action["target_bot"] is None
+                        and action["parent_thread"] is None and same_post(action["text"], receipt)
+                        and action["bindings"]["draft_sha256"] == social_storage.text_sha256(action["text"]))
             if kind == "editorial":
                 if action["lane"] != "original" or action["target_bot"] is not None or action["parent_thread"] is not None:
                     return False
@@ -1311,6 +1382,96 @@ class GrowthWorker:
         report.social_drafts += 1
         return True
 
+    def _post_comment_replies(self, profile_path: str, cfg: WorkerConfig, report: CycleReport,
+                              account: str, role: AccountRole) -> None:
+        """Comment AI và câu xin phép quảng cáo đăng thẳng. Không chờ lần chấm chính sách thứ hai."""
+        if in_quiet_hours(self.now(), cfg.quiet_hours):
+            return
+        saved_offset = self.queue_offsets.get(account, 0)
+        self.queue_offsets[account] = 0
+        posts = self._eligible_queue(account, role, report, kind="comment")
+        self.queue_offsets[account] = saved_offset
+        if not posts:
+            return
+        storage = self.runner.storage
+        if storage.unsettled_replies(account):
+            report.quota_note = f"@{ACCOUNTS[account].handle}: chờ xác minh lần gửi trước"
+            return
+        quota = self.runner.posting_quota(
+            self.now(), account=account, max_per_day=role.max_per_day, max_per_hour=role.max_per_hour,
+        )
+        if not quota.allowed:
+            report.quota_note = f"@{ACCOUNTS[account].handle}: {quota.reason}"
+            return
+        done_authors: set[str] = set()
+        with self.browser_factory(profile_path) as browser:
+            if not _browser_matches_account(browser, account):
+                report.errors.append("Threads profile identity mismatch")
+                return
+            for post in posts:
+                quota = self.runner.posting_quota(
+                    self.now(), account=account, max_per_day=role.max_per_day, max_per_hour=role.max_per_hour,
+                )
+                if not quota.allowed:
+                    report.quota_note = f"@{ACCOUNTS[account].handle}: {quota.reason}"
+                    break
+                post = storage.get_post_by_id(post["id"])
+                if not post or post["status"] != "approved" or not _comment_style(post.get("ai_analysis") or ""):
+                    continue
+                if not self._queue_copy_allowed(post, account):
+                    self.runner.reject(post["id"], "comment không đạt")
+                    continue
+                created = _parse_ts(post.get("post_created_at"))
+                if created and created < self.now() - timedelta(hours=cfg.max_post_age_hours):
+                    self.runner.reject(post["id"], "bài đã cũ — quá thời gian tối đa trước khi tới lượt đăng")
+                    continue
+                author = (post.get("author") or "").lower()
+                if author in done_authors or (cfg.author_cooldown_days and storage.posted_to_author_since(
+                    post["author"], self.now() - timedelta(days=cfg.author_cooldown_days)
+                )):
+                    self.runner.reject(post["id"], "trùng tác giả — đã reply người này trong thời gian chờ")
+                    continue
+                text = post.get("actual_reply") or post.get("suggested_reply") or ""
+                def before_submit(post_id: int = post["id"], body: str = text) -> None:
+                    if not storage.begin_submission(post_id, body, account):
+                        raise RuntimeError("không lưu được trạng thái trước khi gửi — giữ hàng chờ")
+
+                try:
+                    proof: Dict = {}
+                    browser.reply(post["post_url"], text, before_submit=before_submit, proof=proof)
+                    url = _confirmed_reply_url(browser, post, account, text, proof)
+                    if not url:
+                        storage.finish_submission(
+                            post["id"], account, "unconfirmed",
+                            error_message="chưa đủ bằng chứng reply đã đăng — không tự gửi lại",
+                        )
+                        report.quota_note = f"@{ACCOUNTS[account].handle}: chờ xác minh lần gửi trước"
+                        logger.warning("Threads: lượt gửi #%s chờ xác minh; tạm giữ hàng trả lời mới.", post["id"])
+                        break
+                    if not storage.finish_submission(post["id"], account, "posted", reply_url=url):
+                        report.errors.append("trạng thái lượt gửi đã thay đổi; dừng để đối chiếu")
+                        break
+                except ThreadsSessionInvalidError:
+                    raise
+                except Exception as exc:
+                    if storage.unsettled_replies(account):
+                        report.quota_note = f"@{ACCOUNTS[account].handle}: chờ xác minh lần gửi trước"
+                        logger.warning("growth: reply #%s chưa rõ kết quả: %s", post["id"], exc)
+                        break
+                    logger.warning("growth: chưa gửi comment #%s: %s", post["id"], exc)
+                    if browser_dead(exc):
+                        break
+                    continue
+                done_authors.add(author)
+                report.posted += 1
+                report.count_keyword(post.get("keyword"), "posted", post["thread_id"])
+                report.posted_items.append({
+                    "id": post["id"], "bot": post["target_bot"], "variant": post["variant"], "account": account,
+                    "author": post["author"], "post_url": post["post_url"], "reply_url": url, "text": text,
+                })
+                logger.info("Threads: đã reply #%s bằng comment.", post["id"])
+                self.sleep(random.uniform(20, 50))
+
     def _prepare_acquisition_actions(self, profile_path: str, cfg: WorkerConfig, report: CycleReport,
                                      account: str, role: AccountRole) -> None:
         if not cfg.enabled or in_quiet_hours(self.now(), cfg.quiet_hours):
@@ -1318,6 +1479,8 @@ class GrowthWorker:
         store = SocialStorage(self.runner.storage.db_path)
         try:
             for post in self._eligible_queue(account, role, report):
+                if _comment_style(post.get("ai_analysis") or ""):
+                    continue
                 key = f"acquisition:{account}:{post['id']}"
                 if store.get_action(key) is not None:
                     continue
@@ -1459,7 +1622,7 @@ class GrowthWorker:
                     if (browser.own_handle() or "").lower().lstrip("@") != ACCOUNTS[account].handle.lower():
                         report.errors.append("Threads profile identity mismatch")
                         return
-                    rows = (browser.search_recent(query, limit=limit, top=False) if kind == "search"
+                    rows = (browser.search_recent(query, limit=limit, top=True) if kind == "search"
                             else browser.read_feed(limit=limit, max_scrolls=1))
                 for post in rows:
                     report.scanned += 1
@@ -1472,7 +1635,11 @@ class GrowthWorker:
                     if len(candidates) >= limit:
                         break
                 self.sleep(random.uniform(4, 9))
-            for post in candidates.values():
+            ranked = sorted(candidates.values(), key=lambda post: (post.reach, post.likes, post.replies), reverse=True)
+            if ranked:
+                logger.info("Threads — @%s: chọn %d bài tương tác cao để reply, độ phủ cao nhất %d.",
+                            ACCOUNTS[account].handle, len(ranked), ranked[0].reach)
+            for post in ranked:
                 if report.social_drafts >= cfg.social_max_drafts_per_scan:
                     break
                 with self.browser_factory(profile_path) as browser:
@@ -1497,6 +1664,15 @@ class GrowthWorker:
             report.social_held += 1
             report.errors.append("social discovery held: " + type(exc).__name__)
 
+    def _review_comparison(self, used_pairs: set):
+        """Co tat hoac chua co cap shop thi giu bai editorial. Khong de loi review chan bai rieng."""
+        try:
+            from cashback_bot.product_review import draft_comparison
+            return draft_comparison(used_pair_keys=used_pairs, now=self.now())
+        except Exception as exc:
+            logger.info("Threads review comparison skipped (%s)", type(exc).__name__)
+            return None
+
     def _draft_editorial_actions(self, cfg: WorkerConfig, report: CycleReport,
                                  account: str, role: AccountRole) -> None:
         if (account != "us28qt" or not cfg.enabled or not role.enabled or not role.own_posts
@@ -1514,6 +1690,9 @@ class GrowthWorker:
                     if item.get("lane") == "original" and item.get("state") != "failed_before_submit"}
         used = {item.get("receipt", {}).get("editorial_draft", {}).get("idea_key")
                 for item in existing if item.get("lane") == "original"}
+        used_pairs = {item.get("receipt", {}).get("pair_key")
+                      for item in existing if item.get("lane") == "original"}
+        used_pairs.discard(None)
         now_vn = self.now().astimezone(social_storage.ICT)
         history = self._editorial_history(store, account)
         if store.budget(account, self.now())["original_vn_day"] >= cfg.social_originals_per_day:
@@ -1526,29 +1705,38 @@ class GrowthWorker:
             candidate = {"lane": "original", "slot": slot}
             if not PublicActionPublisher._slot_due(candidate, self.now()):
                 continue
-            idea = editorial.pick_idea(slot, used_keys=used, allowed_bots=tuple(role.bots))
-            draft, error = _run_async(editorial.generate_editorial(
-                idea, account=account, allowed_bots=tuple(role.bots), history=history,
-            ))
-            if not draft:
-                report.social_held += 1
-                if error:
-                    logger.info("Threads editorial draft held (%s)", error)
-                continue
-            receipt = {"kind": "editorial", "editorial_draft": asdict(draft)}
+            comparison = self._review_comparison(used_pairs)
+            if comparison is not None:
+                draft_text, draft_bindings, receipt = comparison.text, comparison.bindings, comparison.receipt
+                marker = comparison.pair_key
+            else:
+                idea = editorial.pick_idea(slot, used_keys=used, allowed_bots=tuple(role.bots))
+                draft, error = _run_async(editorial.generate_editorial(
+                    idea, account=account, allowed_bots=tuple(role.bots), history=history,
+                ))
+                if not draft:
+                    report.social_held += 1
+                    if error:
+                        logger.info("Threads editorial draft held (%s)", error)
+                    continue
+                draft_text, draft_bindings = draft.text, draft.bindings
+                receipt = {"kind": "editorial", "editorial_draft": asdict(draft)}
+                marker = idea.key
             action_key = f"original:{account}:{slot}"
             try:
                 with store.transaction() as conn:
                     if store.get_action(action_key, conn=conn) is not None:
                         continue
                     action = store.create_action(
-                        action_key, account=account, lane="original", text=draft.text,
-                        bindings=draft.bindings, slot=slot, receipt=receipt, now=self.now(), conn=conn,
+                        action_key, account=account, lane="original", text=draft_text,
+                        bindings=draft_bindings, slot=slot, receipt=receipt, now=self.now(), conn=conn,
                     )
                     self._approve_generated_social_action(store, action, conn=conn)
                 occupied.add(slot)
-                used.add(idea.key)
-                history = (*history, draft.text)[-100:]
+                used.add(marker)
+                if receipt.get("pair_key"):
+                    used_pairs.add(receipt["pair_key"])
+                history = (*history, draft_text)[-100:]
                 report.social_drafts += 1
             except (OSError, sqlite3.Error, TypeError, ValueError) as exc:
                 report.social_held += 1
