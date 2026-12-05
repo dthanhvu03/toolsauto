@@ -19,7 +19,7 @@ import sqlite3
 import time
 from datetime import datetime, timedelta, timezone
 
-from store_bot.config import default_dotenv, load_settings
+from store_bot.config import DEFAULT_CASHBOT_USERNAME, default_dotenv, load_settings
 from store_bot.db import StoreRepository
 from store_bot.telegram_api import TelegramApi
 
@@ -29,7 +29,7 @@ CODE = "v1"
 NUDGE_CODE = "nudge1"
 START = "store_xsell"
 OFF_KEY = "cashbot_invite:off"
-DEFAULT_USERNAME = "zt_shopee_bot"
+DEFAULT_USERNAME = DEFAULT_CASHBOT_USERNAME
 BROADCAST_DELAY_SEC = 0.05  # cùng nhịp store_bot.bot (dưới 30 tin/giây)
 NUDGE_AFTER = timedelta(hours=48)  # mặc định; --now bỏ qua
 

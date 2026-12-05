@@ -1,4 +1,8 @@
-"""Cấu hình bot bán hàng. Chỉ đọc biến STORE_*."""
+"""Cấu hình bot bán hàng. Chỉ đọc biến STORE_* trong .env.
+
+Tên shop, địa chỉ API, tên miền trang chủ và username hai bot nằm ở đây.
+File tunnel Cloudflare là cửa máy, sửa riêng khi đổi tên miền.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +11,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from dotenv import load_dotenv
+
+
+DEFAULT_STORE_BOT_USERNAME = "aipass_shop_bot"
+DEFAULT_CASHBOT_USERNAME = "zt_shopee_bot"
+DEFAULT_SITE_HOSTS = frozenset({"chondogiadung.id.vn", "www.chondogiadung.id.vn"})
+
+
+def telegram_url(username: str) -> str:
+    name = username.strip().lstrip("@")
+    return f"https://t.me/{name}" if name else ""
 
 
 class ConfigError(Exception):
@@ -53,7 +67,11 @@ class Settings:
     # Đăng "HÀNG MỚI VỀ" khi một món FatCat tăng ít nhất chừng này (hoặc từ hết hàng có lại).
     restock_announce_min: int = 5
     # PLAN-172 T4: username bot hoàn tiền để mời sau đơn done (không @).
-    cashbot_username: str = "zt_shopee_bot"
+    cashbot_username: str = DEFAULT_CASHBOT_USERNAME
+    # Host được coi là trang chủ công khai. Host khác nhận cửa API.
+    site_hosts: frozenset[str] = DEFAULT_SITE_HOSTS
+    # Username bot bán tài khoản, không có @. Trang chủ gắn link từ đây.
+    bot_username: str = DEFAULT_STORE_BOT_USERNAME
     # PLAN-195: opt-in one-SKU XTR pilot. No price or terms approval is guessed.
     stars_enabled: bool = False
     stars_product_id: int | None = None
@@ -88,6 +106,20 @@ def _bounded_int(env, key: str, default: int, low: int, high: int) -> int:
     if not low <= value <= high:
         raise ConfigError([key])
     return value
+
+
+def _username(raw: str | None, default: str) -> str:
+    value = (raw or "").strip().lstrip("@")
+    return value or default
+
+
+def _site_hosts(raw: str | None) -> frozenset[str]:
+    found: list[str] = []
+    for part in (raw or "").replace(";", ",").split(","):
+        host = part.strip().lower().split(":")[0]
+        if host:
+            found.append(host)
+    return frozenset(found) if found else DEFAULT_SITE_HOSTS
 
 
 def _bank(env) -> BankAccount | None:
@@ -155,6 +187,7 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         fatcat_discount_bps=_bounded_int(env, "FATCAT_DISCOUNT_BPS", 200, 0, 5_000),
         sync_seconds=_bounded_int(env, "STORE_SYNC_SECONDS", 180, 60, 3600),
         restock_announce_min=_bounded_int(env, "STORE_RESTOCK_ANNOUNCE_MIN", 5, 1, 10_000),
-        cashbot_username=(env.get("STORE_CASHBOT_USERNAME") or "zt_shopee_bot").strip().lstrip("@")
-        or "zt_shopee_bot",
+        cashbot_username=_username(env.get("STORE_CASHBOT_USERNAME"), DEFAULT_CASHBOT_USERNAME),
+        site_hosts=_site_hosts(env.get("STORE_SITE_HOSTS")),
+        bot_username=_username(env.get("STORE_BOT_USERNAME"), DEFAULT_STORE_BOT_USERNAME),
     )

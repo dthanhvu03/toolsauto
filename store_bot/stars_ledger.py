@@ -150,13 +150,26 @@ def finish_reconciliation(conn, read_at: str) -> None:
         )
 
 
+def as_utc(value: datetime) -> datetime:
+    """Mốc cũ lưu trước khi có offset vẫn là UTC. So sánh với mốc có múi giờ thì không được ném TypeError."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
 def observe_vendor_balance(repo, balance: int, snapshot_started_at: datetime) -> bool:
     """A late GET must not overwrite a newer balance or unlock a newer spend."""
-    at = snapshot_started_at.astimezone(timezone.utc).isoformat()
+    started = as_utc(snapshot_started_at)
+    at = started.isoformat()
     with repo._tx() as conn:
         old = conn.execute("SELECT value FROM state WHERE key='upstream_balance_observed_at'").fetchone()
-        if old and datetime.fromisoformat(old[0]) > snapshot_started_at:
-            return False
+        if old:
+            try:
+                previous = as_utc(datetime.fromisoformat(old[0]))
+            except (TypeError, ValueError):
+                previous = None
+            if previous is not None and previous > started:
+                return False
         conn.executemany(
             "INSERT INTO state(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
             [('upstream_balance',str(balance)),('upstream_balance_observed_at',at)])

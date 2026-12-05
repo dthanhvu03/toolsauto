@@ -19,7 +19,7 @@ from store_bot.config import BankAccount, ConfigError, Settings, load_settings
 from store_bot.db import StoreError, StoreRepository, unit_price
 from store_bot.fulfill import Fulfiller
 from store_bot.telegram_api import TelegramApi
-from store_bot.upstream import DELIVERED, PENDING, REJECTED, BuyResult, FatCatClient, retail_price
+from store_bot.upstream import DELIVERED, PENDING, REJECTED, BuyResult, FatCatClient, UpstreamError, retail_price
 
 ADMIN = 1
 BUYER = 2
@@ -225,6 +225,77 @@ def test_api_requires_valid_key(api):
     assert client.get("/api/v1/products", headers={"X-API-Key": "sk_wrong"}).status_code == 401
 
 
+def test_schema_pages_are_closed(api):
+    client, _, _, _ = api
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        closed = client.get(path)
+        assert closed.status_code == 404
+        assert "webhooks" not in closed.text and "sepay" not in closed.text.lower()
+
+
+def test_dealer_guide_is_public_and_has_no_secrets(api):
+    client, _, _, _ = api
+    page = client.get("/")
+    same = client.get("/huong-dan")
+    assert page.status_code == 200 and "text/html" in page.headers["content-type"]
+    assert same.text == page.text
+    text = page.text
+    assert "https://api.example.com" in text and "/api/buy" in text and "/api/balance" in text
+    assert "X-Api-Key" in text and "request_id" in text and "YOUR_API_KEY" in text
+    assert "price_vnd" in text and "max_quantity" in text and "balance_vnd" in text
+    assert "Không trả <code>sale_qty</code>" in text and "Không trả số dư USDT" in text
+    assert "Không trả <code>order_group</code>" in text
+    assert "sepay-secret" not in text and "0123456789" not in text and "/webhooks/sepay" not in text
+
+
+def test_public_site_is_landing_and_hides_api(api):
+    client, _, _, _ = api
+    home = client.get("/", headers={"Host": "chondogiadung.id.vn"})
+    assert home.status_code == 200 and "text/html" in home.headers["content-type"]
+    assert "Test Shop" in home.text and "https://t.me/aipass_shop_bot" in home.text
+    assert "https://t.me/zt_shopee_bot" in home.text and "store_xsell" not in home.text
+    assert "https://api.example.com/huong-dan" in home.text
+    assert "Không nạp ví" in home.text and "%" not in home.text
+    assert "sepay-secret" not in home.text and "0123456789" not in home.text and "/webhooks/sepay" not in home.text
+    moved = client.get("/huong-dan", headers={"Host": "www.chondogiadung.id.vn"}, follow_redirects=False)
+    assert moved.status_code == 302
+    assert moved.headers["location"] == "https://api.example.com/huong-dan"
+    hidden = client.get("/api/products", headers={"Host": "chondogiadung.id.vn"})
+    assert hidden.status_code == 404
+    guide = client.get("/")
+    assert "https://api.example.com" in guide.text and "/api/buy" in guide.text
+
+
+def test_public_site_reads_hosts_and_bots_from_settings(repo):
+    settings = _settings(
+        site_hosts=frozenset({"shop.example"}),
+        bot_username="@ai_bot",
+        cashbot_username="@cash_bot",
+    )
+    client = TestClient(create_app(settings, repo, FakeTelegram(), executor=InlineExecutor()))
+    home = client.get("/", headers={"Host": "shop.example"})
+    assert home.status_code == 200
+    assert "https://t.me/ai_bot" in home.text and "https://t.me/cash_bot" in home.text
+    assert "store_xsell" not in home.text
+    other = client.get("/", headers={"Host": "chondogiadung.id.vn"})
+    assert "https://api.example.com/api/buy" in other.text
+
+
+def test_site_settings_parse_and_keep_defaults_when_blank():
+    filled = load_settings(environ={
+        "STORE_BOT_TOKEN": "t",
+        "STORE_ADMIN_IDS": "1",
+        "STORE_SITE_HOSTS": " Shop.Example , WWW.SHOP.EXAMPLE ",
+        "STORE_BOT_USERNAME": "@ai_bot",
+        "STORE_CASHBOT_USERNAME": "@cash_bot",
+    })
+    assert filled.site_hosts == frozenset({"shop.example", "www.shop.example"})
+    assert filled.bot_username == "ai_bot" and filled.cashbot_username == "cash_bot"
+    blank = load_settings(environ={"STORE_BOT_TOKEN": "t", "STORE_ADMIN_IDS": "1"})
+    assert blank.site_hosts == frozenset({"chondogiadung.id.vn", "www.chondogiadung.id.vn"})
+    assert blank.bot_username == "aipass_shop_bot" and blank.cashbot_username == "zt_shopee_bot"
+
+
 def test_api_lists_discounted_products_without_blocked(api, repo, product):
     client, headers, key, _ = api
     other = repo.add_product("Chat GPT Plus", 155_000)
@@ -277,12 +348,10 @@ def test_partner_api_matches_fatcat_buy_and_replay(api, repo, product):
     repo.adjust_balance(RESELLER, 100_000, "test", "admin")
     listed = client.get("/api/products", headers=headers).json()["products"]
     assert listed == [{
-        "id": product, "name": "Link Gemini Pro 18 tháng", "price_vnd": 19_600, "regular_price_vnd": 19_600,
-        "sale_qty": 0, "stock": 5, "max_quantity": 100, "description": "Dùng trong 1 tiếng",
+        "id": product, "name": "Link Gemini Pro 18 tháng", "price_vnd": 19_600,
+        "stock": 5, "max_quantity": 100, "description": "Dùng trong 1 tiếng",
     }]
-    assert client.get("/api/balance", headers=headers).json() == {
-        "balance_vnd": 100_000, "balance_usdt": 0, "usdt_rate": 0,
-    }
+    assert client.get("/api/balance", headers=headers).json() == {"balance_vnd": 100_000}
 
     body = {"product_id": product, "quantity": 2, "request_id": "don-00871"}
     first = client.post("/api/buy", json=body, headers=headers)
@@ -291,7 +360,8 @@ def test_partner_api_matches_fatcat_buy_and_replay(api, repo, product):
     assert first.status_code == 200 and "duplicate" not in first.json()
     assert order["fulfillment"] == "complete" and order["delivered"] == 2 and order["price"] == 39_200
     assert order["items"] == ["https://g.co/0", "https://g.co/1"]
-    assert order["id"] is None and order["order_group"] is None and order["total_price"] == order["price"]
+    assert order["id"] is None and order["price"] == 39_200
+    assert "order_group" not in order and "total_price" not in order
     assert again.status_code == 200 and again.json()["duplicate"] is True
     assert again.json()["order"]["id"] == order["id"]
     assert repo.get_user(RESELLER).balance == 60_800
@@ -306,6 +376,21 @@ def test_partner_api_matches_fatcat_buy_and_replay(api, repo, product):
     assert history[0]["status"] == "paid" and history[0]["items"] == order["items"]
     assert isinstance(history[0]["created_at"], int)
     assert client.get("/api/orders?limit=0", headers=headers).status_code == 400
+
+
+def test_partner_buy_requires_request_id(api, repo, product):
+    client, headers, _, _ = api
+    repo.adjust_balance(RESELLER, 100_000, "test", "admin")
+    before = repo.get_user(RESELLER).balance
+    for body in (
+        {"product_id": product, "quantity": 1},
+        {"product_id": product, "quantity": 1, "request_id": None},
+        {"product_id": product, "quantity": 1, "request_id": "  "},
+    ):
+        denied = client.post("/api/buy", json=body, headers=headers)
+        assert denied.status_code == 400
+        assert denied.json()["message"] == "request_id không hợp lệ."
+    assert repo.get_user(RESELLER).balance == before
 
 
 def test_sepay_webhook_credits_once_and_flags_unknown(api, repo):
@@ -1182,6 +1267,62 @@ def test_waiting_orders_released_in_order_within_wallet(fatcat, repo):
     assert repo.release_waiting() == []
 
 
+def test_partner_list_marks_short_delivery(fatcat, repo):
+    store, telegram, fake, products = fatcat
+    raw, _key = repo.issue_key(RESELLER, 0)
+    repo.adjust_balance(RESELLER, 500_000, "test", "admin")
+    client = TestClient(create_app(_settings(), repo, telegram, store.fulfiller, InlineExecutor()))
+    headers = {"X-API-Key": raw}
+    fake.results = [BuyResult(DELIVERED, ["only-one"], "DH9", 36_000, 200, "partial", 18_000)]
+    bought = client.post("/api/buy", json={"product_id": products[49].id, "quantity": 2, "request_id": "thieu"},
+                         headers=headers)
+    assert bought.status_code == 200 and bought.json()["order"]["fulfillment"] == "partial"
+    row = client.get("/api/orders", headers=headers).json()["orders"][0]
+    assert row["status"] == "partial" and row["fulfillment"] == "partial"
+    assert (row["delivered"], row["missing"], row["items"]) == (1, 1, ["only-one"])
+    assert row["refunded"] > 0
+
+
+def test_cached_wallet_follows_actual_charge_when_balance_read_fails(fatcat, repo):
+    store, _, fake, products = fatcat
+    repo.adjust_balance(BUYER, 900_000, "test", "admin")
+    assert repo.upstream_funds() == 500_000
+
+    def _down():
+        raise UpstreamError("timeout")
+
+    fake.balance = _down
+    fake.results = [BuyResult(DELIVERED, ["a"], "DH-SALE", 149_000, 200, "complete")]
+    sale = repo.buy(BUYER, products[34].id, 1, client_ref="sale")
+    store._fulfill_now(sale.id, BUYER, None)
+    assert repo.order_cost(sale.id) == 149_000
+    assert repo.upstream_funds() == 500_000 - 149_000  # catalog 151.900, FatCat trừ 149.000
+
+    fake.results = [BuyResult(DELIVERED, ["b"], "DH-HIGH", 160_000, 200, "complete")]
+    dear = repo.buy(BUYER, products[34].id, 1, client_ref="dear")
+    store._fulfill_now(dear.id, BUYER, None)
+    assert repo.upstream_funds() == 500_000 - 149_000 - 160_000
+
+    fake.results = [BuyResult(DELIVERED, ["only-one"], "DH-PART", 36_000, 200, "partial", 18_000)]
+    short = repo.buy(BUYER, products[49].id, 2, client_ref="short")
+    store._fulfill_now(short.id, BUYER, None)
+    assert repo.order_cost(short.id) == 18_000
+    assert repo.upstream_funds() == 500_000 - 149_000 - 160_000 - 18_000
+
+    fake.results = [BuyResult(REJECTED, status_code=400, message="hết hàng")]
+    refused = repo.buy(BUYER, products[34].id, 1, client_ref="nope")
+    assert repo.upstream_funds() == 500_000 - 149_000 - 160_000 - 18_000 - 151_900
+    store._fulfill_now(refused.id, BUYER, None)
+    assert repo.get_order(refused.id).status == "failed"
+    assert repo.upstream_funds() == 500_000 - 149_000 - 160_000 - 18_000
+
+
+def test_reconcile_ignores_older_read_when_marker_has_no_timezone(fatcat, repo):
+    import json
+    repo.set_state("funds_base", json.dumps({"balance": 500_000, "at": "2026-12-03T04:00:00"}))
+    assert repo.reconcile_funds(400_000, datetime(2026, 12, 3, 3, 0, tzinfo=timezone.utc)) is None
+
+
 def test_wallet_reserved_per_order_so_second_order_waits(fatcat, repo):
     store, telegram, fake, products = fatcat
     fake.funds = 30_000
@@ -1244,10 +1385,12 @@ def test_partner_order_id_is_the_fatcat_code(fatcat, repo):
     fake.results = [BuyResult(DELIVERED, ["acc-1"], "DH5FG3NW", 151_900, 200, "complete")]
     done = client.post("/api/buy", json=body, headers=headers)
     assert done.status_code == 200 and done.json()["duplicate"] is True
-    assert done.json()["order"]["id"] == done.json()["order"]["order_group"] == "DH5FG3NW"
+    assert done.json()["order"]["id"] == "DH5FG3NW"
+    assert "order_group" not in done.json()["order"]
     assert done.json()["order"]["items"] == ["acc-1"] and done.json()["order"]["fulfillment"] == "complete"
     listed = client.get("/api/orders", headers=headers).json()["orders"]
     assert listed[0]["id"] == "DH5FG3NW" and listed[0]["request_id"] == "don-1"
+    assert listed[0]["fulfillment"] == "complete" and listed[0]["delivered"] == 1 and listed[0]["missing"] == 0
 
     fake.results = [BuyResult(REJECTED, status_code=400, message="hết hàng")]
     refused = client.post("/api/buy", json={**body, "request_id": "don-2"}, headers=headers)
@@ -1302,6 +1445,17 @@ def test_qr_says_valid_5_minutes_and_expired_code_tells_customer(fatcat, repo):
 def test_warranty_decoded_from_product_name(name, expected):
     got = msg.warranty(name)
     assert (got is None) if expected is None else got.startswith(expected)
+
+
+def test_product_card_adds_fatcat_buy_note():
+    from store_bot.db import Product
+    claude = Product(16, "100$ API Claude 30D (FW)", "Redeem tại https://www.fableaiapi.com/docs", 48_265, True, 38)
+    card = msg.product_detail(claude, 0)
+    confirm = msg.confirm_buy(claude, 1, 0)
+    assert card.endswith(msg.BUY_NOTE) and confirm.endswith(msg.BUY_NOTE)
+    already = Product(3, "Chat GPT", "Lưu ý: Đọc kĩ mô tả trước khi dùng.", 1, True, 1)
+    assert msg.BUY_NOTE not in msg.product_detail(already, 0)
+    assert msg.BUY_NOTE not in msg.confirm_buy(already, 1, 0)
 
 
 def test_product_and_confirm_show_warranty(fatcat, repo):

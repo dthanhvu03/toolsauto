@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from store_bot.stars_ledger import SCHEMA as STARS_SCHEMA
-from store_bot.stars_ledger import finish_reconciliation, reconciliation_cost, vendor_hold
+from store_bot.stars_ledger import as_utc, finish_reconciliation, reconciliation_cost, vendor_hold
 
 logger = logging.getLogger("store_bot")
 
@@ -169,6 +169,8 @@ ADDED_COLUMNS = {
         "unit_cost": "INTEGER",  # giá vốn 1 món lúc bán (hàng FatCat); NULL = hàng tự nhập, không tính vốn
         # 1 = khách đã trả, ví FatCat của shop chưa đủ nhập: chưa gọi FatCat, chờ admin nạp ví rồi bot tự lấy hàng.
         "waiting_funds": "INTEGER NOT NULL DEFAULT 0",
+        # Số đang giữ trong cache upstream_balance cho đơn này. 0 = chưa giữ. Khác giá FatCat thực trừ thì chỉnh cache.
+        "funds_held": "INTEGER NOT NULL DEFAULT 0",
     },
     "topups": {
         # Thanh toán QR cho một đơn (mua thẳng không cần nạp ví trước): tiền vào là bot tự mua món này.
@@ -570,6 +572,7 @@ class StoreRepository:
             # Ví FatCat không đủ nhập: vẫn bán, nhưng giữ đơn chờ admin nạp ví — không gọi FatCat để khỏi bị 402
             # rồi hoàn tiền bắt khách mua lại (sự cố 04/11 đơn #2 #3).
             waiting = funds is not None and funds < product.cost * quantity
+            held = product.cost * quantity if funds is not None and not waiting else 0
             if product.max_quantity and quantity > product.max_quantity:
                 raise StoreError("bad_quantity", max=product.max_quantity)
             unit = unit_price(product.price, discount_bps)
@@ -588,10 +591,10 @@ class StoreRepository:
             order_id = int(conn.execute(
                 """INSERT INTO orders(user_id, product_id, product_name, quantity, unit_price, total, source,
                                       api_key_id, client_ref, created_at, status, upstream_request_id, updated_at,
-                                      unit_cost, waiting_funds)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                      unit_cost, waiting_funds, funds_held)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (user_id, product_id, product.name, quantity, unit, total, source, api_key_id, client_ref, now,
-                 "pending" if upstream else "done", request_id, now, product.cost, int(waiting)),
+                 "pending" if upstream else "done", request_id, now, product.cost, int(waiting), held),
             ).lastrowid)
             if not upstream:
                 item_ids = [row["id"] for row in conn.execute(
@@ -607,10 +610,10 @@ class StoreRepository:
                     (order_id, order_id),
                 )
             _move_money(conn, user_id, -total, "order", f"order:{order_id}", product.name)
-            if funds is not None and not waiting:
-                # Giữ chỗ trong ví FatCat để hai đơn cùng lúc không vượt số dư; lần đồng bộ sau ghi lại số thật.
+            if held:
+                # Giữ chỗ trong ví FatCat để hai đơn cùng lúc không vượt số dư; khi có giá thật thì chỉnh lại.
                 conn.execute("UPDATE state SET value = ? WHERE key = ?",
-                             (str(funds - product.cost * quantity), UPSTREAM_FUNDS_KEY))
+                             (str(funds - held), UPSTREAM_FUNDS_KEY))
             return _load_order(conn, order_id)
 
     # ---------- đơn lấy từ FatCat ----------
@@ -710,7 +713,10 @@ class StoreRepository:
                 if need > funds:
                     break  # giữ thứ tự: đơn trước chưa đủ thì đơn sau cũng chờ
                 funds -= need
-                conn.execute("UPDATE orders SET waiting_funds = 0, updated_at = ? WHERE id = ?", (utcnow(), row["id"]))
+                conn.execute(
+                    "UPDATE orders SET waiting_funds = 0, funds_held = ?, updated_at = ? WHERE id = ?",
+                    (need, utcnow(), row["id"]),
+                )
                 released.append(row["id"])
             if released:
                 conn.execute("UPDATE state SET value = ? WHERE key = ?", (str(funds), UPSTREAM_FUNDS_KEY))
@@ -777,9 +783,15 @@ class StoreRepository:
             refund = missing * row["unit_price"]
             status = "done" if not missing else ("partial" if items else "failed")
             unit_cost = row["unit_cost"]
+            held = int(row["funds_held"] or 0)
             net = _net_charge(charged, upstream_refunded, missing, len(items))
             if net is not None:
                 unit_cost = net // len(items)
+                if held:
+                    # Cache đang giữ giá catalog. Chênh với số FatCat thực trừ thì trả hoặc giữ thêm ngay,
+                    # không đợi lần đọc số dư sau (lần đó có thể lỗi mạng).
+                    _shift_upstream_cache(conn, held - net)
+                    held = 0
             elif charged is not None and items:
                 logger.warning(
                     "[Store] đơn %s giữ vốn ước tính %s: price=%s hoàn=%s giao=%s thiếu=%s",
@@ -788,8 +800,9 @@ class StoreRepository:
             if refund:
                 _move_money(conn, row["user_id"], refund, "refund", f"order:{order_id}", f"thiếu {missing} món")
             conn.execute(
-                "UPDATE orders SET status = ?, refunded = ?, upstream_order_id = ?, unit_cost = ?, updated_at = ? WHERE id = ?",
-                (status, refund, upstream_order_id, unit_cost, utcnow(), order_id),
+                """UPDATE orders SET status = ?, refunded = ?, upstream_order_id = ?, unit_cost = ?,
+                          funds_held = ?, updated_at = ? WHERE id = ?""",
+                (status, refund, upstream_order_id, unit_cost, held, utcnow(), order_id),
             )
             conn.execute(
                 "UPDATE products SET upstream_stock = MAX(COALESCE(upstream_stock, 0) - ?, 0) WHERE id = ?",
@@ -803,9 +816,13 @@ class StoreRepository:
             row = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
             if row["status"] != "pending":
                 return _load_order(conn, order_id), False
+            held = int(row["funds_held"] or 0)
+            if held:
+                # FatCat không trừ tiền: trả lại phần vừa giữ, kẻo đơn sau bị chặn oan đến lần đọc số dư.
+                _shift_upstream_cache(conn, held)
             _move_money(conn, row["user_id"], row["total"], "refund", f"order:{order_id}", note[:200])
             conn.execute(
-                "UPDATE orders SET status = 'failed', refunded = ?, note = ?, updated_at = ? WHERE id = ?",
+                "UPDATE orders SET status = 'failed', refunded = ?, funds_held = 0, note = ?, updated_at = ? WHERE id = ?",
                 (row["total"], note[:200], utcnow(), order_id),
             )
             return _load_order(conn, order_id), True
@@ -1276,7 +1293,12 @@ class StoreRepository:
                 save(balance)
                 finish_reconciliation(conn, snapshot_iso)
                 return None
-            if read_at < datetime.fromisoformat(base.get("snapshot_started_at", base["at"])):
+            marker = base.get("snapshot_started_at") or base.get("at")
+            try:
+                previous = as_utc(datetime.fromisoformat(marker)) if marker else None
+            except (TypeError, ValueError):
+                return None  # mốc hỏng: không ghi sổ vốn, cũng không làm chết lần đọc số dư
+            if previous is not None and as_utc(read_at) < previous:
                 return None  # số đọc cũ hơn mốc (tiến trình kia vừa đối chiếu)
             quiet_from = (read_at - timedelta(seconds=FUNDS_QUIET_SEC)).astimezone(timezone.utc).isoformat(
                 timespec="seconds")
@@ -1426,6 +1448,16 @@ def _net_charge(charged: int | None, upstream_refunded: int | None, missing: int
     if net is None or net < 0 or net % delivered != 0:
         return None
     return net
+
+
+def _shift_upstream_cache(conn: sqlite3.Connection, delta: int) -> None:
+    """Cộng (âm hoặc dương) vào cache ví FatCat. Chưa từng ghi số dư thì không tạo số mới."""
+    if not delta:
+        return
+    funds = _upstream_funds(conn)
+    if funds is None:
+        return
+    conn.execute("UPDATE state SET value = ? WHERE key = ?", (str(funds + delta), UPSTREAM_FUNDS_KEY))
 
 
 def _upstream_funds(conn: sqlite3.Connection) -> int | None:

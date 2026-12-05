@@ -503,6 +503,17 @@ def test_balance_get_started_before_charge_cannot_release_hold(env):
     assert env.ledger.get(row['payload'])['funds_reconciled']==1
 
 
+def test_naive_observed_at_does_not_crash_or_overwrite_a_newer_balance(env):
+    env.repo.set_state("upstream_balance", "10000")
+    env.repo.set_state("upstream_balance_observed_at", "2026-12-03T05:00:00")
+    older = datetime(2026, 12, 3, 4, 0, tzinfo=timezone.utc)
+    assert observe_vendor_balance(env.repo, 1, older) is False
+    assert env.repo.get_state("upstream_balance") == "10000"
+    newer = datetime(2026, 12, 3, 5, 1, tzinfo=timezone.utc)
+    assert observe_vendor_balance(env.repo, 9000, newer) is True
+    assert env.repo.get_state("upstream_balance") == "9000"
+
+
 def test_older_balance_get_does_not_overwrite_newer_observation(env):
     old=datetime.now(timezone.utc)-timedelta(seconds=1)
     fresh=datetime.now(timezone.utc)

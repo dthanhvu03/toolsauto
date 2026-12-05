@@ -209,6 +209,16 @@ def product_button(product: Product, restocking: bool = False) -> str:
     return f"{button_icon(product.name)}{product.name} · {vnd(product.price)} · {stock}"
 
 
+# FatCat gắn cuối thẻ món. Không ghi vào mô tả trong kho: lần đồng bộ sau ghi đè cột description.
+BUY_NOTE = "⚠️ Lưu ý: Đọc kĩ mô tả, chỉ mua khi bạn thật sự hiểu cách cài (có thể nhờ AI hướng dẫn)."
+
+
+def buy_note(description: str) -> str:
+    if "đọc kĩ mô tả" in (description or "").casefold():
+        return ""
+    return BUY_NOTE
+
+
 def product_detail(product: Product, balance: int, restocking: bool = False, closed: str | None = None) -> str:
     lines = [f"{icon(product.name)} <b>{esc(product.name)}</b>"]
     if product.description:
@@ -221,13 +231,16 @@ def product_detail(product: Product, balance: int, restocking: bool = False, clo
     lines.append(f"💼 Số dư của bạn: {vnd(balance)}")
     if closed:
         lines += ["", closed]
-        return "\n".join(lines)
-    if restocking:
+    elif restocking:
         lines += ["", RESTOCKING_NOTE]
-    if not product.stock:
-        lines += ["", "Hiện đã hết hàng. Theo dõi kênh để biết khi có hàng mới."]
-    else:
-        lines += ["", "Bấm số lượng bên dưới hoặc gõ số lượng muốn mua:"]
+    if not closed:
+        if not product.stock:
+            lines += ["", "Hiện đã hết hàng. Theo dõi kênh để biết khi có hàng mới."]
+        else:
+            lines += ["", "Bấm số lượng bên dưới hoặc gõ số lượng muốn mua:"]
+    note = buy_note(product.description)
+    if note:
+        lines += ["", note]
     return "\n".join(lines)
 
 
@@ -253,6 +266,7 @@ def confirm_buy(product: Product, quantity: int, balance: int, restocking: bool 
         f"Tổng: <b>{vnd(total)}</b>\n"
         f"{guarantee_line}\n{tail}"
         + (f"\n\n{RESTOCKING_NOTE}" if restocking else "")
+        + (f"\n\n{note}" if (note := buy_note(product.description)) else "")
     )
 
 
@@ -1062,8 +1076,9 @@ def key_granted(key: ApiKey, raw: str, api_url: str) -> str:
         f"<code>{esc(raw)}</code>\n\n"
         "⚠️ Gửi ngay cho họ và lưu lại: bot không lưu khóa thô nên sau này không xem lại được, "
         "mất thì phải cấp lại khóa mới.\n\n"
-        f"Địa chỉ API: {url}\n\n"
-        "Mỗi lệnh mua (POST /api/v1/orders) phải kèm <code>request_id</code> riêng; gọi lại cùng request_id "
+        f"Địa chỉ API: {url}\n"
+        "Mở địa chỉ đó trên trình duyệt để xem hướng dẫn gọi.\n\n"
+        "Mỗi lệnh mua (POST /api/v1/orders và POST /api/buy) phải kèm <code>request_id</code> riêng; gọi lại cùng request_id "
         "thì nhận lại đơn cũ, không trừ tiền lần hai.\n\n"
         f"Khóa bán được ngay mọi sản phẩm đang bán, giảm {percent(key.discount_bps)}. "
         "Muốn chặn họ bán sản phẩm nào thì vào 📦 Sản phẩm được bán tích chặn."
