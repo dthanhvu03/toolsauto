@@ -126,7 +126,7 @@ class DatabaseService:
             if is_select and result.returns_rows:
                 cols = list(result.keys())
                 rows = [dict(zip(cols, row)) for row in result.fetchmany(500)]
-                db.commit()
+                db.rollback()  # read-only path never commits
                 return {"status": "success", "columns": cols, "rows": rows}
             else:
                 affected = result.rowcount

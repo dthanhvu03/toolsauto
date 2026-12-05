@@ -19,6 +19,36 @@ DANGEROUS_STATEMENTS = {
     "grant", "revoke", "analyze", "vacuum",
 }
 
+# Data-modifying nodes that can hide inside a SELECT (e.g. `WITH x AS (DELETE ... RETURNING *) SELECT ...`).
+_NESTED_WRITE_NODES = (
+    (exp.Delete, "delete"),
+    (exp.Update, "update"),
+    (exp.Insert, "insert"),
+    (exp.Merge, "update"),
+)
+
+# Server-side functions that read files, run commands, change settings or kill sessions.
+BLOCKED_FUNCTIONS = {
+    "pg_read_file", "pg_read_binary_file", "pg_ls_dir", "pg_stat_file",
+    "lo_import", "lo_export", "lo_get", "lo_put", "lo_from_bytea",
+    "dblink", "dblink_exec", "dblink_connect",
+    "pg_terminate_backend", "pg_cancel_backend", "pg_reload_conf",
+    "pg_rotate_logfile", "set_config", "pg_sleep",
+    "query_to_xml", "query_to_xml_and_xmlschema",
+}
+
+
+def _function_names(stmt) -> set:
+    names = set()
+    for node in stmt.find_all(exp.Func):
+        if isinstance(node, exp.Anonymous):
+            name = node.name
+        else:
+            name = node.sql_name()
+        if name:
+            names.add(name.lower())
+    return names
+
 
 def analyze_sql(raw_sql: str) -> Tuple[SQLRiskLevel, str, List[str], str]:
     """
@@ -50,8 +80,22 @@ def analyze_sql(raw_sql: str) -> Tuple[SQLRiskLevel, str, List[str], str]:
         if t.name
     })
 
+    blocked = sorted(_function_names(stmt) & BLOCKED_FUNCTIONS)
+    if blocked:
+        raise ValueError(f"Hàm không được phép qua SQL console: {', '.join(blocked)}")
+
     if stmt_type in DANGEROUS_STATEMENTS:
         return SQLRiskLevel.DANGEROUS, normalized_sql, tables, stmt_type
+
+    # `SELECT ... INTO new_table` creates a table — treat like CREATE.
+    if stmt.find(exp.Into) is not None:
+        return SQLRiskLevel.DANGEROUS, normalized_sql, tables, "create"
+
+    # A write hidden in a CTE/subquery makes the whole statement a write.
+    if stmt_type == "select":
+        for node_type, write_type in _NESTED_WRITE_NODES:
+            if stmt.find(node_type) is not None:
+                return SQLRiskLevel.MODERATE, normalized_sql, tables, write_type
 
     if stmt_type in MODERATE_STATEMENTS:
         return SQLRiskLevel.MODERATE, normalized_sql, tables, stmt_type

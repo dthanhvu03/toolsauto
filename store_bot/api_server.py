@@ -394,7 +394,15 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             return {"success": True}
         amount = int(payload.get("transferAmount") or 0)
         content = str(payload.get("content") or payload.get("description") or "")
-        bank_ref = f"sepay:{payload.get('id')}"
+        transfer_id = str(payload.get("id") or "").strip()
+        if not transfer_id:
+            # Without SePay's id every such transfer would share "sepay:None" and later ones would be dropped
+            # silently as duplicates — never auto-credit; the admin handles it by hand.
+            if amount > 0:
+                logger.warning("[Store] SePay: giao dịch thiếu id, %s đ — chuyển admin xử lý tay", amount)
+                background.submit(notifier.notify_admins, msg.admin_unmatched_transfer(amount, content))
+            return {"success": True}
+        bank_ref = f"sepay:{transfer_id}"
         if amount <= 0 or repo.bank_ref_seen(bank_ref):
             return {"success": True}
         topup = repo.find_topup_in_text(content)

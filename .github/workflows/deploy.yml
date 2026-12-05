@@ -7,6 +7,9 @@ on:
       - develop
     paths:
       - 'app/**'
+      - 'cashback_bot/**'
+      - 'store_bot/**'
+      - 'xe_tet/**'
       - 'tests/**'
       - 'workers/**'
       - 'scripts/**'
@@ -66,9 +69,8 @@ jobs:
     #
     # Bat lai khi quay lai VPS: dat repo variable DEPLOY_ENABLED=true
     #   gh variable set DEPLOY_ENABLED --body true
-    # Nho truoc khi bat: deploy chay `git reset --hard origin/main`, se xoa 4 commit
-    # chi co tren `develop` (lan deploy cuoi 2026-05-05), trong do co
-    # "fix: resolve worker crashes, imports, and playwright dev/shm issues".
+    # Deploy chi fast-forward (git merge --ff-only) va dung lai neu server co
+    # sua doi/commit rieng — khong con `git reset --hard` xoa commit tren server.
     if: vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -111,9 +113,17 @@ jobs:
               cp "$DB_SOURCE" "$BACKUP_DIR/auto_publisher_$(date +%Y%m%d_%H%M%S).db" || true
             fi
 
-            # Fetch latest changes and reset
+            # Fetch latest changes. Fast-forward only: never discard local commits or edits on the server
+            # (reset --hard used to wipe develop-only commits and untracked runtime files).
             git fetch origin
-            git reset --hard "origin/${{ github.ref_name }}"
+            if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+              echo "Server working tree has local changes — refusing to deploy over them." >&2
+              exit 1
+            fi
+            git merge --ff-only "origin/${{ github.ref_name }}" || {
+              echo "Server branch diverged from origin/${{ github.ref_name }} — resolve by hand." >&2
+              exit 1
+            }
             
             # --- MIGRATION: KHỚP HẠ TẦNG LƯU TRỮ (Task-003) ---
             echo "=== Tự động chuyển dời & dọn dẹp cấu trúc Storage ==="

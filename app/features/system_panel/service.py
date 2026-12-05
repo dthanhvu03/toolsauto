@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Request, Form
 from fastapi.responses import HTMLResponse, FileResponse
+import html
 import subprocess
 import os
 import json
@@ -225,6 +226,13 @@ def _format_ts(ts: float, fmt: str = "%H:%M %d/%m") -> str:
     return datetime.fromtimestamp(ts, tz=_safe_tz()).strftime(fmt)
 
 
+SCREENSHOT_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+
+
+def _screenshot_roots() -> list[Path]:
+    return [Path(LOGS_DIR).resolve(), Path(DEBUG_STEPS_DIR).resolve(), Path(DATA_DIR).resolve()]
+
+
 def _get_screenshots():
     """
     Thu thập screenshot debug/bot.
@@ -236,7 +244,7 @@ def _get_screenshots():
         Path(DEBUG_STEPS_DIR),
         Path(DATA_DIR),  # debug_comment_*.png legacy
     ]
-    exts = {".png", ".jpg", ".jpeg", ".webp"}
+    exts = SCREENSHOT_EXTS
     skip_dir_names = {
         "venv", ".venv", "node_modules", ".git", "profiles",
         "Cache", "Cache_Data", "__pycache__", "backups",
@@ -506,6 +514,10 @@ def serve_screenshot(path: str):
         abs_path.relative_to(root)
     except (OSError, ValueError):
         return HTMLResponse("Forbidden", status_code=403)
+    # Only debug images from the screenshot folders — never .env, cookies, DBs or source.
+    in_shot_root = any(abs_path.is_relative_to(r) for r in _screenshot_roots())
+    if not in_shot_root or abs_path.suffix.lower() not in SCREENSHOT_EXTS:
+        return HTMLResponse("Forbidden", status_code=403)
     if not abs_path.exists() or not abs_path.is_file():
         return HTMLResponse("Not found", status_code=404)
     return FileResponse(str(abs_path))
@@ -553,12 +565,12 @@ def cmd_pm2_action(request: Request, action: str = Form(...), name: str = Form(.
     """Unified PM2 action endpoint — returns HTMX row fragment for OOB swap."""
     if name not in PM2_SAFE_NAMES:
         return HTMLResponse(
-            f"<tr><td colspan='7' class='py-2 text-red-500 text-sm'>Unknown process: {name}</td></tr>",
+            f"<tr><td colspan='7' class='py-2 text-red-500 text-sm'>Unknown process: {html.escape(name)}</td></tr>",
             status_code=400,
         )
     if action not in ("start", "stop", "restart"):
         return HTMLResponse(
-            f"<tr><td colspan='7' class='py-2 text-red-500 text-sm'>Invalid action: {action}</td></tr>",
+            f"<tr><td colspan='7' class='py-2 text-red-500 text-sm'>Invalid action: {html.escape(action)}</td></tr>",
             status_code=400,
         )
 

@@ -80,6 +80,17 @@ module.exports = {
       env: { PYTHONUNBUFFERED: "1", PYTHONPATH: "." },
     },
     {
+      // Ban sao luu SQLite cua store_bot va Threads Growth (cashback tu backup trong bot).
+      name: "Bot_DB_Backup",
+      script: "scripts/backup_bot_dbs.py",
+      args: "--keep 14",
+      interpreter: VENV_PYTHON,
+      cwd: PROJECT_ROOT,
+      autorestart: false,
+      cron_restart: "15 3 * * *",
+      env: { PYTHONUNBUFFERED: "1", PYTHONPATH: "." },
+    },
+    {
       name: "9Router_Gateway",
       script: ROUTER_SERVER,
       interpreter: ROUTER_NODE,

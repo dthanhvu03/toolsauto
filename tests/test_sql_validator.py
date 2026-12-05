@@ -38,3 +38,37 @@ def test_multi_statement_denied():
 def test_empty_denied():
     with pytest.raises(ValueError, match="trống"):
         analyze_sql("   ")
+
+
+@pytest.mark.parametrize("sql, stmt", [
+    ("WITH x AS (DELETE FROM jobs RETURNING *) SELECT * FROM x", "delete"),
+    ("WITH x AS (UPDATE jobs SET status = 'DONE' RETURNING id) SELECT id FROM x", "update"),
+    ("WITH x AS (INSERT INTO jobs (id) VALUES (1) RETURNING id) SELECT id FROM x", "insert"),
+])
+def test_write_hidden_in_cte_is_moderate(sql, stmt):
+    risk, _, tables, kind = analyze_sql(sql)
+    assert risk == SQLRiskLevel.MODERATE
+    assert kind == stmt
+    assert "jobs" in tables
+
+
+def test_select_into_is_dangerous():
+    risk, _, _, kind = analyze_sql("SELECT * INTO jobs_copy FROM jobs")
+    assert risk == SQLRiskLevel.DANGEROUS
+    assert kind == "create"
+
+
+@pytest.mark.parametrize("sql", [
+    "SELECT pg_read_file('/etc/passwd')",
+    "SELECT * FROM pg_ls_dir('.')",
+    "SELECT pg_terminate_backend(123)",
+    "SELECT set_config('role', 'postgres', false)",
+])
+def test_dangerous_functions_rejected(sql):
+    with pytest.raises(ValueError, match="Hàm không được phép"):
+        analyze_sql(sql)
+
+
+def test_plain_cte_select_stays_safe():
+    risk, _, _, kind = analyze_sql("WITH a AS (SELECT id FROM jobs) SELECT count(*) FROM a")
+    assert (risk, kind) == (SQLRiskLevel.SAFE, "select")

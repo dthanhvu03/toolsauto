@@ -15,7 +15,9 @@ Hai bức tường, cùng một lý do: **test không được chạm vào thế
    ``save_cookies()`` đường dẫn mặc định, ghi ``my_secret_token`` đè cookie Affiliate thật
    của Owner, bot báo ``30001 no login``.
 """
+import ipaddress
 import os
+import socket
 import tempfile
 
 import pytest
@@ -24,6 +26,62 @@ os.environ.setdefault("LOG_DIR", tempfile.mkdtemp(prefix="toolsauto-test-logs-")
 # `load_dotenv(override=False)` ⇒ đặt trước là .env không đè được.
 os.environ["TELEGRAM_BOT_TOKEN"] = ""
 os.environ["TELEGRAM_CHAT_ID"] = ""
+
+
+# 4. Mạng ra ngoài bị chặn ở tầng socket — test Buffer từng gọi API thật bằng key trong .env, đốt suất
+#    của Owner. Chỉ cho loopback (Postgres/TestClient local) và unix socket. Test cần mạng thật:
+#    đánh dấu `@pytest.mark.live` VÀ đặt RUN_LIVE_TESTS=1, không thì bị skip.
+_REAL_CONNECT = socket.socket.connect
+_REAL_CONNECT_EX = socket.socket.connect_ex
+_NETWORK_ALLOWED = False
+
+
+def _is_local(address) -> bool:
+    if not isinstance(address, tuple) or not address:
+        return True  # AF_UNIX path
+    host = str(address[0]).split("%")[0]
+    if host in ("localhost", ""):
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _check(address) -> None:
+    if not _NETWORK_ALLOWED and not _is_local(address):
+        raise RuntimeError(
+            f"Test đang gọi mạng THẬT tới {address!r} — mock lại, hoặc đánh dấu @pytest.mark.live."
+        )
+
+
+def _guarded_connect(self, address):
+    _check(address)
+    return _REAL_CONNECT(self, address)
+
+
+def _guarded_connect_ex(self, address):
+    _check(address)
+    return _REAL_CONNECT_EX(self, address)
+
+
+socket.socket.connect = _guarded_connect
+socket.socket.connect_ex = _guarded_connect_ex
+
+
+@pytest.fixture(autouse=True)
+def _chan_mang_that(request):
+    global _NETWORK_ALLOWED
+    if request.node.get_closest_marker("live") is None:
+        yield
+        return
+    if os.environ.get("RUN_LIVE_TESTS") != "1":
+        pytest.skip("test gọi mạng thật — đặt RUN_LIVE_TESTS=1 để chạy")
+    _NETWORK_ALLOWED = True
+    try:
+        yield
+    finally:
+        _NETWORK_ALLOWED = False
 
 
 @pytest.fixture(autouse=True)

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import ipaddress
+import socket
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
@@ -13,6 +16,22 @@ from app.core import settings as runtime_settings
 from app.platform.settings_api.mapper import build_values_payload, list_field_metas, section_slug
 
 router = APIRouter(prefix="/api/settings", tags=["settings-api"])
+
+
+def _public_http_url_error(url: str) -> str | None:
+    """Reason the connection test must not fetch this URL, or None when it is a public http(s) host."""
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return "URL phải là http:// hoặc https:// có tên miền"
+    try:
+        infos = socket.getaddrinfo(parts.hostname, parts.port or (443 if parts.scheme == "https" else 80))
+    except OSError:
+        return "Không phân giải được tên miền"
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0])
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+            return "Không cho phép kiểm tra địa chỉ nội bộ"
+    return None
 
 
 @router.get("/metadata")
@@ -99,6 +118,9 @@ def test_settings_connection(test_id: str, body: dict[str, Any] | None = None):
         if not base:
             return {"ok": False, "message": "TIKWM_API_BASE is empty"}
         url = base + "/"
+        blocked = _public_http_url_error(url)
+        if blocked:
+            return {"ok": False, "message": blocked}
         t0 = time.perf_counter()
         try:
             req = urllib.request.Request(

@@ -15,6 +15,7 @@ from app.core.database.models import Base
 from app.main import app
 import app.features.buffer.cluster_router as cluster_router_mod
 from app.features.buffer.manager import get_buffer_manager, reset_buffer_manager
+from tests.auth_helpers import login
 
 
 @pytest.fixture
@@ -35,7 +36,7 @@ def isolated_env():
     cluster_router_mod.reset_cluster_cache()
 
     with TestClient(app, raise_server_exceptions=False) as c:
-        yield c
+        yield login(c)
 
     cluster_router_mod.SessionLocal = orig_session_local
     reset_buffer_manager()

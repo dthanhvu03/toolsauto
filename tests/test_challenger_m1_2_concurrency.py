@@ -27,6 +27,7 @@ from app.core.database.models import Base, Job
 from app.main import app
 import app.features.buffer.cluster_router as cluster_router_mod
 from app.features.buffer.manager import reset_buffer_manager
+from tests.auth_helpers import login
 
 
 # ============================================================================
@@ -88,7 +89,7 @@ def client_with_wal(temp_wal_db):
     cluster_router_mod.reset_cluster_cache()
 
     with TestClient(app) as c:
-        yield c, session_factory, db_path
+        yield login(c), session_factory, db_path
 
     reset_buffer_manager()
     cluster_router_mod.reset_cluster_cache()
@@ -457,6 +458,7 @@ def test_cooldown_reentry_when_buffer_still_returns_429(client_with_wal):
     err_429 = BufferError("Buffer HTTP 429: Vui lòng thử lại sau 180s.", status_code=429, retry_after=180)
 
     with patch("time.time", return_value=now_ts):
+        login(client)  # session token must be signed in the same (patched) clock, or it reads as "from the future"
         with patch("app.features.buffer.client.BufferClient.organizations", side_effect=err_429):
             resp = client.get("/api/buffer/cluster-status")
             assert resp.status_code == 200

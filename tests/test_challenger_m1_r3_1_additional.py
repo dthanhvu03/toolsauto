@@ -17,6 +17,7 @@ from app.constants import JobStatus
 from app.main import app
 import app.features.buffer.cluster_router as cluster_router_mod
 from app.features.buffer.manager import get_buffer_manager, reset_buffer_manager
+from tests.auth_helpers import login
 
 
 @pytest.fixture
@@ -37,7 +38,7 @@ def isolated_client():
     cluster_router_mod.reset_cluster_cache()
 
     with TestClient(app, raise_server_exceptions=False) as c:
-        yield c, session_factory
+        yield login(c), session_factory
 
     cluster_router_mod.SessionLocal = orig_session_local
     reset_buffer_manager()

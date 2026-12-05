@@ -119,9 +119,7 @@ async def cookie_auth_middleware(request: Request, call_next):
         "/static",
         "/login",
         "/favicon.ico",
-        "/buffer-media/",
-        "/buffer-cluster",
-        "/api/buffer",
+        "/buffer-media/",  # signed per-file URL (buffer/router.py) — Buffer servers fetch it without a session
         "/manifest.json",
         "/sw.js",
     )

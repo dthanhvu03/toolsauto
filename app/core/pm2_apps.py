@@ -16,6 +16,7 @@ PM2_SAFE_NAMES: frozenset[str] = frozenset({
     "Studio_Light",
     "VieNeu_TTS",
     "DB_Backup",
+    "Bot_DB_Backup",  # PLAN-203 sao lưu SQLite store + Threads Growth
     "shopee-mcp",
 })
 
@@ -30,6 +31,7 @@ PM2_LOG_MAP: dict[str, dict[str, str]] = {
     "9Router_Gateway": {"out": "9Router-Gateway-out.log", "error": "9Router-Gateway-error.log"},
     "shopee-mcp": {"out": "shopee-mcp-out.log", "error": "shopee-mcp-error.log"},
     "DB_Backup": {"out": "DB-Backup-out.log", "error": "DB-Backup-error.log"},
+    "Bot_DB_Backup": {"out": "Bot-DB-Backup-out.log", "error": "Bot-DB-Backup-error.log"},
 }
 
 
@@ -52,6 +54,8 @@ APP_INFO: dict[str, dict] = {
                        "if_stopped": "Không quét / reply nữa; bài đã duyệt nằm chờ tới khi bật lại", "can_stop": True},
     "DB_Backup": {"label": "Sao lưu DB", "role": "3 giờ sáng tự sao lưu Postgres (giữ 14 bản) rồi dừng",
                   "if_stopped": "«Đã dừng» là bình thường; bấm Bật = sao lưu ngay một bản", "can_stop": True},
+    "Bot_DB_Backup": {"label": "Sao lưu DB bot", "role": "3:15 sáng sao lưu SQLite shop + Threads Growth (giữ 14 bản)",
+                      "if_stopped": "«Đã dừng» là bình thường; bấm Bật = sao lưu ngay một bản", "can_stop": True},
 }
 
 

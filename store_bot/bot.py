@@ -1643,8 +1643,32 @@ def run_background(bot: StoreBot, stop: threading.Event) -> None:
         stop.wait(RETRY_EVERY_SEC)
 
 
+# A payment update that keeps failing is parked after this many tries so it cannot block every other customer.
+FINANCIAL_UPDATE_MAX_ATTEMPTS = 5
+
+
+def park_failed_update(bot: StoreBot, repo: StoreRepository, update: dict) -> None:
+    """Save the raw update for manual handling and tell the admins. Never raises."""
+    update_id = update.get("update_id")
+    try:
+        repo.set_state(f"dead_update:{update_id}", json.dumps(update, ensure_ascii=False))
+    except Exception:
+        logger.exception("[Store] không lưu được update %s vào dead_update", update_id)
+    message = update.get("message") or {}
+    sender = (message.get("from") or (update.get("pre_checkout_query") or {}).get("from") or {}).get("id")
+    try:
+        bot.notify_admins(
+            "⚠️ Update thanh toán <b>{}</b> (khách <code>{}</code>) lỗi {} lần liền — đã bỏ qua để bot chạy tiếp.\n"
+            "Bản gốc lưu ở state <code>dead_update:{}</code>, cần xử lý tay.".format(
+                update_id, sender, FINANCIAL_UPDATE_MAX_ATTEMPTS, update_id)
+        )
+    except Exception:
+        logger.exception("[Store] không báo được admin về update %s", update_id)
+
+
 def run_forever(bot: StoreBot, repo: StoreRepository, telegram: TelegramApi) -> None:
     offset = int(repo.get_state("tg_offset") or 0)
+    failures: dict[int, int] = {}
     while True:
         try:
             updates = telegram.get_updates(offset)
@@ -1660,9 +1684,16 @@ def run_forever(bot: StoreBot, repo: StoreRepository, telegram: TelegramApi) -> 
                 # Mua hàng là một giao dịch DB: lỗi giữa chừng không mất tiền; khách xem lại ở 🧾 Đơn hàng.
                 logger.exception("[Store] xử lý update %s lỗi", update.get("update_id"))
                 if financial_update(update):
-                    # Do not acknowledge this or higher updates until financial persistence succeeds.
-                    time.sleep(1)
-                    break
+                    update_id = int(update.get("update_id", 0))
+                    failures[update_id] = failures.get(update_id, 0) + 1
+                    if failures[update_id] < FINANCIAL_UPDATE_MAX_ATTEMPTS:
+                        # Do not acknowledge this or higher updates until financial persistence succeeds.
+                        time.sleep(1)
+                        break
+                    logger.error("[Store] update thanh toán %s lỗi %s lần — chuyển dead_update",
+                                 update_id, failures[update_id])
+                    park_failed_update(bot, repo, update)
+                    failures.pop(update_id, None)
             repo.set_state("tg_offset", str(next_offset))
             offset = next_offset
 

@@ -408,6 +408,62 @@ def test_sepay_webhook_credits_once_and_flags_unknown(api, repo):
     assert repo.get_user(BUYER).balance == 100_000
 
 
+def test_sepay_webhook_without_id_is_never_auto_credited(api, repo):
+    """Thiếu id: mọi giao dịch như thế từng chung bank_ref "sepay:None" → giao dịch sau bị coi là trùng, mất tiền."""
+    client, _, _, telegram = api
+    auth = {"Authorization": "Apikey sepay-secret"}
+    for _ in range(2):
+        topup = repo.create_topup(BUYER, 50_000)
+        hook = {"transferType": "in", "transferAmount": 50_000, "content": topup.code}
+        assert client.post("/webhooks/sepay", json=hook, headers=auth).json() == {"success": True}
+    assert repo.get_user(BUYER).balance == 0
+    assert sum("không khớp" in html for html in telegram.texts_to(ADMIN)) == 2
+
+
+class _StopLoop(Exception):
+    pass
+
+
+def test_failing_payment_update_is_parked_and_loop_moves_on(repo, monkeypatch):
+    import store_bot.bot as store_bot_module
+
+    monkeypatch.setattr(store_bot_module.time, "sleep", lambda _s: None)
+    paid = {"update_id": 500, "message": {"chat": {"id": BUYER}, "from": {"id": BUYER},
+                                          "successful_payment": {"invoice_payload": "x"}}}
+    normal = _private(BUYER, "/start")
+    normal["update_id"] = 501
+    handled = []
+
+    class Bot:
+        def __init__(self):
+            self.alerts = []
+
+        def handle_update(self, update):
+            if update["update_id"] == 500:
+                raise RuntimeError("ledger broken")
+            handled.append(update["update_id"])
+
+        def notify_admins(self, html, *a, **k):
+            self.alerts.append(html)
+
+    class Tg:
+        calls = 0
+
+        def get_updates(self, offset):
+            self.calls += 1
+            if self.calls > store_bot_module.FINANCIAL_UPDATE_MAX_ATTEMPTS + 2:
+                raise _StopLoop
+            return [u for u in (paid, normal) if u["update_id"] >= offset]
+
+    fake = Bot()
+    with pytest.raises(_StopLoop):
+        store_bot_module.run_forever(fake, repo, Tg())
+    assert handled == [501]  # the customer after the broken payment is served
+    assert repo.get_state("tg_offset") == "502"
+    assert '"update_id": 500' in repo.get_state("dead_update:500")
+    assert len(fake.alerts) == 1 and "dead_update:500" in fake.alerts[0]
+
+
 # ---------- luồng Telegram ----------
 
 @pytest.fixture

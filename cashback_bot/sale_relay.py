@@ -29,6 +29,7 @@ import requests
 from cashback_bot.db import TrackingRepository, enqueue_event
 from cashback_bot.messages import fit_html
 from cashback_bot.money import format_vnd
+from cashback_bot.redact import error_brief
 from cashback_bot.telegram_api import TelegramApi
 
 logger = logging.getLogger("cashback_bot")
@@ -664,7 +665,7 @@ def send_to_channel(
                 if resp.status_code == 200 and resp.json().get("ok"):
                     return True
             except Exception as exc:
-                logger.debug("[SaleRelay] sendPhoto error: %s, fallback to text", exc)
+                logger.debug("[SaleRelay] sendPhoto error: %s, fallback to text", error_brief(exc))
 
     # Fallback gửi tin nhắn chữ
     try:
@@ -734,7 +735,7 @@ def tick(repo: TrackingRepository, telegram: TelegramApi, affiliate_id: str | No
         try:
             run_once(repo, telegram, affiliate_id)
         except Exception as exc:
-            logger.warning("[SaleRelay] tick unexpected error: %s", exc)
+            logger.warning("[SaleRelay] tick unexpected error: %s", error_brief(exc))
         finally:
             _running.release()
 

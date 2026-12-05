@@ -18,6 +18,7 @@ from app.core.database.models import Base
 from app.main import app
 import app.features.buffer.cluster_router as cluster_router_mod
 from app.features.buffer.manager import reset_buffer_manager
+from tests.auth_helpers import login
 
 
 @pytest.fixture
@@ -57,7 +58,7 @@ def client(file_db):
     cluster_router_mod.reset_cluster_cache()
 
     with TestClient(app, raise_server_exceptions=False) as c:
-        yield c
+        yield login(c)
 
     reset_buffer_manager()
     cluster_router_mod.reset_cluster_cache()
@@ -251,5 +252,7 @@ def test_header_injection_and_xss_immunity(client):
     res_sw = client.get("/sw.js", headers=malicious_headers)
     assert res_sw.status_code == 200
 
+    # A forged Cookie header replaces the session: since PLAN-203 the API answers 401, without reflecting input.
     res_status = client.get("/api/buffer/cluster-status", headers=malicious_headers)
-    assert res_status.status_code == 200
+    assert res_status.status_code == 401
+    assert "<script>" not in res_status.text and "onload" not in res_status.text

@@ -8,8 +8,9 @@ import re
 import html
 from starlette.testclient import TestClient
 from app.main import app
+from tests.auth_helpers import login
 
-client = TestClient(app)
+client = login(TestClient(app))
 
 class TestPWAEndpointsAdversarial:
     """Stress-test PWA Manifest and Service Worker routes & contracts."""

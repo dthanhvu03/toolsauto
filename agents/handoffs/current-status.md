@@ -1,3 +1,30 @@
+## Session 2026-12-05 (3) — PLAN-203 restart verified, archived
+
+Owner restarted Web_Dashboard + store-bot/store-api/cashback-bot/cashback-zalo at 11:13 UTC; all up, no errors. Live: buffer API/screenshot unauthenticated 401, screenshot .env/cookies with session 403, buffer API with session 200, /health 200. Threads_Growth not touched. PLAN-203 → agents/plans/archive. Next (owner decisions, not started): Google sign-out all sessions; git history purge; pm2-logrotate + memory caps; cashback-offsite.timer install; large refactors after the PLAN-201 pilot (ends 06/12 23:49 VN). Nothing committed yet.
+
+## Session 2026-12-05 (2) — PLAN-203 security fixes executed (owner direct request)
+
+Owner: "vá hết toàn bộ lỗi đang có mà em audit ra". Executed PLAN-203 scope 1–13 (see plan table): buffer API behind login, screenshot only debug images, SQL console AST write/func checks + SELECT rollback, login 5/15min lock, settings test SSRF guard, pm2 name escape, store payment dead-letter (`dead_update:<id>` + admin alert), SePay no-id → admin, sale_relay `error_brief`, `scripts/backup_bot_dbs.py` + PM2 `Bot_DB_Backup` 03:15 (first backups taken, pm2 save), `.gitignore *.sqlite*`, test socket guard + `live` marker, deploy ff-only + bot CI paths.
+
+Proof in PLAN-203 Verification: new 30 tests pass; per-file suite with guard vs HEAD worktree → identical pre-existing failures, none new; 0 guard trips. NOT restarted: Web_Dashboard, store bot/API, cashback bot — owner restarts (fixes inactive until then). No commit (branch cursor/store-fatcat-actual-cost also holds others' uncommitted settings.py, store_bot/messages.py — not mine).
+
+Deferred, need owner decision: git history purge (cookies 427ea22 + mp4s, force-push), Google sign-out all sessions, god-file/shared-package/config refactors, pm2-logrotate + memory caps, install cashback-offsite.timer, revocable sessions. PLAN-203 stays In Progress until restart verified.
+
+## Session 2026-12-05 — Claude Code read-only review: cấu trúc / bảo mật / rò rỉ / quản trị
+
+Owner yêu cầu review repo. Chỉ đọc; không sửa source/config/DB, không restart, không gọi mạng. Kết quả đã báo owner trong chat; các mục cần sửa là backend → chờ Anti lập PLAN.
+
+Ưu tiên cao (đã kiểm chứng trong code):
+1. app/main.py:123-124 để public `/api/buffer*` + `/buffer-cluster`; Web_Dashboard bind 0.0.0.0:8000 (Tailscale/LAN/host Windows chạm được; cloudflared chỉ mở 8091). ping-key/cluster-status gọi Buffer thật → đốt suất, lộ email/caption.
+2. Lịch sử git (427ea22, 13/03) chứa gemini_cookies.json (SID/__Secure-3PSID) + 190 file Chrome profile (Cookies DB), đã push origin → owner nên đăng xuất mọi phiên tài khoản Google đó.
+3. Backup tự động chỉ có cashback; store.sqlite + threads_growth.sqlite không có.
+4. system_panel/service.py:495 serve_screenshot cho đọc mọi file trong repo (kể cả .env) với phiên admin.
+5. SQL console read-only bypass bằng `WITH ... DELETE ... RETURNING` (db_admin/sql_validator.py).
+Trung bình: store_bot/bot.py:1670 update thanh toán lỗi chặn vòng poll vô hạn; *.sqlite trong reports/ chưa gitignore; login không rate-limit, cookie Secure phụ thuộc scheme; sale_relay.py:657 log exception có thể chứa URL token; test Buffer gọi API thật (không chặn socket chung); PM2 không logrotate; import chéo app↔bots ngoài .importlinter; 227 chỗ đọc os.environ trực tiếp; .git 2.4G (mp4 cũ).
+Ổn: tiền dùng int, ví ledger + BEGIN IMMEDIATE + idempotency, admin check theo user id, lọc owner chống IDOR, webhook SePay so key constant-time.
+
+Next: Anti lập PLAN sửa theo thứ tự 1→5 (backend, Codex execute). Không có PLAN/TASK nào được tạo/đổi trong phiên này.
+
 ## Session 2026-12-01T12:41:27.396514+07:00 — Interrupted reply-voice repair final verification/report completed
 
 Recovered linked chat after turn-limit failure; source repair/shadow/reload already complete. No additional source/test/config/model/browser/process/public-send/productionDB changes by this continuation. Fresh40/40releasehashesmatch; independentread-onlyCodexreviewnoblocker,notAnti/Claude signoff. Actualsavedwide1,235pass/3explicitlydeselected/0sockets; initial1,218pass/3fail are unchanged SimpleNamespace fixtures newly incompatible with the new helper/generation contract, NOTprovenpreexistingbaselinefailures.33specialized+6current-worker cap/unknownpass; commands/output/static in releaseevidence.

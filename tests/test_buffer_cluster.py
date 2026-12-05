@@ -19,6 +19,7 @@ from app.main import app
 import app.features.buffer.cluster_router as cluster_router_mod
 from app.features.buffer.client import BufferClient
 from app.features.buffer.manager import reset_buffer_manager
+from tests.auth_helpers import login
 
 
 # ============================================================================
@@ -63,7 +64,7 @@ def test_client(sqlite_db):
     cluster_router_mod.reset_cluster_cache()
 
     with TestClient(app) as client:
-        yield client
+        yield login(client)
 
     reset_buffer_manager()
     cluster_router_mod.reset_cluster_cache()
