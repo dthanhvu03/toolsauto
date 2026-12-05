@@ -429,7 +429,7 @@ class TestFinancialLock:
         # Hai lý do cũ đứng đầu; PLAN-078 cộng thêm các điều kiện hệ thống mới, không thay chúng.
         assert settings.locked_reasons[:2] == (REASON_SETTLEMENT, REASON_TAX)
         assert any("Chính sách thuế khi chi cho người nhận" in r for r in settings.locked_reasons)
-        assert any("kỳ Shopee đối soát khớp" in r for r in settings.locked_reasons)
+        assert any("tiền về và khớp" in r for r in settings.locked_reasons)
 
     def test_admin_cannot_enable_wallet_even_with_old_callback(self, tmp_path):
         bot = _bot(tmp_path)
@@ -592,7 +592,7 @@ class TestFinancialLock:
         assert [(r["status"], r["cashback_vnd"]) for r in rows] == [("holding", 7_000)]
         assert links == 1
         stats = _callback(bot, ADMIN, "c:menu:wallet")
-        assert "Chờ Shopee trả: <b>7.000đ</b>" in stats.text  # admin vẫn thấy tiền chờ để đối soát
+        assert "Khách chưa được cộng ví, Shopee chưa trả kỳ: <b>7.000đ</b>" in stats.text
 
     def test_quotes_unchanged_v11_70_percent(self, tmp_path):
         bot = _bot(tmp_path)

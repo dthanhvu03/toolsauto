@@ -104,7 +104,7 @@ def build_router(panel: AdminPanel) -> AdminRouter:
     router.register(DomainRoute(
         "wallet", lambda u, d, n: panel._wallet_admin().route(u, d, n), prefixes=("c:wl:",), exact=("c:menu:wallet",),
         text=lambda u, t, n: panel._wallet_admin().consume_text(u, t, n), waiting=panel._wallet_waiting,
-        keeps=lambda d: d.startswith(("c:wl:mv:", "c:wl:vb:")),
+        keeps=lambda d: d.startswith(("c:wl:mv:", "c:wl:vb:", "c:wl:paid:")),
     ))
     router.register(DomainRoute(
         "retention", lambda u, d, n: panel._retention().route(u, d, n), prefixes=("c:rt:",),

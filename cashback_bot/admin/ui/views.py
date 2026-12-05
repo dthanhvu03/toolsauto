@@ -15,16 +15,9 @@ from cashback_bot.admin.ui.glossary import (
     _BANK_STATE,
     _ENTRY_ADMIN,
     ADMIN_KEEP_NOTE,
-    FUND_LEFT,
-    IN_WALLET,
     MONEY_HOME,
-    OWED_BACK,
     OWNER_REAL,
     OWNER_SOON,
-    PAID_OUT,
-    RESERVED,
-    WAIT_HOLD,
-    WAIT_SHOPEE,
     PAYOUT_STATUS,
     PAYOUT_TEXT_MAX,
     STEP_HELP,
@@ -81,20 +74,25 @@ def home_text(
 
 
 def customer_money_lines(customers, fund=None) -> list[str]:
-    """Khối «tiền hoàn của khách» dùng chung: Tiền & ví, Ví khách, Dòng tiền. customers: money_flow.Customers."""
-    wait = f"⏳ {WAIT_SHOPEE}: <b>{format_vnd(customers.waiting_shopee_vnd)}</b>"
-    if customers.waiting_hold_vnd:
-        wait += f" · {_lower(WAIT_HOLD)}: {format_vnd(customers.waiting_hold_vnd)}"
+    """Khối tiền khách trên màn admin. Mỗi dòng nói số đó là tiền của ai, đang ở đâu."""
     lines = [
-        wait,
-        f"✅ {IN_WALLET}: <b>{format_vnd(customers.in_wallet_vnd)}</b>"
-        + (f" · {_lower(OWED_BACK)}: {format_vnd(customers.owed_back_vnd)}" if customers.owed_back_vnd else ""),
-        f"📤 {RESERVED}: <b>{format_vnd(customers.reserved_vnd)}</b> ({customers.open_requests} yêu cầu)",
-        f"💸 {PAID_OUT}: <b>{format_vnd(customers.paid_vnd)}</b>",
+        f"Khách chưa được cộng ví, Shopee chưa trả kỳ: <b>{format_vnd(customers.waiting_shopee_vnd)}</b>",
+    ]
+    if customers.waiting_hold_vnd:
+        lines.append(f"Kỳ đã khớp, còn giữ thêm ngày: <b>{format_vnd(customers.waiting_hold_vnd)}</b>")
+    lines.append(f"Khách đang giữ, rút được: <b>{format_vnd(customers.in_wallet_vnd)}</b>")
+    if customers.owed_back_vnd:
+        lines.append(f"Shopee thu lại, ví khách đang âm: <b>{format_vnd(customers.owed_back_vnd)}</b>")
+    lines += [
+        f"Khách đã bấm rút, anh chưa chuyển: <b>{format_vnd(customers.reserved_vnd)}</b> "
+        f"({customers.open_requests} yêu cầu)",
+        f"Anh đã chuyển cho khách: <b>{format_vnd(customers.paid_vnd)}</b>",
     ]
     if fund is not None:
-        lines.append(f"🏦 {FUND_LEFT}: <b>{format_vnd(fund.headroom_vnd)}</b>" if fund.verified
-                     else f"🏦 {FUND_LEFT}: chưa có kỳ Shopee nào khớp")
+        lines.append(
+            f"Shopee đã trả về, còn được dùng để trả khách: <b>{format_vnd(fund.headroom_vnd)}</b>"
+            if fund.verified else "Shopee chưa có kỳ nào khớp, chưa có tiền để trả khách"
+        )
     return lines
 
 
@@ -105,9 +103,9 @@ def unbilled_line(customers) -> str | None:
     owner = (customers.unbilled_commission_vnd - customers.waiting_shopee_vnd
              - customers.unbilled_fee_vnd - customers.unbilled_tax_vnd)
     return (
-        f"⏳ Chưa vào kỳ ({customers.unbilled_orders} đơn): "
+        f"Đơn chưa nằm trong kỳ Shopee đã trả ({customers.unbilled_orders} đơn): "
         f"Shopee báo {format_vnd(customers.unbilled_commission_vnd)} · "
-        f"khách {format_vnd(customers.waiting_shopee_vnd)} · anh ~<b>{format_vnd(owner)}</b>"
+        f"phần khách {format_vnd(customers.waiting_shopee_vnd)} · phần anh khoảng <b>{format_vnd(owner)}</b>"
     )
 
 
@@ -866,14 +864,16 @@ def wallet_admin_text(settings, snap, requests, notice: str = "", groups=None, p
               if any(r.startswith("Chưa đạt:") for r in settings.locked_reasons) else []),
             "ⓘ Bot vẫn tạo link, đồng bộ đơn và ghi tiền hoàn bình thường.",
         ]
+    when = "ngay khi kỳ Shopee đã khớp" if not settings.hold_days else (
+        f"sau {settings.hold_days} ngày kể từ khi đơn hoàn thành, và kỳ Shopee đã khớp"
+    )
     lines += [
-        f"• Tiền hoàn vào ví khi đơn nằm trong kỳ Shopee đã khớp, sau {settings.hold_days} ngày giữ · "
-        f"rút tối thiểu {format_vnd(settings.min_withdraw_vnd)}",
+        f"Khách rút được từ {format_vnd(settings.min_withdraw_vnd)}. Tiền vào ví {when}.",
         "",
         *customer_money_lines(snap.customers, snap.fund),
     ]
     if groups:
-        lines += ["", "📋 " + " · ".join(f"{label} {count}" for label, count in groups.items())]
+        lines += ["", "Yêu cầu rút: " + " · ".join(f"{count} {label}" for label, count in groups.items())]
     if problems:
         lines += ["", "⚠️ <b>Cảnh báo sổ</b>"] + [f"• {html.escape(p)}" for p in problems[:5]]
     if requests:
@@ -891,6 +891,7 @@ def wallet_owner_text(snap) -> str:
         costs = snap.fee_vnd + snap.tax_vnd
         lines += [
             f"💼 <b>{OWNER_REAL}: {format_vnd(snap.owner_vnd)}</b>",
+            "Đây là phần anh giữ, sau khi đã trừ tiền hoàn của khách.",
             "",
             f"<b>1. Shopee trả</b> ({len(snap.settled)} kỳ đã về tài khoản, khớp)",
             _aligned([
@@ -961,9 +962,9 @@ def wallet_settings_text(settings, limits=None, notice: str = "") -> str:
         f"• Rút tối thiểu: <b>{format_vnd(settings.min_withdraw_vnd)}</b>\n"
         + limit_line
         + "\n"
-        "ⓘ Shopee còn đối soát theo tháng; trả hàng hay gian lận có thể bị trừ lại. "
-        "Giữ ngắn thì khách nhận sớm nhưng anh chịu rủi ro ứng trước. "
-        "Đổi số ngày áp dụng cho đơn chưa vào ví; đơn đã vào ví giữ nguyên."
+        "ⓘ Shopee trả theo kỳ. Khách trả hàng sau đó thì có thể bị trừ lại. "
+        "Giữ 0 ngày: tiền vào ví ngay khi kỳ đã khớp. "
+        "Đổi số ngày chỉ áp dụng cho đơn chưa vào ví."
     )
 
 
@@ -974,8 +975,8 @@ def wallet_members_text(members) -> str:
     for rank, member in enumerate(members, start=1):
         balance = member["balance"]
         lines.append(
-            f"{rank}. {html.escape(member['label'])} · {_lower(IN_WALLET)} <b>{format_vnd(balance.withdrawable_vnd)}</b> · "
-            f"{_lower(WAIT_SHOPEE)} {format_vnd(balance.pending_vnd)} · {_lower(PAID_OUT)} {format_vnd(balance.paid_vnd)} · "
+            f"{rank}. {html.escape(member['label'])} · đang giữ <b>{format_vnd(balance.withdrawable_vnd)}</b> · "
+            f"chưa vào ví {format_vnd(balance.pending_vnd)} · đã chuyển {format_vnd(balance.paid_vnd)} · "
             f"{member['orders']} đơn"
         )
     return "\n".join(lines)
@@ -985,8 +986,8 @@ def wallet_member_text(label: str, balance, entries, bank) -> str:
     lines = [
         _title(_MONEY, "Ví khách", html.escape(label)).rstrip("\n"),
         "",
-        f"✅ {IN_WALLET}: <b>{format_vnd(balance.withdrawable_vnd)}</b> · ⏳ {WAIT_SHOPEE}: {format_vnd(balance.pending_vnd)}",
-        f"📤 {RESERVED}: {format_vnd(balance.requested_vnd)} · 💸 {PAID_OUT}: {format_vnd(balance.paid_vnd)}",
+        f"Đang giữ, rút được: <b>{format_vnd(balance.withdrawable_vnd)}</b> · Chưa vào ví: {format_vnd(balance.pending_vnd)}",
+        f"Đã bấm rút, chưa chuyển: {format_vnd(balance.requested_vnd)} · Đã chuyển: {format_vnd(balance.paid_vnd)}",
         # Che số tài khoản ở màn xem khách (PLAN-077). Số đầy đủ chỉ hiện ở màn yêu cầu rút, nơi cần để chuyển khoản.
         "🏦 " + (f"{html.escape(bank.masked)} · {html.escape(bank.account_name)}" if bank else "Chưa khai"),
         "",
@@ -1001,6 +1002,42 @@ def wallet_member_text(label: str, balance, entries, bank) -> str:
     return "\n".join(lines)
 
 
+_CHECK = {
+    "APPROVED": "hoa hồng đã duyệt",
+    "PENDING": "hoa hồng chưa duyệt",
+    "UNKNOWN": "hoa hồng chưa rõ",
+    "NEEDS_REVIEW": "hoa hồng đang kiểm tra thêm",
+    "REJECTED": "hoa hồng bị từ chối",
+    "FRAUD": "hoa hồng bị gắn gian lận",
+}
+_SETTLE = {
+    "SETTLED": "Shopee đã trả",
+    "NOT_VERIFIED": "chưa có kỳ khớp",
+}
+_ENTRY_WARN = {
+    "holding": "khoản chưa vào ví",
+    "pending": "đơn chưa xong",
+    "cancelled": "khoản đã huỷ",
+}
+
+
+def _payout_state(status: str | None) -> str:
+    if not status:
+        return "—"
+    return PAYOUT_STATUS.get(status, status)
+
+
+def _payout_source(row) -> str:
+    tail = html.escape((row["order_sn"] or row["conversion_id"] or "")[-6:])
+    paid = _SETTLE.get(row["settlement_status"] or "", "chưa rõ Shopee đã trả chưa")
+    period = f"kỳ {row['batches']}" if row["batches"] else "chưa rõ kỳ"
+    check = _CHECK.get(row["validation_status"] or "", "hoa hồng chưa rõ")
+    warn = _ENTRY_WARN.get(row["entry_status"] or "")
+    extra = f" · ⚠️ {warn}" if warn and row["entry_status"] not in (None, "available") else ""
+    missing = "" if row["policy_label"] else " · chưa lưu cách tính"
+    return f"• {format_vnd(int(row['amount_vnd']))} từ đơn …{tail} · {paid}, {period} · {check}{missing}{extra}"
+
+
 def payout_text(payout, username, bank_name: str, *, allocations, conditions, events, bank_state: str,
                 shared_users: int, fund, notice: str = "", show_account: bool = False, qr_problem: str | None = None,
                 qr_sent: bool = False, same_name_users: list[int] | tuple[int, ...] = ()) -> str:
@@ -1012,7 +1049,7 @@ def payout_text(payout, username, bank_name: str, *, allocations, conditions, ev
         lines += [notice, ""]
     lines += [
         f"👤 {html.escape(_who_short(int(payout['telegram_user_id']), username))} · <code>{payout['telegram_user_id']}</code>",
-        f"Trạng thái: <b>{PAYOUT_STATUS.get(payout['status'], payout['status'])}</b> · phiên bản {payout['version'] or 1}",
+        f"Trạng thái: <b>{PAYOUT_STATUS.get(payout['status'], payout['status'])}</b>",
         f"Số tiền: <code>{amount}</code> ({format_vnd(amount)})",
         f"Người nhận (chụp lúc gửi yêu cầu): {html.escape(bank_name)} <code>{html.escape(account)}</code> · "
         f"{html.escape(payout['account_name'])}",
@@ -1029,19 +1066,13 @@ def payout_text(payout, username, bank_name: str, *, allocations, conditions, ev
         "",
         "🧾 <b>Nguồn từng đồng</b>",
     ]
-    sources = [
-        f"• {format_vnd(int(a['amount_vnd']))} ← đơn …{html.escape((a['order_sn'] or a['conversion_id'])[-6:])} · "
-        f"link <code>{html.escape(a['sub_id'] or '-')}</code> · {html.escape(a['policy_label'] or 'chưa có snapshot')} · "
-        f"duyệt {a['validation_status'] or '-'} · đối soát {a['settlement_status'] or '-'} (kỳ {a['batches'] or '-'})"
-        + ("" if a["entry_status"] in (None, "available") else f" · ⚠️ khoản {a['entry_status']}")
-        for a in allocations
-    ] or ["• Yêu cầu cũ, không có phân bổ theo đơn."]
+    sources = [_payout_source(a) for a in allocations] or ["• Yêu cầu cũ, không có phân bổ theo đơn."]
     head, lines = lines, []
     lines += ["", "🔐 <b>Điều kiện</b>"] + [f"{'✅' if c.ok else '❌'} {html.escape(c.label)}" for c in conditions]
     if fund.verified:
-        lines.append(f"{FUND_LEFT}: {format_vnd(fund.headroom_vnd)}")
+        lines.append(f"Shopee đã trả về, còn được dùng để trả khách: {format_vnd(fund.headroom_vnd)}")
     else:
-        lines.append(f"{FUND_LEFT}: <b>chưa có kỳ Shopee nào khớp</b>")
+        lines.append("Shopee chưa có kỳ nào khớp, chưa có tiền để trả khách")
     if show_account:
         lines += ["", f"{SCRUB_AFTER_SEND_MARK}: đúng số tiền, đúng nội dung. Kiểm tên người nhận app hiện ra trùng Chủ TK."]
         if qr_sent:
@@ -1049,7 +1080,8 @@ def payout_text(payout, username, bank_name: str, *, allocations, conditions, ev
         if qr_problem:
             lines.append(f"⚠️ {html.escape(qr_problem)}")
     lines += ["", "🕘 <b>Lịch sử</b>"] + [
-        f"• {e['created_at'][5:16].replace('T', ' ')} {html.escape(e['actor'])}: {e['from_status'] or '—'} → {e['to_status']}"
+        f"• {e['created_at'][5:16].replace('T', ' ')} {html.escape(e['actor'])}: "
+        f"{_payout_state(e['from_status'])} → {_payout_state(e['to_status'])}"
         + (f" · {html.escape(e['note'][:80])}" if e["note"] else "")
         + (f" · chứng từ {html.escape(e['evidence_ref'][:40])}" if e["evidence_ref"] else "")
         for e in events[-8:]

@@ -1129,6 +1129,19 @@ class TrackingRepository:
                     conn.execute(f"DROP TRIGGER {name}")
             conn.executescript(SCHEMA)
             conn.executescript(CANCEL_SCHEMA_PATH.read_text(encoding="utf-8"))
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS product_review_cache (
+                    shop_id TEXT NOT NULL,
+                    item_id TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    fetched_at TEXT NOT NULL,
+                    report_json TEXT NOT NULL,
+                    sample_count INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY (shop_id, item_id)
+                )
+                """
+            )
             columns = {row[1] for row in conn.execute("PRAGMA table_info(link_requests)")}
             if "delivery_status" not in columns:
                 conn.execute("ALTER TABLE link_requests ADD COLUMN delivery_status TEXT")

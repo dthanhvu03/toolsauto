@@ -33,6 +33,7 @@ from cashback_bot.payout_gate import FinancialGate, PayoutBlocked
 KEY_ENABLED = "wallet_enabled"
 KEY_HOLD_DAYS = "wallet_hold_days"
 KEY_MIN_WITHDRAW = "wallet_min_withdraw_vnd"
+KEY_LAST_REFRESH = "wallet_last_refresh"
 DEFAULT_HOLD_DAYS = 15  # ADR-059: chủ bot chọn 15 ngày
 CLAWBACK_TAG = ":clawback:"
 DEFAULT_MIN_WITHDRAW = 10_000

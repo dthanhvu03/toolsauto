@@ -432,29 +432,24 @@ class TestPayout:
         assert bot.wallet.balance(USER).requested_vnd == 14_000
 
         detail = _callback(bot, ADMIN, "c:wl:rq:1")
-        assert "••••6789" in detail.text and "0123456789" not in detail.text and detail.photo is None
+        assert "<code>0123456789</code>" in detail.text and detail.photo is not None
+        assert detail.photo[1][:8] == b"\x89PNG\r\n\x1a\n" and "vietqr.io" not in detail.text
         assert "chưa xác minh" in detail.text
-        assert _buttons(detail)[0] == "c:wl:mv:1:1:rv"
-        ask = _callback(bot, ADMIN, "c:wl:mv:1:1:rv")
-        assert "c:wl:mv:1:1:rv:ok" in _buttons(ask)
-        assert bot.wallet.payout(1)["status"] == "requested"  # chưa bấm xác nhận thì chưa ghi
-        _callback(bot, ADMIN, "c:wl:mv:1:1:rv:ok")
-        blocked = _callback(bot, ADMIN, "c:wl:mv:1:2:ap:ok")
-        assert "Tài khoản người nhận chưa xác minh" in blocked.text
-        _callback(bot, ADMIN, "c:wl:vb:1")
-        bot.handle_text(ADMIN, "admin", "chuyển thử 1.000đ, app hiện NGUYEN VAN A", update_id=10, now=NOW)
-        _callback(bot, ADMIN, "c:wl:mv:1:2:ap:ok")
-        moving = _callback(bot, ADMIN, "c:wl:mv:1:3:pr:ok")
-        assert "<code>0123456789</code>" in moving.text and "vietqr.io" not in moving.text
-        assert moving.photo is not None and moving.photo[1][:8] == b"\x89PNG\r\n\x1a\n"
-        _callback(bot, ADMIN, "c:wl:mv:1:4:se:ok")
-        assert _customer_events(bot) == [] or "Đã chuyển tiền hoàn" not in _customer_events(bot)[-1]
-        _callback(bot, ADMIN, "c:wl:mv:1:5:pd:ok")
+        buttons = _buttons(detail)
+        assert "c:wl:paid:1:1" in buttons and "c:wl:vb:1" in buttons
+        assert "c:wl:mv:1:1:rv" not in buttons
+        early = _callback(bot, ADMIN, "c:wl:paid:1:1")
+        assert "chưa xác minh" in early.text and bot.wallet.payout(1)["status"] == "requested"
+        confirmed = _callback(bot, ADMIN, "c:wl:vb:1")
+        assert "Đã xác nhận tài khoản" in confirmed.text and "c:wl:vb:1" not in _buttons(confirmed)
+        ask = _callback(bot, ADMIN, "c:wl:paid:1:1")
+        assert "c:wl:paid:1:1:ok" in _buttons(ask)
+        _callback(bot, ADMIN, "c:wl:paid:1:1:ok")
         bot.handle_text(ADMIN, "admin", "FT26102400001", update_id=11, now=NOW)
         assert bot.wallet.payout(1)["status"] == "paid_confirmed"
         assert bot.wallet.balance(USER).paid_vnd == 14_000
         assert "Đã chuyển tiền hoàn" in _customer_events(bot)[-1]
-        twice = _callback(bot, ADMIN, "c:wl:mv:1:5:pd:ok")
+        twice = _callback(bot, ADMIN, "c:wl:paid:1:1:ok")
         assert "Nút đã cũ" in twice.text
 
     def test_reject_returns_money_to_wallet(self, tmp_path):

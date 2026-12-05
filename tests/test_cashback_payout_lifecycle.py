@@ -313,7 +313,7 @@ def test_20_22_thieu_ky_doi_soat_hoac_quyet_dinh_thue_thi_khoa(tmp_path):
     with bot2.repo.connect() as conn:
         conn.execute("UPDATE settlement_batches SET status = 'DISPUTED'")
     reasons = bot2.wallet.settings().locked_reasons
-    assert any("kỳ Shopee đối soát khớp" in r for r in reasons)
+    assert any("tiền về và khớp" in r for r in reasons)
     bot2.wallet.save_bank(USER, ACCOUNT, T)
     assert bot2.wallet.request_payout(USER, T) == (None, "locked")
 

@@ -36,7 +36,7 @@ def test_tien_cua_anh_bang_tien_ve_tru_phan_khach(tmp_path):
     assert "Thực nhận: 8.585đ" in reply.text and "Tiền hoàn khách" in reply.text
     for screen in ("c:menu:money", "c:menu:wallet", "c:in:m:30d"):
         text = _callback(bot, ADMIN, screen).text
-        assert "Trong ví: <b>14.000đ</b>" in text, f"{screen}: cùng một số, cùng một tên"
+        assert "Khách đang giữ, rút được: <b>14.000đ</b>" in text, f"{screen}: cùng một số, cùng một tên"
     assert "Thực nhận: <b>8.585đ</b>" in _callback(bot, ADMIN, "c:menu:money").text
     assert "Thực nhận: <b>8.585đ</b>" in _callback(bot, ADMIN, "c:in:m:30d").text
 

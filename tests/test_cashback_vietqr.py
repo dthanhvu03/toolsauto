@@ -215,7 +215,7 @@ class TestBankInput:
         assert (payout["bank_code"], payout["account_no"]) == ("MB", "0123456789")
         assert payout["status"] == "needs_review", "không âm thầm đổi đích chuyển"
         detail = _callback(bot, ADMIN, "c:wl:rq:1")
-        assert "••••6789" in detail.text and "9999" not in detail.text and detail.photo is None
+        assert "<code>0123456789</code>" in detail.text and "9999" not in detail.text and detail.photo is not None
 
 
 # --- Duyệt rút và ảnh QR -------------------------------------------------------
@@ -225,7 +225,7 @@ class TestPayoutQR:
     def test_requested_payout_sends_qr_photo(self, tmp_path):
         bot = _requested(tmp_path)
         early = _callback(bot, ADMIN, "c:wl:rq:1")
-        assert early.photo is None and "0123456789" not in early.text, "chưa tới bước chuyển: không QR, số che"
+        assert early.photo is not None and "<code>0123456789</code>" in early.text
         bot = _processing(tmp_path / "p")
         detail = _callback(bot, ADMIN, "c:wl:rq:1")
         name, image, caption = detail.photo

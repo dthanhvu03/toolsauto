@@ -36,8 +36,11 @@ GLOSSARY = (
     "• <b>Quỹ chi trả</b>: phần đơn qua bot của các kỳ khớp, sau phí và thuế, trừ tiền đang chờ chuyển và đã chuyển. "
     "Là trần chi cho khách.\n\n"
     "<b>Tiền hoàn của khách</b>\n"
-    f"• {WAIT_SHOPEE} → {IN_WALLET} → {RESERVED} → {PAID_OUT}. «{WAIT_HOLD}»: đơn đã trong kỳ khớp, còn trong số "
-    "ngày giữ. «Đang trừ lại»: Shopee giảm hoa hồng sau khi tiền đã vào ví, ví khách âm.\n"
+    "• <b>Chưa được cộng ví</b>: Shopee chưa trả kỳ của đơn đó.\n"
+    "• <b>Đang giữ, rút được</b>: tiền đã vào ví, khách bấm rút được.\n"
+    "• <b>Đã bấm rút, chưa chuyển</b>: anh chưa chuyển khoản.\n"
+    "• <b>Đã chuyển</b>: đã có mã giao dịch ngân hàng.\n"
+    "• <b>Shopee đã trả về, còn được dùng để trả khách</b>: trần còn chi, không phải tiền của anh.\n"
     "• <b>Hoàn dự kiến → hoàn tạm tính → tiền hoàn</b>: số khách thấy lúc tạo link → khi đã có đơn → khi đã vào ví.\n\n"
     "<b>Ước tính</b> (💹 Dòng tiền, 💰 % hoàn, 🧪 Mô phỏng)\n"
     "• <b>HH ròng</b>: hoa hồng sàn trả, sau phí MCN.\n"
@@ -64,7 +67,7 @@ WALLET_ENABLE_CONFIRM = (
 )
 
 
-_ENTRY_ADMIN = {"pending": "đang xử lý", "holding": "chờ Shopee trả", "available": "đã vào ví", "cancelled": "huỷ"}
+_ENTRY_ADMIN = {"pending": "đơn chưa xong", "holding": "chưa vào ví", "available": "đã vào ví", "cancelled": "đã huỷ"}
 
 
 PAYOUT_STATUS = {

@@ -35,7 +35,13 @@ from cashback_bot.vietqr import VietQRError, build_payload, qr_png
 from cashback_bot.wallet import BANKS, HOLD_DAY_CHOICES, KEY_ENABLED, MIN_WITHDRAW_CHOICES, Wallet
 
 _PAYOUT = re.compile(r"^c:wl:rq:(\d{1,9})$")
+_PAID = re.compile(r"^c:wl:paid:(\d{1,9}):(\d{1,6})(:ok)?$")
 _STEP = re.compile(r"^c:wl:mv:(\d{1,9}):(\d{1,6}):(rv|ap|pr|se|pd|rj|ca|fl|nr|rt)(:ok)?$")
+# Bấm xác nhận tài khoản không gõ chữ. Cột chứng từ vẫn có một câu cố định (tối thiểu 4 ký tự).
+_VERIFY_NOTE = "Admin xác nhận trên bot"
+_PAY_CHAIN = (
+    payouts.UNDER_REVIEW, payouts.APPROVED, payouts.PROCESSING, payouts.SENT, payouts.PAID,
+)
 _VERIFY = re.compile(r"^c:wl:vb:(\d{1,9})$")
 _VERIFY_MEMBER = re.compile(r"^c:wl:vm:(-?\d{1,15})$")
 WAIT_TTL = timedelta(minutes=10)
@@ -149,11 +155,13 @@ class WalletAdmin:
         if (payout := _PAYOUT.fullmatch(data)) is not None:
             row = self.wallet.payout(int(payout.group(1)))
             return self.screen("Không tìm thấy yêu cầu này.") if row is None else self._payout_detail(row)
+        if (paid := _PAID.fullmatch(data)) is not None:
+            return self._paid_step(admin_id, int(paid.group(1)), int(paid.group(2)), bool(paid.group(3)), now)
         if (step := _STEP.fullmatch(data)) is not None:
             return self._step(admin_id, int(step.group(1)), int(step.group(2)), STEP_CODES[step.group(3)],
                               bool(step.group(4)), now)
         if (verify := _VERIFY.fullmatch(data)) is not None:
-            return self._ask_verify(admin_id, int(verify.group(1)), now)
+            return self._confirm_verify(admin_id, int(verify.group(1)), now)
         if (verify := _VERIFY_MEMBER.fullmatch(data)) is not None:
             return self._ask_verify_member(admin_id, int(verify.group(1)), now)
         return BotReply("Nút này không còn hiệu lực.", inline_keyboard=(WALLET_ADMIN_BACK,))
@@ -284,18 +292,88 @@ class WalletAdmin:
             message_html=body,
         )
 
-    def _ask_verify(self, admin_id: int, payout_id: int, now: datetime) -> BotReply:
+    def _bank_verified(self, row) -> bool:
+        with self.repo.connect() as conn:
+            return payouts.bank_status(conn, int(row["telegram_user_id"]), row["account_sha"]) == "VERIFIED"
+
+    def _confirm_verify(self, admin_id: int, payout_id: int, now: datetime) -> BotReply:
+        """Một nút. Không hỏi chữ. Gắn với đúng số tài khoản đang chụp trên yêu cầu."""
         row = self.wallet.payout(payout_id)
         if row is None:
             return self.screen("Không tìm thấy yêu cầu này.")
-        self.waiting[admin_id] = ("verify", payout_id, int(row["version"] or 1), "", now + WAIT_TTL)
+        if self._bank_verified(row):
+            return self._payout_detail(row, "Tài khoản này đã xác nhận rồi.")
+        with self.repo.connect() as conn:
+            payouts.verify_bank(
+                conn, int(row["telegram_user_id"]), row["account_sha"] or "", admin_id, "button", _VERIFY_NOTE, now,
+            )
+        self._log(admin_id, "bank_verified", None, {"payout": payout_id, "last4": row["account_no"][-4:]}, now)
+        return self._payout_detail(row, "✅ Đã xác nhận tài khoản người nhận.")
+
+    def _paid_step(self, admin_id: int, payout_id: int, version: int, confirmed: bool, now: datetime) -> BotReply:
+        row = self.wallet.payout(payout_id)
+        if row is None:
+            return self.screen("Không tìm thấy yêu cầu này.")
+        if int(row["version"] or 1) != version:
+            return self._payout_detail(row, f"⚠️ {_ERRORS['stale']}")
+        if row["status"] not in payouts.OPEN:
+            return self._payout_detail(row, f"⚠️ {_ERRORS['transition']}")
+        if not self._bank_verified(row):
+            return self._payout_detail(row, f"⚠️ {_ERRORS['bank_verified']} Bấm «Xác nhận tài khoản người nhận» trước.")
+        if not confirmed:
+            amount = format_vnd(int(row["amount_vnd"]))
+            return BotReply(
+                f"💸 <b>Đã chuyển</b> · {html.escape(row['transfer_note'] or '')} ({amount})\n\n"
+                "Bấm xác nhận, rồi gõ mã giao dịch ngân hàng. Bot ghi đã trả và nhắn khách.",
+                inline_keyboard=(
+                    (("✅ Xác nhận", f"c:wl:paid:{payout_id}:{version}:ok"),),
+                    (("◀️ Quay lại", f"c:wl:rq:{payout_id}"),),
+                ),
+            )
+        self.waiting[admin_id] = ("paid", payout_id, version, "", now + WAIT_TTL)
         return BotReply(
-            "✅ <b>Xác minh tài khoản người nhận</b>\n\n"
-            f"Tài khoản ••••{row['account_no'][-4:]} · {row['account_name']}.\n"
-            "Gõ bằng chứng xác minh (ví dụ: «chuyển thử 1.000đ, app hiện đúng tên, mã GD …» hoặc «khách xác nhận "
-            "qua /hotro #…»). Tạo được mã QR <b>không</b> phải là xác minh.",
+            "✍️ Gõ mã giao dịch ngân hàng.",
             inline_keyboard=((("✖️ Hủy", f"c:wl:rq:{payout_id}"),),),
         )
+
+    def _pay_steps(self, row) -> tuple[str, ...]:
+        status = row["status"]
+        if status == payouts.NEEDS_REVIEW:
+            with self.repo.connect() as conn:
+                left = payouts.ever_reached(conn, int(row["id"]), payouts.MONEY_LEFT)
+            return (payouts.SENT, payouts.PAID) if left else _PAY_CHAIN
+        if status in _PAY_CHAIN:
+            return _PAY_CHAIN[_PAY_CHAIN.index(status) + 1:]
+        return _PAY_CHAIN
+
+    def _mark_paid(self, admin_id: int, payout_id: int, text: str, now: datetime) -> BotReply:
+        """Đi nốt các bước còn lại tới đã trả. Khoá, quỹ, hạn mức và tài khoản đã xác nhận vẫn bị kiểm."""
+        row = self.wallet.payout(payout_id)
+        if row is None:
+            return self.screen("Không tìm thấy yêu cầu này.")
+        if len(text) < payouts.EVIDENCE_MIN:
+            return self._payout_detail(row, f"⚠️ {_ERRORS['evidence']}")
+        if not self._bank_verified(row):
+            return self._payout_detail(row, f"⚠️ {_ERRORS['bank_verified']}")
+        notified = False
+        for target in self._pay_steps(row):
+            if row["status"] == target:
+                continue
+            version = int(row["version"] or 1)
+            evidence = text if target == payouts.PAID else None
+            row, code = self.wallet.advance(
+                payout_id, target, admin_id, version, now, evidence=evidence,
+                idempotency_key=f"admin:{admin_id}:{payout_id}:{version}:{target}",
+            )
+            if row is None:
+                return self.screen(_ERRORS.get(code, code))
+            if code not in ("ok", "duplicate"):
+                return self._payout_detail(row, f"⚠️ {_ERRORS.get(code, code)}")
+            if code == "ok" and target == payouts.PAID:
+                self._notify_customer(row, payouts.PAID, text)
+                notified = True
+        notice = "✅ Đã ghi chuyển khoản và báo khách." if notified else "✅ Đã ghi chuyển khoản."
+        return self._payout_detail(row, notice)
 
     def _ask_verify_member(self, admin_id: int, user_id: int, now: datetime) -> BotReply:
         """ADR-059: khách vừa đổi tài khoản phải chờ 7 ngày; admin xác minh được thì khách rút ngay."""
@@ -332,6 +410,8 @@ class WalletAdmin:
                 return self._member(user_id, f"⚠️ {_ERRORS['evidence']}")
             self._log(admin_id, "bank_verified", None, {"user": user_id, "last4": bank.account_no[-4:]}, now)
             return self._member(user_id, "✅ Đã ghi xác minh tài khoản (gắn với đúng số tài khoản này).")
+        if kind == "paid":
+            return self._mark_paid(admin_id, payout_id, stripped, now)
         if kind == "verify":
             row = self.wallet.payout(payout_id)
             if row is None:
@@ -362,7 +442,7 @@ class WalletAdmin:
             shared = payouts.shared_account_users(conn, row["account_sha"]) if row["account_sha"] else 0
             same_name = payouts.same_name_users(conn, int(row["telegram_user_id"]), row["account_name"], row["account_sha"])
             fund = payouts.fund_position(conn)
-        show_account = row["status"] == payouts.PROCESSING and not locked
+        show_account = row["status"] in payouts.OPEN and not locked
         photo = qr_problem = None
         if show_account:
             photo, qr_problem = self._qr(row)
@@ -372,7 +452,9 @@ class WalletAdmin:
             same_name_users=same_name, fund=fund, notice=notice, show_account=show_account, qr_problem=qr_problem, qr_sent=photo is not None,
         )
         targets = list(payouts.TRANSITIONS.get(row["status"], {}))
-        return BotReply(text, inline_keyboard=payout_keyboard(row, targets, locked), photo=photo)
+        return BotReply(
+            text, inline_keyboard=payout_keyboard(row, targets, locked, verified=state == "VERIFIED"), photo=photo,
+        )
 
     def _qr(self, row) -> tuple[tuple[str, bytes, str] | None, str | None]:
         """Ảnh QR tự tạo (không gửi thông tin khách ra ngoài). Lỗi thì trả lý do để admin chuyển tay."""

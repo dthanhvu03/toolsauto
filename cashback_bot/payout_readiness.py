@@ -49,7 +49,7 @@ def system_conditions(conn: sqlite3.Connection, now: float | None = None) -> lis
         result.append(Condition(f"decision_{topic}", label, row is not None and row["status"] == "APPROVED", "system"))
     result.append(Condition("limits_active", "Bảng số hạn mức đã duyệt, đang dùng",
                             payouts.active_limits(conn) is not None, "system"))
-    result.append(Condition("settlement_matched", "Ít nhất một kỳ Shopee đối soát khớp (có quỹ chi trả)",
+    result.append(Condition("settlement_matched", "Đã có ít nhất một kỳ Shopee tiền về và khớp",
                             payouts.fund_position(conn).verified, "system"))
     row = conn.execute("SELECT value FROM bot_state WHERE key = 'backup_last_ok'").fetchone()
     try:
@@ -92,9 +92,9 @@ def payout_conditions(conn: sqlite3.Connection, row: sqlite3.Row, now: datetime)
     fund = payouts.fund_position(conn)
     limit = payouts.check_limits(conn, int(row["telegram_user_id"]), int(row["amount_vnd"]), now, exclude_id=int(row["id"]))
     return [
-        Condition("bank_verified", "Tài khoản nhận tiền đã xác minh (không phải chỉ tạo được QR)", status == "VERIFIED", "payout"),
-        Condition("fund", "Quỹ chi trả còn đủ cho yêu cầu này", fund.verified and fund.headroom_vnd >= 0, "payout"),
-        Condition("limits", "Trong hạn mức rút", limit is None, "payout"),
-        Condition("sources", "Các khoản nguồn còn trong ví (Shopee không huỷ / giảm, kỳ không bị đảo)",
+        Condition("bank_verified", "Đã xác nhận tài khoản người nhận", status == "VERIFIED", "payout"),
+        Condition("fund", "Shopee đã trả về đủ để chuyển khoản này", fund.verified and fund.headroom_vnd >= 0, "payout"),
+        Condition("limits", "Nằm trong hạn mức rút", limit is None, "payout"),
+        Condition("sources", "Các đơn của yêu cầu này vẫn còn trong ví khách",
                   payouts.sources_available(conn, int(row["id"])), "payout"),
     ]

@@ -38,6 +38,7 @@ from cashback_bot.messages import (
 from cashback_bot.product_data import ProductDataClient
 from cashback_bot.redact import RedactingFormatter, error_brief
 from cashback_bot.service import CashbackService
+from cashback_bot.wallet import KEY_LAST_REFRESH
 from cashback_bot import ops_watch, reconciliation, sale_relay
 from cashback_bot.sync_scheduler import SyncCoordinator, SyncWorker
 from cashback_bot.telegram_api import TelegramApi, TelegramDeliveryError, classify_delivery_error
@@ -487,15 +488,17 @@ def drain_sync_results(coordinator: SyncCoordinator, service: CashbackService, a
 
 
 def _check_wallet_refresh(service: CashbackService, repo: TrackingRepository, interval_sec: int = 3600) -> None:
-    """Đơn đủ ngày giữ thì vào ví đúng hạn dù tự đồng bộ tắt. Chỉ đọc DB của bot, không gọi Shopee."""
+    """Đơn đủ ngày giữ thì vào ví đúng hạn dù tự đồng bộ tắt. Chỉ đọc DB của bot, không gọi Shopee.
+
+    Kỳ vừa khớp thì confirm_bank xóa mốc này, vòng kế tiếp cập nhật ví luôn thay vì chờ hết giờ."""
     now = time.time()
-    last = repo.get_state("wallet_last_refresh")
+    last = repo.get_state(KEY_LAST_REFRESH)
     try:
         if last and now - float(last) < interval_sec:
             return
     except ValueError:
         pass
-    repo.set_state("wallet_last_refresh", str(now))
+    repo.set_state(KEY_LAST_REFRESH, str(now))
     try:
         service.refresh_wallet()
     except Exception:

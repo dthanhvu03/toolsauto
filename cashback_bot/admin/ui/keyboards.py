@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from cashback_bot.admin.ui.glossary import STATS_PERIODS, STEP_CODES, STEP_LABELS
+from cashback_bot.payouts import APPROVED, OPEN, PROCESSING, SENT, UNDER_REVIEW
 from cashback_bot.admin.ui.views import _limit_vnd, _who_short, short_vnd
 from cashback_bot.money import format_vnd
 
@@ -217,7 +218,11 @@ def wallet_members_keyboard(members) -> Keyboard:
     return (*rows, WALLET_ADMIN_BACK)
 
 
-def payout_keyboard(payout, targets: list[str], locked: bool) -> Keyboard:
+# Các bước giữa không hiện nút. Bot vẫn đi qua chúng khi admin bấm «Đã chuyển».
+_HIDDEN_PAY_STEPS = {UNDER_REVIEW, APPROVED, PROCESSING, SENT}
+
+
+def payout_keyboard(payout, targets: list[str], locked: bool, verified: bool = False) -> Keyboard:
     """Nút theo máy trạng thái. Bước đưa tiền ra bị ẩn khi còn khoá tài chính."""
     pid, version = payout["id"], payout["version"] or 1
     codes = {target: code for code, target in STEP_CODES.items()}
@@ -225,10 +230,14 @@ def payout_keyboard(payout, targets: list[str], locked: bool) -> Keyboard:
     rows = [
         ((STEP_LABELS[target], f"c:wl:mv:{pid}:{version}:{codes[target]}"),)
         for target in targets
-        if not (locked and target in money)
+        if target not in _HIDDEN_PAY_STEPS and not (locked and target in money)
     ]
-    if locked and any(target in money for target in targets):
-        rows.append((("🔒 Bước chi tiền đang khoá", f"c:wl:rq:{pid}"),))
-    rows.append((("✅ Xác minh tài khoản người nhận", f"c:wl:vb:{pid}"),))
+    if payout["status"] in OPEN:
+        if locked:
+            rows.insert(0, (("🔒 Chưa chuyển được: còn khoá tài chính", f"c:wl:rq:{pid}"),))
+        else:
+            rows.insert(0, (("💸 Đã chuyển", f"c:wl:paid:{pid}:{version}"),))
+    if not verified:
+        rows.append((("✅ Xác nhận tài khoản người nhận", f"c:wl:vb:{pid}"),))
     rows.append(WALLET_ADMIN_BACK)
     return tuple(rows)

@@ -13,7 +13,9 @@ from unittest.mock import MagicMock
 import pytest
 
 from cashback_bot import shopee_payout
+from cashback_bot.poller import _check_wallet_refresh
 from cashback_bot.settlement import EVIDENCE_PENDING, MATCHED, SettlementEngine
+from cashback_bot.wallet import KEY_LAST_REFRESH
 from cashback_bot.shopee_client import ShopeeApiError, ShopeeStatusResult
 from cashback_bot.shopee_sync import ShopeeSyncEngine
 from tests.test_cashback_wallet import ADMIN, USER, _bot, _callback, _link, _order
@@ -172,7 +174,9 @@ def test_bam_da_nhan_dung_thi_nhap_ngan_hang_va_thay_bao_cao(bot):
     other = _callback(bot, ADMIN, f"c:sm:box:{batch}")
     assert "Bot chưa ghi gì" in other.text
     assert len(_rows(bot, "SELECT * FROM settlement_evidence")) == 1
+    bot.repo.set_state(KEY_LAST_REFRESH, "1796267464")
     assert "Số dự kiến đã đổi" in _callback(bot, ADMIN, f"c:sm:bok:{batch}:17000").text
+    assert bot.repo.get_state(KEY_LAST_REFRESH) == "1796267464"
     done = _callback(bot, ADMIN, f"c:sm:bok:{batch}:17800")
     assert "Đã ghi tài khoản nhận 17.800đ" in done.text and "✅ Khớp" in done.text
     assert not [d for row in done.inline_keyboard for _l, d in row if d.startswith("c:sm:bok")]
@@ -186,6 +190,13 @@ def test_bam_da_nhan_dung_thi_nhap_ngan_hang_va_thay_bao_cao(bot):
     assert [tuple(r) for r in _rows(bot, "SELECT * FROM cashback_entries ORDER BY conversion_id")] == wallet
     assert not _rows(bot, "SELECT * FROM cashback_payouts")
     assert {r["validation_status"] for r in _rows(bot, "SELECT validation_status FROM shopee_conversions")} != {"APPROVED"}
+    assert bot.repo.get_state(KEY_LAST_REFRESH) is None
+    bot.refresh_wallet = lambda *args, **kwargs: None
+    _check_wallet_refresh(bot, bot.repo)
+    assert bot.repo.get_state(KEY_LAST_REFRESH) not in (None, "1796267464")
+    bot.repo.set_state(KEY_LAST_REFRESH, "1796267464")
+    assert "đã xác nhận tiền về rồi" in _callback(bot, ADMIN, f"c:sm:bok:{batch}:17800").text
+    assert bot.repo.get_state(KEY_LAST_REFRESH) == "1796267464"
 
 
 def test_loi_doc_ky_khong_lam_hong_luot_dong_bo(bot):

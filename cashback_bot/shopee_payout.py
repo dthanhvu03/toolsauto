@@ -6,6 +6,7 @@ chỗ đọc thuế và số sau thuế (GraphQL trả 403), nên báo cáo đ�
 (confirm_bank): lúc đó bot nhập chứng từ ngân hàng và thay báo cáo bằng bản có thuế = sau phí − số nhận.
 
 Không mở ví, không tạo payout, không đổi validation_status hay sổ cashback (như settlement.py).
+Kỳ vừa khớp thì xóa mốc wallet_last_refresh để vòng poller kế tiếp tự cập nhật ví.
 """
 
 from __future__ import annotations
@@ -20,7 +21,8 @@ from zoneinfo import ZoneInfo
 
 from cashback_bot.db import TrackingRepository, enqueue_event
 from cashback_bot.money import format_vnd
-from cashback_bot.settlement import FORMAT, REVERSED, EvidenceError, Reconciliation, SettlementEngine
+from cashback_bot.settlement import FORMAT, MATCHED, REVERSED, EvidenceError, Reconciliation, SettlementEngine
+from cashback_bot.wallet import KEY_LAST_REFRESH
 
 logger = logging.getLogger(__name__)
 
@@ -296,4 +298,7 @@ def confirm_bank(repo: TrackingRepository, batch_id: int, amount: int, admin_id:
             "shopee_payment_ref": batch["shopee_payment_ref"], "bank": {"received_vnd": amount},
             "source_note": f"Chủ bot xác nhận trong bot: tài khoản nhận đúng {amount} ({actor})."}
     engine.import_document(batch_id, json.dumps(bank, ensure_ascii=False).encode(), actor)
-    return engine.evaluate(batch_id)
+    result = engine.evaluate(batch_id)
+    if result.status == MATCHED:
+        repo.delete_state(KEY_LAST_REFRESH)
+    return result
