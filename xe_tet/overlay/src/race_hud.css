@@ -1,0 +1,113 @@
+/* «Đua 3 Miền» (PLAN-204 §13.2) — đơn vị px thiết kế 1080×1920, không theo --z của chế độ cổ điển.
+   Vùng TikTok che: thanh trên y 0–150 · khung comment x 0–720 × y 1240–1760 · thanh dưới y ≥ 1780. */
+
+#hud.race {
+  --bac: #d64545;
+  --trung: #e8b923;
+  --nam: #2e9e5b;
+}
+#race-hud { position: absolute; inset: 0; font-family: var(--font); color: var(--n-text); }
+#race-hud .team-bac { --c: var(--bac); }
+#race-hud .team-trung { --c: var(--trung); }
+#race-hud .team-nam { --c: var(--nam); }
+
+/* ---- thanh đua ---- */
+#race-bar {
+  position: absolute; top: 160px; left: 24px; right: 24px;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 10px 14px; border-radius: 18px;
+  background: var(--n-bg); border: 2px solid var(--n-line); box-shadow: var(--n-shadow);
+}
+.r-row { display: grid; grid-template-columns: 210px 1fr 190px; align-items: center; gap: 12px; height: 34px; }
+.r-row.off { opacity: 0.45; }
+.r-who { font: 800 26px var(--display); color: var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.5); }
+.r-who i { font: 600 22px var(--font); font-style: normal; color: var(--n-sub); margin-left: 4px; }
+.r-track { position: relative; height: 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); }
+.r-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--c); transition: width 0.25s linear; }
+.r-car { position: absolute; top: 50%; font-size: 34px; line-height: 1; transform: translate(-60%, -55%) scaleX(-1);
+  transition: left 0.25s linear; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); }
+.r-car.shield { filter: drop-shadow(0 0 8px #7fd6ff) drop-shadow(0 0 4px #7fd6ff); }
+.r-car.fast { filter: drop-shadow(0 0 8px #ffb347); }
+.r-car.slow { opacity: 0.7; }
+.r-row.lead .r-track { box-shadow: 0 0 0 2px var(--n-hi); }
+.r-next { font: 600 22px var(--font); color: var(--n-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- dòng luật ---- */
+#race-rules {
+  position: absolute; top: 310px; left: 24px; right: 24px; text-align: center;
+  padding: 8px 14px; border-radius: 14px; background: rgba(26, 9, 5, 0.72);
+}
+.r-rule { font: 700 25px var(--font); color: var(--n-text); line-height: 1.3; }
+.r-meta { display: flex; justify-content: center; gap: 22px; margin-top: 4px; font: 600 22px var(--font); color: var(--n-sub); }
+.r-clock { color: var(--n-hi); font-size: 26px; }
+
+/* ---- Anh Tư ---- */
+#race-loxe { position: absolute; top: 440px; left: 24px; max-width: 900px; display: flex; align-items: flex-start; gap: 10px; }
+#race-loxe.off { display: none; }
+#race-loxe .face { font-size: 54px; line-height: 1; }
+#race-loxe .bubble { padding: 10px 18px; border-radius: 18px; background: var(--cream); color: var(--ink);
+  font: 600 28px var(--font); line-height: 1.3; box-shadow: var(--n-shadow); }
+#race-loxe .bubble b { display: block; font-size: 20px; color: var(--red); }
+
+/* ---- thẻ quyền năng / thông báo (y 576–1056, tối đa 2) ---- */
+#race-toasts { position: absolute; top: 540px; left: 43px; width: 700px; max-height: 230px; overflow: hidden;
+  display: flex; flex-direction: column; gap: 12px; }
+#race-hud.no-toasts #race-toasts { display: none; }
+.r-toast > div { min-width: 0; }
+.r-toast { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: var(--n-radius);
+  background: var(--n-bg); border: 2px solid var(--n-line); border-left: 10px solid var(--c, var(--n-hi)); box-shadow: var(--n-shadow);
+  animation: r-in 0.25s ease-out; }
+.r-toast img.av { width: 52px; height: 52px; margin: 0; flex: none; }
+.r-toast p { margin: 0; font: 600 27px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.r-toast p b { color: var(--n-hi); }
+.r-toast small { display: block; font: 500 22px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--n-sub); margin-top: 2px; }
+@keyframes r-in { from { transform: translateX(-40px); opacity: 0; } }
+
+/* ---- giữa màn ---- */
+#race-center { position: absolute; top: 560px; left: 40px; right: 40px; text-align: center; animation: r-pop 0.3s ease-out; }
+.r-big { display: inline-block; margin: 6px 0; padding: 10px 28px; border-radius: 22px; font: 800 64px var(--display); line-height: 1.15;
+  color: var(--gold-soft); background: rgba(142, 27, 22, 0.9); border: 3px solid var(--gold); box-shadow: var(--shadow); }
+.r-big.team-bac, .r-big.team-trung, .r-big.team-nam { background: var(--c); color: #fff; text-shadow: 0 3px 3px rgba(0, 0, 0, 0.4); }
+.r-sub { font: 700 30px var(--font); color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8); margin-top: 6px; }
+.r-count { font: 800 240px var(--display); line-height: 1; color: #fff; text-shadow: 0 8px 20px rgba(0, 0, 0, 0.6); }
+.r-mid { display: inline-block; padding: 10px 24px; border-radius: 18px; font: 700 32px var(--font); background: rgba(26, 9, 5, 0.78);
+  border: 2px solid var(--n-line); }
+.r-mid b { color: var(--n-hi); }
+@keyframes r-pop { from { transform: scale(0.85); opacity: 0; } }
+
+/* ---- tên đội thắng (lật trang) — y 980–1230, trên khung comment ---- */
+#race-names { position: absolute; top: 980px; left: 60px; right: 60px; max-height: 250px; overflow: hidden; text-align: center;
+  padding: 12px 18px; border-radius: 20px; background: var(--n-bg); border: 2px solid var(--n-line); }
+#race-names h3 { margin: 0 0 8px; font: 800 32px var(--display); color: var(--c); }
+#race-names ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 14px; }
+#race-names li { font: 600 26px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#race-names p { margin: 6px 0 0; font: 500 20px var(--font); color: var(--n-sub); }
+
+/* ---- bảng phải (mốc quà / chọn nhạc) — x 740–1060 × y 1250–1720 ---- */
+#race-side { position: absolute; top: 1250px; left: 740px; width: 316px; max-height: 470px; overflow: hidden;
+  padding: 12px 14px; border-radius: 18px; background: var(--n-bg); border: 2px solid var(--n-line); box-shadow: var(--n-shadow); }
+#race-side h3 { margin: 0 0 6px; font: 800 26px var(--display); color: var(--n-hi); }
+#race-side p { margin: 0 0 6px; font: 500 20px var(--font); color: var(--n-sub); }
+.r-tier { display: grid; grid-template-columns: 34px 96px 1fr; align-items: center; gap: 6px; font: 600 21px var(--font); line-height: 1.6; }
+.r-tier span { font-size: 24px; }
+.r-tier b { color: var(--n-hi); }
+.r-tier em { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r-vote { position: relative; display: grid; grid-template-columns: 30px 1fr 40px; align-items: center; gap: 6px; padding: 6px 8px;
+  margin-top: 6px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); overflow: hidden; font: 600 22px var(--font); }
+.r-vote b { color: var(--n-hi); font-size: 26px; }
+.r-vote span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; z-index: 1; }
+.r-vote i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(244, 192, 78, 0.25); transition: width 0.3s; }
+.r-vote em { font-style: normal; text-align: right; position: relative; z-index: 1; }
+
+/* ---- nhãn 3D trên nóc xe ---- */
+.lbl.race-tag { font-size: 25px; max-width: 300px; background: rgba(26, 9, 5, 0.8); border-bottom: 4px solid var(--c, #fff); text-align: center; }
+.lbl.race-tag.team-bac { --c: #d64545; }
+.lbl.race-tag.team-trung { --c: #e8b923; }
+.lbl.race-tag.team-nam { --c: #2e9e5b; }
+.lbl.race-tag i { font-style: normal; font-weight: 600; color: #f0d6ad; }
+.lbl.race-tag i[data-far]:not([data-far=""])::after { content: attr(data-far); color: #ffd54f; }
+.lbl.race-tag small { display: block; font-size: 19px; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: #ffd54f; }
+.lbl.race-pop { font-size: 28px; max-width: 340px; padding: 0 10px; background: rgba(142, 27, 22, 0.9); border: 2px solid #f4c04e; }
+.lbl.race-lion { font-size: 64px; background: none; overflow: visible; animation: r-hop 0.25s ease-in-out infinite alternate; }
+@keyframes r-hop { to { translate: 0 -10px; } }

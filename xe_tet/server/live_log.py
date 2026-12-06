@@ -6,6 +6,7 @@ cảnh nào người ta tặng quà / bình luận / lên xe nhiều.
 - Ghi SQLite cùng file với hồ sơ khách (`store.DB`), bảng riêng, theo lô ở luồng riêng (Hub.flush) — vòng game không chờ ổ đĩa.
 """
 
+import json
 import sqlite3
 import threading
 from collections import Counter
@@ -22,7 +23,8 @@ SESSION_GAP = 120.0  # rớt kết nối quá lâu mới tính là hết buổi
 COUNTS = ("comments", "likes", "gifts", "xu", "joins", "follows", "shares", "seats", "queued", "pickups", "delivered",
           "regulars", "newcomers")
 PHASE_LABEL = {"BOARDING": "Đón khách ở bến", "DRIVING": "Xe chạy", "REST": "Trạm dừng", "DROPOFF": "Thả khách",
-               "FINISH": "Về bến", "SPECIAL": "Chúc Tết"}
+               "FINISH": "Về bến", "SPECIAL": "Chúc Tết",
+               "RACE_BEN": "Đua · chọn đội ở bến", "RACE": "Đua · đang chạy", "RACE_FINISH": "Đua · về đích"}
 
 SCHEMA = """
 -- Bình luận thật (anh 03/11 «tải dữ liệu bình luận về để xem mình nên xử lý những trường hợp nào»): nội dung + game hiểu là
@@ -71,6 +73,19 @@ CREATE TABLE IF NOT EXISTS live_phases (
     comments INTEGER NOT NULL DEFAULT 0, likes INTEGER NOT NULL DEFAULT 0, gifts INTEGER NOT NULL DEFAULT 0,
     xu INTEGER NOT NULL DEFAULT 0, joins INTEGER NOT NULL DEFAULT 0, seats INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (session_id, phase)
+);
+-- «Đua 3 Miền» (PLAN-204 §14): mỗi vòng đua một hàng — miền nào hay thắng, về đích sát nút cỡ nào, quà dùng vào quyền năng nào
+CREATE TABLE IF NOT EXISTS race_rounds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER,             -- buổi live hiện tại (NULL nếu chưa nối TikTok)
+    round INTEGER, started REAL, ended REAL, race_seconds REAL,
+    winner TEXT, order_json TEXT, solo INTEGER,
+    members_json TEXT,              -- {"bac": 18, "trung": 9, "nam": 22}
+    xu_json TEXT,                   -- xu mỗi đội
+    powers_json TEXT,               -- {"horn": 31, "toll": 2, "lion": 0, "shield": 1, ...}
+    final_gap REAL,                 -- % giữa xe nhất và nhì lúc về đích
+    lead_changes INTEGER,
+    captain_json TEXT
 );
 """
 PHASE_COUNTS = ("comments", "likes", "gifts", "xu", "joins", "seats")
@@ -306,6 +321,27 @@ class LiveStore:
     def phases(self, session_id: int) -> list[dict]:
         with self._lock:
             rows = self._db.execute("SELECT * FROM live_phases WHERE session_id = ?", (session_id,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def save_race_rounds(self, session_id: int | None, rounds: list[dict]) -> None:
+        """Ghi các vòng đua vừa về đích (Hub.flush, luồng riêng). `started` / `ended` là giờ máy (epoch giây)."""
+        dumps = lambda v: json.dumps(v, ensure_ascii=False)  # noqa: E731
+        with self._lock:
+            self._db.executemany(
+                "INSERT INTO race_rounds (session_id, round, started, ended, race_seconds, winner, order_json, solo, "
+                "members_json, xu_json, powers_json, final_gap, lead_changes, captain_json) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [(session_id, r["round"], r["started"], r["ended"], r["race_seconds"], r["winner"], dumps(r["order"]),
+                  int(bool(r["solo"])), dumps(r["members"]), dumps(r["xu"]), dumps(r["powers"]), r["final_gap"],
+                  r["lead_changes"], dumps(r["captain"])) for r in rounds])
+            self._db.commit()
+
+    def race_rounds(self, session_id: int | None = None) -> list[dict]:
+        with self._lock:
+            if session_id is None:
+                rows = self._db.execute("SELECT * FROM race_rounds ORDER BY id DESC LIMIT 500").fetchall()
+            else:
+                rows = self._db.execute("SELECT * FROM race_rounds WHERE session_id = ? ORDER BY id", (session_id,)).fetchall()
         return [dict(r) for r in rows]
 
     def close(self) -> None:

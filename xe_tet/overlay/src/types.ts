@@ -283,3 +283,84 @@ export interface VersusSide { lane: string; label: string; arrow: string; dest: 
   top?: string | null }  // người góp nhiều nhất bên này
 export interface Versus { sides: VersusSide[]; chosen: boolean; golden?: boolean; left?: number | null; xu?: number;  // giờ vàng (PLAN-151)
   done?: boolean }  // hết trận ở bến, xe thắng chưa xuất bến (PLAN-152): sides[0] là xe thắng
+
+// ---- «Đua 3 Miền» (PLAN-204 §12): state + sự kiện của chế độ đua (xe_tet/server/game/race.py → snapshot()) ----
+
+export type TeamKey = "bac" | "trung" | "nam";
+export type RacePhase = "BEN" | "RACE" | "FINISH";
+
+export interface RaceBed { bed: number; name: string; avatar?: string; province: string; vip: boolean }
+export interface RaceEffect { kind: string; left: number; by: string }
+
+export interface RaceTeam {
+  key: TeamKey;
+  label: string;
+  color: string;
+  active: boolean;
+  progress: number;  // 0..100
+  mult: number;  // chỉ để chỉnh tốc độ bánh / khói — không hiện số
+  place: string;
+  next_place: string | null;
+  members: number;
+  extra: number;
+  beds: RaceBed[];
+  captain: string | null;
+  owner?: string | null;  // chủ xe: người tặng nhiều xu nhất cho đội trong buổi
+  owner_xu?: number;
+  bus_name?: string;  // «Nhà xe <chủ xe>» hoặc tên mặc định («Xe Bánh Chưng»…)
+  banner: string | null;
+  shield_left: number;
+  effects: RaceEffect[];
+  xu: number;
+}
+
+export interface RaceTier { min: number; kind: string; label: string; icon: string }
+
+export interface RaceState {
+  mode: "race";
+  phase: RacePhase;
+  paused: boolean;
+  phase_left: number | null;
+  round: number;
+  solo: boolean;
+  empty?: boolean;
+  deo: { on: boolean; left: number };
+  sprint: boolean;
+  leader: TeamKey | null;
+  grand: { name: string; team: TeamKey; left: number } | null;
+  teams: RaceTeam[];
+  today: { wins: Record<TeamKey, number>; streak: { team: TeamKey | null; count: number } };
+  last_result: { winner: TeamKey; order: TeamKey[]; captain: string | null } | null;
+  tiers: RaceTier[];
+  rules: string;
+  music: { index: number; on: boolean; since: number; pos?: number };
+  vote: { options: string[]; counts: number[]; left: number } | null;
+  dest: Record<TeamKey, string>;
+  control?: Control;
+  music_tracks?: { id: string; title: string; seconds: number; url?: string }[];
+  audio_screen?: number | null;
+  show?: null;
+}
+
+/** Sự kiện chế độ đua: dùng chung khung `GameEvent` (type + trường rời), thêm vài trường riêng. */
+export interface RaceEvent extends Omit<GameEvent, "next_tier"> {
+  power?: string;  // race_power: món đã kích (horn, boost, toll, lane, bao, lion, grand, shield, blocked) — «kind» là của khung tin
+  hint?: string;  // race_hint: "pick_team"
+  next_tier?: { name: string; kind: string; need_xu: number } | null;
+  team?: TeamKey | null;
+  target?: TeamKey;
+  converted_from?: string;
+  queued?: boolean;
+  winner?: TeamKey;
+  order?: TeamKey[];
+  captain_by_team?: Record<TeamKey, string | null>;
+  names_by_team?: Record<TeamKey, { name: string; avatar?: string }[]>;
+  teams_active?: TeamKey[];
+  solo?: boolean;
+  empty?: boolean;
+  last_result?: RaceState["last_result"];
+  no?: number;
+  bed?: number | null;
+  mode?: "classic" | "race";
+  index?: number | null;
+}

@@ -24,12 +24,14 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import ai_reply, live_log, music, report, settings, simulator, store, video, voice
 from .game.engine import LIKE_MAX, VN, Engine, Refused, as_int
+from .game.race import RaceGame
 from .game.geo import DEPARTURES
 from .game.network import Network, available
 from .tiktok import TikTokBridge
 
 HERE = Path(__file__).resolve().parent
-OVERLAY_DIST = HERE.parent / "overlay" / "dist"
+# XE_TET_OVERLAY_DIST: máy chủ thử (8811) chạy bản overlay build riêng — build thử không đổi màn hình server thật đang dùng
+OVERLAY_DIST = Path(os.getenv("XE_TET_OVERLAY_DIST") or HERE.parent / "overlay" / "dist")
 TICK = 0.1
 STATE_EVERY = 0.2
 JOIN_FLUSH = 2.0
@@ -39,6 +41,12 @@ AI_GAP = 25.0  # giây giữa hai câu AI trả lời (PLAN-135)
 AI_MAX_AGE = 40.0  # câu hỏi chờ quá lâu thì bỏ
 AI_PER_HOUR = 120  # trần số câu AI mỗi giờ (chi phí)
 OUTBOX_MAX = 64  # khung chờ gửi tối đa / màn hình; dồn quá (màn hình nhận không kịp) thì đóng kết nối
+AUTO_BACK_S = 180.0  # «Đua 3 Miền» tự về cổ điển vì vắng: đông lại liền chừng này giây thì đua tiếp (PLAN-204 §10)
+AUTO_BACK_EXTRA = 5  # … khi người xem ≥ race_min_viewers + chừng này
+AUTO_LOW_ROUNDS = 2
+# lệnh /control chỉ có nghĩa ở chế độ cổ điển (một xe, bến, làn, xe tăng cường…)
+CLASSIC_ONLY = {"extend", "feature", "relief", "relief_next", "block", "cover", "vendor", "quiz", "ad", "weather", "focus",
+                "next_lane", "show", "show_stop", "departure"}
 
 log = logging.getLogger("xe_tet")
 DEPARTURE_LIST = [{"key": d.key, "name": d.name} for d in DEPARTURES if d.key in available()]
@@ -89,7 +97,15 @@ class Hub:
         self.settings = settings.load()
         self.store = store.ViewerStore()  # nhớ khách qua các buổi live (PLAN-134 D)
         self.last_flush = 0.0
-        self.engine = self.new_engine()
+        # chế độ chơi (PLAN-204): classic = Engine, race = RaceGame. mode_auto: đang ở chế độ này do tự đổi vì phòng vắng;
+        # mode_locked: anh vừa chọn tay trên /control → giữ nguyên, không tự đổi (tới khi bật lại «tự đổi khi vắng»)
+        self.mode = self.settings["mode"]
+        self.mode_auto = False
+        self.mode_locked = False
+        self.low_rounds = 0
+        self.crowd_since: float | None = None
+        self.race_rounds: list[dict] = []  # vòng đua đã về đích, chờ ghi race_rounds
+        self.engine: Engine | RaceGame = self.new_game()
         self.clients: dict[WebSocket, Outbox] = {}
         # Màn hình game đang mở (overlay) — chỉ MỘT màn phát tiếng, các màn khác tự im: mở trùng (khung xem trước của LIVE
         # Studio, cửa sổ Chrome, nguồn thứ hai) + thu cả tiếng máy là ra tiếng vang trên live (anh báo 01/11)
@@ -116,6 +132,51 @@ class Hub:
         self.live_store = live_log.LiveStore()
         self.bridge = TikTokBridge(emit=self.handle_tiktok)
         self.voice = voice.Announcer(emit=self.broadcast, settings=lambda: self.settings)
+
+    def new_game(self) -> Engine | RaceGame:
+        if self.mode == "race":
+            game = RaceGame(time.monotonic(), self.settings, recall=self.store.load)
+            game.track_titles = [t["title"] for t in music.tracks()]
+            return game
+        return self.new_engine()
+
+    async def set_mode(self, mode: str, auto: bool = False, reason: str = "") -> None:
+        """Đổi chế độ chơi: ghi nốt hồ sơ khách của game cũ trước (người xem nạp lại từ store khi tương tác lần kế)."""
+        if mode not in ("classic", "race"):
+            raise ValueError("chế độ không hợp lệ")
+        await self.flush()
+        self.mode = mode
+        self.mode_auto = auto
+        self.low_rounds = 0
+        self.crowd_since = None
+        self.engine = self.new_game()
+        if mode == "race":
+            self.voice.prewarm(RaceGame.voice_lines())
+        await self.broadcast({"kind": "event", "type": "mode_change", "mode": mode, "reason": reason or ("auto" if auto else "admin")})
+
+    def auto_mode(self, now: float, events: list[dict]) -> str | None:
+        """Phòng vắng (§10): chế độ nên tự đổi sang lúc này, hoặc None. Chỉ khi đang nối TikTok thật (số người xem có thật),
+        anh bật «tự đổi khi vắng» và chưa chọn tay; đổi ở ranh giới vòng / chuyến."""
+        status = self.bridge.status
+        if not self.settings["race_auto_fallback"] or self.mode_locked or status.get("state") != "connected":
+            self.crowd_since = None
+            return None
+        viewers = as_int(status.get("viewers"), 0)
+        low = self.settings["race_min_viewers"]
+        if self.mode == "race":
+            for e in events:
+                if e["type"] == "race_round" and e.get("no", 1) > 1:  # một vòng vừa xong (đang ở bến vòng mới)
+                    self.low_rounds = self.low_rounds + 1 if viewers < low else 0
+            return "classic" if self.low_rounds >= AUTO_LOW_ROUNDS and self.engine.phase == "BEN" else None
+        if not self.mode_auto:
+            return None
+        if viewers >= low + AUTO_BACK_EXTRA:
+            self.crowd_since = self.crowd_since if self.crowd_since is not None else now
+        else:
+            self.crowd_since = None
+        if self.crowd_since is not None and now - self.crowd_since >= AUTO_BACK_S and self.engine.phase == "BOARDING":
+            return "race"
+        return None
 
     def new_engine(self) -> Engine:
         engine = Engine(time.monotonic(), board_seconds=self.settings["board_seconds"],
@@ -218,6 +279,13 @@ class Hub:
                     await asyncio.to_thread(self.live_store.save_comments, sid, comments)
             except Exception:
                 log.exception("ghi số liệu báo cáo buổi live lỗi")
+        if self.race_rounds:
+            rounds, self.race_rounds = self.race_rounds, []
+            sid = self.live.session["id"] if self.live.session else None
+            try:
+                await asyncio.to_thread(self.live_store.save_race_rounds, sid, rounds)
+            except Exception:
+                log.exception("ghi vòng đua lỗi (%d vòng)", len(rounds))
         rows = self.engine.take_dirty()
         if rows:
             try:
@@ -245,7 +313,8 @@ class Hub:
         return self.audio_choice if self.audio_choice in ids else max(ids, default=None)
 
     def state_message(self) -> dict:
-        return {"kind": "state", **self.engine.snapshot(), "control": self.settings, "sim_rate": self.sim_rate,
+        return {"kind": "state", "mode": self.mode, **self.engine.snapshot(), "control": self.settings, "sim_rate": self.sim_rate,
+                "mode_auto": self.mode_auto, "mode_locked": self.mode_locked,
                 "money": self.engine.money(),
                 "screens": sorted(self.screens.values(), key=lambda sc: sc["id"]), "audio_screen": self.audio_screen(),
                 "ai": {"key": self.ai_key, "answered": self.ai_answered, "error": self.ai_error, "reused": self.ai_cache_hits,
@@ -255,7 +324,14 @@ class Hub:
                 "voices": self.voice.voice_list}
 
     def update_settings(self, changes: dict) -> None:
+        before = self.settings
         self.settings = settings.clean(changes, self.settings)
+        if self.settings["race_auto_fallback"] and not before["race_auto_fallback"]:
+            self.mode_locked = False  # bật lại «tự đổi khi vắng»: thôi giữ chế độ anh chọn tay
+        settings.save(self.settings)
+        if isinstance(self.engine, RaceGame):
+            self.engine.apply_settings(self.settings)
+            return
         self.engine.board_seconds = self.settings["board_seconds"]
         self.engine.rest_seconds = self.settings["rest_seconds"]
         self.engine.relief_auto = self.settings["relief_auto"]
@@ -264,7 +340,6 @@ class Hub:
         self.engine.ai_reply = self.settings["ai_reply"]
         self.apply_blocks(self.engine)
         self.ai_key = bool(ai_reply.api_key())  # anh vừa thêm khoá vào .env: bật lại công tắc là nhận
-        settings.save(self.settings)
 
     async def broadcast(self, message: dict) -> None:
         # mã hoá một lần cho mọi màn hình (send_json mã hoá lại cho từng màn hình), cùng kiểu với send_json
@@ -295,19 +370,27 @@ class Hub:
             if self.sim_rate > 0 and now >= next_sim:
                 self.handle(simulator.next_event(self.engine.phase))
                 next_sim = now + random.expovariate(self.sim_rate)
+            race = isinstance(self.engine, RaceGame)
             self.engine.videos = video.videos()  # bảng quảng cáo: danh sách video (quét lại khi thư mục đổi)
             self.engine.names_pending = self.voice.names_pending(now)
+            if race:
+                self.engine.track_titles = [t["title"] for t in music.tracks()]
             self.engine.tick(now)
-            if self.engine.network.departure.key != self.settings["departure"]:  # người xem gọi xe ra bến khác (PLAN-136)
-                self.update_settings({"departure": self.engine.network.departure.key})
-            self.engine.auto_feature(self.settings["auto_feature"], self.settings["rotate_seconds"])
+            if not race:
+                if self.engine.network.departure.key != self.settings["departure"]:  # người xem gọi xe ra bến khác (PLAN-136)
+                    self.update_settings({"departure": self.engine.network.departure.key})
+                self.engine.auto_feature(self.settings["auto_feature"], self.settings["rotate_seconds"])
             if self.settings["tiktok_auto"] and self.bridge.status["state"] in ("ended", "error"):
                 self.update_settings({"tiktok_auto": False})  # live đã hết / sai tài khoản: lần bật sau không tự nối
             wall = time.time()
             status = self.bridge.status
-            self.live.update(status["state"] == "connected", status.get("username") or "", wall, self.engine.phase,
-                             as_int(status.get("viewers"), 0))
-            for event in self.engine.drain():
+            self.live.update(status["state"] == "connected", status.get("username") or "", wall,
+                             getattr(self.engine, "log_phase", self.engine.phase), as_int(status.get("viewers"), 0))
+            events = self.engine.drain()
+            if race:
+                for row in self.engine.take_rounds():  # giờ máy cho báo cáo (vòng game chạy theo đồng hồ monotonic)
+                    self.race_rounds.append({**row, "started": wall - (now - row["started"]), "ended": wall - (now - row["ended"])})
+            for event in events:
                 self.live.game(event, wall)
                 if event["type"] == "loxe" and not self.settings["auto_loxe"]:
                     continue
@@ -325,6 +408,10 @@ class Hub:
                 count, self.pending_likes = self.pending_likes, 0
                 self.last_likes_flush = now
                 await self.broadcast({"kind": "event", "type": "likes", "count": count})
+            target = self.auto_mode(now, events)
+            if target and target != self.mode:
+                log.warning("phòng %s → tự đổi chế độ %s", "vắng" if target == "classic" else "đông lại", target)
+                await self.set_mode(target, auto=True, reason="few_viewers" if target == "classic" else "crowd_back")
             self.voice.tick(now)
             self.maybe_answer(now)
             self.engine.advance_music([t["seconds"] for t in music.tracks()], self.settings["music_auto"])
@@ -450,13 +537,47 @@ async def admin(body: dict) -> dict:
 async def _admin(body: dict) -> dict:
     action = body.get("action")
     engine = hub.engine
-    if action == "skip":
+    if isinstance(engine, RaceGame) and action in CLASSIC_ONLY:
+        raise Refused("Chế độ «Đua 3 Miền» không có mục này — đổi về «Cổ điển» ở mục 🏁 Chế độ chơi.")
+    if action == "mode":  # anh chọn tay chế độ chơi: có hiệu lực ngay, giữ nguyên (không tự đổi vì vắng)
+        hub.mode_locked = True
+        hub.update_settings({"mode": str(body.get("mode") or "")})
+        if hub.settings["mode"] != hub.mode:
+            await hub.set_mode(hub.settings["mode"])
+        hub.mode_auto = False
+    elif action in ("race_start", "race_end", "race_new", "race_test_gift"):
+        if not isinstance(engine, RaceGame):
+            raise Refused("Đang ở chế độ cổ điển — bật «Đua 3 Miền» trước.")
+        try:
+            if action == "race_start":
+                engine.start_now()
+            elif action == "race_end":
+                engine.end_round()
+            elif action == "race_new":
+                engine.new_round()
+            else:
+                if hub.bridge.active:
+                    raise Refused("Đang nối TikTok thật: không thử quà (tương tác giả).")
+                team = str(body.get("team") or "")
+                province = {"bac": "Hà Nội", "trung": "Huế", "nam": "Cần Thơ"}.get(team)
+                if province is None:
+                    raise ValueError("đội không hợp lệ")
+                name = f"Thử {team}"
+                now = time.monotonic()
+                engine.handle({"type": "comment", "name": name, "text": province}, now)
+                engine.handle({"type": "gift", "name": name, "diamonds": max(1, min(5000, as_int(body.get("xu"), 1))),
+                               "gift": "Quà thử"}, now)
+        except Refused:
+            raise
+        except ValueError as exc:
+            raise Refused(str(exc)) from exc
+    elif action == "skip":
         engine.skip()
     elif action == "audio_screen":  # chọn màn hình game phát tiếng (các màn khác im)
         hub.audio_choice = as_int(body.get("screen")) or None
     elif action == "reset":
         await hub.flush()  # ghi nốt hồ sơ khách của ván cũ
-        hub.engine = hub.new_engine()
+        hub.engine = hub.new_game()
     elif action == "pause":
         engine.paused = bool(body.get("paused"))
     elif action == "extend":
@@ -510,7 +631,13 @@ async def _admin(body: dict) -> dict:
         await hub.bridge.disconnect()
         hub.update_settings({"tiktok_auto": False})
     elif action == "settings":
-        hub.update_settings(body.get("changes") or {})
+        changes = dict(body.get("changes") or {})
+        mode = changes.pop("mode", None)
+        hub.update_settings(changes)
+        if mode is not None and mode != hub.mode:  # đổi chế độ qua ô thiết lập: như chọn tay
+            hub.mode_locked = True
+            hub.update_settings({"mode": mode})
+            await hub.set_mode(hub.settings["mode"])
     elif action == "say":
         text = str(body.get("text") or "").strip()[:120]
         if text:

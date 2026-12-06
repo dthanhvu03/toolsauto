@@ -3,6 +3,7 @@ lên xe nhiều. HTML tự đủ (không thư viện ngoài), biểu đồ vẽ 
 
 import csv
 import io
+import json
 from collections import Counter
 from datetime import datetime
 from html import escape
@@ -11,7 +12,38 @@ from .game.parser import normalize
 from .live_log import PHASE_LABEL, VN, LiveStore, clock
 
 PHASE_COLOR = {"BOARDING": "#b39ddb", "DRIVING": "#7fb2e5", "REST": "#9ccc8a", "DROPOFF": "#f29a76", "FINISH": "#c7b8a6",
-               "SPECIAL": "#e57fb0"}
+               "SPECIAL": "#e57fb0", "RACE_BEN": "#e8b923", "RACE": "#d64545", "RACE_FINISH": "#2e9e5b"}
+RACE_TEAMS = (("bac", "Miền Bắc"), ("trung", "Miền Trung"), ("nam", "Miền Nam"))
+POWER_LABEL = {"horn": "📯 Bóp còi", "boost": "⚡ Tăng lực", "toll": "🚧 Trạm thu phí", "lane": "🛣️ Làn ưu tiên",
+               "bao": "🚌 Bao xe", "lion": "🦁 Múa lân", "grand": "🎆 Bao cả đoàn", "shield": "🛡️ Khiên (đội dẫn tặng chặn)",
+               "blocked": "🛡️ Bị khiên chặn → còi"}
+
+
+def _race_html(rounds: list[dict]) -> str:
+    """«Đua 3 Miền» (PLAN-204 §14): tỉ lệ thắng theo miền, về đích sát nút cỡ nào, đổi ngôi, quà dùng vào quyền năng nào."""
+    if not rounds:
+        return ""
+    real = [r for r in rounds if not r["solo"]]
+    wins = Counter(r["winner"] for r in real)
+    gaps = sorted(r["final_gap"] or 0 for r in real)
+    powers: Counter = Counter()
+    xu: Counter = Counter()
+    for r in rounds:
+        powers.update(json.loads(r["powers_json"] or "{}"))
+        xu.update(json.loads(r["xu_json"] or "{}"))
+    n = max(1, len(real))
+    win_rows = "".join(f"<tr><td>{label}</td><td>{_fmt(wins[k])}</td><td>{round(100 * wins[k] / n)}%</td>"
+                       f"<td>{_fmt(xu[k])}</td></tr>" for k, label in RACE_TEAMS)
+    power_rows = "".join(f"<tr><td>{POWER_LABEL.get(k, k)}</td><td>{_fmt(v)}</td></tr>"
+                         for k, v in powers.most_common()) or "<tr><td colspan='2'>Chưa ai dùng quyền năng.</td></tr>"
+    median = gaps[len(gaps) // 2] if gaps else 0
+    changes = sum(r["lead_changes"] or 0 for r in real) / n
+    return ("<h2>🏁 Đua 3 Miền</h2>"
+            f"<p>{_fmt(len(rounds))} vòng ({_fmt(len(rounds) - len(real))} vòng một xe) · về đích cách nhau trung vị "
+            f"<b>{median:.1f}%</b> · đổi người dẫn trung bình <b>{changes:.1f}</b> lần / vòng</p>"
+            "<div class='wrap'><table><tr><th>Miền</th><th>Thắng</th><th>Tỉ lệ</th><th>Xu</th></tr>"
+            f"{win_rows}</table></div>"
+            f"<div class='wrap'><table><tr><th>Quyền năng</th><th>Số lần</th></tr>{power_rows}</table></div>")
 
 CSS = """
 body { margin: 0; font-family: system-ui, "Segoe UI", sans-serif; background: #fff8ec; color: #3b2a1e; }
@@ -226,5 +258,6 @@ def render(live: LiveStore, session_id: int | None, token: str = "") -> str:
             f"<th>Bình luận</th><th>Tim</th><th>Lên xe</th><th>Vào phòng</th></tr>{phase_rows}</table></div>"
             "<h2>5 phút nhiều quà nhất</h2><div class='wrap'><table><tr><th>Giờ</th><th>Cảnh</th><th>Xu</th><th>Lượt quà</th>"
             f"<th>Bình luận</th><th>Người xem</th></tr>{top_rows}</table></div>"
+            + _race_html(live.race_rounds(s["id"]))
             + _comments_html(live, s["id"], q))
     return head + body + table + "</main></body></html>"

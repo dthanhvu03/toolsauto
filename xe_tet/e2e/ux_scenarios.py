@@ -60,7 +60,8 @@ OVERLAP = """() => {
   const stage = document.getElementById('stage').getBoundingClientRect();
   const k = stage.width / 1080;
   const out = [];
-  for (const id of ['title','route','cta','loxe','toasts','callout','board','rest-card','banner','flash']) {
+  for (const id of ['title','route','cta','loxe','toasts','callout','board','rest-card','banner','flash',
+                    'race-bar','race-rules','race-loxe','race-toasts','race-center','race-names','race-side']) {
     const el = document.getElementById(id);
     if (!el || el.classList.contains('hidden') || !el.offsetParent && id !== 'title') continue;
     const r = el.getBoundingClientRect();
@@ -139,6 +140,7 @@ with sync_playwright() as p:
         c = br.new_page(viewport={"width": 390, "height": 844})
         c.set_default_timeout(120000)
         c.goto(B + "/control", wait_until="domcontentloaded")
+        c.evaluate("document.querySelectorAll('details.cfg').forEach((d) => { d.open = true; })")  # trình duyệt mới: mục gửi thử đang gập
         c.fill("#name", "Test Bấm Nút")
         c.click("text=Nghệ An")
         c.wait_for_timeout(500)

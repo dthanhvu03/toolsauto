@@ -52,6 +52,37 @@ cd xe_tet/overlay && npm install && npm run build && cd ../..   # chỉ cần kh
   `xe_tet/e2e/ux_scenarios.py` (11 tình huống + vùng TikTok che), `control_panel.py` (bảng điều khiển → overlay),
   `flicker.py` (đếm màn đen / đổi cảnh).
 - Rà soát BA / BRD / thuật toán / SA: `xe_tet/REVIEW.md`.
+
+### 0b. Chế độ đua «Đua 3 Miền» (PLAN-204, GDD `docs/GDD-dua-3-mien.md`)
+
+- **Bật:** `/control` → «🏁 Chế độ chơi» → «Đua 3 Miền» (đổi giữa chừng được: server lưu dữ liệu buổi trước rồi dựng game
+  mới; màn hình live tự tải lại cảnh). Nút chỉ của chế độ cổ điển (câu đố, đổi bến, các xe…) ẩn khi đang đua.
+- **Người xem:** comment **tên quê** → lên xe miền mình (Bắc / Trung / Nam, mỗi vòng đổi đội được một lần) · **thả tim** =
+  tiếp xăng · comment cổ vũ («nhanh lên», «Bắc ơi»…) cũng cộng · tặng quà = quyền năng theo 7 mốc xu (mặc định
+  1 📯 còi · 5 ⚡ tăng lực · 10 🚧 trạm thu phí chặn xe dẫn · 30 🛣️ làn ưu tiên · 100 🚌 bao xe · 300 🦁 múa lân chặn xe dẫn ·
+  1000 🎆 bao cả đoàn). Quà ở bến xếp hàng, kích khi xuất bến. Xe đang dẫn có khiên / quà của chính đội dẫn thành khiên.
+- **Một vòng:** bến 30 s → đua ~150 s (trần 200 s; đèo Hải Vân giữa đường, nước rút ở 80 %) → về đích 30 s (đếm ngược
+  giao thừa, chúc mừng miền thắng, lật tên 6 người / 3 s) → vòng mới. Số trận thắng trong ngày hiện ở dòng luật.
+- **Admin trong mục đua (`/control`):** dòng trạng thái (pha · giờ · đèo / nước rút / đại gia) và **một nút chính đổi theo pha**
+  (Xuất bến ngay → Về đích ngay → Vòng mới ngay) · Tạm dừng · Làm lại vòng · 3 thẻ đội (đang ở đâu, số người, xu, trưởng
+  đoàn, hiệu ứng) với **7 nút thử quà** dưới mỗi xe (khoá khi đang nối TikTok) · Anh Tư nói (gõ tay hoặc câu mẫu) · màn hình
+  đua: góc máy Đuổi theo / Trên cao / Ngang hông / Cận xe dẫn, gần / xa, chất lượng, bật tắt thẻ / bong bóng / giọng ·
+  «Cài đặt vòng đua» gập sẵn: mẫu Nhanh / Chuẩn / Dài, giờ các pha (từ vòng sau), luật, ngưỡng phòng vắng, 7 mốc xu.
+  Xe đua tự lạng lách / đánh võng; quà điều khiển xe: ⚡ lấn làn · 🛣️ chuyển làn · 🚌 giành làn giữa · 🚧/🦁 tạt đầu xe
+  dẫn (`overlay/src/race_weave.ts`, không bao giờ đè nhau).
+- **Tên xe / chủ xe:** người tặng nhiều xu nhất cho đội trong buổi là chủ xe → xe mang tên «Nhà xe <tên>» (đầu xe, nhãn,
+  thông báo); tặng vượt thì giành quyền. Chưa có chủ: Xe Bánh Chưng / Xe Cành Mai / Xe Mứt Dừa. Bắc / Trung / Nam chỉ ở
+  thanh đua trên cùng và lời chúc về đích.
+- Build lại overlay thì màn live tự tải lại trong ~30 giây (không cần F5 trên LIVE Studio).
+- **Phòng vắng:** đang nối TikTok mà < `race_min_viewers` (10) người xem 2 vòng liền → về bến thì tự sang cổ điển; đông lại
+  (≥ ngưỡng + 5) liên tục 3 phút → lúc xe cổ điển đón khách thì tự đua lại. Anh chọn tay chế độ nào thì giữ chế độ đó
+  (bật lại «tự đổi khi vắng» là thôi giữ).
+- **Báo cáo buổi live** (`/report`): mỗi vòng một dòng (miền thắng, thời gian, số người từng đội, quà theo loại, đổi ngôi).
+- **Test:** `pytest xe_tet/tests/test_race*.py` (fuzz đầy đủ: `XE_TET_FUZZ_STEPS=20000`; cân bằng 500 vòng:
+  `XE_TET_BALANCE_ROUNDS=500`). Trình duyệt thật, máy chủ thử 8811 ở chế độ đua: `venv/bin/python -I xe_tet/e2e/race_scenarios.py <thư mục ảnh>`
+  (chụp từng pha, từng quyền năng, giả lập 10 / 50 / 300, kiểm vùng TikTok che + 0 lỗi JS, đo khung hình / giây).
+  Thử overlay mới mà không đụng `overlay/dist` của 8810: `npx vite build --outDir <thư mục>` rồi chạy máy chủ thử với
+  `XE_TET_OVERLAY_DIST=<thư mục>`.
 - **Tuyến xe thật** (`docs/BRD-tuyen-xe.md`): km, làn theo hướng, độ quanh co, đèo đọc từ `server/game/data/routes.json`
   (game không gọi mạng). Dựng lại (có mạng, OSRM ≤ 1 lượt / giây): `venv/bin/python -m xe_tet.tools.build_routes`; phản hồi
   OSRM lưu ở `tools/osrm_cache.json.gz` (không commit) nên chỉnh thuật toán làn / độ quanh co rồi chạy lại là chạy offline.

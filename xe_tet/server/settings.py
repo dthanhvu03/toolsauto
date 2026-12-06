@@ -10,6 +10,7 @@ from .game.engine import BOARD_SECONDS, FEATURE_MODES, REST_SECONDS, TRIP_MINUTE
 from .game.geo import DEFAULT_DEPARTURE
 from .game.moderation import off_platform
 from .game.network import available
+from .game.race import DEFAULT_TIERS, valid_tiers
 from .game.talk import TALK_STYLES
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -79,6 +80,17 @@ DEFAULTS: dict = {
     "incidents_on": True,  # sự cố dọc đường: xẹp lốp, kẹt xe, trâu qua đường — tự xong, tim làm nhanh hơn, quà xong ngay
     "incident_xu": 5,
     # quảng cáo bot của anh (03/11): biển ven đường + dòng gợi ý trên màn + lơ xe đọc mỗi ads_talk_min phút
+    # «Đua 3 Miền» (PLAN-204): chế độ chơi + thông số vòng đua
+    "mode": "classic",  # classic (một xe về quê) | race (ba xe Bắc / Trung / Nam đua về quê)
+    "race_ben_s": 30,  # giây ở bến chọn đội
+    "race_base_s": 150,  # giây một vòng đua khi không ai tương tác
+    "race_finish_s": 30,  # giây về đích: đếm ngược giao thừa + đọc tên
+    "race_max_s": 200,  # trần giây một vòng đua (an toàn)
+    "race_sabotage": True,  # quà chặn xe dẫn (trạm thu phí, múa lân); tắt = thành tăng tốc cho xe mình
+    "race_rubber": True,  # giữ sát nút: xe dẫn xa thì chậm dần, xe bám sát được hút gió
+    "race_auto_fallback": True,  # phòng vắng (< race_min_viewers) 2 vòng liền → tự về chế độ cổ điển; đông lại thì đua tiếp
+    "race_min_viewers": 10,
+    "race_tiers": list(DEFAULT_TIERS),  # 7 mốc xu: còi, tăng lực, trạm thu phí, làn ưu tiên, bao xe, múa lân, bao cả đoàn
     "ads_on": True,
     "ads_talk_min": 8,
     # anh 04/11 «live TikTok nói sàn khác thì cấm live» → câu trung tính: không tên sàn / app / bot, chỉ mời ghé trang cá nhân
@@ -98,6 +110,8 @@ TRIP_RANGE = (3, 15)  # phút
 HUD_SCALE = (0.6, 1.2)
 ROTATE_RANGE = (20, 300)  # giây
 MIXES = ("balanced", "music", "voice")
+MODES = ("classic", "race")
+RACE_RANGES = {"race_ben_s": (10, 120), "race_base_s": (60, 300), "race_finish_s": (15, 60), "race_min_viewers": (0, 200)}
 BLOCK_XU = (1, 1000)
 COVER_RANGE = (10, 600)
 log = logging.getLogger("xe_tet")
@@ -190,11 +204,23 @@ def clean(changes: dict, current: dict | None = None) -> dict:
             out[key] = int(min(1000, max(1, float(value))))
         elif key == "roll_wait_s":
             out[key] = int(min(180, max(15, float(value))))
+        elif key == "mode" and value in MODES:
+            out[key] = value
+        elif key in RACE_RANGES:
+            lo, hi = RACE_RANGES[key]
+            out[key] = int(min(hi, max(lo, float(value))))
+        elif key == "race_max_s":
+            out[key] = int(min(900, max(60, float(value))))
+        elif key == "race_tiers":
+            tiers = valid_tiers(value)
+            out[key] = list(tiers) if tiers else out[key]
         elif key == "tiktok_user":
             text = str(value or "")
             out[key] = text if re.fullmatch(r"[A-Za-z0-9._]{0,24}", text) else out[key]
         elif isinstance(DEFAULTS[key], bool):
             out[key] = bool(value)
+    # vòng đua phải dài hơn thời gian chạy nền ít nhất 20 giây (§11)
+    out["race_max_s"] = max(int(out.get("race_max_s", DEFAULTS["race_max_s"])), int(out.get("race_base_s", 150)) + 20)
     return out
 
 

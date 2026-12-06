@@ -1,9 +1,13 @@
 import "./style.css";
 import { Hud } from "./hud";
 import { preloadBlenderModels } from "./models";
+import { RaceHud } from "./race_hud";
+import { RaceWorld } from "./race_world";
 import { H, W, World } from "./scene";
 import { Sound } from "./sound";
-import type { GameEvent, State } from "./types";
+import type { GameEvent, RaceEvent, RaceState, State } from "./types";
+
+type Mode = "classic" | "race";
 
 const stage = document.getElementById("stage") as HTMLElement;
 
@@ -33,11 +37,41 @@ function fontsReady(): Promise<unknown> {
   ]).catch(() => undefined);
 }
 
-async function start(): Promise<void> {
-  const canvas = document.getElementById("gl") as HTMLCanvasElement;
-  let world: World;
+/** Anh build lại overlay (npm run build) thì tên file script đổi: màn live tự tải lại để chạy bản mới — không phải nhớ bấm F5
+ * trên LIVE Studio. Chạy bằng `npm run dev` (không có /assets/index-*.js) thì bỏ qua. */
+const BUILD_CHECK_MS = 30_000;
+function watchBuild(): void {
+  const mine = Array.from(document.scripts).map((sc) => sc.src.match(/\/assets\/index-[\w-]+\.js/)?.[0]).find(Boolean);
+  if (!mine) return;
+  window.setInterval(() => {
+    fetch("/", { cache: "no-store" })
+      .then((res) => res.text())
+      .then((html) => {
+        const now = html.match(/\/assets\/index-[\w-]+\.js/)?.[0];
+        if (now && now !== mine) location.reload();
+      })
+      .catch(() => undefined);  // máy chủ đang tắt / khởi động lại: lần sau thử tiếp
+  }, BUILD_CHECK_MS);
+}
+
+/** Chế độ đang chạy trên server (PLAN-204): dựng đúng cảnh ngay từ đầu. Không hỏi được thì dựng cổ điển — state đầu tiên
+ * khác chế độ thì tải lại trang. */
+async function serverMode(): Promise<Mode> {
   try {
-    world = new World(canvas, document.getElementById("labels") as HTMLElement, document.getElementById("fade") as HTMLElement);
+    const res = await fetch("/api/state", { cache: "no-store" });
+    return (await res.json()).mode === "race" ? "race" : "classic";
+  } catch {
+    return "classic";
+  }
+}
+
+async function start(mode: Mode): Promise<void> {
+  const canvas = document.getElementById("gl") as HTMLCanvasElement;
+  let world: World | RaceWorld;
+  try {
+    const labels = document.getElementById("labels") as HTMLElement;
+    world = mode === "race" ? new RaceWorld(canvas, labels)
+      : new World(canvas, labels, document.getElementById("fade") as HTMLElement);
   } catch (err) {  // trình duyệt tạm chặn WebGL (mất ngữ cảnh nhiều lần liền): đợi rồi tải lại, không đứng màn đen cả buổi
     console.error(err);
     window.setTimeout(() => location.reload(), RETRY_MS);
@@ -55,13 +89,20 @@ async function start(): Promise<void> {
   });
   // biên dịch sẵn shader trước khi nhận state (state đổi ẩn / hiện bối cảnh) và trước vòng vẽ; lỗi thì vẫn chạy như cũ
   await world.warmUp().catch((err) => console.error(err));
-  const hud = new Hud();
-  world.onBoarding = (n) => hud.setBoarding(n);
+  const hud = mode === "race" ? new RaceHud() : new Hud();
   const sound = new Sound();
   sound.onLock = (locked) => document.getElementById("sound-lock")!.classList.toggle("hidden", !locked);
-  // Trong xe: tên đã nằm trên giường → ẩn thông báo + bảng tỉnh để không che tầng trên.
-  world.onView = (view) => document.getElementById("hud")!.classList.toggle("inside", view === "inside");
-  world.onVideo = (video) => sound.attachVideo(video);
+  if (world instanceof World && hud instanceof Hud) {
+    const classic = world;
+    classic.onBoarding = (n) => hud.setBoarding(n);
+    // Trong xe: tên đã nằm trên giường → ẩn thông báo + bảng tỉnh để không che tầng trên.
+    classic.onView = (view) => document.getElementById("hud")!.classList.toggle("inside", view === "inside");
+    classic.onVideo = (video) => sound.attachVideo(video);
+  }
+  // đổi chế độ (cổ điển ↔ đua): cảnh cũ không có hàm huỷ → tải lại trang, state lấy lại từ server, không mất gì
+  const switchTo = (next: unknown) => {
+    if ((next === "race" ? "race" : "classic") !== mode) location.reload();
+  };
 
   function connect(): void {
     const proto = location.protocol === "https:" ? "wss" : "ws";
@@ -83,10 +124,21 @@ async function start(): Promise<void> {
       if (data.kind === "hello") {  // server báo số của màn này (chỉ một màn game phát tiếng)
         sound.setScreen((data as { screen?: number }).screen ?? null);
       } else if (data.kind === "state") {
-        each(() => world.update(data as State), () => hud.update(data as State), () => sound.update(data as State));
+        switchTo((data as { mode?: string }).mode);
+        if (world instanceof RaceWorld && hud instanceof RaceHud) {
+          const race = data as unknown as RaceState;
+          each(() => world.update(race), () => hud.update(race), () => sound.update(data as State));
+        } else if (world instanceof World && hud instanceof Hud) {
+          each(() => world.update(data as State), () => hud.update(data as State), () => sound.update(data as State));
+        }
       } else if (data.kind === "event") {
-        each(() => world.onEvent(data as GameEvent), () => hud.onEvent(data as GameEvent),
-          () => sound.onEvent(data as GameEvent));
+        const e = data as GameEvent;
+        if (e.type === "mode_change") switchTo((data as { mode?: string }).mode);
+        if (world instanceof RaceWorld && hud instanceof RaceHud) {
+          each(() => world.onEvent(e as unknown as RaceEvent), () => hud.onEvent(e as unknown as RaceEvent), () => sound.onEvent(e));
+        } else if (world instanceof World && hud instanceof Hud) {
+          each(() => world.onEvent(e), () => hud.onEvent(e), () => sound.onEvent(e));
+        }
       }
     };
     ws.onclose = () => {
@@ -95,6 +147,7 @@ async function start(): Promise<void> {
     };
   }
   connect();
+  watchBuild();
 
   // ?fps=1: đồng hồ khung hình + số lần vẽ để anh đo trên GPU thật (không bật khi đang live).
   const meter = new URLSearchParams(location.search).has("fps") ? document.createElement("div") : null;
@@ -128,4 +181,5 @@ async function start(): Promise<void> {
   requestAnimationFrame(loop);
 }
 
-void Promise.all([fontsReady(), preloadBlenderModels()]).then(start).catch((err) => console.error(err));
+void Promise.all([fontsReady(), preloadBlenderModels(), serverMode()]).then(([, , mode]) => start(mode))
+  .catch((err) => console.error(err));

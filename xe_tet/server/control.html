@@ -88,6 +88,36 @@
   section.live .stat b { font-size: 16px; }
   .live-line { font-weight: 600; color: var(--ink); margin: 0 0 6px; }
   .live-line.alert { color: var(--red); }
+  /* PLAN-204: chế độ đua ẩn các mục chỉ dành cho chế độ cổ điển (một xe, làn, xe tăng cường…) */
+  body.mode-race .classic-only { display:none !important; }
+  body:not(.mode-race) #race-box { display:none; }
+  .r-now { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:6px 0 10px; }
+  .r-status b { font-size:20px; margin-right:8px; }
+  .r-status b.paused { color: var(--red); }
+  .r-status span { color: var(--muted); }
+  .r-chips span { display:inline-block; padding:3px 10px; margin:2px 4px 2px 0; border-radius:999px; background:#fff3d6; border:1px solid var(--gold); font-size:13px; font-weight:600; }
+  .r-actions button.big { font-size:17px; padding:12px 20px; }
+  .r-teams { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:10px; margin-top:10px; }
+  .r-team { border:1px solid var(--line); border-top:6px solid var(--c); border-radius:14px; padding:10px 12px; background:#fff; }
+  .r-team.off { opacity:.55; }
+  .r-team h4 { margin:0 0 6px; font-size:16px; color: var(--c); display:flex; justify-content:space-between; }
+  .r-team .bar { height:10px; border-radius:999px; background:#eee; overflow:hidden; margin:4px 0 8px; }
+  .r-team .bar i { display:block; height:100%; background: var(--c); }
+  .r-team p { margin:2px 0; font-size:13px; }
+  .r-team .fx span { display:inline-block; margin:2px 4px 0 0; padding:1px 8px; border-radius:999px; background:#f4f1ea; font-size:12px; }
+  .r-team .pw { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
+  .r-team .pw button { padding:4px 7px; font-size:19px; line-height:1.1; min-width:0; }
+  .r-team .pw button small { display:block; font-size:10px; color: var(--muted); }
+  .r-phrases button { font-size:13px; padding:6px 10px; }
+  .r-form { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:8px 14px; }
+  .r-form label { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-weight:600; font-size:14px; }
+  .r-form label input[type=number] { width:90px; }
+  .r-form small { flex-basis:100%; font-weight:400; color: var(--muted); font-size:12px; }
+  .r-tiers { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:6px 14px; }
+  .r-tiers label { display:grid; grid-template-columns:28px 1fr 84px; align-items:center; gap:6px; font-size:14px; }
+  .r-tiers small { grid-column:2 / 4; color: var(--muted); font-size:12px; margin-top:-4px; }
+  .sep { width:12px; }
+  input.tier { width:84px; }
   h2.group { grid-column: 1 / -1; margin: 10px 0 0; font-size: 15px; color: var(--muted); }
   details.cfg { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px; }
   details.cfg[open] { padding-bottom: 14px; }
@@ -102,8 +132,8 @@
 <div id="notice" role="alert"></div>
 <nav id="dock" aria-label="Điều khiển nhanh">
   <button id="q-pause" class="primary">⏸<small>Dừng</small></button>
-  <button id="q-cover">💸<small>Bù lỗ</small></button>
-  <button id="q-video">📺<small>Video</small></button>
+  <button id="q-cover" class="classic-only">💸<small>Bù lỗ</small></button>
+  <button id="q-video" class="classic-only">📺<small>Video</small></button>
   <button id="q-say">🗣<small>Nói</small></button>
   <button id="q-cam">🎥<small>Góc kế</small></button>
   <button id="q-skip">⏭<small>Qua pha</small></button>
@@ -111,7 +141,98 @@
 <main>
   <h1>🚌 Điều khiển Xe Tết Sum Vầy</h1>
 
-  <section class="wide live">
+  <section class="wide" id="mode-box">
+    <h2>🏁 Chế độ chơi</h2>
+    <div class="row">
+      <button data-mode="classic">🚌 Cổ điển (một xe về quê)</button>
+      <button data-mode="race">🏁 Đua 3 miền</button>
+    </div>
+    <p class="hint live-line" id="mode-now">–</p>
+    <div id="race-box">
+      <!-- 1. TRẬN ĐANG DIỄN RA: nhìn là biết đang ở đâu, bấm một nút là đúng việc của pha đó -->
+      <div class="r-now">
+        <div class="r-status"><b id="r-phase">–</b><span id="r-left"></span></div>
+        <div class="r-chips" id="r-chips"></div>
+      </div>
+      <div class="row r-actions">
+        <button id="r-main" class="primary big">–</button>
+        <button id="r-pause">⏸ Tạm dừng</button>
+        <button id="r-new">🔄 Làm lại vòng</button>
+      </div>
+      <p class="hint" id="r-main-hint"></p>
+      <div class="r-teams">
+        <div class="r-team" id="r-bac" data-team="bac"></div>
+        <div class="r-team" id="r-trung" data-team="trung"></div>
+        <div class="r-team" id="r-nam" data-team="nam"></div>
+      </div>
+      <p class="hint" id="r-test-hint">Bấm biểu tượng dưới mỗi xe = giả một người đội đó tặng quà đúng mốc (thử khi chưa nối TikTok).
+        🚧 / 🦁 chặn <b>xe đang dẫn</b>, không chặn xe của chính đội đó.</p>
+      <p class="live-line" id="r-today">–</p>
+
+      <h3>🗣 Anh Tư nói</h3>
+      <div class="row">
+        <input type="text" id="r-say" maxlength="120" placeholder="Gõ câu cho Anh Tư đọc trên live" aria-label="Câu Anh Tư nói">
+        <button class="primary" id="r-say-send">Nói</button>
+      </div>
+      <div class="row r-phrases" id="r-phrases"></div>
+
+      <h3>🎥 Màn hình đua</h3>
+      <div class="row">
+        <button data-set="cam" data-val="wide">Đuổi theo</button>
+        <button data-set="cam" data-val="high">Trên cao</button>
+        <button data-set="cam" data-val="side">Ngang hông</button>
+        <button data-set="cam" data-val="close">Cận xe dẫn</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="r-zoom-in">➖ Gần</button><output id="r-zoom-now">1.0</output><button id="r-zoom-out">➕ Xa</button>
+        <span class="sep"></span>
+        <button data-set="quality" data-val="high">Hình cao</button>
+        <button data-set="quality" data-val="medium">Vừa</button>
+        <button data-set="quality" data-val="low">Thấp</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="toggle"><input type="checkbox" data-show="show_toasts"> Thẻ thông báo quà / lên xe</label>
+        <label class="toggle"><input type="checkbox" data-show="show_loxe"> Bong bóng Anh Tư</label>
+        <label class="toggle"><input type="checkbox" data-show="voice_on"> Anh Tư đọc thành tiếng</label>
+      </div>
+
+      <!-- 2. CÀI ĐẶT: gập sẵn, mỗi dòng có giải thích; chọn nhanh bằng mẫu -->
+      <details class="cfg" data-key="race-cfg">
+        <summary>⚙️ Cài đặt vòng đua — thời gian, luật, mốc quà</summary>
+        <h3>Mẫu nhanh</h3>
+        <div class="row">
+          <button data-preset="fast">⚡ Nhanh · bến 20s · đua ~1′30 · đích 20s</button>
+          <button data-preset="normal">⭐ Chuẩn · 30s · ~2′30 · 30s</button>
+          <button data-preset="long">🐢 Dài · 45s · ~4′ · 40s</button>
+        </div>
+        <h3>Thời gian (giây) — áp dụng từ vòng sau</h3>
+        <div class="r-form">
+          <label>Ở bến chọn đội<input type="number" id="r-ben" min="10" max="120" step="5"><small>người xem comment tên quê để lên xe</small></label>
+          <label>Một vòng đua<input type="number" id="r-base" min="60" max="300" step="10"><small>khi không ai thả tim; tim / quà làm nhanh hơn</small></label>
+          <label>Tối đa một vòng<input type="number" id="r-max" min="80" max="900" step="10"><small>hết giờ thì xe dẫn thắng (≥ vòng đua + 20)</small></label>
+          <label>Về đích<input type="number" id="r-finish" min="15" max="60" step="5"><small>đếm ngược, chúc mừng, đọc tên đội thắng</small></label>
+        </div>
+        <h3>Luật — có hiệu lực ngay</h3>
+        <div class="r-form">
+          <label class="toggle"><input type="checkbox" data-show="race_sabotage"> Quà chặn xe dẫn <small>(🚧 trạm thu phí, 🦁 múa lân). Tắt: hai quà này thành tăng tốc cho xe mình</small></label>
+          <label class="toggle"><input type="checkbox" data-show="race_rubber"> Giữ sát nút <small>xe dẫn xa thì chậm dần, xe bám sát được hút gió — trận gay cấn tới cuối</small></label>
+          <label class="toggle"><input type="checkbox" data-show="race_auto_fallback"> Phòng vắng tự về cổ điển <small>chỉ khi đang nối TikTok; đông lại 3 phút thì tự đua lại</small></label>
+          <label>Ngưỡng phòng vắng<input type="number" id="r-min" min="0" max="200" step="1"><small>người xem, 2 vòng liền dưới mức này</small></label>
+        </div>
+        <div class="row" style="margin-top:8px"><button class="primary" id="r-save">Lưu thời gian + ngưỡng</button></div>
+        <h3>Mốc xu 7 quyền năng — tăng dần, mốc đầu = 1</h3>
+        <div class="r-tiers" id="r-tiers"></div>
+        <div class="row" style="margin-top:8px"><button class="primary" id="r-tiers-save">Lưu mốc</button><button id="r-tiers-reset">Về mặc định 1 · 5 · 10 · 30 · 100 · 300 · 1000</button></div>
+        <p class="hint">Anh bấm chọn chế độ thì máy giữ đúng chế độ đó; bật lại «Phòng vắng tự về cổ điển» để máy tự đổi.</p>
+      </details>
+      <div class="row" style="margin-top:10px">
+        <a href="/" target="_blank"><button>Mở màn hình live</button></a>
+        <a class="report-link" href="/report" target="_blank"><button>📊 Báo cáo buổi live</button></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="wide live classic-only">
     <h2>⚡ Đang live — thao tác nhanh</h2>
     <div class="stats">
       <div class="stat"><b id="s-phase">–</b><span id="s-left">Pha</span></div>
@@ -245,7 +366,7 @@
       tài khoản chưa live thì tự chờ và vào khi live bắt đầu. Rớt mạng thì tự nối lại.</p>
   </section>
 
-  <section>
+  <section class="classic-only">
     <h2>🧾 Hành khách — ai ở xe nào</h2>
     <div class="row">
       <input id="pax-q" type="search" placeholder="Tìm tên người xem…" aria-label="Tìm tên người xem" style="flex:1;min-width:200px">
@@ -271,7 +392,7 @@
     </div>
   </section>
 
-  <section>
+  <section class="classic-only">
     <h2>🎥 Camera</h2>
     <div class="row">
       <button data-set="view" data-val="outside">Ngoài xe</button>
@@ -304,7 +425,7 @@
 
   <h2 class="group">⚙️ Cài đặt — bấm từng mục để mở</h2>
 
-  <details class="cfg" data-key="show">
+  <details class="cfg classic-only" data-key="show">
     <summary>📺 Bảng quảng cáo — tải video, lịch chiếu</summary>
     <label class="toggle"><input type="checkbox" data-show="show_on"> Xe đang chạy tự dừng lại xem video trên bảng quảng cáo bên đường (xoay vòng danh sách)</label>
     <label class="toggle"><input type="checkbox" data-show="show_sound"> Phát tiếng video (nhạc trong xe nhỏ lại khi chiếu)</label>
@@ -322,7 +443,7 @@
       đường, dừng giữa chặng. Anh tự chịu trách nhiệm quyền dùng video — video có nhạc bản quyền có thể bị TikTok tắt tiếng.</p>
   </details>
 
-  <details class="cfg" data-key="block">
+  <details class="cfg classic-only" data-key="block">
     <summary>🚧 Trạm thu phí & công an — phí, tự bù lỗ</summary>
     <label class="toggle"><input type="checkbox" data-show="blocks_on"> Dọc đường gặp trạm thu phí / công an — xe đứng chờ người xem tặng quà góp đủ mới đi</label>
     <label class="toggle"><input type="checkbox" data-show="fee_auto"> Phí tự theo lượng quà của phòng (phòng ít quà: 1 xu là qua; tối đa bằng số bên dưới)</label>
@@ -340,7 +461,7 @@
       Phòng ít quà: bấm «Anh Tư bù lỗ», lơ xe nói bù phần thiếu rồi xe đi.</p>
   </details>
 
-  <details class="cfg" data-key="times">
+  <details class="cfg classic-only" data-key="times">
     <summary>🚦 Thời gian chuyến xe · làm lại từ đầu</summary>
     <h3>Thời gian (giây) — áp dụng từ pha sau</h3>
     <div class="row">
@@ -452,7 +573,7 @@
     <p class="hint">Nhỏ lại thì chữ + khung trên live gọn hơn, nhường chỗ cho cảnh; cụm trên cùng tự dồn lên sát thanh TikTok.</p>
   </details>
 
-  <details class="cfg" data-key="station">
+  <details class="cfg classic-only" data-key="station">
     <summary>🚏 Bến đi</summary>
     <div class="row">
       <select id="departure" aria-label="Bến đi" style="flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff"></select>
@@ -463,7 +584,7 @@
     <p class="hint" id="station-votes"></p>
   </details>
 
-  <details class="cfg" data-key="buses">
+  <details class="cfg classic-only" data-key="buses">
     <summary>🚌 Xe đang chạy · nhạc từng xe</summary>
     <span id="buses-title"></span>
     <p class="hint">Chỉ chạy <b>một xe</b> (PLAN-145): ai muốn đi gõ tên tỉnh để có vé / xếp hàng; hết chuyến xe quay về bến
@@ -532,7 +653,7 @@ let paused = false;
 // Mã điều khiển (nếu server đặt XE_TET_TOKEN): mở trang bằng /control?token=…
 // Đọc xong thì xoá khỏi thanh địa chỉ (không lọt vào lịch sử / ảnh chụp màn hình), giữ trong phiên tab này.
 const TOKEN = new URLSearchParams(location.search).get("token") || sessionStorageGet("xe_tet_token");
-if (TOKEN) document.getElementById("report-link").href = "/report?token=" + encodeURIComponent(TOKEN);  // báo cáo cùng mã
+if (TOKEN) document.querySelectorAll("#report-link, .report-link").forEach((a) => { a.href = "/report?token=" + encodeURIComponent(TOKEN); });  // báo cáo cùng mã
 if (new URLSearchParams(location.search).has("token")) {
   sessionStorageSet("xe_tet_token", TOKEN);
   history.replaceState(null, "", location.pathname);
@@ -975,6 +1096,146 @@ document.querySelectorAll("[data-gift]").forEach((b) => b.onclick = () => send({
 document.querySelectorAll("[data-type]").forEach((b) => b.onclick = () => send({ type: b.dataset.type }));
 document.querySelectorAll("[data-sim]").forEach((b) => b.onclick = () => admin({ action: "sim", rate: +b.dataset.sim }));
 
+// ---- chế độ chơi: Đua 3 Miền (PLAN-204) ----
+const TEAM_LABEL = { bac: "Miền Bắc", trung: "Miền Trung", nam: "Miền Nam" };
+const TEAM_COLOR = { bac: "#d64545", trung: "#c9a017", nam: "#2e9e5b" };
+// 7 quyền năng: biểu tượng, tên, làm gì (giải thích cho anh)
+const POWERS = [
+  ["📯", "Còi", "xe mình nhanh thêm 2 giây (cộng dồn)"],
+  ["⚡", "Tăng lực", "xe mình x2 trong 6 giây"],
+  ["🚧", "Trạm thu phí", "xe đang dẫn khựng 2 giây"],
+  ["🛣️", "Làn ưu tiên", "xe mình nhảy lên 6 %"],
+  ["🚌", "Bao xe", "xe mình nhanh 8 giây + tên lên băng rôn"],
+  ["🦁", "Múa lân", "xe đang dẫn đứng 3 giây"],
+  ["🎆", "Bao cả đoàn", "pháo hoa 12 giây, xe mình tăng tốc"],
+];
+const TIER_DEFAULT = [1, 5, 10, 30, 100, 300, 1000];
+const EFFECT_LABEL = { horn: "📯 còi", boost: "⚡ tăng lực", bao: "🚌 bao xe", toll: "🚧 kẹt trạm", lion: "🦁 lân chặn",
+  grand_boost: "🎆 đại gia", grand_slow: "🎆 chờ pháo hoa" };
+const PRESETS = {
+  fast: { race_ben_s: 20, race_base_s: 90, race_max_s: 130, race_finish_s: 20 },
+  normal: { race_ben_s: 30, race_base_s: 150, race_max_s: 200, race_finish_s: 30 },
+  long: { race_ben_s: 45, race_base_s: 240, race_max_s: 300, race_finish_s: 40 },
+};
+const PHRASES = ["Thả tim tiếp xăng cho xe miền mình nào bà con!", "Comment tên quê để lên xe nha!", "Sắp tới đèo rồi, giữ chặt tay vịn!",
+  "Còn chút nữa là về đích, dồn tim lên!", "Cảm ơn bà con đã tặng quà, xe chạy như bay!", "Vòng sau ai về quê trước đây?"];
+$("r-tiers").innerHTML = POWERS.map(([icon, name, what], i) =>
+  `<label><span>${icon}</span><span>${name}</span><input type="number" class="tier" id="r-tier-${i}" min="1" max="100000" step="1" aria-label="Mốc xu ${name}"><small>${what}</small></label>`).join("");
+$("r-phrases").innerHTML = PHRASES.map((t) => `<button data-phrase="${esc(t)}">${esc(t)}</button>`).join("");
+document.querySelectorAll("[data-phrase]").forEach((b) => b.onclick = () => { admin({ action: "say", text: b.dataset.phrase }); log(`Anh Tư: «${b.dataset.phrase}»`); });
+document.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => {
+  const name = b.dataset.mode === "race" ? "Đua 3 miền" : "Cổ điển";
+  if (confirm(`Đổi sang chế độ «${name}» ngay? Ván đang chơi kết thúc, hồ sơ người xem được lưu.`)) {
+    admin({ action: "mode", mode: b.dataset.mode });
+    log(`Đổi chế độ: ${name}`);
+  }
+});
+let racePhase = "BEN";
+// nút chính đổi theo pha: ở bến → xuất bến; đang đua → về đích; về đích → vòng mới
+$("r-main").onclick = () => {
+  if (racePhase === "BEN") admin({ action: "race_start" });
+  else if (racePhase === "RACE") { if (confirm("Kết thúc vòng này ngay? Xe đang dẫn thắng.")) admin({ action: "race_end" }); }
+  else admin({ action: "race_new" });
+};
+$("r-pause").onclick = () => admin({ action: "pause", paused: !paused });
+$("r-new").onclick = () => {
+  if (racePhase !== "RACE" || confirm("Bỏ vòng đang đua, về bến làm lại? (không tính thắng thua)")) admin({ action: "race_new" });
+};
+$("r-zoom-in").onclick = () => setControl({ zoom: Math.max(0.6, Math.round(((control.zoom ?? 1) - 0.1) * 10) / 10) });
+$("r-zoom-out").onclick = () => setControl({ zoom: Math.min(1.8, Math.round(((control.zoom ?? 1) + 0.1) * 10) / 10) });
+$("r-say-send").onclick = () => { const text = $("r-say").value.trim(); if (text) { admin({ action: "say", text }); log(`Anh Tư: «${text}»`); $("r-say").value = ""; } };
+$("r-say").addEventListener("keydown", (e) => { if (e.key === "Enter") $("r-say-send").click(); });
+document.querySelectorAll("[data-preset]").forEach((b) => b.onclick = () => {
+  setControl(PRESETS[b.dataset.preset]);
+  raceLoaded = false;
+  log(`Mẫu vòng đua: ${b.textContent.trim()} (áp dụng từ vòng sau)`);
+});
+$("r-save").onclick = () => {
+  setControl({ race_ben_s: +$("r-ben").value, race_base_s: +$("r-base").value, race_finish_s: +$("r-finish").value,
+               race_max_s: +$("r-max").value, race_min_viewers: +$("r-min").value });
+  raceLoaded = false;
+  log("Đã lưu thời gian vòng đua (áp dụng từ vòng sau)");
+};
+$("r-tiers-save").onclick = () => {
+  setControl({ race_tiers: POWERS.map((_, i) => +$(`r-tier-${i}`).value) });
+  raceLoaded = false;
+  log("Đã lưu mốc xu (mốc phải tăng dần, mốc đầu = 1; sai thì giữ mốc cũ)");
+};
+$("r-tiers-reset").onclick = () => { setControl({ race_tiers: TIER_DEFAULT }); raceLoaded = false; };
+// thử quà: bấm biểu tượng dưới xe (ủy quyền sự kiện — thẻ đội vẽ lại mỗi 2 giây)
+$("race-box").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-power]");
+  if (!btn || btn.disabled) return;
+  const team = btn.closest("[data-team]").dataset.team;
+  admin({ action: "race_test_gift", team, xu: +btn.dataset.xu });
+  log(`Thử quà: ${TEAM_LABEL[team]} · ${btn.title}`);
+});
+let raceLoaded = false;
+function renderMode(s) {
+  const race = s.mode === "race";
+  document.body.classList.toggle("mode-race", race);
+  document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === s.mode));
+  $("mode-now").textContent = `Đang chạy: ${race ? "🏁 Đua 3 miền" : "🚌 Cổ điển"}`
+    + (s.mode_auto ? (race ? " · máy tự đổi vì phòng đông lại" : " · máy tự đổi vì phòng vắng") : "")
+    + (s.mode_locked ? " · anh chọn tay — máy giữ nguyên" : "");
+}
+function clock(sec) { sec = Math.max(0, Math.ceil(sec)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; }
+function renderRace(s) {
+  racePhase = s.phase;
+  const left = s.phase_left != null ? clock(s.phase_left) : "";
+  const phase = paused ? "⏸ Đang tạm dừng"
+    : { BEN: `🚏 Ở bến — xuất bến sau ${left}`, RACE: `🏁 Đang đua${s.race_elapsed != null ? ` · ${clock(s.race_elapsed)}` : ""}`,
+        FINISH: `🎉 Về đích — vòng mới sau ${left}` }[s.phase] || s.phase;
+  $("r-phase").textContent = phase;
+  $("r-phase").classList.toggle("paused", paused);
+  $("r-left").textContent = `Vòng ${s.round}` + (s.solo ? " · chỉ một miền có người (đua với đồng hồ)" : "")
+    + (s.empty ? " · vòng vắng (không tính thắng)" : "");
+  const chips = [];
+  if (s.deo && s.deo.on) chips.push(`⛰️ Đèo Hải Vân · ${Math.ceil(s.deo.left)}s`);
+  if (s.sprint) chips.push("🏁 Nước rút (từ 80 %)");
+  if (s.grand) chips.push(`🎆 Đại gia ${esc(s.grand.name)} · ${Math.ceil(s.grand.left)}s`);
+  if (s.vote) chips.push(`🎵 Đang bình chọn nhạc · ${Math.ceil(s.vote.left)}s`);
+  $("r-chips").innerHTML = chips.map((c) => `<span>${c}</span>`).join("");
+  $("r-main").textContent = { BEN: "🚦 Xuất bến ngay", RACE: "🏁 Về đích ngay", FINISH: "▶ Vòng mới ngay" }[s.phase] || "–";
+  $("r-main-hint").textContent = { BEN: "Ở bến: người xem comment tên quê để lên xe miền mình. Bấm để xuất bến luôn, không chờ hết giờ.",
+    RACE: "Đang đua: tim + quà đẩy xe. «Về đích ngay» = xe đang dẫn thắng. «Làm lại vòng» = bỏ vòng này, về bến.",
+    FINISH: "Đang chúc mừng đội thắng. Bấm để mở vòng mới luôn." }[s.phase] || "";
+  $("r-pause").textContent = paused ? "▶ Chạy tiếp" : "⏸ Tạm dừng";
+  const live = !["idle", "error", "ended"].includes((s.tiktok || {}).state || "idle");
+  const tiers = s.tiers || [];
+  for (const t of s.teams || []) {
+    const box = $(`r-${t.key}`);
+    box.style.setProperty("--c", TEAM_COLOR[t.key]);
+    box.classList.toggle("off", !t.active);
+    const fx = (t.effects || []).map((e) => `<span>${EFFECT_LABEL[e.kind] || e.kind} ${Math.ceil(e.left)}s</span>`);
+    if (t.shield_left > 0) fx.push(`<span>🛡️ khiên ${Math.ceil(t.shield_left)}s</span>`);
+    const where = s.phase === "BEN" ? `Đích: ${esc((s.dest || {})[t.key] || "")}` : `Đang ở ${esc(t.place)}${t.next_place ? ` → ${esc(t.next_place)}` : ""}`;
+    box.innerHTML = `<h4><span>${s.leader === t.key ? "👑 " : ""}${TEAM_LABEL[t.key]}</span><span>${Math.round(t.progress)}%</span></h4>`
+      + `<div class="bar"><i style="width:${Math.max(0, Math.min(100, t.progress))}%"></i></div>`
+      + `<p>🚌 <b>${esc(t.bus_name || "")}</b>${t.owner ? ` · chủ xe ${esc(t.owner)} (${t.owner_xu} xu)` : " · chưa có chủ xe — ai tặng nhiều nhất cho đội sẽ làm chủ"}</p>`
+      + `<p>${where}</p>`
+      + `<p>👥 ${t.members} người${t.active ? "" : " · chưa tham gia vòng này"} · 🎁 ${t.xu} xu</p>`
+      + `<p>🚩 Trưởng đoàn: ${t.captain ? esc(t.captain) : "<i>chưa có</i>"}</p>`
+      + (fx.length ? `<p class="fx">${fx.join("")}</p>` : "")
+      + `<div class="pw">${tiers.map((tier, i) => `<button data-power="${tier.kind}" data-xu="${tier.min}" ${live ? "disabled" : ""}`
+        + ` title="${POWERS[i] ? `${POWERS[i][1]}: ${POWERS[i][2]}` : tier.label} (${tier.min} xu)">${tier.icon}<small>${tier.min}</small></button>`).join("")}</div>`;
+  }
+  $("r-test-hint").classList.toggle("hidden", live);
+  const w = (s.today && s.today.wins) || {};
+  const streak = s.today && s.today.streak && s.today.streak.count > 1 ? ` · ${TEAM_LABEL[s.today.streak.team]} thắng ${s.today.streak.count} vòng liền` : "";
+  $("r-today").textContent = `🏆 Thắng hôm nay — Bắc ${w.bac || 0} · Trung ${w.trung || 0} · Nam ${w.nam || 0}${streak}`;
+  $("r-zoom-now").textContent = (control.zoom ?? 1).toFixed(1);
+  if (!raceLoaded) {
+    $("r-ben").value = control.race_ben_s ?? 30;
+    $("r-base").value = control.race_base_s ?? 150;
+    $("r-finish").value = control.race_finish_s ?? 30;
+    $("r-max").value = control.race_max_s ?? 200;
+    $("r-min").value = control.race_min_viewers ?? 10;
+    (control.race_tiers || TIER_DEFAULT).forEach((x, i) => { $(`r-tier-${i}`).value = x; });
+    raceLoaded = true;
+  }
+}
+
 let timesLoaded = false;
 async function refresh() {
   try {
@@ -988,29 +1249,34 @@ async function refresh() {
     document.querySelectorAll("[data-sim]").forEach((b) => { b.disabled = live && b.dataset.sim !== "0"; });
     control = s.control || {};
     paused = !!s.paused;
-    const main = s.main || { no: s.bus.no, phase: s.phase, phase_left: s.phase_left, riders: s.bus.riders };  // xe chính
-    $("s-phase").textContent = paused ? "⏸ Tạm dừng" : (PHASES[main.phase] || main.phase);
-    $("s-left").textContent = main.phase_left != null ? `Pha · còn ${Math.ceil(main.phase_left)} giây` : "Pha";
-    $("s-phase").classList.toggle("paused", paused);
-    $("s-bus").textContent = `Số ${main.no} · ${main.riders}/${s.bus.seats.length}`;
-    renderBuses(s);
+    renderMode(s);
     renderScreens(s);
     renderAi(s);
-    renderStations(s);
     renderFiles(s);
     renderVideos(s);
-    renderUpcoming(s);
-    const f = s.focus;
-    $("focus-now").textContent = f ? `🔍 Đang zoom vào ${f.name} · giường ${f.seat + 1} · còn ${Math.round(f.left)} giây`
-      : "Bấm 🔍 tên khách trên xe để màn live zoom vào người đó (12 giây).";
-    $("focus-now").classList.toggle("alert", !!f);
-    $("focus-stop").disabled = !f;
-    const fs = f ? f.seat + 1 : 0;
-    if (fs !== focusSeat) { focusSeat = fs; renderPax(); }
     renderVoices(s);
-    $("s-next").textContent = s.waiting;
-    $("s-likes").textContent = s.trip_likes.toLocaleString("vi-VN");
-    $("s-done").textContent = s.delivered;
+    if (s.mode === "race") {
+      renderRace(s);
+    } else {  // các mục chỉ chế độ cổ điển có (state chế độ đua không có xe chính / làn / xe tăng cường)
+      const main = s.main || { no: s.bus.no, phase: s.phase, phase_left: s.phase_left, riders: s.bus.riders };  // xe chính
+      $("s-phase").textContent = paused ? "⏸ Tạm dừng" : (PHASES[main.phase] || main.phase);
+      $("s-left").textContent = main.phase_left != null ? `Pha · còn ${Math.ceil(main.phase_left)} giây` : "Pha";
+      $("s-phase").classList.toggle("paused", paused);
+      $("s-bus").textContent = `Số ${main.no} · ${main.riders}/${s.bus.seats.length}`;
+      renderBuses(s);
+      renderStations(s);
+      renderUpcoming(s);
+      const f = s.focus;
+      $("focus-now").textContent = f ? `🔍 Đang zoom vào ${f.name} · giường ${f.seat + 1} · còn ${Math.round(f.left)} giây`
+        : "Bấm 🔍 tên khách trên xe để màn live zoom vào người đó (12 giây).";
+      $("focus-now").classList.toggle("alert", !!f);
+      $("focus-stop").disabled = !f;
+      const fs = f ? f.seat + 1 : 0;
+      if (fs !== focusSeat) { focusSeat = fs; renderPax(); }
+      $("s-next").textContent = s.waiting;
+      $("s-likes").textContent = s.trip_likes.toLocaleString("vi-VN");
+      $("s-done").textContent = s.delivered;
+    }
     $("pause").textContent = paused ? "▶ Chạy tiếp" : "⏸ Tạm dừng";
     $("q-pause").innerHTML = paused ? "▶<small>Chạy tiếp</small>" : "⏸<small>Dừng</small>";
     lastShow = !!s.show;

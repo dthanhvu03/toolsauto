@@ -106,13 +106,15 @@ class Announcer:
         self.thanked: dict[str, float] = {}
         self.voice_list: list[dict] = []  # giọng VieNeu cho /control (refresh_voices cập nhật)
         self._voices_at = -1e9
+        self.client: httpx.AsyncClient | None = None  # run() gắn khi bộ đọc chạy
 
     # ---- soạn câu từ sự kiện ----------------------------------------------------------------------
 
     def observe(self, event: dict, now: float, featured: int | None = None) -> None:
         kind = event.get("type")
         if kind == "loxe" and event.get("speak", True):
-            self.offer(event.get("text", ""), LOXE)
+            prio = event.get("prio")  # chế độ đua (PLAN-204 §9.4): câu bình luận mang mức ưu tiên riêng
+            self.offer(event.get("text", ""), prio if isinstance(prio, int) and ADMIN <= prio <= LOXE else LOXE)
         elif kind == "dropoff" or (kind == "relief_dropoff" and event.get("bus_no") == featured):
             names = [p["name"] for p in event.get("people", [])]
             if names:
@@ -214,6 +216,20 @@ class Announcer:
             if self.stale % 20 == 1:
                 log.info("lơ xe bỏ câu cũ (đã bỏ %d câu): %s", self.stale, item[2])
         return None
+
+    def prewarm(self, texts: list[str]) -> asyncio.Task | None:
+        """Đọc sẵn các câu cố định (đếm ngược, chúc Tết…) vào bộ nhớ đệm — tới lúc cần phát ngay (PLAN-204 §9.4).
+        Chạy nền từng câu một; giọng đọc chưa sẵn (đang khởi động / tắt tiếng) thì thôi, lúc phát sẽ đọc như thường."""
+        if self.client is None or not self.settings().get("voice_on", True):
+            return None
+
+        async def warm() -> None:
+            for text in texts:
+                try:
+                    await self.render_once(speakable(text))
+                except Exception:
+                    log.warning("đọc sẵn câu lỗi: %s", text)
+        return asyncio.ensure_future(warm())
 
     def render_once(self, text: str) -> asyncio.Task:
         """Một câu chỉ đọc một lần dù được gọi hai nơi (đọc sẵn + lượt chính) — hai lần ghi cùng file sẽ hỏng file."""

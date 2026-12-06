@@ -1,3 +1,43 @@
+## Session 2026-12-06 (4) — PLAN-204 «Đua 3 Miền» W1–W10 built and tested on 8811 (not loaded into 8810)
+
+- Done:
+  - Server: `game/viewers.py`, `race.py`, `race_routes.py`, `race_talk.py`; `app.py` (mode switch / auto fallback / race admin actions), `settings.py`, `live_log.py` (`race_rounds`), `report.py`, `voice.py` (`prio`, prewarm), `control.html` (mục Chế độ chơi).
+  - Overlay: `race_world.ts`, `race_hud.ts` + `.css`, `main.ts` (picks scene by server mode, reloads on switch), `sound.ts` race sounds, `types.ts`, `Bus.paint`.
+  - Tests: `tests/test_race*.py`, `e2e/race_scenarios.py`; README §0b.
+- Proof (PLAN-204 §19.1):
+  - full suite 279 passed;
+  - fuzz 20000 passed;
+  - R19 500 rounds: 29/33/38 %, median gap 0.94 %;
+  - race e2e: 0 JS errors, no TikTok-zone overlap, finish timings 4/5/6/7 s OK;
+  - classic e2e: control + overlay shots 01–03 OK; shot 04 (inside view, 24 beds) timed out on CPU rendering.
+- Fixed bug: the Hub overwrote the `kind` field on race events → race events now use `power` / `hint`.
+- System state:
+  - 8811 test server runs the new code with the overlay build in the scratchpad (`XE_TET_OVERLAY_DIST`).
+  - 8810 is not running and was not touched; `overlay/dist` was not rebuilt.
+  - Nothing committed.
+- Blockers: real-GPU fps (≥ 30 at Low quality) cannot be measured here (CPU swiftshader).
+- Update: owner built `overlay/dist` himself (08:23) and started 8810; fps 30 on the live PC (target met). Owner: «bị che nhiều quá» → buses packed closer (METERS_PER_PCT 1.6, max behind 24), đèo/đại gia moved to rules line, compact toasts, icon-only bus pops; verified on 8811 screenshot. Owner must rebuild `overlay/dist` + refresh the live page to get it.
+- Update 3: bus owner = top gifter per team (`race_owner`, `bus_name`), gifts trigger lane maneuvers (lấn làn / chuyển làn / giành làn / tạt đầu, no-overlap sim proof), overlay auto-reloads on new build; 280 passed. Owner must rebuild `overlay/dist` AND restart 8810 (server code changed).
+- Update 2: owner asked for lane weaving + clearer /control → `race_weave.ts` (no-overlap sim proof), race camera presets, banner in race HUD, /control race section rewritten (phase-aware main button, per-team power buttons, presets, collapsed settings, classic-only sections hidden). 279 passed; 0 JS errors. Needs owner rebuild of `overlay/dist`; control.html is served from disk (8810 picks it up on page reload).
+- End of session: committed the PLAN-204 files only (owner asked); both Xe Tết servers stopped (8810 + test 8811) at owner request.
+- Next:
+  - owner rebuilds `overlay/dist` (`npm run build`) and starts 8810, switches to «Đua 3 Miền»;
+  - live test (≥ 1 session of `race_rounds`), check lane maneuvers + bus owner on the real screen;
+  - W11 tuning from live data.
+
+## Session 2026-12-06 (3) — PLAN-204 viết lại thành đặc tả cho dev (chưa code)
+- Done: `agents/plans/active/PLAN-204-xe-tet-dua-3-mien.md` thành spec đầy đủ: kiến trúc + file mới (`game/race.py`, `race_talk.py`, `race_routes.py`, `viewers.py`), giao diện Hub ↔ game, state machine BEN/RACE/FINISH, công thức tốc độ + rubber band, 7 bậc quà + luật phá đối thủ, xếp giường/đội trưởng, bình luận, fallback phòng vắng, settings, snapshot/event JSON, overlay, bảng `race_rounds`, test R1–R20/T/A, task W1–W11. Tham chiếu code đã grep kiểm (pause `app.py` 460, `money()` engine 2127, `/report` app.py 630, `?fps=1`, vùng TikTok che theo `ux_scenarios.py`).
+- System state: chưa sửa code Xe Tết; 8810 không đụng.
+- Next: chờ chủ bot duyệt → bắt đầu W1 (tách `viewers.py`, giữ nguyên hành vi `Engine` classic), chỉ chạy thử trên 8811.
+
+## Session 2026-12-06 (2) — Xe Tết «Đua 3 Miền»: GDD v3 + PLAN-204 drafted (awaiting owner go)
+
+After owner Q&A (focus, risks, «xe gì», no stopping on cao tốc, «hấp dẫn k»): GDD rewritten to v3 — one 3-lane highway, 3 colored sleeper buses, race by % (routes 325/~1400/1676 km hidden), no mid-route drop-off, Anh Tư race commentary, finish = mini giao thừa countdown + bed-name sweep, gift ladder with opponent effects (10–29 xu kẹt trạm thu phí, 300–999 múa lân chặn 3 s; leader-only, auto 12 s shield, own-lead → shield), empty-room fallback. Lesson added from PLAN-148: never pause the game waiting for gifts (real comments «anh Tư bù đi»). PLAN-204 (agents/plans/active): new game/race.py + race_talk.py (engine.py untouched), overlay 3 buses, phase 1 07–11/12 on 8811, owner live test 12–13/12, phase 2 after 15/12. No code written yet; 8810 untouched.
+
+## Session 2026-12-06 — Xe Tết redesign: design doc «Đua 3 Miền» (awaiting owner)
+
+Owner: Xe Tết nhạt, không giữ chân, không có động lực tặng quà → chọn hướng «Đua 3 miền», làm tài liệu thiết kế trước. Read-only analysis of storage/db/xe_tet.db (5 lives 02–04/11): avg stay ≈2–3 min vs trip 12–18 min; 77 xu / 4h; 1% gifters; 7% return. Prior attempts PLAN-150 (đua tỉnh, removed 04/11) and PLAN-151/152 (PK ở bến) reviewed for lessons. Wrote `xe_tet/docs/GDD-dua-3-mien.md` (4-min rounds, 3 teams, gift = instant named power-ups, rubber-band, season province board, reuse map, KPIs, schedule). No code/server change; 8810 untouched. Update same day (owner: «em nghiên cứu đi»): §10 decided by web research + channel data — vịt qua đường yes (leader-only, 3 s, 20 s shield); Tây Nguyên→Trung (TN only 8% of viewers; split Nam41/Bắc27/Trung+TN32); round 3m30 (score+lineup 30/race 150/finish 30); trạm dừng kept as 20 s mid-race event alternating with Đèo (rest had highest comment rate ~15/min); tiers 1/5/30/100/500/1000 matching common gifts; hearts scored as team share to offset Nam size. Sources in doc §10b. Next: PLAN-204 → build race mode on 8811. Season starts 15/12.
+
 ## Session 2026-12-05 (3) — PLAN-203 restart verified, archived
 
 Owner restarted Web_Dashboard + store-bot/store-api/cashback-bot/cashback-zalo at 11:13 UTC; all up, no errors. Live: buffer API/screenshot unauthenticated 401, screenshot .env/cookies with session 403, buffer API with session 200, /health 200. Threads_Growth not touched. PLAN-203 → agents/plans/archive. Next (owner decisions, not started): Google sign-out all sessions; git history purge; pm2-logrotate + memory caps; cashback-offsite.timer install; large refactors after the PLAN-201 pilot (ends 06/12 23:49 VN). Nothing committed yet.

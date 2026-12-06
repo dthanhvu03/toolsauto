@@ -135,7 +135,9 @@ export class Sound {
     this.sfx.gain.setTargetAtTime((c?.sfx_volume ?? 0.6) * mix.sfx, now, 0.2);
     this.voice.gain.setTargetAtTime(c?.voice_on === false ? 0 : (c?.voice_volume ?? 0.9) * mix.voice, now, 0.2);
     this.rate = c?.voice_rate ?? 1;
-    const moving = s.phase === "DRIVING" && !s.paused;
+    // chế độ đua (PLAN-204): xe chạy suốt pha RACE (trừ lúc tạm dừng / pháo hoa đại gia)
+    const race = (s as { mode?: string }).mode === "race";
+    const moving = (race ? (s.phase as string) === "RACE" && !(s as { grand?: unknown }).grand : s.phase === "DRIVING") && !s.paused;
     const speed = s.speed ?? 1;
     this.engineGain.gain.setTargetAtTime(moving ? ENGINE_LEVEL : 0, now, 0.6);  // đứng ở bến / trạm: tắt máy, im hẳn
     this.engine.frequency.setTargetAtTime(38 + 10 * speed, now, 0.5);
@@ -176,6 +178,62 @@ export class Sound {
       case "speak":
         if (e.url) this.speak(e.url);
         break;
+      // ---- chế độ đua (PLAN-204 §13.4) ----
+      case "race_start":
+        this.horn();
+        break;
+      case "race_board":
+        this.ting();
+        break;
+      case "race_power": {
+        const power = (e as { power?: string }).power;
+        if (power === "horn") this.horn();
+        else if (power === "toll" || power === "lion" || power === "blocked") this.drum(this.ctx.currentTime, 3);
+        else if (power === "grand") for (let i = 0; i < 5; i++) this.firework(this.ctx.currentTime + i * 0.8);
+        else if (power === "bao") this.firework(this.ctx.currentTime);
+        break;
+      }
+      case "race_deo":
+      case "race_sprint":
+        this.drum(this.ctx.currentTime, 4);
+        break;
+      case "race_finish": {  // 0–4 s xe vào đích, 4/5/6 s «bíp» đếm ngược, 7 s pháo hoa (khớp cảnh + giọng đọc)
+        const t = this.ctx.currentTime;
+        for (const at of [4, 5, 6]) this.beep(t + at, 660);
+        this.beep(t + 7, 990, 0.45);
+        for (let i = 0; i < 4; i++) this.firework(t + 7 + i * 0.7);
+        break;
+      }
+    }
+  }
+
+  /** «Bíp» đếm ngược: một nốt sin ngắn. */
+  private beep(t: number, freq: number, len = 0.18): void {
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.12, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    const osc = this.ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(g).connect(this.sfx);
+    osc.start(t);
+    osc.stop(t + len + 0.05);
+  }
+
+  /** Trống «tùng tùng»: sin trầm hạ cao độ nhanh, `hits` nhịp cách 0,22 giây. */
+  private drum(t0: number, hits: number): void {
+    for (let i = 0; i < hits; i++) {
+      const t = t0 + i * 0.22;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.3, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      const osc = this.ctx.createOscillator();
+      osc.frequency.setValueAtTime(140, t);
+      osc.frequency.exponentialRampToValueAtTime(55, t + 0.3);
+      osc.connect(g).connect(this.sfx);
+      osc.start(t);
+      osc.stop(t + 0.4);
     }
   }
 

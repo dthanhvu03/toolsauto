@@ -966,6 +966,12 @@ export class Bus {
     this.red.roughness = this.cream.roughness = 0.45 + d * 0.45;
   }
 
+  /** Sơn thân xe theo màu đội (chế độ «Đua 3 Miền», PLAN-204) — thay màu đỏ gốc; không dùng chung với setDirt. */
+  paint(hex: number): void {
+    this.red.color.setHex(hex);
+    this.dirt = -1;
+  }
+
   /** Nghiêng theo cua (cộng thêm vào giảm xóc). */
   setLean(roll: number): void {
     this.leanRoll = roll;
