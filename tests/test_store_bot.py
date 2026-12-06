@@ -34,13 +34,15 @@ class FakeTelegram:
         self.documents: list[tuple] = []
         self.answers: list[tuple] = []
         self.broadcasts: list[tuple] = []
+        self.broadcast_previews: list[bool] = []
         self.blocked_ids: set[int] = set()
         self._next_id = 100
 
-    def send_broadcast(self, chat_id, html, reply_markup=None):
+    def send_broadcast(self, chat_id, html, reply_markup=None, preview=False):
         if chat_id in self.blocked_ids:
             return "blocked", 0
         self.broadcasts.append((chat_id, html, reply_markup))
+        self.broadcast_previews.append(preview)
         return "ok", 0
 
     def send_message(self, chat_id, html, reply_markup=None, disable_notification=False):
@@ -1065,6 +1067,26 @@ def test_sepay_payment_with_intent_buys_automatically(fatcat, repo):
     assert len(repo.list_orders(BUYER)) == 1
 
 
+def test_admin_notice_reaches_customers_with_channel_card(bot, repo, monkeypatch):
+    store, telegram = bot
+    monkeypatch.setattr("store_bot.bot.BROADCAST_DELAY_SEC", 0)
+    store.handle_update(_click(ADMIN, "a:nt", "boss"))
+    store.handle_update(_private(ADMIN, "Mở lại nâng Gemini, done chậm 5-7 tiếng", "boss"))
+    preview = telegram.texts_to(ADMIN)[-1]
+    assert "Thông báo từ Admin:" in preview
+    assert "Mở lại nâng Gemini, done chậm 5-7 tiếng" in preview
+    assert "https://t.me/kenh" in preview and "Gửi cho" in preview
+    before = len(telegram.broadcasts)
+    store.handle_update(_click(ADMIN, "a:ns", "boss"))
+    sent = telegram.broadcasts[before:]
+    assert {cid for cid, _, _ in sent} == {ADMIN, BUYER, RESELLER}
+    assert all("Thông báo từ Admin:" in html and "https://t.me/kenh" in html for _, html, _ in sent)
+    assert telegram.broadcast_previews[before:] == [True, True, True]
+    assert any("Đã gửi thông báo cho 3 khách" in html for html in telegram.texts_to(ADMIN))
+    store.handle_update(_click(ADMIN, "a:ns", "boss"))
+    assert len(telegram.broadcasts) == before + 3
+
+
 def test_restock_is_sent_to_every_bot_user_like_fatcat(fatcat, repo, monkeypatch):
     store, telegram, fake, products = fatcat
     monkeypatch.setattr("store_bot.bot.BROADCAST_DELAY_SEC", 0)
@@ -1247,6 +1269,19 @@ def test_start_source_counts_new_customers_once(bot, repo, product):
     assert repo.get_state(f"src:{NEWBIE + 2}") is None and repo.get_state(f"src:{NEWBIE + 3}") is None
     assert repo.source_counts() == [("kenh", 1), ("live", 1)]
     assert "theo nguồn: kenh 1 · live 1" in msg.admin_stats(repo.stats(), None, repo.source_counts())
+
+
+def test_new_customer_notifies_admins_once(bot, repo):
+    store, telegram = bot
+    newbie = 900_010
+    store.handle_update(_private(newbie, "/start live", username="moi"))
+    notes = [html for html in telegram.texts_to(ADMIN) if "Người dùng mới" in html]
+    assert len(notes) == 1
+    assert "@moi" in notes[0] and "Nguồn: <b>live</b>" in notes[0]
+    assert f"<code>{newbie}</code>" in notes[0] and "Tổng:" in notes[0]
+    store.handle_update(_private(newbie, "/start", username="moi"))
+    store.handle_update(_private(ADMIN, "/start", username="boss"))
+    assert len([html for html in telegram.texts_to(ADMIN) if "Người dùng mới" in html]) == 1
 
 
 # ---------- ví FatCat thiếu, mã QR, bảo hành (06/11) ----------
@@ -1709,6 +1744,28 @@ def test_admin_topup_notice_closed_after_sepay_or_admin(fatcat, repo):
     second = repo.pending_topups()[0]
     store.handle_update(_click(ADMIN, f"a:tc:{second.id}", "boss"))
     assert any("Admin xác nhận" in e[2] and e[3] is None for e in telegram.edits if e[0] == ADMIN)
+
+
+def test_admin_topup_notice_shows_prior_wallet_and_product_price(fatcat, repo):
+    """Số SePay cộng có thể nhỏ hơn giá món vì ví đã có sẵn tiền. Tin admin phải ghi đủ cả hai."""
+    store, telegram, fake, products = fatcat
+    gem = products[49]
+    repo.adjust_balance(BUYER, 8_800, "seed", "test")
+    store.handle_update(_click(BUYER, f"bq:{gem.id}:1"))
+    topup = repo.pending_topups()[0]
+    client = TestClient(create_app(_settings(), repo, telegram, store.fulfiller, InlineExecutor()))
+    res = client.post(
+        "/webhooks/sepay",
+        json={"id": 9400, "transferType": "in", "transferAmount": topup.amount, "content": topup.code},
+        headers={"Authorization": "Apikey sepay-secret"},
+    )
+    assert res.status_code == 200
+    edit = [e[2] for e in telegram.edits if e[0] == ADMIN and "SePay tự cộng" in e[2]][-1]
+    assert f"Đã cộng {msg.vnd(topup.amount)}" in edit
+    assert f"Ví trước khi cộng: {msg.vnd(8_800)}" in edit
+    assert f"Ví sau khi cộng: {msg.vnd(8_800 + topup.amount)}" in edit
+    assert f"giá {msg.vnd(gem.price)}" in edit
+    assert f"ví còn {msg.vnd(repo.get_user(BUYER).balance)}" in edit
 
 
 def test_admin_topup_notice_resent_when_edit_fails(fatcat, repo, monkeypatch):

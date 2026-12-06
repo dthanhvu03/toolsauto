@@ -1109,6 +1109,21 @@ def admin_key_blocks(key: ApiKey) -> str:
     )
 
 
+def admin_new_user(user: User, total: int, source: str | None = None) -> str:
+    """Tin admin khi có khách lần đầu nhắn bot. Im lặng, cùng kiểu bot hoàn tiền."""
+    when = datetime.now(ICT).strftime("%H:%M · %d/%m")
+    lines = [
+        f"🆕 <b>Người dùng mới</b> · {esc(user.label)}",
+        "",
+        f"👥 Tổng: <b>{total}</b> người dùng",
+    ]
+    if source:
+        lines.append(f"📍 Nguồn: <b>{esc(source)}</b>")
+    lines.append(f"🕓 {when}")
+    lines.append(f"<blockquote expandable>User <code>{user.user_id}</code></blockquote>")
+    return "\n".join(lines)
+
+
 def admin_topup(topup: Topup, user: User | None, auto: bool, product_name: str | None = None) -> str:
     who = esc(user.label) if user else str(topup.user_id)
     hint = "\nSePay sẽ tự cộng khi tiền vào; chỉ bấm khi đã tự kiểm tra." if auto else ""
@@ -1150,12 +1165,33 @@ def admin_sale(order: Order, user: User | None, cost: int | None = None, balance
     return head + "\n" + "\n".join(lines)
 
 
-def topup_outcome(topup: Topup) -> str:
-    """Kết quả một mã nạp, ghi vào tin «Yêu cầu nạp» của admin khi mã đã xong."""
+def topup_outcome(topup: Topup, *, balance_after_credit: int | None = None,
+                   balance_now: int | None = None, product_name: str | None = None,
+                   product_total: int | None = None, buy_note: str | None = None) -> str:
+    """Kết quả một mã nạp, ghi vào tin «Yêu cầu nạp» của admin khi mã đã xong.
+
+    Khi đã cộng tiền, ghi cả ví trước, số vừa vào và ví sau. Có món định mua thì ghi giá món
+    và ví còn sau khi bot tự mua — số vừa chuyển có thể nhỏ hơn giá vì ví đã có sẵn tiền.
+    """
     by = topup.resolved_by or ""
     if topup.status == "paid":
         who = "SePay tự cộng" if by == "sepay" else "Admin xác nhận"
-        return f"✅ <b>Đã cộng {vnd(topup.credited or 0)}</b> · {who}"
+        credited = topup.credited or 0
+        lines = [f"✅ <b>Đã cộng {vnd(credited)}</b> · {who}"]
+        if balance_after_credit is not None:
+            lines.append(f"Ví trước khi cộng: {vnd(balance_after_credit - credited)}")
+            lines.append(f"Ví sau khi cộng: {vnd(balance_after_credit)}")
+        if product_name:
+            price = f" · giá {vnd(product_total)}" if product_total is not None else ""
+            lines.append(f"Món định mua: {esc(product_name)} × {topup.intent_quantity}{price}")
+            if balance_now is not None:
+                if buy_note == "Mua thành công!":
+                    lines.append(f"Bot đã mua · ví còn {vnd(balance_now)}")
+                elif buy_note:
+                    lines.append(f"{esc(buy_note)} · ví còn {vnd(balance_now)}")
+                else:
+                    lines.append(f"Ví còn {vnd(balance_now)}")
+        return "\n".join(lines)
     if topup.status == "cancelled":
         if by == "user":
             return "❌ <b>Khách tự huỷ</b> · lỡ tiền vẫn về thì bot vẫn cộng vào ví (không tự mua)"
@@ -1291,3 +1327,31 @@ def admin_callback_request(user: User) -> str:
 def admin_broadcast_done(product: Product, sent: int, blocked: int) -> str:
     tail = f", {blocked} khách đã chặn bot" if blocked else ""
     return f"📣 Đã báo hàng mới <b>{esc(product.name)}</b> cho {sent} khách{tail}."
+
+
+NOTICE_MAX = 1000
+
+
+def admin_notice(text: str, channel_url: str | None) -> str:
+    """Tin gửi khách: lời admin, rồi link kênh để Telegram hiện thẻ kênh."""
+    lines = ["<b>Thông báo từ Admin:</b>", esc(text).strip()]
+    if channel_url:
+        lines += ["", "Kênh thông báo:", esc(channel_url)]
+    return "\n".join(lines)
+
+
+def ask_admin_notice() -> str:
+    return (
+        "📢 <b>Thông báo cho khách</b>\n\n"
+        "Gõ nội dung. Bot gửi đúng chữ đó cho mọi khách đang bật nhận tin, "
+        f"tối đa {NOTICE_MAX} ký tự.\nGõ /huy để thôi."
+    )
+
+
+def admin_notice_confirm(body: str, channel_url: str | None, recipients: int) -> str:
+    return admin_notice(body, channel_url) + f"\n\nGửi cho <b>{recipients}</b> khách?"
+
+
+def admin_notice_done(sent: int, blocked: int) -> str:
+    tail = f", {blocked} khách đã chặn bot" if blocked else ""
+    return f"📢 Đã gửi thông báo cho {sent} khách{tail}."

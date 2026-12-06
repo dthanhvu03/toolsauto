@@ -110,9 +110,12 @@ class TelegramApi:
         result = self._call("sendMessage", json=body)
         return result.get("message_id") if isinstance(result, dict) else None
 
-    def send_broadcast(self, chat_id: int, html: str, reply_markup: dict | None = None) -> tuple[str, int]:
-        """Gửi tin hàng loạt. Trả ("ok" | "blocked" | "retry" | "error", số giây chờ khi bị giới hạn)."""
-        body: dict = {"chat_id": chat_id, "text": html, "parse_mode": "HTML", "disable_web_page_preview": True}
+    def send_broadcast(self, chat_id: int, html: str, reply_markup: dict | None = None,
+                       preview: bool = False) -> tuple[str, int]:
+        """Gửi tin hàng loạt. Trả ("ok" | "blocked" | "retry" | "error", số giây chờ khi bị giới hạn).
+        preview: hiện thẻ link (kênh thông báo). Tin hàng mới giữ tắt thẻ."""
+        body: dict = {"chat_id": chat_id, "text": html, "parse_mode": "HTML",
+                      "disable_web_page_preview": not preview}
         if reply_markup:
             body["reply_markup"] = reply_markup
         try:

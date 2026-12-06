@@ -139,7 +139,8 @@ class StoreBot:
                 sent.append([admin_id, message_id])
         return sent
 
-    def close_topup_notice(self, topup: Topup | None) -> bool:
+    def close_topup_notice(self, topup: Topup | None, *, balance_after_credit: int | None = None,
+                           balance_now: int | None = None, buy_note: str | None = None) -> bool:
         """Mã nạp đã xong (cộng / huỷ / hết hạn): sửa tin «Yêu cầu nạp» của admin — ghi kết quả, bỏ nút ✅ ❌.
         Trả False nếu mã này không có tin lưu lại (mã cũ)."""
         raw = self.repo.get_state(f"topup_msg:{topup.id}") if topup else None
@@ -147,9 +148,15 @@ class StoreBot:
             return False
         self.repo.delete_state(f"topup_msg:{topup.id}")
         product = self.repo.get_product(topup.intent_product_id) if topup.intent_product_id else None
+        product_total = None
+        if topup.intent_unit_price is not None and topup.intent_quantity:
+            product_total = topup.intent_unit_price * topup.intent_quantity
         html = (msg.admin_topup(topup, self.repo.get_user(topup.user_id), self.settings.sepay_webhook_key is not None,
                                 product.name if product else None)
-                + "\n\n" + msg.topup_outcome(topup))
+                + "\n\n" + msg.topup_outcome(topup, balance_after_credit=balance_after_credit,
+                                             balance_now=balance_now,
+                                             product_name=product.name if product else None,
+                                             product_total=product_total, buy_note=buy_note))
         for chat_id, message_id in json.loads(raw):
             if self.tg.edit_message_text(chat_id, message_id, html):
                 continue
@@ -191,6 +198,17 @@ class StoreBot:
         user = self.repo.touch_user(sender["id"], sender.get("username"), sender.get("first_name"))
         chat_id = chat["id"]
         text = (message.get("text") or "").strip()
+        announced = False
+
+        def announce(source: str | None = None) -> None:
+            nonlocal announced
+            if announced or not is_new or self.is_admin(user.user_id):
+                return
+            announced = True
+            try:
+                self.notify_admins(msg.admin_new_user(user, self.repo.stats()["users"], source), quiet=True)
+            except Exception:
+                logger.exception("[Store] báo khách mới %s lỗi", user.user_id)
 
         if text.startswith("/"):
             command, _, arg = text.partition(" ")
@@ -211,6 +229,9 @@ class StoreBot:
                             source = match[2] or "kenh"
                 if is_new and re.fullmatch(r"[a-z0-9_]{1,32}", source):
                     self.repo.record_source(user.user_id, source)
+                    announce(source)
+                else:
+                    announce()
                 if product_id is not None:
                     # Opening a link only shows the product; purchase/QR still require customer actions.
                     if not self.repo.get_state(f"menu_sent:{user.user_id}"):
@@ -223,6 +244,7 @@ class StoreBot:
                     else:
                         self.show_home(chat_id, None, user)
                 return
+            announce()
             if command == "/stars":
                 self.stars.own_orders(chat_id)
                 return
@@ -243,6 +265,7 @@ class StoreBot:
                 self.show_admin(chat_id, None)
                 return
 
+        announce()
         menu = {
             msg.MENU_SHOP: lambda: self.show_shop(chat_id, None),
             msg.MENU_PROFILE: lambda: self.show_account(chat_id, None, user),
@@ -971,6 +994,20 @@ class StoreBot:
         elif data == "abt":
             self.repo.set_state("restock_dm", "0" if self.restock_dm_enabled() else "1")
             self.show_customers_hub(chat_id, message_id)
+        elif data == "a:nt":
+            self._set_await(user.user_id, "notice")
+            self._show(chat_id, message_id, msg.ask_admin_notice(), keyboard([button("⬅️ Quay lại", "agc")]))
+        elif data == "a:nx":
+            self.repo.delete_state(f"notice_draft:{user.user_id}")
+            self.show_customers_hub(chat_id, message_id)
+            return "Đã huỷ thông báo."
+        elif data == "a:ns":
+            draft = self.repo.get_state(f"notice_draft:{user.user_id}")
+            self.repo.delete_state(f"notice_draft:{user.user_id}")
+            if not draft:
+                return "Không có thông báo để gửi."
+            self.broadcast_executor.submit(self.broadcast_notice, draft)
+            return "Đang gửi thông báo."
         elif data == "amk":
             self.show_markup(chat_id, message_id)
         elif data == "amp":
@@ -1139,14 +1176,22 @@ class StoreBot:
 
     def on_topup_credited(self, topup: Topup, balance: int) -> None:
         """Tiền nạp vừa được cộng (admin bấm ✅ hoặc SePay). Nạp để mua một đơn thì tự mua luôn."""
-        self.close_topup_notice(topup)
         self.tg.send_message(topup.user_id, msg.topup_credited(topup.credited or 0, balance))
-        if topup.intent_product_id is None:
-            return
-        user = self.repo.get_user(topup.user_id)
-        if user is not None:
-            self.buy_and_deliver(topup.user_id, None, user, topup.intent_product_id, topup.intent_quantity or 1,
-                                 f"topup:{topup.id}", locked_unit_price=topup.intent_unit_price)
+        buy_note = None
+        try:
+            if topup.intent_product_id is not None:
+                user = self.repo.get_user(topup.user_id)
+                if user is not None:
+                    buy_note, _done = self.buy_and_deliver(
+                        topup.user_id, None, user, topup.intent_product_id, topup.intent_quantity or 1,
+                        f"topup:{topup.id}", locked_unit_price=topup.intent_unit_price)
+        except Exception:
+            buy_note = "bước tự mua lỗi"
+            raise
+        finally:
+            now = self.repo.get_user(topup.user_id)
+            self.close_topup_notice(topup, balance_after_credit=balance,
+                                    balance_now=now.balance if now else None, buy_note=buy_note)
 
     def _hours_button(self) -> str:
         status = self.shop_status()
@@ -1218,6 +1263,7 @@ class StoreBot:
             [button("🔑 Khóa API đại lý", "ak")],
             [button(("🔔 Báo hàng mới cho khách: Bật" if self.restock_dm_enabled() else "🔕 Báo hàng mới cho khách: Tắt"),
                     "abt")],
+            [button("📢 Thông báo cho khách", "a:nt")],
             [button("⬅️ Quản lý", "adm")],
         ))
 
@@ -1445,6 +1491,52 @@ class StoreBot:
         logger.info("[Store] báo hàng mới #%s: %s khách, %s đã chặn bot", product.id, sent, blocked)
         self.notify_admins(msg.admin_broadcast_done(product, sent, blocked), quiet=True)
 
+    def _channel_url(self) -> str | None:
+        raw = (self.settings.channel_id or "").strip()
+        if raw.startswith("@"):
+            return "https://t.me/" + raw[1:]
+        if raw.startswith("https://t.me/"):
+            return raw
+        if raw.startswith("t.me/"):
+            return "https://" + raw
+        return None
+
+    def _stage_notice(self, chat_id: int, user: User, text: str) -> None:
+        body = text.strip()
+        if not body:
+            self.tg.send_message(chat_id, "Nội dung trống. Gõ lại, hoặc /huy để thôi.")
+            return
+        if len(body) > msg.NOTICE_MAX:
+            self.tg.send_message(chat_id, f"Tối đa {msg.NOTICE_MAX} ký tự. Gõ lại ngắn hơn.")
+            return
+        self._clear_await(user.user_id)
+        self.repo.set_state(f"notice_draft:{user.user_id}", body)
+        self.tg.send_message(
+            chat_id,
+            msg.admin_notice_confirm(body, self._channel_url(), len(self.repo.broadcast_targets())),
+            keyboard([button("✅ Gửi", "a:ns"), button("❌ Huỷ", "a:nx")]),
+        )
+
+    def broadcast_notice(self, text: str) -> None:
+        html = msg.admin_notice(text, self._channel_url())
+        sent = blocked = 0
+        with self._broadcast_lock:
+            for user_id in self.repo.broadcast_targets():
+                status, wait = "retry", 0
+                for _ in range(3):
+                    status, wait = self.tg.send_broadcast(user_id, html, preview=True)
+                    if status != "retry":
+                        break
+                    time.sleep(min(wait, 60))
+                if status == "ok":
+                    sent += 1
+                elif status == "blocked":
+                    self.repo.mark_blocked(user_id)
+                    blocked += 1
+                time.sleep(BROADCAST_DELAY_SEC)
+        logger.info("[Store] thông báo: %s khách, %s đã chặn bot", sent, blocked)
+        self.notify_admins(msg.admin_notice_done(sent, blocked), quiet=True)
+
     def announce(self, product_id: int, added: int) -> bool:
         product = self.repo.get_product(product_id)
         if not self.settings.channel_id or product is None:
@@ -1483,6 +1575,9 @@ class StoreBot:
         try:
             if kind == "stock":
                 self._add_stock(chat_id, user, pending, text.splitlines())
+                return
+            if kind == "notice":
+                self._stage_notice(chat_id, user, text)
                 return
             if kind == "hours":
                 window = hours.parse_window(text)
