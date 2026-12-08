@@ -86,7 +86,9 @@ def test_flash_page_renders_live_slot_with_affiliate_links(tmp_path):
     assert page.status_code == 200
     text = page.text
     assert "Flash Sale khung 11:00 đang diễn ra" in text and f'data-until="{SOON}"' in text
-    assert text.count('data-price=') == 3 and "9.000đ" in text and "90.000đ" in text and "-90%" in text
+    assert text.count('data-slot=') == 3 and "Giá Flash xem trên Shopee" in text
+    # Nguồn trả số xáo cho máy chủ mình (08/12): không hiện giá, % hay SL (PLAN-205 §10).
+    assert "9.000đ" not in text and "-90%" not in text and 'class="qty"' not in text
     href = text.split('class="btn cash" href="', 1)[1].split('"', 1)[0].replace("&amp;", "&")
     query = parse_qs(urlsplit(href).query)
     assert href.startswith("https://s.shopee.vn/an_redir?")
@@ -96,7 +98,7 @@ def test_flash_page_renders_live_slot_with_affiliate_links(tmp_path):
     assert 'href="/flash-sale?slot=%d" aria-current="true"' % LIVE in text
     soon = _client(tmp_path, source).get(f"/flash-sale?slot={SOON}", headers=HOST).text
     assert "khung 12:00 ngày 08/12 sắp mở bán" in soon and f'data-until="{SOON}"' in soon
-    assert soon.count('data-price=') == 1
+    assert soon.count('data-slot=') == 1 and ">Xem trước<" in soon
 
 
 def test_flash_page_without_source_or_data_is_safe(tmp_path):
@@ -167,11 +169,11 @@ def test_flash_page_ships_slot_as_json_and_renders_first_page_only():
     rows = [_row(100 + n, LIVE, price=9_000 + n) for n in range(45)] + [_row(200, LIVE, title="</script><b>x")]
     page = flash_html(_settings(), build_feed(rows, NOW), now=NOW)
     data = json.loads(page.split('id="flash-data">', 1)[1].split("</script>", 1)[0])
-    assert page.count("data-price=") == 40 and len(data["items"]) == 46 and data["remind"] is False
+    assert page.count("data-slot=") == 40 and len(data["items"]) == 46 and data["remind"] is False
     assert "</script><b>" not in page and any(r[2] == "</script><b>x" for r in data["items"])
     first = data["items"][0]
-    assert first[6] == 90 and first[9].startswith("https://s.shopee.vn/an_redir?")
+    assert len(first) == 6 and first[5].startswith("https://s.shopee.vn/an_redir?"), "JSON không chở giá / % / SL"
     # % giảm hiện đúng như AddLiveTag (trường `percent`, làm tròn); ngoài 1–99 thì không hiện.
     items = build_feed([_row(1, LIVE, percent=84.46), _row(2, LIVE, percent=102.6)], NOW).slots[0].items
     assert {i.item_id: i.percent for i in items} == {1: 84, 2: 0}
-    assert "Giá tham khảo" in page
+    assert "9.000đ" not in page

@@ -1,3 +1,8 @@
+## Session 2026-12-08 (8) — Ẩn giá trang Flash (PLAN-205 §10)
+- Món chủ bot so: AddLiveTag -58% (đúng). Máy chủ mình nhận số xáo mỗi lần, kể cả khi gửi kèm API key.
+- Chủ bot duyệt ẩn: thẻ Flash bỏ giá, %, SL, thay bằng «Giá Flash xem trên Shopee»; bỏ lọc giá / %. Test 36 passed.
+- Next: chủ bot chạy `systemctl restart store-api` (nếu chưa restart lần §9 thì chạy `systemctl restart store-api cashback-bot cashback-zalo`).
+
 ## Session 2026-12-08 (7) — Số liệu web, giao diện kiểu app, thêm TikTok Shop (PLAN-205 §9)
 - Đối chiếu số liệu:
   - Trang chủ khớp 100% với kho deal.

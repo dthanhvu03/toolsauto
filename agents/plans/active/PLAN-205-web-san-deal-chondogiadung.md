@@ -217,3 +217,16 @@ Nhãn 10 danh mục: chép vào `store_bot/site/deals.py`. Lý do: import `cashb
   - Cuộn trang chủ không có long task (có hay không có blur đều vậy).
   - Console không lỗi trên cả 4 trang.
 - **Test:** site, tiktok và flash_remind: 36 passed (`tests/test_store_site_tiktok.py` mới 7). `test_cashback_bot` passed hết. `test_store_bot` chỉ còn 3 lỗi cũ.
+
+## 10. Ẩn giá Flash (08/12): chủ bot so món «Dây Đuôi Chồn Trang Trí Noel»: web -77%, AddLiveTag -58%
+- Đối chiếu món 23760124356 qua 4 lần lấy:
+  - 11:14 (bản sạch): 49.140đ / 117.000đ, -58%, SL 580. Đúng như chủ bot thấy trên AddLiveTag.
+  - Sau đó máy chủ mình nhận -84,1% / -97,44% / -39,44%, với SL 841 / 974 / 394: cùng một hệ số nhân mỗi lần.
+  - Gửi kèm `X-API-Key` của chủ bot vẫn bị xáo: chỉ 38/6.000 dòng có % khớp với giá.
+  - Người xem trên trình duyệt thấy số đúng, chỉ máy chủ mình bị xáo. Không vượt chặn; chủ bot không cần soạn tin gửi AddLiveTag.
+- Chủ bot chọn **ẩn giá**:
+  - Thẻ Flash bỏ giá, giá gốc, badge % và SL; thay bằng dòng «Giá Flash xem trên Shopee».
+  - JSON gửi trình duyệt không còn giá / % / SL.
+  - Bỏ lọc giá / %. Còn ♥ (nằm cạnh ô tìm) và sắp xếp Gợi ý / Ngẫu nhiên / Tên A–Z.
+  - Nút giữ nguyên: đang diễn ra «Mua ngay» + «Hoàn qua bot»; sắp mở «🔔 Nhắc tôi» + «Xem trước».
+- Kiểm: thẻ không còn chuỗi giá, badge % hay SL. «Xem thêm» lên 80 thẻ, lọc ♥ ra 1 thẻ, console không lỗi. Test 36 passed.

@@ -21,7 +21,7 @@ __OG_IMAGE__
 __BASE_CSS__
 .slot{flex:none;display:grid;justify-items:center;align-content:center;gap:0;min-width:80px;min-height:50px;border:0;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);border-radius:14px;padding:5px 12px}.slot b{font-size:16px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}.slot small{font-size:11px;color:var(--muted);font-weight:500}.slot.live small{color:var(--leafdeep);font-weight:600}[data-theme=dark] .slot.live small{color:var(--leaf)}.slot[aria-current=true]{background:var(--ink);color:var(--bg);box-shadow:none}.slot[aria-current=true] small{color:inherit;opacity:.75}
 .qty{position:absolute;right:8px;bottom:8px;background:#0b2a3ab3;color:#e2f6ec;border-radius:7px;padding:1px 7px;font-size:11px;font-weight:600}.fav{position:absolute;top:4px;right:4px;width:40px;height:40px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;font-size:20px;line-height:1;color:#ffffffe6;text-shadow:0 1px 4px #0b2a3a99}.fav[aria-pressed=true]{color:var(--leaf);text-shadow:0 0 0 #0000,0 1px 3px #0006}
-.pic-link{position:absolute;inset:0}.flash .cta{grid-template-columns:1fr}.more{display:block;margin:18px auto 0;border:0;background:var(--paper);box-shadow:var(--shadow);color:var(--leafdeep);border-radius:12px;padding:11px 22px;font-weight:650}[data-theme=dark] .more{color:var(--leaf)}
+.pic-link{position:absolute;inset:0}.row .filter{min-height:42px;min-width:44px;justify-content:center;font-size:17px}.flash .cta{grid-template-columns:1fr}.more{display:block;margin:18px auto 0;border:0;background:var(--paper);box-shadow:var(--shadow);color:var(--leafdeep);border-radius:12px;padding:11px 22px;font-weight:650}[data-theme=dark] .more{color:var(--leaf)}
 .steps.four{grid-template-columns:1fr}@media(min-width:620px){.steps.four{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:960px){.steps.four{grid-template-columns:repeat(4,minmax(0,1fr))}.flash .cta{grid-template-columns:1fr 1fr}}
 </style>
 </head>
@@ -33,13 +33,12 @@ __HEADER__
 <section class="hero" aria-labelledby="title">
 <div class="kicker">⚡ Flash Sale Shopee · theo khung giờ</div>
 <h1 id="title">__HEADLINE__</h1>
-<p>Danh sách món Flash Sale của từng khung giờ theo dữ liệu AddLiveTag, xếp theo % giảm sâu nhất. Giá và % là số tham khảo; giá chốt là giá Shopee hiện trong giỏ lúc mở bán.</p>
+<p>Danh sách món Flash Sale của từng khung giờ theo dữ liệu AddLiveTag. Giá Flash xem trên Shopee: bấm «Xem trước» hoặc «Mua ngay», giá chốt là giá trong giỏ lúc mở bán.</p>
 <div class="hero-row"><span class="stat">__STATUS__</span><span class="stat"><b>__COUNT__</b> món khung này</span></div>
 </section>
 <div class="tools">
 <nav class="slots" aria-label="Khung giờ">__SLOTS__</nav>
-<div class="filters" role="group" aria-label="Bộ lọc"><button class="filter" type="button" data-f="u9" aria-pressed="false">Dưới 9K</button><button class="filter" type="button" data-f="u29" aria-pressed="false">Dưới 29K</button><button class="filter" type="button" data-f="o50" aria-pressed="false">Giảm từ 50%</button><button class="filter" type="button" data-f="o90" aria-pressed="false">Giảm từ 90%</button><button class="filter" type="button" data-f="fav" aria-pressed="false">❤ Yêu thích</button></div>
-<div class="row"><label class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Tìm món trong khung giờ…" aria-label="Tìm theo tên món" autocomplete="off" enterkeyhint="search"></label><select id="sort" aria-label="Sắp xếp"><option value="drop">Giảm sâu nhất</option><option value="price">Giá thấp nhất</option><option value="priceDesc">Giá cao nhất</option><option value="qty">Sắp hết (SL ít)</option><option value="random">Ngẫu nhiên</option></select></div>
+<div class="row"><label class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Tìm món trong khung giờ…" aria-label="Tìm theo tên món" autocomplete="off" enterkeyhint="search"></label><button class="filter" type="button" data-f="fav" aria-pressed="false" aria-label="Chỉ xem món Yêu thích">♥</button><select id="sort" aria-label="Sắp xếp"><option value="source">Gợi ý</option><option value="random">Ngẫu nhiên</option><option value="name">Tên A–Z</option></select></div>
 </div>
 <section id="deals" class="grid flash" aria-label="Món Flash Sale">__CARDS__</section>
 <script type="application/json" id="flash-data">__DATA__</script>
@@ -53,7 +52,7 @@ __HEADER__
 <div class="step"><b><span>3</span>Vào sẵn trang thanh toán</b><p>Trước giờ mở bán 1–2 phút, mở giỏ hàng, chọn món, bật dùng xu nếu có và chuẩn bị mã giảm.</p></div>
 <div class="step"><b><span>4</span>Đặt ngay khi tới giờ</b><p>Đúng giờ, tải lại giỏ để giá Flash Sale hiện ra rồi đặt hàng nhanh. Số lượng mỗi khung có hạn.</p></div>
 </div>
-<p class="note"><b>Lưu ý:</b> giá, % giảm và số lượng là số tham khảo theo AddLiveTag, có thể lệch giá Shopee; giá chốt là giá trong giỏ lúc mở bán. Muốn được hoàn tiền, bấm «Hoàn qua bot» để bot gửi link mua của riêng bạn.</p>
+<p class="note"><b>Lưu ý:</b> trang chỉ liệt kê món và khung giờ; giá Flash, % giảm và số lượng xem trên Shopee, giá chốt là giá trong giỏ lúc mở bán. Muốn được hoàn tiền, bấm «Hoàn qua bot» để bot gửi link mua của riêng bạn.</p>
 </section>
 </main>
 __TABBAR__
@@ -68,29 +67,27 @@ const filters=[...document.querySelectorAll('.filter')],on=new Set();let limit=P
 try{favs=new Set(JSON.parse(localStorage.getItem('flash-favs')||'[]'))}catch(e){favs=new Set()}
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num=v=>String(v).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
-const items=D.items.map(r=>({id:String(r[0]),shop:r[1],name:r[2],img:r[3],price:r[4],orig:r[5],drop:r[6],qty:r[7],start:r[8],buy:r[9],key:norm(r[2])}));
+const items=D.items.map(r=>({id:String(r[0]),shop:r[1],name:r[2],img:r[3],start:r[4],buy:r[5],key:norm(r[2])}));
 function card(it){const n=esc(it.name),buy=esc(it.buy),f=favs.has(it.id);
   const pic=it.img?'<img src="'+esc(it.img)+'" alt="'+n+'" loading="lazy" decoding="async" width="300" height="300" referrerpolicy="no-referrer" onerror="this.remove()">':'';
   let actions;
   if(remind&&bot)actions='<a class="btn cash" href="'+esc(bot+'?start=f_'+it.start+'_'+it.shop+'_'+it.id)+'" target="_blank" rel="noopener">🔔 Nhắc tôi</a><a class="btn buy" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Xem trước</a>';
   else actions='<a class="btn cash" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Mua ngay</a>'+(bot?'<a class="btn buy" href="'+esc(bot+'?start=w_'+it.shop+'_'+it.id)+'" target="_blank" rel="noopener">Hoàn qua bot</a>':'');
   return '<article class="deal" data-id="'+it.id+'"><div class="pic"><span class="ph">⚡</span><a class="pic-link" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener" tabindex="-1" aria-hidden="true">'+pic+'</a>'
-   +(it.drop?'<span class="drop">-'+it.drop+'%</span>':'')+(it.qty?'<span class="qty">SL '+num(it.qty)+'</span>':'')
    +'<button class="fav" type="button" aria-label="Lưu vào Yêu thích" aria-pressed="'+f+'">♥</button></div><div class="body"><h3 title="'+n+'">'+n+'</h3>'
-   +'<div class="prices"><strong>'+num(it.price)+'đ</strong>'+(it.orig?'<s>'+num(it.orig)+'đ</s>':'')+'</div><p class="meta"><span class="ref">Giá tham khảo</span></p>'
+   +'<p class="meta">Giá Flash xem trên Shopee</p>'
    +'<div class="cta">'+actions+'</div></div></article>'}
 function say(t){toast.textContent=t;toast.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>toast.hidden=true,2400)}
 function pick(){const words=norm(q.value).split(/\s+/).filter(Boolean);
-  let l=items.filter(it=>words.every(w=>it.key.includes(w))&&(!on.has('u9')||it.price<=9000)&&(!on.has('u29')||it.price<=29000)&&(!on.has('o50')||it.drop>=50)&&(!on.has('o90')||it.drop>=90)&&(!on.has('fav')||favs.has(it.id)));
-  const k=sort.value;if(k!=='drop'){const v=k==='price'?it=>it.price:k==='priceDesc'?it=>-it.price:k==='qty'?it=>it.qty||1e9:null;
-    if(v)l=l.slice().sort((a,b)=>v(a)-v(b));else{l=l.slice();for(let i=l.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}}}
+  let l=items.filter(it=>words.every(w=>it.key.includes(w))&&(!on.has('fav')||favs.has(it.id)));
+  const k=sort.value;if(k==='name')l=l.slice().sort((a,b)=>a.name.localeCompare(b.name,'vi'));
+  else if(k==='random'){l=l.slice();for(let i=l.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}}
   return l}
 function footer(){more.hidden=list.length<=limit;if(list.length>limit)more.textContent='Xem thêm '+Math.min(PAGE,list.length-limit)+' món (còn '+(list.length-limit)+')';nothing.hidden=list.length>0}
 function render(){list=pick();limit=PAGE;grid.innerHTML=list.slice(0,limit).map(card).join('');footer();
   if(grid.getBoundingClientRect().top<0)grid.scrollIntoView({block:'start'})}
 list=items;for(const b of grid.querySelectorAll('.fav'))b.setAttribute('aria-pressed',String(favs.has(b.closest('.deal').dataset.id)));footer();
-for(const f of filters)f.addEventListener('click',()=>{const k=f.dataset.f;on.has(k)?on.delete(k):on.add(k);if(k==='u9'&&on.has('u9'))on.delete('u29');if(k==='u29'&&on.has('u29'))on.delete('u9');if(k==='o90'&&on.has('o90'))on.delete('o50');if(k==='o50'&&on.has('o50'))on.delete('o90');filters.forEach(x=>x.setAttribute('aria-pressed',String(on.has(x.dataset.f))));render()});
+for(const f of filters)f.addEventListener('click',()=>{const k=f.dataset.f;on.has(k)?on.delete(k):on.add(k);filters.forEach(x=>x.setAttribute('aria-pressed',String(on.has(x.dataset.f))));render()});
 q.addEventListener('input',()=>{clearTimeout(qTimer);qTimer=setTimeout(render,150)});sort.addEventListener('change',render);
 more.addEventListener('click',()=>{grid.insertAdjacentHTML('beforeend',list.slice(limit,limit+PAGE).map(card).join(''));limit+=PAGE;footer()});
 grid.addEventListener('click',e=>{const b=e.target.closest('.fav');if(!b)return;e.preventDefault();const id=b.closest('.deal').dataset.id;

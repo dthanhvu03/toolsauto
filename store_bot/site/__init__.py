@@ -256,9 +256,6 @@ def _flash_card(item: FlashItem, settings: Settings, cashbot: str, remind: bool 
     buy = escape(buy_link(item, settings.affiliate_id))
     bot = escape(f"{cashbot}?start=w_{item.shop_id}_{item.item_id}") if cashbot else ""
     picture = _img(item.thumb, name, eager) if item.image else ""
-    old = f"<s>{_vnd(item.original)}</s>" if item.original > item.price else ""
-    drop = f'<span class="drop">-{item.percent}%</span>' if item.percent else ""
-    qty = f'<span class="qty">SL {_num(item.amount)}</span>' if item.amount else ""
     if remind and cashbot:
         # Khung sắp mở: nút chính hẹn bot Cashbot nhắc trước giờ mở (`?start=f_<giờ>_<shop>_<item>`, PLAN-205 Đợt 4);
         # mua trước giờ là mua giá thường nên nút mở Shopee chỉ là «Xem trước».
@@ -269,22 +266,20 @@ def _flash_card(item: FlashItem, settings: Settings, cashbot: str, remind: bool 
         actions = (f'<a class="btn cash" href="{buy}" target="_blank" rel="nofollow sponsored noopener">Mua ngay</a>'
                    + (f'<a class="btn buy" href="{bot}" target="_blank" rel="noopener">Hoàn qua bot</a>' if bot else ""))
     return (
-        f'<article class="deal" data-id="{item.item_id}" data-price="{item.price}" data-drop="{item.percent}" '
-        f'data-qty="{item.amount}" data-name="{name}">'
+        f'<article class="deal" data-id="{item.item_id}" data-slot="{item.start}" data-name="{name}">'
         f'<div class="pic"><span class="ph">⚡</span><a class="pic-link" href="{buy}" target="_blank" '
-        f'rel="nofollow sponsored noopener" tabindex="-1" aria-hidden="true">{picture}</a>{drop}{qty}'
+        f'rel="nofollow sponsored noopener" tabindex="-1" aria-hidden="true">{picture}</a>'
         f'<button class="fav" type="button" aria-label="Lưu vào Yêu thích" aria-pressed="false">♥</button></div>'
         f'<div class="body"><h3 title="{name}">{name}</h3>'
-        f'<div class="prices"><strong>{_vnd(item.price)}</strong>{old}</div>'
-        f'<p class="meta"><span class="ref">Giá tham khảo</span></p>'
+        f'<p class="meta">Giá Flash xem trên Shopee</p>'
         f'<div class="cta">{actions}</div></div></article>'
     )
 
 
 def _flash_data(items: tuple[FlashItem, ...], settings: Settings, cashbot: str, remind: bool) -> str:
     """Dữ liệu gọn của cả khung cho JS dựng thẻ khi lọc / xem thêm: DOM chỉ giữ thẻ đang hiện (vài chục thay vì 400)."""
-    rows = [[i.item_id, i.shop_id, i.name, i.thumb if i.image else "", i.price,
-             i.original if i.original > i.price else 0, i.percent, i.amount, i.start, buy_link(i, settings.affiliate_id)]
+    # Không gửi giá / % / SL: từ 08/12 nguồn trả số xáo cho máy chủ mình, chủ bot quyết ẩn (PLAN-205 §10).
+    rows = [[i.item_id, i.shop_id, i.name, i.thumb if i.image else "", i.start, buy_link(i, settings.affiliate_id)]
             for i in items]
     data = {"bot": cashbot, "remind": remind, "items": rows}
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
@@ -314,9 +309,9 @@ def flash_html(settings: Settings, feed: FlashFeed, slot: str | None = None, now
         status = f"Bắt đầu sau {_countdown(chosen.start)} · bấm 🔔 để bot nhắc trước 5 phút"
     remind = chosen is not None and _slot_state(chosen, moment) == "soon"
     cover = next((i.image for i in items if i.image), "")
-    description = (f"{len(items)} món Flash Sale Shopee khung {chosen.label()} ngày {chosen.day()}, xếp theo % giảm sâu "
-                   "nhất. Lọc dưới 9K, dưới 29K, giảm từ 50%." if chosen else
-                   "Món Flash Sale Shopee theo từng khung giờ, xếp theo % giảm sâu nhất.")
+    description = (f"{len(items)} món Flash Sale Shopee khung {chosen.label()} ngày {chosen.day()}. Hẹn bot nhắc trước giờ "
+                   "mở bán, mua qua bot được hoàn tiền." if chosen else
+                   "Món Flash Sale Shopee theo từng khung giờ. Hẹn bot nhắc trước giờ mở bán.")
     return _page(
         "flash.html",
         **_shell(settings, "flash"),
