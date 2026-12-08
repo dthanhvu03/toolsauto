@@ -17,6 +17,7 @@ from store_bot.config import Settings, load_settings
 from store_bot.db import StoreRepository
 from store_bot.site import deals_html, flash_html
 from store_bot.site.deals import EMPTY as DEALS_EMPTY
+from store_bot.site.deals import ICT
 from store_bot.site.flash import REFRESH, FlashSource, build_feed
 
 NOW = datetime(2026, 12, 8, 4, 30, tzinfo=timezone.utc)  # 11:30 giờ VN
@@ -198,3 +199,9 @@ def test_start_links_round_trip_between_web_and_bot():
         .replace("{item}", "23760124356")
     assert code(js) == remind and start_source(f"/start {remind}") == "web" == start_source("/start web")
     assert start_links.deal("", 1, 2) == "" and start_links.templates("") == {}
+
+
+def test_flash_shows_update_time_and_refreshes_every_10_minutes():
+    """PLAN-206: lấy lại AddLiveTag 10 phút / lần (không tính lượt), trang ghi giờ cập nhật."""
+    page = flash_html(_settings(), build_feed(ROWS, NOW), now=NOW)
+    assert REFRESH == 600 and f"Cập nhật {NOW.astimezone(ICT):%H:%M %d/%m}" in page and "mỗi giờ" not in page

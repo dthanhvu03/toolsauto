@@ -17,4 +17,9 @@ const clocks=[...document.querySelectorAll('[data-until]')];
 function tick(){const now=Date.now()/1000;for(const el of clocks){const left=Math.max(0,Math.floor(+el.dataset.until-now));
   el.textContent=[left/3600,left%3600/60,left%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':')}}
 if(clocks.length){tick();setInterval(tick,1000)}
+// Tab để mở lâu rồi quay lại (chuyển app, mở lại trình duyệt): quá 10 phút thì tải lại để thấy giá / khung giờ mới.
+// Máy chủ lấy dữ liệu mới 10–15 phút một lần, nên không tải lại sớm hơn (PLAN-206).
+const opened=Date.now(),STALE=10*60*1000,fresh=()=>{if(document.visibilityState==='visible'&&Date.now()-opened>STALE)location.reload()};
+document.addEventListener('visibilitychange',fresh);
+addEventListener('pageshow',e=>{if(e.persisted)fresh()});
 })();

@@ -238,8 +238,8 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
                else "Deal mới lên lúc 7:00 sáng")
     count = len(feed.deals)
     description = (f"{count} món Shopee đang rẻ nhất 30 ngày, rẻ hơn giá thường ngày từ 10%. "
-                   "Cập nhật mỗi giờ, có hoàn tiền qua bot." if count else
-                   "Deal Shopee rẻ thật, so với lịch sử giá 30 ngày. Cập nhật mỗi giờ, có hoàn tiền qua bot.")
+                   "Món mới mỗi giờ, giá soát với Shopee 15 phút một lần, có hoàn tiền qua bot." if count else
+                   "Deal Shopee rẻ thật, so với lịch sử giá 30 ngày. Món mới mỗi giờ, có hoàn tiền qua bot.")
     canonical = _canonical(settings)
     cover = next((d.image for d in feed.deals if d.image), "")
     og_image = f'<meta property="og:image" content="{escape(cover)}">' if cover else ""
@@ -322,7 +322,7 @@ def flash_html(settings: Settings, feed: FlashFeed, slot: str | None = None, now
     pcts = {i.item_id: cash_pct(i) for i in items} if cash_pct else {}
     items = tuple(sorted(items, key=lambda i: -pcts.get(i.item_id, 0)))
     if chosen is None:
-        headline, status = "Flash Sale đang được cập nhật", "Dữ liệu cập nhật khoảng mỗi giờ"
+        headline, status = "Flash Sale đang được cập nhật", "Dữ liệu cập nhật khoảng 10 phút một lần"
     elif _slot_state(chosen, moment) == "live":
         headline = f"Flash Sale khung {chosen.label()} đang diễn ra"
         status = f"Còn {_countdown(chosen.end)}" if chosen.end else "Đang diễn ra"
@@ -344,6 +344,7 @@ def flash_html(settings: Settings, feed: FlashFeed, slot: str | None = None, now
         HEADLINE=escape(headline),
         STATUS=status,
         COUNT=str(len(items)),
+        UPDATED=escape(f"Cập nhật {feed.loaded.astimezone(ICT):%H:%M %d/%m}" if feed.loaded else "Đang tải dữ liệu"),
         SLOTS="".join(_slot_chip(s, chosen, moment) for s in feed.slots),
         CARDS="".join(_flash_card(i, settings, cashbot, remind, n < EAGER, pcts.get(i.item_id, 0))
                       for n, i in enumerate(items[:FIRST_PAGE])),

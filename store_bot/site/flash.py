@@ -1,8 +1,8 @@
 """Flash Sale theo khung giờ (PLAN-205 Đợt 3), mô hình tham khảo addlivetag.com/deal.html.
 
 Nguồn: `addlivetag.com/api/data_dealxk.php`, chủ bot duyệt 08/12/2026. Cho ~6.000 món (~3,6 MB), mỗi món có khung giờ
-`sale_time`, giá flash (trước khi trừ xu), giá gốc, % giảm, số lượng. Nguồn cập nhật khoảng mỗi giờ. Vì vậy chỉ tải lại
-sau REFRESH; lần đầu tải ngay, các lần sau tải trong luồng nền và vẫn trả dữ liệu cũ trong lúc chờ. Tải lỗi thì giữ
+`sale_time`, giá flash (trước khi trừ xu), giá gốc, % giảm, số lượng. Tải lại sau REFRESH (10 phút) để khung giờ và
+danh sách món sát trang AddLiveTag; lần đầu tải ngay, các lần sau tải trong luồng nền và vẫn trả dữ liệu cũ trong lúc chờ. Tải lỗi thì giữ
 dữ liệu cũ.
 
 Chỉ giữ khung đang diễn ra và các khung sắp tới. Khung đang diễn ra kết thúc khi khung sau bắt đầu. Link mua gắn
@@ -27,7 +27,7 @@ logger = logging.getLogger("store_bot")
 
 FLASH_URL = "https://addlivetag.com/api/data_dealxk.php"
 SUB_ID = "WEBFLASH"
-REFRESH = 20 * 60
+REFRESH = 10 * 60  # chủ bot 08/12: sát AddLiveTag (nguồn không tính lượt); PLAN-206
 TIMEOUT = 40
 MAX_PER_SLOT = 1500
 BUILD_TTL = 60
