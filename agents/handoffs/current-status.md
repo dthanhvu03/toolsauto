@@ -1,3 +1,10 @@
+## Session 2026-12-08 (17) — Ô dán link: link rút gọn mở bot đúng món; mở CSP cho Cloudflare Analytics
+- Lỗi chủ bot gặp 17:13: dán link rút gọn (vn.shp.ee) → web chỉ mở `?start=web` → bot chào chung, khách phải dán lại. DB không có link_request nào lúc đó (đã đọc read-only).
+- Sửa (commit 0d4d96a): web gửi `start=l_<máy>_<mã>` (s.shopee.vn=s, vn.shp.ee=v, vt/vm.tiktok.com, tiktok.com/t=t; bỏ qua `an_redir`); `start_links.short_url` dựng lại link, `web_deal_url` trả link đó → bot báo giá như khách tự dán. Test `test_short_link_code_reaches_bot_as_the_same_link`; 105 test site/bot qua.
+- CSP `store_bot/site/guard.py`: thêm `'self'` + `https://static.cloudflareinsights.com` vào script-src, `https://cloudflareinsights.com` vào connect-src.
+- **Cần chủ bot restart:** `systemctl restart cashback-bot cashback-zalo store-api`. Restart store-api trước bot thì link rút gọn vẫn rơi về lời chào như cũ (không hỏng thêm).
+- Next: sau restart, kiểm `/` header CSP mới, và mở thử `t.me/<bot>?start=l_v_<mã>` thấy bot trả thẻ link.
+
 ## Session 2026-12-08 (16) — Làm lại giao diện theo việc của khách (PLAN-207)
 
 - Chủ bot: giao diện «không logic nghiệp vụ», «icon thật, đừng emoji». `d60d358` + `c4931e9`: trang chủ mở đầu bằng ô dán link
