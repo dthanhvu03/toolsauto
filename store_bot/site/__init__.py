@@ -237,7 +237,7 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
     updated = (f"Giá tham khảo · soát {feed.updated.astimezone(ICT):%H:%M %d/%m}" if feed.updated
                else "Deal mới lên lúc 7:00 sáng")
     count = len(feed.deals)
-    description = (f"{count} món Shopee đang rẻ nhất 30 ngày, rẻ hơn giá thường ngày từ 10%. "
+    description = (f"{count} món Shopee rẻ hơn giá thường ngày từ 10%. "
                    "Món mới mỗi giờ, giá soát với Shopee 15 phút một lần, có hoàn tiền qua bot." if count else
                    "Deal Shopee rẻ thật, so với lịch sử giá 30 ngày. Món mới mỗi giờ, có hoàn tiền qua bot.")
     canonical = _canonical(settings)

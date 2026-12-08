@@ -1459,7 +1459,7 @@ DEAL_PROMPT: Keyboard = ((("🛍️ Nhận deal hời theo danh mục", "u:dc:ho
 # Tin giới thiệu tính năng mới, gửi một lần cho khách đã từng tạo link (chủ bot duyệt nội dung trước khi gửi).
 DEALS_ANNOUNCE = (
     "🆕 <b>Bot có tính năng mới nè!</b>\n\n"
-    "🔥 <b>Deal hời mỗi tối 20:08</b>: chọn danh mục bạn hay săn, tối nào có món rẻ thật (giá thấp nhất 30 ngày) "
+    "🔥 <b>Deal hời mỗi tối 20:08</b>: chọn danh mục bạn hay săn, tối nào có món rẻ thật (rẻ hơn thường ngày từ 10%) "
     "bot gửi liền, bấm là có link hoàn tiền.\n"
     "📉 Món bạn từng xem mà giảm giá, bot cũng báo luôn.\n"
     "🎵 Giờ dán link <b>TikTok Shop</b> cũng được hoàn rồi nha!\n\n"

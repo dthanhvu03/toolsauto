@@ -6,7 +6,8 @@ Thay hai lượt cố định 12:08 / 20:08 (chủ bot duyệt 2026-10-27; repor
 - Tắt mặc định: admin bật ở ⚙️ Cài đặt → 📣 Nhắc mùa sale → 🔥 Deal hời (`bot_state.deals_enabled`).
 - Quét mỗi giờ tròn 7:00–21:00 giờ VN, luồng nền. Giờ chẵn 5 từ khoá đầu của danh mục, giờ lẻ phần còn lại; đủ 10
   danh mục. Với mỗi từ khoá lấy top món bán chạy (AddLiveTag Market Search), kiểm lịch sử giá 30 ngày; «hời thật» =
-  giá hôm nay ≤ thấp nhất 30 ngày và rẻ hơn giá thường ngày (trung vị) từ 10%, đánh giá ≥ 4,5, bán ≥ 100 / 30 ngày.
+  giá hôm nay rẻ hơn giá thường ngày (trung vị 30 ngày) từ 10%, đánh giá ≥ 4,5, bán ≥ 100 / 30 ngày. Từ 08/12
+  (PLAN-206, chủ bot «sao deal ít vậy») bỏ điều kiện «thấp nhất 30 ngày» (chỉ còn là nhãn) và giữ 10 món / danh mục.
   Không dùng % giảm shop tự ghi (dữ liệu thật: «giảm 36%» mà đắt hơn thường ngày). Số hoàn tính như thẻ link.
 - Kho deal `bot_state.deals_pool`: món đạt chuẩn với lần thấy đầu (`first`) và lần gần nhất còn hời (`seen`); 24 giờ
   không thấy lại thì bỏ. Admin ❌ bỏ món (`deals_removed`): không gửi, không hiện ở 🔥 Deal hôm nay.
@@ -61,7 +62,7 @@ CATS_PREFIX = "deal_cats:"
 CATEGORY = "deal"
 REPEAT_GAP = timedelta(days=3)
 MAX_CATS = 3
-PER_CAT = 5
+PER_CAT = 10  # PLAN-206: 5 → 10 (chủ bot thấy deal ít)
 PER_MESSAGE = 3
 MIN_DROP = 0.10
 MIN_RATING = 4.5
@@ -468,7 +469,7 @@ def pick(products: list[dict], stats: dict) -> list[dict]:
         stat = stats.get(item_id)
         if item_id in seen or stat is None or rating < MIN_RATING or sold < MIN_SOLD or stat.in_stock is False:
             continue
-        if stat.price > stat.lowest or stat.price > stat.usual * (1 - MIN_DROP):
+        if stat.price > stat.usual * (1 - MIN_DROP):  # «thấp nhất 30 ngày» chỉ còn là nhãn (PLAN-206)
             continue
         seen.add(item_id)
         chosen.append({"item_id": item_id, "shop_id": shop_id, "name": str(product.get("productName") or ""),
@@ -736,7 +737,7 @@ def feed_message(pools: dict[str, list[dict]], mine: list[str], only: str | None
             per_cat[key] = per_cat.get(key, 0) + 1
             picked.append((key, deal))
         title = "🔥 <b>Deal hời hôm nay</b>"
-    lines = [title, "Giá thấp nhất 30 ngày và rẻ hơn thường ngày, bot đã kiểm lịch sử giá.", ""]
+    lines = [title, "Rẻ hơn giá thường ngày từ 10%, bot đã kiểm lịch sử giá và soát lại với Shopee.", ""]
     buttons = []
     for number, (key, deal) in enumerate(picked, 1):
         icon = CATEGORIES[key][0].split()[0]

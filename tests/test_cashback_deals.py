@@ -58,9 +58,13 @@ def test_chi_chon_mon_hoi_that():
         3: GOOD, 4: GOOD,
         5: PriceStats(150_000, 250_000, 150_000, True, False, "x"),  # flash sale hết suất
         6: PriceStats(150_000, 250_000, 150_000, False, None, "x"),
+        7: PriceStats(210_000, 250_000, 180_000, False, None, "x"),  # rẻ hơn 16% dù chưa thấp nhất: vẫn chọn (PLAN-206)
     }
-    products = [_product(1), _product(2), _product(3, rating=4.2), _product(4, sold=50), _product(5), _product(6)]
-    assert [d["item_id"] for d in deals.pick(products, stats)] == [6, 1], "sắp theo % rẻ hơn thường ngày"
+    products = [_product(1), _product(2), _product(3, rating=4.2), _product(4, sold=50), _product(5), _product(6),
+                _product(7)]
+    picked = deals.pick(products, stats)
+    assert [d["item_id"] for d in picked] == [6, 1, 7], "sắp theo % rẻ hơn thường ngày"
+    assert [d["lowest_30d"] for d in picked] == [True, True, False], "thấp nhất 30 ngày chỉ còn là nhãn"
 
 
 def _ready(tmp_path):
