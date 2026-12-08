@@ -3,7 +3,9 @@
 - `53b2af3`: thẻ TikTok thêm «Mua ngay» → `/tiktok/mua/<id>` → link affiliate RioHub (`WEBTIKTOK`), nhớ 7 ngày; tệp đệm TikTok thiếu hoa hồng tự quét lại (nhãn hoàn trở lại). Chi tiết PLAN-206.
 - Test bản sạch: test_store_site_* 47 passed.
 - **Chờ:** chủ bot `systemctl restart store-api`; sau đó kiểm nhãn hoàn TikTok (quét lại ~80 giây) và thử bấm «Mua ngay».
-- **Chờ:** kết quả lượt quét deal 16:00 (lượt đầu theo luật A+B).
+- Lượt quét 16:00 (A+B): 33 món đạt (trước 14), 7 mới, gửi 2 tin; ChoCode soát 47 món, 6 đổi giá, 10 bỏ; web 37 deal.
+- `681e54c`: giá Flash thật qua ChoCode, mức A (tra 1 lần / khung đang diễn ra, ~75 lượt / ngày). Chi tiết PLAN-206.
+- **Chờ:** chủ bot `systemctl restart store-api`; sau đó mở /flash-sale, kiểm thẻ có «Giá lúc HH:MM» và log không báo lỗi tra giá.
 
 ## Session 2026-12-08 (14) — Flash 10 phút, thêm deal (A+B), sự cố /flash-sale 500
 - `6a04966`: Flash lấy lại mỗi 10 phút, hiện giờ cập nhật, tab mở lâu tự tải lại. `a629c12`: 10 món / danh mục, bỏ điều kiện «thấp nhất 30 ngày».

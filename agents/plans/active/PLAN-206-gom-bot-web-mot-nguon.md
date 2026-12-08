@@ -89,3 +89,9 @@
   - Kèm sửa: thẻ TikTok mất nhãn hoàn vì tệp đệm cũ chưa có hoa hồng → tệp đệm thiếu hoa hồng coi là cũ, quét lại ngay khi mở trang.
   - Test: 6 test mới; bản sạch 47 passed (test_store_site_*). 3 lỗi cũ ở test_store_bot.py không đổi.
   - Restart: `systemctl restart store-api`.
+- **Giá Flash thật qua ChoCode (`681e54c`), chủ bot chọn mức A (08/12):**
+  - Thử 2 lượt (chủ bot duyệt): `get_product_info_batch` 5 món khung 15–17h → 3/5 món mang đúng mã khung (`promotion_type` 302, `promotion_id` = mã khung), giá `price_vnd` là giá Flash. `get_flash_sale_items` vẫn bị chặn (418 anti-abuse) → danh sách món vẫn từ AddLiveTag.
+  - Mức A: khung đang diễn ra tra 1 lần khi có người mở trang Flash lần đầu trong khung, 50 món / lượt (705 món = 15 lượt, ~75 lượt / ngày). Lỗi giữa chừng giữ phần đã có, thử lại sau 10 phút, tối đa 3 lần / khung; chặn trên 1.000 món (20 lượt) / khung.
+  - Thẻ hiện giá, giá gạch Shopee, «Giá lúc HH:MM»; hết suất ghi «Hết suất lúc HH:MM» và xuống cuối. Khung sắp mở vẫn ẩn giá. Tệp đệm `storage/db/config/site_flash_prices.json`.
+  - Test: 6 test mới; bản sạch 217 passed (3 lỗi cũ test_store_bot.py không đổi).
+  - Restart: `systemctl restart store-api` (cashback_bot/chocode.py chỉ tách hàm, bot không cần restart).
