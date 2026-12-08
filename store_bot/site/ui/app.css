@@ -184,3 +184,9 @@ footer{border-top:1px solid var(--line);margin-top:20px}
 @media(max-width:560px){main{padding:4px 12px 30px}.tools{margin:0 -12px;padding:8px 12px}.chips,.slots,.rail{margin:0 -12px;padding-left:12px;padding-right:12px}.hero{padding:20px 16px 18px;border-radius:20px;gap:12px}.hero>p{font-size:14px}.page-hero{padding:16px;border-radius:18px}.grid{gap:8px}.body{padding:9px 10px 11px}.btn{font-size:12.5px;padding:8px 6px;gap:5px}.btn .ic{width:16px;height:16px}.hero h1{font-size:26px}.channel{width:100%}.channel button{flex:1;justify-content:center}.go{width:100%}.shead h2{font-size:18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.pic img{opacity:1}@view-transition{navigation:none}}
 @media(max-width:400px){.main .ic{display:none}.btn{font-size:12px}}
+.zbox{border:0;border-radius:18px;padding:18px 18px 16px;max-width:min(380px,calc(100% - 32px));background:var(--paper);color:var(--ink);box-shadow:0 24px 60px -12px #0008}
+.zbox::backdrop{background:#0b2a3a99}
+.zbox h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:17px}.zbox h3 .ic{color:var(--leaf);width:20px;height:20px}
+.zbox ol{margin:0 0 14px;padding-left:20px;display:grid;gap:6px;color:var(--ink)}
+.zact{display:grid;grid-template-columns:1fr auto;gap:8px}.zact .go{text-decoration:none;min-height:46px}
+.zclose{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:14px;padding:0 16px;font-weight:700;font-size:14px}

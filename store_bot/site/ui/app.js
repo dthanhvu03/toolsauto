@@ -34,16 +34,26 @@ let channel='telegram';try{channel=localStorage.getItem('bot-channel')==='zalo'&
 const radios=[...document.querySelectorAll('.channel [data-ch]')];
 function paint(){for(const r of radios)r.setAttribute('aria-checked',String(r.dataset.ch===channel))}
 for(const r of radios)r.addEventListener('click',()=>{channel=r.dataset.ch;try{localStorage.setItem('bot-channel',channel)}catch(e){}paint();
-  say(channel==='zalo'?'Đã chọn Zalo: bấm nút mua, web chép link món rồi mở bot Zalo để bạn dán vào':'Đã chọn Telegram: bấm nút mua là mở bot đúng món')});
+  say(channel==='zalo'?'Đã chọn Zalo: bấm nút mua, web chép link món để bạn dán cho bot Zalo':'Đã chọn Telegram: bấm nút mua là mở bot đúng món')});
 paint();
 window.botChannel=()=>channel;
 // Chép chữ: thử Clipboard API, không được thì dùng ô ẩn (trình duyệt cũ / trang không an toàn).
 window.copyText=text=>{try{if(navigator.clipboard&&isSecureContext)return navigator.clipboard.writeText(text).then(()=>true,()=>legacy(text))}catch(e){}return Promise.resolve(legacy(text))};
 function legacy(text){const t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();return ok}
 // Mở bot Zalo kèm link món đã chép: gọi chép ngay trong lúc bấm (trình duyệt chỉ cho chép khi người dùng thao tác).
+// Link zalo.me của bot chỉ mở trang giới thiệu (không có nút nhắn tin trên điện thoại, 08/12): không tự chuyển trang
+// mà hiện hướng dẫn tìm bot trong Zalo rồi dán; nút «Mở Zalo» vẫn dẫn vào link bot để mở ứng dụng.
+const ZALO_NAME='Bot Săn Hoàn Tiền';let zbox;
+function zaloBox(){if(zbox)return zbox;zbox=document.createElement('dialog');zbox.className='zbox';
+  zbox.innerHTML='<h3><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="zt"></span></h3><ol>'
+    +'<li>Mở Zalo, gõ tìm <b>'+ZALO_NAME+'</b> rồi bấm vào bot</li><li>Trong khung chat với bot, nhấn giữ rồi chọn <b>Dán</b></li>'
+    +'<li>Bot trả link mua và số tiền hoàn của món</li></ol><div class="zact"><a class="go" target="_blank" rel="noopener">'
+    +'<svg class="ic" aria-hidden="true"><use href="#i-message-circle"/></svg>Mở Zalo</a><button type="button" class="zclose">Đã hiểu</button></div>';
+  zbox.querySelector('a').href=B.zalo;zbox.querySelector('.zclose').addEventListener('click',()=>zbox.close());
+  zbox.addEventListener('click',e=>{if(e.target===zbox)zbox.close()});document.body.appendChild(zbox);return zbox}
 window.openZalo=link=>{const done=link?copyText(link):Promise.resolve(false);
-  done.then(ok=>{say(ok?'Đã chép link món. Trong Zalo, dán vào khung chat để bot báo số hoàn và gửi link mua':'Mở bot Zalo, rồi dán link món vào khung chat',4200);
-    setTimeout(()=>{location.href=B.zalo},ok?1100:400)})};
+  done.then(ok=>{const box=zaloBox();box.querySelector('.zt').textContent=ok?'Đã chép link món':'Chép link món rồi làm theo';
+    if(box.showModal)box.showModal();else location.href=B.zalo})};
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-bot]');if(!a||channel!=='zalo'||!B.zalo)return;
   e.preventDefault();openZalo(a.dataset.link)});
 })();

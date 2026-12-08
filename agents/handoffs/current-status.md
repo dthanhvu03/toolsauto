@@ -1,3 +1,8 @@
+## Session 2026-12-08 (18) — Zalo: link zalo.me chỉ mở trang giới thiệu bot
+- Chủ bot thử trên iPhone: `zalo.me/2175525805361761559` mở trang «Zalo Bot» không có nút nhắn tin (bấm «…» cũng không). Trên Zalo PC chủ bot vẫn chat với bot bình thường. Tài liệu Zalo Bot Platform không có link mở chat.
+- Web (chỉ `store_bot/site/ui/`, không cần restart): bấm mua khi chọn Zalo → chép link món + hộp hướng dẫn «Mở Zalo, tìm Bot Săn Hoàn Tiền, nhấn giữ → Dán», nút «Mở Zalo» vẫn trỏ link bot, không tự chuyển trang nữa. Kiểm trên web thật (Playwright mobile): ô dán, thẻ trang chủ, thẻ Flash đều hiện hộp, chép đúng link, không lỗi JS.
+- Còn: câu trả lời Threads (`app/features/threads/growth/config.py` CASHBOT_ZALO_URL) vẫn đưa khách link zalo.me đó, chưa đổi (ngoài phần web).
+
 ## Session 2026-12-08 (17) — Ô dán link: link rút gọn mở bot đúng món; mở CSP cho Cloudflare Analytics
 - Lỗi chủ bot gặp 17:13: dán link rút gọn (vn.shp.ee) → web chỉ mở `?start=web` → bot chào chung, khách phải dán lại. DB không có link_request nào lúc đó (đã đọc read-only).
 - Sửa (commit 0d4d96a): web gửi `start=l_<máy>_<mã>` (s.shopee.vn=s, vn.shp.ee=v, vt/vm.tiktok.com, tiktok.com/t=t; bỏ qua `an_redir`); `start_links.short_url` dựng lại link, `web_deal_url` trả link đó → bot báo giá như khách tự dán. Test `test_short_link_code_reaches_bot_as_the_same_link`; 105 test site/bot qua.
