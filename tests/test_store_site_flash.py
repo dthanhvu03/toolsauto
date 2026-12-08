@@ -15,6 +15,7 @@ from cashback_bot.service import start_source, web_deal_url
 from store_bot.api_server import create_app
 from store_bot.config import Settings, load_settings
 from store_bot.db import StoreRepository
+from store_bot import site
 from store_bot.site import deals_html, flash_html
 from store_bot.site.deals import EMPTY as DEALS_EMPTY
 from store_bot.site.deals import ICT
@@ -205,3 +206,10 @@ def test_flash_shows_update_time_and_refreshes_every_10_minutes():
     """PLAN-206: lấy lại AddLiveTag 10 phút / lần (không tính lượt), trang ghi giờ cập nhật."""
     page = flash_html(_settings(), build_feed(ROWS, NOW), now=NOW)
     assert REFRESH == 600 and f"Cập nhật {NOW.astimezone(ICT):%H:%M %d/%m}" in page and "mỗi giờ" not in page
+
+
+def test_missing_template_value_renders_empty_instead_of_500(tmp_path, monkeypatch, caplog):
+    """Mẫu mới có chỗ trống mà mã đang chạy chưa điền (chờ restart): trang vẫn lên, chỗ đó để rỗng, có log."""
+    (tmp_path / "x.html").write_text("<p>__ALPHA__|__BETA__</p>", encoding="utf-8")
+    monkeypatch.setattr(site, "_DIR", tmp_path)
+    assert site._page("x.html", ALPHA="1") == "<p>1|</p>" and "còn chỗ trống chưa điền: BETA" in caplog.text

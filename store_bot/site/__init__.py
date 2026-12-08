@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from collections.abc import Callable
 from datetime import datetime
@@ -17,6 +18,7 @@ from store_bot.site.deals import CATEGORIES, ICT, DealFeed, SiteDeal
 from store_bot.site.flash import FlashFeed, FlashItem, FlashSlot, buy_link
 from store_bot.site.tiktok import TikTokFeed, TikTokItem
 
+logger = logging.getLogger("store_bot")
 _DIR = Path(__file__).resolve().parent
 _TOKEN = re.compile(r"__[A-Z][A-Z_]*[A-Z]__")
 
@@ -26,8 +28,10 @@ def _page(filename: str, **values: str) -> str:
     text = (_DIR / filename).read_text(encoding="utf-8")
     missing = sorted({token[2:-2] for token in _TOKEN.findall(text)} - values.keys())
     if missing:
-        raise RuntimeError(f"{filename} còn chỗ trống: {', '.join(missing)}")
-    return _TOKEN.sub(lambda match: values[match.group(0)[2:-2]], text)
+        # Mẫu HTML đọc từ đĩa mỗi lượt, mã Python chỉ đổi khi restart: mẫu mới có chỗ trống mà mã cũ chưa điền thì để
+        # rỗng và ghi log, không trả 500 cả trang (08/12: /flash-sale lỗi 500 trong lúc chờ restart, PLAN-206).
+        logger.error("[Site] %s còn chỗ trống chưa điền: %s", filename, ", ".join(missing))
+    return _TOKEN.sub(lambda match: values.get(match.group(0)[2:-2], ""), text)
 
 
 def guide_html(settings: Settings) -> str:
