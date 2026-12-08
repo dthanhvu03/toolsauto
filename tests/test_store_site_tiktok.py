@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
 from fastapi.testclient import TestClient
 
+from cashback_bot.deals import CATEGORIES as KEYWORDS
+from cashback_bot.riohub_client import RioHubError
 from cashback_bot.service import start_source, web_deal_url
 from store_bot.api_server import create_app
 from store_bot.config import Settings, load_settings
 from store_bot.db import StoreRepository
 from store_bot.site import tiktok_html
-from store_bot.site.tiktok import TikTokFeed, TikTokSource, pick
+from store_bot.site.tiktok import KEYWORDS_PER_CAT, RioHubSearch, TikTokFeed, TikTokSource, pick
 
 HOST = {"Host": "chondogiadung.id.vn"}
 IMG = "https://p16-oec-sg.ibyteimg.com/tos-alisg-i/abc~tplv-resize-jpeg:800:800.jpeg?x=1"
@@ -99,3 +103,24 @@ def test_settings_read_riohub_key():
     base = {"STORE_BOT_TOKEN": "t", "STORE_ADMIN_IDS": "1"}
     s = load_settings(environ={**base, "RIOHUB_API_KEY": " k ", "RIOHUB_CREATOR_USERNAME": "me"})
     assert (s.riohub_api_key, s.riohub_creator) == ("k", "me")
+
+
+def test_search_goes_through_bot_riohub_client():
+    """PLAN-206 mục 5: web tìm sản phẩm qua RioHubClient của bot (đổi máy chủ dự phòng, chờ khi bị giới hạn)."""
+    calls = []
+
+    def fake_request(method, url, headers=None, params=None, json=None, timeout=None):
+        calls.append((method, url, params))
+        return mock.Mock(status_code=200, json=lambda: {"products": [{"id": "1"}, "lạ"]})
+
+    with mock.patch("cashback_bot.riohub_client.requests.request", side_effect=fake_request):
+        found = RioHubSearch("key", "creator", sleep=lambda _s: None)()
+    assert set(found) == set(KEYWORDS) and found["nu"] == [{"id": "1"}] * KEYWORDS_PER_CAT
+    method, url, params = calls[0]
+    assert method == "GET" and url.endswith("/partner/tiktok/affiliate/products/search")
+    assert params == {"creator_username": "creator", "keyword": KEYWORDS["nu"][1][0]}
+
+
+def test_riohub_error_keeps_previous_feed():
+    source = TikTokSource(lambda: (_ for _ in ()).throw(RioHubError("rate_limited")), cache_path=None, background=False)
+    assert source.feed().items == ()

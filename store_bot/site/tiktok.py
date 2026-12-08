@@ -19,15 +19,12 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-import requests
-
 from cashback_bot.deals import CATEGORIES as KEYWORDS
-from cashback_bot.riohub_client import commission_rate_bps, price_range_vnd
+from cashback_bot.riohub_client import RioHubClient, RioHubError, commission_rate_bps, price_range_vnd
 from store_bot.site.deals import clean_name
 
 logger = logging.getLogger("store_bot")
 
-SEARCH_URL = "https://riohub.vn/api/v1/partner/tiktok/affiliate/products/search"
 REFRESH = 6 * 3600
 RETRY = 15 * 60  # quét lỗi (chưa có dữ liệu) thì thử lại sớm hơn
 KEYWORDS_PER_CAT = 3
@@ -121,26 +118,22 @@ def pick(found: dict[str, list[dict]]) -> tuple[TikTokItem, ...]:
 
 
 class RioHubSearch:
-    """Gọi tìm sản phẩm RioHub theo từ khoá (chỉ đọc)."""
+    """Quét từ khoá của từng danh mục qua `RioHubClient.search_products` của bot (chỉ đọc; cùng khoá, cùng đổi
+    máy chủ dự phòng khi lỗi mạng, cùng chờ khi bị giới hạn tốc độ)."""
 
-    def __init__(self, api_key: str, creator: str, timeout: float = 20, pause: float = 0.4):
-        self._headers = {"X-Riohub-Api-Key": api_key, "Accept": "application/json"}
-        self._creator = creator
-        self._timeout = timeout
+    def __init__(self, api_key: str, creator: str, pause: float = 0.4,
+                 client: RioHubClient | None = None, sleep: Callable[[float], None] = time.sleep):
+        self._client = client or RioHubClient(api_key, creator)
         self._pause = pause
+        self._sleep = sleep
 
     def __call__(self) -> dict[str, list[dict]]:
         found: dict[str, list[dict]] = {}
         for cat, (_, words) in KEYWORDS.items():
             rows: list[dict] = []
             for word in words[:KEYWORDS_PER_CAT]:
-                response = requests.get(SEARCH_URL, params={"creator_username": self._creator, "keyword": word},
-                                        headers=self._headers, timeout=self._timeout)
-                if response.status_code != 200:
-                    raise requests.HTTPError(f"riohub search {response.status_code}")
-                products = response.json().get("products")
-                rows += [p for p in products or [] if isinstance(p, dict)]
-                time.sleep(self._pause)
+                rows += self._client.search_products(word)
+                self._sleep(self._pause)
             found[cat] = rows
         return found
 
@@ -174,8 +167,8 @@ class TikTokSource:
         try:
             items = pick(self._search())
             feed = TikTokFeed(items, self._clock()) if items else None
-        except (requests.RequestException, ValueError) as exc:
-            logger.warning("[Site] quét TikTok lỗi: %s", type(exc).__name__)
+        except (RioHubError, ValueError) as exc:
+            logger.warning("[Site] quét TikTok lỗi: %s", getattr(exc, "kind", type(exc).__name__))
         with self._lock:
             if feed is not None:
                 self._feed = feed

@@ -262,6 +262,13 @@ class RioHubClient:
             missing += [str(item) for item in payload.get("not_found") or []]
         return found, missing
 
+    def search_products(self, keyword: str) -> list[dict]:
+        """Sản phẩm TikTok Shop theo từ khoá (`GET /products/search`, khoảng 20 món / lượt); web chondogiadung dùng
+        cho trang /tiktok (PLAN-205 §9, chuyển vào đây ở PLAN-206 mục 5)."""
+        payload = self._request("GET", "/products/search", params={"creator_username": self._creator,
+                                                                    "keyword": keyword})
+        return [item for item in payload.get("products") or [] if isinstance(item, dict)]
+
     def iter_orders(self, update_start: int, update_end: int) -> Iterator[dict]:
         """Mọi đơn có thời điểm cập nhật trong [update_start, update_end), lặp hết trang (200 / trang)."""
         page = 1
