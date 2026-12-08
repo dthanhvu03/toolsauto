@@ -253,3 +253,22 @@ Nhãn 10 danh mục: chép vào `store_bot/site/deals.py`. Lý do: import `cashb
   - Bản chạy thử 8093 dùng bản sao DB và hoa hồng thật: Flash hiện ~9 / 7 / 7 / 6%, TikTok hiện ~1.575 / 5.343 / 3.151đ. Console không lỗi.
   - `tests/test_store_site_cashback.py` mới 5 test.
   - Chạy cả bộ: 224 passed. 3 lỗi `test_store_bot` là lỗi cũ.
+
+## 12. Soát lại giá deal trang chủ + thử ChoCode (08/12): chủ bot «deal shopee cũng sai giá», «ok làm cả 2 đi em»
+- **Giá trang chủ:**
+  - Lịch sử giá AddLiveTag không bị xáo: gọi 2 lần ra cùng số. Lỗi là giá cũ, vì web lấy giá lúc quét và shop kéo giá lên lại trong ngày.
+  - Soát trên kho thật lúc 08/12: 10/48 món đã lên giá (ví dụ «Đệm ngồi xe đẩy» 274.648đ → 329.648đ, «Downy 1L» 71.000đ → 101.000đ).
+- **Sửa** (`store_bot/site/deals.py`, `PriceCheck`):
+  - Mỗi giờ lấy giá mới nhất của mọi món đang hiện từ lịch sử giá AddLiveTag. Lô 50 món một lượt, 48 món mất 0,6 giây.
+  - Không còn rẻ hơn thường ngày 10% (ngưỡng `MIN_DROP` của Cashbot) hoặc hết suất Flash: ẩn.
+  - Giảm thêm: hiện giá mới, tiền hoàn đổi theo cùng tỉ lệ.
+  - Lỗi mạng: giữ lần soát trước, giờ sau thử lại.
+  - Chỉ áp cho web. Tin 🔥 Deal của Cashbot vẫn đọc giá lúc quét.
+- **ChoCode** (`https://shopee-api.chocode.com.vn`, header `X-API-Key`, key `CHOCODE_API_KEY` trong `.env`). Gọi thử 5 lượt bằng gói miễn phí:
+  - `get_flash_sale_sessions`: được, ra đúng 5 khung 8/12 (12–15h … 21–24h) kèm `promotionid`.
+  - `get_flash_sale_items`: 3 lần đều 429, `Shopee anti-abuse throttle (HTTP 418)`. Chưa có dữ liệu món Flash.
+  - `get_product_info_batch` (2 món): được.
+    - `price_vnd` = giá đang bán (Đệm 329.648đ, khớp AddLiveTag); `original_price` = giá gạch.
+    - `price` / `price_display` = giá sau voucher sàn `MAUREFT12NEW100` −100k (229.648đ). Voucher này có thể chỉ dành cho khách mới, nên nếu dùng thì hiện `price_vnd`.
+  - Kết luận: giá món lẻ dùng được. Món Flash chưa lấy được, chưa đủ cơ sở để mua gói.
+- **Test:** `tests/test_store_site_deals.py` thêm 2 test. Site: 36 passed.

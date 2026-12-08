@@ -9,11 +9,12 @@ from datetime import datetime, timedelta, timezone
 from fastapi.testclient import TestClient
 
 from cashback_bot.deals import CATEGORIES as CASHBOT_CATEGORIES
+from cashback_bot.price_watch import PricePoint, PriceWatchError
 from store_bot.api_server import create_app
 from store_bot.config import Settings
 from store_bot.db import StoreRepository
 from store_bot.site import deals_html
-from store_bot.site.deals import CATEGORIES, DealSource, read_feed
+from store_bot.site.deals import CATEGORIES, DealSource, PriceCheck, read_feed
 
 NOW = datetime(2026, 12, 8, 5, 0, tzinfo=timezone.utc)
 HOST = {"Host": "chondogiadung.id.vn"}
@@ -157,3 +158,33 @@ def test_structured_data_is_valid_json_and_safe(tmp_path):
     data = json.loads(raw)
     assert data["@type"] == "ItemList" and data["itemListElement"][0]["item"]["offers"]["price"] == 55_400
     assert "<script>alert" not in text
+
+
+def test_price_check_drops_risen_and_updates_fallen(tmp_path):
+    """PLAN-205 §12: món shop kéo giá lên lại thì ẩn; giảm thêm thì hiện giá mới, hoàn theo tỉ lệ."""
+    pool = {str(i): _raw(i, price=50_000, usual=80_000, cashback=4_000) for i in (1, 2, 3, 4)}
+    calls = []
+
+    def latest(ids):
+        calls.append(sorted(ids))
+        return {1: PricePoint(75_000, False, None),   # lên lại, không còn rẻ hơn 10%: ẩn
+                2: PricePoint(40_000, False, None),   # giảm thêm: giá mới
+                3: PricePoint(50_000, True, False)}   # hết suất: ẩn; món 4 chưa có giá: giữ
+
+    tick = iter([0, 0, 10, 4000, 4000])
+    check = PriceCheck(latest, clock=lambda: next(tick), background=False)
+    feed = DealSource(_db(tmp_path, pool), now=lambda: NOW, check=check).feed()
+    shown = {d.item_id: d for d in feed.deals}
+    assert sorted(shown) == [2, 4] and calls == [[1, 2, 3, 4]]
+    assert shown[2].price == 40_000 and shown[2].cashback == 3_200 and shown[4].price == 50_000
+    assert feed.deals[0].item_id == 2  # sắp lại theo % giảm
+
+
+def test_price_check_failure_keeps_feed(tmp_path):
+    def broken(ids):
+        raise PriceWatchError("http_500")
+
+    pool = {"1": _raw(1)}
+    feed = DealSource(_db(tmp_path, pool), now=lambda: NOW,
+                      check=PriceCheck(broken, background=False)).feed()
+    assert [d.item_id for d in feed.deals] == [1]

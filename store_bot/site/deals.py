@@ -1,8 +1,11 @@
 """Kho deal cho trang chủ (PLAN-205): chỉ đọc kho Cashbot đã quét từ AddLiveTag.
 
-Web không gọi AddLiveTag hay Shopee, và không ghi gì vào DB Cashbot. Nguồn là `bot_state.deals_pool`, do
+Web không gọi Shopee, và không ghi gì vào DB Cashbot. Nguồn là `bot_state.deals_pool`, do
 `cashback_bot/deals.py` cập nhật mỗi giờ từ 7:00 đến 21:00 giờ VN. Món được hiện: thấy lại trong 12 giờ (như 🔥 Deal
 hôm nay), admin chưa bỏ (`deals_removed`), danh mục hợp lệ. Không đọc được DB thì trả kho rỗng, không làm hỏng trang.
+
+Giá trong kho là giá lúc quét; shop có thể kéo giá lên lại trong ngày (08/12: «Đệm ngồi xe đẩy» quét 274.648đ, vài
+giờ sau 329.648đ). `PriceCheck` soát lại giá mới nhất trên lịch sử giá AddLiveTag mỗi giờ (PLAN-205 §12).
 """
 
 from __future__ import annotations
@@ -17,6 +20,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
+
+from cashback_bot.deals import MIN_DROP
+from cashback_bot.price_watch import PriceHistoryClient, PricePoint, PriceWatchError
 
 logger = logging.getLogger("store_bot")
 
@@ -157,14 +163,84 @@ def read_feed(db_path: str, now: datetime) -> DealFeed:
     return DealFeed(tuple(deals), max((d.seen for d in deals), default=None))
 
 
+def recheck(deal: SiteDeal, point: PricePoint | None) -> SiteDeal | None:
+    """Món theo giá mới nhất: hết suất hay không còn rẻ hơn thường ngày MIN_DROP (ngưỡng Cashbot) thì bỏ;
+    giá đổi thì hiện giá mới, tiền hoàn đổi theo cùng tỉ lệ (hoa hồng tính trên giá). Chưa soát được thì giữ."""
+    if point is None or point.price == deal.price:
+        return deal if point is None or point.in_stock is not False else None
+    if point.in_stock is False or point.price > deal.usual * (1 - MIN_DROP):
+        return None
+    return replace(deal, price=point.price, cashback=deal.cashback * point.price // deal.price,
+                   lowest_30d=deal.lowest_30d and point.price < deal.price)
+
+
+class PriceCheck:
+    """Giá mới nhất của các món đang hiện, soát lại mỗi EVERY giây trong luồng nền (lô 50 món một lượt gọi)."""
+
+    EVERY = 3600
+
+    def __init__(self, latest: Callable[[list[int]], dict[int, PricePoint]] | None,
+                 clock: Callable[[], float] = time.monotonic, background: bool = True):
+        self._latest = latest
+        self._clock = clock
+        self._background = background
+        self._lock = threading.Lock()
+        self._points: dict[int, PricePoint] = {}
+        self._checked: float | None = None
+        self._busy = False
+
+    @classmethod
+    def from_key(cls, api_key: str) -> PriceCheck:
+        return cls(PriceHistoryClient(api_key).latest if api_key else None)
+
+    def apply(self, feed: DealFeed) -> DealFeed:
+        """Soát lại nếu đến giờ, rồi trả kho theo giá đã soát."""
+        self._want([d.item_id for d in feed.deals])
+        with self._lock:
+            points = dict(self._points)
+        if not points:
+            return feed
+        deals = [d for d in (recheck(d, points.get(d.item_id)) for d in feed.deals) if d]
+        deals.sort(key=lambda d: (-d.drop_percent, d.price))
+        return replace(feed, deals=tuple(deals))
+
+    def _want(self, ids: list[int]) -> None:
+        with self._lock:
+            due = self._checked is None or self._clock() - self._checked >= self.EVERY
+            if self._latest is None or not ids or self._busy or not due:
+                return
+            self._busy = True
+        if self._background:
+            threading.Thread(target=self._run, args=(ids,), name="site-price-check", daemon=True).start()
+        else:
+            self._run(ids)
+
+    def _run(self, ids: list[int]) -> None:
+        try:
+            points = self._latest(ids)
+        except PriceWatchError as exc:  # lỗi mạng: giữ lần soát trước, giờ sau thử lại
+            logger.warning("[Site] soát giá deal lỗi: %s", exc)
+            points = None
+        except Exception:  # noqa: BLE001 - luồng nền không được làm sập trang
+            logger.exception("[Site] soát giá deal lỗi")
+            points = None
+        with self._lock:
+            if points is not None:
+                self._points = points
+                logger.info("[Site] soát giá %d/%d món", len(points), len(ids))
+            self._checked = self._clock()
+            self._busy = False
+
+
 class DealSource:
-    """Đọc kho deal, giữ kết quả CACHE_SECONDS giây."""
+    """Đọc kho deal, giữ kết quả CACHE_SECONDS giây; có `check` thì hiện theo giá đã soát lại."""
 
     def __init__(self, db_path: str, clock: Callable[[], float] = time.monotonic,
-                 now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)):
+                 now: Callable[[], datetime] = lambda: datetime.now(timezone.utc), check: PriceCheck | None = None):
         self._db_path = db_path
         self._clock = clock
         self._now = now
+        self._check = check
         self._lock = threading.Lock()
         self._cached: tuple[float, DealFeed] | None = None
 
@@ -172,5 +248,6 @@ class DealSource:
         with self._lock:
             moment = self._clock()
             if self._cached is None or moment - self._cached[0] >= CACHE_SECONDS:
-                self._cached = (moment, read_feed(self._db_path, self._now()))
+                feed = read_feed(self._db_path, self._now())
+                self._cached = (moment, self._check.apply(feed) if self._check else feed)
             return self._cached[1]

@@ -32,7 +32,7 @@ from store_bot.db import ApiKey, Order, StoreError, StoreRepository, unit_price
 from store_bot.fulfill import Fulfiller
 from store_bot.site import deals_html, flash_html, guide_html, landing_html, tiktok_html
 from store_bot.site.cashback import PRODUCT_DATA_URL, FlashCommission, PolicySource, cash_percent, product_data_quote
-from store_bot.site.deals import CATEGORIES, DealSource
+from store_bot.site.deals import CATEGORIES, DealSource, PriceCheck
 from store_bot.site.flash import EMPTY as FLASH_EMPTY
 from store_bot.site.flash import FlashSource
 from store_bot.site.tiktok import RioHubSearch, TikTokSource
@@ -500,6 +500,7 @@ def main() -> None:
     client = FatCatClient(settings.fatcat_api_url, settings.fatcat_api_key) if settings.fatcat_api_key else None
     app = create_app(settings, repo, TelegramApi(settings.bot_token),
                      Fulfiller(repo, client, settings.fatcat_discount_bps), flash=FlashSource(),
+                     deals=DealSource(settings.deals_db_path, check=PriceCheck.from_key(settings.addlivetag_api_key)),
                      tiktok=TikTokSource(RioHubSearch(settings.riohub_api_key, settings.riohub_creator)
                                          if settings.riohub_api_key and settings.riohub_creator else None),
                      flash_cash=FlashCommission(product_data_quote(settings.addlivetag_api_key, PRODUCT_DATA_URL,
