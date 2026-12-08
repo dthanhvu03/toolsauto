@@ -259,7 +259,7 @@ Nhãn 10 danh mục: chép vào `store_bot/site/deals.py`. Lý do: import `cashb
   - Lịch sử giá AddLiveTag không bị xáo: gọi 2 lần ra cùng số. Lỗi là giá cũ, vì web lấy giá lúc quét và shop kéo giá lên lại trong ngày.
   - Soát trên kho thật lúc 08/12: 10/48 món đã lên giá (ví dụ «Đệm ngồi xe đẩy» 274.648đ → 329.648đ, «Downy 1L» 71.000đ → 101.000đ).
 - **Sửa** (`store_bot/site/deals.py`, `PriceCheck`):
-  - Mỗi giờ lấy giá mới nhất của mọi món đang hiện từ lịch sử giá AddLiveTag. Lô 50 món một lượt, 48 món mất 0,6 giây.
+  - Mỗi 15 phút lấy giá mới nhất của mọi món đang hiện từ lịch sử giá AddLiveTag (ban đầu mỗi giờ; chủ bot hỏi «mỗi giờ thì lâu k em» nên rút còn 15 phút). Nguồn ghi lại giá khoảng mỗi giờ, nên giá mới lên web chậm nhất khoảng 1 giờ 15 phút. Lô 50 món một lượt, 48 món mất 0,6 giây.
   - Không còn rẻ hơn thường ngày 10% (ngưỡng `MIN_DROP` của Cashbot) hoặc hết suất Flash: ẩn.
   - Giảm thêm: hiện giá mới, tiền hoàn đổi theo cùng tỉ lệ.
   - Lỗi mạng: giữ lần soát trước, giờ sau thử lại.

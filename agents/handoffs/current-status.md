@@ -1,5 +1,5 @@
 ## Session 2026-12-08 (10) — Soát lại giá deal trang chủ + thử ChoCode (PLAN-205 §12)
-- Trang chủ: 10/48 món hiện giá cũ vì shop đã kéo giá lên lại. Web giờ soát giá mới nhất mỗi giờ (AddLiveTag lịch sử giá), ẩn món không còn rẻ, cập nhật món giảm thêm.
+- Trang chủ: 10/48 món hiện giá cũ vì shop đã kéo giá lên lại. Web giờ soát giá mới nhất mỗi 15 phút (AddLiveTag lịch sử giá), ẩn món không còn rẻ, cập nhật món giảm thêm.
 - ChoCode, 5 lượt thử: khung Flash được; món Flash bị Shopee chặn (429/418) cả 3 lần; giá món lẻ được và khớp AddLiveTag.
 - Next: chủ bot chạy `systemctl restart store-api` (gộp với lần restart §11 nếu chưa chạy: `systemctl restart store-api cashback-bot cashback-zalo`). ChoCode Flash: thử lại khi chủ bot đồng ý, chưa mua gói.
 

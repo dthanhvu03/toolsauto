@@ -5,7 +5,7 @@ Web không gọi Shopee, và không ghi gì vào DB Cashbot. Nguồn là `bot_st
 hôm nay), admin chưa bỏ (`deals_removed`), danh mục hợp lệ. Không đọc được DB thì trả kho rỗng, không làm hỏng trang.
 
 Giá trong kho là giá lúc quét; shop có thể kéo giá lên lại trong ngày (08/12: «Đệm ngồi xe đẩy» quét 274.648đ, vài
-giờ sau 329.648đ). `PriceCheck` soát lại giá mới nhất trên lịch sử giá AddLiveTag mỗi giờ (PLAN-205 §12).
+giờ sau 329.648đ). `PriceCheck` soát lại giá mới nhất trên lịch sử giá AddLiveTag mỗi 15 phút (PLAN-205 §12).
 """
 
 from __future__ import annotations
@@ -175,9 +175,11 @@ def recheck(deal: SiteDeal, point: PricePoint | None) -> SiteDeal | None:
 
 
 class PriceCheck:
-    """Giá mới nhất của các món đang hiện, soát lại mỗi EVERY giây trong luồng nền (lô 50 món một lượt gọi)."""
+    """Giá mới nhất của các món đang hiện, soát lại mỗi EVERY giây trong luồng nền (lô 50 món một lượt gọi).
+    AddLiveTag ghi lại điểm giá khoảng mỗi giờ (08/12: các lần ghi dồn ở phút 0–5); soát 15 phút để giá mới lên web
+    trong vòng 15 phút sau khi nguồn có, tốn khoảng 4 lượt gọi một giờ cho 48 món."""
 
-    EVERY = 3600
+    EVERY = 15 * 60
 
     def __init__(self, latest: Callable[[list[int]], dict[int, PricePoint]] | None,
                  clock: Callable[[], float] = time.monotonic, background: bool = True):
