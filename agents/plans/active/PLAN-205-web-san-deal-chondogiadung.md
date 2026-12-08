@@ -168,3 +168,23 @@ Nhãn 10 danh mục: chép vào `store_bot/site/deals.py`. Lý do: import `cashb
   - Toàn bộ `tests/test_cashback_*.py`: còn 55 lỗi, đúng bằng số lỗi có sẵn trước khi sửa; không lỗi nào liên quan flash hay deal.
 - Chạy thử 8093 với dữ liệu thật, khung 12:00 sắp mở: hero «Bắt đầu sau 00:20:22 · bấm 🔔 …», 418 nút nhắc, link mẫu `t.me/zt_shopee_bot?start=f_1796706000_1508430629_27131413726`, trang không tràn ngang.
 - Chưa làm: lệnh xem danh sách lịch nhắc của mình (hiện chỉ huỷ được từ tin hẹn). Zalo không có link `/start` nên chưa hẹn được.
+
+## 8. Mượt UI/UX (08/12): chủ bot «ui ux chưa mượt, trải nghiệm chưa tốt»
+- Đo trên trang thật (Playwright, Pixel 5, CPU chậm 4×), trước khi sửa:
+  - Thanh dính chiếm 32% màn hình ở trang chủ và 41% ở flash.
+  - Trang flash có 6.932 nút DOM và 425 ảnh. Lúc tải có long task tới 275 ms. Bấm lọc mất 122 ms, «Xem thêm» mất 232 ms.
+  - Nút bấm nhỏ: lọc 33 px, ❤ 34 px, «Hoàn qua bot» cao 18 px.
+  - Badge giảm sai, ví dụ «-100%» hay «-6%», vì trường `percent` của nguồn không phải % giảm.
+- Sửa:
+  - `flash.py`: tự tính % giảm từ giá gốc và giá flash.
+  - `site.css`: header không dính nữa. Bộ lọc dính sát mép trên, cuộn xuống thì trượt đi, cuộn lên thì hiện lại; thanh «Nhận deal» cũng vậy. Chỉ dùng transform nên không xô bố cục.
+  - `site.css`: nút bấm tối thiểu 40 px, có phản hồi `:active`. Hiệu ứng hover chỉ bật trên máy có chuột. Ảnh hiện mờ dần. `.deal` dùng `content-visibility:auto`.
+  - `site.css`: hero và banner flash gọn hơn trên điện thoại.
+  - `site.js` (mới, dùng chung, chèn qua `__BASE_JS__`): đổi sáng/tối, ẩn/hiện khi cuộn (rAF, passive), nút ✕ tắt thanh dưới 3 ngày (`localStorage.bar-off`), đếm ngược, ảnh fade. Bỏ phần JS trùng ở hai template.
+  - Flash: server chỉ dựng 40 thẻ đầu. Cả khung nằm trong `<script type="application/json" id="flash-data">` (escape `<`). Lọc, sắp xếp và tìm kiếm dựng lại thẻ từ JSON; tìm có debounce 150 ms. «Xem thêm» chỉ thêm 40 thẻ mới.
+  - 4 ảnh đầu `loading=eager fetchpriority=high`. Tim ♥ đổi màu theo bảng màu.
+- Đo lại trên bản chạy thử 8093 với dữ liệu thật:
+  - Flash: DOM 772 nút, 40 ảnh. Bấm lọc 59–68 ms, «Xem thêm» 102–125 ms. Không còn long task do script; long task 200 ms lúc tải trang chủ có cả khi tắt JS, đó là lúc parse HTML trên CPU chậm 4×.
+  - Thẻ đầu: trang chủ từ 449 px lên 381 px, flash từ 401 px lên 367 px. CLS 0, LCP 1,1–1,3 s.
+  - Cuộn xuống thì bộ lọc và thanh dưới ẩn, cuộn lên thì hiện. ✕ tắt thanh dưới và vẫn tắt sau khi tải lại. Lọc «Giảm từ 50%» cho thẻ nhỏ nhất -51%. Lọc ❤ ra đúng 1 thẻ. Console không có lỗi.
+- Test: site flash, site deals và flash_remind: 29 passed. Có thêm test JSON khung và % giảm tự tính.

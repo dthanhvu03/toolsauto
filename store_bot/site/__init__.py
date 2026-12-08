@@ -64,13 +64,24 @@ def _emoji(cat: str) -> str:
     return CATEGORIES[cat].split(" ", 1)[0]
 
 
-def _card(deal: SiteDeal, cashbot: str, hidden: bool) -> str:
+# Số ảnh đầu tải ngay; số thẻ flash server dựng sẵn (phần còn lại JS dựng từ dữ liệu JSON khi cần).
+EAGER = 4
+FIRST_PAGE = 40
+
+
+def _img(src: str, alt: str, eager: bool) -> str:
+    """Ảnh thẻ; vài ảnh đầu tải ngay (ưu tiên cao) để màn hình đầu không trống."""
+    load = 'loading="eager" fetchpriority="high"' if eager else 'loading="lazy"'
+    return (f'<img src="{escape(src)}" alt="{alt}" {load} decoding="async" width="300" height="300" '
+            f'referrerpolicy="no-referrer" onerror="this.remove()">')
+
+
+def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False) -> str:
     """Thẻ một món. Nút chính mở Cashbot đúng món (`?start=w_<shop>_<item>`), nút phụ mua thẳng (affiliate)."""
     rating = f"{deal.rating:.1f}".replace(".", ",")
     bot_url = f"{cashbot}?start=w_{deal.shop_id}_{deal.item_id}" if cashbot else deal.buy_url
     name = escape(deal.name)
-    picture = (f'<img src="{escape(deal.thumb)}" alt="{name}" loading="lazy" decoding="async" width="300" '
-               f'height="300" referrerpolicy="no-referrer" onerror="this.remove()">' if deal.image else "")
+    picture = _img(deal.thumb, name, eager) if deal.image else ""
     low = '<span class="low">Thấp nhất 30 ngày</span>' if deal.lowest_30d else ""
     cash_label = f"Mua có hoàn ~{_vnd(deal.cashback)}" if deal.cashback > 0 else "Mua qua bot hoàn tiền"
     save = _vnd(deal.usual - deal.price)
@@ -125,6 +136,10 @@ def _css() -> str:
     return (_DIR / "site.css").read_text(encoding="utf-8")
 
 
+def _js() -> str:
+    return (_DIR / "site.js").read_text(encoding="utf-8")
+
+
 def _countdown(until: int) -> str:
     return f'<span class="clock" data-until="{until}">--:--:--</span>'
 
@@ -155,7 +170,7 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
     chosen = cat if cat in CATEGORIES else ""
     cashbot = telegram_url(settings.cashbot_username)
     cashbot_web = f"{cashbot}?start=web" if cashbot else ""
-    cards = "".join(_card(d, cashbot, bool(chosen) and d.cat != chosen) for d in feed.deals)
+    cards = "".join(_card(d, cashbot, bool(chosen) and d.cat != chosen, n < EAGER) for n, d in enumerate(feed.deals))
     visible = sum(1 for d in feed.deals if not chosen or d.cat == chosen)
     updated = (f"Cập nhật {feed.updated.astimezone(ICT):%H:%M %d/%m}" if feed.updated
                else "Deal mới lên lúc 7:00 sáng")
@@ -169,6 +184,7 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
     return _page(
         "deals.html",
         BASE_CSS=_css(),
+        BASE_JS=_js(),
         FLASH_BANNER=_flash_banner(flash, now or (flash.loaded if flash else None) or datetime.now(ICT)),
         SITE_NAME=escape(settings.site_name),
         DESCRIPTION=escape(description),
@@ -184,12 +200,11 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
     )
 
 
-def _flash_card(item: FlashItem, settings: Settings, cashbot: str, remind: bool = False) -> str:
+def _flash_card(item: FlashItem, settings: Settings, cashbot: str, remind: bool = False, eager: bool = False) -> str:
     name = escape(item.name)
     buy = escape(buy_link(item, settings.affiliate_id))
     bot = escape(f"{cashbot}?start=w_{item.shop_id}_{item.item_id}") if cashbot else ""
-    picture = (f'<img src="{escape(item.thumb)}" alt="{name}" loading="lazy" decoding="async" width="300" height="300" '
-               f'referrerpolicy="no-referrer" onerror="this.remove()">' if item.image else "")
+    picture = _img(item.thumb, name, eager) if item.image else ""
     old = f"<s>{_vnd(item.original)}</s>" if item.original > item.price else ""
     drop = f'<span class="drop">-{item.percent}%</span>' if item.percent else ""
     qty = f'<span class="qty">SL {_num(item.amount)}</span>' if item.amount else ""
@@ -204,12 +219,21 @@ def _flash_card(item: FlashItem, settings: Settings, cashbot: str, remind: bool 
         f'data-qty="{item.amount}" data-name="{name}">'
         f'<div class="pic"><span class="ph">⚡</span><a class="pic-link" href="{buy}" target="_blank" '
         f'rel="nofollow sponsored noopener" tabindex="-1" aria-hidden="true">{picture}</a>{drop}{qty}'
-        f'<button class="fav" type="button" aria-label="Lưu vào Yêu thích" aria-pressed="false">❤</button></div>'
+        f'<button class="fav" type="button" aria-label="Lưu vào Yêu thích" aria-pressed="false">♥</button></div>'
         f'<div class="body"><h3 title="{name}">{name}</h3>'
         f'<div class="prices"><strong>{_vnd(item.price)}</strong>{old}</div>'
         f'<div class="cta"><a class="btn cash" href="{buy}" target="_blank" rel="nofollow sponsored noopener">'
         f"Mua ngay</a>{botlink}</div></div></article>"
     )
+
+
+def _flash_data(items: tuple[FlashItem, ...], settings: Settings, cashbot: str, remind: bool) -> str:
+    """Dữ liệu gọn của cả khung cho JS dựng thẻ khi lọc / xem thêm: DOM chỉ giữ thẻ đang hiện (vài chục thay vì 400)."""
+    rows = [[i.item_id, i.shop_id, i.name, i.thumb if i.image else "", i.price,
+             i.original if i.original > i.price else 0, i.percent, i.amount, i.start, buy_link(i, settings.affiliate_id)]
+            for i in items]
+    data = {"bot": cashbot, "remind": remind, "items": rows}
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
 def _slot_chip(slot: FlashSlot, chosen: FlashSlot, now: datetime) -> str:
@@ -242,6 +266,7 @@ def flash_html(settings: Settings, feed: FlashFeed, slot: str | None = None, now
     return _page(
         "flash.html",
         BASE_CSS=_css(),
+        BASE_JS=_js(),
         SITE_NAME=escape(settings.site_name),
         DESCRIPTION=escape(description),
         CANONICAL=escape(_canonical(settings) + "flash-sale"),
@@ -250,7 +275,8 @@ def flash_html(settings: Settings, feed: FlashFeed, slot: str | None = None, now
         STATUS=status,
         COUNT=str(len(items)),
         SLOTS="".join(_slot_chip(s, chosen, moment) for s in feed.slots),
-        CARDS="".join(_flash_card(i, settings, cashbot, remind) for i in items),
+        CARDS="".join(_flash_card(i, settings, cashbot, remind, n < EAGER) for n, i in enumerate(items[:FIRST_PAGE])),
+        DATA=_flash_data(items, settings, cashbot, remind),
         NOTHING_HIDDEN=" hidden" if items else "",
         EMPTY_TITLE="Chưa có món Flash Sale" if not feed.slots else "Khung này chưa có món",
         CASHBOT_URL=escape(f"{cashbot}?start=web" if cashbot else ""),

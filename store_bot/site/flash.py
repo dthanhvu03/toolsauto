@@ -88,16 +88,16 @@ def _item(raw: dict) -> FlashItem | None:
     try:
         item_id, shop_id = int(raw["itemid"]), int(raw["shopid"])
         price, original = int(raw["price"]), int(raw.get("original_price") or 0)
-        percent, amount = int(raw.get("percent") or 0), int(raw.get("amount") or 0)
-        start = int(raw["sale_time"])
+        amount, start = int(float(raw.get("amount") or 0)), int(raw["sale_time"])
     except (KeyError, TypeError, ValueError):
         return None
     name = clean_name(str(raw.get("title") or ""))
     if not name or price <= 0 or item_id <= 0 or shop_id <= 0:
         return None
-    if original < price:
-        original, percent = price, 0
-    return FlashItem(item_id, shop_id, name[:200], _image(raw.get("img")), price, original, max(0, min(percent, 100)),
+    original = max(original, price)
+    # Trường `percent` của nguồn KHÔNG phải % giảm (đối chiếu 08/12: 50/6.000 món khớp, có giá trị 119,4): tự tính.
+    percent = round((original - price) * 100 / original)
+    return FlashItem(item_id, shop_id, name[:200], _image(raw.get("img")), price, original, percent,
                      max(amount, 0), start)
 
 

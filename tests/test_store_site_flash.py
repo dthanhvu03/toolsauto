@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import threading
 from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlsplit
@@ -85,7 +86,7 @@ def test_flash_page_renders_live_slot_with_affiliate_links(tmp_path):
     assert page.status_code == 200
     text = page.text
     assert "Flash Sale khung 11:00 đang diễn ra" in text and f'data-until="{SOON}"' in text
-    assert text.count('class="deal"') == 3 and "9.000đ" in text and "90.000đ" in text and "-90%" in text
+    assert text.count('data-price=') == 3 and "9.000đ" in text and "90.000đ" in text and "-90%" in text
     href = text.split('class="btn cash" href="', 1)[1].split('"', 1)[0].replace("&amp;", "&")
     query = parse_qs(urlsplit(href).query)
     assert href.startswith("https://s.shopee.vn/an_redir?")
@@ -95,7 +96,7 @@ def test_flash_page_renders_live_slot_with_affiliate_links(tmp_path):
     assert 'href="/flash-sale?slot=%d" aria-current="true"' % LIVE in text
     soon = _client(tmp_path, source).get(f"/flash-sale?slot={SOON}", headers=HOST).text
     assert "khung 12:00 ngày 08/12 sắp mở bán" in soon and f'data-until="{SOON}"' in soon
-    assert soon.count('class="deal"') == 1
+    assert soon.count('data-price=') == 1
 
 
 def test_flash_page_without_source_or_data_is_safe(tmp_path):
@@ -134,7 +135,7 @@ def test_remind_button_only_for_upcoming_slot():
     soon = flash_html(_settings(), feed, slot=str(SOON), now=NOW)
     assert f'href="https://t.me/zt_shopee_bot?start=f_{SOON}_77_4"' in soon and ">🔔 Nhắc tôi<" in soon
     live = flash_html(_settings(), feed, slot=str(LIVE), now=NOW)
-    assert "start=f_" not in live and ">🔔 Nhắc tôi<" not in live
+    assert "?start=f_" not in live.split("id=\"flash-data\"")[0] and "\"remind\":false" in live and ">🔔 Nhắc tôi<" not in live.split("id=\"flash-data\"")[0]
 
 
 def test_page_cache_rate_limit_and_headers(tmp_path):
@@ -159,3 +160,16 @@ def test_page_cache_rate_limit_and_headers(tmp_path):
     for key in ("a", "a", "b", "c", "a"):
         cache.get(key, lambda: calls.append(key) or key)
     assert calls == ["a", "b", "c", "a"], "khoá trùng dùng lại bản dựng, cache có trần kích thước"
+
+
+def test_flash_page_ships_slot_as_json_and_renders_first_page_only():
+    """DOM chỉ có 40 thẻ đầu; cả khung nằm trong JSON cho JS lọc / xem thêm. Tên có `<` không phá thẻ script."""
+    rows = [_row(100 + n, LIVE, price=9_000 + n) for n in range(45)] + [_row(200, LIVE, title="</script><b>x")]
+    page = flash_html(_settings(), build_feed(rows, NOW), now=NOW)
+    data = json.loads(page.split('id="flash-data">', 1)[1].split("</script>", 1)[0])
+    assert page.count("data-price=") == 40 and len(data["items"]) == 46 and data["remind"] is False
+    assert "</script><b>" not in page and any(r[2] == "</script><b>x" for r in data["items"])
+    first = data["items"][0]
+    assert first[6] == 90 and first[9].startswith("https://s.shopee.vn/an_redir?")
+    # Giảm giá tự tính từ giá, không lấy trường `percent` của nguồn.
+    assert build_feed([_row(1, LIVE, price=29_000, percent=7)], NOW).slots[0].items[0].percent == 68

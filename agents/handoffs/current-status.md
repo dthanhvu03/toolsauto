@@ -1,13 +1,41 @@
+## Session 2026-12-08 (6) — Mượt UI/UX trang deal + flash (chủ bot: «ui ux chưa mượt, trải nghiệm chưa tốt»)
+- Đã đo trên trang thật rồi sửa; chi tiết và số liệu ở PLAN-205 §8.
+  - Flash: DOM giảm từ 6.932 xuống 772 nút; bấm lọc từ 122 ms còn khoảng 60 ms; «Xem thêm» từ 232 ms còn khoảng 110 ms.
+  - Thanh lọc và thanh dưới tự ẩn khi cuộn xuống; thanh dưới có nút ✕.
+  - Nút bấm tối thiểu 40 px; % giảm tự tính đúng.
+- File sửa:
+  - Mới: `store_bot/site/site.js`.
+  - Sửa: `store_bot/site/site.css`, `deals.html`, `flash.html`, `__init__.py`, `flash.py`, `tests/test_store_site_flash.py`.
+- Test 29 passed (site + flash_remind).
+- Next: chủ bot chạy `systemctl restart store-api` để nạp bản mới; sau đó em đo lại trên trang thật.
+
+## Session 2026-12-08 (5) — Chống phá trang công khai (chủ bot: «làm sao để hệ thống không bị phá»)
+- Đã kiểm:
+  - store-api 8091 chỉ nghe 127.0.0.1, vào qua Cloudflare tunnel. SePay webhook kiểm khóa bằng `compare_digest`.
+  - Trang deal / flash dựng lại mỗi request (0,15–1,7 s). Cloudflare không cache (`cf-cache-status: DYNAMIC`), nên gọi dồn có thể làm nghẽn store-api (chung tiến trình với API đại lý + webhook SePay).
+- **Commit `2674452`**:
+  - `store_bot/site/guard.py`: `PageCache` (60 s/khoá, tham số chuẩn hoá, trần 64 khoá); `RateLimiter` (60 trang/phút/IP theo `CF-Connecting-IP`, trả 429); header bảo mật (CSP, X-Frame-Options…).
+  - Flash feed giữ bản đã gom 60 s.
+  - Sửa lỗi trang flash tính live/sắp mở theo giờ thật thay vì giờ của dữ liệu.
+  - Test: 21 site passed; `test_store_bot` chỉ 3 lỗi cũ.
+  - Đo: 50 request (tham số lạ) mất 0,68 s, khoảng 13 ms/lần.
+- **Ngoài phạm vi, chỉ báo**: `0.0.0.0:8000` (dashboard ToolsAuto, `/buffer-media` ra ngoài qua Tailscale Funnel) và `0.0.0.0:20128` (9Router) nghe mọi địa chỉ.
+- **Next**:
+  1. Chủ bot chạy `systemctl restart store-api` (cache / chặn IP mới chạy).
+  2. Chủ bot tự bật các luật Cloudflare (WAF, rate limit, Bot Fight) trong dashboard. Em không có API token Cloudflare.
+
 ## Session 2026-12-08 (4) — PLAN-205 Đợt 4: bot nhắc giờ Flash Sale
 - Đợt 3 đã live (chủ bot restart; `/flash-sale` có 419 thẻ).
 - Đợt 4 code xong (chi tiết + proof: PLAN-205 §7):
   - Mới: `cashback_bot/flash_remind.py` và test.
   - Sửa: `service.py` (`/start f_`, nút `u:fr:x:`), `poller.py` (tick), trang flash (nút 🔔 Nhắc tôi ở khung sắp mở).
   - Test: 27 test mới / site qua. Test Cashbot còn 55 lỗi, bằng số lỗi có sẵn.
-- **Chưa commit. Chưa restart.**
+- Chủ bot đã restart. **Đã commit `2cfb856`** (chỉ code PLAN-205: các hunk của phiên khác trong `service.py`, `deals.py`, `test_cashback_bot.py`, `current-status.md` vẫn ở working tree, chưa commit). Test trên đúng bản commit (checkout-index): 183 passed, 3 lỗi cũ của `test_store_bot`.
+- Ảnh deal (chủ bot hỏi sao còn icon): kho chưa có ảnh vì lượt quét 11:00 chạy trước lúc restart.
+  - Đã bù ngay bằng product-data `imageUrl` (script scratchpad `backfill_images.py`): 99/99 món, chỉ thêm trường `image`, ghi trong giao dịch `BEGIN IMMEDIATE`. Trang thật hiện 43/43 ảnh, ảnh tải về 200.
+  - Sửa gốc, commit `09f5170`: lúc quét, Market Search không có ảnh thì lấy ảnh product-data. Cần restart `cashback-bot` mới chạy (không gấp, Market Search thường có ảnh).
 - **Next**:
-  1. Chủ bot chạy `systemctl restart store-api cashback-bot cashback-zalo`.
-  2. Thử thật: bấm 🔔 một món ở khung sắp mở trên /flash-sale, rồi kiểm tin nhắc tới trước giờ mở 5 phút.
+  1. Thử thật: bấm 🔔 một món ở khung sắp mở trên /flash-sale, rồi kiểm tin nhắc tới trước giờ mở 5 phút.
 
 ## Session 2026-12-08 (3) — PLAN-205 Đợt 3: trang ⚡ Flash Sale theo khung giờ
 - Đợt 2 đã live (chủ bot restart store-api + cashback-bot + cashback-zalo). Trang thật: 43 deal, nút `?start=w_` hoạt động. Ảnh vào kho từ lượt quét 12:00.
