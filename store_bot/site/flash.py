@@ -89,14 +89,16 @@ def _item(raw: dict) -> FlashItem | None:
         item_id, shop_id = int(raw["itemid"]), int(raw["shopid"])
         price, original = int(raw["price"]), int(raw.get("original_price") or 0)
         amount, start = int(float(raw.get("amount") or 0)), int(raw["sale_time"])
+        percent = round(float(raw.get("percent") or 0))
     except (KeyError, TypeError, ValueError):
         return None
     name = clean_name(str(raw.get("title") or ""))
     if not name or price <= 0 or item_id <= 0 or shop_id <= 0:
         return None
     original = max(original, price)
-    # Trường `percent` của nguồn KHÔNG phải % giảm (đối chiếu 08/12: 50/6.000 món khớp, có giá trị 119,4): tự tính.
-    percent = round((original - price) * 100 / original)
+    # Hiện đúng như deal.html của AddLiveTag: % giảm lấy thẳng trường `percent`. Từ 08/12 nguồn xáo số mỗi lần trả
+    # (giá, % và SL nhân cùng một hệ số) nên trang ghi «giá tham khảo». % ngoài khoảng 1–99 thì không hiện badge.
+    percent = percent if 0 < percent < 100 else 0
     return FlashItem(item_id, shop_id, name[:200], _image(raw.get("img")), price, original, percent,
                      max(amount, 0), start)
 

@@ -125,15 +125,19 @@ def start_source(text: str) -> str | None:
 
 
 _WEB_DEAL = re.compile(r"w_(\d{1,12})_(\d{1,15})")
+_WEB_TIKTOK = re.compile(r"tt_(\d{6,25})")
 
 
 def web_deal_url(text: str) -> str | None:
-    """PLAN-205 Đợt 2: nút món trên chondogiadung.id.vn mở `t.me/<bot>?start=w_<shop>_<item>` → link sản phẩm."""
+    """PLAN-205: nút món trên chondogiadung.id.vn mở bot đúng món → link sản phẩm như khi khách tự dán.
+    Shopee `?start=w_<shop>_<item>` (Đợt 2); TikTok Shop `?start=tt_<product>` (§9, sản phẩm từ RioHub)."""
     parts = (text or "").split()
     if len(parts) != 2 or _command_name(parts[0]) != "/start":
         return None
-    found = _WEB_DEAL.fullmatch(parts[1])
-    return f"https://shopee.vn/product/{found.group(1)}/{found.group(2)}" if found else None
+    if found := _WEB_DEAL.fullmatch(parts[1]):
+        return f"https://shopee.vn/product/{found.group(1)}/{found.group(2)}"
+    found = _WEB_TIKTOK.fullmatch(parts[1])
+    return f"https://shop.tiktok.com/view/product/{found.group(1)}" if found else None
 
 
 @lru_cache(maxsize=128)

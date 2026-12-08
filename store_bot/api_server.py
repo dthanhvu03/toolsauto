@@ -30,10 +30,11 @@ from store_bot.bot import StoreBot
 from store_bot.config import ConfigError, Settings, default_dotenv, load_settings
 from store_bot.db import ApiKey, Order, StoreError, StoreRepository, unit_price
 from store_bot.fulfill import Fulfiller
-from store_bot.site import deals_html, flash_html, guide_html, landing_html
+from store_bot.site import deals_html, flash_html, guide_html, landing_html, tiktok_html
 from store_bot.site.deals import CATEGORIES, DealSource
 from store_bot.site.flash import EMPTY as FLASH_EMPTY
 from store_bot.site.flash import FlashSource
+from store_bot.site.tiktok import RioHubSearch, TikTokSource
 from store_bot.site.guard import SECURITY_HEADERS, PageCache, RateLimiter, client_ip
 from store_bot.telegram_api import TelegramApi
 from store_bot.upstream import FatCatClient
@@ -185,13 +186,16 @@ def _request_host(request: Request) -> str:
 def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
                fulfiller: Fulfiller | None = None, executor: Executor | None = None,
                deals: DealSource | None = None, flash: FlashSource | None = None,
-               pages: PageCache | None = None, limiter: RateLimiter | None = None) -> FastAPI:
+               pages: PageCache | None = None, limiter: RateLimiter | None = None,
+               tiktok: TikTokSource | None = None) -> FastAPI:
     # Không mở /docs và /openapi.json: hai trang đó liệt kê cả đường nạp tiền.
     app = FastAPI(title=f"{settings.shop_name} API", docs_url=None, redoc_url=None, openapi_url=None)
 
     deal_source = deals or DealSource(settings.deals_db_path)
     # Nguồn Flash Sale chỉ tạo ở main(): app dựng trong test không gọi mạng.
     flash_source = flash
+    # TikTok (RioHub) cũng chỉ tạo ở main(); không có thì trang /tiktok báo đang cập nhật.
+    tiktok_source = tiktok or TikTokSource(None, cache_path=None)
 
     page_cache = pages or PageCache()
     site_limiter = limiter or RateLimiter()
@@ -227,6 +231,12 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             page = await run_in_threadpool(page_cache.get, f"/flash-sale?slot={slot}",
                                            lambda: flash_html(settings, flash_feed, slot or None))
             return _site_page(page)
+        if path == "/tiktok":
+            cat = request.query_params.get("cat")
+            cat = cat if cat in CATEGORIES else ""
+            feed = tiktok_source.feed()
+            return _site_page(await run_in_threadpool(page_cache.get, f"/tiktok?cat={cat}",
+                                                      lambda: tiktok_html(settings, feed, cat)))
         if path == "/ai-store":
             return _site_page(landing_html(settings), cache=False)
         if path == "/huong-dan":
@@ -480,7 +490,9 @@ def main() -> None:
     repo.migrate()
     client = FatCatClient(settings.fatcat_api_url, settings.fatcat_api_key) if settings.fatcat_api_key else None
     app = create_app(settings, repo, TelegramApi(settings.bot_token),
-                     Fulfiller(repo, client, settings.fatcat_discount_bps), flash=FlashSource())
+                     Fulfiller(repo, client, settings.fatcat_discount_bps), flash=FlashSource(),
+                     tiktok=TikTokSource(RioHubSearch(settings.riohub_api_key, settings.riohub_creator)
+                                         if settings.riohub_api_key and settings.riohub_creator else None))
     uvicorn.run(app, host=settings.api_host, port=settings.api_port, log_level="info")
 
 

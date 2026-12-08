@@ -19,27 +19,21 @@ __OG_IMAGE__
 <script>try{const t=localStorage.getItem('deal-theme');document.documentElement.dataset.theme=t==='dark'||t==='light'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){}</script>
 <style>
 __BASE_CSS__
-.clock{font-variant-numeric:tabular-nums;font-weight:800;color:#fff}.slots{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.slots::-webkit-scrollbar{display:none}.slot{flex:none;display:grid;justify-items:center;align-content:center;gap:1px;min-width:84px;min-height:48px;border:1px solid var(--border);background:var(--paper);border-radius:12px;padding:6px 12px}.slot b{font-size:16px;letter-spacing:-.02em}.slot small{font-size:11px;color:var(--muted);font-weight:650}.slot[aria-current=true]{background:var(--navy);border-color:var(--navy);color:#eafff3}.slot[aria-current=true] small{color:#8ff0c1}.slot.live small{color:var(--leafdeep)}[data-theme=dark] .slot.live small{color:var(--leaf)}.slot[aria-current=true] small,[data-theme=dark] .slot.live[aria-current=true] small{color:#8ff0c1}
-.filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.filters::-webkit-scrollbar{display:none}.filter{flex:none;border:1px solid var(--border);background:var(--paper);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:650;min-height:40px}.filter[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:var(--onleaf)}
-.qty{position:absolute;right:8px;bottom:8px;background:#0b2a3acc;color:#d9f5e8;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:700}.fav{position:absolute;top:4px;right:4px;width:40px;height:40px;border-radius:50%;border:0;background:#ffffffd9;display:grid;place-items:center;font-size:16px;line-height:1}[data-theme=dark] .fav{background:#0c1d24d9}.fav{color:#8aa3ad;font-size:20px}.fav[aria-pressed=true]{background:var(--leafsoft);color:var(--leafdeep)}
-.pic-link{position:absolute;inset:0}.pic-link img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.flash .cta{grid-template-columns:1fr}.remind{background:var(--watersoft);color:var(--water);border-color:var(--water);min-height:38px}@media(hover:hover){.remind:hover{filter:brightness(.97)}}.botlink{display:block;padding:12px 0 4px;font-size:12.5px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;text-align:center}.more{display:block;margin:16px auto 0;border:1.5px solid var(--leaf);color:var(--leafdeep);background:var(--paper);border-radius:12px;padding:11px 22px;font-weight:750}[data-theme=dark] .more{color:var(--leaf)}
-.steps.four{grid-template-columns:1fr}@media(min-width:620px){.steps.four{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:960px){.steps.four{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.slot{flex:none;display:grid;justify-items:center;align-content:center;gap:0;min-width:80px;min-height:50px;border:0;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);border-radius:14px;padding:5px 12px}.slot b{font-size:16px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}.slot small{font-size:11px;color:var(--muted);font-weight:500}.slot.live small{color:var(--leafdeep);font-weight:600}[data-theme=dark] .slot.live small{color:var(--leaf)}.slot[aria-current=true]{background:var(--ink);color:var(--bg);box-shadow:none}.slot[aria-current=true] small{color:inherit;opacity:.75}
+.qty{position:absolute;right:8px;bottom:8px;background:#0b2a3ab3;color:#e2f6ec;border-radius:7px;padding:1px 7px;font-size:11px;font-weight:600}.fav{position:absolute;top:4px;right:4px;width:40px;height:40px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;font-size:20px;line-height:1;color:#ffffffe6;text-shadow:0 1px 4px #0b2a3a99}.fav[aria-pressed=true]{color:var(--leaf);text-shadow:0 0 0 #0000,0 1px 3px #0006}
+.pic-link{position:absolute;inset:0}.flash .cta{grid-template-columns:1fr}.more{display:block;margin:18px auto 0;border:0;background:var(--paper);box-shadow:var(--shadow);color:var(--leafdeep);border-radius:12px;padding:11px 22px;font-weight:650}[data-theme=dark] .more{color:var(--leaf)}
+.steps.four{grid-template-columns:1fr}@media(min-width:620px){.steps.four{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:960px){.steps.four{grid-template-columns:repeat(4,minmax(0,1fr))}.flash .cta{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
 <a class="skip" href="#deals">Chuyển đến danh sách món</a>
-<svg aria-hidden="true" width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg"><defs>
-<symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15Z"/><path d="M5 19 13 11"/></symbol>
-<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
-<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 15.2A9 9 0 0 1 8.8 3.5a9 9 0 1 0 11.7 11.7Z"/></symbol>
-<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
-</defs></svg>
-<header><div class="head"><a class="brand" href="/"><span class="mark"><svg><use href="#i-leaf"/></svg></span>__SITE_NAME__</a><nav class="nav" aria-label="Điều hướng"><a href="/">Deal rẻ thật</a><a href="/flash-sale" aria-current="page">⚡ Flash Sale</a><a href="__CASHBOT_URL__">Hoàn tiền Shopee</a><a href="/ai-store">AI Store</a></nav><button class="theme" id="theme" type="button" aria-label="Đổi giao diện sáng tối"><svg class="moon"><use href="#i-moon"/></svg><svg class="sun"><use href="#i-sun"/></svg></button></div></header>
+__ICONS__
+__HEADER__
 <main>
 <section class="hero" aria-labelledby="title">
 <div class="kicker">⚡ Flash Sale Shopee · theo khung giờ</div>
 <h1 id="title">__HEADLINE__</h1>
-<p>Danh sách món Flash Sale của từng khung giờ, xếp theo % giảm sâu nhất. Giá là giá Flash Sale trên Shopee, chưa trừ xu hay mã giảm.</p>
+<p>Danh sách món Flash Sale của từng khung giờ theo dữ liệu AddLiveTag, xếp theo % giảm sâu nhất. Giá và % là số tham khảo; giá chốt là giá Shopee hiện trong giỏ lúc mở bán.</p>
 <div class="hero-row"><span class="stat">__STATUS__</span><span class="stat"><b>__COUNT__</b> món khung này</span></div>
 </section>
 <div class="tools">
@@ -59,10 +53,10 @@ __BASE_CSS__
 <div class="step"><b><span>3</span>Vào sẵn trang thanh toán</b><p>Trước giờ mở bán 1–2 phút, mở giỏ hàng, chọn món, bật dùng xu nếu có và chuẩn bị mã giảm.</p></div>
 <div class="step"><b><span>4</span>Đặt ngay khi tới giờ</b><p>Đúng giờ, tải lại giỏ để giá Flash Sale hiện ra rồi đặt hàng nhanh. Số lượng mỗi khung có hạn.</p></div>
 </div>
-<p class="note"><b>Lưu ý:</b> giá và số lượng lấy theo lần cập nhật gần nhất, Shopee có thể thay đổi. Muốn được hoàn tiền, bấm «Hoàn qua bot» để bot gửi link mua của riêng bạn.</p>
+<p class="note"><b>Lưu ý:</b> giá, % giảm và số lượng là số tham khảo theo AddLiveTag, có thể lệch giá Shopee; giá chốt là giá trong giỏ lúc mở bán. Muốn được hoàn tiền, bấm «Hoàn qua bot» để bot gửi link mua của riêng bạn.</p>
 </section>
 </main>
-<div class="bar" role="complementary" aria-label="Nhận deal qua Telegram"><p><b>Đừng bỏ lỡ deal mới</b>Bot gửi món rẻ thật theo danh mục bạn chọn</p><a href="__CASHBOT_URL__">🔔 Nhận deal</a><button class="x" type="button" aria-label="Ẩn thanh này">×</button></div>
+__TABBAR__
 <div class="toast" id="toast" role="status" hidden></div>
 <footer><span>© __SITE_NAME__ · Dữ liệu Flash Sale cập nhật khoảng mỗi giờ.</span><span><a href="/">Deal rẻ thật</a> · <a href="__CASHBOT_URL__">Bot hoàn tiền</a></span></footer>
 <script>
@@ -78,13 +72,14 @@ const num=v=>String(v).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 const items=D.items.map(r=>({id:String(r[0]),shop:r[1],name:r[2],img:r[3],price:r[4],orig:r[5],drop:r[6],qty:r[7],start:r[8],buy:r[9],key:norm(r[2])}));
 function card(it){const n=esc(it.name),buy=esc(it.buy),f=favs.has(it.id);
   const pic=it.img?'<img src="'+esc(it.img)+'" alt="'+n+'" loading="lazy" decoding="async" width="300" height="300" referrerpolicy="no-referrer" onerror="this.remove()">':'';
-  let links=bot?'<a class="botlink" href="'+esc(bot+'?start=w_'+it.shop+'_'+it.id)+'" target="_blank" rel="noopener">Hoàn qua bot</a>':'';
-  if(remind&&bot)links='<a class="btn remind" href="'+esc(bot+'?start=f_'+it.start+'_'+it.shop+'_'+it.id)+'" target="_blank" rel="noopener">🔔 Nhắc tôi</a>'+links;
+  let actions;
+  if(remind&&bot)actions='<a class="btn cash" href="'+esc(bot+'?start=f_'+it.start+'_'+it.shop+'_'+it.id)+'" target="_blank" rel="noopener">🔔 Nhắc tôi</a><a class="btn buy" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Xem trước</a>';
+  else actions='<a class="btn cash" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Mua ngay</a>'+(bot?'<a class="btn buy" href="'+esc(bot+'?start=w_'+it.shop+'_'+it.id)+'" target="_blank" rel="noopener">Hoàn qua bot</a>':'');
   return '<article class="deal" data-id="'+it.id+'"><div class="pic"><span class="ph">⚡</span><a class="pic-link" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener" tabindex="-1" aria-hidden="true">'+pic+'</a>'
    +(it.drop?'<span class="drop">-'+it.drop+'%</span>':'')+(it.qty?'<span class="qty">SL '+num(it.qty)+'</span>':'')
    +'<button class="fav" type="button" aria-label="Lưu vào Yêu thích" aria-pressed="'+f+'">♥</button></div><div class="body"><h3 title="'+n+'">'+n+'</h3>'
-   +'<div class="prices"><strong>'+num(it.price)+'đ</strong>'+(it.orig?'<s>'+num(it.orig)+'đ</s>':'')+'</div>'
-   +'<div class="cta"><a class="btn cash" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Mua ngay</a>'+links+'</div></div></article>'}
+   +'<div class="prices"><strong>'+num(it.price)+'đ</strong>'+(it.orig?'<s>'+num(it.orig)+'đ</s>':'')+'</div><p class="meta"><span class="ref">Giá tham khảo</span></p>'
+   +'<div class="cta">'+actions+'</div></div></article>'}
 function say(t){toast.textContent=t;toast.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>toast.hidden=true,2400)}
 function pick(){const words=norm(q.value).split(/\s+/).filter(Boolean);
   let l=items.filter(it=>words.every(w=>it.key.includes(w))&&(!on.has('u9')||it.price<=9000)&&(!on.has('u29')||it.price<=29000)&&(!on.has('o50')||it.drop>=50)&&(!on.has('o90')||it.drop>=90)&&(!on.has('fav')||favs.has(it.id)));

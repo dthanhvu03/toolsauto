@@ -188,3 +188,32 @@ Nhãn 10 danh mục: chép vào `store_bot/site/deals.py`. Lý do: import `cashb
   - Thẻ đầu: trang chủ từ 449 px lên 381 px, flash từ 401 px lên 367 px. CLS 0, LCP 1,1–1,3 s.
   - Cuộn xuống thì bộ lọc và thanh dưới ẩn, cuộn lên thì hiện. ✕ tắt thanh dưới và vẫn tắt sau khi tải lại. Lọc «Giảm từ 50%» cho thẻ nhỏ nhất -51%. Lọc ❤ ra đúng 1 thẻ. Console không có lỗi.
 - Test: site flash, site deals và flash_remind: 29 passed. Có thêm test JSON khung và % giảm tự tính.
+
+## 9. Số liệu, kiểu app và TikTok Shop (08/12): chủ bot «số liệu có đúng không», «UI còn nhựa, chưa webapp», «RioHub ổn thì làm luôn 2 sàn»
+- **Đối chiếu số liệu:**
+  - Trang chủ: 48/48 thẻ khớp `deals_pool` (giá, giá thường, % rẻ hơn, tiền hoàn, lượt bán, danh mục, nhãn thấp nhất 30 ngày).
+  - Flash: nguồn `data_dealxk` lúc 11:14 còn sạch (5.997/6.000 món có `percent` đúng bằng % giảm tính từ giá). Từ khoảng 12:35, mỗi lần trả về, giá, `percent` và `amount` của từng món bị nhân cùng một hệ số ngẫu nhiên; `updated_at` không đổi. Có thể đây là biện pháp chống lấy dữ liệu, nên không giải ngược.
+  - product-data và history của AddLiveTag chỉ có giá thường (`flashSale: false` kể cả món đang trong khung); Market Search không có trường flash. RioHub là TikTok, Affipad chỉ ký link.
+  - Chủ bot chọn: hiện y như deal.html của AddLiveTag, ghi «Giá tham khảo».
+- **Flash:**
+  - `percent` lấy thẳng từ nguồn (làm tròn); ngoài khoảng 1–99 thì không hiện badge.
+  - Thẻ có nhãn «Giá tham khảo». Hero và lưu ý ghi rõ giá chốt là giá trong giỏ lúc mở bán.
+  - Khung sắp mở: «🔔 Nhắc tôi» là nút chính, «Xem trước» là nút phụ. Khung đang diễn ra: «Mua ngay» và «Hoàn qua bot».
+- **Kiểu app:**
+  - `site.css` viết lại: nền mint, thẻ phẳng có bóng mảnh thay viền dày, nút tông nhạt, chữ nhẹ hơn, hero tông sáng.
+  - Thanh tab dưới cố định trên điện thoại: Shopee · Flash Sale · TikTok · Hoàn tiền. Menu trên ở máy tính có đánh dấu trang đang mở.
+  - Chuyển trang mượt (`@view-transition`).
+  - Khung dùng chung dựng bằng `_shell()`: bộ biểu tượng, header và tab bar điền vào `__ICONS__`, `__HEADER__`, `__TABBAR__`.
+  - Bỏ thanh «Nhận deal» và nút ✕.
+- **TikTok Shop** (`/tiktok`, `store_bot/site/tiktok.py`):
+  - Nguồn: RioHub `GET /products/search` (thử thật 08/12: 20 món / từ khoá, có giá sàn / trần, lượt bán, điểm đánh giá, tồn kho; không có giá gốc nên không nói «rẻ hơn»).
+  - Quét 10 danh mục × 3 từ khoá của Cashbot: 30 lượt gọi, khoảng 80 giây. Quét trong luồng nền, 6 giờ một lần.
+  - Lọc món bán từ 50, đánh giá từ 4,5, còn hàng, ảnh từ CDN TikTok. Mỗi danh mục giữ 16 món: lần quét thật ra 160 món.
+  - Tệp đệm `storage/db/config/site_tiktok_feed.json` để khởi động lại không trống.
+  - Nút «Mua có hoàn» mở `t.me/zt_shopee_bot?start=tt_<id>`. `cashback_bot/service.py` `web_deal_url` đổi thành link TikTok để bot tạo link riêng như khi khách tự dán (Cashbot đang `tiktok_mode=all`).
+- **Đo** (bản chạy thử 8093, dữ liệu thật, Pixel 5, CPU chậm 4×):
+  - Trang chủ: thẻ đầu ở 365 px, CLS 0.
+  - Flash: DOM 875 nút; bấm lọc 69 ms, «Xem thêm» 123 ms.
+  - Cuộn trang chủ không có long task (có hay không có blur đều vậy).
+  - Console không lỗi trên cả 4 trang.
+- **Test:** site, tiktok và flash_remind: 36 passed (`tests/test_store_site_tiktok.py` mới 7). `test_cashback_bot` passed hết. `test_store_bot` chỉ còn 3 lỗi cũ.

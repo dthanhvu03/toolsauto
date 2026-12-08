@@ -77,6 +77,9 @@ class Settings:
     site_name: str = "Chợ Đồ Gia Dụng"
     # PLAN-205 Đợt 3: affiliate gắn vào link Flash Sale. Trống thì đọc SHOPEE_AFFILIATE_ID (cùng ID Cashbot).
     affiliate_id: str = ""
+    # PLAN-205 §9: trang /tiktok tìm sản phẩm qua RioHub (cùng khoá Cashbot). Trống thì trang chỉ đọc tệp đệm.
+    riohub_api_key: str = ""
+    riohub_creator: str = ""
     # PLAN-195: opt-in one-SKU XTR pilot. No price or terms approval is guessed.
     stars_enabled: bool = False
     stars_product_id: int | None = None
@@ -198,4 +201,6 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         deals_db_path=(env.get("STORE_DEALS_DB_PATH") or "./data/cashback.sqlite").strip(),
         site_name=(env.get("STORE_SITE_NAME") or "Chợ Đồ Gia Dụng").strip(),
         affiliate_id=(env.get("STORE_AFFILIATE_ID") or env.get("SHOPEE_AFFILIATE_ID") or "").strip(),
+        riohub_api_key=(env.get("RIOHUB_API_KEY") or "").strip(),
+        riohub_creator=(env.get("RIOHUB_CREATOR_USERNAME") or "").strip(),
     )

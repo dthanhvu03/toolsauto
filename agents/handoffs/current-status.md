@@ -1,3 +1,15 @@
+## Session 2026-12-08 (7) — Số liệu web, giao diện kiểu app, thêm TikTok Shop (PLAN-205 §9)
+- Đối chiếu số liệu:
+  - Trang chủ khớp 100% với kho deal.
+  - Nguồn Flash `data_dealxk` xáo số từ khoảng 12:35 08/12 (giá, % và SL nhân cùng một hệ số ngẫu nhiên mỗi lần trả). Có thể là chống lấy dữ liệu, nên không giải ngược.
+  - Chủ bot chọn hiện như AddLiveTag, ghi «Giá tham khảo».
+- Giao diện:
+  - Thanh tab dưới (Shopee · Flash Sale · TikTok · Hoàn tiền), thẻ phẳng, nút tông nhạt.
+  - Khung sắp mở: «🔔 Nhắc tôi» là nút chính, «Xem trước» là nút phụ.
+- `/tiktok` mới: món bán chạy từ RioHub search, nút mở Cashbot `?start=tt_<id>`. `cashback_bot/service.py` thêm `tt_` vào `web_deal_url`.
+- Test 36 passed (site + tiktok + flash_remind); `test_cashback_bot` passed hết.
+- Next: chủ bot chạy `systemctl restart store-api cashback-bot cashback-zalo`. Trang /tiktok trống khoảng 80 giây sau khi restart, trong lúc quét lần đầu.
+
 ## Session 2026-12-08 (6) — Mượt UI/UX trang deal + flash (chủ bot: «ui ux chưa mượt, trải nghiệm chưa tốt»)
 - Đã đo trên trang thật rồi sửa; chi tiết và số liệu ở PLAN-205 §8.
   - Flash: DOM giảm từ 6.932 xuống 772 nút; bấm lọc từ 122 ms còn khoảng 60 ms; «Xem thêm» từ 232 ms còn khoảng 110 ms.

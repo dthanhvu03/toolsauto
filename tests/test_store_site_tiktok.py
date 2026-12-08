@@ -1,0 +1,101 @@
+"""PLAN-205 §9: trang TikTok Shop (RioHub) và khung app dùng chung. Không gọi mạng: hàm tìm được tiêm."""
+
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+
+from cashback_bot.service import start_source, web_deal_url
+from store_bot.api_server import create_app
+from store_bot.config import Settings, load_settings
+from store_bot.db import StoreRepository
+from store_bot.site import tiktok_html
+from store_bot.site.tiktok import TikTokFeed, TikTokSource, pick
+
+HOST = {"Host": "chondogiadung.id.vn"}
+IMG = "https://p16-oec-sg.ibyteimg.com/tos-alisg-i/abc~tplv-resize-jpeg:800:800.jpeg?x=1"
+
+
+def _product(pid: str, sold: int = 500, score: str = "4.8", stock: int | None = 10, **extra) -> dict:
+    row = {"id": pid, "title": f"[HOT] Nồi chiên {pid}", "main_image_url": IMG,
+           "price": {"floor_price": "89999", "ceiling_price": "120000", "currency": "VND"},
+           "market_performance": {"historical_sold_quantity": sold}, "review": {"count": 69, "overall_score": score},
+           "shop": {"name": "Shop A", "rating": "4.3"}, "commission": {"amount": "9000", "rate": 1000}}
+    if stock is not None:
+        row["stock"] = {"quantity": stock}
+    row.update(extra)
+    return row
+
+
+FOUND = {"nha": [_product("1001", sold=900), _product("1002", sold=10), _product("1003", score="4.1"),
+                 _product("1004", stock=0), _product("1005", main_image_url="https://evil.example/x.jpg"),
+                 _product("abc"), _product("1006", sold=2000, stock=None)],
+         "be": [_product("1001", sold=900), _product("2001", sold=300, title="<b>Bỉm</b>")]}
+
+
+def _settings(**extra) -> Settings:
+    return Settings(bot_token="t", admin_ids=frozenset({1}), deals_db_path="/nonexistent.sqlite", **extra)
+
+
+def test_pick_keeps_best_sellers_with_good_reviews_in_stock():
+    items = pick(FOUND)
+    assert [i.product_id for i in items] == ["1006", "1001", "2001"], "bán chạy trước, trùng món bỏ"
+    first = items[1]
+    assert first.cat == "nha" and first.name == "Nồi chiên 1001" and first.price == 89_999 and first.ceiling == 120_000
+
+
+def test_tiktok_page_links_each_card_to_cashbot_and_escapes_names():
+    feed = TikTokFeed(pick(FOUND), 1_796_706_000.0)
+    page = tiktok_html(_settings(), feed, "be")
+    assert 'href="https://t.me/zt_shopee_bot?start=tt_2001"' in page and ">Mua có hoàn<" in page
+    assert "<b>Bỉm</b>" not in page and "&lt;b&gt;Bỉm&lt;/b&gt;" in page
+    assert page.count(" hidden>") >= 2, "chip «Mẹ & Bé»: món danh mục khác ẩn"
+    assert "<small>từ </small>89.999đ" in page and "Đã bán 2.000" in page
+    assert 'class="tabbar"' in page and 'href="/tiktok" aria-current="page"' in page
+
+
+def test_tiktok_route_and_cache_file(tmp_path):
+    cache = tmp_path / "tiktok.json"
+    source = TikTokSource(lambda: FOUND, cache_path=cache, clock=lambda: 1_796_706_000.0, background=False)
+    repo = StoreRepository(str(tmp_path / "store.sqlite"))
+    repo.migrate()
+    client = TestClient(create_app(_settings(), repo, telegram=None, tiktok=source))
+    page = client.get("/tiktok?cat=lạ", headers=HOST)
+    assert page.status_code == 200 and "start=tt_1006" in page.text and "x-frame-options" in page.headers
+    # Khởi động lại (không có hàm tìm) vẫn đọc được tệp đệm.
+    again = TikTokSource(None, cache_path=cache)
+    assert [i.product_id for i in again.feed().items] == ["1006", "1001", "2001"]
+
+
+def test_tiktok_scan_error_keeps_old_list(tmp_path):
+    moment = [1_796_706_000.0]
+    calls = []
+
+    def search():
+        calls.append(1)
+        if len(calls) > 1:
+            raise ValueError("bad json")
+        return FOUND
+
+    source = TikTokSource(search, cache_path=None, clock=lambda: moment[0], background=False)
+    assert len(source.feed().items) == 3
+    moment[0] += 7 * 3600
+    assert len(source.feed().items) == 3 and len(calls) == 2
+
+
+def test_tiktok_page_without_source_says_updating(tmp_path):
+    repo = StoreRepository(str(tmp_path / "store.sqlite"))
+    repo.migrate()
+    page = TestClient(create_app(_settings(), repo, telegram=None)).get("/tiktok", headers=HOST)
+    assert page.status_code == 200 and "Đang cập nhật danh sách" in page.text and 'id="nothing">' in page.text
+
+
+def test_cashbot_opens_tiktok_product_from_web():
+    assert web_deal_url("/start tt_1736898435618276842") == "https://shop.tiktok.com/view/product/1736898435618276842"
+    assert start_source("/start tt_1736898435618276842") == "web"
+    assert web_deal_url("/start tt_12") is None
+
+
+def test_settings_read_riohub_key():
+    base = {"STORE_BOT_TOKEN": "t", "STORE_ADMIN_IDS": "1"}
+    s = load_settings(environ={**base, "RIOHUB_API_KEY": " k ", "RIOHUB_CREATOR_USERNAME": "me"})
+    assert (s.riohub_api_key, s.riohub_creator) == ("k", "me")
