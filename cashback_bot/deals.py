@@ -461,18 +461,18 @@ def pick(products: list[dict], stats: dict) -> list[dict]:
         seen.add(item_id)
         chosen.append({"item_id": item_id, "shop_id": shop_id, "name": str(product.get("productName") or ""),
                        "price": stat.price, "usual": stat.usual, "lowest_30d": stat.price <= stat.lowest,
-                       "rating": rating, "sold_30d": sold, "image": _image(product.get("imageUrl")),
+                       "rating": rating, "sold_30d": sold, "image": shopee_image(product.get("imageUrl")),
                        "shop": str(product.get("shopName") or "")[:80]})
     chosen.sort(key=lambda d: (d["usual"] - d["price"]) / d["usual"], reverse=True)
     return chosen
 
 
-def _image(raw: object) -> str:
-    """Chỉ giữ ảnh https trên CDN Shopee (cf.shopee.vn, down-*.img.susercontent.com…)."""
+def shopee_image(raw: object) -> str:
+    """Chỉ giữ ảnh https trên CDN Shopee (cf.shopee.vn, down-*.img.susercontent.com…); web cũng dùng (PLAN-206)."""
     url = str(raw or "")
     host = urlsplit(url).hostname or ""
     ok = url.startswith("https://") and (host.endswith(".shopee.vn") or host.endswith(".susercontent.com"))
-    return url if ok else ""
+    return url if ok and '"' not in url else ""
 
 
 def keywords_for(now: datetime) -> slice:
@@ -508,7 +508,7 @@ def build(repo: TrackingRepository, service, market: MarketSearchClient, history
                 continue
             if not deal["image"]:
                 # Market Search thiếu ảnh: dùng ảnh product-data vừa đọc (PLAN-205), không gọi thêm API.
-                deal["image"] = _image((payload.get("productInfo") or {}).get("imageUrl"))
+                deal["image"] = shopee_image((payload.get("productInfo") or {}).get("imageUrl"))
             deals.append(asdict(Deal(cashback=cashback, **deal)))
             if len(deals) >= PER_CAT:
                 break

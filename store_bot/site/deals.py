@@ -23,36 +23,18 @@ from urllib.parse import urlsplit
 
 from cashback_bot import deals as cashbot_deals
 from cashback_bot import upsell
+from cashback_bot.deals import shopee_image
+from cashback_bot.messages import PROMO_TAG
 
 logger = logging.getLogger("store_bot")
 
 ICT = timezone(timedelta(hours=7))
-FRESH = timedelta(hours=12)
+FRESH = cashbot_deals.FEED_FRESH  # như 🔥 Deal hôm nay của bot
 CACHE_SECONDS = 60
-# Chép từ cashback_bot.deals.CATEGORIES (giữ cùng thứ tự). Test so khớp key để hai bên không lệch.
-CATEGORIES = {
-    "nu": "👗 Thời trang nữ",
-    "nam": "👕 Thời trang nam",
-    "dep": "💄 Làm đẹp",
-    "be": "🍼 Mẹ & Bé",
-    "nha": "🏠 Nhà cửa",
-    "dien": "📱 Điện tử",
-    "thethao": "🏃 Thể thao",
-    "anvat": "🍪 Bách hoá",
-    "thucung": "🐾 Thú cưng",
-    "dochoi": "🧸 Đồ chơi",
-}
-# Nhãn shop gắn ở đầu tên: «[MUA 2 TẶNG 1]», «【DAILY】» (cùng mẫu cashback_bot.messages.PROMO_TAG).
-_PROMO_TAG = re.compile(r"^\s*(?:[\[【(][^\]】)]{0,40}[\]】)]\s*)+")
+# Danh mục lấy từ bot (cùng khoá, cùng thứ tự); web chỉ rút gọn hai nhãn dài cho vừa hàng chip.
+SHORT_LABELS = {"dien": "📱 Điện tử", "anvat": "🍪 Bách hoá"}
+CATEGORIES = {key: SHORT_LABELS.get(key, label) for key, (label, _words) in cashbot_deals.CATEGORIES.items()}
 _LINK_HOSTS = {"s.shopee.vn", "shopee.vn"}
-
-
-def _image(raw: object) -> str:
-    """Chỉ nhận ảnh https trên CDN Shopee."""
-    url = str(raw or "")
-    host = urlsplit(url).hostname or ""
-    ok = url.startswith("https://") and (host.endswith(".shopee.vn") or host.endswith(".susercontent.com"))
-    return url if ok and '"' not in url else ""
 
 
 @dataclass(frozen=True)
@@ -97,7 +79,7 @@ EMPTY = DealFeed((), None)
 
 
 def clean_name(name: str) -> str:
-    return " ".join(_PROMO_TAG.sub("", name).split()) or " ".join(name.split())
+    return " ".join(PROMO_TAG.sub("", name).split()) or " ".join(name.split())
 
 
 def _stamp(raw: object) -> datetime | None:
@@ -128,7 +110,7 @@ def _deal(raw: dict) -> SiteDeal | None:
     if seen is None or not name or cat not in CATEGORIES or price <= 0 or usual < price:
         return None
     deal = SiteDeal(item_id, shop_id, name, cat, price, usual, bool(raw.get("lowest_30d")), max(cashback, 0),
-                    rating, sold, "", seen, _image(raw.get("image")), str(raw.get("shop") or "")[:80])
+                    rating, sold, "", seen, shopee_image(raw.get("image")), str(raw.get("shop") or "")[:80])
     return replace(deal, buy_url=_buy_url(raw.get("url"), deal.product_url))
 
 

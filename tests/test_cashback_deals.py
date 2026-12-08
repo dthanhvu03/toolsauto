@@ -358,8 +358,8 @@ def test_man_admin_deal_hoi(tmp_path):
 
 def test_anh_deal_chi_nhan_cdn_shopee():
     """PLAN-205 Đợt 2: ảnh món cho web chỉ lấy https CDN Shopee."""
-    assert deals._image("https://cf.shopee.vn/file/vn-11134207-abc") == "https://cf.shopee.vn/file/vn-11134207-abc"
-    assert deals._image("https://down-vn.img.susercontent.com/file/x") == "https://down-vn.img.susercontent.com/file/x"
-    assert deals._image("http://cf.shopee.vn/file/x") == ""
-    assert deals._image("https://evil.example/cf.shopee.vn") == ""
-    assert deals._image(None) == ""
+    assert deals.shopee_image("https://cf.shopee.vn/file/vn-11134207-abc") == "https://cf.shopee.vn/file/vn-11134207-abc"
+    assert deals.shopee_image("https://down-vn.img.susercontent.com/file/x") == "https://down-vn.img.susercontent.com/file/x"
+    assert deals.shopee_image("http://cf.shopee.vn/file/x") == ""
+    assert deals.shopee_image("https://evil.example/cf.shopee.vn") == ""
+    assert deals.shopee_image(None) == ""

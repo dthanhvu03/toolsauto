@@ -21,13 +21,14 @@ from pathlib import Path
 
 from cashback_bot import web_policy
 from cashback_bot.pricing import PolicyResolution, cashback_for
+from cashback_bot.config import Settings as CashbotSettings
 from cashback_bot.product_data import ProductDataClient, ProductDataError, quote_from_payload
 from cashback_bot.shopee_url import ShopeeTarget
 from store_bot.site.flash import FlashFeed
 
 logger = logging.getLogger("store_bot")
 
-PRODUCT_DATA_URL = "https://data.addlivetag.com/product-data/product-data.php"  # như cashback_bot.config
+PRODUCT_DATA_URL = CashbotSettings.product_data_url  # cùng địa chỉ Cashbot dùng (PLAN-206)
 PER_SLOT = 40
 PAUSE = 1.5
 TTL = 24 * 3600
