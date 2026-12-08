@@ -1,3 +1,14 @@
+## Session 2026-12-08 (12) — PLAN-206: gom chỗ rời rạc giữa Cashbot và web (5/5 mục)
+- Chủ bot: «chỗ nào đang bị rời rạc cả bot và web … sau này maintain cho dễ», duyệt cả 5 mục.
+- Commit `93eb4af` `e5c6a68` `62f3beb` `7ccd1e8` `a926a2a`:
+  - Cashbot soát giá Shopee (ChoCode → AddLiveTag) ở mỗi lượt quét deal, web chỉ đọc kho.
+  - Mã link mở bot ở `cashback_bot/start_links.py`.
+  - Một luật lọc / xếp kho `deals.visible`.
+  - Web import hằng số từ bot.
+  - Tìm TikTok qua `RioHubClient.search_products`.
+- Chỉ commit phần của plan. Phần dở của phiên khác trong `service.py`, `deals.py`, `messages.py`, `test_cashback_deals.py` vẫn chưa commit, em không đụng.
+- Next: chủ bot chạy `systemctl restart cashback-bot cashback-zalo store-api`. Sau lượt quét deal đầu tiên, xem `bot_state.deals_scan.checked` (nguồn = chocode, số món bỏ / đổi giá).
+
 ## Session 2026-12-08 (11) — Soát giá deal trang chủ bằng giá Shopee qua ChoCode (PLAN-205 §13)
 - Chủ bot báo rèm vẫn sai giá. Lịch sử giá AddLiveTag sai thang ở nhiều món; so 48 món với ChoCode thì 21 món lệch.
 - Web giờ soát bằng ChoCode `get_product_info_batch` (giá `price_vnd`, không trừ voucher): mỗi 2 giờ và khi có món mới, khoảng 810 lượt / tháng. Lỗi thì quay về AddLiveTag.

@@ -1,7 +1,7 @@
 # PLAN-206 — Gom chỗ rời rạc giữa Cashbot và web chondogiadung (một nguồn, dễ bảo trì)
 
 - **Executor:** Claude Code (chủ bot giao trực tiếp 08/12: «ok làm cả 5 mục đi em»; vận hành bot theo ADR-067)
-- **Trạng thái:** Đang làm
+- **Trạng thái:** Xong 5/5 mục (08/12), chờ chủ bot restart
 - **Nguồn:** rà soát sau PLAN-205 §13. Chủ bot hỏi «chỗ nào đang bị rời rạc cả bot và web … sau này maintain cho dễ».
 
 ## Phạm vi (5 mục, mỗi mục một commit có test)
@@ -24,4 +24,27 @@
 - Mục 1 chạy thử với kho thật (bản sao DB, không ghi DB thật).
 
 ## Kết quả
-(ghi khi xong từng mục)
+1. **`93eb4af` Giá deal một nguồn.**
+   - `cashback_bot/chocode.py` (chuyển từ web).
+   - `deals.verify_prices` và `deals.recheck` chạy trong `scan` sau `merge`, trước khi lưu kho.
+   - Bản ghi lượt quét có thêm `checked` (nguồn soát, số món soát / có giá / bỏ / đổi giá).
+   - Cấu hình bot thêm `chocode_api_key` (`CHOCODE_API_KEY`).
+   - Web bỏ `PriceCheck`; `store_bot/config.chocode_api_key` gỡ.
+   - Chạy thử trên kho thật bằng phản hồi ChoCode đã lưu (không gọi thêm): soát 48 món, bỏ 19, đổi giá 7, kho 100 → 81. Rèm 7545794832 bị bỏ.
+   - Lượt gọi ChoCode: 1 lượt mỗi lần quét (lô ≤ 50 món), 15 lần mỗi ngày, khoảng 450 lượt / tháng. Kho trên 50 món đang hiện thì 2 lượt.
+   - Ban đêm (sau lượt 21:00 tới 7:00) không soát lại.
+2. **`e5c6a68` Mã link mở bot.**
+   - `cashback_bot/start_links.py` ghép và đọc `web` / `w_` / `tt_` / `f_`.
+   - `service.web_deal_url`, `flash_remind.START` và web Python đều dùng file này.
+   - JS trang Flash nhận mẫu `links.deal` / `links.remind` từ server thay vì tự ghép.
+   - Test chạy hai chiều. Kiểm bằng trình duyệt ngầm: link trên trang chủ, Flash (khung đang diễn ra và sắp mở) và TikTok đúng mã, console không lỗi.
+3. **`62f3beb` Đọc kho một luật.**
+   - `deals.visible`: lọc (còn mới, chưa bị bỏ, danh mục hợp lệ, giá đọc được) và xếp theo `upsell.deal_rank`, có theo cờ admin.
+   - `current_deals` và web `read_feed` cùng gọi. Web đổi thứ tự từ «% giảm» sang «tổng tiết kiệm» như bot.
+4. **`7ccd1e8` Bỏ hằng số chép tay.**
+   - Web lấy từ bot: danh mục (giữ 2 nhãn ngắn `SHORT_LABELS`), `PROMO_TAG`, `shopee_image` (đổi tên từ `deals._image`, thêm chặn dấu `"`), `FEED_FRESH`, địa chỉ product-data.
+5. **`a926a2a` Tìm sản phẩm TikTok.**
+   - `RioHubClient.search_products`. Web `RioHubSearch` chỉ còn duyệt từ khoá, dùng chung máy chủ dự phòng và chờ khi bị giới hạn của bot.
+- **Cách commit:** chỉ phần của plan này. `service.py`, `deals.py`, `test_cashback_deals.py` đang có thay đổi chưa commit của phiên khác, nên áp cùng chỗ sửa lên bản trong index (`git update-index --cacheinfo`). Mỗi mục chạy test trên worktree sạch ở HEAD.
+- **Test cả bộ bot + store trên HEAD sạch:** 1570 passed, 9 failed. Bản trước PLAN-206 (`ed2d158`) cũng hỏng đúng 9 test đó (ví chủ bot, đối soát, nhắc sale, CSV, 3 test `test_store_bot`): không có lỗi mới.
+- **Restart:** `systemctl restart cashback-bot cashback-zalo store-api` (mục 1–3 và 5 có sửa `cashback_bot`).
