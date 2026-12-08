@@ -16,6 +16,7 @@ from store_bot.config import Settings, telegram_url
 from store_bot.site.cashback import cash_vnd
 from store_bot.site.deals import CATEGORIES, ICT, DealFeed, SiteDeal
 from store_bot.site.flash import FlashFeed, FlashItem, FlashSlot, buy_link
+from store_bot.site.flash_prices import FlashPrice
 from store_bot.site.tiktok import TikTokFeed, TikTokItem
 
 logger = logging.getLogger("store_bot")
@@ -265,9 +266,24 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
     )
 
 
+def _flash_at(quote: FlashPrice) -> str:
+    return datetime.fromtimestamp(quote.at, ICT).strftime("%H:%M")
+
+
+def _flash_price(quote: FlashPrice | None) -> str:
+    """Giá Flash đã soát qua ChoCode (PLAN-206 mức A); chưa soát thì nhắn xem trên Shopee như cũ."""
+    if quote is None:
+        return '<p class="meta">Giá Flash xem trên Shopee</p>'
+    if not quote.in_stock:
+        return f'<p class="meta">Hết suất lúc {_flash_at(quote)}</p>'
+    was = f"<s>{_vnd(quote.strike)}</s>" if quote.strike > quote.price else ""
+    return (f'<div class="prices"><strong>{_vnd(quote.price)}</strong>{was}'
+            f'<span class="ref">Giá lúc {_flash_at(quote)}</span></div>')
+
+
 def _flash_card(item: FlashItem, settings: Settings, cashbot: str, remind: bool = False, eager: bool = False,
-                pct: int = 0) -> str:
-    """`pct`: % hoàn trên giá trị đơn (PLAN-205 §11), 0 = chưa biết."""
+                pct: int = 0, quote: FlashPrice | None = None) -> str:
+    """`pct`: % hoàn trên giá trị đơn (PLAN-205 §11), 0 = chưa biết. `quote`: giá Flash đã soát (khung đang diễn ra)."""
     name = escape(item.name)
     buy = escape(buy_link(item, settings.affiliate_id))
     bot = escape(start_links.deal(cashbot, item.shop_id, item.item_id))
@@ -292,17 +308,21 @@ def _flash_card(item: FlashItem, settings: Settings, cashbot: str, remind: bool 
         f'rel="nofollow sponsored noopener" tabindex="-1" aria-hidden="true">{picture}</a>{badge}'
         f'<button class="fav" type="button" aria-label="Lưu vào Yêu thích" aria-pressed="false">♥</button></div>'
         f'<div class="body"><h3 title="{name}">{name}</h3>'
-        f'<p class="meta">Giá Flash xem trên Shopee</p>'
+        f'{_flash_price(quote)}'
         f'<div class="cta">{actions}</div></div></article>'
     )
 
 
 def _flash_data(items: tuple[FlashItem, ...], settings: Settings, cashbot: str, remind: bool,
-                pcts: dict[int, int]) -> str:
+                pcts: dict[int, int], quotes: dict[int, FlashPrice] | None = None) -> str:
     """Dữ liệu gọn của cả khung cho JS dựng thẻ khi lọc / xem thêm: DOM chỉ giữ thẻ đang hiện (vài chục thay vì 400)."""
     # Không gửi giá / % / SL: từ 08/12 nguồn trả số xáo cho máy chủ mình, chủ bot quyết ẩn (PLAN-205 §10).
+    # Giá ChoCode (PLAN-206) thì gửi được: [giá, giá gạch, còn hàng 1/0, giờ soát]; chưa soát = 0.
+    quotes = quotes or {}
     rows = [[i.item_id, i.shop_id, i.name, i.thumb if i.image else "", i.start, buy_link(i, settings.affiliate_id),
-             pcts.get(i.item_id, 0)] for i in items]
+             pcts.get(i.item_id, 0),
+             *([q.price, q.strike, int(q.in_stock), _flash_at(q)] if (q := quotes.get(i.item_id)) else [0, 0, 1, ""])]
+            for i in items]
     data = {"links": start_links.templates(cashbot), "remind": remind, "items": rows}
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
@@ -315,7 +335,8 @@ def _slot_chip(slot: FlashSlot, chosen: FlashSlot, now: datetime) -> str:
 
 
 def flash_html(settings: Settings, feed: FlashFeed, slot: str | None = None, now: datetime | None = None,
-               cash_pct: Callable[[FlashItem], int] | None = None) -> str:
+               cash_pct: Callable[[FlashItem], int] | None = None,
+               price_of: Callable[[FlashItem], FlashPrice | None] | None = None) -> str:
     """Trang Flash Sale (PLAN-205 Đợt 3). `slot` = epoch giây của khung; lạ thì lấy khung đang diễn ra / sắp tới.
     Mốc giờ mặc định là lúc gom dữ liệu (`feed.loaded`), cùng mốc đã dùng để bỏ khung đã qua."""
     moment = now or feed.loaded or datetime.now(ICT)
@@ -324,7 +345,10 @@ def flash_html(settings: Settings, feed: FlashFeed, slot: str | None = None, now
     items = chosen.items if chosen else ()
     # % hoàn từng món (món chưa tra được = 0); món có hoàn cao lên trước, còn lại giữ thứ tự nguồn.
     pcts = {i.item_id: cash_pct(i) for i in items} if cash_pct else {}
-    items = tuple(sorted(items, key=lambda i: -pcts.get(i.item_id, 0)))
+    quotes = {i.item_id: q for i in items if price_of and (q := price_of(i))}
+    # Hết suất (đã soát) xuống cuối.
+    items = tuple(sorted(items, key=lambda i: (i.item_id in quotes and not quotes[i.item_id].in_stock,
+                                               -pcts.get(i.item_id, 0))))
     if chosen is None:
         headline, status = "Flash Sale đang được cập nhật", "Dữ liệu cập nhật khoảng 10 phút một lần"
     elif _slot_state(chosen, moment) == "live":
@@ -350,9 +374,10 @@ def flash_html(settings: Settings, feed: FlashFeed, slot: str | None = None, now
         COUNT=str(len(items)),
         UPDATED=escape(f"Cập nhật {feed.loaded.astimezone(ICT):%H:%M %d/%m}" if feed.loaded else "Đang tải dữ liệu"),
         SLOTS="".join(_slot_chip(s, chosen, moment) for s in feed.slots),
-        CARDS="".join(_flash_card(i, settings, cashbot, remind, n < EAGER, pcts.get(i.item_id, 0))
+        CARDS="".join(_flash_card(i, settings, cashbot, remind, n < EAGER, pcts.get(i.item_id, 0),
+                                  quotes.get(i.item_id))
                       for n, i in enumerate(items[:FIRST_PAGE])),
-        DATA=_flash_data(items, settings, cashbot, remind, pcts),
+        DATA=_flash_data(items, settings, cashbot, remind, pcts, quotes),
         NOTHING_HIDDEN=" hidden" if items else "",
         EMPTY_TITLE="Chưa có món Flash Sale" if not feed.slots else "Khung này chưa có món",
         CASHBOT_URL=escape(start_links.web(cashbot)),

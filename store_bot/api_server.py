@@ -36,6 +36,7 @@ from store_bot.site.cashback import PRODUCT_DATA_URL, FlashCommission, PolicySou
 from store_bot.site.deals import CATEGORIES, DealSource
 from store_bot.site.flash import EMPTY as FLASH_EMPTY
 from store_bot.site.flash import FlashSource
+from store_bot.site.flash_prices import FlashPrices, chocode_quote
 from store_bot.site.tiktok import RioHubSearch, TikTokLinks, TikTokSource
 from store_bot.site.guard import SECURITY_HEADERS, PageCache, RateLimiter, client_ip
 from store_bot.telegram_api import TelegramApi
@@ -193,7 +194,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
                deals: DealSource | None = None, flash: FlashSource | None = None,
                pages: PageCache | None = None, limiter: RateLimiter | None = None,
                tiktok: TikTokSource | None = None, flash_cash: FlashCommission | None = None,
-               buy_links: TikTokLinks | None = None) -> FastAPI:
+               buy_links: TikTokLinks | None = None, flash_prices: FlashPrices | None = None) -> FastAPI:
     # Không mở /docs và /openapi.json: hai trang đó liệt kê cả đường nạp tiền.
     app = FastAPI(title=f"{settings.shop_name} API", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -203,6 +204,8 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
     # TikTok (RioHub) cũng chỉ tạo ở main(); không có thì trang /tiktok báo đang cập nhật.
     tiktok_source = tiktok or TikTokSource(None, cache_path=None)
     tiktok_links = buy_links or TikTokLinks(None, cache_path=None)
+    # Giá Flash ChoCode (PLAN-206 mức A) cũng chỉ tạo ở main(): không có thì thẻ Flash ẩn giá như cũ.
+    flash_price = flash_prices or FlashPrices(None, cache_path=None)
     # Số hoàn (PLAN-205 §11): chính sách Cashbot ghi trong kho deal; hoa hồng Flash tra product-data, tạo ở main().
     policies = PolicySource(settings.deals_db_path)
     flash_commission = flash_cash or FlashCommission(None, cache_path=None)
@@ -243,8 +246,10 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             slot = request.query_params.get("slot") or ""
             slot = slot if slot in {str(s.start) for s in flash_feed.slots} else ""
             flash_commission.want(flash_feed)
+            flash_price.want(flash_feed)
             page = await run_in_threadpool(page_cache.get, f"/flash-sale?slot={slot}",
-                                           lambda: flash_html(settings, flash_feed, slot or None, cash_pct=flash_pct))
+                                           lambda: flash_html(settings, flash_feed, slot or None, cash_pct=flash_pct,
+                                                              price_of=lambda i: flash_price.get(i.item_id, i.start)))
             return _site_page(page)
         if path == "/tiktok":
             cat = request.query_params.get("cat")
@@ -515,6 +520,8 @@ def main() -> None:
                      Fulfiller(repo, client, settings.fatcat_discount_bps), flash=FlashSource(),
                      tiktok=TikTokSource(RioHubSearch(settings.riohub_api_key, settings.riohub_creator)
                                          if settings.riohub_api_key and settings.riohub_creator else None),
+                     flash_prices=(FlashPrices(chocode_quote(settings.chocode_api_key))
+                                   if settings.chocode_api_key else None),
                      buy_links=(TikTokLinks.from_keys(settings.riohub_api_key, settings.riohub_creator)
                                 if settings.riohub_api_key and settings.riohub_creator else None),
                      flash_cash=FlashCommission(product_data_quote(settings.addlivetag_api_key, PRODUCT_DATA_URL,

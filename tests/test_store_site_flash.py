@@ -178,8 +178,9 @@ def test_flash_page_ships_slot_as_json_and_renders_first_page_only():
     assert page.count("data-slot=") == 40 and len(data["items"]) == 46 and data["remind"] is False
     assert "</script><b>" not in page and any(r[2] == "</script><b>x" for r in data["items"])
     first = data["items"][0]
-    assert len(first) == 7 and first[5].startswith("https://s.shopee.vn/an_redir?") and first[6] == 0, \
-        "JSON không chở giá / % / SL; ô cuối là % hoàn (chưa tra = 0)"
+    assert len(first) == 11 and first[5].startswith("https://s.shopee.vn/an_redir?") and first[6] == 0, \
+        "JSON không chở giá / % / SL AddLiveTag; ô 6 là % hoàn (chưa tra = 0)"
+    assert first[7:] == [0, 0, 1, ""], "giá ChoCode (PLAN-206) chưa soát thì để trống"
     # % giảm hiện đúng như AddLiveTag (trường `percent`, làm tròn); ngoài 1–99 thì không hiện.
     items = build_feed([_row(1, LIVE, percent=84.46), _row(2, LIVE, percent=102.6)], NOW).slots[0].items
     assert {i.item_id: i.percent for i in items} == {1: 84, 2: 0}

@@ -10,6 +10,8 @@ này đã trừ voucher sàn (08/12: `MAUREFT12NEW100` −100k) mà không phả
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 import requests
 
 from cashback_bot.price_watch import PricePoint, PriceWatchError
@@ -41,6 +43,13 @@ def parse(row: object) -> tuple[int, PricePoint] | None:
     return item_id, PricePoint(price, False, False if sold_out else True)
 
 
+def strike(row: object) -> int:
+    """Giá gạch Shopee hiện trên thẻ (0 = không có)."""
+    card = row.get("item_card_display_price") if isinstance(row, dict) else None
+    value = _whole(card.get("strikethrough_price")) if isinstance(card, dict) else None
+    return value // UNIT if value else 0
+
+
 class ChoCodePrices:
     def __init__(self, api_key: str, url: str = URL, timeout: float = 90):
         self._api_key = api_key
@@ -50,6 +59,12 @@ class ChoCodePrices:
     def latest(self, pairs: list[tuple[int, int]]) -> dict[int, PricePoint]:
         """Giá của từng (shop_id, item_id). Lỗi mạng, hết lượt, Shopee chặn: PriceWatchError."""
         found: dict[int, PricePoint] = {}
+        for rows in self.batches(pairs):
+            found.update(p for p in map(parse, rows) if p)
+        return found
+
+    def batches(self, pairs: list[tuple[int, int]]) -> Iterator[list]:
+        """Dòng thô từng lô BATCH món, mỗi lô một lượt gọi. Lô lỗi: PriceWatchError (các lô trước đã trả vẫn dùng được)."""
         for start in range(0, len(pairs), BATCH):
             body = {"items": [[shop, item] for shop, item in pairs[start:start + BATCH]]}
             try:
@@ -62,5 +77,4 @@ class ChoCodePrices:
                 payload = (payload.get("data") or {}).get("items") if isinstance(payload.get("data"), dict) else None
             if response.status_code != 200 or not isinstance(payload, list):
                 raise PriceWatchError(f"chocode_http_{response.status_code}")
-            found.update(p for p in map(parse, payload) if p)
-        return found
+            yield payload

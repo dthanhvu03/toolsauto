@@ -33,7 +33,7 @@ __HEADER__
 <section class="hero" aria-labelledby="title">
 <div class="kicker">⚡ Flash Sale Shopee · theo khung giờ</div>
 <h1 id="title">__HEADLINE__</h1>
-<p>Danh sách món Flash Sale của từng khung giờ theo dữ liệu AddLiveTag. Giá Flash xem trên Shopee: bấm «Xem trước» hoặc «Mua ngay», giá chốt là giá trong giỏ lúc mở bán.</p>
+<p>Danh sách món Flash Sale của từng khung giờ theo dữ liệu AddLiveTag. Khung đang diễn ra hiện giá Shopee soát lúc khung mở; khung sắp mở xem giá trên Shopee. Giá chốt là giá trong giỏ lúc đặt.</p>
 <div class="hero-row"><span class="stat">__STATUS__</span><span class="stat"><b>__COUNT__</b> món khung này</span><span class="stat">__UPDATED__</span></div>
 </section>
 <div class="tools">
@@ -52,7 +52,7 @@ __HEADER__
 <div class="step"><b><span>3</span>Vào sẵn trang thanh toán</b><p>Trước giờ mở bán 1–2 phút, mở giỏ hàng, chọn món, bật dùng xu nếu có và chuẩn bị mã giảm.</p></div>
 <div class="step"><b><span>4</span>Đặt ngay khi tới giờ</b><p>Đúng giờ, tải lại giỏ để giá Flash Sale hiện ra rồi đặt hàng nhanh. Số lượng mỗi khung có hạn.</p></div>
 </div>
-<p class="note"><b>Lưu ý:</b> trang chỉ liệt kê món và khung giờ; giá Flash, % giảm và số lượng xem trên Shopee, giá chốt là giá trong giỏ lúc mở bán. Muốn được hoàn tiền, bấm «Mua có hoàn»: bot gửi link mua của riêng bạn. % hoàn tính trên giá trị đơn, là mức dự kiến; bot báo số chính xác.</p>
+<p class="note"><b>Lưu ý:</b> giá trên thẻ là giá tham khảo soát với Shopee lúc khung mở, có thể đổi hoặc hết suất sau đó; giá chốt là giá trong giỏ lúc đặt. Muốn được hoàn tiền, bấm «Mua có hoàn»: bot gửi link mua của riêng bạn. % hoàn tính trên giá trị đơn, là mức dự kiến; bot báo số chính xác.</p>
 </section>
 </main>
 __TABBAR__
@@ -69,7 +69,9 @@ const filters=[...document.querySelectorAll('.filter')],on=new Set();let limit=P
 try{favs=new Set(JSON.parse(localStorage.getItem('flash-favs')||'[]'))}catch(e){favs=new Set()}
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const items=D.items.map(r=>({id:String(r[0]),shop:r[1],name:r[2],img:r[3],start:r[4],buy:r[5],pct:r[6]||0,key:norm(r[2])}));
+const items=D.items.map(r=>({id:String(r[0]),shop:r[1],name:r[2],img:r[3],start:r[4],buy:r[5],pct:r[6]||0,price:r[7]||0,strike:r[8]||0,stock:r[9]!==0,at:r[10]||'',key:norm(r[2])}));
+function vnd(v){return v.toLocaleString('vi-VN')+'đ'}
+function price(it){if(!it.at)return '<p class="meta">Giá Flash xem trên Shopee</p>';if(!it.stock)return '<p class="meta">Hết suất lúc '+esc(it.at)+'</p>';return '<div class="prices"><strong>'+vnd(it.price)+'</strong>'+(it.strike>it.price?'<s>'+vnd(it.strike)+'</s>':'')+'<span class="ref">Giá lúc '+esc(it.at)+'</span></div>'}
 function card(it){const n=esc(it.name),buy=esc(it.buy),f=favs.has(it.id);
   const pic=it.img?'<img src="'+esc(it.img)+'" alt="'+n+'" loading="lazy" decoding="async" width="300" height="300" referrerpolicy="no-referrer" onerror="this.remove()">':'';
   let actions;
@@ -78,7 +80,7 @@ function card(it){const n=esc(it.name),buy=esc(it.buy),f=favs.has(it.id);
   else actions='<a class="btn cash" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Mua ngay</a>';
   return '<article class="deal" data-id="'+it.id+'"><div class="pic"><span class="ph">⚡</span><a class="pic-link" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener" tabindex="-1" aria-hidden="true">'+pic+'</a>'+(it.pct?'<span class="drop back">Hoàn ~'+it.pct+'%</span>':'')
    +'<button class="fav" type="button" aria-label="Lưu vào Yêu thích" aria-pressed="'+f+'">♥</button></div><div class="body"><h3 title="'+n+'">'+n+'</h3>'
-   +'<p class="meta">Giá Flash xem trên Shopee</p>'
+   +price(it)
    +'<div class="cta">'+actions+'</div></div></article>'}
 function say(t){toast.textContent=t;toast.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>toast.hidden=true,2400)}
 function pick(){const words=norm(q.value).split(/\s+/).filter(Boolean);
