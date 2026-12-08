@@ -83,3 +83,9 @@
   - Gỡ ngay: bỏ tạm `__UPDATED__` khỏi `flash.html` ở thư mục làm việc (không commit), cả 3 trang 200 trở lại.
   - Sửa gốc `0ad98c4`: chỗ trống chưa điền thì để rỗng và ghi log, không trả 500.
   - Sau khi chủ bot restart store-api: `git checkout -- store_bot/site/flash.html` để lấy lại giờ cập nhật.
+- **Nút «Mua ngay» thẻ TikTok (`53b2af3`), chủ bot: «có link aff tiktok mà em»:**
+  - Thẻ TikTok thêm nút phụ «Mua ngay» → `/tiktok/mua/<id>` → 302 sang link affiliate RioHub, sub_id `WEBTIKTOK` (hoa hồng chủ bot, khách không được hoàn). Nút chính «Mua có hoàn» qua Cashbot giữ nguyên, giống thẻ Shopee.
+  - Link tạo khi khách bấm, nhớ 7 ngày ở `storage/db/config/site_tiktok_links.json`. Id không có trong danh sách → 404. RioHub lỗi → trang sản phẩm TikTok thường.
+  - Kèm sửa: thẻ TikTok mất nhãn hoàn vì tệp đệm cũ chưa có hoa hồng → tệp đệm thiếu hoa hồng coi là cũ, quét lại ngay khi mở trang.
+  - Test: 6 test mới; bản sạch 47 passed (test_store_site_*). 3 lỗi cũ ở test_store_bot.py không đổi.
+  - Restart: `systemctl restart store-api`.

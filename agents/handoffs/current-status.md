@@ -1,3 +1,10 @@
+## Session 2026-12-08 (15) — Nút «Mua ngay» TikTok
+
+- `53b2af3`: thẻ TikTok thêm «Mua ngay» → `/tiktok/mua/<id>` → link affiliate RioHub (`WEBTIKTOK`), nhớ 7 ngày; tệp đệm TikTok thiếu hoa hồng tự quét lại (nhãn hoàn trở lại). Chi tiết PLAN-206.
+- Test bản sạch: test_store_site_* 47 passed.
+- **Chờ:** chủ bot `systemctl restart store-api`; sau đó kiểm nhãn hoàn TikTok (quét lại ~80 giây) và thử bấm «Mua ngay».
+- **Chờ:** kết quả lượt quét deal 16:00 (lượt đầu theo luật A+B).
+
 ## Session 2026-12-08 (14) — Flash 10 phút, thêm deal (A+B), sự cố /flash-sale 500
 - `6a04966`: Flash lấy lại mỗi 10 phút, hiện giờ cập nhật, tab mở lâu tự tải lại. `a629c12`: 10 món / danh mục, bỏ điều kiện «thấp nhất 30 ngày».
 - Sự cố: `/flash-sale` lỗi 500 vì mẫu HTML mới chạy trước mã Python (chưa restart). Đã gỡ tạm bằng cách bỏ `__UPDATED__` trong `flash.html` ở thư mục làm việc (chưa commit); `0ad98c4` chặn lỗi này về sau.
