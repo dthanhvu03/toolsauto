@@ -1,3 +1,12 @@
+## Session 2026-12-08 (16) — Làm lại giao diện theo việc của khách (PLAN-207)
+
+- Chủ bot: giao diện «không logic nghiệp vụ», «icon thật, đừng emoji». `d60d358` + `c4931e9`: trang chủ mở đầu bằng ô dán link
+  (Telegram mở đúng món; Zalo / link rút gọn chép link rồi mở bot), dải Flash + TikTok, cách nhận tiền, hỏi đáp; thẻ một nút
+  chính; biểu tượng Lucide. Mẫu mới ở `store_bot/site/ui/` nên web đang chạy giữ giao diện cũ tới khi restart.
+- Không làm số liệu hoàn tiền công khai (mới 2 lượt rút, 188.836đ). Chi tiết PLAN-207.
+- **Chờ:** chủ bot `systemctl restart store-api` → kiểm 3 trang + luồng dán link → xoá mẫu cũ (`site/{deals,flash,tiktok}.html`,
+  `site.css`, `site.js`) → archive PLAN-207.
+
 ## Session 2026-12-08 (15) — Nút «Mua ngay» TikTok
 
 - `53b2af3`: thẻ TikTok thêm «Mua ngay» → `/tiktok/mua/<id>` → link affiliate RioHub (`WEBTIKTOK`), nhớ 7 ngày; tệp đệm TikTok thiếu hoa hồng tự quét lại (nhãn hoàn trở lại). Chi tiết PLAN-206.

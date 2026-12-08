@@ -38,3 +38,16 @@ Không làm: số liệu hoàn tiền công khai (08/12 mới 2 lượt rút, 18
 Mẫu HTML/CSS đọc từ đĩa mỗi lượt: sửa file cũ là web đang chạy đổi ngay với mã Python cũ (sự cố 500 ngày 08/12). Giao
 diện mới nằm ở `store_bot/site/ui/`; mã Python mới đọc từ đó. Chỉ khi restart store-api web mới chuyển. File cũ xoá ở
 commit dọn sau khi restart.
+
+## Kết quả (08/12) — `d60d358`, `c4931e9`
+- Trang chủ: ô dán link + chọn Telegram / Zalo → dải Flash đang diễn ra (giá ChoCode, % hoàn) → Giảm thật hôm nay → dải
+  TikTok bán chạy → Nhận tiền hoàn thế nào (4 bước + điều kiện ghi nhận) → Hỏi đáp. AI Store xuống chân trang.
+- Thẻ chung: nút chính «Mua có hoàn tiền» (số hoàn ở nhãn ảnh, vừa màn 320px), dòng phụ «Mua thẳng, không hoàn».
+- Biểu tượng Lucide v0.468.0 (ISC) sinh từ `frontend/node_modules` bằng `store_bot/site/ui/build_icons.py` (44 biểu tượng).
+- Cài đặt mới `STORE_CASHBOT_ZALO_URL` (mặc định link bot Zalo chủ bot gửi 12/11; `off` để tắt). `start_links.templates`
+  thêm `tiktok`, `web`.
+- Kiểm trên trình duyệt (Playwright, cổng xem thử 8093, dữ liệu sao chép): link `-i.<shop>.<item>`, `/product/<shop>/<item>`,
+  link TikTok → mở bot đúng món; link rút gọn → chép + mở bot; chọn Zalo → chép đúng link món + mở zalo.me, nhớ lựa chọn;
+  không lỗi JS; nút không tràn ở iPhone SE.
+- Test: 5 test mới (`test_store_site_ui.py`), cập nhật test cũ theo chữ mới; bản sạch 76 passed. 3 lỗi cũ test_store_bot.py không đổi.
+- **Sau khi chủ bot restart store-api:** xoá mẫu cũ `store_bot/site/{deals,flash,tiktok}.html`, `site.css`, `site.js`.
