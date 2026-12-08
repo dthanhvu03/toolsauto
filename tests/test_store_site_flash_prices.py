@@ -62,14 +62,14 @@ def test_parse_flash_row_price_and_strike():
 def test_only_live_slot_checked_once(tmp_path):
     moment = [float(T)]
     quote = Quote()
-    prices = FlashPrices(quote, cache_path=tmp_path / "p.json", clock=lambda: moment[0], background=False)
+    prices = FlashPrices(quote, cache_path=tmp_path / "p.json", clock=lambda: moment[0], background=False, pause=0)
     prices.want(FEED)
     prices.want(FEED)
     assert quote.calls == [[(77, 1), (77, 2), (77, 3)]], "chỉ khung đang diễn ra, một lần"
     assert prices.get(2, LIVE) == FlashPrice(19_002, 30_000, True, moment[0])
     assert prices.get(9, SOON) is None and prices.get(2, SOON) is None
     # Restart: đọc tệp đệm, không tra lại khung đang chạy.
-    again = FlashPrices(quote, cache_path=tmp_path / "p.json", clock=lambda: moment[0], background=False)
+    again = FlashPrices(quote, cache_path=tmp_path / "p.json", clock=lambda: moment[0], background=False, pause=0)
     again.want(FEED)
     assert len(quote.calls) == 1 and again.get(3, LIVE).in_stock is False
 
@@ -77,7 +77,7 @@ def test_only_live_slot_checked_once(tmp_path):
 def test_error_keeps_partial_and_retries_later():
     moment = [float(T)]
     quote = Quote(fail_after=1)
-    prices = FlashPrices(quote, cache_path=None, clock=lambda: moment[0], background=False)
+    prices = FlashPrices(quote, cache_path=None, clock=lambda: moment[0], background=False, pause=0)
     prices.want(FEED)
     assert prices.get(1, LIVE) is not None and prices.get(2, LIVE) is None
     prices.want(FEED)
@@ -92,7 +92,7 @@ def test_error_keeps_partial_and_retries_later():
 def test_new_slot_resets():
     moment = [float(T)]
     quote = Quote()
-    prices = FlashPrices(quote, cache_path=None, clock=lambda: moment[0], background=False)
+    prices = FlashPrices(quote, cache_path=None, clock=lambda: moment[0], background=False, pause=0)
     prices.want(FEED)
     moment[0] = SOON + 60
     prices.want(build_feed([_row(9, SOON)], datetime.fromtimestamp(moment[0], timezone.utc)))
@@ -114,3 +114,16 @@ def test_card_shows_checked_price_and_sold_out_last():
 
 def test_settings_read_chocode_key():
     assert load_settings({"STORE_BOT_TOKEN": "t", "STORE_ADMIN_IDS": "1", "CHOCODE_API_KEY": " abc "}).chocode_api_key == "abc"
+
+
+def test_batches_are_spaced_for_chocode_rate_limit():
+    stamps = []
+
+    def quote(pairs):
+        for pair in pairs:
+            stamps.append(pair)
+            yield {pair[1]: (1_000, 0, True)}
+
+    with mock.patch("store_bot.site.flash_prices.time.sleep") as sleep:
+        FlashPrices(quote, cache_path=None, clock=lambda: float(T), background=False).want(FEED)
+    assert len(stamps) == 3 and sleep.call_count == 3 and sleep.call_args.args == (6.5,)

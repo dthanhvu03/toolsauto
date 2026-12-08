@@ -28,6 +28,7 @@ CACHE_PATH = Path(__file__).resolve().parents[2] / "storage/db/config/site_flash
 MAX_ITEMS = 1000  # chặn trên 20 lượt / khung
 RETRY = 10 * 60
 MAX_TRIES = 3
+PAUSE = 6.5  # ChoCode 10 lượt / phút: 08/12 lượt đầu dừng ở lô thứ 11
 
 
 @dataclass(frozen=True)
@@ -61,8 +62,9 @@ def live_slot(feed: FlashFeed, now: float) -> FlashSlot | None:
 class FlashPrices:
     def __init__(self, quote: Callable[[list[tuple[int, int]]], Iterable[dict[int, tuple[int, int, bool]]]] | None,
                  cache_path: Path | None = CACHE_PATH, clock: Callable[[], float] = time.time,
-                 background: bool = True):
+                 background: bool = True, pause: float = PAUSE):
         self._quote, self._cache_path, self._clock, self._background = quote, cache_path, clock, background
+        self._pause = pause
         self._lock = threading.Lock()
         self._busy = False
         self._slot, self._tries, self._last, self._done = 0, 0, 0.0, False
@@ -132,6 +134,7 @@ class FlashPrices:
                     if self._slot != start:
                         return
                     self._prices.update({k: FlashPrice(p, s, ok, at) for k, (p, s, ok) in found.items()})
+                time.sleep(self._pause)  # lô kế chỉ gọi khi vòng lặp xin tiếp: ngủ ở đây để giãn lượt gọi
             done = True
         except PriceWatchError as exc:
             logger.warning("[Site] tra giá Flash lỗi: %s", exc)
