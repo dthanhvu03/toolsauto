@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from unittest import mock
 
 from fastapi.testclient import TestClient
@@ -13,7 +15,8 @@ from store_bot.api_server import create_app
 from store_bot.config import Settings, load_settings
 from store_bot.db import StoreRepository
 from store_bot.site import tiktok_html
-from store_bot.site.tiktok import KEYWORDS_PER_CAT, RioHubSearch, TikTokFeed, TikTokSource, pick
+from store_bot.site.tiktok import (KEYWORDS_PER_CAT, LINK_TTL, SUB_ID, RioHubSearch, TikTokFeed, TikTokLinks,
+                                    TikTokSource, pick)
 
 HOST = {"Host": "chondogiadung.id.vn"}
 IMG = "https://p16-oec-sg.ibyteimg.com/tos-alisg-i/abc~tplv-resize-jpeg:800:800.jpeg?x=1"
@@ -124,3 +127,74 @@ def test_search_goes_through_bot_riohub_client():
 def test_riohub_error_keeps_previous_feed():
     source = TikTokSource(lambda: (_ for _ in ()).throw(RioHubError("rate_limited")), cache_path=None, background=False)
     assert source.feed().items == ()
+
+
+AFF = "https://vt.tokopedia.com/t/ZSaff1/"
+
+
+def test_card_has_buy_now_through_our_redirect():
+    page = tiktok_html(_settings(), TikTokFeed(pick(FOUND), 1_796_706_000.0), "")
+    assert 'href="/tiktok/mua/1006"' in page and ">Mua ngay<" in page
+    assert 'rel="nofollow sponsored noopener"' in page
+
+
+def test_links_cached_until_ttl_and_survive_restart(tmp_path):
+    cache = tmp_path / "links.json"
+    moment = [1_796_706_000.0]
+    made = []
+
+    def create(pid):
+        made.append(pid)
+        return AFF + str(len(made))
+
+    links = TikTokLinks(create, cache_path=cache, clock=lambda: moment[0])
+    assert links.get("1006") == AFF + "1" and links.get("1006") == AFF + "1" and made == ["1006"]
+    assert json.loads(cache.read_text())["1006"][0] == AFF + "1"
+    again = TikTokLinks(create, cache_path=cache, clock=lambda: moment[0])
+    assert again.get("1006") == AFF + "1" and made == ["1006"], "restart không tạo lại"
+    moment[0] += LINK_TTL + 1
+    assert again.get("1006") == AFF + "2"
+
+
+def test_links_fall_back_to_plain_product_page():
+    def broken(pid):
+        raise RioHubError("upstream")
+
+    plain = "https://shop.tiktok.com/view/product/1006"
+    assert TikTokLinks(broken, cache_path=None).get("1006") == plain
+    assert TikTokLinks(lambda pid: "javascript:alert(1)", cache_path=None).get("1006") == plain
+    assert TikTokLinks(None, cache_path=None).get("1006") == plain
+
+
+def test_from_keys_uses_web_sub_id():
+    with mock.patch("store_bot.site.tiktok.RioHubClient") as client:
+        client.return_value.create_link.return_value = AFF
+        assert TikTokLinks.from_keys("k", "c", cache_path=None).get("1006") == AFF
+    client.return_value.create_link.assert_called_with("1006", SUB_ID)
+    assert SUB_ID == "WEBTIKTOK"
+
+
+def test_buy_route_redirects_only_listed_products(tmp_path):
+    source = TikTokSource(lambda: FOUND, cache_path=None, clock=lambda: 1_796_706_000.0, background=False)
+    links = TikTokLinks(lambda pid: AFF + pid, cache_path=None)
+    repo = StoreRepository(str(tmp_path / "store.sqlite"))
+    repo.migrate()
+    client = TestClient(create_app(_settings(), repo, telegram=None, tiktok=source, buy_links=links))
+    hit = client.get("/tiktok/mua/1006", headers=HOST, follow_redirects=False)
+    assert hit.status_code == 302 and hit.headers["location"] == AFF + "1006"
+    assert hit.headers["cache-control"] == "no-store"
+    assert client.get("/tiktok/mua/9999999", headers=HOST, follow_redirects=False).status_code == 404
+
+
+def test_cache_without_commission_is_rescanned(tmp_path):
+    cache = tmp_path / "tiktok.json"
+    TikTokSource(lambda: FOUND, cache_path=cache, clock=lambda: 1_796_706_000.0, background=False).feed()
+    data = json.loads(cache.read_text())
+    for row in data["items"]:
+        row.pop("commission", None)
+    cache.write_text(json.dumps(data))
+    calls = []
+    source = TikTokSource(lambda: calls.append(1) or FOUND, cache_path=cache, clock=lambda: 1_796_706_100.0,
+                          background=False)
+    source.feed()
+    assert calls == [1], "tệp đệm cũ thiếu hoa hồng phải quét lại ngay"

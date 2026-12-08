@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hmac
 import logging
+import re
 import time
 from concurrent.futures import Executor, ThreadPoolExecutor
 from dataclasses import replace
@@ -35,12 +36,15 @@ from store_bot.site.cashback import PRODUCT_DATA_URL, FlashCommission, PolicySou
 from store_bot.site.deals import CATEGORIES, DealSource
 from store_bot.site.flash import EMPTY as FLASH_EMPTY
 from store_bot.site.flash import FlashSource
-from store_bot.site.tiktok import RioHubSearch, TikTokSource
+from store_bot.site.tiktok import RioHubSearch, TikTokLinks, TikTokSource
 from store_bot.site.guard import SECURITY_HEADERS, PageCache, RateLimiter, client_ip
 from store_bot.telegram_api import TelegramApi
 from store_bot.upstream import FatCatClient
 
 logger = logging.getLogger("store_bot")
+
+# Nút «Mua ngay» thẻ TikTok: /tiktok/mua/<product_id> → link affiliate RioHub.
+TIKTOK_BUY = re.compile(r"/tiktok/mua/(\d{1,25})")
 
 ERROR_STATUS = {
     "bad_quantity": 400,
@@ -188,7 +192,8 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
                fulfiller: Fulfiller | None = None, executor: Executor | None = None,
                deals: DealSource | None = None, flash: FlashSource | None = None,
                pages: PageCache | None = None, limiter: RateLimiter | None = None,
-               tiktok: TikTokSource | None = None, flash_cash: FlashCommission | None = None) -> FastAPI:
+               tiktok: TikTokSource | None = None, flash_cash: FlashCommission | None = None,
+               buy_links: TikTokLinks | None = None) -> FastAPI:
     # Không mở /docs và /openapi.json: hai trang đó liệt kê cả đường nạp tiền.
     app = FastAPI(title=f"{settings.shop_name} API", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -197,6 +202,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
     flash_source = flash
     # TikTok (RioHub) cũng chỉ tạo ở main(); không có thì trang /tiktok báo đang cập nhật.
     tiktok_source = tiktok or TikTokSource(None, cache_path=None)
+    tiktok_links = buy_links or TikTokLinks(None, cache_path=None)
     # Số hoàn (PLAN-205 §11): chính sách Cashbot ghi trong kho deal; hoa hồng Flash tra product-data, tạo ở main().
     policies = PolicySource(settings.deals_db_path)
     flash_commission = flash_cash or FlashCommission(None, cache_path=None)
@@ -246,6 +252,13 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             feed = tiktok_source.feed()
             return _site_page(await run_in_threadpool(page_cache.get, f"/tiktok?cat={cat}",
                                                       lambda: tiktok_html(settings, feed, cat, policies.get())))
+        if found := TIKTOK_BUY.fullmatch(path):
+            product_id = found.group(1)
+            if product_id not in {item.product_id for item in tiktok_source.feed().items}:
+                return _site_page("Không có món này.", 404, cache=False)
+            link = await run_in_threadpool(tiktok_links.get, product_id)
+            return RedirectResponse(link, status_code=302,
+                                    headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
         if path == "/ai-store":
             return _site_page(landing_html(settings), cache=False)
         if path == "/huong-dan":
@@ -502,6 +515,8 @@ def main() -> None:
                      Fulfiller(repo, client, settings.fatcat_discount_bps), flash=FlashSource(),
                      tiktok=TikTokSource(RioHubSearch(settings.riohub_api_key, settings.riohub_creator)
                                          if settings.riohub_api_key and settings.riohub_creator else None),
+                     buy_links=(TikTokLinks.from_keys(settings.riohub_api_key, settings.riohub_creator)
+                                if settings.riohub_api_key and settings.riohub_creator else None),
                      flash_cash=FlashCommission(product_data_quote(settings.addlivetag_api_key, PRODUCT_DATA_URL,
                                                                    settings.product_max_age_hours)
                                                 if settings.addlivetag_api_key else None))

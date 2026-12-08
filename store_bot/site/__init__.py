@@ -360,7 +360,8 @@ def flash_html(settings: Settings, feed: FlashFeed, slot: str | None = None, now
 
 
 def _tiktok_card(item: TikTokItem, cashbot: str, hidden: bool, eager: bool, cash: int = 0) -> str:
-    """Thẻ TikTok: một nút mở Cashbot đúng món (`?start=tt_<id>`), bot gửi link riêng có hoàn tiền."""
+    """Thẻ TikTok: nút chính mở Cashbot đúng món (`?start=tt_<id>`), bot gửi link riêng có hoàn tiền; nút phụ
+    «Mua ngay» qua `/tiktok/mua/<id>` (link affiliate của chủ bot, không hoàn), như thẻ Shopee."""
     name = escape(item.name)
     bot = escape(start_links.tiktok(cashbot, item.product_id))
     price = (f"<strong>{_vnd(item.price)}</strong>" if item.ceiling <= item.price
@@ -377,7 +378,8 @@ def _tiktok_card(item: TikTokItem, cashbot: str, hidden: bool, eager: bool, cash
         f'<span class="ph">{_emoji(item.cat)}</span>{_img(item.image, name, eager)}{badge}</a>'
         f'<div class="body"><h3 title="{name}">{name}</h3><div class="prices">{price}</div>'
         f'<p class="meta">★ {score} · Đã bán {_short(item.sold)}{shop}</p>'
-        f'<div class="cta">{button}</div></div></article>'
+        f'<div class="cta">{button}<a class="btn buy" href="/tiktok/mua/{item.product_id}" target="_blank" '
+        f'rel="nofollow sponsored noopener">Mua ngay</a></div></div></article>'
     )
 
 

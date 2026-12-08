@@ -33,6 +33,11 @@ MIN_SOLD = 50
 MIN_SCORE = 4.5
 _IMAGE_HOSTS = (".ibyteimg.com", ".tiktokcdn.com", ".tiktokcdn-us.com")
 CACHE_PATH = Path(__file__).resolve().parents[2] / "storage/db/config/site_tiktok_feed.json"
+# Nút «Mua ngay» (PLAN-206): link affiliate RioHub của chủ bot, không gắn khách (như WEBFLASH bên Shopee). Tạo khi
+# khách bấm, giữ LINK_TTL giây cho từng món, nên tối đa ~160 lượt tạo link / tuần.
+SUB_ID = "WEBTIKTOK"
+LINK_TTL = 7 * 86400
+LINKS_PATH = Path(__file__).resolve().parents[2] / "storage/db/config/site_tiktok_links.json"
 
 
 @dataclass(frozen=True)
@@ -157,7 +162,10 @@ class TikTokSource:
             return EMPTY
         try:
             data = json.loads(self._cache_path.read_text(encoding="utf-8"))
-            return TikTokFeed(tuple(TikTokItem(**row) for row in data["items"]), float(data["loaded"]))
+            items = tuple(TikTokItem(**row) for row in data["items"])
+            # Tệp đệm từ trước khi có hoa hồng (PLAN-205 §11): vẫn hiện, nhưng coi là cũ để quét lại ngay.
+            loaded = float(data["loaded"]) if all("commission" in row for row in data["items"]) else 0.0
+            return TikTokFeed(items, loaded)
         except (OSError, ValueError, KeyError, TypeError) as exc:
             logger.warning("[Site] tệp đệm TikTok hỏng: %s", type(exc).__name__)
             return EMPTY
@@ -201,3 +209,62 @@ class TikTokSource:
                 self._load()
         with self._lock:
             return self._feed
+
+
+def product_url(product_id: str) -> str:
+    """Trang sản phẩm TikTok Shop thường (không affiliate)."""
+    return f"https://shop.tiktok.com/view/product/{product_id}"
+
+
+class TikTokLinks:
+    """Link affiliate cho nút «Mua ngay»: tạo qua RioHub khi khách bấm, nhớ LINK_TTL (và tệp đệm để restart không
+    tạo lại). RioHub lỗi hay link lạ thì trả trang sản phẩm thường để khách vẫn mua được."""
+
+    def __init__(self, create: Callable[[str], str] | None, cache_path: Path | None = LINKS_PATH,
+                 clock: Callable[[], float] = time.time):
+        self._create = create
+        self._cache_path = cache_path
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._links: dict[str, list] = self._read()
+
+    @classmethod
+    def from_keys(cls, api_key: str, creator: str, cache_path: Path | None = LINKS_PATH) -> TikTokLinks:
+        client = RioHubClient(api_key, creator)
+        return cls(lambda product_id: client.create_link(product_id, SUB_ID), cache_path=cache_path)
+
+    def _read(self) -> dict[str, list]:
+        if self._cache_path is None or not self._cache_path.exists():
+            return {}
+        try:
+            data = json.loads(self._cache_path.read_text(encoding="utf-8"))
+            return {str(k): v for k, v in data.items() if isinstance(v, list) and len(v) == 2}
+        except (OSError, ValueError, AttributeError) as exc:
+            logger.warning("[Site] tệp đệm link TikTok hỏng: %s", type(exc).__name__)
+            return {}
+
+    def get(self, product_id: str) -> str:
+        now = self._clock()
+        with self._lock:
+            hit = self._links.get(product_id)
+        if hit and now - float(hit[1]) < LINK_TTL:
+            return str(hit[0])
+        if self._create is None:
+            return product_url(product_id)
+        try:
+            link = self._create(product_id)
+        except (RioHubError, ValueError) as exc:
+            logger.warning("[Site] tạo link TikTok lỗi: %s", getattr(exc, "kind", type(exc).__name__))
+            return product_url(product_id)
+        if not str(link).startswith("https://"):
+            return product_url(product_id)
+        with self._lock:
+            self._links[product_id] = [link, now]
+            snapshot = dict(self._links)
+        if self._cache_path is not None:
+            try:
+                self._cache_path.parent.mkdir(parents=True, exist_ok=True)
+                self._cache_path.write_text(json.dumps(snapshot), encoding="utf-8")
+            except OSError as exc:
+                logger.warning("[Site] không ghi được tệp đệm link TikTok: %s", exc)
+        return link
