@@ -10,12 +10,15 @@ Thay hai lượt cố định 12:08 / 20:08 (chủ bot duyệt 2026-10-27; repor
   Không dùng % giảm shop tự ghi (dữ liệu thật: «giảm 36%» mà đắt hơn thường ngày). Số hoàn tính như thẻ link.
 - Kho deal `bot_state.deals_pool`: món đạt chuẩn với lần thấy đầu (`first`) và lần gần nhất còn hời (`seen`); 24 giờ
   không thấy lại thì bỏ. Admin ❌ bỏ món (`deals_removed`): không gửi, không hiện ở 🔥 Deal hôm nay.
+- Trước khi lưu kho, soát giá Shopee hiện tại mọi món còn hiện (PLAN-206, `verify_prices`): lên giá hay hết hàng thì bỏ,
+  giảm thêm thì lấy giá mới. Tin deal, 🔥 Deal hôm nay và web chondogiadung cùng đọc kho đã soát.
 - Sau mỗi lượt quét, trong 8:00–22:00 và không có tin nhắc sale trong 3 giờ: khách có món mới (thấy lại trong 2 giờ 30,
   chưa gửi khách đó trong 3 ngày) thuộc danh mục của mình thì gửi, 1 món cũng gửi, tối đa 3 món / tin. Mỗi khách tối đa
   4 tin / ngày, cách nhau ≥ 2 giờ. Không duyệt từng lượt (chủ bot muốn tự gửi).
 - Gửi qua hàng đợi chung (category `deal`). Khách bấm món (`u:dl:<shop>:<item>`) thì bot tạo link như khi khách tự
   dán link: cùng thẻ, cùng cách tính, đơn tính đúng người. Không tạo sẵn link hàng loạt.
-Lượt quét gần nhất ở `bot_state.deals_scan` (JSON): hour · status (building · done · error) · found · new · sent.
+Lượt quét gần nhất ở `bot_state.deals_scan` (JSON): hour · status (building · done · error) · found · new · sent ·
+checked (nguồn soát giá, số món bỏ / đổi giá).
 """
 
 from __future__ import annotations
@@ -41,7 +44,8 @@ from cashback_bot.db import TrackingRepository, enqueue_event
 from cashback_bot.messages import DEALS_CHANGE_HINT, DEALS_INFER_HINT, DEALS_PICK_HINT, PROMO_TAG
 from cashback_bot.money import format_vnd
 from cashback_bot.notify_dispatch import NotifyConfig, customer_block_reason
-from cashback_bot.price_watch import PriceHistoryClient, PriceWatchError
+from cashback_bot.chocode import ChoCodePrices
+from cashback_bot.price_watch import PriceHistoryClient, PricePoint, PriceWatchError
 from cashback_bot.pricing import cashback_for
 from cashback_bot.product_data import ProductDataError, quote_from_payload
 from cashback_bot.sale_calendar import ICT
@@ -332,6 +336,56 @@ def merge(current: dict[str, dict], found: dict[str, list[dict]], now: datetime)
                 # Link rút gọn của món (cùng shop_id/item_id) không đổi: giữ, khỏi rút gọn lại (rà soát 2026-11-05).
                 merged[key]["url"] = old["url"]
     return merged, new
+
+
+def recheck(deal: dict, point: PricePoint | None) -> dict | None:
+    """Món theo giá mới nhất (PLAN-206): hết hàng hay không còn rẻ hơn thường ngày MIN_DROP thì bỏ; giá đổi thì lấy
+    giá mới, tiền hoàn đổi cùng tỉ lệ (hoa hồng tính trên giá). Chưa có giá thì giữ nguyên."""
+    if point is None:
+        return deal
+    if point.in_stock is False or point.price > deal["usual"] * (1 - MIN_DROP):
+        return None
+    if point.price == deal["price"]:
+        return deal
+    return {**deal, "price": point.price, "cashback": deal.get("cashback", 0) * point.price // deal["price"],
+            "lowest_30d": bool(deal.get("lowest_30d")) and point.price < deal["price"]}
+
+
+def verify_prices(merged: dict[str, dict], live: ChoCodePrices | None, history: PriceHistoryClient | None,
+                  now: datetime) -> tuple[dict[str, dict], dict]:
+    """Soát giá mọi món còn hiện (thấy lại trong FEED_FRESH) trước khi lưu kho, để tin 🔥 Deal và web cùng một giá.
+
+    Lịch sử giá AddLiveTag lúc chọn món có thể cũ (shop kéo giá lên lại trong ngày) hay sai thang (08/12: rèm ghi
+    22.000đ, Shopee bán 149.999đ), nên soát bằng giá Shopee hiện tại qua ChoCode; ChoCode lỗi thì điểm giá mới nhất
+    của AddLiveTag; cả hai lỗi thì giữ kho như cũ. Trả (kho, tóm tắt cho bản ghi lượt quét)."""
+    since = _stamp(now - FEED_FRESH)
+    shown = {key: deal for key, deal in merged.items() if deal.get("seen", "") >= since}
+    if not shown:
+        return merged, {"source": "none", "items": 0}
+    points, source = None, "none"
+    if live is not None:
+        try:
+            points, source = live.latest([(int(d["shop_id"]), int(d["item_id"])) for d in shown.values()]), "chocode"
+        except PriceWatchError as exc:
+            logger.warning("[Cashback] deal hời: ChoCode lỗi %s, soát bằng AddLiveTag", exc)
+    if points is None and history is not None:
+        try:
+            points, source = history.latest([int(d["item_id"]) for d in shown.values()]), "addlivetag"
+        except PriceWatchError as exc:
+            logger.warning("[Cashback] deal hời: không soát được giá (%s)", exc)
+    if points is None:
+        return merged, {"source": "none", "items": len(shown)}
+    result, dropped, changed = dict(merged), 0, 0
+    for key, deal in shown.items():
+        fresh = recheck(deal, points.get(int(deal["item_id"])))
+        if fresh is None:
+            del result[key]
+            dropped += 1
+        elif fresh is not deal:
+            result[key] = fresh
+            changed += 1
+    return result, {"source": source, "items": len(shown), "priced": len(points), "dropped": dropped,
+                    "changed": changed}
 
 
 def current_deals(repo: TrackingRepository, now: datetime, fresh: timedelta = FRESH) -> tuple[dict[str, list[dict]],
@@ -698,7 +752,7 @@ def _hour_key(now: datetime) -> str:
 
 
 def scan(repo: TrackingRepository, service, market: MarketSearchClient, history: PriceHistoryClient, now: datetime,
-         pause: Callable[[float], None] = clock.sleep) -> dict:
+         pause: Callable[[float], None] = clock.sleep, live: ChoCodePrices | None = None) -> dict:
     """Một lượt quét: soạn, gộp kho, gửi. Trả bản ghi lượt (cũng lưu ở SCAN_KEY)."""
     hour = _hour_key(now)
     try:
@@ -708,21 +762,24 @@ def scan(repo: TrackingRepository, service, market: MarketSearchClient, history:
         result = {"hour": hour, "status": "error", "error": str(exc), "at": _stamp(now)}
         _save(repo, SCAN_KEY, result)
         return result
-    merged, new = merge(pool(repo), found, now)
+    before = pool(repo)
+    merged, _ = merge(before, found, now)
+    merged, checked = verify_prices(merged, live, history, now)
+    new = len(merged.keys() - before.keys())
     prefill_links(merged, _stamp(now))
     _save(repo, POOL_KEY, merged)
     sent = send_round(repo, now)
     result = {"hour": hour, "status": "done", "at": _stamp(now), "found": sum(len(v) for v in found.values()),
-              "new": new, "sent": sent}
+              "new": new, "sent": sent, "checked": checked}
     _save(repo, SCAN_KEY, result)
     return result
 
 
 def _start_scan(repo: TrackingRepository, service, market, history, now: datetime,
-                pause: Callable[[float], None]) -> None:
+                pause: Callable[[float], None], live: ChoCodePrices | None = None) -> None:
     def work() -> None:
         try:
-            scan(repo, service, market, history, now, pause)
+            scan(repo, service, market, history, now, pause, live)
         except Exception:
             logger.exception("[Cashback] deal hời lỗi bất ngờ")
             _save(repo, SCAN_KEY, {"hour": _hour_key(now), "status": "error", "error": "unexpected", "at": _stamp(now)})
@@ -734,7 +791,7 @@ def _start_scan(repo: TrackingRepository, service, market, history, now: datetim
 
 def tick(repo: TrackingRepository, service, admin_notifier=None, now: datetime | None = None,
          market: MarketSearchClient | None = None, history: PriceHistoryClient | None = None,
-         pause: Callable[[float], None] = clock.sleep) -> None:
+         pause: Callable[[float], None] = clock.sleep, live: ChoCodePrices | None = None) -> None:
     """Gọi mỗi vòng poll của bot Telegram: giờ tròn 7:00–21:00 chưa quét thì quét (luồng nền, một lượt / giờ)."""
     if not enabled(repo):
         return
@@ -744,5 +801,6 @@ def tick(repo: TrackingRepository, service, admin_notifier=None, now: datetime |
     if not _running.acquire(blocking=False):
         return
     _save(repo, SCAN_KEY, {**scan_record(repo), "hour": _hour_key(moment), "status": "building", "at": _stamp(moment)})
+    key = getattr(service.settings, "chocode_api_key", None)
     _start_scan(repo, service, market or MarketSearchClient(service.settings.api_key),
-                history or service.price_history, moment, pause)
+                history or service.price_history, moment, pause, live or (ChoCodePrices(key) if key else None))

@@ -44,6 +44,9 @@ class FakeHistory:
     def stats(self, item_ids, days=30):
         return {i: s for i, s in self.stats_map.items() if i in item_ids}
 
+    def latest(self, item_ids):  # PLAN-206: lượt quét soát giá; giả không có giá mới thì giữ kho như cũ
+        return {}
+
 
 GOOD = PriceStats(price=200_000, usual=250_000, lowest=200_000, flash_sale=False, in_stock=None, last_date="2026-10-21")
 

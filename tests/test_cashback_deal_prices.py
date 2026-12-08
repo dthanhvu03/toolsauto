@@ -1,0 +1,91 @@
+"""PLAN-206 mục 1: lượt quét deal soát giá Shopee hiện tại (ChoCode, lỗi thì AddLiveTag) trước khi lưu kho."""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from unittest import mock
+
+import pytest
+
+from cashback_bot import deals
+from cashback_bot.chocode import ChoCodePrices, parse
+from cashback_bot.price_watch import PricePoint, PriceWatchError
+from tests.test_cashback_deals import GOOD, SCAN, FakeHistory, FakeMarket, _product, _ready
+
+NOW = datetime(2026, 12, 8, 7, 0, tzinfo=timezone.utc)
+SEEN = "2026-12-08T07:00:00Z"
+OLD = "2026-12-07T12:00:00Z"  # quá FEED_FRESH: không còn hiện, không soát
+
+# Dòng thật ChoCode 08/12 (rút gọn): rèm 7545794832, AddLiveTag ghi 22.000đ còn Shopee bán 149.999đ.
+CURTAIN = {"item_id": 7545794832, "shop_id": 274361717, "stock": 98719, "price": 4999900000, "price_vnd": 149999,
+           "price_after_voucher": 49999, "is_sold_out": False,
+           "item_card_display_price": {"price": 4999900000, "strikethrough_price": 24500000000,
+                                       "applied_product_promo_price": 14999900000}}
+
+
+def _deal(item: int, price: int = 50_000, usual: int = 80_000, seen: str = SEEN) -> dict:
+    return {"item_id": item, "shop_id": 9, "name": f"Món {item}", "price": price, "usual": usual, "lowest_30d": True,
+            "cashback": 4_000, "rating": 4.8, "sold_30d": 500, "cat": "nha", "first": seen, "seen": seen}
+
+
+class Prices:
+    def __init__(self, points=None, error: str | None = None):
+        self.points, self.error, self.asked = points or {}, error, []
+
+    def latest(self, keys):
+        self.asked.append(list(keys))
+        if self.error:
+            raise PriceWatchError(self.error)
+        return self.points
+
+
+def test_chocode_reads_selling_price_not_voucher_price():
+    assert parse(CURTAIN) == (7545794832, PricePoint(149_999, False, True))
+    assert parse({**CURTAIN, "price_vnd": None}) == (7545794832, PricePoint(149_999, False, True))
+    assert parse({**CURTAIN, "is_sold_out": True})[1].in_stock is False
+    assert parse({"item_id": "x"}) is None and parse("x") is None
+
+
+def test_chocode_batches_and_raises_on_throttle():
+    ok = mock.Mock(status_code=200, json=lambda: [CURTAIN])
+    throttled = mock.Mock(status_code=429, json=lambda: {"detail": {"error": 90309999, "throttled": True}})
+    with mock.patch("cashback_bot.chocode.requests.post", return_value=ok) as post:
+        assert ChoCodePrices("k").latest([(274361717, 7545794832)]) == {7545794832: PricePoint(149_999, False, True)}
+        assert post.call_args.kwargs["json"] == {"items": [[274361717, 7545794832]]}
+    with mock.patch("cashback_bot.chocode.requests.post", return_value=throttled):
+        with pytest.raises(PriceWatchError):
+            ChoCodePrices("k").latest([(1, 2)])
+
+
+def test_verify_drops_risen_and_sold_out_updates_fallen():
+    pool = {str(i): _deal(i) for i in (1, 2, 3, 4)} | {"5": _deal(5, seen=OLD)}
+    live = Prices({1: PricePoint(75_000, False, True),   # lên lại, không còn rẻ hơn 10%: bỏ
+                   2: PricePoint(40_000, False, True),   # giảm thêm: giá mới, hoàn theo tỉ lệ
+                   3: PricePoint(50_000, False, False)})  # hết hàng: bỏ; 4 chưa có giá: giữ
+    result, info = deals.verify_prices(pool, live, Prices(), NOW)
+    assert sorted(result) == ["2", "4", "5"] and live.asked == [[(9, 1), (9, 2), (9, 3), (9, 4)]]
+    assert result["2"]["price"] == 40_000 and result["2"]["cashback"] == 3_200 and result["4"] is pool["4"]
+    assert info == {"source": "chocode", "items": 4, "priced": 3, "dropped": 2, "changed": 1}
+
+
+def test_verify_falls_back_to_addlivetag_then_keeps_pool():
+    pool = {"7545794832": _deal(7545794832, price=22_000, usual=63_000)}
+    history = Prices({7545794832: PricePoint(22_000, False, None)})
+    result, info = deals.verify_prices(pool, Prices(error="chocode_http_429"), history, NOW)
+    assert result == pool and info["source"] == "addlivetag" and history.asked == [[7545794832]]
+    result, info = deals.verify_prices(pool, None, Prices(error="http_500"), NOW)
+    assert result == pool and info == {"source": "none", "items": 1}
+    live = Prices({7545794832: PricePoint(149_999, False, True)})
+    assert deals.verify_prices(pool, live, None, NOW)[0] == {}, "rèm 22k mà Shopee bán 150k: bỏ"
+
+
+def test_scan_saves_verified_pool_for_bot_and_web(tmp_path):
+    """Món giá AddLiveTag sai thang không vào kho, nên cả tin deal lẫn web đều không thấy."""
+    bot, _admin = _ready(tmp_path)
+    bot.client.payload["productInfo"]["lastUpdate"] = "2026-10-21 06:30:00"
+    market = FakeMarket([_product(1), _product(2)])
+    live = Prices({1: PricePoint(400_000, False, True)})
+    record = deals.scan(bot.repo, bot, market, FakeHistory({1: GOOD, 2: GOOD}), SCAN, lambda _s: None, live)
+    stored = json.loads(bot.repo.get_state(deals.POOL_KEY))
+    assert sorted(stored) == ["2"] and record["checked"]["dropped"] == 1 and record["new"] == 1

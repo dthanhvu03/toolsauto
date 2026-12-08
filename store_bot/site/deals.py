@@ -4,9 +4,8 @@ Web không gọi Shopee, và không ghi gì vào DB Cashbot. Nguồn là `bot_st
 `cashback_bot/deals.py` cập nhật mỗi giờ từ 7:00 đến 21:00 giờ VN. Món được hiện: thấy lại trong 12 giờ (như 🔥 Deal
 hôm nay), admin chưa bỏ (`deals_removed`), danh mục hợp lệ. Không đọc được DB thì trả kho rỗng, không làm hỏng trang.
 
-Giá trong kho là giá lúc quét; shop có thể kéo giá lên lại trong ngày (08/12: «Đệm ngồi xe đẩy» quét 274.648đ, vài
-giờ sau 329.648đ). `PriceCheck` soát lại giá mới nhất mỗi 15 phút (PLAN-205 §12); có khoá ChoCode thì soát bằng
-giá Shopee hiện tại, mỗi 2 giờ và ngay khi kho có món mới (PLAN-205 §13).
+Giá trong kho đã được Cashbot soát bằng giá Shopee hiện tại ở mỗi lượt quét (PLAN-206, `cashback_bot.deals.verify_prices`),
+nên web và tin 🔥 Deal hiện cùng một giá.
 """
 
 from __future__ import annotations
@@ -21,10 +20,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
-
-from cashback_bot.deals import MIN_DROP
-from cashback_bot.price_watch import PriceHistoryClient, PricePoint, PriceWatchError
-from store_bot.site.chocode import ChoCodePrices
 
 logger = logging.getLogger("store_bot")
 
@@ -165,114 +160,14 @@ def read_feed(db_path: str, now: datetime) -> DealFeed:
     return DealFeed(tuple(deals), max((d.seen for d in deals), default=None))
 
 
-def recheck(deal: SiteDeal, point: PricePoint | None) -> SiteDeal | None:
-    """Món theo giá mới nhất: hết suất hay không còn rẻ hơn thường ngày MIN_DROP (ngưỡng Cashbot) thì bỏ;
-    giá đổi thì hiện giá mới, tiền hoàn đổi theo cùng tỉ lệ (hoa hồng tính trên giá). Chưa soát được thì giữ."""
-    if point is None or point.price == deal.price:
-        return deal if point is None or point.in_stock is not False else None
-    if point.in_stock is False or point.price > deal.usual * (1 - MIN_DROP):
-        return None
-    return replace(deal, price=point.price, cashback=deal.cashback * point.price // deal.price,
-                   lowest_30d=deal.lowest_30d and point.price < deal.price)
-
-
-class PriceCheck:
-    """Giá mới nhất của các món đang hiện, soát lại mỗi EVERY giây trong luồng nền (lô 50 món một lượt gọi).
-    AddLiveTag ghi lại điểm giá khoảng mỗi giờ (08/12: các lần ghi dồn ở phút 0–5); soát 15 phút để giá mới lên web
-    trong vòng 15 phút sau khi nguồn có, tốn khoảng 4 lượt gọi một giờ cho 48 món."""
-
-    EVERY = 15 * 60
-    # ChoCode miễn phí 1.000 lượt / tháng: 2 giờ một lượt (12 / ngày) + mỗi lần kho có món mới (Cashbot quét 15 lần /
-    # ngày) ≈ 810 lượt / tháng.
-    LIVE_EVERY = 2 * 3600
-    MIN_GAP = 5 * 60  # món mới mà lượt trước lỗi: chờ ít nhất chừng này rồi mới gọi lại
-
-    def __init__(self, latest: Callable[[list[SiteDeal]], dict[int, PricePoint]] | None,
-                 clock: Callable[[], float] = time.monotonic, background: bool = True, every: float = EVERY):
-        self._latest = latest
-        self._clock = clock
-        self._background = background
-        self._every = every
-        self._lock = threading.Lock()
-        self._points: dict[int, PricePoint] = {}
-        self._asked: frozenset[int] = frozenset()
-        self._checked: float | None = None
-        self._busy = False
-
-    @classmethod
-    def from_keys(cls, addlivetag_key: str, chocode_key: str = "") -> PriceCheck:
-        """ChoCode (giá Shopee hiện tại) nếu có khoá, lỗi thì lịch sử giá AddLiveTag; chỉ có AddLiveTag thì 15 phút."""
-        history = PriceHistoryClient(addlivetag_key) if addlivetag_key else None
-
-        def from_history(deals: list[SiteDeal]) -> dict[int, PricePoint]:
-            if history is None:
-                raise PriceWatchError("no_source")
-            return history.latest([d.item_id for d in deals])
-
-        if not chocode_key:
-            return cls(from_history if history else None)
-        live = ChoCodePrices(chocode_key)
-
-        def from_live(deals: list[SiteDeal]) -> dict[int, PricePoint]:
-            try:
-                return live.latest([(d.shop_id, d.item_id) for d in deals])
-            except PriceWatchError as exc:
-                logger.warning("[Site] ChoCode lỗi (%s), soát bằng AddLiveTag", exc)
-                return from_history(deals)
-
-        return cls(from_live, every=cls.LIVE_EVERY)
-
-    def apply(self, feed: DealFeed) -> DealFeed:
-        """Soát lại nếu đến giờ hay kho có món mới, rồi trả kho theo giá đã soát."""
-        self._want(list(feed.deals))
-        with self._lock:
-            points = dict(self._points)
-        if not points:
-            return feed
-        deals = [d for d in (recheck(d, points.get(d.item_id)) for d in feed.deals) if d]
-        deals.sort(key=lambda d: (-d.drop_percent, d.price))
-        return replace(feed, deals=tuple(deals))
-
-    def _want(self, deals: list[SiteDeal]) -> None:
-        with self._lock:
-            ids = frozenset(d.item_id for d in deals)
-            since = None if self._checked is None else self._clock() - self._checked
-            due = since is None or since >= self._every or (not ids <= self._asked and since >= self.MIN_GAP)
-            if self._latest is None or not ids or self._busy or not due:
-                return
-            self._busy = True
-            self._asked = ids
-        if self._background:
-            threading.Thread(target=self._run, args=(deals,), name="site-price-check", daemon=True).start()
-        else:
-            self._run(deals)
-
-    def _run(self, deals: list[SiteDeal]) -> None:
-        try:
-            points = self._latest(deals)
-        except PriceWatchError as exc:  # lỗi mạng: giữ lần soát trước, giờ sau thử lại
-            logger.warning("[Site] soát giá deal lỗi: %s", exc)
-            points = None
-        except Exception:  # noqa: BLE001 - luồng nền không được làm sập trang
-            logger.exception("[Site] soát giá deal lỗi")
-            points = None
-        with self._lock:
-            if points is not None:
-                self._points = points
-                logger.info("[Site] soát giá %d/%d món", len(points), len(deals))
-            self._checked = self._clock()
-            self._busy = False
-
-
 class DealSource:
-    """Đọc kho deal, giữ kết quả CACHE_SECONDS giây; có `check` thì hiện theo giá đã soát lại."""
+    """Đọc kho deal, giữ kết quả CACHE_SECONDS giây."""
 
     def __init__(self, db_path: str, clock: Callable[[], float] = time.monotonic,
-                 now: Callable[[], datetime] = lambda: datetime.now(timezone.utc), check: PriceCheck | None = None):
+                 now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)):
         self._db_path = db_path
         self._clock = clock
         self._now = now
-        self._check = check
         self._lock = threading.Lock()
         self._cached: tuple[float, DealFeed] | None = None
 
@@ -280,6 +175,5 @@ class DealSource:
         with self._lock:
             moment = self._clock()
             if self._cached is None or moment - self._cached[0] >= CACHE_SECONDS:
-                feed = read_feed(self._db_path, self._now())
-                self._cached = (moment, self._check.apply(feed) if self._check else feed)
+                self._cached = (moment, read_feed(self._db_path, self._now()))
             return self._cached[1]

@@ -1,8 +1,8 @@
-"""Giá Shopee hiện tại của món deal, qua ChoCode (PLAN-205 §13).
+"""Giá Shopee hiện tại của món deal, qua ChoCode (PLAN-205 §13, chuyển vào bot ở PLAN-206).
 
 Lịch sử giá AddLiveTag ghi sai thang ở một số món (08/12: rèm 7545794832 ghi 63.000đ cả 30 ngày, Shopee bán
-149.999đ–245.000đ), nên trang chủ soát giá bằng ChoCode `get_product_info_batch`: một lượt gọi cho cả lô món.
-Gói miễn phí 1.000 lượt / tháng, 10 lượt / phút; gọi lỗi hay hết lượt thì `PriceCheck` quay về AddLiveTag.
+149.999đ–245.000đ), nên lượt quét deal soát giá bằng ChoCode `get_product_info_batch`: một lượt gọi cho cả lô món.
+Gói miễn phí 1.000 lượt / tháng, 10 lượt / phút; gọi lỗi hay hết lượt thì `deals.verify_prices` quay về AddLiveTag.
 
 Giá lấy `price_vnd` (giá đang bán của phân loại hiện trên thẻ Shopee). Không lấy `price` / `price_display`: hai trường
 này đã trừ voucher sàn (08/12: `MAUREFT12NEW100` −100k) mà không phải khách nào cũng dùng được.
