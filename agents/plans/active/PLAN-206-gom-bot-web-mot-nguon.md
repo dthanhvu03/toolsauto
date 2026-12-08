@@ -48,3 +48,21 @@
 - **Cách commit:** chỉ phần của plan này. `service.py`, `deals.py`, `test_cashback_deals.py` đang có thay đổi chưa commit của phiên khác, nên áp cùng chỗ sửa lên bản trong index (`git update-index --cacheinfo`). Mỗi mục chạy test trên worktree sạch ở HEAD.
 - **Test cả bộ bot + store trên HEAD sạch:** 1570 passed, 9 failed. Bản trước PLAN-206 (`ed2d158`) cũng hỏng đúng 9 test đó (ví chủ bot, đối soát, nhắc sale, CSV, 3 test `test_store_bot`): không có lỗi mới.
 - **Restart:** `systemctl restart cashback-bot cashback-zalo store-api` (mục 1–3 và 5 có sửa `cashback_bot`).
+
+## Bổ sung (08/12): soát giá 15 phút, cả ngày đêm; «giá tham khảo» (`1e0f291`)
+- **Chủ bot:**
+  - «phải theo shopee chứ lúc người ta có giá mới rồi mà mình vẫn giá cũ».
+  - Chọn «kết hợp cả 2 … nền tảng api».
+  - «hiển thị giá tham khảo, và đổi theo giá shopee».
+- **`deals.price_check`** chạy từ `tick` mỗi 15 phút ngoài giờ quét, kể cả 21:00–7:00:
+  - AddLiveTag (không tốn lượt) tìm món vừa đổi giá so với lần soát trước.
+  - Có món đổi (cách lượt ChoCode trước ≥ 30 phút), hoặc quá 2 giờ chưa soát ChoCode: soát cả kho bằng ChoCode.
+  - Hạn mức 30 lượt ChoCode / ngày, tính cả lượt quét (`bot_state.deals_price_check`): khoảng 900 lượt / tháng, trong gói miễn phí.
+  - Giá AddLiveTag không ghi đè giá đã soát bằng ChoCode, vì một số món AddLiveTag ghi sai thang. Không có khoá ChoCode thì mới lấy giá AddLiveTag.
+  - Lượt soát giữ cùng khoá `_running` với lượt quét, nên không ghi kho chồng nhau.
+- **Món đã soát** có `checked` và `checked_by`. Giá luôn đổi theo Shopee; món không còn rẻ hơn thường ngày 10% hoặc hết hàng thì bỏ.
+- **Hiển thị:**
+  - Tin deal và 🔥 Deal hôm nay: «Giá tham khảo lúc HH:MM, Shopee có thể đổi khi bạn mở».
+  - Web: thẻ có nhãn «Giá tham khảo HH:MM»; đầu trang «Giá tham khảo · soát HH:MM dd/mm»; dòng lưu ý ghi soát khoảng 15 phút / lần.
+- **Test:** thêm 4 test (gọi ChoCode chỉ khi AddLiveTag thấy đổi, mốc 2 giờ và hạn mức ngày, không có ChoCode, nhãn web). Bản sạch: 120 passed.
+- **Restart:** `systemctl restart cashback-bot cashback-zalo store-api`.
