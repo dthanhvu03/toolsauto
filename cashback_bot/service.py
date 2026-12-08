@@ -15,7 +15,7 @@ from functools import lru_cache
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
-from cashback_bot import admin_tiktok, chat_ai, flash_remind
+from cashback_bot import admin_tiktok, chat_ai, flash_remind, start_links
 from cashback_bot.admin.handlers import tamly
 from cashback_bot.admin_policy import AdminPanel
 from cashback_bot.affiliate import build_an_redir, build_food_redir, new_sub_id
@@ -124,19 +124,15 @@ def start_source(text: str) -> str | None:
     return code if re.fullmatch(r"[a-z0-9_]{1,32}", code) else None
 
 
-_WEB_DEAL = re.compile(r"w_(\d{1,12})_(\d{1,15})")
-_WEB_TIKTOK = re.compile(r"tt_(\d{6,25})")
-
-
 def web_deal_url(text: str) -> str | None:
     """PLAN-205: nút món trên chondogiadung.id.vn mở bot đúng món → link sản phẩm như khi khách tự dán.
     Shopee `?start=w_<shop>_<item>` (Đợt 2); TikTok Shop `?start=tt_<product>` (§9, sản phẩm từ RioHub)."""
     parts = (text or "").split()
     if len(parts) != 2 or _command_name(parts[0]) != "/start":
         return None
-    if found := _WEB_DEAL.fullmatch(parts[1]):
+    if found := start_links.DEAL_RE.fullmatch(parts[1]):
         return f"https://shopee.vn/product/{found.group(1)}/{found.group(2)}"
-    found = _WEB_TIKTOK.fullmatch(parts[1])
+    found = start_links.TIKTOK_RE.fullmatch(parts[1])
     return f"https://shop.tiktok.com/view/product/{found.group(1)}" if found else None
 
 

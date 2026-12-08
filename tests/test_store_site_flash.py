@@ -10,6 +10,8 @@ from urllib.parse import parse_qs, urlsplit
 import requests
 from fastapi.testclient import TestClient
 
+from cashback_bot import flash_remind, start_links
+from cashback_bot.service import start_source, web_deal_url
 from store_bot.api_server import create_app
 from store_bot.config import Settings, load_settings
 from store_bot.db import StoreRepository
@@ -180,3 +182,19 @@ def test_flash_page_ships_slot_as_json_and_renders_first_page_only():
     items = build_feed([_row(1, LIVE, percent=84.46), _row(2, LIVE, percent=102.6)], NOW).slots[0].items
     assert {i.item_id: i.percent for i in items} == {1: 84, 2: 0}
     assert "9.000đ" not in page
+
+
+def test_start_links_round_trip_between_web_and_bot():
+    """PLAN-206 mục 2: mã web ghép (cả mẫu cho JS) thì bot đọc ra đúng món."""
+    bot = "https://t.me/zt_shopee_bot"
+    code = lambda link: link.split("?start=", 1)[1]
+    assert web_deal_url(f"/start {code(start_links.deal(bot, 274361717, 7545794832))}") == \
+        "https://shopee.vn/product/274361717/7545794832"
+    assert web_deal_url(f"/start {code(start_links.tiktok(bot, 1729384756102938))}") == \
+        "https://shop.tiktok.com/view/product/1729384756102938"
+    remind = code(start_links.remind(bot, 1796706000, 9, 23760124356))
+    assert flash_remind.parse_start(f"/start {remind}") is not None
+    js = start_links.templates(bot)["remind"].replace("{start}", "1796706000").replace("{shop}", "9") \
+        .replace("{item}", "23760124356")
+    assert code(js) == remind and start_source(f"/start {remind}") == "web" == start_source("/start web")
+    assert start_links.deal("", 1, 2) == "" and start_links.templates("") == {}

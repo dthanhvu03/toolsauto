@@ -9,6 +9,7 @@ from datetime import datetime
 from html import escape
 from pathlib import Path
 
+from cashback_bot import start_links
 from cashback_bot.pricing import PolicyResolution
 from store_bot.config import Settings, telegram_url
 from store_bot.site.cashback import cash_vnd
@@ -100,7 +101,7 @@ PAGES = (("/", "deal", "tag", "Shopee", "Deal Shopee"), ("/flash-sale", "flash",
 def _shell(settings: Settings, active: str) -> dict[str, str]:
     """Phần khung dùng chung: bộ biểu tượng, thanh trên (menu máy tính) và thanh tab dưới (điện thoại)."""
     cashbot = telegram_url(settings.cashbot_username)
-    bot = escape(f"{cashbot}?start=web") if cashbot else ""
+    bot = escape(start_links.web(cashbot))
     current = lambda key: ' aria-current="page"' if key == active else ""
     nav = "".join(f'<a href="{path}"{current(key)}>{label}</a>' for path, key, _, _, label in PAGES)
     nav += (f'<a href="{bot}" target="_blank" rel="noopener">Hoàn tiền</a>' if bot else "") + '<a href="/ai-store">AI Store</a>'
@@ -131,7 +132,7 @@ def _img(src: str, alt: str, eager: bool) -> str:
 def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False) -> str:
     """Thẻ một món. Nút chính mở Cashbot đúng món (`?start=w_<shop>_<item>`), nút phụ mua thẳng (affiliate)."""
     rating = f"{deal.rating:.1f}".replace(".", ",")
-    bot_url = f"{cashbot}?start=w_{deal.shop_id}_{deal.item_id}" if cashbot else deal.buy_url
+    bot_url = start_links.deal(cashbot, deal.shop_id, deal.item_id) or deal.buy_url
     name = escape(deal.name)
     picture = _img(deal.thumb, name, eager) if deal.image else ""
     low = '<span class="low">Thấp nhất 30 ngày</span>' if deal.lowest_30d else ""
@@ -224,7 +225,7 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
     """Trang chủ săn deal (PLAN-205). `cat` lạ coi như Tất cả."""
     chosen = cat if cat in CATEGORIES else ""
     cashbot = telegram_url(settings.cashbot_username)
-    cashbot_web = f"{cashbot}?start=web" if cashbot else ""
+    cashbot_web = start_links.web(cashbot)
     cards = "".join(_card(d, cashbot, bool(chosen) and d.cat != chosen, n < EAGER) for n, d in enumerate(feed.deals))
     visible = sum(1 for d in feed.deals if not chosen or d.cat == chosen)
     updated = (f"Cập nhật {feed.updated.astimezone(ICT):%H:%M %d/%m}" if feed.updated
@@ -259,12 +260,12 @@ def _flash_card(item: FlashItem, settings: Settings, cashbot: str, remind: bool 
     """`pct`: % hoàn trên giá trị đơn (PLAN-205 §11), 0 = chưa biết."""
     name = escape(item.name)
     buy = escape(buy_link(item, settings.affiliate_id))
-    bot = escape(f"{cashbot}?start=w_{item.shop_id}_{item.item_id}") if cashbot else ""
+    bot = escape(start_links.deal(cashbot, item.shop_id, item.item_id))
     picture = _img(item.thumb, name, eager) if item.image else ""
     if remind and cashbot:
         # Khung sắp mở: nút chính hẹn bot Cashbot nhắc trước giờ mở (`?start=f_<giờ>_<shop>_<item>`, PLAN-205 Đợt 4);
         # mua trước giờ là mua giá thường nên nút mở Shopee chỉ là «Xem trước».
-        alarm = escape(f"{cashbot}?start=f_{item.start}_{item.shop_id}_{item.item_id}")
+        alarm = escape(start_links.remind(cashbot, item.start, item.shop_id, item.item_id))
         actions = (f'<a class="btn cash" href="{alarm}" target="_blank" rel="noopener">🔔 Nhắc tôi</a>'
                    f'<a class="btn buy" href="{buy}" target="_blank" rel="nofollow sponsored noopener">Xem trước</a>')
     elif bot:
@@ -292,7 +293,7 @@ def _flash_data(items: tuple[FlashItem, ...], settings: Settings, cashbot: str, 
     # Không gửi giá / % / SL: từ 08/12 nguồn trả số xáo cho máy chủ mình, chủ bot quyết ẩn (PLAN-205 §10).
     rows = [[i.item_id, i.shop_id, i.name, i.thumb if i.image else "", i.start, buy_link(i, settings.affiliate_id),
              pcts.get(i.item_id, 0)] for i in items]
-    data = {"bot": cashbot, "remind": remind, "items": rows}
+    data = {"links": start_links.templates(cashbot), "remind": remind, "items": rows}
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
@@ -343,14 +344,14 @@ def flash_html(settings: Settings, feed: FlashFeed, slot: str | None = None, now
         DATA=_flash_data(items, settings, cashbot, remind, pcts),
         NOTHING_HIDDEN=" hidden" if items else "",
         EMPTY_TITLE="Chưa có món Flash Sale" if not feed.slots else "Khung này chưa có món",
-        CASHBOT_URL=escape(f"{cashbot}?start=web" if cashbot else ""),
+        CASHBOT_URL=escape(start_links.web(cashbot)),
     )
 
 
 def _tiktok_card(item: TikTokItem, cashbot: str, hidden: bool, eager: bool, cash: int = 0) -> str:
     """Thẻ TikTok: một nút mở Cashbot đúng món (`?start=tt_<id>`), bot gửi link riêng có hoàn tiền."""
     name = escape(item.name)
-    bot = escape(f"{cashbot}?start=tt_{item.product_id}") if cashbot else ""
+    bot = escape(start_links.tiktok(cashbot, item.product_id))
     price = (f"<strong>{_vnd(item.price)}</strong>" if item.ceiling <= item.price
              else f"<strong><small>từ </small>{_vnd(item.price)}</strong>")
     score = f"{item.score:.1f}".replace(".", ",")
@@ -391,5 +392,5 @@ def tiktok_html(settings: Settings, feed: TikTokFeed, cat: str | None = None,
         CHIPS=_chip_row([i.cat for i in feed.items], chosen, "/tiktok"),
         CARDS=cards,
         NOTHING_HIDDEN="" if visible == 0 else " hidden",
-        CASHBOT_URL=escape(f"{cashbot}?start=web" if cashbot else ""),
+        CASHBOT_URL=escape(start_links.web(cashbot)),
     )

@@ -14,10 +14,10 @@ from __future__ import annotations
 
 import html
 import json
-import re
 import threading
 from datetime import datetime, timedelta, timezone
 
+from cashback_bot import start_links
 from cashback_bot.db import TrackingRepository, enqueue_event
 from cashback_bot.messages import BotReply, buyer_name
 from cashback_bot.sale_calendar import ICT
@@ -30,7 +30,7 @@ LEAD = timedelta(minutes=5)
 GRACE = timedelta(minutes=10)
 AHEAD = timedelta(hours=48)
 MAX_PENDING = 10
-START = re.compile(r"f_(\d{10})_(\d{1,12})_(\d{1,15})")
+START = start_links.REMIND_RE  # PLAN-206: quy ước mã ở cashback_bot.start_links
 _lock = threading.Lock()
 
 

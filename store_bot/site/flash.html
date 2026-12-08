@@ -61,7 +61,9 @@ __TABBAR__
 <script>
 (function(){
 // Thẻ dựng từ JSON: DOM chỉ giữ các thẻ đang hiện; 40 thẻ đầu server dựng sẵn để hiện ngay.
-const PAGE=40,D=JSON.parse(document.getElementById('flash-data').textContent),bot=D.bot,remind=D.remind;
+const PAGE=40,D=JSON.parse(document.getElementById('flash-data').textContent),L=D.links,remind=D.remind;
+// Mẫu link mở bot do server gửi (cashback_bot/start_links.py): JS chỉ điền số, không tự ghép mã.
+const link=(t,it)=>t.replace('{start}',it.start).replace('{shop}',it.shop).replace('{item}',it.id);
 const grid=document.getElementById('deals'),q=document.getElementById('q'),sort=document.getElementById('sort'),more=document.getElementById('more'),nothing=document.getElementById('nothing'),toast=document.getElementById('toast');
 const filters=[...document.querySelectorAll('.filter')],on=new Set();let limit=PAGE,favs,list,qTimer;
 try{favs=new Set(JSON.parse(localStorage.getItem('flash-favs')||'[]'))}catch(e){favs=new Set()}
@@ -71,8 +73,8 @@ const items=D.items.map(r=>({id:String(r[0]),shop:r[1],name:r[2],img:r[3],start:
 function card(it){const n=esc(it.name),buy=esc(it.buy),f=favs.has(it.id);
   const pic=it.img?'<img src="'+esc(it.img)+'" alt="'+n+'" loading="lazy" decoding="async" width="300" height="300" referrerpolicy="no-referrer" onerror="this.remove()">':'';
   let actions;
-  if(remind&&bot)actions='<a class="btn cash" href="'+esc(bot+'?start=f_'+it.start+'_'+it.shop+'_'+it.id)+'" target="_blank" rel="noopener">🔔 Nhắc tôi</a><a class="btn buy" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Xem trước</a>';
-  else if(bot)actions='<a class="btn cash" href="'+esc(bot+'?start=w_'+it.shop+'_'+it.id)+'" target="_blank" rel="noopener">Mua có hoàn'+(it.pct?' ~'+it.pct+'%':'')+'</a><a class="btn buy" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Mua ngay</a>';
+  if(remind&&L.remind)actions='<a class="btn cash" href="'+esc(link(L.remind,it))+'" target="_blank" rel="noopener">🔔 Nhắc tôi</a><a class="btn buy" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Xem trước</a>';
+  else if(L.deal)actions='<a class="btn cash" href="'+esc(link(L.deal,it))+'" target="_blank" rel="noopener">Mua có hoàn'+(it.pct?' ~'+it.pct+'%':'')+'</a><a class="btn buy" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Mua ngay</a>';
   else actions='<a class="btn cash" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Mua ngay</a>';
   return '<article class="deal" data-id="'+it.id+'"><div class="pic"><span class="ph">⚡</span><a class="pic-link" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener" tabindex="-1" aria-hidden="true">'+pic+'</a>'+(it.pct?'<span class="drop back">Hoàn ~'+it.pct+'%</span>':'')
    +'<button class="fav" type="button" aria-label="Lưu vào Yêu thích" aria-pressed="'+f+'">♥</button></div><div class="body"><h3 title="'+n+'">'+n+'</h3>'
