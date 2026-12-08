@@ -1,3 +1,9 @@
+## Session 2026-12-08 (11) — Soát giá deal trang chủ bằng giá Shopee qua ChoCode (PLAN-205 §13)
+- Chủ bot báo rèm vẫn sai giá. Lịch sử giá AddLiveTag sai thang ở nhiều món; so 48 món với ChoCode thì 21 món lệch.
+- Web giờ soát bằng ChoCode `get_product_info_batch` (giá `price_vnd`, không trừ voucher): mỗi 2 giờ và khi có món mới, khoảng 810 lượt / tháng. Lỗi thì quay về AddLiveTag.
+- Thử trên dữ liệu thật: giữ nguyên 22, đổi giá 7, ẩn 19. Test 178 passed (3 lỗi cũ).
+- Next: chủ bot chạy `systemctl restart store-api cashback-bot cashback-zalo`. Tin 🔥 Deal của Cashbot vẫn dùng giá AddLiveTag (chưa sửa).
+
 ## Session 2026-12-08 (10) — Soát lại giá deal trang chủ + thử ChoCode (PLAN-205 §12)
 - Trang chủ: 10/48 món hiện giá cũ vì shop đã kéo giá lên lại. Web giờ soát giá mới nhất mỗi 15 phút (AddLiveTag lịch sử giá), ẩn món không còn rẻ, cập nhật món giảm thêm.
 - ChoCode, 5 lượt thử: khung Flash được; món Flash bị Shopee chặn (429/418) cả 3 lần; giá món lẻ được và khớp AddLiveTag.

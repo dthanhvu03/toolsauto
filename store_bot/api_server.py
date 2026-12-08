@@ -500,7 +500,8 @@ def main() -> None:
     client = FatCatClient(settings.fatcat_api_url, settings.fatcat_api_key) if settings.fatcat_api_key else None
     app = create_app(settings, repo, TelegramApi(settings.bot_token),
                      Fulfiller(repo, client, settings.fatcat_discount_bps), flash=FlashSource(),
-                     deals=DealSource(settings.deals_db_path, check=PriceCheck.from_key(settings.addlivetag_api_key)),
+                     deals=DealSource(settings.deals_db_path,
+                                      check=PriceCheck.from_keys(settings.addlivetag_api_key, settings.chocode_api_key)),
                      tiktok=TikTokSource(RioHubSearch(settings.riohub_api_key, settings.riohub_creator)
                                          if settings.riohub_api_key and settings.riohub_creator else None),
                      flash_cash=FlashCommission(product_data_quote(settings.addlivetag_api_key, PRODUCT_DATA_URL,

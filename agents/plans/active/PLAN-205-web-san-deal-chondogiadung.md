@@ -272,3 +272,25 @@ Nhãn 10 danh mục: chép vào `store_bot/site/deals.py`. Lý do: import `cashb
     - `price` / `price_display` = giá sau voucher sàn `MAUREFT12NEW100` −100k (229.648đ). Voucher này có thể chỉ dành cho khách mới, nên nếu dùng thì hiện `price_vnd`.
   - Kết luận: giá món lẻ dùng được. Món Flash chưa lấy được, chưa đủ cơ sở để mua gói.
 - **Test:** `tests/test_store_site_deals.py` thêm 2 test. Site: 36 passed.
+
+## 13. Soát giá deal bằng giá Shopee qua ChoCode (08/12): chủ bot gửi ảnh rèm «vẫn sai giá»
+- **Món rèm 7545794832:**
+  - Web: 22.000đ, «thường» 63.000đ.
+  - AddLiveTag Flash: 154.350đ, giá gốc 245.000đ.
+  - ChoCode (giá Shopee): đang bán 149.999đ, khoảng 49.999–245.000đ (đáy đã trừ voucher sàn).
+  - Lịch sử giá AddLiveTag ghi 63.000đ suốt 30 ngày, hôm nay 22.000đ: sai thang. Soát bằng chính nguồn này (§12) không bắt được loại lỗi này.
+- **So cả 48 món với ChoCode (1 lượt gọi lô): 21 món lệch.**
+  - Nhóm 1, shop kéo giá lên: Đệm, Downy, Áo BYJANE…
+  - Nhóm 2, AddLiveTag sai thang: rèm, rèm dán tường 33k → 99k, Reedle Shot 62,7k → 275,9k, quả tạ YAKO 40,9k → 96,5k, Vitamin B5 124k → 200,5k.
+- **Sửa** (`store_bot/site/chocode.py` mới, `PriceCheck.from_keys`):
+  - Có `CHOCODE_API_KEY` thì soát bằng `get_product_info_batch`, lô 50 món một lượt.
+  - Giá lấy `price_vnd`. Không lấy `price`, vì trường đó đã trừ voucher sàn −100k.
+  - Hết hàng (`is_sold_out` hay `stock` 0) thì ẩn. Áp cùng luật như §12: còn rẻ hơn thường ngày 10% thì hiện giá mới, không thì ẩn.
+  - Lịch gọi: mỗi 2 giờ, và gọi ngay khi kho có món mới (cách lượt trước ít nhất 5 phút). Ước khoảng 810 lượt / tháng, vừa gói miễn phí 1.000.
+  - ChoCode lỗi, hết lượt hay bị Shopee chặn: soát bằng AddLiveTag. Không có khoá ChoCode: AddLiveTag mỗi 15 phút như §12.
+- **Thử trên dữ liệu thật** (offline, dùng phản hồi lượt gọi trên):
+  - 48 món: giữ nguyên 22, đổi giá 7, ẩn 19.
+  - Ví dụ đổi giá: Hatomugi 115k → 75k (-49%).
+  - Ẩn: rèm, Reedle Shot, YAKO…
+- **ChoCode đã gọi 7 lượt trong ngày 08/12.**
+- **Test:** `tests/test_store_site_deals.py` thêm 4 test (đọc giá không voucher, lỗi 429, quay về AddLiveTag, gọi lại khi có món mới). Site và store: 178 passed. 3 lỗi `test_store_bot` là lỗi cũ.

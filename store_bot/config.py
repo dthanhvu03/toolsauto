@@ -79,6 +79,8 @@ class Settings:
     affiliate_id: str = ""
     # PLAN-205 §9: trang /tiktok tìm sản phẩm qua RioHub (cùng khoá Cashbot). Trống thì trang chỉ đọc tệp đệm.
     riohub_api_key: str = ""
+    # PLAN-205 §13: giá Shopee hiện tại cho deal trang chủ (ChoCode get_product_info_batch).
+    chocode_api_key: str = ""
     riohub_creator: str = ""
     # PLAN-205 §11: % hoàn trên thẻ Flash tra hoa hồng qua AddLiveTag product-data (cùng khoá / tuổi dữ liệu Cashbot).
     addlivetag_api_key: str = ""
@@ -205,6 +207,7 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         site_name=(env.get("STORE_SITE_NAME") or "Chợ Đồ Gia Dụng").strip(),
         affiliate_id=(env.get("STORE_AFFILIATE_ID") or env.get("SHOPEE_AFFILIATE_ID") or "").strip(),
         riohub_api_key=(env.get("RIOHUB_API_KEY") or "").strip(),
+        chocode_api_key=(env.get("CHOCODE_API_KEY") or "").strip(),
         riohub_creator=(env.get("RIOHUB_CREATOR_USERNAME") or "").strip(),
         addlivetag_api_key=(env.get("ADDLIVETAG_API_KEY") or "").strip(),
         product_max_age_hours=_bounded_int(env, "PRODUCT_MAX_AGE_HOURS", 24, 1, 24 * 30),

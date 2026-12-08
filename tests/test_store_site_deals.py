@@ -5,6 +5,9 @@ from __future__ import annotations
 import json
 import sqlite3
 from datetime import datetime, timedelta, timezone
+from unittest import mock
+
+import pytest
 
 from fastapi.testclient import TestClient
 
@@ -14,7 +17,8 @@ from store_bot.api_server import create_app
 from store_bot.config import Settings
 from store_bot.db import StoreRepository
 from store_bot.site import deals_html
-from store_bot.site.deals import CATEGORIES, DealSource, PriceCheck, read_feed
+from store_bot.site.chocode import ChoCodePrices, parse
+from store_bot.site.deals import CATEGORIES, DealFeed, DealSource, PriceCheck, _deal, read_feed
 
 NOW = datetime(2026, 12, 8, 5, 0, tzinfo=timezone.utc)
 HOST = {"Host": "chondogiadung.id.vn"}
@@ -165,8 +169,8 @@ def test_price_check_drops_risen_and_updates_fallen(tmp_path):
     pool = {str(i): _raw(i, price=50_000, usual=80_000, cashback=4_000) for i in (1, 2, 3, 4)}
     calls = []
 
-    def latest(ids):
-        calls.append(sorted(ids))
+    def latest(deals):
+        calls.append(sorted(d.item_id for d in deals))
         return {1: PricePoint(75_000, False, None),   # lên lại, không còn rẻ hơn 10%: ẩn
                 2: PricePoint(40_000, False, None),   # giảm thêm: giá mới
                 3: PricePoint(50_000, True, False)}   # hết suất: ẩn; món 4 chưa có giá: giữ
@@ -181,10 +185,64 @@ def test_price_check_drops_risen_and_updates_fallen(tmp_path):
 
 
 def test_price_check_failure_keeps_feed(tmp_path):
-    def broken(ids):
+    def broken(deals):
         raise PriceWatchError("http_500")
 
     pool = {"1": _raw(1)}
     feed = DealSource(_db(tmp_path, pool), now=lambda: NOW,
                       check=PriceCheck(broken, background=False)).feed()
     assert [d.item_id for d in feed.deals] == [1]
+
+
+# Dòng thật ChoCode 08/12 (rút gọn): rèm 7545794832, AddLiveTag ghi 22.000đ còn Shopee bán 149.999đ.
+CURTAIN = {"item_id": 7545794832, "shop_id": 274361717, "stock": 98719, "price": 4999900000, "price_vnd": 149999,
+           "price_after_voucher": 49999, "is_sold_out": False,
+           "item_card_display_price": {"price": 4999900000, "strikethrough_price": 24500000000,
+                                       "applied_product_promo_price": 14999900000}}
+
+
+def test_chocode_reads_selling_price_not_voucher_price():
+    assert parse(CURTAIN) == (7545794832, PricePoint(149_999, False, True))
+    assert parse({**CURTAIN, "price_vnd": None}) == (7545794832, PricePoint(149_999, False, True))
+    assert parse({**CURTAIN, "is_sold_out": True})[1].in_stock is False
+    assert parse({"item_id": "x"}) is None and parse("x") is None
+
+
+def test_chocode_errors_raise_and_list_payload_parses():
+    ok = mock.Mock(status_code=200, json=lambda: [CURTAIN])
+    throttled = mock.Mock(status_code=429, json=lambda: {"detail": {"error": 90309999, "throttled": True}})
+    with mock.patch("store_bot.site.chocode.requests.post", return_value=ok) as post:
+        assert ChoCodePrices("k").latest([(274361717, 7545794832)]) == {7545794832: PricePoint(149_999, False, True)}
+        assert post.call_args.kwargs["json"] == {"items": [[274361717, 7545794832]]}
+    with mock.patch("store_bot.site.chocode.requests.post", return_value=throttled):
+        with pytest.raises(PriceWatchError):
+            ChoCodePrices("k").latest([(1, 2)])
+
+
+def test_chocode_failure_falls_back_to_addlivetag(tmp_path):
+    db = _db(tmp_path, {"7545794832": _raw(7545794832, price=22_000, usual=63_000)})
+    with mock.patch("store_bot.site.chocode.ChoCodePrices.latest", side_effect=PriceWatchError("chocode_http_429")), \
+            mock.patch("store_bot.site.deals.PriceHistoryClient.latest",
+                       return_value={7545794832: PricePoint(22_000, False, None)}) as history:
+        check = PriceCheck.from_keys("alt", "cc")
+        check._background = False
+        feed = DealSource(db, now=lambda: NOW, check=check).feed()
+    assert history.called and [d.price for d in feed.deals] == [22_000]
+    with mock.patch("store_bot.site.chocode.ChoCodePrices.latest",
+                    return_value={7545794832: PricePoint(149_999, False, True)}):
+        check = PriceCheck.from_keys("alt", "cc")
+        check._background = False
+        assert DealSource(db, now=lambda: NOW, check=check).feed().deals == ()
+
+
+def test_price_check_runs_again_when_new_deals_arrive():
+    calls = []
+    clock = iter([0, 99, 400, 401, 500])
+    check = PriceCheck(lambda deals: calls.append(len(deals)) or {}, clock=lambda: next(clock), background=False,
+                       every=7200)
+    first, second = (DealFeed(tuple(_deal(_raw(i)) for i in ids), NOW) for ids in ((1, 2), (1, 2, 3)))
+    check.apply(first)    # lần đầu: soát
+    check.apply(second)   # món mới nhưng mới 99 giây: chờ MIN_GAP
+    check.apply(second)   # 400 giây: soát món mới
+    check.apply(second)   # đã soát, chưa tới 2 giờ: thôi
+    assert calls == [2, 3]
