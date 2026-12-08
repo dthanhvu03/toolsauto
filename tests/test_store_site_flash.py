@@ -56,7 +56,7 @@ def test_feed_drops_finished_slots_dedupes_and_sorts():
 
 
 def test_source_loads_once_then_refreshes_and_keeps_old_on_error():
-    calls, ticks = [], iter([0.0, 10.0, REFRESH + 1, REFRESH + 1])  # nạp · kiểm · kiểm (cũ) · nạp lại
+    calls, moment = [], [0.0]
 
     def fetch():
         calls.append(1)
@@ -64,9 +64,11 @@ def test_source_loads_once_then_refreshes_and_keeps_old_on_error():
             raise requests.ConnectionError("down")
         return ROWS
 
-    source = FlashSource(fetch, clock=lambda: next(ticks), now=lambda: NOW, background=False)
+    source = FlashSource(fetch, clock=lambda: moment[0], now=lambda: NOW, background=False)
     assert len(source.feed().slots) == 2
+    moment[0] = 10.0
     assert len(source.feed().slots) == 2 and len(calls) == 1
+    moment[0] = REFRESH + 1
     assert len(source.feed().slots) == 2 and len(calls) == 2, "lỗi khi tải lại: giữ dữ liệu cũ"
 
 
@@ -133,3 +135,27 @@ def test_remind_button_only_for_upcoming_slot():
     assert f'href="https://t.me/zt_shopee_bot?start=f_{SOON}_77_4"' in soon and ">🔔 Nhắc tôi<" in soon
     live = flash_html(_settings(), feed, slot=str(LIVE), now=NOW)
     assert "start=f_" not in live and ">🔔 Nhắc tôi<" not in live
+
+
+def test_page_cache_rate_limit_and_headers(tmp_path):
+    from store_bot.site.guard import PageCache, RateLimiter
+    builds = []
+    source = FlashSource(lambda: builds.append(1) or ROWS, now=lambda: NOW, background=False)
+    repo = StoreRepository(str(tmp_path / "store.sqlite"))
+    repo.migrate()
+    app = create_app(_settings(), repo, telegram=None, flash=source, limiter=RateLimiter(limit=3))
+    client = TestClient(app)
+    first = client.get("/flash-sale?slot=9999999999", headers={**HOST, "CF-Connecting-IP": "1.1.1.1"})
+    assert first.status_code == 200 and first.headers["x-frame-options"] == "DENY"
+    assert "frame-ancestors 'none'" in first.headers["content-security-policy"]
+    assert client.get("/flash-sale?slot=abc", headers={**HOST, "CF-Connecting-IP": "1.1.1.1"}).text == first.text
+    assert client.get("/", headers={**HOST, "CF-Connecting-IP": "1.1.1.1"}).status_code == 200
+    blocked = client.get("/", headers={**HOST, "CF-Connecting-IP": "1.1.1.1"})
+    assert blocked.status_code == 429 and blocked.headers["retry-after"] == "60"
+    assert client.get("/", headers={**HOST, "CF-Connecting-IP": "2.2.2.2"}).status_code == 200, "IP khác không bị chặn"
+    assert client.get("/api/products", headers={"X-API-Key": "x"}).status_code == 401, "cửa API không qua bộ chặn trang"
+    cache = PageCache(ttl=60, size=2, clock=lambda: 0.0)
+    calls = []
+    for key in ("a", "a", "b", "c", "a"):
+        cache.get(key, lambda: calls.append(key) or key)
+    assert calls == ["a", "b", "c", "a"], "khoá trùng dùng lại bản dựng, cache có trần kích thước"

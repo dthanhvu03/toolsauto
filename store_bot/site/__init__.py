@@ -169,7 +169,7 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
     return _page(
         "deals.html",
         BASE_CSS=_css(),
-        FLASH_BANNER=_flash_banner(flash, now or datetime.now(ICT)),
+        FLASH_BANNER=_flash_banner(flash, now or (flash.loaded if flash else None) or datetime.now(ICT)),
         SITE_NAME=escape(settings.site_name),
         DESCRIPTION=escape(description),
         CANONICAL=escape(canonical),
@@ -220,8 +220,9 @@ def _slot_chip(slot: FlashSlot, chosen: FlashSlot, now: datetime) -> str:
 
 
 def flash_html(settings: Settings, feed: FlashFeed, slot: str | None = None, now: datetime | None = None) -> str:
-    """Trang Flash Sale (PLAN-205 Đợt 3). `slot` = epoch giây của khung; lạ thì lấy khung đang diễn ra / sắp tới."""
-    moment = now or datetime.now(ICT)
+    """Trang Flash Sale (PLAN-205 Đợt 3). `slot` = epoch giây của khung; lạ thì lấy khung đang diễn ra / sắp tới.
+    Mốc giờ mặc định là lúc gom dữ liệu (`feed.loaded`), cùng mốc đã dùng để bỏ khung đã qua."""
+    moment = now or feed.loaded or datetime.now(ICT)
     chosen = next((s for s in feed.slots if str(s.start) == (slot or "")), None) or _focus_slot(feed, moment)
     cashbot = telegram_url(settings.cashbot_username)
     items = chosen.items if chosen else ()

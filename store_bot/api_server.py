@@ -31,9 +31,10 @@ from store_bot.config import ConfigError, Settings, default_dotenv, load_setting
 from store_bot.db import ApiKey, Order, StoreError, StoreRepository, unit_price
 from store_bot.fulfill import Fulfiller
 from store_bot.site import deals_html, flash_html, guide_html, landing_html
-from store_bot.site.deals import DealSource
+from store_bot.site.deals import CATEGORIES, DealSource
 from store_bot.site.flash import EMPTY as FLASH_EMPTY
 from store_bot.site.flash import FlashSource
+from store_bot.site.guard import SECURITY_HEADERS, PageCache, RateLimiter, client_ip
 from store_bot.telegram_api import TelegramApi
 from store_bot.upstream import FatCatClient
 
@@ -183,7 +184,8 @@ def _request_host(request: Request) -> str:
 
 def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
                fulfiller: Fulfiller | None = None, executor: Executor | None = None,
-               deals: DealSource | None = None, flash: FlashSource | None = None) -> FastAPI:
+               deals: DealSource | None = None, flash: FlashSource | None = None,
+               pages: PageCache | None = None, limiter: RateLimiter | None = None) -> FastAPI:
     # Không mở /docs và /openapi.json: hai trang đó liệt kê cả đường nạp tiền.
     app = FastAPI(title=f"{settings.shop_name} API", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -191,25 +193,46 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
     # Nguồn Flash Sale chỉ tạo ở main(): app dựng trong test không gọi mạng.
     flash_source = flash
 
+    page_cache = pages or PageCache()
+    site_limiter = limiter or RateLimiter()
+
+    def _site_page(page: str, status: int = 200, cache: bool = True) -> HTMLResponse:
+        headers = {**SECURITY_HEADERS, **({"Cache-Control": "public, max-age=60"} if cache else {})}
+        return HTMLResponse(page, status_code=status, headers=headers)
+
     @app.middleware("http")
     async def _public_site(request: Request, call_next):
         if _request_host(request) not in settings.site_hosts:
             return await call_next(request)
-        if request.url.path == "/":
-            feed = await run_in_threadpool(deal_source.feed)
-            flash_feed = await run_in_threadpool(flash_source.feed, False) if flash_source else None
-            page = deals_html(settings, feed, request.query_params.get("cat"), flash_feed)
-            return HTMLResponse(page, headers={"Cache-Control": "public, max-age=60"})
-        if request.url.path == "/flash-sale":
+        ip = client_ip(request.headers, request.client.host if request.client else None)
+        if not site_limiter.allow(ip):
+            response = _site_page("Bạn mở trang nhanh quá, thử lại sau 1 phút nha.", 429, cache=False)
+            response.headers["Retry-After"] = "60"
+            return response
+        path = request.url.path
+        if path == "/":
+            # Tham số chuẩn hoá trước khi làm khoá cache: giá trị lạ không tạo thêm bản dựng (chống làm đầy cache).
+            cat = request.query_params.get("cat")
+            cat = cat if cat in CATEGORIES else ""
+
+            def build_home() -> str:
+                flash_feed = flash_source.feed(False) if flash_source else None
+                return deals_html(settings, deal_source.feed(), cat, flash_feed)
+
+            return _site_page(await run_in_threadpool(page_cache.get, f"/?cat={cat}", build_home))
+        if path == "/flash-sale":
             flash_feed = await run_in_threadpool(flash_source.feed) if flash_source else FLASH_EMPTY
-            page = flash_html(settings, flash_feed, request.query_params.get("slot"))
-            return HTMLResponse(page, headers={"Cache-Control": "public, max-age=60"})
-        if request.url.path == "/ai-store":
-            return HTMLResponse(landing_html(settings))
-        if request.url.path == "/huong-dan":
+            slot = request.query_params.get("slot") or ""
+            slot = slot if slot in {str(s.start) for s in flash_feed.slots} else ""
+            page = await run_in_threadpool(page_cache.get, f"/flash-sale?slot={slot}",
+                                           lambda: flash_html(settings, flash_feed, slot or None))
+            return _site_page(page)
+        if path == "/ai-store":
+            return _site_page(landing_html(settings), cache=False)
+        if path == "/huong-dan":
             guide = (settings.api_public_url or "").rstrip("/") + "/huong-dan"
             return RedirectResponse(guide, status_code=302)
-        return HTMLResponse("Không có trang này.", status_code=404)
+        return _site_page("Không có trang này.", 404, cache=False)
 
     notifier = StoreBot(settings, repo, telegram, bot_username="", fulfiller=fulfiller, executor=executor)
     # Việc chạy sau khi đã trả lời SePay (gửi Telegram, tự mua): SePay chỉ chờ 30 giây, mỗi tin Telegram ~0,2–0,7s.

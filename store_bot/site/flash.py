@@ -30,6 +30,7 @@ SUB_ID = "WEBFLASH"
 REFRESH = 20 * 60
 TIMEOUT = 40
 MAX_PER_SLOT = 400
+BUILD_TTL = 60
 CHEAP = 29_000
 _IMAGE_HOSTS = (".susercontent.com", ".shopee.vn")
 
@@ -151,6 +152,7 @@ class FlashSource:
         self._rows: list | None = None
         self._loaded_at: float | None = None
         self._loading = False
+        self._built: tuple[list, float, FlashFeed] | None = None
 
     def _load(self) -> None:
         try:
@@ -178,5 +180,11 @@ class FlashSource:
             else:
                 threading.Thread(target=self._load, name="flash-sale", daemon=True).start()
         with self._lock:
-            rows = self._rows
-        return build_feed(rows, self._now()) if rows else EMPTY
+            rows, built = self._rows, self._built
+            moment = self._clock()
+            if not rows:
+                return EMPTY
+            # Gom 6.000 món tốn ~0,1 s: giữ kết quả BUILD_TTL giây, dữ liệu mới thì gom lại (chống gọi dồn).
+            if built is None or built[0] is not rows or moment - built[1] >= BUILD_TTL:
+                built = self._built = (rows, moment, build_feed(rows, self._now()))
+            return built[2]
