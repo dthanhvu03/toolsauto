@@ -72,3 +72,14 @@
   - AddLiveTag vẫn đọc mỗi lượt (không tốn lượt), làm nguồn dự phòng khi ChoCode lỗi hay hết hạn mức.
   - Giá trên kho lệch Shopee tối đa khoảng 15 phút.
   - Chưa rõ 10.000 lượt là theo tháng hay dùng một lần. Nếu dùng một lần thì đủ khoảng 3 tháng.
+- **Flash 10 phút + giờ cập nhật + tự tải lại tab cũ (`6a04966`):** chủ bot đồng ý 2 đề xuất sau ảnh trang AddLiveTag «Đã tải dữ liệu mới nhất».
+- **Thêm deal (`a629c12`), chủ bot «sao deal ít vậy» → chọn A + B:**
+  - Mỗi danh mục giữ 10 món / lượt quét (trước 5).
+  - Bỏ điều kiện «thấp nhất 30 ngày», chỉ cần rẻ hơn thường ngày từ 10%. «Thấp nhất 30 ngày» chỉ còn là nhãn.
+  - Sửa chữ web / tin bot không còn hứa «thấp nhất 30 ngày».
+  - Trước khi đổi: 29 món đang hiện (2–5 / danh mục).
+- **Sự cố 08/12 khoảng 16:00: `/flash-sale` lỗi 500.**
+  - Mẫu `flash.html` đọc từ đĩa mỗi lượt đã có `__UPDATED__`, nhưng mã Python store-api (chạy từ 15:27) chưa điền.
+  - Gỡ ngay: bỏ tạm `__UPDATED__` khỏi `flash.html` ở thư mục làm việc (không commit), cả 3 trang 200 trở lại.
+  - Sửa gốc `0ad98c4`: chỗ trống chưa điền thì để rỗng và ghi log, không trả 500.
+  - Sau khi chủ bot restart store-api: `git checkout -- store_bot/site/flash.html` để lấy lại giờ cập nhật.

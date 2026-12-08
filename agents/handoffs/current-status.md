@@ -1,3 +1,8 @@
+## Session 2026-12-08 (14) — Flash 10 phút, thêm deal (A+B), sự cố /flash-sale 500
+- `6a04966`: Flash lấy lại mỗi 10 phút, hiện giờ cập nhật, tab mở lâu tự tải lại. `a629c12`: 10 món / danh mục, bỏ điều kiện «thấp nhất 30 ngày».
+- Sự cố: `/flash-sale` lỗi 500 vì mẫu HTML mới chạy trước mã Python (chưa restart). Đã gỡ tạm bằng cách bỏ `__UPDATED__` trong `flash.html` ở thư mục làm việc (chưa commit); `0ad98c4` chặn lỗi này về sau.
+- Next: chủ bot chạy `systemctl restart cashback-bot cashback-zalo store-api`. Sau đó Claude chạy `git checkout -- store_bot/site/flash.html` và kiểm cả 3 trang trả 200.
+
 ## Session 2026-12-08 (13) — Soát giá deal 15 phút cả ngày đêm, «giá tham khảo» (PLAN-206 bổ sung)
 - Chủ bot muốn giá theo Shopee. `1e0f291`: `deals.price_check` 15 phút / lần; AddLiveTag phát hiện đổi giá → ChoCode xác nhận (≥ 30 phút / lượt, nền 2 giờ, tối đa 30 lượt / ngày).
 - Tin bot và web ghi «Giá tham khảo HH:MM». Bản sạch 120 passed.
