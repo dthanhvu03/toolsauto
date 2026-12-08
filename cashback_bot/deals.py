@@ -44,6 +44,7 @@ from cashback_bot.db import TrackingRepository, enqueue_event
 from cashback_bot.messages import DEALS_CHANGE_HINT, DEALS_INFER_HINT, DEALS_PICK_HINT, PROMO_TAG
 from cashback_bot.money import format_vnd
 from cashback_bot.notify_dispatch import NotifyConfig, customer_block_reason
+from cashback_bot.chocode import BATCH as CHOCODE_BATCH
 from cashback_bot.chocode import ChoCodePrices
 from cashback_bot.price_watch import PriceHistoryClient, PricePoint, PriceWatchError
 from cashback_bot.pricing import cashback_for
@@ -112,6 +113,12 @@ STATUS_LABELS = {
     "missed": "⚪ Lỡ giờ, không gửi", "sale": "⏭ Nhường tin nhắc sale",
 }
 _running = threading.Lock()
+# Soát giá giữa các lượt quét (PLAN-206 bổ sung, chủ bot 08/12: «phải theo shopee … kết hợp cả 2 nền tảng api»).
+PRICE_KEY = "deals_price_check"
+CHECK_EVERY = timedelta(minutes=15)  # AddLiveTag (không tốn lượt): tìm món vừa đổi giá
+LIVE_EVERY = timedelta(hours=2)  # không có lượt quét (ban đêm) vẫn soát giá Shopee ít nhất 2 giờ / lần
+LIVE_GAP = timedelta(minutes=30)  # AddLiveTag báo đổi giá thì gọi ChoCode, cách lượt ChoCode trước ≥ 30 phút
+LIVE_DAILY_CAP = 30  # lượt ChoCode / ngày (kể cả lượt quét): ≈ 900 / tháng, trong gói miễn phí 1.000
 
 
 @dataclass(frozen=True)
@@ -375,15 +382,17 @@ def verify_prices(merged: dict[str, dict], live: ChoCodePrices | None, history: 
             logger.warning("[Cashback] deal hời: không soát được giá (%s)", exc)
     if points is None:
         return merged, {"source": "none", "items": len(shown)}
-    result, dropped, changed = dict(merged), 0, 0
+    result, dropped, changed, stamp = dict(merged), 0, 0, _stamp(now)
     for key, deal in shown.items():
-        fresh = recheck(deal, points.get(int(deal["item_id"])))
+        point = points.get(int(deal["item_id"]))
+        fresh = recheck(deal, point)
         if fresh is None:
             del result[key]
             dropped += 1
-        elif fresh is not deal:
-            result[key] = fresh
-            changed += 1
+            continue
+        changed += fresh is not deal
+        if point is not None:  # giờ soát: web và tin deal ghi «giá tham khảo lúc …»
+            result[key] = {**fresh, "checked": stamp, "checked_by": source}
     return result, {"source": source, "items": len(shown), "priced": len(points), "dropped": dropped,
                     "changed": changed}
 
@@ -396,7 +405,7 @@ def current_deals(repo: TrackingRepository, now: datetime, fresh: timedelta = FR
     by_cat: dict[str, list[dict]] = {}
     for deal in rows:
         by_cat.setdefault(deal["cat"], []).append(deal)
-    return by_cat, max((deal["seen"] for deal in rows), default=None)
+    return by_cat, max((deal.get("checked") or deal["seen"] for deal in rows), default=None)
 
 
 def visible(raw_pool: dict, removed: set[int], now: datetime, fresh: timedelta, by_saving: bool) -> list[dict]:
@@ -632,8 +641,8 @@ def message_for(cats: list[str], deals: dict[str, list[dict]], removed: set[int]
                          f"· hoàn ~{_k(deal['cashback'])}{_badge(deal, badge)} · <a href=\"{html.escape(link, quote=True)}\">🔗 Mua ngay</a>")
             buttons.append([{"text": f"{number}. 🛒 {_short(deal['name'], 24)} ↗",
                              "url": link, "deal_id": deal["item_id"]}])
-    lines += ["", DEALS_PICK_HINT, f"Giá theo dữ liệu lúc {at}, có thể đổi khi bạn mở." if at else
-              "Giá có thể đổi khi bạn mở."]
+    lines += ["", DEALS_PICK_HINT, f"Giá tham khảo lúc {at}, Shopee có thể đổi khi bạn mở." if at else
+              "Giá tham khảo, Shopee có thể đổi khi bạn mở."]
     if reason is None:
         lines.append(DEALS_CHANGE_HINT)
         # Nút cuối: đổi danh mục ngay từ tin deal (Zalo: một số trong danh sách).
@@ -734,8 +743,8 @@ def feed_message(pools: dict[str, list[dict]], mine: list[str], only: str | None
                      f"(thường {_k(deal['usual'])}, −{drop}%) · hoàn ~{_k(deal['cashback'])}{_badge(deal, by_saving)} · <a href=\"{html.escape(link, quote=True)}\">🔗 Mua ngay</a>")
         buttons.append([{"text": f"{number}. 🛒 {_short(deal['name'], 24)} ↗",
                          "url": link, "deal_id": deal["item_id"]}])
-    lines += ["", DEALS_PICK_HINT, f"Giá theo dữ liệu lúc {at}, có thể đổi khi bạn mở." if at else
-              "Giá có thể đổi khi bạn mở.", "Xem theo danh mục: bấm nút bên dưới."]
+    lines += ["", DEALS_PICK_HINT, f"Giá tham khảo lúc {at}, Shopee có thể đổi khi bạn mở." if at else
+              "Giá tham khảo, Shopee có thể đổi khi bạn mở.", "Xem theo danh mục: bấm nút bên dưới."]
     chips = [{"text": CATEGORIES[key][0], "callback_data": f"{FEED}:{key}"} for key in pools if key != only]
     if only:
         chips.insert(0, {"text": "🔥 Tất cả", "callback_data": FEED})
@@ -775,6 +784,8 @@ def scan(repo: TrackingRepository, service, market: MarketSearchClient, history:
     before = pool(repo)
     merged, _ = merge(before, found, now)
     merged, checked = verify_prices(merged, live, history, now)
+    if checked.get("source") == "chocode":
+        note_live(repo, now, checked["items"])
     new = len(merged.keys() - before.keys())
     prefill_links(merged, _stamp(now))
     _save(repo, POOL_KEY, merged)
@@ -799,18 +810,95 @@ def _start_scan(repo: TrackingRepository, service, market, history, now: datetim
     threading.Thread(target=work, name="deals", daemon=True).start()
 
 
+def _day(now: datetime) -> str:
+    return now.astimezone(ICT).strftime("%Y-%m-%d")
+
+
+def _calls(items: int) -> int:
+    return -(-items // CHOCODE_BATCH)
+
+
+def note_live(repo: TrackingRepository, now: datetime, items: int) -> None:
+    """Ghi một lượt soát bằng ChoCode (lượt quét hay lượt soát giữa giờ) vào hạn mức ngày."""
+    state = _load(repo, PRICE_KEY, {})
+    used = state.get("live_calls", 0) if state.get("live_day") == _day(now) else 0
+    _save(repo, PRICE_KEY, {**state, "live_at": _stamp(now), "live_day": _day(now), "live_calls": used + _calls(items)})
+
+
+def price_check(repo: TrackingRepository, live: ChoCodePrices | None, history: PriceHistoryClient | None,
+                now: datetime) -> dict:
+    """Soát giá giữa các lượt quét, cả ban đêm (gọi khi giữ `_running`, để không ghi kho chồng lượt quét).
+
+    Kết hợp hai nguồn: AddLiveTag mỗi CHECK_EVERY (không tốn lượt) để tìm món vừa đổi giá; có món đổi (cách lượt
+    ChoCode trước ≥ LIVE_GAP) hay quá LIVE_EVERY chưa soát bằng ChoCode thì soát cả kho bằng giá Shopee (ChoCode),
+    trong hạn mức LIVE_DAILY_CAP lượt / ngày. Không có khoá ChoCode thì lấy luôn giá AddLiveTag cho món đổi giá.
+    Giá AddLiveTag không tự ghi đè giá đã soát bằng ChoCode (một số món AddLiveTag ghi sai thang)."""
+    state = _load(repo, PRICE_KEY, {})
+    current = pool(repo)
+    since = _stamp(now - FEED_FRESH)
+    shown = [deal for deal in current.values() if deal.get("seen", "") >= since]
+    record = {**state, "at": _stamp(now), "items": len(shown)}
+    alt: dict[str, int] = {}
+    if shown and history is not None:
+        try:
+            alt = {str(item): point.price for item, point in history.latest([int(d["item_id"]) for d in shown]).items()}
+        except PriceWatchError as exc:
+            logger.warning("[Cashback] deal hời: soát giá AddLiveTag lỗi %s", exc)
+    before = state.get("alt") or {}
+    changed = [item for item, price in alt.items() if item in before and before[item] != price]
+    used = state.get("live_calls", 0) if state.get("live_day") == _day(now) else 0
+    last_live = state.get("live_at", "")
+    want_live = bool(shown) and ((changed and last_live < _stamp(now - LIVE_GAP)) or last_live <= _stamp(now - LIVE_EVERY))
+    record.update(alt=alt or before, changed=len(changed), result=None)
+    if live is not None and want_live and used + _calls(len(shown)) <= LIVE_DAILY_CAP:
+        merged, info = verify_prices(current, live, history, now)
+        _save(repo, POOL_KEY, merged)
+        record.update(result=info)
+        if info.get("source") == "chocode":
+            record.update(live_at=_stamp(now), live_day=_day(now), live_calls=used + _calls(len(shown)))
+    elif live is None and changed:
+        merged, info = verify_prices({k: d for k, d in current.items()}, None, history, now)
+        _save(repo, POOL_KEY, merged)
+        record.update(result=info)
+    _save(repo, PRICE_KEY, record)
+    return record
+
+
+def _price_due(repo: TrackingRepository, now: datetime) -> bool:
+    return _load(repo, PRICE_KEY, {}).get("at", "") < _stamp(now - CHECK_EVERY)
+
+
+def _start_price_check(repo: TrackingRepository, live, history, now: datetime) -> None:
+    def work() -> None:
+        try:
+            price_check(repo, live, history, now)
+        except Exception:
+            logger.exception("[Cashback] deal hời: soát giá lỗi bất ngờ")
+        finally:
+            _running.release()
+
+    threading.Thread(target=work, name="deal-prices", daemon=True).start()
+
+
 def tick(repo: TrackingRepository, service, admin_notifier=None, now: datetime | None = None,
          market: MarketSearchClient | None = None, history: PriceHistoryClient | None = None,
          pause: Callable[[float], None] = clock.sleep, live: ChoCodePrices | None = None) -> None:
-    """Gọi mỗi vòng poll của bot Telegram: giờ tròn 7:00–21:00 chưa quét thì quét (luồng nền, một lượt / giờ)."""
+    """Gọi mỗi vòng poll của bot Telegram: giờ tròn 7:00–21:00 chưa quét thì quét (luồng nền, một lượt / giờ);
+    ngoài lúc quét thì cứ CHECK_EVERY soát giá kho một lượt (`price_check`, cả ban đêm)."""
     if not enabled(repo):
         return
     moment = now or datetime.now(timezone.utc)
-    if moment.astimezone(ICT).hour not in SCAN_HOURS or scan_record(repo).get("hour") == _hour_key(moment):
+    key = getattr(service.settings, "chocode_api_key", None)
+    live = live or (ChoCodePrices(key) if key else None)
+    history = history or service.price_history
+    scan_due = moment.astimezone(ICT).hour in SCAN_HOURS and scan_record(repo).get("hour") != _hour_key(moment)
+    if not scan_due and not _price_due(repo, moment):
         return
     if not _running.acquire(blocking=False):
         return
+    if not scan_due:
+        _save(repo, PRICE_KEY, {**_load(repo, PRICE_KEY, {}), "at": _stamp(moment)})  # không mở lượt thứ hai
+        _start_price_check(repo, live, history, moment)
+        return
     _save(repo, SCAN_KEY, {**scan_record(repo), "hour": _hour_key(moment), "status": "building", "at": _stamp(moment)})
-    key = getattr(service.settings, "chocode_api_key", None)
-    _start_scan(repo, service, market or MarketSearchClient(service.settings.api_key),
-                history or service.price_history, moment, pause, live or (ChoCodePrices(key) if key else None))
+    _start_scan(repo, service, market or MarketSearchClient(service.settings.api_key), history, moment, pause, live)

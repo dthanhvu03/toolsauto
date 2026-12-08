@@ -106,7 +106,7 @@ def test_home_renders_deals_with_two_buttons(tmp_path):
     assert "Rẻ hơn thường ngày 30.000đ" in text
     assert "https://t.me/zt_shopee_bot?start=web" in text
     assert 'href="https://t.me/zt_shopee_bot?start=w_609162831_1"' in text
-    assert "Cập nhật 12:00 08/12" in text and "[MUA 2" not in text
+    assert "Giá tham khảo · soát 12:00 08/12" in text and "[MUA 2" not in text
     assert 'id="nothing" hidden' in text
     assert "sepay-secret" not in text and "/webhooks/sepay" not in text and "api.example.com" not in text
 
@@ -173,3 +173,14 @@ def test_web_follows_bot_order_and_admin_rank_switch(tmp_path):
     conn.commit()
     conn.close()
     assert [d.item_id for d in read_feed(path, NOW).deals] == [2, 1]
+
+
+def test_cards_show_reference_price_with_check_time(tmp_path):
+    """PLAN-206: giá là giá tham khảo, kèm giờ bot soát với Shopee (chưa soát thì giờ quét)."""
+    checked = NOW + timedelta(minutes=15)
+    pool = {"1": _raw(1, checked=_stamp(checked)), "2": _raw(2)}
+    feed = read_feed(_db(tmp_path, pool), NOW + timedelta(minutes=20))
+    page = deals_html(_settings(""), feed)
+    assert feed.updated == checked and "Giá tham khảo · soát 12:15" in page
+    assert page.count('<span class="ref">Giá tham khảo 12:15</span>') == 1
+    assert page.count('<span class="ref">Giá tham khảo 12:00</span>') == 1

@@ -129,6 +129,11 @@ def _img(src: str, alt: str, eager: bool) -> str:
             f'referrerpolicy="no-referrer" onerror="this.remove()">')
 
 
+def _reference(deal: SiteDeal) -> str:
+    """Nhãn giá tham khảo kèm giờ bot soát với Shopee (PLAN-206, chủ bot: «hiển thị giá tham khảo»)."""
+    return f"Giá tham khảo {(deal.checked or deal.seen).astimezone(ICT):%H:%M}"
+
+
 def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False) -> str:
     """Thẻ một món. Nút chính mở Cashbot đúng món (`?start=w_<shop>_<item>`), nút phụ mua thẳng (affiliate)."""
     rating = f"{deal.rating:.1f}".replace(".", ",")
@@ -147,7 +152,8 @@ def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False) -> st
         f'<span class="ph">{_emoji(deal.cat)}</span>{picture}'
         f'<span class="drop">-{deal.drop_percent}%</span>{low}</a>'
         f'<div class="body"><h3 title="{name}">{name}</h3>'
-        f'<div class="prices"><strong>{_vnd(deal.price)}</strong><s>{_vnd(deal.usual)}</s></div>'
+        f'<div class="prices"><strong>{_vnd(deal.price)}</strong><s>{_vnd(deal.usual)}</s>'
+        f'<span class="ref">{_reference(deal)}</span></div>'
         f'<p class="save">Rẻ hơn thường ngày {save}</p>'
         f'<p class="meta">★ {rating} · Đã bán {_num(deal.sold_30d)}/tháng{shop}</p>'
         f'<div class="cta"><a class="btn cash" href="{escape(bot_url)}" target="_blank" rel="noopener">{cash_label}</a>'
@@ -228,7 +234,7 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
     cashbot_web = start_links.web(cashbot)
     cards = "".join(_card(d, cashbot, bool(chosen) and d.cat != chosen, n < EAGER) for n, d in enumerate(feed.deals))
     visible = sum(1 for d in feed.deals if not chosen or d.cat == chosen)
-    updated = (f"Cập nhật {feed.updated.astimezone(ICT):%H:%M %d/%m}" if feed.updated
+    updated = (f"Giá tham khảo · soát {feed.updated.astimezone(ICT):%H:%M %d/%m}" if feed.updated
                else "Deal mới lên lúc 7:00 sáng")
     count = len(feed.deals)
     description = (f"{count} món Shopee đang rẻ nhất 30 ngày, rẻ hơn giá thường ngày từ 10%. "

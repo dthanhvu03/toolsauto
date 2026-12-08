@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest import mock
 
 import pytest
@@ -73,7 +73,8 @@ def test_verify_falls_back_to_addlivetag_then_keeps_pool():
     pool = {"7545794832": _deal(7545794832, price=22_000, usual=63_000)}
     history = Prices({7545794832: PricePoint(22_000, False, None)})
     result, info = deals.verify_prices(pool, Prices(error="chocode_http_429"), history, NOW)
-    assert result == pool and info["source"] == "addlivetag" and history.asked == [[7545794832]]
+    assert result["7545794832"]["price"] == 22_000 and result["7545794832"]["checked_by"] == "addlivetag"
+    assert info["source"] == "addlivetag" and history.asked == [[7545794832]]
     result, info = deals.verify_prices(pool, None, Prices(error="http_500"), NOW)
     assert result == pool and info == {"source": "none", "items": 1}
     live = Prices({7545794832: PricePoint(149_999, False, True)})
@@ -89,3 +90,52 @@ def test_scan_saves_verified_pool_for_bot_and_web(tmp_path):
     record = deals.scan(bot.repo, bot, market, FakeHistory({1: GOOD, 2: GOOD}), SCAN, lambda _s: None, live)
     stored = json.loads(bot.repo.get_state(deals.POOL_KEY))
     assert sorted(stored) == ["2"] and record["checked"]["dropped"] == 1 and record["new"] == 1
+
+
+def _stocked(tmp_path, items=(1, 2)):
+    bot, _admin = _ready(tmp_path)
+    bot.repo.set_state(deals.POOL_KEY, json.dumps({str(i): _deal(i) for i in items}))
+    return bot.repo
+
+
+def test_price_check_calls_chocode_only_when_addlivetag_sees_a_change(tmp_path):
+    """Kết hợp hai nguồn: AddLiveTag 15 phút / lần (không tốn lượt) báo món đổi giá thì mới gọi ChoCode."""
+    repo = _stocked(tmp_path)
+    alt = Prices({1: PricePoint(50_000, False, None), 2: PricePoint(50_000, False, None)})
+    live = Prices({1: PricePoint(45_000, False, True), 2: PricePoint(50_000, False, True)})
+    first = deals.price_check(repo, live, alt, NOW)  # chưa soát ChoCode lần nào: soát luôn
+    assert len(live.asked) == 1 and first["live_calls"] == 1
+    stored = deals.pool(repo)
+    assert stored["1"]["price"] == 45_000 and stored["1"]["checked"] == SEEN and stored["1"]["checked_by"] == "chocode"
+    later = NOW + timedelta(minutes=15)
+    assert deals.price_check(repo, live, alt, later)["changed"] == 0 and len(live.asked) == 1, "không đổi: không gọi"
+    alt.points[2] = PricePoint(70_000, False, None)  # AddLiveTag thấy món 2 lên giá
+    soon = NOW + timedelta(minutes=20)
+    assert deals.price_check(repo, live, alt, soon)["changed"] == 1 and len(live.asked) == 1, "chưa đủ 30 phút"
+    alt.points[2] = PricePoint(75_000, False, None)
+    live.points[2] = PricePoint(78_000, False, True)
+    record = deals.price_check(repo, live, alt, NOW + timedelta(minutes=45))
+    assert len(live.asked) == 2 and record["result"]["dropped"] == 1 and sorted(deals.pool(repo)) == ["1"]
+    assert deals.pool(repo)["1"]["price"] == 45_000, "giá AddLiveTag không ghi đè giá đã soát ChoCode"
+
+
+def test_price_check_night_baseline_and_daily_cap(tmp_path):
+    repo = _stocked(tmp_path)
+    alt, live = Prices(), Prices({1: PricePoint(50_000, False, True)})
+    deals.price_check(repo, live, alt, NOW)
+    deals.price_check(repo, live, alt, NOW + timedelta(hours=1))
+    deals.price_check(repo, live, alt, NOW + timedelta(hours=2))
+    assert len(live.asked) == 2, "không có thay đổi: ChoCode 2 giờ / lần"
+    state = json.loads(repo.get_state(deals.PRICE_KEY))
+    repo.set_state(deals.PRICE_KEY, json.dumps({**state, "live_calls": deals.LIVE_DAILY_CAP}))
+    deals.price_check(repo, live, alt, NOW + timedelta(hours=5))
+    assert len(live.asked) == 2, "hết hạn mức ngày: không gọi ChoCode"
+
+
+def test_price_check_without_chocode_uses_addlivetag_changes(tmp_path):
+    repo = _stocked(tmp_path)
+    alt = Prices({1: PricePoint(50_000, False, None), 2: PricePoint(50_000, False, None)})
+    deals.price_check(repo, None, alt, NOW)
+    alt.points[1] = PricePoint(40_000, False, None)
+    record = deals.price_check(repo, None, alt, NOW + timedelta(minutes=15))
+    assert record["result"]["source"] == "addlivetag" and deals.pool(repo)["1"]["price"] == 40_000

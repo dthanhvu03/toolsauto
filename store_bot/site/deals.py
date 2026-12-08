@@ -53,6 +53,7 @@ class SiteDeal:
     seen: datetime
     image: str = ""
     shop: str = ""
+    checked: datetime | None = None  # lần bot soát giá với Shopee (PLAN-206): «giá tham khảo lúc …»
 
     @property
     def drop_percent(self) -> int:
@@ -110,7 +111,8 @@ def _deal(raw: dict) -> SiteDeal | None:
     if seen is None or not name or cat not in CATEGORIES or price <= 0 or usual < price:
         return None
     deal = SiteDeal(item_id, shop_id, name, cat, price, usual, bool(raw.get("lowest_30d")), max(cashback, 0),
-                    rating, sold, "", seen, shopee_image(raw.get("image")), str(raw.get("shop") or "")[:80])
+                    rating, sold, "", seen, shopee_image(raw.get("image")), str(raw.get("shop") or "")[:80],
+                    _stamp(raw.get("checked")) if raw.get("checked") else None)
     return replace(deal, buy_url=_buy_url(raw.get("url"), deal.product_url))
 
 
@@ -141,7 +143,7 @@ def read_feed(db_path: str, now: datetime) -> DealFeed:
         conn.close()
     rows = cashbot_deals.visible(pool, removed, now, FRESH, by_saving=not row or row[0] != "0")
     deals = [d for d in map(_deal, rows) if d]
-    return DealFeed(tuple(deals), max((d.seen for d in deals), default=None))
+    return DealFeed(tuple(deals), max((d.checked or d.seen for d in deals), default=None))
 
 
 class DealSource:

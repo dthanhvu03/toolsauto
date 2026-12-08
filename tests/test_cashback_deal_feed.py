@@ -29,7 +29,7 @@ def test_tin_deal_hom_nay_8_mon_danh_muc_khach_truoc():
     ids = _ids(keyboard)
     assert len(ids) == deals.FEED_ITEMS and all("shopee.vn" in u for u in ids), "rẻ nhất trước, mỗi danh mục 2"
     assert "🔥 <b>Deal hời hôm nay</b>" in text and "💄 Đẹp 4: <b>196k</b> (thường 250k, −22%) · hoàn ~3k" in text
-    assert "dữ liệu lúc 14:00" in text
+    assert "Giá tham khảo lúc 14:00" in text
     chips = [b["callback_data"] for row in keyboard for b in row if "callback_data" in b and b["callback_data"].startswith("u:dh")]
     assert chips == ["u:dh:dep", "u:dh:nu", "u:dh:nam", "u:dh:be", "u:dh:nha"], "danh mục trống thì không có nút"
     _text, mine = deals.feed_message(_pool(), ["be"], None)

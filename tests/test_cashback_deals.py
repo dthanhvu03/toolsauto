@@ -264,7 +264,7 @@ def test_quet_moi_gio_co_mon_moi_la_gui(tmp_path):
     assert {d["cat"] for d in deals.pool(bot.repo).values()} == {"dep"}
     (sent,) = _events(bot, "DEALS")
     assert sent["chat_id"] == USER and sent["category"] == "deal" and "Deal mới vừa lên" in sent["message_html"]
-    assert "200k</b> (thường 250k · thấp nhất 30 ngày)" in sent["message_html"] and "dữ liệu lúc 14:00" in \
+    assert "200k</b> (thường 250k · thấp nhất 30 ngày)" in sent["message_html"] and "Giá tham khảo lúc 14:00" in \
         sent["message_html"]
     keyboard = json.loads(sent["reply_markup_json"])["inline_keyboard"]
     urls = [row[0]["url"] for row in keyboard if "url" in row[0]]
@@ -272,6 +272,12 @@ def test_quet_moi_gio_co_mon_moi_la_gui(tmp_path):
     searched = len(market.keywords)
     deals.tick(bot.repo, bot, admin, SCAN.replace(minute=40), market, history, pause=lambda _s: None)
     assert len(market.keywords) == searched, "mỗi giờ một lượt"
+    for _ in range(200):  # ngoài giờ quét: lượt soát giá (PLAN-206) chạy nền, xong mới tới giờ quét sau
+        if deals._running.acquire(blocking=False):
+            deals._running.release()
+            break
+        clock.sleep(0.02)
+    assert json.loads(bot.repo.get_state(deals.PRICE_KEY))["at"] == "2026-10-21T07:40:00Z", "soát giá giữa giờ"
     deals.tick(bot.repo, bot, admin, SCAN.replace(hour=8), market, history, pause=lambda _s: None)
     scan = _wait_scan(bot)
     assert scan["hour"] == "2026-10-21T15" and (scan["new"], scan["sent"]) == (0, 0), "không có món mới: không gửi"
