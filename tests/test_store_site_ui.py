@@ -7,6 +7,7 @@ import re
 from datetime import datetime, timezone
 
 from cashback_bot import start_links
+from cashback_bot.service import start_source, web_deal_url
 from store_bot.config import DEFAULT_CASHBOT_ZALO_URL, Settings, load_settings
 from store_bot.site import _DIR, deals_html, flash_html, tiktok_html
 from store_bot.site.deals import EMPTY as DEALS_EMPTY
@@ -74,6 +75,19 @@ def test_bot_link_templates_include_tiktok_web_and_zalo():
     filled = links["tiktok"].replace("{product}", "1731897625963104941").split("start=")[1]
     assert start_links.TIKTOK_RE.fullmatch(filled)
 
+
+
+def test_short_link_code_reaches_bot_as_the_same_link():
+    """Dán link rút gọn ở trang chủ: web gửi `l_<máy>_<mã>`, bot dựng lại đúng link khách dán (không mở bot trống)."""
+    links = _links(_pages()["home"])
+    assert links["short"] == "https://t.me/zt_shopee_bot?start=l_{host}_{code}"
+    page = _pages()["home"]
+    for host, prefix in start_links.SHORT_HOSTS.items():
+        assert f"'{host}'" in page or host == "t"  # bảng máy JS khớp Python
+        code = links["short"].replace("{host}", host).replace("{code}", "3Qn8C1iK").split("start=")[1]
+        assert len(code) <= 64 and web_deal_url(f"/start {code}") == f"{prefix}3Qn8C1iK"
+        assert start_source(f"/start {code}") == "web"
+    assert web_deal_url("/start l_x_3Qn8C1iK") is None and web_deal_url("/start l_v_a b") is None
 
 def test_channel_switch_follows_zalo_setting():
     for page in _pages().values():

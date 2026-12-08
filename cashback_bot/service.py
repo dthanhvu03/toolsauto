@@ -132,6 +132,8 @@ def web_deal_url(text: str) -> str | None:
         return None
     if found := start_links.DEAL_RE.fullmatch(parts[1]):
         return f"https://shopee.vn/product/{found.group(1)}/{found.group(2)}"
+    if short := start_links.short_url(parts[1]):
+        return short  # link rút gọn dán ở ô trang chủ: bot tự mở như khách dán
     found = start_links.TIKTOK_RE.fullmatch(parts[1])
     return f"https://shop.tiktok.com/view/product/{found.group(1)}" if found else None
 

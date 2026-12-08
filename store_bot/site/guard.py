@@ -26,8 +26,11 @@ SECURITY_HEADERS = {
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     "Content-Security-Policy": (
-        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: data:; "
-        "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        # Cloudflare Web Analytics (beacon từ static.cloudflareinsights.com, gửi số liệu về cloudflareinsights.com) và
+        # script chống bot Cloudflare tự chèn dưới /cdn-cgi/ cùng tên miền ('self').
+        "default-src 'none'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; "
+        "style-src 'unsafe-inline'; img-src https: data:; connect-src 'self' https://cloudflareinsights.com; "
+        "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     ),
 }
 

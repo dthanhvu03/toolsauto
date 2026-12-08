@@ -7,6 +7,7 @@ Một chỗ ghép (web Python, JS trang Flash qua `templates`) và một chỗ �
 - `w_<shop>_<item>`: món Shopee (PLAN-205 Đợt 2): bot tạo link như khi khách tự dán.
 - `tt_<product>`: món TikTok Shop (PLAN-205 §9).
 - `f_<giờ mở unix>_<shop>_<item>`: nhắc giờ Flash Sale (PLAN-205 Đợt 4, `flash_remind`).
+- `l_<máy>_<mã>`: link rút gọn khách dán ở ô trang chủ (`vn.shp.ee/<mã>`…): bot dựng lại link rồi xử lý như khách tự dán.
 """
 
 from __future__ import annotations
@@ -17,10 +18,20 @@ WEB = "web"
 DEAL = "w_{shop}_{item}"
 TIKTOK = "tt_{product}"
 REMIND = "f_{start}_{shop}_{item}"
+SHORT = "l_{host}_{code}"
+# Mã máy → đầu link rút gọn. JS trang chủ dùng cùng bảng (qua `templates`).
+SHORT_HOSTS = {
+    "s": "https://s.shopee.vn/",
+    "v": "https://vn.shp.ee/",
+    "vt": "https://vt.tiktok.com/",
+    "vm": "https://vm.tiktok.com/",
+    "t": "https://www.tiktok.com/t/",
+}
 
 DEAL_RE = re.compile(r"w_(\d{1,12})_(\d{1,15})")
 TIKTOK_RE = re.compile(r"tt_(\d{6,25})")
 REMIND_RE = re.compile(r"f_(\d{10})_(\d{1,12})_(\d{1,15})")
+SHORT_RE = re.compile(r"l_(s|v|vt|vm|t)_([A-Za-z0-9-]{3,40})")
 
 
 def url(bot: str, code: str) -> str:
@@ -44,6 +55,15 @@ def remind(bot: str, start: int, shop_id: int, item_id: int) -> str:
     return url(bot, REMIND.format(start=start, shop=shop_id, item=item_id))
 
 
+def short_url(code: str) -> str | None:
+    """`l_v_3Qn8C1iK` → `https://vn.shp.ee/3Qn8C1iK`; mã sai thì None."""
+    found = SHORT_RE.fullmatch(code)
+    return f"{SHORT_HOSTS[found.group(1)]}{found.group(2)}" if found else None
+
+
 def templates(bot: str) -> dict[str, str]:
-    """Mẫu cho JS: thay `{shop}`, `{item}`, `{start}`, `{product}` bằng số của món (ô dán link trang chủ, PLAN-207)."""
-    return {"deal": url(bot, DEAL), "remind": url(bot, REMIND), "tiktok": url(bot, TIKTOK), "web": web(bot)} if bot else {}
+    """Mẫu cho JS: thay `{shop}`, `{item}`, `{start}`, `{product}`, `{host}`, `{code}` (ô dán link trang chủ, PLAN-207)."""
+    if not bot:
+        return {}
+    return {"deal": url(bot, DEAL), "remind": url(bot, REMIND), "tiktok": url(bot, TIKTOK), "short": url(bot, SHORT),
+            "web": web(bot)}
