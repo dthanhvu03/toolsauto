@@ -1,7 +1,7 @@
 # PLAN-207 — Làm lại giao diện chondogiadung theo việc của khách
 
 - **Executor:** Claude Code (UX). Chủ bot yêu cầu trực tiếp 08/12/2026: «làm toàn bộ cho anh, icon thật nhé, đừng lấy emoji».
-- **Trạng thái:** đang làm.
+- **Trạng thái:** Done 08/12 (chủ bot restart store-api 10:09Z, kiểm trên web thật).
 
 ## Vì sao
 Chủ bot: giao diện «đơn giản mà không logic và nghiệp vụ». Trang hiện chia theo nguồn dữ liệu (Deal Shopee / Flash / TikTok),
@@ -51,3 +51,10 @@ commit dọn sau khi restart.
   không lỗi JS; nút không tràn ở iPhone SE.
 - Test: 5 test mới (`test_store_site_ui.py`), cập nhật test cũ theo chữ mới; bản sạch 76 passed. 3 lỗi cũ test_store_bot.py không đổi.
 - **Sau khi chủ bot restart store-api:** xoá mẫu cũ `store_bot/site/{deals,flash,tiktok}.html`, `site.css`, `site.js`.
+
+## Sau restart (08/12, 10:09Z)
+- Web thật (chondogiadung.id.vn), Playwright: 4 kiểu link Telegram đúng mã món / `start=web`; Zalo chép đúng link món + mở
+  zalo.me ở trang chủ và Flash; nhớ kênh; không lỗi JS của web. Console chỉ báo script Cloudflare tự chèn (beacon, challenge)
+  bị CSP `script-src 'unsafe-inline'` chặn — có từ trước, không thuộc PLAN này.
+- Giá Flash khung 17:00: 799/799 món một lượt (giãn 6,5 giây), 0 hết suất.
+- `6557314`: xoá mẫu cũ `site/{deals,flash,tiktok}.html`, `site.css`, `site.js`.

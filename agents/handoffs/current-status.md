@@ -4,8 +4,10 @@
   (Telegram mở đúng món; Zalo / link rút gọn chép link rồi mở bot), dải Flash + TikTok, cách nhận tiền, hỏi đáp; thẻ một nút
   chính; biểu tượng Lucide. Mẫu mới ở `store_bot/site/ui/` nên web đang chạy giữ giao diện cũ tới khi restart.
 - Không làm số liệu hoàn tiền công khai (mới 2 lượt rút, 188.836đ). Chi tiết PLAN-207.
-- **Chờ:** chủ bot `systemctl restart store-api` → kiểm 3 trang + luồng dán link → xoá mẫu cũ (`site/{deals,flash,tiktok}.html`,
-  `site.css`, `site.js`) → archive PLAN-207.
+- Chủ bot restart 10:09Z. Kiểm web thật: luồng dán link / Zalo đúng, Flash 17:00 đủ giá 799/799. `6557314` xoá mẫu cũ.
+  PLAN-207 Done → archive.
+- Ghi chú: script Cloudflare tự chèn (Web Analytics beacon, challenge) bị CSP của web chặn từ trước; muốn dùng thì phải mở
+  CSP cho static.cloudflareinsights.com, chưa làm vì chủ bot chưa yêu cầu.
 
 ## Session 2026-12-08 (15) — Nút «Mua ngay» TikTok
 
