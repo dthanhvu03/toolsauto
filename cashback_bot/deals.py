@@ -116,9 +116,12 @@ _running = threading.Lock()
 # Soát giá giữa các lượt quét (PLAN-206 bổ sung, chủ bot 08/12: «phải theo shopee … kết hợp cả 2 nền tảng api»).
 PRICE_KEY = "deals_price_check"
 CHECK_EVERY = timedelta(minutes=15)  # AddLiveTag (không tốn lượt): tìm món vừa đổi giá
-LIVE_EVERY = timedelta(hours=2)  # không có lượt quét (ban đêm) vẫn soát giá Shopee ít nhất 2 giờ / lần
-LIVE_GAP = timedelta(minutes=30)  # AddLiveTag báo đổi giá thì gọi ChoCode, cách lượt ChoCode trước ≥ 30 phút
-LIVE_DAILY_CAP = 30  # lượt ChoCode / ngày (kể cả lượt quét): ≈ 900 / tháng, trong gói miễn phí 1.000
+# Khoá ChoCode của chủ bot có 10.000 lượt (ảnh bảng điều khiển 08/12), nên soát thẳng giá Shopee mỗi 15 phút, cả ngày
+# đêm: 96 lượt soát + 15 lượt quét ≈ 111 lượt / ngày, ≈ 3.300 / tháng. AddLiveTag vẫn đọc (không tốn lượt): món đổi
+# giá thì soát ngay (cách lượt trước ≥ LIVE_GAP), và là nguồn dự phòng khi ChoCode lỗi hay hết hạn mức.
+LIVE_EVERY = timedelta(minutes=15)
+LIVE_GAP = timedelta(minutes=15)
+LIVE_DAILY_CAP = 120  # chặn trên lượt ChoCode / ngày (kể cả lượt quét), phòng vòng lặp lỗi đốt hết lượt
 
 
 @dataclass(frozen=True)

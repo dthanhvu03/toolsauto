@@ -66,3 +66,9 @@
   - Web: thẻ có nhãn «Giá tham khảo HH:MM»; đầu trang «Giá tham khảo · soát HH:MM dd/mm»; dòng lưu ý ghi soát khoảng 15 phút / lần.
 - **Test:** thêm 4 test (gọi ChoCode chỉ khi AddLiveTag thấy đổi, mốc 2 giờ và hạn mức ngày, không có ChoCode, nhãn web). Bản sạch: 120 passed.
 - **Restart:** `systemctl restart cashback-bot cashback-zalo store-api`.
+- **Đổi nhịp (08/12, sau ảnh bảng điều khiển ChoCode của chủ bot: khoá có 10.000 lượt, đã dùng 5):**
+  - Soát thẳng ChoCode mỗi 15 phút, cả ngày đêm (`LIVE_EVERY` = `LIVE_GAP` = 15 phút).
+  - Chặn trên 120 lượt / ngày. Ước dùng 111 lượt / ngày, khoảng 3.300 / tháng.
+  - AddLiveTag vẫn đọc mỗi lượt (không tốn lượt), làm nguồn dự phòng khi ChoCode lỗi hay hết hạn mức.
+  - Giá trên kho lệch Shopee tối đa khoảng 15 phút.
+  - Chưa rõ 10.000 lượt là theo tháng hay dùng một lần. Nếu dùng một lần thì đủ khoảng 3 tháng.

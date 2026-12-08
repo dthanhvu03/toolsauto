@@ -98,8 +98,11 @@ def _stocked(tmp_path, items=(1, 2)):
     return bot.repo
 
 
-def test_price_check_calls_chocode_only_when_addlivetag_sees_a_change(tmp_path):
-    """Kết hợp hai nguồn: AddLiveTag 15 phút / lần (không tốn lượt) báo món đổi giá thì mới gọi ChoCode."""
+def test_price_check_calls_chocode_only_when_addlivetag_sees_a_change(tmp_path, monkeypatch):
+    """Kết hợp hai nguồn: AddLiveTag (không tốn lượt) báo món đổi giá thì gọi ChoCode sớm hơn nhịp nền.
+    Nhịp nền / khoảng cách đặt to ở đây để thấy rõ luật; mặc định cả hai 15 phút (khoá 10.000 lượt)."""
+    monkeypatch.setattr(deals, "LIVE_EVERY", timedelta(hours=2))
+    monkeypatch.setattr(deals, "LIVE_GAP", timedelta(minutes=30))
     repo = _stocked(tmp_path)
     alt = Prices({1: PricePoint(50_000, False, None), 2: PricePoint(50_000, False, None)})
     live = Prices({1: PricePoint(45_000, False, True), 2: PricePoint(50_000, False, True)})
@@ -119,7 +122,8 @@ def test_price_check_calls_chocode_only_when_addlivetag_sees_a_change(tmp_path):
     assert deals.pool(repo)["1"]["price"] == 45_000, "giá AddLiveTag không ghi đè giá đã soát ChoCode"
 
 
-def test_price_check_night_baseline_and_daily_cap(tmp_path):
+def test_price_check_night_baseline_and_daily_cap(tmp_path, monkeypatch):
+    monkeypatch.setattr(deals, "LIVE_EVERY", timedelta(hours=2))
     repo = _stocked(tmp_path)
     alt, live = Prices(), Prices({1: PricePoint(50_000, False, True)})
     deals.price_check(repo, live, alt, NOW)
@@ -139,3 +143,13 @@ def test_price_check_without_chocode_uses_addlivetag_changes(tmp_path):
     alt.points[1] = PricePoint(40_000, False, None)
     record = deals.price_check(repo, None, alt, NOW + timedelta(minutes=15))
     assert record["result"]["source"] == "addlivetag" and deals.pool(repo)["1"]["price"] == 40_000
+
+
+def test_default_checks_shopee_every_15_minutes_day_and_night(tmp_path):
+    """Mặc định: soát giá Shopee (ChoCode) mỗi lượt 15 phút, cả ban đêm, trong chặn trên ngày."""
+    repo = _stocked(tmp_path)
+    live = Prices({1: PricePoint(50_000, False, True)})
+    night = datetime(2026, 12, 8, 16, 0, tzinfo=timezone.utc)  # 23:00 giờ VN, ngoài giờ quét
+    for step in range(4):
+        deals.price_check(repo, live, Prices(), night + step * deals.CHECK_EVERY)
+    assert len(live.asked) == 4 and deals.LIVE_DAILY_CAP >= 96 + 15

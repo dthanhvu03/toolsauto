@@ -1,7 +1,8 @@
 ## Session 2026-12-08 (13) — Soát giá deal 15 phút cả ngày đêm, «giá tham khảo» (PLAN-206 bổ sung)
 - Chủ bot muốn giá theo Shopee. `1e0f291`: `deals.price_check` 15 phút / lần; AddLiveTag phát hiện đổi giá → ChoCode xác nhận (≥ 30 phút / lượt, nền 2 giờ, tối đa 30 lượt / ngày).
 - Tin bot và web ghi «Giá tham khảo HH:MM». Bản sạch 120 passed.
-- Next: chủ bot chạy `systemctl restart cashback-bot cashback-zalo store-api`. Sau đó xem `bot_state.deals_price_check` (live_calls, changed, result) và `deals_scan.checked`.
+- Khoá ChoCode có 10.000 lượt: đổi sang soát ChoCode 15 phút cả ngày đêm (chặn 120 lượt / ngày, khoảng 3.300 / tháng).
+- Next: chủ bot chạy `systemctl restart cashback-bot` (chỉ bot đổi). Sau đó xem `bot_state.deals_price_check.live_calls` tăng mỗi 15 phút.
 
 ## Session 2026-12-08 (12) — PLAN-206: gom chỗ rời rạc giữa Cashbot và web (5/5 mục)
 - Chủ bot: «chỗ nào đang bị rời rạc cả bot và web … sau này maintain cho dễ», duyệt cả 5 mục.
