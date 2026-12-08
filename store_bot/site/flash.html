@@ -38,7 +38,7 @@ __HEADER__
 </section>
 <div class="tools">
 <nav class="slots" aria-label="Khung giờ">__SLOTS__</nav>
-<div class="row"><label class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Tìm món trong khung giờ…" aria-label="Tìm theo tên món" autocomplete="off" enterkeyhint="search"></label><button class="filter" type="button" data-f="fav" aria-pressed="false" aria-label="Chỉ xem món Yêu thích">♥</button><select id="sort" aria-label="Sắp xếp"><option value="source">Gợi ý</option><option value="random">Ngẫu nhiên</option><option value="name">Tên A–Z</option></select></div>
+<div class="row"><label class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Tìm món trong khung giờ…" aria-label="Tìm theo tên món" autocomplete="off" enterkeyhint="search"></label><button class="filter" type="button" data-f="fav" aria-pressed="false" aria-label="Chỉ xem món Yêu thích">♥</button><select id="sort" aria-label="Sắp xếp"><option value="source">Hoàn nhiều nhất</option><option value="random">Ngẫu nhiên</option><option value="name">Tên A–Z</option></select></div>
 </div>
 <section id="deals" class="grid flash" aria-label="Món Flash Sale">__CARDS__</section>
 <script type="application/json" id="flash-data">__DATA__</script>
@@ -52,7 +52,7 @@ __HEADER__
 <div class="step"><b><span>3</span>Vào sẵn trang thanh toán</b><p>Trước giờ mở bán 1–2 phút, mở giỏ hàng, chọn món, bật dùng xu nếu có và chuẩn bị mã giảm.</p></div>
 <div class="step"><b><span>4</span>Đặt ngay khi tới giờ</b><p>Đúng giờ, tải lại giỏ để giá Flash Sale hiện ra rồi đặt hàng nhanh. Số lượng mỗi khung có hạn.</p></div>
 </div>
-<p class="note"><b>Lưu ý:</b> trang chỉ liệt kê món và khung giờ; giá Flash, % giảm và số lượng xem trên Shopee, giá chốt là giá trong giỏ lúc mở bán. Muốn được hoàn tiền, bấm «Hoàn qua bot» để bot gửi link mua của riêng bạn.</p>
+<p class="note"><b>Lưu ý:</b> trang chỉ liệt kê món và khung giờ; giá Flash, % giảm và số lượng xem trên Shopee, giá chốt là giá trong giỏ lúc mở bán. Muốn được hoàn tiền, bấm «Mua có hoàn»: bot gửi link mua của riêng bạn. % hoàn tính trên giá trị đơn, là mức dự kiến; bot báo số chính xác.</p>
 </section>
 </main>
 __TABBAR__
@@ -67,13 +67,14 @@ const filters=[...document.querySelectorAll('.filter')],on=new Set();let limit=P
 try{favs=new Set(JSON.parse(localStorage.getItem('flash-favs')||'[]'))}catch(e){favs=new Set()}
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const items=D.items.map(r=>({id:String(r[0]),shop:r[1],name:r[2],img:r[3],start:r[4],buy:r[5],key:norm(r[2])}));
+const items=D.items.map(r=>({id:String(r[0]),shop:r[1],name:r[2],img:r[3],start:r[4],buy:r[5],pct:r[6]||0,key:norm(r[2])}));
 function card(it){const n=esc(it.name),buy=esc(it.buy),f=favs.has(it.id);
   const pic=it.img?'<img src="'+esc(it.img)+'" alt="'+n+'" loading="lazy" decoding="async" width="300" height="300" referrerpolicy="no-referrer" onerror="this.remove()">':'';
   let actions;
   if(remind&&bot)actions='<a class="btn cash" href="'+esc(bot+'?start=f_'+it.start+'_'+it.shop+'_'+it.id)+'" target="_blank" rel="noopener">🔔 Nhắc tôi</a><a class="btn buy" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Xem trước</a>';
-  else actions='<a class="btn cash" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Mua ngay</a>'+(bot?'<a class="btn buy" href="'+esc(bot+'?start=w_'+it.shop+'_'+it.id)+'" target="_blank" rel="noopener">Hoàn qua bot</a>':'');
-  return '<article class="deal" data-id="'+it.id+'"><div class="pic"><span class="ph">⚡</span><a class="pic-link" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener" tabindex="-1" aria-hidden="true">'+pic+'</a>'
+  else if(bot)actions='<a class="btn cash" href="'+esc(bot+'?start=w_'+it.shop+'_'+it.id)+'" target="_blank" rel="noopener">Mua có hoàn'+(it.pct?' ~'+it.pct+'%':'')+'</a><a class="btn buy" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Mua ngay</a>';
+  else actions='<a class="btn cash" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Mua ngay</a>';
+  return '<article class="deal" data-id="'+it.id+'"><div class="pic"><span class="ph">⚡</span><a class="pic-link" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener" tabindex="-1" aria-hidden="true">'+pic+'</a>'+(it.pct?'<span class="drop back">Hoàn ~'+it.pct+'%</span>':'')
    +'<button class="fav" type="button" aria-label="Lưu vào Yêu thích" aria-pressed="'+f+'">♥</button></div><div class="body"><h3 title="'+n+'">'+n+'</h3>'
    +'<p class="meta">Giá Flash xem trên Shopee</p>'
    +'<div class="cta">'+actions+'</div></div></article>'}

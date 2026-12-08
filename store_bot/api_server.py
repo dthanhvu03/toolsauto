@@ -31,6 +31,7 @@ from store_bot.config import ConfigError, Settings, default_dotenv, load_setting
 from store_bot.db import ApiKey, Order, StoreError, StoreRepository, unit_price
 from store_bot.fulfill import Fulfiller
 from store_bot.site import deals_html, flash_html, guide_html, landing_html, tiktok_html
+from store_bot.site.cashback import PRODUCT_DATA_URL, FlashCommission, PolicySource, cash_percent, product_data_quote
 from store_bot.site.deals import CATEGORIES, DealSource
 from store_bot.site.flash import EMPTY as FLASH_EMPTY
 from store_bot.site.flash import FlashSource
@@ -187,7 +188,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
                fulfiller: Fulfiller | None = None, executor: Executor | None = None,
                deals: DealSource | None = None, flash: FlashSource | None = None,
                pages: PageCache | None = None, limiter: RateLimiter | None = None,
-               tiktok: TikTokSource | None = None) -> FastAPI:
+               tiktok: TikTokSource | None = None, flash_cash: FlashCommission | None = None) -> FastAPI:
     # Không mở /docs và /openapi.json: hai trang đó liệt kê cả đường nạp tiền.
     app = FastAPI(title=f"{settings.shop_name} API", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -196,6 +197,13 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
     flash_source = flash
     # TikTok (RioHub) cũng chỉ tạo ở main(); không có thì trang /tiktok báo đang cập nhật.
     tiktok_source = tiktok or TikTokSource(None, cache_path=None)
+    # Số hoàn (PLAN-205 §11): chính sách Cashbot ghi trong kho deal; hoa hồng Flash tra product-data, tạo ở main().
+    policies = PolicySource(settings.deals_db_path)
+    flash_commission = flash_cash or FlashCommission(None, cache_path=None)
+
+    def flash_pct(item) -> int:
+        found = flash_commission.lookup(item.item_id)
+        return cash_percent(found[0], found[1], policies.get()) if found else 0
 
     page_cache = pages or PageCache()
     site_limiter = limiter or RateLimiter()
@@ -228,15 +236,16 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             flash_feed = await run_in_threadpool(flash_source.feed) if flash_source else FLASH_EMPTY
             slot = request.query_params.get("slot") or ""
             slot = slot if slot in {str(s.start) for s in flash_feed.slots} else ""
+            flash_commission.want(flash_feed)
             page = await run_in_threadpool(page_cache.get, f"/flash-sale?slot={slot}",
-                                           lambda: flash_html(settings, flash_feed, slot or None))
+                                           lambda: flash_html(settings, flash_feed, slot or None, cash_pct=flash_pct))
             return _site_page(page)
         if path == "/tiktok":
             cat = request.query_params.get("cat")
             cat = cat if cat in CATEGORIES else ""
             feed = tiktok_source.feed()
             return _site_page(await run_in_threadpool(page_cache.get, f"/tiktok?cat={cat}",
-                                                      lambda: tiktok_html(settings, feed, cat)))
+                                                      lambda: tiktok_html(settings, feed, cat, policies.get())))
         if path == "/ai-store":
             return _site_page(landing_html(settings), cache=False)
         if path == "/huong-dan":
@@ -492,7 +501,10 @@ def main() -> None:
     app = create_app(settings, repo, TelegramApi(settings.bot_token),
                      Fulfiller(repo, client, settings.fatcat_discount_bps), flash=FlashSource(),
                      tiktok=TikTokSource(RioHubSearch(settings.riohub_api_key, settings.riohub_creator)
-                                         if settings.riohub_api_key and settings.riohub_creator else None))
+                                         if settings.riohub_api_key and settings.riohub_creator else None),
+                     flash_cash=FlashCommission(product_data_quote(settings.addlivetag_api_key, PRODUCT_DATA_URL,
+                                                                   settings.product_max_age_hours)
+                                                if settings.addlivetag_api_key else None))
     uvicorn.run(app, host=settings.api_host, port=settings.api_port, log_level="info")
 
 

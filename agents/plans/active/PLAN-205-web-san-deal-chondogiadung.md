@@ -230,3 +230,26 @@ Nhãn 10 danh mục: chép vào `store_bot/site/deals.py`. Lý do: import `cashb
   - Bỏ lọc giá / %. Còn ♥ (nằm cạnh ô tìm) và sắp xếp Gợi ý / Ngẫu nhiên / Tên A–Z.
   - Nút giữ nguyên: đang diễn ra «Mua ngay» + «Hoàn qua bot»; sắp mở «🔔 Nhắc tôi» + «Xem trước».
 - Kiểm: thẻ không còn chuỗi giá, badge % hay SL. «Xem thêm» lên 80 thẻ, lọc ♥ ra 1 thẻ, console không lỗi. Test 36 passed.
+
+## 11. Hiện tiền hoàn trên thẻ Flash và TikTok (08/12): chủ bot «ok làm mục 1 đi em»
+- **Cùng chính sách với Cashbot:**
+  - `cashback_bot/web_policy.py`: poller Cashbot ghi chính sách hạng thấp nhất vào `bot_state['web_cashback_policy']` (chỉ ghi khi đổi hoặc sau 1 giờ).
+  - Web chỉ đọc giá trị này (`store_bot/site/cashback.py` `PolicySource`, đệm 5 phút) và tính bằng chính `cashback_for` của Cashbot.
+  - Chính sách thật hiện tại: v1.2, chia 60%, phí 0,98%, giữ thuế 10%.
+- **Flash: hiện % trên giá trị đơn, làm tròn xuống.**
+  - Hoa hồng lấy từ AddLiveTag product-data (`sure_commission`). Số này tính theo giá thường, không phải giá Flash, nên web hiện «Hoàn ~X%» thay vì số đồng.
+  - Tra 40 món đầu mỗi khung, nghỉ 1,5 giây giữa các lượt, chạy luồng nền.
+  - Đệm ở `storage/db/config/site_flash_commission.json` trong 24 giờ. Món không tìm thấy thì 6 giờ sau thử lại.
+  - Thử thật 40 lượt mất khoảng 40 giây, tìm thấy 39 món, hoàn 1–9%.
+  - Thẻ đang diễn ra:
+    - Nhãn xanh «Hoàn ~X%».
+    - Nút chính «Mua có hoàn ~X%» (mở bot); nút phụ «Mua ngay».
+    - Sắp xếp «Hoàn nhiều nhất» (mặc định).
+- **TikTok: hiện số đồng.**
+  - Hoa hồng = giá thấp × tỉ lệ RioHub (như báo giá TikTok của Cashbot).
+  - Nhãn «Hoàn ~1.575đ», nút ngắn «Mua có hoàn», thêm sắp xếp «Hoàn nhiều nhất».
+- **Chưa có chính sách** (Cashbot chưa restart): thẻ không hiện số, nút giữ như cũ.
+- **Kiểm:**
+  - Bản chạy thử 8093 dùng bản sao DB và hoa hồng thật: Flash hiện ~9 / 7 / 7 / 6%, TikTok hiện ~1.575 / 5.343 / 3.151đ. Console không lỗi.
+  - `tests/test_store_site_cashback.py` mới 5 test.
+  - Chạy cả bộ: 224 passed. 3 lỗi `test_store_bot` là lỗi cũ.

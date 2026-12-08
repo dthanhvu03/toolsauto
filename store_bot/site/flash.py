@@ -29,9 +29,8 @@ FLASH_URL = "https://addlivetag.com/api/data_dealxk.php"
 SUB_ID = "WEBFLASH"
 REFRESH = 20 * 60
 TIMEOUT = 40
-MAX_PER_SLOT = 400
+MAX_PER_SLOT = 1500
 BUILD_TTL = 60
-CHEAP = 29_000
 _IMAGE_HOSTS = (".susercontent.com", ".shopee.vn")
 
 
@@ -104,7 +103,8 @@ def _item(raw: dict) -> FlashItem | None:
 
 
 def build_feed(rows: list, now: datetime) -> FlashFeed:
-    """Gom theo khung, bỏ khung đã qua. Món trong khung sắp theo % giảm (cao trước): MAX_PER_SLOT món giảm sâu nhất cộng mọi món ≤ CHEAP."""
+    """Gom theo khung, bỏ khung đã qua. Món trong khung sắp theo giá gốc (thấp trước): giá / % / SL của nguồn bị xáo
+    cho máy chủ mình từ 08/12, còn giá gốc thì không, nên thứ tự ổn định giữa các lần tải (PLAN-205 §11)."""
     by_start: dict[int, dict[int, FlashItem]] = {}
     for raw in rows:
         if isinstance(raw, dict) and (item := _item(raw)):
@@ -116,10 +116,7 @@ def build_feed(rows: list, now: datetime) -> FlashFeed:
         end = starts[index + 1] if index + 1 < len(starts) else None
         if end is not None and end <= moment:
             continue  # khung đã kết thúc
-        ranked = sorted(by_start[start].values(), key=lambda i: (-i.percent, i.price))
-        # Món rẻ (≤ CHEAP) luôn giữ để bộ lọc «Dưới 9K / 29K» đủ món; phần còn lại lấy theo % giảm.
-        keep = {i.item_id for i in ranked[:MAX_PER_SLOT]} | {i.item_id for i in ranked if i.price <= CHEAP}
-        items = [i for i in ranked if i.item_id in keep]
+        items = sorted(by_start[start].values(), key=lambda i: (i.original, i.item_id))[:MAX_PER_SLOT]
         slots.append(FlashSlot(start, end, tuple(items)))
     return FlashFeed(tuple(slots), now)
 

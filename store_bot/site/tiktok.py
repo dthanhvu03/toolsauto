@@ -22,6 +22,7 @@ from pathlib import Path
 import requests
 
 from cashback_bot.deals import CATEGORIES as KEYWORDS
+from cashback_bot.riohub_client import commission_rate_bps, price_range_vnd
 from store_bot.site.deals import clean_name
 
 logger = logging.getLogger("store_bot")
@@ -49,6 +50,7 @@ class TikTokItem:
     score: float
     reviews: int
     shop: str
+    commission: int = 0  # hoa hồng ước tính trên giá thấp nhất, như Cashbot báo giá TikTok
 
 
 @dataclass(frozen=True)
@@ -78,7 +80,9 @@ def parse_product(raw: dict, cat: str) -> TikTokItem | None:
     product_id = str(raw.get("id") or "")
     name = clean_name(str(raw.get("title") or ""))
     price_info = raw.get("price") if isinstance(raw.get("price"), dict) else {}
-    price, ceiling = _int(price_info.get("floor_price")), _int(price_info.get("ceiling_price"))
+    # Giá như Cashbot báo (sales_price, rỗng thì original_price); RioHub search còn có price.floor / ceiling.
+    span = price_range_vnd(raw)
+    price, ceiling = span if span else (_int(price_info.get("floor_price")), _int(price_info.get("ceiling_price")))
     if not product_id.isdigit() or not name or price <= 0:
         return None
     review = raw.get("review") if isinstance(raw.get("review"), dict) else {}
@@ -88,9 +92,10 @@ def parse_product(raw: dict, cat: str) -> TikTokItem | None:
         score = float(review.get("overall_score") or 0)
     except (TypeError, ValueError):
         score = 0.0
+    rate = commission_rate_bps(raw)
     return TikTokItem(product_id, cat, name[:200], _image(raw.get("main_image_url")), price, max(ceiling, price),
                       _int(market.get("historical_sold_quantity")), score, _int(review.get("count")),
-                      clean_name(str(shop.get("name") or ""))[:80])
+                      clean_name(str(shop.get("name") or ""))[:80], price * rate // 10_000 if rate else 0)
 
 
 def _in_stock(raw: dict) -> bool:

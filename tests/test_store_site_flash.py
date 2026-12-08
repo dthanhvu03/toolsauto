@@ -51,8 +51,8 @@ def test_feed_drops_finished_slots_dedupes_and_sorts():
     assert [s.start for s in feed.slots] == [LIVE, SOON]
     live = feed.slots[0]
     assert live.end == SOON and live.label() == "11:00"
-    assert [i.item_id for i in live.items] == [3, 5, 2], "giảm sâu trước, trùng món bỏ"
-    assert live.items[0].name == "Cáp sạc 3" and live.items[1].image == ""
+    assert [i.item_id for i in live.items] == [2, 3, 5], "theo giá gốc rồi mã món (ổn định khi nguồn xáo số), trùng món bỏ"
+    assert live.items[0].name == "Cáp sạc 2" and live.items[2].image == ""
     assert live.items[0].thumb.endswith("vn-abc_tn")
 
 
@@ -89,10 +89,12 @@ def test_flash_page_renders_live_slot_with_affiliate_links(tmp_path):
     assert text.count('data-slot=') == 3 and "Giá Flash xem trên Shopee" in text
     # Nguồn trả số xáo cho máy chủ mình (08/12): không hiện giá, % hay SL (PLAN-205 §10).
     assert "9.000đ" not in text and "-90%" not in text and 'class="qty"' not in text
-    href = text.split('class="btn cash" href="', 1)[1].split('"', 1)[0].replace("&amp;", "&")
+    # Khung đang diễn ra: «Mua có hoàn» (bot) là nút chính, «Mua ngay» (affiliate) là nút phụ.
+    assert 'class="btn cash" href="https://t.me/zt_shopee_bot?start=w_77_2"' in text and ">Mua có hoàn<" in text
+    href = text.split('class="btn buy" href="', 1)[1].split('"', 1)[0].replace("&amp;", "&")
     query = parse_qs(urlsplit(href).query)
     assert href.startswith("https://s.shopee.vn/an_redir?")
-    assert query == {"origin_link": ["https://shopee.vn/product/77/3"], "affiliate_id": ["17312345678"],
+    assert query == {"origin_link": ["https://shopee.vn/product/77/2"], "affiliate_id": ["17312345678"],
                      "sub_id": ["WEBFLASH"]}
     assert "https://t.me/zt_shopee_bot?start=w_77_3" in text and "evil.example" not in text
     assert 'href="/flash-sale?slot=%d" aria-current="true"' % LIVE in text
@@ -125,11 +127,11 @@ def test_affiliate_setting_falls_back_to_cashbot_id():
     assert load_settings(environ={**base, "SHOPEE_AFFILIATE_ID": "111", "STORE_AFFILIATE_ID": "222"}).affiliate_id == "222"
 
 
-def test_cheap_items_kept_beyond_cap(monkeypatch):
-    monkeypatch.setattr("store_bot.site.flash.MAX_PER_SLOT", 1)
+def test_cap_keeps_lowest_original_price(monkeypatch):
+    monkeypatch.setattr("store_bot.site.flash.MAX_PER_SLOT", 2)
     rows = [_row(10, LIVE, price=200_000, original=4_000_000, percent=95), _row(11, LIVE, price=20_000, percent=10),
             _row(12, LIVE, price=150_000, original=300_000, percent=50)]
-    assert [i.item_id for i in build_feed(rows, NOW).slots[0].items] == [10, 11]
+    assert [i.item_id for i in build_feed(rows, NOW).slots[0].items] == [11, 12]
 
 
 def test_remind_button_only_for_upcoming_slot():
@@ -172,7 +174,8 @@ def test_flash_page_ships_slot_as_json_and_renders_first_page_only():
     assert page.count("data-slot=") == 40 and len(data["items"]) == 46 and data["remind"] is False
     assert "</script><b>" not in page and any(r[2] == "</script><b>x" for r in data["items"])
     first = data["items"][0]
-    assert len(first) == 6 and first[5].startswith("https://s.shopee.vn/an_redir?"), "JSON không chở giá / % / SL"
+    assert len(first) == 7 and first[5].startswith("https://s.shopee.vn/an_redir?") and first[6] == 0, \
+        "JSON không chở giá / % / SL; ô cuối là % hoàn (chưa tra = 0)"
     # % giảm hiện đúng như AddLiveTag (trường `percent`, làm tròn); ngoài 1–99 thì không hiện.
     items = build_feed([_row(1, LIVE, percent=84.46), _row(2, LIVE, percent=102.6)], NOW).slots[0].items
     assert {i.item_id: i.percent for i in items} == {1: 84, 2: 0}

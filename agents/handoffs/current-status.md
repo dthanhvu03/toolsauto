@@ -1,3 +1,9 @@
+## Session 2026-12-08 (9) — Hiện tiền hoàn trên thẻ Flash / TikTok (PLAN-205 §11)
+- Cashbot ghi chính sách vào `bot_state['web_cashback_policy']`; web đọc rồi tính bằng `cashback_for` y như bot.
+- Flash: «Hoàn ~X%» (từ AddLiveTag product-data, 40 món / khung, đệm 24 giờ). TikTok: «Hoàn ~Xđ». Thêm sắp xếp «Hoàn nhiều nhất».
+- Test 224 passed; 3 lỗi `test_store_bot` là lỗi cũ.
+- Next: chủ bot chạy `systemctl restart store-api cashback-bot cashback-zalo`. Thiếu restart Cashbot thì web chưa có chính sách và chưa hiện số.
+
 ## Session 2026-12-08 (8) — Ẩn giá trang Flash (PLAN-205 §10)
 - Món chủ bot so: AddLiveTag -58% (đúng). Máy chủ mình nhận số xáo mỗi lần, kể cả khi gửi kèm API key.
 - Chủ bot duyệt ẩn: thẻ Flash bỏ giá, %, SL, thay bằng «Giá Flash xem trên Shopee»; bỏ lọc giá / %. Test 36 passed.

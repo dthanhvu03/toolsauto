@@ -80,6 +80,9 @@ class Settings:
     # PLAN-205 §9: trang /tiktok tìm sản phẩm qua RioHub (cùng khoá Cashbot). Trống thì trang chỉ đọc tệp đệm.
     riohub_api_key: str = ""
     riohub_creator: str = ""
+    # PLAN-205 §11: % hoàn trên thẻ Flash tra hoa hồng qua AddLiveTag product-data (cùng khoá / tuổi dữ liệu Cashbot).
+    addlivetag_api_key: str = ""
+    product_max_age_hours: int = 24
     # PLAN-195: opt-in one-SKU XTR pilot. No price or terms approval is guessed.
     stars_enabled: bool = False
     stars_product_id: int | None = None
@@ -203,4 +206,6 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         affiliate_id=(env.get("STORE_AFFILIATE_ID") or env.get("SHOPEE_AFFILIATE_ID") or "").strip(),
         riohub_api_key=(env.get("RIOHUB_API_KEY") or "").strip(),
         riohub_creator=(env.get("RIOHUB_CREATOR_USERNAME") or "").strip(),
+        addlivetag_api_key=(env.get("ADDLIVETAG_API_KEY") or "").strip(),
+        product_max_age_hours=_bounded_int(env, "PRODUCT_MAX_AGE_HOURS", 24, 1, 24 * 30),
     )

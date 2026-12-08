@@ -34,7 +34,7 @@ __HEADER__
 </section>
 <div class="tools">
 <nav class="chips" aria-label="Danh mục">__CHIPS__</nav>
-<div class="row"><label class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Tìm món trên TikTok Shop…" aria-label="Tìm theo tên món" autocomplete="off" enterkeyhint="search"></label><select id="sort" aria-label="Sắp xếp"><option value="sold">Bán chạy nhất</option><option value="price">Giá thấp nhất</option><option value="priceDesc">Giá cao nhất</option></select></div>
+<div class="row"><label class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Tìm món trên TikTok Shop…" aria-label="Tìm theo tên món" autocomplete="off" enterkeyhint="search"></label><select id="sort" aria-label="Sắp xếp"><option value="sold">Bán chạy nhất</option><option value="cash">Hoàn nhiều nhất</option><option value="price">Giá thấp nhất</option><option value="priceDesc">Giá cao nhất</option></select></div>
 </div>
 <section id="deals" class="grid" aria-label="Sản phẩm TikTok Shop">__CARDS__</section>
 <div class="nothing" id="nothing"__NOTHING_HIDDEN__><h2>Chưa có món phù hợp</h2><p>Danh sách được cập nhật vài giờ một lần. Bạn vẫn có thể dán link TikTok Shop bất kỳ vào bot để nhận link có hoàn.</p><a class="btn" href="__CASHBOT_URL__">Mở bot hoàn tiền</a></div>
@@ -45,7 +45,7 @@ __HEADER__
 <div class="step"><b><span>2</span>Bấm «Mua có hoàn»</b><p>Telegram mở bot đúng món. Bot gửi link mua riêng của bạn kèm số tiền hoàn dự kiến.</p></div>
 <div class="step"><b><span>3</span>Mua bằng link bot gửi</b><p>Đặt hàng trên TikTok Shop như bình thường. Đơn được TikTok xác nhận hợp lệ thì bot cộng tiền hoàn cho bạn.</p></div>
 </div>
-<p class="note"><b>Lưu ý:</b> chỉ đơn mua qua link bot gửi mới được hoàn. Giá trên thẻ là giá lúc cập nhật, TikTok Shop có thể đổi giá; giá chốt là giá trên TikTok khi đặt.</p>
+<p class="note"><b>Lưu ý:</b> chỉ đơn mua qua link bot gửi mới được hoàn. Giá và số hoàn trên thẻ là mức dự kiến lúc cập nhật; bot báo số hoàn chính xác khi gửi link, giá chốt là giá trên TikTok khi đặt.</p>
 </section>
 </main>
 __TABBAR__
@@ -60,7 +60,7 @@ for(const c of cards)c.dataset.key=norm(c.dataset.name);
 function apply(){const words=norm(q.value).split(/\s+/).filter(Boolean);let shown=0;
   for(const c of cards){const ok=(!cat||c.dataset.cat===cat)&&words.every(w=>c.dataset.key.includes(w));c.hidden=!ok;shown+=ok}
   nothing.hidden=shown>0;for(const ch of chips)ch.setAttribute('aria-current',String(ch.dataset.cat===cat))}
-function order(){const k=sort.value,v=c=>k==='price'?+c.dataset.price:k==='priceDesc'?-c.dataset.price:-c.dataset.sold;
+function order(){const k=sort.value,v=c=>k==='price'?+c.dataset.price:k==='priceDesc'?-c.dataset.price:k==='cash'?-c.dataset.cash:-c.dataset.sold;
   cards.slice().sort((a,b)=>v(a)-v(b)).forEach(c=>grid.appendChild(c))}
 for(const ch of chips)ch.addEventListener('click',e=>{e.preventDefault();cat=ch.dataset.cat;history.replaceState(null,'',cat?'?cat='+cat:location.pathname);apply();if(grid.getBoundingClientRect().top<0)grid.scrollIntoView({block:'start',behavior:'smooth'});window.showTools&&showTools()});
 q.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(apply,120)});sort.addEventListener('change',order);

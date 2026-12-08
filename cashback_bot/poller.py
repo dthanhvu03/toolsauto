@@ -20,7 +20,7 @@ import requests
 
 from cashback_bot.admin_notify import AdminNotifier
 from cashback_bot.admin_policy import AdminSafetyError
-from cashback_bot import addlivetag_orders, deals, engagement, flash_remind, growth_report, price_watch, tiktok_sync, voucher, watchlist
+from cashback_bot import addlivetag_orders, deals, engagement, flash_remind, growth_report, price_watch, tiktok_sync, voucher, watchlist, web_policy
 from cashback_bot.backup import run_scheduled_backup
 from cashback_bot.calculator import CalculationError, ReconciliationRequired
 from cashback_bot.config import ConfigError, load_settings
@@ -681,6 +681,7 @@ def _loop(service: CashbackService, telegram: TelegramApi, repo: TrackingReposit
                 ("sale_relay", lambda: _check_sale_relay(repo, telegram, service.settings.affiliate_id)),
                 ("price_watch_list", lambda: watchlist.tick(repo, service)),
                 ("flash_remind", lambda: flash_remind.tick(repo)),
+                ("web_policy", lambda: web_policy.publish(repo, service)),
                 ("backup", lambda: _check_backup(service, repo, admin_notifier)),
             ):
                 _periodic(name, call, admin_notifier)
