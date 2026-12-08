@@ -3,7 +3,7 @@
 - Sửa (commit 0d4d96a): web gửi `start=l_<máy>_<mã>` (s.shopee.vn=s, vn.shp.ee=v, vt/vm.tiktok.com, tiktok.com/t=t; bỏ qua `an_redir`); `start_links.short_url` dựng lại link, `web_deal_url` trả link đó → bot báo giá như khách tự dán. Test `test_short_link_code_reaches_bot_as_the_same_link`; 105 test site/bot qua.
 - CSP `store_bot/site/guard.py`: thêm `'self'` + `https://static.cloudflareinsights.com` vào script-src, `https://cloudflareinsights.com` vào connect-src.
 - **Cần chủ bot restart:** `systemctl restart cashback-bot cashback-zalo store-api`. Restart store-api trước bot thì link rút gọn vẫn rơi về lời chào như cũ (không hỏng thêm).
-- Next: sau restart, kiểm `/` header CSP mới, và mở thử `t.me/<bot>?start=l_v_<mã>` thấy bot trả thẻ link.
+- Đã restart 10:19Z, kiểm trên web thật (Playwright): CSP mới; beacon 200; `POST /cdn-cgi/rum` 204 (WAF đã mở riêng đường này, làm ngoài repo); script chống bot 200; không lỗi console; dán `vn.shp.ee/…` → mở `start=l_v_<mã>`. Còn chờ: số liệu hiện trong Cloudflare Analytics, bot trả thẻ khi khách thật dán.
 
 ## Session 2026-12-08 (16) — Làm lại giao diện theo việc của khách (PLAN-207)
 
