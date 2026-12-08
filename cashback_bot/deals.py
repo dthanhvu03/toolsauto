@@ -442,6 +442,9 @@ def build(repo: TrackingRepository, service, market: MarketSearchClient, history
             cashback = cashback_for(quote.sure_commission_vnd, resolution).cashback_vnd
             if cashback <= 0:
                 continue
+            if not deal["image"]:
+                # Market Search thiếu ảnh: dùng ảnh product-data vừa đọc (PLAN-205), không gọi thêm API.
+                deal["image"] = _image((payload.get("productInfo") or {}).get("imageUrl"))
             deals.append(asdict(Deal(cashback=cashback, **deal)))
             if len(deals) >= PER_CAT:
                 break
