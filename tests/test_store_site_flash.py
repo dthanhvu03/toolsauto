@@ -1,0 +1,135 @@
+"""PLAN-205 Đợt 3: trang Flash Sale theo khung giờ. Không gọi mạng: nguồn được tiêm."""
+
+from __future__ import annotations
+
+import threading
+from datetime import datetime, timezone
+from urllib.parse import parse_qs, urlsplit
+
+import requests
+from fastapi.testclient import TestClient
+
+from store_bot.api_server import create_app
+from store_bot.config import Settings, load_settings
+from store_bot.db import StoreRepository
+from store_bot.site import deals_html, flash_html
+from store_bot.site.deals import EMPTY as DEALS_EMPTY
+from store_bot.site.flash import REFRESH, FlashSource, build_feed
+
+NOW = datetime(2026, 12, 8, 4, 30, tzinfo=timezone.utc)  # 11:30 giờ VN
+T = int(NOW.timestamp())
+PAST, LIVE, SOON = T - 3 * 3600, T - 1800, T + 1800  # 08:30 (đã qua) · 11:00 (đang) · 12:00 (sắp)
+HOST = {"Host": "chondogiadung.id.vn"}
+
+
+def _row(item: int, start: int, price: int = 9_000, original: int = 90_000, percent: int = 90, **extra) -> dict:
+    return {"itemid": item, "shopid": 77, "title": f"[HOT] Cáp sạc {item}", "price": price,
+            "original_price": original, "percent": percent, "amount": 50, "sale_time": start,
+            "img": "https://down-vn.img.susercontent.com/file/vn-abc", **extra}
+
+
+ROWS = [_row(1, PAST), _row(2, LIVE, percent=40, price=29_000), _row(3, LIVE), _row(4, SOON, price=5_000),
+        _row(5, LIVE, img="https://evil.example/x.jpg"), {"itemid": "x"}, _row(3, LIVE)]
+
+
+def _settings(**extra) -> Settings:
+    base = dict(bot_token="t", admin_ids=frozenset({1}), deals_db_path="/nonexistent.sqlite",
+                affiliate_id="17312345678")
+    base.update(extra)
+    return Settings(**base)
+
+
+def _client(tmp_path, source: FlashSource | None) -> TestClient:
+    repo = StoreRepository(str(tmp_path / "store.sqlite"))
+    repo.migrate()
+    return TestClient(create_app(_settings(), repo, telegram=None, flash=source))
+
+
+def test_feed_drops_finished_slots_dedupes_and_sorts():
+    feed = build_feed(ROWS, NOW)
+    assert [s.start for s in feed.slots] == [LIVE, SOON]
+    live = feed.slots[0]
+    assert live.end == SOON and live.label() == "11:00"
+    assert [i.item_id for i in live.items] == [3, 5, 2], "giảm sâu trước, trùng món bỏ"
+    assert live.items[0].name == "Cáp sạc 3" and live.items[1].image == ""
+    assert live.items[0].thumb.endswith("vn-abc_tn")
+
+
+def test_source_loads_once_then_refreshes_and_keeps_old_on_error():
+    calls, ticks = [], iter([0.0, 10.0, REFRESH + 1, REFRESH + 1])  # nạp · kiểm · kiểm (cũ) · nạp lại
+
+    def fetch():
+        calls.append(1)
+        if len(calls) == 2:
+            raise requests.ConnectionError("down")
+        return ROWS
+
+    source = FlashSource(fetch, clock=lambda: next(ticks), now=lambda: NOW, background=False)
+    assert len(source.feed().slots) == 2
+    assert len(source.feed().slots) == 2 and len(calls) == 1
+    assert len(source.feed().slots) == 2 and len(calls) == 2, "lỗi khi tải lại: giữ dữ liệu cũ"
+
+
+def test_banner_does_not_wait_for_first_load():
+    gate = threading.Event()
+    source = FlashSource(lambda: gate.wait(5) and ROWS, now=lambda: NOW, background=True)
+    assert source.feed(wait=False).slots == ()
+    gate.set()
+
+
+def test_flash_page_renders_live_slot_with_affiliate_links(tmp_path):
+    source = FlashSource(lambda: ROWS, now=lambda: NOW, background=False)
+    page = _client(tmp_path, source).get("/flash-sale", headers=HOST)
+    assert page.status_code == 200
+    text = page.text
+    assert "Flash Sale khung 11:00 đang diễn ra" in text and f'data-until="{SOON}"' in text
+    assert text.count('class="deal"') == 3 and "9.000đ" in text and "90.000đ" in text and "-90%" in text
+    href = text.split('class="btn cash" href="', 1)[1].split('"', 1)[0].replace("&amp;", "&")
+    query = parse_qs(urlsplit(href).query)
+    assert href.startswith("https://s.shopee.vn/an_redir?")
+    assert query == {"origin_link": ["https://shopee.vn/product/77/3"], "affiliate_id": ["17312345678"],
+                     "sub_id": ["WEBFLASH"]}
+    assert "https://t.me/zt_shopee_bot?start=w_77_3" in text and "evil.example" not in text
+    assert 'href="/flash-sale?slot=%d" aria-current="true"' % LIVE in text
+    soon = _client(tmp_path, source).get(f"/flash-sale?slot={SOON}", headers=HOST).text
+    assert "khung 12:00 ngày 08/12 sắp mở bán" in soon and f'data-until="{SOON}"' in soon
+    assert soon.count('class="deal"') == 1
+
+
+def test_flash_page_without_source_or_data_is_safe(tmp_path):
+    text = _client(tmp_path, None).get("/flash-sale", headers=HOST).text
+    assert "Chưa có món Flash Sale" in text and 'id="nothing">' in text
+    bad = FlashSource(lambda: (_ for _ in ()).throw(ValueError("x")), now=lambda: NOW, background=False)
+    assert "Chưa có món Flash Sale" in _client(tmp_path, bad).get("/flash-sale", headers=HOST).text
+
+
+def test_bad_affiliate_falls_back_to_plain_link():
+    page = flash_html(_settings(affiliate_id=""), build_feed(ROWS, NOW), now=NOW)
+    assert 'href="https://shopee.vn/product/77/3"' in page and "an_redir" not in page
+
+
+def test_home_banner_links_to_flash(tmp_path):
+    page = deals_html(_settings(), DEALS_EMPTY, flash=build_feed(ROWS, NOW), now=NOW)
+    assert 'class="flashbar" href="/flash-sale"' in page and "Flash Sale khung 11:00 · 3 món" in page
+    assert "flashbar" not in deals_html(_settings(), DEALS_EMPTY, now=NOW).split("</style>", 1)[1]
+
+
+def test_affiliate_setting_falls_back_to_cashbot_id():
+    base = {"STORE_BOT_TOKEN": "t", "STORE_ADMIN_IDS": "1"}
+    assert load_settings(environ={**base, "SHOPEE_AFFILIATE_ID": "111"}).affiliate_id == "111"
+    assert load_settings(environ={**base, "SHOPEE_AFFILIATE_ID": "111", "STORE_AFFILIATE_ID": "222"}).affiliate_id == "222"
+
+
+def test_cheap_items_kept_beyond_cap(monkeypatch):
+    monkeypatch.setattr("store_bot.site.flash.MAX_PER_SLOT", 1)
+    rows = [_row(10, LIVE, price=200_000, original=4_000_000, percent=95), _row(11, LIVE, price=20_000, percent=10),
+            _row(12, LIVE, price=150_000, original=300_000, percent=50)]
+    assert [i.item_id for i in build_feed(rows, NOW).slots[0].items] == [10, 11]
+
+
+def test_remind_button_only_for_upcoming_slot():
+    feed = build_feed(ROWS, NOW)
+    soon = flash_html(_settings(), feed, slot=str(SOON), now=NOW)
+    assert f'href="https://t.me/zt_shopee_bot?start=f_{SOON}_77_4"' in soon and ">🔔 Nhắc tôi<" in soon
+    live = flash_html(_settings(), feed, slot=str(LIVE), now=NOW)
+    assert "start=f_" not in live and ">🔔 Nhắc tôi<" not in live

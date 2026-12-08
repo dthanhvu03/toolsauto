@@ -77,6 +77,7 @@ def _settings(**extra) -> Settings:
         bot_token="t", admin_ids=frozenset({ADMIN}), shop_name="Test Shop", channel_id="@kenh",
         bank=BankAccount("970422", "0123456789", "NGUYEN VAN A", "MB"),
         api_public_url="https://api.example.com", sepay_webhook_key="sepay-secret",
+        deals_db_path="/nonexistent/cashback.sqlite",
     )
     base.update(extra)
     return Settings(**base)
@@ -252,7 +253,11 @@ def test_dealer_guide_is_public_and_has_no_secrets(api):
 
 def test_public_site_is_landing_and_hides_api(api):
     client, _, _, _ = api
-    home = client.get("/", headers={"Host": "chondogiadung.id.vn"})
+    deals = client.get("/", headers={"Host": "chondogiadung.id.vn"})
+    assert deals.status_code == 200 and "Deal mới lên lúc 7:00 sáng" in deals.text
+    assert 'href="/ai-store"' in deals.text and "https://t.me/zt_shopee_bot?start=web" in deals.text
+    assert "sepay-secret" not in deals.text and "/webhooks/sepay" not in deals.text
+    home = client.get("/ai-store", headers={"Host": "chondogiadung.id.vn"})
     assert home.status_code == 200 and "text/html" in home.headers["content-type"]
     assert "Test Shop" in home.text and "https://t.me/aipass_shop_bot" in home.text
     assert "https://t.me/zt_shopee_bot" in home.text and "store_xsell" not in home.text
@@ -275,7 +280,8 @@ def test_public_site_reads_hosts_and_bots_from_settings(repo):
         cashbot_username="@cash_bot",
     )
     client = TestClient(create_app(settings, repo, FakeTelegram(), executor=InlineExecutor()))
-    home = client.get("/", headers={"Host": "shop.example"})
+    assert "https://t.me/cash_bot?start=web" in client.get("/", headers={"Host": "shop.example"}).text
+    home = client.get("/ai-store", headers={"Host": "shop.example"})
     assert home.status_code == 200
     assert "https://t.me/ai_bot" in home.text and "https://t.me/cash_bot" in home.text
     assert "store_xsell" not in home.text
@@ -296,6 +302,7 @@ def test_site_settings_parse_and_keep_defaults_when_blank():
     blank = load_settings(environ={"STORE_BOT_TOKEN": "t", "STORE_ADMIN_IDS": "1"})
     assert blank.site_hosts == frozenset({"chondogiadung.id.vn", "www.chondogiadung.id.vn"})
     assert blank.bot_username == "aipass_shop_bot" and blank.cashbot_username == "zt_shopee_bot"
+    assert blank.deals_db_path == "./data/cashback.sqlite" and blank.site_name == "Chợ Đồ Gia Dụng"
 
 
 def test_api_lists_discounted_products_without_blocked(api, repo, product):

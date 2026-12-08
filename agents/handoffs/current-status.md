@@ -1,3 +1,47 @@
+## Session 2026-12-08 (4) — PLAN-205 Đợt 4: bot nhắc giờ Flash Sale
+- Đợt 3 đã live (chủ bot restart; `/flash-sale` có 419 thẻ).
+- Đợt 4 code xong (chi tiết + proof: PLAN-205 §7):
+  - Mới: `cashback_bot/flash_remind.py` và test.
+  - Sửa: `service.py` (`/start f_`, nút `u:fr:x:`), `poller.py` (tick), trang flash (nút 🔔 Nhắc tôi ở khung sắp mở).
+  - Test: 27 test mới / site qua. Test Cashbot còn 55 lỗi, bằng số lỗi có sẵn.
+- **Chưa commit. Chưa restart.**
+- **Next**:
+  1. Chủ bot chạy `systemctl restart store-api cashback-bot cashback-zalo`.
+  2. Thử thật: bấm 🔔 một món ở khung sắp mở trên /flash-sale, rồi kiểm tin nhắc tới trước giờ mở 5 phút.
+
+## Session 2026-12-08 (3) — PLAN-205 Đợt 3: trang ⚡ Flash Sale theo khung giờ
+- Đợt 2 đã live (chủ bot restart store-api + cashback-bot + cashback-zalo). Trang thật: 43 deal, nút `?start=w_` hoạt động. Ảnh vào kho từ lượt quét 12:00.
+- Đợt 3 code xong (chi tiết + proof: PLAN-205 §6):
+  - Trang `/flash-sale` lấy dữ liệu từ `addlivetag.com/api/data_dealxk.php` (chủ bot duyệt), tải lại mỗi 20 phút trong bộ nhớ.
+  - Link mua gắn affiliate với sub_id `WEBFLASH`. Trang chủ có banner Flash Sale kèm đếm ngược.
+  - 19 test site qua.
+- **Chưa commit. Chưa restart.** Đợt 3 chỉ sửa store_bot, không đụng Cashbot.
+- **Next**:
+  1. Chủ bot chạy `systemctl restart store-api`, rồi kiểm https://chondogiadung.id.vn/flash-sale.
+  2. Theo dõi đơn có sub_id `WEBFLASH` trong báo cáo affiliate để đo hiệu quả trang.
+  3. Có thể làm tiếp (chưa duyệt): bot nhắc giờ mở bán cho món ❤; JSON-LD cho trang flash.
+
+## Session 2026-12-08 (2) — PLAN-205 Đợt 2: ảnh, deep-link Cashbot, màu hợp mệnh Mộc
+- Đợt 1 đã live (chủ bot restart store-api; trang thật ra 41 deal).
+- Đợt 2 code xong (chi tiết + proof: PLAN-205 §4):
+  - Cashbot: `deals.py` lưu `image` và `shop`; `service.py` xử lý `/start w_<shop>_<item>`.
+  - Web: thiết kế lại theo bảng màu xanh lá / navy, có ảnh, nút chia sẻ, thanh đăng ký nhận deal, og:image, JSON-LD.
+  - Test: 10 test site qua. Test Cashbot đỏ 56, so với bản không có sửa đổi thì không có lỗi mới (55 lỗi có sẵn từ code sửa dở ngoài phiên).
+- **Chưa commit. Chưa restart.**
+- **Next**:
+  1. Chủ bot chạy `systemctl restart store-api cashback-bot cashback-zalo`. Ảnh tự đầy sau 1–2 lượt quét mỗi giờ.
+  2. Đợt 3: chủ bot cần duyệt có dùng nguồn `addlivetag.com/api/data_dealxk.php` (API nội bộ trang web, chưa có trong tài liệu) không, và dùng affiliate_id nào.
+
+## Session 2026-12-08 — Web săn deal chondogiadung.id.vn (PLAN-205 Đợt 1 xong, chờ restart)
+- Chủ bot chốt: chạy trên máy này qua tunnel (8091, store-api). Trang chủ là web deal, landing AI Store dời sang `/ai-store`. Mỗi món có 2 nút: «Mua ngay» (link affiliate `s.shopee.vn`) và «Mua có hoàn ~X» (`t.me/zt_shopee_bot?start=web`), kèm nút chép link món.
+- Web chỉ **đọc** `bot_state.deals_pool` của Cashbot (`mode=ro`, cache 60 giây), không gọi AddLiveTag. Món hiện: thấy lại trong 12 giờ, không nằm trong `deals_removed`.
+- Proof: 8 test mới qua. Còn 3 test store đỏ, cả 3 đã đỏ sẵn ở HEAD (chi tiết trong PLAN-205 §3). Bản thử trên 8093 ra 41 deal thật. Playwright iPhone không tràn ngang; lọc, tìm và sắp xếp chạy đúng.
+- **Chưa commit. 8091 chưa nạp code.**
+- **Next**:
+  1. Chủ bot chạy `systemctl restart store-api`. Sau đó kiểm `curl -H 'Host: chondogiadung.id.vn' 127.0.0.1:8091/` ra trang deal và `/ai-store` ra landing.
+  2. Đợt 2 (ảnh món, link bot mở thẳng món) chờ duyệt riêng.
+  3. Ba test store cũ đỏ sẵn cần người sửa riêng, ngoài scope.
+
 ## Session 2026-12-06 (4) — PLAN-204 «Đua 3 Miền» W1–W10 built and tested on 8811 (not loaded into 8810)
 
 - Done:

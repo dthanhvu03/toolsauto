@@ -1,4 +1,4 @@
-"""Cấu hình bot bán hàng. Chỉ đọc biến STORE_* trong .env.
+"""Cấu hình bot bán hàng. Đọc biến STORE_* trong .env (riêng affiliate Flash Sale lấy SHOPEE_AFFILIATE_ID khi thiếu).
 
 Tên shop, địa chỉ API, tên miền trang chủ và username hai bot nằm ở đây.
 File tunnel Cloudflare là cửa máy, sửa riêng khi đổi tên miền.
@@ -72,6 +72,11 @@ class Settings:
     site_hosts: frozenset[str] = DEFAULT_SITE_HOSTS
     # Username bot bán tài khoản, không có @. Trang chủ gắn link từ đây.
     bot_username: str = DEFAULT_STORE_BOT_USERNAME
+    # PLAN-205: trang chủ săn deal đọc kho deal Cashbot (chỉ đọc) và hiện tên này.
+    deals_db_path: str = "./data/cashback.sqlite"
+    site_name: str = "Chợ Đồ Gia Dụng"
+    # PLAN-205 Đợt 3: affiliate gắn vào link Flash Sale. Trống thì đọc SHOPEE_AFFILIATE_ID (cùng ID Cashbot).
+    affiliate_id: str = ""
     # PLAN-195: opt-in one-SKU XTR pilot. No price or terms approval is guessed.
     stars_enabled: bool = False
     stars_product_id: int | None = None
@@ -190,4 +195,7 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         cashbot_username=_username(env.get("STORE_CASHBOT_USERNAME"), DEFAULT_CASHBOT_USERNAME),
         site_hosts=_site_hosts(env.get("STORE_SITE_HOSTS")),
         bot_username=_username(env.get("STORE_BOT_USERNAME"), DEFAULT_STORE_BOT_USERNAME),
+        deals_db_path=(env.get("STORE_DEALS_DB_PATH") or "./data/cashback.sqlite").strip(),
+        site_name=(env.get("STORE_SITE_NAME") or "Chợ Đồ Gia Dụng").strip(),
+        affiliate_id=(env.get("STORE_AFFILIATE_ID") or env.get("SHOPEE_AFFILIATE_ID") or "").strip(),
     )

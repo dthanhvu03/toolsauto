@@ -15,7 +15,7 @@ from functools import lru_cache
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
-from cashback_bot import admin_tiktok, chat_ai
+from cashback_bot import admin_tiktok, chat_ai, flash_remind
 from cashback_bot.admin.handlers import tamly
 from cashback_bot.admin_policy import AdminPanel
 from cashback_bot.affiliate import build_an_redir, build_food_redir, new_sub_id
@@ -119,7 +119,21 @@ def start_source(text: str) -> str | None:
     if len(parts) != 2 or _command_name(parts[0]) != "/start":
         return None
     code = parts[1].lower()
+    if web_deal_url(text) or flash_remind.parse_start(text):
+        return "web"
     return code if re.fullmatch(r"[a-z0-9_]{1,32}", code) else None
+
+
+_WEB_DEAL = re.compile(r"w_(\d{1,12})_(\d{1,15})")
+
+
+def web_deal_url(text: str) -> str | None:
+    """PLAN-205 Đợt 2: nút món trên chondogiadung.id.vn mở `t.me/<bot>?start=w_<shop>_<item>` → link sản phẩm."""
+    parts = (text or "").split()
+    if len(parts) != 2 or _command_name(parts[0]) != "/start":
+        return None
+    found = _WEB_DEAL.fullmatch(parts[1])
+    return f"https://shopee.vn/product/{found.group(1)}/{found.group(2)}" if found else None
 
 
 @lru_cache(maxsize=128)
@@ -355,6 +369,8 @@ class CashbackService:
             return tip_reply(data)
         if data.startswith(("u:dc:", "u:dl:", deals.FEED)):
             return self._deal_action(user_id, data)
+        if data.startswith(flash_remind.CANCEL):
+            return flash_remind.cancel(self.repo, user_id, data)
         if data.startswith("u:w:"):
             return self._wallet_action(user_id, data.removeprefix("u:w:"), query_id)
         page = self._page(data.removeprefix("u:p:"), user_id) if data.startswith("u:p:") else None
@@ -738,6 +754,18 @@ class CashbackService:
             return watchlist.action(self.repo, telegram_user_id, watchlist.LIST, moment)
         if command == "/magiam" and voucher.ready(self.repo):
             return voucher.list_reply(self.repo, telegram_user_id, moment)
+        if command == "/start" and (flash := flash_remind.parse_start(stripped)):
+            # 🔔 Nhắc tôi trên trang Flash Sale: hẹn nhắc rồi trả thẻ link của món như khi khách tự dán link.
+            slot, shop, item = flash
+            notice = flash_remind.add(self.repo, telegram_user_id, slot, shop, item, moment)
+            card = self.handle_text(telegram_user_id, username, f"https://shopee.vn/product/{shop}/{item}",
+                                    update_id=update_id, now=now, message_id=message_id)
+            keyboard = tuple(card.inline_keyboard or ()) + flash_remind.cancel_keyboard(slot, item)
+            return replace(card, text=f"{notice}\n\n{card.text}", inline_keyboard=keyboard)
+        if command == "/start" and (product_url := web_deal_url(stripped)):
+            # Bấm món trên web: tạo link như khi khách tự dán link (cùng đường với nút u:dl: của tin deal).
+            return self.handle_text(telegram_user_id, username, product_url, update_id=update_id, now=now,
+                                    message_id=message_id)
         if command == "/start" and source and source.startswith("threads_"):
             home = self._page("home")
             return replace(home, text=f"{THREADS_WELCOME}\n\n{home.text}")

@@ -30,7 +30,10 @@ from store_bot.bot import StoreBot
 from store_bot.config import ConfigError, Settings, default_dotenv, load_settings
 from store_bot.db import ApiKey, Order, StoreError, StoreRepository, unit_price
 from store_bot.fulfill import Fulfiller
-from store_bot.site import guide_html, landing_html
+from store_bot.site import deals_html, flash_html, guide_html, landing_html
+from store_bot.site.deals import DealSource
+from store_bot.site.flash import EMPTY as FLASH_EMPTY
+from store_bot.site.flash import FlashSource
 from store_bot.telegram_api import TelegramApi
 from store_bot.upstream import FatCatClient
 
@@ -179,15 +182,29 @@ def _request_host(request: Request) -> str:
 
 
 def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
-               fulfiller: Fulfiller | None = None, executor: Executor | None = None) -> FastAPI:
+               fulfiller: Fulfiller | None = None, executor: Executor | None = None,
+               deals: DealSource | None = None, flash: FlashSource | None = None) -> FastAPI:
     # Không mở /docs và /openapi.json: hai trang đó liệt kê cả đường nạp tiền.
     app = FastAPI(title=f"{settings.shop_name} API", docs_url=None, redoc_url=None, openapi_url=None)
+
+    deal_source = deals or DealSource(settings.deals_db_path)
+    # Nguồn Flash Sale chỉ tạo ở main(): app dựng trong test không gọi mạng.
+    flash_source = flash
 
     @app.middleware("http")
     async def _public_site(request: Request, call_next):
         if _request_host(request) not in settings.site_hosts:
             return await call_next(request)
         if request.url.path == "/":
+            feed = await run_in_threadpool(deal_source.feed)
+            flash_feed = await run_in_threadpool(flash_source.feed, False) if flash_source else None
+            page = deals_html(settings, feed, request.query_params.get("cat"), flash_feed)
+            return HTMLResponse(page, headers={"Cache-Control": "public, max-age=60"})
+        if request.url.path == "/flash-sale":
+            flash_feed = await run_in_threadpool(flash_source.feed) if flash_source else FLASH_EMPTY
+            page = flash_html(settings, flash_feed, request.query_params.get("slot"))
+            return HTMLResponse(page, headers={"Cache-Control": "public, max-age=60"})
+        if request.url.path == "/ai-store":
             return HTMLResponse(landing_html(settings))
         if request.url.path == "/huong-dan":
             guide = (settings.api_public_url or "").rstrip("/") + "/huong-dan"
@@ -440,7 +457,7 @@ def main() -> None:
     repo.migrate()
     client = FatCatClient(settings.fatcat_api_url, settings.fatcat_api_key) if settings.fatcat_api_key else None
     app = create_app(settings, repo, TelegramApi(settings.bot_token),
-                     Fulfiller(repo, client, settings.fatcat_discount_bps))
+                     Fulfiller(repo, client, settings.fatcat_discount_bps), flash=FlashSource())
     uvicorn.run(app, host=settings.api_host, port=settings.api_port, log_level="info")
 
 

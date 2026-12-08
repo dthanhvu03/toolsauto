@@ -30,6 +30,7 @@ import time as clock
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import datetime, time, timedelta, timezone
+from urllib.parse import urlsplit
 
 import requests
 
@@ -120,6 +121,9 @@ class Deal:
     cashback: int
     rating: float
     sold_30d: int
+    # PLAN-205 Đợt 2: ảnh và tên shop từ Market Search, cho trang chondogiadung.id.vn.
+    image: str = ""
+    shop: str = ""
 
     @property
     def drop_percent(self) -> int:
@@ -393,9 +397,18 @@ def pick(products: list[dict], stats: dict) -> list[dict]:
         seen.add(item_id)
         chosen.append({"item_id": item_id, "shop_id": shop_id, "name": str(product.get("productName") or ""),
                        "price": stat.price, "usual": stat.usual, "lowest_30d": stat.price <= stat.lowest,
-                       "rating": rating, "sold_30d": sold})
+                       "rating": rating, "sold_30d": sold, "image": _image(product.get("imageUrl")),
+                       "shop": str(product.get("shopName") or "")[:80]})
     chosen.sort(key=lambda d: (d["usual"] - d["price"]) / d["usual"], reverse=True)
     return chosen
+
+
+def _image(raw: object) -> str:
+    """Chỉ giữ ảnh https trên CDN Shopee (cf.shopee.vn, down-*.img.susercontent.com…)."""
+    url = str(raw or "")
+    host = urlsplit(url).hostname or ""
+    ok = url.startswith("https://") and (host.endswith(".shopee.vn") or host.endswith(".susercontent.com"))
+    return url if ok else ""
 
 
 def keywords_for(now: datetime) -> slice:

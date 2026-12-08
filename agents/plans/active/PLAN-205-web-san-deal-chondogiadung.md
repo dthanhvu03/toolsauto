@@ -1,0 +1,170 @@
+# PLAN-205 — Web săn deal tại chondogiadung.id.vn
+
+- Executor: Claude Code. Chủ bot yêu cầu trực tiếp 08/12/2026: «biến nó thành web app săn sale, săn deal giá rẻ, data lấy từ AddLiveTag».
+- Chủ bot đã chốt (08/12):
+  1. Chạy trên máy này, qua Cloudflare tunnel sẵn có (`chondogiadung.id.vn` → `127.0.0.1:8091`, store-api).
+  2. Trang chủ là web deal. Trang giới thiệu AI Store dời sang `/ai-store`.
+  3. Mỗi món có hai nút: «Mua ngay» (link affiliate có sẵn) và «Mua có hoàn tiền» (mở Cashbot).
+- Status: Đợt 1–3 **live** (chủ bot restart 08/12). **Đợt 4 nhắc giờ Flash Sale code xong, đã test. Chờ chủ bot `systemctl restart store-api cashback-bot cashback-zalo`.**
+
+---
+
+## 0. Hiện trạng đã kiểm (08/12, chỉ đọc)
+
+| Thứ | Thực tế |
+|---|---|
+| Tên miền | `/etc/cloudflared/config.yml`: `chondogiadung.id.vn`, `www.` → `127.0.0.1:8091` (store-api.service). Không có hosting nào khác. |
+| Trang chủ hiện tại | `store_bot/api_server.py` middleware `_public_site` → `landing_html()` (`store_bot/site/landing.html`). |
+| Dữ liệu deal | Cashbot đã quét AddLiveTag mỗi giờ từ 7:00 đến 21:00 (`cashback_bot/deals.py`, PLAN-100): Market Search, lịch sử giá 30 ngày, product-data. «Hời thật» nghĩa là giá ≤ thấp nhất 30 ngày, rẻ hơn giá thường ngày ≥ 10%, đánh giá ≥ 4,5 và bán ≥ 100 món trong 30 ngày. |
+| Kho deal | `data/cashback.sqlite` → `bot_state.deals_pool`. Lúc kiểm có 97 món / 10 danh mục, lượt quét gần nhất xong lúc 10:00 VN. Mỗi món có: `name, price, usual, lowest_30d, cashback, rating, sold_30d, cat, first, seen, url` (link rút gọn `s.shopee.vn`). Admin có thể bỏ món qua `deals_removed`. |
+| Thiếu | Kho **không có ảnh**. Cashbot **chưa** nhận link mở thẳng một món (`/start` chỉ ghi mã nguồn `[a-z0-9_]{1,32}`). |
+
+**Hướng làm:** web chỉ **đọc** kho deal Cashbot đã quét (SQLite `mode=ro`), không tự gọi AddLiveTag. Vì vậy AddLiveTag không bị gọi thêm lần nào, và web cùng bot luôn hiện cùng một danh sách món.
+
+---
+
+## 1. Đợt 1 (plan này)
+
+### 1.1 Đường dẫn trên `chondogiadung.id.vn` / `www.`
+| Đường dẫn | Nội dung |
+|---|---|
+| `/` | Trang săn deal (HTML do server dựng) |
+| `/ai-store` | Trang giới thiệu cũ (`landing.html`) giữ nguyên chữ |
+| `/huong-dan` | Như cũ (302 sang `api.` …/huong-dan) |
+| Còn lại | 404 như cũ. Không mở `/api/*` trên tên miền công khai. |
+
+### 1.2 Trang deal
+- Đầu trang: tên trang, câu ngắn giải thích «deal rẻ thật» là gì (dựa trên lịch sử giá 30 ngày, không dựa vào % giảm shop tự ghi), giờ cập nhật «Cập nhật lúc HH:MM».
+- Thanh danh mục: Tất cả và 10 danh mục của Cashbot (`?cat=<key>`, dùng được cả khi không có JS).
+- Sắp xếp: Rẻ hơn thường ngày nhiều nhất (mặc định) / Giá thấp nhất / Hoàn nhiều nhất. Có ô tìm theo tên, lọc ngay trên trang bằng JS nhỏ.
+- Thẻ món: tên (bỏ nhãn kiểu `[MUA 2 TẶNG 1]`), giá hôm nay, giá thường ngày gạch ngang, «rẻ hơn thường ngày X%», nhãn «Thấp nhất 30 ngày», ⭐ đánh giá, số đã bán trong 30 ngày, «Hoàn ~Xđ qua bot».
+- Hai nút:
+  - **Mua ngay** → `deal.url` (link affiliate rút gọn). Món chưa có `url` thì dùng `https://shopee.vn/product/<shop>/<item>`.
+  - **Mua có hoàn ~Xđ** → `https://t.me/<cashbot>?start=web`. Kèm nút nhỏ «Chép link món» và một dòng hướng dẫn: mở bot, dán link.
+  - Phải ghi rõ trên trang: chỉ mua qua bot mới được hoàn. Nút «Mua ngay» không có hoàn.
+- Món được hiện: thấy lại trong 12 giờ gần nhất (giống `FEED_FRESH` của 🔥 Deal hôm nay), không nằm trong `deals_removed`, danh mục hợp lệ.
+- Trống thì hiện «Đợt deal mới lên lúc 7:00 sáng» kèm link Cashbot.
+- Giao diện: ưu tiên điện thoại, nhẹ, không thư viện ngoài, không tracker. Có title, meta description và Open Graph để chia sẻ link lên Facebook / Zalo.
+- Đọc kho có cache 60 giây trong bộ nhớ. Không đọc được DB thì vẫn trả trang, hiện thông báo trống (không 500).
+
+### 1.3 File dự kiến sửa
+| File | Việc |
+|---|---|
+| `store_bot/site/deals.py` (mới) | Đọc kho read-only, lọc, sắp xếp, cache |
+| `store_bot/site/deals.html` (mới) | Khung trang, CSS, JS lọc |
+| `store_bot/site/__init__.py` | `deals_html(settings)` |
+| `store_bot/api_server.py` | Middleware: `/` → deal, `/ai-store` → landing |
+| `store_bot/config.py` | `STORE_DEALS_DB_PATH` (mặc định `./data/cashback.sqlite`) |
+| `tests/test_store_bot.py` | Sửa test trang chủ, thêm test trang deal / `/ai-store` / DB hỏng / món bị bỏ / món cũ |
+
+Nhãn 10 danh mục: chép vào `store_bot/site/deals.py`. Lý do: import `cashback_bot.deals` kéo theo cấu hình và requests của Cashbot. Thêm một test so khớp key với `cashback_bot.deals.CATEGORIES`.
+
+### 1.4 Luật
+- Không gọi AddLiveTag hay Shopee từ web. Không ghi vào `cashback.sqlite`.
+- Không đổi hành vi Cashbot. Không đổi API đại lý trên `api.chondogiadung.id.vn`.
+- Không lộ: khóa API, mã mời nội bộ, đường webhook, số tài khoản.
+- Test không gọi mạng.
+- **Chủ bot tự restart** `store-api` sau khi duyệt bản thử: `systemctl restart store-api`.
+
+### 1.5 Nghiệm thu
+- `pytest tests/test_store_bot.py` qua.
+- Chạy thử trên cổng phụ (không đụng 8091 đang chạy). Chụp màn hình bản điện thoại và bản máy tính, ghi proof vào đây.
+- Sau khi chủ bot restart: `curl -H 'Host: chondogiadung.id.vn' 127.0.0.1:8091/` ra trang deal, `/ai-store` ra trang cũ.
+
+---
+
+## 2. Đợt 2 (cần chủ bot duyệt riêng, có đụng backend Cashbot)
+1. **Ảnh sản phẩm.** `deals.build` lưu thêm trường ảnh lấy từ kết quả Market Search, nếu AddLiveTag có trả. Trước khi làm phải xem một payload mẫu sẵn có. Kho tự đầy ảnh sau một vòng quét.
+2. **Link Cashbot mở thẳng món.** `?start=dl_<shop>_<item>`: bot tạo link hoàn cho đúng món đó, giống nút `u:dl:` hiện có. Phải mở rộng `start_source` và thêm xử lý trong `service.py`.
+3. Trang riêng từng món (`/deal/<item>`) có biểu đồ giá 30 ngày, để chia sẻ.
+4. Đếm lượt bấm từng nút để biết web mang về bao nhiêu khách cho bot.
+
+---
+
+## 3. Proof (Đợt 1, 08/12)
+- Chủ bot duyệt «ok làm luôn đợt 1».
+- File: `store_bot/site/deals.py` (mới), `store_bot/site/deals.html` (mới), `store_bot/site/__init__.py` (thêm `deals_html`; `_page` điền chỗ trống một lượt nên tên món có `__X__` không bị thay nhầm), `store_bot/api_server.py` (`/` → deal, `/ai-store` → landing, tham số `deals=`), `store_bot/config.py` (`STORE_DEALS_DB_PATH`, `STORE_SITE_NAME`, mặc định «Chợ Đồ Gia Dụng»), `tests/test_store_bot.py`, `tests/test_store_site_deals.py` (mới, 8 test).
+- `pytest tests/test_store_site_deals.py tests/test_store_bot.py`: 146 passed, 3 failed. Cả 3 lỗi **đã đỏ sẵn ở HEAD** (đã chạy lại ở worktree HEAD: cùng 3 lỗi). Lỗi 1: `test_public_site_is_landing_and_hides_api` kiểm chữ «Không nạp ví» và cấm «%», landing hiện không còn chữ đó và có `%` trong CSS. Lỗi 2: `test_public_site_reads_hosts_and_bots_from_settings` kiểm `/api/buy` trên trang guide. Lỗi 3: `test_low_fatcat_wallet_still_sells_and_order_waits`. Phần assert mới cho trang deal nằm trước dòng lỗi và qua.
+- Chạy thử ở cổng 8093 (store DB tạm, kho deal thật đọc `mode=ro`): `/` 200, 67 KB, **41 deal** (thấy lại trong 12 giờ), «Cập nhật 10:00 08/12». `/ai-store` 200.
+- Playwright giả lập iPhone 13: bề rộng trang 390 = màn hình (không tràn ngang). Tìm «sac» còn 4 món. Bấm Làm đẹp còn 7 món, URL thành `?cat=dep`. Sắp theo giá: 23.980 → 42.790 → 74.000 → 115.000. Đã chụp ảnh bản điện thoại và bản máy tính 1366px (lọc Điện tử).
+- 8091 đang chạy **chưa** nạp code mới. Chủ bot tự restart.
+
+## 4. Đợt 2 (08/12): chủ bot «làm tiếp đợt 2 … hợp mệnh … user reach … có ảnh»
+**Cashbot (backend, chủ bot yêu cầu trực tiếp)**
+- `cashback_bot/deals.py`: `Deal` thêm `image` và `shop`. `pick()` lấy `imageUrl` / `shopName` từ Market Search; `_image()` chỉ nhận https CDN Shopee. Payload mẫu đã kiểm bằng 1 lần gọi market.php (2 món): có `imageUrl` dạng `https://cf.shopee.vn/file/<id>`. Kho sẽ đầy ảnh sau các lượt quét kế tiếp; món cũ hiện biểu tượng danh mục thay ảnh.
+- `cashback_bot/service.py`: `/start w_<shop>_<item>` → `handle_text(link sản phẩm)`, cùng đường với nút `u:dl:` (giữ `update_id` để chống trùng). `start_source` ghi nguồn `web`.
+- Test: `test_start_tu_web_mo_thang_mon`, `test_anh_deal_chi_nhan_cdn_shopee`.
+- Hồi quy: `tests/test_cashback_*.py` đỏ 56 test cả ở bản có lẫn bản không có sửa đổi của em (so trên bản chép, đã gỡ đúng 2 chỗ sửa). Hai bản chỉ lệch hai test. Một là test mới (bản gốc không có tính năng nên đỏ). Hai là test đo thời gian `slow_headers`, chạy riêng qua 3/3 lần, tức lỗi chập chờn. 55 test đỏ còn lại thuộc code đang sửa dở ngoài phiên này.
+
+**Web**
+- Màu hợp mệnh chủ bot (sinh 08/10/2003 dương lịch = Quý Mùi, Dương Liễu Mộc, mệnh Mộc):
+  - Màu chính: xanh lá (bản mệnh) và navy / xanh dương (Thủy sinh Mộc).
+  - Nền: xanh bạc hà, không dùng trắng hay xám (Kim khắc Mộc). Bỏ cam đỏ (Hỏa làm hao Mộc).
+  - Chế độ tối: đen xanh.
+- Thẻ món:
+  - Ảnh vuông dùng bản `_tn`, lazy-load, ảnh lỗi thì hiện biểu tượng danh mục.
+  - Nút chính «Mua có hoàn ~X» mở Cashbot đúng món; nút phụ «Mua ngay» (affiliate).
+  - Hiện «Rẻ hơn thường ngày X đ» và tên shop.
+  - Nút «Chia sẻ cho bạn bè»: Web Share trên điện thoại, máy tính thì chép link `#d<item>`. Mở link đó sẽ làm nổi món và cuộn tới.
+- Lưới 2 cột trên điện thoại, 3/4/5 cột trên màn lớn. Thêm sắp xếp «Bán chạy nhất».
+- Thanh dưới cố định trên điện thoại «🔔 Nhận deal» (Cashbot `?start=web`), thêm nút đăng ký trong hero.
+- `og:image` lấy ảnh món đầu để link chia sẻ có hình. Thêm JSON-LD ItemList (20 món) cho Google; dấu `<` được mã hoá.
+- Test: `tests/test_store_site_deals.py` 10 passed (ảnh lạ bị chặn, JSON-LD hợp lệ và không bị chèn script, deep link).
+- Chạy thử 8093 với Playwright iPhone 13: trang không tràn ngang. Nút hoàn trỏ `t.me/zt_shopee_bot?start=w_1048223751_55871157870`. Sắp «bán chạy» ra 15487 → 7145 → 5323. Mở link `#d<item>` thì món được làm nổi. Đã chụp bản sáng, bản tối và bản máy tính.
+
+## 5. Đợt 3 (chờ duyệt): mô hình addlivetag.com/deal.html
+- Mô hình mẫu:
+  - Flash Sale xu 1K / 9K / 29K theo khung giờ.
+  - Lọc theo % giảm, số lượng, % đã bán, shop. Sắp ngẫu nhiên, giảm sâu, giá, khung giờ, đã bán.
+  - Tab Yêu thích và Đã ẩn (lưu trên máy).
+  - Hướng dẫn 6 bước săn deal 1K.
+  - Link mua dạng `shope.ee/an_redir?origin_link=…&affiliate_id=…&sub_id=…`.
+- Nguồn dữ liệu: `https://addlivetag.com/api/data_dealxk.php`. Đây là API nội bộ của trang web (JS bị làm rối), **không có** trong tài liệu `data.addlivetag.com`. Chưa gọi thử. Cần chủ bot duyệt dùng nguồn này.
+
+## 6. Đợt 3 (08/12): chủ bot «làm luôn đợt 3 flash sale»
+- Chủ bot duyệt dùng nguồn `addlivetag.com/api/data_dealxk.php`. Đã gọi 1 lần để xem cấu trúc (lưu ở scratchpad, preview dùng lại file đó):
+  - 6.000 món, khoảng 3,6 MB, cập nhật khoảng mỗi giờ. 8 khung mỗi ngày (0h, 2h, 9h, 12h, 15h, 17h, 19h, 21h), mỗi khung khoảng 700–850 món.
+  - Trường dữ liệu: `itemid, shopid, title, img, price, original_price, percent, amount, sale_time`.
+  - Giá là **giá Flash Sale trước khi trừ xu**: không món nào ≤1.000đ, có 31 món ≤9K và 357 món ≤29K. Vì vậy trang không ghi «1K».
+- `store_bot/site/flash.py`:
+  - `FlashSource`: lần đầu tải và chờ; sau đó tải lại mỗi 20 phút trong luồng nền. Tải lỗi thì giữ dữ liệu cũ. Banner trang chủ không chờ lần tải đầu.
+  - `build_feed`: bỏ khung đã kết thúc, bỏ món trùng. Mỗi khung giữ 400 món giảm sâu nhất cộng mọi món ≤29K.
+  - Link mua: `s.shopee.vn/an_redir` + `SHOPEE_AFFILIATE_ID` (có thể đổi bằng `STORE_AFFILIATE_ID`) + sub_id `WEBFLASH` để tách đơn đến từ trang này.
+- `/flash-sale`:
+  - Hero ghi khung đang chọn, kèm đếm ngược tới lúc hết khung hoặc lúc mở bán.
+  - Chọn khung giờ (`?slot=`). Bộ lọc: Dưới 9K, Dưới 29K, Giảm từ 50%, Giảm từ 90%, ❤ Yêu thích (localStorage). Ô tìm kiếm.
+  - Sắp xếp: giảm sâu, giá tăng, giá giảm, sắp hết, ngẫu nhiên. Mỗi lần hiện 40 món, có nút «Xem thêm».
+  - Thẻ món: ảnh, % giảm, SL, «Mua ngay» (affiliate), «Hoàn qua bot» (`?start=w_`).
+  - Mục mẹo săn có lưu ý xoá giỏ rồi thêm lại bằng nút trên trang.
+- Trang chủ: thêm banner «⚡ Flash Sale khung … · N món · còn/bắt đầu sau hh:mm:ss» và link «⚡ Flash Sale» trên menu.
+- CSS chung tách ra `store_bot/site/site.css` (`__BASE_CSS__`) cho cả hai trang.
+- Nguồn Flash Sale chỉ được tạo trong `main()` của store-api: app dựng trong test không gọi mạng.
+- Test:
+  - `tests/test_store_site_flash.py` 9 + `tests/test_store_site_deals.py` 10: 19 passed.
+  - `tests/test_store_bot.py`: chỉ còn 3 lỗi có sẵn từ HEAD (§3).
+- Chạy thử 8093 với dữ liệu thật (file đã tải), Playwright iPhone 13:
+  - Trang không tràn ngang; 418 thẻ, mỗi lần hiện 40.
+  - Hero «Flash Sale khung 09:00 đang diễn ra · Còn 00:39:07».
+  - Lọc ≤29K ra 44 món (40 + Xem thêm 4). Yêu thích ra 1. Sắp theo giá: 8.800 → 9.000.
+  - Link mua là an_redir đúng affiliate và sub_id.
+  - Banner trang chủ đếm ngược đúng.
+  - Trang khoảng 750 KB HTML; Cloudflare tự nén HTML khi gửi đi.
+- Chưa làm: nhắc giờ mở bán qua bot (cần sửa backend Cashbot). Trang `/flash-sale` chưa có JSON-LD.
+
+## 7. Đợt 4 (08/12): chủ bot «làm tiếp bot nhắc giờ flash sale»
+- Đợt 3 live: `/flash-sale` trên trang thật có 419 thẻ, «Flash Sale khung 09:00 đang diễn ra».
+- `cashback_bot/flash_remind.py` (mới):
+  - Nhận `/start f_<giờ>_<shop>_<item>`. Giờ phải tròn và nằm trong 48 giờ tới. Mỗi khách tối đa 10 lịch, không thêm lịch trùng.
+  - Lịch lưu ở `bot_state.flash_reminders` (JSON), không thêm bảng.
+  - `tick`: trước giờ mở 5 phút, gom thành 1 tin / khách / khung. Mỗi món có nút `u:dl:` lấy link hoàn. Tin có lưu ý xoá giỏ → mở lại bằng link bot → thêm giỏ.
+  - Gửi qua hàng đợi (category `flash`, event `FLASH_REMIND`), khách chặn bot thì không gửi. Bot tắt quá giờ mở 10 phút thì bỏ, không gửi muộn.
+  - Tên món đọc từ `link_requests`, không gọi API.
+  - Nút `u:fr:x:<giờ>:<item>` chỉ huỷ lịch của chính khách bấm.
+- `cashback_bot/service.py`: xử lý `/start f_` → hẹn nhắc + thẻ link của món + nút 🔕 huỷ; nguồn ghi `web`. Định tuyến nút `u:fr:x:`.
+- `cashback_bot/poller.py`: thêm `("flash_remind", flash_remind.tick)` vào vòng định kỳ.
+- Web: khung **sắp mở** có nút «🔔 Nhắc tôi»; khung đang diễn ra thì không có. Hero ghi «bấm 🔔 để bot nhắc trước 5 phút». Bước 1 của mục mẹo săn đổi theo.
+- Test:
+  - `tests/test_cashback_flash_remind.py` 7 passed. Site flash + deals: 20 passed.
+  - Toàn bộ `tests/test_cashback_*.py`: còn 55 lỗi, đúng bằng số lỗi có sẵn trước khi sửa; không lỗi nào liên quan flash hay deal.
+- Chạy thử 8093 với dữ liệu thật, khung 12:00 sắp mở: hero «Bắt đầu sau 00:20:22 · bấm 🔔 …», 418 nút nhắc, link mẫu `t.me/zt_shopee_bot?start=f_1796706000_1508430629_27131413726`, trang không tràn ngang.
+- Chưa làm: lệnh xem danh sách lịch nhắc của mình (hiện chỉ huỷ được từ tin hẹn). Zalo không có link `/start` nên chưa hẹn được.

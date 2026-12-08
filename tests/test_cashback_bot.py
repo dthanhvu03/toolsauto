@@ -334,6 +334,21 @@ def test_start_source_chi_ghi_lan_dau_khach_moi(tmp_path):
     assert admin.sources == ["live", None, None]
 
 
+def test_start_tu_web_mo_thang_mon(tmp_path):
+    """PLAN-205 Đợt 2: nút món trên web mở `?start=w_<shop>_<item>`: ra thẻ link của đúng món, nguồn ghi «web»."""
+    admin = _CollectAdmin()
+    store = repo(tmp_path)
+    client = FakeClient(payload())
+    bot = CashbackService(settings(tmp_path), store, client, admin_notifier=admin)
+    reply = bot.handle_text(111, "a", "/start w_9_8", update_id=941, now=NOW)
+    assert "Áo Polo Nam" in reply.text and "dự kiến" in reply.text
+    assert (client.targets[-1].shop_id, client.targets[-1].item_id) == (9, 8)
+    assert store.get_state("src:111") == "web" and admin.sources == ["web"]
+    calls = client.calls
+    odd = bot.handle_text(222, "b", "/start w_9_x", update_id=942, now=NOW)
+    assert client.calls == calls and "Áo Polo Nam" not in odd.text
+
+
 def test_start_tu_threads_co_loi_chao_rieng(tmp_path):
     """PLAN-158: khách mới từ reply Threads được chỉ ngay cách lấy link; khách thường / khách cũ giữ trang chủ."""
     bot = CashbackService(settings(tmp_path), repo(tmp_path), FakeClient(payload()))
