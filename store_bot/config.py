@@ -15,7 +15,17 @@ from dotenv import load_dotenv
 
 DEFAULT_STORE_BOT_USERNAME = "aipass_shop_bot"
 DEFAULT_CASHBOT_USERNAME = "zt_shopee_bot"
+# Bot Zalo «Bot Săn Hoàn Tiền» (chủ bot gửi 12/11/2026, cùng link Threads growth CASHBOT_ZALO_URL).
+DEFAULT_CASHBOT_ZALO_URL = "https://zalo.me/2175525805361761559"
 DEFAULT_SITE_HOSTS = frozenset({"chondogiadung.id.vn", "www.chondogiadung.id.vn"})
+
+
+def _zalo_url(raw: str | None) -> str:
+    """Link bot Zalo; trống thì mặc định, «off» tắt, link lạ (không phải https://zalo.me/) bỏ qua."""
+    value = (raw or "").strip()
+    if value.lower() == "off":
+        return ""
+    return value if value.startswith("https://zalo.me/") and '"' not in value else DEFAULT_CASHBOT_ZALO_URL
 
 
 def telegram_url(username: str) -> str:
@@ -68,6 +78,8 @@ class Settings:
     restock_announce_min: int = 5
     # PLAN-172 T4: username bot hoàn tiền để mời sau đơn done (không @).
     cashbot_username: str = DEFAULT_CASHBOT_USERNAME
+    # PLAN-207: bot hoàn tiền trên Zalo (cùng lõi Cashbot). Zalo không nhận tham số: web chép link món rồi mở bot.
+    cashbot_zalo_url: str = DEFAULT_CASHBOT_ZALO_URL
     # Host được coi là trang chủ công khai. Host khác nhận cửa API.
     site_hosts: frozenset[str] = DEFAULT_SITE_HOSTS
     # Username bot bán tài khoản, không có @. Trang chủ gắn link từ đây.
@@ -201,6 +213,7 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         sync_seconds=_bounded_int(env, "STORE_SYNC_SECONDS", 180, 60, 3600),
         restock_announce_min=_bounded_int(env, "STORE_RESTOCK_ANNOUNCE_MIN", 5, 1, 10_000),
         cashbot_username=_username(env.get("STORE_CASHBOT_USERNAME"), DEFAULT_CASHBOT_USERNAME),
+        cashbot_zalo_url=_zalo_url(env.get("STORE_CASHBOT_ZALO_URL")),
         site_hosts=_site_hosts(env.get("STORE_SITE_HOSTS")),
         bot_username=_username(env.get("STORE_BOT_USERNAME"), DEFAULT_STORE_BOT_USERNAME),
         deals_db_path=(env.get("STORE_DEALS_DB_PATH") or "./data/cashback.sqlite").strip(),

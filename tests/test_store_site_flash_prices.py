@@ -106,7 +106,7 @@ def test_card_shows_checked_price_and_sold_out_last():
     assert "<strong>20.000đ</strong><s>24.000đ</s>" in page and "Giá lúc 15:04" in page
     assert "Hết suất lúc 15:04" in page and "Giá Flash xem trên Shopee" in page, "món 2 chưa soát"
     data = json.loads(page.split('id="flash-data">', 1)[1].split("</script>", 1)[0])
-    order = [int(x) for x in re.findall(r'<article class="deal" data-id="(\d+)"', page)]
+    order = [int(x) for x in re.findall(r'<article class="card" data-id="(\d+)" data-slot="\d+"', page)]
     assert order[-1] == 3, "hết suất xuống cuối"
     rows = {r[0]: r[7:] for r in data["items"]}
     assert rows[1] == [20_000, 24_000, 1, "15:04"] and rows[3][2] == 0 and rows[2] == [0, 0, 1, ""]

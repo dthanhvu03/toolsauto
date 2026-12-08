@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import json
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -95,15 +97,18 @@ def test_source_caches_for_a_minute(tmp_path):
     assert source.feed().deals == ()
 
 
-def test_home_renders_deals_with_two_buttons(tmp_path):
+def test_home_renders_deals_with_main_button_and_direct_line(tmp_path):
     client = _client(tmp_path, _db(tmp_path, {"1": _raw(1), "2": _raw(2, cat="dep")}))
     page = client.get("/", headers=HOST)
     assert page.status_code == 200 and page.headers["cache-control"] == "public, max-age=60"
     text = page.text
-    assert text.count('class="deal"') == 2 and "55.400đ" in text and "85.400đ" in text and "-35%" in text
-    assert "Đã bán 1.242/tháng" in text and "★ 4,7" in text and "Thấp nhất 30 ngày" in text
-    assert 'href="https://s.shopee.vn/3LSzJjIEFB"' in text and "Mua có hoàn ~2.508đ" in text
-    assert "Rẻ hơn thường ngày 30.000đ" in text
+    assert text.count('<article class="card"') == 2 and "55.400đ" in text and "85.400đ" in text and "-35%" in text
+    assert "Bán 1.242/tháng" in text and "</svg>4,7 · " in text and "Thấp nhất 30 ngày" in text
+    # PLAN-207: một nút chính vào bot (số hoàn ở nhãn ảnh), dòng phụ mua thẳng affiliate.
+    assert 'href="https://s.shopee.vn/3LSzJjIEFB"' in text and ">Mua thẳng, không hoàn<" in text
+    assert "<span>Mua có hoàn tiền</span>" in text and ">Hoàn ~2.508đ<" in text
+    assert 'data-bot data-link="https://shopee.vn/product/609162831/1"' in text
+    assert "Tiết kiệm 30.000đ" in text
     assert "https://t.me/zt_shopee_bot?start=web" in text
     assert 'href="https://t.me/zt_shopee_bot?start=w_609162831_1"' in text
     assert "Giá tham khảo · soát 12:00 08/12" in text and "[MUA 2" not in text
@@ -114,10 +119,10 @@ def test_home_renders_deals_with_two_buttons(tmp_path):
 def test_category_query_hides_other_cards(tmp_path):
     client = _client(tmp_path, _db(tmp_path, {"1": _raw(1), "2": _raw(2, cat="dep")}))
     text = client.get("/?cat=dep", headers=HOST).text
-    assert 'data-cat="nha" data-drop="35" data-price="55400" data-cash="2508" data-name="Giá treo inox 1" hidden' in text
-    assert 'data-cat="dep" data-drop="35" data-price="55400" data-cash="2508" data-name="Giá treo inox 2">' in text
+    assert re.search(r'data-cat="nha" data-drop="35" data-price="55400" data-cash="2508" data-sold="\d+" data-name="Giá treo inox 1" hidden', text)
+    assert re.search(r'data-cat="dep" data-drop="35" data-price="55400" data-cash="2508" data-sold="\d+" data-name="Giá treo inox 2">', text)
     assert 'data-cat="dep" aria-current="true"' in text
-    assert ' hidden><a class="pic"' not in client.get("/?cat=<script>", headers=HOST).text
+    assert ' hidden><div class="pic"' not in client.get("/?cat=<script>", headers=HOST).text
 
 
 def test_empty_pool_and_odd_names_are_safe(tmp_path):
@@ -182,5 +187,5 @@ def test_cards_show_reference_price_with_check_time(tmp_path):
     feed = read_feed(_db(tmp_path, pool), NOW + timedelta(minutes=20))
     page = deals_html(_settings(""), feed)
     assert feed.updated == checked and "Giá tham khảo · soát 12:15" in page
-    assert page.count('<span class="ref">Giá tham khảo 12:15</span>') == 1
-    assert page.count('<span class="ref">Giá tham khảo 12:00</span>') == 1
+    assert page.count('</svg>Giá tham khảo 12:15</p>') == 1
+    assert page.count('</svg>Giá tham khảo 12:00</p>') == 1

@@ -45,5 +45,5 @@ def remind(bot: str, start: int, shop_id: int, item_id: int) -> str:
 
 
 def templates(bot: str) -> dict[str, str]:
-    """Mẫu cho JS: thay `{shop}`, `{item}`, `{start}` bằng số của món."""
-    return {"deal": url(bot, DEAL), "remind": url(bot, REMIND)} if bot else {}
+    """Mẫu cho JS: thay `{shop}`, `{item}`, `{start}`, `{product}` bằng số của món (ô dán link trang chủ, PLAN-207)."""
+    return {"deal": url(bot, DEAL), "remind": url(bot, REMIND), "tiktok": url(bot, TIKTOK), "web": web(bot)} if bot else {}

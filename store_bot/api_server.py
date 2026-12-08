@@ -237,8 +237,14 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             cat = cat if cat in CATEGORIES else ""
 
             def build_home() -> str:
+                # Trang chủ PLAN-207: dải Flash (giá ChoCode, % hoàn) và dải TikTok bán chạy dưới ô dán link.
                 flash_feed = flash_source.feed(False) if flash_source else None
-                return deals_html(settings, deal_source.feed(), cat, flash_feed)
+                if flash_feed is not None:
+                    flash_commission.want(flash_feed)
+                    flash_price.want(flash_feed)
+                return deals_html(settings, deal_source.feed(), cat, flash_feed, tiktok=tiktok_source.feed(),
+                                  policy=policies.get(), cash_pct=flash_pct,
+                                  price_of=lambda i: flash_price.get(i.item_id, i.start))
 
             return _site_page(await run_in_threadpool(page_cache.get, f"/?cat={cat}", build_home))
         if path == "/flash-sale":

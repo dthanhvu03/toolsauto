@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0b2a3a">
+<title>Flash Sale Shopee theo khung giờ · __SITE_NAME__</title>
+<meta name="description" content="__DESCRIPTION__">
+<link rel="canonical" href="__CANONICAL__">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:site_name" content="__SITE_NAME__">
+<meta property="og:title" content="Flash Sale Shopee theo khung giờ">
+<meta property="og:description" content="__DESCRIPTION__">
+<meta property="og:url" content="__CANONICAL__">
+__OG_IMAGE__
+<link rel="preconnect" href="https://down-vn.img.susercontent.com">
+<script>try{const t=localStorage.getItem('deal-theme');document.documentElement.dataset.theme=t==='dark'||t==='light'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){}</script>
+<style>
+__BASE_CSS__
+</style>
+</head>
+<body>
+<a class="skip" href="#deals">Chuyển đến danh sách món</a>
+__ICONS__
+__HEADER__
+<main>
+<section class="page-hero" aria-labelledby="title">
+<div class="eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-zap"/></svg>Flash Sale Shopee · theo khung giờ</div>
+<h1 id="title">__HEADLINE__</h1>
+<p>Khung đang diễn ra: giá soát với Shopee lúc khung mở. Khung sắp mở: bấm «Nhắc tôi», bot Telegram nhắn trước giờ mở 5 phút kèm link mua có hoàn.</p>
+<div class="stats"><span class="stat"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg>__STATUS__</span><span class="stat"><b>__COUNT__</b> món khung này</span><span class="stat"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>__UPDATED__</span></div>
+__CHANNEL__
+</section>
+<div class="tools">
+<nav class="slots" aria-label="Khung giờ">__SLOTS__</nav>
+<div class="row"><label class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Tìm món trong khung giờ…" aria-label="Tìm theo tên món" autocomplete="off" enterkeyhint="search"></label><button class="filter" type="button" data-f="fav" aria-pressed="false" aria-label="Chỉ xem món Yêu thích"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg></button><select id="sort" aria-label="Sắp xếp"><option value="source">Hoàn nhiều nhất</option><option value="off">Giảm nhiều nhất</option><option value="price">Giá thấp nhất</option><option value="random">Ngẫu nhiên</option></select></div>
+</div>
+<div id="deals" class="grid">__CARDS__</div>
+<script type="application/json" id="flash-data">__DATA__</script>
+<button class="more" id="more" type="button" hidden>Xem thêm món</button>
+<div class="nothing" id="nothing"__NOTHING_HIDDEN__><h2>__EMPTY_TITLE__</h2><p>Dữ liệu Flash Sale được cập nhật khoảng 10 phút một lần. Trong lúc chờ, xem các món đang rẻ hơn thường ngày.</p><a class="btn" href="/">Xem deal giảm thật</a></div>
+<section class="how" aria-labelledby="how-title">
+<div class="shead"><h2 id="how-title"><svg class="ic" aria-hidden="true"><use href="#i-zap"/></svg>Mẹo săn Flash Sale</h2></div>
+<div class="steps">
+<div class="step"><i><svg class="ic" aria-hidden="true"><use href="#i-bell-ring"/></svg></i><b>Chọn món, hẹn nhắc</b><p>Xem khung sắp tới, bấm «Nhắc tôi»: bot Telegram nhắn trước giờ mở 5 phút kèm link mua có hoàn. Bấm trái tim để lưu món trên máy.</p></div>
+<div class="step"><i><svg class="ic" aria-hidden="true"><use href="#i-shopping-cart"/></svg></i><b>Thêm giỏ bằng link bot</b><p>Mở món bằng link bot, chọn đúng phân loại có nhãn Flash Sale rồi thêm vào giỏ. Món có sẵn trong giỏ thì xoá đi, mở lại bằng link bot rồi thêm lại.</p></div>
+<div class="step"><i><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></i><b>Vào sẵn trang thanh toán</b><p>Trước giờ mở 1–2 phút, mở giỏ hàng, chọn món, bật dùng xu nếu có và chuẩn bị mã giảm.</p></div>
+<div class="step"><i><svg class="ic" aria-hidden="true"><use href="#i-zap"/></svg></i><b>Đặt ngay khi tới giờ</b><p>Đúng giờ, tải lại giỏ để giá Flash Sale hiện ra rồi đặt nhanh. Số lượng mỗi khung có hạn.</p></div>
+</div>
+<div class="rules"><h3><svg class="ic" aria-hidden="true"><use href="#i-circle-help"/></svg>Lưu ý</h3><ul>
+<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Giá trên thẻ là giá tham khảo soát lúc khung mở, có thể đổi hoặc hết suất sau đó; giá chốt là giá trong giỏ lúc đặt.</li>
+<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Muốn được hoàn, bấm «Mua có hoàn tiền»: bot gửi link mua của riêng bạn. % hoàn tính trên giá trị đơn, là mức dự kiến.</li>
+</ul></div>
+</section>
+</main>
+__TABBAR__
+<div class="toast" id="toast" role="status" hidden></div>
+__FOOTER__
+<script type="application/json" id="bot-links">__BOT_LINKS__</script>
+<script>__BASE_JS__</script>
+<script>
+(function(){
+// Thẻ dựng từ JSON: DOM chỉ giữ các thẻ đang hiện; 40 thẻ đầu server dựng sẵn (cùng cấu trúc _flash_card trong Python).
+const PAGE=40,D=JSON.parse(document.getElementById('flash-data').textContent),L=D.links||{},remind=D.remind;
+// Mẫu link mở bot do server gửi (cashback_bot/start_links.py): JS chỉ điền số, không tự ghép mã.
+const link=(t,it)=>t.replace('{start}',it.start).replace('{shop}',it.shop).replace('{item}',it.id);
+const grid=document.getElementById('deals'),q=document.getElementById('q'),sort=document.getElementById('sort'),more=document.getElementById('more'),nothing=document.getElementById('nothing');
+const filters=[...document.querySelectorAll('.filter')],on=new Set();let limit=PAGE,favs,list,qTimer;
+try{favs=new Set(JSON.parse(localStorage.getItem('flash-favs')||'[]'))}catch(e){favs=new Set()}
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic=n=>'<svg class="ic" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
+const vnd=v=>v.toLocaleString('vi-VN')+'đ';
+const items=D.items.map(r=>({id:String(r[0]),shop:r[1],name:r[2],img:r[3],start:r[4],buy:r[5],pct:r[6]||0,price:r[7]||0,strike:r[8]||0,stock:r[9]!==0,at:r[10]||'',key:norm(r[2])}));
+for(const it of items)it.off=it.at&&it.stock&&it.strike>it.price?Math.round((it.strike-it.price)*100/it.strike):0;
+function price(it){if(!it.at)return '<p class="ref">'+ic('circle-help')+'Giá Flash xem trên Shopee</p>';
+  if(!it.stock)return '<p class="ref sold">'+ic('x')+'Hết suất lúc '+esc(it.at)+'</p>';
+  return '<div class="prices"><strong>'+vnd(it.price)+'</strong>'+(it.strike>it.price?'<s>'+vnd(it.strike)+'</s>':'')+'</div><p class="ref">'+ic('clock')+'Giá lúc '+esc(it.at)+'</p>'}
+function card(it){const n=esc(it.name),buy=esc(it.buy),f=favs.has(it.id);
+  const pic=it.img?'<img src="'+esc(it.img)+'" alt="'+n+'" loading="lazy" decoding="async" width="300" height="300" referrerpolicy="no-referrer" onerror="this.remove()">':'';
+  let cta;
+  if(remind&&L.remind)cta='<a class="btn main" href="'+esc(link(L.remind,it))+'" target="_blank" rel="noopener">'+ic('bell-ring')+'<span>Nhắc tôi trước giờ mở</span></a><a class="direct" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Xem trước trên Shopee'+ic('external-link')+'</a>';
+  else cta=(L.deal?'<a class="btn main" href="'+esc(link(L.deal,it))+'" target="_blank" rel="noopener" data-bot data-link="https://shopee.vn/product/'+it.shop+'/'+it.id+'">'+ic('wallet')+'<span>'+'Mua có hoàn tiền'+'</span></a>':'')
+    +'<a class="direct" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Mua thẳng, không hoàn'+ic('external-link')+'</a>';
+  return '<article class="card" data-id="'+it.id+'" data-slot="'+it.start+'" data-name="'+n+'"><div class="pic"><a class="pic-link" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener" tabindex="-1" aria-hidden="true"><span class="ph">'+ic('zap')+'</span>'+pic+'</a>'
+   +(it.off?'<span class="off">-'+it.off+'%</span>':'')+(it.pct?'<span class="tag cash">'+ic('wallet')+'Hoàn ~'+it.pct+'%</span>':'')
+   +'<button class="fav" type="button" aria-label="Lưu vào Yêu thích" aria-pressed="'+f+'">'+ic('heart')+'</button></div><div class="body"><h3 title="'+n+'">'+n+'</h3>'+price(it)+'<div class="cta">'+cta+'</div></div></article>'}
+function pick(){const words=norm(q.value).split(/\s+/).filter(Boolean);
+  let l=items.filter(it=>words.every(w=>it.key.includes(w))&&(!on.has('fav')||favs.has(it.id)));
+  const k=sort.value;
+  if(k==='off')l=l.slice().sort((a,b)=>b.off-a.off);
+  else if(k==='price')l=l.slice().sort((a,b)=>(a.at&&a.stock?a.price:1e12)-(b.at&&b.stock?b.price:1e12));
+  else if(k==='random'){l=l.slice();for(let i=l.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}}
+  return l}
+function footer(){more.hidden=list.length<=limit;if(list.length>limit)more.textContent='Xem thêm '+Math.min(PAGE,list.length-limit)+' món (còn '+(list.length-limit)+')';nothing.hidden=list.length>0}
+function render(){list=pick();limit=PAGE;grid.innerHTML=list.slice(0,limit).map(card).join('');footer();
+  if(grid.getBoundingClientRect().top<0)grid.scrollIntoView({block:'start'})}
+list=items;for(const b of grid.querySelectorAll('.fav'))b.setAttribute('aria-pressed',String(favs.has(b.closest('.card').dataset.id)));footer();
+for(const f of filters)f.addEventListener('click',()=>{const k=f.dataset.f;on.has(k)?on.delete(k):on.add(k);filters.forEach(x=>x.setAttribute('aria-pressed',String(on.has(x.dataset.f))));render()});
+q.addEventListener('input',()=>{clearTimeout(qTimer);qTimer=setTimeout(render,150)});sort.addEventListener('change',render);
+more.addEventListener('click',()=>{grid.insertAdjacentHTML('beforeend',list.slice(limit,limit+PAGE).map(card).join(''));limit+=PAGE;footer()});
+grid.addEventListener('click',e=>{const b=e.target.closest('.fav');if(!b)return;e.preventDefault();const id=b.closest('.card').dataset.id;
+  favs.has(id)?favs.delete(id):favs.add(id);b.setAttribute('aria-pressed',String(favs.has(id)));try{localStorage.setItem('flash-favs',JSON.stringify([...favs].slice(-300)))}catch(err){}
+  say(favs.has(id)?'Đã lưu vào Yêu thích':'Đã bỏ khỏi Yêu thích');if(on.has('fav'))render()});
+})();
+</script>
+</body>
+</html>

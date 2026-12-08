@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import threading
 from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlsplit
@@ -50,6 +51,11 @@ def _client(tmp_path, source: FlashSource | None) -> TestClient:
     return TestClient(create_app(_settings(), repo, telegram=None, flash=source))
 
 
+def _cards(page: str) -> int:
+    """Thẻ server dựng sẵn (mẫu JS trong trang cũng có chuỗi data-slot, nhưng không kèm số)."""
+    return len(re.findall(r'data-slot="\d+"', page))
+
+
 def test_feed_drops_finished_slots_dedupes_and_sorts():
     feed = build_feed(ROWS, NOW)
     assert [s.start for s in feed.slots] == [LIVE, SOON]
@@ -89,13 +95,13 @@ def test_flash_page_renders_live_slot_with_affiliate_links(tmp_path):
     page = _client(tmp_path, source).get("/flash-sale", headers=HOST)
     assert page.status_code == 200
     text = page.text
-    assert "Flash Sale khung 11:00 đang diễn ra" in text and f'data-until="{SOON}"' in text
-    assert text.count('data-slot=') == 3 and "Giá Flash xem trên Shopee" in text
+    assert "Flash Sale 11:00 đang diễn ra" in text and f'data-until="{SOON}"' in text
+    assert _cards(text) == 3 and "Giá Flash xem trên Shopee" in text
     # Nguồn trả số xáo cho máy chủ mình (08/12): không hiện giá, % hay SL (PLAN-205 §10).
     assert "9.000đ" not in text and "-90%" not in text and 'class="qty"' not in text
-    # Khung đang diễn ra: «Mua có hoàn» (bot) là nút chính, «Mua ngay» (affiliate) là nút phụ.
-    assert 'class="btn cash" href="https://t.me/zt_shopee_bot?start=w_77_2"' in text and ">Mua có hoàn<" in text
-    href = text.split('class="btn buy" href="', 1)[1].split('"', 1)[0].replace("&amp;", "&")
+    # Khung đang diễn ra: «Mua có hoàn tiền» (bot) là nút chính, «Mua thẳng, không hoàn» (affiliate) là dòng phụ.
+    assert 'class="btn main" href="https://t.me/zt_shopee_bot?start=w_77_2"' in text and "<span>Mua có hoàn tiền</span>" in text
+    href = text.split('class="direct" href="', 1)[1].split('"', 1)[0].replace("&amp;", "&")
     query = parse_qs(urlsplit(href).query)
     assert href.startswith("https://s.shopee.vn/an_redir?")
     assert query == {"origin_link": ["https://shopee.vn/product/77/2"], "affiliate_id": ["17312345678"],
@@ -103,8 +109,8 @@ def test_flash_page_renders_live_slot_with_affiliate_links(tmp_path):
     assert "https://t.me/zt_shopee_bot?start=w_77_3" in text and "evil.example" not in text
     assert 'href="/flash-sale?slot=%d" aria-current="true"' % LIVE in text
     soon = _client(tmp_path, source).get(f"/flash-sale?slot={SOON}", headers=HOST).text
-    assert "khung 12:00 ngày 08/12 sắp mở bán" in soon and f'data-until="{SOON}"' in soon
-    assert soon.count('data-slot=') == 1 and ">Xem trước<" in soon
+    assert "Flash Sale 12:00 ngày 08/12 sắp mở" in soon and f'data-until="{SOON}"' in soon
+    assert _cards(soon) == 1 and "Xem trước trên Shopee<" in soon
 
 
 def test_flash_page_without_source_or_data_is_safe(tmp_path):
@@ -119,10 +125,10 @@ def test_bad_affiliate_falls_back_to_plain_link():
     assert 'href="https://shopee.vn/product/77/3"' in page and "an_redir" not in page
 
 
-def test_home_banner_links_to_flash(tmp_path):
+def test_home_flash_strip_links_to_flash(tmp_path):
     page = deals_html(_settings(), DEALS_EMPTY, flash=build_feed(ROWS, NOW), now=NOW)
-    assert 'class="flashbar" href="/flash-sale"' in page and "Flash Sale khung 11:00 · 3 món" in page
-    assert "flashbar" not in deals_html(_settings(), DEALS_EMPTY, now=NOW).split("</style>", 1)[1]
+    assert '<a class="all" href="/flash-sale">3 món' in page and "</svg>Flash Sale 11:00</h2>" in page
+    assert 'class="strip flashy"' not in deals_html(_settings(), DEALS_EMPTY, now=NOW)
 
 
 def test_affiliate_setting_falls_back_to_cashbot_id():
@@ -141,9 +147,10 @@ def test_cap_keeps_lowest_original_price(monkeypatch):
 def test_remind_button_only_for_upcoming_slot():
     feed = build_feed(ROWS, NOW)
     soon = flash_html(_settings(), feed, slot=str(SOON), now=NOW)
-    assert f'href="https://t.me/zt_shopee_bot?start=f_{SOON}_77_4"' in soon and ">🔔 Nhắc tôi<" in soon
+    assert f'href="https://t.me/zt_shopee_bot?start=f_{SOON}_77_4"' in soon and "<span>Nhắc tôi trước giờ mở</span>" in soon
     live = flash_html(_settings(), feed, slot=str(LIVE), now=NOW)
-    assert "?start=f_" not in live.split("id=\"flash-data\"")[0] and "\"remind\":false" in live and ">🔔 Nhắc tôi<" not in live.split("id=\"flash-data\"")[0]
+    head = live.split("id=\"flash-data\"")[0]
+    assert "?start=f_" not in head and "\"remind\":false" in live and "<span>Nhắc tôi trước giờ mở</span>" not in head
 
 
 def test_page_cache_rate_limit_and_headers(tmp_path):
@@ -175,7 +182,7 @@ def test_flash_page_ships_slot_as_json_and_renders_first_page_only():
     rows = [_row(100 + n, LIVE, price=9_000 + n) for n in range(45)] + [_row(200, LIVE, title="</script><b>x")]
     page = flash_html(_settings(), build_feed(rows, NOW), now=NOW)
     data = json.loads(page.split('id="flash-data">', 1)[1].split("</script>", 1)[0])
-    assert page.count("data-slot=") == 40 and len(data["items"]) == 46 and data["remind"] is False
+    assert _cards(page) == 40 and len(data["items"]) == 46 and data["remind"] is False
     assert "</script><b>" not in page and any(r[2] == "</script><b>x" for r in data["items"])
     first = data["items"][0]
     assert len(first) == 11 and first[5].startswith("https://s.shopee.vn/an_redir?") and first[6] == 0, \
