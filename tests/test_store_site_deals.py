@@ -8,12 +8,14 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
 
+from cashback_bot import deals as cashbot_deals
+from cashback_bot import upsell
 from cashback_bot.deals import CATEGORIES as CASHBOT_CATEGORIES
 from store_bot.api_server import create_app
 from store_bot.config import Settings
 from store_bot.db import StoreRepository
 from store_bot.site import deals_html
-from store_bot.site.deals import CATEGORIES, DealSource, read_feed
+from store_bot.site.deals import CATEGORIES, FRESH, DealSource, read_feed
 
 NOW = datetime(2026, 12, 8, 5, 0, tzinfo=timezone.utc)
 HOST = {"Host": "chondogiadung.id.vn"}
@@ -157,3 +159,17 @@ def test_structured_data_is_valid_json_and_safe(tmp_path):
     data = json.loads(raw)
     assert data["@type"] == "ItemList" and data["itemListElement"][0]["item"]["offers"]["price"] == 55_400
     assert "<script>alert" not in text
+
+
+def test_web_follows_bot_order_and_admin_rank_switch(tmp_path):
+    """PLAN-206 mục 3: web xếp đúng như bot (tổng tiết kiệm), admin tắt thì cả hai theo rẻ nhất."""
+    pool = {"1": _raw(1, price=60_000, usual=100_000, cashback=30_000),   # giảm 40% + hoàn lớn: tiết kiệm nhất
+            "2": _raw(2, price=50_000, usual=100_000, cashback=0)}        # giảm 50%: rẻ nhất so với thường
+    path = _db(tmp_path, pool)
+    assert [d.item_id for d in read_feed(path, NOW).deals] == [1, 2]
+    assert [d["item_id"] for d in cashbot_deals.visible(pool, set(), NOW, FRESH, True)] == [1, 2]
+    conn = sqlite3.connect(path)
+    conn.execute("INSERT INTO bot_state VALUES (?, '0')", (upsell.SAVING_RANK_KEY,))
+    conn.commit()
+    conn.close()
+    assert [d.item_id for d in read_feed(path, NOW).deals] == [2, 1]

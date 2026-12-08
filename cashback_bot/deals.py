@@ -392,19 +392,29 @@ def current_deals(repo: TrackingRepository, now: datetime, fresh: timedelta = FR
                                                                                                 str | None]:
     """Món còn hời (thấy lại trong `fresh`), admin chưa bỏ, theo danh mục; kèm lần thấy gần nhất.
     Thứ tự: tổng tiết kiệm (giảm + hoàn) cao trước (PLAN-169 B), admin tắt thì rẻ nhất trước như cũ."""
-    since = _stamp(now - fresh)
-    removed = removed_items(repo)
+    rows = visible(pool(repo), removed_items(repo), now, fresh, upsell.saving_rank_enabled(repo))
     by_cat: dict[str, list[dict]] = {}
-    latest = None
-    for deal in pool(repo).values():
-        if deal.get("seen", "") < since or deal["item_id"] in removed or deal.get("cat") not in CATEGORIES:
-            continue
+    for deal in rows:
         by_cat.setdefault(deal["cat"], []).append(deal)
-        latest = max(latest or "", deal["seen"])
-    by_saving = upsell.saving_rank_enabled(repo)
-    for rows in by_cat.values():
-        rows.sort(key=lambda d: upsell.deal_rank(d, by_saving))
-    return by_cat, latest
+    return by_cat, max((deal["seen"] for deal in rows), default=None)
+
+
+def visible(raw_pool: dict, removed: set[int], now: datetime, fresh: timedelta, by_saving: bool) -> list[dict]:
+    """Món còn hiện, một luật cho tin deal, 🔥 Deal hôm nay và web chondogiadung (PLAN-206 mục 3): thấy lại trong
+    `fresh`, admin chưa bỏ, danh mục hợp lệ, giá đọc được. Thứ tự `upsell.deal_rank`: tổng tiết kiệm (giảm + hoàn) cao
+    trước (PLAN-169 B), admin tắt thì rẻ nhất trước. Web đọc thẳng DB nên dòng hỏng bị bỏ qua, không làm hỏng trang."""
+    since = _stamp(now - fresh)
+    rows = []
+    for deal in raw_pool.values():
+        try:
+            ok = (deal.get("seen", "") >= since and deal.get("cat") in CATEGORIES
+                  and int(deal["item_id"]) not in removed and int(deal["usual"]) >= int(deal["price"]) > 0)
+        except (AttributeError, KeyError, TypeError, ValueError):
+            continue
+        if ok:
+            rows.append(deal)
+    rows.sort(key=lambda d: upsell.deal_rank(d, by_saving))
+    return rows
 
 
 def _clock(stamp: str | None) -> str:

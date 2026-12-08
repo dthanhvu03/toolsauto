@@ -21,6 +21,9 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
+from cashback_bot import deals as cashbot_deals
+from cashback_bot import upsell
+
 logger = logging.getLogger("store_bot")
 
 ICT = timezone(timedelta(hours=7))
@@ -139,24 +142,23 @@ def _state(conn: sqlite3.Connection, key: str, default):
 
 
 def read_feed(db_path: str, now: datetime) -> DealFeed:
-    """Món còn hời, sắp theo % rẻ hơn thường ngày (cao trước)."""
+    """Món còn hiện theo đúng luật của bot (`cashback_bot.deals.visible`, PLAN-206 mục 3): cùng lọc, cùng thứ tự."""
     try:
         conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=5)
     except sqlite3.Error as exc:
         logger.warning("[Site] không mở được kho deal: %s", exc)
         return EMPTY
     try:
-        pool = _state(conn, "deals_pool", {})
-        removed = {str(i) for i in _state(conn, "deals_removed", [])}
+        pool = _state(conn, cashbot_deals.POOL_KEY, {})
+        removed = {int(i) for i in _state(conn, cashbot_deals.REMOVED_KEY, []) if str(i).isdigit()}
+        row = conn.execute("SELECT value FROM bot_state WHERE key = ?", (upsell.SAVING_RANK_KEY,)).fetchone()
     except sqlite3.Error as exc:
         logger.warning("[Site] không đọc được kho deal: %s", exc)
         return EMPTY
     finally:
         conn.close()
-    since = now - FRESH
-    deals = [d for raw in pool.values() if isinstance(raw, dict)
-             if (d := _deal(raw)) and d.seen >= since and str(d.item_id) not in removed]
-    deals.sort(key=lambda d: (-d.drop_percent, d.price))
+    rows = cashbot_deals.visible(pool, removed, now, FRESH, by_saving=not row or row[0] != "0")
+    deals = [d for d in map(_deal, rows) if d]
     return DealFeed(tuple(deals), max((d.seen for d in deals), default=None))
 
 
