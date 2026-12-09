@@ -8,6 +8,10 @@
 - AI (`AIUseCases.generate_text`) lỗi cả chuỗi lúc 10:5x VN: XingChi timeout → 9Router `ag/gemini-3.8-flash` upstream 404 →
   Gemini native hết quota free (reset ~4 giờ) → không có OpenRouter. chat_ai của Cashbot cũng đang rơi về câu mẫu.
 - Next: chờ chủ bot chọn tính năng (tóm tắt đánh giá / món giống rẻ hơn) và sửa model 9Router; chưa viết code.
+- shopee-mcp (chủ bot duyệt, 1 lượt): bridge `192.168.112.1:9224` (implementation toolsauto) `/api/shop_vouchers?shop_id=201171779`
+  → 3 mã thật của shop HAPAS (HAPADCDT5 −150K đơn 700K; HAPASHPM4 / SLVCS955 −10% tối đa 70K). Bridge chưa có đường Flash /
+  chiến dịch: shopee-mcp gốc có công cụ flash (`flash_sale_batch_get_items`) nhưng chỉ qua MCP stdio. Bridge còn
+  `/api/product_reviews`. Bot có sẵn PLAN-105 shop_voucher (đang tắt).
 
 ## Session 2026-12-09 (19) — PLAN-208: lý do để người lạ dám dùng bot (trang chủ)
 - Commit 4b24960: dải số liệu thật (69 người dùng · 299 link · 29 đơn · 188.836đ đã chuyển), ví dụ hoàn, «Rút từ 10.000đ», banner Sale 12.12 đếm ngược, Flash «đang diễn ra» xếp theo tiền tiết kiệm. Chi tiết: `agents/plans/active/PLAN-208-ly-do-de-khach-tin.md`.
