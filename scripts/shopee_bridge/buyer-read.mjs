@@ -297,7 +297,12 @@ async function readFlash(page, timeoutMs) {
       if (page.mouse) await page.mouse.wheel(0, 700);
     });
   });
-  return summarizeFlash(found);
+  const flash = summarizeFlash(found);
+  // Chẩn đoán lượt thử: trang cuối cùng mở ra và các API trang đã gọi (không có dữ liệu khách).
+  try { flash.location = new URL(page.url()).pathname; } catch { flash.location = ''; }
+  try { flash.title = text(await page.title(), 80); } catch { flash.title = ''; }
+  flash.api_paths = [...new Set(found.paths || [])].slice(0, 40);
+  return flash;
 }
 
 export function summarizeFlash(found) {
