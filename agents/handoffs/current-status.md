@@ -1,3 +1,12 @@
+## Session 2026-12-09 (25) — Hai việc nhỏ còn lại của bản rà PLAN-208 + lỗi tràn hero màn 320px
+- Nút mã FB/IG: «Dán link để lấy mã»; bấm → cuộn lên ô dán link, focus, dòng nhắc dưới ô: «Cùng ô này: dán link món là bot gửi
+  cả tiền hoàn lẫn nút mua kèm mã Facebook 24% / Instagram 22%» (rà ngoài: khách băn khoăn vì cùng dẫn về một ô).
+- «Xem thêm 28 món» → mở hết thì nút thành «Thu gọn» (mũi tên lật), bấm về 12 món, nút vẫn trong tầm nhìn.
+- Lỗi có sẵn từ hero v2 (lộ khi chụp iPhone SE 320px): hàng kênh «Nhận link qua · Telegram · Zalo» rộng 336px đẩy ô dán link /
+  nút Kiểm tra ra ngoài khung hero (overflow hidden → mép phải bị cắt; focus còn cuộn ngang hero 16px). Sửa: cột hero và ô
+  kiểm tra `minmax(0,1fr)`, ≤360px chữ «Nhận link qua» xuống dòng riêng. Soát web thật: 320px không còn phần tử tràn,
+  máy tính giữ nguyên 2 cột. Chỉ HTML / CSS, chạy ngay không cần restart.
+
 ## Session 2026-12-09 (24) — «Mẫu giống rẻ hơn» trên thẻ deal (ChoCode tìm theo ảnh)
 - `store_bot/site/cheaper.py`: ChoCode `get_image_search_cheaper_options` theo ảnh deal (1 lượt / món, 30 ứng viên rẻ nhất),
   luồng nền cách 20–40 giây, đọc lại sau 3 ngày (deal giảm thêm >20% hay lỗi: 12 giờ), báo chặn / hết lượt → nghỉ 6 giờ,

@@ -52,7 +52,7 @@ __SALE__
 <div class="code ig"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg><span><small>Mã Instagram giảm</small><b>22%</b></span></div></div>
 <ul class="vouch-notes"><li>Không thấy mã: món có thể bị lọc hoặc hết lượt. Sàn thêm lượt khoảng 0h, 9h, 15h, 20h mỗi ngày.</li>
 <li>Mã có thể về trễ 30–40 giây. Link hết hạn nhanh, dùng ngay sau khi bot gửi.</li></ul>
-<a class="go vouch-go" href="#check"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Lấy mã: dán link ở ô đầu trang</a>
+<a class="go vouch-go" href="#check"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Dán link để lấy mã</a>
 </section>
 __FLASH_STRIP__
 <section class="section" aria-labelledby="deals-title">
@@ -126,7 +126,7 @@ function shortCode(s){try{const u=new URL(/^https?:/i.test(s)?s:'https://'+s),h=
   let host=SHORT_HOSTS[h],code=seg.length===1?seg[0]:'';
   if((h==='www.tiktok.com'||h==='tiktok.com')&&seg.length===2&&seg[0]==='t'){host='t';code=seg[1]}
   return host&&code!=='an_redir'&&/^[A-Za-z0-9-]{3,40}$/.test(code)?{host,code}:{}}catch(e){return{}}}
-function tell(p){hint.classList.toggle('bad',p.kind==='bad');
+function tell(p){hint.classList.remove('vhint');hint.classList.toggle('bad',p.kind==='bad');
   hint.textContent=p.kind==='shopee'?'Đã nhận món Shopee. Bấm Kiểm tra hoàn tiền':p.kind==='tiktok'?'Đã nhận món TikTok Shop. Bấm Kiểm tra hoàn tiền'
     :p.kind==='short'&&p.host?'Đã nhận link. Bấm Kiểm tra hoàn tiền':p.kind==='short'?'Link rút gọn: web chép link rồi mở bot, bạn dán vào khung chat':p.kind==='bad'?'Link chưa đúng: cần link món trên Shopee hoặc TikTok Shop':HINT}
 function check(){const p=parse(input.value);
@@ -151,15 +151,20 @@ const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/�
 for(const c of cards)c.dataset.key=norm(c.dataset.name);
 // Lưới gọn (PLAN-208): hiện LIMIT món đầu theo thứ tự đang xếp, nút «Xem thêm» mở hết; đang tìm thì hiện đủ.
 const LIMIT=12,moreBtn=document.getElementById('more');let more=false;
-function apply(){const words=norm(q.value).split(/\s+/).filter(Boolean);let shown=0,cut=0;
+function apply(){const words=norm(q.value).split(/\s+/).filter(Boolean);let shown=0,extra=0;
   for(const c of grid.querySelectorAll('.card')){const ok=(!cat||c.dataset.cat===cat)&&words.every(w=>c.dataset.key.includes(w));
-    const over=ok&&!more&&!words.length&&shown>=LIMIT;c.hidden=!ok||over;shown+=ok&&!over;cut+=over}
-  if(moreBtn){moreBtn.hidden=!cut;moreBtn.querySelector('span').textContent='Xem thêm '+cut+' món'}
+    const beyond=ok&&!words.length&&shown+extra>=LIMIT,over=beyond&&!more;c.hidden=!ok||over;shown+=ok&&!over;extra+=beyond}
+  // Mở hết rồi thì nút thành «Thu gọn» để quay lại LIMIT món.
+  if(moreBtn){moreBtn.hidden=!extra;moreBtn.classList.toggle('up',more);
+    moreBtn.querySelector('span').textContent=more?'Thu gọn':'Xem thêm '+extra+' món'}
   nothing.hidden=shown>0;for(const ch of chips)ch.setAttribute('aria-current',String(ch.dataset.cat===cat))}
 function order(){const k=sort.value,v=c=>k==='price'?+c.dataset.price:k==='cash'?-c.dataset.cash:k==='sold'?-c.dataset.sold:-c.dataset.drop;
   cards.slice().sort((a,b)=>v(a)-v(b)||a.dataset.price-b.dataset.price).forEach(c=>grid.appendChild(c));apply()}
-moreBtn&&moreBtn.addEventListener('click',()=>{more=true;apply()});
+moreBtn&&moreBtn.addEventListener('click',()=>{more=!more;apply();if(!more)moreBtn.scrollIntoView({block:'center'})});
 const vg=document.querySelector('.vouch-go');vg&&vg.addEventListener('click',e=>{e.preventDefault();
+  // Cùng ô dán link với «Kiểm tra hoàn tiền»: nói rõ một lần dán là có cả hai, để khách không băn khoăn.
+  hint.classList.remove('bad');hint.classList.add('vhint');
+  hint.textContent='Cùng ô này: dán link món là bot gửi cả tiền hoàn lẫn nút mua kèm mã Facebook 24% / Instagram 22%.';
   document.getElementById('check').scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>input.focus({preventScroll:true}),450)});
 for(const ch of chips)ch.addEventListener('click',e=>{e.preventDefault();cat=ch.dataset.cat;history.replaceState(null,'',cat?'?cat='+cat:location.pathname);apply();if(grid.getBoundingClientRect().top<0)grid.scrollIntoView({block:'start',behavior:'smooth'});window.showTools&&showTools()});
 q.addEventListener('input',apply);sort.addEventListener('change',order);
