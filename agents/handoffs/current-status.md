@@ -10,6 +10,9 @@
   (giấy treo tường, son, túi…). Sau đó sửa: bỏ MỌI dòng mẫu «Nhãn:…» (có câu «Tay cầm:tay cam vua van…» lọt), câu lưu
   theo bộ lọc cũ bị loại thì đọc lại ngay khi khởi động, dòng tỉ lệ rút gọn «98% chấm 4–5 sao» + xuống hàng, câu trích
   tối đa 4 dòng (điện thoại 3). CSS đã chạy; phần Python **chờ restart store-api lần nữa**. Test 6 bài.
+- Restart 04:55Z, kiểm 05:01Z: 3 câu dính mẫu đã đọc lại ngay («Tay cầm:…» → «Tạ rất đẹp lần sau nhất định sẽ mua tiếp»).
+  Web thật 21 thẻ có khối đánh giá, 0 câu dính mẫu, dòng rút gọn đã lên; 2 nguồn chưa bị chặn. Luồng nền đọc tiếp các món
+  còn lại (~50 món, ~30 phút).
 
 ## Session 2026-12-09 (22) — Mã giảm giá shop trên thẻ deal (qua cầu nối shopee-mcp)
 - `store_bot/site/shop_vouchers.py`: luồng nền đọc `/api/shop_vouchers` TỪNG shop của deal trang chủ, cách 60–120 giây
