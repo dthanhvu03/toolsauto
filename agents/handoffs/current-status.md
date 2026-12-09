@@ -5,6 +5,7 @@
   tối thiểu), giảm nhiều nhất, nút chép mã. Tắt cùng giá Flash: `STORE_FLASH_BRIDGE_URL=off`. Test 4 bài.
 - **Chờ chủ bot `systemctl restart store-api`.** Lần đầu đọc hết ~40 shop mất ~1 giờ. Shop nào mã cần đơn cao hơn giá món
   (vd HAPAS 700K, món 497K) thì thẻ không hiện mã.
+- Restart 04:20Z: 9 phút đầu đọc 6 shop, 5 được (3 shop có mã: DAZZ, DELI, TOPGIA), 1 lỗi thường (không phải chặn, thử lại sau 3 giờ), không nghỉ. Web thật: thẻ khăn giấy TopGia hiện «Mã shop −35K» TOPGIA3L. Thông báo chép mã nhắc có mã chỉ áp một số món / tài khoản.
 
 ## Session 2026-12-09 (21) — Giá Flash hai nguồn: trang Flash qua cầu nối + ChoCode
 - `store_bot/site/flash_bridge.py`: mỗi khung đang diễn ra mở /flash_sale qua cầu nối MỘT lần, lệch 2–9 phút sau giờ khung,
