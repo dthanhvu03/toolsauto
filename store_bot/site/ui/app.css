@@ -262,4 +262,23 @@ footer{border-top:1px solid var(--line);margin-top:20px}
 @media(max-width:560px){.said q{-webkit-line-clamp:3}}
 .said cite{display:block;margin-top:2px;font-style:normal;font-size:10.5px;color:var(--muted)}
 .said-tags{margin-top:3px;font-size:11px}
+/* «Mẫu giống rẻ hơn»: thu gọn, bấm mới mở */
+.alt{margin:2px 0;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:12px}
+.alt>summary{display:block;position:relative;padding:6px 24px 6px 8px;cursor:pointer;list-style:none;color:var(--water);font-weight:600;line-height:1.35}
+.alt>summary::-webkit-details-marker{display:none}.alt>summary b{color:var(--leafdeep);white-space:nowrap}
+[data-theme=dark] .alt>summary b{color:var(--leaf)}
+.alt>summary .ic{width:13px;height:13px;vertical-align:-2px;margin-right:4px}
+.alt>summary .ic:last-child{position:absolute;right:7px;top:8px;margin:0;transition:transform .2s}
+.alt[open]>summary .ic:last-child{transform:rotate(180deg)}
+.alt ul{list-style:none;margin:0;padding:0 6px}.alt li+li{border-top:1px dashed var(--line)}
+.alt li a{display:flex;align-items:center;gap:6px;padding:6px 2px;color:var(--ink);text-decoration:none}
+.alt-pic{flex:none;width:40px;height:40px;border-radius:6px;overflow:hidden;background:var(--soft)}
+.alt-pic img{width:100%;height:100%;object-fit:cover}
+.alt-txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+.alt-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+.alt-meta{display:flex;flex-wrap:wrap;align-items:center;column-gap:3px;color:var(--muted);font-size:11px}
+.alt-meta b{color:var(--leafdeep)}.alt-meta .ic{width:11px;height:11px}
+.alt li a>.ic{width:14px;height:14px;flex:none;color:var(--muted)}
+@media(max-width:560px){.alt-pic,.alt li a>.ic{display:none}.alt ul{padding:0 6px}}
+.alt-note{padding:2px 8px 7px;font-size:10.5px;line-height:1.35}
 

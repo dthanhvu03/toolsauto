@@ -1,3 +1,16 @@
+## Session 2026-12-09 (24) — «Mẫu giống rẻ hơn» trên thẻ deal (ChoCode tìm theo ảnh)
+- `store_bot/site/cheaper.py`: ChoCode `get_image_search_cheaper_options` theo ảnh deal (1 lượt / món, 30 ứng viên rẻ nhất),
+  luồng nền cách 20–40 giây, đọc lại sau 3 ngày (deal giảm thêm >20% hay lỗi: 12 giờ), báo chặn / hết lượt → nghỉ 6 giờ,
+  tối đa 60 món. Tệp đệm `storage/db/config/site_cheaper.json`. Chỉ một nguồn (cầu nối không có tìm theo ảnh): ChoCode lỗi
+  thì thẻ không hiện phần này.
+- Lọc (kết quả thô lẫn rác, lượt thử 09/12: miếng dán khoá túi 35K cho túi 497K, «[GIFT]», 1 túi so với combo 2 túi): giá
+  25–85% giá deal, ≥4,6 sao, ≥20 đánh giá, bán ≥100, còn hàng, tên chung ≥2 chữ có nghĩa, không hàng tặng, cùng lượng
+  (1kg / 1,4kg) và cùng số món combo, mỗi shop một món, tối đa 3. Thử thật 5 deal: túi → 1 món (169,9K, 4.000 bán), giá đỡ
+  điện thoại → 3, hạt mèo → 3, hạt chó 1,4kg → 0, combo nước giặt → (sau luật lượng) chỉ combo cùng số túi.
+- Thẻ: `<details>` thu gọn «Mẫu giống rẻ hơn từ ~170K», mở ra tên, giá «~», sao, lượt bán; bấm mở Cashbot đúng món
+  (`w_<shop>_<item>`) để bot báo giá và tiền hoàn thật. Ghi chú: shop khác, chất lượng có thể khác. Điện thoại ẩn ảnh nhỏ. Test 4 bài.
+- **Chờ chủ bot `systemctl restart store-api`.** Lần đầu đọc ~50 món mất ~25 phút (bù nền ngay sau restart).
+
 ## Session 2026-12-09 (23) — «Người mua nói gì» trên thẻ deal (đánh giá thật, không AI)
 - AI vẫn hỏng cả chuỗi (XingChi hết giờ, 9Router 404, Gemini hết hạn mức) nên làm KHÔNG cần AI: `store_bot/site/buyer_reviews.py`
   lấy % đánh giá 4–5 sao (`rating_by_star` Shopee) + MỘT câu nguyên văn của người mua 4–5 sao (25–120 ký tự, cắt ở cuối câu
