@@ -5,9 +5,9 @@ là miếng dán khoá túi 35K, nhiều món 0–2 lượt bán. Nên chỉ gi�
 - giá MIN_RATIO–MAX_RATIO giá deal (rẻ hơn thật, không phải phụ kiện), còn hàng, trạng thái bình thường;
 - đánh giá ≥ MIN_STAR, ≥ MIN_RATINGS lượt đánh giá, đã bán ≥ MIN_SOLD;
 - tên chung ≥ MIN_COMMON chữ có nghĩa với tên deal (miếng dán khoá «túi» chỉ chung chữ «túi» → bỏ), và cùng loại món:
-  có một trong hai chữ đầu tên deal (09/12 giá đỡ điện thoại Deli Bear từng ra dập ghim Deli Bear);
-- không phải hàng tặng («[GIFT]…»); cùng lượng (deal ghi 1kg thì món kia cũng 1kg) và cùng số món combo (combo 2 túi
-  không so với 1 túi);
+  có cả hai chữ đầu tên deal (09/12 lọt: dập ghim cho giá đỡ điện thoại Deli Bear, vòng tay cho vòng cổ thú cưng);
+- không phải hàng tặng («[GIFT]…»); cùng lượng / cỡ (deal ghi 1kg, 140x70 thì món kia cũng vậy) và cùng số món combo
+  (combo 2 túi, «2 áo» không so với 1);
 - mỗi shop một món, khác shop / món của deal; tối đa MAX_ALTS món.
 
 Chỉ một nguồn (cầu nối shopee-mcp không có tìm theo ảnh): ChoCode lỗi thì thẻ không hiện phần này, không ảnh hưởng gì
@@ -58,7 +58,9 @@ _STOP = {"nam", "nữ", "cho", "và", "các", "loại", "mẫu", "mới", "hàng
 _GIFT = re.compile(r"\b(gift|quà tặng|hàng tặng|tặng kèm không bán|không bán)\b|\[\s*(gift|quà|tặng)", re.I)
 # Lượng của món: «1.4KG», «500ml», «34 viên»… và số món trong combo: «combo 2», «x2», «2 túi».
 _AMOUNT = re.compile(r"(\d+(?:[.,]\d+)?)\s*(kg|gr|g|ml|lít|l|viên|miếng|tờ|cuộn)(?![\w])", re.I)
-_PACK = re.compile(r"(?<![^\W\d_])(?:combo|set|bộ|x)\s*(\d{1,2})\b|\b(\d{1,2})\s*(?:túi|chai|hộp|gói|lon|cái|chiếc|đôi)\b", re.I)
+_PACK = re.compile(r"(?<![^\W\d_])(?:combo|set|bộ|x)\s*(\d{1,2})\b|\b(\d{1,2})\s*(?:túi|chai|hộp|gói|lon|cái|chiếc|đôi|áo|quần|bộ)\b",
+                   re.I)
+_SIZE = re.compile(r"(\d{2,4})\s*[x*×]\s*(\d{2,4})\s*(?:cm|mm|m)?\b", re.I)  # «140x70cm», «70*140»
 
 
 _TAGS = re.compile(r"\[[^\]]*\]|\([^)]*\)|【[^】]*】")
@@ -71,15 +73,15 @@ def _head(name: str) -> list[str]:
 
 
 def same_kind(deal: str, alt: str) -> bool:
-    """Cùng loại món: tên món kia có một trong hai chữ đầu tên deal (giá đỡ điện thoại Deli Bear không so với dập ghim
-    Deli Bear — chỉ chung tên hãng / nhân vật)."""
-    head = _head(deal)
-    return not head or bool(set(head) & _words(alt))
+    """Cùng loại món: tên món kia có cả hai chữ đầu tên deal (giá đỡ điện thoại Deli Bear không so với dập ghim Deli Bear,
+    vòng cổ thú cưng không so với vòng tay)."""
+    return set(_head(deal)) <= _words(alt)
 
 
 def _amounts(name: str) -> set[str]:
-    return {f"{float(n.replace(',', '.')):g}{u.lower().replace('gr', 'g').replace('lít', 'l')}"
-            for n, u in _AMOUNT.findall(unicodedata.normalize("NFC", name))}
+    text = unicodedata.normalize("NFC", name)
+    return ({f"{float(n.replace(',', '.')):g}{u.lower().replace('gr', 'g').replace('lít', 'l')}" for n, u in _AMOUNT.findall(text)}
+            | {"x".join(sorted((a, b), key=int)) for a, b in _SIZE.findall(text)})
 
 
 def _pack(name: str) -> int:
@@ -94,6 +96,11 @@ def same_amount(deal: str, alt: str) -> bool:
         return False
     want = _amounts(deal)
     return not want or bool(want & _amounts(alt))
+
+
+def fits(deal: str, alt: str) -> bool:
+    """Các luật theo tên: cùng loại, cùng lượng / cỡ / số món combo, không phải hàng tặng."""
+    return same_kind(deal, alt) and same_amount(deal, alt) and not _GIFT.search(alt)
 
 
 @dataclass(frozen=True)
@@ -134,7 +141,7 @@ def pick(rows: Iterable[dict], shop_id: int, item_id: int, name: str, price: int
                   and int(basic.get("stock") or 0) > 0 and basic.get("item_status", "normal") == "normal"
                   and alt.star >= MIN_STAR and int(counts[0] or 0) >= MIN_RATINGS and alt.sold >= MIN_SOLD
                   and len(want & _words(alt.name)) >= MIN_COMMON
-                  and not _GIFT.search(alt.name) and same_amount(name, alt.name) and same_kind(name, alt.name))
+                  and fits(name, alt.name))
         except (TypeError, ValueError, KeyError, AttributeError, IndexError):
             continue
         if ok and (alt.shop_id not in found or alt.price < found[alt.shop_id].price):
@@ -209,12 +216,12 @@ class Cheaper:
             logger.warning("[Site] không ghi được tệp đệm món rẻ hơn: %s", type(exc).__name__)
 
     def get(self, item_id: int, price: int, name: str = "") -> list[Alt]:
-        """Món rẻ hơn deal giá `price` hiện tại (giá deal giảm thêm thì món không còn rẻ hơn bị bỏ). Lọc lại loại món
-        lúc đọc, để món lưu theo luật cũ không hiện sai."""
+        """Món rẻ hơn deal giá `price` hiện tại (giá deal giảm thêm thì món không còn rẻ hơn bị bỏ). Lọc lại theo tên
+        lúc hiển thị, để món lưu theo luật cũ không hiện sai."""
         with self._lock:
             hit = self._items.get(item_id)
             alts = hit[3] if hit else []
-        return [a for a in alts if a.price <= MAX_RATIO * price and (not name or same_kind(name, a.name))]
+        return [a for a in alts if a.price <= MAX_RATIO * price and (not name or fits(name, a.name))]
 
     def _due(self, want: Want, now: float) -> bool:
         hit = self._items.get(want.item_id)

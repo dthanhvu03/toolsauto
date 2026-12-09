@@ -24,7 +24,7 @@ ROWS = [_row(1, 11, "MIẾNG DÁN KHÓA TÚI CNK ( Mẫu 07)", 35_000, 4.7, 2, 1
         _row(2, 12, "Túi xách giá rẻ", 55_000, 5, 1, 1),  # ít bán
         _row(3, 13, "Túi xách nữ đeo chéo phong cách thời trang sang trọng Sanbox", 160_000, 4.72, 167, 855),
         _row(4, 13, "Túi xách nữ đẹp quai đeo chéo xinh xắn Sanbox", 170_000, 4.77, 150, 740),  # cùng shop, đắt hơn
-        _row(5, 14, "Túi đeo chéo nữ ô trám dây xích nắp gập", 210_000, 4.8, 40, 300),
+        _row(5, 14, "Túi xách đeo chéo nữ ô trám dây xích nắp gập", 210_000, 4.8, 40, 300),
         _row(6, 15, "Ví nữ mini khoá kim loại", 150_000, 4.9, 500, 5000),  # chỉ chung chữ chung chung
         _row(7, 16, "Túi đeo chéo ô trám nắp gập", 260_000, 4.4, 300, 900),  # sao thấp
         _row(8, 17, "Túi đeo chéo ô trám nắp gập", 450_000, 4.9, 300, 900),  # không rẻ hơn đủ
@@ -44,7 +44,7 @@ def test_same_amount_and_no_gifts():
     assert not same_amount("Thức Ăn Cho Chó MRVET D1 Gói 1.4KG", "Hạt cho chó Mrvet gói 1kg")
     assert same_amount("Thức Ăn Cho Mèo MRVET T4 Gói 1KG", "Hạt Cho Mèo Mrvet T3 Toàn Diện 1KG")
     assert same_amount("Giá Đỡ Điện Thoại Ô Tô UHERO", "Giá đỡ điện thoại trên ô tô FIVELIGHT")
-    rows = [_row(1, 11, "[GIFT] Túi viên Giặt xả MaxKleen", 120_000), _row(2, 12, "Combo 2 túi giặt xả MaxKleen", 200_000)]
+    rows = [_row(1, 11, "[GIFT] Túi viên Giặt xả MaxKleen", 120_000), _row(2, 12, "Combo 2 túi nước giặt xả MaxKleen", 200_000)]
     assert [a.item_id for a in pick(rows, 99, 100, combo, 282_000)] == [2]
 
 
@@ -52,7 +52,12 @@ def test_same_kind_uses_leading_words():
     holder = "Giá đỡ điện thoại Deli hình Butter Bear Điều Chỉnh Dễ Dàng Xinh Xắn Bám Chắc"
     assert not same_kind(holder, "[🔥GIẢM SỐC🔥] Dập Ghim Mini Deli Bear Dễ Thương")
     assert same_kind(holder, "Giá đỡ điện thoại để bàn gấp gọn")
-    assert same_kind("Hộp đựng sữa bột Omma chống ẩm 3 ngăn", "Hộp Chia Sữa 3 Ngăn Có Quai Cầm")
+    assert same_kind("Hộp đựng sữa bột Omma chống ẩm 3 ngăn", "Hộp đựng sữa bột mini đi du lịch")
+    assert not same_kind("Vòng cổ thú cưng dệt kim sống động", "Vòng tay mèo đen mắt long lanh")
+    towel = "Khăn Tắm Mềm Như Mây Cực Đại 140x70cm Siêu Thấm"
+    assert not same_amount(towel, "Khăn Mặt Cotton Cao Cấp Lavemo 30x50cm")
+    assert same_amount(towel, "Khăn Tắm Hàn Quốc Cao Cấp SIEGIS 70*140cm")
+    assert not same_amount("Áo Polo Nam SMART CLASSIC", "[DEAL 2 ÁO TẶNG NÓN] Áo POLO Nam Tay Ngắn")
     assert same_kind(NAME, "[Phiên bản khoá mới] Túi xách Nữ Đeo chéo")
 
 
