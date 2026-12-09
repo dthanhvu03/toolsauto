@@ -17,7 +17,16 @@ DEFAULT_STORE_BOT_USERNAME = "aipass_shop_bot"
 DEFAULT_CASHBOT_USERNAME = "zt_shopee_bot"
 # Bot Zalo «Bot Săn Hoàn Tiền» (chủ bot gửi 12/11/2026, cùng link Threads growth CASHBOT_ZALO_URL).
 DEFAULT_CASHBOT_ZALO_URL = "https://zalo.me/2175525805361761559"
+DEFAULT_FLASH_BRIDGE_URL = "http://192.168.112.1:9224"
 DEFAULT_SITE_HOSTS = frozenset({"chondogiadung.id.vn", "www.chondogiadung.id.vn"})
+
+
+def _bridge_url(raw: str | None) -> str:
+    """Cầu nối shopee-mcp cho giá Flash: trống thì mặc định, «off» tắt, chỉ nhận http(s)."""
+    value = (raw or "").strip()
+    if value.lower() == "off":
+        return ""
+    return value if value.startswith(("http://", "https://")) else DEFAULT_FLASH_BRIDGE_URL
 
 
 def _zalo_url(raw: str | None) -> str:
@@ -96,6 +105,8 @@ class Settings:
     addlivetag_api_key: str = ""
     # PLAN-206: giá Flash thật qua ChoCode (cùng khoá Cashbot soát giá deal). Trống thì thẻ Flash ẩn giá như cũ.
     chocode_api_key: str = ""
+    # Giá Flash qua cầu nối shopee-mcp (chủ bot duyệt 09/12). «off» tắt.
+    flash_bridge_url: str = ""
     product_max_age_hours: int = 24
     # PLAN-195: opt-in one-SKU XTR pilot. No price or terms approval is guessed.
     stars_enabled: bool = False
@@ -223,5 +234,6 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         riohub_creator=(env.get("RIOHUB_CREATOR_USERNAME") or "").strip(),
         addlivetag_api_key=(env.get("ADDLIVETAG_API_KEY") or "").strip(),
         chocode_api_key=(env.get("CHOCODE_API_KEY") or "").strip(),
+        flash_bridge_url=_bridge_url(env.get("STORE_FLASH_BRIDGE_URL")),
         product_max_age_hours=_bounded_int(env, "PRODUCT_MAX_AGE_HOURS", 24, 1, 24 * 30),
     )

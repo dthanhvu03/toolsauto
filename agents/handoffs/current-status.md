@@ -1,3 +1,11 @@
+## Session 2026-12-09 (21) — Giá Flash hai nguồn: trang Flash qua cầu nối + ChoCode
+- `store_bot/site/flash_bridge.py`: mỗi khung đang diễn ra mở /flash_sale qua cầu nối MỘT lần, lệch 2–9 phút sau giờ khung,
+  bỏ nếu khung còn < 10 phút, timeout 25 giây; lỗi thường → chờ khung sau; dấu hiệu chặn (auth_required/captcha/418/429/403)
+  → nghỉ 6 giờ. Giá cầu nối ưu tiên, ChoCode phủ phần còn lại (`flash_quote` trong api_server). Tắt: `STORE_FLASH_BRIDGE_URL=off`.
+  Tệp đệm `storage/db/config/site_flash_bridge.json`. Test `tests/test_store_site_flash_bridge.py` (6).
+- Ảnh hưởng: lúc cầu nối đọc trang (≤ 25 giây, ~8 lần/ngày) link rút gọn Cashbot xếp hàng chờ → có thể rơi về link dài.
+- **Chờ chủ bot `systemctl restart store-api`.** Sau restart: xem log «giá Flash qua cầu nối: N món», so giá web với Shopee.
+
 ## Session 2026-12-09 (20) — Thử API ChoCode (chủ bot duyệt) + ghép AI
 - 11 lượt ChoCode (cách 7 giây, món HAPAS 201171779/8612813290), kết quả thô `scratchpad/cc2/`:
   - Dùng được: `get_image_search_cheaper_options` (10 món giống rẻ hơn, có lẫn phụ kiện), `search_by_image` (món giống),
