@@ -190,3 +190,18 @@ footer{border-top:1px solid var(--line);margin-top:20px}
 .zbox ol{margin:0 0 14px;padding-left:20px;display:grid;gap:6px;color:var(--ink)}
 .zact{display:grid;grid-template-columns:1fr auto;gap:8px}.zact .go{text-decoration:none;min-height:46px}
 .zclose{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:14px;padding:0 16px;font-weight:700;font-size:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hero .eg{display:flex;align-items:center;gap:8px;background:#ffffff1f;border:1px solid #ffffff33;color:#fff;border-radius:14px;padding:10px 12px;text-decoration:none;font-size:13.5px;line-height:1.35}
+.hero .eg b{color:#9ff0c6}.hero .eg>.ic{flex:none;width:18px;height:18px;color:#9ff0c6}.hero .eg span{flex:1;min-width:0}
+.hero .rate{margin:0;font-size:13px;color:#d6efe4}.hero .rate b{color:#fff}
+.proof{margin:14px 0 4px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.proof .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.proof .nums div{display:grid;gap:2px}.proof .nums b{font-size:22px;color:var(--leaf);line-height:1.1}.proof .nums span{font-size:12.5px;color:var(--muted)}
+.proof p{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-size:12px;color:var(--muted)}.proof p .ic{width:14px;height:14px;color:var(--leaf)}
+.sale{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 4px;padding:14px 16px;border-radius:18px;background:linear-gradient(120deg,var(--navy2),var(--water));color:#fff}
+.sale h2{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:18px}.sale h2 .ic{color:#9ff0c6}
+.sale p{margin:0;font-size:13px;color:#dbe9f5}.sale .when{flex:none;display:flex;align-items:center;gap:6px;font-weight:800;font-variant-numeric:tabular-nums;background:#ffffff1f;border-radius:12px;padding:8px 10px}
+.sale .when,.sale .when .clock,.sale .when .ic{color:#fff;opacity:1}.proof .nums div{align-content:start}
+@media(min-width:960px){.hero>.eg{grid-column:1}.hero .check{grid-row:1/span 6}}
+@media(max-width:560px){.sale{flex-direction:column;align-items:flex-start}.proof .nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+

@@ -127,7 +127,7 @@ def test_bad_affiliate_falls_back_to_plain_link():
 
 def test_home_flash_strip_links_to_flash(tmp_path):
     page = deals_html(_settings(), DEALS_EMPTY, flash=build_feed(ROWS, NOW), now=NOW)
-    assert '<a class="all" href="/flash-sale">3 món' in page and "</svg>Flash Sale 11:00</h2>" in page
+    assert '<a class="all" href="/flash-sale">3 món' in page and "</svg>Flash Sale đang diễn ra</h2>" in page
     assert 'class="strip flashy"' not in deals_html(_settings(), DEALS_EMPTY, now=NOW)
 
 

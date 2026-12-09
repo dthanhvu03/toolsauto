@@ -26,6 +26,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+from cashback_bot.wallet import DEFAULT_MIN_WITHDRAW
 from store_bot import messages as msg
 from store_bot.bot import StoreBot
 from store_bot.config import ConfigError, Settings, default_dotenv, load_settings
@@ -37,6 +38,7 @@ from store_bot.site.deals import CATEGORIES, DealSource
 from store_bot.site.flash import EMPTY as FLASH_EMPTY
 from store_bot.site.flash import FlashSource
 from store_bot.site.flash_prices import FlashPrices, chocode_quote
+from store_bot.site.proof import ProofSource
 from store_bot.site.tiktok import RioHubSearch, TikTokLinks, TikTokSource
 from store_bot.site.guard import SECURITY_HEADERS, PageCache, RateLimiter, client_ip
 from store_bot.telegram_api import TelegramApi
@@ -208,6 +210,11 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
     flash_price = flash_prices or FlashPrices(None, cache_path=None)
     # Số hoàn (PLAN-205 §11): chính sách Cashbot ghi trong kho deal; hoa hồng Flash tra product-data, tạo ở main().
     policies = PolicySource(settings.deals_db_path)
+    proofs = ProofSource(settings.deals_db_path)
+
+    def _min_withdraw() -> int:
+        proof = proofs.get()
+        return proof.min_withdraw if proof else DEFAULT_MIN_WITHDRAW
     flash_commission = flash_cash or FlashCommission(None, cache_path=None)
 
     def flash_pct(item) -> int:
@@ -244,7 +251,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
                     flash_price.want(flash_feed)
                 return deals_html(settings, deal_source.feed(), cat, flash_feed, tiktok=tiktok_source.feed(),
                                   policy=policies.get(), cash_pct=flash_pct,
-                                  price_of=lambda i: flash_price.get(i.item_id, i.start))
+                                  price_of=lambda i: flash_price.get(i.item_id, i.start), proof=proofs.get())
 
             return _site_page(await run_in_threadpool(page_cache.get, f"/?cat={cat}", build_home))
         if path == "/flash-sale":
@@ -262,7 +269,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             cat = cat if cat in CATEGORIES else ""
             feed = tiktok_source.feed()
             return _site_page(await run_in_threadpool(page_cache.get, f"/tiktok?cat={cat}",
-                                                      lambda: tiktok_html(settings, feed, cat, policies.get())))
+                                                      lambda: tiktok_html(settings, feed, cat, policies.get(), _min_withdraw())))
         if found := TIKTOK_BUY.fullmatch(path):
             product_id = found.group(1)
             if product_id not in {item.product_id for item in tiktok_source.feed().items}:

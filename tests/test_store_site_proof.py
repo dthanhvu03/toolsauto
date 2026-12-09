@@ -1,0 +1,87 @@
+"""PLAN-208: lý do để người lạ dám dùng bot: số liệu thật, ví dụ hoàn, mức rút, ngày sale đôi."""
+
+from __future__ import annotations
+
+import sqlite3
+from datetime import datetime, timezone
+
+from store_bot.site import _example, _sale_banner, deals_html
+from store_bot.site.deals import DealFeed, SiteDeal
+from store_bot.site.deals import EMPTY as DEALS_EMPTY
+from store_bot.site.proof import Proof, ProofSource, read
+from tests.test_store_site_ui import _settings
+
+NOW = datetime(2026, 12, 9, 1, 0, tzinfo=timezone.utc)
+
+
+def _deal(item: int, price: int, cashback: int, name: str = "Áo polo nam") -> SiteDeal:
+    return SiteDeal(item, 1, name, "nam", price, price * 2, False, cashback, 4.8, 100, "https://s.shopee.vn/x", NOW)
+
+
+def _db(tmp_path, min_withdraw: str | None = None, name: str = "cashback.sqlite") -> str:
+    path = str(tmp_path / name)
+    conn = sqlite3.connect(path)
+    conn.executescript(
+        "CREATE TABLE bot_state (key TEXT PRIMARY KEY, value TEXT);"
+        "CREATE TABLE telegram_users (telegram_user_id INTEGER);"
+        "CREATE TABLE link_requests (id INTEGER);"
+        "CREATE TABLE cashback_entries (id INTEGER);"
+        "CREATE TABLE cashback_payouts (amount_vnd INTEGER, status TEXT);"
+        "INSERT INTO telegram_users VALUES (1), (2), (-3);"
+        "INSERT INTO link_requests VALUES (1), (2), (3), (4);"
+        "INSERT INTO cashback_entries VALUES (1);"
+        "INSERT INTO cashback_payouts VALUES (100000, 'paid_confirmed'), (50000, 'requested');")
+    if min_withdraw is not None:
+        conn.execute("INSERT INTO bot_state VALUES ('wallet_min_withdraw_vnd', ?)", (min_withdraw,))
+    conn.commit()
+    conn.close()
+    return path
+
+
+def test_read_counts_only_confirmed_payouts(tmp_path):
+    assert read(_db(tmp_path, "20000")) == Proof(users=3, links=4, orders=1, paid_vnd=100_000, min_withdraw=20_000)
+    assert read(_db(tmp_path, None, "default.sqlite")).min_withdraw == 10_000
+
+
+def test_source_caches_and_keeps_last_on_error(tmp_path):
+    calls, clock = [], [0.0]
+
+    def reader(path):
+        calls.append(path)
+        if len(calls) == 2:
+            raise sqlite3.OperationalError("locked")
+        return Proof(5, 6, 7, 0, 10_000)
+
+    source = ProofSource("x", ttl=600, clock=lambda: clock[0], reader=reader)
+    first = source.get()
+    assert source.get() is first and len(calls) == 1
+    clock[0] = 601
+    assert source.get() == first and len(calls) == 2  # lỗi: giữ số cũ
+    assert ProofSource(str(tmp_path / "missing" / "db.sqlite")).get() is None
+
+
+def test_home_shows_real_numbers_example_and_minimum():
+    feed = DealFeed((_deal(1, 380_000, 28_500, "Áo polo nam cotton"), _deal(2, 50_000, 1_000)), NOW)
+    page = deals_html(_settings(), feed, now=NOW, proof=Proof(69, 299, 29, 188_836, 20_000))
+    assert "Ví dụ hôm nay: Áo polo nam cotton giá <b>380.000đ</b>, hoàn <b>~28.500đ</b>" in page
+    assert 'href="#d1"' in page and "hoàn ~2–8% giá món" in page
+    assert "Rút từ 20.000đ về ngân hàng" in page and "Ví có từ 20.000đ" in page and "__" not in page.split("<script")[0]
+    assert "<b>69</b><span>người đã dùng bot" in page and "<b>188.836đ</b><span>đã chuyển" in page
+    hidden = deals_html(_settings(), DEALS_EMPTY, now=NOW)
+    assert 'class="proof"' not in hidden and "Rút từ 10.000đ" in hidden and "Ví dụ hôm nay" not in hidden
+
+
+def test_example_trims_long_names():
+    feed = DealFeed((_deal(1, 100_000, 5_000, "Tên rất dài " * 10),), NOW)
+    assert "…" in _example(feed, 10_000)
+
+
+def test_double_day_sale_banner():
+    def at(day: int, month: int = 12) -> str:
+        return _sale_banner(datetime(2026, month, day, 3, 0, tzinfo=timezone.utc))
+    assert at(8) == ""  # 4 ngày trước: chưa báo
+    nine = at(9)
+    assert "Sale 12.12 còn 3 ngày" in nine and 'data-until="' in nine
+    assert str(int(datetime(2026, 12, 11, 17, 0, tzinfo=timezone.utc).timestamp())) in nine  # 0:00 12/12 giờ VN
+    assert "Sale 12.12 đang diễn ra" in at(12) and "data-until" not in at(12)
+    assert at(13) == "" and "Sale 11.11 còn 1 ngày" in at(10, 11)

@@ -6,17 +6,19 @@ import json
 import logging
 import re
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from html import escape
 from pathlib import Path
 
 from cashback_bot import start_links
 from cashback_bot.pricing import PolicyResolution
+from cashback_bot.wallet import DEFAULT_MIN_WITHDRAW
 from store_bot.config import Settings, telegram_url
 from store_bot.site.cashback import cash_vnd
 from store_bot.site.deals import CATEGORIES, ICT, DealFeed, SiteDeal
 from store_bot.site.flash import FlashFeed, FlashItem, FlashSlot, buy_link
 from store_bot.site.flash_prices import FlashPrice
+from store_bot.site.proof import Proof
 from store_bot.site.tiktok import TikTokFeed, TikTokItem, product_url
 
 logger = logging.getLogger("store_bot")
@@ -285,7 +287,7 @@ def _flash_strip(settings: Settings, flash: FlashFeed | None, now: datetime,
     def rank(item: FlashItem) -> tuple:
         quote = quotes.get(item.item_id)
         if quote and quote.in_stock and quote.strike > quote.price:
-            return (0, -(quote.strike - quote.price) / quote.strike)
+            return (0, -(quote.strike - quote.price))  # tiết kiệm nhiều tiền nhất trước, món 1.000đ không lên đầu
         return (1 if quote and quote.in_stock else 2, 0)
 
     cards = []
@@ -311,7 +313,7 @@ def _flash_strip(settings: Settings, flash: FlashFeed | None, now: datetime,
                            bool(cashbot) and live))
     when = (f'Còn {_countdown(slot.end)}' if live and slot.end else "Đang diễn ra" if live
             else f'Mở sau {_countdown(slot.start)}')
-    title = f"Flash Sale {slot.label()}" + ("" if live else f" · {slot.day()}")
+    title = "Flash Sale đang diễn ra" if live else f"Flash Sale {slot.label()} · {slot.day()}"
     return (f'<section class="strip flashy" aria-labelledby="flash-title"><div class="shead"><h2 id="flash-title">'
             f'{_icon("zap")}{title}</h2><span class="when">{_icon("timer")}{when}</span>'
             f'<a class="all" href="/flash-sale">{len(slot.items)} món{_icon("arrow-right")}</a></div>'
@@ -336,10 +338,63 @@ def _tiktok_strip(settings: Settings, tiktok: TikTokFeed | None, policy: PolicyR
             f'{_icon("arrow-right")}</a></div><div class="rail">{"".join(cards)}</div></section>')
 
 
+SALE_AHEAD = 3  # ngày báo trước ngày sale đôi (12.12, 11.11…)
+
+
+def _sale_banner(now: datetime) -> str:
+    """Ngày sale đôi của Shopee (ngày = tháng): báo trước SALE_AHEAD ngày, đếm ngược đến 0:00; đúng ngày thì nhắc dán link."""
+    today = now.astimezone(ICT).date()
+    target = date(today.year, today.month, today.month)
+    days = (target - today).days
+    if not 0 <= days <= SALE_AHEAD:
+        return ""
+    name = f"{target.day}.{target.month}"
+    if days == 0:
+        head, body = f"Sale {name} đang diễn ra", "Dán link món vào bot trước khi đặt để đơn có hoàn tiền, kể cả khi dùng mã giảm giá."
+        clock = ""
+    else:
+        start = int(datetime(target.year, target.month, target.day, tzinfo=ICT).timestamp())
+        head = f"Sale {name} còn {days} ngày"
+        body = (f"Sale {name} của Shopee mở lúc 0:00 ngày {target:%d/%m}. Thêm món muốn mua vào giỏ từ giờ; đến lúc mua, "
+                "dán link vào bot rồi mua bằng link bot gửi để đơn có hoàn tiền.")
+        clock = f'<span class="when">{_icon("timer")}{_countdown(start)}</span>'
+    return (f'<section class="sale" aria-label="{escape(head)}"><div><h2>{_icon("flame")}{escape(head)}</h2>'
+            f'<p>{escape(body)}</p></div>{clock}</section>')
+
+
+def _example(feed: DealFeed, min_withdraw: int) -> str:
+    """Ví dụ hoàn thật ngay đầu trang: món hoàn nhiều nhất hôm nay + khoảng % hoàn của các món trong trang."""
+    rated = [d for d in feed.deals if d.cashback > 0 and d.price > 0]
+    if not rated:
+        return f'<p class="rate">Rút từ <b>{_vnd(min_withdraw)}</b> về tài khoản ngân hàng.</p>'
+    best = max(rated, key=lambda d: d.cashback)
+    pcts = sorted(max(1, round(d.cashback * 100 / d.price)) for d in rated)
+    span = f"~{pcts[0]}%" if pcts[0] == pcts[-1] else f"~{pcts[0]}–{pcts[-1]}%"
+    name = best.name if len(best.name) <= 46 else best.name[:45].rstrip() + "…"
+    return (f'<a class="eg" href="#d{best.item_id}">{_icon("wallet")}<span>Ví dụ hôm nay: {escape(name)} giá '
+            f'<b>{_vnd(best.price)}</b>, hoàn <b>~{_vnd(best.cashback)}</b></span>{_icon("chevron-right")}</a>'
+            f'<p class="rate">Deal trong trang hoàn {span} giá món · rút từ <b>{_vnd(min_withdraw)}</b> về ngân hàng</p>')
+
+
+def _proof(proof: Proof | None) -> str:
+    """Số đếm thật từ DB Cashbot (PLAN-208). Không đọc được thì ẩn cả dải."""
+    if proof is None or proof.users <= 0:
+        return ""
+    items = [(f"{proof.users:,}".replace(",", "."), "người đã dùng bot"),
+             (f"{proof.links:,}".replace(",", "."), "link mua đã tạo"),
+             (f"{proof.orders:,}".replace(",", "."), "đơn đã ghi nhận hoàn")]
+    if proof.paid_vnd > 0:
+        items.append((_vnd(proof.paid_vnd), "đã chuyển về tài khoản khách"))
+    cells = "".join(f"<div><b>{value}</b><span>{label}</span></div>" for value, label in items)
+    return (f'<section class="proof" aria-labelledby="proof-title"><h2 id="proof-title" class="sr">Số liệu của bot</h2>'
+            f'<div class="nums">{cells}</div><p>{_icon("badge-check")}Đếm trực tiếp từ bot, cập nhật 10 phút một lần.</p>'
+            "</section>")
+
+
 def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash: FlashFeed | None = None,
                now: datetime | None = None, tiktok: TikTokFeed | None = None, policy: PolicyResolution | None = None,
                price_of: Callable[[FlashItem], FlashPrice | None] | None = None,
-               cash_pct: Callable[[FlashItem], int] | None = None) -> str:
+               cash_pct: Callable[[FlashItem], int] | None = None, proof: Proof | None = None) -> str:
     """Trang chủ theo việc của khách (PLAN-207): dán link kiểm tra hoàn → Flash đang diễn ra → deal giảm thật →
     TikTok bán chạy → cách nhận tiền. `cat` lạ coi như Tất cả."""
     chosen = cat if cat in CATEGORIES else ""
@@ -355,8 +410,9 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
     canonical = _canonical(settings)
     cover = next((d.image for d in feed.deals if d.image), "")
     moment = now or (flash.loaded if flash else None) or datetime.now(ICT)
+    min_withdraw = proof.min_withdraw if proof else DEFAULT_MIN_WITHDRAW
     return _page(
-        UI + "home.html",
+        UI + "home208.html",
         **_shell(settings, "home"),
         SITE_NAME=escape(settings.site_name),
         DESCRIPTION=escape(description),
@@ -364,6 +420,10 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
         OG_IMAGE=f'<meta property="og:image" content="{escape(cover)}">' if cover else "",
         STRUCTURED=_structured(feed, canonical),
         FLASH_STRIP=_flash_strip(settings, flash, moment, price_of, cash_pct),
+        EXAMPLE=_example(feed, min_withdraw),
+        MIN_WITHDRAW=_vnd(min_withdraw),
+        PROOF=_proof(proof),
+        SALE=_sale_banner(now or datetime.now(ICT)),
         TIKTOK_STRIP=_tiktok_strip(settings, tiktok, policy),
         COUNT=str(count),
         UPDATED=escape(updated),
@@ -518,7 +578,7 @@ def _tiktok_card(item: TikTokItem, cashbot: str, hidden: bool, eager: bool, cash
 
 
 def tiktok_html(settings: Settings, feed: TikTokFeed, cat: str | None = None,
-                policy: PolicyResolution | None = None) -> str:
+                policy: PolicyResolution | None = None, min_withdraw: int = DEFAULT_MIN_WITHDRAW) -> str:
     """Trang TikTok Shop (PLAN-205 §9): món bán chạy, đánh giá tốt, mua qua Cashbot để được hoàn."""
     chosen = cat if cat in CATEGORIES else ""
     cashbot = telegram_url(settings.cashbot_username)
@@ -529,10 +589,11 @@ def tiktok_html(settings: Settings, feed: TikTokFeed, cat: str | None = None,
                else "Đang cập nhật danh sách")
     cover = next((i.image for i in feed.items if i.image), "")
     return _page(
-        UI + "tiktok.html",
+        UI + "tiktok208.html",
         **_shell(settings, "tiktok"),
         SITE_NAME=escape(settings.site_name),
         CANONICAL=escape(_canonical(settings) + "tiktok"),
+        MIN_WITHDRAW=_vnd(min_withdraw),
         OG_IMAGE=f'<meta property="og:image" content="{escape(cover)}">' if cover else "",
         COUNT=str(len(feed.items)),
         UPDATED=escape(updated),
