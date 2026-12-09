@@ -12,6 +12,10 @@
   → 3 mã thật của shop HAPAS (HAPADCDT5 −150K đơn 700K; HAPASHPM4 / SLVCS955 −10% tối đa 70K). Bridge chưa có đường Flash /
   chiến dịch: shopee-mcp gốc có công cụ flash (`flash_sale_batch_get_items`) nhưng chỉ qua MCP stdio. Bridge còn
   `/api/product_reviews`. Bot có sẵn PLAN-105 shop_voucher (đang tắt).
+- Bridge `/api/flash_sale` (commit 615673a, 18fdaca; chủ bot restart pm2 2 lần): lượt 2 mở đúng /flash_sale, không chặn,
+  đọc get_all_sessions + get_all_itemids + flash_sale_batch_get_items → 15 món đầu khung 09:00. So giá ChoCode cùng khung:
+  5/15 khớp, 10/15 ChoCode CAO hơn giá Flash thật (vd 155.000 vs 124.000) → giá Flash trên web có thể đang ghi cao hơn thực tế.
+  Chưa gọi thêm (chủ bot dặn cẩn thận antibot). Chờ chủ bot quyết dùng bridge làm nguồn giá Flash.
 
 ## Session 2026-12-09 (19) — PLAN-208: lý do để người lạ dám dùng bot (trang chủ)
 - Commit 4b24960: dải số liệu thật (69 người dùng · 299 link · 29 đơn · 188.836đ đã chuyển), ví dụ hoàn, «Rút từ 10.000đ», banner Sale 12.12 đếm ngược, Flash «đang diễn ra» xếp theo tiền tiết kiệm. Chi tiết: `agents/plans/active/PLAN-208-ly-do-de-khach-tin.md`.
