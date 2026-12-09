@@ -191,17 +191,40 @@ footer{border-top:1px solid var(--line);margin-top:20px}
 .zact{display:grid;grid-template-columns:1fr auto;gap:8px}.zact .go{text-decoration:none;min-height:46px}
 .zclose{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:14px;padding:0 16px;font-weight:700;font-size:14px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.hero .eg{display:flex;align-items:center;gap:8px;background:#ffffff1f;border:1px solid #ffffff33;color:#fff;border-radius:14px;padding:10px 12px;text-decoration:none;font-size:13.5px;line-height:1.35}
-.hero .eg b{color:#9ff0c6}.hero .eg>.ic{flex:none;width:18px;height:18px;color:#9ff0c6}.hero .eg span{flex:1;min-width:0}
-.hero .rate{margin:0;font-size:13px;color:#d6efe4}.hero .rate b{color:#fff}
-.proof{margin:14px 0 4px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
-.proof .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
-.proof .nums div{display:grid;gap:2px}.proof .nums b{font-size:22px;color:var(--leaf);line-height:1.1}.proof .nums span{font-size:12.5px;color:var(--muted)}
-.proof p{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-size:12px;color:var(--muted)}.proof p .ic{width:14px;height:14px;color:var(--leaf)}
 .sale{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 4px;padding:14px 16px;border-radius:18px;background:linear-gradient(120deg,var(--navy2),var(--water));color:#fff}
 .sale h2{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:18px}.sale h2 .ic{color:#9ff0c6}
 .sale p{margin:0;font-size:13px;color:#dbe9f5}.sale .when{flex:none;display:flex;align-items:center;gap:6px;font-weight:800;font-variant-numeric:tabular-nums;background:#ffffff1f;border-radius:12px;padding:8px 10px}
-.sale .when,.sale .when .clock,.sale .when .ic{color:#fff;opacity:1}.proof .nums div{align-content:start}
-@media(min-width:960px){.hero>.eg{grid-column:1}.hero .check{grid-row:1/span 6}}
-@media(max-width:560px){.sale{flex-direction:column;align-items:flex-start}.proof .nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sale .when,.sale .when .clock,.sale .when .ic{color:#fff;opacity:1}
+@media(max-width:560px){.sale{flex-direction:column;align-items:flex-start}}
+/* Hero PLAN-208: số liệu thật nổi bật, thẻ ví dụ hoàn có ảnh */
+.hero-copy,.hero-act{display:grid;gap:12px;align-content:start;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+.stat{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:2px;align-items:center;padding:12px;border-radius:16px;background:linear-gradient(160deg,#ffffff26,#ffffff0a);border:1px solid #ffffff2e;box-shadow:inset 0 1px 0 #ffffff1f}
+.stat i{grid-row:1/3;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#34cf8b2b;color:#9ff0c6}.stat i .ic{width:21px;height:21px}
+.stat b{font-size:clamp(23px,3vw,32px);font-weight:800;line-height:1.05;color:#fff;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat span{font-size:12.5px;color:#cfe6dc;line-height:1.3}
+.stat.paid{background:linear-gradient(150deg,#34cf8b47,#1c58a63d);border-color:#7ff0b966}.stat.paid b{color:#8ff5c3}.stat.paid i{background:#34cf8b47;color:#fff}
+.live{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;color:#b9dccd}
+.dot{flex:none;width:8px;height:8px;border-radius:50%;background:#34cf8b;animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #34cf8b99}70%{box-shadow:0 0 0 8px #34cf8b00}100%{box-shadow:0 0 0 0 #34cf8b00}}
+@media(prefers-reduced-motion:reduce){.dot{animation:none}}
+.eg{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff;color:#0c2a22;border-radius:16px;padding:10px 10px 10px 10px;text-decoration:none;box-shadow:0 12px 30px -14px #000a}
+[data-theme=dark] .eg{background:var(--paper);color:var(--ink)}
+.eg-pic{width:56px;height:56px;border-radius:12px;overflow:hidden;background:#e2f0e8;display:grid;place-items:center;color:#0b8a57}.eg-pic img{width:100%;height:100%;object-fit:cover}
+.eg-body{display:grid;gap:1px;min-width:0}.eg small{font-size:11px;font-weight:700;color:#4f6e64;letter-spacing:.01em}
+.eg-name{font-weight:700;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.eg-price{font-size:12.5px;color:#4f6e64}
+[data-theme=dark] .eg small,[data-theme=dark] .eg-price{color:var(--muted)}
+.eg-cash{display:grid;justify-items:end;background:#dcf5e8;border-radius:12px;padding:6px 10px;line-height:1.15}.eg-cash b{font-size:18px;font-weight:800;color:#0b8a57;white-space:nowrap}
+[data-theme=dark] .eg-cash{background:#0f392a}[data-theme=dark] .eg-cash b{color:#34cf8b}
+.hero .rate{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;color:#d6efe4}.hero .rate b{color:#fff}.hero .rate .ic{flex:none;width:16px;height:16px;color:#7ff0b9}
+@media(min-width:960px){.hero.v2{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;gap:20px 40px;padding:34px 34px 26px}
+  .hero-act{background:#ffffff12;border:1px solid #ffffff24;border-radius:22px;padding:18px;align-self:center}
+  .hero.v2 .trust{grid-column:1/-1}.hero.v2 .check{grid-row:auto;grid-column:auto}.stat{padding:14px 16px}.stat i{width:44px;height:44px}}
+.hero-copy>p{color:#cfe6dc;max-width:640px;font-size:15px;margin:0}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stat:not(.paid){grid-template-columns:1fr;align-content:start;row-gap:6px}.stat:not(.paid) i{grid-row:auto;width:34px;height:34px;border-radius:10px}.stat:not(.paid) i .ic{width:18px;height:18px}
+.stat.paid{grid-column:1/-1}.stat.paid b{font-size:clamp(26px,3.4vw,34px)}
+.hero .rate{align-items:flex-start}.hero .rate .ic{margin-top:2px}
+@media(max-width:560px){.hero-copy>p{font-size:14px}.eg{grid-template-columns:56px minmax(0,1fr)}.eg-cash{grid-column:2;display:flex;align-items:baseline;gap:8px;justify-self:start;padding:5px 10px}.eg-pic{grid-row:1/3}}
+@media(max-width:380px){.stat{padding:10px}.stat:not(.paid) b{font-size:21px}.stat span{font-size:11.5px}}
 

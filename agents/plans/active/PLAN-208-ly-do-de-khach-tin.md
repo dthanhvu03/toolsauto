@@ -20,6 +20,10 @@ không có ví dụ, không có 12.12, mục Flash ghi «02:00» khó hiểu và
    (ngày = tháng, báo trước 3 ngày, đếm ngược đến 0:00).
 3. Dải Flash: tiêu đề «Flash Sale đang diễn ra»; xếp theo số tiền tiết kiệm.
 4. Trang TikTok: «Ví có từ X là rút».
+5. (chủ bot 09/12: «số liệu quan trọng mà làm nhỏ, không có gì hết») Làm lại hero: số liệu nằm ngay dưới tiêu đề,
+   3 ô số to có biểu tượng + ô «đã chuyển về tài khoản khách» nổi bật cả hàng, đếm lên khi hiện, chấm «số thật từ bot»;
+   thẻ ví dụ có ảnh món và ô «Hoàn về ví». Máy tính: chữ + số bên trái, ô dán link + ví dụ trong khung bên phải.
+   Thêm 4 biểu tượng Lucide (users-round, link-2, package-check, hand-coins).
 
 ## Triển khai an toàn
 Template mới tên `ui/home208.html`, `ui/tiktok208.html` để web đang chạy giữ bản cũ đến khi restart store-api.

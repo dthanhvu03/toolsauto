@@ -63,17 +63,21 @@ def test_source_caches_and_keeps_last_on_error(tmp_path):
 def test_home_shows_real_numbers_example_and_minimum():
     feed = DealFeed((_deal(1, 380_000, 28_500, "Áo polo nam cotton"), _deal(2, 50_000, 1_000)), NOW)
     page = deals_html(_settings(), feed, now=NOW, proof=Proof(69, 299, 29, 188_836, 20_000))
-    assert "Ví dụ hôm nay: Áo polo nam cotton giá <b>380.000đ</b>, hoàn <b>~28.500đ</b>" in page
+    assert '<span class="eg-name">Áo polo nam cotton</span><span class="eg-price">Giá 380.000đ</span>' in page
+    assert "<b>~28.500đ</b>" in page
     assert 'href="#d1"' in page and "hoàn ~2–8% giá món" in page
     assert "Rút từ 20.000đ về ngân hàng" in page and "Ví có từ 20.000đ" in page and "__" not in page.split("<script")[0]
-    assert "<b>69</b><span>người đã dùng bot" in page and "<b>188.836đ</b><span>đã chuyển" in page
+    assert 'data-count="69" data-unit="">69</b><span>người đã dùng bot' in page
+    assert 'data-count="188836" data-unit="đ">188.836đ</b><span>đã chuyển' in page
+    assert page.index('class="stats"') < page.index('id="link"') < page.index('class="eg"')  # số liệu ngay dưới tiêu đề
     hidden = deals_html(_settings(), DEALS_EMPTY, now=NOW)
-    assert 'class="proof"' not in hidden and "Rút từ 10.000đ" in hidden and "Ví dụ hôm nay" not in hidden
+    assert 'class="stats"' not in hidden and "Rút từ 10.000đ" in hidden and "Ví dụ hôm nay" not in hidden
 
 
-def test_example_trims_long_names():
-    feed = DealFeed((_deal(1, 100_000, 5_000, "Tên rất dài " * 10),), NOW)
-    assert "…" in _example(feed, 10_000)
+def test_example_escapes_name_and_falls_back_without_image():
+    feed = DealFeed((_deal(1, 100_000, 5_000, "Kem <b>chống nắng</b>"),), NOW)
+    html = _example(feed, 10_000)
+    assert "Kem &lt;b&gt;chống nắng&lt;/b&gt;" in html and "<img" not in html and 'class="ph"' in html
 
 
 def test_double_day_sale_banner():

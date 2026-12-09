@@ -363,32 +363,41 @@ def _sale_banner(now: datetime) -> str:
 
 
 def _example(feed: DealFeed, min_withdraw: int) -> str:
-    """Ví dụ hoàn thật ngay đầu trang: món hoàn nhiều nhất hôm nay + khoảng % hoàn của các món trong trang."""
+    """Thẻ ví dụ hoàn thật ở hero: món hoàn nhiều nhất hôm nay (ảnh, giá, số hoàn) + khoảng % hoàn của deal trong trang."""
     rated = [d for d in feed.deals if d.cashback > 0 and d.price > 0]
     if not rated:
         return f'<p class="rate">Rút từ <b>{_vnd(min_withdraw)}</b> về tài khoản ngân hàng.</p>'
     best = max(rated, key=lambda d: d.cashback)
     pcts = sorted(max(1, round(d.cashback * 100 / d.price)) for d in rated)
     span = f"~{pcts[0]}%" if pcts[0] == pcts[-1] else f"~{pcts[0]}–{pcts[-1]}%"
-    name = best.name if len(best.name) <= 46 else best.name[:45].rstrip() + "…"
-    return (f'<a class="eg" href="#d{best.item_id}">{_icon("wallet")}<span>Ví dụ hôm nay: {escape(name)} giá '
-            f'<b>{_vnd(best.price)}</b>, hoàn <b>~{_vnd(best.cashback)}</b></span>{_icon("chevron-right")}</a>'
-            f'<p class="rate">Deal trong trang hoàn {span} giá món · rút từ <b>{_vnd(min_withdraw)}</b> về ngân hàng</p>')
+    name = escape(best.name)
+    pic = (f'<img src="{escape(best.thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">'
+           if best.image else f'<span class="ph">{_icon(_cat_icon(best.cat))}</span>')
+    return (f'<a class="eg" href="#d{best.item_id}"><span class="eg-pic">{pic}</span><span class="eg-body">'
+            f'<small>Ví dụ hoàn hôm nay</small><span class="eg-name">{name}</span>'
+            f'<span class="eg-price">Giá {_vnd(best.price)}</span></span>'
+            f'<span class="eg-cash"><small>Hoàn về ví</small><b>~{_vnd(best.cashback)}</b></span></a>'
+            f'<p class="rate">{_icon("wallet")}<span>Deal trong trang hoàn {span} giá món · rút từ <b>{_vnd(min_withdraw)}</b> về ngân hàng</span></p>')
+
+
+def _num(value: int) -> str:
+    return f"{value:,}".replace(",", ".")
 
 
 def _proof(proof: Proof | None) -> str:
-    """Số đếm thật từ DB Cashbot (PLAN-208). Không đọc được thì ẩn cả dải."""
+    """Số đếm thật từ DB Cashbot (PLAN-208), đặt trong hero: số to, có biểu tượng, đếm lên khi hiện. Không đọc được thì ẩn."""
     if proof is None or proof.users <= 0:
         return ""
-    items = [(f"{proof.users:,}".replace(",", "."), "người đã dùng bot"),
-             (f"{proof.links:,}".replace(",", "."), "link mua đã tạo"),
-             (f"{proof.orders:,}".replace(",", "."), "đơn đã ghi nhận hoàn")]
+    items = [("users-round", proof.users, "", "người đã dùng bot"),
+             ("link-2", proof.links, "", "link mua đã tạo"),
+             ("package-check", proof.orders, "", "đơn đã ghi nhận hoàn")]
     if proof.paid_vnd > 0:
-        items.append((_vnd(proof.paid_vnd), "đã chuyển về tài khoản khách"))
-    cells = "".join(f"<div><b>{value}</b><span>{label}</span></div>" for value, label in items)
-    return (f'<section class="proof" aria-labelledby="proof-title"><h2 id="proof-title" class="sr">Số liệu của bot</h2>'
-            f'<div class="nums">{cells}</div><p>{_icon("badge-check")}Đếm trực tiếp từ bot, cập nhật 10 phút một lần.</p>'
-            "</section>")
+        items.append(("hand-coins", proof.paid_vnd, "đ", "đã chuyển về tài khoản khách"))
+    cells = "".join(
+        f'<div class="stat{" paid" if unit else ""}"><i>{_icon(icon)}</i><b data-count="{value}" data-unit="{unit}">'
+        f'{_num(value)}{unit}</b><span>{label}</span></div>' for icon, value, unit, label in items)
+    return (f'<div class="stats" role="group" aria-label="Số liệu thật của bot">{cells}</div>'
+            f'<p class="live"><span class="dot" aria-hidden="true"></span>Số thật từ bot · cập nhật 10 phút/lần</p>')
 
 
 def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash: FlashFeed | None = None,
