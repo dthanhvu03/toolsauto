@@ -19,6 +19,7 @@ from store_bot.site.deals import CATEGORIES, ICT, DealFeed, SiteDeal
 from store_bot.site.flash import FlashFeed, FlashItem, FlashSlot, buy_link
 from store_bot.site.flash_prices import FlashPrice
 from store_bot.site.proof import Proof
+from store_bot.site.buyer_reviews import Review
 from store_bot.site.shop_vouchers import ShopVoucher
 from store_bot.site.tiktok import TikTokFeed, TikTokItem, product_url
 
@@ -160,6 +161,7 @@ def _json(data: object) -> str:
 
 # Số ảnh đầu tải ngay; số thẻ flash server dựng sẵn (phần còn lại JS dựng từ dữ liệu JSON khi cần).
 EAGER = 4
+MIN_REVIEWS = 5  # ít hơn 5 đánh giá thì % 4–5★ chưa nói lên gì
 FIRST_PAGE = 40
 STRIP = 12
 
@@ -209,7 +211,23 @@ def _voucher(voucher: ShopVoucher | None, price: int) -> str:
             f'<button class="vc-copy" type="button" data-code="{code}" aria-label="Chép mã {code}">{code}{_icon("copy")}</button></div>')
 
 
-def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False, voucher: ShopVoucher | None = None) -> str:
+def _said(review: Review | None) -> str:
+    """«Người mua nói gì»: % đánh giá 4–5★ của Shopee + một câu nguyên văn của người mua (hoặc nhãn khen nhiều nhất)."""
+    if review is None or review.total < MIN_REVIEWS:
+        return ""
+    rate = (f'<p class="said-rate">{_icon("thumbs-up")}<b>{review.happy}%</b> chấm 4–5 sao '
+            f'<small>· {_short(review.total)} đánh giá</small></p>')
+    if review.quote:
+        who = f'<cite>{escape(review.author)} · {review.quote_star} sao</cite>' if review.author else ""
+        return f'<div class="said">{rate}<blockquote>{_icon("quote")}<q>{escape(review.quote)}</q>{who}</blockquote></div>'
+    if review.tags:
+        praise = " · ".join(f"{escape(name)} ({_short(count)})" for name, count in review.tags)
+        return f'<div class="said">{rate}<p class="said-tags">Khen nhiều: {praise}</p></div>'
+    return f'<div class="said">{rate}</div>'
+
+
+def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False, voucher: ShopVoucher | None = None,
+          review: Review | None = None) -> str:
     """Thẻ deal: nút chính mở Cashbot đúng món (`?start=w_<shop>_<item>`), dòng phụ mua thẳng (affiliate)."""
     rating = f"{deal.rating:.1f}".replace(".", ",")
     bot_url = start_links.deal(cashbot, deal.shop_id, deal.item_id)
@@ -232,6 +250,7 @@ def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False, vouch
         f'<p class="save">{_icon("trending-down")}Tiết kiệm {_vnd(deal.usual - deal.price)}</p>'
         f'{_voucher(voucher, deal.price)}'
         f'<p class="meta">{_icon("star", "star")}{rating} · Bán {_short(deal.sold_30d)}/tháng{shop}</p>'
+        f'{_said(review)}'
         f'<p class="ref">{_icon("clock")}{_reference(deal)}</p>'
         f'{_cta(bot_url, _shopee_product(deal.shop_id, deal.item_id), deal.buy_url, MAIN_LABEL)}'
         "</div></article>"
@@ -435,14 +454,16 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
                now: datetime | None = None, tiktok: TikTokFeed | None = None, policy: PolicyResolution | None = None,
                price_of: Callable[[FlashItem], FlashPrice | None] | None = None,
                cash_pct: Callable[[FlashItem], int] | None = None, proof: Proof | None = None,
-               voucher_of: Callable[[SiteDeal], ShopVoucher | None] | None = None) -> str:
+               voucher_of: Callable[[SiteDeal], ShopVoucher | None] | None = None,
+               review_of: Callable[[SiteDeal], Review | None] | None = None) -> str:
     """Trang chủ theo việc của khách (PLAN-207): dán link kiểm tra hoàn → Flash đang diễn ra → deal giảm thật →
     TikTok bán chạy → cách nhận tiền. `cat` lạ coi như Tất cả."""
     chosen = cat if cat in CATEGORIES else ""
     cashbot = telegram_url(settings.cashbot_username)
     # Mặc định «Hoàn nhiều nhất» (PLAN-208): món 1.000đ hoàn vài chục đồng không đứng đầu trông như mồi câu.
     ordered = _unique(sorted(feed.deals, key=lambda d: (-d.cashback, d.price)))
-    cards = "".join(_card(d, cashbot, bool(chosen) and d.cat != chosen, n < EAGER, voucher_of(d) if voucher_of else None)
+    cards = "".join(_card(d, cashbot, bool(chosen) and d.cat != chosen, n < EAGER, voucher_of(d) if voucher_of else None,
+                          review_of(d) if review_of else None)
                     for n, d in enumerate(ordered))
     visible = sum(1 for d in ordered if not chosen or d.cat == chosen)
     updated = (f"Giá tham khảo · soát {feed.updated.astimezone(ICT):%H:%M %d/%m}" if feed.updated

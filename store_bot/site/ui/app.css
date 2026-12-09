@@ -251,4 +251,15 @@ footer{border-top:1px solid var(--line);margin-top:20px}
 .vc-copy{flex:none;display:inline-flex;align-items:center;gap:4px;border:0;border-radius:8px;background:var(--water);color:#fff;font-weight:800;font-size:11.5px;padding:6px 8px;letter-spacing:.02em;max-width:50%;overflow:hidden}
 .vc-copy .ic{width:13px;height:13px;flex:none}
 @media(max-width:560px){.vc{flex-direction:column;align-items:stretch}.vc-copy{max-width:none;justify-content:center}}
+/* «Người mua nói gì»: % 4–5 sao + một câu nguyên văn của người mua */
+.said{margin:2px 0 2px;padding:6px 8px;border-left:3px solid var(--leaf);border-radius:0 8px 8px 0;background:var(--leafsoft);font-size:12px;line-height:1.35}
+.said-rate{display:flex;flex-wrap:wrap;align-items:center;column-gap:4px;color:var(--ink)}.said-rate small{white-space:nowrap}
+.said-rate .ic{width:13px;height:13px;flex:none;color:var(--leafdeep)}.said-rate b{color:var(--leafdeep)}.said-rate small{color:var(--muted);font-size:11px}
+[data-theme=dark] .said-rate b,[data-theme=dark] .said-rate .ic{color:var(--leaf)}
+.said blockquote{margin:4px 0 0;color:var(--ink)}.said blockquote>.ic{width:12px;height:12px;color:var(--leaf);vertical-align:-1px;margin-right:3px}
+.said q{quotes:none;font-style:italic;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.said blockquote>.ic{float:left;margin:2px 4px 0 0}
+@media(max-width:560px){.said q{-webkit-line-clamp:3}}
+.said cite{display:block;margin-top:2px;font-style:normal;font-size:10.5px;color:var(--muted)}
+.said-tags{margin-top:3px;font-size:11px}
 

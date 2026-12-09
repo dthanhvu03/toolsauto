@@ -40,6 +40,7 @@ from store_bot.site.flash import FlashSource
 from store_bot.site.flash_bridge import BridgeFlash, bridge_fetch
 from store_bot.site.flash_prices import FlashPrices, chocode_quote
 from store_bot.site.proof import ProofSource
+from store_bot.site.buyer_reviews import BRIDGE_GAP, CHOCODE_GAP, BuyerReviews, Source, bridge_reviews, chocode_reviews
 from store_bot.site.shop_vouchers import ShopVouchers, bridge_vouchers
 from store_bot.site.tiktok import RioHubSearch, TikTokLinks, TikTokSource
 from store_bot.site.guard import SECURITY_HEADERS, PageCache, RateLimiter, client_ip
@@ -199,7 +200,8 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
                pages: PageCache | None = None, limiter: RateLimiter | None = None,
                tiktok: TikTokSource | None = None, flash_cash: FlashCommission | None = None,
                buy_links: TikTokLinks | None = None, flash_prices: FlashPrices | None = None,
-               flash_bridge: BridgeFlash | None = None, shop_vouchers: ShopVouchers | None = None) -> FastAPI:
+               flash_bridge: BridgeFlash | None = None, shop_vouchers: ShopVouchers | None = None,
+               buyer_reviews: BuyerReviews | None = None) -> FastAPI:
     # Không mở /docs và /openapi.json: hai trang đó liệt kê cả đường nạp tiền.
     app = FastAPI(title=f"{settings.shop_name} API", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -213,6 +215,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
     flash_price = flash_prices or FlashPrices(None, cache_path=None)
     bridge_price = flash_bridge or BridgeFlash(None, cache_path=None)
     vouchers = shop_vouchers or ShopVouchers(None, cache_path=None)
+    reviews = buyer_reviews or BuyerReviews([], cache_path=None)
 
     def flash_quote(item):
         # Giá Flash hai nguồn: trang Flash qua cầu nối (giá Shopee hiện cho người mua) trước, ChoCode phủ phần còn lại.
@@ -261,10 +264,12 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
                     bridge_price.want(flash_feed)
                 deal_feed = deal_source.feed()
                 vouchers.want(d.shop_id for d in deal_feed.deals)  # mã shop thật qua cầu nối, đọc nền từng shop
+                reviews.want((d.shop_id, d.item_id) for d in deal_feed.deals)  # «Người mua nói gì», đọc nền từng món
                 return deals_html(settings, deal_feed, cat, flash_feed, tiktok=tiktok_source.feed(),
                                   policy=policies.get(), cash_pct=flash_pct,
                                   price_of=flash_quote, proof=proofs.get(),
-                                  voucher_of=lambda d: vouchers.best_for(d.shop_id, d.price))
+                                  voucher_of=lambda d: vouchers.best_for(d.shop_id, d.price),
+                                  review_of=lambda d: reviews.get(d.item_id))
 
             return _site_page(await run_in_threadpool(page_cache.get, f"/?cat={cat}", build_home))
         if path == "/flash-sale":
@@ -552,6 +557,11 @@ def main() -> None:
                      flash_bridge=BridgeFlash(bridge_fetch(settings.flash_bridge_url)) if settings.flash_bridge_url else None,
                      shop_vouchers=(ShopVouchers(bridge_vouchers(settings.flash_bridge_url))
                                     if settings.flash_bridge_url else None),
+                     buyer_reviews=BuyerReviews(
+                         ([Source("chocode", chocode_reviews(settings.chocode_api_key), CHOCODE_GAP)]
+                          if settings.chocode_api_key else [])
+                         + ([Source("bridge", bridge_reviews(settings.flash_bridge_url), BRIDGE_GAP)]
+                            if settings.flash_bridge_url else [])),
                      buy_links=(TikTokLinks.from_keys(settings.riohub_api_key, settings.riohub_creator)
                                 if settings.riohub_api_key and settings.riohub_creator else None),
                      flash_cash=FlashCommission(product_data_quote(settings.addlivetag_api_key, PRODUCT_DATA_URL,

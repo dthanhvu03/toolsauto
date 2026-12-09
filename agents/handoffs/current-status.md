@@ -1,3 +1,16 @@
+## Session 2026-12-09 (23) — «Người mua nói gì» trên thẻ deal (đánh giá thật, không AI)
+- AI vẫn hỏng cả chuỗi (XingChi hết giờ, 9Router 404, Gemini hết hạn mức) nên làm KHÔNG cần AI: `store_bot/site/buyer_reviews.py`
+  lấy % đánh giá 4–5 sao (`rating_by_star` Shopee) + MỘT câu nguyên văn của người mua 4–5 sao (25–120 ký tự, cắt ở cuối câu
+  / dấu phẩy + «…», bỏ dòng mẫu «Chất lượng sản phẩm:tốt», bỏ câu có link / số điện thoại / chữ độn lấy xu). Không có câu
+  hợp thì hiện 2 nhãn khen nhiều nhất (≥10 lượt). Dưới 5 đánh giá thì không hiện.
+- Hai nguồn: ChoCode `get_item_ratings` (cách 20–40 giây, khoá dùng chung Cashbot) → lỗi thì cầu nối shopee-mcp
+  `/api/product_reviews` (cách 90–180 giây). Nguồn báo chặn / hết lượt → nghỉ 6 giờ. Mỗi món đọc lại sau 3 ngày (lỗi: 12 giờ),
+  tối đa 60 món. Tệp đệm `storage/db/config/site_buyer_reviews.json` (đã bù ngay cho deal trang chủ). Test 5 bài.
+- Restart 04:46Z: luồng nền đọc đều (2 nguồn chưa bị chặn); web thật 5 thẻ đầu đã hiện «98% … 4–5 sao» + câu khách
+  (giấy treo tường, son, túi…). Sau đó sửa: bỏ MỌI dòng mẫu «Nhãn:…» (có câu «Tay cầm:tay cam vua van…» lọt), câu lưu
+  theo bộ lọc cũ bị loại thì đọc lại ngay khi khởi động, dòng tỉ lệ rút gọn «98% chấm 4–5 sao» + xuống hàng, câu trích
+  tối đa 4 dòng (điện thoại 3). CSS đã chạy; phần Python **chờ restart store-api lần nữa**. Test 6 bài.
+
 ## Session 2026-12-09 (22) — Mã giảm giá shop trên thẻ deal (qua cầu nối shopee-mcp)
 - `store_bot/site/shop_vouchers.py`: luồng nền đọc `/api/shop_vouchers` TỪNG shop của deal trang chủ, cách 60–120 giây
   ngẫu nhiên, mỗi shop 12 giờ đọc lại (lỗi: 3 giờ), dấu hiệu chặn → dừng + nghỉ 6 giờ, tối đa 60 shop. Tệp đệm
