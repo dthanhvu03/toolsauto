@@ -16,6 +16,9 @@
 - Restart 06:44Z: hết dập ghim; 5 thẻ có gợi ý, lộ thêm: khăn tắm 140x70 → khăn mặt 30x50, vòng cổ thú cưng → vòng tay,
   áo polo → «DEAL 2 ÁO». Siết: cùng CẢ hai chữ đầu tên, cùng cỡ (140x70 = 70*140), «2 áo/quần/bộ» tính là combo; mọi luật
   theo tên (`fits`) áp cả lúc hiển thị. Soát tệp đệm thật 19 món: bỏ 10 gợi ý sai, giữ 6 đúng. **Chờ restart store-api.**
+- Restart 06:47Z, kiểm 06:49Z: 23/23 món đọc được, không bị chặn; web thật 7 thẻ có gợi ý, đều cùng loại món (túi xách, giá
+  đỡ điện thoại ô tô, khăn giấy treo tường, áo polo nam, hộp đựng sữa bột, khăn tắm cùng cỡ, lót chuột). Còn hở: deal ghi
+  «cỡ lớn» không có số đo (lót chuột) thì chưa so được cỡ. Luồng nền đọc tiếp các món còn lại.
 
 ## Session 2026-12-09 (23) — «Người mua nói gì» trên thẻ deal (đánh giá thật, không AI)
 - AI vẫn hỏng cả chuỗi (XingChi hết giờ, 9Router 404, Gemini hết hạn mức) nên làm KHÔNG cần AI: `store_bot/site/buyer_reviews.py`
