@@ -1,3 +1,8 @@
+## Session 2026-12-09 (19) — PLAN-208: lý do để người lạ dám dùng bot (trang chủ)
+- Commit 4b24960: dải số liệu thật (69 người dùng · 299 link · 29 đơn · 188.836đ đã chuyển), ví dụ hoàn, «Rút từ 10.000đ», banner Sale 12.12 đếm ngược, Flash «đang diễn ra» xếp theo tiền tiết kiệm. Chi tiết: `agents/plans/active/PLAN-208-ly-do-de-khach-tin.md`.
+- **Chờ chủ bot restart `store-api`.** Sau restart: kiểm web thật, đổi `ui/home208.html`/`tiktok208.html` về tên cũ, archive PLAN-208.
+- Lỗi backend báo lại (không sửa trong phiên web): `voucher_posts` lưu chữ trong tên sản phẩm làm mã (BAMBOO, 750ML, 1500W, RAMA…), /magiam của bot đang hiện các mã này cho khách.
+
 ## Session 2026-12-08 (18) — Zalo: link zalo.me chỉ mở trang giới thiệu bot
 - Chủ bot thử trên iPhone: `zalo.me/2175525805361761559` mở trang «Zalo Bot» không có nút nhắn tin (bấm «…» cũng không). Trên Zalo PC chủ bot vẫn chat với bot bình thường. Tài liệu Zalo Bot Platform không có link mở chat.
 - Web (chỉ `store_bot/site/ui/`, không cần restart): bấm mua khi chọn Zalo → chép link món + hộp hướng dẫn «Mở Zalo, tìm Bot Săn Hoàn Tiền, nhấn giữ → Dán», nút «Mở Zalo» vẫn trỏ link bot, không tự chuyển trang nữa. Kiểm trên web thật (Playwright mobile): ô dán, thẻ trang chủ, thẻ Flash đều hiện hộp, chép đúng link, không lỗi JS.
