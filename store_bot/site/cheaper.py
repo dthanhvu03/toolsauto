@@ -54,13 +54,15 @@ class Cheaper:
             rest, items = self._rest_until, dict(self._items)
         save_items(self._cache_path, rest, items)
 
-    def get(self, item_id: int, price: int, name: str = "") -> list[Alt]:
+    def get(self, item_id: int, price: int, name: str = "") -> list[Alt] | None:
         """Món rẻ hơn deal giá `price` hiện tại (giá deal giảm thêm thì món không còn rẻ hơn bị bỏ). Lọc lại theo tên
-        lúc hiển thị, để món lưu theo luật cũ không hiện sai."""
+        lúc hiển thị, để món lưu theo luật cũ không hiện sai. None = chưa so được (chưa đọc, hay chỉ đọc lỗi); [] = đã so,
+        không có món giống nào rẻ hơn đáng tin."""
         with self._lock:
             hit = self._items.get(item_id)
-            alts = hit[3] if hit else []
-        return still_cheaper(alts, price, name)
+        if hit is None or not (hit[1] or hit[3]):
+            return None
+        return still_cheaper(hit[3], price, name)
 
     def _due(self, want: Want, now: float) -> bool:
         hit = self._items.get(want.item_id)

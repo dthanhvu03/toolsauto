@@ -87,6 +87,7 @@ def test_reads_spaced_cached_and_rests_on_block(tmp_path):
     again = Cheaper(None, cache_path=tmp_path / "c.json", background=False)
     assert [a.item_id for a in again.get(100, 497_001)] == [3, 5]
     assert [a.item_id for a in again.get(100, 240_000)] == [3]  # deal giảm thêm: món 210K không còn rẻ hơn đủ
+    assert again.get(999, 497_001) is None, "chưa so được: thẻ không nói gì (khác với đã so mà không có món)"
     source.want([_want(100, 300_000)])  # giảm hơn 20%: đọc lại sau RETRY, chưa phải REFRESH
     assert len(fetch.calls) == 2
     clock[0] += RETRY + 1
@@ -106,6 +107,9 @@ def test_card_shows_collapsed_alternatives_opening_the_bot():
     deal = _deal(1, 497_001, 14_599, "Túi <b>HAPAS</b>")
     alts = [Alt(3, 13, "Túi Sanbox <i>x</i>", "10e9e0d95de105028a84efb0ceeaa186", 160_000, 4.72, 855)]
     page = deals_html(_settings(), DealFeed((deal,), NOW), now=NOW, cheaper_of=lambda d: alts)
-    assert 'Mẫu giống rẻ hơn <b>từ ~160K</b>' in page and '<details class="alt">' in page
+    assert 'Mẫu tương tự từ <b>~160K</b>' in page and '<details class="alt">' in page
+    assert page.index('class="cta"') < page.index('class="alt"'), "so mẫu giống nằm dưới nút mua, không chen giữa thẻ"
+    checked = deals_html(_settings(), DealFeed((deal,), NOW), now=NOW, cheaper_of=lambda d: [])
+    assert "Chưa thấy mẫu giống rẻ hơn" in checked, "đã so mà không có món rẻ hơn: nói thẳng cho khách yên tâm"
     assert "start=w_13_3" in page and "Túi Sanbox &lt;i&gt;x&lt;/i&gt;" in page and "~160.000đ" in page
-    assert "Bán 855" in page and 'class="alt"' not in deals_html(_settings(), DealFeed((deal,), NOW), now=NOW)
+    assert "Bán 855" in page and 'class="alt' not in deals_html(_settings(), DealFeed((deal,), NOW), now=NOW)

@@ -72,6 +72,6 @@ def test_card_shows_voucher_and_copy_button():
     deal = _deal(1, 497_001, 14_599, "Túi HAPAS")
     voucher = ShopVoucher("HAPASHPM4", 10, 0, 70_000, 300_000, int(T) + 86400, 10)
     page = deals_html(_settings(), DealFeed((deal,), NOW), now=NOW, voucher_of=lambda d: voucher)
-    assert "Mã shop <b>−10% tối đa 70K</b> · đơn từ 300K <em>bớt ~49.700đ</em>" in page
+    assert "Mã shop <b>−49,7K</b>" in page and 'title="Mã shop −10% tối đa 70K, đơn từ 300K.' in page
     assert 'data-code="HAPASHPM4"' in page
     assert 'class="vc"' not in deals_html(_settings(), DealFeed((deal,), NOW), now=NOW)

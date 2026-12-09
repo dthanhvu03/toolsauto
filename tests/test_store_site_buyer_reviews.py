@@ -90,13 +90,14 @@ def test_card_shows_what_buyers_say_escaped():
     deal = _deal(1, 299_000, 14_599, "Túi da")
     quoted = Review((0, 0, 1, 9, 90), "Da mềm <b>đẹp</b>, đóng gói kỹ", 5, "s*****h")
     page = deals_html(_settings(), DealFeed((deal,), NOW), now=NOW, review_of=lambda d: quoted)
-    assert "<b>99%</b> chấm 4–5 sao" in page and "100 đánh giá" in page
-    assert "<q>Da mềm &lt;b&gt;đẹp&lt;/b&gt;, đóng gói kỹ</q><cite>s*****h · 5 sao</cite>" in page
+    assert "(100)</span> · Bán" in page, "số đánh giá gộp vào dòng sao, không lặp khối % riêng"
+    assert "<q>Da mềm &lt;b&gt;đẹp&lt;/b&gt;, đóng gói kỹ</q><figcaption>s*****h · đã mua, 5 sao</figcaption>" in page
+    assert '<span class="said-who" aria-hidden="true">S</span>' in page
     tags = Review((0, 0, 0, 2, 8), tags=(("Giao Hàng Nhanh", 2116),))
     assert "Khen nhiều: Giao Hàng Nhanh (2.116)" in deals_html(_settings(), DealFeed((deal,), NOW), now=NOW,
                                                                review_of=lambda d: tags)
     few = Review((0, 0, 0, 1, 2), "Đẹp lắm, giao nhanh, rất đáng tiền")
-    assert 'class="said"' not in deals_html(_settings(), DealFeed((deal,), NOW), now=NOW, review_of=lambda d: few)
+    assert 'class="said' not in deals_html(_settings(), DealFeed((deal,), NOW), now=NOW, review_of=lambda d: few)
 
 
 def test_quote_from_old_filter_is_read_again(tmp_path):

@@ -200,38 +200,70 @@ def _k(value: int) -> str:
     return f"{value // 1000}K" if value >= 1000 and value % 1000 == 0 else _vnd(value)
 
 
+def _kk(value: int) -> str:
+    """Số tiền gọn cho nhãn: 14.599 → «14,6K», 165.509 → «166K», 950 → «950đ»."""
+    if value >= 100_000:
+        return f"{round(value / 1000)}K"
+    if value >= 1000:
+        return f"{value / 1000:.1f}".replace(".0", "").replace(".", ",") + "K"
+    return _vnd(value)
+
+
 def _voucher(voucher: ShopVoucher | None, price: int) -> str:
-    """Mã thật của shop (qua cầu nối shopee-mcp): mức giảm cho đúng món này + nút chép mã."""
+    """Mã thật của shop (qua cầu nối shopee-mcp), một dòng dạng vé: số bớt cho đúng món này + nút chép mã. Điều kiện
+    (đơn tối thiểu, mức tối đa) đã được soát cho giá món, nên chỉ để ở chú thích khi rê chuột."""
     if voucher is None:
         return ""
     off = f"−{voucher.percent}%" + (f" tối đa {_k(voucher.cap)}" if voucher.cap else "") if voucher.percent else f"−{_k(voucher.value)}"
-    floor = f" · đơn từ {_k(voucher.min_spend)}" if voucher.min_spend else ""
+    floor = f", đơn từ {_k(voucher.min_spend)}" if voucher.min_spend else ""
     code = escape(voucher.code)
-    return (f'<div class="vc"><span>{_icon("ticket-percent")}Mã shop <b>{off}</b>{floor} '
-            f'<em>bớt ~{_k(voucher.saving(price))}</em></span>'
+    return (f'<div class="vc" title="Mã shop {off}{floor}. Mỗi tài khoản dùng theo điều kiện của shop.">'
+            f'<span>{_icon("ticket-percent")}Mã shop <b>−{_kk(voucher.saving(price))}</b></span>'
             f'<button class="vc-copy" type="button" data-code="{code}" aria-label="Chép mã {code}">{code}{_icon("copy")}</button></div>')
 
 
+def _compact(value: int) -> str:
+    """Số gọn cho dòng sao trên thẻ hẹp: 5.217 → «5,2k», 19.237 → «19k»."""
+    if value >= 10_000:
+        return _short(value)
+    return f"{value / 1000:.1f}".replace(".0", "").replace(".", ",") + "k" if value >= 1000 else str(value)
+
+
+def _social(deal: SiteDeal, review: Review | None) -> str:
+    """Một dòng bằng chứng: sao, số đánh giá (Shopee), lượt bán tháng. Không lặp sao ở hai nơi."""
+    rating = f"{deal.rating:.1f}".replace(".", ",")
+    count = (f' <span title="{_num(review.total)} đánh giá trên Shopee">({_compact(review.total)})</span>'
+             if review and review.total >= MIN_REVIEWS else "")
+    shop = f' title="{escape(deal.shop)}"' if deal.shop else ""
+    return f'<p class="meta"{shop}>{_icon("star", "star")}<b>{rating}</b>{count} · Bán {_compact(deal.sold_30d)}/tháng</p>'
+
+
 def _said(review: Review | None) -> str:
-    """«Người mua nói gì»: % đánh giá 4–5★ của Shopee + một câu nguyên văn của người mua (hoặc nhãn khen nhiều nhất)."""
+    """Lời một người đã mua (đánh giá 4–5 sao nguyên văn trên Shopee), dạng bong bóng thoại có chữ cái đầu tên: khách
+    tin lời người giống mình hơn lời người bán. Không có câu hợp thì nhãn khen nhiều nhất."""
     if review is None or review.total < MIN_REVIEWS:
         return ""
-    rate = (f'<p class="said-rate">{_icon("thumbs-up")}<b>{review.happy}%</b> chấm 4–5 sao '
-            f'<small>· {_short(review.total)} đánh giá</small></p>')
     if review.quote:
-        who = f'<cite>{escape(review.author)} · {review.quote_star} sao</cite>' if review.author else ""
-        return f'<div class="said">{rate}<blockquote>{_icon("quote")}<q>{escape(review.quote)}</q>{who}</blockquote></div>'
+        name = review.author or "Người mua"
+        initial = escape((name.strip("*_ .")[:1] or "N").upper())
+        return (f'<figure class="said"><span class="said-who" aria-hidden="true">{initial}</span>'
+                f'<blockquote><q>{escape(review.quote)}</q>'
+                f'<figcaption>{escape(name)} · đã mua, {review.quote_star} sao</figcaption></blockquote></figure>')
     if review.tags:
         praise = " · ".join(f"{escape(name)} ({_short(count)})" for name, count in review.tags)
-        return f'<div class="said">{rate}<p class="said-tags">Khen nhiều: {praise}</p></div>'
-    return f'<div class="said">{rate}</div>'
+        return f'<p class="said-tags">{_icon("thumbs-up")}Khen nhiều: {praise}</p>'
+    return ""
 
 
-def _cheaper(alts: list[Alt], cashbot: str) -> str:
-    """«Mẫu giống, giá thấp hơn» (ChoCode tìm theo ảnh, đã lọc món đáng tin): thu gọn, bấm mới mở. Mỗi món mở Cashbot
-    đúng món để khách xem giá và tiền hoàn thật trước khi mua."""
-    if not alts:
+def _cheaper(alts: list[Alt] | None, cashbot: str) -> str:
+    """So với mẫu giống ở shop khác (ChoCode tìm theo ảnh, đã lọc món đáng tin).
+
+    Đặt DƯỚI nút mua, chữ nhỏ: giữa thẻ mà mời xem món khác thì khách phân vân, bỏ cả hai. Đã so mà không có món nào
+    rẻ hơn thì nói thẳng (khách yên tâm mình không mua hớ); có thì là một dòng mở ra, cho người kỹ giá."""
+    if alts is None:
         return ""
+    if not alts:
+        return f'<p class="alt-ok">{_icon("badge-check")}Chưa thấy mẫu giống rẻ hơn</p>'
     rows = []
     for alt in alts:
         name = escape(alt.name)
@@ -243,40 +275,47 @@ def _cheaper(alts: list[Alt], cashbot: str) -> str:
                     f'<span class="alt-pic">{picture}</span><span class="alt-txt"><span class="alt-name">{name}</span>'
                     f'<span class="alt-meta"><b>~{_vnd(alt.price)}</b> {_icon("star", "star")}{star} · Bán {_short(alt.sold)}'
                     f'</span></span>{_icon("chevron-right")}</a></li>')
-    return (f'<details class="alt"><summary>{_icon("search")}Mẫu giống rẻ hơn <b>từ ~{round(alts[0].price / 1000)}K</b>'
+    return (f'<details class="alt"><summary><span>Mẫu tương tự từ <b>~{round(alts[0].price / 1000)}K</b></span>'
             f'{_icon("chevron-down")}</summary><ul>{"".join(rows)}</ul>'
-            '<p class="alt-note">Shop khác, chất lượng có thể khác món trên. Bấm để bot báo giá và tiền hoàn trước khi mua.</p>'
+            '<p class="alt-note">Shop khác, chất lượng có thể khác. Bấm để bot báo giá và tiền hoàn trước khi mua.</p>'
             '</details>')
 
 
 def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False, voucher: ShopVoucher | None = None,
           review: Review | None = None, alts: list[Alt] | None = None) -> str:
-    """Thẻ deal: nút chính mở Cashbot đúng món (`?start=w_<shop>_<item>`), dòng phụ mua thẳng (affiliate)."""
-    rating = f"{deal.rating:.1f}".replace(".", ",")
+    """Thẻ deal, xếp theo đúng thứ tự khách nghĩ khi lướt: món gì → giá có hời → mình được thêm gì → có đáng tin →
+    mua. Nút chính mở Cashbot đúng món (`?start=w_<shop>_<item>`), dòng phụ mua thẳng (affiliate).
+
+    - Giá «sau hoàn» ngay dưới giá: khách neo vào con số thực trả thấp hơn, tiền hoàn có nghĩa ngay ở chỗ mắt đang nhìn
+      (trước đây nằm ở góc ảnh, tách khỏi giá).
+    - Mỗi cái lợi một nhãn riêng (hoàn, mã shop): nhiều cái lợi nhỏ đứng riêng thấy «được» hơn gộp một số. Mức giảm đã
+      có ở nhãn −% trên ảnh và giá gạch, không lặp thêm.
+    - Bằng chứng gom một dòng (sao, đánh giá, lượt bán) + lời một người đã mua, không hộp màu nặng."""
     bot_url = start_links.deal(cashbot, deal.shop_id, deal.item_id)
     name = escape(deal.name)
     picture = _img(deal.thumb, name, eager) if deal.image else ""
     low = f'<span class="low">{_icon("flame")}Thấp nhất 30 ngày</span>' if deal.lowest_30d else ""
-    cash = f'<span class="tag cash">{_icon("wallet")}Hoàn ~{_vnd(deal.cashback)}</span>' if deal.cashback > 0 else ""
-    shop = f" · {escape(deal.shop)}" if deal.shop else ""
+    net = ""
+    if 0 < deal.cashback < deal.price:
+        net = (f'<p class="net"><span class="gain cash">{_icon("wallet")}Hoàn ~{_kk(deal.cashback)}</span>'
+               f'<span>≈<b>{_kk(deal.price - deal.cashback)}</b> sau hoàn</span></p>')
+    product = _shopee_product(deal.shop_id, deal.item_id)
     return (
         f'<article class="card" id="d{deal.item_id}" data-id="{deal.item_id}" data-cat="{deal.cat}" '
         f'data-drop="{deal.drop_percent}" data-price="{deal.price}" data-cash="{deal.cashback}" data-sold="{deal.sold_30d}" '
         f'data-name="{name}"{" hidden" if hidden else ""}>'
         f'<div class="pic"><a class="pic-link" href="{escape(bot_url or deal.buy_url)}" target="_blank" rel="noopener" '
-        f'tabindex="-1" aria-hidden="true"{" data-bot" if bot_url else ""} data-link="{escape(_shopee_product(deal.shop_id, deal.item_id))}">'
+        f'tabindex="-1" aria-hidden="true"{" data-bot" if bot_url else ""} data-link="{escape(product)}">'
         f'<span class="ph">{_icon(_cat_icon(deal.cat))}</span>{picture}</a>'
-        f'<span class="off">-{deal.drop_percent}%</span>{low}{cash}'
+        f'<span class="off">-{deal.drop_percent}%</span>{low}'
         f'<button class="share" type="button" aria-label="Chia sẻ món này">{_icon("share-2")}</button></div>'
         f'<div class="body"><h3 title="{name}">{name}</h3>'
         f'<div class="prices"><strong>{_vnd(deal.price)}</strong><s>{_vnd(deal.usual)}</s></div>'
-        f'<p class="save">{_icon("trending-down")}Tiết kiệm {_vnd(deal.usual - deal.price)}</p>'
+        f'{net}<p class="ref">{_icon("clock")}{_reference(deal)}</p>'
         f'{_voucher(voucher, deal.price)}'
-        f'<p class="meta">{_icon("star", "star")}{rating} · Bán {_short(deal.sold_30d)}/tháng{shop}</p>'
-        f'{_said(review)}'
-        f'{_cheaper(alts or [], cashbot)}'
-        f'<p class="ref">{_icon("clock")}{_reference(deal)}</p>'
-        f'{_cta(bot_url, _shopee_product(deal.shop_id, deal.item_id), deal.buy_url, MAIN_LABEL)}'
+        f'{_social(deal, review)}{_said(review)}'
+        f'{_cta(bot_url, product, deal.buy_url, MAIN_LABEL)}'
+        f'{_cheaper(alts, cashbot)}'
         "</div></article>"
     )
 
@@ -480,7 +519,7 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
                cash_pct: Callable[[FlashItem], int] | None = None, proof: Proof | None = None,
                voucher_of: Callable[[SiteDeal], ShopVoucher | None] | None = None,
                review_of: Callable[[SiteDeal], Review | None] | None = None,
-               cheaper_of: Callable[[SiteDeal], list[Alt]] | None = None) -> str:
+               cheaper_of: Callable[[SiteDeal], list[Alt] | None] | None = None) -> str:
     """Trang chủ theo việc của khách (PLAN-207): dán link kiểm tra hoàn → Flash đang diễn ra → deal giảm thật →
     TikTok bán chạy → cách nhận tiền. `cat` lạ coi như Tất cả."""
     chosen = cat if cat in CATEGORIES else ""

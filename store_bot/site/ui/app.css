@@ -249,32 +249,34 @@ footer{border-top:1px solid var(--line);margin-top:20px}
 .btn-more .ic{transition:transform .2s}.btn-more.up .ic{transform:rotate(180deg)}
 @media(min-width:960px){.chips{flex-wrap:wrap;overflow:visible;margin:0;padding:0}}
 @media(max-width:959px){.chips{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);padding-right:36px}}
-.vc{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:2px 0 4px;padding:6px 6px 6px 8px;border:1.5px dashed var(--water);border-radius:10px;background:var(--watersoft);font-size:12px;line-height:1.3}
-.vc>span{min-width:0;color:var(--ink)}.vc>span .ic{width:14px;height:14px;color:var(--water);vertical-align:-2px;margin-right:4px}.vc b{color:var(--water)}.vc em{font-style:normal;color:var(--leafdeep);font-weight:700}
-[data-theme=dark] .vc em{color:var(--leaf)}
-.vc-copy{flex:none;display:inline-flex;align-items:center;gap:4px;border:0;border-radius:8px;background:var(--water);color:#fff;font-weight:800;font-size:11.5px;padding:6px 8px;letter-spacing:.02em;max-width:50%;overflow:hidden}
-.vc-copy .ic{width:13px;height:13px;flex:none}
-@media(max-width:560px){.vc{flex-direction:column;align-items:stretch}.vc-copy{max-width:none;justify-content:center}}
-/* «Người mua nói gì»: % 4–5 sao + một câu nguyên văn của người mua */
-.said{margin:2px 0 2px;padding:6px 8px;border-left:3px solid var(--leaf);border-radius:0 8px 8px 0;background:var(--leafsoft);font-size:12px;line-height:1.35}
-.said-rate{display:flex;flex-wrap:wrap;align-items:center;column-gap:4px;color:var(--ink)}.said-rate small{white-space:nowrap}
-.said-rate .ic{width:13px;height:13px;flex:none;color:var(--leafdeep)}.said-rate b{color:var(--leafdeep)}.said-rate small{color:var(--muted);font-size:11px}
-[data-theme=dark] .said-rate b,[data-theme=dark] .said-rate .ic{color:var(--leaf)}
-.said blockquote{margin:4px 0 0;color:var(--ink)}.said blockquote>.ic{width:12px;height:12px;color:var(--leaf);vertical-align:-1px;margin-right:3px}
-.said q{quotes:none;font-style:italic;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-.said blockquote>.ic{float:left;margin:2px 4px 0 0}
-@media(max-width:560px){.said q{-webkit-line-clamp:3}}
-.said cite{display:block;margin-top:2px;font-style:normal;font-size:10.5px;color:var(--muted)}
-.said-tags{margin-top:3px;font-size:11px}
-/* «Mẫu giống rẻ hơn»: thu gọn, bấm mới mở */
-.alt{margin:2px 0;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:12px}
-.alt>summary{display:block;position:relative;padding:6px 24px 6px 8px;cursor:pointer;list-style:none;color:var(--water);font-weight:600;line-height:1.35}
-.alt>summary::-webkit-details-marker{display:none}.alt>summary b{color:var(--leafdeep);white-space:nowrap}
-[data-theme=dark] .alt>summary b{color:var(--leaf)}
-.alt>summary .ic{width:13px;height:13px;vertical-align:-2px;margin-right:4px}
-.alt>summary .ic:last-child{position:absolute;right:7px;top:8px;margin:0;transition:transform .2s}
-.alt[open]>summary .ic:last-child{transform:rotate(180deg)}
-.alt ul{list-style:none;margin:0;padding:0 6px}.alt li+li{border-top:1px dashed var(--line)}
+/* Thẻ deal: giá sau hoàn, các nhãn lợi, vé mã shop, một dòng bằng chứng, lời người đã mua; so mẫu giống ở dưới nút mua */
+.net{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;margin:2px 0 0;font-size:12px;line-height:1.35;color:var(--muted)}
+.net b{color:var(--leafdeep);font-size:13px;font-weight:750}[data-theme=dark] .net b{color:var(--leaf)}.net>span:last-child{white-space:nowrap}
+.gain{display:inline-flex;align-items:center;gap:3px;border-radius:7px;padding:2px 7px 2px 5px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.gain .ic{width:13px;height:13px;stroke-width:2.2}
+.gain.cash{background:var(--leaf);color:var(--onleaf)}
+.vc{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 6px;margin:1px 0;padding:4px 4px 4px 8px;border:1px dashed var(--water);border-radius:9px;background:var(--watersoft);font-size:11.5px;line-height:1.3}
+.vc>span{min-width:0;color:var(--ink);white-space:nowrap}.vc>span .ic{width:14px;height:14px;color:var(--water);vertical-align:-3px;margin-right:4px}.vc b{color:var(--water)}
+.vc-copy{flex:none;display:inline-flex;align-items:center;gap:4px;border:0;border-radius:7px;background:var(--water);color:#fff;font-weight:800;font-size:11px;padding:4px 7px;letter-spacing:.02em;max-width:100%;overflow:hidden}
+.vc-copy .ic{width:12px;height:12px;flex:none}
+.meta b{color:var(--ink);font-weight:700}
+div.said{margin:2px 0;padding:6px 8px;border-left:3px solid var(--leaf);border-radius:0 8px 8px 0;background:var(--leafsoft);font-size:12px;line-height:1.35}
+div.said q{font-style:italic;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}div.said blockquote{margin:4px 0 0}div.said .ic{width:12px;height:12px}
+figure.said{margin:3px 0 0;display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;align-items:start}
+.said-who{width:22px;height:22px;border-radius:50%;background:var(--leafsoft);color:var(--leafdeep);display:grid;place-items:center;font-size:11px;font-weight:750}
+[data-theme=dark] .said-who{color:var(--leaf)}
+figure.said blockquote{margin:0;background:var(--soft);border-radius:3px 11px 11px 11px;padding:5px 8px 5px;min-width:0}
+figure.said q{quotes:"“" "”";font-size:12px;line-height:1.4;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.said figcaption{margin-top:2px;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.said-tags{display:flex;gap:4px;align-items:flex-start;font-size:11px;line-height:1.35}.said-tags .ic{width:13px;height:13px;flex:none;margin-top:1px;color:var(--leaf)}
+.alt-ok{display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;line-height:1.3;color:var(--muted);text-align:center}
+.alt-ok .ic{width:13px;height:13px;flex:none;color:var(--leaf)}
+.alt{font-size:12px;border-top:1px dashed var(--line);margin-top:2px}
+.alt>summary{display:flex;align-items:center;justify-content:center;gap:3px;padding:6px 2px 0;cursor:pointer;list-style:none;color:var(--water);font-size:11.5px;font-weight:600}
+.alt>summary::-webkit-details-marker{display:none}.alt>summary b{color:inherit;white-space:nowrap}
+.alt>summary .ic{width:13px;height:13px;transition:transform .2s}
+.alt[open]>summary .ic{transform:rotate(180deg)}
+.alt ul{list-style:none;margin:4px 0 0;padding:0}.alt li+li{border-top:1px dashed var(--line)}
 .alt li a{display:flex;align-items:center;gap:6px;padding:6px 2px;color:var(--ink);text-decoration:none}
 .alt-pic{flex:none;width:40px;height:40px;border-radius:6px;overflow:hidden;background:var(--soft)}
 .alt-pic img{width:100%;height:100%;object-fit:cover}
@@ -283,6 +285,11 @@ footer{border-top:1px solid var(--line);margin-top:20px}
 .alt-meta{display:flex;flex-wrap:wrap;align-items:center;column-gap:3px;color:var(--muted);font-size:11px}
 .alt-meta b{color:var(--leafdeep)}.alt-meta .ic{width:11px;height:11px}
 .alt li a>.ic{width:14px;height:14px;flex:none;color:var(--muted)}
-@media(max-width:560px){.alt-pic,.alt li a>.ic{display:none}.alt ul{padding:0 6px}}
+@media(max-width:560px){.alt-pic,.alt li a>.ic{display:none}figure.said{grid-template-columns:minmax(0,1fr)}.said-who{display:none}}
 .alt-note{padding:2px 8px 7px;font-size:10.5px;line-height:1.35}
 
+/* Thẻ hẹp (2 cột trên màn ≤360px): giờ tham khảo được xuống dòng, nút chính bỏ biểu tượng để đủ chữ */
+.body>.ref{white-space:normal}
+@media(max-width:360px){.card .body{padding:9px 8px 10px}.card .main{padding:8px 4px;font-size:12px}.card .main .ic{display:none}}
+@media(max-width:560px){.body>.meta{display:block;white-space:normal}.body>.meta .ic{vertical-align:-2px;margin-right:3px}}
+.alt>summary>span{text-align:center}

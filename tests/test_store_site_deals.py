@@ -103,12 +103,12 @@ def test_home_renders_deals_with_main_button_and_direct_line(tmp_path):
     assert page.status_code == 200 and page.headers["cache-control"] == "public, max-age=60"
     text = page.text
     assert text.count('<article class="card"') == 2 and "55.400đ" in text and "85.400đ" in text and "-35%" in text
-    assert "Bán 1.242/tháng" in text and "</svg>4,7 · " in text and "Thấp nhất 30 ngày" in text
+    assert "Bán 1,2k/tháng" in text and "</svg><b>4,7</b> · " in text and "Thấp nhất 30 ngày" in text
     # PLAN-207: một nút chính vào bot (số hoàn ở nhãn ảnh), dòng phụ mua thẳng affiliate.
     assert 'href="https://s.shopee.vn/3LSzJjIEFB"' in text and ">Mua thẳng, không hoàn<" in text
-    assert "<span>Mua có hoàn tiền</span>" in text and ">Hoàn ~2.508đ<" in text
+    assert "<span>Mua có hoàn tiền</span>" in text and "Hoàn ~2,5K</span>" in text
     assert 'data-bot data-link="https://shopee.vn/product/609162831/1"' in text
-    assert "Tiết kiệm 30.000đ" in text
+    assert "≈<b>52,9K</b> sau hoàn" in text, "giá thực trả sau hoàn ngay dưới giá"
     assert "https://t.me/zt_shopee_bot?start=web" in text
     assert 'href="https://t.me/zt_shopee_bot?start=w_609162831_1"' in text
     assert "Giá tham khảo · soát 12:00 08/12" in text and "[MUA 2" not in text
@@ -154,7 +154,7 @@ def test_images_only_from_shopee_cdn_and_used_for_share(tmp_path):
     text = _client(tmp_path, path).get("/", headers=HOST).text
     assert 'src="https://cf.shopee.vn/file/vn-11134207-abc_tn"' in text and "evil.example" not in text
     assert '<meta property="og:image" content="https://cf.shopee.vn/file/vn-11134207-abc">' in text
-    assert "· EARVO TECH" in text
+    assert 'title="EARVO TECH"' in text
 
 
 def test_structured_data_is_valid_json_and_safe(tmp_path):
