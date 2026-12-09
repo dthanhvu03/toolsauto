@@ -89,3 +89,11 @@ def test_double_day_sale_banner():
     assert str(int(datetime(2026, 12, 11, 17, 0, tzinfo=timezone.utc).timestamp())) in nine  # 0:00 12/12 giờ VN
     assert "Sale 12.12 đang diễn ra" in at(12) and "data-until" not in at(12)
     assert at(13) == "" and "Sale 11.11 còn 1 ngày" in at(10, 11)
+
+
+def test_deals_default_to_most_cashback_and_voucher_section():
+    feed = DealFeed((_deal(1, 1_000, 93, "Cáp sạc"), _deal(2, 380_000, 28_500, "Áo polo")), NOW)
+    page = deals_html(_settings(), feed, now=NOW)
+    assert page.index('id="d2"') < page.index('id="d1"')  # món 1.000đ không đứng đầu
+    assert '<option value="cash">Hoàn nhiều nhất</option><option value="drop">' in page
+    assert "Mã giảm Facebook · Instagram kèm link" in page and "giảm</small><b>24%</b>" in page and "giảm</small><b>22%</b>" in page

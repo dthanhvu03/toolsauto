@@ -408,7 +408,9 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
     TikTok bán chạy → cách nhận tiền. `cat` lạ coi như Tất cả."""
     chosen = cat if cat in CATEGORIES else ""
     cashbot = telegram_url(settings.cashbot_username)
-    cards = "".join(_card(d, cashbot, bool(chosen) and d.cat != chosen, n < EAGER) for n, d in enumerate(feed.deals))
+    # Mặc định «Hoàn nhiều nhất» (PLAN-208): món 1.000đ hoàn vài chục đồng không đứng đầu trông như mồi câu.
+    ordered = sorted(feed.deals, key=lambda d: (-d.cashback, d.price))
+    cards = "".join(_card(d, cashbot, bool(chosen) and d.cat != chosen, n < EAGER) for n, d in enumerate(ordered))
     visible = sum(1 for d in feed.deals if not chosen or d.cat == chosen)
     updated = (f"Giá tham khảo · soát {feed.updated.astimezone(ICT):%H:%M %d/%m}" if feed.updated
                else "Deal mới lên lúc 7:00 sáng")
@@ -421,7 +423,7 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
     moment = now or (flash.loaded if flash else None) or datetime.now(ICT)
     min_withdraw = proof.min_withdraw if proof else DEFAULT_MIN_WITHDRAW
     return _page(
-        UI + "home208.html",
+        UI + "home.html",
         **_shell(settings, "home"),
         SITE_NAME=escape(settings.site_name),
         DESCRIPTION=escape(description),
@@ -598,7 +600,7 @@ def tiktok_html(settings: Settings, feed: TikTokFeed, cat: str | None = None,
                else "Đang cập nhật danh sách")
     cover = next((i.image for i in feed.items if i.image), "")
     return _page(
-        UI + "tiktok208.html",
+        UI + "tiktok.html",
         **_shell(settings, "tiktok"),
         SITE_NAME=escape(settings.site_name),
         CANONICAL=escape(_canonical(settings) + "tiktok"),

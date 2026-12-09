@@ -27,23 +27,39 @@ __BASE_CSS__
 __ICONS__
 __HEADER__
 <main>
-<section class="hero" aria-labelledby="title">
+<section class="hero v2" aria-labelledby="title">
+<div class="hero-copy">
 <div class="eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-badge-check"/></svg>Hoàn tiền Shopee · TikTok Shop</div>
 <h1 id="title">Mua sắm như thường, <em>nhận lại tiền</em> sau mỗi đơn</h1>
 <p>Dán link món bạn định mua. Bot báo số tiền hoàn và gửi link mua riêng cho bạn; đặt hàng qua link đó là đơn được ghi nhận.</p>
+__PROOF__
+</div>
+<div class="hero-act">
 <div class="check" id="check">
 <label class="paste"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><input id="link" type="url" inputmode="url" placeholder="Dán link Shopee hoặc TikTok Shop" aria-label="Link món Shopee hoặc TikTok Shop" autocomplete="off" enterkeyhint="go"><button class="pastebtn" id="paste" type="button"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-paste"/></svg>Dán</button></label>
 <div class="check-row">__CHANNEL__<button class="go" id="go" type="button"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg>Kiểm tra hoàn tiền</button></div>
 <p class="hint" id="hint" aria-live="polite">Bot trả lời trong vài giây: tên món, số hoàn dự kiến, link mua.</p>
 </div>
-<div class="trust"><span><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg>Miễn phí, không nạp tiền</span><span><svg class="ic" aria-hidden="true"><use href="#i-landmark"/></svg>Rút về tài khoản ngân hàng</span><span><svg class="ic" aria-hidden="true"><use href="#i-badge-check"/></svg>Giá soát với Shopee</span></div>
+__EXAMPLE__
+</div>
+<div class="trust"><span><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg>Miễn phí, không nạp tiền</span><span><svg class="ic" aria-hidden="true"><use href="#i-landmark"/></svg>Rút từ __MIN_WITHDRAW__ về ngân hàng</span><span><svg class="ic" aria-hidden="true"><use href="#i-badge-check"/></svg>Giá soát với Shopee</span></div>
+</section>
+__SALE__
+<section class="vouch" aria-labelledby="vouch-title">
+<div class="vouch-head"><h2 id="vouch-title"><svg class="ic" aria-hidden="true"><use href="#i-ticket-percent"/></svg>Mã giảm Facebook · Instagram kèm link</h2>
+<p>Dán link món vào bot: bot gửi số hoàn và hai nút mua kèm mã giảm. Mua bằng link đó vẫn được hoàn tiền như thường.</p></div>
+<div class="vouch-codes"><div class="code fb"><svg class="ic" aria-hidden="true"><use href="#i-facebook"/></svg><span><small>Mã Facebook giảm</small><b>24%</b></span></div>
+<div class="code ig"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg><span><small>Mã Instagram giảm</small><b>22%</b></span></div></div>
+<ul class="vouch-notes"><li>Không thấy mã: món có thể bị lọc hoặc hết lượt. Sàn thêm lượt khoảng 0h, 9h, 15h, 20h mỗi ngày.</li>
+<li>Mã có thể về trễ 30–40 giây. Link hết hạn nhanh, dùng ngay sau khi bot gửi.</li></ul>
+<a class="go vouch-go" href="#check"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Dán link để lấy mã</a>
 </section>
 __FLASH_STRIP__
 <section class="section" aria-labelledby="deals-title">
 <div class="shead"><h2 id="deals-title"><svg class="ic" aria-hidden="true"><use href="#i-trending-down"/></svg>Giảm thật hôm nay</h2><p class="sub"><b>__COUNT__</b> món rẻ hơn thường ngày từ 10% · __UPDATED__</p></div>
 <div class="tools">
 <nav class="chips" aria-label="Danh mục">__CHIPS__</nav>
-<div class="row"><label class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Tìm: tai nghe, kem chống nắng…" aria-label="Tìm theo tên món" autocomplete="off" enterkeyhint="search"></label><select id="sort" aria-label="Sắp xếp"><option value="drop">Giảm nhiều nhất</option><option value="cash">Hoàn nhiều nhất</option><option value="price">Giá thấp nhất</option><option value="sold">Bán chạy nhất</option></select></div>
+<div class="row"><label class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Tìm: tai nghe, kem chống nắng…" aria-label="Tìm theo tên món" autocomplete="off" enterkeyhint="search"></label><select id="sort" aria-label="Sắp xếp"><option value="cash">Hoàn nhiều nhất</option><option value="drop">Giảm nhiều nhất</option><option value="price">Giá thấp nhất</option><option value="sold">Bán chạy nhất</option></select></div>
 </div>
 <div id="deals" class="grid" aria-live="polite">__CARDS__</div>
 <div class="nothing" id="nothing"__NOTHING_HIDDEN__><h2>Chưa có deal phù hợp</h2><p>Deal mới được quét mỗi giờ từ 7:00 đến 21:00. Bạn vẫn có thể dán link món bất kỳ ở ô trên cùng để xem số tiền hoàn.</p><a class="btn" href="#title">Dán link kiểm tra hoàn tiền</a></div>
@@ -55,7 +71,7 @@ __TIKTOK_STRIP__
 <div class="step"><i><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></i><b>Gửi link món cho bot</b><p>Dán link ở ô trên cùng, hoặc bấm «Mua có hoàn tiền» trên thẻ món. Bot báo số tiền hoàn dự kiến.</p></div>
 <div class="step"><i><svg class="ic" aria-hidden="true"><use href="#i-shopping-cart"/></svg></i><b>Mua bằng link bot gửi</b><p>Đặt hàng trên Shopee hoặc TikTok Shop như bình thường, thanh toán trực tiếp với sàn.</p></div>
 <div class="step"><i><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></i><b>Chờ sàn trả hoa hồng</b><p>Tiền hoàn vào ví khi sàn trả hoa hồng của đơn, thường vài tuần sau khi đơn hoàn thành. Bot báo từng bước.</p></div>
-<div class="step"><i><svg class="ic" aria-hidden="true"><use href="#i-landmark"/></svg></i><b>Rút về ngân hàng</b><p>Đủ mức tối thiểu ghi trong Ví là rút về tài khoản ngân hàng ngay trong bot. Không thu phí.</p></div>
+<div class="step"><i><svg class="ic" aria-hidden="true"><use href="#i-landmark"/></svg></i><b>Rút về ngân hàng</b><p>Ví có từ __MIN_WITHDRAW__ là rút về tài khoản ngân hàng ngay trong bot. Không thu phí.</p></div>
 </div>
 <div class="rules">
 <h3><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg>Để đơn được ghi nhận</h3>
@@ -89,6 +105,14 @@ __FOOTER__
 // Ô dán link (PLAN-207). Web không tạo link mua: hoàn tiền dựa trên link riêng bot tạo cho từng khách (sub_id), nên web
 // chỉ đưa khách vào bot đúng món. Link dài đọc được mã món thì mở thẳng; link rút gọn thì chép rồi mở bot để khách dán.
 const input=document.getElementById('link'),go=document.getElementById('go'),pb=document.getElementById('paste'),hint=document.getElementById('hint'),HINT=hint.textContent;
+// Số liệu thật trong hero: đếm lên khi hiện (PLAN-208); máy giảm chuyển động thì để nguyên số.
+const nums=[...document.querySelectorAll('.stat b[data-count]')];
+if(nums.length&&'IntersectionObserver'in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const io=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;io.unobserve(e.target);
+    const el=e.target,to=+el.dataset.count,u=el.dataset.unit,t0=performance.now();
+    const step=t=>{const k=Math.min(1,(t-t0)/1100);el.textContent=Math.round(to*(1-Math.pow(1-k,3))).toLocaleString('vi-VN')+u;if(k<1)requestAnimationFrame(step)};
+    requestAnimationFrame(step)}},{threshold:.4});
+  nums.forEach(n=>io.observe(n))}
 function parse(raw){const s=(raw.match(/https?:\/\/\S+/i)||[raw.trim()])[0];let m;
   if(!s)return{kind:'empty'};
   if((m=s.match(/-i\.(\d{1,12})\.(\d{1,15})/))||(m=s.match(/shopee\.vn\/product\/(\d{1,12})\/(\d{1,15})/i)))return{kind:'shopee',shop:m[1],item:m[2],url:s};

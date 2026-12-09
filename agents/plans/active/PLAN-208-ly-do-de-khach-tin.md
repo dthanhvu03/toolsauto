@@ -25,9 +25,13 @@ không có ví dụ, không có 12.12, mục Flash ghi «02:00» khó hiểu và
    thẻ ví dụ có ảnh món và ô «Hoàn về ví». Máy tính: chữ + số bên trái, ô dán link + ví dụ trong khung bên phải.
    Thêm 4 biểu tượng Lucide (users-round, link-2, package-check, hand-coins).
 
+6. (nhận xét lần 2, 09/12) Mục «Mã giảm Facebook · Instagram kèm link» theo đúng chữ bot đang báo (HUONGDAN, FB_VOUCHER_HINT:
+   FB 24% / IG 22%, lượt 0h/9h/15h/20h, trễ 30–40 giây). Deal mặc định xếp «Hoàn nhiều nhất» (cáp 1.000đ hoàn 93đ không đứng đầu).
+   Đồng hồ đếm ngược: không hỏng, kiểm Playwright trên web thật 09/12 ~11:00 VN (62:03:42 / 02:03:42); người nhận xét đọc không chạy JS.
+
 ## Triển khai an toàn
 Template mới tên `ui/home208.html`, `ui/tiktok208.html` để web đang chạy giữ bản cũ đến khi restart store-api.
-Sau restart: đổi tên về `home.html` / `tiktok.html`, sửa `UI + …` trong `store_bot/site/__init__.py`.
+Restart 01:59Z 09/12 đã chạy bản `home208`. Bản kế tiếp (mục 6) dùng lại `home.html`/`tiktok.html`; restart lần sau xong thì xoá `home208.html`, `tiktok208.html`.
 
 ## Kết quả
 - Test: `tests/test_store_site_proof.py` (5 bài); 65 test site qua.
