@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
 import { BridgeError } from './queue.mjs';
 import { sanitizeQuote } from './quote.mjs';
-import { captureDetail, captureReviews } from './buyer-read.mjs';
+import { captureDetail, captureFlash, captureReviews } from './buyer-read.mjs';
 
 const PORTAL = 'https://affiliate.shopee.vn';
 
@@ -312,6 +312,9 @@ export function createBrowserBackend({ session, getShopVouchersRaw, cookiePath, 
     },
     async productReviews(request, job) {
       return buyerOwned(job, 'product_reviews', async page => captureReviews(page, request, Math.max(1, Math.floor(job.remaining()))));
+    },
+    async flashSale(job) {
+      return buyerOwned(job, 'flash_sale', async page => captureFlash(page, Math.max(1, Math.floor(job.remaining()))));
     },
     async vouchers(shopId, job) {
       return owned(job, 'vouchers', async (_page, currentJob) => {

@@ -281,3 +281,52 @@ async function readReviews(page, request, timeoutMs) {
   if (!json) throw new BridgeError('reviews_unavailable');
   return reviewsFromRatings(json, { ...request, reachedPage });
 }
+
+// Flash Sale (chủ bot 09/12: thử lấy danh sách món Flash qua trình duyệt đã đăng nhập).
+// Mở trang /flash_sale như người dùng rồi đọc các phản hồi flash_sale/* chính trang tải; không tự gọi API.
+export async function captureFlash(page, timeoutMs) {
+  return withPaintedWindow(page, () => readFlash(page, timeoutMs));
+}
+
+async function readFlash(page, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  const remaining = () => Math.max(1, deadline - Date.now());
+  const found = await collect(page, `${PRODUCT_ORIGIN}/flash_sale`, 'flash_sale/', timeoutMs, async collected => {
+    const hasItems = () => collected.some(json => Array.isArray(json?.data?.items) && json.data.items.length > 0);
+    await waitUntil(hasItems, Math.min(remaining(), 20000), async () => {
+      if (page.mouse) await page.mouse.wheel(0, 700);
+    });
+  });
+  return summarizeFlash(found);
+}
+
+export function summarizeFlash(found) {
+  let sessions = [];
+  let antibot = false;
+  const items = new Map();
+  let keys = [];
+  for (const json of found) {
+    if (json?.error === ANTIBOT) antibot = true;
+    const data = json?.data;
+    if (!data || typeof data !== 'object') continue;
+    if (Array.isArray(data.sessions)) {
+      sessions = data.sessions.slice(0, 12).map(row => ({
+        promotionid: whole(row.promotionid), start: row.start_time ?? null, end: row.end_time ?? null,
+      }));
+    }
+    for (const row of Array.isArray(data.items) ? data.items : []) {
+      const itemId = whole(row?.itemid);
+      if (!itemId) continue;
+      if (!keys.length) keys = Object.keys(row).slice(0, 60);
+      items.set(itemId, {
+        item_id: itemId, shop_id: whole(row.shopid), name: text(row.name, 120), price: whole(row.price),
+        price_before: whole(row.price_before_discount), stock: whole(row.stock), flash_stock: whole(row.flash_sale_stock),
+        promotionid: whole(row.promotionid),
+      });
+    }
+  }
+  if (!items.size && antibot) throw new BridgeError('auth_required');
+  const paths = [...new Set(found.paths || [])].filter(path => path.includes('flash_sale')).slice(0, 20);
+  return { sessions, count: items.size, items: [...items.values()].slice(0, 300), keys, paths, responses: found.length };
+}
+

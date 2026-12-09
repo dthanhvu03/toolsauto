@@ -4,8 +4,8 @@ import { performance } from 'node:perf_hooks';
 import { BridgeError, BrowserQueue } from './queue.mjs';
 import { positiveId } from './quote.mjs';
 
-const ROUTES = new Set(['/health', '/api/generate_shortlink', '/api/shop_vouchers', '/api/product_quote', '/api/product_detail', '/api/product_reviews']);
-const BUYER_ROUTES = new Set(['/api/product_detail', '/api/product_reviews']);
+const ROUTES = new Set(['/health', '/api/generate_shortlink', '/api/shop_vouchers', '/api/product_quote', '/api/product_detail', '/api/product_reviews', '/api/flash_sale']);
+const BUYER_ROUTES = new Set(['/api/product_detail', '/api/product_reviews', '/api/flash_sale']);
 const REVIEW_FILTERS = new Set(['all', '5', '4', '3', '2', '1', 'with_comments', 'with_media']);
 const LOOPBACK = ['127.0.0.1', '::1'];
 const MAX_BODY = 8192;
@@ -149,6 +149,9 @@ export function createBridgeServer({ backend, allowedPeers = LOOPBACK, maxTimeou
         if (!shopId || !itemId) throw new BridgeError('invalid_identity', 400);
         const detail = await run(job => backend.productDetail({ shopId, itemId }, job));
         respond(res, 200, { success: true, detail });
+      } else if (url.pathname === '/api/flash_sale') {
+        const flash = await run(job => backend.flashSale(job));
+        respond(res, 200, { success: true, flash });
       } else if (url.pathname === '/api/product_reviews') {
         const shopId = positiveId(url.searchParams.get('shop_id'));
         const itemId = positiveId(url.searchParams.get('item_id'));

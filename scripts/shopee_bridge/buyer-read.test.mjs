@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { detailFromPc, reviewsFromRatings, captureDetail, captureReviews, ratingsQuery } from './buyer-read.mjs';
+import { detailFromPc, reviewsFromRatings, captureDetail, captureReviews, ratingsQuery, summarizeFlash } from './buyer-read.mjs';
 
 const ids = { shopId: '12', itemId: '34' };
 
@@ -67,4 +67,18 @@ test('capture reads the intercepted product payload from the given page', async 
 test('missing star filter is reported instead of returning unfiltered reviews', async () => {
   const page = pageEmitting({ error: 0, data: { ratings: [], item_rating_summary: { rating_total: 0, rating_count: [0, 0, 0, 0, 0] } } }, 'item/get_ratings');
   await assert.rejects(captureReviews(page, { ...ids, filter: '1', page: 1 }, 1000), /filter_unavailable/);
+});
+
+test('summarizeFlash keeps sessions and items from flash_sale responses', () => {
+  const found = [
+    { error: 0, data: { sessions: [{ promotionid: 99, start_time: 1, end_time: 2 }] } },
+    { error: 0, data: { items: [{ itemid: 5, shopid: 7, name: 'Món\nA', price: 100000000, price_before_discount: 200000000, stock: 3, promotionid: 99 }] } },
+  ];
+  found.paths = ['/api/v4/flash_sale/get_all_sessions', '/api/v4/flash_sale/flash_sale_batch_get_items', '/api/v4/pdp/get'];
+  const flash = summarizeFlash(found);
+  assert.equal(flash.count, 1);
+  assert.deepEqual(flash.sessions, [{ promotionid: '99', start: 1, end: 2 }]);
+  assert.equal(flash.items[0].name, 'Món A');
+  assert.equal(flash.paths.length, 2);
+  assert.throws(() => summarizeFlash(Object.assign([{ error: 90309999 }], { paths: [] })), /auth_required/);
 });
