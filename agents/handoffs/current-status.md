@@ -1,3 +1,13 @@
+## Session 2026-12-09 (27) — Lỗi số trắng trên nền trắng (Flash / TikTok) + @us28qt đăng nhập lại
+- Kiểu `.stat` của hero trang chủ (PLAN-208) viết không giới hạn, đè lên ô số của `.page-hero` Flash / TikTok → «922 món»,
+  đồng hồ, «160 món» chữ trắng trên nền sáng. Sửa: mọi kiểu hero gắn `.hero` — commit 6c8feac. Soát web thật 3 trang ×
+  máy tính / iPhone SE: Flash + TikTok chữ #0c2a22 trên nền sáng, trang chủ giữ chữ trắng. Bài học: đổi CSS dùng chung
+  thì chụp cả 3 trang.
+- Threads: @us28qt bị bot tự tắt 15:17 VN (mở Threads quá 60 giây). Mở cửa sổ đăng nhập → LOGIN_OK ngay, không xác minh
+  (phiên còn hạn) → ACTIVE. Chủ bot duyệt bật lại vai kéo khách (20/ngày, 3/giờ). Worker chạy lại: tìm bài, kiểm hộp tin
+  (0 tin). Nháp vẫn bị giữ `reply_style_invalid_draft` + `reader_snapshot_changed` → chưa đăng được; nghi chuỗi AI hỏng
+  (9Router model 404), chưa kiểm chứng. @anlinh vẫn tắt (chủ bot 04/12).
+
 ## Session 2026-12-09 (26) — Nút «🔎 Mẫu giống rẻ hơn» trong Cashbot + thẻ deal web xếp lại theo tâm lý người mua
 - Bộ luật lọc món rẻ hơn chuyển sang `cashback_bot/similar.py` (web `store_bot/site/cheaper.py` dùng chung) — commit 30e982f.
 - Cashbot: thẻ chọn mã FB/IG (và thẻ link gửi lại) có nút «🔎 Mẫu giống rẻ hơn» khi .env có khoá ChoCode. Bấm → toast,
