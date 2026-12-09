@@ -10,6 +10,9 @@
 - Thẻ: `<details>` thu gọn «Mẫu giống rẻ hơn từ ~170K», mở ra tên, giá «~», sao, lượt bán; bấm mở Cashbot đúng món
   (`w_<shop>_<item>`) để bot báo giá và tiền hoàn thật. Ghi chú: shop khác, chất lượng có thể khác. Điện thoại ẩn ảnh nhỏ. Test 4 bài.
 - **Chờ chủ bot `systemctl restart store-api`.** Lần đầu đọc ~50 món mất ~25 phút (bù nền ngay sau restart).
+- Restart 06:34Z: luồng nền đọc đều (8/8 món đọc được, không bị chặn). Web thật lộ lỗi: giá đỡ điện thoại Deli Butter Bear →
+  «Dập ghim mini Deli Bear» (chỉ chung tên hãng / nhân vật). Thêm luật cùng loại món (một trong 2 chữ đầu tên deal), áp cả
+  lúc hiển thị nên món đã lưu cũng được lọc. **Chờ restart store-api lần nữa.**
 
 ## Session 2026-12-09 (23) — «Người mua nói gì» trên thẻ deal (đánh giá thật, không AI)
 - AI vẫn hỏng cả chuỗi (XingChi hết giờ, 9Router 404, Gemini hết hạn mức) nên làm KHÔNG cần AI: `store_bot/site/buyer_reviews.py`

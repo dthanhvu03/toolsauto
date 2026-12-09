@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from store_bot.site import deals_html
-from store_bot.site.cheaper import COOLDOWN, REFRESH, RETRY, Alt, Cheaper, Want, pick, same_amount
+from store_bot.site.cheaper import COOLDOWN, REFRESH, RETRY, Alt, Cheaper, Want, pick, same_amount, same_kind
 from store_bot.site.deals import DealFeed
 from tests.test_store_site_proof import NOW, _deal
 from tests.test_store_site_ui import _settings
@@ -46,6 +46,14 @@ def test_same_amount_and_no_gifts():
     assert same_amount("Giá Đỡ Điện Thoại Ô Tô UHERO", "Giá đỡ điện thoại trên ô tô FIVELIGHT")
     rows = [_row(1, 11, "[GIFT] Túi viên Giặt xả MaxKleen", 120_000), _row(2, 12, "Combo 2 túi giặt xả MaxKleen", 200_000)]
     assert [a.item_id for a in pick(rows, 99, 100, combo, 282_000)] == [2]
+
+
+def test_same_kind_uses_leading_words():
+    holder = "Giá đỡ điện thoại Deli hình Butter Bear Điều Chỉnh Dễ Dàng Xinh Xắn Bám Chắc"
+    assert not same_kind(holder, "[🔥GIẢM SỐC🔥] Dập Ghim Mini Deli Bear Dễ Thương")
+    assert same_kind(holder, "Giá đỡ điện thoại để bàn gấp gọn")
+    assert same_kind("Hộp đựng sữa bột Omma chống ẩm 3 ngăn", "Hộp Chia Sữa 3 Ngăn Có Quai Cầm")
+    assert same_kind(NAME, "[Phiên bản khoá mới] Túi xách Nữ Đeo chéo")
 
 
 class Fetch:

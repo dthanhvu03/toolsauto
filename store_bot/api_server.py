@@ -273,7 +273,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
                                   price_of=flash_quote, proof=proofs.get(),
                                   voucher_of=lambda d: vouchers.best_for(d.shop_id, d.price),
                                   review_of=lambda d: reviews.get(d.item_id),
-                                  cheaper_of=lambda d: alternatives.get(d.item_id, d.price))
+                                  cheaper_of=lambda d: alternatives.get(d.item_id, d.price, d.name))
 
             return _site_page(await run_in_threadpool(page_cache.get, f"/?cat={cat}", build_home))
         if path == "/flash-sale":
