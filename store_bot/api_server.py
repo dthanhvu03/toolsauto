@@ -40,6 +40,7 @@ from store_bot.site.flash import FlashSource
 from store_bot.site.flash_bridge import BridgeFlash, bridge_fetch
 from store_bot.site.flash_prices import FlashPrices, chocode_quote
 from store_bot.site.proof import ProofSource
+from store_bot.site.shop_vouchers import ShopVouchers, bridge_vouchers
 from store_bot.site.tiktok import RioHubSearch, TikTokLinks, TikTokSource
 from store_bot.site.guard import SECURITY_HEADERS, PageCache, RateLimiter, client_ip
 from store_bot.telegram_api import TelegramApi
@@ -198,7 +199,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
                pages: PageCache | None = None, limiter: RateLimiter | None = None,
                tiktok: TikTokSource | None = None, flash_cash: FlashCommission | None = None,
                buy_links: TikTokLinks | None = None, flash_prices: FlashPrices | None = None,
-               flash_bridge: BridgeFlash | None = None) -> FastAPI:
+               flash_bridge: BridgeFlash | None = None, shop_vouchers: ShopVouchers | None = None) -> FastAPI:
     # Không mở /docs và /openapi.json: hai trang đó liệt kê cả đường nạp tiền.
     app = FastAPI(title=f"{settings.shop_name} API", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -211,6 +212,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
     # Giá Flash ChoCode (PLAN-206 mức A) cũng chỉ tạo ở main(): không có thì thẻ Flash ẩn giá như cũ.
     flash_price = flash_prices or FlashPrices(None, cache_path=None)
     bridge_price = flash_bridge or BridgeFlash(None, cache_path=None)
+    vouchers = shop_vouchers or ShopVouchers(None, cache_path=None)
 
     def flash_quote(item):
         # Giá Flash hai nguồn: trang Flash qua cầu nối (giá Shopee hiện cho người mua) trước, ChoCode phủ phần còn lại.
@@ -257,9 +259,12 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
                     flash_commission.want(flash_feed)
                     flash_price.want(flash_feed)
                     bridge_price.want(flash_feed)
-                return deals_html(settings, deal_source.feed(), cat, flash_feed, tiktok=tiktok_source.feed(),
+                deal_feed = deal_source.feed()
+                vouchers.want(d.shop_id for d in deal_feed.deals)  # mã shop thật qua cầu nối, đọc nền từng shop
+                return deals_html(settings, deal_feed, cat, flash_feed, tiktok=tiktok_source.feed(),
                                   policy=policies.get(), cash_pct=flash_pct,
-                                  price_of=flash_quote, proof=proofs.get())
+                                  price_of=flash_quote, proof=proofs.get(),
+                                  voucher_of=lambda d: vouchers.best_for(d.shop_id, d.price))
 
             return _site_page(await run_in_threadpool(page_cache.get, f"/?cat={cat}", build_home))
         if path == "/flash-sale":
@@ -545,6 +550,8 @@ def main() -> None:
                      flash_prices=(FlashPrices(chocode_quote(settings.chocode_api_key))
                                    if settings.chocode_api_key else None),
                      flash_bridge=BridgeFlash(bridge_fetch(settings.flash_bridge_url)) if settings.flash_bridge_url else None,
+                     shop_vouchers=(ShopVouchers(bridge_vouchers(settings.flash_bridge_url))
+                                    if settings.flash_bridge_url else None),
                      buy_links=(TikTokLinks.from_keys(settings.riohub_api_key, settings.riohub_creator)
                                 if settings.riohub_api_key and settings.riohub_creator else None),
                      flash_cash=FlashCommission(product_data_quote(settings.addlivetag_api_key, PRODUCT_DATA_URL,

@@ -1,3 +1,11 @@
+## Session 2026-12-09 (22) — Mã giảm giá shop trên thẻ deal (qua cầu nối shopee-mcp)
+- `store_bot/site/shop_vouchers.py`: luồng nền đọc `/api/shop_vouchers` TỪNG shop của deal trang chủ, cách 60–120 giây
+  ngẫu nhiên, mỗi shop 12 giờ đọc lại (lỗi: 3 giờ), dấu hiệu chặn → dừng + nghỉ 6 giờ, tối đa 60 shop. Tệp đệm
+  `storage/db/config/site_shop_vouchers.json`. Thẻ deal hiện mã dùng được cho đúng giá món (còn hạn, dùng < 95%, đủ đơn
+  tối thiểu), giảm nhiều nhất, nút chép mã. Tắt cùng giá Flash: `STORE_FLASH_BRIDGE_URL=off`. Test 4 bài.
+- **Chờ chủ bot `systemctl restart store-api`.** Lần đầu đọc hết ~40 shop mất ~1 giờ. Shop nào mã cần đơn cao hơn giá món
+  (vd HAPAS 700K, món 497K) thì thẻ không hiện mã.
+
 ## Session 2026-12-09 (21) — Giá Flash hai nguồn: trang Flash qua cầu nối + ChoCode
 - `store_bot/site/flash_bridge.py`: mỗi khung đang diễn ra mở /flash_sale qua cầu nối MỘT lần, lệch 2–9 phút sau giờ khung,
   bỏ nếu khung còn < 10 phút, timeout 25 giây; lỗi thường → chờ khung sau; dấu hiệu chặn (auth_required/captcha/418/429/403)

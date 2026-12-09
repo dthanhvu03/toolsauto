@@ -105,7 +105,7 @@ class Settings:
     addlivetag_api_key: str = ""
     # PLAN-206: giá Flash thật qua ChoCode (cùng khoá Cashbot soát giá deal). Trống thì thẻ Flash ẩn giá như cũ.
     chocode_api_key: str = ""
-    # Giá Flash qua cầu nối shopee-mcp (chủ bot duyệt 09/12). «off» tắt.
+    # Cầu nối shopee-mcp cho giá Flash và mã giảm giá shop trên web (chủ bot duyệt 09/12). «off» tắt cả hai.
     flash_bridge_url: str = ""
     product_max_age_hours: int = 24
     # PLAN-195: opt-in one-SKU XTR pilot. No price or terms approval is guessed.

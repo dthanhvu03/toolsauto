@@ -19,6 +19,7 @@ from store_bot.site.deals import CATEGORIES, ICT, DealFeed, SiteDeal
 from store_bot.site.flash import FlashFeed, FlashItem, FlashSlot, buy_link
 from store_bot.site.flash_prices import FlashPrice
 from store_bot.site.proof import Proof
+from store_bot.site.shop_vouchers import ShopVoucher
 from store_bot.site.tiktok import TikTokFeed, TikTokItem, product_url
 
 logger = logging.getLogger("store_bot")
@@ -192,7 +193,23 @@ def _reference(deal: SiteDeal) -> str:
     return f"Giá tham khảo {(deal.checked or deal.seen).astimezone(ICT):%H:%M}"
 
 
-def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False) -> str:
+def _k(value: int) -> str:
+    return f"{value // 1000}K" if value >= 1000 and value % 1000 == 0 else _vnd(value)
+
+
+def _voucher(voucher: ShopVoucher | None, price: int) -> str:
+    """Mã thật của shop (qua cầu nối shopee-mcp): mức giảm cho đúng món này + nút chép mã."""
+    if voucher is None:
+        return ""
+    off = f"−{voucher.percent}%" + (f" tối đa {_k(voucher.cap)}" if voucher.cap else "") if voucher.percent else f"−{_k(voucher.value)}"
+    floor = f" · đơn từ {_k(voucher.min_spend)}" if voucher.min_spend else ""
+    code = escape(voucher.code)
+    return (f'<div class="vc"><span>{_icon("ticket-percent")}Mã shop <b>{off}</b>{floor} '
+            f'<em>bớt ~{_k(voucher.saving(price))}</em></span>'
+            f'<button class="vc-copy" type="button" data-code="{code}" aria-label="Chép mã {code}">{code}{_icon("copy")}</button></div>')
+
+
+def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False, voucher: ShopVoucher | None = None) -> str:
     """Thẻ deal: nút chính mở Cashbot đúng món (`?start=w_<shop>_<item>`), dòng phụ mua thẳng (affiliate)."""
     rating = f"{deal.rating:.1f}".replace(".", ",")
     bot_url = start_links.deal(cashbot, deal.shop_id, deal.item_id)
@@ -213,6 +230,7 @@ def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False) -> st
         f'<div class="body"><h3 title="{name}">{name}</h3>'
         f'<div class="prices"><strong>{_vnd(deal.price)}</strong><s>{_vnd(deal.usual)}</s></div>'
         f'<p class="save">{_icon("trending-down")}Tiết kiệm {_vnd(deal.usual - deal.price)}</p>'
+        f'{_voucher(voucher, deal.price)}'
         f'<p class="meta">{_icon("star", "star")}{rating} · Bán {_short(deal.sold_30d)}/tháng{shop}</p>'
         f'<p class="ref">{_icon("clock")}{_reference(deal)}</p>'
         f'{_cta(bot_url, _shopee_product(deal.shop_id, deal.item_id), deal.buy_url, MAIN_LABEL)}'
@@ -416,14 +434,16 @@ def _unique(deals: list[SiteDeal]) -> list[SiteDeal]:
 def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash: FlashFeed | None = None,
                now: datetime | None = None, tiktok: TikTokFeed | None = None, policy: PolicyResolution | None = None,
                price_of: Callable[[FlashItem], FlashPrice | None] | None = None,
-               cash_pct: Callable[[FlashItem], int] | None = None, proof: Proof | None = None) -> str:
+               cash_pct: Callable[[FlashItem], int] | None = None, proof: Proof | None = None,
+               voucher_of: Callable[[SiteDeal], ShopVoucher | None] | None = None) -> str:
     """Trang chủ theo việc của khách (PLAN-207): dán link kiểm tra hoàn → Flash đang diễn ra → deal giảm thật →
     TikTok bán chạy → cách nhận tiền. `cat` lạ coi như Tất cả."""
     chosen = cat if cat in CATEGORIES else ""
     cashbot = telegram_url(settings.cashbot_username)
     # Mặc định «Hoàn nhiều nhất» (PLAN-208): món 1.000đ hoàn vài chục đồng không đứng đầu trông như mồi câu.
     ordered = _unique(sorted(feed.deals, key=lambda d: (-d.cashback, d.price)))
-    cards = "".join(_card(d, cashbot, bool(chosen) and d.cat != chosen, n < EAGER) for n, d in enumerate(ordered))
+    cards = "".join(_card(d, cashbot, bool(chosen) and d.cat != chosen, n < EAGER, voucher_of(d) if voucher_of else None)
+                    for n, d in enumerate(ordered))
     visible = sum(1 for d in ordered if not chosen or d.cat == chosen)
     updated = (f"Giá tham khảo · soát {feed.updated.astimezone(ICT):%H:%M %d/%m}" if feed.updated
                else "Deal mới lên lúc 7:00 sáng")
