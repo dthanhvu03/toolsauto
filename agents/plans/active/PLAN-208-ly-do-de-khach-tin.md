@@ -29,6 +29,11 @@ không có ví dụ, không có 12.12, mục Flash ghi «02:00» khó hiểu và
    FB 24% / IG 22%, lượt 0h/9h/15h/20h, trễ 30–40 giây). Deal mặc định xếp «Hoàn nhiều nhất» (cáp 1.000đ hoàn 93đ không đứng đầu).
    Đồng hồ đếm ngược: không hỏng, kiểm Playwright trên web thật 09/12 ~11:00 VN (62:03:42 / 02:03:42); người nhận xét đọc không chạy JS.
 
+7. (nhận xét lần 3) Danh mục máy tính xuống dòng, điện thoại mờ mép phải báo còn mục; banner «còn hơn N ngày» theo giờ thật
+   (hôm trước ngày sale: «mở lúc 0:00 đêm nay»); lưới hiện 12 món + «Xem thêm N món»; bỏ món trùng tên (TopGia); mở sẵn
+   2 câu FAQ phí / tiền hoàn từ đâu; nút mục mã đổi «Lấy mã: dán link ở ô đầu trang» và đưa con trỏ vào ô dán; ô
+   «đã chuyển về tài khoản khách» lên đầu dải số. Kiểm web thật 09/12 (Playwright 390px): 12 món → Xem thêm 29 → 41, FAQ mở 2, nút mã focus ô dán, không lỗi JS.
+
 ## Triển khai an toàn
 Template mới tên `ui/home208.html`, `ui/tiktok208.html` để web đang chạy giữ bản cũ đến khi restart store-api.
 Restart 01:59Z 09/12 đã chạy bản `home208`. Bản kế tiếp (mục 6) dùng lại `home.html`/`tiktok.html`; restart lần sau xong thì xoá `home208.html`, `tiktok208.html`.

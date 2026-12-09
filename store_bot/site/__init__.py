@@ -349,12 +349,13 @@ def _sale_banner(now: datetime) -> str:
     if not 0 <= days <= SALE_AHEAD:
         return ""
     name = f"{target.day}.{target.month}"
+    start = int(datetime(target.year, target.month, target.day, tzinfo=ICT).timestamp())
+    left = start - int(now.timestamp())  # «còn hơn N ngày» khớp đồng hồ (61 giờ = hơn 2 ngày, không phải 3)
     if days == 0:
         head, body = f"Sale {name} đang diễn ra", "Dán link món vào bot trước khi đặt để đơn có hoàn tiền, kể cả khi dùng mã giảm giá."
         clock = ""
     else:
-        start = int(datetime(target.year, target.month, target.day, tzinfo=ICT).timestamp())
-        head = f"Sale {name} còn {days} ngày"
+        head = f"Sale {name} còn hơn {left // 86400} ngày" if left >= 86400 else f"Sale {name} mở lúc 0:00 đêm nay"
         body = (f"Sale {name} của Shopee mở lúc 0:00 ngày {target:%d/%m}. Thêm món muốn mua vào giỏ từ giờ; đến lúc mua, "
                 "dán link vào bot rồi mua bằng link bot gửi để đơn có hoàn tiền.")
         clock = f'<span class="when">{_icon("timer")}{_countdown(start)}</span>'
@@ -400,6 +401,18 @@ def _proof(proof: Proof | None) -> str:
             f'<p class="live"><span class="dot" aria-hidden="true"></span>Số thật từ bot · cập nhật 10 phút/lần</p>')
 
 
+def _unique(deals: list[SiteDeal]) -> list[SiteDeal]:
+    """Bỏ món trùng tên (shop đăng nhiều link cùng một món): giữ món đứng trước (hoàn nhiều hơn)."""
+    seen: set[str] = set()
+    kept = []
+    for deal in deals:
+        key = " ".join(deal.name.lower().split())
+        if key not in seen:
+            seen.add(key)
+            kept.append(deal)
+    return kept
+
+
 def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash: FlashFeed | None = None,
                now: datetime | None = None, tiktok: TikTokFeed | None = None, policy: PolicyResolution | None = None,
                price_of: Callable[[FlashItem], FlashPrice | None] | None = None,
@@ -409,12 +422,12 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
     chosen = cat if cat in CATEGORIES else ""
     cashbot = telegram_url(settings.cashbot_username)
     # Mặc định «Hoàn nhiều nhất» (PLAN-208): món 1.000đ hoàn vài chục đồng không đứng đầu trông như mồi câu.
-    ordered = sorted(feed.deals, key=lambda d: (-d.cashback, d.price))
+    ordered = _unique(sorted(feed.deals, key=lambda d: (-d.cashback, d.price)))
     cards = "".join(_card(d, cashbot, bool(chosen) and d.cat != chosen, n < EAGER) for n, d in enumerate(ordered))
-    visible = sum(1 for d in feed.deals if not chosen or d.cat == chosen)
+    visible = sum(1 for d in ordered if not chosen or d.cat == chosen)
     updated = (f"Giá tham khảo · soát {feed.updated.astimezone(ICT):%H:%M %d/%m}" if feed.updated
                else "Deal mới lên lúc 7:00 sáng")
-    count = len(feed.deals)
+    count = len(ordered)
     description = (f"Dán link Shopee, TikTok Shop để nhận tiền hoàn qua bot. {count} món Shopee rẻ hơn giá thường ngày "
                    "từ 10%, Flash Sale theo khung giờ, giá soát với Shopee." if count else
                    "Dán link Shopee, TikTok Shop để nhận tiền hoàn qua bot. Deal rẻ thật, Flash Sale theo khung giờ.")
@@ -438,7 +451,7 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
         TIKTOK_STRIP=_tiktok_strip(settings, tiktok, policy),
         COUNT=str(count),
         UPDATED=escape(updated),
-        CHIPS=_chip_row([d.cat for d in feed.deals], chosen, "/"),
+        CHIPS=_chip_row([d.cat for d in ordered], chosen, "/"),
         CARDS=cards,
         NOTHING_HIDDEN="" if visible == 0 else " hidden",
     )

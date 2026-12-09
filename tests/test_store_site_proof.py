@@ -85,10 +85,11 @@ def test_double_day_sale_banner():
         return _sale_banner(datetime(2026, month, day, 3, 0, tzinfo=timezone.utc))
     assert at(8) == ""  # 4 ngày trước: chưa báo
     nine = at(9)
-    assert "Sale 12.12 còn 3 ngày" in nine and 'data-until="' in nine
+    assert "Sale 12.12 còn hơn 2 ngày" in nine and 'data-until="' in nine  # 62 giờ, khớp đồng hồ
+    assert "Sale 12.12 mở lúc 0:00 đêm nay" in at(11)
     assert str(int(datetime(2026, 12, 11, 17, 0, tzinfo=timezone.utc).timestamp())) in nine  # 0:00 12/12 giờ VN
     assert "Sale 12.12 đang diễn ra" in at(12) and "data-until" not in at(12)
-    assert at(13) == "" and "Sale 11.11 còn 1 ngày" in at(10, 11)
+    assert at(13) == "" and "Sale 11.11 mở lúc 0:00 đêm nay" in at(10, 11) and "còn hơn 1 ngày" in at(9, 11)
 
 
 def test_deals_default_to_most_cashback_and_voucher_section():
@@ -97,3 +98,11 @@ def test_deals_default_to_most_cashback_and_voucher_section():
     assert page.index('id="d2"') < page.index('id="d1"')  # món 1.000đ không đứng đầu
     assert '<option value="cash">Hoàn nhiều nhất</option><option value="drop">' in page
     assert "Mã giảm Facebook · Instagram kèm link" in page and "giảm</small><b>24%</b>" in page and "giảm</small><b>22%</b>" in page
+
+
+def test_duplicate_names_shown_once_and_show_more_button():
+    feed = DealFeed((_deal(1, 99_998, 6_140, "Khăn giấy TopGia"), _deal(2, 84_001, 5_608, "Khăn  giấy topgia"),
+                     _deal(3, 50_000, 1_000, "Kem")), NOW)
+    page = deals_html(_settings(), feed, now=NOW)
+    assert 'id="d1"' in page and 'id="d2"' not in page and "<b>2</b> món" in page
+    assert 'id="more"' in page and "Có mất phí" in page.split("<details open>", 1)[1][:200]

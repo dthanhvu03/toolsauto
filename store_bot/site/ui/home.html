@@ -52,7 +52,7 @@ __SALE__
 <div class="code ig"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg><span><small>Mã Instagram giảm</small><b>22%</b></span></div></div>
 <ul class="vouch-notes"><li>Không thấy mã: món có thể bị lọc hoặc hết lượt. Sàn thêm lượt khoảng 0h, 9h, 15h, 20h mỗi ngày.</li>
 <li>Mã có thể về trễ 30–40 giây. Link hết hạn nhanh, dùng ngay sau khi bot gửi.</li></ul>
-<a class="go vouch-go" href="#check"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Dán link để lấy mã</a>
+<a class="go vouch-go" href="#check"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Lấy mã: dán link ở ô đầu trang</a>
 </section>
 __FLASH_STRIP__
 <section class="section" aria-labelledby="deals-title">
@@ -62,6 +62,7 @@ __FLASH_STRIP__
 <div class="row"><label class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Tìm: tai nghe, kem chống nắng…" aria-label="Tìm theo tên món" autocomplete="off" enterkeyhint="search"></label><select id="sort" aria-label="Sắp xếp"><option value="cash">Hoàn nhiều nhất</option><option value="drop">Giảm nhiều nhất</option><option value="price">Giá thấp nhất</option><option value="sold">Bán chạy nhất</option></select></div>
 </div>
 <div id="deals" class="grid" aria-live="polite">__CARDS__</div>
+<button class="btn-more" id="more" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg><span></span></button>
 <div class="nothing" id="nothing"__NOTHING_HIDDEN__><h2>Chưa có deal phù hợp</h2><p>Deal mới được quét mỗi giờ từ 7:00 đến 21:00. Bạn vẫn có thể dán link món bất kỳ ở ô trên cùng để xem số tiền hoàn.</p><a class="btn" href="#title">Dán link kiểm tra hoàn tiền</a></div>
 </section>
 __TIKTOK_STRIP__
@@ -86,8 +87,8 @@ __TIKTOK_STRIP__
 <section class="how" aria-labelledby="faq-title">
 <div class="shead"><h2 id="faq-title"><svg class="ic" aria-hidden="true"><use href="#i-circle-help"/></svg>Câu hỏi thường gặp</h2></div>
 <div class="faq">
-<details><summary><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg>Có mất phí gì không?</summary><p>Không. Bot không thu phí, không cần nạp tiền. Bạn thanh toán trực tiếp trên Shopee hoặc TikTok Shop như mọi khi.</p></details>
-<details><summary><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg>Tiền hoàn từ đâu ra?</summary><p>Khi bạn mua qua link của bot, sàn trả hoa hồng giới thiệu. Bot chia lại cho bạn một phần hoa hồng đó.</p></details>
+<details open><summary><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg>Có mất phí gì không?</summary><p>Không. Bot không thu phí, không cần nạp tiền. Bạn thanh toán trực tiếp trên Shopee hoặc TikTok Shop như mọi khi.</p></details>
+<details open><summary><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg>Tiền hoàn từ đâu ra?</summary><p>Khi bạn mua qua link của bot, sàn trả hoa hồng giới thiệu. Bot chia lại cho bạn một phần hoa hồng đó.</p></details>
 <details><summary><svg class="ic" aria-hidden="true"><use href="#i-external-link"/></svg>Dòng «Mua thẳng, không hoàn» để làm gì?</summary><p>Dành cho ai không muốn dùng bot: mở thẳng món trên sàn, giá như nhau nhưng không có tiền hoàn.</p></details>
 <details><summary><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Giá trên web có chính xác không?</summary><p>Giá được soát với Shopee khoảng 15 phút một lần (Flash Sale soát lúc khung mở) và ghi giờ soát trên thẻ. Sàn có thể đổi giá bất cứ lúc nào; giá chốt là giá trong giỏ lúc đặt.</p></details>
 <details><summary><svg class="ic" aria-hidden="true"><use href="#i-message-circle"/></svg>Dùng Zalo được không?</summary><p>Được. Chọn Zalo ở ô trên cùng rồi bấm nút mua: web chép link món. Bạn mở Zalo, tìm «Bot Săn Hoàn Tiền», dán link vào khung chat là bot trả lời.</p></details>
@@ -148,11 +149,18 @@ const q=document.getElementById('q'),sort=document.getElementById('sort'),nothin
 let cat=new URLSearchParams(location.search).get('cat')||'';
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
 for(const c of cards)c.dataset.key=norm(c.dataset.name);
-function apply(){const words=norm(q.value).split(/\s+/).filter(Boolean);let shown=0;
-  for(const c of cards){const ok=(!cat||c.dataset.cat===cat)&&words.every(w=>c.dataset.key.includes(w));c.hidden=!ok;shown+=ok}
+// Lưới gọn (PLAN-208): hiện LIMIT món đầu theo thứ tự đang xếp, nút «Xem thêm» mở hết; đang tìm thì hiện đủ.
+const LIMIT=12,moreBtn=document.getElementById('more');let more=false;
+function apply(){const words=norm(q.value).split(/\s+/).filter(Boolean);let shown=0,cut=0;
+  for(const c of grid.querySelectorAll('.card')){const ok=(!cat||c.dataset.cat===cat)&&words.every(w=>c.dataset.key.includes(w));
+    const over=ok&&!more&&!words.length&&shown>=LIMIT;c.hidden=!ok||over;shown+=ok&&!over;cut+=over}
+  if(moreBtn){moreBtn.hidden=!cut;moreBtn.querySelector('span').textContent='Xem thêm '+cut+' món'}
   nothing.hidden=shown>0;for(const ch of chips)ch.setAttribute('aria-current',String(ch.dataset.cat===cat))}
 function order(){const k=sort.value,v=c=>k==='price'?+c.dataset.price:k==='cash'?-c.dataset.cash:k==='sold'?-c.dataset.sold:-c.dataset.drop;
-  cards.slice().sort((a,b)=>v(a)-v(b)||a.dataset.price-b.dataset.price).forEach(c=>grid.appendChild(c))}
+  cards.slice().sort((a,b)=>v(a)-v(b)||a.dataset.price-b.dataset.price).forEach(c=>grid.appendChild(c));apply()}
+moreBtn&&moreBtn.addEventListener('click',()=>{more=true;apply()});
+const vg=document.querySelector('.vouch-go');vg&&vg.addEventListener('click',e=>{e.preventDefault();
+  document.getElementById('check').scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>input.focus({preventScroll:true}),450)});
 for(const ch of chips)ch.addEventListener('click',e=>{e.preventDefault();cat=ch.dataset.cat;history.replaceState(null,'',cat?'?cat='+cat:location.pathname);apply();if(grid.getBoundingClientRect().top<0)grid.scrollIntoView({block:'start',behavior:'smooth'});window.showTools&&showTools()});
 q.addEventListener('input',apply);sort.addEventListener('change',order);
 grid.addEventListener('click',async e=>{const b=e.target.closest('.share');if(!b)return;
@@ -160,7 +168,7 @@ grid.addEventListener('click',async e=>{const b=e.target.closest('.share');if(!b
   const text=c.dataset.name+' chỉ '+c.querySelector('.prices strong').textContent+' (rẻ hơn thường ngày '+c.dataset.drop+'%)';
   if(navigator.share){try{await navigator.share({title:'Deal rẻ thật',text,url})}catch(err){}return}
   copyText(text+' '+url).then(ok=>say(ok?'Đã chép link, dán vào Zalo hoặc Messenger để gửi bạn bè':url))});
-function focus(){const m=location.hash.match(/^#d(\d+)$/);if(!m)return;const c=document.getElementById('d'+m[1]);if(!c)return;cat='';q.value='';apply();cards.forEach(x=>x.classList.remove('focus'));c.classList.add('focus');c.scrollIntoView({block:'center'})}
+function focus(){const m=location.hash.match(/^#d(\d+)$/);if(!m)return;const c=document.getElementById('d'+m[1]);if(!c)return;cat='';q.value='';more=true;apply();cards.forEach(x=>x.classList.remove('focus'));c.classList.add('focus');c.scrollIntoView({block:'center'})}
 addEventListener('hashchange',focus);
 apply();focus();
 })();
