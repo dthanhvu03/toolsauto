@@ -164,7 +164,7 @@ const vg=document.querySelector('.vouch-go');vg&&vg.addEventListener('click',e=>
 for(const ch of chips)ch.addEventListener('click',e=>{e.preventDefault();cat=ch.dataset.cat;history.replaceState(null,'',cat?'?cat='+cat:location.pathname);apply();if(grid.getBoundingClientRect().top<0)grid.scrollIntoView({block:'start',behavior:'smooth'});window.showTools&&showTools()});
 q.addEventListener('input',apply);sort.addEventListener('change',order);
 grid.addEventListener('click',e=>{const v=e.target.closest('.vc-copy');if(!v)return;
-  copyText(v.dataset.code).then(ok=>say(ok?'Đã chép mã '+v.dataset.code+'. Mua bằng link bot, lúc thanh toán dán mã ở mục Voucher của Shop':'Mã: '+v.dataset.code,4200))});
+  copyText(v.dataset.code).then(ok=>say(ok?'Đã chép mã '+v.dataset.code+'. Mua bằng link bot, lúc thanh toán dán ở mục Voucher của Shop. Có mã shop chỉ áp cho một số món hoặc tài khoản: Shopee báo không dùng được thì bỏ qua':'Mã: '+v.dataset.code,6500))});
 grid.addEventListener('click',async e=>{const b=e.target.closest('.share');if(!b)return;
   const c=b.closest('.card'),url=location.origin+'/#d'+c.dataset.id;
   const text=c.dataset.name+' chỉ '+c.querySelector('.prices strong').textContent+' (rẻ hơn thường ngày '+c.dataset.drop+'%)';
