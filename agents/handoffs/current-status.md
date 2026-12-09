@@ -1,3 +1,14 @@
+## Session 2026-12-09 (20) — Thử API ChoCode (chủ bot duyệt) + ghép AI
+- 11 lượt ChoCode (cách 7 giây, món HAPAS 201171779/8612813290), kết quả thô `scratchpad/cc2/`:
+  - Dùng được: `get_image_search_cheaper_options` (10 món giống rẻ hơn, có lẫn phụ kiện), `search_by_image` (món giống),
+    `get_item_ratings` (4,94★ / 19.237 lượt + bình luận thật), `get_item_model_list` (tên phân loại, thiếu giá từng loại),
+    `get_flash_sale_sessions`.
+  - Không dùng được: `get_all_vouchers` 404, `get_voucher` rỗng, `flash_sale_batch_get_items` 418, `get_shop_flash_sale` 404,
+    `get_homepage_campaign_modules` rỗng, `get_homepage_banners` chỉ banner live.
+- AI (`AIUseCases.generate_text`) lỗi cả chuỗi lúc 10:5x VN: XingChi timeout → 9Router `ag/gemini-3.8-flash` upstream 404 →
+  Gemini native hết quota free (reset ~4 giờ) → không có OpenRouter. chat_ai của Cashbot cũng đang rơi về câu mẫu.
+- Next: chờ chủ bot chọn tính năng (tóm tắt đánh giá / món giống rẻ hơn) và sửa model 9Router; chưa viết code.
+
 ## Session 2026-12-09 (19) — PLAN-208: lý do để người lạ dám dùng bot (trang chủ)
 - Commit 4b24960: dải số liệu thật (69 người dùng · 299 link · 29 đơn · 188.836đ đã chuyển), ví dụ hoàn, «Rút từ 10.000đ», banner Sale 12.12 đếm ngược, Flash «đang diễn ra» xếp theo tiền tiết kiệm. Chi tiết: `agents/plans/active/PLAN-208-ly-do-de-khach-tin.md`.
 - **Chờ chủ bot restart `store-api`.** Sau restart: kiểm web thật, đổi `ui/home208.html`/`tiktok208.html` về tên cũ, archive PLAN-208.
