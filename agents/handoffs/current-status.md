@@ -1,3 +1,21 @@
+## Session 2026-12-09 (26) — Nút «🔎 Mẫu giống rẻ hơn» trong Cashbot + thẻ deal web xếp lại theo tâm lý người mua
+- Bộ luật lọc món rẻ hơn chuyển sang `cashback_bot/similar.py` (web `store_bot/site/cheaper.py` dùng chung) — commit 30e982f.
+- Cashbot: thẻ chọn mã FB/IG (và thẻ link gửi lại) có nút «🔎 Mẫu giống rẻ hơn» khi .env có khoá ChoCode. Bấm → toast,
+  luồng nền: ảnh món từ product-data → 1 lượt ChoCode → tin kết quả qua hàng đợi (tối đa 3 món, nút `u:dl:` tạo link
+  như tự dán). Mỗi khách cách 60 giây, 150 lượt/ngày, 2 lượt gọi cách ≥ 8 giây, kết quả lưu 3 ngày
+  (`storage/db/config/bot_similar.json`), món web đã đọc dùng luôn `site_cheaper.json`; báo chặn → nghỉ 6 giờ.
+  Test `tests/test_cashback_similar.py` 5 bài. **Phần nối trong `cashback_bot/service.py` CHƯA commit**: thẻ chọn mã
+  FB/IG là WIP chưa commit của phiên khác (đang chạy thật, 12 dòng `choice` từ 08/12), không tách được hunk sạch.
+  Bộ test Cashbot: 55 bài lỗi, bản sao gỡ phần sửa này cũng đúng 55 → lỗi có sẵn. **Chờ `systemctl restart cashback-bot cashback-zalo`.**
+- Web: thẻ deal xếp lại (chủ bot: «UI bị giới hạn tư duy», áp tư duy UX + tâm lý mua sắm) — commit 2c6bf1b:
+  giá → nhãn «Hoàn ~14,6K» + «≈482K sau hoàn» (neo giá thực trả, tiền hoàn đứng cạnh giá thay vì góc ảnh) → giờ tham
+  khảo → vé mã shop một dòng («Mã shop −30K» + nút chép, điều kiện ở chú thích) → MỘT dòng sao «4,9 (19k) · Bán 2k/tháng»
+  (bỏ khối «98% chấm 4–5 sao» lặp sao) → bong bóng lời người đã mua (chữ cái đầu tên) → nút mua → so mẫu giống DƯỚI nút
+  mua: có thì «Mẫu tương tự từ ~170K» thu gọn, đã so mà không có thì «Chưa thấy mẫu giống rẻ hơn» (giúp khách yên tâm).
+  Bỏ dòng «Tiết kiệm …» (đã có −% trên ảnh + giá gạch). Soát xem thử: máy tính 1600px, iPhone 13, iPhone SE: 0 phần tử
+  tràn, 0 chữ bị cắt (nút mua ≤360px bỏ biểu tượng). Site test 88/88. CSS đã chạy, HTML (Python) **chờ restart store-api**;
+  CSS cũ của khối đánh giá giữ cho `div.said` để thẻ cũ không vỡ trong lúc chờ.
+
 ## Session 2026-12-09 (25) — Hai việc nhỏ còn lại của bản rà PLAN-208 + lỗi tràn hero màn 320px
 - Nút mã FB/IG: «Dán link để lấy mã»; bấm → cuộn lên ô dán link, focus, dòng nhắc dưới ô: «Cùng ô này: dán link món là bot gửi
   cả tiền hoàn lẫn nút mua kèm mã Facebook 24% / Instagram 22%» (rà ngoài: khách băn khoăn vì cùng dẫn về một ô).
