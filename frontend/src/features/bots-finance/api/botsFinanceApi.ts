@@ -167,9 +167,23 @@ export type SettlementDetail = {
   evidence: { id: number; kind: string; ref: string; source: string; verification: string; recorded_at: string; viewed: boolean; viewed_at: string | null }[];
 };
 export type SettlementChange = { type: "bank"; batch_id: number; amount: number } | { type: "adjust"; adjustment_id: number };
+export type StoreMarkup = { code: string; kind: "pct" | "vnd"; value: number; label: string };
+export type StoreProduct = {
+  id: number; name: string; price: number; cost: number | null; active: boolean; available: boolean; fatcat: boolean;
+  margin: number | null; base: number | null; own: StoreMarkup | null; sold: number; revenue: number;
+};
+export type StoreProducts = { global: StoreMarkup; presets: StoreMarkup[]; products: StoreProduct[] };
+export type MarkupPreview = {
+  rows: { id: number; name: string; cost: number; base: number; price: number; new_price: number; own: StoreMarkup | null; sold: number }[];
+  changed: number; projection: { sold: number; revenue: number; profit: number; new_revenue: number; new_profit: number };
+};
+export type StoreTopup = { id: number; code: string; amount: number; user_id: number; user: string; created_at: string;
+  product_id: number | null; quantity: number | null };
+export type StoreCustomer = { user_id: number; label: string; balance: number };
+export type StoreChange = { type: "topup" | "topup_cancel"; id: number } | { type: "adjust"; user_id: number; delta: number; note: string };
 export type BatchItem = { id: number; version: number; ref?: string; verify?: boolean; reason?: string };
 export type Batch = {
-  id: number; kind: "pay" | "reject" | "policy" | "settlement"; kind_label: string; status: string; status_label: string;
+  id: number; kind: "pay" | "reject" | "policy" | "settlement" | "store"; kind_label: string; status: string; status_label: string;
   items: { id: number; amount: number; who?: string; bank?: string; ref?: string; reason?: string; label?: string }[];
   total: number; created_at: string; expires_at: string; decided_at: string | null;
   results: { id: number; amount: number; ok: boolean; note: string; label?: string }[];
@@ -210,3 +224,15 @@ export const reconcileSettlement = (id: number) =>
 export const markEvidenceSeen = (id: number) => sendJson<{ ok: boolean }>(`/bots/api/settlement/evidence/${id}/seen`, "POST", {});
 export const createSettlementBatch = (changes: SettlementChange[]) =>
   sendJson<{ id: number; items: number; total: number; expires_at: string }>("/bots/api/settlement/batch", "POST", { changes });
+export const fetchStoreProducts = () => getJson<StoreProducts>("/bots/api/store/products");
+export const previewMarkup = (body: { product_id: number | null; code: string }) =>
+  sendJson<MarkupPreview>("/bots/api/store/markup/preview", "POST", body);
+export const applyMarkup = (body: { product_id: number | null; code: string }) =>
+  sendJson<{ changed: number }>("/bots/api/store/markup", "POST", body);
+export const setProductActive = (id: number, active: boolean) =>
+  sendJson<{ id: number; active: boolean }>(`/bots/api/store/products/${id}/active`, "POST", { active });
+export const fetchStoreMoney = () => getJson<{ topups: StoreTopup[]; batches: Batch[] }>("/bots/api/store/money");
+export const findStoreCustomer = (q: string) => getJson<StoreCustomer>(`/bots/api/store/customer?${new URLSearchParams({ q })}`);
+export const createStoreBatch = (changes: StoreChange[]) =>
+  sendJson<{ id: number; items: number; total: number; expires_at: string }>("/bots/api/store/batch", "POST", { changes });
+export const fetchStoreBatch = (id: number) => getJson<Batch>(`/bots/api/store/batch/${id}`);

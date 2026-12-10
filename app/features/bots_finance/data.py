@@ -92,6 +92,22 @@ def store_admins() -> tuple[int, ...]:
         return ()
 
 
+def store_writer(path: str | None = None) -> StoreRepository:
+    """Kho AI Store ghi được: chỉ cho thao tác đợt 2 (mức tăng giá, bật/tắt món, tạo lô duyệt Telegram)."""
+    return StoreRepository(path or store_db())
+
+
+def store_discount_bps() -> int:
+    """Chiết khấu đại lý FatCat bot đang dùng để tính giá lẻ (FATCAT_DISCOUNT_BPS). Không đoán khi thiếu cấu hình:
+    đổi mức tăng sẽ tính lại giá mọi món theo số này."""
+    return load_store_settings(dotenv_path=ROOT / ".env").fatcat_discount_bps
+
+
+def store_admin_id() -> int | None:
+    admins = sorted(store_admins())
+    return admins[0] if admins else None
+
+
 def mask(account_no: str | None) -> str:
     text = str(account_no or "")
     return f"••••{text[-4:]}" if text else ""

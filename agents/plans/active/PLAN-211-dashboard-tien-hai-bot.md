@@ -88,7 +88,7 @@ Thứ tự làm (mỗi nhóm dùng lại hàm admin Telegram, ghi cùng `admin_c
 | 3 | 💰 % hoàn, 🎖️ Hạng (tỷ lệ + điều kiện lên hạng) | Có | Một tin Telegram | **Xong** 8c8270f3 (chờ restart bot) |
 | 3b | 🧾 Dự phòng thuế & phí + huỷ lịch đã hẹn | Có | Một tin Telegram | **Xong** a3551114 (chờ restart bot) |
 | 4 | 💳 Kỳ thanh toán Shopee (đối soát, quyết toán) | Có | Tiền về + đóng điều chỉnh qua một tin Telegram; đối soát lại, đã xem làm thẳng | **Xong** (chờ restart bot) |
-| 5 | AI Store: giá bán, bật / tắt món, nạp tay, hoàn tiền | Có (nạp, hoàn) | Giá, bật/tắt làm thẳng; nạp, hoàn qua Telegram | Chưa |
+| 5 | AI Store: giá bán, bật / tắt món, nạp tay, hoàn tiền | Có (nạp, hoàn) | Giá, bật/tắt làm thẳng; nạp, hoàn qua Telegram | **Xong** (chờ restart store-bot) |
 | 6 | Hỗ trợ (ticket), thông báo, deal, nhắc sale | Không | Làm thẳng trên web | Chưa |
 
 Proof nhóm 1: `tests/test_bots_finance_api.py` 4 pass (lô 4 id → ghi 2, bỏ qua đơn gian lận, không đổi hoa hồng, 2 dòng nhật ký `via: web`).
@@ -125,3 +125,13 @@ lúc tạo lô và lúc bấm), `adjust` → `SettlementEngine.resolve_adjustmen
 `tests/test_web_batch.py` 12 pass (thêm: một lần bấm ghi tiền về + đóng điều chỉnh, chặn số đã đổi / đã xác nhận / đã đóng; API đọc,
 đối soát lại, đã xem, tạo lô không ghi tiền); cùng shopee_payout, settlement, admin: 123 pass.
 Đọc thử trên DB thật (chỉ đọc) 6 kỳ; đối soát lại chạy trên bản sao (đã xoá). Chụp trên DB giả (đã xoá): tick, gửi lô, ngăn chi tiết, điện thoại.
+
+Proof nhóm 5 (10/12): cả 33 món là hàng FatCat nên «sửa giá» = mức tăng giá (chung / riêng từng món) như 💲 Tăng giá bán,
+qua `Fulfiller(repo, None).preview / set_markup` (không gọi FatCat). Làm thẳng: mức tăng, bật/tắt món. Đụng tiền: lô
+`store_bot/web_batch.py` (bảng `web_admin_requests` trong store.sqlite). Luồng nền bot gửi một tin `a:wr:ok|no:<id>:<nonce>`;
+bấm Duyệt thì chạy `confirm_topup` + `on_topup_credited`, `cancel_topup` + `close_topup_notice`, `adjust_balance` + nhắn khách.
+Người làm ghi `admin:<id>:web`. Web: `app/features/bots_finance/store_admin.py`, endpoint `/bots/api/store/*`.
+`tests/test_store_web_batch.py` 3 pass: một lần bấm cộng nạp + hoàn ví và nhắn khách; khách / sai nonce / bấm lần hai không làm gì;
+Huỷ và hết hạn không đổi gì; mã đã xác nhận trên Telegram thì lô bỏ qua; API mức tăng, xem trước không ghi, bật/tắt, tìm khách, tạo lô.
+3 test lỗi trong `test_store_bot.py` (trang public, ví FatCat thấp) vẫn lỗi khi gỡ thay đổi `bot.py`: lỗi có sẵn.
+Đọc DB thật chỉ đọc: mức chung +5%, 33 món (13 đang bán), xem trước +10% đổi 11 món. Chụp trên DB giả (đã xoá).

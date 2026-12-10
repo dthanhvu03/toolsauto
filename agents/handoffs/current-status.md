@@ -1,3 +1,12 @@
+## Session 2026-12-10 (39) — Dashboard đợt 2 nhóm 5: AI Store trên web (PLAN-211)
+
+- Sau restart nhóm 4: cashback-bot, cashback-zalo, store-api active, log không lỗi; Web_Dashboard lên lại (/health 200).
+- Tab «AI Store»: khung «Mã nạp đang chờ» (cộng ví / huỷ mã), «Cộng / trừ ví khách» (tìm @username/ID, số tiền, lý do), gửi một lô; khung «Giá bán» (mức tăng chung có xem trước lãi, mức riêng từng món, bật/tắt món làm thẳng).
+- Lô đụng tiền nằm ở store.sqlite (`store_bot/web_batch.py`); luồng nền `store-bot` gửi tin duyệt trong ~10 giây. Mã nạp đang trong lô bị khoá trên web.
+- Proof: `tests/test_store_web_batch.py` 3 pass; store_bot + stars + web_batch + bots_finance 228 pass, 3 lỗi có sẵn. Ảnh trên DB giả, đã xoá.
+- **Chờ chủ bot**: `systemctl restart store-bot` và `pm2 restart Web_Dashboard`.
+- Next: nhóm 6 (hỗ trợ, thông báo, deal, nhắc sale).
+
 ## Session 2026-12-10 (38) — Dashboard đợt 2 nhóm 4: kỳ thanh toán Shopee trên web (PLAN-211)
 
 - Tab «Kỳ thanh toán»: bảng kỳ (hoa hồng, phí + thuế, Shopee chuyển, về tài khoản, khách, phần anh), ngăn chi tiết (số kỳ, chia theo đơn, chênh lệch, chứng từ, đơn trong kỳ), điều chỉnh đang mở, nhật ký đối soát.

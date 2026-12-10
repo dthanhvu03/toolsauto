@@ -15,8 +15,9 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from app.features.bots_finance import commissions, data, payout_batch, settlement
+from app.features.bots_finance import commissions, data, payout_batch, settlement, store_admin
 from cashback_bot.admin.handlers import web_batch
+from store_bot import web_batch as store_batch
 from cashback_bot.db import TrackingRepository
 from cashback_bot import insights
 
@@ -352,3 +353,110 @@ def settlement_batch(body: SettlementBatchBody):
         raise HTTPException(422, str(exc)) from exc
     logger.info("[Bots] web tạo lô kỳ thanh toán #%s (%d món)", created["id"], created["items"])
     return created
+
+
+# --- AI Store: mức tăng giá, bật/tắt món làm thẳng; nạp tay, huỷ nạp, cộng/trừ ví qua một nút Telegram ------------
+
+
+class MarkupBody(BaseModel):
+    product_id: int | None = None
+    code: str = ""
+
+
+class ActiveBody(BaseModel):
+    active: bool
+
+
+class StoreChange(BaseModel):
+    type: str
+    id: int | None = None
+    user_id: int | None = None
+    delta: int | None = None
+    note: str = ""
+
+
+class StoreBatchBody(BaseModel):
+    changes: list[StoreChange] = Field(min_length=1, max_length=store_batch.MAX_ITEMS)
+
+
+def _store_admin() -> int:
+    admin_id = data.store_admin_id()
+    if admin_id is None:
+        raise HTTPException(409, "Chưa cấu hình STORE_ADMIN_IDS")
+    return admin_id
+
+
+def _discount() -> int:
+    try:
+        return data.store_discount_bps()
+    except Exception as exc:
+        raise HTTPException(409, "Không đọc được cấu hình AI Store (FATCAT_DISCOUNT_BPS)") from exc
+
+
+@router.get("/store/products")
+def store_products():
+    return store_admin.products(data.store(), _discount())
+
+
+@router.post("/store/markup/preview")
+def store_markup_preview(body: MarkupBody):
+    try:
+        return store_admin.preview(data.store(), _discount(), body.product_id, body.code)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(404, "Món này không phải hàng FatCat đang bán") from exc
+
+
+@router.post("/store/markup")
+def store_markup(body: MarkupBody):
+    admin_id = _store_admin()
+    try:
+        changed = store_admin.apply_markup(data.store_writer(), _discount(), body.product_id, body.code, admin_id)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(404, "Món này không phải hàng FatCat đang bán") from exc
+    return {"changed": changed}
+
+
+@router.post("/store/products/{product_id}/active")
+def store_product_active(product_id: int, body: ActiveBody):
+    admin_id = _store_admin()
+    try:
+        return store_admin.set_active(data.store_writer(), product_id, body.active, admin_id)
+    except LookupError as exc:
+        raise HTTPException(404, "Không có món này") from exc
+
+
+@router.get("/store/money")
+def store_money():
+    repo = data.store_writer()
+    return {"topups": store_admin.pending_topups(repo), "batches": store_batch.recent(repo, _now())}
+
+
+@router.get("/store/customer")
+def store_customer(q: str = Query(min_length=1, max_length=64)):
+    found = store_admin.find_customer(data.store(), q)
+    if found is None:
+        raise HTTPException(404, "Không thấy khách (gõ @username hoặc ID, khách phải từng /start bot)")
+    return found
+
+
+@router.post("/store/batch")
+def store_batch_create(body: StoreBatchBody):
+    _store_admin()
+    try:
+        created = store_batch.create_request(data.store_writer(), [c.model_dump() for c in body.changes], _now())
+    except store_batch.BatchError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    logger.info("[Bots] web tạo lô AI Store #%s (%d việc)", created["id"], created["items"])
+    return created
+
+
+@router.get("/store/batch/{request_id}")
+def store_batch_status(request_id: int):
+    found = store_batch.load(data.store_writer(), request_id, _now())
+    if found is None:
+        raise HTTPException(404, "Không có lô này")
+    return found

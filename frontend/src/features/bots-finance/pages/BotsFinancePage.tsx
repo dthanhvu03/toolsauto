@@ -9,10 +9,11 @@ import { QueryBody } from "@/shared/ui/QueryBody";
 import { SearchField } from "@/shared/ui/SearchField";
 import { Pagination } from "@/shared/ui/Pagination";
 import {
+  applyMarkup, createStoreBatch, fetchStoreBatch, fetchStoreMoney, fetchStoreProducts, findStoreCustomer, previewMarkup, setProductActive,
   createBatch, createPolicyBatch, createSettlementBatch, fetchSettlement, fetchSettlementDetail, markEvidenceSeen, reconcileSettlement, fetchBatch, fetchBatches, fetchCommission, fetchCommissions, fetchOpenPayouts, fetchPayouts, fetchTransfer,
   previewPolicy, qrUrl, fetchPolicy, fetchStore, fetchSummary, fetchTxns, fetchWallet,
   fetchWallets, reviewCommissions,
-  type Batch, type BatchItem, type CashbotSummary, type CommissionList, type CommissionRow, type OpenPayout, type Policy, type PolicyChange, type Period, type SettlementChange, type SettlementPeriod, type StoreSummary,
+  type Batch, type BatchItem, type CashbotSummary, type CommissionList, type CommissionRow, type OpenPayout, type Policy, type PolicyChange, type Period, type SettlementChange, type SettlementPeriod, type StoreChange, type StoreCustomer, type StoreProduct, type StoreSummary,
 } from "../api/botsFinanceApi";
 
 /** Dashboard tiền hai bot (PLAN-211). Đợt 1 chỉ xem; đợt 2 đưa thao tác admin Telegram lên web, làm theo lô. */
@@ -553,16 +554,18 @@ function TransferBox({ p }: { p: OpenPayout }) {
 }
 
 function BatchCard({ b }: { b: Batch }) {
-  const live = b.status === "pending" || b.status === "running";
+  const live = b.status === "queued" || b.status === "pending" || b.status === "running";
+  const listed = b.kind === "policy" || b.kind === "settlement" || b.kind === "store";
   const tone = live ? "bg-amber-50 ring-amber-200" : b.status === "done" ? "bg-emerald-50 ring-emerald-200" : "bg-slate-50 ring-slate-200";
   return (
     <div className={cn("rounded-xl p-3 text-sm ring-1", tone)} role="status">
       <div className="flex flex-wrap items-center gap-2">
-        <b>Lô #{b.id}</b><span>· {b.kind_label} · {b.kind === "policy" || b.kind === "settlement" ? `${b.items.length} thay đổi` : `${b.items.length} yêu cầu · ${vnd(b.total)}`}</span>
+        <b>Lô #{b.id}</b><span>· {b.kind_label} · {listed ? `${b.items.length} việc` : `${b.items.length} yêu cầu · ${vnd(b.total)}`}</span>
         <span className="ml-auto rounded-full bg-white px-2 py-0.5 text-xs ring-1 ring-slate-200">{b.status_label}</span>
       </div>
-      {(b.kind === "policy" || b.kind === "settlement") && !b.results.length ? <ul className="mt-1 list-disc pl-5 text-slate-700">{b.items.map((i) => <li key={i.id}>{i.label}</li>)}</ul> : null}
-      {b.status === "pending" ? <p className="mt-1 text-slate-700">Đã gửi tin lên Telegram. Anh mở chat riêng với Cashbot và bấm <b>✅ Duyệt cả lô</b> (hết hạn {when(b.expires_at)}).</p> : null}
+      {listed && !b.results.length ? <ul className="mt-1 list-disc pl-5 text-slate-700">{b.items.map((i) => <li key={i.id}>{i.label}</li>)}</ul> : null}
+      {b.status === "queued" ? <p className="mt-1 text-slate-700">Bot AI Store sẽ gửi tin duyệt trong khoảng 10 giây.</p> : null}
+      {b.status === "pending" ? <p className="mt-1 text-slate-700">Đã gửi tin lên Telegram. Anh mở chat riêng với {b.kind === "store" ? "bot AI Store" : "Cashbot"} và bấm <b>✅ Duyệt cả lô</b> (hết hạn {when(b.expires_at)}).</p> : null}
       {b.results.length ? (
         <ul className="mt-2 space-y-0.5">
           {b.results.map((r) => <li key={r.id} className={r.ok ? "text-emerald-800" : "text-rose-700"}>{r.ok ? "Xong" : "Chưa được"} · {r.label ?? `#${r.id} · ${vnd(r.amount)}`} · {r.note}</li>)}
@@ -1155,6 +1158,236 @@ function PolicyView() {
 
 // --- AI Store -----------------------------------------------------------------------------------------------------
 
+// --- AI Store: giá bán, bật/tắt (làm thẳng) · nạp, cộng trừ ví (một tin Telegram) -------------------------------------
+
+/** «10%», «7,5%», «10» (≤ 100 hiểu là %), «5k», «5000», «5.000đ» → mã mức tăng của bot (p1000 / v5000). */
+function markupCode(text: string): string | null {
+  const raw = text.trim().toLowerCase().replace(/\s|\+/g, "");
+  if (!raw) return null;
+  const pct = raw.replace(/%$/, "").replace(",", ".");
+  if (/^\d+(\.\d{1,2})?$/.test(pct) && (raw.endsWith("%") || Number(pct) <= 100)) return `p${Math.round(Number(pct) * 100)}`;
+  const k = raw.match(/^(\d+)k$/);
+  if (k) return `v${Number(k[1]) * 1000}`;
+  const n = raw.replace(/[.đ]/g, "");
+  return /^\d+$/.test(n) ? `v${Number(n)}` : null;
+}
+
+function StorePrices() {
+  const client = useQueryClient();
+  const query = useQuery({ queryKey: ["bots", "store-products"], queryFn: fetchStoreProducts });
+  const [code, setCode] = useState<string | null>(null);
+  const [custom, setCustom] = useState("");
+  const [own, setOwn] = useState<{ id: number; code: string } | null>(null);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const d = query.data;
+  const preview = useQuery({ queryKey: ["bots", "markup-preview", code], queryFn: () => previewMarkup({ product_id: null, code: code as string }),
+    enabled: code != null && code !== d?.global.code, retry: false });
+  const ownPreview = useQuery({ queryKey: ["bots", "markup-preview", own], queryFn: () => previewMarkup({ product_id: own!.id, code: own!.code }),
+    enabled: own != null, retry: false });
+  const done = (text: string) => { setNote(text); setError(""); void client.invalidateQueries({ queryKey: ["bots", "store-products"] });
+    void client.invalidateQueries({ queryKey: ["bots", "store"] }); };
+  const apply = useMutation({ mutationFn: (body: { product_id: number | null; code: string }) => applyMarkup(body),
+    onSuccess: (r, body) => { done(`Đã đổi giá ${r.changed} món.`); if (body.product_id == null) setCode(null); else setOwn(null); },
+    onError: (e: Error) => setError(e.message) });
+  const toggle = useMutation({ mutationFn: (p: StoreProduct) => setProductActive(p.id, !p.active),
+    onSuccess: (r) => done(r.active ? "Đã bật món." : "Đã tắt món: khách không thấy, không mua được."), onError: (e: Error) => setError(e.message) });
+  const pick = (c: string) => { setCode(c); setCustom(""); };
+  const switchFor = (p: StoreProduct) => (
+    <button type="button" role="switch" aria-checked={p.active} aria-label={`${p.active ? "Tắt" : "Bật"} ${p.name}`} disabled={toggle.isPending}
+      onClick={() => toggle.mutate(p)}
+      className={cn("whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1", p.active ? "bg-emerald-50 text-emerald-800 ring-emerald-300" : "bg-slate-100 text-slate-500 ring-slate-300")}>
+      {p.active ? "Đang bật" : "Đang tắt"}
+    </button>
+  );
+  const typed = markupCode(custom);
+  const pv = preview.data;
+  return (
+    <QueryBody isLoading={query.isLoading} isError={query.isError} loadingText="Đang tải…" errorText="Không đọc được sản phẩm.">
+      {d ? (
+        <Panel>
+          <div className="space-y-3 border-b border-slate-100 p-4">
+            <h3 className="text-sm font-semibold">Giá bán <span className="font-normal text-slate-500">(giá lẻ FatCat + mức tăng; làm thẳng trên web như 💲 Tăng giá bán, áp ngay)</span></h3>
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-slate-600">Mức chung đang dùng: <b>{d.global.label}</b> · đổi thành</span>
+              {d.presets.map((m) => <Chip key={m.code} on={code === m.code} onClick={() => pick(m.code)}>{m.label}</Chip>)}
+              <input value={custom} onChange={(e) => { setCustom(e.target.value); const c = markupCode(e.target.value); setCode(c); }}
+                placeholder="mức khác: 12% / 3000" aria-label="Mức tăng khác" className="w-40 rounded-lg px-2 py-1 ring-1 ring-slate-300" />
+              {custom && !typed ? <span className="text-xs text-rose-700">chưa hiểu mức này</span> : null}
+            </div>
+            {preview.isError ? <p className="text-sm text-rose-700">{(preview.error as Error).message}</p> : null}
+            {code != null && code !== d.global.code && pv ? (
+              <div className="rounded-lg bg-slate-50 p-3 text-sm ring-1 ring-slate-200">
+                <p>Đổi giá <b>{pv.changed}</b> món. 30 ngày qua bán {pv.projection.sold} món: lãi {vnd(pv.projection.profit)} → nếu bán y vậy với giá mới <b>{vnd(pv.projection.new_profit)}</b>. Món có giá riêng giữ giá riêng.</p>
+                <ul className="mt-2 max-h-48 space-y-0.5 overflow-y-auto text-xs text-slate-600">
+                  {pv.rows.filter((r) => r.new_price !== r.price).map((r) => <li key={r.id}>{r.name}: <span className="line-through">{vnd(r.price)}</span> → <b className="text-slate-900">{vnd(r.new_price)}</b> (vốn {vnd(r.cost)})</li>)}
+                </ul>
+                <div className="mt-2 flex gap-2">
+                  <button type="button" disabled={apply.isPending} onClick={() => apply.mutate({ product_id: null, code })}
+                    className="rounded-lg bg-emerald-700 px-3 py-1.5 font-medium text-white hover:bg-emerald-800 disabled:opacity-50">Áp dụng mức chung</button>
+                  <button type="button" onClick={() => { setCode(null); setCustom(""); }} className="rounded-lg px-3 py-1.5 ring-1 ring-slate-300">Bỏ</button>
+                </div>
+              </div>
+            ) : null}
+            {note ? <p className="text-sm text-emerald-800">{note}</p> : null}
+            {error ? <p className="text-sm text-rose-700">{error}</p> : null}
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm sm:min-w-[760px]">
+              <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-4 py-2">Món</th><th className="px-3 text-right">Giá bán</th><th className="hidden px-3 text-right sm:table-cell">Giá vốn</th><th className="hidden px-3 text-right sm:table-cell">Lãi / món</th><th className="px-3">Mức tăng riêng</th><th className="hidden px-3 sm:table-cell">Bán</th></tr></thead>
+              <tbody className="divide-y divide-slate-100">
+                {d.products.map((p) => {
+                  const editing = own?.id === p.id;
+                  const row = editing ? ownPreview.data?.rows[0] : undefined;
+                  return (
+                    <tr key={p.id} className={p.active && p.available ? undefined : "text-slate-400"}>
+                      <td className="px-4 py-2">{p.name}{!p.available ? <span className="ml-1 text-xs">(FatCat hết hàng)</span> : null}
+                        <div className="mt-1 sm:hidden">{switchFor(p)}</div></td>
+                      <td className="px-3 text-right tabular-nums">{vnd(p.price)}</td><td className="hidden px-3 text-right tabular-nums sm:table-cell">{vnd(p.cost)}</td>
+                      <td className={cn("hidden px-3 text-right tabular-nums sm:table-cell", p.margin != null && p.margin < 0 && "text-red-600")}>{vnd(p.margin)}</td>
+                      <td className="px-3">
+                        {p.fatcat && p.available ? (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <select value={editing ? own!.code : p.own?.code ?? "x"} aria-label={`Mức tăng riêng ${p.name}`}
+                              onChange={(e) => setOwn(e.target.value === (p.own?.code ?? "x") ? null : { id: p.id, code: e.target.value })}
+                              className="rounded-md bg-white px-1.5 py-1 text-xs ring-1 ring-slate-300">
+                              <option value="x">theo mức chung</option>
+                              {d.presets.map((m) => <option key={m.code} value={m.code}>{m.label}</option>)}
+                              {p.own && !d.presets.some((m) => m.code === p.own!.code) ? <option value={p.own.code}>{p.own.label}</option> : null}
+                            </select>
+                            {editing && row ? (
+                              <>
+                                <span className="text-xs">→ <b>{vnd(row.new_price)}</b></span>
+                                <button type="button" disabled={apply.isPending} onClick={() => apply.mutate({ product_id: p.id, code: own!.code })}
+                                  className="rounded-md bg-emerald-700 px-2 py-0.5 text-xs font-medium text-white disabled:opacity-50">Áp dụng</button>
+                              </>
+                            ) : null}
+                          </div>
+                        ) : <span className="text-xs">—</span>}
+                      </td>
+                      <td className="hidden px-3 sm:table-cell">{switchFor(p)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      ) : null}
+    </QueryBody>
+  );
+}
+
+function StoreMoney() {
+  const client = useQueryClient();
+  const query = useQuery({ queryKey: ["bots", "store-money"], queryFn: fetchStoreMoney, refetchInterval: 30_000 });
+  const [topups, setTopups] = useState<Record<number, "topup" | "topup_cancel">>({});
+  const [adjusts, setAdjusts] = useState<{ user: StoreCustomer; delta: number; note: string }[]>([]);
+  const [ref, setRef] = useState("");
+  const [found, setFound] = useState<StoreCustomer | null>(null);
+  const [sign, setSign] = useState<1 | -1>(1);
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+  const [active, setActive] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  const watch = useQuery({ queryKey: ["bots", "store-batch", active], queryFn: () => fetchStoreBatch(active as number), enabled: active != null,
+    refetchInterval: (q) => (q.state.data && !["queued", "pending", "running"].includes(q.state.data.status) ? false : 3000) });
+  useEffect(() => {
+    if (watch.data && !["queued", "pending", "running"].includes(watch.data.status)) {
+      void client.invalidateQueries({ queryKey: ["bots", "store-money"] });
+      void client.invalidateQueries({ queryKey: ["bots", "store"] });
+    }
+  }, [watch.data, client]);
+  const lookup = useMutation({ mutationFn: () => findStoreCustomer(ref.trim()), onSuccess: (u) => { setFound(u); setError(""); },
+    onError: (e: Error) => { setFound(null); setError(e.message); } });
+  const value = Number(amount.replace(/[.\s,đ]/g, "").replace(/k$/i, "000"));
+  const addAdjust = () => {
+    if (!found || !value || reason.trim().length < 3) { setError("Cần khách, số tiền và lý do (khách sẽ thấy lý do)."); return; }
+    setAdjusts((a) => [...a, { user: found, delta: sign * value, note: reason.trim() }]);
+    setAmount(""); setReason(""); setFound(null); setRef(""); setError("");
+  };
+  const changes: StoreChange[] = [
+    ...Object.entries(topups).map(([id, type]) => ({ type, id: Number(id) })),
+    ...adjusts.map((a) => ({ type: "adjust" as const, user_id: a.user.user_id, delta: a.delta, note: a.note })),
+  ];
+  const rows = query.data?.topups ?? [];
+  // Mã nạp đã nằm trong lô chưa duyệt xong: khoá để không gửi trùng (bot cũng bỏ qua mã đã xử lý).
+  const locked = new Map<number, number>();
+  const live = (b: Batch) => ["queued", "pending", "running"].includes(b.status);
+  for (const b of [...(query.data?.batches ?? []), ...(watch.data ? [watch.data] : [])])
+    if (live(b)) for (const i of b.items as { topup_id?: number }[]) if (i.topup_id != null) locked.set(i.topup_id, b.id);
+  const total = rows.filter((t) => topups[t.id] === "topup").reduce((n, t) => n + t.amount, 0) + adjusts.reduce((n, a) => n + a.delta, 0);
+  const waiting = watch.data != null && ["queued", "pending", "running"].includes(watch.data.status);
+  const send = useMutation({ mutationFn: () => createStoreBatch(changes),
+    onSuccess: (r) => { setActive(r.id); setTopups({}); setAdjusts([]); setError(""); void client.invalidateQueries({ queryKey: ["bots", "store-money"] }); },
+    onError: (e: Error) => setError(e.message) });
+  const input = "rounded-lg px-2 py-1.5 ring-1 ring-slate-300";
+  return (
+    <div className="space-y-3">
+      {active != null && watch.data ? <BatchCard b={watch.data} /> : null}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel>
+          <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Mã nạp đang chờ <span className="font-normal text-slate-500">(SePay chưa tự cộng: xem sao kê rồi chọn)</span></h3>
+          <ul className="divide-y divide-slate-100 text-sm">
+            {rows.map((t) => (
+              <li key={t.id} className="space-y-1 px-4 py-2">
+                <div className="flex justify-between gap-2"><span>#{t.id} · <span className="font-mono text-xs">{t.code}</span> · {t.user}<span className="text-xs text-slate-500"> · {when(t.created_at)}</span></span><b className="tabular-nums">{vnd(t.amount)}</b></div>
+                {locked.has(t.id) ? <p className="text-xs text-amber-700">đang trong lô #{locked.get(t.id)} chờ duyệt</p> : <div className="flex gap-2">
+                  <Chip on={topups[t.id] === "topup"} onClick={() => setTopups((m) => { const n = { ...m }; if (n[t.id] === "topup") delete n[t.id]; else n[t.id] = "topup"; return n; })}>Đã nhận tiền, cộng ví</Chip>
+                  <Chip on={topups[t.id] === "topup_cancel"} onClick={() => setTopups((m) => { const n = { ...m }; if (n[t.id] === "topup_cancel") delete n[t.id]; else n[t.id] = "topup_cancel"; return n; })}>Huỷ mã</Chip>
+                </div>}
+              </li>
+            ))}
+            {!rows.length ? <li className="px-4 py-3 text-slate-500">Không có mã nạp nào đang chờ.</li> : null}
+          </ul>
+        </Panel>
+        <Panel>
+          <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Cộng / trừ ví khách <span className="font-normal text-slate-500">(hoàn tiền, cộng nhầm…)</span></h3>
+          <div className="space-y-2 p-4 text-sm">
+            <div className="flex gap-2">
+              <input value={ref} onChange={(e) => { setRef(e.target.value); setFound(null); }} onKeyDown={(e) => { if (e.key === "Enter" && ref.trim()) lookup.mutate(); }}
+                placeholder="@username hoặc ID" aria-label="Khách AI Store" className={cn(input, "flex-1")} />
+              <button type="button" disabled={!ref.trim() || lookup.isPending} onClick={() => lookup.mutate()} className="rounded-lg px-3 ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-50">Tìm</button>
+            </div>
+            {found ? <p className="text-slate-700">{found.label} · ví đang có <b>{vnd(found.balance)}</b></p> : null}
+            <div className="flex flex-wrap items-center gap-2">
+              <Chip on={sign === 1} onClick={() => setSign(1)}>Cộng</Chip><Chip on={sign === -1} onClick={() => setSign(-1)}>Trừ</Chip>
+              <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="số tiền, vd 20000" inputMode="numeric" aria-label="Số tiền" className={cn(input, "w-36")} />
+              <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="lý do, vd hoàn đơn 12" aria-label="Lý do" className={cn(input, "min-w-0 basis-full sm:basis-auto sm:flex-1")} />
+              <button type="button" onClick={addAdjust} className="rounded-lg bg-slate-800 px-3 py-1.5 font-medium text-white hover:bg-slate-700">Thêm vào lô</button>
+            </div>
+            {adjusts.length ? (
+              <ul className="space-y-1">
+                {adjusts.map((a, i) => (
+                  <li key={i} className="flex items-center gap-2 rounded-md bg-slate-50 px-2 py-1">
+                    <span>{a.user.label}</span><b className={cn("tabular-nums", a.delta < 0 ? "text-rose-700" : "text-emerald-700")}>{a.delta > 0 ? "+" : "−"}{vnd(Math.abs(a.delta))}</b>
+                    <span className="min-w-0 flex-1 truncate text-slate-500">{a.note}</span>
+                    <button type="button" aria-label="Bỏ" onClick={() => setAdjusts((all) => all.filter((_, j) => j !== i))} className="text-slate-400 hover:text-slate-700"><X className="size-4" /></button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        </Panel>
+      </div>
+      {error && !changes.length ? <p className="text-sm text-rose-700">{error}</p> : null}
+      {changes.length ? (
+        <div className="sticky bottom-3 z-10 space-y-2 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-lg">
+          <div className="flex flex-wrap items-center gap-3">
+            <span><b>{changes.length}</b> việc · ví khách {total >= 0 ? "+" : "−"}{vnd(Math.abs(total))}</span>
+            <button type="button" onClick={() => { setTopups({}); setAdjusts([]); }} className="text-slate-300 hover:text-white">Bỏ hết</button>
+            <button type="button" disabled={send.isPending || waiting} onClick={() => send.mutate()}
+              className="ml-auto inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 font-medium hover:bg-emerald-500 disabled:opacity-50">
+              <Send className="size-4" />Gửi duyệt qua Telegram
+            </button>
+          </div>
+          {error ? <p className="text-xs text-rose-300">{error}</p> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function StoreView() {
   const query = useQuery({ queryKey: ["bots", "store"], queryFn: fetchStore });
   const d = query.data;
@@ -1168,24 +1401,8 @@ function StoreView() {
             <Stat label="Từ đầu" value={vnd(d.stats.revenue_all)} note={`lãi ${vnd(d.stats.profit_all)}`} />
             <Stat label="Chờ xử lý" value={`${d.stats.pending_orders} đơn · ${d.stats.pending_topups} nạp`} note={`${d.stats.buyers}/${d.stats.users} khách đã mua`} />
           </div>
-          <Panel>
-            <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Sản phẩm</h3>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[600px] text-sm">
-                <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-4 py-2">Món</th><th className="px-3 text-right">Giá bán</th><th className="px-3 text-right">Giá vốn</th><th className="px-3 text-right">Lãi / món</th><th className="px-3 text-right">Tồn FatCat</th><th className="px-3">Trạng thái</th></tr></thead>
-                <tbody className="divide-y divide-slate-100">
-                  {d.products.map((p) => (
-                    <tr key={p.id} className={p.active ? undefined : "text-slate-400"}>
-                      <td className="px-4 py-2">{p.name}</td><td className="px-3 text-right tabular-nums">{vnd(p.price)}</td><td className="px-3 text-right tabular-nums">{vnd(p.cost)}</td>
-                      <td className={cn("px-3 text-right tabular-nums", p.margin != null && p.margin < 0 && "text-red-600")}>{vnd(p.margin)}</td>
-                      <td className="px-3 text-right tabular-nums">{p.stock ?? "—"}</td>
-                      <td className="px-3 text-xs">{p.active ? (p.available ? "Đang bán" : "Hết hàng nguồn") : "Tắt"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Panel>
+          <StoreMoney />
+          <StorePrices />
           <div className="grid gap-4 lg:grid-cols-2">
             <Panel>
               <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Đơn gần đây</h3>

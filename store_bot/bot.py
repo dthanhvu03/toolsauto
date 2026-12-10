@@ -21,7 +21,7 @@ import requests
 from cashback_bot import vietqr
 from store_bot import cashbot_invite, chat_ai, hours
 from store_bot import messages as msg
-from store_bot import pricing
+from store_bot import pricing, web_batch
 from store_bot.config import ConfigError, Settings, default_dotenv, load_settings
 from store_bot.db import ICT, Order, Product, StoreError, StoreRepository, Topup, User
 from store_bot.pricing import Markup
@@ -1054,6 +1054,8 @@ class StoreBot:
         elif data == "al":
             self._show(chat_id, message_id, msg.admin_ledger(self.repo.recent_ledger()),
                        keyboard([button("📊 Thống kê", "as"), button("⬅️ Tài chính", "agf")]))
+        elif parts[:2] == ["a", "wr"]:  # lô thao tác tiền từ dashboard web (store_bot/web_batch.py)
+            return web_batch.route(self, user.user_id, parts)
         else:
             return self._on_admin_item(chat_id, message_id, user, parts)
         return None
@@ -1717,6 +1719,10 @@ def run_background(bot: StoreBot, stop: threading.Event) -> None:
             bot.check_reopen()
         except Exception:
             logger.exception("[Store] báo khách shop mở lại lỗi")
+        try:
+            web_batch.deliver(bot)
+        except Exception:
+            logger.exception("[Store] gửi lô duyệt từ web lỗi")
         try:
             bot.stars.recover()
         except Exception:
