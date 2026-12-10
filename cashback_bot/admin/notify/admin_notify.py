@@ -645,6 +645,30 @@ class AdminNotifier:
             message_html=body,
         )
 
+    def notify_shopee_login(self, day: str, logged, expires, now) -> None:
+        """Nhắc đăng nhập lại Shopee cho cầu nối shopee-mcp (phiên hết hạn sau 7 ngày, chủ bot 10/12/2026)."""
+        if not self._active():
+            return
+        left = (expires.date() - now.date()).days
+        when = f"{expires:%H:%M} {expires:%d/%m}"
+        if left >= 1:
+            head = f"⏰ <b>Phiên Shopee của cầu nối hết hạn ngày mai</b> (khoảng {when})"
+        elif left == 0:
+            head = f"⚠️ <b>Phiên Shopee của cầu nối hết hạn hôm nay</b> (khoảng {when})"
+        else:
+            head = f"🔴 <b>Phiên Shopee của cầu nối đã hết hạn {-left} ngày</b> (từ {when})"
+        body = (
+            f"{head}\n\nĐăng nhập lần trước: {logged:%H:%M %d/%m}.\n"
+            "Hết phiên thì bot không rút gọn được link (vẫn tạo link dài, vẫn tính hoàn) và web thiếu giá Flash qua cầu nối.\n\n"
+            "Nhắn Claude «mở login shopee» để mở cửa sổ đăng nhập; đăng nhập xong Claude ghi lại ngày và bot nhắc lần sau."
+        )
+        self.repo.enqueue_admin_event(
+            event_key=f"shopee_login:{day}",
+            event_type="SHOPEE_LOGIN",
+            chat_id=int(self.chat_id),
+            message_html=body,
+        )
+
     def notify_delivery_digest(self, day: str, counts: dict[str, int]) -> None:
         """PLAN-087: tóm tắt mỗi sáng các tin gửi không thành công trong 24 giờ."""
         if not self._active():

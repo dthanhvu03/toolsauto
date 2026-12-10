@@ -6,6 +6,8 @@
   Telegram (hàng đợi tin admin do chính bot Telegram gửi, nên không dùng được lúc bot đó chết).
 - Mỗi sáng (từ 8 giờ VN) bot Telegram tóm tắt tin gửi không thành công trong 24 giờ, chỉ khi có.
 - PLAN-092: mỗi tối (từ 21 giờ VN) bot Telegram gửi admin 🌙 bản tin mục tiêu.
+- Chủ bot 10/12/2026: phiên Shopee của cầu nối shopee-mcp hết hạn sau 7 ngày. Ngày đăng nhập ghi trong
+  storage/db/config/shopee_login.json; từ 1 ngày trước hạn, mỗi sáng (từ 9 giờ VN) nhắc admin đăng nhập lại.
 """
 
 from __future__ import annotations
@@ -36,6 +38,10 @@ DIGEST_HOUR = 8
 BRIEF_KEY = "nightly_brief_day"
 BRIEF_MILESTONES_KEY = "nightly_brief_milestones"
 BRIEF_HOUR = 21
+SHOPEE_LOGIN_PATH = ROOT / "storage/db/config/shopee_login.json"
+SHOPEE_LOGIN_DAYS = 7
+SHOPEE_LOGIN_KEY = "shopee_login_remind_day"
+SHOPEE_LOGIN_HOUR = 9
 UNIT_DIR = Path("/etc/systemd/system")
 UNITS = {"telegram": "cashback-bot", "zalo": "cashback-zalo"}
 MODULES = {"telegram": "cashback_bot >> logs/cashback_bot.log", "zalo": "cashback_bot.zalo_bot >> logs/cashback_zalo.log"}
@@ -196,3 +202,34 @@ def check_nightly_brief(repo: TrackingRepository, admin_notifier, sync_interval_
         admin_notifier.notify_nightly_brief(day, admin_insights.brief_text(goals, today, top, fresh, local))
     except sqlite3.Error:
         logger.exception("[Cashback] bản tin tối thất bại")
+
+
+def shopee_login_at(path: Path = SHOPEE_LOGIN_PATH) -> datetime | None:
+    """Lúc chủ bot đăng nhập Shopee cho cầu nối gần nhất; chưa ghi / tệp hỏng thì None."""
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8")).get("logged_in_at")
+        moment = datetime.fromisoformat(str(raw))
+    except (OSError, ValueError, AttributeError, TypeError):
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=ICT)
+
+
+def check_shopee_login(repo: TrackingRepository, admin_notifier, now: datetime | None = None,
+                       path: Path = SHOPEE_LOGIN_PATH) -> None:
+    """Từ 1 ngày trước hạn 7 ngày: mỗi ngày một tin (từ SHOPEE_LOGIN_HOUR giờ VN) cho tới khi ghi ngày đăng nhập mới."""
+    logged = shopee_login_at(path)
+    if logged is None:
+        return
+    moment = now or datetime.now(timezone.utc)
+    local = moment.astimezone(ICT)
+    expires = (logged + timedelta(days=SHOPEE_LOGIN_DAYS)).astimezone(ICT)
+    if local.date() < expires.date() - timedelta(days=1) or local.hour < SHOPEE_LOGIN_HOUR:
+        return
+    day = local.strftime("%Y-%m-%d")
+    try:
+        if repo.get_state(SHOPEE_LOGIN_KEY) == day:
+            return
+        repo.set_state(SHOPEE_LOGIN_KEY, day)
+        admin_notifier.notify_shopee_login(day, logged.astimezone(ICT), expires, local)
+    except sqlite3.Error:
+        logger.exception("[Cashback] nhắc đăng nhập Shopee thất bại")

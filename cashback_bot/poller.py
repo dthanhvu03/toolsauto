@@ -670,6 +670,7 @@ def _loop(service: CashbackService, telegram: TelegramApi, repo: TrackingReposit
                 ("versions", lambda: ops_watch.check_versions(repo, admin_notifier)),
                 ("delivery_digest", lambda: ops_watch.check_delivery_digest(repo, admin_notifier)),
                 ("nightly_brief", lambda: ops_watch.check_nightly_brief(repo, admin_notifier, interval)),
+                ("shopee_login", lambda: ops_watch.check_shopee_login(repo, admin_notifier)),
                 ("growth_report", lambda: growth_report.tick(repo, admin_notifier)),
                 ("tiktok_sync", lambda: tiktok_sync.maybe_start(repo, service.riohub, admin_notifier)),
                 ("sale_reminders", lambda: engagement.tick(repo, admin_notifier, datetime.now(timezone.utc))),

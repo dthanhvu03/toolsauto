@@ -9,24 +9,12 @@
  */
 import path from 'node:path';
 import os from 'node:os';
-import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
-// Resolve cloakbrowser from the installed shopee-mcp package (Win32 node + WSL path).
-const require = createRequire(
-  pathToFileURL(
-    process.env.SHOPEE_MCP_PACKAGE_DIR ||
-      path.join(
-        process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'),
-        'npm',
-        'node_modules',
-        '@bintangtimurlangit',
-        'shopee-mcp',
-        'package.json',
-      ),
-  ).href,
-);
-const { launchPersistentContext } = require('cloakbrowser');
+// cloakbrowser chỉ có bản ESM: import thẳng tệp dist/index.js trong gói shopee-mcp.
+const { launchPersistentContext } = await import(pathToFileURL(path.join(
+  process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'),
+  'npm', 'node_modules', '@bintangtimurlangit', 'shopee-mcp', 'node_modules', 'cloakbrowser', 'dist', 'index.js')).href);
 
 const PROFILE =
   process.env.SHOPEE_PROFILE_DIR ||
