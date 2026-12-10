@@ -1,3 +1,9 @@
+## Session 2026-12-10 (37) — Sự cố pm2 12:10 VN đã khôi phục
+
+- 05:10:49 UTC: ai đó (không phải phiên này) dừng mọi app pm2 rồi tắt hẳn pm2. pm2 khởi động lại lúc 05:11, chỉ còn `Threads_Growth`, và `dump.pm2` bị ghi đè còn 1 app. Web_Dashboard, 9Router, shopee-mcp, Maintenance tắt khoảng 25 phút; hai lịch sao lưu lúc 3:00 cũng mất khỏi danh sách.
+- Chủ bot khôi phục: chép `dump.pm2.bak` (05:11, đủ 10 app) ra `dump.pm2.full-20261210`, xoá Threads_Growth, dùng bản chép làm `dump.pm2`, rồi `pm2 resurrect` và `pm2 save`. Kiểm tra lại: đủ 10 app, đúng trạng thái cũ (5 online, DB_Backup và Bot_DB_Backup chạy theo lịch, Studio/TTS tắt); cổng 8000 và 20128 có tiến trình nghe; shopee-bridge ready; dashboard đọc đúng chính sách thật (v1.2, chia 70%, dự phòng phí 0,98% thuế 10%).
+- Phiên nào cần làm với pm2 thì không dùng `pm2 kill` / `stop all`. Nếu lỡ dùng, phải `pm2 resurrect` từ bản dump đầy đủ trước khi `pm2 save`.
+
 ## Session 2026-12-10 (36) — Dashboard đợt 2 nhóm 3b: dự phòng thuế & phí, huỷ lịch hẹn (PLAN-211, a3551114)
 
 - Sau khi chủ bot restart: cashback-bot và cashback-zalo active, log không lỗi.
