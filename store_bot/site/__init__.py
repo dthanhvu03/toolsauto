@@ -12,6 +12,7 @@ from pathlib import Path
 
 from cashback_bot import start_links
 from cashback_bot.pricing import PolicyResolution
+from cashback_bot.deals import SEASONAL
 from cashback_bot.wallet import DEFAULT_MIN_WITHDRAW
 from store_bot.config import Settings, telegram_url
 from store_bot.site.cashback import cash_vnd
@@ -88,7 +89,8 @@ def _canonical(settings: Settings) -> str:
 UI = "ui/"
 # Biểu tượng danh mục (Lucide); nhãn danh mục lấy từ bot, bỏ emoji đầu nhãn.
 CAT_ICONS = {"nu": "shopping-bag", "nam": "shirt", "dep": "sparkles", "be": "baby", "nha": "sofa", "dien": "smartphone",
-             "thethao": "dumbbell", "anvat": "shopping-basket", "thucung": "paw-print", "dochoi": "toy-brick"}
+             "thethao": "dumbbell", "anvat": "shopping-basket", "thucung": "paw-print", "dochoi": "toy-brick",
+             "tet": "gift"}
 
 
 def _icon(name: str, cls: str = "") -> str:
@@ -326,8 +328,10 @@ def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False, vouch
 def _chip_row(cats: list[str], cat: str, base: str) -> str:
     """Danh mục kèm biểu tượng và số món; `base` là trang của chip «Tất cả»."""
     counts = {key: cats.count(key) for key in CATEGORIES}
+    # Danh mục theo mùa (Sắm Tết): có món thì đứng đầu, chưa có món (ngoài mùa) thì ẩn.
+    keys = [k for k in CATEGORIES if k in SEASONAL and counts[k]] + [k for k in CATEGORIES if k not in SEASONAL]
     items = [("", "layout-grid", "Tất cả", len(cats))] + [
-        (key, _cat_icon(key), _cat_label(key), counts[key]) for key in CATEGORIES]
+        (key, _cat_icon(key), _cat_label(key), counts[key]) for key in keys]
     return "".join(
         f'<a class="chip{" empty" if not count else ""}" href="{base + "?cat=" + key if key else base}" data-cat="{key}" '
         f'aria-current="{str(key == cat).lower()}">{_icon(icon)}{escape(label)}<small>{count}</small></a>'
@@ -432,6 +436,28 @@ def _flash_strip(settings: Settings, flash: FlashFeed | None, now: datetime,
     return (f'<section class="strip flashy" aria-labelledby="flash-title"><div class="shead"><h2 id="flash-title">'
             f'{_icon("zap")}{title}</h2><span class="when">{_icon("timer")}{when}</span>'
             f'<a class="all" href="/flash-sale">{len(slot.items)} món{_icon("arrow-right")}</a></div>'
+            f'<div class="rail">{"".join(cards)}</div></section>')
+
+
+def _pricey_strip(settings: Settings, feed: DealFeed) -> str:
+    """«Đang đội giá, khoan mua» (ý 6): món bán chạy mà giá hôm nay cao hơn thường ngày. Lấy link qua bot thì bot theo
+    dõi giá món đó (`cashback_bot.price_watch`: giảm từ 15% trong 30 ngày thì có thể nhắn khách)."""
+    if not feed.pricey:
+        return ""
+    cashbot = telegram_url(settings.cashbot_username)
+    cards = []
+    for item in feed.pricey[:STRIP]:
+        name = escape(item.name)
+        badge = f'<span class="tag up">{_icon("trending-up")}+{item.up_percent}%</span>'
+        price = (f'<span class="mprice"><strong>{_vnd(item.price)}</strong>'
+                 f'<em>thường ngày {_vnd(item.usual)}</em></span>')
+        bot = start_links.deal(cashbot, item.shop_id, item.item_id)
+        cards.append(_mini(bot or item.product_url, item.product_url, item.image, name, price, badge,
+                           "Báo khi giảm giá" if bot else "Xem món", bool(bot)))
+    note = ("Món bán chạy nhưng giá hôm nay cao hơn giá thường ngày (giá giữa của 30 ngày). Lấy link qua bot: "
+            "giá giảm từ 15% trong 30 ngày thì bot có thể nhắn bạn.")
+    return (f'<section class="strip pricey" aria-labelledby="up-title"><div class="shead"><h2 id="up-title">'
+            f'{_icon("trending-up")}Đang đội giá, khoan mua</h2><p class="sub">{escape(note)}</p></div>'
             f'<div class="rail">{"".join(cards)}</div></section>')
 
 
@@ -616,6 +642,7 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
         TET_STRIP=_tet_strip(tet),
         TET_CALENDAR=_tet_calendar(tet, cashbot),
         TIKTOK_STRIP=_tiktok_strip(settings, tiktok, policy),
+        PRICEY_STRIP=_pricey_strip(settings, feed),
         COUNT=str(count),
         UPDATED=escape(updated),
         CHIPS=_chip_row([d.cat for d in ordered], chosen, "/"),

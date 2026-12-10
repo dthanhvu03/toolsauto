@@ -94,8 +94,19 @@ CATEGORIES = {
                                "pate cho mèo", "sữa tắm cho chó", "vòng cổ thú cưng", "nhà cho mèo")),
     "dochoi": ("🧸 Đồ chơi", ("đồ chơi lắp ráp", "gấu bông", "mô hình", "đồ chơi giáo dục", "xe đồ chơi",
                              "búp bê", "đồ chơi xếp hình", "slime", "xe điều khiển từ xa", "bộ đồ chơi nấu ăn")),
+    # Theo mùa (chủ bot 10/12/2026 duyệt ý 5): chỉ quét trong mùa Tết (`SEASONAL`), dọn nhà đón Tết gộp ở đây để không
+    # thêm lượt cho «Nhà cửa». Mỗi lượt +5 từ khoá Market Search, ≤150 món lịch sử giá, ≤10 lượt product-data.
+    "tet": ("🧧 Sắm Tết", ("hộp quà tết", "bánh kẹo tết", "giỏ quà tết", "đồ trang trí tết", "hạt dưa",
+                         "mứt tết", "áo dài tết", "bao lì xì", "nước lau sàn", "bình xịt tẩy rửa")),
 }
 POOL_KEY = "deals_pool"
+# Danh mục theo mùa: ngoài mùa thì không quét (khách đã chọn thì chỉ không có món mới).
+SEASONAL = {"tet": sale_calendar.tet_season}
+# Món bán chạy đang đắt hơn thường ngày (ý 6, chủ bot 10/12/2026): lấy từ chính dữ liệu lượt quét, không gọi thêm API.
+PRICEY_KEY = "deals_pricey"
+PRICEY_MIN_UP = 0.10  # giá hôm nay cao hơn trung vị 30 ngày từ 10%
+PRICEY_MAX_UP = 2.0  # cao hơn 200%: thường do đổi phân loại / giá ảo trong dữ liệu, bỏ
+PRICEY_KEEP = 30  # giữ tối đa bấy nhiêu món, ưu tiên bán chạy
 REMOVED_KEY = "deals_removed"
 SCAN_KEY = "deals_scan"
 SCAN_HOURS = range(7, 22)  # 7:00 … 21:00 giờ VN, mỗi giờ một lượt
@@ -488,18 +499,57 @@ def shopee_image(raw: object) -> str:
     return url if ok and '"' not in url else ""
 
 
+def active_categories(now: datetime) -> list[str]:
+    """Danh mục quét lượt này: bỏ danh mục theo mùa khi ngoài mùa."""
+    today = now.astimezone(ICT).date()
+    return [key for key in CATEGORIES if key not in SEASONAL or SEASONAL[key](today)]
+
+
+def pricey(products: list[dict], stats: dict, cat: str) -> list[dict]:
+    """Món bán chạy, đánh giá tốt, còn hàng nhưng giá hôm nay cao hơn thường ngày từ PRICEY_MIN_UP («khoan mua»)."""
+    found = []
+    for product in products:
+        try:
+            item_id, shop_id = int(product.get("itemId")), int(product.get("shopId"))
+            rating, sold = float(product.get("rating") or 0), int(product.get("sold30d") or 0)
+        except (TypeError, ValueError):
+            continue
+        stat = stats.get(item_id)
+        if stat is None or rating < MIN_RATING or sold < MIN_SOLD or stat.in_stock is False or stat.usual <= 0:
+            continue
+        up = (stat.price - stat.usual) / stat.usual
+        if PRICEY_MIN_UP <= up <= PRICEY_MAX_UP:
+            found.append({"item_id": item_id, "shop_id": shop_id, "name": str(product.get("productName") or "")[:200],
+                          "price": stat.price, "usual": stat.usual, "lowest": stat.lowest, "rating": rating,
+                          "sold_30d": sold, "cat": cat, "image": shopee_image(product.get("imageUrl"))})
+    return found
+
+
+def merge_pricey(current: dict[str, dict], found: list[dict], scanned: set[int], now: datetime) -> dict[str, dict]:
+    """Món vừa quét lại mà hết đắt thì bỏ ngay; món của nửa từ khoá kia giữ trong FRESH; tối đa PRICEY_KEEP món."""
+    keep = _stamp(now - FRESH)
+    merged = {key: row for key, row in current.items()
+              if row.get("seen", "") >= keep and int(row.get("item_id") or 0) not in scanned}
+    for row in found:
+        merged[str(row["item_id"])] = {**row, "seen": _stamp(now)}
+    best = sorted(merged.items(), key=lambda kv: -int(kv[1].get("sold_30d") or 0))[:PRICEY_KEEP]
+    return dict(best)
+
+
 def keywords_for(now: datetime) -> slice:
     """Giờ chẵn 5 từ khoá đầu, giờ lẻ phần còn lại: hai lượt liền nhau ra món khác nhau."""
     return slice(0, 5) if now.astimezone(ICT).hour % 2 == 0 else slice(5, None)
 
 
 def build(repo: TrackingRepository, service, market: MarketSearchClient, history: PriceHistoryClient,
-          now: datetime, pause: Callable[[float], None] = clock.sleep) -> dict[str, list[dict]]:
-    """Deal của mọi danh mục trong một lượt quét. Số hoàn tính như thẻ link, theo chính sách lúc quét."""
+          now: datetime, pause: Callable[[float], None] = clock.sleep,
+          dear: tuple[list[dict], set[int]] | None = None) -> dict[str, list[dict]]:
+    """Deal của mọi danh mục trong một lượt quét. Số hoàn tính như thẻ link, theo chính sách lúc quét.
+    `dear`: (món đang đắt hơn thường ngày, mọi món đã có lịch sử giá) gom thêm từ cùng dữ liệu, cho PRICEY_KEY."""
     # Tin deal gửi chung nhiều khách: tính theo mức Đồng (thấp nhất) để không báo cao hơn link khách sẽ nhận (PLAN-154).
     resolution = service._resolve_for(None, now)
     result: dict[str, list[dict]] = {}
-    for key in CATEGORIES:
+    for key in active_categories(now):
         products: dict[int, dict] = {}
         for keyword in CATEGORIES[key][1][keywords_for(now)]:
             for product in market.top(keyword):
@@ -509,6 +559,9 @@ def build(repo: TrackingRepository, service, market: MarketSearchClient, history
                     continue
         stats = history.stats(sorted(products), days=30)
         pause(len(products) * 60 / HISTORY_ITEMS_PER_MIN)
+        if dear is not None:
+            dear[0].extend(pricey(list(products.values()), stats, key))
+            dear[1].update(stats)
         deals: list[dict] = []
         for deal in pick(list(products.values()), stats):
             try:
@@ -778,8 +831,9 @@ def scan(repo: TrackingRepository, service, market: MarketSearchClient, history:
          pause: Callable[[float], None] = clock.sleep, live: ChoCodePrices | None = None) -> dict:
     """Một lượt quét: soạn, gộp kho, gửi. Trả bản ghi lượt (cũng lưu ở SCAN_KEY)."""
     hour = _hour_key(now)
+    dear: tuple[list[dict], set[int]] = ([], set())
     try:
-        found = build(repo, service, market, history, now, pause)
+        found = build(repo, service, market, history, now, pause, dear)
     except PriceWatchError as exc:
         logger.warning("[Cashback] deal hời: AddLiveTag lỗi %s", exc)
         result = {"hour": hour, "status": "error", "error": str(exc), "at": _stamp(now)}
@@ -793,6 +847,7 @@ def scan(repo: TrackingRepository, service, market: MarketSearchClient, history:
     new = len(merged.keys() - before.keys())
     prefill_links(merged, _stamp(now))
     _save(repo, POOL_KEY, merged)
+    _save(repo, PRICEY_KEY, merge_pricey(_load(repo, PRICEY_KEY, {}), dear[0], dear[1], now))
     sent = send_round(repo, now)
     result = {"hour": hour, "status": "done", "at": _stamp(now), "found": sum(len(v) for v in found.values()),
               "new": new, "sent": sent, "checked": checked}

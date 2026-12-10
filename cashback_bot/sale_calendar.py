@@ -17,6 +17,10 @@ from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 ICT = ZoneInfo("Asia/Ho_Chi_Minh")
+# Mùng 1 Tết (âm lịch, tra bảng; hết bảng thì coi như ngoài mùa Tết: thêm năm mới vào đây). Web chondogiadung (dải đếm
+# ngược, lịch sale) và danh mục deal «Sắm Tết» cùng đọc bảng này.
+TET = {2027: date(2027, 2, 6), 2028: date(2028, 1, 26), 2029: date(2029, 2, 13)}
+TET_SEASON_DAYS = 75
 PEAK = {(11, 11), (12, 12)}
 SUPER = {(9, 9), (10, 10)}
 MIN_GAP_DAYS = 5
@@ -120,3 +124,14 @@ def find(slot_id: str) -> Slot | None:
             if slot.stage == stage:
                 return slot
     return None
+
+
+def next_tet(today: date) -> date | None:
+    """Mùng 1 Tết sắp tới (sau hôm nay); hết bảng TET thì None."""
+    return next((day for _, day in sorted(TET.items()) if day > today), None)
+
+
+def tet_season(today: date) -> bool:
+    """Trong TET_SEASON_DAYS ngày trước Tết, tới hết ngày 30 Tết."""
+    tet = next_tet(today)
+    return tet is not None and (tet - today).days <= TET_SEASON_DAYS

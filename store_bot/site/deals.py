@@ -71,9 +71,35 @@ class SiteDeal:
 
 
 @dataclass(frozen=True)
+class PriceyItem:
+    """Món bán chạy đang đắt hơn thường ngày (`bot_state.deals_pricey`, ý 6 ngày 10/12/2026): web khuyên khoan mua."""
+    item_id: int
+    shop_id: int
+    name: str
+    cat: str
+    price: int
+    usual: int
+    sold_30d: int
+    image: str = ""
+
+    @property
+    def up_percent(self) -> int:
+        return round((self.price - self.usual) * 100 / self.usual) if self.usual > 0 else 0
+
+    @property
+    def thumb(self) -> str:
+        return self.image + "_tn" if re.search(r"/file/[\w-]+$", self.image) else self.image
+
+    @property
+    def product_url(self) -> str:
+        return f"https://shopee.vn/product/{self.shop_id}/{self.item_id}"
+
+
+@dataclass(frozen=True)
 class DealFeed:
     deals: tuple[SiteDeal, ...]
     updated: datetime | None
+    pricey: tuple[PriceyItem, ...] = ()
 
 
 EMPTY = DealFeed((), None)
@@ -116,6 +142,16 @@ def _deal(raw: dict) -> SiteDeal | None:
     return replace(deal, buy_url=_buy_url(raw.get("url"), deal.product_url))
 
 
+def _pricey(raw: dict) -> PriceyItem | None:
+    try:
+        item = PriceyItem(int(raw["item_id"]), int(raw["shop_id"]), clean_name(str(raw.get("name") or "")),
+                          str(raw.get("cat") or ""), int(raw["price"]), int(raw["usual"]), int(raw.get("sold_30d") or 0),
+                          shopee_image(raw.get("image")))
+    except (KeyError, TypeError, ValueError):
+        return None
+    return item if item.name and item.cat in CATEGORIES and item.price > item.usual > 0 else None
+
+
 def _state(conn: sqlite3.Connection, key: str, default):
     row = conn.execute("SELECT value FROM bot_state WHERE key = ?", (key,)).fetchone()
     try:
@@ -136,6 +172,7 @@ def read_feed(db_path: str, now: datetime) -> DealFeed:
         pool = _state(conn, cashbot_deals.POOL_KEY, {})
         removed = {int(i) for i in _state(conn, cashbot_deals.REMOVED_KEY, []) if str(i).isdigit()}
         row = conn.execute("SELECT value FROM bot_state WHERE key = ?", (upsell.SAVING_RANK_KEY,)).fetchone()
+        dear = _state(conn, cashbot_deals.PRICEY_KEY, {})
     except sqlite3.Error as exc:
         logger.warning("[Site] không đọc được kho deal: %s", exc)
         return EMPTY
@@ -143,7 +180,11 @@ def read_feed(db_path: str, now: datetime) -> DealFeed:
         conn.close()
     rows = cashbot_deals.visible(pool, removed, now, FRESH, by_saving=not row or row[0] != "0")
     deals = [d for d in map(_deal, rows) if d]
-    return DealFeed(tuple(deals), max((d.checked or d.seen for d in deals), default=None))
+    # Món đắt: thấy trong FRESH như deal (bot chỉ quét 7:00–21:00), admin chưa bỏ, bán chạy trước.
+    since = (now - FRESH).strftime("%Y-%m-%dT%H:%M:%SZ")
+    fresh = [r for r in dear.values() if isinstance(r, dict) and str(r.get("seen") or "") >= since]
+    pricey = sorted((p for p in map(_pricey, fresh) if p and p.item_id not in removed), key=lambda p: -p.sold_30d)
+    return DealFeed(tuple(deals), max((d.checked or d.seen for d in deals), default=None), tuple(pricey))
 
 
 class DealSource:

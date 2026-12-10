@@ -1,6 +1,6 @@
 """Mùa Tết trên trang chủ (chủ bot 10/12/2026: «làm 1 và 2»): dải đếm ngược tới Tết và lịch săn sale tới Tết.
 
-- Ngày mùng 1 Tết tra bảng TET (âm lịch không tính bằng hàm đơn giản). Hết bảng thì không hiện gì: thêm năm mới vào bảng.
+- Ngày mùng 1 Tết tra bảng `cashback_bot.sale_calendar.TET` (chung với danh mục deal «Sắm Tết»). Hết bảng thì không hiện gì.
 - Hiện từ SHOW_DAYS ngày trước Tết đến hết ngày 30 Tết; mùng 1 thì ẩn.
 - «Nên đặt trước» = Tết trừ SHIP_DAYS ngày: sát Tết các đơn vị giao hàng nghỉ dần, đơn đặt muộn dễ về sau Tết.
 - Các dịp sale lấy từ `cashback_bot.sale_calendar` (cùng lịch Cashbot dùng để nhắc khách), web không tự đặt lịch riêng.
@@ -14,8 +14,8 @@ from datetime import date, timedelta
 
 from cashback_bot import sale_calendar
 
-TET = {2027: date(2027, 2, 6), 2028: date(2028, 1, 26), 2029: date(2029, 2, 13)}
-SHOW_DAYS = 75
+TET = sale_calendar.TET
+SHOW_DAYS = sale_calendar.TET_SEASON_DAYS
 SHIP_DAYS = 12
 STEMS = ("Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý")
 BRANCHES = ("Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi")
@@ -66,8 +66,8 @@ def _note(event: sale_calendar.SaleEvent) -> str:
 
 def plan(today: date) -> TetPlan | None:
     """Lịch tới Tết gần nhất; ngoài mùa (xa hơn SHOW_DAYS ngày, đã tới Tết, hết bảng) thì None."""
-    tet = next((day for _, day in sorted(TET.items()) if day > today), None)
-    if tet is None or (tet - today).days > SHOW_DAYS:
+    tet = sale_calendar.next_tet(today)
+    if not sale_calendar.tet_season(today):
         return None
     order_by = tet - timedelta(days=SHIP_DAYS)
     sales = tuple(SaleDay(e.day, e.label, _note(e), e.tier, e.day > order_by)
