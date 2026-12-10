@@ -113,8 +113,9 @@ PAGES = (("/", "home", "house", "Trang chủ"), ("/flash-sale", "flash", "zap", 
          ("/tiktok", "tiktok", "clapperboard", "TikTok"), ("/#nhan-hoan", "how", "wallet", "Nhận hoàn"))
 
 
-def _shell(settings: Settings, active: str) -> dict[str, str]:
-    """Phần khung dùng chung: biểu tượng, thanh trên, thanh tab dưới (điện thoại), chân trang, chọn kênh bot."""
+def _shell(settings: Settings, active: str, now: datetime | None = None) -> dict[str, str]:
+    """Phần khung dùng chung: biểu tượng, thanh trên, thanh tab dưới (điện thoại), chân trang, chọn kênh bot.
+    `SEASON`: lớp của <body>, «tet-season» trong mùa Tết (store_bot/site/tet.py) để CSS thêm hoa mai."""
     cashbot = telegram_url(settings.cashbot_username)
     current = lambda key: ' aria-current="page"' if key == active else ""
     nav = "".join(f'<a href="{path}"{current(key)}>{_icon(icon)}{label}</a>' for path, key, icon, label in PAGES)
@@ -135,7 +136,8 @@ def _shell(settings: Settings, active: str) -> dict[str, str]:
     links = {**start_links.templates(cashbot), "zalo": settings.cashbot_zalo_url}
     return {"ICONS": _icons(), "HEADER": header, "TABBAR": f'<nav class="tabbar" aria-label="Chuyển trang">{tabs}</nav>',
             "FOOTER": footer, "CHANNEL": _channel(settings), "BOT_LINKS": _json(links),
-            "BASE_CSS": _read("app.css"), "BASE_JS": _read("app.js")}
+            "BASE_CSS": _read("app.css"), "BASE_JS": _read("app.js"),
+            "SEASON": "tet-season" if tet_plan((now or datetime.now(ICT)).astimezone(ICT).date()) else ""}
 
 
 def _channel(settings: Settings) -> str:
@@ -333,6 +335,18 @@ def _chip_row(cats: list[str], cat: str, base: str) -> str:
     )
 
 
+BUDGETS = (100, 200, 500)  # nghìn đồng: lọc «Dưới …» trên trang chủ (JS, ?gia=)
+
+
+def _budget_row(season: bool) -> str:
+    """Lọc theo ngân sách; mùa Tết gọi là «Quà Tết» vì khách mua quà biếu thường tìm theo số tiền."""
+    label = f'{_icon("gift")}Quà Tết' if season else f'{_icon("wallet")}Ngân sách'
+    buttons = [f'<button class="filter" type="button" data-max="0" aria-pressed="true">Mọi giá</button>'] + [
+        f'<button class="filter" type="button" data-max="{k * 1000}" aria-pressed="false">Dưới {k}k</button>'
+        for k in BUDGETS]
+    return f'<div class="budget" role="group" aria-label="Lọc theo giá"><span>{label}</span>{"".join(buttons)}</div>'
+
+
 def _structured(feed: DealFeed, canonical: str) -> str:
     """JSON-LD ItemList cho Google (20 món đầu). `<` được mã hoá để không thoát khỏi thẻ script."""
     items = []
@@ -496,6 +510,8 @@ def _tet_calendar(tet: TetPlan | None, cashbot: str) -> str:
                 f'<span>{_until(tet.days_left)}</span></li>')
     head = ("Sát Tết các đơn vị giao hàng nghỉ dần: hàng đặt bây giờ có thể về sau Tết." if tet.ship_late else
             f"Sale mở lúc 0:00. Nên đặt trước {_dm(tet.order_by)}: sát Tết các đơn vị giao hàng nghỉ dần.")
+    gifts = "".join(f'<a href="/?gia={k}#deals-title">Dưới {k}k</a>' for k in BUDGETS)
+    gifts = f'<p class="tet-gifts">{_icon("gift")}<span>Tìm quà Tết theo ngân sách:</span>{gifts}</p>'
     bot = escape(start_links.web(cashbot))
     act = (f'<div class="tet-act"><p>{_icon("bell-ring")}<span>Đã dùng Cashbot thì tối hôm trước mỗi đợt sale bot nhắn bạn, '
            'kèm cách mua để đơn có hoàn tiền. Tắt nhắc bằng lệnh /thongbao trong bot.</span></p>'
@@ -503,7 +519,7 @@ def _tet_calendar(tet: TetPlan | None, cashbot: str) -> str:
            if bot else "")
     return (f'<section class="section tet" id="lich-sale" aria-labelledby="tet-title"><div class="shead">'
             f'<h2 id="tet-title">{_icon("calendar-days")}Lịch săn sale tới Tết</h2><p class="sub">{escape(head)}</p></div>'
-            f'<ol class="tet-days">{"".join(days)}</ol>{act}</section>')
+            f'<ol class="tet-days">{"".join(days)}</ol>{gifts}{act}</section>')
 
 
 def _example(feed: DealFeed, min_withdraw: int) -> str:
@@ -586,7 +602,7 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
     tet = tet_plan((now or datetime.now(ICT)).astimezone(ICT).date())
     return _page(
         UI + "home.html",
-        **_shell(settings, "home"),
+        **_shell(settings, "home", now),
         SITE_NAME=escape(settings.site_name),
         DESCRIPTION=escape(description),
         CANONICAL=escape(canonical),
@@ -603,6 +619,8 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
         COUNT=str(count),
         UPDATED=escape(updated),
         CHIPS=_chip_row([d.cat for d in ordered], chosen, "/"),
+        BUDGET=_budget_row(tet is not None),
+        EYEBROW="Sắm Tết có hoàn tiền · Shopee · TikTok Shop" if tet else "Hoàn tiền Shopee · TikTok Shop",
         CARDS=cards,
         NOTHING_HIDDEN="" if visible == 0 else " hidden",
     )

@@ -22,7 +22,7 @@ __OG_IMAGE__
 __BASE_CSS__
 </style>
 </head>
-<body>
+<body class="__SEASON__">
 <a class="skip" href="#deals">Chuyển đến danh sách deal</a>
 __ICONS__
 __HEADER__
@@ -30,7 +30,7 @@ __HEADER__
 __TET_STRIP__
 <section class="hero v2" aria-labelledby="title">
 <div class="hero-copy">
-<div class="eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-badge-check"/></svg>Hoàn tiền Shopee · TikTok Shop</div>
+<div class="eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-badge-check"/></svg>__EYEBROW__</div>
 <h1 id="title">Mua sắm như thường, <em>nhận lại tiền</em> sau mỗi đơn</h1>
 <p>Dán link món bạn định mua. Bot báo số tiền hoàn và gửi link mua riêng cho bạn; đặt hàng qua link đó là đơn được ghi nhận.</p>
 __PROOF__
@@ -61,6 +61,7 @@ __FLASH_STRIP__
 <div class="shead"><h2 id="deals-title"><svg class="ic" aria-hidden="true"><use href="#i-trending-down"/></svg>Giảm thật hôm nay</h2><p class="sub"><b>__COUNT__</b> món rẻ hơn thường ngày từ 10% · __UPDATED__</p></div>
 <div class="tools">
 <nav class="chips" aria-label="Danh mục">__CHIPS__</nav>
+__BUDGET__
 <div class="row"><label class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Tìm: tai nghe, kem chống nắng…" aria-label="Tìm theo tên món" autocomplete="off" enterkeyhint="search"></label><select id="sort" aria-label="Sắp xếp"><option value="cash">Hoàn nhiều nhất</option><option value="drop">Giảm nhiều nhất</option><option value="price">Giá thấp nhất</option><option value="sold">Bán chạy nhất</option></select></div>
 </div>
 <div id="deals" class="grid" aria-live="polite">__CARDS__</div>
@@ -148,18 +149,23 @@ else pb.hidden=true;
 // Lưới deal: lọc danh mục, tìm, sắp xếp, chia sẻ.
 const grid=document.getElementById('deals'),cards=[...grid.querySelectorAll('.card')],chips=[...document.querySelectorAll('.chip')];
 const q=document.getElementById('q'),sort=document.getElementById('sort'),nothing=document.getElementById('nothing');
-let cat=new URLSearchParams(location.search).get('cat')||'';
+const params=new URLSearchParams(location.search);let cat=params.get('cat')||'';
+// Lọc theo ngân sách (mùa Tết: «Quà Tết»): ?gia=100|200|500 (nghìn đồng), chia sẻ link được.
+const budgets=[...document.querySelectorAll('.budget .filter')];let max=(+params.get('gia')||0)*1000;
+if(!budgets.some(b=>+b.dataset.max===max))max=0;
+function syncUrl(){const u=new URLSearchParams();if(cat)u.set('cat',cat);if(max)u.set('gia',max/1000);const qs=u.toString();history.replaceState(null,'',(qs?'?'+qs:location.pathname)+location.hash)}
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
 for(const c of cards)c.dataset.key=norm(c.dataset.name);
 // Lưới gọn (PLAN-208): hiện LIMIT món đầu theo thứ tự đang xếp, nút «Xem thêm» mở hết; đang tìm thì hiện đủ.
 const LIMIT=12,moreBtn=document.getElementById('more');let more=false;
 function apply(){const words=norm(q.value).split(/\s+/).filter(Boolean);let shown=0,extra=0;
-  for(const c of grid.querySelectorAll('.card')){const ok=(!cat||c.dataset.cat===cat)&&words.every(w=>c.dataset.key.includes(w));
+  for(const c of grid.querySelectorAll('.card')){const ok=(!cat||c.dataset.cat===cat)&&(!max||+c.dataset.price<max)&&words.every(w=>c.dataset.key.includes(w));
     const beyond=ok&&!words.length&&shown+extra>=LIMIT,over=beyond&&!more;c.hidden=!ok||over;shown+=ok&&!over;extra+=beyond}
   // Mở hết rồi thì nút thành «Thu gọn» để quay lại LIMIT món.
   if(moreBtn){moreBtn.hidden=!extra;moreBtn.classList.toggle('up',more);
     moreBtn.querySelector('span').textContent=more?'Thu gọn':'Xem thêm '+extra+' món'}
-  nothing.hidden=shown>0;for(const ch of chips)ch.setAttribute('aria-current',String(ch.dataset.cat===cat))}
+  nothing.hidden=shown>0;for(const ch of chips)ch.setAttribute('aria-current',String(ch.dataset.cat===cat));
+  for(const b of budgets)b.setAttribute('aria-pressed',String(+b.dataset.max===max))}
 function order(){const k=sort.value,v=c=>k==='price'?+c.dataset.price:k==='cash'?-c.dataset.cash:k==='sold'?-c.dataset.sold:-c.dataset.drop;
   cards.slice().sort((a,b)=>v(a)-v(b)||a.dataset.price-b.dataset.price).forEach(c=>grid.appendChild(c));apply()}
 moreBtn&&moreBtn.addEventListener('click',()=>{more=!more;apply();if(!more)moreBtn.scrollIntoView({block:'center'})});
@@ -168,8 +174,9 @@ const vg=document.querySelector('.vouch-go');vg&&vg.addEventListener('click',e=>
   hint.classList.remove('bad');hint.classList.add('vhint');
   hint.textContent='Cùng ô này: dán link món là bot gửi cả tiền hoàn lẫn nút mua kèm mã Facebook 24% / Instagram 22%.';
   document.getElementById('check').scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>input.focus({preventScroll:true}),450)});
-for(const ch of chips)ch.addEventListener('click',e=>{e.preventDefault();cat=ch.dataset.cat;history.replaceState(null,'',cat?'?cat='+cat:location.pathname);apply();if(grid.getBoundingClientRect().top<0)grid.scrollIntoView({block:'start',behavior:'smooth'});window.showTools&&showTools()});
+for(const ch of chips)ch.addEventListener('click',e=>{e.preventDefault();cat=ch.dataset.cat;syncUrl();apply();if(grid.getBoundingClientRect().top<0)grid.scrollIntoView({block:'start',behavior:'smooth'});window.showTools&&showTools()});
 q.addEventListener('input',apply);sort.addEventListener('change',order);
+for(const b of budgets)b.addEventListener('click',()=>{max=+b.dataset.max;more=false;syncUrl();apply();window.showTools&&showTools()});
 grid.addEventListener('click',e=>{const v=e.target.closest('.vc-copy');if(!v)return;
   copyText(v.dataset.code).then(ok=>say(ok?'Đã chép mã '+v.dataset.code+'. Mua bằng link bot, lúc thanh toán dán ở mục Voucher của Shop. Có mã shop chỉ áp cho một số món hoặc tài khoản: Shopee báo không dùng được thì bỏ qua':'Mã: '+v.dataset.code,6500))});
 grid.addEventListener('click',async e=>{const b=e.target.closest('.share');if(!b)return;
@@ -177,7 +184,7 @@ grid.addEventListener('click',async e=>{const b=e.target.closest('.share');if(!b
   const text=c.dataset.name+' chỉ '+c.querySelector('.prices strong').textContent+' (rẻ hơn thường ngày '+c.dataset.drop+'%)';
   if(navigator.share){try{await navigator.share({title:'Deal rẻ thật',text,url})}catch(err){}return}
   copyText(text+' '+url).then(ok=>say(ok?'Đã chép link, dán vào Zalo hoặc Messenger để gửi bạn bè':url))});
-function focus(){const m=location.hash.match(/^#d(\d+)$/);if(!m)return;const c=document.getElementById('d'+m[1]);if(!c)return;cat='';q.value='';more=true;apply();cards.forEach(x=>x.classList.remove('focus'));c.classList.add('focus');c.scrollIntoView({block:'center'})}
+function focus(){const m=location.hash.match(/^#d(\d+)$/);if(!m)return;const c=document.getElementById('d'+m[1]);if(!c)return;cat='';max=0;q.value='';more=true;apply();cards.forEach(x=>x.classList.remove('focus'));c.classList.add('focus');c.scrollIntoView({block:'center'})}
 addEventListener('hashchange',focus);
 apply();focus();
 })();

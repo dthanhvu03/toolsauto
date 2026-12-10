@@ -54,3 +54,14 @@ def test_home_out_of_season_and_without_bot():
     assert 'class="tet-strip"' not in off and 'id="lich-sale"' not in off
     no_bot = deals_html(_settings(""), EMPTY, now=datetime(2026, 12, 10, 3, 0, tzinfo=timezone.utc))
     assert 'id="lich-sale"' in no_bot and "Nhận nhắc qua Cashbot" not in no_bot
+
+
+def test_budget_filter_and_season_theme():
+    page = deals_html(_settings(), EMPTY, now=datetime(2026, 12, 10, 3, 0, tzinfo=timezone.utc))
+    assert '<body class="tet-season">' in page and "Sắm Tết có hoàn tiền" in page
+    assert 'class="budget"' in page and "</svg>Quà Tết</span>" in page
+    assert 'data-max="100000" aria-pressed="false">Dưới 100k' in page and 'data-max="500000"' in page
+    assert '<a href="/?gia=200#deals-title">Dưới 200k</a>' in page
+    off = deals_html(_settings(), EMPTY, now=datetime(2026, 10, 1, 3, 0, tzinfo=timezone.utc))
+    assert '<body class="">' in off and "</svg>Ngân sách</span>" in off and "Sắm Tết" not in off
+    assert "__" not in off.split("<style>")[0] and "__SEASON__" not in off and "__EYEBROW__" not in off
