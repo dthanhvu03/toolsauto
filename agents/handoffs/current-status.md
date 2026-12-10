@@ -1,3 +1,11 @@
+## Session 2026-12-10 (34) — Dashboard đợt 2 nhóm 2: rút tiền theo lô, một nút Telegram (PLAN-211, bebfdcf8)
+
+- Tab «Rút tiền»: yêu cầu đang mở với từng điều kiện của bot; VietQR vẽ trên máy, số tài khoản đầy đủ chỉ khi yêu cầu còn mở và khoá tài chính đã mở; nhập mã GD, tick xác nhận tên người nhận, chọn nhiều, gửi một lô. Từ chối nhiều yêu cầu với một lý do.
+- Cashbot gửi một tin admin (chat riêng) «✅ Duyệt cả lô / ✖️ Huỷ». Bấm Duyệt thì `WebBatchAdmin` chạy từng món bằng `WalletAdmin`, giữ nguyên khoá và tin báo khách. Web tự làm mới mỗi 3 giây để hiện kết quả.
+- Test: 9 pass (`test_web_batch.py`, `test_bots_finance_api.py`). 5 lỗi có sẵn ở các bộ ví và rút tiền, đã kiểm chứng không do thay đổi này.
+- **Chờ chủ bot**: `systemctl restart cashback-bot cashback-zalo` (nút `c:wr:`) và `pm2 restart Web_Dashboard`.
+- Next (PLAN-211 §5): nhóm 3, % hoàn, hạng và dự phòng thuế/phí qua bản nháp với một tin Telegram.
+
 ## Session 2026-12-10 (33) — Dashboard đợt 2 nhóm 1: duyệt hoa hồng theo lô (PLAN-211, 9d6098e1)
 
 - Chủ bot đã restart Web_Dashboard: bản giao diện mới đã lên. 6 API đọc đúng trên DB thật (chạy hàm trực tiếp, chỉ đọc). Tạo phiên đăng nhập để mở trang thật bị chặn, nên chủ bot cần tự mở xem.

@@ -84,7 +84,7 @@ Thứ tự làm (mỗi nhóm dùng lại hàm admin Telegram, ghi cùng `admin_c
 | # | Nhóm (menu Telegram) | Đụng tiền? | Xác nhận | Trạng thái |
 |---|---|---|---|---|
 | 1 | 🧾 Duyệt hoa hồng: đánh dấu đã kiểm tra | Không | Làm thẳng trên web | **Xong** 9d6098e1 |
-| 2 | 👛 Ví khách → yêu cầu rút: duyệt, VietQR, nhập mã giao dịch, đã nhận | Có | Một tin Telegram cho cả lô | Chưa |
+| 2 | 👛 Ví khách → yêu cầu rút: duyệt, VietQR, nhập mã giao dịch, đã nhận | Có | Một tin Telegram cho cả lô | **Xong** bebfdcf8 (chờ restart bot) |
 | 3 | 💰 % hoàn, 🎖️ Hạng, 🧾 Dự phòng thuế & phí (bản nháp → áp dụng) | Có | Một tin Telegram | Chưa |
 | 4 | 💳 Kỳ thanh toán Shopee (đối soát, quyết toán) | Có | Một tin Telegram | Chưa |
 | 5 | AI Store: giá bán, bật / tắt món, nạp tay, hoàn tiền | Có (nạp, hoàn) | Giá, bật/tắt làm thẳng; nạp, hoàn qua Telegram | Chưa |
@@ -92,3 +92,13 @@ Thứ tự làm (mỗi nhóm dùng lại hàm admin Telegram, ghi cùng `admin_c
 
 Proof nhóm 1: `tests/test_bots_finance_api.py` 4 pass (lô 4 id → ghi 2, bỏ qua đơn gian lận, không đổi hoa hồng, 2 dòng nhật ký `via: web`).
 Bấm thử trên bản sao DB thật (server tạm cổng 8019, đã xoá bản sao): ghi 1 đơn, nhật ký đúng. Ảnh máy tính, điện thoại, ngăn chi tiết.
+
+Proof nhóm 2 (10/12): `cashback_bot/admin/handlers/web_batch.py` (bảng `web_admin_requests`, nút `c:wr:ok|no:<id>:<nonce>`, hạn 30 phút),
+`app/features/bots_finance/payout_batch.py`, `tests/test_web_batch.py` 5 pass:
+- thiếu mã GD hoặc tài khoản chưa xác nhận thì không tạo lô;
+- một lần bấm ghi đã trả và nhắn khách; khách bấm bị từ chối; sai nonce hoặc bấm lần hai không làm gì;
+- Huỷ không đổi gì; từ chối trả tiền về ví và khách thấy lý do;
+- món đổi version sau khi tạo lô bị bỏ qua; lô quá hạn không chạy;
+- web chỉ tạo lô, không ghi tiền; số tài khoản đầy đủ chỉ ở `/transfer`.
+5 test lỗi ở payout_lifecycle, payout_safety, wallet và backup vẫn lỗi khi gỡ thay đổi `routes.py`: lỗi có sẵn từ phần sửa dở của phiên khác.
+Chụp trên DB giả (đã xoá): mã QR, nhập mã GD, gửi lô, lô chờ duyệt; bấm Duyệt thì trang hiện «Đã xong» và lịch sử «Đã nhận».
