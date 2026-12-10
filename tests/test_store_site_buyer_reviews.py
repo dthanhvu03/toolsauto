@@ -24,7 +24,7 @@ RAW = {"stars": [72, 40, 128, 483, 18514],
 
 def test_snippet_keeps_words_verbatim_and_skips_junk():
     assert _snippet("Giao nhanh, đóng gói kỹ, dùng rất thích") == "Giao nhanh, đóng gói kỹ, dùng rất thích"
-    long = "Túi form đẹp, da mềm, cầm rất thích tay. " + "Màu sắc nhã nhặn, nhiều ngăn nhỏ bên trong, đường may đẹp, không chỉ thừa " * 2
+    long = "Túi form đẹp, da mềm, cầm rất thích tay. " + "Màu sắc nhã nhặn, nhiều ngăn nhỏ bên trong, đường may đẹp, không chỉ thừa " * 4
     assert _snippet(long) == "Túi form đẹp, da mềm, cầm rất thích tay."  # cắt ở cuối câu
     assert _snippet("Chất lượng sản phẩm:tốt\nĐúng với mô tả:đúng\n\nRobot thông minh , dọn dẹp sạch sẽ , chạy êm") \
         == "Robot thông minh , dọn dẹp sạch sẽ , chạy êm"  # bỏ dòng mẫu Shopee điền sẵn
@@ -38,9 +38,9 @@ def test_snippet_keeps_words_verbatim_and_skips_junk():
 def test_build_rate_quote_and_tags():
     review = build(RAW)
     assert review.total == 19237 and review.happy == 98
-    assert review.quote == "Túi form đẹp, da mềm, mình rất thích nhấn mấy ô trám vì nó mềm và có độ đàn hồi nhẹ."
+    assert review.quote == RAW["rows"][0]["comment"]  # bảng đủ chỗ: giữ nguyên câu tới QUOTE_MAX ký tự
     assert review.quote_star == 5 and review.author == "s*****h"  # 2★ và câu có số điện thoại không được chọn
-    assert review.tags == (("Thiết Kế Đẹp", 3038), ("Màu Sắc Đẹp", 2033))
+    assert review.tags == (("Thiết Kế Đẹp", 3038), ("Màu Sắc Đẹp", 2033), ("Giá Hợp Lý", 1168))
     assert pick([{"star": 3, "comment": "Cũng được, đóng gói ổn, giao hơi chậm một chút"}]) == ("", 0, "")
     assert build({"stars": [0, 0, 0, 0, 0]}) is None
 
@@ -88,25 +88,24 @@ def test_falls_back_to_bridge_and_rests_blocked_source():
     assert blocked._sources[0].fetch.calls == [10, 11]
 
 
-def test_card_hides_reviews_until_opened_and_escapes():
-    """Chủ bot 10/12/2026: đánh giá gập sẵn, khách bấm «Xem đánh giá người mua» mới hiện."""
+def test_card_rating_opens_sheet_and_escapes():
+    """PLAN-213 phương án A: dòng sao là nút mở bảng; đánh giá đã có trong đệm dựng sẵn trong <template>, không hiện."""
     deal = _deal(1, 299_000, 14_599, "Túi da")
     quoted = Review((0, 0, 1, 9, 90), "Da mềm <b>đẹp</b>, đóng gói kỹ", 5, "s*****h")
     page = deals_html(_settings(), DealFeed((deal,), NOW), now=NOW, review_of=lambda d: quoted)
-    box = page[page.index('<details class="rv"'):]
-    box = box[:box.index("</details>")]
-    assert 'data-rv="/danh-gia/' in box and " data-done>" in box and "<details class=\"rv\" open" not in box
-    assert "<b>99%</b> người mua chấm 4–5 sao · 100 đánh giá" in box
-    assert "<q>Da mềm &lt;b&gt;đẹp&lt;/b&gt;, đóng gói kỹ</q><figcaption>s*****h · đã mua, 5 sao</figcaption>" in box
-    assert '<span class="said-who" aria-hidden="true">S</span>' in box
-    assert "<q>" not in page.replace(box, ""), "lời người mua chỉ nằm trong ô gập"
+    assert 'class="rv-open" type="button" data-rv="/danh-gia/' in page and "<span>100 đánh giá</span>" in page
+    pre = page[page.index('<template class="rv-pre">'):]
+    pre = pre[:pre.index("</template>")]
+    assert '<p class="rv-big">99%</p>' in pre and "100 đánh giá" in pre
+    assert "<q>Da mềm &lt;b&gt;đẹp&lt;/b&gt;, đóng gói kỹ</q><figcaption>s*****h · đã mua, 5 sao</figcaption>" in pre
+    assert "<q>" not in page.replace(pre, ""), "lời người mua chỉ nằm trong bảng"
     tags = Review((0, 0, 0, 2, 8), tags=(("Giao Hàng Nhanh", 2116),))
-    assert "Khen nhiều: Giao Hàng Nhanh (2.116)" in deals_html(_settings(), DealFeed((deal,), NOW), now=NOW,
-                                                               review_of=lambda d: tags)
+    assert "<span>Giao Hàng Nhanh · 2.116</span>" in deals_html(_settings(), DealFeed((deal,), NOW), now=NOW,
+                                                                review_of=lambda d: tags)
     few = deals_html(_settings(), DealFeed((deal,), NOW), now=NOW, review_of=lambda d: Review((0, 0, 0, 1, 2)))
-    assert "3 đánh giá, còn ít để kết luận" in few
+    assert "đánh giá, còn ít để kết luận" in few
     unread = deals_html(_settings(), DealFeed((deal,), NOW), now=NOW)
-    assert 'class="rv-wait"' in unread and " data-done>" not in unread  # chưa có trong đệm: app.js đọc khi mở
+    assert "<span>Xem đánh giá</span>" in unread and '<template class="rv-pre">' not in unread  # app.js đọc khi bấm
 
 
 def test_lookup_on_click_reads_once_with_daily_cap(tmp_path, monkeypatch):
@@ -142,17 +141,17 @@ def test_fragment_and_box_on_every_shopee_card():
     review = Review((1, 0, 0, 3, 16), quotes=(("Vải mát, mặc Tết rất xinh", 5, "a"), ("Đúng mô tả, giao nhanh", 4, "")))
     body = review_fragment(review, "https://s.shopee.vn/x")
     assert "★" not in body  # quy ước web: biểu tượng sao, không ký tự
-    assert "<b>95%</b>" in body and body.count("<figure") == 2 and "Người mua · đã mua, 4 sao" in body
+    assert '<p class="rv-big">95%</p>' in body and body.count("<figure") == 2 and "Người mua · đã mua, 4 sao" in body
     assert '<b style="width:100%"></b></i><small>16</small>' in body and 'href="https://s.shopee.vn/x"' in body
     assert "Chưa tải được đánh giá" in review_fragment(None, "https://s.shopee.vn/x")
     assert "chưa có đánh giá nào" in review_fragment(Review((0, 0, 0, 0, 0)), "https://s.shopee.vn/x")
     settings = _settings()
     item = FlashItem(5, 6, "Nồi chiên", "", 0, 0, 0, 0, int(T))
-    assert 'data-rv="/danh-gia/6/5"' in flash_html(settings, FlashFeed((FlashSlot(int(T), int(T) + 3600, (item,)),), NOW),
+    assert 'class="rv-open" type="button" data-rv="/danh-gia/6/5"' in flash_html(settings, FlashFeed((FlashSlot(int(T), int(T) + 3600, (item,)),), NOW),
                                                     now=NOW)
 def test_quote_from_old_filter_is_read_again(tmp_path):
     path = tmp_path / "r.json"
-    path.write_text('{"rest": {}, "items": {"10": [%f, true, [[0, 0, 0, 5, 95], "Tay cầm:tay cam vua van , cam chac Oke", 4, "m", []]],'
+    path.write_text('{"fmt": 2, "rest": {}, "items": {"10": [%f, true, [[0, 0, 0, 5, 95], "Tay cầm:tay cam vua van , cam chac Oke", 4, "m", []]],'
                     ' "11": [%f, true, [[0, 0, 0, 5, 95], "Đóng gói kỹ, giao nhanh, dùng rất thích", 5, "a", []]]}}' % (T, T),
                     encoding="utf-8")
     fetch = Fetch()
@@ -160,3 +159,9 @@ def test_quote_from_old_filter_is_read_again(tmp_path):
                           background=False)
     source.want([(1, 10), (1, 11)])
     assert fetch.calls == [10] and source.get(10).quote.startswith("Túi form đẹp")
+    # Đệm ghi trước FMT (6 đánh giá / lượt, 3 câu): đọc lại hết ngay, không chờ REFRESH (chủ bot: xem nhiều câu hơn).
+    path.write_text(path.read_text(encoding="utf-8").replace('"fmt": 2, ', ""), encoding="utf-8")
+    fetch = Fetch()
+    BuyerReviews([Source("chocode", fetch, (20, 40))], cache_path=path, clock=lambda: T, sleep=lambda s: None,
+                 background=False).want([(1, 10), (1, 11)])
+    assert fetch.calls == [10, 11]

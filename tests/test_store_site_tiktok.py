@@ -139,15 +139,16 @@ def test_card_has_buy_now_through_our_redirect():
     assert 'rel="nofollow sponsored noopener"' in page
 
 
-def test_card_reviews_collapsed_from_saved_score_and_count():
-    """Chủ bot 10/12/2026: thẻ TikTok cũng có ô «Xem đánh giá» gập sẵn; RioHub chỉ có điểm + tổng số đánh giá."""
+def test_card_rating_opens_sheet_from_saved_score_and_count():
+    """Thẻ TikTok mở cùng bảng đánh giá (PLAN-213); RioHub chỉ có điểm + tổng số, ruột dựng sẵn, không gọi máy chủ."""
     item = pick(FOUND)[0]
     page = tiktok_html(_settings(), TikTokFeed((item,), 1_796_706_000.0), "")
-    box = page[page.index('<details class="rv" data-done>'):]
-    box = box[:box.index("</details>")]
     score = f"{item.score:.1f}".replace(".", ",")
-    assert f"<b>{score}</b> trung bình" in box and "đánh giá trên TikTok" in box
-    assert f'href="/tiktok/mua/{item.product_id}"' in box and "data-rv" not in box  # không gọi máy chủ khi mở
+    assert '<button class="rv-open" type="button" aria-haspopup="dialog">' in page and f"<b>{score}</b>" in page
+    pre = page[page.index('<template class="rv-pre">'):]
+    pre = pre[:pre.index("</template>")]
+    assert f'<p class="rv-big">{score}' in pre and "Xem tất cả đánh giá trên TikTok" in pre
+    assert f'href="/tiktok/mua/{item.product_id}"' in pre
 
 
 def test_links_cached_until_ttl_and_survive_restart(tmp_path):

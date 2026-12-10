@@ -32,3 +32,15 @@ Góc Tết, Flash Sale, outfit Tết không có đánh giá.
 
 ## Sau khi restart
 Mở một thẻ ở `/tet` và `/flash-sale`, bấm «Xem đánh giá»: thấy % sao + lời người mua, hoặc «Chưa tải được» nếu hết lượt ngày.
+
+## Đợt 2 (cùng ngày): phương án A — bảng trượt từ dưới lên
+Chủ bot thấy ô gập trong thẻ chưa ổn → em vẽ 3 phương án (https://claude.ai/artifact/4fkZtCMZwkKYcQLgUnuQ1h), chủ bot chọn A
+và dặn «lọc nhiều đánh giá text để được xem nhiều hơn».
+- Thẻ: dòng sao «★ 4,8 · 2k đánh giá ›» là nút (`.rv-open`), bỏ hàng «Xem đánh giá» dưới nút mua; dòng «Bán …/tháng» riêng.
+  Flash (không có điểm sao) và món outfit: nút «Xem đánh giá».
+- Bảng (`<dialog class="rv-sheet">`, app.js dựng một lần): đầu là ảnh / tên / giá của thẻ, giữa là ruột đánh giá, đáy là bản
+  sao nút mua của chính thẻ. Esc / bấm nền / nút X để đóng. Ruột dựng sẵn (`<template class="rv-pre">`) hoặc đọc /danh-gia/.
+- Nhiều lời người mua hơn: ChoCode lấy 20 đánh giá / lượt (ChoCode từ chối 400/422 thì lùi về 6), giữ tối đa 8 câu 4–5 sao
+  có chữ, câu dài tới 200 ký tự, 4 nhãn khen. Đệm ghi `fmt: 2`; đệm cũ (không có fmt) đọc lại ngay ở luồng nền (~60 món,
+  20–40 giây / món ≈ 30 phút, ~60 lượt ChoCode).
+- Proof: 126 passed; trình duyệt chặn mạng: bảng món có đệm / món đọc qua /danh-gia/ / TikTok / chế độ tối, không lỗi JS.

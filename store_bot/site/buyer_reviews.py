@@ -43,13 +43,17 @@ COOLDOWN = 6 * 3600
 CHOCODE_GAP = (20.0, 40.0)
 BRIDGE_GAP = (90.0, 180.0)
 MAX_ITEMS = 60
-MAX_QUOTES = 3
+MAX_QUOTES = 8  # chủ bot 10/12/2026: lọc nhiều đánh giá có chữ để khách xem được nhiều hơn
+MAX_TAGS = 4
+ROWS = 20  # đánh giá mỗi lượt ChoCode (cùng 1 lượt dù lấy 6 hay 20); ChoCode từ chối thì lùi về ROWS_FALLBACK
+ROWS_FALLBACK = 6
+FMT = 2  # đệm ghi trước FMT (6 đánh giá / lượt, 3 câu) → đọc lại ngay, không chờ REFRESH
 ON_DEMAND_SOURCES = ("chocode",)  # cầu nối shopee-mcp xếp hàng chung với link rút gọn Cashbot: không cho khách bấm gọi
 ON_DEMAND_GAP = 12.0  # ≤ 5 lượt / phút; ChoCode giới hạn 10 lượt / phút cho cả khoá
 ON_DEMAND_DAILY = 100
 ON_DEMAND_WAIT = 15.0  # khách bấm cùng lúc: chờ lượt trước tối đa bấy nhiêu giây
 ICT = timezone(timedelta(hours=7))
-QUOTE_MIN, QUOTE_MAX = 25, 120
+QUOTE_MIN, QUOTE_MAX = 25, 200  # bảng đánh giá (PLAN-213) đủ chỗ cho câu dài hơn thẻ cũ
 MIN_TAG = 10  # nhãn khen ít hơn 10 lượt chưa nói lên gì
 BLOCKED = ("auth_required", "captcha", "antibot", "429", "418", "403", "402", "quota")
 
@@ -66,7 +70,7 @@ _BULLET = re.compile(r"^\s*[-•*+]\s*", re.M)
 @dataclass(frozen=True)
 class Review:
     stars: tuple[int, int, int, int, int]  # số đánh giá 1★…5★
-    quote: str = ""
+    quote: str = ""  # câu hay nhất (đệm cũ); câu đầy đủ ở `quotes`
     quote_star: int = 0
     author: str = ""
     tags: tuple[tuple[str, int], ...] = field(default_factory=tuple)
@@ -147,7 +151,7 @@ def build(raw: dict) -> Review | None:
         if name and count >= MIN_TAG and len(name) <= 40:
             tags.append((name, count))
     tags.sort(key=lambda t: -t[1])
-    return Review(stars, quote, star, author, tuple(tags[:2]), tuple(quotes))  # type: ignore[arg-type]
+    return Review(stars, quote, star, author, tuple(tags[:MAX_TAGS]), tuple(quotes))  # type: ignore[arg-type]
 
 
 def _raise(response: requests.Response, body: object) -> None:
@@ -157,8 +161,11 @@ def _raise(response: requests.Response, body: object) -> None:
 
 def chocode_reviews(api_key: str, url: str = CHOCODE_URL) -> Fetch:
     def fetch(shop_id: int, item_id: int) -> dict:
-        response = requests.get(url, params={"shop_id": shop_id, "item_id": item_id, "limit": 6, "offset": 0, "type": 0},
-                                headers={"X-API-Key": api_key}, timeout=30)
+        params = {"shop_id": shop_id, "item_id": item_id, "limit": ROWS, "offset": 0, "type": 0}
+        response = requests.get(url, params=params, headers={"X-API-Key": api_key}, timeout=30)
+        if response.status_code in (400, 422):  # nguồn không nhận ROWS: lấy như cũ
+            response = requests.get(url, params={**params, "limit": ROWS_FALLBACK}, headers={"X-API-Key": api_key},
+                                    timeout=30)
         try:
             body = response.json()
         except ValueError:
@@ -228,11 +235,12 @@ class BuyerReviews:
             rest = data.get("rest") or {}
             for source in self._sources:
                 source.rest_until = float(rest.get(source.name) or 0)
+            old = int(data.get("fmt") or 1) < FMT
             for k, v in data["items"].items():
                 review = Review(tuple(v[2][0]), v[2][1], v[2][2], v[2][3], tuple(tuple(t) for t in v[2][4]),
                                 tuple(tuple(q) for q in (v[2][5] if len(v[2]) > 5 else []))) if v[2] else None
                 # Câu lưu theo bộ lọc cũ mà bộ lọc nay loại (vd dòng mẫu «Tay cầm:…») → đọc lại ngay, không chờ REFRESH.
-                stale = bool(review and review.quote and not _snippet(review.quote.rstrip("…")))
+                stale = old or bool(review and review.quote and not _snippet(review.quote.rstrip("…")))
                 self._items[int(k)] = (0.0 if stale else float(v[0]), bool(v[1]), review)
         except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
             logger.warning("[Site] tệp đệm đánh giá hỏng: %s", type(exc).__name__)
@@ -241,7 +249,7 @@ class BuyerReviews:
         if self._cache_path is None:
             return
         with self._lock:
-            data = {"rest": {s.name: s.rest_until for s in self._sources},
+            data = {"fmt": FMT, "rest": {s.name: s.rest_until for s in self._sources},
                     "items": {str(k): [at, ok, [list(r.stars), r.quote, r.quote_star, r.author, [list(t) for t in r.tags],
                                                 [list(q) for q in r.quotes]]
                                        if r else None] for k, (at, ok, r) in self._items.items()}}

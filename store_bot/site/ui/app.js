@@ -57,8 +57,23 @@ window.openZalo=link=>{const done=link?copyText(link):Promise.resolve(false);
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-bot]');if(!a||channel!=='zalo'||!B.zalo)return;
   e.preventDefault();openZalo(a.dataset.link)});
 })();
-// Ô «Xem đánh giá người mua» (chủ bot 10/12/2026): mở lần đầu mới đọc /danh-gia/<shop>/<item>; toggle không nổi bọt nên bắt ở pha capture.
-document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.rv')||!d.open||d.hasAttribute('data-done')||d.dataset.busy)return;
-  d.dataset.busy='1';const body=d.querySelector('.rv-body');
-  fetch(d.dataset.rv,{headers:{'Accept':'text/html'}}).then(r=>r.ok?r.text():Promise.reject(r.status)).then(t=>{body.innerHTML=t;d.setAttribute('data-done','')})
-  .catch(()=>{body.innerHTML='<p class="rv-none">Chưa tải được đánh giá, bạn bấm lại sau ít phút nha.</p>'}).finally(()=>{delete d.dataset.busy})},true);
+// Bảng «Đánh giá người mua» (PLAN-213, phương án A chủ bot chọn 10/12/2026): bấm dòng sao trên thẻ → bảng trượt từ dưới
+// lên, đầu bảng là tên / ảnh / giá của thẻ, đáy bảng là nút mua của chính thẻ đó. Ruột dựng sẵn (<template class=rv-pre>)
+// hoặc đọc /danh-gia/<shop>/<item> lần đầu bấm.
+let rvBox;const rvSeen={};
+function rvSheet(){if(rvBox)return rvBox;rvBox=document.createElement('dialog');rvBox.className='rv-sheet';rvBox.setAttribute('aria-labelledby','rv-name');
+  rvBox.innerHTML='<span class="rv-grip" aria-hidden="true"></span><div class="rv-top"><span class="rv-pic"></span><div class="rv-id"><p class="rv-name" id="rv-name"></p><p class="rv-price"></p></div><button class="rv-close" type="button" aria-label="Đóng"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="rv-main" aria-live="polite"></div><div class="rv-foot"></div>';
+  rvBox.querySelector('.rv-close').addEventListener('click',()=>rvBox.close());
+  rvBox.addEventListener('click',e=>{if(e.target===rvBox)rvBox.close()});document.body.appendChild(rvBox);return rvBox}
+document.addEventListener('click',e=>{const b=e.target.closest('.rv-open');if(!b)return;e.preventDefault();
+  const box=b.closest('.card,.oi')||b.parentNode,d=rvSheet(),main=d.querySelector('.rv-main');
+  const name=box.querySelector('h3,.oi-name'),price=box.querySelector('.prices strong,.oi-meta b'),img=box.querySelector('.pic img,.oi-pic img'),cta=box.querySelector('.cta');
+  d.querySelector('.rv-name').textContent=name?name.textContent.trim():'';d.querySelector('.rv-price').textContent=price?price.textContent.trim():'';
+  const pic=d.querySelector('.rv-pic');pic.textContent='';if(img){const i=img.cloneNode();i.loading='eager';pic.appendChild(i)}
+  const foot=d.querySelector('.rv-foot');foot.textContent='';if(cta)foot.appendChild(cta.cloneNode(true));foot.hidden=!cta;
+  const pre=b.nextElementSibling&&b.nextElementSibling.matches('template.rv-pre')?b.nextElementSibling:null,url=b.dataset.rv||'';d.dataset.want=url;
+  if(pre)main.innerHTML=pre.innerHTML;else if(rvSeen[url])main.innerHTML=rvSeen[url];
+  else{main.innerHTML='<p class="rv-wait">Đang tải đánh giá…</p>';
+    fetch(url,{headers:{'Accept':'text/html'}}).then(r=>r.ok?r.text():Promise.reject(r.status)).then(t=>{rvSeen[url]=t;if(d.dataset.want===url)main.innerHTML=t})
+    .catch(()=>{if(d.dataset.want===url)main.innerHTML='<p class="rv-none">Chưa tải được đánh giá, bạn thử lại sau ít phút nha.</p>'})}
+  main.scrollTop=0;if(!d.open)d.showModal()});

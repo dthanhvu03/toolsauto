@@ -254,11 +254,9 @@ def _compact(value: int) -> str:
     return f"{value / 1000:.1f}".replace(".0", "").replace(".", ",") + "k" if value >= 1000 else str(value)
 
 
-def _social(deal: SiteDeal) -> str:
-    """Một dòng bằng chứng: sao, lượt bán tháng. Số đánh giá nằm ở ô «Xem đánh giá» ngay dưới."""
-    rating = f"{deal.rating:.1f}".replace(".", ",")
-    shop = f' title="{escape(deal.shop)}"' if deal.shop else ""
-    return f'<p class="meta"{shop}>{_icon("star", "star")}<b>{rating}</b> · Bán {_compact(deal.sold_30d)}/tháng</p>'
+def _sold(sold: int, shop: str = "") -> str:
+    title = f' title="{escape(shop)}"' if shop else ""
+    return f'<p class="meta"{title}>Bán {_compact(sold)}/tháng</p>'
 
 
 def _quote(quote: str, star: int, author: str) -> str:
@@ -270,28 +268,33 @@ def _quote(quote: str, star: int, author: str) -> str:
             f'<figcaption>{escape(name)} · đã mua, {star} sao</figcaption></blockquote></figure>')
 
 
+def _more(link: str, where: str) -> str:
+    return (f'<a class="rv-more" href="{escape(link)}" target="_blank" rel="nofollow sponsored noopener">'
+            f'Xem tất cả đánh giá trên {where}{_icon("external-link")}</a>')
+
+
 def review_fragment(review: Review | None, link: str) -> str:
-    """Ruột ô «Xem đánh giá» (chủ bot 10/12/2026: bấm mới hiện). Dùng chung cho thẻ dựng sẵn và /danh-gia/<shop>/<item>:
-    % chấm 4–5 sao, số đánh giá theo sao, nhãn khen nhiều, tối đa 3 lời người mua, link xem tất cả trên Shopee."""
-    more = (f'<a class="rv-more" href="{escape(link)}" target="_blank" rel="nofollow sponsored noopener">'
-            f'Xem tất cả đánh giá trên Shopee{_icon("external-link")}</a>')
+    """Ruột bảng «Đánh giá người mua» (PLAN-213, phương án A chủ bot chọn 10/12/2026: bảng trượt từ dưới lên). Dùng
+    chung cho bản dựng sẵn trong thẻ và /danh-gia/<shop>/<item>: % chấm 4–5 sao + số đánh giá theo sao, nhãn khen
+    nhiều, tối đa MAX_QUOTES lời người mua có chữ, link xem tất cả trên Shopee."""
+    more = _more(link, "Shopee")
     if review is None:
         return f'<p class="rv-none">Chưa tải được đánh giá lúc này, bạn xem trực tiếp trên Shopee nha.</p>{more}'
     total = review.total
     if not total:
         return f'<p class="rv-none">Món này chưa có đánh giá nào.</p>{more}'
-    head = (f'<p class="rv-head"><b>{review.happy}%</b> người mua chấm 4–5 sao · {_num(total)} đánh giá</p>'
-            if total >= MIN_REVIEWS else f'<p class="rv-head">{_num(total)} đánh giá, còn ít để kết luận</p>')
     top = max(review.stars) or 1
     bars = "".join(f'<li><span>{star}{_icon("star", "star")}</span><i><b style="width:{count * 100 // top}%"></b></i>'
                    f'<small>{_compact(count)}</small></li>'
                    for star, count in zip(range(5, 0, -1), reversed(review.stars)))
-    praise = (f'<p class="said-tags">{_icon("thumbs-up")}Khen nhiều: '
-              + " · ".join(f"{escape(name)} ({_short(count)})" for name, count in review.tags) + "</p>"
-              if review.tags else "")
+    big = (f'<p class="rv-big">{review.happy}%</p><p class="rv-sub">người mua chấm 4–5 sao<br>{_num(total)} đánh giá</p>'
+           if total >= MIN_REVIEWS else f'<p class="rv-big">{_num(total)}</p><p class="rv-sub">đánh giá, còn ít để kết luận</p>')
+    chips = ('<div class="rv-chips">' + "".join(f"<span>{escape(name)} · {_short(count)}</span>" for name, count in review.tags)
+             + "</div>" if review.tags else "")
     quotes = review.quotes or (((review.quote, review.quote_star, review.author),) if review.quote else ())
-    said = "".join(_quote(*q) for q in quotes)
-    return f'{head}<ul class="rv-bars">{bars}</ul>{praise}{said}{more}'
+    said = (f'<h4 class="rv-h">Người mua nói gì <small>({len(quotes)})</small></h4>' + "".join(_quote(*q) for q in quotes)
+            if quotes else "")
+    return f'<div class="rv-sum"><div>{big}</div><ul class="rv-bars">{bars}</ul></div>{chips}{said}{more}'
 
 
 def review_link(shop_id: int, item_id: int, affiliate_id: str) -> str:
@@ -299,13 +302,21 @@ def review_link(shop_id: int, item_id: int, affiliate_id: str) -> str:
     return _aff(_shopee_product(shop_id, item_id), affiliate_id, DEAL_SUB_ID)
 
 
-def _reviews_box(shop_id: int, item_id: int, link: str, review: Review | None = None) -> str:
-    """Ô gập «Xem đánh giá người mua», mặc định đóng. Đánh giá đã có trong đệm thì dựng sẵn bên trong; chưa có thì
-    app.js đọc /danh-gia/<shop>/<item> lúc khách mở ô (máy chủ mới đọc đúng món đó, có giới hạn lượt)."""
-    body = review_fragment(review, link) if review else '<p class="rv-wait">Đang tải đánh giá…</p>'
-    return (f'<details class="rv" data-rv="/danh-gia/{shop_id}/{item_id}"{" data-done" if review else ""}>'
-            f'<summary>{_icon("message-circle")}<span>Xem đánh giá</span>{_icon("chevron-down")}'
-            f'</summary><div class="rv-body" aria-live="polite">{body}</div></details>')
+def _rating_button(rating: float, count: int = 0, url: str = "", ready: str = "") -> str:
+    """Dòng sao là nút mở bảng đánh giá (app.js dựng bảng, lấy tên / giá / nút mua của thẻ). `ready`: ruột bảng dựng sẵn
+    (đánh giá đã có trong đệm, TikTok); không có thì app.js đọc `url` (/danh-gia/<shop>/<item>) khi khách bấm."""
+    score = f"{rating:.1f}".replace(".", ",")
+    stars = f'{_icon("star", "star")}<b>{score}</b>' if rating else _icon("message-circle")
+    label = f"{_compact(count)} đánh giá" if count else "Xem đánh giá"  # số gọn: thẻ hẹp ~180px
+    data = f' data-rv="{escape(url)}"' if url else ""
+    pre = f'<template class="rv-pre">{ready}</template>' if ready else ""
+    return (f'<button class="rv-open" type="button"{data} aria-haspopup="dialog">{stars}<span>{label}</span>'
+            f'{_icon("chevron-right")}</button>{pre}')
+
+
+def _shop_rating(shop_id: int, item_id: int, rating: float, link: str, review: Review | None = None) -> str:
+    return _rating_button(rating, review.total if review else 0, f"/danh-gia/{shop_id}/{item_id}",
+                          review_fragment(review, link) if review else "")
 
 
 def _cheaper(alts: list[Alt] | None, affiliate_id: str) -> str:
@@ -341,7 +352,7 @@ def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False, vouch
 
     - Mỗi cái lợi một nhãn riêng (mã shop): nhiều cái lợi nhỏ đứng riêng thấy «được» hơn gộp một số. Mức giảm đã
       có ở nhãn −% trên ảnh và giá gạch, không lặp thêm.
-    - Bằng chứng gom một dòng (sao, lượt bán); đánh giá người mua nằm trong ô gập, khách bấm mới mở."""
+    - Dòng sao là nút mở bảng đánh giá người mua (bấm mới hiện); dưới là lượt bán."""
     bot_url = start_links.deal(cashbot, deal.shop_id, deal.item_id)
     name = escape(deal.name)
     picture = _img(deal.thumb, name, eager) if deal.image else ""
@@ -361,9 +372,8 @@ def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False, vouch
         f'<div class="prices"><strong>{_vnd(deal.price)}</strong><s>{_vnd(deal.usual)}</s></div>'
         f'<p class="ref">{_icon("clock")}{_reference(deal)}</p>'
         f'{_voucher(voucher, deal.price)}'
-        f'{_social(deal)}'
+        f'{_shop_rating(deal.shop_id, deal.item_id, deal.rating, direct, review)}{_sold(deal.sold_30d, deal.shop)}'
         f'{_cta(bot_url, product, direct, cash)}'
-        f'{_reviews_box(deal.shop_id, deal.item_id, direct, review)}'
         f'{_cheaper(alts, affiliate_id)}'
         "</div></article>"
     )
@@ -737,8 +747,8 @@ def _flash_card(item: FlashItem, settings: Settings, cashbot: str, remind: bool 
         f'tabindex="-1" aria-hidden="true"><span class="ph">{_icon("zap")}</span>{picture}</a>'
         f'{badges}'
         f'<button class="fav" type="button" aria-label="Lưu vào Yêu thích" aria-pressed="false">{_icon("heart")}</button></div>'
-        f'<div class="body"><h3 title="{name}">{name}</h3>{_flash_price(quote)}{cta}'
-        f'{_reviews_box(item.shop_id, item.item_id, buy)}</div></article>'
+        f'<div class="body"><h3 title="{name}">{name}</h3>{_flash_price(quote)}'
+        f'{_shop_rating(item.shop_id, item.item_id, 0, buy)}{cta}</div></article>'
     )
 
 
@@ -815,15 +825,14 @@ def flash_html(settings: Settings, feed: FlashFeed, slot: str | None = None, now
 
 
 def _tiktok_reviews(item: TikTokItem, link: str) -> str:
-    """Ô «Xem đánh giá» thẻ TikTok, cùng dáng ô Shopee. RioHub chỉ trả điểm trung bình và tổng số đánh giá (không có số
-    theo sao hay lời người mua), nên ruột ô dựng sẵn từ dữ liệu đã lưu, không gọi thêm."""
+    """Nút sao thẻ TikTok mở cùng bảng đánh giá. RioHub chỉ trả điểm trung bình và tổng số đánh giá (không có số theo
+    sao hay lời người mua), nên ruột bảng dựng sẵn từ dữ liệu đã lưu, không gọi thêm."""
     score = f"{item.score:.1f}".replace(".", ",")
-    head = (f'<p class="rv-head">{_icon("star", "star")}<b>{score}</b> trung bình · {_num(item.reviews)} đánh giá trên TikTok</p>'
+    body = (f'<div class="rv-sum"><div><p class="rv-big">{score}{_icon("star", "star")}</p>'
+            f'<p class="rv-sub">trung bình<br>{_num(item.reviews)} đánh giá</p></div>'
+            '<p class="rv-note">TikTok chỉ cho xem điểm trung bình; lời người mua xem trực tiếp trên TikTok.</p></div>'
             if item.reviews else '<p class="rv-none">Món này chưa có đánh giá nào.</p>')
-    more = (f'<a class="rv-more" href="{escape(link)}" target="_blank" rel="nofollow sponsored noopener">'
-            f'Xem tất cả đánh giá trên TikTok{_icon("external-link")}</a>')
-    return (f'<details class="rv" data-done><summary>{_icon("message-circle")}<span>Xem đánh giá</span>'
-            f'{_icon("chevron-down")}</summary><div class="rv-body">{head}{more}</div></details>')
+    return _rating_button(item.score, item.reviews, ready=body + _more(link, "TikTok"))
 
 
 def _tiktok_card(item: TikTokItem, cashbot: str, hidden: bool, eager: bool, cash: int = 0) -> str:
@@ -833,7 +842,6 @@ def _tiktok_card(item: TikTokItem, cashbot: str, hidden: bool, eager: bool, cash
     bot = start_links.tiktok(cashbot, item.product_id)
     price = (f"<strong>{_vnd(item.price)}</strong>" if item.ceiling <= item.price
              else f"<strong><small>từ </small>{_vnd(item.price)}</strong>")
-    score = f"{item.score:.1f}".replace(".", ",")
     shop = f" · {escape(item.shop)}" if item.shop else ""
     direct = f"/tiktok/mua/{item.product_id}"
     return (
@@ -843,9 +851,8 @@ def _tiktok_card(item: TikTokItem, cashbot: str, hidden: bool, eager: bool, cash
         f'tabindex="-1" aria-hidden="true"><span class="ph">{_icon(_cat_icon(item.cat))}</span>'
         f'{_img(item.image, name, eager)}</a></div>'
         f'<div class="body"><h3 title="{name}">{name}</h3><div class="prices">{price}</div>'
-        f'<p class="meta">{_icon("star", "star")}{score} · Đã bán {_short(item.sold)}{shop}</p>'
-        f'{_cta(bot, product_url(item.product_id), direct, f"~{_vnd(cash)}" if cash else "")}'
-        f'{_tiktok_reviews(item, direct)}</div></article>'
+        f'{_tiktok_reviews(item, direct)}<p class="meta">Đã bán {_short(item.sold)}{shop}</p>'
+        f'{_cta(bot, product_url(item.product_id), direct, f"~{_vnd(cash)}" if cash else "")}</div></article>'
     )
 
 
@@ -900,8 +907,6 @@ def _shelf_card(item: ShelfItem, settings: Settings, cashbot: str, eager: bool) 
              f'<span class="tag up">{_icon("trending-up")}Đang cao hơn {change}%</span>' if change >= 10 else "")
     low = f'<span class="low">{_icon("flame")}Thấp nhất 30 ngày</span>' if item.lowest_30d and change <= -5 else ""
     usual = f"<s>{_vnd(item.usual)}</s>" if change <= -5 else ""
-    rating = f"{item.rating:.1f}".replace(".", ",")
-    shop = f' title="{escape(item.shop)}"' if item.shop else ""
     kw = escape(item.kw[:1].upper() + item.kw[1:]) if item.kw else ""
     corner = f'<p class="kw">{kw}</p>' if kw else ""
     return (
@@ -913,9 +918,8 @@ def _shelf_card(item: ShelfItem, settings: Settings, cashbot: str, eager: bool) 
         f'<button class="share" type="button" aria-label="Chia sẻ món này">{_icon("share-2")}</button></div>'
         f'<div class="body">{corner}<h3 title="{name}">{name}</h3>'
         f'<div class="prices"><strong>{_vnd(item.price)}</strong>{usual}</div>'
-        f'<p class="meta"{shop}>{_icon("star", "star")}<b>{rating}</b> · Bán {_compact(item.sold_30d)}/tháng</p>'
+        f'{_shop_rating(item.shop_id, item.item_id, item.rating, direct)}{_sold(item.sold_30d, item.shop)}'
         f'{_cta(bot_url, item.product_url, direct)}'
-        f'{_reviews_box(item.shop_id, item.item_id, direct)}'
         "</div></article>"
     )
 
@@ -1043,7 +1047,7 @@ def _outfit_item(item: OutfitItem, settings: Settings, cashbot: str, main: bool)
             f'tabindex="-1" aria-hidden="true">{_img(item.thumb, name, False) if item.image else ""}</a><div class="oi-body">'
             f'<span class="oi-name" title="{name}">{name}</span><span class="oi-meta"><b>{_vnd(item.price)}</b>'
             f' · {_icon("star", "star")}{rating} · Bán {_compact(item.sold_30d)}/tháng</span>'
-            f'{_cta(bot, item.product_url, direct)}{_reviews_box(item.shop_id, item.item_id, direct)}</div></div>')
+            f'{_shop_rating(item.shop_id, item.item_id, 0, direct)}{_cta(bot, item.product_url, direct)}</div></div>')
 
 
 def _outfit_card(outfit: Outfit, settings: Settings, cashbot: str, eager: bool) -> str:
