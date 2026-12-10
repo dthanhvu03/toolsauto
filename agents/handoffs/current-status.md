@@ -1,3 +1,25 @@
+## Session 2026-12-10 (30) — Sắp lại repo theo dự án (PLAN-210, commit f7d95741)
+
+- reports/ tách 4 loại: tài liệu Cashbot → docs/cashback/; nghiên cứu Threads → docs/research/; code thử nghiệm đã dừng (có test) → experiments/ (dời nguyên thư mục); bằng chứng cũ không ai dùng → gỡ khỏi git. reports/customer-agents GIỮ (Threads Growth ghi vào).
+- Gốc repo: PROJECT/TEST_INFRA/TEST_READY → docs/; tmux/pm2/smoke cũ → scripts/legacy/; docker-compose.yml → deploy/.
+- README.md viết lại thành bản đồ 5 dự án; README mới cho cashback_bot, store_bot, experiments, reports; docs/TREE.md cập nhật.
+- Proof: test thử nghiệm 317 passed + đúng 23 hỏng sẵn như trước; quote.test.mjs 5/5; import app/bots OK; git grep đường dẫn cũ = 0 (trừ bản chụp before/baseline).
+- Chưa xong: experiments/shopee_conversion_v2 (ngoài git, 200 KB SQLite sót từ PLAN-165) — lệnh xoá bị chặn quyền, chờ chủ bot. Việc 3 (gỡ app/features cũ) = PLAN-166, executor backend.
+
+## Session 2026-12-10 (29) — Dọn rác đợt 2 (PLAN-209) + shopee-mcp mất trình duyệt
+
+- shopee-mcp: từ ~13:26 VN 09/12 rút link / mã shop / giá Flash đều timeout vì Chrome của cầu nối đã tắt trong khi node.exe vẫn mở 9224 (`/health` vẫn ok — health không kiểm trình duyệt: lỗi backend, báo Anti). Chủ bot `pm2 restart shopee-mcp` 22:39 VN → ready 22:40:13, 8 chrome.exe. Windows còn ~600 MB RAM trống — nghi bị tắt vì thiếu RAM.
+- Dọn máy: tắt VieNeu_TTS + Studio_Heavy/Light (pm2 save); tắt tsserver cũ của Cursor; agy tự bật lại (tiện ích Google Antigravity trong Cursor — chủ bot tự Disable nếu muốn).
+- PLAN-209 (commit «chore: remove 40 unreferenced…»): xoá 40 file code không ai gọi; ngoài git xoá file rỗng `dừng`, worktree tạm, __pycache__/.pytest_cache, 1 .mp3.tmp rỗng. GIỮ: backup cashback (KEEP=60 cố ý), media studio/xe_tet (dữ liệu thật), 20 shim admin_* (đợt sau). Proof: import app.main / cashback_bot.service / store_bot.site OK; pytest 59 passed + 1 hỏng sẵn (test_metrics_checker_scrape_views_cleanup_no_unbound_local).
+
+## Session 2026-12-09 (28) — Chuỗi AI: 9Router thiếu thư viện + pm2 mất 9 tiến trình
+
+- Chẩn đoán (thử thật từng tầng): XingChi chặn script (403 client_not_allowed, không giả danh); 9Router ag/* 404 (tài khoản Antigravity hỏng, cần chủ bot đăng nhập lại); oc/* 502 do thiếu `@wreq-js/binding-linux-x64-gnu`; Gemini 3.5 chạy nhưng hết lượt miễn phí (429), 2.5 đã bị Google ngừng (404).
+- Đã sửa: cài `@wreq-js/binding-linux-x64-gnu@3.3.0` vào `~/.9router/runtime` (ghi vào package.json của runtime). Proof: Node 22 nạp được wreq-js, fetch thử 200. Bản sao package.json/lock cũ ở scratchpad.
+- Phát hiện: 14:08 UTC pm2 bị dừng toàn bộ, chỉ chạy lại Maintenance + Threads_Growth; dump.pm2 bị ghi đè còn 2 app. Đang tắt: 9Router_Gateway, Web_Dashboard, shopee-mcp, Studio_Heavy/Light, VieNeu_TTS, DB_Backup, Bot_DB_Backup, CapCut_Agent_Supervisor (danh sách đủ còn ở dump.pm2.bak). Không phải phiên này gây ra.
+- Sau khi chủ bot chạy lại pm2: thử thật qua 9Router — oc/muse-spark-1.2/1.3 + oc/union-alpha: OpenCode trả «Model is unavailable» (model miễn phí đã bị rút); oc/jev-1.13-free: ModelProtocolUnsupported ở cả chat/responses/messages; mmf 502 MiMo 404; ag/* giờ 403. Không đổi fallback.default_model (không có model nào chạy). Bot_DB_Backup đang «stopped» (cron, bình thường).
+- Next: chủ bot `pm2 start /home/vu/toolsauto/ecosystem.config.js` (hoặc --only từng app) rồi `pm2 save`; sau đó thử oc/* qua 9Router và chọn `fallback.default_model` theo kết quả thật. Antigravity vẫn cần chủ bot đăng nhập lại.
+
 ## Session 2026-12-09 (27) — Lỗi số trắng trên nền trắng (Flash / TikTok) + @us28qt đăng nhập lại
 - Kiểu `.stat` của hero trang chủ (PLAN-208) viết không giới hạn, đè lên ô số của `.page-hero` Flash / TikTok → «922 món»,
   đồng hồ, «160 món» chữ trắng trên nền sáng. Sửa: mọi kiểu hero gắn `.hero` — commit 6c8feac. Soát web thật 3 trang ×
@@ -973,13 +995,13 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 - Byte/readback backups of Morning state/PLAN194 state/policy and SQLite online backup PASS (`quick_check=ok`,7tables). Fresh exact reply readback at11:59:55VN verified `us28qt`, body and parent `DgROceHH0Ts` at `https://www.threads.com/@us28qt/post/DgRRQgxmN_C`.
 - Existing PLAN194 record accepted `posted_verified`, `submit_again=false`; Morning replied/shopee_sent3→4, ready cleared,220closed entries and prior unknown ready/job preserved in a validated sealed receipt; DBunknown0. No resend. Policy and original09:13:17–13:13:17VN window preserved.
 - Launch preflight stopped at `campaign_spacing`; every runtime check passed, `research_allowed=true`, next spacing eligibility **12:44:55VN**. A bounded foreground wait in this execution will recheck status/hash/window/seal/state/unknown/profile/process before launching one existing main; no automation/service/new shift. Runtime reload is pending actual launch/progress proof. Do not bypass spacing or alter conservative readback time.
-- Proof: `reports/first-30k-20261125/runtime-fix-20261128/request-diagnostics-20261128T0450Z/REPORT.md`, suite output/hashes/backups/public-readback/receipt/reconciliation/preflight and independent application review. Store hold remains; no customer/order/revenue proof. Anti/Claude sign-off pending; not Done/archive.
+- Proof: `experiments/first-30k-20261125/runtime-fix-20261128/request-diagnostics-20261128T0450Z/REPORT.md`, suite output/hashes/backups/public-readback/receipt/reconciliation/preflight and independent application review. Store hold remains; no customer/order/revenue proof. Anti/Claude sign-off pending; not Done/archive.
 
 ## Session 2026-11-28 11:01 VN — Owner-authorized bounded request diagnostics fix in progress
 
 - Owner asked to find the cause and fix it. Fresh startup read PLAN-199 fully and ADR-066/067/070. Starting step: preserve the verified public reply/unknown claim history, diagnose request failure handling, then implement and test a diagnostics-only change.
 - The03:02:47Z Classifier request failure is unrecoverable from persisted records: current state retained only `request_error`. Source inspection found the safe `RouteError` categories produced by `agent_tick.py` are discarded in `morning_agents.py`. Contemporaneous `chat_completions_disabled` 400s in `app.log` are from viral-intake content generation and fallback, not the direct Morning `/responses` call; they are not being treated as this incident's root cause.
-- Planned source/test boundary: `reports/first-30k-20261125/agent_tick.py`, `reports/first-30k-20261125/morning_agents.py`, and `tests/test_morning_shift.py`. Capture only allowlisted transport/response category, HTTP status, and sanitized request ID; no retries, route changes, or public-action changes.
+- Planned source/test boundary: `experiments/first-30k-20261125/agent_tick.py`, `experiments/first-30k-20261125/morning_agents.py`, and `tests/test_morning_shift.py`. Capture only allowlisted transport/response category, HTTP status, and sanitized request ID; no retries, route changes, or public-action changes.
 - At11:01VN, PID1727230 remains active in the original09:13:17–13:13:17VN window. State remains replies3, closed220, ready=`unknown`, while the public reply is verified at `https://www.threads.com/@us28qt/post/DgRRQgxmN_C`. Existing guard prevents resend; resolve the single-writer state/receipt only after a safe stop and fresh page readback. Store remains held.
 
 ## Session 2026-11-28 10:42 VN — PLAN-199 follow-up: public reply verified; runtime state still unknown
@@ -989,7 +1011,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 - Read-only Threads page check around03:39Z showed the matching reply under the target post, authored by `@us28qt`; its text exactly matches the ready draft, and its displayed age (~23 minutes) aligns with the draft's03:16:20Z save time. Public reply permalink: `https://www.threads.com/@us28qt/post/DgRRQgxmN_C`. This verifies the reply publicly.
 - Latest state at10:42VN still has `replied=3`, `closed=220`, ready=`unknown`, `agent_last_outcome=unknown`, and no pending context. PID1727230 remains active in the09:13:17–13:13:17VN window; next rest is scheduled to03:42:50Z. Store remains held. The runtime's safety guard refuses to resend an `unknown` item, but this lock also blocks further research.
 - Source inspection confirms `execute_ready()` refuses an `unknown`/`intent` item without resubmission; the repeated “gửi sau … giây” log is only the rest timer, not a pending send. Internal counters/PLAN-194 ledger have not been reconciled with the newly verified public reply because the single-writer process is still active.
-- Proof: `logs/morning-shift.log` around03:02–03:40Z; read-only `storage/db/config/morning_shift_state.json`; WSL process readback for PID1727230; public page `https://www.threads.com/@_ngt.fank/post/DgROceHH0Ts` with matching reply permalink; source `reports/first-30k-20261125/morning_shift.py` (`research_pass`, `execute_ready`, main loop). No manual source/state/policy/process/public-action change was made; active runtime continued its own log/state updates.
+- Proof: `logs/morning-shift.log` around03:02–03:40Z; read-only `storage/db/config/morning_shift_state.json`; WSL process readback for PID1727230; public page `https://www.threads.com/@_ngt.fank/post/DgROceHH0Ts` with matching reply permalink; source `experiments/first-30k-20261125/morning_shift.py` (`research_pass`, `execute_ready`, main loop). No manual source/state/policy/process/public-action change was made; active runtime continued its own log/state updates.
 
 **Next:** do not resend. Preserve the verified public permalink and unknown/claim history; reconcile the internal reply counter and PLAN-194 receipt only after the active single-writer process is safely stopped or handed off. Add sanitized exception class/status/request identifiers in a separate bounded diagnostics change. One public reply is verified; customer conversion, order, and revenue are not.
 
@@ -999,7 +1021,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 - Startup closed the one old Shopee `draft` (`tuong_tac`, prior `claim_error`) with a consumed `stale_draft` receipt. No `intent`/`unknown` or pending context existed. Existing three replies were preserved; closed count218→219.
 - First pass: Coordinator/Filter completed; all posts filtered out, no interaction. Store remained held.
 - Second and third passes: Coordinator and Filter completed; Classifier ended `invalid_schema:duplicate_or_foreign_post_id` on both, Action was not called, and no post was sent. Store remained held. Latest state: replies3, closed219, ready none. PID1589760 was alive at09:22VN and resting before next pass.
-- Preflight copy and actual logs: `reports/first-30k-20261125/runtime-fix-20261128/apply-20261128T020749Z/APPLICATION.md`; SQLite backup `quick_check=ok`. No new reply, customer, order, or revenue is verified.
+- Preflight copy and actual logs: `experiments/first-30k-20261125/runtime-fix-20261128/apply-20261128T020749Z/APPLICATION.md`; SQLite backup `quick_check=ok`. No new reply, customer, order, or revenue is verified.
 
 **Runtime active under the authorized window. Live pipeline/business outcome pending.**
 
@@ -1009,7 +1031,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 - Shopee claim propagates `profile_owned=True` only in the default submit callback after `live_handle()` verifies the open account. Ordinary status/claims keep the profile lock check.
 - New-shift cleanup closes only an old `draft` ready item and consumes its matching safe agent run with a `stale_draft` receipt. `intent`, `unknown`, and unrecognized phases remain untouched.
 - Actual combined suite: **334 passed in 8.31s; SOCKET_ATTEMPTS=0**. Ruff, AST, baseline hashes, five-file scoped diff, and whitespace checks passed. Independent review finding on unexpected phases was fixed and read back.
-- Proof and reproducible runners: reports/first-30k-20261125/runtime-fix-20261128/REPORT.md, verification.json, suite-runner.py, scope-runner.py, scoped-source.diff.
+- Proof and reproducible runners: experiments/first-30k-20261125/runtime-fix-20261128/REPORT.md, verification.json, suite-runner.py, scope-runner.py, scoped-source.diff.
 - No runtime restart/application, live model/browser/vendor call, public action, Store hold lift, or state/ledger/policy/provider/account/schedule/financial/customer DB change. Runtime application and live behavior remain pending separate authorization.
 
 **Execution Done. Cần Claude Code verify + handoff.**
@@ -1020,7 +1042,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 - Four-role calls completed on4 posts; actions doc_them/bo_qua/hoi_ro and tuong_tac blocked. Counters remain3 Shopee/0 Store; no new public reply or business result.
 - Catalog-derived query path was exercised. Store hold remained active.
 - Ready retains a stale blocked Shopee tuong_tac draft: claim_error after repeated profile_unlocked/claim failures; expired window binding means do not force/replay.
-- Exact audit: reports/first-30k-20261125/catalog-acquisition-20261127/log-check-20261128.md. No process/source/state/policy/public action was changed during this check.
+- Exact audit: experiments/first-30k-20261125/catalog-acquisition-20261127/log-check-20261128.md. No process/source/state/policy/public action was changed during this check.
 - Next before a new shift: preserve the draft/history; investigate timeouts/claim/profile integration and verify expiry handling.
 
 ## Session 2026-11-27 18:07:22 VN — Catalog build loaded; live first pass hit Filter timeout
@@ -1028,7 +1050,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 - Owner requested runtime application. Old shift expired17:47:53VN; backed up/read back Morning+PLAN194+policy and growthSQLite, then launched one existing main, PID192253.
 - **New shift18:04:00–22:04:00VN27Nov2026.** Verified build hashes loaded; all3replied/217closed records and3/0counters retained. No pending/unknown/profile-owner preflight blockers; Store hold preserved.
 - Actual new catalog query for Lenovo LE302 at11:04:00Z; Coordinator completed. Filter timed out18:05:27VN (0text), no Classifier/Action/send; ready=null, then2minrest. Independent read-only check agreed. Runtime remains alive; full pipeline/posting/business proof pending.
-- Application proof/backups: reports/first-30k-20261125/catalog-acquisition-20261127/apply-20261127T110359Z/APPLICATION.md. PLAN199/TASK084/spec/report updated. No source/policy/provider/account/schedule/money/customer DB changes, bypass, commit/push/archive.
+- Application proof/backups: experiments/first-30k-20261125/catalog-acquisition-20261127/apply-20261127T110359Z/APPLICATION.md. PLAN199/TASK084/spec/report updated. No source/policy/provider/account/schedule/money/customer DB changes, bypass, commit/push/archive.
 - Next: inspect subsequent operational results/provider timeout and preserve existing claim/profile/Store gates; application itself complete. No new customer/order/profit claim.
 
 **Execution Done. Cần Claude Code verify + handoff.**
@@ -1036,7 +1058,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 ## Session 2026-11-27 18:03:59 VN — Owner-authorized runtime application in progress
 
 - Owner requested loading verified catalog code into a shift. Old shift expired17:47:53VN; no running Morning process, pending/unknown job, profile owner/lock or shared unknown own_post.
-- Verified source hashes match. State/PLAN194/policy byte-backups and growth SQLite backup read back/quick_check PASS under reports/first-30k-20261125/catalog-acquisition-20261127/apply-20261127T110359Z.
+- Verified source hashes match. State/PLAN194/policy byte-backups and growth SQLite backup read back/quick_check PASS under experiments/first-30k-20261125/catalog-acquisition-20261127/apply-20261127T110359Z.
 - Starting exactly one existing Morning main; standard new4hwindow, history/counters/Store hold/guards preserved. Next: PID/window/first-progress verification.
 
 ## Session 2026-11-27 17:35 VN — Catalog acquisition improvement software verified
@@ -1045,7 +1067,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 - Exhausted seed searches now try finite sanitized catalog-grounded query variants before generic newsfeed; validated observed model queries retain priority. Unicode/space/case history prevents replay; bootstrap is not confirmed buyer demand.
 - Existing tuong_tac is listed in Action schema. No new public-action permissions or model requests.
 - Actual final suite **328 passed in8.22s; SOCKET_ATTEMPTS=0**;27newcases vs301baseline. Ruff/AST/scoped whitespace PASS;74existing Morning functions and all four protected source/policy hashes unchanged. Independent review finding fixed and read back; no remaining actionable finding in incremental review.
-- Exact before/after fixture examples, hashes, diff, commands/output and review: reports/first-30k-20261125/catalog-acquisition-20261127/REPORT.md. PLAN199/TASK084/spec updated.
+- Exact before/after fixture examples, hashes, diff, commands/output and review: experiments/first-30k-20261125/catalog-acquisition-20261127/REPORT.md. PLAN199/TASK084/spec updated.
 - No runtime application/restart/new shift, real model/browser/vendor/public action, policy/provider/account/schedule/product/money/customer DB change, commit/push/archive. Software verified only; live customer/order outcome unproved.
 - Next: Claude Code verify + handoff; applying to a runtime remains separate with existing state/unknown/deadline/profile/Store gates.
 
@@ -1055,7 +1077,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 
 - Owner explicitly approved PLAN199 reconciliation and at most three source/test files. Existing token/coordinator/newsfeed/parser WIP is the preserved input baseline.
 - Implementing validated-model > unchanged seeds > bounded catalog bootstrap > existing newsfeed, consistent dedup, prompt-schema fix and regressions.
-- Baseline: reports/first-30k-20261125/catalog-acquisition-20261127/. Next: verification/review/proof. No live application or new public-action/financial rights.
+- Baseline: experiments/first-30k-20261125/catalog-acquisition-20261127/. Next: verification/review/proof. No live application or new public-action/financial rights.
 
 ## Session 2026-11-27 — Acquisition improvement audit; PLAN/code reconciliation required
 
@@ -1063,7 +1085,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 - Current source differs from verified PLAN199: ROLE_CAPS all None, Coordinator forced process, newsfeed/tuong_tac changes and changed shared parser. Per owner's explicit AGENTS conflict gate, no source implementation or runtime application was performed.
 - Actual current baseline suite: **301 passed in7.70s; SOCKET_ATTEMPTS=0**, exit0. Pure function reproduction: all20Shopee/10Store seed queries exhausted plus concrete example catalog still returns[]; choose_queries discards catalog_names.
 - Concrete follow-up: bounded catalog-grounded bootstrap queries, existing history dedup and validated-v2-query priority, plus regression cases in morning_shift.py/test_morning_shift.py. Optional Action schema prompt reconciliation remains within a maximum three-file source scope after approval.
-- Full evidence/source hashes: reports/first-30k-20261125/acquisition-improvement-audit-20261127.md. No source/model/browser/public action, production-state/DB/schedule/provider/account/money change, restart, commit/push/archive.
+- Full evidence/source hashes: experiments/first-30k-20261125/acquisition-improvement-audit-20261127.md. No source/model/browser/public action, production-state/DB/schedule/provider/account/money change, restart, commit/push/archive.
 - Next: Antigravity reconciles PLAN199 with actual WIP, or owner explicitly authorizes this bounded follow-up as an exception; then implement and verify. No improvement claimed as completed.
 
 ## Session 2026-11-27 13:01 VN — PLAN-199 four-agent code verified; not started
@@ -1078,13 +1100,13 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 
 ## Session 2026-11-27 — PLAN-199 four-agent implementation in progress
 
-- Owner approved Coordinator + Filter + Classifier + Action and asked for code. PLAN199/TASK084/ADR070 recorded before source edits; six byte-verified baseline copies in reports/first-30k-20261125/multi-agent-20261127/.
+- Owner approved Coordinator + Filter + Classifier + Action and asked for code. PLAN199/TASK084/ADR070 recorded before source edits; six byte-verified baseline copies in experiments/first-30k-20261125/multi-agent-20261127/.
 - Exactly three code/test files scoped: new morning_agents.py, morning_shift.py integration, test_morning_shift.py. Four distinct model role protocols, max4 actual HTTP requests/pass, persistent handoff/budget and Action-only guarded submit capability. One existing runtime/state; no new worker/scheduler.
 - Active PLAN198 runtime remains untouched. No restart/model/browser/vendor/public action, policy/provider/account/schedule/money/customer DB change or commit/push/archive. Next: finish module/tests, socket-denied combined suite, independent review, examples/spec/proof.
 
 ## Session 2026-11-27 11:59 VN — PLAN-198 loaded into the running shift
 
-- Owner asked to apply the verified disk code. Backed up morning state, continuous-state and threads_growth.sqlite under `reports/first-30k-20261125/closed-loop-20261127/apply-20261127T0458Z/` before stopping PID 4152400. No ready, intent or unknown. Same window kept: ends 12:41 VN. New process started 11:59 VN.
+- Owner asked to apply the verified disk code. Backed up morning state, continuous-state and threads_growth.sqlite under `experiments/first-30k-20261125/closed-loop-20261127/apply-20261127T0458Z/` before stopping PID 4152400. No ready, intent or unknown. Same window kept: ends 12:41 VN. New process started 11:59 VN.
 - First pass logged `phân tích=not_run kết quả=no_useful_direction` for both lanes and did not open a browser. Saved research already covers every seed query, and there is no validated v2 next query. Store hold and the PLAN-194 profile-lock canary were not bypassed.
 - No schedule, price, wallet, customer data, commit or push.
 
@@ -1092,7 +1114,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 
 - Continued the unfinished owner-authorized Morning shift implementation. Three scoped source/test files only; strict per-post protocol, validated v2 research/model queries, bounded context continuation and linkless draft handling completed. Final review also fixed sales text accepted as hoi_ro using code-owned questions plus held-draft revalidation.
 - Actual combined suite: **245 passed in 14.62s; SOCKET_ATTEMPTS=0**. Ruff/AST/scoped whitespace/hash checks pass. Seven fake examples include every action and policy/capability blocks; same three final hashes in suite/examples/verification. Independent Codex review recorded, not Anti/Claude sign-off.
-- Proof/spec: PLAN-198, TASK-083 and reports/first-30k-20261125/closed-loop-20261127/{EXAMPLES.md,REVIEW.md,verification.json,suite-output.txt}; MORNING-SHIFT-SPEC.md updated. Historical 13 bo_qua raw outputs unavailable; no retroactive diagnosis or real-model success claim.
+- Proof/spec: PLAN-198, TASK-083 and experiments/first-30k-20261125/closed-loop-20261127/{EXAMPLES.md,REVIEW.md,verification.json,suite-output.txt}; MORNING-SHIFT-SPEC.md updated. Historical 13 bo_qua raw outputs unavailable; no retroactive diagnosis or real-model success claim.
 - No restart/stop, real browser/model/vendor/public action, production state write by verification, schedule/policy/account/product/money/customer DB change, commit/push/archive. Shared browser/PLAN194 helper/policy hashes match baseline. Active Morning state advanced between read-only snapshots; no byte-for-byte state preservation claim. Read-only 11:51 VN: existing PID4152400, ready null, original 08:41:36–12:41:36 VN window, preexisting counters3/0.
 - Next: Claude Code verify + handoff. Runtime remains unapplied; preserve state/ledger/intent/unknown/deadline before any owner-authorized application. Store policy/account guard and PLAN194 profile_unlocked vs open browser remain live canary blockers; do not bypass them or create a new shift to test.
 
@@ -1120,7 +1142,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 **Execution Done. Cần Claude Code verify + handoff.** This verifies one postretargetschedulerexecution,notbusinessgoalcompletion.
 
 ## Session 2026-11-26 13:35 VN — PLAN194 retarget and PLAN195 preactivation follow-up
-- Owner approved execution. SAME native heartbeat retargeted via automation_update from exhausted105turn chat to current activechat; ACTIVE/5min/exactprompt/allcaps/history/closedgoal preserved. Nine checks and independent readback PASS in reports/first-30k-20261125/continuous-retarget-20261126.json. No duplicate schedule/oldworker revival. Actual new-target scheduler delivery+tools+checkpoint remains PENDING; current owner turn active and no genuine check-in observed.
+- Owner approved execution. SAME native heartbeat retargeted via automation_update from exhausted105turn chat to current activechat; ACTIVE/5min/exactprompt/allcaps/history/closedgoal preserved. Nine checks and independent readback PASS in experiments/first-30k-20261125/continuous-retarget-20261126.json. No duplicate schedule/oldworker revival. Actual new-target scheduler delivery+tools+checkpoint remains PENDING; current owner turn active and no genuine check-in observed.
 - PLAN195 /paysupport and explicit buyer-bound one-use15min terms/price consent fixed in EXACTLY3source/testfiles. Receipt processingOFF retained; no schema/config/money/runtime change. Independent source reviews found no actionable defect. Actual final suite271passed in42.46s (214Store including70Stars +57heartbeat guards),0live connect/connect_ex attempts; Ruff/AST/scoped diff PASS. Proof: reports/store-stars-20261126/recovery-verification-20261126.json and recovery-suite-output-20261126.txt. REVIEW-MANIFEST-20261126.json ties current hashes, unchanged schema source and unchanged businessPIDs199119/199120 to reviewable scope; original proof retained.
 - Activation packet13:31:57VN: SKU21cachedprice234000/cost217778/stock8; funds91329, arithmetic shortfall126449for1unit,notapprovedfunding. Pending0/localstock0/liveStarstables0; Stars flag/quote/termsunset. ExactSKU6vs6-7month/account/warranty terms, actualproceeds/fees/withdrawal/price/capital/rollout gates remain. reports/store-stars-20261126/ACTIVATION-PACKET-20261126.md and activation-readiness-20261126.json retain exact sanitizedSQL/officialsources; no fakeFX/price/net or blind activation requested.
 - Actual manual cycle read2ownpermalinks,8For youcards,giftparent/pinnedpart2/9Topreplycards;0claims/sends,tabclosedfinally,noinbox/productlink. Fresh campaign0/0/0/0/netnull;Store159customers/8delivered7d are unattributed totals. Checkpoint continuous-cycle-20261126T063545Z.json succeeded; seven preservation/hash/metrics/trigger checksPASS in continuous-recovery-checkpoint-20261126.json. FixedStorehour remains not_achieved,noreset/repeatnotify.
@@ -1140,7 +1162,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 
 ## Session 2026-11-26 10:52 VN — PLAN-194 concrete next-sale packet
 
-- Owner asks how to finish the business goal. Prepared `reports/first-30k-20261125/STORE-NEXT-SALE-20261126.md`: one CapCut6months candidate, current cached economics/liquidity, verified existing reseller authority, missing exactSKU/payment/actualcost evidence and concrete checkout/proof acceptance checks. No new PLAN or productcode; existing checkout prohibition requires one bounded scope decision from owner, then properly reviewed/assigned PLAN. No spend/reprice/restart approval requested yet.
+- Owner asks how to finish the business goal. Prepared `experiments/first-30k-20261125/STORE-NEXT-SALE-20261126.md`: one CapCut6months candidate, current cached economics/liquidity, verified existing reseller authority, missing exactSKU/payment/actualcost evidence and concrete checkout/proof acceptance checks. No new PLAN or productcode; existing checkout prohibition requires one bounded scope decision from owner, then properly reviewed/assigned PLAN. No spend/reprice/restart approval requested yet.
 - Fresh demand10:48VN:1new/6activetoday,49active7d,0QRintentstoday/0support24h/0pendingorders. Active users are not buyers/broadcast permission. No publicaction/customer/vendorcall or oldnudge; no repeat deadline notification. Primary and independent readonly evidence in packet. Official Telegram Stars docs rechecked.
 - Actual checkpoint `continuous-cycle-20261126T035156Z.json` readback confirms report/hash/freshmetrics and preserves history/enabled/notpaused; closed Store-hour goalfile/hash unchanged. Campaignfunnel0/0/0/0,netnull; heartbeat/hold/caps unchanged. Next: scope decision on reviewable one-SKU checkout+receipt packet; keep authorized research useful, no heldStorepitch.
 
@@ -1148,7 +1170,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 
 ## Session 2026-11-26 10:43 VN - PLAN-194 Store hour closed, campaign continues
 
-- Closed fixed Store-only target09:30:55-10:30:55VN as `not_achieved`; no extension/reset. Read-only primary03:42:14Z and independent03:39:44Z audits agree:0newwhole-Storeorders,0order-paymentdebits,0prewindowupdates,0paidtopups,0recordedexpenses; currentpending/liability0. Actual/agent-attributed contribution remainnull,notclaimed0verifiedprofit. ExactSQL/output: `reports/first-30k-20261125/store-hour-result-20261126T033055Z.json`; goalfile retains originalwindow and finalresult. Notifyfirstdeadlineresultonce.
+- Closed fixed Store-only target09:30:55-10:30:55VN as `not_achieved`; no extension/reset. Read-only primary03:42:14Z and independent03:39:44Z audits agree:0newwhole-Storeorders,0order-paymentdebits,0prewindowupdates,0paidtopups,0recordedexpenses; currentpending/liability0. Actual/agent-attributed contribution remainnull,notclaimed0verifiedprofit. ExactSQL/output: `experiments/first-30k-20261125/store-hour-result-20261126T033055Z.json`; goalfile retains originalwindow and finalresult. Notifyfirstdeadlineresultonce.
 - Actual CUA readbothownpermalinks (no responsecards displayed; views/likesnull),7For youcards and completebagbuyerparent+6Topreplycards. Authoralreadyasksproductsizedetails;noverifiednewanswer,0claims/actions. Temporarytabclosedfinally;noinbox/productlinkaccess.
 - Fresh10:43VNcampaigncustomers/links/orders/approved-settled0/0/0/0,errors[],netnull;Store158/8areunattributedaggregates,salesheld. Actualcheckpoint `continuous-cycle-20261126T034301Z.json` verifiedstate/report/hash/metrics,enabledtruepausedfalse,priorpostedhistorypreserved. Triggerowner_continuation,notanactualschedulerheartbeat;no5mincadenceexecutionclaim.
 - Separatetwo-bot30kgoalremains pending;retainexistingheartbeatandallcaps/Storehold/directlinkdisable. Nextfreshfeedback/For youselection;noactionquota,newmoney/price/checkout/roles/runtime/schedulechange,commit/push/archive.
@@ -1187,7 +1209,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 - Owner explicitly authorized witty/contextual public comments to build attention for BOTH Cashbot and AI Pass Store. Updated PLAN194/policy/native heartbeat prompt: shopping/saving plus AI/work/study community comments may be linkless/non-promotional and need no buyer intent. Same us28qt/main-only sender, shared quotas/unknown guards and Store paid-sales/product/checkout hold retained; no An Linh/oldworker/role/product/payment change.
 - Native same automation ACTIVE30min,exactly1matching id,same chat; exact prompt match SHA25607be3d792770446533320aa7bf4fcd5a58f857f95e79358ab7dc42d5fd8f9c7f. Guard suite57passed in2.09s. Independent Codex reviewed scope/code gates and approved exact draft.
 - Real owner-triggered CUA cycle: live us28qt Edit profile/Insights proof,9For you cards,8Top-level replies; one claim/one submit. Comment https://www.threads.com/@us28qt/post/DgL_rjyCdtl verified exact body/author/parent after reload; helper record posted_verified. Temporary tab closed finally. Likes/rank/business effect unknown; parent reply13→14 is our own action.
-- Actual checkpoint09:09:16VN: continuous-cycle-20261126T020916Z.json; state readback confirms fresh metrics/report and posted ledger,pausedfalse.09:08VN campaign customers/links/orders/approved-settled0,netnull; Store158/8delivered7d are non-attributed aggregates. Full evidence reports/first-30k-20261125/community-engagement-update-20261126.json.
+- Actual checkpoint09:09:16VN: continuous-cycle-20261126T020916Z.json; state readback confirms fresh metrics/report and posted ledger,pausedfalse.09:08VN campaign customers/links/orders/approved-settled0,netnull; Store158/8delivered7d are non-attributed aggregates. Full evidence experiments/first-30k-20261125/community-engagement-update-20261126.json.
 - Next: rotate toward shopping/saving Cashbot audience, observe actual replies/counters on new comment; no further send before at least09:53:15VN and all stricter runtime guards. Subsequent scheduler-triggered execution still unverified;30k target pending. No commit/push/archive.
 
 **Execution Done. Cần Claude Code verify + handoff.** Operational community update/manual comment only, not unattended or business completion.
@@ -1199,7 +1221,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 - Added operational checkpoint CLI, preserving pause/unknown/actionhistory/goal/money; cycle-bound freshness/idempotence and stale-slot reuse regression covered. **57tests passed in2.24s; compileexit0.** No product source/UI/schema/payment/roles/oldworker changes.
 - Fresh CUA in-app browser cycle succeeded: owned Cashbot post3views/no replies;13distinct cards inspected in3UI-selected Recent searches. Seller/affiliate/tax/unrelated content, no matched buyer need;0claims/actions. Reviewer agreed skip; temporary tabs closed finally. Historical native Chrome binding issue did not prevent this read-only cycle. Future public claim still requires live owner identity proof.
 - Fresh08:33VN metrics: Cashbot campaign0customers/links/orders/approved-settled conversions, errors=[], realizednetnull. Store158customers/8deliveredorders7d are all-store aggregates, paidpromotionheld; not agent-earned money.
-- Actual cycle checkpoint at08:40:43VN: `continuous-cycle-20261126T014043Z.json`, trigger owner_continuation, state readback now contains fresh cycle/result/metrics. Full repair/scheduler proof `reports/first-30k-20261125/continuous-repair-20261126.json`.
+- Actual cycle checkpoint at08:40:43VN: `continuous-cycle-20261126T014043Z.json`, trigger owner_continuation, state readback now contains fresh cycle/result/metrics. Full repair/scheduler proof `experiments/first-30k-20261125/continuous-repair-20261126.json`.
 - **Next:** observe a subsequent actual scheduler-triggered run with tools and checkpoint before declaring unattended operation repaired. Then continue source-backed buyer/help work; next queries xin link shopee / ai mua shopee / hoàn xu shopee. Do not confuse Shopee coins with Cashbot cashback. Local app/machine must remain running;30k target pending. No commit/push.
 
 **Execution Done. Cần Claude Code verify + handoff.** Repair/manual proof only; unattended execution and monetary outcome remain pending.
@@ -1215,9 +1237,9 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 
 ## Session 2026-11-25 22:16 VN — PLAN-194 scheduled setup
 
-- PLAN-194/TASK-081 operational helper, policy/state, prompt, and safety tests are present under `reports/first-30k-20261125/`; `tests/test_first30k_continuous.py` -> **41 passed**.
+- PLAN-194/TASK-081 operational helper, policy/state, prompt, and safety tests are present under `experiments/first-30k-20261125/`; `tests/test_first30k_continuous.py` -> **41 passed**.
 - Live read-only helper at 22:09 VN: `status=ready`, `blocked=[]`; current account/role/profile/quiet-hours/quota/spacing checks all true, with legacy growth disabled/stopped. Metrics: Cashbot campaign 0 source customers, 0 links, 0 orders, 0 approved/settled conversions; Store 157 customers and 7 delivered orders in 7d, paid promotion held. Realized net remains null.
-- The first real research cycle (20:24–20:29 VN) inspected the verified trial post and six distinct cards from one Recent search. No qualified Cashbot need was found and the 45-minute spacing guard applied; it correctly took zero public actions. Full evidence: `reports/first-30k-20261125/continuous-cycle-first.json`.
+- The first real research cycle (20:24–20:29 VN) inspected the verified trial post and six distinct cards from one Recent search. No qualified Cashbot need was found and the 45-minute spacing guard applied; it correctly took zero public actions. Full evidence: `experiments/first-30k-20261125/continuous-cycle-first.json`.
 - Created and read back exactly one same-chat heartbeat: `plan-194-cashbot-acquisition`, ACTIVE, every 30 minutes, on this chat. Generated TOML confirms id/status/cadence/prompt hash/target thread; `continuous-state.json` stores the id. Local app and machine must be running; this is not guaranteed 24/7, and scheduling does not prove revenue.
 - A new Chrome observation attempt at 22:16 VN failed twice with `window id 6949180 no longer belongs to Chrome; current owner is Chrome` after `listWindows` returned the window. No fresh Threads read or public action occurred. The scheduled prompt fails closed if UI access is unavailable.
 - **Next:** next heartbeat checks status/metrics and retries public observation only when CUA can bind the browser; continue to report new settled/attributed money separately. 30k target pending, net null.
@@ -1230,7 +1252,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 - Old us28qt INVALID came from24/11 15:33VN. Nav selector lookup was incomplete, not proof of failed auth. Existing session.mark(True) reconciled successful live health; DB read ACTIVE/errorcleared, is_activefalse/roles unchanged. No source code change or forced status without proof.
 - Original PLAN-193 one-off then completed: https://www.threads.com/@us28qt/post/DgKnOdxmJRP . One CUA submit after durable PLAN193 unknown fence; reload verified exact author,normalized full caption and decoded bot destination p30k_cb_20261125; row now posted. No retry/repost. Reports retain initial blocked/ambiguous snapshots and distinguish them from actual launch.
 -20:17:33VN final verification12checks true,errors=[];PM2/businessbots unchanged,growthfalse,legacyagents stopped,profiles unlocked. Immediate source0customers/0links,net=null;30k monetary goal pending. No ongoing acquisition agent or new automation started. Store funding/checkout limitations unchanged.
-- Next: handle only actual inbound demand within existing authority; business outcome requires attribution/settlement/cost evidence. Don't restart the old whole growth system or imply a background monitor exists. Detailed proof reports/first-30k-20261125/.
+- Next: handle only actual inbound demand within existing authority; business outcome requires attribution/settlement/cost evidence. Don't restart the old whole growth system or imply a background monitor exists. Detailed proof experiments/first-30k-20261125/.
 - **Execution Done. Cần Claude Code verify + handoff.** Profile check/one-off publication verified; profit target not achieved or archived.
 
 ## Session 2026-11-25 — first30k trial prepared; launch held
@@ -1239,7 +1261,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 - Fresh read-only audit: Store FatCat cache116,809VND; max theoretical stock-constrained gross9,680VND before costs. Store paid campaign held for funding/product verification and digital-goods QR checkout mismatch against official Telegram Stars rule. Historical money never counted toward new target.
 - One Cashbot original prepared with source p30k_cb_20261125, but fresh preflight14/15pass: configured storage profile login_status=INVALID. IAB is separately authenticated @us28qt; not proof stored profile recovered or account banned. No status force, slot claim or submit.
 - Fresh verification19:53VN:12checks true,errors=[];0newsourcecustomers/links,0marketingrows,0publicationattempts;net=null. PM2/businessbots unchanged,growth=false,legacyagents stopped. No customer/vendor/financial action, restart, extra reminder or automation. Existing26/11 20:30VN approved sale slot retained.
-- reports/first-30k-20261125/ contains campaign,baseline,preflight,account-status,publication,verification and concrete strategies. **Next:** legitimate configured-session recovery before guarded post; separately decide Store funding/checkout scope. No background monitoring promised.
+- experiments/first-30k-20261125/ contains campaign,baseline,preflight,account-status,publication,verification and concrete strategies. **Next:** legitimate configured-session recovery before guarded post; separately decide Store funding/checkout scope. No background monitoring promised.
 - **Execution Done. Cần Claude Code verify + handoff.** Audit/preparation only; publication held and30k monetary target pending,notDone/archive.
 
 ## Session 2026-11-25 — owner correction on Threads addressing
@@ -1254,7 +1276,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 
 ## Session 2026-11-25 — owner-approved Threads voice rating packet
 
-- Owner accepted the proposed ~20-item context-based naturalness check. Created reports/threads-voice-check-20261125/BLIND.md (20 items: 10 posts, 10 replies) with source metadata hidden, three simple ratings and a recognized-example marker. ANSWER_KEY.json keeps provenance and text hashes separately; public text authorship remains unverified. This is a curated editorial exercise, not an AI detector or measured human-likeness rate.
+- Owner accepted the proposed ~20-item context-based naturalness check. Created docs/research/threads-voice-check-20261125/BLIND.md (20 items: 10 posts, 10 replies) with source metadata hidden, three simple ratings and a recognized-example marker. ANSWER_KEY.json keeps provenance and text hashes separately; public text authorship remains unverified. This is a curated editorial exercise, not an AI detector or measured human-likeness rate.
 - Two model editorial passes reviewed draft_v1. One reviewer started with no inherited chat and read only BLIND.md; the other had the conversation context. Shared issue: repeated choice questions and unnecessary explanatory tails. Revised seven model drafts; public reference excerpts preserved. Original draft revisions and initial model ratings are retained in ANSWER_KEY.json, explicitly separate from the current owner_sheet_v2.
 - Foundation records evaluation_trials.threads_voice_check_20261125 as awaiting_owner_ratings, owner_ratings=null and approved_examples=[]. No human response or positive outcome inferred; the previous subjective confidence estimate was not upgraded.
 - Actual Node validation: JSON_VALID=true; item_count=20; unique_ids=20; post_items=10; reply_items=10; text_hashes_match=true; source_metadata_hidden_in_sheet=true; owner_ratings_pending=true; validation_errors=[]; whitespace_errors=[]. Scoped git diff --check exit 0, output empty.
@@ -1266,7 +1288,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 
 - Owner explicitly requested browsing the real news feed beyond Canva to learn how Vietnamese Threads conversations work. Read-only browser work used the existing logged-in @us28qt tab; no new runtime implementation or assigned executable PLAN was inferred.
 - Inspected 37 distinct For you post cards (36 Vietnamese text, 1 English) across an initial 28-card pass and a 9-card return pass; opened six conversations and read 42 visible replies, including 9 by the original authors. All six used Top sorting. Following (4 cards) and one public profile (6 cards) were recorded separately.
-- Evidence and per-post sources/counter labels: reports/threads-feed-20261125/REPORT.md. The sample is one personalized session, not a platform-wide demographic, ranking or conversion study; omitted counter labels are null, not assumed zero. No raw private stories/contact details or Canva invite token were retained.
+- Evidence and per-post sources/counter labels: docs/research/threads-feed-20261125/REPORT.md. The sample is one personalized session, not a platform-wide demographic, ranking or conversion study; omitted counter labels are null, not assumed zero. No raw private stories/contact details or Canva invite token were retained.
 - Updated docs/GENZ_VOICE_FOUNDATION_V1.json to schema 1.1.0: eight sources, six feed examples, six observed conversation behaviors. General Threads guidance now allows short/long, mixed casing and non-question/non-CTA forms; Canva stays in its own overlay. Observation, editorial proposals and unknown distribution causes remain distinct.
 - Actual Node validation output: JSON_VALID=true; sources=8; source_files=15; feed_examples=6; behavior_observations=6; for_you_unique=37; for_you_vietnamese=36; reply_sample=42; original_author_reply_sample=9; missing_source_files=[]; bad_authorities=[]; bad_evidence_refs=[]; bad_example_refs=[]; absent_feed_inventory_rows=[]; invite_token_patterns_found=0. Scoped git diff --check returned exit 0, no output.
 - No like/follow/reply/DM/post, inbox access, external-link visit, runtime integration, restart, automation or business-data mutation. Existing WIP preserved. Historical stopped-growth boundary remains; this request authorized this read-only research only.
@@ -1367,7 +1389,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 ## Phiên 2026-11-18 (Codex) — PLAN-175 chart, top món và trạng thái tiền — deployed/live verified
 - Chủ bot duyệt triển khai sau khi hỏi Tổng quan thiếu chart, Store không thấy món bán nhiều và tiền ra sao.
 - Đã code API chỉ đọc 7/30 ngày + UI chart Store/Cashback, top 5 số món và lãi gộp riêng, giá vốn/chi phí đã ghi, số tiền hiện tại/lũy kế với nhãn đúng nghĩa. Cashback tổng và chart cùng kỳ lịch VN; tiền chưa xác minh không hiện thành 0.
-- Proof reports/ui175/executive-analytics/: related 139 tests passed; final analytics 3 passed; Ruff/diff check PASS; build 1,871 modules, JS 606.98 kB; 8 period×viewport + 5 trạng thái rỗng/lỗi/legacy PASS, page_errors=[], unexpected=[]. Đã xem ảnh mock mobile/desktop, subagent review không phát hiện lỗi tính nghiêm trọng.
+- Proof experiments/ui175/executive-analytics/: related 139 tests passed; final analytics 3 passed; Ruff/diff check PASS; build 1,871 modules, JS 606.98 kB; 8 period×viewport + 5 trạng thái rỗng/lỗi/legacy PASS, page_errors=[], unexpected=[]. Đã xem ảnh mock mobile/desktop, subagent review không phát hiện lỗi tính nghiêm trọng.
 - Đã commit/push code+bundle 28f6b1f lên feat/xe-tet. Deploy index-HuYiZsyk.js, backup /tmp/toolsauto-executive-backup-20261118T050911Z; restart riêng Web_Dashboard 6 → 7, PID 3668763, online.
 - Live 18/11 12:15 VN: login/core GET/executive 7d+30d 200, errors=[], chart totals khớp summary; 8 period×viewport không overflow/lỗi JS; 7 asset + index hash match. Tailnet HTTPS 8443 login/API 200, TLS verified. Other PM2 unchanged; 4 Store/Cashback services active. Proof live-proof.json; không lưu dữ liệu cá nhân.
 - Pending: điện thoại thật/iOS, Claude verify/handoff. Tổng quan hỗ trợ ưu tiên món và việc cần xử lý; chưa đủ kết luận ROI quảng cáo hoặc tiền mặt chủ bot được rút. Không thay luồng khách/tiền/schema hoặc gọi vendor.
@@ -1377,7 +1399,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 - Owner góp ý danh sách thiếu phân trang, Tổng quan mới chỉ có Buffer; tiếp tục theo ủy quyền UI toàn chương trình.
 - Khách các bot: 25/trang + lọc/tìm kiếm về trang đầu; Cashback 50/trang, link query tương đối giữ bộ lọc khi qua proxy. Tổng hợp/chart độc lập trang; backend vẫn đọc tập khách đầy đủ trước khi cắt response.
 - Điều hành: kết quả riêng Cashback/Store, hàng việc Studio/Threads, tăng trưởng từng bot, tiến trình PM2/systemd, và Buffer riêng. Không cộng gộp tiền khác định nghĩa; nguồn lỗi báo unavailable. Backup dừng theo lịch không làm sai cảnh báo/tỷ lệ online.
-- Proof `reports/ui175/followup/README.md`: 41 test passed; sau chỉnh link Cashback 28 passed; Ruff/diff check PASS; build 1,871 modules PASS; fixture 320/390/768/1440 PASS, page_errors=[]. Còn bundle warning 597.64 kB, TemplateResponse warning và SQL-test coroutine warning có sẵn.
+- Proof `experiments/ui175/followup/README.md`: 41 test passed; sau chỉnh link Cashback 28 passed; Ruff/diff check PASS; build 1,871 modules PASS; fixture 320/390/768/1440 PASS, page_errors=[]. Còn bundle warning 597.64 kB, TemplateResponse warning và SQL-test coroutine warning có sẵn.
 - Đã deploy bundle, backup 11 files `/tmp/toolsauto-ceo-ui-backup-20261117-followup`, giữ asset cũ. Restart riêng Web_Dashboard 4 -> 5, online. `live-proof.json`: login và các GET lõi 200; bot users 25/25, Cashback 50/50; 4 nguồn có dữ liệu, errors=[]; 8 route×viewport không tràn/lỗi JS. Không thay worker/bot hoặc dữ liệu.
 - Pending: Xe Tết metrics, trend kỳ so sánh, physical phone/iOS Safari và independent review. Tailnet HTTPS/API đã xác minh login 200, executive 200, TLS hợp lệ. Hai patches audit test vẫn giữ riêng; chuẩn bị commit/push đúng scope UI theo ủy quyền trước.
 - **Execution Done. Cần Claude Code verify + handoff.** Chưa Done/archive.
@@ -1387,10 +1409,10 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 - PLAN-175 / TASK-061: hoàn thành lượt nền tảng mobile qua Phase 1–6: SPA, Studio/video, vận hành/tăng trưởng, Xe Tết control, Cashback và layout Jinja dùng chung. Menu bot Telegram/Zalo đã rà soát, chưa cần đổi trong lượt này.
 - Thay đổi chính: drawer có quản lý focus/Escape, thanh điều hướng dưới, thẻ dữ liệu trên điện thoại, vùng chạm lớn, trường nhập dễ dùng, xử lý chữ dài và thông báo không bị che. Vá lỗi nguồn viral bị khóa thao tác sau mutation hoàn tất; giữ nguyên hợp đồng API/nghiệp vụ.
 - Proof: 112 lượt trang × viewport 320/390/768/1440, không tràn ngang document, page_errors=[]; 147 related tests passed in 23.94s; frontend và overlay build PASS (output /tmp); Jinja parse PASS 57 templates.
-- Chi tiết lệnh/output, fixture, giới hạn và cách chạy lại: reports/ui175/README.md. Self-review theo review-agent: No findings; chưa thay thế review độc lập.
+- Chi tiết lệnh/output, fixture, giới hạn và cách chạy lại: experiments/ui175/README.md. Self-review theo review-agent: No findings; chưa thay thế review độc lập.
 - Chưa nghiệm thu điện thoại thật/iOS Safari, phiên đăng nhập/API và dữ liệu thật, HTMX/CDN thực tế, overlay runtime; các trang Jinja còn lại mới kế thừa nền tảng chung. Không coi toàn bộ audit repo hoặc production đã sạch.
 - Chủ bot yêu cầu triển khai tiếp: đã deploy static vào `app/static/admin` lúc 14:53:19 UTC, backup `/tmp/toolsauto-ui175-backup-20261117T145319Z`; giữ asset cũ, thay index atomically. Chưa commit/push; không cần restart. Hai bản vá test audit riêng được giữ nguyên.
-- Live proof `reports/ui175/deployment.json`: login + 5 GET HTTP 200; 7 asset hash khớp staging; HTTPS tailnet 8443 shell hash khớp, TLS certificate verified. Tổng quan authenticated dữ liệu thật read-only tại 320/390/768/1440 không overflow, page_errors=[]. PM2 Web_Dashboard online, restarts vẫn 4.
+- Live proof `experiments/ui175/deployment.json`: login + 5 GET HTTP 200; 7 asset hash khớp staging; HTTPS tailnet 8443 shell hash khớp, TLS certificate verified. Tổng quan authenticated dữ liệu thật read-only tại 320/390/768/1440 không overflow, page_errors=[]. PM2 Web_Dashboard online, restarts vẫn 4.
 - URL quản trị `https://laptop-t2hf25cd.tail15ebd5.ts.net:8443/app` cần Tailscale; public DNS trỏ Funnel nên probe trực tiếp 8443 qua public DNS lỗi TLS, probe tailnet IP với đúng TLS hostname PASS. Cổng 443 phục vụ Store; không đổi cấu hình mạng.
 - Chủ bot đã yêu cầu commit/push riêng lượt UI này lên `feat/xe-tet`; fetch trước commit xác nhận HEAD=origin. Hai test patches audit để ngoài commit; source, bundle và proof đi cùng nhau.
 - **Execution Done. Cần Claude Code verify + handoff.** Review độc lập và nghiệm thu thực tế còn pending; chưa Done/archive.
@@ -1401,7 +1423,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 - Public AffiPad docs describe comparable API capability; competitor vendor unknown. No provider API, Shopee account, purchase, voucher claim, sync, bot message or restart used.
 - Repo standard URL normalization strips query; cannot preserve signed Meta output through existing cleaning/rewrapping. Need own affiliate + unique Sub ID before signing in a future POC.
 - Pending proof: checkout discount/eligibility, actual order attribution and exact Sub ID/commission. HTTP 200 is not proof of these.
-- Artifacts: reports/SHOPEE_META_VOUCHER_RESEARCH_2026-11-17.md and sanitized SHOPEE_META_VOUCHER_PROOF_2026-11-17.json. No raw signatures/payloads or credentials stored there. PLAN-173 unchanged, review still pending.
+- Artifacts: docs/cashback/SHOPEE_META_VOUCHER_RESEARCH_2026-11-17.md and sanitized SHOPEE_META_VOUCHER_PROOF_2026-11-17.json. No raw signatures/payloads or credentials stored there. PLAN-173 unchanged, review still pending.
 
 ## Phiên 2026-11-17 (Codex, PLAN-173 / TASK-060) — Phễu theo nguồn, chỉ đọc — Execution Verified
 - Chủ bot cho phép ngoại lệ: Codex tự viết PLAN + execute backend báo cáo chỉ đọc; Anti sign-off chờ review.
@@ -3163,7 +3185,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 
 ## Phiên 2026-10-28 (do) — Timeout và chống trùng: vá 2 chỗ hở
 
-- Báo cáo `reports/CASHBACK_TIMEOUT_IDEMPOTENCY.md` (timeout, 5 loại lỗi, bảng chống trùng, chọn gửi trùng hay mất, khung cho bot khác).
+- Báo cáo `docs/cashback/CASHBACK_TIMEOUT_IDEMPOTENCY.md` (timeout, 5 loại lỗi, bảng chống trùng, chọn gửi trùng hay mất, khung cho bot khác).
 - bdb9670: việc tạo link TikTok ghi `bot_state.tiktok_job:<sub_id>`, khởi động thì làm tiếp (≤ 30 phút, không gọi RioHub lần hai khi link đã lưu); Zalo khởi động gửi nốt câu trả lời đã lưu hoặc nhắn khách gửi lại (tin ≤ 6 giờ).
 - Proof: 887 test qua.
 
@@ -3233,7 +3255,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 
 ## Phiên 2026-10-28 (dl) — Deal hời thêm lượt trưa 12:08
 
-- Theo yêu cầu chủ bot ("trưa và tối"). Chi tiết `reports/CASHBACK_ADDLIVETAG_EXTRA_INCOME.md` mục 7.
+- Theo yêu cầu chủ bot ("trưa và tối"). Chi tiết `docs/cashback/CASHBACK_ADDLIVETAG_EXTRA_INCOME.md` mục 7.
 - `deals.SLOTS`: 🍱 trưa (soạn 10:30, gửi 12:08, từ khoá [5:]) và 🌙 tối (soạn 17:30, gửi 20:08, từ khoá [:5]).
 - Bản ghi lượt trưa ở `deals:<ngày>:trua`, event key `deals:<ngày>:trua:<khách>`; lượt tối giữ khoá cũ.
 - Không lặp món đã gửi khách trong 3 ngày (`recently_shown` đọc nút u:dl của tin DEALS). Hết món mới thì không gửi.
@@ -3257,7 +3279,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 
 ## Phiên 2026-10-27 (dj) — Deal cho khách chưa chọn danh mục (bot đoán gu)
 
-- Theo yêu cầu chủ bot. Chi tiết `reports/CASHBACK_ADDLIVETAG_EXTRA_INCOME.md` mục 6.
+- Theo yêu cầu chủ bot. Chi tiết `docs/cashback/CASHBACK_ADDLIVETAG_EXTRA_INCOME.md` mục 6.
 - `deals.guess` / `deals.inferred`; tin có câu "Bot đoán bạn thích…", nút 🛍️ Chọn danh mục / 🔕 Không nhận deal (`u:dc:off`).
 - Luật: tối đa 2 tin / tuần, rẻ ≥ 12%, tối đa 3 món; dừng sau 3 tin không tạo link.
 - Công tắc `deals_infer_enabled` (bật mặc định) ở 🔥 Deal hời.
@@ -3338,7 +3360,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 
 ## Phiên 2026-10-27 (df) — Deal hời theo danh mục, 20:08 mỗi tối
 
-- `deals.py` + `admin_deals.py` (⚙️ → 📣 → 🔥 Deal hời), mặc định tắt. Chi tiết `reports/CASHBACK_ADDLIVETAG_EXTRA_INCOME.md` mục 5.
+- `deals.py` + `admin_deals.py` (⚙️ → 📣 → 🔥 Deal hời), mặc định tắt. Chi tiết `docs/cashback/CASHBACK_ADDLIVETAG_EXTRA_INCOME.md` mục 5.
 - Khách:
   - chọn tối đa 3 danh mục (`bot_state.deal_cats:<id>`) ở /thongbao → 🛍️, hoặc nút mời trên thẻ link đầu tiên (chỉ hiện khi đã bật);
   - bấm món (`u:dl:<shop>:<item>`) thì tạo link như tự dán link, thẻ là tin mới.
@@ -3418,7 +3440,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 ## Phiên 2026-10-27 (da) — Dòng ➕ "mức thận trọng" sau khi so HOANTIENSP
 
 - Chủ bot thử cùng link ở HOANTIENSP: họ báo khoảng 60% hoa hồng gốc, chưa trừ thuế, tính Shopee Comm 4%. Bot mình chia 62,3% nhưng tính Shopee Comm 2,5%.
-  - Ghi ở `reports/CASHBACK_COMPETITORS_2026-10-27.md` mục 5.
+  - Ghi ở `docs/cashback/CASHBACK_COMPETITORS_2026-10-27.md` mục 5.
 - Thẻ link: dòng ➕ đổi thành "Bot báo theo mức **thận trọng**, không phải mức tối đa. Shopee trả cao hơn thì bạn được thêm."
   - Không dùng "chắc chắn" vì voucher vẫn làm giảm số hoàn.
 - Proof: 856 test cashback qua.
@@ -3468,7 +3490,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 
 ## Phiên 2026-10-27 (cw) — Nhắc mùa sale tự lập lịch, duyệt từng lượt
 
-- Nghiên cứu: `reports/CASHBACK_SALE_REMINDERS.md`.
+- Nghiên cứu: `docs/cashback/CASHBACK_SALE_REMINDERS.md`.
   - 4 cấp: đỉnh 11.11 · 12.12; siêu sale 9.9 · 10.10 · Black Friday; ngày đôi thường; mini 15 · 25.
   - Giờ gửi: 20:30 tối hôm trước; dịp đỉnh thêm 11:30.
   - Dịp nhỏ sát dịp lớn (dưới 5 ngày) thì bỏ.
@@ -3506,7 +3528,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 
 ## Phiên 2026-10-27 (cu) — Thiết kế hệ thống giữ chân khách
 
-- Bản thiết kế: `reports/CASHBACK_RETENTION_DESIGN_2026-10-27.md`.
+- Bản thiết kế: `docs/cashback/CASHBACK_RETENTION_DESIGN_2026-10-27.md`.
   - 5 tầng: kích hoạt, vòng đời đơn, lịch sale, gọi lại người ngủ, tích luỹ sau khi mở ví;
   - rào chắn chống spam, giọng nói, đo lường, lộ trình 5 đợt.
 - Số thật: 13/16 khách chỉ dùng 1 ngày; 9 tin chủ động đã gửi đều qua Telegram, Zalo chưa gửi tin chủ động nào.
@@ -3576,7 +3598,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 - Proof: 838 test cashback qua.
 - **Next:**
   - Chủ bot restart `systemctl restart cashback-bot cashback-zalo` và `pm2 restart Web_Dashboard`.
-  - Phần còn lại ghi trong `reports/CASHBACK_REVIEW_2026-10-26.md`.
+  - Phần còn lại ghi trong `docs/cashback/CASHBACK_REVIEW_2026-10-26.md`.
 
 ---
 
@@ -3600,7 +3622,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
   - "Nội dung chuyển khoản"; "xoá" / "huỷ".
 - Gửi lại link TikTok bị từ chối thì trả đúng lý do. Lời chào Zalo ghi đủ mục đích lưu dữ liệu.
 - Proof: 835 test cashback qua.
-- Còn lại: xem `reports/CASHBACK_REVIEW_2026-10-26.md`, đợt 3.
+- Còn lại: xem `docs/cashback/CASHBACK_REVIEW_2026-10-26.md`, đợt 3.
 
 ---
 
@@ -3637,7 +3659,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 ## Phiên 2026-10-26 (cl) — Rà soát câu chữ, UI/UX, kiến trúc + sửa đợt 1
 
 - Chủ bot yêu cầu rà soát toàn bộ (Shopee + TikTok, Telegram + Zalo). Ba lượt rà chỉ đọc, chạy trên DB tạm. Claude Code kiểm lại mọi phát hiện P1.
-- Báo cáo: `reports/CASHBACK_REVIEW_2026-10-26.md`, gồm đợt 1–5.
+- Báo cáo: `docs/cashback/CASHBACK_REVIEW_2026-10-26.md`, gồm đợt 1–5.
 - Đợt 1, đã sửa (bug thật):
   - nút "📦 Xem đơn" của đơn TikTok bị chết;
   - đơn TikTok huỷ làm số hoàn tăng;
@@ -3905,7 +3927,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 
 ## Phiên 2026-10-25 (bv) — Rà soát 4 góc nhìn
 
-- `reports/CASHBACK_REVIEW_2026-10-25.md`: 4 agent chỉ đọc code (tiền, bảo mật, vận hành, câu chữ); Claude Code kiểm chứng các điểm nặng.
+- `docs/cashback/CASHBACK_REVIEW_2026-10-25.md`: 4 agent chỉ đọc code (tiền, bảo mật, vận hành, câu chữ); Claude Code kiểm chứng các điểm nặng.
 - Ảnh hưởng ngay: bot Zalo chạy code cũ từ 24/10 15:59Z (A1); backup chỉ giữ ~1 ngày vì bản tay chung mẫu tên (A2); tin khách thành `unknown` khi mất mạng (A3); 400 bị coi là chặn bot (A5).
 - Trước khi mở ví: 4 lỗi đỏ B1–B4 (chi dù đơn huỷ, chuyển 2 lần, quỹ đếm đôi, thu hồi chưa có), Zalo chỉ rút 1 lần (B5), số dư > hạn mức không rút được (B6).
 - **Đã:** chủ bot restart Zalo (PID 812884, 11:36:33Z) và Telegram (PID 813170, 11:38:12Z), cả hai chạy `main` mới; `.env` có `CASHBACK_BACKUP_KEEP=60` (bot đọc được 60). `gate_b_check` OK.
@@ -3926,7 +3948,7 @@ Owner explicitly requests enabling social/editorial pilot. Prepare SQLite backup
 
 - Chủ bot: hạn mức ngày / tháng theo từng khách, khách tích 5–10tr phải rút được một lần; không thêm câu "tự chịu thuế"; đổi mức không báo trước.
 - `main@515b3ee`: `check_limits(conn, user_id, …)` chỉ cộng yêu cầu của chính khách; nút chọn mỗi lần 500k–10tr, ngày 2tr–20tr, tháng 10tr–100tr; màn ghi "Hạn mức rút mỗi khách". Test 47/48 đổi sang theo từng khách. 730 passed, 1 hỏng có từ trước (`test_14`).
-- `reports/CASHBACK_TERMS_V3_DRAFT.md`: nháp V3 đã theo câu trả lời, chưa đưa vào bot (công bố khi ví sắp mở).
+- `docs/cashback/CASHBACK_TERMS_V3_DRAFT.md`: nháp V3 đã theo câu trả lời, chưa đưa vào bot (công bố khi ví sắp mở).
 - Ghi `payout_policy_decisions` id 7 (backup `cashback-20261025T111224Z.sqlite`); reference ghi nhầm `main@e8e3828`, đúng là `515b3ee` (ghi chú ở ADR-059).
 - Main có commit PLAN-086 (buffer, `e8e3828`) của luồng khác; đã rebase, không đụng.
 - **Đã:** restart PID 808308 (11:14:56Z, không lỗi mới); chủ bot chỉnh hạn mức → id 6: tối thiểu 10k, 1tr/lần, 5tr/ngày, 10tr/tháng mỗi khách. `gate_b_check` OK.
@@ -4023,7 +4045,7 @@ Chủ bot dán spec đủ 8 phần, chọn "Viết client, chưa nối bot".
 
 Chủ bot dán spec "RioHub × TikTok Shop Affiliate API" (09/10/2026, phần yêu cầu viết code).
 
-- Báo cáo `reports/CASHBACK_TIKTOK_RIOHUB_RESEARCH.md` thêm phần spec: `actual_commission` đã trừ TNCN 10% + chia MCN (dấu âm), báo giá dùng `observed_commission`, `/product-links` cho link + giá 1 lượt, `sub_id` không được chứa `-`, khoá đơn (`order_id`, `sku_id`).
+- Báo cáo `docs/cashback/CASHBACK_TIKTOK_RIOHUB_RESEARCH.md` thêm phần spec: `actual_commission` đã trừ TNCN 10% + chia MCN (dấu âm), báo giá dùng `observed_commission`, `/product-links` cho link + giá 1 lượt, `sub_id` không được chứa `-`, khoá đơn (`order_id`, `sku_id`).
 - **Rủi ro:** áp nguyên chính sách V1.2 → trừ thuế hai lần cho TikTok.
 - `agents/plans/active/PLAN-085-cashback-tiktok-riohub.md`: **nháp**, 3 giai đoạn.
 - **Chưa viết code:** vướng điều kiện mục 0 (tài khoản TikTok, RioHub cho phép cashback, khoá trong `.env`, hồ sơ thuế); phần client / đơn là backend.
@@ -4033,7 +4055,7 @@ Chủ bot dán spec "RioHub × TikTok Shop Affiliate API" (09/10/2026, phần y�
 
 ## Phiên 2026-10-25 (bm) — Nghiên cứu TikTok Shop qua RioHub API (chỉ đọc)
 
-Chủ bot gửi bài RioHub, đồng ý nghiên cứu. Báo cáo `reports/CASHBACK_TIKTOK_RIOHUB_RESEARCH.md`.
+Chủ bot gửi bài RioHub, đồng ý nghiên cứu. Báo cáo `docs/cashback/CASHBACK_TIKTOK_RIOHUB_RESEARCH.md`.
 
 - Mẹo "1 link gốc" trong bài: Shopee đã làm sẵn (bot tự ghép `an_redir` + `sub_id`). Với TikTok qua RioHub thì dùng được (`/general-links` + `event_id`).
 - RioHub có tạo link, tra giá + hoa hồng, kéo đơn (status 1/2/3, `est_commission` / `actual_commission`). Webhook cần HTTPS công khai nên sẽ dùng `GET /orders`.
@@ -4113,7 +4135,7 @@ Chủ bot: "anh quyết theo đề xuất của em nhé triển khai luôn".
 
 ## Phiên 2026-10-24 (bh) — PLAN-083 hoàn thiện bot Zalo: lên main (chờ restart)
 
-Chủ bot: "chỉnh cho chỉnh chu hoàn thiện, rà lại rồi làm 1 plan". Báo cáo `reports/CASHBACK_PLAN083_ZALO_POLISH.md`, PLAN `agents/plans/active/PLAN-083-cashback-zalo-polish.md`.
+Chủ bot: "chỉnh cho chỉnh chu hoàn thiện, rà lại rồi làm 1 plan". Báo cáo `docs/cashback/CASHBACK_PLAN083_ZALO_POLISH.md`, PLAN `agents/plans/active/PLAN-083-cashback-zalo-polish.md`.
 
 - **Backup:** `cashback-20261024T155318Z.sqlite`.
 - **Code:** `main@21e1532`, 697 passed, ruff sạch.
@@ -4131,7 +4153,7 @@ Chủ bot: "chỉnh cho chỉnh chu hoàn thiện, rà lại rồi làm 1 plan".
 
 ## Phiên 2026-10-24 (bg) — PLAN-082 kênh Zalo ĐANG CHẠY
 
-Báo cáo `reports/CASHBACK_PLAN082_ZALO.md` (mục "Đã triển khai").
+Báo cáo `docs/cashback/CASHBACK_PLAN082_ZALO.md` (mục "Đã triển khai").
 
 - **System State:**
   - bot Telegram PID 686054 (`main@6fa5a38`);
@@ -4153,7 +4175,7 @@ Báo cáo `reports/CASHBACK_PLAN082_ZALO.md` (mục "Đã triển khai").
 
 ## Phiên 2026-10-24 (bf) — PLAN-082 kênh Zalo: code + test + diễn tập, đã lên main (chờ chủ bot khởi động)
 
-Chủ bot: "triển khai em viết em làm toàn như các báo cáo vừa làm hôm nay". Báo cáo `reports/CASHBACK_PLAN082_ZALO.md`, PLAN `agents/plans/active/PLAN-082-cashback-zalo-channel.md`.
+Chủ bot: "triển khai em viết em làm toàn như các báo cáo vừa làm hôm nay". Báo cáo `docs/cashback/CASHBACK_PLAN082_ZALO.md`, PLAN `agents/plans/active/PLAN-082-cashback-zalo-channel.md`.
 
 - **Backup:** `cashback-20261024T152104Z.sqlite` (45 bảng, 38 link).
 - **Code:** `main@6fa5a38`, 689 passed, ruff sạch.
@@ -4173,7 +4195,7 @@ Chủ bot: "triển khai em viết em làm toàn như các báo cáo vừa làm 
 
 ## Phiên 2026-10-24 (be) — Nghiên cứu bot Zalo + thử thật với token (chỉ thử, chưa code)
 
-Chủ bot muốn chạy bot song song trên Zalo. Báo cáo `reports/CASHBACK_ZALO_BOT_RESEARCH.md`.
+Chủ bot muốn chạy bot song song trên Zalo. Báo cáo `docs/cashback/CASHBACK_ZALO_BOT_RESEARCH.md`.
 
 - **System State:** production không đổi (`main`, PID 675442). Chủ bot đã thêm `ZALO_BOT_TOKEN` vào `.env` (bot "Bot Săn Hoàn Tiền", gói BASIC: 50 người / bot, 3.000 tin / tháng). Chưa có tiến trình Zalo nào chạy.
 - **Done:**
@@ -4188,7 +4210,7 @@ Chủ bot muốn chạy bot song song trên Zalo. Báo cáo `reports/CASHBACK_ZA
 
 ## Phiên 2026-10-24 (bd) — PLAN-081 B + A và sửa link ShopeeFood đã triển khai
 
-Chủ bot restart ("reset r em"). Báo cáo `reports/CASHBACK_DEPLOY_2026-10-24_PLAN081.md`.
+Chủ bot restart ("reset r em"). Báo cáo `docs/cashback/CASHBACK_DEPLOY_2026-10-24_PLAN081.md`.
 
 - **System State:**
   - production `main@8de3bd3`, PID 675442;
@@ -4229,7 +4251,7 @@ Chủ bot: "triển khai pa B đi em, có em cho phép thực thi phương án A
 
 ## Phiên 2026-10-24 (bb) — PLAN-081 Gate B Phương án B: theo dõi đơn quá 30 ngày (CODE READY, chưa triển khai)
 
-Claude Code, chủ bot duyệt Gate A ("anh duyệt"). Báo cáo `reports/CASHBACK_PLAN081_GATE_B.md`; ADR-058 Accepted cho Phương án B.
+Claude Code, chủ bot duyệt Gate A ("anh duyệt"). Báo cáo `docs/cashback/CASHBACK_PLAN081_GATE_B.md`; ADR-058 Accepted cho Phương án B.
 
 - **System State:** production không đổi (`main@4a52f82`, PID 656347, tự đồng bộ 240 phút).
 - **Done** (nhánh `cursor/cashback-plan081-reconciliation`, 666 passed):
@@ -4246,7 +4268,7 @@ Claude Code, chủ bot duyệt Gate A ("anh duyệt"). Báo cáo `reports/CASHBA
 
 ## Phiên 2026-10-24 (ba) — PLAN-081 Gate A: audit đơn Shopee quá 30 ngày (chỉ đọc)
 
-Claude Code. Báo cáo `reports/CASHBACK_PLAN081_GATE_A_AUDIT.md`, ADR-058 (DRAFT), PLAN `agents/plans/active/PLAN-081-cashback-reconciliation-beyond-30-days.md`.
+Claude Code. Báo cáo `docs/cashback/CASHBACK_PLAN081_GATE_A_AUDIT.md`, ADR-058 (DRAFT), PLAN `agents/plans/active/PLAN-081-cashback-reconciliation-beyond-30-days.md`.
 
 - **System State:**
   - production không đổi: `main@4f4a701`, PID 656347;
@@ -4266,7 +4288,7 @@ Claude Code. Báo cáo `reports/CASHBACK_PLAN081_GATE_A_AUDIT.md`, ADR-058 (DRAF
 
 ## Phiên 2026-10-24 (az) — PLAN-080 Gate B: tự đồng bộ Shopee ĐÃ BẬT (mỗi 240 phút)
 
-Chủ bot thêm `SHOPEE_AUTO_SYNC_ENABLED=1`, `SHOPEE_AUTO_SYNC_INTERVAL_MINUTES=240` và restart. Báo cáo: `reports/CASHBACK_DEPLOY_2026-10-24_PLAN080.md` (mục Gate B).
+Chủ bot thêm `SHOPEE_AUTO_SYNC_ENABLED=1`, `SHOPEE_AUTO_SYNC_INTERVAL_MINUTES=240` và restart. Báo cáo: `docs/cashback/CASHBACK_DEPLOY_2026-10-24_PLAN080.md` (mục Gate B).
 
 - **System State:**
   - `main@879b24c` (code `5232840`), PID 654209, khởi động 10:34:28 UTC;
@@ -4285,7 +4307,7 @@ Chủ bot thêm `SHOPEE_AUTO_SYNC_ENABLED=1`, `SHOPEE_AUTO_SYNC_INTERVAL_MINUTES
 
 ## Phiên 2026-10-24 (ay) — Đã triển khai PLAN-080 Gate A (tự đồng bộ Shopee: code lên, cờ TẮT)
 
-Claude Code, chủ bot duyệt ("oke anh duyệt nhé"). Báo cáo: `reports/CASHBACK_DEPLOY_2026-10-24_PLAN080.md`.
+Claude Code, chủ bot duyệt ("oke anh duyệt nhé"). Báo cáo: `docs/cashback/CASHBACK_DEPLOY_2026-10-24_PLAN080.md`.
 
 - **System State:**
   - `main@5232840`, PID 652982, khởi động 10:26:34 UTC, 2 luồng (poll + đồng bộ);
@@ -4303,7 +4325,7 @@ Claude Code, chủ bot duyệt ("oke anh duyệt nhé"). Báo cáo: `reports/CAS
 
 ## Phiên 2026-10-24 (ax) — PLAN-080 Automatic Shopee Sync (CODE READY, CHƯA triển khai)
 
-Claude Code, chủ bot giao PLAN-080. Báo cáo `reports/CASHBACK_PLAN080_AUTO_SYNC.md`, ADR-057, PLAN `agents/plans/active/PLAN-080-cashback-auto-shopee-sync.md`.
+Claude Code, chủ bot giao PLAN-080. Báo cáo `docs/cashback/CASHBACK_PLAN080_AUTO_SYNC.md`, ADR-057, PLAN `agents/plans/active/PLAN-080-cashback-auto-shopee-sync.md`.
 
 - **System State:** production không đổi.
   - `main@4712c9a` + `e3f31e7` (giao diện `/donhang`), PID 646983;
@@ -4355,7 +4377,7 @@ Claude Code, chủ bot duyệt mẫu ("oke anh duyệt").
 
 ## Phiên 2026-10-24 (au) — Đã triển khai PLAN-079 Gate A.1 + Gate B (thông báo đơn BẬT cho mọi khách)
 
-Claude Code + chủ bot ("oke thực hiện 3 mục cho anh đi em"). Báo cáo: `reports/CASHBACK_DEPLOY_2026-10-24_PLAN079_GATE_B.md`.
+Claude Code + chủ bot ("oke thực hiện 3 mục cho anh đi em"). Báo cáo: `docs/cashback/CASHBACK_DEPLOY_2026-10-24_PLAN079_GATE_B.md`.
 
 - **System State:**
   - `main@792397d`, PID 644839, khởi động 09:21:18 UTC;
@@ -4378,7 +4400,7 @@ Claude Code + chủ bot ("oke thực hiện 3 mục cho anh đi em"). Báo cáo:
 
 ## Phiên 2026-10-24 (at) — PLAN-079 Gate B pre-activation review (CONDITIONAL GO, chưa triển khai)
 
-Claude Code, chủ bot giao audit Gate B. Báo cáo `reports/CASHBACK_PLAN079_GATE_B_REVIEW.md`; ADR-056 có mục sửa đổi.
+Claude Code, chủ bot giao audit Gate B. Báo cáo `docs/cashback/CASHBACK_PLAN079_GATE_B_REVIEW.md`; ADR-056 có mục sửa đổi.
 
 - **System State:** production không đổi. `main@e36281c` (code `0deb060`), PID 636239, thông báo đơn tắt. Không merge, không restart, không đổi `.env`, không gửi Telegram thật. DB production chỉ đọc (`gate_b_check`: OK; 2 khoản pending 12.157đ / 960đ; ví 0, available 0, payout 0; trigger 6/6).
 - **Done (nhánh `cursor/cashback-plan079-gate-b`, worktree `/home/vu/toolsauto-cashback-notifications`, 606 passed, ruff sạch):**
@@ -4397,7 +4419,7 @@ Claude Code, chủ bot giao audit Gate B. Báo cáo `reports/CASHBACK_PLAN079_GA
 
 ## Phiên 2026-10-24 (as) — Đã triển khai PLAN-079 Gate A (đơn hàng của tôi, thông báo đơn TẮT)
 
-Claude Code, chủ bot duyệt. Báo cáo: `reports/CASHBACK_DEPLOY_2026-10-24_PLAN079.md`.
+Claude Code, chủ bot duyệt. Báo cáo: `docs/cashback/CASHBACK_DEPLOY_2026-10-24_PLAN079.md`.
 
 - Backup trước triển khai: `data/backups/cashback-20261024T080656Z.sqlite` (verify ok).
 - `main` fast-forward `1b0d145` → `0deb060`, 588 passed, đã push. Chủ bot restart 08:10:45 UTC, PID 636239.
@@ -4411,7 +4433,7 @@ Next:
 
 ## Phiên 2026-10-24 (ar) — PLAN-079 Customer Order Tracking & Notifications (CODE READY, CHƯA triển khai)
 
-Claude Code, chủ bot giao PLAN-079. Worktree `/home/vu/toolsauto-cashback-notifications`, nhánh `cursor/cashback-plan079-notifications`. Báo cáo `reports/CASHBACK_PLAN079_CUSTOMER_NOTIFICATIONS.md`, ADR-056.
+Claude Code, chủ bot giao PLAN-079. Worktree `/home/vu/toolsauto-cashback-notifications`, nhánh `cursor/cashback-plan079-notifications`. Báo cáo `docs/cashback/CASHBACK_PLAN079_CUSTOMER_NOTIFICATIONS.md`, ADR-056.
 
 - Audit: tin khách (ví, chi trả, hỗ trợ) đi chung `admin_notifications` với tin admin; chỉ xả khi thông báo admin bật; không giãn cách khi thử lại, không đọc retry_after, không biết khách chặn bot, không lưu message_id. Chưa có thông báo đơn và chưa có trang xem đơn.
 - Đã làm: `/donhang` (tổng quan, phân trang, chi tiết, chỉ đơn của chính khách); `/thongbao` (4 loại, riêng từng khách); sự kiện đơn sinh trong transaction ghi đơn (`conversion_hooks` + SAVEPOINT); khoá chống trùng theo sự kiện, gom một tin mỗi đơn mỗi lần đồng bộ, ngưỡng 500đ/10%, tiền theo snapshot; một bộ gửi chung `notify_dispatch` (429 theo retry_after, 5xx giãn cách, 4xx → failed + đánh dấu chặn bot, không rõ kết quả → unknown không tự gửi lại, dừng giữa lúc gửi → unknown); cờ `CUSTOMER_NOTIFICATIONS_ENABLED` mặc định tắt (sự kiện khi tắt → suppressed, không gửi dồn); mốc kích hoạt chống báo đơn lịch sử; màn admin 🔔 Thông báo khách; số tin khách trong tin kết quả đồng bộ.
@@ -4436,7 +4458,7 @@ Next: như mục (ap), Gate B chưa được phép.
 
 ## Phiên 2026-10-24 (ap) — Đã triển khai PLAN-078 Gate A (code, ví vẫn khoá)
 
-Claude Code, chủ bot duyệt "có phát hành". Báo cáo: `reports/CASHBACK_DEPLOY_2026-10-24_PLAN078.md`.
+Claude Code, chủ bot duyệt "có phát hành". Báo cáo: `docs/cashback/CASHBACK_DEPLOY_2026-10-24_PLAN078.md`.
 
 - Backup trước triển khai: `data/backups/cashback-20261024T071547Z.sqlite` (verify ok).
 - `main` fast-forward `88ebf63` → `e50afeb`, 554 passed, đã push. Chủ bot restart 07:18:41 UTC, PID 629793.
@@ -4449,7 +4471,7 @@ Next (Gate B, chưa được phép):
 
 ## Phiên 2026-10-24 (ao) — PLAN-078 Wallet & Payout Readiness (CODE READY, CHƯA triển khai)
 
-Claude Code, chủ bot giao PLAN-078. Worktree `/home/vu/toolsauto-cashback-payout`, nhánh `cursor/cashback-plan078-payout`. Báo cáo `reports/CASHBACK_PLAN078_WALLET_PAYOUT.md`, ADR-055.
+Claude Code, chủ bot giao PLAN-078. Worktree `/home/vu/toolsauto-cashback-payout`, nhánh `cursor/cashback-plan078-payout`. Báo cáo `docs/cashback/CASHBACK_PLAN078_WALLET_PAYOUT.md`, ADR-055.
 
 - Audit: ví PLAN-066 tính số dư gộp, yêu cầu rút đi thẳng requested → paid không cần chứng từ, tài khoản bị ghi đè không có lịch sử. Lỗ tìm thấy: `payout_headroom` của quỹ cũ chỉ trừ yêu cầu ở trạng thái 'requested' và 'paid'.
 - Đã làm (mở rộng, không dựng ví mới): máy trạng thái 11 bước (`payout_events` chỉ thêm, phiên bản, khoá chống gửi lặp); `payout_allocations` truy từng đồng về đơn; unique index một yêu cầu mở mỗi khách; trigger `financial_lock_payout_progress` và `payout_paid_needs_evidence`; khoản vào ví cần SETTLED và không điều chỉnh OPEN; quỹ có chứng từ từ kỳ MATCHED (trừ toàn bộ phí và thuế kỳ); `payout_readiness` (6 quyết định, hạn mức ACTIVE, kỳ MATCHED, backup ≤ 48 giờ, điều khoản chi trả, tài khoản đã xác minh); lịch sử và xác minh tài khoản (4 số cuối + sha); hạn mức mặc định không có; màn chi trả theo bước, ẩn bước chi tiền khi khoá; ví đóng hiện câu mới.
@@ -4473,7 +4495,7 @@ Next: như mục (am).
 
 ## Phiên 2026-10-24 (am) — Đã triển khai PLAN-077 Terms, Support & Payout Readiness
 
-Claude Code, chủ bot duyệt phát hành. Báo cáo: `reports/CASHBACK_DEPLOY_2026-10-24_PLAN077.md`.
+Claude Code, chủ bot duyệt phát hành. Báo cáo: `docs/cashback/CASHBACK_DEPLOY_2026-10-24_PLAN077.md`.
 
 - Backup trước triển khai: `data/backups/cashback-20261024T060320Z.sqlite` (verify ok).
 - `main` fast-forward `cca8f8c` → `5a14fc1`, 521 passed, đã push. Chủ bot restart 06:05:53 UTC, PID 620902.
@@ -4486,7 +4508,7 @@ Next:
 
 ## Phiên 2026-10-24 (al) — PLAN-077 Terms, Support & Payout Readiness (code + test xong, CHƯA triển khai)
 
-Claude Code, chủ bot giao PLAN-077. Worktree `/home/vu/toolsauto-cashback-terms`, nhánh `cursor/cashback-plan077-terms`. Báo cáo `reports/CASHBACK_PLAN077_TERMS_POLICY.md`, ADR-054.
+Claude Code, chủ bot giao PLAN-077. Worktree `/home/vu/toolsauto-cashback-terms`, nhánh `cursor/cashback-plan077-terms`. Báo cáo `docs/cashback/CASHBACK_PLAN077_TERMS_POLICY.md`, ADR-054.
 
 - Audit quyền lợi: đơn gắn theo Sub ID cho người tạo link (chia link không chuyển quyền), giữ lần gắn đầu; APPROVED, thanh toán và rút tiền chưa hoạt động. Phát hiện: tin không phải link bị lưu nguyên văn (≤500 ký tự); màn admin xem khách hiện đủ số tài khoản; cổng ví chưa chặn link `unresolved`.
 - Đã làm: điều khoản theo phiên bản (`customer_terms_versions`, trigger đóng băng; `customer_terms_acceptances` chỉ thêm; `link_terms_context`); dự thảo V1 (DRAFT); `/dieukien` hiện bản công bố, chưa công bố thì giữ trang cũ; cờ `CASHBACK_TERMS_REQUIRED` mặc định tắt; `/hotro` và ticket (7 trạng thái, lịch sử chỉ thêm, chặn trùng, che token/số thẻ); màn admin 📩 Hỗ trợ, 📋 Điều khoản, ⚖️ Sẵn sàng chi trả (chỉ đọc); `payout_gate.proven_policy` chặn link `unresolved`; tin không phải link chỉ lưu độ dài; che số tài khoản ở màn admin xem khách; DDL nháp sổ quyết định thuế (không chạy).
@@ -4503,7 +4525,7 @@ Next:
 
 Claude Code, chủ bot yêu cầu. `main` `13eb3f5`, backup trước `data/backups/cashback-20261024T051459Z.sqlite`. Chủ bot restart 05:17:26 UTC, PID 615042.
 
-- Tin "🔗 Đã gửi link" thêm bảng: HH ước tính (shop / Shopee Xtra), dự phòng phí, dự phòng thuế, quỹ chia (V1.2), khách nhận, Admin còn. Tính bằng `cashback_for` trên snapshot của link; không khớp số đã báo thì không hiện bảng. 493 passed. Báo cáo: mục 22 của `reports/CASHBACK_PLAN076_PRICING.md`.
+- Tin "🔗 Đã gửi link" thêm bảng: HH ước tính (shop / Shopee Xtra), dự phòng phí, dự phòng thuế, quỹ chia (V1.2), khách nhận, Admin còn. Tính bằng `cashback_for` trên snapshot của link; không khớp số đã báo thì không hiện bảng. 493 passed. Báo cáo: mục 22 của `docs/cashback/CASHBACK_PLAN076_PRICING.md`.
 - Kiểm tra sau restart: log 0 lỗi, 0 token. Link mới #34 (`6zD5kifo`) có snapshot `captured`, báo 15.842đ (HH 25.425 × V1.2); tin admin đã gửi kèm bảng đúng số. Snapshot 31 backfilled + 2 captured, 0 lệch, 0 thiếu. 2 khoản pending giữ 12.157đ / 960đ; ví 0, 0 available, 0 payout; 4 trigger khoá + trigger chỉ-thêm của bảng chính sách đã có.
 
 Next: như mục (aj): chứng từ Shopee thật, thuế người nhận, chính sách thu hồi.
@@ -4512,7 +4534,7 @@ Next: như mục (aj): chứng từ Shopee thật, thuế người nhận, chín
 
 ## Phiên 2026-10-24 (aj) — Đã triển khai PLAN-076 Pricing & Policy Consistency
 
-Claude Code, chủ bot duyệt phát hành kèm mục 2 («Admin còn») và mục 3 (nhập số tự do ở Mô phỏng, huỷ lịch hẹn). Báo cáo: `reports/CASHBACK_DEPLOY_2026-10-24_PLAN076.md`.
+Claude Code, chủ bot duyệt phát hành kèm mục 2 («Admin còn») và mục 3 (nhập số tự do ở Mô phỏng, huỷ lịch hẹn). Báo cáo: `docs/cashback/CASHBACK_DEPLOY_2026-10-24_PLAN076.md`.
 
 - Bổ sung trước khi phát hành (`810acc5`): «Admin còn» = HH − khách − dự phòng phí − dự phòng thuế trên mọi màn; ✏️ Nhập số khác ở Mô phỏng (RAM, 10 phút, không ghi DB); huỷ chính sách đã hẹn giờ chỉ trước mốc (`policy_cancellations` chỉ thêm, CHECK `cancelled_at < effective_at`, audit). 490 passed.
 - Backup trước triển khai: `data/backups/cashback-20261024T045217Z.sqlite` (verify ok, 32 link).
@@ -4527,7 +4549,7 @@ Next:
 
 ## Phiên 2026-10-24 (ai) — PLAN-076 Pricing & Policy Consistency (code + test xong, CHƯA triển khai)
 
-Claude Code, chủ bot giao PLAN-076. Worktree `/home/vu/toolsauto-cashback-pricing`, nhánh `cursor/cashback-plan076-pricing`. Báo cáo: `reports/CASHBACK_PLAN076_PRICING.md`, ADR-053.
+Claude Code, chủ bot giao PLAN-076. Worktree `/home/vu/toolsauto-cashback-pricing`, nhánh `cursor/cashback-plan076-pricing`. Báo cáo: `docs/cashback/CASHBACK_PLAN076_PRICING.md`, ADR-053.
 
 - Preflight: production `main@a9ff267`, PID 604968, `.env` v1.2 / 70%, `reserve_policies` #1 (0,98% / 10%), `share_policies` trống; 27 link V1.1 + 4 link V1.2 `+r1`; 2 khoản pending trên link V1.1 (12.157đ, 960đ). Baseline 412 passed.
 - Lỗi tìm thấy: sổ ví tính lại pending theo chính sách tra theo giờ + `.env` hiện tại (không theo nhãn r/s); quote và giờ ghi link có thể lệch chính sách ở mốc chuyển; mốc đã qua lúc Áp dụng vẫn được ghi (hồi tố); 🧮 Mô phỏng và 🎖️ Hạng tính tỷ lệ × quỹ, không theo V1.2.
@@ -4543,7 +4565,7 @@ Next:
 
 ## Phiên 2026-10-24 (ah) — Đã triển khai PLAN-075 Settlement & Fund Reconciliation
 
-Claude Code. Báo cáo: `reports/CASHBACK_DEPLOY_2026-10-24_PLAN075.md`.
+Claude Code. Báo cáo: `docs/cashback/CASHBACK_DEPLOY_2026-10-24_PLAN075.md`.
 
 - Backup trước triển khai: `data/backups/cashback-20261024T035456Z.sqlite` (verify ok, 32 link).
 - `main` fast-forward `5bf2796` → `6dc2dd1`, 412 passed, đã push. Chủ bot restart 03:57:20 UTC, PID 604968.
@@ -4578,7 +4600,7 @@ Next:
 
 ## Phiên 2026-10-24 (af) — Đã triển khai PLAN-074 Shopee Validation & Commission
 
-Claude Code, chủ bot duyệt "duyệt 074". Báo cáo: `reports/CASHBACK_DEPLOY_2026-10-24_PLAN074.md`.
+Claude Code, chủ bot duyệt "duyệt 074". Báo cáo: `docs/cashback/CASHBACK_DEPLOY_2026-10-24_PLAN074.md`.
 
 - Backup trước triển khai: `data/backups/cashback-20261024T032835Z.sqlite` (verify ok, 31 link).
 - `main` fast-forward `539e3d9` → `cef3467`, 368 passed, đã push. Chủ bot restart 03:30:51 UTC, PID 601747.
@@ -4606,7 +4628,7 @@ Claude Code, chủ bot giao PLAN-074. Worktree `/home/vu/toolsauto-cashback-vali
 - Test: 368 passed. Diễn tập migrate trên bản sao DB thật: 2 đơn bot PENDING, đơn 23/09 FRAUD.
 
 Next:
-- Chủ bot duyệt triển khai (mục 14 của `reports/CASHBACK_PLAN074_VALIDATION.md`).
+- Chủ bot duyệt triển khai (mục 14 của `docs/cashback/CASHBACK_PLAN074_VALIDATION.md`).
 - Để mở APPROVED: sau khi Shopee duyệt kỳ tháng 10, chủ bot bấm 🔄 một lần, hoặc xuất CSV Xác thực/Thanh toán.
 - PLAN-075: settlement và đối chiếu quỹ.
 
@@ -4614,7 +4636,7 @@ Next:
 
 ## Phiên 2026-10-24 (ad) — Đã triển khai PLAN-073 Safety Hardening V1
 
-Claude Code, chủ bot duyệt "oke em triển khai tiếp đi". Báo cáo: `reports/CASHBACK_DEPLOY_2026-10-24_SAFETY_V1.md`.
+Claude Code, chủ bot duyệt "oke em triển khai tiếp đi". Báo cáo: `docs/cashback/CASHBACK_DEPLOY_2026-10-24_SAFETY_V1.md`.
 
 - Backup trước triển khai: `data/backups/cashback-20261024T025715Z.sqlite` (verify ok, 29 link).
 - `main` fast-forward `eca64fd` → `a9bb42a`, 334 passed, đã push. Chủ bot restart lúc 02:58:43 UTC, PID 597550; có `chmod 600` log và backup cũ.
@@ -4643,7 +4665,7 @@ Claude Code, user giao task "CASHBACK BOT: PRODUCTION SAFETY HARDENING V1". Làm
 - Test: 334 passed. Đã diễn tập migrate trên bản sao DB production (0600, đã xoá).
 
 Next:
-- Chủ bot duyệt và triển khai theo `reports/CASHBACK_SAFETY_HARDENING_V1.md` mục F (backup → merge ff → restart với umask 077 → xác minh).
+- Chủ bot duyệt và triển khai theo `docs/cashback/CASHBACK_SAFETY_HARDENING_V1.md` mục F (backup → merge ff → restart với umask 077 → xác minh).
 - `chmod 600` log và backup cũ (lệnh ở mục F).
 - PLAN đối soát: luồng nhập bằng chứng kỳ Shopee đã trả; điều chỉnh âm khi hoa hồng giảm sau khi vào ví.
 
@@ -4653,7 +4675,7 @@ Next:
 
 Claude Code. Task "CASHBACK BOT FULL SYSTEM AUDIT", audit only: không sửa code, không restart, không ghi DB, không gọi Shopee/AddLiveTag.
 
-- Báo cáo: `reports/CASHBACK_FULL_AUDIT.md`. Worktree `toolsauto-cashback-arch` không còn; 6 nhánh cashback đều đã vào main.
+- Báo cáo: `docs/cashback/CASHBACK_FULL_AUDIT.md`. Worktree `toolsauto-cashback-arch` không còn; 6 nhánh cashback đều đã vào main.
 - Production: PID 590993 chạy HEAD `6de6f82` (xác định qua mtime), bot **công khai** (`CUSTOMER_ACCESS_ENABLED=true`).
   - 5 người dùng, 28 link, 7 click có Sub ID.
   - 2 đơn thật khớp đúng người (đang chờ duyệt). Ví tắt, 0 lần chi.
