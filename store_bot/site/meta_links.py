@@ -8,7 +8,8 @@ Chống spam (chủ bot: «anh sợ chống spam»):
 - Mỗi IP: ASK lượt hỏi / cửa sổ, NEW link mới / cửa sổ, NEW_DAY link mới / ngày.
 - Trần chung DAILY_CAP link mới / ngày, đếm trong tệp đệm (restart không xoá) để AffiPad còn lượt cho khách bot.
 - Ký lần lượt, cách nhau GAP giây; chờ hàng quá WAIT giây thì báo đông.
-- Không qua cầu nối shopee-mcp: AffiPad ký thẳng an_redir, web không tranh phiên trình duyệt với Cashbot.
+- Link ngắn như bot (chủ bot 10/12: «trên web vẫn dùng an_redir»): rút gọn qua cầu nối shopee-mcp (`shorten`) rồi mới
+  ký; cầu nối bận / lỗi thì ký thẳng an_redir. Web gọi cầu nối tối đa DAILY_CAP lần / ngày, cách nhau GAP giây.
 """
 
 from __future__ import annotations
@@ -56,8 +57,9 @@ class MetaLinks:
     def __init__(self, sign: Callable[[str, str], str | None] | None, affiliate_id: str,
                  resolve: Callable[[str], tuple[int, int] | None] | None = None,
                  cache_path: Path | None = CACHE_PATH, clock: Callable[[], float] = time.time,
-                 sleep: Callable[[float], None] = time.sleep):
-        self._sign, self._affiliate_id, self._resolve = sign, affiliate_id, resolve
+                 sleep: Callable[[float], None] = time.sleep,
+                 shorten: Callable[[str, str], str | None] | None = None):
+        self._sign, self._affiliate_id, self._resolve, self._shorten = sign, affiliate_id, resolve, shorten
         self._cache_path, self._clock, self._sleep = cache_path, clock, sleep
         self._ask = RateLimiter(*ASK, clock=clock)
         self._new = RateLimiter(*NEW, clock=clock)
@@ -71,6 +73,17 @@ class MetaLinks:
     @property
     def enabled(self) -> bool:
         return self._sign is not None and self._affiliate_id.isdigit()
+
+    def _short(self, product: str) -> str | None:
+        """Link s.shopee.vn từ cầu nối (sub_id WEBMAGIA); None khi không có cầu nối hoặc cầu nối lỗi."""
+        if self._shorten is None:
+            return None
+        try:
+            short = self._shorten(product, SUB_ID)
+        except Exception:  # cầu nối lỗi gì cũng không được làm hỏng lượt lấy mã
+            logger.exception("[Site] rút gọn link mã giảm lỗi")
+            return None
+        return short if short and short.startswith("https://s.shopee.vn/") else None
 
     def _today(self) -> str:
         return datetime.fromtimestamp(self._clock(), ICT).strftime("%Y%m%d")
@@ -167,11 +180,13 @@ class MetaLinks:
             if wait > 0:
                 self._sleep(wait)
             self._last_sign = self._clock()
+            product = canonical_product_url(shop_id, item_id)
             try:
-                plain = build_an_redir(canonical_product_url(shop_id, item_id), self._affiliate_id, SUB_ID)
+                plain = build_an_redir(product, self._affiliate_id, SUB_ID)
             except ValueError:
                 return MetaLink("fail", shop_id=shop_id, item_id=item_id)
-            signed = self._sign(plain, PRESETS[channel])
+            short = self._short(product)
+            signed = self._sign(short or plain, PRESETS[channel])
             voucher = bool(signed and signed.startswith("https://") and is_meta_signed(signed))
             if not voucher:
                 logger.warning("[Site] ký mã %s lỗi item=%s", channel, item_id)

@@ -32,6 +32,7 @@ from cashback_bot import start_links
 from cashback_bot.affipad import AffiPadClient
 from cashback_bot.deals import SEASONAL
 from cashback_bot.shopee_resolve import ResolveError, resolve_to_product
+from cashback_bot.shopee_shortener import shorten_shopee_url
 from cashback_bot.wallet import DEFAULT_MIN_WITHDRAW
 from store_bot import messages as msg
 from store_bot.bot import StoreBot
@@ -630,6 +631,11 @@ def _affipad_sign(settings: Settings):
     return lambda url, preset: client.sign_tracking_only(url, preset=preset, deadline=time.monotonic() + 12)
 
 
+def _shorten(url: str, sub_id: str) -> str | None:
+    """Rút gọn qua cầu nối shopee-mcp như Cashbot; quá 6 giây thì web ký thẳng an_redir."""
+    return shorten_shopee_url(url, sub_id=sub_id, timeout=6.0, deadline=time.monotonic() + 6.0)
+
+
 def _resolve_ids(short_url: str) -> tuple[int, int] | None:
     """Link rút gọn Shopee → (shop, item); chặn SSRF trong resolve_to_product."""
     try:
@@ -664,7 +670,8 @@ def main() -> None:
                          + ([Source("bridge", bridge_reviews(settings.flash_bridge_url), BRIDGE_GAP)]
                             if settings.flash_bridge_url else [])),
                      cheaper=Cheaper(chocode_cheaper(settings.chocode_api_key) if settings.chocode_api_key else None),
-                     meta=MetaLinks(_affipad_sign(settings), settings.affiliate_id, resolve=_resolve_ids),
+                     meta=MetaLinks(_affipad_sign(settings), settings.affiliate_id, resolve=_resolve_ids,
+                                    shorten=_shorten),
                      buy_links=(TikTokLinks.from_keys(settings.riohub_api_key, settings.riohub_creator)
                                 if settings.riohub_api_key and settings.riohub_creator else None),
                      flash_cash=FlashCommission(product_data_quote(settings.addlivetag_api_key, PRODUCT_DATA_URL,

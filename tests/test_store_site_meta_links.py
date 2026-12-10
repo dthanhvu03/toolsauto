@@ -145,6 +145,29 @@ def _client(tmp_path, links):
     return TestClient(create_app(settings, repo, telegram=None, meta=links)), host
 
 
+def test_shortens_through_bridge_before_signing_and_falls_back():
+    """Chủ bot 10/12: web ra link s.shopee.vn như bot; cầu nối lỗi / không có link thì ký an_redir."""
+    calls: list = []
+    asked: list = []
+    clock = Clock()
+
+    def shorten(url, sub_id):
+        asked.append((url, sub_id))
+        return "https://s.shopee.vn/AbC123" if len(asked) == 1 else None
+
+    links = MetaLinks(_signer(calls, True), "17312340000", cache_path=None, clock=clock, sleep=clock.sleep,
+                      shorten=shorten)
+    assert links.make("1.1.1.1", LINK, "fb").voucher
+    assert asked[0] == ("https://shopee.vn/product/111/222", "WEBMAGIA") and calls[0][0] == "https://s.shopee.vn/AbC123"
+    assert links.make("1.1.1.1", LINK, "ig").voucher and "an_redir" in calls[1][0]  # cầu nối không trả link
+
+    def broken(url, sub_id):
+        raise OSError("bridge down")
+
+    links = MetaLinks(_signer(calls, True), "17312340000", cache_path=None, clock=clock, sleep=clock.sleep,
+                      shorten=broken)
+    assert links.make("2.2.2.2", LINK, "fb").voucher and "an_redir" in calls[-1][0]
+
 def test_route_returns_link_and_bot_upsell(tmp_path):
     links, _, _ = _links()
     client, host = _client(tmp_path, links)
