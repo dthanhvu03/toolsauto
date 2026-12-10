@@ -1,3 +1,10 @@
+## Session 2026-12-10 (32) — Dashboard «Tiền hai bot» đợt 1 (PLAN-211, commit 8a00b1b3)
+
+- Chủ bot muốn quản lý tiền hai bot trên web toolsauto: chỉnh hoa hồng, ví khách, báo cáo tiền, AI Store, giao dịch ra vào, duyệt hàng loạt, xem và chuyển khoản trên web. Chốt: đợt 1 chỉ xem; thao tác tiền (đợt 2) phải xác nhận qua Telegram.
+- Xong đợt 1: `/app/go/bots-finance` có 6 tab; API chỉ đọc `/bots/api/*` (`app/features/bots_finance/`) dùng lại hàm của bot. Test 3 pass, không thêm lỗi ở nhóm admin Cashbot. Bản build SPA đã có trong `app/static/admin` nhưng không commit (thư mục đang có bản build dở của phiên khác).
+- **Chờ chủ bot**: `pm2 restart Web_Dashboard`.
+- Next (đợt 2, cần duyệt từng nhóm): web tạo yêu cầu → bot gửi «Duyệt / Huỷ» qua Telegram → hàm admin hiện có thực hiện. Gồm: duyệt rút hàng loạt + VietQR + nhập mã giao dịch; đổi tỉ lệ / dự phòng / hạng; AI Store sửa giá, bật tắt món. Cần chủ bot nói rõ «duyệt hoa hồng hàng loạt» là duyệt kỳ đối soát hay duyệt từng đơn.
+
 ## Session 2026-12-10 (31) — Mùa Tết trên web deal (commit bdf796fe)
 
 - Chủ bot duyệt ý 1 và 2: trang chủ chondogiadung.id.vn có dải «Còn N ngày tới Tết Đinh Mùi · Đặt trước 25/1 để kịp nhận hàng» và mục «Lịch săn sale tới Tết» (12.12, 25/12, 1.1, 15/1, 25/1, 2.2 ghi «có thể về sau Tết», mùng 1 = 6/2), kèm nút «Nhận nhắc qua Cashbot» (`?start=web`).
