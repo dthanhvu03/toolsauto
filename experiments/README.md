@@ -16,5 +16,3 @@ Mỗi thư mục giữ nguyên cấu trúc lúc chạy: script đọc và ghi fi
 | `ui175/` | bằng chứng làm lại giao diện mobile | 175 | — |
 
 Muốn chạy lại một thử nghiệm: đọc README/REPORT trong thư mục và PLAN tương ứng trong `agents/plans/`. Mọi thao tác đăng bài hay nhắn khách cần chủ bot duyệt lại.
-
-`shopee_conversion_v2/` (ngoài git) là dữ liệu SQLite sót lại của thử nghiệm đã xoá code ở PLAN-165, không ai dùng.

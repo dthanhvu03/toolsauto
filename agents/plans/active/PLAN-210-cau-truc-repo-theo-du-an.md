@@ -39,4 +39,4 @@ Lấy lại bằng chứng đã gỡ: `git checkout <commit này>^ -- reports/<t
 - `git grep` đường dẫn cũ (trừ bằng chứng) → 0.
 
 ## Còn lại
-- `experiments/shopee_conversion_v2/` (ngoài git, 200 KB SQLite của thử nghiệm đã xoá code ở PLAN-165): lệnh xoá bị chặn quyền, chờ chủ bot.
+- `experiments/shopee_conversion_v2/`: chủ bot duyệt, đã xoá 10/12.
