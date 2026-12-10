@@ -107,11 +107,11 @@ def test_card_shows_collapsed_alternatives_with_affiliate_links():
     deal = _deal(1, 497_001, 14_599, "Túi <b>HAPAS</b>")
     alts = [Alt(3, 13, "Túi Sanbox <i>x</i>", "10e9e0d95de105028a84efb0ceeaa186", 160_000, 4.72, 855)]
     page = deals_html(_settings(), DealFeed((deal,), NOW), now=NOW, cheaper_of=lambda d: alts)
-    assert 'Mẫu tương tự từ <b>~160K</b>' in page and '<details class="alt">' in page
+    assert 'Mẫu giống từ <b>~160K</b>' in page and '<details class="alt">' in page
     assert page.index('class="cta"') < page.index('class="alt"'), "so mẫu giống nằm dưới nút mua, không chen giữa thẻ"
     checked = deals_html(_settings(), DealFeed((deal,), NOW), now=NOW, cheaper_of=lambda d: [])
-    assert "Chưa thấy mẫu giống rẻ hơn" in checked, "đã so mà không có món rẻ hơn: nói thẳng cho khách yên tâm"
+    assert "Chưa thấy mẫu rẻ hơn" in checked, "đã so mà không có món rẻ hơn: nói thẳng cho khách yên tâm"
     alt = page.split('<details class="alt">', 1)[1]
     assert "an_redir?origin_link=https%3A%2F%2Fshopee.vn%2Fproduct%2F13%2F3" in alt and "start=w_13_3" not in alt
     assert "Túi Sanbox &lt;i&gt;x&lt;/i&gt;" in page and "~160.000đ" in page
-    assert "Bán 855" in page and 'class="alt' not in deals_html(_settings(), DealFeed((deal,), NOW), now=NOW)
+    assert "Bán 855" in page and '<details class="alt"' not in deals_html(_settings(), DealFeed((deal,), NOW), now=NOW)

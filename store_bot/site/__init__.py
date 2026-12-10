@@ -207,7 +207,10 @@ def _cta(bot: str, product: str, direct: str, cash: str = "") -> str:
     biết số). `data-link`: link món để chép khi khách chọn Zalo (Zalo không nhận tham số)."""
     main = (f'<a class="btn main" href="{escape(direct)}" target="_blank" rel="nofollow sponsored noopener">'
             f'{_icon("shopping-cart")}<span>{MAIN_LABEL}</span></a>')
-    text = f"Mua qua bot được hoàn {cash}" if cash else "Mua qua bot để được hoàn tiền"
+    # Luôn đúng hai dòng (chủ bot 10/12/2026: nút lệch lên lệch xuống): nút chính nằm sát đáy thẻ, nên phần dưới nút
+    # phải cao như nhau ở mọi thẻ; để trình duyệt tự xuống dòng thì thẻ 2 dòng, thẻ 3 dòng.
+    second = f"được hoàn {cash}" if cash else "để được hoàn tiền"
+    text = f'<span class="vb"><span>Mua qua bot</span><span>{second}</span></span>'
     sub = (f'<a class="direct via-bot" href="{escape(bot)}" target="_blank" rel="noopener" data-bot '
            f'data-link="{escape(product)}">{_icon("wallet")}{text}{_icon("chevron-right")}</a>' if bot else "")
     return f'<div class="cta">{main}{sub}</div>'
@@ -324,10 +327,10 @@ def _cheaper(alts: list[Alt] | None, affiliate_id: str) -> str:
 
     Đặt DƯỚI nút mua, chữ nhỏ: giữa thẻ mà mời xem món khác thì khách phân vân, bỏ cả hai. Đã so mà không có món nào
     rẻ hơn thì nói thẳng (khách yên tâm mình không mua hớ); có thì là một dòng mở ra, cho người kỹ giá."""
-    if alts is None:
-        return ""
+    if alts is None:  # chưa so: giữ chỗ cùng chiều cao để nút mua các thẻ cùng hàng thẳng nhau
+        return '<p class="alt-ok alt-none" aria-hidden="true"></p>'
     if not alts:
-        return f'<p class="alt-ok">{_icon("badge-check")}Chưa thấy mẫu giống rẻ hơn</p>'
+        return f'<p class="alt-ok">{_icon("badge-check")}<span>Chưa thấy mẫu rẻ hơn</span></p>'
     rows = []
     for alt in alts:
         name = escape(alt.name)
@@ -338,7 +341,7 @@ def _cheaper(alts: list[Alt] | None, affiliate_id: str) -> str:
                     f'<span class="alt-pic">{picture}</span><span class="alt-txt"><span class="alt-name">{name}</span>'
                     f'<span class="alt-meta"><b>~{_vnd(alt.price)}</b> {_icon("star", "star")}{star} · Bán {_short(alt.sold)}'
                     f'</span></span>{_icon("chevron-right")}</a></li>')
-    return (f'<details class="alt"><summary><span>Mẫu tương tự từ <b>~{round(alts[0].price / 1000)}K</b></span>'
+    return (f'<details class="alt"><summary><span>Mẫu giống từ <b>~{round(alts[0].price / 1000)}K</b></span>'
             f'{_icon("chevron-down")}</summary><ul>{"".join(rows)}</ul>'
             '<p class="alt-note">Shop khác, chất lượng có thể khác. Bấm để bot báo giá và tiền hoàn trước khi mua.</p>'
             '</details>')

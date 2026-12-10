@@ -463,6 +463,10 @@ def visible(raw_pool: dict, removed: set[int], now: datetime, fresh: timedelta, 
         try:
             ok = (deal.get("seen", "") >= since and deal.get("cat") in CATEGORIES
                   and int(deal["item_id"]) not in removed and int(deal["usual"]) >= int(deal["price"]) > 0)
+            # Danh mục Tết: món phải khớp một từ khoá của danh mục (on_topic), kể cả món lưu trước khi bot lọc lúc quét
+            # (kho không lưu từ khoá; rà web 10/12/2026: «Combo bánh Karo» nằm ở «Dụng cụ Tết»).
+            if ok and deal["cat"] in SEASONAL:
+                ok = any(on_topic(str(deal.get("name") or ""), kw) for kw in CATEGORIES[deal["cat"]][1])
         except (AttributeError, KeyError, TypeError, ValueError):
             continue
         if ok:

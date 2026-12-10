@@ -252,3 +252,14 @@ def test_site_drops_off_topic_shelf_rows_saved_before_filter(tmp_path):
     rows = {"1": _shelf_row(1), "2": _shelf_row(2, kw="nồi luộc bánh chưng", name="Bánh Karo Richy chà bông")}
     feed = read_feed(_shelf_db(tmp_path, rows), IN_SEASON)
     assert [i.item_id for i in feed.shelf] == [1]
+
+
+def test_visible_hides_off_topic_seasonal_deals_saved_before_filter():
+    now = IN_SEASON
+    row = {"seen": deals._stamp(now), "usual": 120_000, "price": 90_000, "rating": 4.8, "sold_30d": 500, "cashback": 3000}
+    pool = {"1": {**row, "item_id": 1, "cat": "tetdc", "name": "Combo 4 bịch bánh Karo Richy chà bông"},
+            "2": {**row, "item_id": 2, "cat": "tetdc", "name": "Nồi luộc bánh chưng inox 50L"},
+            "3": {**row, "item_id": 3, "cat": "nha", "name": "Combo bánh Karo"}}  # danh mục quanh năm: không xét
+    shown = deals.visible(pool, set(), now, timedelta(hours=26), False)
+    assert sorted(d["item_id"] for d in shown) == [2, 3]
+

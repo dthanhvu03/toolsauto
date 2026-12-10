@@ -106,7 +106,7 @@ def test_home_renders_deals_with_main_button_and_direct_line(tmp_path):
     assert "Bán 1,2k/tháng" in text and "</svg><b>4,7</b><span>Xem đánh giá</span>" in text and "Thấp nhất 30 ngày" in text
     # Chủ bot 10/12/2026: nút chính «Mua ngay» mở link affiliate; dòng phụ mời mua qua bot, kèm số hoàn dự kiến.
     assert 'class="btn main" href="https://s.shopee.vn/3LSzJjIEFB"' in text and "<span>Mua ngay</span>" in text
-    assert "Mua qua bot được hoàn ~2,5K" in text and "</b> sau hoàn" not in text and "Mua có hoàn" not in text
+    assert "<span>Mua qua bot</span><span>được hoàn ~2,5K</span>" in text and "</b> sau hoàn" not in text and "Mua có hoàn" not in text
     assert 'data-bot data-link="https://shopee.vn/product/609162831/1"' in text
     assert "https://t.me/zt_shopee_bot?start=web" in text
     assert 'href="https://t.me/zt_shopee_bot?start=w_609162831_1"' in text
