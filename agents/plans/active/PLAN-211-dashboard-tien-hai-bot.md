@@ -87,7 +87,7 @@ Thứ tự làm (mỗi nhóm dùng lại hàm admin Telegram, ghi cùng `admin_c
 | 2 | 👛 Ví khách → yêu cầu rút: duyệt, VietQR, nhập mã giao dịch, đã nhận | Có | Một tin Telegram cho cả lô | **Xong** bebfdcf8 (chờ restart bot) |
 | 3 | 💰 % hoàn, 🎖️ Hạng (tỷ lệ + điều kiện lên hạng) | Có | Một tin Telegram | **Xong** 8c8270f3 (chờ restart bot) |
 | 3b | 🧾 Dự phòng thuế & phí + huỷ lịch đã hẹn | Có | Một tin Telegram | **Xong** a3551114 (chờ restart bot) |
-| 4 | 💳 Kỳ thanh toán Shopee (đối soát, quyết toán) | Có | Một tin Telegram | Chưa |
+| 4 | 💳 Kỳ thanh toán Shopee (đối soát, quyết toán) | Có | Tiền về + đóng điều chỉnh qua một tin Telegram; đối soát lại, đã xem làm thẳng | **Xong** (chờ restart bot) |
 | 5 | AI Store: giá bán, bật / tắt món, nạp tay, hoàn tiền | Có (nạp, hoàn) | Giá, bật/tắt làm thẳng; nạp, hoàn qua Telegram | Chưa |
 | 6 | Hỗ trợ (ticket), thông báo, deal, nhắc sale | Không | Làm thẳng trên web | Chưa |
 
@@ -117,3 +117,11 @@ Proof nhóm 3b (10/12): lô `policy` có thêm `reserve` (loại tài khoản, p
 (lịch tỷ lệ chia / dự phòng chưa tới mốc → `_policy_cancel`). `tests/test_web_batch.py`: 10 pass, cùng `test_bots_finance_api.py` là 14.
 Test mới kiểm chặn >50%, chặn thiếu loại tài khoản, áp ngay, hẹn mai rồi huỷ qua lô, chặn huỷ mốc đã hiệu lực,
 nhật ký có `reserve_apply` và `reserve_cancel`. Đã chụp trên DB giả (đã xoá).
+
+Proof nhóm 4 (10/12): lô `settlement` trong `web_batch.py`: `bank` → `shopee_payout.confirm_bank` (số phải bằng `expected_payout`
+lúc tạo lô và lúc bấm), `adjust` → `SettlementEngine.resolve_adjustment`. Web đọc qua `app/features/bots_finance/settlement.py`
+(kỳ từ `money_flow.snapshot`, chi tiết từ `evaluate` không ghi, nhãn lấy từ màn Telegram). Làm thẳng: `POST /settlement/{id}/reconcile`,
+`POST /settlement/evidence/{id}/seen` (nhật ký `admin:<id>:web`). Tab «Kỳ thanh toán».
+`tests/test_web_batch.py` 12 pass (thêm: một lần bấm ghi tiền về + đóng điều chỉnh, chặn số đã đổi / đã xác nhận / đã đóng; API đọc,
+đối soát lại, đã xem, tạo lô không ghi tiền); cùng shopee_payout, settlement, admin: 123 pass.
+Đọc thử trên DB thật (chỉ đọc) 6 kỳ; đối soát lại chạy trên bản sao (đã xoá). Chụp trên DB giả (đã xoá): tick, gửi lô, ngăn chi tiết, điện thoại.

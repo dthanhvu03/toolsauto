@@ -148,9 +148,28 @@ export type Transfer = {
   id: number; bank_code: string; bank_name: string; account_no: string; account_name: string; amount: number;
   note: string | null; qr: boolean;
 };
+export type SettlementPeriod = {
+  batch_id: number; period: string; status: string; status_label: string; matched: boolean; payment_ref: string | null;
+  commission: number | null; fee: number | null; tax: number | null; payout: number | null; received: number | null;
+  bot_commission: number; own_commission: number; customer: number; owner: number | null; confirm_amount: number | null;
+};
+export type SettlementAdjustment = { id: number; order: string; old: number; new: number; delta: number; detected_at: string };
+export type SettlementOverview = {
+  periods: SettlementPeriod[]; adjustments: SettlementAdjustment[];
+  history: { at: string; action: string; batch_id: number | null; actor: string }[];
+};
+export type SettlementDetail = {
+  batch_id: number; period: string; status: string; status_label: string; payment_ref: string | null; reversed: boolean;
+  rows: [string, number | null][]; split: [string, number | null][]; customer: number | null; owner: number | null;
+  discrepancies: { label: string; amount: number | null; detail: string }[];
+  items: { order: string; kind: string; is_bot: boolean; user_id: number | null; approved: number | null; settled: number | null;
+    adjustment: number | null; match: string; match_label: string }[];
+  evidence: { id: number; kind: string; ref: string; source: string; verification: string; recorded_at: string; viewed: boolean; viewed_at: string | null }[];
+};
+export type SettlementChange = { type: "bank"; batch_id: number; amount: number } | { type: "adjust"; adjustment_id: number };
 export type BatchItem = { id: number; version: number; ref?: string; verify?: boolean; reason?: string };
 export type Batch = {
-  id: number; kind: "pay" | "reject" | "policy"; kind_label: string; status: string; status_label: string;
+  id: number; kind: "pay" | "reject" | "policy" | "settlement"; kind_label: string; status: string; status_label: string;
   items: { id: number; amount: number; who?: string; bank?: string; ref?: string; reason?: string; label?: string }[];
   total: number; created_at: string; expires_at: string; decided_at: string | null;
   results: { id: number; amount: number; ok: boolean; note: string; label?: string }[];
@@ -184,3 +203,10 @@ export const previewPolicy = (body: { share_bps: number | null; tiers: Record<st
   sendJson<PolicyPreview>("/bots/api/policy/preview", "POST", body);
 export const createPolicyBatch = (changes: PolicyChange[]) =>
   sendJson<{ id: number; items: number; total: number; expires_at: string }>("/bots/api/policy/batch", "POST", { changes });
+export const fetchSettlement = () => getJson<SettlementOverview>("/bots/api/settlement");
+export const fetchSettlementDetail = (id: number) => getJson<SettlementDetail>(`/bots/api/settlement/${id}`);
+export const reconcileSettlement = (id: number) =>
+  sendJson<{ status: string; status_label: string }>(`/bots/api/settlement/${id}/reconcile`, "POST", {});
+export const markEvidenceSeen = (id: number) => sendJson<{ ok: boolean }>(`/bots/api/settlement/evidence/${id}/seen`, "POST", {});
+export const createSettlementBatch = (changes: SettlementChange[]) =>
+  sendJson<{ id: number; items: number; total: number; expires_at: string }>("/bots/api/settlement/batch", "POST", { changes });

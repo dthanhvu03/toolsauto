@@ -12,6 +12,9 @@ Luồng:
 
 Không có đường chuyển tiền tự động: «pay» là ghi việc chủ bot ĐÃ chuyển (có mã giao dịch ngân hàng).
 
+Lô «settlement» (nhóm 4): «Đã nhận đúng X» cho nhiều kỳ (`shopee_payout.confirm_bank`, số phải bằng số bot tính lại
+lúc bấm) và đóng điều chỉnh (`SettlementEngine.resolve_adjustment`). Đối soát lại / đã xem chứng từ làm thẳng trên web.
+
 Lô «policy» (nhóm 3): tỷ lệ chia chung, % theo hạng, điều kiện lên hạng, dự phòng phí / thuế, huỷ lịch đã hẹn. Bấm Duyệt thì bot tạo bản nháp đúng bảng
 Telegram dùng (`share_drafts`, `admin_drafts`) rồi gọi hàm áp dụng của `PolicyAdmin` / `MembershipAdmin`: cùng
 kiểm tra (thứ tự hạng, giới hạn 70%, phiên bản mới hơn), cùng nhật ký. Chỉ áp cho link mới; link đã gửi giữ số cũ.
@@ -29,11 +32,12 @@ from datetime import datetime, timedelta, timezone
 
 from typing import TYPE_CHECKING
 
-from cashback_bot import membership, payouts
+from cashback_bot import membership, payouts, shopee_payout
 from cashback_bot.admin.common import TIERS, stored_rates
 from cashback_bot.admin.handlers.membership import MembershipAdmin, show as show_threshold
 from cashback_bot.admin.handlers.policy import PolicyAdmin
 from cashback_bot.admin.handlers.history import policy_subject
+from cashback_bot.admin.handlers.settlement import STATUS_LABELS as PERIOD_LABELS
 from cashback_bot.admin.handlers.reserve import (
     ACCOUNT_KINDS,
     MAX_RESERVE_BPS,
@@ -49,6 +53,7 @@ from cashback_bot.db import TrackingRepository
 from cashback_bot.messages import BotReply
 from cashback_bot.money import format_vnd
 from cashback_bot.pricing import MAX_SHARE_BPS
+from cashback_bot.settlement import REVERSED, EvidenceError, SettlementEngine
 from cashback_bot.wallet import BANKS
 
 if TYPE_CHECKING:
@@ -71,7 +76,14 @@ CREATE TABLE IF NOT EXISTS web_admin_requests (
 );
 CREATE INDEX IF NOT EXISTS idx_web_admin_requests_status ON web_admin_requests(status, created_at);
 """
-KINDS = {"pay": "Ghi đã chuyển khoản", "reject": "Từ chối yêu cầu rút", "policy": "Đổi tỷ lệ hoàn / hạng / dự phòng"}
+KINDS = {"pay": "Ghi đã chuyển khoản", "reject": "Từ chối yêu cầu rút", "policy": "Đổi tỷ lệ hoàn / hạng / dự phòng",
+         "settlement": "Kỳ thanh toán Shopee"}
+BANK_ERRORS = {
+    "bank_already_confirmed": "kỳ này đã xác nhận tiền về rồi",
+    "amount_changed": "số dự kiến đã đổi, xem lại kỳ",
+    "duplicate_evidence": "mã chứng từ đã có bản cũ, bot không ghi đè",
+    "no_batch": "không còn kỳ này",
+}
 POLICY_KINDS = {"share": "tỷ lệ chia", "reserve": "dự phòng"}
 WHEN_LABELS = {"now": "ngay khi duyệt", "tomorrow": "từ 0 giờ ngày mai"}
 STATUS_LABELS = {
@@ -240,8 +252,55 @@ def _check_policy(conn: sqlite3.Connection, raw: list[dict], now: datetime, defa
     return items
 
 
+def _check_settlement(conn: sqlite3.Connection, raw: list[dict]) -> list[dict]:
+    items, seen = [], set()
+    for index, entry in enumerate(raw, start=1):
+        kind = entry.get("type")
+        if kind == "bank":
+            batch_id, amount = int(entry.get("batch_id") or 0), int(entry.get("amount") or 0)
+            if ("bank", batch_id) in seen:
+                continue
+            seen.add(("bank", batch_id))
+            batch = conn.execute("SELECT * FROM settlement_batches WHERE id = ?", (batch_id,)).fetchone()
+            if batch is None or batch["status"] == REVERSED:
+                raise BatchError(f"Không còn kỳ #{batch_id}.")
+            if batch["bank_evidence_id"] is not None:
+                raise BatchError(f"Kỳ {batch['period']} đã xác nhận tiền về rồi.")
+            expected = shopee_payout.expected_payout(batch)
+            if expected is None or expected <= 0 or expected != amount:
+                raise BatchError(f"Kỳ {batch['period']}: số dự kiến đã đổi. Tải lại trang.")
+            items.append({"id": index, "type": "bank", "batch_id": batch_id, "amount": amount,
+                          "label": f"Kỳ {batch['period']} (#{batch_id}): tài khoản đã nhận đúng {format_vnd(amount)}"})
+        elif kind == "adjust":
+            adjustment_id = int(entry.get("adjustment_id") or 0)
+            if ("adjust", adjustment_id) in seen:
+                continue
+            seen.add(("adjust", adjustment_id))
+            row = conn.execute(
+                "SELECT a.*, c.order_sn FROM settlement_adjustments a LEFT JOIN shopee_conversions c "
+                "ON c.conversion_id = a.conversion_id WHERE a.id = ? AND a.status = 'OPEN'", (adjustment_id,)).fetchone()
+            if row is None:
+                raise BatchError(f"Điều chỉnh #{adjustment_id} đã được xử lý.")
+            order = row["order_sn"] or row["conversion_id"]
+            items.append({"id": index, "type": "adjust", "adjustment_id": adjustment_id, "amount": 0,
+                          "label": f"Đóng điều chỉnh đơn {order}: {format_vnd(int(row['old_vnd']))} → "
+                                   f"{format_vnd(int(row['new_vnd']))}"})
+        else:
+            raise BatchError("Thao tác không hợp lệ.")
+    if not items:
+        raise BatchError("Chưa chọn gì.")
+    return items
+
+
 def message_html(request_id: int, kind: str, items: list[dict], expires: datetime) -> str:
     hhmm = expires.astimezone(timezone(timedelta(hours=7))).strftime("%H:%M")
+    if kind == "settlement":
+        lines = [f"🌐 <b>Lô #{request_id} từ dashboard web</b>: {KINDS[kind]}", ""]
+        lines += [f"• {html.escape(i['label'])}" for i in items]
+        lines += ["", "Bấm Duyệt: bot ghi chứng từ tiền về / đóng điều chỉnh như trên màn 💳 Kỳ thanh toán Shopee. "
+                  "Kỳ khớp thì tiền hoàn của khách trong kỳ vào ví ở lần cập nhật ví kế tiếp. Chỉ duyệt khi sao kê "
+                  "đúng số.", f"Hết hạn lúc {hhmm}."]
+        return "\n".join(lines)
     if kind == "policy":
         lines = [f"🌐 <b>Lô #{request_id} từ dashboard web</b>: {KINDS[kind]}", ""]
         lines += [f"• {html.escape(i['label'])}" for i in items]
@@ -273,7 +332,9 @@ def create_request(repo: TrackingRepository, kind: str, raw_items: list[dict], a
     nonce = secrets.token_hex(4)
     with repo.connect() as conn:
         ensure(conn)
-        if kind == "policy":
+        if kind == "settlement":
+            items = _check_settlement(conn, raw_items)
+        elif kind == "policy":
             if not raw_items:
                 raise BatchError("Chưa có gì thay đổi.")
             items = _check_policy(conn, raw_items, now, default_share_bps, fee_default_bps, tax_default_bps)
@@ -367,7 +428,8 @@ class WebBatchAdmin:
                   {"ok": ok, "failed": len(results) - ok}, now)
         lines = [f"🌐 <b>Lô #{request_id}</b>: xong {ok}/{len(results)}", ""]
         lines += [f"{'✅' if r['ok'] else '⚠️'} {html.escape(r['label'])} · {html.escape(r['note'])}" for r in results]
-        back = (("💰 % hoàn", "c:menu:policy"),) if row["kind"] == "policy" else (("👛 Ví khách", "c:menu:wallet"),)
+        back = {"policy": (("💰 % hoàn", "c:menu:policy"),), "settlement": (("💳 Kỳ thanh toán", "c:sm:home"),)}.get(
+            row["kind"], (("👛 Ví khách", "c:menu:wallet"),))
         return BotReply("\n".join(lines), inline_keyboard=(back,))
 
     def _log(self, admin_id: int, action: str, before: dict | None, after: dict | None, now: datetime) -> None:
@@ -377,6 +439,8 @@ class WebBatchAdmin:
     def _run(self, admin_id: int, kind: str, request_id: int, item: dict, now: datetime) -> dict:
         if kind == "policy":
             return self._run_policy(admin_id, item, now)
+        if kind == "settlement":
+            return self._run_settlement(admin_id, item)
         result = {"id": item["id"], "amount": item["amount"], "ok": False, "note": "",
                   "label": f"#{item['id']} · {format_vnd(item['amount'])}"}
         wallet = WalletAdmin(self.repo, audit=self.audit)
@@ -410,6 +474,23 @@ class WebBatchAdmin:
         result["note"] = "đã xong" if result["ok"] else _notice(reply.text)
         return result
 
+
+    def _run_settlement(self, admin_id: int, item: dict) -> dict:
+        """Đúng hàm nút «✅ Đã nhận đúng …» / «✅ Đóng điều chỉnh» của màn Kỳ thanh toán Shopee."""
+        result = {"id": item["id"], "amount": item["amount"], "ok": False, "note": "", "label": item["label"]}
+        if item["type"] == "bank":
+            try:
+                found = shopee_payout.confirm_bank(self.repo, int(item["batch_id"]), int(item["amount"]), admin_id)
+            except EvidenceError as exc:
+                result["note"] = BANK_ERRORS.get(exc.code, exc.code)
+                return result
+            result["ok"] = True
+            result["note"] = "đã ghi, kỳ: " + PERIOD_LABELS.get(found.status, found.status)
+            return result
+        done = SettlementEngine(self.repo).resolve_adjustment(int(item["adjustment_id"]), f"admin:{admin_id}")
+        result["ok"] = bool(done)
+        result["note"] = "đã đóng" if done else "đã được xử lý trước đó"
+        return result
 
     def _run_policy(self, admin_id: int, item: dict, now: datetime) -> dict:
         """Một thay đổi chính sách, qua đúng hàm áp dụng của màn Telegram (tạo bản nháp sẵn ở bước xem trước)."""

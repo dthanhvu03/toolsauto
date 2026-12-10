@@ -1,3 +1,11 @@
+## Session 2026-12-10 (38) — Dashboard đợt 2 nhóm 4: kỳ thanh toán Shopee trên web (PLAN-211)
+
+- Tab «Kỳ thanh toán»: bảng kỳ (hoa hồng, phí + thuế, Shopee chuyển, về tài khoản, khách, phần anh), ngăn chi tiết (số kỳ, chia theo đơn, chênh lệch, chứng từ, đơn trong kỳ), điều chỉnh đang mở, nhật ký đối soát.
+- Làm thẳng (không đổi tiền): «Đối soát lại», «Đã xem» chứng từ. Đổi tiền: tick «Đã nhận đúng X» và điều chỉnh cần đóng → một tin Telegram, Duyệt một lần (`web_batch` kind `settlement`, gọi `confirm_bank` / `resolve_adjustment`).
+- Proof: `tests/test_web_batch.py` 12 pass; cùng shopee_payout, settlement, admin 123 pass. Đọc DB thật chỉ đọc (6 kỳ). Ảnh trên DB giả, đã xoá.
+- **Chờ chủ bot**: `systemctl restart cashback-bot cashback-zalo` và `pm2 restart Web_Dashboard`.
+- Next: nhóm 5 AI Store (giá, bật/tắt, nạp tay, hoàn tiền).
+
 ## Session 2026-12-10 (37) — Sự cố pm2 12:10 VN đã khôi phục
 
 - 05:10:49 UTC: ai đó (không phải phiên này) dừng mọi app pm2 rồi tắt hẳn pm2. pm2 khởi động lại lúc 05:11, chỉ còn `Threads_Growth`, và `dump.pm2` bị ghi đè còn 1 app. Web_Dashboard, 9Router, shopee-mcp, Maintenance tắt khoảng 25 phút; hai lịch sao lưu lúc 3:00 cũng mất khỏi danh sách.

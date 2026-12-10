@@ -17,6 +17,7 @@ from cashback_bot import membership
 from cashback_bot.admin.common import stored_rates
 from cashback_bot.admin.handlers import web_batch
 from cashback_bot.admin.handlers.reserve import active_reserve, active_share
+from cashback_bot.settlement import PARTIALLY_MATCHED, SettlementEngine
 from cashback_bot.wallet import BankAccount
 from tests.test_cashback_bot import NOW
 from tests import test_cashback_wallet as wallet_tests
@@ -274,3 +275,83 @@ def test_reserve_batch_applies_and_scheduled_one_can_be_cancelled(tmp_path):
     with bot.repo.connect() as conn:
         actions = [r[0] for r in conn.execute("SELECT action FROM admin_change_audit ORDER BY id")]
     assert "reserve_apply" in actions and "reserve_cancel" in actions
+
+
+# --- Nhóm 4: kỳ thanh toán Shopee ----------------------------------------------------------------------------------
+
+PAYMENT_REF = "17315920094261029"
+
+
+def _settlement_bot(tmp_path):
+    bot = wallet_tests._bot(tmp_path)
+    engine = SettlementEngine(bot.repo)
+    batch = engine.create_batch("2026-10", "cli:test", PAYMENT_REF)
+    report = {"format": "cashback_settlement_v1", "kind": "shopee_payment_report", "period": "2026-10",
+              "document_ref": PAYMENT_REF, "shopee_payment_ref": PAYMENT_REF,
+              "totals": {"reported_commission_vnd": 20_000, "adjustments_vnd": 0, "fee_vnd": 200, "fee_vat_vnd": 0,
+                         "fee_includes_vat": True, "tax_withheld_vnd": 1_900, "payout_vnd": 17_900}, "items": []}
+    engine.import_document(batch, json.dumps(report).encode(), "cli:test")
+    with bot.repo.connect() as conn:
+        conn.execute("INSERT INTO settlement_adjustments (conversion_id, original_batch_id, old_vnd, new_vnd, delta_vnd, "
+                     "source, source_ref, detected_at) VALUES ('c-adj', ?, 5000, 3000, -2000, 'conversion_change', 'x1', "
+                     "'2026-10-30T00:00:00Z')", (batch,))
+    return bot, batch
+
+
+def test_settlement_batch_confirms_bank_and_closes_adjustment(tmp_path):
+    bot, batch = _settlement_bot(tmp_path)
+    with pytest.raises(web_batch.BatchError, match="số dự kiến đã đổi"):
+        web_batch.create_request(bot.repo, "settlement", [{"type": "bank", "batch_id": batch, "amount": 17_000}],
+                                 ADMIN, _now())
+    made = web_batch.create_request(bot.repo, "settlement", [
+        {"type": "bank", "batch_id": batch, "amount": 17_900}, {"type": "adjust", "adjustment_id": 1}], ADMIN, _now())
+    assert made["items"] == 2
+    with bot.repo.connect() as conn:
+        text = conn.execute("SELECT message_html FROM admin_notifications WHERE event_type = ?",
+                            (web_batch.EVENT_TYPE,)).fetchone()[0]
+        assert conn.execute("SELECT bank_evidence_id FROM settlement_batches").fetchone()[0] is None
+    assert "17.900đ" in text and "sao kê" in text
+    ok, _no = _buttons_of_last_event(bot)
+    assert "chỉ dành cho quản trị" in _callback(bot, USER, ok).text
+    reply = _callback(bot, ADMIN, ok).text
+    assert "xong 2/2" in reply and "Khớp một phần" in reply  # kỳ thử không có đơn: phần tiền chưa gắn đơn
+    with bot.repo.connect() as conn:
+        row = conn.execute("SELECT status, bank_received_vnd FROM settlement_batches").fetchone()
+        adjustment = conn.execute("SELECT status, resolved_by FROM settlement_adjustments").fetchone()
+    assert tuple(row) == (PARTIALLY_MATCHED, 17_900)
+    assert adjustment[0] == "RESOLVED" and adjustment[1] == f"admin:{ADMIN}"
+    with pytest.raises(web_batch.BatchError, match="đã xác nhận tiền về"):
+        web_batch.create_request(bot.repo, "settlement", [{"type": "bank", "batch_id": batch, "amount": 17_900}],
+                                 ADMIN, _now())
+    with pytest.raises(web_batch.BatchError, match="đã được xử lý"):
+        web_batch.create_request(bot.repo, "settlement", [{"type": "adjust", "adjustment_id": 1}], ADMIN, _now())
+
+
+def test_settlement_endpoints_read_reconcile_and_create_batch(tmp_path, monkeypatch):
+    bot, batch = _settlement_bot(tmp_path)
+    monkeypatch.setenv("CASHBACK_DB_PATH", bot.repo.path)
+    monkeypatch.setattr(data, "cashbot_admin_id", lambda: ADMIN)
+    app = FastAPI()
+    app.include_router(router.router)
+    http = TestClient(app)
+
+    over = http.get("/bots/api/settlement").json()
+    [period] = over["periods"]
+    assert period["batch_id"] == batch and period["confirm_amount"] == 17_900
+    assert [a["delta"] for a in over["adjustments"]] == [-2000]
+    found = http.get(f"/bots/api/settlement/{batch}").json()
+    assert found["rows"][5] == ["Shopee báo chuyển", 17_900] and found["evidence"][0]["viewed"] is False
+    assert http.get("/bots/api/settlement/999").status_code == 404
+
+    assert http.post(f"/bots/api/settlement/{batch}/reconcile").json()["status"] == "EVIDENCE_PENDING"
+    evidence = found["evidence"][0]["id"]
+    assert http.post(f"/bots/api/settlement/evidence/{evidence}/seen").json() == {"ok": True}
+    assert http.post(f"/bots/api/settlement/evidence/{evidence}/seen").status_code == 404
+    history = http.get("/bots/api/settlement").json()["history"]
+    assert history[0]["action"] == "admin đã xem chứng từ" and history[1]["actor"] == "admin (web)"
+
+    made = http.post("/bots/api/settlement/batch", json={"changes": [
+        {"type": "bank", "batch_id": batch, "amount": 17_900}]}).json()
+    assert http.get(f"/bots/api/batches/{made['id']}").json()["kind"] == "settlement"
+    with bot.repo.connect() as conn:
+        assert conn.execute("SELECT bank_evidence_id FROM settlement_batches").fetchone()[0] is None, "web chỉ tạo lô"

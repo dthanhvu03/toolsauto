@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownLeft, ArrowUpRight, Check, Copy, QrCode, Send, X } from "lucide-react";
@@ -9,17 +9,17 @@ import { QueryBody } from "@/shared/ui/QueryBody";
 import { SearchField } from "@/shared/ui/SearchField";
 import { Pagination } from "@/shared/ui/Pagination";
 import {
-  createBatch, createPolicyBatch, fetchBatch, fetchBatches, fetchCommission, fetchCommissions, fetchOpenPayouts, fetchPayouts, fetchTransfer,
+  createBatch, createPolicyBatch, createSettlementBatch, fetchSettlement, fetchSettlementDetail, markEvidenceSeen, reconcileSettlement, fetchBatch, fetchBatches, fetchCommission, fetchCommissions, fetchOpenPayouts, fetchPayouts, fetchTransfer,
   previewPolicy, qrUrl, fetchPolicy, fetchStore, fetchSummary, fetchTxns, fetchWallet,
   fetchWallets, reviewCommissions,
-  type Batch, type BatchItem, type CashbotSummary, type CommissionList, type CommissionRow, type OpenPayout, type Policy, type PolicyChange, type Period, type StoreSummary,
+  type Batch, type BatchItem, type CashbotSummary, type CommissionList, type CommissionRow, type OpenPayout, type Policy, type PolicyChange, type Period, type SettlementChange, type SettlementPeriod, type StoreSummary,
 } from "../api/botsFinanceApi";
 
 /** Dashboard tiền hai bot (PLAN-211). Đợt 1 chỉ xem; đợt 2 đưa thao tác admin Telegram lên web, làm theo lô. */
 
 const TABS = [
   ["overview", "Tổng quan"], ["review", "Duyệt hoa hồng"], ["txns", "Giao dịch ra vào"], ["wallets", "Ví khách"],
-  ["payouts", "Rút tiền"], ["policy", "Tỉ lệ hoa hồng"], ["store", "AI Store"],
+  ["payouts", "Rút tiền"], ["settlement", "Kỳ thanh toán"], ["policy", "Tỉ lệ hoa hồng"], ["store", "AI Store"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 const PERIODS: [Period, string][] = [["7d", "7 ngày"], ["30d", "30 ngày"], ["month", "Tháng này"], ["all", "Từ đầu"]];
@@ -558,10 +558,10 @@ function BatchCard({ b }: { b: Batch }) {
   return (
     <div className={cn("rounded-xl p-3 text-sm ring-1", tone)} role="status">
       <div className="flex flex-wrap items-center gap-2">
-        <b>Lô #{b.id}</b><span>· {b.kind_label} · {b.kind === "policy" ? `${b.items.length} thay đổi` : `${b.items.length} yêu cầu · ${vnd(b.total)}`}</span>
+        <b>Lô #{b.id}</b><span>· {b.kind_label} · {b.kind === "policy" || b.kind === "settlement" ? `${b.items.length} thay đổi` : `${b.items.length} yêu cầu · ${vnd(b.total)}`}</span>
         <span className="ml-auto rounded-full bg-white px-2 py-0.5 text-xs ring-1 ring-slate-200">{b.status_label}</span>
       </div>
-      {b.kind === "policy" && !b.results.length ? <ul className="mt-1 list-disc pl-5 text-slate-700">{b.items.map((i) => <li key={i.id}>{i.label}</li>)}</ul> : null}
+      {(b.kind === "policy" || b.kind === "settlement") && !b.results.length ? <ul className="mt-1 list-disc pl-5 text-slate-700">{b.items.map((i) => <li key={i.id}>{i.label}</li>)}</ul> : null}
       {b.status === "pending" ? <p className="mt-1 text-slate-700">Đã gửi tin lên Telegram. Anh mở chat riêng với Cashbot và bấm <b>✅ Duyệt cả lô</b> (hết hạn {when(b.expires_at)}).</p> : null}
       {b.results.length ? (
         <ul className="mt-2 space-y-0.5">
@@ -900,6 +900,219 @@ function PolicyEditor({ d }: { d: Policy }) {
   );
 }
 
+// --- Kỳ thanh toán Shopee -------------------------------------------------------------------------------------------
+
+function SettlementDrawer({ id, onClose }: { id: number; onClose: () => void }) {
+  const client = useQueryClient();
+  const query = useQuery({ queryKey: ["bots", "settlement", id], queryFn: () => fetchSettlementDetail(id) });
+  const [note, setNote] = useState("");
+  const refresh = () => { void client.invalidateQueries({ queryKey: ["bots", "settlement"] }); };
+  const again = useMutation({ mutationFn: () => reconcileSettlement(id),
+    onSuccess: (r) => { setNote(`Đã đối soát lại: ${r.status_label}.`); refresh(); }, onError: (e: Error) => setNote(e.message) });
+  const seen = useMutation({ mutationFn: (evidence: number) => markEvidenceSeen(evidence),
+    onSuccess: () => { setNote("Đã ghi: anh đã xem chứng từ."); refresh(); }, onError: (e: Error) => setNote(e.message) });
+  const d = query.data;
+  const table = (rows: [string, number | null][]) => (
+    <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-lg bg-white p-3 text-sm ring-1 ring-slate-200">
+      {rows.map(([k, v]) => <Fragment key={k}><dt className="text-slate-500">{k}</dt><dd className="text-right tabular-nums">{vnd(v)}</dd></Fragment>)}
+    </dl>
+  );
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/30" onClick={onClose}>
+      <div className="h-full w-full max-w-2xl overflow-y-auto bg-slate-50 p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-lg font-semibold text-slate-900">{d ? `Kỳ ${d.period} · #${d.batch_id}` : "Chi tiết kỳ"}</h2>
+          <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-slate-200"><X className="size-5" /></button>
+        </div>
+        <QueryBody isLoading={query.isLoading} isError={query.isError} loadingText="Đang tải…" errorText="Không đọc được kỳ này.">
+          {d ? (
+            <div className="mt-3 space-y-4">
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <PeriodBadge status={d.status} label={d.status_label} />
+                {d.payment_ref ? <span className="font-mono text-slate-500">mã {d.payment_ref}</span> : null}
+                {!d.reversed ? (
+                  <button type="button" disabled={again.isPending} onClick={() => again.mutate()}
+                    className="ml-auto rounded-lg bg-white px-3 py-1.5 font-medium ring-1 ring-slate-300 hover:bg-slate-100 disabled:opacity-50">Đối soát lại</button>
+                ) : null}
+              </div>
+              {note ? <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{note}</p> : null}
+              <div className="grid grid-cols-2 gap-2">
+                <Stat label="Khách (tiền hoàn đơn bot)" value={vnd(d.customer)} />
+                <Stat label="Phần anh" value={vnd(d.owner)} note={d.owner == null ? "tính khi tiền về" : undefined} />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div><h3 className="mb-1 text-sm font-semibold">Số của kỳ</h3>{table(d.rows)}</div>
+                <div><h3 className="mb-1 text-sm font-semibold">Chia theo đơn</h3>{table(d.split)}</div>
+              </div>
+              {d.discrepancies.length ? (
+                <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
+                  <h3 className="font-semibold">Cần để ý</h3>
+                  <ul className="mt-1 list-disc pl-5">{d.discrepancies.map((x, i) => <li key={i}>{x.label}{x.amount != null ? `: ${vnd(x.amount)}` : ""}{x.detail ? ` (${x.detail})` : ""}</li>)}</ul>
+                </div>
+              ) : <p className="text-sm text-emerald-800">Không có chênh lệch.</p>}
+              <Panel>
+                <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Chứng từ</h3>
+                <ul className="divide-y divide-slate-100 text-sm">
+                  {d.evidence.map((e) => (
+                    <li key={e.id} className="flex flex-wrap items-center gap-2 px-4 py-2">
+                      <span>{e.kind}</span><span className="font-mono text-xs text-slate-500">{e.ref}</span>
+                      <span className="text-xs text-slate-500">· {e.verification} · {when(e.recorded_at, true)}</span>
+                      {e.viewed ? <span className="ml-auto text-xs text-emerald-700">đã xem {when(e.viewed_at, true)}</span> : (
+                        <button type="button" disabled={seen.isPending} onClick={() => seen.mutate(e.id)}
+                          className="ml-auto rounded-lg px-2 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-300 hover:bg-emerald-50 disabled:opacity-50">Đã xem</button>
+                      )}
+                    </li>
+                  ))}
+                  {!d.evidence.length ? <li className="px-4 py-3 text-slate-500">Chưa có chứng từ.</li> : null}
+                </ul>
+                <p className="px-4 pb-2 text-xs text-slate-500">«Đã xem» chỉ ghi là anh đã xem, không phải xác minh và không đổi tiền.</p>
+              </Panel>
+              <Panel>
+                <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Đơn trong kỳ ({d.items.length})</h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead className="text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Mã đơn</th><th className="px-3">Loại</th><th className="px-3 text-right">Bot ghi</th><th className="px-3 text-right">Shopee trả</th><th className="px-3">Khớp</th></tr></thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {d.items.map((r, i) => (
+                        <tr key={i}><td className="px-3 py-1.5 font-mono text-xs">{r.order}</td><td className="px-3">{r.is_bot ? "qua bot" : "ngoài bot"}</td>
+                          <td className="px-3 text-right tabular-nums">{vnd(r.approved)}</td><td className="px-3 text-right tabular-nums">{vnd(r.settled)}</td><td className="px-3">{r.match_label}</td></tr>
+                      ))}
+                      {!d.items.length ? <tr><td colSpan={5} className="px-3 py-3 text-slate-500">Báo cáo chưa có danh sách đơn.</td></tr> : null}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+            </div>
+          ) : null}
+        </QueryBody>
+      </div>
+    </div>
+  );
+}
+
+function PeriodBadge({ status, label }: { status: string; label: string }) {
+  const tone = status === "MATCHED" ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : status === "DISPUTED" ? "bg-rose-50 text-rose-700 ring-rose-200"
+    : status === "REVERSED" ? "bg-slate-100 text-slate-500 ring-slate-200" : "bg-sky-50 text-sky-800 ring-sky-200";
+  return <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-xs ring-1", tone)}>{label}</span>;
+}
+
+function SettlementView() {
+  const client = useQueryClient();
+  const query = useQuery({ queryKey: ["bots", "settlement"], queryFn: fetchSettlement });
+  const batches = useQuery({ queryKey: ["bots", "batches"], queryFn: fetchBatches });
+  const [shown, setShown] = useState<number | null>(null);
+  const [banks, setBanks] = useState<Set<number>>(new Set());
+  const [adjusts, setAdjusts] = useState<Set<number>>(new Set());
+  const [active, setActive] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  const watch = useQuery({ queryKey: ["bots", "batch", active], queryFn: () => fetchBatch(active as number), enabled: active != null,
+    refetchInterval: (q) => (q.state.data && !["pending", "running"].includes(q.state.data.status) ? false : 3000) });
+  useEffect(() => {
+    if (watch.data && !["pending", "running"].includes(watch.data.status)) {
+      void client.invalidateQueries({ queryKey: ["bots", "settlement"] });
+      void client.invalidateQueries({ queryKey: ["bots", "batches"] });
+    }
+  }, [watch.data, client]);
+  const d = query.data;
+  const waiting = (watch.data?.status === "pending" || watch.data?.status === "running")
+    || (batches.data?.rows ?? []).some((b) => b.kind === "settlement" && b.status === "pending");
+  const changes: SettlementChange[] = [
+    ...(d?.periods ?? []).filter((p) => banks.has(p.batch_id) && p.confirm_amount != null)
+      .map((p) => ({ type: "bank" as const, batch_id: p.batch_id, amount: p.confirm_amount as number })),
+    ...[...adjusts].map((id) => ({ type: "adjust" as const, adjustment_id: id })),
+  ];
+  const send = useMutation({
+    mutationFn: () => createSettlementBatch(changes),
+    onSuccess: (res) => { setActive(res.id); setBanks(new Set()); setAdjusts(new Set()); setError("");
+      void client.invalidateQueries({ queryKey: ["bots", "batches"] }); },
+    onError: (e: Error) => setError(e.message),
+  });
+  const flip = (set: Set<number>, id: number) => { const n = new Set(set); if (n.has(id)) n.delete(id); else n.add(id); return n; };
+  const bankCell = (p: SettlementPeriod) => (p.confirm_amount != null ? (
+    <label className="flex items-center gap-2 whitespace-nowrap"><input type="checkbox" disabled={waiting} checked={banks.has(p.batch_id)} onChange={() => setBanks((s) => flip(s, p.batch_id))} />
+      Đã nhận đúng {vnd(p.confirm_amount)}</label>
+  ) : p.received != null ? <span className="text-xs text-emerald-700">đã ghi</span> : <span className="text-xs text-slate-400">chưa tính được</span>);
+  return (
+    <QueryBody isLoading={query.isLoading} isError={query.isError} loadingText="Đang tải…" errorText="Không đọc được kỳ thanh toán.">
+      {d ? (
+        <div className="space-y-4">
+          <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600">
+            Mỗi kỳ là một lần Shopee chuyển hoa hồng. Xem sao kê tài khoản, đúng số thì tick <b>Đã nhận đúng</b>; gửi <b>một</b> tin Telegram cho cả lô,
+            anh bấm Duyệt thì bot ghi như nút trên màn 💳 Kỳ thanh toán Shopee. «Đối soát lại» và «Đã xem chứng từ» không đổi tiền nên làm ngay trên web.
+          </p>
+          {active != null && watch.data ? <BatchCard b={watch.data} /> : null}
+          <Panel>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="text-left text-xs text-slate-500">
+                  <tr><th className="px-3 py-2">Kỳ</th><th className="px-3">Trạng thái</th><th className="px-3 text-right">Hoa hồng</th><th className="px-3 text-right">Phí + thuế</th>
+                    <th className="px-3 text-right">Shopee chuyển</th><th className="px-3 text-right">Về tài khoản</th><th className="px-3 text-right">Khách</th><th className="px-3 text-right">Phần anh</th><th className="hidden px-3 sm:table-cell">Tiền về</th></tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {d.periods.map((p) => (
+                    <tr key={p.batch_id} className="hover:bg-slate-50">
+                      <td className="px-3 py-2"><button type="button" onClick={() => setShown(p.batch_id)} className="text-left font-medium text-sky-800 hover:underline">{p.period} · #{p.batch_id}</button>
+                        {p.payment_ref ? <div className="font-mono text-xs text-slate-400">{p.payment_ref}</div> : null}
+                        <div className="mt-1 sm:hidden">{bankCell(p)}</div></td>
+                      <td className="px-3"><PeriodBadge status={p.status} label={p.status_label} /></td>
+                      <td className="px-3 text-right tabular-nums">{vnd(p.commission)}</td>
+                      <td className="px-3 text-right tabular-nums">{p.fee == null && p.tax == null ? "—" : vnd((p.fee ?? 0) + (p.tax ?? 0))}</td>
+                      <td className="px-3 text-right tabular-nums">{vnd(p.payout)}</td>
+                      <td className="px-3 text-right tabular-nums">{vnd(p.received)}</td>
+                      <td className="px-3 text-right tabular-nums">{vnd(p.customer)}</td>
+                      <td className="px-3 text-right tabular-nums">{vnd(p.owner)}</td>
+                      <td className="hidden px-3 sm:table-cell">{bankCell(p)}</td>
+                    </tr>
+                  ))}
+                  {!d.periods.length ? <tr><td colSpan={9} className="px-3 py-3 text-slate-500">Chưa có kỳ nào.</td></tr> : null}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Panel>
+              <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Điều chỉnh đang mở <span className="font-normal text-slate-500">(hoa hồng đổi sau khi đã vào kỳ)</span></h3>
+              <ul className="divide-y divide-slate-100 text-sm">
+                {d.adjustments.map((a) => (
+                  <li key={a.id} className="px-4 py-2"><label className="flex items-center gap-2">
+                    <input type="checkbox" disabled={waiting} checked={adjusts.has(a.id)} onChange={() => setAdjusts((s) => flip(s, a.id))} />
+                    <span className="font-mono text-xs">{a.order}</span> {vnd(a.old)} → <b>{vnd(a.new)}</b>
+                    <span className={cn("ml-auto tabular-nums", a.delta < 0 ? "text-rose-700" : "text-emerald-700")}>{a.delta > 0 ? "+" : ""}{vnd(a.delta)}</span></label></li>
+                ))}
+                {!d.adjustments.length ? <li className="px-4 py-3 text-slate-500">Không có điều chỉnh nào cần đóng.</li> : null}
+              </ul>
+            </Panel>
+            <Panel>
+              <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Nhật ký đối soát</h3>
+              <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto text-sm">
+                {d.history.map((h, i) => (
+                  <li key={i} className="flex gap-2 px-4 py-1.5"><span className="shrink-0 text-xs text-slate-400">{when(h.at, true)}</span>
+                    <span>{h.batch_id != null ? `#${h.batch_id} · ` : ""}{h.action}</span><span className="ml-auto shrink-0 text-xs text-slate-500">{h.actor}</span></li>
+                ))}
+                {!d.history.length ? <li className="px-4 py-3 text-slate-500">Chưa có.</li> : null}
+              </ul>
+            </Panel>
+          </div>
+          {changes.length ? (
+            <div className="sticky bottom-3 z-10 space-y-2 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-lg">
+              <div className="flex flex-wrap items-center gap-3">
+                <span><b>{changes.length}</b> việc chưa gửi</span>
+                <button type="button" onClick={() => { setBanks(new Set()); setAdjusts(new Set()); }} className="text-slate-300 hover:text-white">Bỏ chọn</button>
+                <button type="button" disabled={send.isPending || waiting} onClick={() => send.mutate()}
+                  className="ml-auto inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 font-medium hover:bg-emerald-500 disabled:opacity-50">
+                  <Send className="size-4" />Gửi duyệt qua Telegram
+                </button>
+              </div>
+              {error ? <p className="text-xs text-rose-300">{error}</p> : null}
+            </div>
+          ) : null}
+          {shown != null ? <SettlementDrawer id={shown} onClose={() => setShown(null)} /> : null}
+        </div>
+      ) : null}
+    </QueryBody>
+  );
+}
+
 function PolicyView() {
   const query = useQuery({ queryKey: ["bots", "policy"], queryFn: fetchPolicy });
   const d = query.data;
@@ -1013,6 +1226,7 @@ export function BotsFinancePage() {
       {tab === "txns" ? <Transactions /> : null}
       {tab === "wallets" ? <Wallets /> : null}
       {tab === "payouts" ? <Payouts /> : null}
+      {tab === "settlement" ? <SettlementView /> : null}
       {tab === "policy" ? <PolicyView /> : null}
       {tab === "store" ? <StoreView /> : null}
     </div>

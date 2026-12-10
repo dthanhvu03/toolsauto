@@ -15,7 +15,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from app.features.bots_finance import commissions, data, payout_batch
+from app.features.bots_finance import commissions, data, payout_batch, settlement
 from cashback_bot.admin.handlers import web_batch
 from cashback_bot.db import TrackingRepository
 from cashback_bot import insights
@@ -283,4 +283,72 @@ def policy_batch(body: PolicyBatchBody):
     except web_batch.BatchError as exc:
         raise HTTPException(422, str(exc)) from exc
     logger.info("[Bots] web tạo lô chính sách #%s (%d thay đổi)", created["id"], created["items"])
+    return created
+
+
+# --- Kỳ thanh toán Shopee: đối soát lại / đã xem làm thẳng; tiền về + đóng điều chỉnh qua một nút Telegram --------
+
+
+class SettlementChange(BaseModel):
+    type: str
+    batch_id: int | None = None
+    amount: int | None = None
+    adjustment_id: int | None = None
+
+
+class SettlementBatchBody(BaseModel):
+    changes: list[SettlementChange] = Field(min_length=1, max_length=web_batch.MAX_ITEMS)
+
+
+def _admin() -> int:
+    admin_id = data.cashbot_admin_id()
+    if admin_id is None:
+        raise HTTPException(409, "Chưa cấu hình CASHBACK_ADMIN_USER_IDS")
+    return admin_id
+
+
+@router.get("/settlement")
+def settlement_overview():
+    with data.cashbot() as conn:
+        return settlement.overview(conn)
+
+
+@router.get("/settlement/{batch_id}")
+def settlement_detail(batch_id: int):
+    repo = TrackingRepository(data.cashbot_db())
+    with data.cashbot() as conn:
+        found = settlement.detail(conn, repo, batch_id)
+    if found is None:
+        raise HTTPException(404, "Không có kỳ này")
+    return found
+
+
+@router.post("/settlement/{batch_id}/reconcile")
+def settlement_reconcile(batch_id: int):
+    admin_id = _admin()
+    try:
+        result = settlement.reconcile(TrackingRepository(data.cashbot_db()), batch_id, admin_id)
+    except LookupError as exc:
+        raise HTTPException(404, "Không có kỳ này") from exc
+    logger.info("[Bots] web đối soát lại kỳ #%s → %s", batch_id, result["status"])
+    return result
+
+
+@router.post("/settlement/evidence/{evidence_id}/seen")
+def settlement_seen(evidence_id: int):
+    admin_id = _admin()
+    if not settlement.mark_viewed(TrackingRepository(data.cashbot_db()), evidence_id, admin_id):
+        raise HTTPException(404, "Không có chứng từ này hoặc đã đánh dấu")
+    return {"ok": True}
+
+
+@router.post("/settlement/batch")
+def settlement_batch(body: SettlementBatchBody):
+    admin_id = _admin()
+    try:
+        created = web_batch.create_request(TrackingRepository(data.cashbot_db()), "settlement",
+                                           [c.model_dump() for c in body.changes], admin_id, _now())
+    except web_batch.BatchError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    logger.info("[Bots] web tạo lô kỳ thanh toán #%s (%d món)", created["id"], created["items"])
     return created
