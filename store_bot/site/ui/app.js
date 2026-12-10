@@ -80,7 +80,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.rv-open');if(!b
 // Mã giảm Facebook / Instagram ngay trên web (PLAN-214, chủ bot 10/12/2026): dùng chung ô dán đầu trang (#link);
 // link KHÔNG hoàn tiền, muốn hoàn thì lấy link qua bot Telegram. Chống spam ở máy chủ (/ma-giam); ở đây chỉ chặn bấm dồn khi đang chờ.
 (()=>{const box=document.getElementById('mg');if(!box)return;
-const input=document.getElementById('link'),hint=document.getElementById('mg-hint'),out=document.getElementById('mg-out'),hp=document.getElementById('mg-hp');
+const own=box.querySelector('.mg-link'),input=own||document.getElementById('link'),hint=document.getElementById('mg-hint'),out=document.getElementById('mg-out'),hp=document.getElementById('mg-hp');
 const btns=[...box.querySelectorAll('[data-kenh]')],NAME={fb:'Facebook',ig:'Instagram'};
 const MSG={bad_link:'Chưa nhận ra link món Shopee. Trong app Shopee, mở món → Chia sẻ → Sao chép liên kết rồi dán vào ô phía trên.',
   limit:'Bạn lấy mã hơi nhanh, đợi vài phút rồi thử lại nha.',busy:'Đang đông, thử lại sau vài giây nha.',
@@ -111,7 +111,7 @@ function wait(kenh){out.replaceChildren();out.classList.remove('warn');const w=e
   const steps=[[1500,'Đang gắn mã '+NAME[kenh]+'…'],[6000,'Sắp xong, gắn mã thường mất 5–15 giây…'],[16000,'Vẫn đang chờ Shopee, bạn đợi thêm chút nha…']];
   const ids=steps.map(([ms,text])=>setTimeout(()=>{t.textContent=text},ms));return()=>ids.forEach(clearTimeout)}
 async function get(kenh){if(busy)return;const link=input.value.trim();
-  if(!link){say('Dán link món Shopee vào ô phía trên trước nha.',true);input.focus();return}
+  if(!link){say(own?'Dán link món Shopee vào ô trước nha.':'Dán link món Shopee vào ô phía trên trước nha.',true);input.focus();return}
   if(/tiktok/i.test(link)&&!/shopee|shp\.ee/i.test(link)){say('Mã Facebook / Instagram chỉ dùng cho món Shopee. Món TikTok thì bấm «Kiểm tra hoàn tiền».',true);return}
   busy=true;input.readOnly=true;for(const b of btns){b.disabled=true;b.classList.toggle('loading',b.dataset.kenh===kenh);b.setAttribute('aria-busy',String(b.dataset.kenh===kenh))}
   say('');const stop=wait(kenh);const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),40000);
@@ -123,5 +123,18 @@ async function get(kenh){if(busy)return;const link=input.value.trim();
   for(const b of btns){b.disabled=false;b.classList.remove('loading');b.removeAttribute('aria-busy')}
   if(data.ok){say('');show(data,kenh)}else{say(MSG[data.code]||MSG.fail,true);show(['full','off'].includes(data.code)?data:{},kenh)}}
 for(const b of btns)b.addEventListener('click',()=>get(b.dataset.kenh));
-input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();get('fb')}});
+// Trang Tết / Flash: khối có ô dán riêng. Nút Dán luôn có phản hồi: đọc bộ nhớ tạm nếu trình duyệt cho; không
+// cho / trống / treo quá 6 giây (trình duyệt trong Telegram, Zalo) thì nháy ô và chỉ cách nhấn giữ để dán.
+const pb=box.querySelector('.mg-pastebtn');
+if(own&&pb){const ok=t=>/shopee|shp\.ee/i.test(t);
+  const flash=()=>{box.classList.remove('mg-flash');void box.offsetWidth;box.classList.add('mg-flash')};
+  const manual=()=>{own.focus();flash();say('Nhấn giữ vào ô link, chọn «Dán», rồi bấm chọn mã.')};
+  pb.addEventListener('click',async()=>{
+    if(!(navigator.clipboard&&navigator.clipboard.readText&&isSecureContext))return manual();
+    say('Đang lấy link… điện thoại hỏi thì bấm «Dán».');let t='';
+    try{t=await Promise.race([navigator.clipboard.readText(),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),6000))])}catch(e){}
+    t=(t||'').trim();if(!t)return manual();own.value=t;flash();
+    say(ok(t)?'Đã dán link. Bấm chọn mã Facebook hoặc Instagram bên dưới.':'Đã dán, nhưng chưa thấy link Shopee. Kiểm tra lại giúp mình nha.',!ok(t))});
+  own.addEventListener('paste',()=>setTimeout(()=>{if(own.value.trim())say('Đã dán link. Bấm chọn mã Facebook hoặc Instagram bên dưới.')},0));
+  own.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();say('Bấm chọn mã Facebook hoặc Instagram bên dưới nha.')}})}
 })();

@@ -811,6 +811,7 @@ def flash_html(settings: Settings, feed: FlashFeed, slot: str | None = None, now
                    "Món Flash Sale Shopee theo từng khung giờ. Hẹn bot nhắc trước giờ mở bán.")
     return _page(
         UI + "flash.html",
+        VOUCHER=_read("voucher_box.html"),  # ô lấy mã giảm FB/IG trên web (PLAN-214)
         **_shell(settings, "flash"),
         SITE_NAME=escape(settings.site_name),
         DESCRIPTION=escape(description),
@@ -1005,6 +1006,7 @@ def tet_html(settings: Settings, feed: DealFeed, cat: str | None = None, now: da
     cover = next((i.image for i in items), "")
     return _page(
         UI + "tet.html",
+        VOUCHER=_read("voucher_box.html"),  # ô lấy mã giảm FB/IG trên web (PLAN-214)
         **_shell(settings, "tet", now),
         SITE_NAME=escape(settings.site_name),
         TITLE=escape(title),

@@ -184,3 +184,13 @@ def test_home_has_form_and_no_cashback_note():
     assert page.index('id="link"') < page.index('class="hero-proof"')
     assert "không hoàn tiền" in page and "xoá đi rồi mở lại bằng link" in page
     assert 'id="mg-hp"' in page and 'tabindex="-1"' in page
+
+
+def test_tet_and_flash_pages_have_their_own_voucher_box():
+    from store_bot.site import flash_html, tet_html
+    from store_bot.site.flash import EMPTY
+
+    for page in (tet_html(_settings(), DealFeed((), NOW), now=NOW), flash_html(_settings(), EMPTY, now=NOW)):
+        assert page.count('id="mg"') == 1 and 'class="mg-link"' in page and 'class="pastebtn mg-pastebtn"' in page
+        assert 'data-kenh="fb"' in page and 'data-kenh="ig"' in page and "không hoàn tiền" in page
+        assert "Mua qua bot" in page.split('class="mg-notes"')[1]  # nhắc đường có hoàn tiền

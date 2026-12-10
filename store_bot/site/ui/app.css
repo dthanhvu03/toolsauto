@@ -283,6 +283,16 @@ footer{border-top:1px solid var(--line);margin-top:20px}
 .mgq.loading .ic{color:transparent;background:none;border:2.5px solid #9ff0c8;border-top-color:transparent;border-radius:50%;padding:0;width:20px;height:20px;animation:mg-spin .8s linear infinite}
 .mg-hint{margin:0;font-size:13px;color:#cfe6dc}.mg-hint:empty{display:none}.mg-hint.bad{color:#ffd29a;font-weight:600}
 .mg-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+/* Khối lấy mã trên trang nền sáng (trang Tết, Flash) */
+.mg.lite{max-width:620px;padding:12px;border-radius:16px;background:var(--bg);border:1px solid var(--line)}
+.mg.lite .mg-or{display:flex;align-items:flex-start;gap:6px;color:var(--ink);font-weight:600}.mg.lite .mg-or b{color:var(--ink)}.mg.lite .mg-or .ic{flex:none;width:18px;height:18px;color:var(--leaf);margin-top:1px}
+.mg.lite .mg-paste{box-shadow:none;border:1px solid var(--line);min-height:50px}
+.mg.lite .mgq{color:var(--ink);border-color:var(--line)}.mg.lite .mgq.fb{border-color:#1c58a6;background:var(--watersoft)}.mg.lite .mgq.ig{border-color:#0b8a57;background:var(--leafsoft)}
+.mg.lite .mgq.fb b{color:var(--water)}.mg.lite .mgq.ig b{color:var(--leaf)}.mg.lite .mgq:hover{filter:brightness(.97)}
+.mg.lite .mgq.loading .ic{border-color:var(--leaf);border-top-color:transparent}
+.mg.lite .mg-hint{color:var(--muted)}.mg.lite .mg-hint.bad{color:#b4541a}[data-theme=dark] .mg.lite .mg-hint.bad{color:#ffc27a}
+.mg.lite .mg-notes{color:var(--muted)}.mg.lite .mg-notes summary{color:var(--ink)}
+.mg-flash .mg-paste{animation:mg-flash 1s ease}@keyframes mg-flash{0%,60%{border-color:var(--leaf);box-shadow:0 0 0 4px color-mix(in srgb,var(--leaf) 30%,transparent)}}
 .hero-proof{display:grid;gap:10px;min-width:0}.hero-proof:empty{display:none}
 @media(max-width:559px){.hero-proof .stats{gap:8px;margin-top:0}.hero .stat:not(.paid) i{display:none}.hero .stat:not(.paid){padding:10px 12px}.hero .stat:not(.paid) b{font-size:22px}}
 .mg-notes{font-size:12.5px;color:#cfe6dc}.mg-notes summary{cursor:pointer;width:max-content;max-width:100%;padding:4px 0;font-weight:650;color:#e6f7ee;list-style-position:inside}
