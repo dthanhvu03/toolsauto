@@ -292,7 +292,7 @@ def review_fragment(review: Review | None, link: str) -> str:
     chips = ('<div class="rv-chips">' + "".join(f"<span>{escape(name)} · {_short(count)}</span>" for name, count in review.tags)
              + "</div>" if review.tags else "")
     quotes = review.quotes or (((review.quote, review.quote_star, review.author),) if review.quote else ())
-    said = (f'<h4 class="rv-h">Người mua nói gì <small>({len(quotes)})</small></h4>' + "".join(_quote(*q) for q in quotes)
+    said = (f'<h4 class="rv-h">Người mua chấm 4–5 sao nói gì <small>({len(quotes)})</small></h4>' + "".join(_quote(*q) for q in quotes)
             if quotes else "")
     return f'<div class="rv-sum"><div>{big}</div><ul class="rv-bars">{bars}</ul></div>{chips}{said}{more}'
 

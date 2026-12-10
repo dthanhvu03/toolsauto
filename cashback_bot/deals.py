@@ -31,6 +31,7 @@ import re
 import sqlite3
 import threading
 import time as clock
+import unicodedata
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import datetime, time, timedelta, timezone
@@ -565,6 +566,25 @@ def merge_pricey(current: dict[str, dict], found: list[dict], scanned: set[int],
     return dict(best)
 
 
+def _plain(text: str) -> str:
+    """Chữ thường, bỏ dấu, chỉ chữ số cách nhau một dấu cách (người bán hay viết không dấu: «li xi», «ao dai»)."""
+    text = unicodedata.normalize("NFD", text.lower().replace("đ", "d"))
+    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
+    return " ".join(re.findall(r"[a-z0-9]+", text))
+
+
+def on_topic(name: str, keyword: str) -> bool:
+    """Món có đúng là thứ từ khoá tìm? Tìm trên sàn trả cả món lạc đề (rà web 10/12/2026: góc «Nồi luộc bánh chưng» 13/13
+    món là bánh kẹo, góc «Áo dài trơn nữ» 7/7 là áo thun dài tay). Tên phải chứa ít nhất một cụm 2 chữ liền nhau của
+    từ khoá («luộc bánh», «áo dài»); từ khoá một chữ thì chứa chữ đó. Không có từ khoá thì không xét."""
+    words = _plain(keyword).split()
+    if not words:
+        return True
+    pairs = [" ".join(words[i:i + 2]) for i in range(len(words) - 1)] or words
+    padded = f" {_plain(name)} "
+    return any(f" {pair} " in padded for pair in pairs)
+
+
 def showcase(products: dict[int, dict], stats: dict, cat: str, keyword_of: dict[int, str]) -> list[dict]:
     """Món trưng bày Tết (SHOWCASE_KEY): đánh giá ≥ MIN_RATING, bán ≥ SEASONAL_MIN_SOLD, còn hàng, có ảnh và giá.
     Không xét giảm giá; giá thường ngày giữ để web gắn nhãn «đang rẻ» / «đang đội giá». `kw`: từ khoá tìm ra món."""
@@ -577,10 +597,11 @@ def showcase(products: dict[int, dict], stats: dict, cat: str, keyword_of: dict[
             continue
         stat = stats.get(item_id)
         image = shopee_image(product.get("imageUrl"))
+        name = str(product.get("productName") or "")[:200]
         if stat is None or not image or stat.price <= 0 or rating < MIN_RATING or sold < SEASONAL_MIN_SOLD \
-                or stat.in_stock is False:
+                or stat.in_stock is False or not on_topic(name, keyword_of.get(item_id, "")):
             continue
-        found.append({"item_id": item_id, "shop_id": shop_id, "name": str(product.get("productName") or "")[:200],
+        found.append({"item_id": item_id, "shop_id": shop_id, "name": name,
                       "price": stat.price, "usual": stat.usual, "lowest_30d": stat.price <= stat.lowest,
                       "rating": rating, "sold_30d": sold, "cat": cat, "kw": keyword_of.get(item_id, ""),
                       "image": image, "shop": str(product.get("shopName") or "")[:80]})
@@ -654,7 +675,10 @@ def build(repo: TrackingRepository, service, market: MarketSearchClient, history
                 now.astimezone(ICT).date())):
             shelf.extend(showcase(products, stats, SHELF_FROM.get(key, key), keyword_of))
         deals: list[dict] = []
-        for deal in pick(list(products.values()), stats, SEASONAL_MIN_SOLD if key in SEASONAL else MIN_SOLD):
+        # Danh mục mùa (Tết) tìm theo món cụ thể («nồi luộc bánh chưng»): bỏ món lạc đề như kệ trưng bày.
+        candidates = [p for item_id, p in products.items()
+                      if key not in SEASONAL or on_topic(str(p.get("productName") or ""), keyword_of.get(item_id, ""))]
+        for deal in pick(candidates, stats, SEASONAL_MIN_SOLD if key in SEASONAL else MIN_SOLD):
             try:
                 payload = service.client.fetch(ShopeeTarget("", deal["item_id"], deal["shop_id"], None))
                 quote = quote_from_payload(payload, now, service.settings.product_max_age_hours)

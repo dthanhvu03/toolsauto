@@ -194,7 +194,8 @@ def _shelf(raw: dict) -> ShelfItem | None:
     except (KeyError, TypeError, ValueError):
         return None
     ok = item.name and item.cat in cashbot_deals.SEASONAL and item.price > 0 and item.image and item.seen
-    return item if ok else None
+    # Món lạc đề lưu từ trước khi bot lọc (on_topic) thì web bỏ luôn, không chờ hết hạn SHOWCASE_KEEP.
+    return item if ok and cashbot_deals.on_topic(item.name, item.kw) else None
 
 
 def _state(conn: sqlite3.Connection, key: str, default):

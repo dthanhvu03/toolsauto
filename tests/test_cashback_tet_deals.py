@@ -128,7 +128,7 @@ def test_showcase_keeps_good_items_at_any_price():
     products[6] = {**_product(6), "imageUrl": "http://evil.example/x.jpg"}
     stats = {1: _stat(100_000), 2: _stat(130_000), 3: _stat(80_000), 4: _stat(80_000), 5: _stat(80_000, in_stock=False),
              6: _stat(80_000), 7: _stat(70_000)}
-    found = deals.showcase(products, stats, "tet", {1: "hộp quà tết", 7: "mứt tết"})
+    found = deals.showcase(products, stats, "tet", {1: "hộp quà tết", 7: "quà tết"})
     assert [r["item_id"] for r in found] == [1, 2, 7]  # giá nào cũng được; bỏ bán ít, sao thấp, hết hàng, ảnh lạ
     assert found[0]["kw"] == "hộp quà tết" and found[1]["kw"] == "" and found[2]["lowest_30d"] is True
 
@@ -164,7 +164,7 @@ def _shelf_row(item: int, **extra) -> dict:
 def test_tet_page_shows_shelf_without_discount(tmp_path):
     from store_bot.site import tet_html
     rows = {"1": _shelf_row(1), "2": _shelf_row(2, price=200_000, lowest_30d=True, sold_30d=900),
-            "3": _shelf_row(3, price=300_000, cat="tetnam", kw="áo dài nam"),
+            "3": _shelf_row(3, price=300_000, cat="tetnam", kw="áo dài nam", name="Áo dài nam gấm 3"),
             "4": _shelf_row(4, seen=deals._stamp(IN_SEASON - timedelta(hours=30))), "5": _shelf_row(5)}
     feed = read_feed(_shelf_db(tmp_path, rows, removed=[5]), IN_SEASON)
     assert [i.item_id for i in feed.shelf] == [2, 1, 3]  # 4 quá cũ, 5 admin đã bỏ; bán chạy trước
@@ -208,8 +208,8 @@ def test_merge_showcase_shares_slots_between_corners(monkeypatch):
 
 def test_tet_page_mixes_corners_first(tmp_path):
     from store_bot.site import tet_html
-    rows = {str(i): _shelf_row(i, kw="nước lau sàn", sold_30d=9000 - i) for i in range(1, 4)}
-    rows["9"] = _shelf_row(9, kw="mứt tết", sold_30d=40)
+    rows = {str(i): _shelf_row(i, kw="nước lau sàn", name=f"Nước lau sàn {i}", sold_30d=9000 - i) for i in range(1, 4)}
+    rows["9"] = _shelf_row(9, kw="mứt tết", name="Mứt Tết hạt sen", sold_30d=40)
     page = tet_html(Settings(bot_token="t", admin_ids=frozenset({1})), read_feed(_shelf_db(tmp_path, rows), IN_SEASON),
                     now=IN_SEASON)
     order = [int(x.split('"')[0]) for x in page.split('<article class="card" id="t')[1:]]
@@ -221,7 +221,7 @@ def test_build_puts_all_womens_and_mens_items_on_tet_shelf_in_season():
 
     class Market:
         def top(self, keyword, limit=30):
-            return [_product(1)] if keyword in deals.CATEGORIES["nu"][1] else []
+            return [{**_product(1), "productName": f"{keyword} 1"}] if keyword in deals.CATEGORIES["nu"][1] else []
 
     class History:
         def stats(self, item_ids, days=30):
@@ -232,3 +232,23 @@ def test_build_puts_all_womens_and_mens_items_on_tet_shelf_in_season():
         deals.build(MagicMock(), MagicMock(), Market(), History(), now, pause=lambda _s: None, shelf=shelf)
         assert [r["cat"] for r in shelf] == expected
     assert shelf == [] and "tetdc" in deals.SEASONAL and len(deals.CATEGORIES["tetdc"][1]) == 16
+
+
+def test_off_topic_search_results_left_out():
+    """Rà web 10/12/2026: tìm «nồi luộc bánh chưng» ra bánh kẹo, «áo dài trơn nữ» ra áo thun dài tay → bỏ."""
+    assert not deals.on_topic("Bánh Tráng Bò Tỏi Chua Cay DuyBest", "nồi luộc bánh chưng")
+    assert not deals.on_topic("Áo Thun Giữ Nhiệt Nữ Dài Tay JUSTDUN", "áo dài trơn nữ")
+    assert not deals.on_topic("Máy Xay Tỏi Ớt Cầm Tay 3 Cánh", "cành đào giả")
+    assert deals.on_topic("Nồi nấu bánh chưng inox 100 lít", "nồi luộc bánh chưng")
+    assert deals.on_topic("Combo 60 Bao Li Xi Vuong Tet", "bao lì xì")  # người bán viết không dấu
+    assert deals.on_topic("Áo Dài Lụa Trơn Cách Tân", "áo dài trơn nữ") and deals.on_topic("bất kỳ", "")
+    products = {1: {**_product(1), "productName": "Nồi luộc bánh chưng 50L"}, 2: _product(2)}
+    stats = {1: _stat(100_000), 2: _stat(100_000)}
+    found = deals.showcase(products, stats, "tetdc", {1: "nồi luộc bánh chưng", 2: "nồi luộc bánh chưng"})
+    assert [r["item_id"] for r in found] == [1]
+
+
+def test_site_drops_off_topic_shelf_rows_saved_before_filter(tmp_path):
+    rows = {"1": _shelf_row(1), "2": _shelf_row(2, kw="nồi luộc bánh chưng", name="Bánh Karo Richy chà bông")}
+    feed = read_feed(_shelf_db(tmp_path, rows), IN_SEASON)
+    assert [i.item_id for i in feed.shelf] == [1]
