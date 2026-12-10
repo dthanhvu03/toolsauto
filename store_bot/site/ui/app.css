@@ -196,6 +196,22 @@ footer{border-top:1px solid var(--line);margin-top:20px}
 .sale p{margin:0;font-size:13px;color:#dbe9f5}.sale .when{flex:none;display:flex;align-items:center;gap:6px;font-weight:800;font-variant-numeric:tabular-nums;background:#ffffff1f;border-radius:12px;padding:8px 10px}
 .sale .when,.sale .when .clock,.sale .when .ic{color:#fff;opacity:1}
 @media(max-width:560px){.sale{flex-direction:column;align-items:flex-start}}
+/* Mùa Tết (10/12/2026): dải đếm ngược + lịch săn sale. Nền vẫn Mộc; vàng mai chỉ làm điểm nhấn cho ngày Tết. */
+.tet-strip{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:9px 14px;border-radius:14px;background:var(--leafsoft);color:var(--leafdeep);font-size:13.5px;font-weight:600;line-height:1.35}
+.tet-strip span{flex:1;min-width:0}.tet-strip i{font-style:normal;margin:0 6px;opacity:.6}.tet-strip b{font-weight:800}
+[data-theme=dark] .tet-strip{color:var(--leaf)}
+.tet-days{list-style:none;margin:0;padding:2px 2px 8px;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin}
+.tet-days li{flex:0 0 auto;min-width:128px;scroll-snap-align:start;display:grid;gap:2px;padding:12px 14px;border-radius:var(--r2);background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow)}
+.tet-days b{font-size:20px;letter-spacing:-.02em;color:var(--ink)}.tet-days small{font-size:12px;color:var(--muted);font-weight:600}
+.tet-days span{font-size:12.5px;font-weight:700;color:var(--leafdeep)}[data-theme=dark] .tet-days span{color:var(--leaf)}
+.tet-days li.peak,.tet-days li.next{border-color:var(--leaf)}.tet-days li.peak b{color:var(--leafdeep)}[data-theme=dark] .tet-days li.peak b{color:var(--leaf)}
+.tet-days li.late{opacity:.72;border-style:dashed}.tet-days li.late span{color:var(--muted)}
+.tet-days li.tet-day{background:linear-gradient(150deg,var(--navy),var(--navy2));border-color:#e9c46a80}
+.tet-days li.tet-day b{color:#f4d27a}.tet-days li.tet-day small{color:#dbe9f5}.tet-days li.tet-day span{color:#9ff0c6}
+.tet-act{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:12px 14px;border-radius:var(--r2);background:var(--watersoft)}
+.tet-act p{display:flex;gap:8px;font-size:13px;color:var(--ink)}.tet-act p .ic{color:var(--water);margin-top:2px}
+.tet-act .go{flex:none;min-height:44px;font-size:14px}
+@media(max-width:560px){.tet-act{flex-direction:column;align-items:stretch}.tet-strip{font-size:12.5px}}
 /* Hero PLAN-208: số liệu thật nổi bật, thẻ ví dụ hoàn có ảnh */
 .hero-copy,.hero-act{display:grid;gap:12px;align-content:start;min-width:0}
 /* Cột hero không giãn theo nội dung: màn 320px từng bị hàng kênh (336px) đẩy ô dán link ra ngoài khung, mép phải bị cắt */

@@ -22,6 +22,7 @@ from store_bot.site.proof import Proof
 from store_bot.site.buyer_reviews import Review
 from store_bot.site.cheaper import Alt
 from store_bot.site.shop_vouchers import ShopVoucher
+from store_bot.site.tet import TetPlan, plan as tet_plan
 from store_bot.site.tiktok import TikTokFeed, TikTokItem, product_url
 
 logger = logging.getLogger("store_bot")
@@ -463,6 +464,48 @@ def _sale_banner(now: datetime) -> str:
             f'<p>{escape(body)}</p></div>{clock}</section>')
 
 
+def _dm(day: date) -> str:
+    return f"{day.day}/{day.month}"
+
+
+def _until(days: int) -> str:
+    return "Hôm nay" if days == 0 else "Ngày mai" if days == 1 else f"Còn {days} ngày"
+
+
+def _tet_strip(tet: TetPlan | None) -> str:
+    """Dải mỏng đầu trang: còn bao nhiêu ngày tới Tết, nên đặt trước ngày nào; bấm xuống lịch sale."""
+    if tet is None:
+        return ""
+    ship = ("Hàng đặt bây giờ có thể về sau Tết" if tet.ship_late
+            else f"Đặt trước <b>{_dm(tet.order_by)}</b> để kịp nhận hàng")
+    return (f'<a class="tet-strip" href="#lich-sale">{_icon("gift")}<span>Còn <b>{tet.days_left} ngày</b> tới Tết '
+            f'{escape(tet.name)}<i>·</i>{ship}</span>{_icon("chevron-down")}</a>')
+
+
+def _tet_calendar(tet: TetPlan | None, cashbot: str) -> str:
+    """Lịch săn sale tới Tết (cùng lịch Cashbot nhắc khách, `cashback_bot.sale_calendar`) và nút nhận nhắc qua bot."""
+    if tet is None:
+        return ""
+    days = []
+    for sale in tet.sales:
+        until = (sale.day - tet.today).days
+        when = "Hàng có thể về sau Tết" if sale.late else _until(until)
+        days.append(f'<li class="{sale.tier}{" late" if sale.late else ""}{" next" if sale is tet.sales[0] else ""}">'
+                    f'<b>{escape(sale.label)}</b><small>{escape(sale.note)}</small><span>{escape(when)}</span></li>')
+    days.append(f'<li class="tet-day"><b>{_dm(tet.tet)}</b><small>Mùng 1 Tết {escape(tet.name)}</small>'
+                f'<span>{_until(tet.days_left)}</span></li>')
+    head = ("Sát Tết các đơn vị giao hàng nghỉ dần: hàng đặt bây giờ có thể về sau Tết." if tet.ship_late else
+            f"Sale mở lúc 0:00. Nên đặt trước {_dm(tet.order_by)}: sát Tết các đơn vị giao hàng nghỉ dần.")
+    bot = escape(start_links.web(cashbot))
+    act = (f'<div class="tet-act"><p>{_icon("bell-ring")}<span>Đã dùng Cashbot thì tối hôm trước mỗi đợt sale bot nhắn bạn, '
+           'kèm cách mua để đơn có hoàn tiền. Tắt nhắc bằng lệnh /thongbao trong bot.</span></p>'
+           f'<a class="go" href="{bot}" target="_blank" rel="noopener">{_icon("send")}Nhận nhắc qua Cashbot</a></div>'
+           if bot else "")
+    return (f'<section class="section tet" id="lich-sale" aria-labelledby="tet-title"><div class="shead">'
+            f'<h2 id="tet-title">{_icon("calendar-days")}Lịch săn sale tới Tết</h2><p class="sub">{escape(head)}</p></div>'
+            f'<ol class="tet-days">{"".join(days)}</ol>{act}</section>')
+
+
 def _example(feed: DealFeed, min_withdraw: int) -> str:
     """Thẻ ví dụ hoàn thật ở hero: món hoàn nhiều nhất hôm nay (ảnh, giá, số hoàn) + khoảng % hoàn của deal trong trang."""
     rated = [d for d in feed.deals if d.cashback > 0 and d.price > 0]
@@ -540,6 +583,7 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
     cover = next((d.image for d in feed.deals if d.image), "")
     moment = now or (flash.loaded if flash else None) or datetime.now(ICT)
     min_withdraw = proof.min_withdraw if proof else DEFAULT_MIN_WITHDRAW
+    tet = tet_plan((now or datetime.now(ICT)).astimezone(ICT).date())
     return _page(
         UI + "home.html",
         **_shell(settings, "home"),
@@ -553,6 +597,8 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
         MIN_WITHDRAW=_vnd(min_withdraw),
         PROOF=_proof(proof),
         SALE=_sale_banner(now or datetime.now(ICT)),
+        TET_STRIP=_tet_strip(tet),
+        TET_CALENDAR=_tet_calendar(tet, cashbot),
         TIKTOK_STRIP=_tiktok_strip(settings, tiktok, policy),
         COUNT=str(count),
         UPDATED=escape(updated),
