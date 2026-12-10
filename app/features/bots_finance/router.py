@@ -1,4 +1,6 @@
-"""API dashboard tiền hai bot (PLAN-211 đợt 1). Chỉ đọc; nằm sau cookie đăng nhập của dashboard (middleware app/main.py).
+"""API dashboard tiền hai bot (PLAN-211). Nằm sau cookie đăng nhập của dashboard (middleware app/main.py, SameSite=lax).
+
+Đợt 1 chỉ đọc. Đợt 2 thêm thao tác, mỗi thao tác gọi đúng hàm admin Telegram đang dùng và ghi cùng nhật ký.
 
 Lỗi đọc một bot (DB khoá, thiếu file) không làm hỏng bot kia: trả `errors` để giao diện báo.
 """
@@ -10,8 +12,9 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
 
-from app.features.bots_finance import data
+from app.features.bots_finance import commissions, data
 from cashback_bot import insights
 
 logger = logging.getLogger(__name__)
@@ -125,3 +128,34 @@ def policy():
 @router.get("/store")
 def store():
     return data.store_detail(data.store())
+
+
+class ReviewBody(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=commissions.MAX_ACK)
+
+
+@router.get("/commissions")
+def commission_list(name: str = Query("alert", alias="list"), q: str = ""):
+    key = name if name in commissions.ORDER else "alert"
+    with data.cashbot() as conn:
+        return {"list": key, "labels": commissions.LIST_LABELS, "counts": commissions.counts(conn),
+                "rows": commissions.listing(conn, key, q)}
+
+
+@router.get("/commissions/{conversion_id}")
+def commission_detail(conversion_id: str):
+    with data.cashbot() as conn:
+        found = commissions.detail(conn, conversion_id)
+    if found is None:
+        raise HTTPException(404, "Không có đơn qua bot này")
+    return found
+
+
+@router.post("/commissions/review")
+def commission_review(body: ReviewBody):
+    admin_id = data.cashbot_admin_id()
+    if admin_id is None:
+        raise HTTPException(409, "Chưa cấu hình CASHBACK_ADMIN_USER_IDS")
+    result = commissions.acknowledge(data.cashbot_db(), admin_id, body.ids, _now())
+    logger.info("[Bots] web đánh dấu đã kiểm tra %d đơn (bỏ qua %d)", len(result["done"]), len(result["skipped"]))
+    return result

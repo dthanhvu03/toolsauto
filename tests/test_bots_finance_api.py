@@ -1,4 +1,4 @@
-"""API «Tiền hai bot» (PLAN-211 đợt 1): chỉ đọc, chạy trên DB tạm đã migrate. Không gọi mạng."""
+"""API «Tiền hai bot» (PLAN-211): đọc và thao tác, chạy trên DB tạm đã migrate. Không gọi mạng."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.features.bots_finance import data, router
+from cashback_bot.admin.panel import SCHEMA_PATH as ADMIN_SCHEMA
 from cashback_bot.db import TrackingRepository
 from store_bot.db import StoreRepository
 
@@ -20,6 +21,7 @@ def client(tmp_path, monkeypatch):
     TrackingRepository(str(cash)).migrate()
     StoreRepository(str(store)).migrate()
     conn = sqlite3.connect(cash)
+    conn.executescript(ADMIN_SCHEMA.read_text(encoding="utf-8"))  # bảng nhật ký admin_change_audit
     now = datetime(2026, 12, 10, 3, tzinfo=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     conn.execute("INSERT INTO telegram_users (telegram_user_id, username, created_at, last_seen_at) VALUES (7, 'khach', ?, ?)",
                  (now, now))
@@ -78,3 +80,45 @@ def test_payout_account_is_masked(client):
     body = http.get("/bots/api/payouts").json()
     assert body["rows"][0]["bank"] == "VCB ••••6789" and "0123456789" not in str(body)
     assert body["groups"] == [{"status": "requested", "label": "Mới gửi", "count": 1, "amount": 20000, "open": True}]
+
+
+def _conversion(conn, cid, validation, review, link=1):
+    conn.execute(
+        "INSERT INTO shopee_conversions (conversion_id, sub_id, order_sn, matched_link_id, telegram_user_id, item_name, "
+        "net_commission_vnd, first_commission_vnd, validation_status, review_status, raw_json, created_at, updated_at, "
+        "purchase_time) VALUES (?, 's', ?, ?, 7, 'Quạt', 5000, 6000, ?, ?, '{}', '2026-12-09T00:00:00Z', "
+        "'2026-12-09T00:00:00Z', '2026-12-09T00:00:00Z')",
+        (cid, f"ORD{cid}", link, validation, review),
+    )
+
+
+def test_batch_review_marks_only_flagged_orders_and_writes_audit(client, monkeypatch):
+    http, cash, _store = client
+    monkeypatch.setattr(data, "cashbot_admin_id", lambda: 42)
+    conn = sqlite3.connect(cash)
+    conn.execute("PRAGMA foreign_keys = OFF")
+    _conversion(conn, "a1", "NEEDS_REVIEW", "needs_review")
+    _conversion(conn, "a2", "REJECTED", "needs_review")
+    _conversion(conn, "f1", "FRAUD", "none")
+    _conversion(conn, "p1", "PENDING", "none")
+    _conversion(conn, "x1", "NEEDS_REVIEW", "needs_review", link=None)  # không qua bot: không hiện
+    conn.commit()
+    conn.close()
+    body = http.get("/bots/api/commissions?list=alert").json()
+    assert body["counts"]["alert"] == 3 and body["counts"]["pending"] == 1 and body["counts"]["total"] == 4
+    assert {r["id"]: r["can_ack"] for r in body["rows"]} == {"a1": True, "a2": True, "f1": False}
+    assert http.get("/bots/api/commissions?list=alert&q=ORDa2").json()["rows"][0]["user"] == "@khach"
+    assert http.get("/bots/api/commissions/a1").json()["commission"] == 5000
+    assert http.get("/bots/api/commissions/x1").status_code == 404
+
+    done = http.post("/bots/api/commissions/review", json={"ids": ["a1", "a2", "f1", "a1"]}).json()
+    assert done == {"done": ["a1", "a2"], "skipped": ["f1"]}
+    assert http.post("/bots/api/commissions/review", json={"ids": []}).status_code == 422
+    after = http.get("/bots/api/commissions?list=seen").json()
+    assert [r["id"] for r in after["rows"]] == ["a1"] and after["counts"]["alert"] == 1  # còn f1: gian lận chờ Shopee
+    conn = sqlite3.connect(cash)
+    audit = conn.execute("SELECT admin_user_id, action, after_json FROM admin_change_audit ORDER BY id").fetchall()
+    money = conn.execute("SELECT net_commission_vnd, validation_status FROM shopee_conversions WHERE conversion_id = 'a1'").fetchone()
+    conn.close()
+    assert [(a, b) for a, b, _ in audit] == [(42, "commission_review_ack")] * 2 and '"via": "web"' in audit[0][2]
+    assert money == (5000, "NEEDS_REVIEW")  # chỉ đánh dấu đã xem, không đổi hoa hồng hay trạng thái duyệt

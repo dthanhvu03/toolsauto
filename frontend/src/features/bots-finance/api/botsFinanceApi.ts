@@ -1,6 +1,6 @@
-import { getJson } from "@/shared/api/http";
+import { getJson, sendJson } from "@/shared/api/http";
 
-/** API chỉ đọc của dashboard tiền hai bot (PLAN-211 đợt 1, app/features/bots_finance). */
+/** API dashboard tiền hai bot (PLAN-211, app/features/bots_finance). Đợt 1 chỉ đọc; đợt 2 thêm thao tác. */
 
 export type Period = "7d" | "30d" | "month" | "all";
 
@@ -97,6 +97,26 @@ export type StoreDetail = {
     created_at: string; resolved_at: string | null }[];
 };
 
+export type CommissionList = "alert" | "pending" | "seen" | "changed" | "approved" | "rejected";
+
+export type CommissionRow = {
+  id: string; order: string | null; item: string; platform: string; user_id: number | null; user: string;
+  purchased_at: string | null; gmv: number | null; first_commission: number | null; commission: number | null;
+  cashback: number | null; owner: number | null; entry_status: string | null; validation: string | null;
+  validation_label: string; reason: string; settled: boolean; fraud: boolean; review: string;
+  reviewed_at: string | null; can_ack: boolean; needs_ack: boolean;
+};
+
+export type Commissions = {
+  list: CommissionList; labels: Record<CommissionList, string>;
+  counts: Record<CommissionList | "total", number>; rows: CommissionRow[];
+};
+
+export type CommissionDetail = CommissionRow & {
+  sub_id: string | null; order_status: string | null; synced_at: string | null; fee: number | null; tax: number | null;
+  changes: { field: string; old: string | null; new: string | null; significant: boolean; at: string | null }[];
+};
+
 const q = (params: Record<string, string | number | boolean>) =>
   new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)])).toString();
 
@@ -109,3 +129,8 @@ export const fetchWallet = (id: number) => getJson<WalletDetail>(`/bots/api/wall
 export const fetchPayouts = () => getJson<Payouts>("/bots/api/payouts");
 export const fetchPolicy = () => getJson<Policy>("/bots/api/policy");
 export const fetchStore = () => getJson<StoreDetail>("/bots/api/store");
+export const fetchCommissions = (p: { list: CommissionList; q: string }) =>
+  getJson<Commissions>(`/bots/api/commissions?${q(p)}`);
+export const fetchCommission = (id: string) => getJson<CommissionDetail>(`/bots/api/commissions/${encodeURIComponent(id)}`);
+export const reviewCommissions = (ids: string[]) =>
+  sendJson<{ done: string[]; skipped: string[] }>("/bots/api/commissions/review", "POST", { ids });

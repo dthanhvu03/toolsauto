@@ -64,6 +64,12 @@ class ReadOnlyStore(StoreRepository):
         return conn
 
 
+def cashbot_admin_id() -> int | None:
+    """Admin ghi vào nhật ký cho thao tác từ web: admin Telegram đầu tiên của Cashbot (chủ bot)."""
+    ids = sorted(load_cashbot_settings(dotenv_path=ROOT / ".env").admin_user_ids)
+    return ids[0] if ids else None
+
+
 def store(path: str | None = None) -> ReadOnlyStore:
     return ReadOnlyStore(path or store_db())
 

@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowDownLeft, ArrowUpRight, X } from "lucide-react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowDownLeft, ArrowUpRight, Check, X } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { Panel } from "@/shared/ui/Panel";
@@ -9,15 +9,16 @@ import { QueryBody } from "@/shared/ui/QueryBody";
 import { SearchField } from "@/shared/ui/SearchField";
 import { Pagination } from "@/shared/ui/Pagination";
 import {
-  fetchPayouts, fetchPolicy, fetchStore, fetchSummary, fetchTxns, fetchWallet, fetchWallets,
-  type CashbotSummary, type Period, type StoreSummary,
+  fetchCommission, fetchCommissions, fetchPayouts, fetchPolicy, fetchStore, fetchSummary, fetchTxns, fetchWallet,
+  fetchWallets, reviewCommissions,
+  type CashbotSummary, type CommissionList, type CommissionRow, type Period, type StoreSummary,
 } from "../api/botsFinanceApi";
 
-/** Dashboard tiền hai bot (PLAN-211 đợt 1): chỉ xem. Thao tác tiền làm ở admin Telegram cho tới đợt 2. */
+/** Dashboard tiền hai bot (PLAN-211). Đợt 1 chỉ xem; đợt 2 đưa thao tác admin Telegram lên web, làm theo lô. */
 
 const TABS = [
-  ["overview", "Tổng quan"], ["txns", "Giao dịch ra vào"], ["wallets", "Ví khách"], ["payouts", "Rút tiền"],
-  ["policy", "Hoa hồng"], ["store", "AI Store"],
+  ["overview", "Tổng quan"], ["review", "Duyệt hoa hồng"], ["txns", "Giao dịch ra vào"], ["wallets", "Ví khách"],
+  ["payouts", "Rút tiền"], ["policy", "Tỉ lệ hoa hồng"], ["store", "AI Store"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 const PERIODS: [Period, string][] = [["7d", "7 ngày"], ["30d", "30 ngày"], ["month", "Tháng này"], ["all", "Từ đầu"]];
@@ -175,6 +176,167 @@ function Overview() {
           </>
         ) : null}
       </QueryBody>
+    </div>
+  );
+}
+
+// --- Duyệt hoa hồng -----------------------------------------------------------------------------------------------
+
+const REVIEW_LISTS: CommissionList[] = ["alert", "pending", "seen", "changed", "approved", "rejected"];
+
+function StatusBadge({ r }: { r: CommissionRow }) {
+  const tone = r.settled ? "bg-emerald-50 text-emerald-800" : r.fraud ? "bg-rose-50 text-rose-700"
+    : r.can_ack ? "bg-amber-50 text-amber-800" : r.validation === "REJECTED" ? "bg-slate-100 text-slate-600" : "bg-sky-50 text-sky-800";
+  return <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-xs", tone)}>{r.validation_label}</span>;
+}
+
+function CommissionDrawer({ id, onClose, onAck, busy }: { id: string; onClose: () => void; onAck: (ids: string[]) => void; busy: boolean }) {
+  const query = useQuery({ queryKey: ["bots", "commission", id], queryFn: () => fetchCommission(id) });
+  const d = query.data;
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/30" onClick={onClose}>
+      <div className="h-full w-full max-w-xl overflow-y-auto bg-slate-50 p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-lg font-semibold text-slate-900">{d?.item ?? "Chi tiết đơn"}</h2>
+          <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-slate-200"><X className="size-5" /></button>
+        </div>
+        <QueryBody isLoading={query.isLoading} isError={query.isError} loadingText="Đang tải…" errorText="Không đọc được đơn này.">
+          {d ? (
+            <div className="mt-3 space-y-4">
+              <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                <StatusBadge r={d} />{d.reason ? <span>{d.reason}</span> : null}
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <Stat label="Shopee báo" value={vnd(d.commission)} note={d.first_commission != null && d.first_commission !== d.commission ? `ban đầu ${vnd(d.first_commission)}` : undefined} />
+                <Stat label="Khách nhận" value={vnd(d.cashback)} />
+                <Stat label="Phần anh" value={vnd(d.owner)} />
+              </div>
+              <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1 rounded-lg bg-white p-3 text-sm ring-1 ring-slate-200">
+                <dt className="text-slate-500">Mã đơn</dt><dd className="font-mono">{d.order ?? "—"}</dd>
+                <dt className="text-slate-500">Khách</dt><dd>{d.user}</dd>
+                <dt className="text-slate-500">Mua lúc</dt><dd>{when(d.purchased_at, true)}</dd>
+                <dt className="text-slate-500">Giá trị đơn</dt><dd>{vnd(d.gmv)}</dd>
+                <dt className="text-slate-500">Dự phòng</dt><dd>phí {vnd(d.fee)} · thuế {vnd(d.tax)}</dd>
+                <dt className="text-slate-500">Tiền Shopee</dt><dd>{d.settled ? "đã trả, kỳ đã khớp" : "chưa trả (chưa nằm trong kỳ đã khớp)"}</dd>
+                <dt className="text-slate-500">Đồng bộ</dt><dd>{when(d.synced_at, true)}</dd>
+                {d.reviewed_at ? <><dt className="text-slate-500">Đã kiểm tra</dt><dd>{when(d.reviewed_at, true)}</dd></> : null}
+              </dl>
+              {d.can_ack ? (
+                <button type="button" disabled={busy} onClick={() => onAck([d.id])}
+                  className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50">
+                  <Check className="size-4" />Đã kiểm tra cảnh báo
+                </button>
+              ) : null}
+              <Panel>
+                <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Lịch sử thay đổi</h3>
+                <ul className="divide-y divide-slate-100 text-sm">
+                  {d.changes.map((c, i) => (
+                    <li key={i} className="px-4 py-2"><span className="text-xs text-slate-400">{when(c.at, true)}</span> · {c.field}: {c.old ?? "—"} → <b>{c.new ?? "—"}</b>{c.significant ? <span className="ml-1 text-xs text-amber-700">(đáng chú ý)</span> : null}</li>
+                  ))}
+                  {!d.changes.length ? <li className="px-4 py-3 text-slate-500">Chưa có thay đổi nào sau lần ghi nhận đầu.</li> : null}
+                </ul>
+              </Panel>
+            </div>
+          ) : null}
+        </QueryBody>
+      </div>
+    </div>
+  );
+}
+
+function Review() {
+  const client = useQueryClient();
+  const [list, setList] = useState<CommissionList>("alert");
+  const [draft, setDraft] = useState("");
+  const [q, setQ] = useState("");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [open, setOpen] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+  const query = useQuery({ queryKey: ["bots", "commissions", list, q], queryFn: () => fetchCommissions({ list, q }),
+    placeholderData: keepPreviousData });
+  const d = query.data;
+  const ackable = useMemo(() => (d?.rows ?? []).filter((r) => r.can_ack).map((r) => r.id), [d]);
+  const chosen = ackable.filter((id) => picked.has(id));
+  const ack = useMutation({
+    mutationFn: reviewCommissions,
+    onSuccess: (res) => {
+      setNotice(`Đã ghi «đã kiểm tra» ${res.done.length} đơn` + (res.skipped.length ? `, bỏ qua ${res.skipped.length} đơn không còn cảnh báo.` : "."));
+      setPicked(new Set());
+      void client.invalidateQueries({ queryKey: ["bots", "commissions"] });
+      void client.invalidateQueries({ queryKey: ["bots", "commission"] });
+    },
+    onError: (e: Error) => setNotice(`Chưa ghi được: ${e.message}`),
+  });
+  const toggle = (id: string) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const allOn = ackable.length > 0 && chosen.length === ackable.length;
+  const switchList = (k: CommissionList) => { setList(k); setPicked(new Set()); setNotice(""); };
+  return (
+    <div className="space-y-3">
+      <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600">
+        Giống màn Duyệt hoa hồng trên Telegram, nhưng tick được nhiều đơn rồi bấm một lần. «Đã kiểm tra» chỉ ghi là anh đã xem cảnh báo:
+        không đổi hoa hồng, không đổi ví khách. Tiền vào ví vẫn chờ kỳ thanh toán Shopee khớp như cũ.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {REVIEW_LISTS.map((k) => (
+          <Chip key={k} on={list === k} onClick={() => switchList(k)}>{d?.labels[k] ?? k} {d ? `(${d.counts[k]})` : ""}</Chip>
+        ))}
+      </div>
+      <div className="flex min-w-64 gap-2"><SearchField placeholder="Tìm mã đơn, tên món, @username, ID khách" value={draft} onChange={setDraft} onSubmit={() => setQ(draft)} /></div>
+      {notice ? <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p> : null}
+      <QueryBody isLoading={query.isLoading} isError={query.isError} loadingText="Đang tải đơn…" errorText="Không đọc được đơn hoa hồng.">
+        {d ? (
+          <Panel>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] text-sm">
+                <thead className="bg-slate-50 text-left text-xs text-slate-500">
+                  <tr>
+                    <th className="w-10 px-3 py-2">
+                      <input type="checkbox" aria-label="Chọn mọi đơn cần kiểm tra" disabled={!ackable.length} checked={allOn}
+                        onChange={() => setPicked(allOn ? new Set() : new Set(ackable))} />
+                    </th>
+                    <th className="px-2">Đơn</th><th className="px-3 text-right">Shopee báo</th><th className="px-3 text-right">Khách nhận</th>
+                    <th className="px-3 text-right">Phần anh</th><th className="px-3">Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {d.rows.map((r) => (
+                    <tr key={r.id} className={cn("cursor-pointer hover:bg-slate-50", picked.has(r.id) && "bg-emerald-50/60")} onClick={() => setOpen(r.id)}>
+                      <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
+                        {r.can_ack ? <input type="checkbox" aria-label={`Chọn ${r.item}`} checked={picked.has(r.id)} onChange={() => toggle(r.id)} /> : null}
+                      </td>
+                      <td className="px-2 py-2">
+                        <div className="max-w-xs truncate font-medium text-slate-800">{r.platform === "tiktok" ? "TikTok · " : ""}{r.item}</div>
+                        <div className="text-xs text-slate-500">{r.user} · {when(r.purchased_at, true)} · <span className="font-mono">{r.order ?? "—"}</span></div>
+                      </td>
+                      <td className="px-3 text-right tabular-nums">
+                        <div>{vnd(r.commission)}</div>
+                        {r.first_commission != null && r.first_commission !== r.commission ? <div className="text-xs text-slate-400 line-through">{vnd(r.first_commission)}</div> : null}
+                      </td>
+                      <td className="px-3 text-right tabular-nums">{vnd(r.cashback)}</td>
+                      <td className="px-3 text-right font-semibold tabular-nums">{vnd(r.owner)}</td>
+                      <td className="px-3 py-2"><StatusBadge r={r} />{r.reason ? <div className="mt-0.5 text-xs text-slate-500">{r.reason}</div> : null}
+                        {r.fraud && !r.can_ack ? <div className="mt-0.5 text-xs text-rose-700">Chờ Shopee xử lý, không cần bấm</div> : null}</td>
+                    </tr>
+                  ))}
+                  {!d.rows.length ? <tr><td colSpan={6} className="px-4 py-6 text-slate-500">Chưa có đơn nào trong mục này.</td></tr> : null}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+        ) : null}
+      </QueryBody>
+      {chosen.length ? (
+        <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-lg">
+          <span>Đã chọn <b>{chosen.length}</b> đơn</span>
+          <button type="button" onClick={() => setPicked(new Set())} className="text-slate-300 hover:text-white">Bỏ chọn</button>
+          <button type="button" disabled={ack.isPending} onClick={() => ack.mutate(chosen)}
+            className="ml-auto inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 font-medium hover:bg-emerald-500 disabled:opacity-50">
+            <Check className="size-4" />{ack.isPending ? "Đang ghi…" : `Đánh dấu đã kiểm tra ${chosen.length} đơn`}
+          </button>
+        </div>
+      ) : null}
+      {open != null ? <CommissionDrawer id={open} onClose={() => setOpen(null)} busy={ack.isPending}
+        onAck={(ids) => ack.mutate(ids, { onSuccess: () => setOpen(null) })} /> : null}
     </div>
   );
 }
@@ -496,7 +658,7 @@ export function BotsFinancePage() {
   const tab = (TABS.find(([k]) => k === params.get("tab"))?.[0] ?? "overview") as Tab;
   return (
     <div className="space-y-4">
-      <PageHeader title="Tiền hai bot" subtitle="Cashbot và AI Store · chỉ xem (thao tác tiền vẫn ở admin Telegram)" />
+      <PageHeader title="Tiền hai bot" subtitle="Cashbot và AI Store · xem số liệu, duyệt theo lô" />
       <nav className="flex gap-1 overflow-x-auto border-b border-slate-200" aria-label="Mục">
         {TABS.map(([k, l]) => (
           <button key={k} type="button" onClick={() => setParams({ tab: k })}
@@ -507,6 +669,7 @@ export function BotsFinancePage() {
         ))}
       </nav>
       {tab === "overview" ? <Overview /> : null}
+      {tab === "review" ? <Review /> : null}
       {tab === "txns" ? <Transactions /> : null}
       {tab === "wallets" ? <Wallets /> : null}
       {tab === "payouts" ? <Payouts /> : null}
