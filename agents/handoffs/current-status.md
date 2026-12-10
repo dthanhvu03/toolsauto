@@ -1,3 +1,11 @@
+## Session 2026-12-10 (35) — Dashboard đợt 2 nhóm 3: tỷ lệ hoàn và hạng trên web (PLAN-211, 8c8270f3)
+
+- Đã kiểm tra sau khi chủ bot restart: cashback-bot và cashback-zalo active, log không lỗi; API `/bots/api/batches` trả 401 (endpoint đã có, chỉ cần đăng nhập).
+- Tab «Tỉ lệ hoa hồng» sửa được: tỷ lệ chia chung (áp ngay hoặc từ 0 giờ mai), % Đồng/Bạc/Vàng, 4 điều kiện lên hạng. Xem trước khách mỗi hạng nhận bao nhiêu (đơn mẫu 100k, link gần nhất), có cảnh báo khi % hạng vượt trần chung. Gửi một lô, Duyệt một lần trên Telegram.
+- `stored_rates` chuyển sang `cashback_bot/admin/common.py` để tránh import vòng; `panel.stored_rates` vẫn dùng được.
+- **Chờ chủ bot**: `systemctl restart cashback-bot cashback-zalo` và `pm2 restart Web_Dashboard`.
+- Next: dự phòng thuế & phí (3b), kỳ thanh toán Shopee (4), AI Store (5).
+
 ## Session 2026-12-10 (34) — Dashboard đợt 2 nhóm 2: rút tiền theo lô, một nút Telegram (PLAN-211, bebfdcf8)
 
 - Tab «Rút tiền»: yêu cầu đang mở với từng điều kiện của bot; VietQR vẽ trên máy, số tài khoản đầy đủ chỉ khi yêu cầu còn mở và khoá tài chính đã mở; nhập mã GD, tick xác nhận tên người nhận, chọn nhiều, gửi một lô. Từ chối nhiều yêu cầu với một lý do.

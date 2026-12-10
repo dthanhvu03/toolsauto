@@ -85,7 +85,8 @@ Thứ tự làm (mỗi nhóm dùng lại hàm admin Telegram, ghi cùng `admin_c
 |---|---|---|---|---|
 | 1 | 🧾 Duyệt hoa hồng: đánh dấu đã kiểm tra | Không | Làm thẳng trên web | **Xong** 9d6098e1 |
 | 2 | 👛 Ví khách → yêu cầu rút: duyệt, VietQR, nhập mã giao dịch, đã nhận | Có | Một tin Telegram cho cả lô | **Xong** bebfdcf8 (chờ restart bot) |
-| 3 | 💰 % hoàn, 🎖️ Hạng, 🧾 Dự phòng thuế & phí (bản nháp → áp dụng) | Có | Một tin Telegram | Chưa |
+| 3 | 💰 % hoàn, 🎖️ Hạng (tỷ lệ + điều kiện lên hạng) | Có | Một tin Telegram | **Xong** 8c8270f3 (chờ restart bot) |
+| 3b | 🧾 Dự phòng thuế & phí | Có | Một tin Telegram | Chưa |
 | 4 | 💳 Kỳ thanh toán Shopee (đối soát, quyết toán) | Có | Một tin Telegram | Chưa |
 | 5 | AI Store: giá bán, bật / tắt món, nạp tay, hoàn tiền | Có (nạp, hoàn) | Giá, bật/tắt làm thẳng; nạp, hoàn qua Telegram | Chưa |
 | 6 | Hỗ trợ (ticket), thông báo, deal, nhắc sale | Không | Làm thẳng trên web | Chưa |
@@ -102,3 +103,12 @@ Proof nhóm 2 (10/12): `cashback_bot/admin/handlers/web_batch.py` (bảng `web_a
 - web chỉ tạo lô, không ghi tiền; số tài khoản đầy đủ chỉ ở `/transfer`.
 5 test lỗi ở payout_lifecycle, payout_safety, wallet và backup vẫn lỗi khi gỡ thay đổi `routes.py`: lỗi có sẵn từ phần sửa dở của phiên khác.
 Chụp trên DB giả (đã xoá): mã QR, nhập mã GD, gửi lô, lô chờ duyệt; bấm Duyệt thì trang hiện «Đã xong» và lịch sử «Đã nhận».
+
+Proof nhóm 3 (10/12): lô `policy` trong `web_batch.py`. Bấm Duyệt thì bot tạo bản nháp `share_drafts` / `admin_drafts`, rồi gọi
+`PolicyAdmin._share_action` / `_confirm` và `MembershipAdmin._save`. `stored_rates` chuyển sang `admin/common.py` (panel import lại).
+`tests/test_web_batch.py` có 4 test mới, tổng 13 pass:
+- một lần bấm áp đủ 3 thay đổi, có nhật ký;
+- chặn sai thứ tự hạng, số lẻ, quá 70%, điều kiện Vàng < Bạc, lô không đổi gì;
+- tỷ lệ «từ 0 giờ mai» không đổi tỷ lệ hôm nay;
+- API xem trước và tạo lô.
+19 test lỗi ở pricing_policy, reserve, share, wallet và backup vẫn lỗi y hệt khi gỡ 4 file cashback của thay đổi này: lỗi có sẵn.
