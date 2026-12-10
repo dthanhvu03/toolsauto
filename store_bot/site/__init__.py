@@ -310,7 +310,8 @@ def _rating_button(rating: float, count: int = 0, url: str = "", ready: str = ""
     (đánh giá đã có trong đệm, TikTok); không có thì app.js đọc `url` (/danh-gia/<shop>/<item>) khi khách bấm."""
     score = f"{rating:.1f}".replace(".", ",")
     stars = f'{_icon("star", "star")}<b>{score}</b>' if rating else _icon("message-circle")
-    label = f"{_compact(count)} đánh giá" if count else "Xem đánh giá"  # số gọn: thẻ hẹp ~180px
+    # số gọn: thẻ hẹp ~150px; có sao mà chưa có số lượt thì «4,8 Đánh giá» (đủ nghĩa, không bị cắt chữ)
+    label = f"{_compact(count)} đánh giá" if count else ("Đánh giá" if rating else "Xem đánh giá")
     data = f' data-rv="{escape(url)}"' if url else ""
     pre = f'<template class="rv-pre">{ready}</template>' if ready else ""
     return (f'<button class="rv-open" type="button"{data} aria-haspopup="dialog">{stars}<span>{label}</span>'

@@ -105,7 +105,7 @@ def test_card_rating_opens_sheet_and_escapes():
     few = deals_html(_settings(), DealFeed((deal,), NOW), now=NOW, review_of=lambda d: Review((0, 0, 0, 1, 2)))
     assert "đánh giá, còn ít để kết luận" in few
     unread = deals_html(_settings(), DealFeed((deal,), NOW), now=NOW)
-    assert "<span>Xem đánh giá</span>" in unread and '<template class="rv-pre">' not in unread  # app.js đọc khi bấm
+    assert "<span>Đánh giá</span>" in unread and '<template class="rv-pre">' not in unread  # app.js đọc khi bấm
 
 
 def test_lookup_on_click_reads_once_with_daily_cap(tmp_path, monkeypatch):

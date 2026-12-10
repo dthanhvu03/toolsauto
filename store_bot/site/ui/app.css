@@ -316,9 +316,11 @@ figure.said q{quotes:"“" "”";font-size:12px;line-height:1.4;color:var(--ink)
 @media(max-width:560px){.alt-pic,.alt li a>.ic{display:none}figure.said{grid-template-columns:minmax(0,1fr)}.said-who{display:none}}
 .alt-note{padding:2px 8px 7px;font-size:10.5px;line-height:1.35}
 /* Đánh giá người mua (PLAN-213, phương án A): dòng sao trên thẻ là nút, bấm mở bảng trượt từ dưới lên. */
-.rv-open{display:flex;align-items:center;gap:3px;align-self:flex-start;max-width:100%;min-height:30px;border:0;border-radius:8px;padding:4px 6px;background:var(--soft);color:var(--muted);font:inherit;font-size:12px;cursor:pointer}
-.rv-open b{color:var(--ink);font-weight:700}.rv-open span{text-decoration:underline;text-underline-offset:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rv-open .ic{width:13px;height:13px;flex:none}.rv-open:hover{background:var(--leafsoft);color:var(--ink)}
+.rv-open{display:flex;align-items:center;gap:4px;align-self:flex-start;max-width:100%;min-height:30px;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--leaf) 45%,transparent);border-radius:999px;padding:3px 9px 3px 7px;background:var(--leafsoft);color:var(--leafdeep);font:inherit;font-size:12px;font-weight:650;cursor:pointer;box-shadow:0 1px 2px color-mix(in srgb,var(--leaf) 18%,transparent);transition:background .15s,border-color .15s}
+.rv-open b{color:var(--ink);font-weight:750}.rv-open span{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv-open .ic{width:14px;height:14px;flex:none}.rv-open .star{width:15px;height:15px}
+.rv-open:hover,.rv-open:focus-visible{background:color-mix(in srgb,var(--leaf) 22%,var(--paper));border-color:var(--leaf)}.rv-open:active{transform:scale(.97)}
+[data-theme=dark] .rv-open{color:var(--leaf)}
 .oi-body .rv-open{margin:2px 0}
 dialog.rv-sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:560px;max-height:86vh;padding:0;border:0;border-radius:22px 22px 0 0;background:var(--paper);color:var(--ink);box-shadow:0 -10px 30px #0b2a3a40;overflow:hidden}
 dialog.rv-sheet[open]{display:flex;flex-direction:column;animation:rv-up .22s ease-out}
@@ -414,8 +416,8 @@ dialog.rv-sheet::backdrop{background:#0b2a3a73}
 /* Nút mua thẳng hàng (chủ bot 10/12/2026): .cta nằm sát đáy thẻ, nên mọi thứ dưới nút «Mua ngay» cao cố định. */
 .direct.via-bot .vb{display:flex;flex-direction:column;min-width:0;line-height:1.3}
 .direct.via-bot .vb>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:759px){.card .direct.via-bot{gap:4px;font-size:11.5px}.card .direct.via-bot>.ic:last-child{display:none}.alt>summary{font-size:11px}.card .rv-open>.ic:last-child{display:none}}
-@media(max-width:359px){.card .rv-open{font-size:11px;padding:4px 5px;gap:2px}.card .direct.via-bot>.ic{display:none}.card .direct.via-bot{font-size:11px}.alt>summary,.alt-ok{font-size:10.5px}.alt>summary .ic,.alt-ok .ic{display:none}}
+@media(max-width:759px){.card .direct.via-bot{gap:4px;font-size:11.5px}.card .direct.via-bot>.ic:last-child{display:none}.alt>summary{font-size:11px}.card .rv-open>.ic:last-child{display:none}.card .rv-open{padding:3px 7px 3px 5px;gap:2px;font-size:11.5px;letter-spacing:-.01em}.card .rv-open .star{width:13px;height:13px}}
+@media(max-width:359px){.card .rv-open{font-size:10.5px;padding:3px 5px 3px 4px;gap:2px;letter-spacing:-.02em}.card .direct.via-bot>.ic{display:none}.card .direct.via-bot{font-size:11px}.alt>summary,.alt-ok{font-size:10.5px}.alt>summary .ic,.alt-ok .ic{display:none}}
 .alt>summary,.alt-ok{box-sizing:border-box;height:26px;padding:6px 2px 0;white-space:nowrap;overflow:hidden}
 .alt>summary{height:25px}.alt:not([open]){box-sizing:border-box;height:26px;overflow:hidden}
 .alt>summary>span,.alt-ok>span{overflow:hidden;text-overflow:ellipsis}
