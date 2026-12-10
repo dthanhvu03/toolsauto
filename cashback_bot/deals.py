@@ -98,9 +98,9 @@ CATEGORIES = {
     # thêm lượt cho «Nhà cửa». Chủ bot 10/12 «tăng món Tết»: 16 từ khoá, mỗi lượt quét một nửa (`category_keywords`),
     # tức +8 lượt Market Search, ≤240 món lịch sử giá, ≤10 lượt product-data mỗi danh mục Tết.
     "tet": ("🧧 Sắm Tết", ("hộp quà tết", "bánh kẹo tết", "giỏ quà tết", "đồ trang trí tết", "hạt dưa",
-                         "mứt tết", "bao lì xì", "nước lau sàn",
+                         "mứt tết", "bao lì xì", "hoa mai giả",
                          "hạt điều rang muối", "bánh quy hộp thiếc", "khay đựng mứt tết", "câu đối tết", "cành đào giả",
-                         "đèn lồng tết", "trà quà biếu", "bình xịt tẩy rửa")),
+                         "đèn lồng tết", "trà quà biếu", "dây treo trang trí tết")),
     # Chủ bot 10/12/2026: «danh mục đồ tết nữ và đồ tết nam». Cũng theo mùa, cũng 16 từ khoá chia hai nửa.
     "tetnu": ("🌸 Đồ Tết nữ", ("áo dài nữ", "áo dài cách tân nữ", "váy tết", "đầm dự tiệc", "áo len nữ",
                              "set áo dài", "áo khoác dạ nữ", "chân váy dài",
@@ -110,10 +110,16 @@ CATEGORIES = {
                                "áo len nam", "áo khoác dạ nam", "bộ vest nam", "giày tây nam",
                                "thắt lưng nam", "áo polo nam", "áo dài bé trai", "giày lười nam", "đồng hồ nam",
                                "ví da nam", "áo khoác nam mùa đông", "quần kaki nam")),
+    # Chủ bot 10/12/2026: «công cụ dụng cụ tết». Dọn nhà, gói bánh chưng, trang trí; đồ lau dọn chuyển từ «Sắm Tết» sang.
+    "tetdc": ("🧹 Dụng cụ Tết", ("nồi luộc bánh chưng", "khuôn gói bánh chưng", "lá dong", "nước lau sàn",
+                               "bình xịt tẩy rửa", "nước lau kính", "cây lau nhà", "chổi quét nhà",
+                               "găng tay cao su", "khăn lau đa năng", "thang nhôm gấp", "bàn chải cọ nhà vệ sinh",
+                               "dây đèn led trang trí", "chậu cây cảnh", "bình hoa", "túi đựng rác")),
 }
 POOL_KEY = "deals_pool"
 # Danh mục theo mùa: ngoài mùa thì không quét (khách đã chọn thì chỉ không có món mới).
-SEASONAL = {"tet": sale_calendar.tet_season, "tetnu": sale_calendar.tet_season, "tetnam": sale_calendar.tet_season}
+SEASONAL = {"tet": sale_calendar.tet_season, "tetnu": sale_calendar.tet_season, "tetnam": sale_calendar.tet_season,
+            "tetdc": sale_calendar.tet_season}
 # Danh mục theo mùa nới lượt bán (chủ bot 10/12 «tăng món Tết»): đồ Tết chỉ bán mạnh vài tuần, 30 ngày qua ít đơn hơn đồ
 # quanh năm. Mức rẻ hơn thường ngày vẫn từ MIN_DROP: deal vẫn phải rẻ thật.
 SEASONAL_MIN_SOLD = 30
@@ -121,7 +127,10 @@ SEASONAL_MIN_SOLD = 30
 # Tết đánh giá tốt, bán chạy, còn hàng, có ảnh, giá nào cũng được. Lấy từ chính dữ liệu lượt quét, không gọi thêm API.
 SHOWCASE_KEY = "deals_tet_showcase"
 SHOWCASE_KEEP = timedelta(hours=26)  # hai nửa từ khoá xen kẽ, qua đêm (không quét 22:00–7:00) vẫn còn món
-SHOWCASE_PER_CAT = 60  # mỗi danh mục Tết giữ bấy nhiêu món, bán chạy trước
+SHOWCASE_PER_CAT = 150  # mỗi danh mục Tết giữ bấy nhiêu món, chia đều theo góc (chủ bot 10/12: «get hết»)
+# Chủ bot 10/12: «get hết đồ nữ và đồ nam»: trong mùa Tết, món của «Thời trang nữ / nam» quanh năm (đã quét sẵn mỗi giờ)
+# cũng lên góc «Đồ Tết nữ / nam». Không gọi thêm API.
+SHELF_FROM = {"nu": "tetnu", "nam": "tetnam"}
 # Món bán chạy đang đắt hơn thường ngày (ý 6, chủ bot 10/12/2026): lấy từ chính dữ liệu lượt quét, không gọi thêm API.
 PRICEY_KEY = "deals_pricey"
 PRICEY_MIN_UP = 0.10  # giá hôm nay cao hơn trung vị 30 ngày từ 10%
@@ -641,8 +650,9 @@ def build(repo: TrackingRepository, service, market: MarketSearchClient, history
         if dear is not None:
             dear[0].extend(pricey(list(products.values()), stats, key))
             dear[1].update(stats)
-        if shelf is not None and key in SEASONAL:
-            shelf.extend(showcase(products, stats, key, keyword_of))
+        if shelf is not None and (key in SEASONAL or key in SHELF_FROM and sale_calendar.tet_season(
+                now.astimezone(ICT).date())):
+            shelf.extend(showcase(products, stats, SHELF_FROM.get(key, key), keyword_of))
         deals: list[dict] = []
         for deal in pick(list(products.values()), stats, SEASONAL_MIN_SOLD if key in SEASONAL else MIN_SOLD):
             try:

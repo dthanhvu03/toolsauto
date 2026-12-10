@@ -26,8 +26,8 @@ def _stat(price: int, usual: int = 100_000, in_stock: bool | None = True) -> Pri
 
 
 def test_tet_category_only_in_season():
-    seasonal = ["tet", "tetnu", "tetnam"]
-    assert deals.active_categories(IN_SEASON)[-3:] == seasonal  # cuối danh sách: số menu Zalo cũ không đổi
+    seasonal = ["tet", "tetnu", "tetnam", "tetdc"]
+    assert deals.active_categories(IN_SEASON)[-4:] == seasonal  # cuối danh sách: số menu Zalo cũ không đổi
     assert len(deals.active_categories(OFF_SEASON)) == 10 and not set(seasonal) & set(deals.active_categories(OFF_SEASON))
     assert not set(seasonal) & set(deals.active_categories(datetime(2027, 2, 6, 3, tzinfo=timezone.utc)))  # mùng 1
 
@@ -214,3 +214,21 @@ def test_tet_page_mixes_corners_first(tmp_path):
                     now=IN_SEASON)
     order = [int(x.split('"')[0]) for x in page.split('<article class="card" id="t')[1:]]
     assert order == [1, 9, 2, 3] and '<option value="mix">Nổi bật</option>' in page
+
+
+def test_build_puts_all_womens_and_mens_items_on_tet_shelf_in_season():
+    from unittest.mock import MagicMock
+
+    class Market:
+        def top(self, keyword, limit=30):
+            return [_product(1)] if keyword in deals.CATEGORIES["nu"][1] else []
+
+    class History:
+        def stats(self, item_ids, days=30):
+            return {i: _stat(100_000) for i in item_ids}  # giá như thường ngày: không phải deal, vẫn được trưng bày
+
+    for now, expected in ((IN_SEASON, ["tetnu"]), (OFF_SEASON, [])):
+        shelf: list[dict] = []
+        deals.build(MagicMock(), MagicMock(), Market(), History(), now, pause=lambda _s: None, shelf=shelf)
+        assert [r["cat"] for r in shelf] == expected
+    assert shelf == [] and "tetdc" in deals.SEASONAL and len(deals.CATEGORIES["tetdc"][1]) == 16
