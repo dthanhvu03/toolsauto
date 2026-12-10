@@ -1,4 +1,6 @@
-"""PLAN-211 đợt 2: lô rút tiền tạo trên web, chủ bot duyệt bằng một nút Telegram. DB tạm, không gọi mạng."""
+"""PLAN-211 đợt 2: lô rút tiền và lô tỷ lệ hoàn / hạng tạo trên web, chủ bot duyệt bằng một nút Telegram.
+
+DB tạm, không gọi mạng."""
 
 from __future__ import annotations
 
@@ -11,7 +13,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.features.bots_finance import data, router
+from cashback_bot import membership
+from cashback_bot.admin.common import stored_rates
 from cashback_bot.admin.handlers import web_batch
+from cashback_bot.admin.handlers.reserve import active_share
 from cashback_bot.wallet import BankAccount
 from tests.test_cashback_bot import NOW
 from tests import test_cashback_wallet as wallet_tests
@@ -144,3 +149,90 @@ def test_web_endpoints_show_transfer_and_create_batch(tmp_path, monkeypatch):
     conn = sqlite3.connect(bot.repo.path)
     assert conn.execute("SELECT COUNT(*) FROM cashback_payouts WHERE status = 'paid_confirmed'").fetchone()[0] == 0
     conn.close()
+
+
+# --- Nhóm 3: tỷ lệ hoàn / hạng -------------------------------------------------------------------------------------
+
+
+def _policy_bot(tmp_path):
+    bot = wallet_tests._bot(tmp_path, membership_enabled=True)
+    bot.admin_panel._connect().close()  # bảng chính sách admin (DB thật đã có), như lần đầu admin mở /admin
+    return bot, bot.settings.cashback_rate_percent * 100
+
+
+def _rates(bot) -> dict:
+    with bot.repo.connect() as conn:
+        return stored_rates(conn)
+
+
+def test_policy_batch_applies_share_tier_and_threshold_in_one_tap(tmp_path):
+    bot, default = _policy_bot(tmp_path)
+    before = _rates(bot)
+    made = web_batch.create_request(bot.repo, "policy", [
+        {"type": "share", "bps": 6500, "when": "now"},
+        {"type": "tier", "tier": "GOLD", "bps": 6800},
+        {"type": "tier", "tier": "SILVER", "bps": before["SILVER"]},  # không đổi: bỏ
+        {"type": "threshold", "key": "gold_orders", "value": 8},
+    ], ADMIN, _now(), default_share_bps=default)
+    assert made["items"] == 3
+    with bot.repo.connect() as conn:
+        text = conn.execute("SELECT message_html FROM admin_notifications WHERE event_type = ?",
+                            (web_batch.EVENT_TYPE,)).fetchone()[0]
+    assert "→ 65%" in text and "Hạng Vàng 70% → 68%" in text and "→ 8 đơn" in text
+    assert _rates(bot)["GOLD"] == before["GOLD"], "chưa bấm thì chưa đổi"
+
+    ok, _no = _buttons_of_last_event(bot)
+    reply = _callback(bot, ADMIN, ok)
+    assert "xong 3/3" in reply.text
+    with bot.repo.connect() as conn:
+        share = conn.execute("SELECT share_bps FROM share_policies ORDER BY id DESC").fetchone()[0]
+        actions = [r[0] for r in conn.execute("SELECT action FROM admin_change_audit ORDER BY id")]
+        limits = membership.thresholds(conn)
+    assert share == 6500 and _rates(bot)["GOLD"] == 6800 and limits["gold_orders"] == 8
+    assert {"share_apply", "confirm", "membership_thresholds", "web_batch_done"} <= set(actions)
+    assert "không còn tác dụng" in _callback(bot, ADMIN, ok).text
+
+
+def test_policy_batch_rejects_bad_values(tmp_path):
+    bot, default = _policy_bot(tmp_path)
+    for changes, message in (
+        ([{"type": "tier", "tier": "BRONZE", "bps": 6900}], "Đồng ≤ Bạc ≤ Vàng"),
+        ([{"type": "share", "bps": 6550}], "số nguyên"),
+        ([{"type": "share", "bps": 7100}], "từ 0 đến 70"),
+        ([{"type": "threshold", "key": "silver_orders", "value": 50}], "Vàng phải không thấp hơn Bạc"),
+        ([{"type": "tier", "tier": "GOLD", "bps": _rates(bot)["GOLD"]}], "Chưa có gì thay đổi"),
+    ):
+        with pytest.raises(web_batch.BatchError, match=message):
+            web_batch.create_request(bot.repo, "policy", changes, ADMIN, _now(), default_share_bps=default)
+
+
+def test_share_from_tomorrow_does_not_change_today(tmp_path):
+    bot, default = _policy_bot(tmp_path)
+    web_batch.create_request(bot.repo, "policy", [{"type": "share", "bps": 6000, "when": "tomorrow"}], ADMIN, _now(),
+                             default_share_bps=default)
+    ok, _no = _buttons_of_last_event(bot)
+    assert "xong 1/1" in _callback(bot, ADMIN, ok).text
+    with bot.repo.connect() as conn:
+        effective = conn.execute("SELECT effective_at FROM share_policies").fetchone()[0]
+        current = active_share(conn, _now(), default).share_bps
+    assert effective > _now().strftime("%Y-%m-%dT%H:%M:%SZ") and current == default
+
+
+def test_policy_endpoints_preview_and_create(tmp_path, monkeypatch):
+    bot, _default = _policy_bot(tmp_path)
+    monkeypatch.setenv("CASHBACK_DB_PATH", bot.repo.path)
+    monkeypatch.setattr(data, "cashbot_admin_id", lambda: ADMIN)
+    monkeypatch.setattr(data, "load_cashbot_settings", lambda **_kw: bot.settings)
+    app = FastAPI()
+    app.include_router(router.router)
+    http = TestClient(app)
+    current = http.get("/bots/api/policy").json()
+    assert {t["key"] for t in current["thresholds"]} == set(membership.FIELDS)
+    preview = http.post("/bots/api/policy/preview", json={"share_bps": 6000, "tiers": {"GOLD": 7000}}).json()
+    gold = next(r for r in preview["rows"] if r["code"] == "GOLD")
+    assert gold["after_bps"] == 6000 and gold["capped"] and gold["sample_after"] < gold["sample_before"]
+    bad = http.post("/bots/api/policy/batch", json={"changes": [{"type": "tier", "tier": "BRONZE", "bps": 6900}]})
+    assert bad.status_code == 422 and "Đồng ≤ Bạc ≤ Vàng" in bad.json()["detail"]
+    made = http.post("/bots/api/policy/batch", json={"changes": [{"type": "tier", "tier": "GOLD", "bps": 6900}]}).json()
+    assert http.get(f"/bots/api/batches/{made['id']}").json()["items"][0]["label"] == "Hạng Vàng 70% → 69%"
+    assert _rates(bot)["GOLD"] == 7000

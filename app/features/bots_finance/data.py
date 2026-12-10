@@ -12,14 +12,16 @@ import os
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from cashback_bot import insights, membership, money_flow
-from cashback_bot.admin.common import TIERS
-from cashback_bot.admin.handlers.reserve import resolve_policy
+from cashback_bot.admin.common import SAMPLE_VND, TIERS
+from cashback_bot.admin.handlers.reserve import recent_commissions, resolve_policy, upcoming_shares
 from cashback_bot.admin.panel import stored_rates
 from cashback_bot.config import load_settings as load_cashbot_settings
+from cashback_bot.pricing import cashback_for
 from store_bot.config import load_settings as load_store_settings
 from store_bot.db import StoreRepository
 
@@ -248,8 +250,8 @@ def wallet_detail(conn: sqlite3.Connection, user_id: int, now: datetime) -> dict
 # --- Hoa hồng ------------------------------------------------------------------------------------------------------
 
 
-def policy(conn: sqlite3.Connection, now: datetime) -> dict:
-    """Tỷ lệ chia khách đang nhận, như lúc bot báo giá link mới (`CashbackService._resolve_for`)."""
+def _resolution(conn: sqlite3.Connection, now: datetime):
+    """(cấu hình Cashbot, chính sách báo giá link mới lúc `now`) như `CashbackService._resolve_for`."""
     settings = load_cashbot_settings(dotenv_path=ROOT / ".env")
     columns = {r[1] for r in conn.execute("PRAGMA table_info(link_requests)")}
     v12 = settings.estimate_policy == "v1.2" and "estimate_policy" in columns
@@ -257,6 +259,42 @@ def policy(conn: sqlite3.Connection, now: datetime) -> dict:
                                 fee_default=settings.estimate_fee_bps, tax_default=settings.estimate_tax_reserve_bps,
                                 other_reserve_vnd=settings.estimate_other_reserve_vnd,
                                 rounding_unit=settings.estimate_rounding_unit)
+    return settings, resolution
+
+
+def default_share_bps() -> int:
+    return load_cashbot_settings(dotenv_path=ROOT / ".env").cashback_rate_percent * 100
+
+
+def policy_preview(conn: sqlite3.Connection, now: datetime, share_bps: int | None, tiers: dict[str, int]) -> dict:
+    """Khách mỗi hạng nhận bao nhiêu trước / sau thay đổi: đơn mẫu và các link gần nhất, cùng công thức báo giá."""
+    settings, resolution = _resolution(conn, now)
+    rates = stored_rates(conn)
+    after_rates = {code: int(tiers.get(code, rates[code])) for code in TIERS}
+    share_after = resolution.share_bps if share_bps is None else int(share_bps)
+    recent = recent_commissions(conn)
+
+    def applied(rate_map: dict[str, int], share: int, code: str) -> int:
+        return membership.share_bps(code, rate_map, share) if settings.membership_enabled else share
+
+    rows = []
+    for code in TIERS:
+        before_bps, after_bps = applied(rates, resolution.share_bps, code), applied(after_rates, share_after, code)
+        before_policy, after_policy = replace(resolution, share_bps=before_bps), replace(resolution, share_bps=after_bps)
+        rows.append({
+            "code": code, "label": RANK_LABELS.get(code, code), "before_bps": before_bps, "after_bps": after_bps,
+            "capped": settings.membership_enabled and after_rates[code] > share_after,
+            "sample_before": cashback_for(SAMPLE_VND, before_policy).cashback_vnd,
+            "sample_after": cashback_for(SAMPLE_VND, after_policy).cashback_vnd,
+            "recent_before": sum(cashback_for(c, before_policy).cashback_vnd for c in recent),
+            "recent_after": sum(cashback_for(c, after_policy).cashback_vnd for c in recent),
+        })
+    return {"sample_vnd": SAMPLE_VND, "recent_links": len(recent), "recent_commission": sum(recent), "rows": rows}
+
+
+def policy(conn: sqlite3.Connection, now: datetime) -> dict:
+    """Tỷ lệ chia khách đang nhận, như lúc bot báo giá link mới (`CashbackService._resolve_for`)."""
+    settings, resolution = _resolution(conn, now)
     rates = stored_rates(conn)
     counts = dict(conn.execute("SELECT rank_code, COUNT(*) FROM member_ranks GROUP BY rank_code").fetchall())
     ranks = []
@@ -273,7 +311,16 @@ def policy(conn: sqlite3.Connection, now: datetime) -> dict:
     return {"pricing_version": resolution.pricing_version, "label": resolution.label, "share_bps": resolution.share_bps,
             "fee_bps": resolution.fee_bps, "tax_reserve_bps": resolution.tax_reserve_bps,
             "membership_enabled": settings.membership_enabled, "ranks": ranks, "share_history": shares,
-            "reserve_history": reserves}
+            "reserve_history": reserves, "thresholds": _thresholds(conn),
+            "upcoming_shares": [{"id": u.policy_id, "share_bps": u.share_bps, "effective_at": _iso(u.effective_at)}
+                                for u in upcoming_shares(conn, now)]}
+
+
+def _thresholds(conn: sqlite3.Connection) -> list[dict]:
+    """Điều kiện lên hạng (đọc, không tạo bảng: kết nối chỉ đọc)."""
+    values = membership.thresholds(conn)
+    return [{"key": key, "label": label, "unit": unit, "value": values[key], "default": default, "low": low, "high": high}
+            for key, (label, unit, default, low, high) in membership.FIELDS.items()]
 
 
 # --- AI Store ------------------------------------------------------------------------------------------------------

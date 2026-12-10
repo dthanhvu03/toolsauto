@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import re
+import sqlite3
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
@@ -18,6 +20,7 @@ __all__ = [
     "NUMBER",
     "SAMPLE_VND",
     "TIERS",
+    "stored_rates",
     "TIER_EMOJI",
     "expired_button",
     "kind_label",
@@ -58,3 +61,25 @@ def kind_label(reserve: AppliedReserve) -> str | None:
 def expired_button() -> BotReply:
     """Callback không khớp nút nào còn dùng (nút cũ, dữ liệu lạ)."""
     return BotReply("Nút này không còn hiệu lực.")
+
+
+def stored_rates(conn: sqlite3.Connection) -> dict[str, int]:
+    """Tỷ lệ chia theo hạng đã xác nhận (mới nhất), chưa có thì mặc định. Dashboard web (PLAN-211) đọc cùng hàm.
+
+    Ở common (không ở panel) để handler web_batch dùng được mà không import vòng panel → routes → handler."""
+    row = conn.execute(
+        """
+        SELECT config_json FROM policy_versions
+        WHERE domain = 'membership_rates' AND status = 'confirmed'
+        ORDER BY version DESC
+        LIMIT 1
+        """
+    ).fetchone()
+    rates = dict(DIRECTIONAL_BPS)
+    if row is None:
+        return rates
+    payload = json.loads(row["config_json"])
+    for code in TIERS:
+        key = code.lower() + "_bps"
+        rates[code] = int(payload[key])
+    return rates

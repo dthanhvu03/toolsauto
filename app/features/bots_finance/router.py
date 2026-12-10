@@ -235,3 +235,45 @@ def batch_status(request_id: int):
     if found is None:
         raise HTTPException(404, "Không có lô này")
     return found
+
+
+# --- Tỷ lệ hoàn / hạng: xem trước trên web, áp dụng sau một nút Telegram ------------------------------------------
+
+
+class PolicyPreviewBody(BaseModel):
+    share_bps: int | None = None
+    tiers: dict[str, int] = Field(default_factory=dict)
+
+
+class PolicyChange(BaseModel):
+    type: str
+    bps: int | None = None
+    when: str = "now"
+    tier: str = ""
+    key: str = ""
+    value: int | None = None
+
+
+class PolicyBatchBody(BaseModel):
+    changes: list[PolicyChange] = Field(min_length=1, max_length=12)
+
+
+@router.post("/policy/preview")
+def policy_preview(body: PolicyPreviewBody):
+    with data.cashbot() as conn:
+        return data.policy_preview(conn, _now(), body.share_bps, body.tiers)
+
+
+@router.post("/policy/batch")
+def policy_batch(body: PolicyBatchBody):
+    admin_id = data.cashbot_admin_id()
+    if admin_id is None:
+        raise HTTPException(409, "Chưa cấu hình CASHBACK_ADMIN_USER_IDS")
+    try:
+        created = web_batch.create_request(
+            TrackingRepository(data.cashbot_db()), "policy", [c.model_dump() for c in body.changes], admin_id, _now(),
+            default_share_bps=data.default_share_bps())
+    except web_batch.BatchError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    logger.info("[Bots] web tạo lô chính sách #%s (%d thay đổi)", created["id"], created["items"])
+    return created

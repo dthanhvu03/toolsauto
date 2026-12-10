@@ -79,7 +79,20 @@ export type Payouts = {
   groups: { status: string; label: string; count: number; amount: number; open: boolean }[];
 };
 
+export type Threshold = { key: string; label: string; unit: string; value: number; default: number; low: number; high: number };
+export type PolicyChange =
+  | { type: "share"; bps: number; when: "now" | "tomorrow" }
+  | { type: "tier"; tier: string; bps: number }
+  | { type: "threshold"; key: string; value: number };
+export type PolicyPreview = {
+  sample_vnd: number; recent_links: number; recent_commission: number;
+  rows: { code: string; label: string; before_bps: number; after_bps: number; capped: boolean; sample_before: number;
+    sample_after: number; recent_before: number; recent_after: number }[];
+};
+
 export type Policy = {
+  thresholds: Threshold[];
+  upcoming_shares: { id: number; share_bps: number; effective_at: string | null }[];
   pricing_version: string; label: string; share_bps: number; fee_bps: number; tax_reserve_bps: number;
   membership_enabled: boolean;
   ranks: { code: string; label: string; rate_bps: number; applied_bps: number; members: number; per_100k: number }[];
@@ -130,10 +143,10 @@ export type Transfer = {
 };
 export type BatchItem = { id: number; version: number; ref?: string; verify?: boolean; reason?: string };
 export type Batch = {
-  id: number; kind: "pay" | "reject"; kind_label: string; status: string; status_label: string;
-  items: { id: number; amount: number; who: string; bank: string; ref?: string; reason?: string }[];
+  id: number; kind: "pay" | "reject" | "policy"; kind_label: string; status: string; status_label: string;
+  items: { id: number; amount: number; who?: string; bank?: string; ref?: string; reason?: string; label?: string }[];
   total: number; created_at: string; expires_at: string; decided_at: string | null;
-  results: { id: number; amount: number; ok: boolean; note: string }[];
+  results: { id: number; amount: number; ok: boolean; note: string; label?: string }[];
 };
 
 const q = (params: Record<string, string | number | boolean>) =>
@@ -160,3 +173,7 @@ export const createBatch = (kind: "pay" | "reject", items: BatchItem[]) =>
   sendJson<{ id: number; items: number; total: number; expires_at: string }>("/bots/api/batches", "POST", { kind, items });
 export const fetchBatch = (id: number) => getJson<Batch>(`/bots/api/batches/${id}`);
 export const fetchBatches = () => getJson<{ rows: Batch[] }>("/bots/api/batches");
+export const previewPolicy = (body: { share_bps: number | null; tiers: Record<string, number> }) =>
+  sendJson<PolicyPreview>("/bots/api/policy/preview", "POST", body);
+export const createPolicyBatch = (changes: PolicyChange[]) =>
+  sendJson<{ id: number; items: number; total: number; expires_at: string }>("/bots/api/policy/batch", "POST", { changes });

@@ -9,10 +9,10 @@ import { QueryBody } from "@/shared/ui/QueryBody";
 import { SearchField } from "@/shared/ui/SearchField";
 import { Pagination } from "@/shared/ui/Pagination";
 import {
-  createBatch, fetchBatch, fetchBatches, fetchCommission, fetchCommissions, fetchOpenPayouts, fetchPayouts, fetchTransfer,
-  qrUrl, fetchPolicy, fetchStore, fetchSummary, fetchTxns, fetchWallet,
+  createBatch, createPolicyBatch, fetchBatch, fetchBatches, fetchCommission, fetchCommissions, fetchOpenPayouts, fetchPayouts, fetchTransfer,
+  previewPolicy, qrUrl, fetchPolicy, fetchStore, fetchSummary, fetchTxns, fetchWallet,
   fetchWallets, reviewCommissions,
-  type Batch, type BatchItem, type CashbotSummary, type CommissionList, type CommissionRow, type OpenPayout, type Period, type StoreSummary,
+  type Batch, type BatchItem, type CashbotSummary, type CommissionList, type CommissionRow, type OpenPayout, type Policy, type PolicyChange, type Period, type StoreSummary,
 } from "../api/botsFinanceApi";
 
 /** Dashboard tiền hai bot (PLAN-211). Đợt 1 chỉ xem; đợt 2 đưa thao tác admin Telegram lên web, làm theo lô. */
@@ -558,13 +558,14 @@ function BatchCard({ b }: { b: Batch }) {
   return (
     <div className={cn("rounded-xl p-3 text-sm ring-1", tone)} role="status">
       <div className="flex flex-wrap items-center gap-2">
-        <b>Lô #{b.id}</b><span>· {b.kind_label} · {b.items.length} yêu cầu · {vnd(b.total)}</span>
+        <b>Lô #{b.id}</b><span>· {b.kind_label} · {b.kind === "policy" ? `${b.items.length} thay đổi` : `${b.items.length} yêu cầu · ${vnd(b.total)}`}</span>
         <span className="ml-auto rounded-full bg-white px-2 py-0.5 text-xs ring-1 ring-slate-200">{b.status_label}</span>
       </div>
+      {b.kind === "policy" && !b.results.length ? <ul className="mt-1 list-disc pl-5 text-slate-700">{b.items.map((i) => <li key={i.id}>{i.label}</li>)}</ul> : null}
       {b.status === "pending" ? <p className="mt-1 text-slate-700">Đã gửi tin lên Telegram. Anh mở chat riêng với Cashbot và bấm <b>✅ Duyệt cả lô</b> (hết hạn {when(b.expires_at)}).</p> : null}
       {b.results.length ? (
         <ul className="mt-2 space-y-0.5">
-          {b.results.map((r) => <li key={r.id} className={r.ok ? "text-emerald-800" : "text-rose-700"}>{r.ok ? "Xong" : "Chưa được"} · #{r.id} · {vnd(r.amount)} · {r.note}</li>)}
+          {b.results.map((r) => <li key={r.id} className={r.ok ? "text-emerald-800" : "text-rose-700"}>{r.ok ? "Xong" : "Chưa được"} · {r.label ?? `#${r.id} · ${vnd(r.amount)}`} · {r.note}</li>)}
         </ul>
       ) : null}
     </div>
@@ -747,6 +748,114 @@ function Payouts() {
 
 // --- Hoa hồng -----------------------------------------------------------------------------------------------------
 
+const toPct = (bps: number) => String(bps / 100).replace(".", ",");
+const fromPct = (text: string): number | null => {
+  const n = Number(text.trim().replace(",", ".").replace("%", ""));
+  return text.trim() === "" || Number.isNaN(n) ? null : Math.round(n * 100);
+};
+const TIER_CODES = ["BRONZE", "SILVER", "GOLD"] as const;
+
+function PolicyEditor({ d }: { d: Policy }) {
+  const client = useQueryClient();
+  const initTiers = () => Object.fromEntries(d.ranks.map((r) => [r.code, toPct(r.rate_bps)]));
+  const initLimits = () => Object.fromEntries(d.thresholds.map((t) => [t.key, String(t.value)]));
+  const [share, setShare] = useState(toPct(d.share_bps));
+  const [whenShare, setWhenShare] = useState<"now" | "tomorrow">("now");
+  const [tiers, setTiers] = useState<Record<string, string>>(initTiers);
+  const [limits, setLimits] = useState<Record<string, string>>(initLimits);
+  const [active, setActive] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  const shareBps = fromPct(share);
+  const tierBps = Object.fromEntries(TIER_CODES.map((c) => [c, fromPct(tiers[c] ?? "")]));
+  const changes: PolicyChange[] = [];
+  if (shareBps != null && shareBps !== d.share_bps) changes.push({ type: "share", bps: shareBps, when: whenShare });
+  for (const r of d.ranks) { const v = tierBps[r.code]; if (v != null && v !== r.rate_bps) changes.push({ type: "tier", tier: r.code, bps: v }); }
+  for (const t of d.thresholds) { const v = Number((limits[t.key] ?? "").replace(/\./g, "")); if (limits[t.key] && !Number.isNaN(v) && v !== t.value) changes.push({ type: "threshold", key: t.key, value: v }); }
+  const previewBody = { share_bps: shareBps, tiers: Object.fromEntries(Object.entries(tierBps).filter(([, v]) => v != null)) as Record<string, number> };
+  const preview = useQuery({ queryKey: ["bots", "policy-preview", previewBody], queryFn: () => previewPolicy(previewBody), placeholderData: keepPreviousData });
+  const watch = useQuery({ queryKey: ["bots", "batch", active], queryFn: () => fetchBatch(active as number), enabled: active != null,
+    refetchInterval: (q) => (q.state.data && !["pending", "running"].includes(q.state.data.status) ? false : 3000) });
+  useEffect(() => {
+    if (watch.data && !["pending", "running"].includes(watch.data.status)) void client.invalidateQueries({ queryKey: ["bots", "policy"] });
+  }, [watch.data, client]);
+  const send = useMutation({
+    mutationFn: () => createPolicyBatch(changes),
+    onSuccess: (res) => { setActive(res.id); setError(""); },
+    onError: (e: Error) => setError(e.message),
+  });
+  const reset = () => { setShare(toPct(d.share_bps)); setWhenShare("now"); setTiers(initTiers()); setLimits(initLimits()); setError(""); };
+  const pending = watch.data?.status === "pending" || watch.data?.status === "running";
+  const input = "w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-right tabular-nums";
+  return (
+    <div className="space-y-4">
+      {watch.data ? <BatchCard b={watch.data} /> : null}
+      <Panel>
+        <div className="space-y-4 p-4">
+          <div className="flex flex-wrap items-end gap-4">
+            <label className="text-sm"><div className="mb-1 text-slate-600">Tỉ lệ chia chung (trần, số nguyên %)</div>
+              <input value={share} onChange={(e) => setShare(e.target.value)} className={input} inputMode="numeric" aria-label="Tỉ lệ chia chung" /> %</label>
+            <div className="flex gap-2 text-sm">
+              <Chip on={whenShare === "now"} onClick={() => setWhenShare("now")}>Áp ngay khi duyệt</Chip>
+              <Chip on={whenShare === "tomorrow"} onClick={() => setWhenShare("tomorrow")}>Từ 0 giờ mai</Chip>
+            </div>
+            <p className="text-xs text-slate-500">Đang áp dụng {pct(d.share_bps)}.{d.upcoming_shares.length ? ` Đã hẹn: ${d.upcoming_shares.map((u) => `${pct(u.share_bps)} từ ${when(u.effective_at, true)}`).join(", ")}.` : ""}</p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[680px] text-sm">
+              <thead className="bg-slate-50 text-left text-xs text-slate-500">
+                <tr><th className="px-3 py-2">Hạng</th><th className="px-3">% hạng</th><th className="px-3 text-right">Khách nhận thực tế</th>
+                  <th className="px-3 text-right">Đơn mẫu {vnd(preview.data?.sample_vnd ?? 100000)}</th>
+                  <th className="px-3 text-right">{preview.data ? `${preview.data.recent_links} link gần nhất` : "Link gần nhất"}</th><th className="px-3 text-right">Số khách</th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {d.ranks.map((r) => {
+                  const row = preview.data?.rows.find((x) => x.code === r.code);
+                  const moved = row && row.after_bps !== row.before_bps;
+                  return (
+                    <tr key={r.code}>
+                      <td className="px-3 py-2 font-medium">{r.label}</td>
+                      <td className="px-3"><input value={tiers[r.code] ?? ""} onChange={(e) => setTiers({ ...tiers, [r.code]: e.target.value })} className={input} aria-label={`% hạng ${r.label}`} /> %</td>
+                      <td className="px-3 text-right tabular-nums">{row ? <>{moved ? <span className="text-slate-400 line-through">{pct(row.before_bps)}</span> : null} <b>{pct(row.after_bps)}</b>{row.capped ? <div className="text-xs text-amber-700">bị trần chung giới hạn</div> : null}</> : "—"}</td>
+                      <td className="px-3 text-right tabular-nums">{row ? <>{row.sample_after !== row.sample_before ? <span className="text-slate-400 line-through">{vnd(row.sample_before)}</span> : null} <b>{vnd(row.sample_after)}</b></> : "—"}</td>
+                      <td className="px-3 text-right tabular-nums">{row ? <>{row.recent_after !== row.recent_before ? <span className="text-slate-400 line-through">{vnd(row.recent_before)}</span> : null} <b>{vnd(row.recent_after)}</b></> : "—"}</td>
+                      <td className="px-3 text-right tabular-nums">{r.members}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <h3 className="mb-2 text-sm font-semibold text-slate-800">Điều kiện lên hạng <span className="font-normal text-slate-500">(đơn hoàn thành tháng trước + tháng này; dùng từ lần xét kế tiếp)</span></h3>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {d.thresholds.map((t) => (
+                <label key={t.key} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm">
+                  <span>{t.label.replace(/^\S+\s/, "")}<span className="block text-xs text-slate-500">mặc định {t.default.toLocaleString("vi-VN")} {t.unit}</span></span>
+                  <span><input value={limits[t.key] ?? ""} onChange={(e) => setLimits({ ...limits, [t.key]: e.target.value })} className={cn(input, "w-32")} inputMode="numeric" aria-label={t.label} /> {t.unit}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <p className="text-xs text-slate-500">% hạng không vượt tỉ lệ chia chung; phải theo thứ tự Đồng ≤ Bạc ≤ Vàng, tối đa 70%. Chỉ áp cho link mới, link đã gửi giữ số cũ.</p>
+        </div>
+      </Panel>
+      {changes.length ? (
+        <div className="sticky bottom-3 z-10 space-y-2 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-lg">
+          <div className="flex flex-wrap items-center gap-3">
+            <span><b>{changes.length}</b> thay đổi chưa gửi</span>
+            <button type="button" onClick={reset} className="text-slate-300 hover:text-white">Về như đang áp dụng</button>
+            <button type="button" disabled={send.isPending || pending} onClick={() => send.mutate()}
+              className="ml-auto inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 font-medium hover:bg-emerald-500 disabled:opacity-50">
+              <Send className="size-4" />Gửi duyệt qua Telegram
+            </button>
+          </div>
+          {error ? <p className="text-xs text-rose-300">{error}</p> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function PolicyView() {
   const query = useQuery({ queryKey: ["bots", "policy"], queryFn: fetchPolicy });
   const d = query.data;
@@ -760,15 +869,11 @@ function PolicyView() {
             <Stat label="Dự phòng thuế" value={pct(d.tax_reserve_bps)} />
             <Stat label="Chia theo hạng" value={d.membership_enabled ? "Đang bật" : "Tắt"} />
           </div>
-          <Panel>
-            <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-4 py-2">Hạng</th><th className="px-3 text-right">Tỉ lệ hạng</th><th className="px-3 text-right">Đang áp dụng</th><th className="px-3 text-right">Khách nhận / 100k hoa hồng</th><th className="px-3 text-right">Số khách đã xếp</th></tr></thead>
-              <tbody className="divide-y divide-slate-100">
-                {d.ranks.map((r) => <tr key={r.code}><td className="px-4 py-2 font-medium">{r.label}</td><td className="px-3 text-right tabular-nums">{pct(r.rate_bps)}</td><td className="px-3 text-right tabular-nums">{pct(r.applied_bps)}</td><td className="px-3 text-right font-semibold tabular-nums">{vnd(r.per_100k)}</td><td className="px-3 text-right tabular-nums">{r.members}</td></tr>)}
-              </tbody>
-            </table>
-            <p className="px-4 py-2 text-xs text-slate-500">Hạng không vượt tỉ lệ chia chung. Khách chưa được xếp hạng tính là Đồng. Đổi tỉ lệ vẫn làm ở admin Telegram (đợt 2 sẽ đổi được trên web, xác nhận qua Telegram).</p>
-          </Panel>
+          <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600">
+            Sửa số, xem ngay khách mỗi hạng nhận bao nhiêu, rồi gửi <b>một</b> tin Telegram cho cả các thay đổi. Anh bấm Duyệt thì bot áp dụng
+            như trên màn % hoàn / Hạng thành viên và ghi vào Lịch sử cấu hình.
+          </p>
+          <PolicyEditor key={`${d.share_bps}-${d.ranks.map((r) => r.rate_bps).join("-")}-${d.thresholds.map((t) => t.value).join("-")}`} d={d} />
           <div className="grid gap-4 lg:grid-cols-2">
             <Panel>
               <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Lịch sử tỉ lệ chia</h3>

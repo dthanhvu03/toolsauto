@@ -141,7 +141,8 @@ def build_router(panel: AdminPanel) -> AdminRouter:
     router.register(DomainRoute(
         "validation", lambda u, d, n: ValidationAdmin(repo(), audit=audit).route(u, d, n), prefixes=("c:cv:",)))
     router.register(DomainRoute(
-        "web_batch", lambda u, d, n: WebBatchAdmin(repo(), audit=audit).route(u, d, n), prefixes=("c:wr:",)))
+        "web_batch", lambda u, d, n: WebBatchAdmin(repo(), audit=audit, panel=panel).route(u, d, n),
+        prefixes=("c:wr:",)))
     router.register(DomainRoute(
         "settlement", lambda u, d, n: SettlementAdmin(repo()).route(u, d, n), prefixes=("c:sm:",)))
     router.register(DomainRoute(
