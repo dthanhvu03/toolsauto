@@ -1,3 +1,12 @@
+## Session 2026-12-10 (33) — Dashboard đợt 2 nhóm 1: duyệt hoa hồng theo lô (PLAN-211, 9d6098e1)
+
+- Chủ bot đã restart Web_Dashboard: bản giao diện mới đã lên. 6 API đọc đúng trên DB thật (chạy hàm trực tiếp, chỉ đọc). Tạo phiên đăng nhập để mở trang thật bị chặn, nên chủ bot cần tự mở xem.
+- Chủ bot: bấm Telegram từng cái mất thời gian, muốn mọi thao tác Telegram lên web. Đã chốt cách xác nhận theo lô (PLAN-211 §2, §5).
+- Xong nhóm 1: tab «Duyệt hoa hồng», tick nhiều đơn → «Đã kiểm tra» (`mark_conversion_reviewed`, nhật ký `admin_change_audit` có `via: web`). API: `GET /bots/api/commissions`, `GET /bots/api/commissions/{id}`, `POST /bots/api/commissions/review`.
+- Quét deal 11:00: kho có tet 1, tetnu 1, tetnam 0. Dải «Đang đội giá» có 30 món (tet 2, tetnu 3, tetnam 2). Site đang hiện chip Sắm Tết và Đồ Tết nữ.
+- **Chờ chủ bot**: `pm2 restart Web_Dashboard` để nạp API duyệt hoa hồng.
+- Next: nhóm 2, rút tiền theo lô (VietQR, mã giao dịch) với một tin xác nhận Telegram cho cả lô. Phần bot nhận và xử lý tin xác nhận nằm ở `cashback_bot`; phải hỏi trước khi chạm `service.py` (đang có bản sửa dở của phiên khác).
+
 ## Session 2026-12-10 (32) — Dashboard «Tiền hai bot» đợt 1 (PLAN-211, commit 8a00b1b3)
 
 - Chủ bot muốn quản lý tiền hai bot trên web toolsauto: chỉnh hoa hồng, ví khách, báo cáo tiền, AI Store, giao dịch ra vào, duyệt hàng loạt, xem và chuyển khoản trên web. Chốt: đợt 1 chỉ xem; thao tác tiền (đợt 2) phải xác nhận qua Telegram.

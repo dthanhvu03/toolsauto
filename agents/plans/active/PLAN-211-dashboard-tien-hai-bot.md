@@ -76,3 +76,19 @@ Nhóm menu mới **«Hai bot»** trên SPA (`/app/go/bots/...`). Các trang:
 - `cashback_bot/admin/panel.py`: tách `stored_rates(conn)` ra thành hàm cấp module để web đọc cùng hàm với bot. Hành vi giữ nguyên.
 - Chụp 6 tab và bản điện thoại trên server tạm cổng 8019 (chỉ router mới và SPA). Số khớp nhau: «Trong ví» ở tab Ví khách = «Trong ví, rút được» ở tab Tổng quan = 63.813đ.
 - Build SPA vào `app/static/admin` nhưng không commit bản build, vì thư mục này đang có bản build dở của phiên khác. Trang chỉ hiện sau khi chủ bot `pm2 restart Web_Dashboard`.
+
+## 5. Đợt 2: tiến độ (chủ bot 10/12: «mọi thao tác hiện tại ở tele đưa lên web»)
+
+Thứ tự làm (mỗi nhóm dùng lại hàm admin Telegram, ghi cùng `admin_change_audit`):
+
+| # | Nhóm (menu Telegram) | Đụng tiền? | Xác nhận | Trạng thái |
+|---|---|---|---|---|
+| 1 | 🧾 Duyệt hoa hồng: đánh dấu đã kiểm tra | Không | Làm thẳng trên web | **Xong** 9d6098e1 |
+| 2 | 👛 Ví khách → yêu cầu rút: duyệt, VietQR, nhập mã giao dịch, đã nhận | Có | Một tin Telegram cho cả lô | Chưa |
+| 3 | 💰 % hoàn, 🎖️ Hạng, 🧾 Dự phòng thuế & phí (bản nháp → áp dụng) | Có | Một tin Telegram | Chưa |
+| 4 | 💳 Kỳ thanh toán Shopee (đối soát, quyết toán) | Có | Một tin Telegram | Chưa |
+| 5 | AI Store: giá bán, bật / tắt món, nạp tay, hoàn tiền | Có (nạp, hoàn) | Giá, bật/tắt làm thẳng; nạp, hoàn qua Telegram | Chưa |
+| 6 | Hỗ trợ (ticket), thông báo, deal, nhắc sale | Không | Làm thẳng trên web | Chưa |
+
+Proof nhóm 1: `tests/test_bots_finance_api.py` 4 pass (lô 4 id → ghi 2, bỏ qua đơn gian lận, không đổi hoa hồng, 2 dòng nhật ký `via: web`).
+Bấm thử trên bản sao DB thật (server tạm cổng 8019, đã xoá bản sao): ghi 1 đơn, nhật ký đúng. Ảnh máy tính, điện thoại, ngăn chi tiết.
