@@ -539,17 +539,22 @@ def _sale_banner(now: datetime) -> str:
         return ""
     name = f"{target.day}.{target.month}"
     start = int(datetime(target.year, target.month, target.day, tzinfo=ICT).timestamp())
-    left = start - int(now.timestamp())  # «còn hơn N ngày» khớp đồng hồ (61 giờ = hơn 2 ngày, không phải 3)
     if days == 0:
         head, body = f"Sale {name} đang diễn ra", "Dán link món vào bot trước khi đặt để đơn có hoàn tiền, kể cả khi dùng mã giảm giá."
         clock = ""
     else:
-        head = f"Sale {name} còn hơn {left // 86400} ngày" if left >= 86400 else f"Sale {name} mở lúc 0:00 đêm nay"
-        body = (f"Sale {name} của Shopee mở lúc 0:00 ngày {target:%d/%m}. Thêm món muốn mua vào giỏ từ giờ; đến lúc mua, "
-                "dán link vào bot rồi mua bằng link bot gửi để đơn có hoàn tiền.")
+        # Ghi thứ mở sale, không ghi «còn N ngày»: đồng hồ bên cạnh đếm giờ, lịch bên dưới đếm ngày lịch («Còn 2 ngày»);
+        # hai cách đếm đặt cạnh nhau từng ra «còn hơn 1 ngày» trên «Còn 2 ngày» (chủ bot 10/12/2026: sửa cho thống nhất).
+        head = (f"Sale {name} mở lúc 0:00 đêm nay" if days == 1 else
+                f"Sale {name} mở lúc 0:00 {WEEKDAYS[target.weekday()]} ({target.day}/{target.month})")
+        body = ("Thêm món muốn mua vào giỏ từ giờ; đến lúc mua, dán link vào bot rồi mua bằng link bot gửi để đơn có "
+                "hoàn tiền.")
         clock = f'<span class="when">{_icon("timer")}{_countdown(start)}</span>'
     return (f'<section class="sale" aria-label="{escape(head)}"><div><h2>{_icon("flame")}{escape(head)}</h2>'
             f'<p>{escape(body)}</p></div>{clock}</section>')
+
+
+WEEKDAYS = ("thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy", "Chủ nhật")
 
 
 def _dm(day: date) -> str:

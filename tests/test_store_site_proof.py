@@ -85,11 +85,12 @@ def test_double_day_sale_banner():
         return _sale_banner(datetime(2026, month, day, 3, 0, tzinfo=timezone.utc))
     assert at(8) == ""  # 4 ngày trước: chưa báo
     nine = at(9)
-    assert "Sale 12.12 còn hơn 2 ngày" in nine and 'data-until="' in nine  # 62 giờ, khớp đồng hồ
+    # Ghi thứ mở sale, đồng hồ đếm giờ: không còn số ngày đặt cạnh lịch «Còn 3 ngày» (chủ bot 10/12/2026)
+    assert "Sale 12.12 mở lúc 0:00 thứ Bảy (12/12)" in nine and 'data-until="' in nine and "còn hơn" not in nine
     assert "Sale 12.12 mở lúc 0:00 đêm nay" in at(11)
     assert str(int(datetime(2026, 12, 11, 17, 0, tzinfo=timezone.utc).timestamp())) in nine  # 0:00 12/12 giờ VN
     assert "Sale 12.12 đang diễn ra" in at(12) and "data-until" not in at(12)
-    assert at(13) == "" and "Sale 11.11 mở lúc 0:00 đêm nay" in at(10, 11) and "còn hơn 1 ngày" in at(9, 11)
+    assert at(13) == "" and "Sale 11.11 mở lúc 0:00 đêm nay" in at(10, 11) and "Sale 11.11 mở lúc 0:00 thứ Tư (11/11)" in at(9, 11)
 
 
 def test_deals_default_to_most_cashback_and_voucher_section():
