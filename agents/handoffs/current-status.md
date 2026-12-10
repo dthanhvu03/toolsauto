@@ -1,3 +1,11 @@
+## Session 2026-12-10 (31) — Mùa Tết trên web deal (commit bdf796fe)
+
+- Chủ bot duyệt ý 1 và 2: trang chủ chondogiadung.id.vn có dải «Còn N ngày tới Tết Đinh Mùi · Đặt trước 25/1 để kịp nhận hàng» và mục «Lịch săn sale tới Tết» (12.12, 25/12, 1.1, 15/1, 25/1, 2.2 ghi «có thể về sau Tết», mùng 1 = 6/2), kèm nút «Nhận nhắc qua Cashbot» (`?start=web`).
+- Code: `store_bot/site/tet.py` (bảng ngày Tết 2027–2029, hiện từ 75 ngày trước tới hết 30 Tết, hạn đặt = Tết − 12 ngày), lịch đọc từ `cashback_bot.sale_calendar`. Không gọi mạng, không ghi DB.
+- Proof: `tests/test_store_site_tet.py` 6 pass; `test_store_site_deals` pass. 3 test `test_store_bot.py` (ai-store, hướng dẫn, ví FatCat) hỏng sẵn ở HEAD, đã chạy lại trên worktree sạch. Ảnh chụp: điện thoại, máy tính, giao diện tối.
+- **Chờ chủ bot**: `systemctl restart store-api`. Lượt nhắc sale 25/12, 1.1, 15/1, 25/1 chưa duyệt: bot báo admin trước 48 giờ, admin bấm ✅ Duyệt gửi thì khách mới được nhắn.
+- Next: ý 3 (quà theo ngân sách), ý 4 (giao diện Tết); ý 5–6 cần chủ bot duyệt vì đổi lượt quét Cashbot.
+
 ## Session 2026-12-10 (30) — Sắp lại repo theo dự án (PLAN-210, commit f7d95741)
 
 - reports/ tách 4 loại: tài liệu Cashbot → docs/cashback/; nghiên cứu Threads → docs/research/; code thử nghiệm đã dừng (có test) → experiments/ (dời nguyên thư mục); bằng chứng cũ không ai dùng → gỡ khỏi git. reports/customer-agents GIỮ (Threads Growth ghi vào).
