@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Trạng thái | **DONE, ĐÃ TRIỂN KHAI 2026-10-24 (`cef3467`, PID 601747). Báo cáo: `reports/CASHBACK_DEPLOY_2026-10-24_PLAN074.md`** |
+| Trạng thái | **DONE, ĐÃ TRIỂN KHAI 2026-10-24 (`cef3467`, PID 601747). Báo cáo: `docs/cashback/CASHBACK_DEPLOY_2026-10-24_PLAN074.md`** |
 | Executor | Claude Code (chủ bot giao trực tiếp, 2026-10-24; ngoại lệ backend như ADR-010) |
-| Đầu vào | PLAN-073 đã triển khai (`a9bb42a`), `reports/CASHBACK_FULL_AUDIT.md` |
+| Đầu vào | PLAN-073 đã triển khai (`a9bb42a`), `docs/cashback/CASHBACK_FULL_AUDIT.md` |
 | Phạm vi | `commission_validation.py` (mới), `admin_validation.py` (mới), `db.py`, `shopee_sync.py`, `admin_notify.py`, `wallet.py`, `payout_gate.py`, `admin_policy.py`, `admin_ui.py`, tests, ADR-051 |
 
 ## Scope
@@ -22,4 +22,4 @@ Settlement, mở ví, payout, đổi công thức báo giá, Membership, gọi S
 - `tests/test_cashback_*.py`: **368 passed** (334 cũ + 34 trong `tests/test_cashback_validation.py`), ruff sạch.
 - Diễn tập `migrate()` trên bản sao DB production (0600, đã xoá): chỉ thêm `shopee_conversion_changes`, 4 trigger còn nguyên, sổ ví không đổi. 2 đơn bot = PENDING, đơn 23/09 = FRAUD, không đơn nào APPROVED.
 - Production không đổi: `main@539e3d9`, PID 597550 không restart, DB chỉ mở `mode=ro`, không gọi Shopee.
-- Báo cáo: `reports/CASHBACK_PLAN074_VALIDATION.md`.
+- Báo cáo: `docs/cashback/CASHBACK_PLAN074_VALIDATION.md`.

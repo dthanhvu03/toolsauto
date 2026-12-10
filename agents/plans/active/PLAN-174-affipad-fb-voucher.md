@@ -38,7 +38,7 @@ Khi khách tạo link Cashbot:
 
 ## Proof
 
-- POC like-competitor: `reports/AFFIPAD_LIKE_COMPETITOR_POC_20261117T063605Z.json` — `trackingOnly_on_bridge_short` + utm `an_17315920094`
+- POC like-competitor: `docs/cashback/AFFIPAD_LIKE_COMPETITOR_POC_20261117T063605Z.json` — `trackingOnly_on_bridge_short` + utm `an_17315920094`
 - Owner confirm: mở app hiện voucher
 - Wire: service dùng `shorten_shopee_url` rồi `sign_tracking_only`
 - Flag: `AFFIPAD_FB_VOUCHER_ENABLED=1` — tắt nhanh `=0` nếu cần

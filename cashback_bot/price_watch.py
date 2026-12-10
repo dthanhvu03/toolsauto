@@ -1,4 +1,4 @@
-"""Báo giảm giá món khách từng xem (reports/CASHBACK_ADDLIVETAG_EXTRA_INCOME.md, mục 2A; chủ bot duyệt 2026-10-27).
+"""Báo giảm giá món khách từng xem (docs/cashback/CASHBACK_ADDLIVETAG_EXTRA_INCOME.md, mục 2A; chủ bot duyệt 2026-10-27).
 
 - Tắt mặc định: admin bật ở ⚙️ Cài đặt → 📣 Nhắc mùa sale (`bot_state.price_drop_enabled`).
 - Mỗi tối một lượt, trong khung 19:00–21:30 giờ VN, chạy ở luồng nền như đồng bộ TikTok.

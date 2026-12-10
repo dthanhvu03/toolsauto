@@ -2,7 +2,7 @@
 
 V1 công bố 2026-10-24. V2 (PLAN-083): bot có thêm kênh Zalo; chỉ đổi hai câu nói «tài khoản Telegram» thành
 «tài khoản Telegram hoặc Zalo». Không đổi quyền lợi, cách tính hay trạng thái chi trả. Nội dung V1, V2 nằm trong DB.
-V3 (reports/CASHBACK_TERMS_V3_DRAFT.md, chủ bot duyệt 2026-10-26): mở ví và rút tiền, thu hồi, thời hạn lưu dữ liệu
+V3 (docs/cashback/CASHBACK_TERMS_V3_DRAFT.md, chủ bot duyệt 2026-10-26): mở ví và rút tiền, thu hồi, thời hạn lưu dữ liệu
 lấy từ retention.py lúc tạo bản nháp. CHỈ công bố cùng lúc bật ví, sau khi bot đọc được báo cáo thanh toán Shopee
 và đã có việc tự xoá dữ liệu hết hạn (điều khoản hứa cả hai).
 V4 (PLAN-154, chủ bot chốt 2026-11-05): thêm mục 🏅 Hạng thành viên. Các mục khác giữ nguyên V3. Công bố trước

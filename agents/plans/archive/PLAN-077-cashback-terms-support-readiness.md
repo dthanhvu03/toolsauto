@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Trạng thái | **DONE, ĐÃ TRIỂN KHAI 2026-10-24 (`5a14fc1`, PID 620902). Điều khoản V1 vẫn DRAFT. Báo cáo: `reports/CASHBACK_DEPLOY_2026-10-24_PLAN077.md`** |
+| Trạng thái | **DONE, ĐÃ TRIỂN KHAI 2026-10-24 (`5a14fc1`, PID 620902). Điều khoản V1 vẫn DRAFT. Báo cáo: `docs/cashback/CASHBACK_DEPLOY_2026-10-24_PLAN077.md`** |
 | Executor | Claude Code (chủ bot giao trực tiếp ngày 2026-10-24) |
 | Đầu vào | `main@cca8f8c` (code production `13eb3f5`), ADR-050, ADR-053 |
 | Nhánh | `cursor/cashback-plan077-terms`, worktree `/home/vu/toolsauto-cashback-terms` |
@@ -20,4 +20,4 @@
 ## Proof — Claude Code, 2026-10-24
 - Baseline 493 passed. Sau PLAN-077: **521 passed** (+28 `tests/test_cashback_terms_support.py`), ruff sạch.
 - Diễn tập trên bản sao DB production (0600, đã xoá): thêm 5 bảng trống; bảng cũ không đổi (hash, trừ `updated_at` sổ ví); 2 khoản pending giữ số; 0 link chưa chứng minh chính sách; khoá còn; integrity ok.
-- Báo cáo: `reports/CASHBACK_PLAN077_TERMS_POLICY.md`.
+- Báo cáo: `docs/cashback/CASHBACK_PLAN077_TERMS_POLICY.md`.

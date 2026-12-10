@@ -10,7 +10,7 @@ Chủ bot chỉ đạo “cho agent theo dõi 2 bài này”. Đã đọc curren
 ## Phạm vi
 1. Theo dõi riêng https://www.threads.com/@us28qt/post/Df9HXiUCWG1 và https://www.threads.com/@us28qt/post/Df9ILO9ieoK, từ baseline đã lưu đến 27/11/2026 14:33 VN (7 ngày sau khi đăng bài B).
 2. Dùng Chromium public, không đăng nhập/shared profile/PM2/Threads_Growth. Đọc lượt xem/like/reply/repost nếu công khai và exact caption/author; raw user IDs, usernames và private inbox không thu thập. Public views labels có thể làm tròn; null khác zero.
-3. Lưu snapshot baseline/delta trong reports/threads-content-research-20261120/monitor-state.json. Chỉ alert thay đổi có ích: reply count tăng, likes tăng ít nhất5 hoặc public-view label thay đổi; nếu fetch lỗi/stale qua ít nhất hai vòng báo một lần. Bình thường im lặng.
+3. Lưu snapshot baseline/delta trong docs/research/threads-content-research-20261120/monitor-state.json. Chỉ alert thay đổi có ích: reply count tăng, likes tăng ít nhất5 hoặc public-view label thay đổi; nếu fetch lỗi/stale qua ít nhất hai vòng báo một lần. Bình thường im lặng.
 4. Heartbeat15phút trong đúng chat hiện tại; không restart/start agent, không content generation, AI/generator, post/reply/like/follow/DM/broadcast, không thay growth.enabled=false, quota, roles, queue, code runtime hay bots.
 5. Kết thúc tự xóa automation sau deadline; giữ report snapshot làm evidence, sau 7 ngày không gia hạn tự động.
 

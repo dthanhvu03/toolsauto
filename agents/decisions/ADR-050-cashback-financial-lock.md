@@ -4,7 +4,7 @@
 |---|---|
 | Trạng thái | Accepted (PLAN-073), chưa triển khai |
 | Ngày | 2026-10-24 |
-| Liên quan | ADR-049 (sổ cái ví), `reports/CASHBACK_FULL_AUDIT.md` P0-1, P0-2, P0-3 |
+| Liên quan | ADR-049 (sổ cái ví), `docs/cashback/CASHBACK_FULL_AUDIT.md` P0-1, P0-2, P0-3 |
 
 ## Bối cảnh
 ADR-049 cho khoản vào ví theo `COMPLETED + N ngày`. Audit cho thấy mốc này không chứng minh Shopee đã duyệt hay đã trả. Đơn 23/09 trong DB: `COMPLETED` nhưng `is_fraud=1`, hoa hồng 0. Bật ví khi đó có thể chi tiền Shopee không bao giờ trả.

@@ -1,4 +1,4 @@
-"""Giữ chân đợt 1 (reports/CASHBACK_RETENTION_DESIGN_2026-10-27.md): chỉ sửa câu chữ trong tin đã có, đo giữ chân đúng."""
+"""Giữ chân đợt 1 (docs/cashback/CASHBACK_RETENTION_DESIGN_2026-10-27.md): chỉ sửa câu chữ trong tin đã có, đo giữ chân đúng."""
 
 from __future__ import annotations
 

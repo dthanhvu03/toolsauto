@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Trạng thái | **DONE, ĐÃ TRIỂN KHAI 2026-10-24 (`810acc5`, PID 612405). Báo cáo: `reports/CASHBACK_DEPLOY_2026-10-24_PLAN076.md`** |
+| Trạng thái | **DONE, ĐÃ TRIỂN KHAI 2026-10-24 (`810acc5`, PID 612405). Báo cáo: `docs/cashback/CASHBACK_DEPLOY_2026-10-24_PLAN076.md`** |
 | Executor | Claude Code (chủ bot giao trực tiếp ngày 2026-10-24) |
 | Đầu vào | PLAN-073/074/075, `main@a9ff267` (code production `6dc2dd1`), ADR-045/047/048 |
 | Nhánh | `cursor/cashback-plan076-pricing`, worktree `/home/vu/toolsauto-cashback-pricing` |
@@ -28,7 +28,7 @@ Không sửa production, không restart, không đổi `.env`, không gọi Shop
   - 2 khoản pending giữ nguyên số (12.157đ và 960đ);
   - chỉ thêm bảng `link_policy_snapshots`;
   - khoá tài chính còn nguyên; `integrity_check` = ok.
-- Báo cáo: `reports/CASHBACK_PLAN076_PRICING.md`.
+- Báo cáo: `docs/cashback/CASHBACK_PLAN076_PRICING.md`.
 
 ## Bổ sung sau khi duyệt — 2026-10-24
 - «Admin còn» một định nghĩa trên mọi màn; nhập hoa hồng tự do ở Mô phỏng (RAM, 10 phút, không ghi DB); huỷ chính sách đã hẹn giờ chỉ trước mốc (`policy_cancellations` chỉ thêm, CHECK chặn hồi tố).

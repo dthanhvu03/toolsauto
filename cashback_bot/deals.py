@@ -1,6 +1,6 @@
 """Deal hời tự động (PLAN-100, chủ bot 2026-10-28: «tự update tự gửi, cứ có là gửi, 1 deal cũng gửi»).
 
-Thay hai lượt cố định 12:08 / 20:08 (chủ bot duyệt 2026-10-27; reports/CASHBACK_ADDLIVETAG_EXTRA_INCOME.md mục 2B, 7).
+Thay hai lượt cố định 12:08 / 20:08 (chủ bot duyệt 2026-10-27; docs/cashback/CASHBACK_ADDLIVETAG_EXTRA_INCOME.md mục 2B, 7).
 
 - Khách tự chọn tối đa 3 danh mục ở /thongbao → 🛍️ Deal hời. Chọn danh mục là đồng ý nhận.
 - Tắt mặc định: admin bật ở ⚙️ Cài đặt → 📣 Nhắc mùa sale → 🔥 Deal hời (`bot_state.deals_enabled`).

@@ -3,11 +3,11 @@
 Executor: Cursor. Không restart ca đang chạy, không gọi Xingchi/vendor, không đổi lịch Codex, giá, ví hay dữ liệu khách. Không commit.
 
 ## Phạm vi đã sửa
-- `reports/first-30k-20261125/morning_shift.py`
+- `experiments/first-30k-20261125/morning_shift.py`
 - `app/features/threads/growth/browser.py` — kiểm tra đúng bài trước khi gõ, kể cả khi ô soạn còn hiện; callback ngay trước cú bấm; `live_handle()` đọc DOM, không dùng cache.
 - `tests/test_morning_shift.py`
 - `tests/test_threads_growth.py`
-- `reports/first-30k-20261125/MORNING-SHIFT-SPEC.md`
+- `experiments/first-30k-20261125/MORNING-SHIFT-SPEC.md`
 
 `floor_agent.match_offer` không đổi. Ca sáng dùng `fit_deal` / `fit_offer` riêng.
 

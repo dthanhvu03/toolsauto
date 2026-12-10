@@ -19,7 +19,7 @@ Không nhảy cóc P1. Không tự bật khi chưa có lệnh anh.
 
 ## Acceptance
 
-- [ ] Runbook `reports/plan177/PILOT-P0-P1-RUNBOOK.md` có lệnh bật/đo/rollback
+- [ ] Runbook `experiments/plan177-shopee-native-quote/PILOT-P0-P1-RUNBOOK.md` có lệnh bật/đo/rollback
 - [ ] P0: health `toolsauto` + shortlink OK + PRIMARY vẫn `product_data`
 - [ ] P1: có native thật + fallback PD/+ báo cáo 24–48h
 - [ ] Mọi lúc rollback được &lt; 2 phút theo runbook

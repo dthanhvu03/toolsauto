@@ -48,7 +48,7 @@
 
 ## Sửa đổi 2026-10-24 — Gate B pre-activation review
 
-Chi tiết: `reports/CASHBACK_PLAN079_GATE_B_REVIEW.md`.
+Chi tiết: `docs/cashback/CASHBACK_PLAN079_GATE_B_REVIEW.md`.
 
 1. **Mốc kích hoạt là lúc bắt đầu chế độ đang chạy**, thay cho mục 6 ở trên ("lần đầu bật cờ"):
    - ba chế độ `off` / `test` / `on`, lưu ở `bot_state.customer_notify_state`;

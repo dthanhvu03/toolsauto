@@ -1,70 +1,62 @@
 # ToolsAuto
 
-Hệ thống tự động hóa nội dung đa kênh & dịch vụ trực tuyến:
-- **Cashback Bot**: Bot Telegram & Zalo tự động tạo link hoàn tiền Shopee/TikTok (`cashback_bot/`).
-- **Shopee MCP Bridge**: Cầu nối rút gọn shortlink Shopee Affiliate `s.shopee.vn` qua CloakBrowser.
-- **Xe Tết Live Stream**: Game tương tác livestream 3D WebGL trên TikTok LIVE (`xe_tet/`).
-- **Buffer & Media Workers**: Dashboard FastAPI + HTMX, worker Playwright tự động đăng bài đa nền tảng.
+Một repo, năm dự án đang chạy. Bảng dưới là bản đồ: dự án nào nằm ở đâu, chạy bằng gì, khởi động lại thế nào.
 
-👉 **Xem hướng dẫn lệnh chi tiết tại: [docs/COMMANDS.md](docs/COMMANDS.md)**
+Lệnh quản lý chung: **`ta`** (`scripts/ta.sh`). Gõ `ta` để xem trạng thái mọi thứ, `ta restart <nhóm>` để khởi động lại, `ta help` để xem đủ.
 
----
+## Các dự án đang chạy
 
-## ⚡ Các Lệnh Vận Hành Nhanh
+| Dự án | Code | Chạy bằng | Cổng / địa chỉ | Khởi động lại |
+|---|---|---|---|---|
+| **Cashbot**: bot hoàn tiền Shopee/TikTok trên Telegram và Zalo | `cashback_bot/` | systemd `cashback-bot`, `cashback-zalo` (`.venv`) | — | `ta restart cashback` |
+| **AI Store**: bot bán tài khoản AI và web deal chondogiadung.id.vn | `store_bot/` (web: `store_bot/site/`) | systemd `store-bot`, `store-api` (`.venv`) | 8091, ra ngoài qua Cloudflare tunnel | `ta restart store` |
+| **ToolsAuto**: đăng Buffer, quét video viral, Threads Growth, Studio, trang quản trị | `app/` + `frontend/` (React admin) | pm2 `Web_Dashboard`, `Maintenance`, `Threads_Growth`, `Studio_*`, `VieNeu_TTS` (`venv`) | 8000 (web), 8790 (giọng đọc) | `ta restart web` · `maint` · `threads` · `studio` |
+| **Xe Tết**: game livestream TikTok | `xe_tet/` | chạy tay (`venv-xetet`) | 8810 (thật), 8811 (thử) | xem `xe_tet/README.md` |
+| **Cầu nối Shopee**: rút link `s.shopee.vn`, mã shop, giá Flash | `scripts/shopee_bridge/` + `run_shopee_mcp.sh` | pm2 `shopee-mcp` (Chrome trên Windows) | 9224 | `ta restart shopee` |
 
-### 1. Cashback Bot (Telegram & Zalo - Systemd)
+Dịch vụ dùng chung:
+
+| Dịch vụ | Ở đâu | Ghi chú |
+|---|---|---|
+| 9Router (cổng AI) | `/opt/9router`, pm2 `9Router_Gateway` | 20128; cấu hình chuỗi AI: `storage/db/config/9router_config.json` |
+| Postgres | systemd `postgresql@16-main` | DB của ToolsAuto (`DATABASE_URL`); Cashbot/Store dùng SQLite trong `data/` |
+| Sao lưu | pm2 `DB_Backup` (03:00), `Bot_DB_Backup` (03:15) | Postgres và SQLite của bot → `data/backups/` |
+| Cloudflare tunnel, Tailscale | systemd `cloudflared`, `tailscaled` | tunnel đưa web deal ra internet |
+
+Hai môi trường Python: `venv/` cho ToolsAuto (pm2), `.venv/` cho Cashbot và AI Store (systemd). Đừng cài nhầm.
+
+## Thư mục
+
+| Thư mục | Chứa gì |
+|---|---|
+| `cashback_bot/` · `store_bot/` · `app/` · `frontend/` · `xe_tet/` | code các dự án (bảng trên) |
+| `scripts/` | công cụ vận hành (`ta.sh`, sao lưu, cầu nối Shopee); `scripts/archive/` là script cũ còn được gọi; `scripts/legacy/` là script khởi động kiểu cũ (tmux, setup pm2) giữ để tham khảo |
+| `tests/` | pytest cho mọi dự án (`pytest tests/test_cashback_*.py`, `tests/test_store_*.py`…) |
+| `deploy/` | file systemd của Cashbot và AI Store, `docker-compose.yml` cũ cho Postgres |
+| `alembic/` | migration Postgres của ToolsAuto |
+| `agents/` | quy trình làm việc: PLAN, TASK, ADR, handoff (`agents/handoffs/current-status.md`) |
+| `docs/` | tài liệu. `docs/cashback/`: thiết kế, điều khoản, nghiên cứu của Cashbot. `docs/research/`: nghiên cứu nội dung Threads. `docs/COMMANDS.md`: sổ tay lệnh |
+| `experiments/` | code các đợt thử nghiệm đã dừng (agent kéo khách, thử kênh), còn test chạy kèm. Xem `experiments/README.md` |
+| `reports/` | báo cáo và bằng chứng gần đây; `reports/customer-agents/` là trạng thái Threads Growth đang ghi, không dời |
+| `storage/` (ngoài git) | media, hồ sơ trình duyệt, cấu hình chạy (`storage/db/config/`) |
+| `data/` (ngoài git) | SQLite của Cashbot, AI Store, Threads Growth và các bản sao lưu |
+
+Cấu hình chạy (JSON, state) luôn để trong `storage/db/config/`, không để ở gốc repo: deploy `git reset --hard` sẽ xoá file lạ ở gốc.
+
+## Đọc tiếp
+
+1. Sổ tay lệnh: [docs/COMMANDS.md](docs/COMMANDS.md)
+2. Cấu trúc bên trong `app/`: [docs/TREE.md](docs/TREE.md)
+3. Ranh giới module: [agents/decisions/ADR-007-module-boundary.md](agents/decisions/ADR-007-module-boundary.md)
+4. Từng dự án: `cashback_bot/README.md`, `store_bot/README.md`, `xe_tet/README.md`, `app/features/<tên>/README.md`
+5. Cấu hình: [docs/CONFIG.md](docs/CONFIG.md)
+
+## Chạy test
+
 ```bash
-sudo systemctl restart cashback-bot cashback-zalo   # Khởi động lại 2 bot
-journalctl -u cashback-bot -u cashback-zalo -f       # Xem log trực tiếp
-.venv/bin/pytest tests/test_cashback_*.py -q        # Chạy kiểm thử cashback
+.venv/bin/python -m pytest tests/test_cashback_*.py -q    # Cashbot
+.venv/bin/python -m pytest tests/test_store_*.py -q       # AI Store + web deal
+venv/bin/python -m pytest tests/test_threads_*.py -q      # Threads Growth
 ```
 
-### 2. Shopee MCP Bridge & Buffer Workers (PM2)
-```bash
-pm2 list                                             # Xem tất cả tiến trình PM2
-pm2 logs shopee-mcp --lines 30                      # Xem log rút gọn link Shopee
-pm2 restart all                                      # Khởi động lại tất cả worker
-pm2 save                                             # Lưu danh sách tiến trình
-```
-
-### 3. Xe Tết Game Server (Cổng 8810)
-```bash
-/home/vu/venv-xetet/bin/python -m xe_tet.server     # Chạy server game
-cd xe_tet/overlay && npm run build                   # Build lại overlay Three.js
-# Màn hình live: http://127.0.0.1:8810/ | Điều khiển: http://127.0.0.1:8810/control
-```
-
----
-
-## Bắt đầu đọc code
-
-1. **Sổ tay câu lệnh vận hành**: [docs/COMMANDS.md](docs/COMMANDS.md)
-2. Map thư mục: [docs/TREE.md](docs/TREE.md)
-3. Kiến trúc module: [agents/decisions/ADR-007-module-boundary.md](agents/decisions/ADR-007-module-boundary.md)
-4. Feature cụ thể: `app/features/<name>/README.md`
-
-## Chạy nhanh (local)
-
-### Windows
-```powershell
-# một lần: venv + deps (đã có thì bỏ qua)
-py -3 -m venv venv
-.\venv\Scripts\pip install -r requirements.txt
-
-# Postgres Docker (port 5434 tránh conflict PostgreSQL local :5432)
-docker start toolsauto_postgres
-# hoặc tạo mới:
-# docker run -d --name toolsauto_postgres -e POSTGRES_USER=admin -e POSTGRES_PASSWORD=admin -e POSTGRES_DB=toolsauto_db -p 5434:5432 postgres:16-alpine
-
-# .env: ADMIN_*, SECRET_KEY, DATABASE_URL=postgresql+psycopg2://admin:admin@127.0.0.1:5434/toolsauto_db
-.\start.ps1          # mặc định http://127.0.0.1:8002 — login admin / admin (xem .env)
-# Lưu ý Windows + Python 3.14: `pip install -r requirements.txt` có thể fail (uvloop/gRPC).
-# Web tối thiểu đã cài vào venv; worker/AI full stack nên dùng Python 3.12 trên VPS.
-```
-
-### Linux / VPS
-- Web: `uvicorn app.main:app` (cần `.env` với `ADMIN_*`, `SECRET_KEY`, `DATABASE_URL`)
-- Workers: `ecosystem.config.js` + PM2 / `./start.sh`
-- Tests: `pytest tests/ -q`
-
-Chi tiết cấu hình: [docs/CONFIG.md](docs/CONFIG.md). Map code: [docs/TREE.md](docs/TREE.md).
+Test Buffer (`tests/test_buffer_*.py`) gọi API Buffer thật: chỉ chạy khi có guard chặn mạng trong `tests/conftest.py`.

@@ -6,14 +6,14 @@ from pathlib import Path
 
 SPEC = importlib.util.spec_from_file_location(
     "acquisition_agent_tick",
-    Path(__file__).resolve().parents[1] / "reports/first-30k-20261125/agent_tick.py",
+    Path(__file__).resolve().parents[1] / "experiments/first-30k-20261125/agent_tick.py",
 )
 tick = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(tick)
 
 LEDGER = importlib.util.spec_from_file_location(
     "first30k_continuous_for_agent",
-    Path(__file__).resolve().parents[1] / "reports/first-30k-20261125/continuous.py",
+    Path(__file__).resolve().parents[1] / "experiments/first-30k-20261125/continuous.py",
 )
 ledger = importlib.util.module_from_spec(LEDGER)
 LEDGER.loader.exec_module(ledger)

@@ -3,7 +3,7 @@ import importlib.util
 import sqlite3
 from pathlib import Path
 
-SOURCE = Path(__file__).resolve().parents[1] / "reports/zt-blackfriday-20261120/measure_trial.py"
+SOURCE = Path(__file__).resolve().parents[1] / "experiments/zt-blackfriday-20261120/measure_trial.py"
 SPEC = importlib.util.spec_from_file_location("bf_measurement", SOURCE)
 trial = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(trial)

@@ -190,8 +190,8 @@ Không coldDM/like/follow, không tạo process/Redis/automation mới, không m
 ## 12. Planning evidence và nguồn đã đối chiếu
 
 - Foundation: docs/GENZ_VOICE_FOUNDATION_V1.json; threads_voice_guidelines, addressing_guidance, evaluation_trials và rubric. Mẫu giọng chưa có owner ratings toàn bộ.
-- Corpus: reports/threads-feed-20261125/REPORT.md (mẫu feed ngày25/11, không phải thống kê hiện tại); reports/threads-content-research-20261120/RESEARCH.md; revisedcontent.
-- Own history: reports/threads-genz-20261121/manifest.json và REPORT.md; bàn phím/hộp cơm verifiedpublish, outcomes chưa chứng minh.
+- Corpus: docs/research/threads-feed-20261125/REPORT.md (mẫu feed ngày25/11, không phải thống kê hiện tại); docs/research/threads-content-research-20261120/RESEARCH.md; revisedcontent.
+- Own history: experiments/threads-genz-20261121/manifest.json và REPORT.md; bàn phím/hộp cơm verifiedpublish, outcomes chưa chứng minh.
 - Governance: RULES/WORKFLOW, ADR007/066/067; PLAN188/189/190/200. PLAN189expired/disabled; PLAN190samplebatch từngREJECTED, không dùng như proof content đạt.
 - Source inventory: contextual230–343; browser93–124/349–382/513–601; scanner21–32; worker407–453/747–869; storage263–325/427–523; content124–135/253–305/332–367; config/role và effective settings SELECT-only14:02:32VN.
 - Planning artifacts/protectedhash: reports/threads-social-editorial-20261129/. Việc lập plan không gọi model, mở browser, post/reply hoặc thay runtime/config/source.

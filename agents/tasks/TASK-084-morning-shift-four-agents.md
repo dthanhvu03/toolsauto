@@ -10,7 +10,7 @@ Proof: actual socket-denied suites, lint/AST/diff, examples, source hashes, inde
 ## Current diagnostics follow-up — 2026-11-28
 
 - Continued the owner-authorized fix/application from the linked chat. Existing diagnostics patch retains only safe category/status/request-ID metadata; no pipeline retry or public permission change.
-- Fresh combined proof: **340 passed in11.16s; SOCKET_ATTEMPTS=0; AST_PARSE=PASS**. Ruff passed. Byte/readback backups and SQLite online backup passed (`quick_check=ok`,7tables). Proof/hashes/runners: `reports/first-30k-20261125/runtime-fix-20261128/request-diagnostics-20261128T0450Z/`.
+- Fresh combined proof: **340 passed in11.16s; SOCKET_ATTEMPTS=0; AST_PARSE=PASS**. Ruff passed. Byte/readback backups and SQLite online backup passed (`quick_check=ok`,7tables). Proof/hashes/runners: `experiments/first-30k-20261125/runtime-fix-20261128/request-diagnostics-20261128T0450Z/`.
 - Fresh exact public reply/parent/author/body readback accepted through existing `continuous.record()`: `posted_verified`, `submit_again=false`. Morning replied/shopee counter3→4, ready=null, all220closed entries and prior unknown history retained; DBunknown0; original window/policy unchanged.
 - Launch stopped at preflight `campaign_spacing`; foreground wait is bounded to12:44:55VN. Original shift ends13:13:17VN. Resume only after fresh ready/hash/window/state/seal/profile/unknown checks; no new shift. Runtime reload remains pending actual PID/progress proof.
 - Earlier346-test chat assertion was not adopted; current raw count is340. Provider/network cause of the03:02Z incident remains unrecoverable from its old generic record. Store hold remains; no new customer/order/revenue is verified. Not Done/archive; independent review is not Anti/Claude sign-off.
@@ -32,7 +32,7 @@ Proof: actual socket-denied suites, lint/AST/diff, examples, source hashes, inde
 - Applied the owner-approved three-part fix: explicit 400/1200/2400/1400 output caps; profile-owned claim propagation only after the verified Morning browser is open; stale-draft rollover limited to old `draft` items with linked safe agent-run receipt.
 - `intent`, `unknown`, missing-shift and unrecognized ready phases remain untouched. Ordinary profile checks, claim/quota/unknown gates, and Store hold remain.
 - Actual combined socket-denied suite: **334 passed in 8.31s; SOCKET_ATTEMPTS=0**. Ruff, AST, baseline hash, exact five-file diff and whitespace checks passed. Independent review finding was fixed and confirmed by readback.
-- Proof: `reports/first-30k-20261125/runtime-fix-20261128/REPORT.md` and verification artifacts.
+- Proof: `experiments/first-30k-20261125/runtime-fix-20261128/REPORT.md` and verification artifacts.
 - At software-verification time there was no runtime restart, live request, or public action. The owner later authorized the new shift; application and first-pass proof are recorded below.
 
 **Execution Done. Cần Claude Code verify + handoff.**
@@ -42,7 +42,7 @@ Proof: actual socket-denied suites, lint/AST/diff, examples, source hashes, inde
 - Started PID1589760 with the verified source hashes, using the existing main and standard four-hour window ending13:13VN.
 - Backups of state/ledger/policy and the growth SQLite database passed hash/quick-check readback before launch.
 - Stale old draft closed with a consumed receipt; prior three replies preserved. First pass filtered out all posts; Store remained held and no new public reply/customer/order/revenue is verified.
-- Process was alive at09:15VN. Details: `reports/first-30k-20261125/runtime-fix-20261128/apply-20261128T020749Z/APPLICATION.md`.
+- Process was alive at09:15VN. Details: `experiments/first-30k-20261125/runtime-fix-20261128/apply-20261128T020749Z/APPLICATION.md`.
 - Second pass reached Classifier, then failed `invalid_schema:duplicate_or_foreign_post_id`; Action did not run. No post or business result was verified. PID remained alive at09:19VN.
 - Third pass hit the same Classifier schema failure; Action did not run. PID remained alive at09:22VN. State still has3 replies/219 closed and no new reply.
 
@@ -55,15 +55,15 @@ Proof: actual socket-denied suites, lint/AST/diff, examples, source hashes, inde
 - Actual final combined suite: **328 passed in8.22s; SOCKET_ATTEMPTS=0**, exit0 (baseline301;27newparameterizedcases). Ruff, AST and scoped whitespace pass.74existing Morning functions unchanged; shared parser/browser/PLAN194/policy hashes unchanged. Incremental diff and hashes retained.
 - Before/after synthetic examples: exhausted seeds returned[] before; now Micro Boya BY-V/CapCut Pro receive catalog queries, three variants each without replay; invalid command-like name rejected. These are fixtures, not actual inventory research or buyer demand.
 - Independent review found one raw '&' rejection gap, repaired with regression; final read-back found no remaining actionable finding. This is not Anti/Claude sign-off.
-- Proof: reports/first-30k-20261125/catalog-acquisition-20261127/{verification.json,suite-output.txt,baseline.json,scoped-source.diff,examples.json,REVIEW.md,*-runner.txt}. Commands below reproduce verification; model/browser/public actions are fake or absent.
+- Proof: experiments/first-30k-20261125/catalog-acquisition-20261127/{verification.json,suite-output.txt,baseline.json,scoped-source.diff,examples.json,REVIEW.md,*-runner.txt}. Commands below reproduce verification; model/browser/public actions are fake or absent.
 - No live application, restart/new shift, real model/browser/vendor/public action, policy/account/provider/schedule/product/price/wallet/customer DB change, commit/push/archive. Existing guards and token WIP unchanged.
 - Next: Claude Code verify + handoff; owner-authorized runtime application remains separate, with existing ready/intent/unknown/deadline/profile/Store gates retained. Software is Verified, not task Done/archive or business-goal completion.
 
 Actual commands from /home/vu/toolsauto (WSL):
 
-    PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < reports/first-30k-20261125/catalog-acquisition-20261127/suite-runner.txt
-    PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < reports/first-30k-20261125/catalog-acquisition-20261127/lint-runner.txt
-    PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < reports/first-30k-20261125/catalog-acquisition-20261127/examples-runner.txt
+    PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < experiments/first-30k-20261125/catalog-acquisition-20261127/suite-runner.txt
+    PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < experiments/first-30k-20261125/catalog-acquisition-20261127/lint-runner.txt
+    PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < experiments/first-30k-20261125/catalog-acquisition-20261127/examples-runner.txt
 
 Actual suite output:
 
@@ -89,7 +89,7 @@ Owner explicitly requested loading the code into the running shift. The old shif
 - New shift **18:04:00–22:04:00 on27November2026 Asia/Saigon**.
 - Before launch: ready=null, no pending context or unsafe active/complete/bound/blocked/executing/unknown Morning jobs, no profile owner/lock, shared own_posts unknown count0.
 - Verified source hashes matched the328-test build before/after launch. All three old replied records and217closed records remained; counters3/0 unchanged at first-pass readback. Nothing was reset to force progress.
-- Byte backups of Morning state, PLAN194 continuous state and policy were read back; growth SQLite backup quick_check=ok. Backup/application artifacts in reports/first-30k-20261125/catalog-acquisition-20261127/apply-20261127T110359Z.
+- Byte backups of Morning state, PLAN194 continuous state and policy were read back; growth SQLite backup quick_check=ok. Backup/application artifacts in experiments/first-30k-20261125/catalog-acquisition-20261127/apply-20261127T110359Z.
 - Actual runtime log11:04:00Z: catalog query 'Tai nghe Bluetooth Lenovo LE302 với chất lượng âm thanh mua ở đâu'. Coordinator completed. Thus the new catalog-selection path and live model dispatch were exercised.
 - **First-pass limitation:** Filter request timed out at18:05:27VN with zero text; job terminal_error. Classifier/Action were not called, ready stayed null and log states 'lỗi khi đọc bài, chưa gửi'. Store logged 'đang giữ, không gọi model', then runtime rested two minutes. This is not a successful four-role pass or a new posting/customer/order.
 - Independent read-only verification confirmed PID/window/history/query/Coordinator completion/Filter timeout/no-send.

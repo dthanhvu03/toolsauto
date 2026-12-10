@@ -1136,7 +1136,7 @@ def lower_than_link(estimated_vnd: int, *, other_item: bool, paid_vnd: int | Non
             + "\n".join(f"• {reason}" for reason in reasons))
 
 
-# Giữ chân (reports/CASHBACK_RETENTION_DESIGN_2026-10-27.md, chủ bot duyệt): tin báo đơn kết thúc bằng một câu mời
+# Giữ chân (docs/cashback/CASHBACK_RETENTION_DESIGN_2026-10-27.md, chủ bot duyệt): tin báo đơn kết thúc bằng một câu mời
 # quay lại, đổi luân phiên theo mã đơn để khỏi nhàm. Không gửi thêm tin nào.
 COME_BACK = (
     "🛒 Lần sau mua gì, dán link vào đây để được hoàn tiếp nha.",

@@ -14,7 +14,7 @@ from app.features.threads.growth.content import Deal
 
 SPEC = importlib.util.spec_from_file_location(
     "morning_shift",
-    Path(__file__).resolve().parents[1] / "reports/first-30k-20261125/morning_shift.py",
+    Path(__file__).resolve().parents[1] / "experiments/first-30k-20261125/morning_shift.py",
 )
 shift = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(shift)

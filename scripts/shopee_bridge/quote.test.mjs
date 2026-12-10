@@ -67,7 +67,7 @@ test('only VND normal active products with bounded coherent prices', () => {
 });
 
 test('eight real POC rate/cap/price/identity fixtures survive the DTO boundary', async () => {
-  const text = await readFile(new URL('../../reports/plan177/portal-detail-matched-20261119.jsonl', import.meta.url), 'utf8');
+  const text = await readFile(new URL('../../experiments/plan177-shopee-native-quote/portal-detail-matched-20261119.jsonl', import.meta.url), 'utf8');
   const records = text.trim().split('\n').map(JSON.parse);
   assert.equal(records.length, 8);
   let nonXtra = 0;

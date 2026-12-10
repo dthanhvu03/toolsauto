@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-PATH = Path(__file__).resolve().parents[1] / "reports/threads-shopee-20261119/trial_runtime.py"
+PATH = Path(__file__).resolve().parents[1] / "experiments/threads-shopee-20261119/trial_runtime.py"
 SPEC = importlib.util.spec_from_file_location("shopee_trial_runtime", PATH)
 trial = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(trial)

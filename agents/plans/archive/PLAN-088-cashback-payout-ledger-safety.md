@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Executor | Claude Code (chủ bot giao trực tiếp 2026-10-25: "duyệt và vá tất cả") |
-| Nguồn | `reports/CASHBACK_REVIEW_2026-10-25.md` mục B1–B17, C1–C7; ADR-059 |
+| Nguồn | `docs/cashback/CASHBACK_REVIEW_2026-10-25.md` mục B1–B17, C1–C7; ADR-059 |
 | Không đổi | Khoá tài chính vẫn đóng; không bật ví, không tạo payout, không ghi quyết định chính sách |
 | Trạng thái | ✅ Done 2026-10-25: hai bot chạy `1b957b7`. Việc còn mở ở mục «Chưa làm» chuyển sang PLAN sau |
 

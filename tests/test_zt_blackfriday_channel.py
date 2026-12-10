@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-PATH = Path(__file__).resolve().parents[1] / "reports/zt-blackfriday-20261120/channel_trial.py"
+PATH = Path(__file__).resolve().parents[1] / "experiments/zt-blackfriday-20261120/channel_trial.py"
 SPEC = importlib.util.spec_from_file_location("bf_channel", PATH)
 trial = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(trial)

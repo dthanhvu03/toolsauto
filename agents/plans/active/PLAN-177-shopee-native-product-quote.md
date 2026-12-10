@@ -23,7 +23,7 @@
 | Ghép vào bot và thêm đường dự phòng | Đã có; 30 bài kiểm thử tích hợp riêng đạt. | Chưa đủ điều kiện bật nguồn Shopee mới cho khách. |
 | Rà soát độc lập | Bộ Python cuối: 239 đạt, 1 lỗi đo thời gian. Chạy riêng đúng bài lỗi, giữ nguyên ngưỡng và mã: đạt. | Không được báo rằng cả bộ 240 bài đã cùng đạt trong một lượt. |
 
-**Cập nhật mới nhất — 23:34 ngày 19/11:** sau A/B, đã sửa phần chờ trang theo B và smoke cầu nối repo thành công: chuẩn bị 14,238 giây, native quote đúng shop/item 1,347 giây, shortlink 0,193 giây. Đã phục hồi legacy, health 200 và shortlink thành công. Không bật native cho khách. Xem `reports/plan177/LIFECYCLE-B-NATIVE-SMOKE-20261119.md`. Các lỗi trước đó được giữ bên dưới theo lịch sử.
+**Cập nhật mới nhất — 23:34 ngày 19/11:** sau A/B, đã sửa phần chờ trang theo B và smoke cầu nối repo thành công: chuẩn bị 14,238 giây, native quote đúng shop/item 1,347 giây, shortlink 0,193 giây. Đã phục hồi legacy, health 200 và shortlink thành công. Không bật native cho khách. Xem `experiments/plan177-shopee-native-quote/LIFECYCLE-B-NATIVE-SMOKE-20261119.md`. Các lỗi trước đó được giữ bên dưới theo lịch sử.
 
 **Trình tự xử lý phần còn vướng:**
 
@@ -177,7 +177,7 @@ Claude Code phụ trách vận hành luồng khách của Cashbot. Phải phối
 - **Bước 0.1 đã có bằng chứng kỹ thuật:** `GET /api/v3/offer/product?item_id=...` trả giá và thành phần hoa hồng/mức trần. Có 8 sản phẩm khớp cả shop/item, gồm 7 XTRA và 1 không XTRA theo PD; đủ 6 mẫu gốc sau khi thử lại.
 - Giá và `sure_commission` khớp PD trên 8 bản ghi thành công; **không phải 8/8 request luôn thành công**. Đợt đầu chỉ 6/12 lượt thành công.
 - Bước 0.2 có bảng so sánh nhưng còn giới hạn dữ liệu PD lưu sẵn và độ mới nguồn. Bước chọn nguồn 0.3 đã được anh đồng ý triển khai theo hướng REST detail; duyệt Anti/Claude trước khi bật chính thức vẫn còn.
-- Bằng chứng: `reports/plan177/PORTAL-DETAIL-POC-20261119.md` và JSON liên quan.
+- Bằng chứng: `experiments/plan177-shopee-native-quote/PORTAL-DETAIL-POC-20261119.md` và JSON liên quan.
 
 ## 5. Các bước triển khai
 
@@ -213,7 +213,7 @@ Anh đã yêu cầu ngày 19/11: «oke vậy em cho agent triển khai từng m�
 | 2.1 Cầu nối | `scripts/shopee_bridge/` và lựa chọn khởi động trong `run_shopee_mcp.sh`. Báo giá, rút gọn và voucher dùng chung phiên/hàng chờ. Source do repo quản lý, không sửa thư mục npm. | 38 bài Node đạt; smoke theo B đúng một sản phẩm và shortlink đạt. Đã phục hồi bản cũ làm mặc định. |
 | 2.2 Client và bộ đọc dữ liệu | `cashback_bot/native_shopee_quote.py`, `tests/test_native_shopee_quote.py`, `tests/fixtures/native_shopee_quote_poc.json` | 98 bài riêng đạt; dùng Decimal/số nguyên, đúng ID/kênh/split/cap/thời hạn; 8 mẫu thật; không bịa giờ cập nhật nguồn. |
 | 2.3 Ghép thứ tự nguồn | `config.py`, `service.py`, `product_data.py`, `affipad.py`, `alt_shopee_link.py`, `shopee_shortener.py` và helper `deadline_http.py` | 30 bài riêng đạt. Mặc định PD; khi bật thì native → PD → link chưa có số. Giữ công thức tiền, snapshot, `sub_id` và ký Meta. Không cần sửa khởi tạo riêng cho Telegram/Zalo. |
-| 2.4 Rà soát và chạy thật | Kiểm thử, review độc lập và smoke có giới hạn theo Gate B trong `reports/plan177/` | Bridge 38/38 đạt; native quote + shortlink thật đã đạt một món theo B. Python full lịch sử vẫn 239 đạt/1 lỗi timing, ca riêng đạt. Chưa đủ điều kiện tự bật cho khách. |
+| 2.4 Rà soát và chạy thật | Kiểm thử, review độc lập và smoke có giới hạn theo Gate B trong `experiments/plan177-shopee-native-quote/` | Bridge 38/38 đạt; native quote + shortlink thật đã đạt một món theo B. Python full lịch sử vẫn 239 đạt/1 lỗi timing, ca riêng đạt. Chưa đủ điều kiện tự bật cho khách. |
 
 Phạm vi helper HTTP đã được ghi nhận trong bước 2.3: mỗi lượt có kết nối và deadline riêng, ngắt socket khi quá giờ, giới hạn response, không tự đi theo redirect; không đổi timeout của client đang được dùng chung. Cách gọi không truyền deadline của các chức năng cũ vẫn được giữ. Các bài kiểm thử có sửa hẹp để thích nghi chữ ký hàm và đo đúng phạm vi.
 
@@ -324,7 +324,7 @@ Nhóm `data.*` gồm dữ liệu sản phẩm, lịch sử và tìm kiếm từn
 - **Giới hạn:** đợt đầu 6/12 lượt thành công; thử riêng S3/S4 sau đó thành công. PD cuối có `source=db`; giờ cập nhật 09:21–10:00Z, trong khi portal lấy lúc 09:56–10:08Z. Không tuyên bố hai nguồn được cập nhật đồng thời hoặc đã xác minh độ mới độc lập.
 - Ở cuối lượt POC đó, health Windows/WSL đều 200 và shortlink thành công. Đây là kết quả cũ; những lượt triển khai sau có lỗi được ghi riêng bên dưới.
 - SHA-256 file npm giữ nguyên: `9F8E47F0A9F02D198A0390E193A29B3937A92DF04E76937C5835B4BCAB8EECBC`. Browser đóng trong `finally`; không restart Cashbot, commit hoặc push.
-- Bằng chứng: `PORTAL-DETAIL-POC-20261119.md`, `portal-detail-matched-20261119.jsonl`, `portal-detail-compare-20261119.json`, `portal-runtime-proof-20261119.json` trong `reports/plan177/`.
+- Bằng chứng: `PORTAL-DETAIL-POC-20261119.md`, `portal-detail-matched-20261119.jsonl`, `portal-detail-compare-20261119.json`, `portal-runtime-proof-20261119.json` trong `experiments/plan177-shopee-native-quote/`.
 
 **Đã xong phần POC bổ sung; còn chờ Claude kiểm tra/bàn giao và các điều kiện đưa vào dùng thật.**
 
@@ -374,7 +374,7 @@ Nhóm `data.*` gồm dữ liệu sản phẩm, lịch sử và tìm kiếm từn
 - Bắt đầu điều hướng portal ở 13,984 giây; bị ngắt ở 45,063 giây; cleanup xong ở 61,396 giây. Chưa mở listener sẵn sàng, chưa có quote thật thành công từ bản cuối.
 - Bản cũ được phục hồi và health trả `status=ok`, phiên bản 0.3.0. Tuy nhiên rút gọn link bản cũ cũng timeout 35 giây; lần thử cuối khác timeout 20,794 giây với giới hạn client 20 giây.
 - Chưa có căn cứ kết luận chắc do đăng nhập, mạng hay riêng cầu nối mới. Không tự vượt xác minh/CAPTCHA hoặc tăng thời gian chờ liên tục.
-- Bằng chứng: `phase2-live-proof.json` và các file `attempt/stages` trong `reports/plan177/`. SHA npm không đổi; chưa bật native, chưa restart Cashbot/Zalo.
+- Bằng chứng: `phase2-live-proof.json` và các file `attempt/stages` trong `experiments/plan177-shopee-native-quote/`. SHA npm không đổi; chưa bật native, chưa restart Cashbot/Zalo.
 
 ### Kiểm thử cuối và giới hạn kết luận
 
@@ -383,7 +383,7 @@ Nhóm `data.*` gồm dữ liệu sản phẩm, lịch sử và tìm kiếm từn
 - Một lượt review trước: 239 đạt/1 lỗi trong 251,65 giây do phép đo cả ghi DB; sau sửa phép đo đúng phạm vi, hai test liên quan đạt trong 25,18 giây. Lịch sử đều có trong báo cáo độc lập.
 - Node cuối: **32/32 đạt trong 2274,9498 ms**. Ruff, biên dịch Python, cú pháp Node/bash và `git diff --check` đạt ở phạm vi thay đổi.
 - PM2 ở lần ghi nhận cuối: `shopee-mcp` online PID 2627135, bản cũ; PID các ứng dụng PM2 khác khớp mốc so sánh. Đây là snapshot đã lưu, không phải khẳng định đã đo lại ở lượt sửa tài liệu.
-- Báo cáo chính: `reports/plan177/PHASE2-IMPLEMENTATION-20261119.md`; review độc lập: `reports/plan177/phase2-independent-review.md`.
+- Báo cáo chính: `experiments/plan177-shopee-native-quote/PHASE2-IMPLEMENTATION-20261119.md`; review độc lập: `experiments/plan177-shopee-native-quote/phase2-independent-review.md`.
 
 **Đã hoàn thành phần viết mã và kiểm tra không gọi dịch vụ thật. Phần chạy thật, độ mới dữ liệu, kiểm tra Claude và ký duyệt Anti vẫn còn chờ; toàn kế hoạch chưa xong.**
 
@@ -393,7 +393,7 @@ Dòng bàn giao theo quy ước dự án: **Execution Done. Cần Claude Code ve
 
 Anh yêu cầu làm bước tiếp theo. Mục chẩn đoán đã được làm xong trong cùng lượt, có kết quả và kiểm tra phục hồi trước khi chuyển việc.
 
-- Mốc chỉ đọc ban đầu: portal HTTP 200 trong 0,783054 giây; cầu nối cũ health 200, shortlink HTTP 500 với lỗi page.evaluate TypeError Failed to fetch. Tải WSL 1,00 / 0,82 / 1,07. Hash npm giữ nguyên. Bằng chứng: reports/plan177/runtime-resume-baseline-20261119.json.
+- Mốc chỉ đọc ban đầu: portal HTTP 200 trong 0,783054 giây; cầu nối cũ health 200, shortlink HTTP 500 với lỗi page.evaluate TypeError Failed to fetch. Tải WSL 1,00 / 0,82 / 1,07. Hash npm giữ nguyên. Bằng chứng: experiments/plan177-shopee-native-quote/runtime-resume-baseline-20261119.json.
 - Công cụ đọc UI báo lỗi nhận diện cửa sổ Chrome; chưa xem được màn hình để phân biệt đăng nhập/xác minh.
 - Script nội bộ dùng đúng phiên Affiliate có sẵn, chỉ ghi các giai đoạn, HTTP, trạng thái tài liệu và mã lỗi đã lọc. Không xuất cookie, CSRF, token, tên sản phẩm hoặc payload thô.
 - Lần đo thật lúc 22:45 ngày 19/11: tài liệu portal trả 200 tại 2,525 giây; browser nhận tài liệu tại 2,540 giây; trạng thái interactive. Lệnh đọc hoa hồng một sản phẩm POC bị HTTP 403, mã 90309999. Chưa có quote mới thành công.
@@ -402,11 +402,11 @@ Anh yêu cầu làm bước tiếp theo. Mục chẩn đoán đã được làm 
 
 **Chủ tài khoản:** đã kiểm tra UI Affiliate (~22:54 VN), xác nhận không cần logout/login; báo **«xong»**.
 
-**Thử lại có giới hạn sau «xong» (~22:58 VN):** shortlink OK; portal detail `item_id=54321049804` → HTTP 200, `code=0`, `ids_exact=true` (shop `1175585681`); seller `0%` / shopee+default `7%`. Lỗi `403/90309999` của lượt 22:45 **không tái hiện**. Legacy bridge phục hồi, health 200, shortlink sau restore OK. Báo cáo: `reports/plan177/POST-XONG-RETRY-20261119.md`. **Chưa bật native cho khách.**
+**Thử lại có giới hạn sau «xong» (~22:58 VN):** shortlink OK; portal detail `item_id=54321049804` → HTTP 200, `code=0`, `ids_exact=true` (shop `1175585681`); seller `0%` / shopee+default `7%`. Lỗi `403/90309999` của lượt 22:45 **không tái hiện**. Legacy bridge phục hồi, health 200, shortlink sau restore OK. Báo cáo: `experiments/plan177-shopee-native-quote/POST-XONG-RETRY-20261119.md`. **Chưa bật native cho khách.**
 
-**A/B ~23:21 VN:** cùng item/profile — script GPT (`commit`+chờ ngắn) vẫn **403/verification_required**; script Cursor (`networkidle`+2,5–4s) **200/code0/ids_exact**. Báo cáo: `reports/plan177/AB-PROBE-COMPARE-20261119.md`. Hệ quả: bridge native phải chờ kiểu B trước REST detail.
+**A/B ~23:21 VN:** cùng item/profile — script GPT (`commit`+chờ ngắn) vẫn **403/verification_required**; script Cursor (`networkidle`+2,5–4s) **200/code0/ids_exact**. Báo cáo: `experiments/plan177-shopee-native-quote/AB-PROBE-COMPARE-20261119.md`. Hệ quả: bridge native phải chờ kiểu B trước REST detail.
 
-**Bước sau (đã giao GPT):** smoke cầu nối repo + `NativeShopeeQuoteClient` + shortlink (opt-in), **áp lifecycle chờ kiểu B**, proof trong `reports/plan177/`, rồi restore legacy. Handoff: `.comms/handoffs/cursor-to-ag/TASK-plan177-repo-bridge-native-smoke.md`. Không tăng timeout hoặc đổi PRIMARY mặc định để che lỗi. Claude verify / Anti–Owner duyệt bật vẫn sau lượt này.
+**Bước sau (đã giao GPT):** smoke cầu nối repo + `NativeShopeeQuoteClient` + shortlink (opt-in), **áp lifecycle chờ kiểu B**, proof trong `experiments/plan177-shopee-native-quote/`, rồi restore legacy. Handoff: `.comms/handoffs/cursor-to-ag/TASK-plan177-repo-bridge-native-smoke.md`. Không tăng timeout hoặc đổi PRIMARY mặc định để che lỗi. Claude verify / Anti–Owner duyệt bật vẫn sau lượt này.
 
 ## Kết quả handoff smoke cầu nối repo — 19/11/2026
 
@@ -416,7 +416,7 @@ Anh yêu cầu làm bước tiếp theo. Mục chẩn đoán đã được làm 
 - Lệnh gộp đầu bị công cụ chặn trước thực thi; lệnh tối thiểu với interface nội bộ WSL được chấp nhận. Bản thử dùng địa chỉ 192.168.112.1, peer 192.168.112.133, không dùng mọi interface.
 - **Phục hồi đã kiểm chứng:** pm2 start legacy mã 0; WSL health 200/status ok; một shortlink cũ HTTP 200/success=true/host s.shopee.vn, thời gian 15,62 giây. Legacy online PID 3147903; không còn process harness.
 - Hash .env, launcher, config/service/native client và bridge browser/index/server khớp trước/sau. PRIMARY vẫn mặc định product_data, bridge vẫn mặc định legacy. Cashbot/Zalo giữ nguyên PID và giờ khởi động, các PID PM2 khác không đổi. Hash npm giữ nguyên. Không restart Cashbot/Zalo, bật native, sửa DB hoặc commit/push.
-- Báo cáo: `reports/plan177/REPO-NATIVE-SMOKE-HANDOFF-20261119.md`; proof chính `repo-native-handoff-smoke-20261119.json`; baseline/after và legacy-restore JSON đi kèm. Reviewer độc lập xác nhận nhánh thất bại có phân loại và phục hồi đạt yêu cầu.
+- Báo cáo: `experiments/plan177-shopee-native-quote/REPO-NATIVE-SMOKE-HANDOFF-20261119.md`; proof chính `repo-native-handoff-smoke-20261119.json`; baseline/after và legacy-restore JSON đi kèm. Reviewer độc lập xác nhận nhánh thất bại có phân loại và phục hồi đạt yêu cầu.
 - Chỉ sửa thêm artifact harness để URL health lần sau trỏ đúng interface lắng nghe; không chạy lại. Bản harness đã thực thi và hash được giữ riêng để đối chiếu.
 - **Handoff smoke này hoàn tất theo nhánh fail có proof; toàn PLAN/TASK vẫn chưa hoàn tất.** Việc tiếp theo: chẩn đoán lifecycle điều hướng của bản repo rồi sửa và chạy lại smoke; Claude kiểm tra, Anti/anh duyệt bật nguồn vẫn sau bước đạt thật.
 
@@ -427,10 +427,10 @@ Anh yêu cầu làm bước tiếp theo. Mục chẩn đoán đã được làm 
 - Lượt thật: chuẩn bị ready 14,238 giây; networkidle 7,672 giây, nghỉ 3,396 giây. Health Windows và WSL đều 200/implementation toolsauto.
 - NativeShopeeQuoteClient từ WSL: shop 1175585681/item 54321049804, ids_exact=true/source=native_shopee, 1,347 giây. Shortlink cùng backend: HTTP 200/success=true/host s.shopee.vn, 0,193 giây. Không còn 403 trong lượt này.
 - Cleanup closed=true, harness 17,832 giây/mã 0. Restore legacy mã 0; WSL health 200/status ok và một shortlink cũ HTTP 200/success=true, 8,142 giây. Hash 9 file baseline, npm, PRIMARY và PID/thời điểm khởi động Cashbot/Zalo giữ nguyên trong lượt smoke; app PM2 khác không đổi.
-- Báo cáo: `reports/plan177/LIFECYCLE-B-NATIVE-SMOKE-20261119.md`; JSON `lifecycle-b-native-smoke-20261119.json`, baseline/after/legacy-restore đi kèm. Giữ nguyên bằng chứng lỗi trước đó.
+- Báo cáo: `experiments/plan177-shopee-native-quote/LIFECYCLE-B-NATIVE-SMOKE-20261119.md`; JSON `lifecycle-b-native-smoke-20261119.json`, baseline/after/legacy-restore đi kèm. Giữ nguyên bằng chứng lỗi trước đó.
 - Một sản phẩm thành công, không phải kiểm chứng mọi sản phẩm/độ ổn định dài hạn. Không gọi PD để đối chiếu lại trong lượt này; last_update vẫn NULL, fetched_at riêng. Không đổi .env/PRIMARY, restart Cashbot/Zalo, sửa DB hoặc commit/push.
 
-**Execution Done (smoke lifecycle-B).** Owner giao Cursor verify thay Claude (~23:45 VN): **VERIFY APPROVED** — checklist 9/9 trong `reports/plan177/VERIFY-LIFECYCLE-B-20261119.md` (rerun Node 38/38; PRIMARY=`product_data`; 0 cookie leak; legacy health live 200). **Không** bật native / không đổi `.env` / không restart bot. Toàn PLAN/TASK chưa Done/archive; **Anti/anh quyết định pilot hoặc giữ PD**.
+**Execution Done (smoke lifecycle-B).** Owner giao Cursor verify thay Claude (~23:45 VN): **VERIFY APPROVED** — checklist 9/9 trong `experiments/plan177-shopee-native-quote/VERIFY-LIFECYCLE-B-20261119.md` (rerun Node 38/38; PRIMARY=`product_data`; 0 cookie leak; legacy health live 200). **Không** bật native / không đổi `.env` / không restart bot. Toàn PLAN/TASK chưa Done/archive; **Anti/anh quyết định pilot hoặc giữ PD**.
 
 ## Follow-up verification — 2026-11-25
 
@@ -450,7 +450,7 @@ exit_code=0
 ```
 
 - Gate kiểm thử Python offline chung đã có proof đạt mới. Không dùng kết quả này để suy ra độ mới dữ liệu native hoặc độ ổn định dịch vụ thật.
-- Riêng lifecycle-B đã được owner giao Cursor verify thay Claude và có **VERIFY APPROVED 9/9** trong `reports/plan177/VERIFY-LIFECYCLE-B-20261119.md`; không còn thiếu review Claude cho chính lượt sửa/smoke đó. Điều này không thay Anti sign-off hay quyết định bật thử của owner.
+- Riêng lifecycle-B đã được owner giao Cursor verify thay Claude và có **VERIFY APPROVED 9/9** trong `experiments/plan177-shopee-native-quote/VERIFY-LIFECYCLE-B-20261119.md`; không còn thiếu review Claude cho chính lượt sửa/smoke đó. Điều này không thay Anti sign-off hay quyết định bật thử của owner.
 - Gate A riêng, ngưỡng/đo Phase 3, quyết định pilot hoặc giữ PD và Anti sign-off/handoff toàn kế hoạch vẫn pending. Không bật native, không mark Done/archive.
 
 **Execution Done. Cần Claude Code verify + handoff.** Đây là bàn giao verification toàn kế hoạch còn chờ theo workflow, không yêu cầu làm lại review lifecycle-B đã được Cursor duyệt thay.

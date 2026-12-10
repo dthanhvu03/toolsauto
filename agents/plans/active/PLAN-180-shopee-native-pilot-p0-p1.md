@@ -15,7 +15,7 @@ Cho khách dùng dần đường Shopee mới **có lưới Product Data**, tác
 
 ## 2. Bối cảnh đã có (không làm lại)
 
-- Lifecycle B trong `scripts/shopee_bridge/browser.mjs` + smoke 1 SP + VERIFY APPROVED (`reports/plan177/VERIFY-LIFECYCLE-B-20261119.md`).
+- Lifecycle B trong `scripts/shopee_bridge/browser.mjs` + smoke 1 SP + VERIFY APPROVED (`experiments/plan177-shopee-native-quote/VERIFY-LIFECYCLE-B-20261119.md`).
 - Ladder sẵn: `native` → PD hợp lệ → `degraded_unquoted` (`cashback_bot/service.py`).
 - Launcher opt-in: `SHOPEE_BRIDGE_IMPLEMENTATION=repo` trong `run_shopee_mcp.sh`.
 - Health repo trả `implementation: toolsauto`; legacy không có field đó / `server=shopee-mcp` version npm.
@@ -41,8 +41,8 @@ Khách gửi link Shopee
 | ID | Việc | File | Bắt buộc? |
 |---|---|---|---|
 | B1 | Ghi rõ env pilot trong `ecosystem.config.js` (mặc định vẫn `legacy`; comment/`repo` chỉ khi Owner bật) | `ecosystem.config.js` | Nên có — tránh quên cờ khi restart PM2 |
-| B2 | Cheat-sheet lệnh đo + rollback trong report | `reports/plan177/PILOT-P0-P1-RUNBOOK.md` | Có |
-| B3 | Script đọc-only đếm `quote_source` từ SQLite snapshot (không DELETE) | `reports/plan177/pilot_quote_source_counts.py` hoặc lệnh SQL trong runbook | Nên có — đo P1 |
+| B2 | Cheat-sheet lệnh đo + rollback trong report | `experiments/plan177-shopee-native-quote/PILOT-P0-P1-RUNBOOK.md` | Có |
+| B3 | Script đọc-only đếm `quote_source` từ SQLite snapshot (không DELETE) | `experiments/plan177-shopee-native-quote/pilot_quote_source_counts.py` hoặc lệnh SQL trong runbook | Nên có — đo P1 |
 
 ### Không build
 
@@ -59,13 +59,13 @@ Traffic thật dùng **cầu nối repo** cho shortlink (và voucher nếu bot g
 
 ### Bước execute (khi Owner: «làm P0»)
 
-1. Backup nhanh: ghi health hiện tại + 1 shortlink smoke → `reports/plan177/pilot-p0-baseline-YYYYMMDD.json`.
+1. Backup nhanh: ghi health hiện tại + 1 shortlink smoke → `experiments/plan177-shopee-native-quote/pilot-p0-baseline-YYYYMMDD.json`.
 2. Set `SHOPEE_BRIDGE_IMPLEMENTATION=repo` cho process `shopee-mcp` (ecosystem + `pm2 restart shopee-mcp --update-env` **hoặc** tương đương an toàn đã thống nhất).
 3. Xác minh: `GET http://192.168.112.1:9224/health` có `implementation=toolsauto`, `quote_schema=1`.
 4. Smoke: 1 shortlink SP quen (`1175585681/54321049804` hoặc SP anh chọn) → `success=true`.
 5. **Không** đổi `PRODUCT_QUOTE_PRIMARY`; **không** restart Cashbot trừ khi anh yêu cầu.
 6. Cửa sổ quan sát P0: **2–4 giờ** ban ngày (hoặc ≥20 shortlink thật nếu ít traffic).
-7. Ghi `reports/plan177/PILOT-P0-RESULT-YYYYMMDD.md`.
+7. Ghi `experiments/plan177-shopee-native-quote/PILOT-P0-RESULT-YYYYMMDD.md`.
 
 ### DoD P0
 
@@ -100,7 +100,7 @@ Quote thử native trước; PD và degraded giữ lưới. Bridge vẫn repo.
 5. Anh gửi **1 link test** → log/snapshot: ưu tiên `native_shopee`; nếu fail phải thấy fallback PD hoặc degraded, không “câm”.
 6. Cửa sổ: **24–48 giờ**, gồm ít nhất 1 chu kỳ qua đêm.
 7. Mỗi cuối ngày: đếm `native_shopee` / `product_data` / `degraded_unquoted`; ghi note 403/timeout nếu có.
-8. Báo cáo `reports/plan177/PILOT-P1-RESULT-YYYYMMDD.md`.
+8. Báo cáo `experiments/plan177-shopee-native-quote/PILOT-P1-RESULT-YYYYMMDD.md`.
 
 ### DoD P1 (để giữ pilot / kéo dài)
 
@@ -159,6 +159,6 @@ Ngưỡng “đạt tạm / rollback” lấy theo đề xuất vận hành đã
 ## Review
 
 - Owner: **đã duyệt** 19/11/2026 (~23:54 VN).
-- Chuẩn bị sau duyệt: runbook `reports/plan177/PILOT-P0-P1-RUNBOOK.md`, script đếm `pilot_quote_source_counts.py`, `ecosystem.config.js` ghi rõ `SHOPEE_BRIDGE_IMPLEMENTATION=legacy` (chưa repo).
+- Chuẩn bị sau duyệt: runbook `experiments/plan177-shopee-native-quote/PILOT-P0-P1-RUNBOOK.md`, script đếm `pilot_quote_source_counts.py`, `ecosystem.config.js` ghi rõ `SHOPEE_BRIDGE_IMPLEMENTATION=legacy` (chưa repo).
 - Anti: (optional) review vận hành trước P1.
 - **Chưa execute P0/P1** — chờ Owner «làm P0».

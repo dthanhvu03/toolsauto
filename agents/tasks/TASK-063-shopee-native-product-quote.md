@@ -16,7 +16,7 @@
 
 **Mới nhất 23:34 ngày 19/11:** sau sửa cách chờ B, cầu nối repo đã trả native quote đúng shop/item và tạo shortlink thành công. Bản cũ đã phục hồi; một mẫu chưa chứng minh ổn định dài hạn.
 
-**Tiếp theo:** Anti/anh quyết định giữ PD hoặc pilot native (có đo + rollback). Verify: `reports/plan177/VERIFY-LIFECYCLE-B-20261119.md`. Mặc định vẫn Product Data + cầu nối cũ.
+**Tiếp theo:** Anti/anh quyết định giữ PD hoặc pilot native (có đo + rollback). Verify: `experiments/plan177-shopee-native-quote/VERIFY-LIFECYCLE-B-20261119.md`. Mặc định vẫn Product Data + cầu nối cũ.
 
 ## Vấn đề và mục tiêu
 
@@ -96,8 +96,8 @@ Không đổi ví/đối soát/AMS/TikTok hoặc công thức tiền; không s�
 
 ## Bằng chứng và lỗi còn lại ngày 19/11/2026
 
-- POC: `reports/plan177/PORTAL-DETAIL-POC-20261119.md`, `portal-detail-compare-20261119.json`, `portal-runtime-proof-20261119.json`. Kết quả health/shortlink đạt ở cuối lượt POC là lịch sử; các lượt sau có lỗi riêng.
-- Viết mã: `reports/plan177/PHASE2-IMPLEMENTATION-20261119.md`. Rà soát độc lập: `phase2-independent-review.md`.
+- POC: `experiments/plan177-shopee-native-quote/PORTAL-DETAIL-POC-20261119.md`, `portal-detail-compare-20261119.json`, `portal-runtime-proof-20261119.json`. Kết quả health/shortlink đạt ở cuối lượt POC là lịch sử; các lượt sau có lỗi riêng.
+- Viết mã: `experiments/plan177-shopee-native-quote/PHASE2-IMPLEMENTATION-20261119.md`. Rà soát độc lập: `phase2-independent-review.md`.
 - Python full cuối: **239 đạt/1 lỗi, 346,16 giây**. Ca AffiPad header chậm trả lỗi an toàn nhưng mất 0,3581 giây, vượt ngưỡng 0,28 giây cho deadline 0,13 giây. Chạy riêng nguyên ca, không đổi mã/ngưỡng: **1 đạt trong 35,99 giây**. Không báo cả bộ 240 đã xanh cùng lượt.
 - Node cuối: **32/32 đạt, 2274,9498 ms**; Ruff, compile, cú pháp bash/Node và diff check đạt.
 - Lượt thật cuối: tab sẵn 13,919 giây; điều hướng bắt đầu 13,984 giây, timeout 45,063 giây; cleanup xong 61,396 giây. Chưa có quote thật từ bản cầu nối cuối.
@@ -114,13 +114,13 @@ Mở portal đã thành công khoảng 2,54 giây khi tải máy thấp. Request
 
 Cần chủ tài khoản kiểm tra đăng nhập/xác minh trong đúng phiên Affiliate. Chưa kết luận hết phiên hay loại xác minh. Sau khi xử lý phiên mới thử một request có giới hạn, không né chặn.
 
-Bằng chứng: reports/plan177/RUNTIME-DIAGNOSTIC-20261119.md và runtime-lifecycle-20261119.json. Không sửa mã production/cấu hình/DB, không restart Cashbot/Zalo. Mục chẩn đoán đã có điểm kiểm tra; bước chạy thật 2.4/TASK chưa xong.
+Bằng chứng: experiments/plan177-shopee-native-quote/RUNTIME-DIAGNOSTIC-20261119.md và runtime-lifecycle-20261119.json. Không sửa mã production/cấu hình/DB, không restart Cashbot/Zalo. Mục chẩn đoán đã có điểm kiểm tra; bước chạy thật 2.4/TASK chưa xong.
 
 ## Handoff smoke repo đã thực hiện ngày 19/11/2026
 
 Prepare portal hết hạn tại 45,053 giây, cleanup xong 52,067 giây. Chưa gọi native quote/shortlink repo; không báo thành công thay cho kết quả này. Bản cũ đã phục hồi: health WSL 200 và shortlink HTTP 200/success=true. .env/PRIMARY/mã nguồn và PID/giờ khởi động Cashbot/Zalo giữ nguyên.
 
-Bằng chứng: reports/plan177/REPO-NATIVE-SMOKE-HANDOFF-20261119.md + repo-native-handoff-smoke-20261119.json. Handoff riêng có thể đóng theo nhánh fail được phân loại và phục hồi; toàn TASK-063 chưa Done/archive. Tiếp theo chẩn đoán điều hướng repo, sửa và smoke lại; Claude/Anti/anh duyệt bật sau khi đạt.
+Bằng chứng: experiments/plan177-shopee-native-quote/REPO-NATIVE-SMOKE-HANDOFF-20261119.md + repo-native-handoff-smoke-20261119.json. Handoff riêng có thể đóng theo nhánh fail được phân loại và phục hồi; toàn TASK-063 chưa Done/archive. Tiếp theo chẩn đoán điều hướng repo, sửa và smoke lại; Claude/Anti/anh duyệt bật sau khi đạt.
 
 ## Sửa cách chờ B và smoke đạt — 23:34 ngày 19/11/2026
 
@@ -128,7 +128,7 @@ Bằng chứng: reports/plan177/REPO-NATIVE-SMOKE-HANDOFF-20261119.md + repo-nat
 - Windows Node 38/38 đạt (722.884 ms), WSL Node 38/38 đạt (1523.470113 ms). Reviewer độc lập xác nhận đã chặn race, không còn lỗi material trước smoke.
 - Repo chuẩn bị 14,238 giây; health Windows/WSL HTTP 200/implementation toolsauto. Native quote đúng shop 1175585681/item 54321049804 trong 1,347 giây; shortlink HTTP 200/success=true trong 0,193 giây.
 - Đã đóng repo và restore legacy: health WSL 200, shortlink HTTP 200/success=true/host s.shopee.vn trong 8,142 giây. Config/PRIMARY/npm và PID/giờ khởi động Cashbot/Zalo cùng các app PM2 khác không đổi; không bật nguồn, restart bot, sửa DB, commit/push.
-- Proof: reports/plan177/LIFECYCLE-B-NATIVE-SMOKE-20261119.md và lifecycle-b-native-smoke-20261119.json (cùng baseline/after/legacy-restore/TAP). Một mẫu thật, chưa chứng minh freshness độc lập hoặc độ ổn định dài hạn; Python full lịch sử 239/1 không đổi thành 240 xanh.
+- Proof: experiments/plan177-shopee-native-quote/LIFECYCLE-B-NATIVE-SMOKE-20261119.md và lifecycle-b-native-smoke-20261119.json (cùng baseline/after/legacy-restore/TAP). Một mẫu thật, chưa chứng minh freshness độc lập hoặc độ ổn định dài hạn; Python full lịch sử 239/1 không đổi thành 240 xanh.
 
 **Execution Done. Cần Claude Code verify + handoff.** Riêng phần sửa và smoke này đạt; toàn TASK chưa Done/archive, vẫn chờ Claude/Anti/anh duyệt bật.
 
@@ -143,7 +143,7 @@ exit_code=0
 ```
 
 - Tests chỉ dùng SQLite tạm, mocked clients/transports và HTTP loopback cho deadline; không live smoke, gọi dịch vụ thật, ghi DB production, đổi config hoặc restart.
-- Lifecycle-B đã có **Cursor VERIFY APPROVED 9/9** theo owner giao thay Claude, proof `reports/plan177/VERIFY-LIFECYCLE-B-20261119.md`. Không còn thiếu review Claude cho chính phần lifecycle-B; không thay Anti sign-off hoặc quyền bật pilot.
+- Lifecycle-B đã có **Cursor VERIFY APPROVED 9/9** theo owner giao thay Claude, proof `experiments/plan177-shopee-native-quote/VERIFY-LIFECYCLE-B-20261119.md`. Không còn thiếu review Claude cho chính phần lifecycle-B; không thay Anti sign-off hoặc quyền bật pilot.
 - Còn chờ Gate A riêng, ngưỡng/đo Phase 3, Anti/owner quyết định pilot hoặc giữ PD và handoff toàn kế hoạch. Không xác nhận freshness/độ ổn định thật từ tests offline, không bật native, không Done/archive.
 
 **Execution Done. Cần Claude Code verify + handoff.** Review lifecycle-B đã được Cursor duyệt thay; bàn giao toàn kế hoạch vẫn pending.

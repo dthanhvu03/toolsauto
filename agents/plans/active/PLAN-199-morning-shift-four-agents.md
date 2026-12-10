@@ -17,8 +17,8 @@ Bốn agent có context/prompt/output riêng:
 - Action: nhận facts bất biến, chọn/soạn tối đa một hành động; duy nhất được cấp capability gọi guarded executor.
 
 Ba file code/test:
-1. NEW reports/first-30k-20261125/morning_agents.py — bốn role protocol, adapters, budget/checkpoint và Action handoff/receipt.
-2. reports/first-30k-20261125/morning_shift.py — tích hợp pipeline vào research và Action gateway trước executor cũ; per-role HTTP không retry ngầm.
+1. NEW experiments/first-30k-20261125/morning_agents.py — bốn role protocol, adapters, budget/checkpoint và Action handoff/receipt.
+2. experiments/first-30k-20261125/morning_shift.py — tích hợp pipeline vào research và Action gateway trước executor cũ; per-role HTTP không retry ngầm.
 3. tests/test_morning_shift.py — regression cô lập cho vai trò/handoff/budget/recovery và guards hiện có.
 
 Docs/proof: PLAN này, TASK084, ADR070, current-status, MORNING-SHIFT-SPEC.md và multi-agent-20261127/.
@@ -75,13 +75,13 @@ Model thật chưa gọi, schema có thể sai nên fail closed. Nhiều request
 Actual command (WSL /home/vu/toolsauto):
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < reports/first-30k-20261125/multi-agent-20261127/suite-runner.txt
+PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < experiments/first-30k-20261125/multi-agent-20261127/suite-runner.txt
 ```
 
 Actual output:
 
 ```text
-PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < reports/first-30k-20261125/multi-agent-20261127/suite-runner.txt
+PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < experiments/first-30k-20261125/multi-agent-20261127/suite-runner.txt
 pytest.main arguments: ['tests/test_morning_shift.py', 'tests/test_threads_growth.py', 'tests/test_first30k_continuous.py', '-q', '-p', 'no:cacheprovider', '--tb=short']
 ........................................................................ [ 24%]
 ........................................................................ [ 49%]
@@ -95,14 +95,14 @@ SOCKET_ATTEMPTS=0
 The runner installs denies for socket.connect/connect_ex before pytest.main, uses no cache/bytecode writes. Model/browser/claim/record and state/DB are fake or temporary in verification. Focused Morning130passed in16.04s (46new parameterized cases), final combined291passed in14.25s.
 
 ```sh
-venv/bin/ruff check --no-cache reports/first-30k-20261125/morning_agents.py reports/first-30k-20261125/morning_shift.py tests/test_morning_shift.py
+venv/bin/ruff check --no-cache experiments/first-30k-20261125/morning_agents.py experiments/first-30k-20261125/morning_shift.py tests/test_morning_shift.py
 ```
 ```text
 All checks passed!
 ```
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < reports/first-30k-20261125/multi-agent-20261127/examples-runner.txt
+PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < experiments/first-30k-20261125/multi-agent-20261127/examples-runner.txt
 ```
 ```text
 FOUR_AGENT_EXAMPLES=8
@@ -148,8 +148,8 @@ Owner explicitly requested “chạy code mới đi em”. The verified runtime 
 
 - Before launch: one stale Shopee `draft` from the expired shift (`tuong_tac`, prior `claim_error`) and exactly one matching unconsumed `blocked` agent run. No pending context, `intent`, or `unknown` state. The draft was not forced or replayed.
 - PLAN-194 status was ready with all runtime checks passing and no existing unknown own-post fence. Store paid promotion remained disabled. No limit, policy, schedule, or account change.
-- Byte/hash backups of Morning state, PLAN-194 continuous state, and policy passed. SQLite online backup returned `PRAGMA quick_check=ok` and retained six tables. Proof: `reports/first-30k-20261125/runtime-fix-20261128/apply-20261128T020749Z/`.
-- Source hashes matched the software-verified build. Exactly one process launched: PID1589760, existing `venv/bin/python -B reports/first-30k-20261125/morning_shift.py`, detached session. New standard window: **2026-11-28 09:13:17–13:13:17 Asia/Saigon**.
+- Byte/hash backups of Morning state, PLAN-194 continuous state, and policy passed. SQLite online backup returned `PRAGMA quick_check=ok` and retained six tables. Proof: `experiments/first-30k-20261125/runtime-fix-20261128/apply-20261128T020749Z/`.
+- Source hashes matched the software-verified build. Exactly one process launched: PID1589760, existing `venv/bin/python -B experiments/first-30k-20261125/morning_shift.py`, detached session. New standard window: **2026-11-28 09:13:17–13:13:17 Asia/Saigon**.
 - Startup log confirms the stale draft was closed. State readback: one `stale_draft` receipt consumed; `ready=none`; prior replied count3 retained; closed count increased218→219.
 - First pass: Shopee query “Áo Thun Nữ Tay Bồng Viền Chun Nhún Ngực Nhẹ có nên mua”; Coordinator and Filter ran; all posts were filtered out, with no interaction. Store logged “đang giữ, không gọi model”. No new public reply or business result was verified.
 - Readback at09:15VN found PID1589760 alive. Exact launch and first-progress evidence: `apply-20261128T020749Z/APPLICATION.md`, `launch.json`, and `runtime.stdout.log`.
@@ -158,7 +158,7 @@ Owner explicitly requested “chạy code mới đi em”. The verified runtime 
 
 - New query: “Áo Thun Nữ Tay Bồng Viền Chun Nhún Ngực Nhẹ xin review”. Coordinator and Filter completed; Classifier failed `invalid_schema:duplicate_or_foreign_post_id`; Action did not run and the log says no post was sent.
 - Store remained held. State still has3 replied,219 closed, no ready draft; latest run is terminal_error after three role calls. PID1589760 remained alive, resting before its next pass.
-- Exact log and state evidence appended to `reports/first-30k-20261125/runtime-fix-20261128/apply-20261128T020749Z/APPLICATION.md`. No new customer, order, or revenue result is verified.
+- Exact log and state evidence appended to `experiments/first-30k-20261125/runtime-fix-20261128/apply-20261128T020749Z/APPLICATION.md`. No new customer, order, or revenue result is verified.
 
 ### Third-pass readback — 2026-11-28 09:22 VN
 
@@ -173,7 +173,7 @@ Owner requested improvements and noted available tokens. Current source has pree
 
 Actual current baseline: 301 passed in7.70s; SOCKET_ATTEMPTS=0; exit0. Pure current-function reproduction: exhausted20Shopee/10Store seeds with concrete example catalog still returns[]. choose_queries ignores catalog_names; Action schema guidance also omits the existing tuong_tac option.
 
-Concrete bounded follow-up and exact evidence/hashes: reports/first-30k-20261125/acquisition-improvement-audit-20261127.md. Proposed source scope is morning_shift.py/test_morning_shift.py, with optional morning_agents.py prompt reconciliation (maximum3files). Catalog queries remain bootstrap hypotheses, not observed demand. Antigravity plan reconciliation or explicit owner exception is required before source implementation. No source edits, live application, model/browser/public action, production state/DB change, restart, commit/push/archive.
+Concrete bounded follow-up and exact evidence/hashes: experiments/first-30k-20261125/acquisition-improvement-audit-20261127.md. Proposed source scope is morning_shift.py/test_morning_shift.py, with optional morning_agents.py prompt reconciliation (maximum3files). Catalog queries remain bootstrap hypotheses, not observed demand. Antigravity plan reconciliation or explicit owner exception is required before source implementation. No source edits, live application, model/browser/public action, production state/DB change, restart, commit/push/archive.
 
 ### Owner-approved bounded acquisition follow-up — APPROVED 2026-11-27
 
@@ -183,7 +183,7 @@ Current input baseline is the already-present WIP: ROLE_CAPS=None for each role,
 
 Approved scope: morning_shift.py (normalized query dedup and bounded catalog bootstrap after validated-model and existing seed choices), morning_agents.py (list existing tuong_tac in Action schema only), tests/test_morning_shift.py (regressions). Catalog hypotheses have source=catalog_bootstrap, no invented evidence or confirmed buyer demand.
 
-No new model request, production-state namespace, public-action permission, product/account/provider/policy/schedule/financial/customer DB change, restart/new shift, commit/push/archive. Baseline/copies and incremental diff: reports/first-30k-20261125/catalog-acquisition-20261127/. Implement, run socket-denied suites/lint/AST, independent review, and update TASK084/spec/proof/handoff. Runtime application remains separate.
+No new model request, production-state namespace, public-action permission, product/account/provider/policy/schedule/financial/customer DB change, restart/new shift, commit/push/archive. Baseline/copies and incremental diff: experiments/first-30k-20261125/catalog-acquisition-20261127/. Implement, run socket-denied suites/lint/AST, independent review, and update TASK084/spec/proof/handoff. Runtime application remains separate.
 
 ## Verified acquisition follow-up — 2026-11-27 17:35 VN
 
@@ -194,15 +194,15 @@ No new model request, production-state namespace, public-action permission, prod
 - Actual final combined suite: **328 passed in8.22s; SOCKET_ATTEMPTS=0**, exit0 (baseline301;27newparameterizedcases). Ruff, AST and scoped whitespace pass.74existing Morning functions unchanged; shared parser/browser/PLAN194/policy hashes unchanged. Incremental diff and hashes retained.
 - Before/after synthetic examples: exhausted seeds returned[] before; now Micro Boya BY-V/CapCut Pro receive catalog queries, three variants each without replay; invalid command-like name rejected. These are fixtures, not actual inventory research or buyer demand.
 - Independent review found one raw '&' rejection gap, repaired with regression; final read-back found no remaining actionable finding. This is not Anti/Claude sign-off.
-- Proof: reports/first-30k-20261125/catalog-acquisition-20261127/{verification.json,suite-output.txt,baseline.json,scoped-source.diff,examples.json,REVIEW.md,*-runner.txt}. Commands below reproduce verification; model/browser/public actions are fake or absent.
+- Proof: experiments/first-30k-20261125/catalog-acquisition-20261127/{verification.json,suite-output.txt,baseline.json,scoped-source.diff,examples.json,REVIEW.md,*-runner.txt}. Commands below reproduce verification; model/browser/public actions are fake or absent.
 - No live application, restart/new shift, real model/browser/vendor/public action, policy/account/provider/schedule/product/price/wallet/customer DB change, commit/push/archive. Existing guards and token WIP unchanged.
 - Next: Claude Code verify + handoff; owner-authorized runtime application remains separate, with existing ready/intent/unknown/deadline/profile/Store gates retained. Software is Verified, not task Done/archive or business-goal completion.
 
 Actual commands from /home/vu/toolsauto (WSL):
 
-    PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < reports/first-30k-20261125/catalog-acquisition-20261127/suite-runner.txt
-    PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < reports/first-30k-20261125/catalog-acquisition-20261127/lint-runner.txt
-    PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < reports/first-30k-20261125/catalog-acquisition-20261127/examples-runner.txt
+    PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < experiments/first-30k-20261125/catalog-acquisition-20261127/suite-runner.txt
+    PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < experiments/first-30k-20261125/catalog-acquisition-20261127/lint-runner.txt
+    PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < experiments/first-30k-20261125/catalog-acquisition-20261127/examples-runner.txt
 
 Actual suite output:
 
@@ -224,7 +224,7 @@ Actual Ruff/AST output:
 
 Owner explicitly requested "em nạp vào ca chạy đi em". This authorizes applying the verified catalog acquisition code to the Morning runtime. Preflight found no live Morning process, old window expired17:47:53VN27Nov, ready=null, no pending context or active/complete/bound/blocked/executing/unknown Morning jobs, no profile locks/owners, shared own_posts unknown count0. Starting the existing main opens its standard4hwindow; retain all safety history/counters/ledger and Store hold. No schedule/provider/policy/financial/public-right changes or guard bypass.
 
-Verified source hashes match328-test software proof. Morning state/continuous state/policy were byte-backed-up and read back; growth SQLite backup quick_check=ok. Backup/application proof folder: reports/first-30k-20261125/catalog-acquisition-20261127/apply-20261127T110359Z. No old-state restoration. Next: launch exactly one detached existing runtime, inspect new window/PID/first progress and record actual application proof.
+Verified source hashes match328-test software proof. Morning state/continuous state/policy were byte-backed-up and read back; growth SQLite backup quick_check=ok. Backup/application proof folder: experiments/first-30k-20261125/catalog-acquisition-20261127/apply-20261127T110359Z. No old-state restoration. Next: launch exactly one detached existing runtime, inspect new window/PID/first progress and record actual application proof.
 
 ## Runtime application — 2026-11-27 18:07:22 VN
 
@@ -234,7 +234,7 @@ Owner explicitly requested loading the code into the running shift. The old shif
 - New shift **18:04:00–22:04:00 on27November2026 Asia/Saigon**.
 - Before launch: ready=null, no pending context or unsafe active/complete/bound/blocked/executing/unknown Morning jobs, no profile owner/lock, shared own_posts unknown count0.
 - Verified source hashes matched the328-test build before/after launch. All three old replied records and217closed records remained; counters3/0 unchanged at first-pass readback. Nothing was reset to force progress.
-- Byte backups of Morning state, PLAN194 continuous state and policy were read back; growth SQLite backup quick_check=ok. Backup/application artifacts in reports/first-30k-20261125/catalog-acquisition-20261127/apply-20261127T110359Z.
+- Byte backups of Morning state, PLAN194 continuous state and policy were read back; growth SQLite backup quick_check=ok. Backup/application artifacts in experiments/first-30k-20261125/catalog-acquisition-20261127/apply-20261127T110359Z.
 - Actual runtime log11:04:00Z: catalog query 'Tai nghe Bluetooth Lenovo LE302 với chất lượng âm thanh mua ở đâu'. Coordinator completed. Thus the new catalog-selection path and live model dispatch were exercised.
 - **First-pass limitation:** Filter request timed out at18:05:27VN with zero text; job terminal_error. Classifier/Action were not called, ready stayed null and log states 'lỗi khi đọc bài, chưa gửi'. Store logged 'đang giữ, không gọi model', then runtime rested two minutes. This is not a successful four-role pass or a new posting/customer/order.
 - Independent read-only verification confirmed PID/window/history/query/Coordinator completion/Filter timeout/no-send.
@@ -276,7 +276,7 @@ Scope:
 3. morning_shift.py: when a new four-hour shift starts, close only an old draft/bound/blocked/complete ready item whose embedded shift differs; preserve unknown/intent and append a stale-draft closure receipt so it cannot block the new shift.
 4. Tests: update/add focused regressions in tests/test_morning_shift.py and tests/test_first30k_continuous.py.
 
-No retry loop, claim bypass, unknown replay, Store hold lift, policy/account/provider/schedule/product/price/wallet/customer DB change, live browser/model/vendor call, or public action is authorized. Preserve current WIP and all existing guards. Baseline copies/hashes: reports/first-30k-20261125/runtime-fix-20261128/.
+No retry loop, claim bypass, unknown replay, Store hold lift, policy/account/provider/schedule/product/price/wallet/customer DB change, live browser/model/vendor call, or public action is authorized. Preserve current WIP and all existing guards. Baseline copies/hashes: experiments/first-30k-20261125/runtime-fix-20261128/.
 
 ## Runtime failure fix verification — 2026-11-28 08:51 VN
 
@@ -285,7 +285,7 @@ No retry loop, claim bypass, unknown replay, Store hold lift, policy/account/pro
 - Shift rollover now closes only an old `ready.phase == "draft"` item with a different embedded shift. It marks the linked `bound`/`blocked`/`complete` agent run closed/consumed and adds a `stale_draft` receipt. `intent`, `unknown`, missing-shift and unrecognized phases are preserved.
 - Actual verification: **334 passed in 8.31s; SOCKET_ATTEMPTS=0** for Morning, Threads growth and continuous suites. Ruff passed; AST parse, baseline hashes, exact five-file scoped diff and whitespace checks passed.
 - Independent review found the initial rollover would clear an unrecognized phase; the fix was narrowed to `draft`, regression added, and reviewer readback confirmed the finding resolved.
-- Reproducible runners and actual output/hashes: `reports/first-30k-20261125/runtime-fix-20261128/` (`suite-runner.py`, `scope-runner.py`, `suite-output.txt`, `suite-result.json`, `lint-output.txt`, `scoped-source.diff`, `verification.json`).
+- Reproducible runners and actual output/hashes: `experiments/first-30k-20261125/runtime-fix-20261128/` (`suite-runner.py`, `scope-runner.py`, `suite-output.txt`, `suite-result.json`, `lint-output.txt`, `scoped-source.diff`, `verification.json`).
 - This is software verification only. No runtime restart/application or live provider/browser/public action occurred; no claim of successful posting, customer conversion, order, or revenue. Applying this fix to a new shift remains pending separate owner instruction.
 
 **Execution Done. Cần Claude Code verify + handoff.**
@@ -296,7 +296,7 @@ No retry loop, claim bypass, unknown replay, Store hold lift, policy/account/pro
 - Follow-on log: one Classifier schema failure around03:07Z; all candidates filtered at03:10Z; a four-role pass completed03:13–03:16Z. The runtime initially logged no publication proof at03:17:18Z and persisted the item as `unknown`.
 - Read-only Threads page verification around03:39Z shows a reply by `@us28qt` under the target post. The reply text matches the saved draft exactly; the displayed age (~23minutes) aligns with its03:16:20Z saved_at. Reply permalink: `https://www.threads.com/@us28qt/post/DgRRQgxmN_C`. This confirms one public reply.
 - Latest read-only state at10:42VN still has replies3, closed220, ready phase `unknown`, `agent_last_outcome=unknown`, pending context false; PID1727230 remains active in the09:13:17–13:13:17VN window. The current runtime guard will not resubmit an unknown item, but the ready lock blocks further research. The loop's repeated “gửi sau … giây” is a rest-timer message only.
-- Actual evidence: `logs/morning-shift.log` through03:40Z; sanitized `storage/db/config/morning_shift_state.json` readback; process readback `ps -o pid,ppid,lstart,stat,cmd -p 1727230`; public target and reply pages; code read at `reports/first-30k-20261125/morning_shift.py` (`research_pass`, `execute_ready`, main loop). No manual source/state/policy/process/public action was made; active runtime continued its own log/state updates.
+- Actual evidence: `logs/morning-shift.log` through03:40Z; sanitized `storage/db/config/morning_shift_state.json` readback; process readback `ps -o pid,ppid,lstart,stat,cmd -p 1727230`; public target and reply pages; code read at `experiments/first-30k-20261125/morning_shift.py` (`research_pass`, `execute_ready`, main loop). No manual source/state/policy/process/public action was made; active runtime continued its own log/state updates.
 - Next: do not resend. Preserve the reply permalink plus unknown/claim history; reconcile the internal reply counter and PLAN-194 receipt only after the active single-writer process is safely stopped or handed off. One reply is verified; customer conversion, order, and revenue are not.
 
 ### Owner-authorized bounded request diagnostics fix — 2026-11-28
@@ -306,12 +306,12 @@ Owner directly asked: “vậy em tìm nguyên nhân rồi fix cho anh, anh mu�
 - The03:02:47Z Classifier request failure cannot be retrospectively classified: only generic `request_error` was persisted. It happened after Coordinator and Filter succeeded and before Action; it was a model HTTP call failure, not a Threads post-fetch failure.
 - Inspection found `agent_tick.post_responses()` already wraps transport exceptions as exception-class-only `RouteError`, labels HTTP failures with an HTTP status, and labels response-shape errors, but `morning_agents.run_pipeline()` discards those distinctions and persists only generic analysis status. This error-path observability loss is the confirmed code defect; the underlying transient provider/network condition for the old event is unknown.
 - Contemporaneous `chat_completions_disabled` 400s in `logs/app.log` are emitted by `app.core.orchestrator` during TikTok viral-intake caption generation and followed by its configured fallback. They use a different caller path and are not evidence for the Morning direct `/responses` failure; do not change shared routing for this fix.
-- Maximum source/test scope: `reports/first-30k-20261125/agent_tick.py`, `reports/first-30k-20261125/morning_agents.py`, `tests/test_morning_shift.py`. Add only allowlisted transport/response category, HTTP status, and sanitized request-id metadata; no exception message/body/prompt/URL/key persistence, no retry, route/provider change, or public-action behavior change.
+- Maximum source/test scope: `experiments/first-30k-20261125/agent_tick.py`, `experiments/first-30k-20261125/morning_agents.py`, `tests/test_morning_shift.py`. Add only allowlisted transport/response category, HTTP status, and sanitized request-id metadata; no exception message/body/prompt/URL/key persistence, no retry, route/provider change, or public-action behavior change.
 - After offline verification: stop the current single writer gracefully, back up and read back Morning state, PLAN-194 continuous state/policy and growth DB, freshly verify the exact public reply, record it once through the existing PLAN-194 receipt path, update Morning counters/handoff, then restart the same main only if it preserves the original09:13:17–13:13:17VN window and all gates pass. Do not extend the shift or resend.
 
 ### Diagnostics verification and safe runtime continuation — 2026-11-28 12:04 VN
 
-- Fresh current-build command: `PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B reports/first-30k-20261125/runtime-fix-20261128/request-diagnostics-20261128T0450Z/verify-and-backup.py` → **340 passed in 11.16s; SOCKET_ATTEMPTS=0; AST_PARSE=PASS; BACKUP=PASS; SQLite quick_check=ok, 7 tables; Morning processes=[]; source hashes unchanged**. Exact output, result JSON, hashes and backup manifest are in `reports/first-30k-20261125/runtime-fix-20261128/request-diagnostics-20261128T0450Z/`.
+- Fresh current-build command: `PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B experiments/first-30k-20261125/runtime-fix-20261128/request-diagnostics-20261128T0450Z/verify-and-backup.py` → **340 passed in 11.16s; SOCKET_ATTEMPTS=0; AST_PARSE=PASS; BACKUP=PASS; SQLite quick_check=ok, 7 tables; Morning processes=[]; source hashes unchanged**. Exact output, result JSON, hashes and backup manifest are in `experiments/first-30k-20261125/runtime-fix-20261128/request-diagnostics-20261128T0450Z/`.
 - Focused diagnostics review independently ran **5 passed, 172 deselected in 5.47s**; Ruff on the three approved source/test files returned `All checks passed!`. Reviewer found no actionable defect and explicitly did not claim Anti/Claude sign-off. Review artifact is in the same folder. The earlier chat-only claim of346 tests was not used as proof.
 - Threads was freshly read at12:00VN from the exact public permalink. Accessibility readback showed author `us28qt`, matching reply body, parent `@_ngt.fank` and matching target post. No public action occurred during readback.
 - With the writer confirmed stopped, existing `PLAN-194 continuous.record()` accepted the fresh proof: `posted_verified`, slot `p30k194-0952080ec64e8c243282845d`, exact permalink, `submit_again=false`. Morning state now counts the reply once (replied/shopee_sent3→4), clears ready, preserves all220 closed records and the original09:13:17–13:13:17VN window; prior unknown handoff is retained in the sealed job reconciliation receipt. SQLite has0 unknown own_posts and records the same posted permalink. Policy hash remains unchanged. Proof: `plan194-receipt.json` and `reconciliation.json`.

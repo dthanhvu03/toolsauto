@@ -8,4 +8,4 @@
 - [x] Baseline3member/0newbotuse, đoreadonly vàheartbeatcũ15phút/cùngchatđãthêmcampaign; reportfull.
 - [ ] Claude/Anti verify và kết quả khách thực tiếp tục chờ.
 
-Proof: reports/zt-blackfriday-20261120/REPORT.md. Chưacójoin-per-inviteattribution; tổngmemberkhôngbằngkháchthật hoặcdochínhbàiThreads. **Execution Done. Cần Claude Code verify + handoff.**
+Proof: experiments/zt-blackfriday-20261120/REPORT.md. Chưacójoin-per-inviteattribution; tổngmemberkhôngbằngkháchthật hoặcdochínhbàiThreads. **Execution Done. Cần Claude Code verify + handoff.**

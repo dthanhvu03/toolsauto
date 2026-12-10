@@ -27,7 +27,7 @@
 ## 2. Mẫu điều khoản V3
 
 - `terms_content.py`: `DRAFT_VERSION = "V3"`; `draft_sections(retention.load(conn))` tạo các mục lúc admin bấm 📝 Tạo bản nháp.
-- Nội dung theo `reports/CASHBACK_TERMS_V3_DRAFT.md`, đã rà với code 2026-10-26. Mức tối thiểu, hạn mức, số ngày giữ không ghi số cứng mà dẫn sang 👛 Ví, vì admin đổi được.
+- Nội dung theo `docs/cashback/CASHBACK_TERMS_V3_DRAFT.md`, đã rà với code 2026-10-26. Mức tối thiểu, hạn mức, số ngày giữ không ghi số cứng mà dẫn sang 👛 Ví, vì admin đổi được.
 - Màn 📋 Điều khoản nhắc: chỉ công bố V3 khi chuẩn bị bật ví.
 - **Điều kiện trước khi công bố V3:**
   1. Bot đọc được báo cáo thanh toán Shopee (parser).

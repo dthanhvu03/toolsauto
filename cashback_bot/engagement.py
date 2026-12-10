@@ -1,4 +1,4 @@
-"""Nhắc mùa sale cho khách (reports/CASHBACK_SALE_REMINDERS.md). Chạy định kỳ trong vòng poll của bot Telegram.
+"""Nhắc mùa sale cho khách (docs/cashback/CASHBACK_SALE_REMINDERS.md). Chạy định kỳ trong vòng poll của bot Telegram.
 
 - Tắt mặc định: admin bật ở ⚙️ Cài đặt → 📣 Nhắc mùa sale (`bot_state.sale_reminders_enabled`).
 - Bot tự lập lịch (sale_calendar) và soạn tin, nhưng **không lượt nào tự gửi**: mỗi lượt admin bấm ✅ Duyệt gửi.

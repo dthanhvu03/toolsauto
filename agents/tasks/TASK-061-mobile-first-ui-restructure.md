@@ -47,16 +47,16 @@ Rà soát rồi cải tiến toàn bộ UI/UX ToolsAuto theo thứ tự phase, l
 - [x] Record proof and outstanding runtime acceptance in PLAN-175/current-status.
 
 ## Verification Proof
-`reports/ui175/README.md` + `summary.json`: 112 route×viewport checks PASS; frontend và overlay build PASS; 147 related regression tests passed in 23.94s; 57 Jinja templates parse PASS; git diff --check exit 0. Browser API hoàn toàn mock, không chứng minh production runtime. Còn bundle-size warnings, physical-phone/authenticated acceptance và independent sign-off.
+`experiments/ui175/README.md` + `summary.json`: 112 route×viewport checks PASS; frontend và overlay build PASS; 147 related regression tests passed in 23.94s; 57 Jinja templates parse PASS; git diff --check exit 0. Browser API hoàn toàn mock, không chứng minh production runtime. Còn bundle-size warnings, physical-phone/authenticated acceptance và independent sign-off.
 
 Execution Done. Cần Claude Code verify + handoff.
 
 ## Deployment proof — owner authorized
-Đã deploy static ngày 17/11 lúc 14:53:19 UTC, không restart. `reports/ui175/deployment.json`: backup 9 files verified; login và 5 GET 200; 7 asset hash match; HTTPS tailnet 8443 shell 200/hash match/TLS verified; live read-only Tổng quan browser 4 widths PASS, page_errors=[]. PM2 Web_Dashboard online, restarts vẫn 4. Chưa commit/push. Điện thoại cần Tailscale để vào cổng 8443; nghiệm thu thiết bị thật và review độc lập còn pending.
+Đã deploy static ngày 17/11 lúc 14:53:19 UTC, không restart. `experiments/ui175/deployment.json`: backup 9 files verified; login và 5 GET 200; 7 asset hash match; HTTPS tailnet 8443 shell 200/hash match/TLS verified; live read-only Tổng quan browser 4 widths PASS, page_errors=[]. PM2 Web_Dashboard online, restarts vẫn 4. Chưa commit/push. Điện thoại cần Tailscale để vào cổng 8443; nghiệm thu thiết bị thật và review độc lập còn pending.
 
 ## Status History
 
-Follow-up 2026-11-17: owner requested customer pagination and CEO/COO scope beyond Buffer. Added bot/Cashback pagination and read-only executive summary; see PLAN-175 follow-up scope and `reports/ui175/followup/README.md`. 41 related tests passed; relative pagination link recheck 28 passed; frontend build and four-width fixture PASS. Deployed bundle and restarted only Web_Dashboard (4 -> 5); authenticated six GETs 200, four sources available, eight live viewport checks without overflow/JS errors. Pending Xe Tết metrics, physical phone and independent verification; not Done/archive.
+Follow-up 2026-11-17: owner requested customer pagination and CEO/COO scope beyond Buffer. Added bot/Cashback pagination and read-only executive summary; see PLAN-175 follow-up scope and `experiments/ui175/followup/README.md`. 41 related tests passed; relative pagination link recheck 28 passed; frontend build and four-width fixture PASS. Deployed bundle and restarted only Web_Dashboard (4 -> 5); authenticated six GETs 200, four sources available, eight live viewport checks without overflow/JS errors. Pending Xe Tết metrics, physical phone and independent verification; not Done/archive.
 
 | Date | Status | Note |
 |---|---|---|
@@ -67,10 +67,10 @@ Follow-up 2026-11-17: owner requested customer pagination and CEO/COO scope beyo
 
 
 ## Executive analytics proof — 2026-11-18
-Read-only API and mobile charts/rankings/money positions implemented. Related tests 139 passed; final focused tests 3 passed; Ruff/diff check PASS. Frontend build PASS (1,871 modules, 606.98 kB JS); 8 period/viewport + 5 failure/empty/legacy checks PASS, no JS errors/unexpected requests. Full proof: reports/ui175/executive-analytics/README.md. No deploy/commit/push/restart; runtime and physical phone/Claude review pending.
+Read-only API and mobile charts/rankings/money positions implemented. Related tests 139 passed; final focused tests 3 passed; Ruff/diff check PASS. Frontend build PASS (1,871 modules, 606.98 kB JS); 8 period/viewport + 5 failure/empty/legacy checks PASS, no JS errors/unexpected requests. Full proof: experiments/ui175/executive-analytics/README.md. No deploy/commit/push/restart; runtime and physical phone/Claude review pending.
 
 Execution Done. Cần Claude Code verify + handoff.
 
-Release authorization 2026-11-18: owner requested commit/push/restart. Static backup and 9 files verified; release and live proof follow in PLAN-175 and reports/ui175/executive-analytics/.
+Release authorization 2026-11-18: owner requested commit/push/restart. Static backup and 9 files verified; release and live proof follow in PLAN-175 and experiments/ui175/executive-analytics/.
 
 Release completed 2026-11-18: code/bundle 28f6b1f pushed; Web_Dashboard restarted 6 → 7 and online. Authenticated 7/30-day APIs HTTP 200; all chart totals match; 8 live viewport checks PASS, page_errors=[]; tailnet TLS/API PASS. Other PM2 processes unchanged; four bot systemd services active. See live-proof.json. Physical phone/iOS and formal Claude review pending.

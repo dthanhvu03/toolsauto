@@ -1,6 +1,6 @@
 """
 Storage Cleanup & Retention Service for 24/7 Operations.
-Implements Milestone 1 (Features 1, 2, 3, 4, 5) per PROJECT.md interface contracts.
+Implements Milestone 1 (Features 1, 2, 3, 4, 5) per docs/PROJECT.md interface contracts.
 """
 from __future__ import annotations
 

@@ -13,7 +13,7 @@ from urllib.parse import quote
 import pytest
 from PIL import Image
 
-PATH = Path(__file__).resolve().parents[1] / "reports/zt-blackfriday-20261120/image_trial.py"
+PATH = Path(__file__).resolve().parents[1] / "experiments/zt-blackfriday-20261120/image_trial.py"
 SPEC = importlib.util.spec_from_file_location("test_bf_image_runtime", PATH)
 trial = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(trial)

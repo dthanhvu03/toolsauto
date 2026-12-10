@@ -23,11 +23,11 @@ PLAN199 implementation software-verified:291combined tests passed, socket attemp
 
 The owner-approved repair restores explicit role caps and propagates `profile_owned=True` only from the default Morning submit callback after account identity verification. New-shift cleanup closes only a stale `draft`; `intent`, `unknown`, and unrecognized phases remain untouched. Ordinary claim/status checks and the Store hold are unchanged.
 
-Actual offline proof: 334 Morning + Threads-growth + continuous tests passed in 8.31s with `SOCKET_ATTEMPTS=0`; Ruff, AST, baseline hashes, and five-file scope checks passed. Detailed proof is in `reports/first-30k-20261125/runtime-fix-20261128/REPORT.md`. This fix has not been loaded into a runtime; no live posting or business outcome is claimed.
+Actual offline proof: 334 Morning + Threads-growth + continuous tests passed in 8.31s with `SOCKET_ATTEMPTS=0`; Ruff, AST, baseline hashes, and five-file scope checks passed. Detailed proof is in `experiments/first-30k-20261125/runtime-fix-20261128/REPORT.md`. This fix has not been loaded into a runtime; no live posting or business outcome is claimed.
 
 ## Runtime application evidence — 2026-11-28 09:13 VN
 
-Owner later authorized running the verified build. Preflight and backups passed; one existing Morning process (PID1589760) started for the standard four-hour shift. Startup closed the expired draft with a receipt and preserved existing safety state. Its first pass filtered out all posts; Store remained held. No new public reply or business result is verified. See `reports/first-30k-20261125/runtime-fix-20261128/apply-20261128T020749Z/APPLICATION.md`.
+Owner later authorized running the verified build. Preflight and backups passed; one existing Morning process (PID1589760) started for the standard four-hour shift. Startup closed the expired draft with a receipt and preserved existing safety state. Its first pass filtered out all posts; Store remained held. No new public reply or business result is verified. See `experiments/first-30k-20261125/runtime-fix-20261128/apply-20261128T020749Z/APPLICATION.md`.
 
 The second pass reached Coordinator, Filter, and Classifier, then failed with `invalid_schema:duplicate_or_foreign_post_id`; Action did not run. The log confirmed no post was sent. Runtime PID1589760 remained active at09:19VN; no customer or revenue result is verified.
 

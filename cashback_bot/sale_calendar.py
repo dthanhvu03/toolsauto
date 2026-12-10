@@ -1,4 +1,4 @@
-"""Lịch sale cố định của Shopee VN và giờ gửi nhắc (reports/CASHBACK_SALE_REMINDERS.md). Hàm thuần, không đọc DB.
+"""Lịch sale cố định của Shopee VN và giờ gửi nhắc (docs/cashback/CASHBACK_SALE_REMINDERS.md). Hàm thuần, không đọc DB.
 
 Bốn cấp (theo các trang lịch sale, Shopee không công bố bảng phân cấp chính thức):
 - peak · đỉnh: 11.11, 12.12 (sinh nhật Shopee). Nhắc 20:30 tối hôm trước và 11:30 trong ngày (trước khung 12h).

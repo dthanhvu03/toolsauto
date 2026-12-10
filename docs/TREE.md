@@ -17,18 +17,16 @@ app/
 │   ├── db_admin/           # SQL explorer + ACL
 │   ├── compliance/         # keyword / rewrite engine
 │   └── *.py                # settings, account, orchestrator, strategic, …
-├── features/               # Mỗi feature tự chứa router / adapter / workers
-│   ├── threads/
-│   ├── facebook/
-│   ├── viral_intake/
-│   ├── system_panel/
-│   ├── telegram_bot/
-│   ├── insights/
-│   ├── affiliates/
-│   ├── accounts/
-│   ├── jobs/
-│   ├── instagram/
-│   └── tiktok/
+├── features/               # Mỗi feature tự chứa router / service / workers
+│   ├── buffer/             # đăng video qua Buffer (Maintenance)
+│   ├── viral_intake/       # quét video viral, phụ đề, AI caption
+│   ├── threads/            # Threads Growth (worker riêng) + DM agent
+│   ├── studio/             # Studio dựng video, lồng tiếng VieNeu
+│   ├── system_panel/       # trang hệ thống, Maintenance worker
+│   ├── maintenance/        # dọn file, dung lượng
+│   ├── telegram_bot/       # bot thông báo của ToolsAuto
+│   ├── bot_users/ cashback_insights/ psych_kb/   # số liệu bot, kiến thức tâm lý khách
+│   ├── affiliates/ jobs/   # còn dính chuỗi đăng trực tiếp cũ (PLAN-166 sẽ gỡ)
 ├── platform/               # Auth, dashboard shell, health
 ├── adapters/               # contracts, common/*, dispatcher, generic
 ├── templates/ static/ schemas/ utils/
@@ -51,8 +49,8 @@ workers/           # PM2 entry
 
 | Mục tiêu | Bắt đầu |
 |----------|---------|
-| Đăng Threads | `features/threads/README.md` → `workers/publisher.py` → `adapter.py` |
-| Đăng Facebook | `features/facebook/README.md` → `workers/publisher.py` → `adapter.py` |
+| Threads Growth | `features/threads/README.md` → `growth/worker.py` |
+| Đăng Buffer | `features/buffer/` → `features/system_panel/workers/maintenance.py` |
 | Claim / cooldown job | `core/queue/queue.py` |
 | AI caption | `core/ai/` + `features/viral_intake/workers/ai_generator.py` |
 | Login dashboard | `platform/auth/` + middleware trong `main.py` |
@@ -73,9 +71,16 @@ Contract file: [`.importlinter`](../.importlinter).
 
 | File | Lý do |
 |------|--------|
-| `manage.py` | CLI / alembic helpers |
+| `manage.py` | CLI / alembic helpers; pm2 `Web_Dashboard`, `DB_Backup` chạy qua nó |
 | `mcp_server.py` | MCP Inspector (path cố định) |
 | `ecosystem.config.js` | PM2 process list |
-| `start.sh` / `stop.sh` / `smoke.sh` | Ops |
+| `run_shopee_mcp.sh` | pm2 `shopee-mcp` (cầu nối Shopee 9224) |
+| `start.sh` / `stop.sh` / `start.ps1` | Ops; `start.sh` được workflow deploy gọi |
+| `CLAUDE.md` / `ANTIGRAVITY.md` | hướng dẫn cho agent (công cụ đọc ở gốc) |
+| cấu hình công cụ | `pytest.ini`, `ruff.toml`, `.importlinter`, `alembic.ini`, `package.json`, `tailwind/postcss.config.js` |
+
+Đã dời (PLAN-210): `PROJECT.md`, `TEST_INFRA.md`, `TEST_READY.md` → `docs/`; `start_tmux.sh`, `stop_tmux.sh`, `setup_pm2.sh`, `smoke.sh` → `scripts/legacy/`; `docker-compose.yml` → `deploy/`.
+
+Bản đồ các dự án (Cashbot, AI Store, ToolsAuto, Xe Tết, cầu nối Shopee): [README.md](../README.md).
 
 Scratch one-off scripts thuộc `scratch/` hoặc `scripts/archive/` — không để ở root.

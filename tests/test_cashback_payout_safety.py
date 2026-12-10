@@ -1,4 +1,4 @@
-"""PLAN-088: sổ chi trả trước khi mở ví (B1–B17 trong reports/CASHBACK_REVIEW_2026-10-25.md).
+"""PLAN-088: sổ chi trả trước khi mở ví (B1–B17 trong docs/cashback/CASHBACK_REVIEW_2026-10-25.md).
 
 Mọi dữ liệu «đủ điều kiện» chỉ nằm trong DB test (fixture), không có công tắc bỏ qua trong code.
 """

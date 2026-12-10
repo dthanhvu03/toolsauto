@@ -9,11 +9,11 @@ Chủ bot giao trực tiếp: «em làm luôn đi em», kèm toàn bộ prompt s
 ## Scope
 
 Ba file code/test:
-1. `reports/first-30k-20261125/morning_shift.py`: orchestration, nhật ký versioned, truy vấn theo kết quả model, doc_them có giới hạn, nháp linkless theo policy; bảo toàn submit guards.
-2. `reports/first-30k-20261125/morning_analysis.py`: helper thuần cho schema phân tích, bằng chứng, diagnostic an toàn và dữ kiện học; không I/O/network.
+1. `experiments/first-30k-20261125/morning_shift.py`: orchestration, nhật ký versioned, truy vấn theo kết quả model, doc_them có giới hạn, nháp linkless theo policy; bảo toàn submit guards.
+2. `experiments/first-30k-20261125/morning_analysis.py`: helper thuần cho schema phân tích, bằng chứng, diagnostic an toàn và dữ kiện học; không I/O/network.
 3. `tests/test_morning_shift.py`: regression và ví dụ giả cho từng nhánh.
 
-Docs/proof: PLAN này, TASK-083, current-status, MORNING-SHIFT-SPEC.md và proof trong `reports/first-30k-20261125/closed-loop-20261127/`.
+Docs/proof: PLAN này, TASK-083, current-status, MORNING-SHIFT-SPEC.md và proof trong `experiments/first-30k-20261125/closed-loop-20261127/`.
 
 Không sửa browser/shared policy, lịch, tài khoản, sản phẩm, giá/ví/schema khách. Không restart/stop ca, mở browser thật, gọi Xingchi/vendor thật, gửi thật, commit/push/archive. Không tự coi việc triển khai là quyền bật thêm loại hành động.
 
@@ -66,13 +66,13 @@ No claim of live behavior, publication, acquisition or business outcome.
 Actual command (from /home/vu/toolsauto, WSL):
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < reports/first-30k-20261125/closed-loop-20261127/suite-runner.txt
+PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < experiments/first-30k-20261125/closed-loop-20261127/suite-runner.txt
 ```
 
 Actual output:
 
 ```text
-PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < reports/first-30k-20261125/closed-loop-20261127/suite-runner.txt
+PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < experiments/first-30k-20261125/closed-loop-20261127/suite-runner.txt
 pytest.main arguments: ['tests/test_morning_shift.py', 'tests/test_threads_growth.py', 'tests/test_first30k_continuous.py', '-q', '-p', 'no:cacheprovider', '--tb=short']
 ........................................................................ [ 29%]
 ........................................................................ [ 58%]
@@ -85,14 +85,14 @@ SOCKET_ATTEMPTS=0
 The runner blocks socket.connect/connect_ex before pytest.main; browser/model/DB/state fixtures use fakes or temporary paths. AST parse passed for all three scoped files. The earlier proof-runner-only isatty failure is retained in runner-initial-suite-*; it was repaired before the old 221-pass run.
 
 ```sh
-venv/bin/ruff check --no-cache reports/first-30k-20261125/morning_shift.py reports/first-30k-20261125/morning_analysis.py tests/test_morning_shift.py
+venv/bin/ruff check --no-cache experiments/first-30k-20261125/morning_shift.py experiments/first-30k-20261125/morning_analysis.py tests/test_morning_shift.py
 ```
 ```text
 All checks passed!
 ```
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < reports/first-30k-20261125/closed-loop-20261127/examples-runner.txt
+PYTHONDONTWRITEBYTECODE=1 venv/bin/python -B - < experiments/first-30k-20261125/closed-loop-20261127/examples-runner.txt
 ```
 ```text
 OFFLINE_EXAMPLES=7

@@ -1,6 +1,6 @@
 """Client RioHub × TikTok Shop Affiliate (PLAN-085 giai đoạn A). CHƯA nối vào luồng khách.
 
-Theo spec tích hợp RioHub bản 09/10/2026 (`reports/CASHBACK_TIKTOK_RIOHUB_RESEARCH.md`). Chỉ phần bot cần:
+Theo spec tích hợp RioHub bản 09/10/2026 (`docs/cashback/CASHBACK_TIKTOK_RIOHUB_RESEARCH.md`). Chỉ phần bot cần:
 - tạo link riêng cho từng khách theo `sub_id` (`/links`, `/product-links`);
 - tra giá + hoa hồng (`/products`) để báo hoàn tiền dự kiến;
 - kéo đơn theo thời điểm cập nhật (`/orders`), vì bot không có HTTPS công khai cho webhook.

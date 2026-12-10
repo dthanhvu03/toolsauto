@@ -1,6 +1,6 @@
 """Resolve short Shopee URL → shop/item an toàn (PLAN-177 Phase 1.1).
 
-Max 3 hops (PROJECT.md VULN-SSRF). Mỗi chặng: scheme, allowlist host, DNS/IP
+Max 3 hops (docs/PROJECT.md VULN-SSRF). Mỗi chặng: scheme, allowlist host, DNS/IP
 (chặn private/loopback/link-local/reserved/multicast/unspecified).
 """
 

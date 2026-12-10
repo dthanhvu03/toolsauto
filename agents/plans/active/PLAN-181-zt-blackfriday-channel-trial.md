@@ -25,7 +25,7 @@ NguồnShopee chính thức ads.shopee.vn/news/557, kiểm20/11: lịch25–26/1
 4. Read-only đối chiếuchannel/pin/member_count, permalinkThreads/exacttext/link, user source mới vàoCashbot+link tạo. Tổng tăngmember chỉ là tăng tổng, không hứa per-invite attribution/uniqueusers/impressions/tiền nhận. Giữ riêngKPI PLAN179 và bài Shopee2món trước đó.
 
 ## Phạm vi kỹ thuật
-Chỉ operational scripts trong reports/zt-blackfriday-20261120/ và test riêng, không sửa core/bot flow/queue/schema/financial/config. Root giữ PLAN/TASK/manifest/nội dung/báo cáo/đo; giaoTelegramcontroller và Threadspublisher cho2agent với file không chồng nhau. Cácagent không gọi API/browser/send/restartthật; root thực thi.
+Chỉ operational scripts trong experiments/zt-blackfriday-20261120/ và test riêng, không sửa core/bot flow/queue/schema/financial/config. Root giữ PLAN/TASK/manifest/nội dung/báo cáo/đo; giaoTelegramcontroller và Threadspublisher cho2agent với file không chồng nhau. Cácagent không gọi API/browser/send/restartthật; root thực thi.
 
 Telegramcontroller: readonlypreflight mặc định, kiểmtitle/type/private/botrights và baselinepin, fcntllock + atomicstate claim trước mỗi API mutation. Mỗi createinvite/sendmessage chỉ1attempt; nếu responsekhông rõ ghiunknown và khôngtựthửlại. Cácbướcđãsavedverified khônggửilại. Pin có thể xác minhgetChat; không tạo thêmtin nếu chưabiếtoutcome. Khônglogtoken/rawAPIURL/IDkhách. Dùngtimeout hữu hạn và methodallowlist.
 
@@ -64,4 +64,4 @@ own_posts đúng1row slotzt-bf26-threads-p1/posted
 - Threadspause/restorePID26025→895556online; PM2khác/statuscounter vàsystemdPID/starttimekhớp, env/roleshashsame. SnapshotđầulỗiKeyErrorpidtừDB_BackupstoppedtrướcmọiPM2action;đãfixgetpid+test, khôngretryTelegrammutations. Baseline ghiđúngphạmvisauTelegram/trướcThreads,khônggiảproof.
 -09:10:28VNmeasurementreadonly: tổngmember3,0Cashbotnewfirsttouch/0usedquazt_bf26_guide; pinđúng. Chưacójoin-per-invite/impressions/cashreceived,khôngquytổngmemberchoThreads hoặcclaimeddoanhthu. HeartbeatcũACTIVE15phút/cùngchatđãthêmcampaign,readbackconfirmed, khôngthêmlịch.
 
-Fullproof reports/zt-blackfriday-20261120/REPORT.md, channel-state.json, manifest.json, trial-publication.json, runtime-baseline.json/runtime-after.json, measurement.json vàheartbeat-proof.json. **Execution Done. Cần Claude Code verify + handoff.** Kếtquảkinhdoanh/Claude/Anti pending, khôngDone/archive.
+Fullproof experiments/zt-blackfriday-20261120/REPORT.md, channel-state.json, manifest.json, trial-publication.json, runtime-baseline.json/runtime-after.json, measurement.json vàheartbeat-proof.json. **Execution Done. Cần Claude Code verify + handoff.** Kếtquảkinhdoanh/Claude/Anti pending, khôngDone/archive.

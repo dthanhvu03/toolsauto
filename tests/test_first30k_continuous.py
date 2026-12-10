@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-SPEC = importlib.util.spec_from_file_location("first30k_continuous", Path(__file__).resolve().parents[1] / "reports/first-30k-20261125/continuous.py")
+SPEC = importlib.util.spec_from_file_location("first30k_continuous", Path(__file__).resolve().parents[1] / "experiments/first-30k-20261125/continuous.py")
 agent = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(agent)
 AT = datetime(2026, 11, 25, 14, tzinfo=timezone.utc)

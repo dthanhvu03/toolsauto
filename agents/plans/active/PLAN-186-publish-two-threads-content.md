@@ -16,12 +16,12 @@ Không thêm link, mã, giá, claim đã dùng, ảnh người khác, reply/DM/l
 Preflight account live handle us28qt, role own_posts, profile unlocked, spacing/hour/day quota, growth.enabled=false giữ nguyên, worker PM2 stopped/PID0. Dùng exact caption/hash/slot độc lập A/B trong own_posts; claim unknown trước mỗi Post click, mỗi slot chỉ một submit, unknown không retry. Đóng browser finally. Sau mỗi submit readback exact permalink/content; nếu first outcome unknown dừng và chỉ verify read-only. Không khởi động worker hoặc đổi settings.
 
 ## Proof/handoff
-Lưu manifest, preflight, publication proof, runtime before/after, DB own_posts readback và exact output trong reports/threads-content-research-20261120/. Kiểm hai caption length/hash/link=0, duplicate guard, compile/diff. Cập nhật TASK/current-status/PLAN172 sau khi hoàn tất. Ghi “Execution Done. Cần Claude Code verify + handoff.”; kết quả user/replies/conversion pending. Không commit/push.
+Lưu manifest, preflight, publication proof, runtime before/after, DB own_posts readback và exact output trong docs/research/threads-content-research-20261120/. Kiểm hai caption length/hash/link=0, duplicate guard, compile/diff. Cập nhật TASK/current-status/PLAN172 sau khi hoàn tất. Ghi “Execution Done. Cần Claude Code verify + handoff.”; kết quả user/replies/conversion pending. Không commit/push.
 
 ## Execution Notes / Verification Proof
 - Exact user-approved captions đã đăng: A https://www.threads.com/@us28qt/post/Df9HXiUCWG1, B https://www.threads.com/@us28qt/post/Df9ILO9ieoK. Hai row own_posts status posted/text/hash/slot/author verified; mỗi row một submit, không retry.
 - AttemptA14:25:57VN, B14:33:01VN20/11; cách nhau424s. Quota readback2bài/1h,9bài/24h <3/h,20/day. py_compile/Ruff/diff-checkpass.
 - Cả hai lần: accountACTIVE/handleus28qt/role own_posts/profile un/locked/quota/quiet pass; growth.enabled false; workers vẫn stoppedPID0. Không bật worker/cấu hình/automation. Không gửi ảnh/link/reply/DM/like/follow.
-- Full proof: reports/threads-content-research-20261120/TWO-POSTS-REPORT.md, two-posts-final-verification.json, publication-a-water.json, publication-b-vacuum.json. No business outcomes yet.
+- Full proof: docs/research/threads-content-research-20261120/TWO-POSTS-REPORT.md, two-posts-final-verification.json, publication-a-water.json, publication-b-vacuum.json. No business outcomes yet.
 
 **Execution Done. Cần Claude Code verify + handoff.** Hai bài khác mặt hàng nên phép so sánh exploratory, không phải A/B nhân quả. Views/replies/conversion pending; agent vẫn dừng.

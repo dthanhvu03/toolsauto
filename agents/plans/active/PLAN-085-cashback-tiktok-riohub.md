@@ -4,7 +4,7 @@
 |---|---|
 | Trạng thái | **Giai đoạn A đã merge 2026-10-26** (chế độ mặc định: chỉ admin thử). Giai đoạn B (đồng bộ đơn) chưa làm |
 | Executor | Phần client / đơn / đối soát là backend → cần người làm backend (theo `CLAUDE.md`, không thuộc vai Claude Code). Claude Code làm câu chữ, UX, test diễn tập, báo cáo |
-| Nghiên cứu | `reports/CASHBACK_TIKTOK_RIOHUB_RESEARCH.md` (đã bổ sung spec tích hợp 09/10/2026) |
+| Nghiên cứu | `docs/cashback/CASHBACK_TIKTOK_RIOHUB_RESEARCH.md` (đã bổ sung spec tích hợp 09/10/2026) |
 
 ## 0. Điều kiện trước khi viết code
 1. Chủ bot có tài khoản TikTok đã bật TikTok Shop Affiliate, đã kết nối vào RioHub; biết `creator_username`.

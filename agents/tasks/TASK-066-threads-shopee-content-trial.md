@@ -13,4 +13,4 @@
 
 Không coi đăng bài là đã có khách/đơn/hoa hồng thực nhận.
 
-Proof: reports/threads-shopee-20261119/REPORT.md, trial-publication.json và measurement.json. Latest read-only post-attempt snapshot observed 2026-11-25T03:11:53Z; successful natural import window covers the post; both sub IDs have zero imported click/conversion/order/net-commission records. Actual clicks/impressions/cash/customer attribution remain unavailable.
+Proof: experiments/threads-shopee-20261119/REPORT.md, trial-publication.json và measurement.json. Latest read-only post-attempt snapshot observed 2026-11-25T03:11:53Z; successful natural import window covers the post; both sub IDs have zero imported click/conversion/order/net-commission records. Actual clicks/impressions/cash/customer attribution remain unavailable.

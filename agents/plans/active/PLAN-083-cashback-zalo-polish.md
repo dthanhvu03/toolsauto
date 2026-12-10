@@ -4,7 +4,7 @@
 |---|---|
 | Executor | Claude Code (chủ bot: "chỉnh cho chỉnh chu hoàn thiện, rà lại rồi làm 1 plan để hoàn thiện zalo bot cho user dùng") |
 | Nền | PLAN-082 (kênh Zalo đang chạy từ 2026-10-24 15:26Z) |
-| Báo cáo | `reports/CASHBACK_PLAN083_ZALO_POLISH.md` |
+| Báo cáo | `docs/cashback/CASHBACK_PLAN083_ZALO_POLISH.md` |
 
 ## Rà soát (những gì khách Zalo và admin đang thấy)
 

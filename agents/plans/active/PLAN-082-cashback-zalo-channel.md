@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Executor | Claude Code (chủ bot giao trực tiếp 2026-10-24: "triển khai em viết em làm toàn như các báo cáo vừa làm hôm nay") |
-| Nghiên cứu | `reports/CASHBACK_ZALO_BOT_RESEARCH.md` (mục 7: thử thật với token) |
+| Nghiên cứu | `docs/cashback/CASHBACK_ZALO_BOT_RESEARCH.md` (mục 7: thử thật với token) |
 | Trạng thái | Gate A: code + test + diễn tập. Triển khai sau khi chủ bot duyệt |
 
 ## Mục tiêu

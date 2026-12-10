@@ -72,7 +72,7 @@ Khôi phục riêng component của Phase 1 từ diff PLAN-175; không reset to�
 ## Execution Notes
 - [x] Phase 1A: dashboard mobile shell, Tổng quan và Lịch đăng. Build độc lập `/tmp/toolsauto-ui175-dist` (không ghi vào static đang chạy).
 - Browser fixture: 320×740, 390×844, 768×1024, 1440×900; 8 lượt route không tràn document; menu đóng bằng Escape/điều hướng/resize; query tìm kiếm giữ nguyên; rỗng/HTTP 503 hiển thị được; pagination phía trên bottom nav khi cuộn cuối; `page_errors=[]`, `external_requests=0`.
-- Lệnh: `.venv/bin/python /tmp/toolsauto-ui175-check.py`; output JSON lưu cùng ảnh trong `reports/ui175/phase1/`.
+- Lệnh: `.venv/bin/python /tmp/toolsauto-ui175-check.py`; output JSON lưu cùng ảnh trong `experiments/ui175/phase1/`.
 
 ## Scope — Phase 2, video và controls dùng chung
 - StudioBoardPage, UploadBox, TechniquePicker, ProjectCard: một cột trên điện thoại, nhãn và trường không tràn, vùng bấm 44px.
@@ -114,7 +114,7 @@ Mobile foundation pass đã execute và verify. Chưa đánh dấu toàn chươn
 - Phát hiện Git: mẫu `logs/` bỏ qua cả feature source `frontend/src/features/logs/` đang được App.tsx import. Thêm ngoại lệ đúng folder source vào `.gitignore` để 4 file API/hook/type/page hiện có đi theo bản vá; không bỏ ignore log runtime.
 
 ## Final verification proof — 2026-11-17
-- Durable artifacts: `reports/ui175/README.md`, `summary.json`, 6 `proof.json`, 6 browser scripts, local phone screenshots.
+- Durable artifacts: `experiments/ui175/README.md`, `summary.json`, 6 `proof.json`, 6 browser scripts, local phone screenshots.
 - 112 route×viewport checks PASS, `page_errors=[]`. 60 lượt cuối bao gồm editor, assets/setup/TikTok/doc, AI, compliance, Telegram, DocType builder/list/form; API mock hoàn toàn.
 - Frontend build PASS: 1,870 modules, JS 589.18 kB; overlay build PASS: 26 modules, JS 840.05 kB. Cả hai còn chunk warning; output chỉ ở `/tmp`.
 - Related regression: `pytest -q tests/test_cashback_admin_ui_ux.py tests/test_cashback_zalo.py tests/test_store_bot.py` → **147 passed in 23.94s**.
@@ -134,7 +134,7 @@ Execution Done. Cần Claude Code verify + handoff.
 - Coverage expansion before deployment: add `/api/admin/executive` for grouped Studio status/task counts, Threads reply counts (SQLite read-only, no runner startup) and separate Cashback/Store financial summaries. Reuse `insights.money` and Store `stats` through a read-only repository; preserve their period/financial definitions and exclude Store admins using configured IDs. Each source can fail independently, reported unavailable instead of zero. Scheduled DB backup stopped is expected, not an incident.
 
 ### Follow-up execution proof — 2026-11-17
-- Proof and reproduction: `reports/ui175/followup/README.md`, `check.py`, `proof.json`, `live_check.py`, `live-proof.json`.
+- Proof and reproduction: `experiments/ui175/followup/README.md`, `check.py`, `proof.json`, `live_check.py`, `live-proof.json`.
 - Backend: 41 passed in 17.63s for bot users, Cashback insights, executive API and admin lists. After relative pagination links, Cashback 28 passed in 7.12s. Ruff PASS; diff check PASS.
 - Frontend: TypeScript/Vite PASS, 1,871 modules, 7.36s; JS 597.64 kB with existing bundle warning. Fixture 320/390/768/1440 PASS; page 2/search reset and unavailable-source isolation PASS; page_errors=[].
 - Read-only source tests reject SQLite DELETE, do not create missing DBs, exclude configured Store admins and isolate unavailable sources. Live authenticated reads returned 25 bot-user rows and 50 Cashback rows on page 1. Pagination slices full source aggregates; it is not SQL-level pagination.
@@ -152,7 +152,7 @@ Execution Done. Cần Claude Code verify + handoff.
 - Verify: authenticated GET của shell và Jinja, đối chiếu SHA-256 asset HTTP với staging; health và process vẫn hoạt động. Browser/runtime smoke chỉ đọc nếu dùng dữ liệu thật.
 - Rollback: phục hồi index/manifest từ backup đã ghi trong deployment proof; asset cũ vẫn còn. Không reset toàn nhánh.
 - Executed 14:53:19 UTC: staging build TypeScript/Vite PASS, 1,870 modules, built in 6.89s; 9 files backup verified, 9 staging files verified, asset cũ giữ nguyên. Backup `/tmp/toolsauto-ui175-backup-20261117T145319Z`.
-- Live proof `reports/ui175/deployment.json`: login 200; GET `/app`, `/app/go/studio`, `/cashback/users`, `/app/logs`, `/health` đều 200; 7 asset HTTP SHA-256 khớp staging. SPA index SHA-256 `1d8fd449a1b43d719f6fcc7eba821fb5b45fa2e15ad08babf61fdeef98cfcd78`.
+- Live proof `experiments/ui175/deployment.json`: login 200; GET `/app`, `/app/go/studio`, `/cashback/users`, `/app/logs`, `/health` đều 200; 7 asset HTTP SHA-256 khớp staging. SPA index SHA-256 `1d8fd449a1b43d719f6fcc7eba821fb5b45fa2e15ad08babf61fdeef98cfcd78`.
 - Browser Chromium authenticated `/app` + `/api/admin/overview` dữ liệu thật read-only 200; 320/390/768/1440 không overflow, drawer/Escape PASS, page_errors=[], blocked_requests=[]. Không gọi API dịch vụ ngoài.
 - HTTPS tailnet 8443 shell 200 + hash match + TLS certificate verified khi resolve hostname về `100.102.93.11`. Public DNS trỏ Funnel, probe public-DNS 8443 lỗi SSL EOF; 8443 hiện tailnet-only, điện thoại cần Tailscale. Cổng 443 phục vụ Store; giữ nguyên network config.
 - PM2 Web_Dashboard online, restart count vẫn 4. Không restart/migrate/commit/push; Xe Tết control source đã có nhưng không thấy Xe Tết server đang listen, không tự bật game. Điện thoại thật và independent sign-off vẫn pending.
@@ -178,7 +178,7 @@ Execution Done. Cần Claude Code verify + handoff.
 - Related suite: 139 passed, 14 existing TemplateResponse warnings in 45.19s. Final focused analytics suite: 3 passed in 5.26s. Ruff and diff check PASS.
 - Frontend build PASS: 1,871 modules, 16.52s; JS 606.98 kB (gzip 180.11 kB), existing chunk warning. Output /tmp/toolsauto-executive-analytics-dist only.
 - Browser fixture: 8 period×viewport checks (7/30 at 320/390/768/1440) + 5 empty/zero/source error/legacy API/HTTP error scenarios; page_errors=[], unexpected=[]. Negative-point selection and chart coordinates checked. Screenshots visually reviewed.
-- Independent subagent code review: no critical calculation issue; not formal Anti/Claude acceptance. Proof and limits: reports/ui175/executive-analytics/README.md and proof.json.
+- Independent subagent code review: no critical calculation issue; not formal Anti/Claude acceptance. Proof and limits: experiments/ui175/executive-analytics/README.md and proof.json.
 - Pending: deploy and authenticated live acceptance, real phone/iOS, Claude verify + handoff; no archive. Previous-period comparisons and ROI/CAC remain out of this increment.
 
 Execution Done. Cần Claude Code verify + handoff.
@@ -191,6 +191,6 @@ Execution Done. Cần Claude Code verify + handoff.
 - Commit/bundle 28f6b1f pushed to origin/feat/xe-tet; restarted only Web_Dashboard (6 → 7, PID 3668763, online). No bot/worker restart or migration.
 - Authenticated live proof 18/11 12:15 VN: login/core GETs/executive 7d+30d HTTP 200, four sources available/errors=[], trend totals match summaries, invalid day 422; seven assets + index SHA match. 8 live period×viewport checks PASS, no overflow/pageerrors/blocked requests.
 - Tailnet HTTPS login/executive 30d HTTP 200, TLS verified. Other PM2 baseline unchanged; store-bot/store-api/cashback-bot/cashback-zalo active. Initial probe arrived before server ready (ECONNREFUSED); recheck after health=200 passed, no second restart.
-- Proof: reports/ui175/executive-analytics/live-proof.json and deployment.json. Physical phone/iOS + formal Claude/Anti acceptance remain pending; no archive.
+- Proof: experiments/ui175/executive-analytics/live-proof.json and deployment.json. Physical phone/iOS + formal Claude/Anti acceptance remain pending; no archive.
 
 Execution Done. Cần Claude Code verify + handoff.

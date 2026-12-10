@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-SPEC = importlib.util.spec_from_file_location("conversation_agent", Path(__file__).resolve().parents[1] / "reports/threads-conversation-20261121/agent.py")
+SPEC = importlib.util.spec_from_file_location("conversation_agent", Path(__file__).resolve().parents[1] / "experiments/threads-conversation-20261121/agent.py")
 agent = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(agent)
 AT = datetime(2026, 11, 21, 16, tzinfo=timezone.utc)

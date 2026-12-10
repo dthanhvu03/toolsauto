@@ -21,7 +21,7 @@
       "authority": "owner_approved",
       "recorded_date": "2026-10-27",
       "source_files": [
-        "reports/CASHBACK_SALE_REMINDERS.md",
+        "docs/cashback/CASHBACK_SALE_REMINDERS.md",
         "cashback_bot/messages.py"
       ],
       "facts": [
@@ -56,9 +56,9 @@
       "id": "threads_shopping_content_research_20261120",
       "authority": "source_observed",
       "source_files": [
-        "reports/threads-content-research-20261120/RESEARCH.md",
-        "reports/threads-content-research-20261120/search-sample.json",
-        "reports/threads-content-research-20261120/selected-posts.json"
+        "docs/research/threads-content-research-20261120/RESEARCH.md",
+        "docs/research/threads-content-research-20261120/search-sample.json",
+        "docs/research/threads-content-research-20261120/selected-posts.json"
       ],
       "sample": {
         "unique_search_post_codes": 126,
@@ -80,8 +80,8 @@
       "authority": "owner_approved",
       "source_files": [
         "agents/plans/active/PLAN-188-publish-genz-threads-content.md",
-        "reports/threads-genz-20261121/REPORT.md",
-        "reports/threads-genz-20261121/verification.json"
+        "experiments/threads-genz-20261121/REPORT.md",
+        "experiments/threads-genz-20261121/verification.json"
       ],
       "examples": [
         {
@@ -156,7 +156,7 @@
       "authority": "source_observed",
       "observed_at": "2026-11-25T12:03:40.997Z",
       "source_files": [
-        "reports/threads-feed-20261125/REPORT.md"
+        "docs/research/threads-feed-20261125/REPORT.md"
       ],
       "collection_method": "Đọc trực tiếp UI Threads bằng phiên đang đăng nhập @us28qt: For you, Following, sáu permalink và một profile công khai. Chỉ điều hướng/scroll/mở nhánh, không gửi tương tác.",
       "sample": {
@@ -497,7 +497,7 @@
       "surface": "home_for_you",
       "visible_tab_label": "For you",
       "selection_rule": "Ghi các card xuất hiện liên tiếp qua bốn lượt scroll; giữ cả bài ít/nhiều tương tác. Khi quay lại Home ghi riêng chín card mới. Sáu permalink được chọn có chủ đích để so sánh hội thoại.",
-      "report_path": "reports/threads-feed-20261125/REPORT.md",
+      "report_path": "docs/research/threads-feed-20261125/REPORT.md",
       "for_you_unique_cards": 37,
       "for_you_vietnamese_text_cards": 36,
       "other_surfaces": {
@@ -757,8 +757,8 @@
       "trial_id": "threads_voice_check_20261125",
       "authority": "provisional",
       "status": "awaiting_owner_ratings",
-      "blind_sheet": "reports/threads-voice-check-20261125/BLIND.md",
-      "answer_key": "reports/threads-voice-check-20261125/ANSWER_KEY.json",
+      "blind_sheet": "docs/research/threads-voice-check-20261125/BLIND.md",
+      "answer_key": "docs/research/threads-voice-check-20261125/ANSWER_KEY.json",
       "item_count": 20,
       "measure": "Độ tự nhiên và hợp ngữ cảnh; không suy tác giả AI/người từ giọng.",
       "owner_scale": [

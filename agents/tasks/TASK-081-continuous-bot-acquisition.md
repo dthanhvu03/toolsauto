@@ -12,7 +12,7 @@ Executor: Codex. PLAN-194. Date25/11/2026 VN. Status: ONE actual new-target sche
 ## Execution proof
 - Offline safety suite: `41 passed in 2.45s`.
 - Read-only helper status was `ready`, with every runtime check true; metrics returned 0 campaign customers, links, orders, and approved/settled conversions. Realized net remains null.
-- First actual cycle is recorded in `reports/first-30k-20261125/continuous-cycle-first.json`; no outbound action was warranted.
+- First actual cycle is recorded in `experiments/first-30k-20261125/continuous-cycle-first.json`; no outbound action was warranted.
 - Automation readback: `plan-194-cashbot-acquisition`, same-chat heartbeat, ACTIVE, 30-minute cadence; local TOML confirms prompt hash and target thread. ID is stored in `continuous-state.json`.
 - Fresh browser observation failed because `cua.getApp` could not bind the enumerated Chrome window; no current Threads inspection or public action was claimed. Next cycle must fail closed if the UI remains unavailable.
 
@@ -28,7 +28,7 @@ The earlier setup completion does not prove recurring operation. Execution requi
 
 Owner explicitly requested continued work and allowed one additional Codex agent. Independent audit found14delivered heartbeat turns that ignored their saved task. Updated the same native automation id to30minutes and corrected task-recognition/absolute-path/checkpoint instructions; TOML exact prompt match confirmed. One supporting Codex agent audited delivery and candidate relevance; the main agent remains sole public sender.
 
-Operational checkpoint CLI plus safety tests: **57passed in2.24s**, compileexit0. One real owner-triggered cycle inspected own post and13cards across3Recent searches; no relevant buyer need,0claims/actions, netnull. Helper checkpoint returned checkpointed at08:40:43VN and state readback confirms fresh report/metrics while preserving ledger/controls. Exact commands/proof in PLAN-194 and `reports/first-30k-20261125/continuous-repair-20261126.json`.
+Operational checkpoint CLI plus safety tests: **57passed in2.24s**, compileexit0. One real owner-triggered cycle inspected own post and13cards across3Recent searches; no relevant buyer need,0claims/actions, netnull. Helper checkpoint returned checkpointed at08:40:43VN and state readback confirms fresh report/metrics while preserving ledger/controls. Exact commands/proof in PLAN-194 and `experiments/first-30k-20261125/continuous-repair-20261126.json`.
 
 **Execution Done. Cần Claude Code verify + handoff.** Native scheduling and manual execution verified; next actual scheduler-triggered tool execution/checkpoint is still required. Task is not Done/archive and monetary target remains pending.
 

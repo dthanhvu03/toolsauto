@@ -4,10 +4,10 @@ Executor: Cursor, theo yêu cầu trực tiếp của chủ bot trong cùng lư�
 
 ## Phạm vi
 
-- `reports/first-30k-20261125/morning_shift.py` — tìm theo quan sát, đọc ngữ cảnh, quyết định theo schema, khớp món trước khi gắn link.
+- `experiments/first-30k-20261125/morning_shift.py` — tìm theo quan sát, đọc ngữ cảnh, quyết định theo schema, khớp món trước khi gắn link.
 - `app/features/threads/growth/browser.py` — bằng chứng bài cha lấy từ quan hệ reply trong payload.
 - `tests/test_morning_shift.py`, `tests/test_threads_growth.py`
-- `reports/first-30k-20261125/MORNING-SHIFT-SPEC.md`
+- `experiments/first-30k-20261125/MORNING-SHIFT-SPEC.md`
 
 Giữ nguyên các chốt PLAN-196 đã đúng: `None` không phải thành công, lỗi sau khả năng submit giữ `unknown`, handle đọc trên trang, sai bài đích thì chưa bấm.
 

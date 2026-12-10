@@ -10,7 +10,7 @@ Four-Tier Architecture (186 Automated Tests):
 Interface Contracts derived from:
 - /home/vu/toolsauto/.agents/teamwork/ORIGINAL_REQUEST.md
 - /home/vu/toolsauto/.agents/teamwork/orchestrator_4/PROJECT.md
-- /home/vu/toolsauto/TEST_INFRA.md
+- /home/vu/toolsauto/docs/TEST_INFRA.md
 
 Runnable via:
     PYTHONPATH=. ./venv/bin/pytest tests/test_e2e_buffer_cluster.py -v

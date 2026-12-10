@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Executor | Claude Code (chủ bot giao trực tiếp 2026-10-25: "duyệt và vá tất cả") |
-| Nguồn | `reports/CASHBACK_REVIEW_2026-10-25.md` mục A3–A11, D1–D5 |
+| Nguồn | `docs/cashback/CASHBACK_REVIEW_2026-10-25.md` mục A3–A11, D1–D5 |
 | Không đổi | Ví, payout, khoá tài chính, quyết định chính sách, `.env` production |
 | Trạng thái | ✅ Done 2026-10-25: chủ bot cài systemd, hai bot chạy `1b957b7` từ 13:47:46Z |
 

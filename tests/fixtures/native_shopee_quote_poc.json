@@ -1,5 +1,5 @@
 {
-  "source": "reports/plan177/portal-detail-matched-20261119.jsonl; names/currency/status synthetic because POC captures did not persist product metadata",
+  "source": "experiments/plan177-shopee-native-quote/portal-detail-matched-20261119.jsonl; names/currency/status synthetic because POC captures did not persist product metadata",
   "samples": [
     {
       "label": "POC-1",
