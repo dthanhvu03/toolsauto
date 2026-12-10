@@ -7,7 +7,10 @@
 - Chủ bot đã restart store-api, kiểm live: dải và lịch hiện đúng.
 - Ý 3–4 (commit 9cfae6af): lọc «Quà Tết: Mọi giá / Dưới 100k / 200k / 500k» trong thanh lọc deal (JS, `?gia=`), lịch Tết có link «Tìm quà Tết theo ngân sách»; mùa Tết `body.tet-season`: bông mai trên logo cả 3 trang, cành mai ở hero (điện thoại) / cạnh lịch (máy tính), dòng nhỏ hero «Sắm Tết có hoàn tiền». Tự tắt từ mùng 1. Test 7 pass, chụp 3 trang + giao diện tối.
 - **Chờ chủ bot restart store-api**: mẫu HTML mới đã trên đĩa, code cũ chưa điền `__EYEBROW__` nên dòng nhỏ hero đang trống tới khi restart.
-- Next: ý 5–6 cần chủ bot duyệt vì đổi lượt quét Cashbot.
+- Ý 5–6 (chủ bot duyệt, commit ddcc1193): danh mục «🧧 Sắm Tết» (cuối danh sách, chỉ quét trong mùa Tết: +5 từ khoá Market Search, ≤150 món lịch sử giá, ≤10 product-data mỗi lượt); món bán chạy đắt hơn trung vị 30 ngày từ 10% lưu `bot_state.deals_pricey` từ cùng dữ liệu quét (không gọi thêm API), web hiện «Đang đội giá, khoan mua» với nút mở bot đúng món («Báo khi giảm giá», price_watch). Bảng ngày Tết chuyển về `cashback_bot.sale_calendar.TET`.
+- Test: 6 test mới + test deal/site pass. Cả bộ `test_cashback_*` so với bản chỉ có WIP người khác: không thêm lỗi (56 vs 57 lỗi có sẵn; 1 test timing native_quote chập chờn khi chạy song song, chạy riêng 3/3 pass).
+- **Chờ chủ bot**: `systemctl restart cashback-bot cashback-zalo` (lượt quét mới có Sắm Tết và món đội giá; restart cũng nạp WIP Cashbot của phiên khác) rồi `systemctl restart store-api`.
+- Lưu ý: ngoài mùa Tết, menu chọn danh mục của bot vẫn hiện «Sắm Tết» (service.py đang có WIP phiên khác nên chưa ẩn).
 
 ## Session 2026-12-10 (30) — Sắp lại repo theo dự án (PLAN-210, commit f7d95741)
 
