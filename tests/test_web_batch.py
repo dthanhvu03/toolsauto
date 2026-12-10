@@ -16,7 +16,7 @@ from app.features.bots_finance import data, router
 from cashback_bot import membership
 from cashback_bot.admin.common import stored_rates
 from cashback_bot.admin.handlers import web_batch
-from cashback_bot.admin.handlers.reserve import active_share
+from cashback_bot.admin.handlers.reserve import active_reserve, active_share
 from cashback_bot.wallet import BankAccount
 from tests.test_cashback_bot import NOW
 from tests import test_cashback_wallet as wallet_tests
@@ -236,3 +236,41 @@ def test_policy_endpoints_preview_and_create(tmp_path, monkeypatch):
     made = http.post("/bots/api/policy/batch", json={"changes": [{"type": "tier", "tier": "GOLD", "bps": 6900}]}).json()
     assert http.get(f"/bots/api/batches/{made['id']}").json()["items"][0]["label"] == "Hạng Vàng 70% → 69%"
     assert _rates(bot)["GOLD"] == 7000
+
+
+def test_reserve_batch_applies_and_scheduled_one_can_be_cancelled(tmp_path):
+    bot, default = _policy_bot(tmp_path)
+    fee0, tax0 = bot.settings.estimate_fee_bps, bot.settings.estimate_tax_reserve_bps
+    defaults = {"default_share_bps": default, "fee_default_bps": fee0, "tax_default_bps": tax0}
+    with pytest.raises(web_batch.BatchError, match="từ 0 đến 50"):
+        web_batch.create_request(bot.repo, "policy", [{"type": "reserve", "account_kind": "PERSONAL", "fee_bps": 6000,
+                                                        "tax_bps": 1000}], ADMIN, _now(), **defaults)
+    with pytest.raises(web_batch.BatchError, match="loại tài khoản"):
+        web_batch.create_request(bot.repo, "policy", [{"type": "reserve", "fee_bps": 100, "tax_bps": 1000}], ADMIN,
+                                 _now(), **defaults)
+
+    web_batch.create_request(bot.repo, "policy", [{"type": "reserve", "account_kind": "PERSONAL", "fee_bps": 150,
+                                                    "tax_bps": 800, "when": "now"}], ADMIN, _now(), **defaults)
+    ok, _no = _buttons_of_last_event(bot)
+    assert "xong 1/1" in _callback(bot, ADMIN, ok).text
+    with bot.repo.connect() as conn:
+        active = active_reserve(conn, _now(), fee0, tax0)
+    assert (active.fee_bps, active.tax_reserve_bps, active.account_kind) == (150, 800, "PERSONAL")
+
+    web_batch.create_request(bot.repo, "policy", [{"type": "reserve", "account_kind": "PERSONAL", "fee_bps": 200,
+                                                    "tax_bps": 800, "when": "tomorrow"}], ADMIN, _now(), **defaults)
+    ok, _no = _buttons_of_last_event(bot)
+    _callback(bot, ADMIN, ok)
+    with bot.repo.connect() as conn:
+        scheduled = conn.execute("SELECT id FROM reserve_policies ORDER BY id DESC").fetchone()[0]
+    with pytest.raises(web_batch.BatchError, match="đã tới giờ hiệu lực"):
+        web_batch.create_request(bot.repo, "policy", [{"type": "cancel", "policy_kind": "reserve",
+                                                        "policy_id": scheduled - 1}], ADMIN, _now(), **defaults)
+    made = web_batch.create_request(bot.repo, "policy", [{"type": "cancel", "policy_kind": "reserve",
+                                                           "policy_id": scheduled}], ADMIN, _now(), **defaults)
+    assert made["items"] == 1
+    ok, _no = _buttons_of_last_event(bot)
+    assert "đã huỷ lịch" in _callback(bot, ADMIN, ok).text
+    with bot.repo.connect() as conn:
+        actions = [r[0] for r in conn.execute("SELECT action FROM admin_change_audit ORDER BY id")]
+    assert "reserve_apply" in actions and "reserve_cancel" in actions

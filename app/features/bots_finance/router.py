@@ -243,6 +243,8 @@ def batch_status(request_id: int):
 class PolicyPreviewBody(BaseModel):
     share_bps: int | None = None
     tiers: dict[str, int] = Field(default_factory=dict)
+    fee_bps: int | None = None
+    tax_bps: int | None = None
 
 
 class PolicyChange(BaseModel):
@@ -252,6 +254,11 @@ class PolicyChange(BaseModel):
     tier: str = ""
     key: str = ""
     value: int | None = None
+    account_kind: str = ""
+    fee_bps: int | None = None
+    tax_bps: int | None = None
+    policy_kind: str = ""
+    policy_id: int | None = None
 
 
 class PolicyBatchBody(BaseModel):
@@ -261,7 +268,7 @@ class PolicyBatchBody(BaseModel):
 @router.post("/policy/preview")
 def policy_preview(body: PolicyPreviewBody):
     with data.cashbot() as conn:
-        return data.policy_preview(conn, _now(), body.share_bps, body.tiers)
+        return data.policy_preview(conn, _now(), body.share_bps, body.tiers, body.fee_bps, body.tax_bps)
 
 
 @router.post("/policy/batch")
@@ -272,7 +279,7 @@ def policy_batch(body: PolicyBatchBody):
     try:
         created = web_batch.create_request(
             TrackingRepository(data.cashbot_db()), "policy", [c.model_dump() for c in body.changes], admin_id, _now(),
-            default_share_bps=data.default_share_bps())
+            **data.policy_defaults())
     except web_batch.BatchError as exc:
         raise HTTPException(422, str(exc)) from exc
     logger.info("[Bots] web tạo lô chính sách #%s (%d thay đổi)", created["id"], created["items"])

@@ -12,7 +12,7 @@ Luồng:
 
 Không có đường chuyển tiền tự động: «pay» là ghi việc chủ bot ĐÃ chuyển (có mã giao dịch ngân hàng).
 
-Lô «policy» (nhóm 3): tỷ lệ chia chung, % theo hạng, điều kiện lên hạng. Bấm Duyệt thì bot tạo bản nháp đúng bảng
+Lô «policy» (nhóm 3): tỷ lệ chia chung, % theo hạng, điều kiện lên hạng, dự phòng phí / thuế, huỷ lịch đã hẹn. Bấm Duyệt thì bot tạo bản nháp đúng bảng
 Telegram dùng (`share_drafts`, `admin_drafts`) rồi gọi hàm áp dụng của `PolicyAdmin` / `MembershipAdmin`: cùng
 kiểm tra (thứ tự hạng, giới hạn 70%, phiên bản mới hơn), cùng nhật ký. Chỉ áp cho link mới; link đã gửi giữ số cũ.
 """
@@ -33,7 +33,17 @@ from cashback_bot import membership, payouts
 from cashback_bot.admin.common import TIERS, stored_rates
 from cashback_bot.admin.handlers.membership import MembershipAdmin, show as show_threshold
 from cashback_bot.admin.handlers.policy import PolicyAdmin
-from cashback_bot.admin.handlers.reserve import active_share, next_midnight, stamp
+from cashback_bot.admin.handlers.history import policy_subject
+from cashback_bot.admin.handlers.reserve import (
+    ACCOUNT_KINDS,
+    MAX_RESERVE_BPS,
+    POLICY_TABLES,
+    active_reserve,
+    active_share,
+    cancelled_ids,
+    next_midnight,
+    stamp,
+)
 from cashback_bot.admin.handlers.wallet import WalletAdmin
 from cashback_bot.db import TrackingRepository
 from cashback_bot.messages import BotReply
@@ -61,7 +71,8 @@ CREATE TABLE IF NOT EXISTS web_admin_requests (
 );
 CREATE INDEX IF NOT EXISTS idx_web_admin_requests_status ON web_admin_requests(status, created_at);
 """
-KINDS = {"pay": "Ghi đã chuyển khoản", "reject": "Từ chối yêu cầu rút", "policy": "Đổi tỷ lệ hoàn / hạng"}
+KINDS = {"pay": "Ghi đã chuyển khoản", "reject": "Từ chối yêu cầu rút", "policy": "Đổi tỷ lệ hoàn / hạng / dự phòng"}
+POLICY_KINDS = {"share": "tỷ lệ chia", "reserve": "dự phòng"}
 WHEN_LABELS = {"now": "ngay khi duyệt", "tomorrow": "từ 0 giờ ngày mai"}
 STATUS_LABELS = {
     "pending": "Chờ duyệt trên Telegram", "running": "Đang chạy", "done": "Đã xong", "cancelled": "Đã huỷ",
@@ -147,9 +158,11 @@ def _check_items(conn: sqlite3.Connection, kind: str, raw: list[dict]) -> list[d
     return items
 
 
-def _check_policy(conn: sqlite3.Connection, raw: list[dict], now: datetime, default_share_bps: int) -> list[dict]:
+def _check_policy(conn: sqlite3.Connection, raw: list[dict], now: datetime, default_share_bps: int,
+                  fee_default_bps: int = 0, tax_default_bps: int = 0) -> list[dict]:
     """Các thay đổi chính sách, kèm giá trị đang dùng. Bỏ dòng không đổi; kiểm thứ tự hạng và điều kiện như Telegram."""
     rates = stored_rates(conn)
+    reserve_now = active_reserve(conn, now, fee_default_bps, tax_default_bps)
     membership.ensure_schema(conn)
     limits = membership.thresholds(conn)
     share_now = active_share(conn, now, default_share_bps).share_bps
@@ -188,6 +201,32 @@ def _check_policy(conn: sqlite3.Connection, raw: list[dict], now: datetime, defa
                 items.append({"id": index, "type": "threshold", "key": key, "value": value, "before": limits[key],
                               "label": f"{membership.FIELDS[key][0]} {show_threshold(key, limits[key])} → "
                                        f"{show_threshold(key, value)}"})
+        elif kind == "reserve":
+            account = str(entry.get("account_kind") or reserve_now.account_kind or "")
+            fee = int(entry.get("fee_bps") if entry.get("fee_bps") is not None else -1)
+            tax = int(entry.get("tax_bps") if entry.get("tax_bps") is not None else -1)
+            when = entry.get("when") if entry.get("when") in WHEN_LABELS else "now"
+            if account not in ACCOUNT_KINDS:
+                raise BatchError("Chọn loại tài khoản nhận tiền (cá nhân / cá nhân kinh doanh / hộ kinh doanh).")
+            if not (0 <= fee <= MAX_RESERVE_BPS and 0 <= tax <= MAX_RESERVE_BPS):
+                raise BatchError(f"Mỗi khoản dự phòng từ 0 đến {MAX_RESERVE_BPS // 100}%.")
+            if (account, fee, tax) != (reserve_now.account_kind, reserve_now.fee_bps, reserve_now.tax_reserve_bps):
+                items.append({"id": index, "type": "reserve", "account_kind": account, "fee_bps": fee, "tax_bps": tax,
+                              "when": when,
+                              "label": f"Dự phòng ({ACCOUNT_KINDS[account]}): phí {pct(reserve_now.fee_bps)} → {pct(fee)}, "
+                                       f"thuế {pct(reserve_now.tax_reserve_bps)} → {pct(tax)} ({WHEN_LABELS[when]})"})
+        elif kind == "cancel":
+            policy_kind = str(entry.get("policy_kind") or "")
+            policy_id = int(entry.get("policy_id") or 0)
+            if policy_kind not in POLICY_KINDS:
+                raise BatchError("Lịch hẹn không hợp lệ.")
+            row = conn.execute(f"SELECT * FROM {POLICY_TABLES[policy_kind]} WHERE id = ?", (policy_id,)).fetchone()
+            if row is None or policy_id in cancelled_ids(conn, policy_kind):
+                raise BatchError(f"Không còn lịch hẹn #{policy_id}.")
+            if str(row["effective_at"]) <= stamp(now):
+                raise BatchError(f"Lịch #{policy_id} đã tới giờ hiệu lực, không huỷ được. Muốn đổi thì áp dụng mức mới.")
+            items.append({"id": index, "type": "cancel", "policy_kind": policy_kind, "policy_id": policy_id,
+                          "label": f"Huỷ lịch {POLICY_KINDS[policy_kind]} #{policy_id} ({policy_subject(policy_kind, row)})"})
         else:
             raise BatchError("Thay đổi không hợp lệ.")
     if [new_rates[t] for t in ("BRONZE", "SILVER", "GOLD")] != sorted(new_rates[t] for t in ("BRONZE", "SILVER", "GOLD")):
@@ -206,7 +245,7 @@ def message_html(request_id: int, kind: str, items: list[dict], expires: datetim
     if kind == "policy":
         lines = [f"🌐 <b>Lô #{request_id} từ dashboard web</b>: {KINDS[kind]}", ""]
         lines += [f"• {html.escape(i['label'])}" for i in items]
-        lines += ["", "Bấm Duyệt: bot áp dụng từng thay đổi như trên màn % hoàn / Hạng thành viên. Chỉ áp cho link mới, "
+        lines += ["", "Bấm Duyệt: bot áp dụng từng thay đổi như trên màn % hoàn / Hạng / Dự phòng. Chỉ áp cho link mới, "
                   "link đã gửi giữ số cũ. Điều kiện lên hạng dùng từ lần xét kế tiếp.", f"Hết hạn lúc {hhmm}."]
         return "\n".join(lines)
     total = sum(i["amount"] for i in items)
@@ -226,10 +265,10 @@ def message_html(request_id: int, kind: str, items: list[dict], expires: datetim
 
 
 def create_request(repo: TrackingRepository, kind: str, raw_items: list[dict], admin_id: int, now: datetime,
-                   default_share_bps: int = 0) -> dict:
+                   default_share_bps: int = 0, fee_default_bps: int = 0, tax_default_bps: int = 0) -> dict:
     """Ghi lô `pending` và xếp tin xác nhận cho admin. Lỗi dữ liệu: BatchError.
 
-    `default_share_bps`: tỷ lệ chia khi chưa áp dụng lần nào (CASHBACK_RATE_PERCENT), chỉ lô «policy» dùng."""
+    `*_default_bps`: mức khi chưa áp dụng lần nào (cấu hình .env, như panel), chỉ lô «policy» dùng."""
     expires = now + TTL
     nonce = secrets.token_hex(4)
     with repo.connect() as conn:
@@ -237,7 +276,7 @@ def create_request(repo: TrackingRepository, kind: str, raw_items: list[dict], a
         if kind == "policy":
             if not raw_items:
                 raise BatchError("Chưa có gì thay đổi.")
-            items = _check_policy(conn, raw_items, now, default_share_bps)
+            items = _check_policy(conn, raw_items, now, default_share_bps, fee_default_bps, tax_default_bps)
         else:
             items = _check_items(conn, kind, raw_items)
         cursor = conn.execute(
@@ -375,6 +414,12 @@ class WebBatchAdmin:
     def _run_policy(self, admin_id: int, item: dict, now: datetime) -> dict:
         """Một thay đổi chính sách, qua đúng hàm áp dụng của màn Telegram (tạo bản nháp sẵn ở bước xem trước)."""
         result = {"id": item["id"], "amount": 0, "ok": False, "note": "", "label": item["label"]}
+        if item["type"] == "cancel" and self.panel is not None:
+            reply = PolicyAdmin(self.panel)._policy_cancel(admin_id, item["policy_kind"], int(item["policy_id"]), True, now)
+            with self.panel._connect() as conn:
+                result["ok"] = int(item["policy_id"]) in cancelled_ids(conn, item["policy_kind"])
+            result["note"] = "đã huỷ lịch" if result["ok"] else _plain(reply.text)
+            return result
         if item["type"] == "threshold":
             MembershipAdmin(self.repo, audit=self.audit)._save(admin_id, item["key"], int(item["value"]), now)
             with self.repo.connect() as conn:
@@ -387,6 +432,20 @@ class WebBatchAdmin:
         policy = PolicyAdmin(self.panel)
         nonce = secrets.token_hex(4)
         expires = stamp(now + TTL)
+        if item["type"] == "reserve":
+            effective = None if item["when"] == "now" else stamp(next_midnight(now))
+            with self.panel._connect() as conn:
+                draft_id = int(conn.execute(
+                    "INSERT INTO reserve_drafts (admin_user_id, step, account_kind, fee_bps, tax_reserve_bps, effective_at, "
+                    "nonce, expires_at, created_at) VALUES (?, 'preview', ?, ?, ?, ?, ?, ?, ?)",
+                    (admin_id, item["account_kind"], int(item["fee_bps"]), int(item["tax_bps"]), effective, nonce, expires,
+                     stamp(now)),
+                ).lastrowid)
+            reply = policy._reserve_action(admin_id, draft_id, nonce, "ok", now)
+            with self.panel._connect() as conn:
+                result["ok"] = conn.execute("SELECT 1 FROM reserve_policies WHERE draft_id = ?", (draft_id,)).fetchone() is not None
+            result["note"] = "đã áp dụng cho link mới" if result["ok"] else _plain(reply.text)
+            return result
         if item["type"] == "share":
             effective = None if item["when"] == "now" else stamp(next_midnight(now))
             with self.panel._connect() as conn:

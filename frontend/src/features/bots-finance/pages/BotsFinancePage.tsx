@@ -763,15 +763,26 @@ function PolicyEditor({ d }: { d: Policy }) {
   const [whenShare, setWhenShare] = useState<"now" | "tomorrow">("now");
   const [tiers, setTiers] = useState<Record<string, string>>(initTiers);
   const [limits, setLimits] = useState<Record<string, string>>(initLimits);
+  const [kind, setKind] = useState(d.reserve.account_kind ?? "");
+  const [fee, setFee] = useState(toPct(d.reserve.fee_bps));
+  const [tax, setTax] = useState(toPct(d.reserve.tax_reserve_bps));
+  const [whenReserve, setWhenReserve] = useState<"now" | "tomorrow">("now");
+  const [cancels, setCancels] = useState<Set<string>>(new Set());
   const [active, setActive] = useState<number | null>(null);
   const [error, setError] = useState("");
   const shareBps = fromPct(share);
+  const feeBps = fromPct(fee);
+  const taxBps = fromPct(tax);
   const tierBps = Object.fromEntries(TIER_CODES.map((c) => [c, fromPct(tiers[c] ?? "")]));
   const changes: PolicyChange[] = [];
   if (shareBps != null && shareBps !== d.share_bps) changes.push({ type: "share", bps: shareBps, when: whenShare });
   for (const r of d.ranks) { const v = tierBps[r.code]; if (v != null && v !== r.rate_bps) changes.push({ type: "tier", tier: r.code, bps: v }); }
   for (const t of d.thresholds) { const v = Number((limits[t.key] ?? "").replace(/\./g, "")); if (limits[t.key] && !Number.isNaN(v) && v !== t.value) changes.push({ type: "threshold", key: t.key, value: v }); }
-  const previewBody = { share_bps: shareBps, tiers: Object.fromEntries(Object.entries(tierBps).filter(([, v]) => v != null)) as Record<string, number> };
+  if (feeBps != null && taxBps != null && kind && (kind !== d.reserve.account_kind || feeBps !== d.reserve.fee_bps || taxBps !== d.reserve.tax_reserve_bps))
+    changes.push({ type: "reserve", account_kind: kind, fee_bps: feeBps, tax_bps: taxBps, when: whenReserve });
+  for (const c of cancels) { const [k, id] = c.split(":"); changes.push({ type: "cancel", policy_kind: k as "share" | "reserve", policy_id: Number(id) }); }
+  const toggleCancel = (key: string) => setCancels((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
+  const previewBody = { fee_bps: feeBps, tax_bps: taxBps, share_bps: shareBps, tiers: Object.fromEntries(Object.entries(tierBps).filter(([, v]) => v != null)) as Record<string, number> };
   const preview = useQuery({ queryKey: ["bots", "policy-preview", previewBody], queryFn: () => previewPolicy(previewBody), placeholderData: keepPreviousData });
   const watch = useQuery({ queryKey: ["bots", "batch", active], queryFn: () => fetchBatch(active as number), enabled: active != null,
     refetchInterval: (q) => (q.state.data && !["pending", "running"].includes(q.state.data.status) ? false : 3000) });
@@ -783,7 +794,10 @@ function PolicyEditor({ d }: { d: Policy }) {
     onSuccess: (res) => { setActive(res.id); setError(""); },
     onError: (e: Error) => setError(e.message),
   });
-  const reset = () => { setShare(toPct(d.share_bps)); setWhenShare("now"); setTiers(initTiers()); setLimits(initLimits()); setError(""); };
+  const reset = () => {
+    setShare(toPct(d.share_bps)); setWhenShare("now"); setTiers(initTiers()); setLimits(initLimits()); setError("");
+    setKind(d.reserve.account_kind ?? ""); setFee(toPct(d.reserve.fee_bps)); setTax(toPct(d.reserve.tax_reserve_bps)); setWhenReserve("now"); setCancels(new Set());
+  };
   const pending = watch.data?.status === "pending" || watch.data?.status === "running";
   const input = "w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-right tabular-nums";
   return (
@@ -836,6 +850,36 @@ function PolicyEditor({ d }: { d: Policy }) {
               ))}
             </div>
           </div>
+          <div>
+            <h3 className="mb-2 text-sm font-semibold text-slate-800">Dự phòng thuế và phí <span className="font-normal text-slate-500">(trừ trước khi chia khi bật báo giá v1.2; mỗi khoản tối đa {pct(d.max_reserve_bps)})</span></h3>
+            <div className="flex flex-wrap items-end gap-4 text-sm">
+              <div><div className="mb-1 text-slate-600">Tài khoản nhận tiền Shopee</div>
+                <div className="flex flex-wrap gap-2">{Object.entries(d.account_kinds).map(([k, l]) => <Chip key={k} on={kind === k} onClick={() => setKind(k)}>{l}</Chip>)}</div></div>
+              <label><div className="mb-1 text-slate-600">Phí dự phòng</div><input value={fee} onChange={(e) => setFee(e.target.value)} className={input} aria-label="Phí dự phòng" /> %</label>
+              <label><div className="mb-1 text-slate-600">Thuế dự phòng</div><input value={tax} onChange={(e) => setTax(e.target.value)} className={input} aria-label="Thuế dự phòng" /> %</label>
+              <div className="flex gap-2">
+                <Chip on={whenReserve === "now"} onClick={() => setWhenReserve("now")}>Áp ngay khi duyệt</Chip>
+                <Chip on={whenReserve === "tomorrow"} onClick={() => setWhenReserve("tomorrow")}>Từ 0 giờ mai</Chip>
+              </div>
+            </div>
+            <p className="mt-1 text-xs text-slate-500">Đang áp dụng: {d.reserve.account_kind ? d.account_kinds[d.reserve.account_kind] : "chưa khai báo loại tài khoản"} · phí {pct(d.reserve.fee_bps)} · thuế {pct(d.reserve.tax_reserve_bps)}.
+              {preview.data && !preview.data.reserve_counts ? " Báo giá đang chạy v1.1: đổi dự phòng không đổi tiền khách nhận, chỉ đổi phần giữ lại." : ""}</p>
+          </div>
+          {d.upcoming_shares.length || d.upcoming_reserves.length ? (
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-slate-800">Lịch đã hẹn <span className="font-normal text-slate-500">(tick để huỷ, chỉ huỷ được trước giờ hiệu lực)</span></h3>
+              <ul className="space-y-1 text-sm">
+                {d.upcoming_shares.map((u) => (
+                  <li key={`s${u.id}`}><label className="flex items-center gap-2"><input type="checkbox" checked={cancels.has(`share:${u.id}`)} onChange={() => toggleCancel(`share:${u.id}`)} />
+                    #{u.id} · tỉ lệ chia {pct(u.share_bps)} từ {when(u.effective_at, true)}</label></li>
+                ))}
+                {d.upcoming_reserves.map((u) => (
+                  <li key={`r${u.id}`}><label className="flex items-center gap-2"><input type="checkbox" checked={cancels.has(`reserve:${u.id}`)} onChange={() => toggleCancel(`reserve:${u.id}`)} />
+                    #{u.id} · dự phòng phí {pct(u.fee_bps)}, thuế {pct(u.tax_reserve_bps)} từ {when(u.effective_at, true)}</label></li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <p className="text-xs text-slate-500">% hạng không vượt tỉ lệ chia chung; phải theo thứ tự Đồng ≤ Bạc ≤ Vàng, tối đa 70%. Chỉ áp cho link mới, link đã gửi giữ số cũ.</p>
         </div>
       </Panel>
@@ -865,15 +909,15 @@ function PolicyView() {
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             <Stat label="Tỉ lệ chia chung (trần)" value={pct(d.share_bps)} note={d.label} />
-            <Stat label="Dự phòng phí" value={pct(d.fee_bps)} />
-            <Stat label="Dự phòng thuế" value={pct(d.tax_reserve_bps)} />
+            <Stat label="Dự phòng phí" value={pct(d.reserve.fee_bps)} />
+            <Stat label="Dự phòng thuế" value={pct(d.reserve.tax_reserve_bps)} />
             <Stat label="Chia theo hạng" value={d.membership_enabled ? "Đang bật" : "Tắt"} />
           </div>
           <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600">
             Sửa số, xem ngay khách mỗi hạng nhận bao nhiêu, rồi gửi <b>một</b> tin Telegram cho cả các thay đổi. Anh bấm Duyệt thì bot áp dụng
-            như trên màn % hoàn / Hạng thành viên và ghi vào Lịch sử cấu hình.
+            như trên màn % hoàn / Hạng thành viên / Dự phòng thuế & phí và ghi vào Lịch sử cấu hình.
           </p>
-          <PolicyEditor key={`${d.share_bps}-${d.ranks.map((r) => r.rate_bps).join("-")}-${d.thresholds.map((t) => t.value).join("-")}`} d={d} />
+          <PolicyEditor key={JSON.stringify([d.share_bps, d.ranks, d.thresholds, d.reserve, d.upcoming_shares, d.upcoming_reserves])} d={d} />
           <div className="grid gap-4 lg:grid-cols-2">
             <Panel>
               <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Lịch sử tỉ lệ chia</h3>

@@ -18,7 +18,15 @@ from pathlib import Path
 
 from cashback_bot import insights, membership, money_flow
 from cashback_bot.admin.common import SAMPLE_VND, TIERS
-from cashback_bot.admin.handlers.reserve import recent_commissions, resolve_policy, upcoming_shares
+from cashback_bot.admin.handlers.reserve import (
+    ACCOUNT_KINDS,
+    MAX_RESERVE_BPS,
+    active_reserve,
+    recent_commissions,
+    resolve_policy,
+    upcoming_reserves,
+    upcoming_shares,
+)
 from cashback_bot.admin.panel import stored_rates
 from cashback_bot.config import load_settings as load_cashbot_settings
 from cashback_bot.pricing import cashback_for
@@ -262,11 +270,15 @@ def _resolution(conn: sqlite3.Connection, now: datetime):
     return settings, resolution
 
 
-def default_share_bps() -> int:
-    return load_cashbot_settings(dotenv_path=ROOT / ".env").cashback_rate_percent * 100
+def policy_defaults() -> dict[str, int]:
+    """Mức khi chưa áp dụng lần nào (cấu hình .env), như AdminPanel dùng."""
+    settings = load_cashbot_settings(dotenv_path=ROOT / ".env")
+    return {"default_share_bps": settings.cashback_rate_percent * 100, "fee_default_bps": settings.estimate_fee_bps,
+            "tax_default_bps": settings.estimate_tax_reserve_bps}
 
 
-def policy_preview(conn: sqlite3.Connection, now: datetime, share_bps: int | None, tiers: dict[str, int]) -> dict:
+def policy_preview(conn: sqlite3.Connection, now: datetime, share_bps: int | None, tiers: dict[str, int],
+                   fee_bps: int | None = None, tax_bps: int | None = None) -> dict:
     """Khách mỗi hạng nhận bao nhiêu trước / sau thay đổi: đơn mẫu và các link gần nhất, cùng công thức báo giá."""
     settings, resolution = _resolution(conn, now)
     rates = stored_rates(conn)
@@ -280,7 +292,10 @@ def policy_preview(conn: sqlite3.Connection, now: datetime, share_bps: int | Non
     rows = []
     for code in TIERS:
         before_bps, after_bps = applied(rates, resolution.share_bps, code), applied(after_rates, share_after, code)
-        before_policy, after_policy = replace(resolution, share_bps=before_bps), replace(resolution, share_bps=after_bps)
+        before_policy = replace(resolution, share_bps=before_bps)
+        after_policy = replace(resolution, share_bps=after_bps,
+                               fee_bps=resolution.fee_bps if fee_bps is None else int(fee_bps),
+                               tax_reserve_bps=resolution.tax_reserve_bps if tax_bps is None else int(tax_bps))
         rows.append({
             "code": code, "label": RANK_LABELS.get(code, code), "before_bps": before_bps, "after_bps": after_bps,
             "capped": settings.membership_enabled and after_rates[code] > share_after,
@@ -289,7 +304,9 @@ def policy_preview(conn: sqlite3.Connection, now: datetime, share_bps: int | Non
             "recent_before": sum(cashback_for(c, before_policy).cashback_vnd for c in recent),
             "recent_after": sum(cashback_for(c, after_policy).cashback_vnd for c in recent),
         })
-    return {"sample_vnd": SAMPLE_VND, "recent_links": len(recent), "recent_commission": sum(recent), "rows": rows}
+    return {"sample_vnd": SAMPLE_VND, "recent_links": len(recent), "recent_commission": sum(recent), "rows": rows,
+            # v1.1 (chưa bật máy tính v1.2) không trừ dự phòng khi báo giá: đổi phí / thuế không đổi số khách nhận.
+            "reserve_counts": resolution.pricing_version != "v1.1"}
 
 
 def policy(conn: sqlite3.Connection, now: datetime) -> dict:
@@ -312,8 +329,19 @@ def policy(conn: sqlite3.Connection, now: datetime) -> dict:
             "fee_bps": resolution.fee_bps, "tax_reserve_bps": resolution.tax_reserve_bps,
             "membership_enabled": settings.membership_enabled, "ranks": ranks, "share_history": shares,
             "reserve_history": reserves, "thresholds": _thresholds(conn),
+            "reserve": _reserve(conn, now, settings),
+            "account_kinds": ACCOUNT_KINDS, "max_reserve_bps": MAX_RESERVE_BPS,
+            "upcoming_reserves": [{"id": u.policy_id, "fee_bps": u.fee_bps, "tax_reserve_bps": u.tax_reserve_bps,
+                                   "account_kind": u.account_kind, "effective_at": _iso(u.effective_at)}
+                                  for u in upcoming_reserves(conn, now)],
             "upcoming_shares": [{"id": u.policy_id, "share_bps": u.share_bps, "effective_at": _iso(u.effective_at)}
                                 for u in upcoming_shares(conn, now)]}
+
+
+def _reserve(conn: sqlite3.Connection, now: datetime, settings) -> dict:
+    active = active_reserve(conn, now, settings.estimate_fee_bps, settings.estimate_tax_reserve_bps)
+    return {"fee_bps": active.fee_bps, "tax_reserve_bps": active.tax_reserve_bps, "account_kind": active.account_kind,
+            "policy_id": active.policy_id, "effective_at": _iso(active.effective_at)}
 
 
 def _thresholds(conn: sqlite3.Connection) -> list[dict]:

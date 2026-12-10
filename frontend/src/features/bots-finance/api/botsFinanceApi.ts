@@ -83,15 +83,22 @@ export type Threshold = { key: string; label: string; unit: string; value: numbe
 export type PolicyChange =
   | { type: "share"; bps: number; when: "now" | "tomorrow" }
   | { type: "tier"; tier: string; bps: number }
-  | { type: "threshold"; key: string; value: number };
+  | { type: "threshold"; key: string; value: number }
+  | { type: "reserve"; account_kind: string; fee_bps: number; tax_bps: number; when: "now" | "tomorrow" }
+  | { type: "cancel"; policy_kind: "share" | "reserve"; policy_id: number };
 export type PolicyPreview = {
   sample_vnd: number; recent_links: number; recent_commission: number;
   rows: { code: string; label: string; before_bps: number; after_bps: number; capped: boolean; sample_before: number;
     sample_after: number; recent_before: number; recent_after: number }[];
+  reserve_counts: boolean;
 };
 
 export type Policy = {
   thresholds: Threshold[];
+  reserve: { fee_bps: number; tax_reserve_bps: number; account_kind: string | null; policy_id: number | null; effective_at: string | null };
+  account_kinds: Record<string, string>;
+  max_reserve_bps: number;
+  upcoming_reserves: { id: number; fee_bps: number; tax_reserve_bps: number; account_kind: string | null; effective_at: string | null }[];
   upcoming_shares: { id: number; share_bps: number; effective_at: string | null }[];
   pricing_version: string; label: string; share_bps: number; fee_bps: number; tax_reserve_bps: number;
   membership_enabled: boolean;
@@ -173,7 +180,7 @@ export const createBatch = (kind: "pay" | "reject", items: BatchItem[]) =>
   sendJson<{ id: number; items: number; total: number; expires_at: string }>("/bots/api/batches", "POST", { kind, items });
 export const fetchBatch = (id: number) => getJson<Batch>(`/bots/api/batches/${id}`);
 export const fetchBatches = () => getJson<{ rows: Batch[] }>("/bots/api/batches");
-export const previewPolicy = (body: { share_bps: number | null; tiers: Record<string, number> }) =>
+export const previewPolicy = (body: { share_bps: number | null; tiers: Record<string, number>; fee_bps: number | null; tax_bps: number | null }) =>
   sendJson<PolicyPreview>("/bots/api/policy/preview", "POST", body);
 export const createPolicyBatch = (changes: PolicyChange[]) =>
   sendJson<{ id: number; items: number; total: number; expires_at: string }>("/bots/api/policy/batch", "POST", { changes });
