@@ -188,17 +188,28 @@ def _img(src: str, alt: str, eager: bool) -> str:
             f'referrerpolicy="no-referrer" onerror="this.remove()">')
 
 
-# Nút chính luôn gọn (vừa màn 320px); số hoàn nằm ở nhãn trên ảnh.
-MAIN_LABEL = "Mua có hoàn tiền"
+# Chủ bot 10/12/2026: «bỏ cái mua hoàn tiền, cứ cho user mua qua link aff của mình, chỉ giới thiệu mua qua bot sẽ được
+# hoàn tiền». Nút chính mở thẳng link affiliate; dòng phụ nhỏ mời mua qua bot để được hoàn.
+MAIN_LABEL = "Mua ngay"
+DEAL_SUB_ID = "WEBDEALS"  # link affiliate dựng trên web cho món chưa có link rút gọn (đúng 8 ký tự)
 
 
-def _cta(bot: str, product: str, direct: str, label: str, direct_label: str = "Mua thẳng, không hoàn") -> str:
-    """Một nút chính vào bot (có hoàn), một dòng phụ mua thẳng (affiliate, không hoàn). `data-link`: link món để chép
-    khi khách chọn Zalo (Zalo không nhận tham số)."""
-    main = (f'<a class="btn main" href="{escape(bot)}" target="_blank" rel="noopener" data-bot '
-            f'data-link="{escape(product)}">{_icon("wallet")}<span>{label}</span></a>' if bot else "")
-    sub = (f'<a class="direct" href="{escape(direct)}" target="_blank" rel="nofollow sponsored noopener">'
-           f'{direct_label}{_icon("external-link")}</a>')
+def _aff(product: str, affiliate_id: str, sub_id: str) -> str:
+    """Link affiliate an_redir của chủ bot; thiếu / sai affiliate_id thì link món sạch."""
+    try:
+        return build_an_redir(product, affiliate_id, sub_id)
+    except ValueError:
+        return product
+
+
+def _cta(bot: str, product: str, direct: str, cash: str = "") -> str:
+    """Nút chính «Mua ngay» (link affiliate). Dòng phụ: mua qua bot được hoàn tiền (`cash`: «~3,5k», «~5%», rỗng khi chưa
+    biết số). `data-link`: link món để chép khi khách chọn Zalo (Zalo không nhận tham số)."""
+    main = (f'<a class="btn main" href="{escape(direct)}" target="_blank" rel="nofollow sponsored noopener">'
+            f'{_icon("shopping-cart")}<span>{MAIN_LABEL}</span></a>')
+    text = f"Mua qua bot được hoàn {cash}" if cash else "Mua qua bot để được hoàn tiền"
+    sub = (f'<a class="direct via-bot" href="{escape(bot)}" target="_blank" rel="noopener" data-bot '
+           f'data-link="{escape(product)}">{_icon("wallet")}{text}{_icon("chevron-right")}</a>' if bot else "")
     return f'<div class="cta">{main}{sub}</div>'
 
 
@@ -269,7 +280,7 @@ def _said(review: Review | None) -> str:
     return ""
 
 
-def _cheaper(alts: list[Alt] | None, cashbot: str) -> str:
+def _cheaper(alts: list[Alt] | None, affiliate_id: str) -> str:
     """So với mẫu giống ở shop khác (ChoCode tìm theo ảnh, đã lọc món đáng tin).
 
     Đặt DƯỚI nút mua, chữ nhỏ: giữa thẻ mà mời xem món khác thì khách phân vân, bỏ cả hai. Đã so mà không có món nào
@@ -281,11 +292,10 @@ def _cheaper(alts: list[Alt] | None, cashbot: str) -> str:
     rows = []
     for alt in alts:
         name = escape(alt.name)
-        bot = start_links.deal(cashbot, alt.shop_id, alt.item_id) or _shopee_product(alt.shop_id, alt.item_id)
+        link = _aff(_shopee_product(alt.shop_id, alt.item_id), affiliate_id, DEAL_SUB_ID)
         star = f"{alt.star:.1f}".replace(".", ",")
         picture = _img(alt.thumb, name, False) if alt.thumb else ""
-        rows.append(f'<li><a href="{escape(bot)}" target="_blank" rel="noopener" data-bot '
-                    f'data-link="{escape(_shopee_product(alt.shop_id, alt.item_id))}">'
+        rows.append(f'<li><a href="{escape(link)}" target="_blank" rel="nofollow sponsored noopener">'
                     f'<span class="alt-pic">{picture}</span><span class="alt-txt"><span class="alt-name">{name}</span>'
                     f'<span class="alt-meta"><b>~{_vnd(alt.price)}</b> {_icon("star", "star")}{star} · Bán {_short(alt.sold)}'
                     f'</span></span>{_icon("chevron-right")}</a></li>')
@@ -296,40 +306,36 @@ def _cheaper(alts: list[Alt] | None, cashbot: str) -> str:
 
 
 def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False, voucher: ShopVoucher | None = None,
-          review: Review | None = None, alts: list[Alt] | None = None) -> str:
+          review: Review | None = None, alts: list[Alt] | None = None, affiliate_id: str = "") -> str:
     """Thẻ deal, xếp theo đúng thứ tự khách nghĩ khi lướt: món gì → giá có hời → mình được thêm gì → có đáng tin →
-    mua. Nút chính mở Cashbot đúng món (`?start=w_<shop>_<item>`), dòng phụ mua thẳng (affiliate).
+    mua. Nút chính «Mua ngay» mở link affiliate (link rút gọn Cashbot đã làm, chưa có thì an_redir); dòng phụ mời mua
+    qua Cashbot đúng món (`?start=w_<shop>_<item>`) để được hoàn, kèm số hoàn dự kiến (chủ bot 10/12/2026).
 
-    - Giá «sau hoàn» ngay dưới giá: khách neo vào con số thực trả thấp hơn, tiền hoàn có nghĩa ngay ở chỗ mắt đang nhìn
-      (trước đây nằm ở góc ảnh, tách khỏi giá).
-    - Mỗi cái lợi một nhãn riêng (hoàn, mã shop): nhiều cái lợi nhỏ đứng riêng thấy «được» hơn gộp một số. Mức giảm đã
+    - Mỗi cái lợi một nhãn riêng (mã shop): nhiều cái lợi nhỏ đứng riêng thấy «được» hơn gộp một số. Mức giảm đã
       có ở nhãn −% trên ảnh và giá gạch, không lặp thêm.
     - Bằng chứng gom một dòng (sao, đánh giá, lượt bán) + lời một người đã mua, không hộp màu nặng."""
     bot_url = start_links.deal(cashbot, deal.shop_id, deal.item_id)
     name = escape(deal.name)
     picture = _img(deal.thumb, name, eager) if deal.image else ""
     low = f'<span class="low">{_icon("flame")}Thấp nhất 30 ngày</span>' if deal.lowest_30d else ""
-    net = ""
-    if 0 < deal.cashback < deal.price:
-        net = (f'<p class="net"><span class="gain cash">{_icon("wallet")}Hoàn ~{_kk(deal.cashback)}</span>'
-               f'<span>≈<b>{_kk(deal.price - deal.cashback)}</b> sau hoàn</span></p>')
     product = _shopee_product(deal.shop_id, deal.item_id)
+    direct = deal.buy_url if deal.buy_url != product else _aff(product, affiliate_id, DEAL_SUB_ID)
+    cash = f"~{_kk(deal.cashback)}" if 0 < deal.cashback < deal.price else ""
     return (
         f'<article class="card" id="d{deal.item_id}" data-id="{deal.item_id}" data-cat="{deal.cat}" '
         f'data-drop="{deal.drop_percent}" data-price="{deal.price}" data-cash="{deal.cashback}" data-sold="{deal.sold_30d}" '
         f'data-name="{name}"{" hidden" if hidden else ""}>'
-        f'<div class="pic"><a class="pic-link" href="{escape(bot_url or deal.buy_url)}" target="_blank" rel="noopener" '
-        f'tabindex="-1" aria-hidden="true"{" data-bot" if bot_url else ""} data-link="{escape(product)}">'
-        f'<span class="ph">{_icon(_cat_icon(deal.cat))}</span>{picture}</a>'
+        f'<div class="pic"><a class="pic-link" href="{escape(direct)}" target="_blank" rel="nofollow sponsored noopener" '
+        f'tabindex="-1" aria-hidden="true"><span class="ph">{_icon(_cat_icon(deal.cat))}</span>{picture}</a>'
         f'<span class="off">-{deal.drop_percent}%</span>{low}'
         f'<button class="share" type="button" aria-label="Chia sẻ món này">{_icon("share-2")}</button></div>'
         f'<div class="body"><h3 title="{name}">{name}</h3>'
         f'<div class="prices"><strong>{_vnd(deal.price)}</strong><s>{_vnd(deal.usual)}</s></div>'
-        f'{net}<p class="ref">{_icon("clock")}{_reference(deal)}</p>'
+        f'<p class="ref">{_icon("clock")}{_reference(deal)}</p>'
         f'{_voucher(voucher, deal.price)}'
         f'{_social(deal, review)}{_said(review)}'
-        f'{_cta(bot_url, product, deal.buy_url, MAIN_LABEL)}'
-        f'{_cheaper(alts, cashbot)}'
+        f'{_cta(bot_url, product, direct, cash)}'
+        f'{_cheaper(alts, affiliate_id)}'
         "</div></article>"
     )
 
@@ -422,7 +428,6 @@ def _flash_strip(settings: Settings, flash: FlashFeed | None, now: datetime,
     for item in sorted(slot.items, key=rank)[:STRIP]:
         name = escape(item.name)
         quote = quotes.get(item.item_id)
-        pct = cash_pct(item) if cash_pct else 0
         if quote and quote.in_stock:
             was = f"<s>{_vnd(quote.strike)}</s>" if quote.strike > quote.price else ""
             price = f'<span class="mprice"><strong>{_vnd(quote.price)}</strong>{was}</span>'
@@ -432,13 +437,12 @@ def _flash_strip(settings: Settings, flash: FlashFeed | None, now: datetime,
             price = '<span class="mprice"><em>Giá Flash trên Shopee</em></span>'
             badge = ""
         if live:
-            href = start_links.deal(cashbot, item.shop_id, item.item_id) or buy_link(item, settings.affiliate_id)
-            label = f"Hoàn ~{pct}%" if pct else "Mua có hoàn"
+            href, label = buy_link(item, settings.affiliate_id), MAIN_LABEL
         else:
             href = start_links.remind(cashbot, item.start, item.shop_id, item.item_id) or buy_link(item, settings.affiliate_id)
             label = "Nhắc tôi"
         cards.append(_mini(href, item.product_url, item.thumb if item.image else "", name, price, badge, label,
-                           bool(cashbot) and live))
+                           bool(cashbot) and not live))
     when = (f'Còn {_countdown(slot.end)}' if live and slot.end else "Đang diễn ra" if live
             else f'Mở sau {_countdown(slot.start)}')
     title = "Flash Sale đang diễn ra" if live else f"Flash Sale {slot.label()} · {slot.day()}"
@@ -473,16 +477,12 @@ def _pricey_strip(settings: Settings, feed: DealFeed) -> str:
 def _tiktok_strip(settings: Settings, tiktok: TikTokFeed | None, policy: PolicyResolution | None) -> str:
     if tiktok is None or not tiktok.items:
         return ""
-    cashbot = telegram_url(settings.cashbot_username)
     cards = []
     for item in sorted(tiktok.items, key=lambda i: -i.sold)[:STRIP]:
         name = escape(item.name)
-        cash = cash_vnd(item.commission, policy)
-        badge = f'<span class="tag cash">{_icon("wallet")}~{_vnd(cash)}</span>' if cash else ""
         price = f'<span class="mprice"><strong>{_vnd(item.price)}</strong><em>Bán {_short(item.sold)}</em></span>'
-        bot = start_links.tiktok(cashbot, item.product_id)
-        cards.append(_mini(bot or f"/tiktok/mua/{item.product_id}", product_url(item.product_id), item.image, name, price,
-                           badge, "Mua có hoàn" if bot else "Xem món", bool(bot)))
+        cards.append(_mini(f"/tiktok/mua/{item.product_id}", product_url(item.product_id), item.image, name, price,
+                           "", MAIN_LABEL, False))
     return (f'<section class="strip" aria-labelledby="tt-title"><div class="shead"><h2 id="tt-title">'
             f'{_icon("clapperboard")}TikTok Shop bán chạy</h2><a class="all" href="/tiktok">{len(tiktok.items)} món'
             f'{_icon("arrow-right")}</a></div><div class="rail">{"".join(cards)}</div></section>')
@@ -622,7 +622,8 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
     # Mặc định «Hoàn nhiều nhất» (PLAN-208): món 1.000đ hoàn vài chục đồng không đứng đầu trông như mồi câu.
     ordered = _unique(sorted(feed.deals, key=lambda d: (-d.cashback, d.price)))
     cards = "".join(_card(d, cashbot, bool(chosen) and d.cat != chosen, n < EAGER, voucher_of(d) if voucher_of else None,
-                          review_of(d) if review_of else None, cheaper_of(d) if cheaper_of else None)
+                          review_of(d) if review_of else None, cheaper_of(d) if cheaper_of else None,
+                          settings.affiliate_id)
                     for n, d in enumerate(ordered))
     visible = sum(1 for d in ordered if not chosen or d.cat == chosen)
     updated = (f"Giá tham khảo · soát {feed.updated.astimezone(ICT):%H:%M %d/%m}" if feed.updated
@@ -697,11 +698,10 @@ def _flash_card(item: FlashItem, settings: Settings, cashbot: str, remind: bool 
                f'{_icon("bell-ring")}<span>Nhắc tôi trước giờ mở</span></a><a class="direct" href="{escape(buy)}" '
                f'target="_blank" rel="nofollow sponsored noopener">Xem trước trên Shopee{_icon("external-link")}</a></div>')
     else:
-        cta = _cta(bot, item.product_url, buy, MAIN_LABEL)
+        cta = _cta(bot, item.product_url, buy, f"~{pct}%" if pct else "")
     off = (round((quote.strike - quote.price) * 100 / quote.strike)
            if quote and quote.in_stock and quote.strike > quote.price else 0)
-    badges = (f'<span class="off">-{off}%</span>' if off else "") + (
-        f'<span class="tag cash">{_icon("wallet")}Hoàn ~{pct}%</span>' if pct else "")
+    badges = f'<span class="off">-{off}%</span>' if off else ""
     return (
         f'<article class="card" data-id="{item.item_id}" data-slot="{item.start}" data-name="{name}">'
         f'<div class="pic"><a class="pic-link" href="{escape(buy)}" target="_blank" rel="nofollow sponsored noopener" '
@@ -785,25 +785,24 @@ def flash_html(settings: Settings, feed: FlashFeed, slot: str | None = None, now
 
 
 def _tiktok_card(item: TikTokItem, cashbot: str, hidden: bool, eager: bool, cash: int = 0) -> str:
-    """Thẻ TikTok: nút chính mở Cashbot đúng món (`?start=tt_<id>`), bot gửi link riêng có hoàn tiền; dòng phụ mua thẳng
-    qua `/tiktok/mua/<id>` (link affiliate của chủ bot, không hoàn), như thẻ Shopee."""
+    """Thẻ TikTok: nút chính «Mua ngay» qua `/tiktok/mua/<id>` (link affiliate của chủ bot); dòng phụ mời mua qua Cashbot
+    đúng món (`?start=tt_<id>`) để được hoàn, như thẻ Shopee."""
     name = escape(item.name)
     bot = start_links.tiktok(cashbot, item.product_id)
     price = (f"<strong>{_vnd(item.price)}</strong>" if item.ceiling <= item.price
              else f"<strong><small>từ </small>{_vnd(item.price)}</strong>")
     score = f"{item.score:.1f}".replace(".", ",")
     shop = f" · {escape(item.shop)}" if item.shop else ""
-    badge = f'<span class="tag cash">{_icon("wallet")}Hoàn ~{_vnd(cash)}</span>' if cash else ""
     direct = f"/tiktok/mua/{item.product_id}"
     return (
         f'<article class="card" id="t{item.product_id}" data-id="{item.product_id}" data-cat="{item.cat}" '
         f'data-price="{item.price}" data-sold="{item.sold}" data-cash="{cash}" data-name="{name}"{" hidden" if hidden else ""}>'
-        f'<div class="pic"><a class="pic-link" href="{escape(bot or direct)}" target="_blank" rel="noopener" tabindex="-1" '
-        f'aria-hidden="true"{" data-bot" if bot else ""} data-link="{escape(product_url(item.product_id))}">'
-        f'<span class="ph">{_icon(_cat_icon(item.cat))}</span>{_img(item.image, name, eager)}</a>{badge}</div>'
+        f'<div class="pic"><a class="pic-link" href="{escape(direct)}" target="_blank" rel="nofollow sponsored noopener" '
+        f'tabindex="-1" aria-hidden="true"><span class="ph">{_icon(_cat_icon(item.cat))}</span>'
+        f'{_img(item.image, name, eager)}</a></div>'
         f'<div class="body"><h3 title="{name}">{name}</h3><div class="prices">{price}</div>'
         f'<p class="meta">{_icon("star", "star")}{score} · Đã bán {_short(item.sold)}{shop}</p>'
-        f'{_cta(bot, product_url(item.product_id), direct, MAIN_LABEL)}</div></article>'
+        f'{_cta(bot, product_url(item.product_id), direct, f"~{_vnd(cash)}" if cash else "")}</div></article>'
     )
 
 
@@ -865,14 +864,14 @@ def _shelf_card(item: ShelfItem, settings: Settings, cashbot: str, eager: bool) 
     return (
         f'<article class="card" id="t{item.item_id}" data-cat="{item.cat}" data-kw="{kw}" data-price="{item.price}" '
         f'data-sold="{item.sold_30d}" data-rating="{item.rating}" data-change="{change}" data-name="{name}">'
-        f'<div class="pic"><a class="pic-link" href="{escape(bot_url or direct)}" target="_blank" rel="noopener" '
-        f'tabindex="-1" aria-hidden="true"{" data-bot" if bot_url else ""} data-link="{escape(item.product_url)}">'
-        f'<span class="ph">{_icon(_cat_icon(item.cat))}</span>{_img(item.thumb, name, eager)}</a>{badge}{low}'
+        f'<div class="pic"><a class="pic-link" href="{escape(direct)}" target="_blank" rel="nofollow sponsored noopener" '
+        f'tabindex="-1" aria-hidden="true"><span class="ph">{_icon(_cat_icon(item.cat))}</span>'
+        f'{_img(item.thumb, name, eager)}</a>{badge}{low}'
         f'<button class="share" type="button" aria-label="Chia sẻ món này">{_icon("share-2")}</button></div>'
         f'<div class="body">{corner}<h3 title="{name}">{name}</h3>'
         f'<div class="prices"><strong>{_vnd(item.price)}</strong>{usual}</div>'
         f'<p class="meta"{shop}>{_icon("star", "star")}<b>{rating}</b> · Bán {_compact(item.sold_30d)}/tháng</p>'
-        f'{_cta(bot_url, item.product_url, direct, MAIN_LABEL)}'
+        f'{_cta(bot_url, item.product_url, direct)}'
         "</div></article>"
     )
 
@@ -991,17 +990,16 @@ def _outfit_item(item: OutfitItem, settings: Settings, cashbot: str, main: bool)
     except ValueError:
         direct = item.product_url
     name = escape(item.name)
-    href = escape(bot or direct)
-    attrs = f' data-bot data-link="{escape(item.product_url)}"' if bot else ""
+    href = escape(direct)
     rating = f"{item.rating:.1f}".replace(".", ",")
     if not main:
-        return (f'<a class="alt" href="{href}" target="_blank" rel="noopener"{attrs} title="{name}">'
+        return (f'<a class="alt" href="{href}" target="_blank" rel="nofollow sponsored noopener" title="{name}">'
                 f'{_img(item.thumb, name, False) if item.image else ""}<b>{_vnd(item.price)}</b></a>')
-    return (f'<div class="oi"><a class="oi-pic" href="{href}" target="_blank" rel="noopener"{attrs} tabindex="-1" '
-            f'aria-hidden="true">{_img(item.thumb, name, False) if item.image else ""}</a><div class="oi-body">'
+    return (f'<div class="oi"><a class="oi-pic" href="{href}" target="_blank" rel="nofollow sponsored noopener" '
+            f'tabindex="-1" aria-hidden="true">{_img(item.thumb, name, False) if item.image else ""}</a><div class="oi-body">'
             f'<span class="oi-name" title="{name}">{name}</span><span class="oi-meta"><b>{_vnd(item.price)}</b>'
             f' · {_icon("star", "star")}{rating} · Bán {_compact(item.sold_30d)}/tháng</span>'
-            f'{_cta(bot, item.product_url, direct, MAIN_LABEL)}</div></div>')
+            f'{_cta(bot, item.product_url, direct)}</div></div>')
 
 
 def _outfit_card(outfit: Outfit, settings: Settings, cashbot: str, eager: bool) -> str:

@@ -61,7 +61,7 @@ def test_home_puts_paste_box_first_then_strips():
     assert page.index('id="link"') < page.index('class="strip flashy"') < page.index('id="deals"') \
         < page.index('id="tt-title"') < page.index('id="nhan-hoan"')
     assert 'id="go"' in page and 'id="paste"' in page and "Kiểm tra hoàn tiền" in page
-    assert '<a class="all" href="/tiktok">3 món' in page and "start=tt_1006" in page
+    assert '<a class="all" href="/tiktok">3 món' in page and 'class="mini" href="/tiktok/mua/1006"' in page
     # AI Store chỉ còn ở chân trang, không ở thanh điều hướng.
     nav = page.split('<nav class="nav"', 1)[1].split("</nav>", 1)[0]
     assert "AI Store" not in nav and 'href="/ai-store"' in page.split("<footer>", 1)[1]

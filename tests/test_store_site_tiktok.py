@@ -50,10 +50,10 @@ def test_pick_keeps_best_sellers_with_good_reviews_in_stock():
     assert first.cat == "nha" and first.name == "Nồi chiên 1001" and first.price == 89_999 and first.ceiling == 120_000
 
 
-def test_tiktok_page_links_each_card_to_cashbot_and_escapes_names():
+def test_tiktok_page_invites_cashbot_and_escapes_names():
     feed = TikTokFeed(pick(FOUND), 1_796_706_000.0)
     page = tiktok_html(_settings(), feed, "be")
-    assert 'href="https://t.me/zt_shopee_bot?start=tt_2001"' in page and "<span>Mua có hoàn tiền</span>" in page
+    assert 'class="direct via-bot" href="https://t.me/zt_shopee_bot?start=tt_2001"' in page and "<span>Mua ngay</span>" in page
     assert "<b>Bỉm</b>" not in page and "&lt;b&gt;Bỉm&lt;/b&gt;" in page
     assert page.count(" hidden>") >= 2, "chip «Mẹ & Bé»: món danh mục khác ẩn"
     assert "<small>từ </small>89.999đ" in page and "Đã bán 2.000" in page
@@ -134,7 +134,7 @@ AFF = "https://vt.tokopedia.com/t/ZSaff1/"
 
 def test_card_has_buy_now_through_our_redirect():
     page = tiktok_html(_settings(), TikTokFeed(pick(FOUND), 1_796_706_000.0), "")
-    assert 'class="direct" href="/tiktok/mua/1006"' in page and ">Mua thẳng, không hoàn<" in page
+    assert 'class="btn main" href="/tiktok/mua/1006"' in page and "Mua thẳng, không hoàn" not in page
     assert 'data-bot data-link="https://shop.tiktok.com/view/product/1006"' in page, "chọn Zalo: chép link món"
     assert 'rel="nofollow sponsored noopener"' in page
 

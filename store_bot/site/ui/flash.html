@@ -51,7 +51,7 @@ __CHANNEL__
 </div>
 <div class="rules"><h3><svg class="ic" aria-hidden="true"><use href="#i-circle-help"/></svg>Lưu ý</h3><ul>
 <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Giá trên thẻ là giá tham khảo soát lúc khung mở, có thể đổi hoặc hết suất sau đó; giá chốt là giá trong giỏ lúc đặt.</li>
-<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Muốn được hoàn, bấm «Mua có hoàn tiền»: bot gửi link mua của riêng bạn. % hoàn tính trên giá trị đơn, là mức dự kiến.</li>
+<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Bấm «Mua ngay» để mua thẳng trên Shopee. Muốn được hoàn tiền thì bấm dòng «Mua qua bot» dưới nút: bot gửi link mua của riêng bạn. % hoàn tính trên giá trị đơn, là mức dự kiến.</li>
 </ul></div>
 </section>
 </main>
@@ -82,10 +82,11 @@ function card(it){const n=esc(it.name),buy=esc(it.buy),f=favs.has(it.id);
   const pic=it.img?'<img src="'+esc(it.img)+'" alt="'+n+'" loading="lazy" decoding="async" width="300" height="300" referrerpolicy="no-referrer" onerror="this.remove()">':'';
   let cta;
   if(remind&&L.remind)cta='<a class="btn main" href="'+esc(link(L.remind,it))+'" target="_blank" rel="noopener">'+ic('bell-ring')+'<span>Nhắc tôi trước giờ mở</span></a><a class="direct" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Xem trước trên Shopee'+ic('external-link')+'</a>';
-  else cta=(L.deal?'<a class="btn main" href="'+esc(link(L.deal,it))+'" target="_blank" rel="noopener" data-bot data-link="https://shopee.vn/product/'+it.shop+'/'+it.id+'">'+ic('wallet')+'<span>'+'Mua có hoàn tiền'+'</span></a>':'')
-    +'<a class="direct" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">Mua thẳng, không hoàn'+ic('external-link')+'</a>';
+  // Chủ bot 10/12/2026: nút chính mua thẳng (link affiliate), dòng phụ mời mua qua bot để được hoàn. Cùng cấu trúc _cta.
+  else cta='<a class="btn main" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener">'+ic('shopping-cart')+'<span>Mua ngay</span></a>'
+    +(L.deal?'<a class="direct via-bot" href="'+esc(link(L.deal,it))+'" target="_blank" rel="noopener" data-bot data-link="https://shopee.vn/product/'+it.shop+'/'+it.id+'">'+ic('wallet')+(it.pct?'Mua qua bot được hoàn ~'+it.pct+'%':'Mua qua bot để được hoàn tiền')+ic('chevron-right')+'</a>':'');
   return '<article class="card" data-id="'+it.id+'" data-slot="'+it.start+'" data-name="'+n+'"><div class="pic"><a class="pic-link" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener" tabindex="-1" aria-hidden="true"><span class="ph">'+ic('zap')+'</span>'+pic+'</a>'
-   +(it.off?'<span class="off">-'+it.off+'%</span>':'')+(it.pct?'<span class="tag cash">'+ic('wallet')+'Hoàn ~'+it.pct+'%</span>':'')
+   +(it.off?'<span class="off">-'+it.off+'%</span>':'')
    +'<button class="fav" type="button" aria-label="Lưu vào Yêu thích" aria-pressed="'+f+'">'+ic('heart')+'</button></div><div class="body"><h3 title="'+n+'">'+n+'</h3>'+price(it)+'<div class="cta">'+cta+'</div></div></article>'}
 function pick(){const words=norm(q.value).split(/\s+/).filter(Boolean);
   let l=items.filter(it=>words.every(w=>it.key.includes(w))&&(!on.has('fav')||favs.has(it.id)));

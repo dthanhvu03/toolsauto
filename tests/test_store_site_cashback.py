@@ -67,7 +67,8 @@ def test_flash_cards_show_percent_and_put_highest_first(tmp_path):
     feed = build_feed([_row(2, LIVE), _row(3, LIVE), _row(5, LIVE)], FLASH_NOW)
     page = flash_html(_settings(), feed, now=FLASH_NOW, cash_pct=lambda item: {3: 6}.get(item.item_id, 0))
     assert page.index('data-id="3"') < page.index('data-id="2"'), "món có hoàn cao lên trước"
-    assert ">Hoàn ~6%<" in page and "<span>Mua có hoàn tiền</span>" in page, "số hoàn ở nhãn ảnh, nút chính gọn (PLAN-207)"
+    # Chủ bot 10/12/2026: số hoàn ở dòng «Mua qua bot» dưới nút «Mua ngay», không còn nhãn trên ảnh.
+    assert "Mua qua bot được hoàn ~6%" in page and "<span>Mua ngay</span>" in page and ">Hoàn ~6%<" not in page
     data = json.loads(page.split('id="flash-data">', 1)[1].split("</script>", 1)[0])
     assert [r[6] for r in data["items"]] == [6, 0, 0]
 
@@ -79,5 +80,5 @@ def test_tiktok_cards_show_cashback_amount(tmp_path):
     items = pick(FOUND)
     page = tiktok_html(_settings(), TikTokFeed(items, 1.0), None, policy)
     cash = cash_vnd(items[0].commission, policy)
-    assert cash > 0 and f">Hoàn ~{cash:,}đ<".replace(",", ".") in page and "<span>Mua có hoàn tiền</span>" in page
+    assert cash > 0 and f"Mua qua bot được hoàn ~{cash:,}đ".replace(",", ".") in page and "<span>Mua ngay</span>" in page
     assert 'data-cash="' in page and '<option value="cash">Hoàn nhiều nhất</option>' in page
