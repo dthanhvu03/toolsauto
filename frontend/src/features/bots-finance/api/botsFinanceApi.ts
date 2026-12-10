@@ -117,6 +117,25 @@ export type CommissionDetail = CommissionRow & {
   changes: { field: string; old: string | null; new: string | null; significant: boolean; at: string | null }[];
 };
 
+export type OpenPayout = {
+  id: number; version: number; user_id: number; name: string; amount: number; status: string; status_label: string;
+  created_at: string; bank: string; account_name: string; transfer_note: string | null;
+  conditions: { code: string; label: string; ok: boolean }[]; verified: boolean; blocking: string[];
+  can_pay: boolean; can_reject: boolean;
+};
+export type OpenPayouts = { locked: string[]; rows: OpenPayout[]; total: number };
+export type Transfer = {
+  id: number; bank_code: string; bank_name: string; account_no: string; account_name: string; amount: number;
+  note: string | null; qr: boolean;
+};
+export type BatchItem = { id: number; version: number; ref?: string; verify?: boolean; reason?: string };
+export type Batch = {
+  id: number; kind: "pay" | "reject"; kind_label: string; status: string; status_label: string;
+  items: { id: number; amount: number; who: string; bank: string; ref?: string; reason?: string }[];
+  total: number; created_at: string; expires_at: string; decided_at: string | null;
+  results: { id: number; amount: number; ok: boolean; note: string }[];
+};
+
 const q = (params: Record<string, string | number | boolean>) =>
   new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)])).toString();
 
@@ -134,3 +153,10 @@ export const fetchCommissions = (p: { list: CommissionList; q: string }) =>
 export const fetchCommission = (id: string) => getJson<CommissionDetail>(`/bots/api/commissions/${encodeURIComponent(id)}`);
 export const reviewCommissions = (ids: string[]) =>
   sendJson<{ done: string[]; skipped: string[] }>("/bots/api/commissions/review", "POST", { ids });
+export const fetchOpenPayouts = () => getJson<OpenPayouts>("/bots/api/payouts/open");
+export const fetchTransfer = (id: number) => getJson<Transfer>(`/bots/api/payouts/${id}/transfer`);
+export const qrUrl = (id: number, v: number) => `/bots/api/payouts/${id}/qr.png?v=${v}`;
+export const createBatch = (kind: "pay" | "reject", items: BatchItem[]) =>
+  sendJson<{ id: number; items: number; total: number; expires_at: string }>("/bots/api/batches", "POST", { kind, items });
+export const fetchBatch = (id: number) => getJson<Batch>(`/bots/api/batches/${id}`);
+export const fetchBatches = () => getJson<{ rows: Batch[] }>("/bots/api/batches");

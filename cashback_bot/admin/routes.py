@@ -33,6 +33,7 @@ from cashback_bot.admin.handlers.sync import AutoSyncAdmin
 from cashback_bot.admin.handlers.terms import TermsAdmin
 from cashback_bot.admin.handlers.tiktok import TikTokAdmin
 from cashback_bot.admin.handlers.validation import ValidationAdmin
+from cashback_bot.admin.handlers.web_batch import WebBatchAdmin
 from cashback_bot.admin.notify.customer_notify import CustomerNotifyAdmin
 from cashback_bot.admin.router import AdminRouter
 from cashback_bot.admin.ui import stats_detail_text, stats_keyboard, stats_text
@@ -139,6 +140,8 @@ def build_router(panel: AdminPanel) -> AdminRouter:
     ))
     router.register(DomainRoute(
         "validation", lambda u, d, n: ValidationAdmin(repo(), audit=audit).route(u, d, n), prefixes=("c:cv:",)))
+    router.register(DomainRoute(
+        "web_batch", lambda u, d, n: WebBatchAdmin(repo(), audit=audit).route(u, d, n), prefixes=("c:wr:",)))
     router.register(DomainRoute(
         "settlement", lambda u, d, n: SettlementAdmin(repo()).route(u, d, n), prefixes=("c:sm:",)))
     router.register(DomainRoute(

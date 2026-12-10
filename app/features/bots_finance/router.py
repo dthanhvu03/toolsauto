@@ -12,9 +12,12 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from app.features.bots_finance import commissions, data
+from app.features.bots_finance import commissions, data, payout_batch
+from cashback_bot.admin.handlers import web_batch
+from cashback_bot.db import TrackingRepository
 from cashback_bot import insights
 
 logger = logging.getLogger(__name__)
@@ -159,3 +162,76 @@ def commission_review(body: ReviewBody):
     result = commissions.acknowledge(data.cashbot_db(), admin_id, body.ids, _now())
     logger.info("[Bots] web đánh dấu đã kiểm tra %d đơn (bỏ qua %d)", len(result["done"]), len(result["skipped"]))
     return result
+
+
+# --- Rút tiền theo lô: web tạo lô, chủ bot bấm một nút Telegram (cashback_bot/admin/handlers/web_batch.py) -------
+
+
+class BatchItem(BaseModel):
+    id: int
+    version: int
+    ref: str = ""
+    verify: bool = False
+    reason: str = ""
+
+
+class BatchBody(BaseModel):
+    kind: str
+    items: list[BatchItem] = Field(min_length=1, max_length=web_batch.MAX_ITEMS)
+
+
+@router.get("/payouts/open")
+def payouts_open():
+    locked = payout_batch.locked_reasons(TrackingRepository(data.cashbot_db()))
+    with data.cashbot() as conn:
+        rows = payout_batch.open_payouts(conn, locked, _now())
+    return {"locked": locked, "rows": rows, "total": sum(r["amount"] for r in rows)}
+
+
+@router.get("/payouts/{payout_id}/transfer")
+def payout_transfer(payout_id: int):
+    locked = payout_batch.locked_reasons(TrackingRepository(data.cashbot_db()))
+    with data.cashbot() as conn:
+        found = payout_batch.transfer(conn, payout_id, locked)
+    if found is None:
+        raise HTTPException(404, "Yêu cầu không còn mở hoặc khoá tài chính chưa mở")
+    return found
+
+
+@router.get("/payouts/{payout_id}/qr.png")
+def payout_qr(payout_id: int):
+    locked = payout_batch.locked_reasons(TrackingRepository(data.cashbot_db()))
+    with data.cashbot() as conn:
+        image = payout_batch.qr_image(conn, payout_id, locked)
+    if image is None:
+        raise HTTPException(404, "Không tạo được mã QR")
+    return Response(image, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+@router.post("/batches")
+def batch_create(body: BatchBody):
+    admin_id = data.cashbot_admin_id()
+    if admin_id is None:
+        raise HTTPException(409, "Chưa cấu hình CASHBACK_ADMIN_USER_IDS")
+    try:
+        created = web_batch.create_request(TrackingRepository(data.cashbot_db()), body.kind,
+                                           [i.model_dump() for i in body.items], admin_id, _now())
+    except web_batch.BatchError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    logger.info("[Bots] web tạo lô #%s (%s, %d món)", created["id"], body.kind, created["items"])
+    return created
+
+
+@router.get("/batches")
+def batch_list():
+    with TrackingRepository(data.cashbot_db()).connect() as conn:
+        return {"rows": web_batch.recent(conn, _now())}
+
+
+@router.get("/batches/{request_id}")
+def batch_status(request_id: int):
+    with TrackingRepository(data.cashbot_db()).connect() as conn:
+        found = web_batch.load(conn, request_id, _now())
+    if found is None:
+        raise HTTPException(404, "Không có lô này")
+    return found

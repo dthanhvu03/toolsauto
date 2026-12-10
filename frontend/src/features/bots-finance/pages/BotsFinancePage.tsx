@@ -1,7 +1,7 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownLeft, ArrowUpRight, Check, X } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Check, Copy, QrCode, Send, X } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { Panel } from "@/shared/ui/Panel";
@@ -9,9 +9,10 @@ import { QueryBody } from "@/shared/ui/QueryBody";
 import { SearchField } from "@/shared/ui/SearchField";
 import { Pagination } from "@/shared/ui/Pagination";
 import {
-  fetchCommission, fetchCommissions, fetchPayouts, fetchPolicy, fetchStore, fetchSummary, fetchTxns, fetchWallet,
+  createBatch, fetchBatch, fetchBatches, fetchCommission, fetchCommissions, fetchOpenPayouts, fetchPayouts, fetchTransfer,
+  qrUrl, fetchPolicy, fetchStore, fetchSummary, fetchTxns, fetchWallet,
   fetchWallets, reviewCommissions,
-  type CashbotSummary, type CommissionList, type CommissionRow, type Period, type StoreSummary,
+  type Batch, type BatchItem, type CashbotSummary, type CommissionList, type CommissionRow, type OpenPayout, type Period, type StoreSummary,
 } from "../api/botsFinanceApi";
 
 /** Dashboard tiền hai bot (PLAN-211). Đợt 1 chỉ xem; đợt 2 đưa thao tác admin Telegram lên web, làm theo lô. */
@@ -519,24 +520,214 @@ function Wallets() {
 
 // --- Rút tiền -----------------------------------------------------------------------------------------------------
 
-function Payouts() {
-  const query = useQuery({ queryKey: ["bots", "payouts"], queryFn: fetchPayouts });
-  const [onlyOpen, setOnlyOpen] = useState(false);
-  const d = query.data;
-  const rows = d ? d.rows.filter((r) => !onlyOpen || r.open) : [];
+function CopyText({ value, label }: { value: string; label: string }) {
+  const [done, setDone] = useState(false);
   return (
-    <div className="space-y-3">
-      <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600">Duyệt và chuyển tiền vẫn làm ở admin Telegram. Duyệt hàng loạt và mã VietQR để chuyển khoản ngay trên web nằm ở đợt 2.</p>
-      <QueryBody isLoading={query.isLoading} isError={query.isError} loadingText="Đang tải…" errorText="Không đọc được yêu cầu rút.">
-        {d ? (
-          <>
-            <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-              {d.groups.map((g) => <Stat key={g.status} label={g.label} value={vnd(g.amount)} note={`${g.count} yêu cầu`} />)}
+    <button type="button" onClick={() => { void navigator.clipboard?.writeText(value); setDone(true); setTimeout(() => setDone(false), 1200); }}
+      className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label={`Chép ${label}`}>
+      <Copy className="size-3.5" />{done ? "Đã chép" : "Chép"}
+    </button>
+  );
+}
+
+function TransferBox({ p }: { p: OpenPayout }) {
+  const query = useQuery({ queryKey: ["bots", "transfer", p.id, p.version], queryFn: () => fetchTransfer(p.id) });
+  const t = query.data;
+  return (
+    <QueryBody isLoading={query.isLoading} isError={query.isError} loadingText="Đang tải…" errorText="Không lấy được thông tin chuyển khoản.">
+      {t ? (
+        <div className="flex flex-wrap gap-4 rounded-lg bg-slate-50 p-3">
+          {t.qr ? <img src={qrUrl(p.id, p.version)} alt={`Mã VietQR yêu cầu #${p.id}`} className="size-44 rounded-lg bg-white p-1 ring-1 ring-slate-200" /> : null}
+          <dl className="grid min-w-56 flex-1 grid-cols-[6.5rem_1fr] items-center gap-x-2 gap-y-1 text-sm">
+            <dt className="text-slate-500">Ngân hàng</dt><dd>{t.bank_name}</dd>
+            <dt className="text-slate-500">Số tài khoản</dt><dd className="font-mono">{t.account_no} <CopyText value={t.account_no} label="số tài khoản" /></dd>
+            <dt className="text-slate-500">Tên</dt><dd>{t.account_name}</dd>
+            <dt className="text-slate-500">Số tiền</dt><dd className="font-semibold">{vnd(t.amount)} <CopyText value={String(t.amount)} label="số tiền" /></dd>
+            <dt className="text-slate-500">Nội dung</dt><dd className="font-mono">{t.note ?? "—"} {t.note ? <CopyText value={t.note} label="nội dung" /> : null}</dd>
+          </dl>
+          <p className="w-full text-xs text-slate-500">Quét mã bằng app ngân hàng (đã điền sẵn số tiền và nội dung). Kiểm tra tên người nhận app hiện ra có khớp không, chuyển xong thì nhập mã giao dịch bên dưới.</p>
+        </div>
+      ) : null}
+    </QueryBody>
+  );
+}
+
+function BatchCard({ b }: { b: Batch }) {
+  const live = b.status === "pending" || b.status === "running";
+  const tone = live ? "bg-amber-50 ring-amber-200" : b.status === "done" ? "bg-emerald-50 ring-emerald-200" : "bg-slate-50 ring-slate-200";
+  return (
+    <div className={cn("rounded-xl p-3 text-sm ring-1", tone)} role="status">
+      <div className="flex flex-wrap items-center gap-2">
+        <b>Lô #{b.id}</b><span>· {b.kind_label} · {b.items.length} yêu cầu · {vnd(b.total)}</span>
+        <span className="ml-auto rounded-full bg-white px-2 py-0.5 text-xs ring-1 ring-slate-200">{b.status_label}</span>
+      </div>
+      {b.status === "pending" ? <p className="mt-1 text-slate-700">Đã gửi tin lên Telegram. Anh mở chat riêng với Cashbot và bấm <b>✅ Duyệt cả lô</b> (hết hạn {when(b.expires_at)}).</p> : null}
+      {b.results.length ? (
+        <ul className="mt-2 space-y-0.5">
+          {b.results.map((r) => <li key={r.id} className={r.ok ? "text-emerald-800" : "text-rose-700"}>{r.ok ? "Xong" : "Chưa được"} · #{r.id} · {vnd(r.amount)} · {r.note}</li>)}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+function Payouts() {
+  const client = useQueryClient();
+  const open = useQuery({ queryKey: ["bots", "payouts-open"], queryFn: fetchOpenPayouts });
+  const history = useQuery({ queryKey: ["bots", "payouts"], queryFn: fetchPayouts });
+  const batches = useQuery({ queryKey: ["bots", "batches"], queryFn: fetchBatches });
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [refs, setRefs] = useState<Record<number, string>>({});
+  const [verify, setVerify] = useState<Record<number, boolean>>({});
+  const [shown, setShown] = useState<number | null>(null);
+  const [reason, setReason] = useState("");
+  const [rejecting, setRejecting] = useState(false);
+  const [active, setActive] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  const [onlyOpen, setOnlyOpen] = useState(false);
+  const watch = useQuery({ queryKey: ["bots", "batch", active], queryFn: () => fetchBatch(active as number), enabled: active != null,
+    refetchInterval: (q) => (q.state.data && !["pending", "running"].includes(q.state.data.status) ? false : 3000) });
+  useEffect(() => {
+    if (watch.data && !["pending", "running"].includes(watch.data.status)) {
+      void client.invalidateQueries({ queryKey: ["bots", "payouts-open"] });
+      void client.invalidateQueries({ queryKey: ["bots", "payouts"] });
+      void client.invalidateQueries({ queryKey: ["bots", "batches"] });
+    }
+  }, [watch.data, client]);
+  const rows = open.data?.rows ?? [];
+  // Yêu cầu đã nằm trong lô đang chờ Telegram: khoá chọn để không gửi trùng (bot cũng bỏ qua món đã đổi version).
+  const waiting = new Map<number, number>();
+  for (const b of batches.data?.rows ?? []) if (b.status === "pending") for (const i of b.items) waiting.set(i.id, b.id);
+  if (watch.data?.status === "pending") for (const i of watch.data.items) waiting.set(i.id, watch.data.id);
+  const chosen = rows.filter((p) => picked.has(p.id));
+  const total = chosen.reduce((n, p) => n + p.amount, 0);
+  const payProblems = chosen.flatMap((p) => [
+    !p.can_pay ? `#${p.id} chưa đủ điều kiện` : "",
+    (refs[p.id] ?? "").trim().length < 4 ? `#${p.id} thiếu mã giao dịch` : "",
+    !p.verified && !verify[p.id] ? `#${p.id} chưa xác nhận tên người nhận` : "",
+  ]).filter(Boolean);
+  const send = useMutation({
+    mutationFn: ({ kind, items }: { kind: "pay" | "reject"; items: BatchItem[] }) => createBatch(kind, items),
+    onSuccess: (res) => { setActive(res.id); setPicked(new Set()); setRejecting(false); setReason(""); setError("");
+      void client.invalidateQueries({ queryKey: ["bots", "batches"] }); },
+    onError: (e: Error) => setError(e.message),
+  });
+  const toggle = (id: number) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const historyRows = history.data ? history.data.rows.filter((r) => !onlyOpen || r.open) : [];
+  return (
+    <div className="space-y-4">
+      <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600">
+        Chuyển khoản bằng mã VietQR, nhập mã giao dịch, chọn nhiều yêu cầu rồi gửi một lần. Bot gửi <b>một</b> tin Telegram cho cả lô;
+        anh bấm Duyệt thì bot mới ghi đã trả và nhắn khách, cùng các khoá an toàn như khi bấm trên Telegram.
+      </p>
+      {active != null && watch.data ? <BatchCard b={watch.data} /> : null}
+      <QueryBody isLoading={open.isLoading} isError={open.isError} loadingText="Đang tải yêu cầu rút…" errorText="Không đọc được yêu cầu rút.">
+        {open.data ? (
+          <div className="space-y-3">
+            {open.data.locked.length ? (
+              <div className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
+                <b>Khoá tài chính chưa mở</b>, chưa hiện số tài khoản và mã QR:
+                <ul className="mt-1 list-disc pl-5">{open.data.locked.map((r) => <li key={r}>{r}</li>)}</ul>
+              </div>
+            ) : null}
+            <h3 className="text-sm font-semibold text-slate-800">Đang chờ chuyển ({rows.length} yêu cầu · {vnd(open.data.total)})</h3>
+            {!rows.length ? <Panel><p className="px-4 py-6 text-sm text-slate-500">Không có yêu cầu rút nào đang chờ.</p></Panel> : null}
+            {rows.map((p) => {
+              const inBatch = waiting.get(p.id);
+              const selectable = (p.can_pay || p.can_reject) && inBatch == null;
+              return (
+                <Panel key={p.id}>
+                  <div className={cn("space-y-3 p-4", picked.has(p.id) && "bg-emerald-50/50")}>
+                    <div className="flex flex-wrap items-start gap-3">
+                      <input type="checkbox" className="mt-1" aria-label={`Chọn yêu cầu #${p.id}`} disabled={!selectable}
+                        checked={picked.has(p.id)} onChange={() => toggle(p.id)} />
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium text-slate-900">#{p.id} · {p.name} · <span className="tabular-nums">{vnd(p.amount)}</span></div>
+                        <div className="text-xs text-slate-500">{p.bank} · {p.account_name} · gửi {when(p.created_at, true)} · {p.status_label}</div>
+                        {inBatch != null ? <div className="mt-1 text-xs font-medium text-amber-700">Đang chờ duyệt ở lô #{inBatch} trên Telegram</div> : null}
+                      </div>
+                      {p.can_pay && !open.data.locked.length ? (
+                        <button type="button" onClick={() => setShown(shown === p.id ? null : p.id)}
+                          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm ring-1 ring-slate-300 hover:bg-slate-50">
+                          <QrCode className="size-4" />{shown === p.id ? "Ẩn mã QR" : "Chuyển khoản"}
+                        </button>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {p.conditions.map((c) => (
+                        <span key={c.code} className={cn("rounded-full px-2 py-0.5 text-xs", c.ok ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-700")}>
+                          {c.ok ? "Đạt" : "Chưa đạt"}: {c.label}
+                        </span>
+                      ))}
+                    </div>
+                    {shown === p.id ? <TransferBox p={p} /> : null}
+                    {p.can_pay ? (
+                      <div className="flex flex-wrap items-center gap-3">
+                        <label className="flex min-w-64 flex-1 items-center gap-2 text-sm">
+                          <span className="whitespace-nowrap text-slate-600">Mã giao dịch</span>
+                          <input value={refs[p.id] ?? ""} onChange={(e) => setRefs({ ...refs, [p.id]: e.target.value })}
+                            placeholder="VD: FT26121012345" className="w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-sm" />
+                        </label>
+                        {!p.verified ? (
+                          <label className="flex items-center gap-2 text-sm text-slate-700">
+                            <input type="checkbox" checked={!!verify[p.id]} onChange={(e) => setVerify({ ...verify, [p.id]: e.target.checked })} />
+                            App ngân hàng hiện đúng tên {p.account_name}
+                          </label>
+                        ) : <span className="text-xs text-emerald-700">Tài khoản đã xác nhận</span>}
+                      </div>
+                    ) : null}
+                  </div>
+                </Panel>
+              );
+            })}
+          </div>
+        ) : null}
+      </QueryBody>
+      {chosen.length ? (
+        <div className="sticky bottom-3 z-10 space-y-2 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-lg">
+          <div className="flex flex-wrap items-center gap-3">
+            <span>Đã chọn <b>{chosen.length}</b> yêu cầu · <b>{vnd(total)}</b></span>
+            <button type="button" onClick={() => setPicked(new Set())} className="text-slate-300 hover:text-white">Bỏ chọn</button>
+            <div className="ml-auto flex flex-wrap gap-2">
+              <button type="button" disabled={send.isPending} onClick={() => setRejecting(!rejecting)}
+                className="rounded-lg px-3 py-2 ring-1 ring-slate-500 hover:bg-slate-800 disabled:opacity-50">Từ chối…</button>
+              <button type="button" disabled={send.isPending || payProblems.length > 0}
+                onClick={() => send.mutate({ kind: "pay", items: chosen.map((p) => ({ id: p.id, version: p.version, ref: (refs[p.id] ?? "").trim(), verify: !p.verified && !!verify[p.id] })) })}
+                className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 font-medium hover:bg-emerald-500 disabled:opacity-50">
+                <Send className="size-4" />Gửi duyệt «đã chuyển» qua Telegram
+              </button>
             </div>
-            <Chip on={onlyOpen} onClick={() => setOnlyOpen(!onlyOpen)}>Chỉ yêu cầu đang mở</Chip>
+          </div>
+          {payProblems.length ? <p className="text-xs text-amber-300">Chưa gửi được: {payProblems.join(" · ")}</p> : null}
+          {rejecting ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Lý do từ chối (khách sẽ thấy), tiền trở lại ví khách"
+                className="min-w-64 flex-1 rounded-lg px-3 py-2 text-slate-900" />
+              <button type="button" disabled={send.isPending || reason.trim().length < 3 || chosen.some((p) => !p.can_reject)}
+                onClick={() => send.mutate({ kind: "reject", items: chosen.map((p) => ({ id: p.id, version: p.version, reason: reason.trim() })) })}
+                className="rounded-lg bg-rose-600 px-4 py-2 font-medium hover:bg-rose-500 disabled:opacity-50">Gửi duyệt từ chối qua Telegram</button>
+            </div>
+          ) : null}
+          {error ? <p className="text-xs text-rose-300">{error}</p> : null}
+        </div>
+      ) : null}
+      {batches.data?.rows.filter((b) => b.id !== active).length ? (
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold text-slate-800">Các lô gần đây</h3>
+          {batches.data.rows.filter((b) => b.id !== active).slice(0, 5).map((b) => <BatchCard key={b.id} b={b} />)}
+        </div>
+      ) : null}
+      <QueryBody isLoading={history.isLoading} isError={history.isError} loadingText="Đang tải…" errorText="Không đọc được lịch sử rút.">
+        {history.data ? (
+          <>
+            <div className="flex items-center justify-between"><h3 className="text-sm font-semibold text-slate-800">Lịch sử rút tiền</h3>
+              <Chip on={onlyOpen} onClick={() => setOnlyOpen(!onlyOpen)}>Chỉ yêu cầu đang mở</Chip></div>
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+              {history.data.groups.map((g) => <Stat key={g.status} label={g.label} value={vnd(g.amount)} note={`${g.count} yêu cầu`} />)}
+            </div>
             <Panel>
               <ul className="divide-y divide-slate-100 text-sm">
-                {rows.map((p) => (
+                {historyRows.map((p) => (
                   <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
                     <div className="min-w-0 flex-1"><div className="font-medium text-slate-800">#{p.id} · {p.name}</div>
                       <div className="text-xs text-slate-500">{p.bank} · gửi {when(p.created_at, true)}{p.decided_at ? ` · xử lý ${when(p.decided_at, true)}` : ""}</div></div>
@@ -544,7 +735,7 @@ function Payouts() {
                     <b className="tabular-nums">{vnd(p.amount)}</b>
                   </li>
                 ))}
-                {!rows.length ? <li className="px-4 py-6 text-slate-500">Không có yêu cầu nào.</li> : null}
+                {!historyRows.length ? <li className="px-4 py-6 text-slate-500">Không có yêu cầu nào.</li> : null}
               </ul>
             </Panel>
           </>

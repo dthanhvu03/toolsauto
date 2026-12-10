@@ -1,0 +1,146 @@
+"""PLAN-211 đợt 2: lô rút tiền tạo trên web, chủ bot duyệt bằng một nút Telegram. DB tạm, không gọi mạng."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.features.bots_finance import data, router
+from cashback_bot.admin.handlers import web_batch
+from cashback_bot.wallet import BankAccount
+from tests.test_cashback_bot import NOW
+from tests import test_cashback_wallet as wallet_tests
+from tests.test_cashback_wallet import ADMIN, USER, _callback, _customer_events
+
+
+def _requested(tmp_path):
+    bot = wallet_tests.TestPayout()._ready(tmp_path)  # không import lớp: pytest sẽ chạy lại test của nó
+    bot.wallet.save_bank(USER, BankAccount("MB", "0123456789", "NGUYEN VAN A"), NOW)
+    _callback(bot, USER, "u:w:out:ok")
+    assert bot.wallet.payout(1)["status"] == "requested"
+    return bot
+
+
+def _buttons_of_last_event(bot) -> list[str]:
+    with bot.repo.connect() as conn:
+        row = conn.execute("SELECT reply_markup_json FROM admin_notifications WHERE event_type = ? ORDER BY id DESC",
+                           (web_batch.EVENT_TYPE,)).fetchone()
+    return [b["callback_data"] for r in json.loads(row[0])["inline_keyboard"] for b in r]
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def test_pay_batch_needs_ref_and_verified_account(tmp_path):
+    bot = _requested(tmp_path)
+    with pytest.raises(web_batch.BatchError, match="mã giao dịch"):
+        web_batch.create_request(bot.repo, "pay", [{"id": 1, "version": 1, "ref": "FT"}], ADMIN, _now())
+    with pytest.raises(web_batch.BatchError, match="chưa xác nhận"):
+        web_batch.create_request(bot.repo, "pay", [{"id": 1, "version": 1, "ref": "FT2612100001"}], ADMIN, _now())
+    with pytest.raises(web_batch.BatchError, match="vừa đổi"):
+        web_batch.create_request(bot.repo, "pay", [{"id": 1, "version": 9, "ref": "FT2612100001", "verify": True}],
+                                 ADMIN, _now())
+    assert bot.wallet.payout(1)["status"] == "requested"
+
+
+def test_one_tap_records_paid_and_notifies_customer(tmp_path):
+    bot = _requested(tmp_path)
+    made = web_batch.create_request(
+        bot.repo, "pay", [{"id": 1, "version": 1, "ref": "FT2612100001", "verify": True}], ADMIN, _now())
+    assert made["items"] == 1 and made["total"] == 14_000
+    with bot.repo.connect() as conn:
+        text, chat = conn.execute("SELECT message_html, chat_id FROM admin_notifications WHERE event_type = ?",
+                                  (web_batch.EVENT_TYPE,)).fetchone()
+    assert chat == ADMIN and "14.000đ" in text and "FT2612100001" in text and "0123456789" not in text
+    ok, no = _buttons_of_last_event(bot)
+    assert bot.wallet.payout(1)["status"] == "requested", "chưa bấm thì chưa đổi gì"
+
+    assert "chỉ dành cho quản trị" in _callback(bot, USER, ok).text  # khách không bấm được
+    wrong = ok[:-8] + "00000000"
+    assert "không còn tác dụng" in _callback(bot, ADMIN, wrong).text or "hiệu lực" in _callback(bot, ADMIN, wrong).text
+
+    done = _callback(bot, ADMIN, ok)
+    assert "xong 1/1" in done.text
+    assert bot.wallet.payout(1)["status"] == "paid_confirmed"
+    assert bot.wallet.balance(USER).paid_vnd == 14_000
+    assert "Đã chuyển tiền hoàn" in _customer_events(bot)[-1]
+    with bot.repo.connect() as conn:
+        status, results = conn.execute("SELECT status, result_json FROM web_admin_requests WHERE id = 1").fetchone()
+        actions = [r[0] for r in conn.execute("SELECT action FROM admin_change_audit ORDER BY id")]
+    assert status == "done" and json.loads(results)[0]["ok"] is True
+    assert "bank_verified" in actions and "web_batch_done" in actions
+
+    assert "không còn tác dụng" in _callback(bot, ADMIN, ok).text
+    assert "không còn tác dụng" in _callback(bot, ADMIN, no).text
+    assert bot.wallet.balance(USER).paid_vnd == 14_000
+
+
+def test_cancel_changes_nothing_and_reject_returns_money(tmp_path):
+    bot = _requested(tmp_path)
+    web_batch.create_request(bot.repo, "reject", [{"id": 1, "version": 1, "reason": "Sai tên chủ tài khoản"}],
+                             ADMIN, _now())
+    _ok, no = _buttons_of_last_event(bot)
+    assert "đã huỷ" in _callback(bot, ADMIN, no).text
+    assert bot.wallet.payout(1)["status"] == "requested"
+
+    with pytest.raises(web_batch.BatchError, match="lý do"):
+        web_batch.create_request(bot.repo, "reject", [{"id": 1, "version": 1, "reason": ""}], ADMIN, _now())
+    web_batch.create_request(bot.repo, "reject", [{"id": 1, "version": 1, "reason": "Sai tên chủ tài khoản"}],
+                             ADMIN, _now())
+    ok, _no = _buttons_of_last_event(bot)
+    _callback(bot, ADMIN, ok)
+    assert bot.wallet.payout(1)["status"] == "rejected"
+    assert bot.wallet.balance(USER).withdrawable_vnd == 14_000
+    assert "Sai tên chủ tài khoản" in _customer_events(bot)[-1]
+
+
+def test_stale_item_is_skipped_and_old_batch_expires(tmp_path):
+    bot = _requested(tmp_path)
+    web_batch.create_request(bot.repo, "pay", [{"id": 1, "version": 1, "ref": "FT2612100001", "verify": True}],
+                             ADMIN, _now())
+    ok, _no = _buttons_of_last_event(bot)
+    bot.wallet.advance(1, "under_review", ADMIN, 1, NOW)  # đổi trên Telegram sau khi tạo lô
+    reply = _callback(bot, ADMIN, ok)
+    assert "xong 0/1" in reply.text and "bỏ qua" in reply.text
+    assert bot.wallet.payout(1)["status"] == "under_review"
+
+    web_batch.create_request(bot.repo, "pay", [{"id": 1, "version": 2, "ref": "FT2612100002", "verify": True}],
+                             ADMIN, _now() - timedelta(hours=1))
+    ok, _no = _buttons_of_last_event(bot)
+    assert "Hết hạn" in _callback(bot, ADMIN, ok).text
+    assert bot.wallet.payout(1)["status"] == "under_review"
+
+
+def test_web_endpoints_show_transfer_and_create_batch(tmp_path, monkeypatch):
+    bot = _requested(tmp_path)
+    monkeypatch.setenv("CASHBACK_DB_PATH", bot.repo.path)
+    monkeypatch.setattr(data, "cashbot_admin_id", lambda: ADMIN)
+    app = FastAPI()
+    app.include_router(router.router)
+    http = TestClient(app)
+
+    opened = http.get("/bots/api/payouts/open").json()
+    row = opened["rows"][0]
+    assert opened["locked"] == [] and row["amount"] == 14_000 and row["can_pay"] and not row["verified"]
+    assert "0123456789" not in json.dumps(opened)
+    assert http.get("/bots/api/payouts/1/transfer").json()["account_no"] == "0123456789"
+    image = http.get("/bots/api/payouts/1/qr.png")
+    assert image.status_code == 200 and image.content[:8] == b"\x89PNG\r\n\x1a\n"
+
+    bad = http.post("/bots/api/batches", json={"kind": "pay", "items": [{"id": 1, "version": 1}]})
+    assert bad.status_code == 422 and "mã giao dịch" in bad.json()["detail"]
+    made = http.post("/bots/api/batches", json={
+        "kind": "pay", "items": [{"id": 1, "version": 1, "ref": "FT2612100001", "verify": True}]}).json()
+    status = http.get(f"/bots/api/batches/{made['id']}").json()
+    assert status["status"] == "pending" and status["items"][0]["ref"] == "FT2612100001"
+    assert [r["id"] for r in http.get("/bots/api/batches").json()["rows"]] == [made["id"]]
+    assert bot.wallet.payout(1)["status"] == "requested", "web chỉ tạo lô, chưa ghi tiền"
+    conn = sqlite3.connect(bot.repo.path)
+    assert conn.execute("SELECT COUNT(*) FROM cashback_payouts WHERE status = 'paid_confirmed'").fetchone()[0] == 0
+    conn.close()
