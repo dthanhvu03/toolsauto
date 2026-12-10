@@ -278,6 +278,7 @@ footer{border-top:1px solid var(--line);margin-top:20px}
 .code.fb.loading>.ic{border-color:#1c58a6;border-top-color:transparent}.code.ig.loading>.ic{border-color:#0b8a57;border-top-color:transparent}
 @keyframes mg-spin{to{transform:rotate(360deg)}}@keyframes mg-run{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 @media(prefers-reduced-motion:reduce){.mg-spin,.code.loading>.ic,.mg-bar::after{animation-duration:2.4s}}
+.mg-flash .mg-paste{animation:mg-flash 1s ease}@keyframes mg-flash{0%,60%{border-color:var(--leaf);box-shadow:0 0 0 4px color-mix(in srgb,var(--leaf) 30%,transparent)}}
 .mg-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .mg-hint{margin:0;min-height:1.4em;font-size:13px;color:var(--muted)}.mg-hint.bad{color:#b4541a;font-weight:600}[data-theme=dark] .mg-hint.bad{color:#ffc27a}
 .mg-out{display:grid;gap:8px;padding:12px;border-radius:14px;background:var(--leafsoft);border:1px solid color-mix(in srgb,var(--leaf) 40%,transparent)}

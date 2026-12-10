@@ -150,7 +150,7 @@ function check(){const p=parse(input.value);
 go.addEventListener('click',check);
 input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();check()}});
 input.addEventListener('input',()=>tell(parse(input.value)));
-if(navigator.clipboard&&navigator.clipboard.readText&&isSecureContext)pb.addEventListener('click',async()=>{try{const t=await navigator.clipboard.readText();if(t){input.value=t.trim();tell(parse(input.value))}}catch(e){input.focus();say('Nhấn giữ vào ô rồi chọn Dán')}});
+if(navigator.clipboard&&navigator.clipboard.readText&&isSecureContext)pb.addEventListener('click',async()=>{try{const t=await navigator.clipboard.readText();if(t&&t.trim()){input.value=t.trim();tell(parse(input.value))}else{input.focus();say('Nhấn giữ vào ô rồi chọn Dán')}}catch(e){input.focus();say('Nhấn giữ vào ô rồi chọn Dán')}});
 else pb.hidden=true;
 
 // Lưới deal: lọc danh mục, tìm, sắp xếp, chia sẻ.

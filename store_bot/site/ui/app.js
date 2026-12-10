@@ -123,6 +123,15 @@ async function get(kenh){if(busy)return;const link=input.value.trim();
   if(data.ok){say('');show(data,kenh)}else{say(MSG[data.code]||MSG.fail,true);show(['full','off'].includes(data.code)?data:{},kenh)}}
 for(const b of btns)b.addEventListener('click',()=>get(b.dataset.kenh));
 input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();get('fb')}});
+// Nút Dán: đọc bộ nhớ tạm nếu trình duyệt cho; không cho / trống / treo quá 6 giây (trình duyệt trong Telegram, Zalo)
+// thì luôn có phản hồi: nháy ô nhập và chỉ cách nhấn giữ để dán.
+function flash(){box.classList.remove('mg-flash');void box.offsetWidth;box.classList.add('mg-flash')}
+function manual(){input.focus();flash();say('Nhấn giữ vào ô link phía trên, chọn «Dán», rồi bấm chọn mã.')}
 document.getElementById('mg-pastebtn').addEventListener('click',async()=>{
-  try{const t=await navigator.clipboard.readText();if(t){input.value=t.trim();say('')}}catch(e){say('Nhấn giữ vào ô rồi chọn Dán nha.')}input.focus()});
+  if(!(navigator.clipboard&&navigator.clipboard.readText&&isSecureContext))return manual();
+  say('Đang lấy link… điện thoại hỏi thì bấm «Dán».');
+  let t='';try{t=await Promise.race([navigator.clipboard.readText(),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),6000))])}catch(e){}
+  t=(t||'').trim();if(!t)return manual();
+  input.value=t;flash();say(/shopee|shp\.ee/i.test(t)?'Đã dán link. Bấm chọn mã Facebook hoặc Instagram bên dưới.':'Đã dán, nhưng chưa thấy link Shopee. Kiểm tra lại giúp mình nha.',!/shopee|shp\.ee/i.test(t))});
+input.addEventListener('paste',()=>setTimeout(()=>{if(input.value.trim())say('Đã dán link. Bấm chọn mã Facebook hoặc Instagram bên dưới.')},0));
 })();
