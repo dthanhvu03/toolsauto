@@ -584,10 +584,20 @@ def merge_showcase(current: dict[str, dict], found: list[dict], now: datetime) -
     merged = {key: row for key, row in current.items() if isinstance(row, dict) and row.get("seen", "") >= keep}
     for row in found:
         merged[str(row["item_id"])] = {**row, "seen": _stamp(now)}
-    kept: dict[str, dict] = {}
+    # Chia đều theo góc (từ khoá): lấy lần lượt món bán chạy nhất của từng góc. Lấy thẳng theo lượt bán thì đồ quanh năm
+    # (nước lau sàn, quần âu) chiếm hết chỗ của hộp quà, mứt, áo dài (lượt quét 14:00 ngày 10/12).
+    corners: dict[str, dict[str, list[tuple[str, dict]]]] = {}
     for key, row in sorted(merged.items(), key=lambda kv: -int(kv[1].get("sold_30d") or 0)):
-        if sum(1 for r in kept.values() if r.get("cat") == row.get("cat")) < SHOWCASE_PER_CAT:
-            kept[key] = row
+        corners.setdefault(str(row.get("cat")), {}).setdefault(str(row.get("kw") or ""), []).append((key, row))
+    kept: dict[str, dict] = {}
+    for groups in corners.values():
+        queues, taken = list(groups.values()), 0
+        while taken < SHOWCASE_PER_CAT and any(queues):
+            for queue in queues:
+                if queue and taken < SHOWCASE_PER_CAT:
+                    key, row = queue.pop(0)
+                    kept[key] = row
+                    taken += 1
     return kept
 
 

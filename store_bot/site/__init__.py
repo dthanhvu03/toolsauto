@@ -834,7 +834,7 @@ def tiktok_html(settings: Settings, feed: TikTokFeed, cat: str | None = None,
 # --- Góc sắm Tết (/tet): trưng bày đồ Tết, không cần đang giảm giá ------------------------------------------------------
 
 TET_SUB_ID = "WEBSAMTT"  # nút «Mua thẳng» của /tet, xem riêng trong báo cáo Shopee như WEBFLASH (đúng 8 ký tự)
-SHELF_SORTS = (("sold", "Bán chạy nhất"), ("cheap", "Đang rẻ hơn thường ngày"), ("price", "Giá thấp nhất"),
+SHELF_SORTS = (("mix", "Nổi bật"), ("sold", "Bán chạy nhất"), ("cheap", "Đang rẻ hơn thường ngày"), ("price", "Giá thấp nhất"),
                ("priceDesc", "Giá cao nhất"), ("rating", "Đánh giá cao nhất"))
 
 
@@ -873,6 +873,20 @@ def _shelf_card(item: ShelfItem, settings: Settings, cashbot: str, eager: bool) 
         f'{_cta(bot_url, item.product_url, direct, MAIN_LABEL)}'
         "</div></article>"
     )
+
+
+def _mixed(items: tuple[ShelfItem, ...]) -> list[ShelfItem]:
+    """Thứ tự «Nổi bật»: lần lượt món bán chạy nhất của từng góc, để màn đầu có đủ quà, mứt, lì xì, áo dài thay vì
+    toàn món bán quanh năm. `items` đã xếp bán chạy trước."""
+    corners: dict[tuple[str, str], list[ShelfItem]] = {}
+    for item in items:
+        corners.setdefault((item.cat, item.kw), []).append(item)
+    queues, mixed = list(corners.values()), []
+    while any(queues):
+        for queue in queues:
+            if queue:
+                mixed.append(queue.pop(0))
+    return mixed
 
 
 def _shelf_chips(items: tuple[ShelfItem, ...], cat: str) -> str:
@@ -919,7 +933,7 @@ def tet_html(settings: Settings, feed: DealFeed, cat: str | None = None, now: da
     items = feed.shelf if tet else ()
     chosen = cat if cat in SEASONAL else ""
     cashbot = telegram_url(settings.cashbot_username)
-    cards = "".join(_shelf_card(i, settings, cashbot, n < EAGER) for n, i in enumerate(items))
+    cards = "".join(_shelf_card(i, settings, cashbot, n < EAGER) for n, i in enumerate(_mixed(items)))
     visible = sum(1 for i in items if not chosen or i.cat == chosen)
     seen = max((i.seen for i in items), default=None)
     updated = f"Giá tham khảo lúc {seen.astimezone(ICT):%H:%M %d/%m}" if seen else "Món mới lên lúc 7:00 sáng"

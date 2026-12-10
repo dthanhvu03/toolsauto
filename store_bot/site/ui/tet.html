@@ -85,7 +85,7 @@ function apply(){const words=norm(q.value).split(/\s+/).filter(Boolean);let show
   for(const b of corners){b.hidden=!cat||b.dataset.cat!==cat;b.setAttribute('aria-pressed',String(b.dataset.kw===kw))}
   for(const b of budgets)b.setAttribute('aria-pressed',String(+b.dataset.max===max))}
 function order(){const k=sort.value,v=c=>k==='price'?+c.dataset.price:k==='priceDesc'?-c.dataset.price:k==='rating'?-c.dataset.rating:k==='cheap'?+c.dataset.change:-c.dataset.sold;
-  cards.slice().sort((a,b)=>v(a)-v(b)||b.dataset.sold-a.dataset.sold).forEach(c=>grid.appendChild(c));apply()}
+  (k==='mix'?cards.slice():cards.slice().sort((a,b)=>v(a)-v(b)||b.dataset.sold-a.dataset.sold)).forEach(c=>grid.appendChild(c));apply()}
 const top=()=>{if(grid.getBoundingClientRect().top<0)grid.scrollIntoView({block:'start',behavior:'smooth'});window.showTools&&showTools()};
 for(const ch of chips)ch.addEventListener('click',e=>{e.preventDefault();cat=ch.dataset.cat;kw='';more=false;syncUrl();apply();top()});
 for(const b of corners)b.addEventListener('click',()=>{kw=kw===b.dataset.kw?'':b.dataset.kw;more=false;syncUrl();apply();top()});

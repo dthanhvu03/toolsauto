@@ -195,3 +195,22 @@ def test_tet_page_off_season_is_empty_and_hidden_from_nav(tmp_path):
     home = deals_html(settings, feed, now=OFF_SEASON)
     assert 'href="/tet"' not in home
     assert 'href="/tet"' in deals_html(settings, feed, now=IN_SEASON)  # trong mùa: thanh điều hướng và lịch sale
+
+
+def test_merge_showcase_shares_slots_between_corners(monkeypatch):
+    monkeypatch.setattr(deals, "SHOWCASE_PER_CAT", 4)
+    found = [{"item_id": i, "cat": "tet", "kw": "nước lau sàn", "sold_30d": 9000 - i} for i in range(1, 6)]
+    found += [{"item_id": 10, "cat": "tet", "kw": "mứt tết", "sold_30d": 40},
+              {"item_id": 11, "cat": "tet", "kw": "hộp quà tết", "sold_30d": 60}]
+    merged = deals.merge_showcase({}, found, IN_SEASON)
+    assert set(merged) == {"1", "2", "10", "11"}  # mỗi góc có chỗ, không để món bán quanh năm chiếm hết
+
+
+def test_tet_page_mixes_corners_first(tmp_path):
+    from store_bot.site import tet_html
+    rows = {str(i): _shelf_row(i, kw="nước lau sàn", sold_30d=9000 - i) for i in range(1, 4)}
+    rows["9"] = _shelf_row(9, kw="mứt tết", sold_30d=40)
+    page = tet_html(Settings(bot_token="t", admin_ids=frozenset({1})), read_feed(_shelf_db(tmp_path, rows), IN_SEASON),
+                    now=IN_SEASON)
+    order = [int(x.split('"')[0]) for x in page.split('<article class="card" id="t')[1:]]
+    assert order == [1, 9, 2, 3] and '<option value="mix">Nổi bật</option>' in page
