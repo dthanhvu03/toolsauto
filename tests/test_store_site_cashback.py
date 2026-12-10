@@ -8,7 +8,7 @@ from datetime import timedelta
 from cashback_bot import web_policy
 from cashback_bot.pricing import cashback_for
 from store_bot.config import Settings
-from store_bot.site import flash_html, tiktok_html
+from store_bot.site import _kk, flash_html, tiktok_html
 from store_bot.site.cashback import FlashCommission, cash_percent, cash_vnd, read_policy
 from store_bot.site.flash import build_feed
 from store_bot.site.tiktok import TikTokFeed, pick
@@ -80,5 +80,6 @@ def test_tiktok_cards_show_cashback_amount(tmp_path):
     items = pick(FOUND)
     page = tiktok_html(_settings(), TikTokFeed(items, 1.0), None, policy)
     cash = cash_vnd(items[0].commission, policy)
-    assert cash > 0 and f"<span>Mua qua bot</span><span>được hoàn ~{cash:,}đ</span>".replace(",", ".") in page and "<span>Mua ngay</span>" in page
+    # Số gọn như thẻ Shopee («~10,6K»): số đầy đủ «~10.602đ» bị cắt trên thẻ hẹp 360px (rà web 10/12/2026)
+    assert cash > 0 and f"<span>Mua qua bot</span><span>được hoàn ~{_kk(cash)}</span>" in page and "<span>Mua ngay</span>" in page
     assert 'data-cash="' in page and '<option value="cash">Hoàn nhiều nhất</option>' in page

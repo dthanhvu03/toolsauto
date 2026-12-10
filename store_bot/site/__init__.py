@@ -860,7 +860,7 @@ def _tiktok_card(item: TikTokItem, cashbot: str, hidden: bool, eager: bool, cash
         f'{_img(item.image, name, eager)}</a></div>'
         f'<div class="body"><h3 title="{name}">{name}</h3><div class="prices">{price}</div>'
         f'{_tiktok_reviews(item, direct)}<p class="meta">Đã bán {_short(item.sold)}{shop}</p>'
-        f'{_cta(bot, product_url(item.product_id), direct, f"~{_vnd(cash)}" if cash else "")}</div></article>'
+        f'{_cta(bot, product_url(item.product_id), direct, f"~{_kk(cash)}" if cash else "")}</div></article>'
     )
 
 
