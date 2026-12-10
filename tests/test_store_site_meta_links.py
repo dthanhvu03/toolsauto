@@ -194,3 +194,23 @@ def test_tet_and_flash_pages_have_their_own_voucher_box():
         assert page.count('id="mg"') == 1 and 'class="mg-link"' in page and 'class="pastebtn mg-pastebtn"' in page
         assert 'data-kenh="fb"' in page and 'data-kenh="ig"' in page and "không hoàn tiền" in page
         assert "Mua qua bot" in page.split('class="mg-notes"')[1]  # nhắc đường có hoàn tiền
+
+
+def test_floating_voucher_button_on_every_page():
+    """PLAN-215: mọi trang có nút nổi; trang chưa có ô lấy mã thì có bảng chứa đúng một ô."""
+    from store_bot.site import flash_html, outfits_html, tet_html, tiktok_html
+    from store_bot.site.flash import EMPTY
+    from tests.test_store_site_ui import TIKTOK
+
+    inline = {"home": deals_html(_settings(), DealFeed((), NOW), now=NOW),
+              "tet": tet_html(_settings(), DealFeed((), NOW), now=NOW), "flash": flash_html(_settings(), EMPTY, now=NOW)}
+    sheet = {"tiktok": tiktok_html(_settings(), TIKTOK), "outfits": outfits_html(_settings(), (), now=NOW)}
+    for name, page in {**inline, **sheet}.items():
+        assert page.count('id="mg-fab"') == 1, name
+        assert page.count('id="mg"') == 1 and page.count('id="mg-out"') == 1, name  # id ô không bị trùng
+        assert "__MG_" not in page, name
+    for name, page in inline.items():
+        assert 'id="mg-sheet"' not in page, name
+    for name, page in sheet.items():
+        body = page.split('id="mg-sheet"')[1]
+        assert 'data-kenh="fb"' in body and 'class="mg-link"' in body and "không hoàn tiền" in body, name

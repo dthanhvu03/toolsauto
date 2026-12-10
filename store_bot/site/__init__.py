@@ -148,7 +148,21 @@ def _shell(settings: Settings, active: str, now: datetime | None = None) -> dict
     return {"ICONS": _icons(), "HEADER": header, "TABBAR": f'<nav class="tabbar" aria-label="Chuyển trang">{tabs}</nav>',
             "FOOTER": footer, "CHANNEL": _channel(settings), "BOT_LINKS": _json(links),
             "BASE_CSS": _read("app.css"), "BASE_JS": _read("app.js"),
-            "SEASON": "tet-season" if season else ""}
+            "SEASON": "tet-season" if season else "", "MG_FAB": _MG_FAB, "MG_SHEET": _mg_sheet()}
+
+
+# Nút nổi «Lấy mã giảm» ở mọi trang (PLAN-215): trang có sẵn ô lấy mã thì app.js cuộn tới ô, trang không có thì mở bảng
+# MG_SHEET (chứa đúng voucher_box.html). Chỉ đặt MG_SHEET ở trang chưa có ô, vì ô dùng id cố định (#mg, #mg-out...).
+_MG_FAB = ('<button class="mg-fab" id="mg-fab" type="button" aria-label="Lấy mã giảm Shopee Facebook, Instagram">'
+           '<svg class="ic" aria-hidden="true"><use href="#i-ticket-percent"/></svg><span>Lấy mã giảm</span></button>')
+
+
+def _mg_sheet() -> str:
+    return ('<dialog class="rv-sheet mg-sheet" id="mg-sheet" aria-labelledby="mg-sheet-title">'
+            '<span class="rv-grip" aria-hidden="true"></span><div class="rv-top"><p class="mg-sheet-title" '
+            'id="mg-sheet-title">Lấy mã giảm Shopee</p><button class="rv-close" type="button" aria-label="Đóng">'
+            '<svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>'
+            f'<div class="mg-sheet-body">{_read("voucher_box.html")}</div></dialog>')
 
 
 def _channel(settings: Settings) -> str:

@@ -138,3 +138,15 @@ if(own&&pb){const ok=t=>/shopee|shp\.ee/i.test(t);
   own.addEventListener('paste',()=>setTimeout(()=>{if(own.value.trim())say('Đã dán link. Bấm chọn mã Facebook hoặc Instagram bên dưới.')},0));
   own.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();say('Bấm chọn mã Facebook hoặc Instagram bên dưới nha.')}})}
 })();
+(()=>{const fab=document.getElementById('mg-fab'),box=document.getElementById('mg');if(!fab)return;if(!box){fab.hidden=true;return}
+const sheet=document.getElementById('mg-sheet'),input=box.querySelector('.mg-link')||document.getElementById('link'),
+  desk=matchMedia('(hover:hover) and (pointer:fine)').matches,ping=t=>{t.classList.remove('mg-ping');void t.offsetWidth;t.classList.add('mg-ping')};
+if(sheet){sheet.querySelector('.rv-close').addEventListener('click',()=>sheet.close());
+  sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.close()});
+  fab.addEventListener('click',()=>{sheet.showModal();if(desk&&input)input.focus()});return}
+// Trang đã có ô: nút cuộn tới ô, ẩn nút khi ô đang nằm trên màn.
+const target=box.closest('.check')||box;
+fab.addEventListener('click',()=>{target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'});
+  ping(target);if(desk&&input)setTimeout(()=>input.focus({preventScroll:true}),400)});
+if('IntersectionObserver'in window)new IntersectionObserver(es=>{for(const e of es)fab.classList.toggle('away',e.isIntersecting)},{threshold:.25}).observe(target);
+})();

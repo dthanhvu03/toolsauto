@@ -462,3 +462,14 @@ dialog.rv-sheet::backdrop{background:#0b2a3a73}
 .alt>summary>span,.alt-ok>span{overflow:hidden;text-overflow:ellipsis}
 .alt-ok{border-top:1px dashed var(--line);margin-top:2px}.alt-none{border-top-color:transparent}
 
+/* PLAN-215: nút nổi lấy mã giảm ở mọi trang (trên thanh tab điện thoại) */
+.mg-fab{position:fixed;right:14px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:39;display:inline-flex;align-items:center;gap:7px;min-height:48px;padding:0 18px 0 14px;border:0;border-radius:999px;background:var(--leafdeep);color:#fff;font:inherit;font-size:14.5px;font-weight:700;box-shadow:0 8px 22px #0b2a3a47,0 0 0 3px color-mix(in srgb,var(--leaf) 28%,transparent);cursor:pointer;transition:transform .2s ease,opacity .2s ease,filter .15s}
+.mg-fab .ic{width:20px;height:20px;flex:none}.mg-fab:hover{filter:brightness(1.08)}.mg-fab:active{transform:scale(.95)}
+.mg-fab:focus-visible{outline:3px solid var(--water);outline-offset:3px}
+.mg-fab.away{opacity:0;transform:translateY(16px) scale(.9);pointer-events:none}
+[data-theme=dark] .mg-fab{background:var(--leaf);color:#06281a}
+@media(min-width:960px){.mg-fab{bottom:28px;right:28px}}
+@media(prefers-reduced-motion:reduce){.mg-fab{transition:none}}
+dialog.mg-sheet .rv-top{justify-content:space-between}.mg-sheet-title{margin:0;font-size:16px;font-weight:700;color:var(--ink)}
+.mg-sheet-body{overflow:auto;padding:12px 16px calc(18px + env(safe-area-inset-bottom))}.mg-sheet-body .mg.lite{max-width:none;margin:0}
+.mg-ping{animation:mg-ping 1.2s ease}@keyframes mg-ping{0%,55%{box-shadow:0 0 0 4px color-mix(in srgb,var(--leaf) 38%,transparent)}}
