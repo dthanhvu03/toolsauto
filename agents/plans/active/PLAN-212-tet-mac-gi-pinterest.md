@@ -5,7 +5,7 @@
   - «trên pinterest có nhiều outfit nên kết hợp với nó để đưa ra lựa chọn cho khách hàng»
   - «ok làm cách 1 RSS trước đi em»
 - Liên quan: PLAN-205 (web chondogiadung, trang `/tet`), ADR-067 (Claude vận hành tăng trưởng 2 bot).
-- Status: **Đang code.** Chờ chủ bot gửi tên tài khoản + tên các bảng Pinterest.
+- Status: **Code xong (`58f6099d`).** Chờ chủ bot gửi link các bảng Pinterest + restart `cashback-bot cashback-zalo` và `store-api`.
 
 ## 1. Luồng
 
@@ -42,4 +42,6 @@ bot_state.tet_outfits (cashback.sqlite) ──đọc mode=ro──► store-api:
 | `tests/test_tet_outfits.py` (mới) | RSS, JSON AI, tìm món, tick, trang |
 
 ## 4. Proof
-(điền khi xong)
+- Commit `58f6099d`. 12 test mới `tests/test_tet_outfits.py` (RSS, JSON AI, xoá ảnh tạm, khớp món, khoá lượt quét deal, tick, đọc kho, trang, đường dẫn); 46 test Tết / site đạt trên bản commit.
+- Ảnh chụp `/tet/mac-gi` điện thoại + máy tính bằng dữ liệu giả, chặn mạng: nhập 158 cm / 50 kg / 1995 / nữ / chúc Tết → «Size gợi ý M · Mệnh Hỏa», 3 bộ hợp, có câu «Hợp bạn: …».
+- Chưa chạy thật: chưa có bảng Pinterest, chưa thử AI đọc ảnh thật (sẽ thử ở lượt đầu sau khi có bảng).
