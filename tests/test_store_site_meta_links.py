@@ -152,9 +152,10 @@ def test_route_returns_link_and_bot_upsell(tmp_path):
     ok = client.post("/ma-giam", headers=head, content=json.dumps({"link": LINK, "kenh": "fb", "hp": ""}))
     data = ok.json()
     assert ok.status_code == 200 and data["ok"] and data["voucher"] and data["url"].startswith("https://")
-    assert "start=" in data["bot"] and ok.headers["cache-control"] == "no-store"
+    assert data["bot"] == "https://t.me/zt_shopee_bot?start=w_111_222" and ok.headers["cache-control"] == "no-store"
     bad = client.post("/ma-giam", headers=head, content=json.dumps({"link": "abc", "kenh": "fb"}))
     assert bad.status_code == 400 and bad.json()["code"] == "bad_link" and "url" not in bad.json()
+    assert bad.json()["bot"] == "https://t.me/zt_shopee_bot?start=web"
 
 
 def test_route_guards(tmp_path):

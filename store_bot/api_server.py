@@ -35,7 +35,7 @@ from cashback_bot.shopee_resolve import ResolveError, resolve_to_product
 from cashback_bot.wallet import DEFAULT_MIN_WITHDRAW
 from store_bot import messages as msg
 from store_bot.bot import StoreBot
-from store_bot.config import ConfigError, Settings, default_dotenv, load_settings
+from store_bot.config import ConfigError, Settings, default_dotenv, load_settings, telegram_url
 from store_bot.db import ApiKey, Order, StoreError, StoreRepository, unit_price
 from store_bot.fulfill import Fulfiller
 from store_bot.site import (deals_html, flash_html, guide_html, landing_html, outfits_html, review_fragment, review_link,
@@ -270,7 +270,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
     async def _meta_link(request: Request, ip: str) -> JSONResponse:
         """Mã giảm FB/IG ngay trên web (PLAN-214): link KHÔNG hoàn tiền; chống spam trong MetaLinks."""
         headers = {**SECURITY_HEADERS, "Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
-        cashbot = settings.cashbot_username
+        cashbot = telegram_url(settings.cashbot_username)
 
         def reply(status: int, code: str, **extra) -> JSONResponse:
             return JSONResponse({"ok": code == "ok", "code": code, "bot": start_links.web(cashbot), **extra},
