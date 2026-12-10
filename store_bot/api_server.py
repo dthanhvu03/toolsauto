@@ -33,9 +33,10 @@ from store_bot.bot import StoreBot
 from store_bot.config import ConfigError, Settings, default_dotenv, load_settings
 from store_bot.db import ApiKey, Order, StoreError, StoreRepository, unit_price
 from store_bot.fulfill import Fulfiller
-from store_bot.site import deals_html, flash_html, guide_html, landing_html, tet_html, tiktok_html
+from store_bot.site import deals_html, flash_html, guide_html, landing_html, outfits_html, tet_html, tiktok_html
 from store_bot.site.cashback import PRODUCT_DATA_URL, FlashCommission, PolicySource, cash_percent, product_data_quote
 from store_bot.site.deals import CATEGORIES, DealSource
+from store_bot.site.outfits import OutfitSource
 from store_bot.site.flash import EMPTY as FLASH_EMPTY
 from store_bot.site.flash import FlashSource
 from store_bot.site.flash_bridge import BridgeFlash, bridge_fetch
@@ -208,6 +209,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
     app = FastAPI(title=f"{settings.shop_name} API", docs_url=None, redoc_url=None, openapi_url=None)
 
     deal_source = deals or DealSource(settings.deals_db_path)
+    outfit_source = OutfitSource(settings.deals_db_path)  # «Tết này mặc gì?» (PLAN-212), cùng DB Cashbot
     # Nguồn Flash Sale chỉ tạo ở main(): app dựng trong test không gọi mạng.
     flash_source = flash
     # TikTok (RioHub) cũng chỉ tạo ở main(); không có thì trang /tiktok báo đang cập nhật.
@@ -299,8 +301,13 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             cat = request.query_params.get("cat")
             cat = cat if cat in SEASONAL else ""
             feed = deal_source.feed()
+            count = len(outfit_source.get())
             return _site_page(await run_in_threadpool(page_cache.get, f"/tet?cat={cat}",
-                                                      lambda: tet_html(settings, feed, cat, min_withdraw=_min_withdraw())))
+                                                      lambda: tet_html(settings, feed, cat, min_withdraw=_min_withdraw(),
+                                                                       outfit_count=count)))
+        if path in ("/tet/mac-gi", "/tet/mac-gi/"):
+            looks = await run_in_threadpool(outfit_source.get)
+            return _site_page(await run_in_threadpool(page_cache.get, "/tet/mac-gi", lambda: outfits_html(settings, looks)))
         if found := TIKTOK_BUY.fullmatch(path):
             product_id = found.group(1)
             if product_id not in {item.product_id for item in tiktok_source.feed().items}:

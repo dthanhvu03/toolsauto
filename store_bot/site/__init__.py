@@ -11,6 +11,7 @@ from html import escape
 from pathlib import Path
 
 from cashback_bot import start_links
+from cashback_bot.outfit_catalog import BODIES, KINDS, OCCASIONS, STYLES
 from cashback_bot.affiliate import build_an_redir
 from cashback_bot.pricing import PolicyResolution
 from cashback_bot.deals import SEASONAL
@@ -19,6 +20,7 @@ from store_bot.config import Settings, telegram_url
 from store_bot.site.cashback import cash_vnd
 from store_bot.site.deals import CATEGORIES, ICT, DealFeed, ShelfItem, SiteDeal
 from store_bot.site.flash import FlashFeed, FlashItem, FlashSlot, buy_link
+from store_bot.site.outfits import Outfit, OutfitItem
 from store_bot.site.flash_prices import FlashPrice
 from store_bot.site.proof import Proof
 from store_bot.site.buyer_reviews import Review
@@ -925,7 +927,7 @@ def _shelf_structured(items: tuple[ShelfItem, ...], canonical: str) -> str:
 
 
 def tet_html(settings: Settings, feed: DealFeed, cat: str | None = None, now: datetime | None = None,
-             min_withdraw: int = DEFAULT_MIN_WITHDRAW) -> str:
+             min_withdraw: int = DEFAULT_MIN_WITHDRAW, outfit_count: int = 0) -> str:
     """Góc sắm Tết (chủ bot 10/12/2026: «không gian để trưng bày tết không cần món giảm giá»): món Tết bán chạy, đánh giá
     tốt, còn hàng từ lượt quét Cashbot (`cashback_bot.deals.showcase`). Ngoài mùa Tết kho tự cạn, trang hiện lời hẹn."""
     moment = (now or datetime.now(ICT)).astimezone(ICT)
@@ -956,6 +958,7 @@ def tet_html(settings: Settings, feed: DealFeed, cat: str | None = None, now: da
         COUNT=str(len(items)),
         UPDATED=escape(updated),
         COUNTDOWN=countdown,
+        TEASER=_outfit_teaser(outfit_count if tet else 0),
         CHIPS=_shelf_chips(items, chosen),
         CORNERS=_shelf_corners(items),
         BUDGET=_budget_row(True),
@@ -966,3 +969,99 @@ def tet_html(settings: Settings, feed: DealFeed, cat: str | None = None, now: da
         NOTHING_TEXT=("Bot đang gom đồ Tết, món mới lên mỗi giờ từ 7:00 đến 21:00." if tet else
                       "Góc sắm Tết mở lại khoảng 75 ngày trước Tết. Trong lúc chờ, xem deal rẻ thật ở trang chủ."),
     )
+
+
+# --- Tết này mặc gì? (/tet/mac-gi, PLAN-212): outfit Pinterest + món Shopee, chọn theo thông số khách ------------------
+
+OUTFIT_SUB_ID = "WEBMACGI"  # «Mua thẳng» trên /tet/mac-gi (đúng 8 ký tự)
+
+
+def _choice_row(name: str, label: str, options: dict[str, str], multi: bool = False) -> str:
+    """Hàng nút chọn (JS giữ lựa chọn); `multi`: chọn nhiều."""
+    buttons = "".join(f'<button class="filter" type="button" data-v="{key}" aria-pressed="false">{escape(text)}</button>'
+                      for key, text in options.items())
+    return (f'<div class="pick" data-name="{name}"{" data-multi" if multi else ""} role="group" '
+            f'aria-label="{escape(label)}"><span>{escape(label)}</span>{buttons}</div>')
+
+
+def _outfit_item(item: OutfitItem, settings: Settings, cashbot: str, main: bool) -> str:
+    bot = start_links.deal(cashbot, item.shop_id, item.item_id)
+    try:
+        direct = build_an_redir(item.product_url, settings.affiliate_id, OUTFIT_SUB_ID)
+    except ValueError:
+        direct = item.product_url
+    name = escape(item.name)
+    href = escape(bot or direct)
+    attrs = f' data-bot data-link="{escape(item.product_url)}"' if bot else ""
+    rating = f"{item.rating:.1f}".replace(".", ",")
+    if not main:
+        return (f'<a class="alt" href="{href}" target="_blank" rel="noopener"{attrs} title="{name}">'
+                f'{_img(item.thumb, name, False) if item.image else ""}<b>{_vnd(item.price)}</b></a>')
+    return (f'<div class="oi"><a class="oi-pic" href="{href}" target="_blank" rel="noopener"{attrs} tabindex="-1" '
+            f'aria-hidden="true">{_img(item.thumb, name, False) if item.image else ""}</a><div class="oi-body">'
+            f'<span class="oi-name" title="{name}">{name}</span><span class="oi-meta"><b>{_vnd(item.price)}</b>'
+            f' · {_icon("star", "star")}{rating} · Bán {_compact(item.sold_30d)}/tháng</span>'
+            f'{_cta(bot, item.product_url, direct, MAIN_LABEL)}</div></div>')
+
+
+def _outfit_card(outfit: Outfit, settings: Settings, cashbot: str, eager: bool) -> str:
+    pieces = []
+    for piece in outfit.pieces:
+        alts = "".join(_outfit_item(i, settings, cashbot, False) for i in piece.items[1:])
+        pieces.append(f'<li><p class="pk"><b>{escape(KINDS.get(piece.kind, ""))}</b> {escape(piece.name)}</p>'
+                      f'{_outfit_item(piece.items[0], settings, cashbot, True)}'
+                      f'{f"<div class=alts><small>Món khác</small>{alts}</div>" if alts else ""}</li>')
+    tags = [STYLES.get(outfit.style, "")] + [OCCASIONS[o] for o in outfit.occasions]
+    chips = "".join(f"<span>{escape(t)}</span>" for t in tags if t)
+    alt = escape(outfit.title or "Outfit Tết")
+    return (
+        f'<article class="outfit" id="o{outfit.pin}" data-gender="{outfit.gender}" data-style="{outfit.style}" '
+        f'data-occasions="{" ".join(outfit.occasions)}" data-bodies="{" ".join(outfit.bodies)}" '
+        f'data-colors="{escape("|".join(outfit.colors))}" data-total="{outfit.total}">'
+        f'<div class="look"><img src="{escape(outfit.image)}" alt="{alt}" loading="{"eager" if eager else "lazy"}" '
+        f'decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">'
+        f'<a class="credit" href="{escape(outfit.url)}" target="_blank" rel="noopener nofollow">Ảnh: Pinterest'
+        f'{_icon("external-link")}</a></div>'
+        f'<div class="obody"><div class="otags">{chips}</div>'
+        f'{f"<p class=osum>{escape(outfit.summary)}</p>" if outfit.summary else ""}'
+        f'<p class="why" hidden></p>'
+        f'<p class="ototal">Cả bộ khoảng <b>{_vnd(outfit.total)}</b></p>'
+        f'<ul class="pieces">{"".join(pieces)}</ul></div></article>'
+    )
+
+
+def outfits_html(settings: Settings, outfits: tuple[Outfit, ...], now: datetime | None = None) -> str:
+    """Trang «Tết này mặc gì?»: khách nhập thông số (chỉ trên máy khách), JS tính size, mệnh, chấm điểm outfit."""
+    cashbot = telegram_url(settings.cashbot_username)
+    moment = (now or datetime.now(ICT)).astimezone(ICT)
+    tet = tet_plan(moment.date())
+    budgets = {"0": "Mọi giá", "300000": "Dưới 300k", "500000": "Dưới 500k", "1000000": "Dưới 1 triệu",
+               "2000000": "Dưới 2 triệu"}
+    form = "".join((
+        _choice_row("gender", "Bạn là", {"nu": "Nữ", "nam": "Nam"}),
+        _choice_row("occasion", "Mặc đi", dict(OCCASIONS)),
+        _choice_row("style", "Thích kiểu", dict(STYLES)),
+        _choice_row("body", "Dáng người", dict(BODIES)),
+        _choice_row("budget", "Cả bộ", budgets),
+    ))
+    cover = next((o.image for o in outfits), "")
+    return _page(
+        UI + "outfits.html",
+        **_shell(settings, "tet", now),
+        SITE_NAME=escape(settings.site_name),
+        TITLE=escape(f"Tết {tet.name} mặc gì?" if tet else "Tết này mặc gì?"),
+        CANONICAL=escape(_canonical(settings) + "tet/mac-gi"),
+        OG_IMAGE=f'<meta property="og:image" content="{escape(cover)}">' if cover else "",
+        COUNT=str(len(outfits)),
+        FORM=form,
+        CARDS="".join(_outfit_card(o, settings, cashbot, n < 2) for n, o in enumerate(outfits)),
+        NOTHING_HIDDEN="" if not outfits else " hidden",
+    )
+
+
+def _outfit_teaser(count: int) -> str:
+    """Lối vào «Tết này mặc gì?» trên /tet (chỉ khi đã có outfit)."""
+    if not count:
+        return ""
+    return (f'<a class="teaser" href="/tet/mac-gi">{_icon("sparkles")}<span><b>Tết này mặc gì?</b> Nhập chiều cao, cân nặng'
+            f', dịp mặc: xem {count} bộ hợp bạn, kèm size và màu hợp mệnh</span>{_icon("chevron-right")}</a>')

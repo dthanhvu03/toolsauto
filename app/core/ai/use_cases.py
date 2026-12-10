@@ -33,6 +33,7 @@ class AIPurpose:
     FIRST_COMMENT = "first_comment"
     DUB_TRANSLATE = "dub_translate"  # ADR-060: dịch lời thoại để thuyết minh
     DOC_KEYWORDS = "doc_keywords"  # PLAN-157: rút từ khóa tìm ảnh cho từng cảnh Audio→Doc
+    OUTFIT_VISION = "outfit_vision"  # PLAN-212: tách món trong ảnh outfit Pinterest
     GENERIC = "generic"
 
 
@@ -115,6 +116,17 @@ class AIUseCases:
     ) -> Tuple[Optional[CaptionPayload], dict]:
         payload, meta = pipeline.generate_caption(prompt, image_path)
         return payload, _stamp(meta, purpose)
+
+    @staticmethod
+    def describe_image(
+        prompt: str,
+        image_path: str,
+        *,
+        purpose: str = AIPurpose.OUTFIT_VISION,
+    ) -> Tuple[Optional[str], dict]:
+        """Chữ thô của mô hình đọc ảnh (gateway chính rồi dự phòng), không ép theo khuôn caption. PLAN-212."""
+        text, model, fail = pipeline._call_9router(prompt, image_path)
+        return text, _stamp({"model": model, "fail_reason": getattr(fail, "value", str(fail))}, purpose)
 
     # ── Domain: Affiliate ─────────────────────────────────────────────────
 

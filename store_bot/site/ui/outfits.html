@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0b2a3a">
+<title>__TITLE__ Chọn outfit theo dáng người, size và màu hợp mệnh · __SITE_NAME__</title>
+<meta name="description" content="Nhập chiều cao, cân nặng, dịp mặc: gợi ý outfit Tết hợp dáng người, size và màu hợp mệnh, kèm món Shopee bán chạy để mua theo, mua qua bot được hoàn tiền.">
+<link rel="canonical" href="__CANONICAL__">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:site_name" content="__SITE_NAME__">
+<meta property="og:title" content="__TITLE__ Outfit hợp dáng người và màu hợp mệnh">
+<meta property="og:description" content="Nhập chiều cao, cân nặng, dịp mặc: xem outfit Tết hợp bạn và mua theo trên Shopee, có hoàn tiền.">
+<meta property="og:url" content="__CANONICAL__">
+__OG_IMAGE__
+<script>try{const t=localStorage.getItem('deal-theme');document.documentElement.dataset.theme=t==='dark'||t==='light'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){}</script>
+<style>
+__BASE_CSS__
+</style>
+</head>
+<body class="__SEASON__">
+<a class="skip" href="#looks">Chuyển đến các outfit</a>
+__ICONS__
+__HEADER__
+<main>
+<section class="page-hero" aria-labelledby="title">
+<div class="eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg>Outfit Tết · mua theo có hoàn tiền</div>
+<h1 id="title">__TITLE__</h1>
+<p>Nhập vài thông số, xem các bộ đồ hợp dáng người, dịp mặc và màu hợp mệnh. Mỗi bộ kèm món Shopee bán chạy, đánh giá từ 4,5 sao để mua theo. Số đo chỉ nằm trên máy bạn, không gửi đi đâu.</p>
+<form class="fit" id="fit" onsubmit="return false">
+<div class="nums">
+<label>Chiều cao<span><input id="h" type="number" inputmode="numeric" min="130" max="210" placeholder="158"><i>cm</i></span></label>
+<label>Cân nặng<span><input id="w" type="number" inputmode="numeric" min="30" max="150" placeholder="50"><i>kg</i></span></label>
+<label>Năm sinh<span><input id="y" type="number" inputmode="numeric" min="1930" max="2025" placeholder="1998"></span></label>
+</div>
+__FORM__
+<p class="hint">Sinh tháng 1 hoặc đầu tháng 2 (trước Tết) thì nhập năm trước để tính mệnh cho đúng.</p>
+</form>
+<div class="me" id="me" hidden></div>
+__CHANNEL__
+</section>
+<section class="looks-wrap" aria-labelledby="looks-title">
+<div class="shead"><h2 id="looks-title"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg><span id="looks-head">__COUNT__ bộ đồ Tết</span></h2></div>
+<div id="looks" class="looks">__CARDS__</div>
+<div class="nothing" id="nothing"__NOTHING_HIDDEN__><h2>Chưa có bộ đồ phù hợp</h2><p id="nothing-text">Bộ sưu tập outfit Tết đang được chuẩn bị, quay lại sau ít hôm nha. Trong lúc chờ, xem góc sắm Tết.</p><a class="btn" href="/tet">Xem góc sắm Tết</a></div>
+</section>
+<section class="how" aria-labelledby="how-title">
+<div class="rules"><h3 id="how-title"><svg class="ic" aria-hidden="true"><use href="#i-circle-help"/></svg>Lưu ý</h3><ul>
+<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Ảnh outfit lấy từ Pinterest (bấm «Ảnh: Pinterest» để xem bài gốc). Món Shopee bên dưới là món tương tự, không phải đúng món trong ảnh.</li>
+<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Size là gợi ý theo chiều cao, cân nặng. Mỗi shop may một khác: xem bảng size của shop trước khi đặt.</li>
+<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Chỉ đơn mua qua link bot gửi mới được hoàn tiền. Giá là giá tham khảo, giá chốt là giá trên Shopee khi đặt.</li>
+</ul></div>
+</section>
+</main>
+__TABBAR__
+<div class="toast" id="toast" role="status" hidden></div>
+__FOOTER__
+<script type="application/json" id="bot-links">__BOT_LINKS__</script>
+<script>__BASE_JS__</script>
+<script>
+(function(){
+const $=id=>document.getElementById(id),looks=$('looks'),cards=[...looks.querySelectorAll('.outfit')],me=$('me'),nothing=$('nothing');
+const picks={};document.querySelectorAll('.pick').forEach(p=>picks[p.dataset.name]=p);
+const st={gender:'',occasion:'',style:'',body:'',budget:'0',h:'',w:'',y:'',auto:true};
+try{Object.assign(st,JSON.parse(localStorage.getItem('tet-fit')||'{}'))}catch(e){}
+// Mệnh theo năm sinh (nạp âm): can 1–5 + chi 0–2, >5 thì trừ 5 → 1 Kim, 2 Thủy, 3 Hỏa, 4 Thổ, 5 Mộc.
+const MENH=['','Kim','Thủy','Hỏa','Thổ','Mộc'];
+const HOP={Kim:['trắng','xám','bạc','vàng','nâu','be','kem'],'Thủy':['đen','xanh dương','xanh navy','trắng','xám','bạc'],
+  'Hỏa':['đỏ','hồng','cam','tím','xanh lá','xanh rêu'],'Thổ':['vàng','nâu','be','kem','đỏ','hồng','cam','tím'],'Mộc':['xanh lá','xanh rêu','đen','xanh dương','xanh navy']};
+function menh(y){if(!(y>=1900&&y<=2100))return '';const c=Math.floor(((y-4)%10)/2)+1,chi=[0,0,1,1,2,2,0,0,1,1,2,2][(y-4)%12];let s=c+chi;if(s>5)s-=5;return MENH[s]}
+// Size gợi ý theo cân nặng, cao hơn mức thường thì tăng một size. Chỉ để tham khảo.
+function size(g,h,w){if(!(w>=30&&w<=150))return '';const S=g==='nam'?[[55,'S'],[62,'M'],[70,'L'],[78,'XL'],[86,'XXL']]:[[40,'XS'],[46,'S'],[52,'M'],[58,'L'],[65,'XL'],[72,'XXL']];
+  const names=S.map(x=>x[1]).concat(['3XL']);let i=S.findIndex(x=>w<=x[0]);if(i<0)i=S.length;if(h>=(g==='nam'?178:168))i++;return names[Math.min(i,names.length-1)]}
+function bodyOf(h,w){if(!(h>=130&&w>=30))return '';const b=w/((h/100)**2);return b<18.5?'gay':b<24?'can_doi':'day_dan'}
+const label=(name,v)=>{const b=picks[name]&&picks[name].querySelector(`[data-v="${v}"]`);return b?b.textContent:''};
+function save(){try{localStorage.setItem('tet-fit',JSON.stringify(st))}catch(e){}}
+function render(){
+  for(const [name,p] of Object.entries(picks))for(const b of p.querySelectorAll('.filter'))b.setAttribute('aria-pressed',String(st[name]===b.dataset.v));
+  const h=+st.h,w=+st.w,m=menh(+st.y),sz=st.gender?size(st.gender,h,w):'',colors=m?HOP[m]:[];
+  const bits=[];if(sz)bits.push(`Size gợi ý <b>${sz}</b>`);if(m)bits.push(`Mệnh <b>${m}</b>, hợp màu ${colors.slice(0,5).join(', ')}`);
+  me.innerHTML=bits.join('<i>·</i>');me.hidden=!bits.length;
+  let shown=0;const scored=[];
+  for(const c of cards){
+    const occ=c.dataset.occasions.split(' '),bod=c.dataset.bodies.split(' '),col=c.dataset.colors.split('|').filter(Boolean);
+    const ok=(!st.gender||c.dataset.gender===st.gender)&&(!+st.budget||+c.dataset.total<=+st.budget);
+    let score=0;const why=[];
+    if(st.occasion&&occ.includes(st.occasion)){score+=3;why.push(label('occasion',st.occasion))}
+    if(st.style&&c.dataset.style===st.style){score+=3;why.push('kiểu '+label('style',st.style).toLowerCase())}
+    if(st.body&&bod.includes(st.body)){score+=2;why.push(label('body',st.body).toLowerCase()+' mặc đẹp')}
+    const lucky=col.filter(x=>colors.includes(x));if(lucky.length){score+=2;why.push('màu '+lucky.join(', ')+' hợp mệnh '+m)}
+    const p=c.querySelector('.why');p.hidden=!why.length;p.textContent=why.length?'Hợp bạn: '+why.join(' · '):'';
+    c.hidden=!ok;shown+=ok;scored.push([score,+c.dataset.total,c]);
+  }
+  scored.sort((a,b)=>b[0]-a[0]||a[1]-b[1]).forEach(x=>looks.appendChild(x[2]));
+  $('looks-head').textContent=shown+(st.gender||+st.budget?' bộ hợp bạn':' bộ đồ Tết');
+  if(cards.length){nothing.hidden=shown>0;$('nothing-text').textContent='Chưa có bộ nào trong ngân sách này. Thử nới ngân sách hoặc bỏ bớt lựa chọn.'}
+}
+for(const [name,p] of Object.entries(picks))p.addEventListener('click',e=>{const b=e.target.closest('.filter');if(!b)return;
+  st[name]=st[name]===b.dataset.v&&name!=='budget'?'':b.dataset.v;if(name==='body')st.auto=false;save();render()});
+for(const id of ['h','w','y']){const i=$(id);i.value=st[id]||'';i.addEventListener('input',()=>{st[id]=i.value;
+  if(st.auto){st.body=bodyOf(+st.h,+st.w)}save();render()})}
+render();
+})();
+</script>
+</body>
+</html>
