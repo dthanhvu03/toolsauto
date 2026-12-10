@@ -1,0 +1,517 @@
+import { useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { ArrowDownLeft, ArrowUpRight, X } from "lucide-react";
+import { cn } from "@/shared/lib/cn";
+import { PageHeader } from "@/shared/ui/PageHeader";
+import { Panel } from "@/shared/ui/Panel";
+import { QueryBody } from "@/shared/ui/QueryBody";
+import { SearchField } from "@/shared/ui/SearchField";
+import { Pagination } from "@/shared/ui/Pagination";
+import {
+  fetchPayouts, fetchPolicy, fetchStore, fetchSummary, fetchTxns, fetchWallet, fetchWallets,
+  type CashbotSummary, type Period, type StoreSummary,
+} from "../api/botsFinanceApi";
+
+/** Dashboard tiền hai bot (PLAN-211 đợt 1): chỉ xem. Thao tác tiền làm ở admin Telegram cho tới đợt 2. */
+
+const TABS = [
+  ["overview", "Tổng quan"], ["txns", "Giao dịch ra vào"], ["wallets", "Ví khách"], ["payouts", "Rút tiền"],
+  ["policy", "Hoa hồng"], ["store", "AI Store"],
+] as const;
+type Tab = (typeof TABS)[number][0];
+const PERIODS: [Period, string][] = [["7d", "7 ngày"], ["30d", "30 ngày"], ["month", "Tháng này"], ["all", "Từ đầu"]];
+
+const vnd = (n: number | null | undefined) => (n == null ? "—" : `${n.toLocaleString("vi-VN")}đ`);
+const pct = (bps: number) => `${(bps / 100).toLocaleString("vi-VN")}%`;
+
+function when(iso: string | null, withYear = false): string {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh", hour12: false, day: "2-digit", month: "2-digit",
+    ...(withYear ? { year: "numeric" } : {}), hour: "2-digit", minute: "2-digit",
+  });
+}
+
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={on}
+      className={cn("min-h-9 rounded-lg px-3 text-sm font-medium",
+        on ? "bg-slate-900 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50")}>
+      {children}
+    </button>
+  );
+}
+
+function Stat({ label, value, note, tone }: { label: string; value: string; note?: ReactNode; tone?: "good" | "bad" }) {
+  return (
+    <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200">
+      <div className="text-xs text-slate-500">{label}</div>
+      <div className={cn("mt-1 text-lg font-semibold tabular-nums text-slate-900",
+        tone === "good" && "text-emerald-700", tone === "bad" && "text-red-600")}>{value}</div>
+      {note ? <div className="mt-0.5 text-[11px] text-slate-500">{note}</div> : null}
+    </div>
+  );
+}
+
+function Delta({ now, before }: { now: number; before: number | undefined }) {
+  if (before == null) return null;
+  const diff = now - before;
+  if (!before) return <>kỳ trước {vnd(before)}</>;
+  const p = Math.round((diff * 100) / before);
+  return <span className={diff >= 0 ? "text-emerald-700" : "text-red-600"}>{diff >= 0 ? "+" : ""}{p}% so với kỳ trước</span>;
+}
+
+function Errors({ errors }: { errors: string[] }) {
+  if (!errors.length) return null;
+  return <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Không đọc được: {errors.join(" · ")}</p>;
+}
+
+// --- Tổng quan ---------------------------------------------------------------------------------------------------
+
+/** Một chuỗi (hoa hồng theo ngày): một màu, không chú thích; rê chuột từng cột ra số. */
+function DayBars({ days }: { days: CashbotSummary["days"] }) {
+  const rows = days.slice(-60);
+  const max = Math.max(1, ...rows.map((d) => d.commission));
+  const [hover, setHover] = useState<number | null>(null);
+  const shown = hover != null ? rows[hover] : null;
+  return (
+    <div>
+      <div className="flex h-5 items-center text-xs text-slate-600">
+        {shown ? <>{shown.day} · hoa hồng <b className="mx-1 tabular-nums">{vnd(shown.commission)}</b> · giữ lại {vnd(shown.margin)} · {shown.orders} đơn</>
+          : <span className="text-slate-400">Rê chuột vào cột để xem từng ngày</span>}
+      </div>
+      <div className="mt-1 flex h-32 items-end gap-[2px] border-b border-slate-200" onMouseLeave={() => setHover(null)}>
+        {rows.map((d, i) => (
+          <div key={d.day} className="flex h-full min-w-0 flex-1 items-end" onMouseEnter={() => setHover(i)}
+            aria-label={`${d.day}: ${vnd(d.commission)}`}>
+            <div className={cn("w-full rounded-t", hover === i ? "bg-emerald-700" : "bg-emerald-500")}
+              style={{ height: d.commission ? `max(2px, ${(d.commission / max) * 100}%)` : 0 }} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-[10px] text-slate-400">
+        <span>{rows[0]?.day}</span><span>{rows[rows.length - 1]?.day}</span>
+      </div>
+    </div>
+  );
+}
+
+function CashbotBlock({ s }: { s: CashbotSummary }) {
+  const m = s.money;
+  const owedNow = s.owed.waiting_shopee + s.owed.waiting_hold + s.owed.in_wallet + s.owed.reserved;
+  return (
+    <Panel className="space-y-4 p-4">
+      <h2 className="text-sm font-semibold text-slate-800">Cashbot · {s.period_label}</h2>
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <Stat label="Hoa hồng ghi nhận" value={vnd(m.commission)} note={<Delta now={m.commission} before={s.previous?.commission} />} />
+        <Stat label="Đã chia khách" value={vnd(m.cashback)}
+          note={m.commission ? `${Math.round((m.cashback * 100) / m.commission)}% hoa hồng` : undefined} />
+        <Stat label="Giữ lại (sau dự phòng phí, thuế)" value={vnd(m.margin)} tone={m.margin >= 0 ? "good" : "bad"} />
+        <Stat label="Lãi sau chi phí vận hành" value={vnd(m.profit)} tone={m.profit == null ? undefined : m.profit >= 0 ? "good" : "bad"}
+          note={m.ops_cost == null ? "chưa nhập chi phí" : `chi phí kỳ ${vnd(m.ops_cost)}`} />
+        <Stat label="Đơn" value={String(m.orders)} note={`${m.customers} khách · huỷ ${m.cancelled_orders}`} />
+        <Stat label="Doanh số qua bot" value={vnd(m.gmv)} />
+        <Stat label="Đã đối soát (Shopee trả)" value={vnd(m.settled_commission)} />
+        <Stat label="Quỹ được phép chi" value={vnd(s.fund.allocatable)} note={s.fund.verified ? `${s.fund.batches} kỳ đã khớp` : "chưa có kỳ khớp"} />
+      </div>
+      <DayBars days={s.days} />
+      <div>
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Tiền của khách (mọi thời điểm)</h3>
+        <div className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-6">
+          <Stat label="Chờ Shopee trả" value={vnd(s.owed.waiting_shopee)} />
+          <Stat label="Chờ đủ ngày giữ" value={vnd(s.owed.waiting_hold)} />
+          <Stat label="Trong ví, rút được" value={vnd(s.owed.in_wallet)} />
+          <Stat label="Đang chờ chuyển" value={vnd(s.owed.reserved)} note={`${s.owed.open_requests} yêu cầu`} />
+          <Stat label="Đã chuyển" value={vnd(s.owed.paid)} />
+          <Stat label="Khách âm (Shopee trừ lại)" value={vnd(s.owed.owed_back)} tone={s.owed.owed_back ? "bad" : undefined} />
+        </div>
+        <p className="mt-2 text-xs text-slate-500">Tổng còn nợ khách (chưa chuyển): <b className="tabular-nums text-slate-800">{vnd(owedNow)}</b></p>
+      </div>
+    </Panel>
+  );
+}
+
+function StoreBlock({ s }: { s: StoreSummary }) {
+  const t = s.total;
+  return (
+    <Panel className="space-y-4 p-4">
+      <h2 className="text-sm font-semibold text-slate-800">AI Store · {s.from} → {s.to}</h2>
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <Stat label="Doanh thu (đơn đã giao)" value={vnd(t.revenue)} note={<Delta now={t.revenue} before={s.previous?.revenue} />} />
+        <Stat label="Vốn FatCat của đơn" value={vnd(t.cost)} />
+        <Stat label="Chi phí khác" value={vnd(t.expense)} />
+        <Stat label="Lãi" value={vnd(t.profit)} tone={t.profit >= 0 ? "good" : "bad"} note={<Delta now={t.profit} before={s.previous?.profit} />} />
+        <Stat label="Khách nạp" value={vnd(t.cash_in)} />
+        <Stat label="Đơn" value={String(t.orders)} />
+        <Stat label="Tiền giữ hộ khách (số dư ví)" value={vnd(s.balances)} />
+        <Stat label="Vốn FatCat đã nạp / đã dùng" value={`${vnd(s.capital)} / ${vnd(s.capital_used)}`}
+          note={s.waiting_orders ? `${s.waiting_orders} đơn chờ vốn (${vnd(s.waiting_cost)})` : undefined} />
+      </div>
+      {s.top.length ? (
+        <table className="w-full text-sm">
+          <thead className="text-left text-xs text-slate-500"><tr><th className="py-1">Món lãi nhất kỳ</th><th className="text-right">Bán</th><th className="text-right">Doanh thu</th><th className="text-right">Lãi</th></tr></thead>
+          <tbody className="divide-y divide-slate-100">
+            {s.top.map((p) => <tr key={p.name}><td className="py-1.5">{p.name}</td><td className="text-right tabular-nums">{p.sold}</td><td className="text-right tabular-nums">{vnd(p.revenue)}</td><td className="text-right tabular-nums">{vnd(p.profit)}</td></tr>)}
+          </tbody>
+        </table>
+      ) : null}
+    </Panel>
+  );
+}
+
+function Overview() {
+  const [period, setPeriod] = useState<Period>("30d");
+  const query = useQuery({ queryKey: ["bots", "summary", period], queryFn: () => fetchSummary(period), placeholderData: keepPreviousData });
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">{PERIODS.map(([k, l]) => <Chip key={k} on={period === k} onClick={() => setPeriod(k)}>{l}</Chip>)}</div>
+      <QueryBody isLoading={query.isLoading} isError={query.isError} loadingText="Đang tính số…" errorText="Không đọc được số liệu.">
+        {query.data ? (
+          <>
+            <Errors errors={query.data.errors} />
+            {query.data.cashbot ? <CashbotBlock s={query.data.cashbot} /> : null}
+            {query.data.store ? <StoreBlock s={query.data.store} /> : null}
+          </>
+        ) : null}
+      </QueryBody>
+    </div>
+  );
+}
+
+// --- Giao dịch ra vào --------------------------------------------------------------------------------------------
+
+function Transactions() {
+  const [days, setDays] = useState(30);
+  const [bot, setBot] = useState("");
+  const [direction, setDirection] = useState("");
+  const [page, setPage] = useState(1);
+  const query = useQuery({ queryKey: ["bots", "txns", days, bot, direction, page],
+    queryFn: () => fetchTxns({ days, bot, direction, page }), placeholderData: keepPreviousData });
+  const reset = (fn: () => void) => { fn(); setPage(1); };
+  const d = query.data;
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        {[[7, "7 ngày"], [30, "30 ngày"], [90, "90 ngày"], [3650, "Từ đầu"]].map(([k, l]) =>
+          <Chip key={k} on={days === k} onClick={() => reset(() => setDays(k as number))}>{l}</Chip>)}
+        <span className="mx-1 w-px bg-slate-200" />
+        {[["", "Cả hai bot"], ["cashbot", "Cashbot"], ["store", "AI Store"]].map(([k, l]) =>
+          <Chip key={k} on={bot === k} onClick={() => reset(() => setBot(k))}>{l}</Chip>)}
+        <span className="mx-1 w-px bg-slate-200" />
+        {[["", "Vào và ra"], ["in", "Tiền vào"], ["out", "Tiền ra"]].map(([k, l]) =>
+          <Chip key={k} on={direction === k} onClick={() => reset(() => setDirection(k))}>{l}</Chip>)}
+      </div>
+      <QueryBody isLoading={query.isLoading} isError={query.isError} loadingText="Đang tải giao dịch…" errorText="Không đọc được giao dịch.">
+        {d ? (
+          <>
+            <Errors errors={d.errors} />
+            <div className="grid grid-cols-3 gap-2">
+              <Stat label="Tiền vào" value={vnd(d.totals.in)} tone="good" />
+              <Stat label="Tiền ra" value={vnd(d.totals.out)} />
+              <Stat label="Chênh lệch" value={vnd(d.totals.in - d.totals.out)} tone={d.totals.in >= d.totals.out ? "good" : "bad"} note={`${d.total} giao dịch`} />
+            </div>
+            <Panel>
+              <ul className="divide-y divide-slate-100">
+                {d.rows.map((r, i) => (
+                  <li key={`${r.ref}-${i}`} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                    <span className={cn("grid size-8 shrink-0 place-items-center rounded-full", r.dir === "in" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600")}>
+                      {r.dir === "in" ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-medium text-slate-800">{r.label}{r.party ? <span className="font-normal text-slate-500"> · {r.party}</span> : null}</div>
+                      <div className="truncate text-xs text-slate-500">{when(r.at, true)} · {r.bot === "cashbot" ? "Cashbot" : "AI Store"} · {r.ref}</div>
+                    </div>
+                    <span className={cn("shrink-0 tabular-nums font-semibold", r.dir === "in" ? "text-emerald-700" : "text-slate-800")}>
+                      {r.dir === "in" ? "+" : "−"}{vnd(r.amount)}
+                    </span>
+                  </li>
+                ))}
+                {!d.rows.length ? <li className="px-4 py-6 text-sm text-slate-500">Không có giao dịch trong kỳ này.</li> : null}
+              </ul>
+            </Panel>
+            <Pagination page={d.page} totalPages={d.pages} onPageChange={setPage} disabled={query.isFetching} />
+            <p className="text-xs text-slate-500">Tiền vào: Shopee trả kỳ đối soát, khách nạp AI Store. Tiền ra: chuyển tiền khách rút (lúc tiền rời tài khoản), nạp vốn ví FatCat, chi phí ngoài bot.</p>
+          </>
+        ) : null}
+      </QueryBody>
+    </div>
+  );
+}
+
+// --- Ví khách -----------------------------------------------------------------------------------------------------
+
+function WalletDrawer({ id, onClose }: { id: number; onClose: () => void }) {
+  const query = useQuery({ queryKey: ["bots", "wallet", id], queryFn: () => fetchWallet(id) });
+  const d = query.data;
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/30" onClick={onClose}>
+      <div className="h-full w-full max-w-2xl overflow-y-auto bg-slate-50 p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-slate-900">{d?.customer.label ?? `Khách #${id}`}</h2>
+          <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-9 place-items-center rounded-lg hover:bg-slate-200"><X className="size-5" /></button>
+        </div>
+        <QueryBody isLoading={query.isLoading} isError={query.isError} loadingText="Đang tải…" errorText="Không đọc được khách này.">
+          {d ? (
+            <div className="mt-3 space-y-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <Stat label="Trong ví" value={vnd(d.customer.wallet)} />
+                <Stat label="Đã chia" value={vnd(d.customer.cashback)} />
+                <Stat label="Đã rút" value={vnd(d.customer.paid)} />
+                <Stat label="Giữ lại từ khách" value={vnd(d.customer.margin)} />
+              </div>
+              <p className="text-sm text-slate-600">Ngân hàng: {d.bank ?? "chưa có"}{d.bank ? ` · ${d.bank_state}` : ""} · {d.customer.channel} · {d.customer.orders} đơn, {d.customer.links} link</p>
+              <Panel>
+                <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Đơn và tiền hoàn</h3>
+                <ul className="divide-y divide-slate-100 text-sm">
+                  {d.entries.map((e) => (
+                    <li key={e.order} className="flex items-center gap-3 px-4 py-2">
+                      <div className="min-w-0 flex-1"><div className="truncate">{e.item ?? e.order}</div>
+                        <div className="text-xs text-slate-500">{when(e.purchase_time, true)} · {e.label}</div></div>
+                      <div className="text-right text-xs tabular-nums"><div className="text-sm font-semibold text-slate-800">{vnd(e.cashback)}</div><div className="text-slate-500">hoa hồng {vnd(e.commission)}</div></div>
+                    </li>
+                  ))}
+                  {!d.entries.length ? <li className="px-4 py-3 text-slate-500">Chưa có đơn.</li> : null}
+                </ul>
+              </Panel>
+              {d.payouts.length ? (
+                <Panel>
+                  <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Yêu cầu rút</h3>
+                  <ul className="divide-y divide-slate-100 text-sm">
+                    {d.payouts.map((p) => <li key={p.id} className="flex justify-between px-4 py-2"><span>#{p.id} · {p.status_label} · {when(p.created_at, true)}</span><b className="tabular-nums">{vnd(p.amount)}</b></li>)}
+                  </ul>
+                </Panel>
+              ) : null}
+              <Panel>
+                <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Dòng thời gian</h3>
+                <ul className="divide-y divide-slate-100 text-xs">
+                  {d.timeline.map((t, i) => <li key={i} className="px-4 py-1.5"><span className="text-slate-400">{when(t.at)}</span> · {t.text}</li>)}
+                </ul>
+              </Panel>
+            </div>
+          ) : null}
+        </QueryBody>
+      </div>
+    </div>
+  );
+}
+
+function Wallets() {
+  const [draft, setDraft] = useState("");
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState("wallet");
+  const [all, setAll] = useState(false);
+  const [page, setPage] = useState(1);
+  const [open, setOpen] = useState<number | null>(null);
+  const query = useQuery({ queryKey: ["bots", "wallets", q, sort, all, page],
+    queryFn: () => fetchWallets({ q, sort, only_money: !all, page }), placeholderData: keepPreviousData });
+  const d = query.data;
+  const cols: [string, string][] = [["wallet", "Trong ví"], ["cashback", "Đã chia"], ["paid", "Đã rút"], ["commission", "Hoa hồng"], ["margin", "Giữ lại"], ["orders", "Đơn"], ["recent", "Gần đây"]];
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-64 flex-1 gap-2"><SearchField placeholder="Tìm tên, @username, ID khách" value={draft} onChange={setDraft} onSubmit={() => { setQ(draft); setPage(1); }} /></div>
+        <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={all} onChange={(e) => { setAll(e.target.checked); setPage(1); }} />Cả khách chưa có tiền</label>
+      </div>
+      <div className="flex flex-wrap gap-2">{cols.map(([k, l]) => <Chip key={k} on={sort === k} onClick={() => { setSort(k); setPage(1); }}>{l}</Chip>)}</div>
+      <QueryBody isLoading={query.isLoading} isError={query.isError} loadingText="Đang tải ví…" errorText="Không đọc được ví khách.">
+        {d ? (
+          <>
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+              <Stat label={`Trong ví (${d.total} khách)`} value={vnd(d.totals.wallet)} />
+              <Stat label="Đã chia" value={vnd(d.totals.cashback)} />
+              <Stat label="Đã rút" value={vnd(d.totals.paid)} />
+              <Stat label="Giữ lại" value={vnd(d.totals.margin)} />
+            </div>
+            <Panel>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[720px] text-sm">
+                  <thead className="bg-slate-50 text-left text-xs text-slate-500">
+                    <tr><th className="px-4 py-2">Khách</th><th className="px-3 text-right">Trong ví</th><th className="px-3 text-right">Đã chia</th><th className="px-3 text-right">Đã rút</th><th className="px-3 text-right">Hoa hồng</th><th className="px-3 text-right">Giữ lại</th><th className="px-3 text-right">Đơn</th><th className="px-3">Gần đây</th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {d.rows.map((w) => (
+                      <tr key={w.user_id} className="cursor-pointer hover:bg-slate-50" onClick={() => setOpen(w.user_id)}>
+                        <td className="px-4 py-2"><div className="font-medium text-slate-800">{w.label}</div><div className="text-xs text-slate-500">{w.channel}{w.blocked ? " · chặn bot" : ""}{w.open_tickets ? ` · ${w.open_tickets} ticket` : ""}</div></td>
+                        <td className="px-3 text-right font-semibold tabular-nums">{vnd(w.wallet)}</td>
+                        <td className="px-3 text-right tabular-nums">{vnd(w.cashback)}</td>
+                        <td className="px-3 text-right tabular-nums">{vnd(w.paid)}</td>
+                        <td className="px-3 text-right tabular-nums">{vnd(w.commission)}</td>
+                        <td className="px-3 text-right tabular-nums">{vnd(w.margin)}</td>
+                        <td className="px-3 text-right tabular-nums">{w.orders}</td>
+                        <td className="px-3 text-xs text-slate-500">{when(w.last_active)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Panel>
+            <Pagination page={d.page} totalPages={d.pages} onPageChange={setPage} disabled={query.isFetching} />
+          </>
+        ) : null}
+      </QueryBody>
+      {open != null ? <WalletDrawer id={open} onClose={() => setOpen(null)} /> : null}
+    </div>
+  );
+}
+
+// --- Rút tiền -----------------------------------------------------------------------------------------------------
+
+function Payouts() {
+  const query = useQuery({ queryKey: ["bots", "payouts"], queryFn: fetchPayouts });
+  const [onlyOpen, setOnlyOpen] = useState(false);
+  const d = query.data;
+  const rows = d ? d.rows.filter((r) => !onlyOpen || r.open) : [];
+  return (
+    <div className="space-y-3">
+      <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600">Duyệt và chuyển tiền vẫn làm ở admin Telegram. Duyệt hàng loạt và mã VietQR để chuyển khoản ngay trên web nằm ở đợt 2.</p>
+      <QueryBody isLoading={query.isLoading} isError={query.isError} loadingText="Đang tải…" errorText="Không đọc được yêu cầu rút.">
+        {d ? (
+          <>
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+              {d.groups.map((g) => <Stat key={g.status} label={g.label} value={vnd(g.amount)} note={`${g.count} yêu cầu`} />)}
+            </div>
+            <Chip on={onlyOpen} onClick={() => setOnlyOpen(!onlyOpen)}>Chỉ yêu cầu đang mở</Chip>
+            <Panel>
+              <ul className="divide-y divide-slate-100 text-sm">
+                {rows.map((p) => (
+                  <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
+                    <div className="min-w-0 flex-1"><div className="font-medium text-slate-800">#{p.id} · {p.name}</div>
+                      <div className="text-xs text-slate-500">{p.bank} · gửi {when(p.created_at, true)}{p.decided_at ? ` · xử lý ${when(p.decided_at, true)}` : ""}</div></div>
+                    <span className={cn("rounded-full px-2 py-0.5 text-xs", p.open ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600")}>{p.status_label}</span>
+                    <b className="tabular-nums">{vnd(p.amount)}</b>
+                  </li>
+                ))}
+                {!rows.length ? <li className="px-4 py-6 text-slate-500">Không có yêu cầu nào.</li> : null}
+              </ul>
+            </Panel>
+          </>
+        ) : null}
+      </QueryBody>
+    </div>
+  );
+}
+
+// --- Hoa hồng -----------------------------------------------------------------------------------------------------
+
+function PolicyView() {
+  const query = useQuery({ queryKey: ["bots", "policy"], queryFn: fetchPolicy });
+  const d = query.data;
+  return (
+    <QueryBody isLoading={query.isLoading} isError={query.isError} loadingText="Đang tải…" errorText="Không đọc được chính sách.">
+      {d ? (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+            <Stat label="Tỉ lệ chia chung (trần)" value={pct(d.share_bps)} note={d.label} />
+            <Stat label="Dự phòng phí" value={pct(d.fee_bps)} />
+            <Stat label="Dự phòng thuế" value={pct(d.tax_reserve_bps)} />
+            <Stat label="Chia theo hạng" value={d.membership_enabled ? "Đang bật" : "Tắt"} />
+          </div>
+          <Panel>
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-4 py-2">Hạng</th><th className="px-3 text-right">Tỉ lệ hạng</th><th className="px-3 text-right">Đang áp dụng</th><th className="px-3 text-right">Khách nhận / 100k hoa hồng</th><th className="px-3 text-right">Số khách đã xếp</th></tr></thead>
+              <tbody className="divide-y divide-slate-100">
+                {d.ranks.map((r) => <tr key={r.code}><td className="px-4 py-2 font-medium">{r.label}</td><td className="px-3 text-right tabular-nums">{pct(r.rate_bps)}</td><td className="px-3 text-right tabular-nums">{pct(r.applied_bps)}</td><td className="px-3 text-right font-semibold tabular-nums">{vnd(r.per_100k)}</td><td className="px-3 text-right tabular-nums">{r.members}</td></tr>)}
+              </tbody>
+            </table>
+            <p className="px-4 py-2 text-xs text-slate-500">Hạng không vượt tỉ lệ chia chung. Khách chưa được xếp hạng tính là Đồng. Đổi tỉ lệ vẫn làm ở admin Telegram (đợt 2 sẽ đổi được trên web, xác nhận qua Telegram).</p>
+          </Panel>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Panel>
+              <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Lịch sử tỉ lệ chia</h3>
+              <ul className="divide-y divide-slate-100 text-sm">
+                {d.share_history.map((s) => <li key={s.id} className="flex justify-between px-4 py-2"><span>từ {when(s.effective_at, true)}</span><b>{pct(s.share_bps)}</b></li>)}
+                {!d.share_history.length ? <li className="px-4 py-3 text-slate-500">Chưa đổi lần nào: dùng mặc định cấu hình.</li> : null}
+              </ul>
+            </Panel>
+            <Panel>
+              <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Lịch sử dự phòng phí, thuế</h3>
+              <ul className="divide-y divide-slate-100 text-sm">
+                {d.reserve_history.map((s) => <li key={s.id} className="flex justify-between px-4 py-2"><span>{s.account_kind} · từ {when(s.effective_at, true)}</span><b>phí {pct(s.fee_bps)} · thuế {pct(s.tax_reserve_bps)}</b></li>)}
+                {!d.reserve_history.length ? <li className="px-4 py-3 text-slate-500">Chưa đổi lần nào.</li> : null}
+              </ul>
+            </Panel>
+          </div>
+        </div>
+      ) : null}
+    </QueryBody>
+  );
+}
+
+// --- AI Store -----------------------------------------------------------------------------------------------------
+
+function StoreView() {
+  const query = useQuery({ queryKey: ["bots", "store"], queryFn: fetchStore });
+  const d = query.data;
+  return (
+    <QueryBody isLoading={query.isLoading} isError={query.isError} loadingText="Đang tải…" errorText="Không đọc được AI Store.">
+      {d ? (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+            <Stat label="Doanh thu hôm nay" value={vnd(d.stats.revenue_today)} note={`lãi ${vnd(d.stats.profit_today)}`} />
+            <Stat label="Doanh thu 7 ngày" value={vnd(d.stats.revenue_7d)} note={`lãi ${vnd(d.stats.profit_7d)}`} />
+            <Stat label="Từ đầu" value={vnd(d.stats.revenue_all)} note={`lãi ${vnd(d.stats.profit_all)}`} />
+            <Stat label="Chờ xử lý" value={`${d.stats.pending_orders} đơn · ${d.stats.pending_topups} nạp`} note={`${d.stats.buyers}/${d.stats.users} khách đã mua`} />
+          </div>
+          <Panel>
+            <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Sản phẩm</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[600px] text-sm">
+                <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-4 py-2">Món</th><th className="px-3 text-right">Giá bán</th><th className="px-3 text-right">Giá vốn</th><th className="px-3 text-right">Lãi / món</th><th className="px-3 text-right">Tồn FatCat</th><th className="px-3">Trạng thái</th></tr></thead>
+                <tbody className="divide-y divide-slate-100">
+                  {d.products.map((p) => (
+                    <tr key={p.id} className={p.active ? undefined : "text-slate-400"}>
+                      <td className="px-4 py-2">{p.name}</td><td className="px-3 text-right tabular-nums">{vnd(p.price)}</td><td className="px-3 text-right tabular-nums">{vnd(p.cost)}</td>
+                      <td className={cn("px-3 text-right tabular-nums", p.margin != null && p.margin < 0 && "text-red-600")}>{vnd(p.margin)}</td>
+                      <td className="px-3 text-right tabular-nums">{p.stock ?? "—"}</td>
+                      <td className="px-3 text-xs">{p.active ? (p.available ? "Đang bán" : "Hết hàng nguồn") : "Tắt"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Panel>
+              <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Đơn gần đây</h3>
+              <ul className="max-h-[480px] divide-y divide-slate-100 overflow-y-auto text-sm">
+                {d.orders.map((o) => <li key={o.id} className="flex justify-between gap-2 px-4 py-2"><span className="min-w-0 truncate">#{o.id} · {o.product} ×{o.quantity}<span className="text-xs text-slate-500"> · {o.status}{o.admin ? " · admin" : ""} · {when(o.created_at)}</span></span><b className="shrink-0 tabular-nums">{vnd(o.total - o.refunded)}</b></li>)}
+              </ul>
+            </Panel>
+            <Panel>
+              <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Nạp tiền gần đây</h3>
+              <ul className="max-h-[480px] divide-y divide-slate-100 overflow-y-auto text-sm">
+                {d.topups.map((t) => <li key={t.id} className="flex justify-between gap-2 px-4 py-2"><span>#{t.id} · khách {t.user_id}<span className="text-xs text-slate-500"> · {t.status} · {when(t.created_at)}</span></span><b className="tabular-nums">{vnd(t.credited ?? t.amount)}</b></li>)}
+              </ul>
+            </Panel>
+          </div>
+        </div>
+      ) : null}
+    </QueryBody>
+  );
+}
+
+export function BotsFinancePage() {
+  const [params, setParams] = useSearchParams();
+  const tab = (TABS.find(([k]) => k === params.get("tab"))?.[0] ?? "overview") as Tab;
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Tiền hai bot" subtitle="Cashbot và AI Store · chỉ xem (thao tác tiền vẫn ở admin Telegram)" />
+      <nav className="flex gap-1 overflow-x-auto border-b border-slate-200" aria-label="Mục">
+        {TABS.map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setParams({ tab: k })}
+            className={cn("min-h-10 shrink-0 border-b-2 px-3 text-sm font-medium",
+              tab === k ? "border-slate-900 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800")}>
+            {l}
+          </button>
+        ))}
+      </nav>
+      {tab === "overview" ? <Overview /> : null}
+      {tab === "txns" ? <Transactions /> : null}
+      {tab === "wallets" ? <Wallets /> : null}
+      {tab === "payouts" ? <Payouts /> : null}
+      {tab === "policy" ? <PolicyView /> : null}
+      {tab === "store" ? <StoreView /> : null}
+    </div>
+  );
+}

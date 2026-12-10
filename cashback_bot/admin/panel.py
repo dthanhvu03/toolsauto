@@ -459,22 +459,7 @@ class AdminPanel:
             return self._stored_rates(conn)
 
     def _stored_rates(self, conn: sqlite3.Connection) -> dict[str, int]:
-        row = conn.execute(
-            """
-            SELECT config_json FROM policy_versions
-            WHERE domain = 'membership_rates' AND status = 'confirmed'
-            ORDER BY version DESC
-            LIMIT 1
-            """
-        ).fetchone()
-        rates = dict(DIRECTIONAL_BPS)
-        if row is None:
-            return rates
-        payload = json.loads(row["config_json"])
-        for code in TIERS:
-            key = code.lower() + "_bps"
-            rates[code] = int(payload[key])
-        return rates
+        return stored_rates(conn)
 
     def _connect(self) -> sqlite3.Connection:
         path = Path(self.db_path)
@@ -528,3 +513,23 @@ def _upcoming_line(reserve: AppliedReserve) -> str:
         f"{ACCOUNT_KINDS.get(reserve.account_kind or '', '-')} · phí {percent(reserve.fee_bps)} · "
         f"thuế {percent(reserve.tax_reserve_bps)} · từ {vn_time(reserve.effective_at or '')}"
     )
+
+
+def stored_rates(conn: sqlite3.Connection) -> dict[str, int]:
+    """Tỷ lệ chia theo hạng đã xác nhận (mới nhất), chưa có thì mặc định. Dashboard web (PLAN-211) đọc cùng hàm."""
+    row = conn.execute(
+        """
+        SELECT config_json FROM policy_versions
+        WHERE domain = 'membership_rates' AND status = 'confirmed'
+        ORDER BY version DESC
+        LIMIT 1
+        """
+    ).fetchone()
+    rates = dict(DIRECTIONAL_BPS)
+    if row is None:
+        return rates
+    payload = json.loads(row["config_json"])
+    for code in TIERS:
+        key = code.lower() + "_bps"
+        rates[code] = int(payload[key])
+    return rates

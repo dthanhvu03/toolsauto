@@ -24,6 +24,8 @@ import { StudioTiktokPage } from "@/features/studio/pages/StudioTiktokPage";
 import { StudioDocPage } from "@/features/studio/pages/StudioDocPage";
 import { ThreadsGrowthPage } from "@/features/threads-growth/pages/ThreadsGrowthPage";
 import { BotUsersPage } from "@/features/bot-users/pages/BotUsersPage";
+import { BotsFinancePage } from "@/features/bots-finance/pages/BotsFinancePage";
+import { BufferKeysPage } from "@/features/buffer-keys/pages/BufferKeysPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -49,6 +51,7 @@ export default function App() {
             <Route path="go/threads-growth" element={<ThreadsGrowthPage />} />
             <Route path="go/bot-users" element={<BotUsersPage />} />
             <Route path="go/viral" element={<ViralPage />} />
+            <Route path="go/bots-finance" element={<BotsFinancePage />} />
             <Route path="go/viral-sources" element={<ViralSourcesPage />} />
             <Route path="go/compliance" element={<CompliancePage />} />
             <Route path="go/logs" element={<LogsPage />} />

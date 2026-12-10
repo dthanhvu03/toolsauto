@@ -1,0 +1,75 @@
+# PLAN-211 — Dashboard tiền hai bot trên web toolsauto
+
+- Yêu cầu: chủ bot 10/12/2026, «dashboard cho 2 bot hiện tại lên web toolsauto (không phải chondogiadung)… admin tiền hoa hồng, ví các thứ dưới admin còn đơn giản quá… linh hoạt hơn».
+- Việc chủ bot cần: chỉnh hoa hồng, ví khách, báo cáo tiền, AI Store, giao dịch ra vào, duyệt hoa hồng hàng loạt, xem và chuyển khoản trên web, «còn nhiều nữa».
+- Chủ bot chốt:
+  1. Đợt 1 **chỉ xem**. Đợt 2 mới có thao tác tiền.
+  2. Thao tác tiền trên web phải **xác nhận qua Telegram**: web chỉ tạo yêu cầu, bot gửi admin tin «Duyệt / Huỷ», bấm Duyệt mới thực hiện.
+- Executor:
+  - Đợt 1: Claude Code (giao diện và API chỉ đọc).
+  - Đợt 2: cần chủ bot duyệt riêng từng nhóm, vì có ghi vào DB bot. Đề xuất giao Anti/Codex làm phần ghi, Claude Code làm giao diện.
+
+## 0. Hiện trạng (10/12, chỉ đọc)
+
+| Thứ | Thực tế |
+|---|---|
+| Web toolsauto | pm2 `Web_Dashboard`, `manage.py serve`, cổng 8000, chỉ trong mạng nội bộ (Cloudflare tunnel chỉ ra chondogiadung). Đăng nhập bằng cookie (middleware `app/main.py`). SPA React ở `frontend/` build ra `app/static/admin`. |
+| Đã có | `/cashback` (Jinja, chỉ đọc: khách, dòng tiền, tra mã; PLAN-089/091). «Khách các bot» `/app/go/bot-users` (PLAN-168). |
+| Admin Cashbot | Telegram, `cashback_bot/admin/handlers/` khoảng 6.200 dòng: ví, rút, chính sách, đối soát, quyết toán, giữ quỹ, hạng… |
+| Admin AI Store | Telegram `/admin` trong `store_bot/bot.py`: sản phẩm, key, nạp SePay. |
+| DB Cashbot | `data/cashback.sqlite`, chạy WAL. Tiền nằm ở `cashback_entries` (ví theo từng đơn), `cashback_payouts` + `payout_events` + `payout_allocations` (rút tiền), `settlement_*` (đối soát kỳ Shopee), `share_policies` / `reserve_policies` / `member_ranks` (tỉ lệ chia). |
+| DB AI Store | `data/store.sqlite`: `users, orders, order_items, topups, ledger, capital, expenses, products, stock_items`, Stars… |
+
+**Khoá sẵn trong DB Cashbot (trigger), đợt 2 phải đi qua code bot, không ghi thẳng:**
+- Rút tiền đi theo máy trạng thái: `requested → under_review → approved_for_payment → processing → sent_unconfirmed → paid_confirmed`. Muốn `paid_confirmed` phải có chứng từ ngân hàng (`evidence_ref` từ 4 ký tự trở lên).
+- Mỗi khách chỉ có 1 yêu cầu rút đang mở.
+- Tiền chỉ được `available` khi kỳ đối soát Shopee đã `MATCHED` và đã có quyết định thuế.
+- Tiền hoàn của một đơn không được vượt hoa hồng của đơn đó.
+- `share_policies` và `payout_allocations` chỉ được thêm, không sửa, không xoá.
+
+## 1. Đợt 1: chỉ xem (Claude Code)
+
+Nhóm menu mới **«Hai bot»** trên SPA (`/app/go/bots/...`). Các trang:
+
+| Trang | Nội dung |
+|---|---|
+| Tổng quan tiền | Cashbot: hoa hồng ghi nhận, đã chia khách, phần giữ lại, đang nợ khách (chờ + có thể rút), đã trả. AI Store: doanh thu, vốn FatCat, chi phí, lãi. Chọn kỳ (7 / 30 ngày / tháng này / tháng trước), biểu đồ theo ngày, so với kỳ trước. |
+| Giao dịch ra vào | Một dòng thời gian chung cho cả hai bot. Tiền vào: Shopee trả kỳ, nạp SePay, đơn AI Store. Tiền ra: trả khách rút, vốn FatCat, chi phí. Lọc theo bot / loại / ngày. |
+| Ví khách | Danh sách khách có tiền (chờ, có thể rút, đã rút), tìm, sắp xếp. Chi tiết khách: từng đơn, hoa hồng, phần chia, trạng thái, yêu cầu rút. Số tài khoản chỉ hiện 4 số cuối. |
+| Rút tiền | Hàng đợi theo trạng thái, tuổi yêu cầu, tổng tiền mỗi trạng thái. |
+| Hoa hồng | Tỉ lệ chia đang áp dụng và lịch sử, mức hạng, giữ quỹ. Bảng «khách nhận bao nhiêu trên 100k hoa hồng» theo từng hạng. |
+| AI Store | Đơn, nạp, sản phẩm (giá bán, giá vốn, tồn, lãi mỗi món), vốn FatCat. |
+
+**Kỹ thuật:**
+- API mới ở `app/features/bots_finance/` (prefix `/bots/api`). Chỉ mở DB `mode=ro`, dùng lại `cashback_bot.insights` và các hàm đọc có sẵn, không tính lại công thức tiền ở chỗ khác.
+- Giao diện ở `frontend/src/features/bots-finance/`. Màu theo bảng sẵn có của dashboard.
+- Không xuất file. Không hiện số tài khoản đầy đủ, khoá API, cookie.
+- Test API trên DB tạm, không gọi mạng.
+- Sau khi xong: chủ bot `pm2 restart Web_Dashboard`.
+
+## 2. Đợt 2: thao tác (chủ bot duyệt từng nhóm)
+
+**Cách làm chung:**
+- Web ghi một «yêu cầu» vào hàng chờ (bảng mới hoặc `admin_drafts`).
+- Bot Cashbot / AI Store đọc hàng chờ, gửi admin tin Telegram «Duyệt / Huỷ» kèm tóm tắt số tiền.
+- Bấm Duyệt thì **chính hàm admin Telegram đang chạy** thực hiện. Trigger trong DB vẫn chặn như cũ, và có ghi nhật ký ai làm gì.
+
+| Nhóm | Việc |
+|---|---|
+| Rút tiền / chuyển khoản | Duyệt nhiều yêu cầu một lúc. Hiện mã VietQR (ngân hàng, số tiền, nội dung) để chủ bot quét bằng app ngân hàng. Nhập mã giao dịch để đánh dấu «đã chuyển». Web **không tự chuyển tiền** (chưa có API ngân hàng). |
+| Hoa hồng | Đổi tỉ lệ chia, giữ quỹ, mức hạng. Có xem trước «khách nhận bao nhiêu», áp từ link mới (như luồng Telegram). |
+| Duyệt hoa hồng hàng loạt | Cần chủ bot nói rõ là duyệt kỳ đối soát hay duyệt từng đơn vào ví (hiện do trigger đối soát quyết định). |
+| Ví | Cộng / trừ thủ công có lý do. Cần thiết kế vì `cashback_entries` gắn theo đơn. |
+| AI Store | Sửa giá bán, bật / tắt món. |
+
+## 3. Nghiệm thu đợt 1
+- `pytest` test API mới qua. Build SPA không lỗi.
+- Chụp màn hình từng trang (máy tính và điện thoại), so số tổng với màn `/admin` Telegram và trang `/cashback`.
+- Ghi proof vào đây, cập nhật `current-status.md`.
+
+## 4. Proof đợt 1 (10/12/2026)
+- Trang `/app/go/bots-finance` có 6 tab: Tổng quan, Giao dịch ra vào, Ví khách, Rút tiền, Hoa hồng, AI Store. API `/bots/api/*` nằm sau cookie đăng nhập (không có trong danh sách đường dẫn công khai).
+- `tests/test_bots_finance_api.py` 3 test pass. Nhóm test admin, chính sách, insights của Cashbot không thêm lỗi so với bản gốc (12 lỗi đều có sẵn).
+- `cashback_bot/admin/panel.py`: tách `stored_rates(conn)` ra thành hàm cấp module để web đọc cùng hàm với bot. Hành vi giữ nguyên.
+- Chụp 6 tab và bản điện thoại trên server tạm cổng 8019 (chỉ router mới và SPA). Số khớp nhau: «Trong ví» ở tab Ví khách = «Trong ví, rút được» ở tab Tổng quan = 63.813đ.
+- Build SPA vào `app/static/admin` nhưng không commit bản build, vì thư mục này đang có bản build dở của phiên khác. Trang chỉ hiện sau khi chủ bot `pm2 restart Web_Dashboard`.

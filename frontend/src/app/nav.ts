@@ -20,6 +20,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Users,
+  Wallet,
 } from "lucide-react";
 
 export type NavItem = {
@@ -71,6 +72,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: "/app/go/compliance", label: "Từ khoá cấm", icon: ShieldAlert },
       { to: "/app/go/threads-growth", label: "Threads kéo khách", icon: MessageCircle },
       { to: "/app/go/bot-users", label: "Khách các bot", icon: Users },
+      { to: "/app/go/bots-finance", label: "Tiền hai bot", icon: Wallet },
       { to: "/cashback", label: "Cashback", icon: Coins, external: true },
     ],
   },

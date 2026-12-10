@@ -1,0 +1,111 @@
+import { getJson } from "@/shared/api/http";
+
+/** API chỉ đọc của dashboard tiền hai bot (PLAN-211 đợt 1, app/features/bots_finance). */
+
+export type Period = "7d" | "30d" | "month" | "all";
+
+export type CashbotSummary = {
+  period: Period;
+  period_label: string;
+  since: string;
+  money: {
+    orders: number; customers: number; gmv: number; commission: number; cashback: number; reserve: number;
+    margin: number; cancelled_orders: number; cancelled_commission: number; settled_commission: number;
+    ops_cost: number | null; profit: number | null;
+  };
+  previous: { commission: number; cashback: number; orders: number } | null;
+  days: { day: string; commission: number; margin: number; orders: number }[];
+  owed: {
+    waiting_shopee: number; waiting_hold: number; in_wallet: number; owed_back: number; reserved: number;
+    paid: number; open_requests: number;
+  };
+  fund: { verified: boolean; batches: number; allocatable: number };
+  settlements: { period: string; status: string; commission: number | null; payout: number | null;
+    received: number | null; customer: number }[];
+};
+
+export type StoreTotals = {
+  orders: number; revenue: number; cost: number; cash_in: number; adjust: number; expense: number;
+  profit: number; net: number;
+};
+
+export type StoreSummary = {
+  days: number | null; from: string; to: string; total: StoreTotals; previous: StoreTotals | null;
+  top: { name: string; sold: number; revenue: number; profit: number }[];
+  balances: number; capital: number; capital_used: number; waiting_orders: number; waiting_cost: number;
+};
+
+export type Summary = {
+  period: Period; periods: Record<Period, string>;
+  cashbot: CashbotSummary | null; store: StoreSummary | null; errors: string[];
+};
+
+export type Txn = {
+  at: string | null; bot: "cashbot" | "store"; dir: "in" | "out"; kind: string; label: string;
+  amount: number; party: string; ref: string;
+};
+
+export type Txns = {
+  days: number; total: number; totals: { in: number; out: number }; page: number; pages: number;
+  rows: Txn[]; errors: string[];
+};
+
+export type Wallet = {
+  user_id: number; label: string; channel: string; joined: string | null; last_active: string | null;
+  links: number; orders: number; completed: number; cancelled: number; gmv: number; commission: number;
+  cashback: number; margin: number; wallet: number; requested: number; paid: number; open_tickets: number;
+  blocked: boolean; segment: string; flags: string[];
+};
+
+export type WalletTotals = { wallet: number; cashback: number; commission: number; margin: number; requested: number; paid: number };
+
+export type Wallets = { total: number; totals: WalletTotals; page: number; pages: number; rows: Wallet[] };
+
+export type Payout = {
+  id: number; user_id: number; name: string; amount: number; status: string; status_label: string; open: boolean;
+  bank: string; account_name: string; created_at: string | null; decided_at: string | null;
+};
+
+export type WalletDetail = {
+  customer: Wallet; bank: string | null; bank_state: string;
+  entries: { order: string; item: string | null; commission: number; cashback: number; status: string; label: string;
+    purchase_time: string | null; available_at: string | null }[];
+  payouts: Payout[];
+  timeline: { at: string | null; kind: string; text: string }[];
+};
+
+export type Payouts = {
+  rows: Payout[];
+  groups: { status: string; label: string; count: number; amount: number; open: boolean }[];
+};
+
+export type Policy = {
+  pricing_version: string; label: string; share_bps: number; fee_bps: number; tax_reserve_bps: number;
+  membership_enabled: boolean;
+  ranks: { code: string; label: string; rate_bps: number; applied_bps: number; members: number; per_100k: number }[];
+  share_history: { id: number; share_bps: number; effective_at: string | null; created_at: string | null }[];
+  reserve_history: { id: number; account_kind: string; fee_bps: number; tax_reserve_bps: number; effective_at: string | null }[];
+};
+
+export type StoreDetail = {
+  stats: Record<string, number>;
+  products: { id: number; name: string; price: number; cost: number | null; stock: number | null; active: boolean;
+    available: boolean; margin: number | null }[];
+  orders: { id: number; user_id: number; product: string; quantity: number; total: number; refunded: number;
+    status: string; source: string; cost: number | null; admin: boolean; created_at: string }[];
+  topups: { id: number; user_id: number; amount: number; credited: number | null; status: string;
+    created_at: string; resolved_at: string | null }[];
+};
+
+const q = (params: Record<string, string | number | boolean>) =>
+  new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)])).toString();
+
+export const fetchSummary = (period: Period) => getJson<Summary>(`/bots/api/summary?${q({ period })}`);
+export const fetchTxns = (p: { days: number; bot: string; direction: string; page: number }) =>
+  getJson<Txns>(`/bots/api/transactions?${q(p)}`);
+export const fetchWallets = (p: { q: string; sort: string; only_money: boolean; page: number }) =>
+  getJson<Wallets>(`/bots/api/wallets?${q(p)}`);
+export const fetchWallet = (id: number) => getJson<WalletDetail>(`/bots/api/wallets/${id}`);
+export const fetchPayouts = () => getJson<Payouts>("/bots/api/payouts");
+export const fetchPolicy = () => getJson<Policy>("/bots/api/policy");
+export const fetchStore = () => getJson<StoreDetail>("/bots/api/store");
