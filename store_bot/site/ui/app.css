@@ -417,7 +417,7 @@ dialog.rv-sheet::backdrop{background:#0b2a3a73}
 .direct.via-bot .vb{display:flex;flex-direction:column;min-width:0;line-height:1.3}
 .direct.via-bot .vb>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:759px){.card .direct.via-bot{gap:4px;font-size:11.5px}.card .direct.via-bot>.ic:last-child{display:none}.alt>summary{font-size:11px}.card .rv-open>.ic:last-child{display:none}.card .rv-open{padding:3px 7px 3px 5px;gap:2px;font-size:11.5px;letter-spacing:-.01em}.card .rv-open .star{width:13px;height:13px}}
-@media(max-width:359px){.card .rv-open{font-size:10.5px;padding:3px 4px;gap:2px;letter-spacing:-.02em}.card .rv-open b+span::before{margin:0 2px 0 0}.card .direct.via-bot>.ic{display:none}.card .direct.via-bot{font-size:11px}.alt>summary,.alt-ok{font-size:10.5px}.alt>summary .ic,.alt-ok .ic{display:none}}
+@media(max-width:359px){.card .rv-open{font-size:10.5px;padding:3px 4px;gap:1px;letter-spacing:-.03em}.card .rv-open .star{width:12px;height:12px}.card .rv-open b+span::before{margin:0 2px 0 0}.card .direct.via-bot>.ic{display:none}.card .direct.via-bot{font-size:11px}.alt>summary,.alt-ok{font-size:10.5px}.alt>summary .ic,.alt-ok .ic{display:none}}
 .alt>summary,.alt-ok{box-sizing:border-box;height:26px;padding:6px 2px 0;white-space:nowrap;overflow:hidden}
 .alt>summary{height:25px}.alt:not([open]){box-sizing:border-box;height:26px;overflow:hidden}
 .alt>summary>span,.alt-ok>span{overflow:hidden;text-overflow:ellipsis}
