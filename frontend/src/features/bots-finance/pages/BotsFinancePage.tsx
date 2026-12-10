@@ -9,18 +9,20 @@ import { QueryBody } from "@/shared/ui/QueryBody";
 import { SearchField } from "@/shared/ui/SearchField";
 import { Pagination } from "@/shared/ui/Pagination";
 import {
+  fetchEngage, fetchSupport, fetchTicket, replyTicket, sendAnnouncement, setDealItem, setEngageSwitch, setSaleSlot, setTicketStatus,
   applyMarkup, createStoreBatch, fetchStoreBatch, fetchStoreMoney, fetchStoreProducts, findStoreCustomer, previewMarkup, setProductActive,
   createBatch, createPolicyBatch, createSettlementBatch, fetchSettlement, fetchSettlementDetail, markEvidenceSeen, reconcileSettlement, fetchBatch, fetchBatches, fetchCommission, fetchCommissions, fetchOpenPayouts, fetchPayouts, fetchTransfer,
   previewPolicy, qrUrl, fetchPolicy, fetchStore, fetchSummary, fetchTxns, fetchWallet,
   fetchWallets, reviewCommissions,
-  type Batch, type BatchItem, type CashbotSummary, type CommissionList, type CommissionRow, type OpenPayout, type Policy, type PolicyChange, type Period, type SettlementChange, type SettlementPeriod, type StoreChange, type StoreCustomer, type StoreProduct, type StoreSummary,
+  type Batch, type BatchItem, type CashbotSummary, type CommissionList, type CommissionRow, type OpenPayout, type Policy, type PolicyChange, type Period, type SettlementChange, type SettlementPeriod, type StoreChange, type Engage, type EngageSwitch, type SaleSlot, type StoreCustomer, type StoreProduct, type StoreSummary,
 } from "../api/botsFinanceApi";
 
 /** Dashboard tiền hai bot (PLAN-211). Đợt 1 chỉ xem; đợt 2 đưa thao tác admin Telegram lên web, làm theo lô. */
 
 const TABS = [
   ["overview", "Tổng quan"], ["review", "Duyệt hoa hồng"], ["txns", "Giao dịch ra vào"], ["wallets", "Ví khách"],
-  ["payouts", "Rút tiền"], ["settlement", "Kỳ thanh toán"], ["policy", "Tỉ lệ hoa hồng"], ["store", "AI Store"],
+  ["payouts", "Rút tiền"], ["settlement", "Kỳ thanh toán"], ["policy", "Tỉ lệ hoa hồng"], ["support", "Hỗ trợ"], ["engage", "Nhắc & deal"],
+  ["store", "AI Store"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 const PERIODS: [Period, string][] = [["7d", "7 ngày"], ["30d", "30 ngày"], ["month", "Tháng này"], ["all", "Từ đầu"]];
@@ -1116,6 +1118,231 @@ function SettlementView() {
   );
 }
 
+// --- Hỗ trợ (ticket) ----------------------------------------------------------------------------------------------
+
+function TicketDrawer({ id, onClose }: { id: number; onClose: () => void }) {
+  const client = useQueryClient();
+  const query = useQuery({ queryKey: ["bots", "ticket", id], queryFn: () => fetchTicket(id) });
+  const [target, setTarget] = useState<{ status: string; label: string; needs_reason: boolean } | null>(null);
+  const [note, setNote] = useState("");
+  const [reply, setReply] = useState("");
+  const [msg, setMsg] = useState("");
+  const [error, setError] = useState("");
+  const done = (text: string) => (t: unknown) => {
+    client.setQueryData(["bots", "ticket", id], t); void client.invalidateQueries({ queryKey: ["bots", "support"] });
+    setMsg(text); setError(""); setTarget(null); setNote(""); setReply("");
+  };
+  const move = useMutation({ mutationFn: () => setTicketStatus(id, target!.status, note), onSuccess: done("Đã đổi trạng thái."), onError: (e: Error) => setError(e.message) });
+  const answer = useMutation({ mutationFn: () => replyTicket(id, reply), onSuccess: done("Đã gửi trả lời cho khách."), onError: (e: Error) => setError(e.message) });
+  const d = query.data;
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/30" onClick={onClose}>
+      <div className="h-full w-full max-w-xl overflow-y-auto bg-slate-50 p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-lg font-semibold text-slate-900">Yêu cầu #{id}</h2>
+          <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-slate-200"><X className="size-5" /></button>
+        </div>
+        <QueryBody isLoading={query.isLoading} isError={query.isError} loadingText="Đang tải…" errorText="Không đọc được yêu cầu.">
+          {d ? (
+            <div className="mt-3 space-y-4 text-sm">
+              <div className="flex flex-wrap items-center gap-2 text-slate-600">
+                <span className="rounded-full bg-white px-2 py-0.5 text-xs ring-1 ring-slate-200">{d.status_label}</span>
+                <span>{d.category}</span><span>· {d.username ? `@${d.username}` : "chưa có username"} · <span className="font-mono">{d.user_id}</span></span>
+              </div>
+              <blockquote className="whitespace-pre-wrap rounded-lg bg-white p-3 italic ring-1 ring-slate-200">{d.message}</blockquote>
+              {d.resolution ? <p>Kết luận: {d.resolution}</p> : null}
+              {msg ? <p className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800">{msg}</p> : null}
+              {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-rose-700">{error}</p> : null}
+              {d.can_reply ? (
+                <div className="space-y-2">
+                  <textarea value={reply} onChange={(e) => setReply(e.target.value)} maxLength={1000} rows={3} aria-label="Trả lời khách"
+                    placeholder="Trả lời khách (bot gửi đúng nội dung này, tối đa 1.000 ký tự)" className="w-full rounded-lg p-2 ring-1 ring-slate-300" />
+                  <button type="button" disabled={!reply.trim() || answer.isPending} onClick={() => answer.mutate()}
+                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-3 py-1.5 font-medium text-white hover:bg-emerald-800 disabled:opacity-50"><Send className="size-4" />Gửi khách</button>
+                </div>
+              ) : null}
+              {d.targets.length ? (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap gap-2">
+                    {d.targets.map((t) => <Chip key={t.status} on={target?.status === t.status} onClick={() => setTarget(target?.status === t.status ? null : t)}>{t.label}</Chip>)}
+                  </div>
+                  {target ? (
+                    <div className="space-y-2 rounded-lg bg-white p-3 ring-1 ring-slate-200">
+                      <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} aria-label="Lý do"
+                        placeholder={target.needs_reason ? "Lý do (bắt buộc, khách sẽ thấy)" : "Lý do (không bắt buộc)"} className="w-full rounded-lg px-2 py-1.5 ring-1 ring-slate-300" />
+                      <button type="button" disabled={move.isPending || (target.needs_reason && !note.trim())} onClick={() => move.mutate()}
+                        className="rounded-lg bg-slate-800 px-3 py-1.5 font-medium text-white disabled:opacity-50">Chuyển sang {target.label}</button>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+              <Panel>
+                <h3 className="border-b border-slate-100 px-4 py-2 font-semibold">Dữ liệu đối chiếu <span className="font-normal text-slate-500">(chỉ đọc)</span></h3>
+                <ul className="space-y-1 px-4 py-2 text-xs text-slate-700">{d.facts.map((f, i) => <li key={i} className="whitespace-pre-wrap">{f}</li>)}</ul>
+              </Panel>
+              <Panel>
+                <h3 className="border-b border-slate-100 px-4 py-2 font-semibold">Lịch sử</h3>
+                <ul className="divide-y divide-slate-100">
+                  {d.history.map((h, i) => <li key={i} className="px-4 py-1.5"><span className="text-xs text-slate-400">{when(h.at, true)}</span> · {h.actor} · {h.action}{h.change ? ` ${h.change}` : ""}{h.note ? `: ${h.note}` : ""}</li>)}
+                </ul>
+              </Panel>
+              <p className="text-xs text-slate-500">Ticket chỉ để kiểm tra và trả lời; không sửa hoa hồng, ví hay chi trả.</p>
+            </div>
+          ) : null}
+        </QueryBody>
+      </div>
+    </div>
+  );
+}
+
+function SupportView() {
+  const [group, setGroup] = useState("new");
+  const [shown, setShown] = useState<number | null>(null);
+  const query = useQuery({ queryKey: ["bots", "support", group], queryFn: () => fetchSupport(group), placeholderData: keepPreviousData });
+  const d = query.data;
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">{(d?.groups ?? []).map((g) => <Chip key={g.key} on={group === g.key} onClick={() => setGroup(g.key)}>{g.label} ({g.count})</Chip>)}</div>
+      <QueryBody isLoading={query.isLoading} isError={query.isError} loadingText="Đang tải…" errorText="Không đọc được yêu cầu hỗ trợ.">
+        <Panel>
+          <ul className="divide-y divide-slate-100 text-sm">
+            {(d?.tickets ?? []).map((t) => (
+              <li key={t.id}><button type="button" onClick={() => setShown(t.id)} className="flex w-full flex-wrap items-baseline gap-x-2 px-4 py-2 text-left hover:bg-slate-50">
+                <b>#{t.id}</b><span>{t.category}</span><span className="text-xs text-slate-500">· {t.username ? `@${t.username}` : t.user_id} · cập nhật {when(t.updated_at)}</span>
+                <span className="w-full truncate text-slate-600">{t.message}</span></button></li>
+            ))}
+            {d && !d.tickets.length ? <li className="px-4 py-3 text-slate-500">Không có yêu cầu nào ở nhóm này.</li> : null}
+          </ul>
+        </Panel>
+      </QueryBody>
+      {shown != null ? <TicketDrawer id={shown} onClose={() => setShown(null)} /> : null}
+    </div>
+  );
+}
+
+// --- Nhắc mùa sale, deal hời, tin giới thiệu, báo mã -------------------------------------------------------------
+
+function Toggle({ on, label, onClick, busy }: { on: boolean; label: string; onClick: () => void; busy: boolean }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={busy} onClick={onClick}
+      className={cn("inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm ring-1 disabled:opacity-50", on ? "bg-emerald-50 text-emerald-900 ring-emerald-300" : "bg-slate-50 text-slate-500 ring-slate-300")}>
+      <span className={cn("size-2.5 rounded-full", on ? "bg-emerald-600" : "bg-slate-400")} />{label}: <b>{on ? "bật" : "tắt"}</b>
+    </button>
+  );
+}
+
+function SlotRow({ s, busy, act }: { s: SaleSlot; busy: boolean; act: (a: "approve" | "skip" | "undo") => void }) {
+  const [open, setOpen] = useState(false);
+  const tone = s.status === "approved" ? "text-emerald-800" : s.status === "pending" ? "text-amber-700" : "text-slate-500";
+  return (
+    <li className="px-4 py-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <b>{s.label}</b><span className="text-xs text-slate-500">{when(s.at)} · {s.tier}, {s.stage}</span>
+        <span className={cn("text-xs", tone)}>{s.status_label}</span>
+        <button type="button" onClick={() => setOpen(!open)} className="text-xs text-sky-800 hover:underline">{open ? "Ẩn tin" : "Xem tin"}</button>
+        {s.can_change ? (
+          <span className="ml-auto flex gap-2">
+            {s.status === "approved" ? <button type="button" disabled={busy} onClick={() => act("undo")} className="rounded-lg px-2.5 py-1 text-xs ring-1 ring-slate-300 disabled:opacity-50">Huỷ duyệt</button> : <>
+              <button type="button" disabled={busy} onClick={() => act("approve")} className="rounded-lg bg-emerald-700 px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50">Duyệt gửi</button>
+              {s.status !== "skipped" ? <button type="button" disabled={busy} onClick={() => act("skip")} className="rounded-lg px-2.5 py-1 text-xs ring-1 ring-slate-300 disabled:opacity-50">Bỏ qua</button> : null}
+            </>}
+          </span>
+        ) : null}
+      </div>
+      {open ? <blockquote className="mt-2 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm ring-1 ring-slate-200">{s.text}</blockquote> : null}
+    </li>
+  );
+}
+
+function EngageView() {
+  const client = useQueryClient();
+  const query = useQuery({ queryKey: ["bots", "engage"], queryFn: fetchEngage });
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const [preview, setPreview] = useState<string | null>(null);
+  const after = (text: string) => () => { setNote(text); setError(""); void client.invalidateQueries({ queryKey: ["bots", "engage"] }); };
+  const fail = (e: Error) => setError(e.message);
+  const flip = useMutation({ mutationFn: ({ key, on }: { key: EngageSwitch; on: boolean }) => setEngageSwitch(key, on), onSuccess: after("Đã lưu."), onError: fail });
+  const deal = useMutation({ mutationFn: ({ id, on }: { id: number; on: boolean }) => setDealItem(id, on), onSuccess: after("Đã lưu món."), onError: fail });
+  const slot = useMutation({ mutationFn: ({ id, a }: { id: string; a: "approve" | "skip" | "undo" }) => setSaleSlot(id, a),
+    onSuccess: (r) => after(r.status === "approved" ? "Đã duyệt: bot gửi đúng giờ." : r.status === "skipped" ? "Đã bỏ qua lượt này." : "Đã huỷ duyệt.")(), onError: fail });
+  const announce = useMutation({ mutationFn: (key: string) => sendAnnouncement(key),
+    onSuccess: (r) => after(r.queued ? `Đã đưa ${r.queued} tin vào hàng chờ, bot gửi ngay (Telegram và Zalo).` : "Mọi khách đã nhận tin này rồi.")(), onError: fail });
+  const d: Engage | undefined = query.data;
+  const sw = (key: EngageSwitch, label: string) => d ? <Toggle key={key} on={d.switches[key]} label={label} busy={flip.isPending} onClick={() => flip.mutate({ key, on: !d.switches[key] })} /> : null;
+  return (
+    <QueryBody isLoading={query.isLoading} isError={query.isError} loadingText="Đang tải…" errorText="Không đọc được.">
+      {d ? (
+        <div className="space-y-4">
+          <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600">Không đụng tiền nên bấm là áp ngay, cùng luật và cùng 📊 Lịch sử với màn ⚙️ Cài đặt → 📣 Nhắc mùa sale trên Telegram.</p>
+          {note ? <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800" role="status">{note}</p> : null}
+          {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
+          <Panel>
+            <div className="space-y-2 border-b border-slate-100 p-4">
+              <h3 className="text-sm font-semibold">Nhắc mùa sale <span className="font-normal text-slate-500">· {d.sale.recipients} khách sẽ nhận · {d.sale.dormant} khách lâu không dùng có thêm câu «{d.sale.dormant_opener}»</span></h3>
+              <div className="flex flex-wrap gap-2">{sw("sale", "Nhắc mùa sale")}{sw("nudge", "Nhắc link chưa dùng")}{sw("price_drop", "Báo giảm giá món từng xem")}{sw("watchlist", "Theo dõi giá")}</div>
+              <p className="text-xs text-slate-500">Nhắc link 7 ngày qua: {d.sale.nudge.total} tin ({d.sale.nudge.sent} đã gửi) · báo giảm giá: {d.sale.price_drop} · theo dõi giá: {d.sale.watch.items} món, {d.sale.watch.sent} tin 7 ngày. Mỗi lượt nhắc sale phải duyệt mới gửi.</p>
+            </div>
+            <ul className="divide-y divide-slate-100 text-sm">
+              {d.sale.slots.map((s) => <SlotRow key={s.id} s={s} busy={slot.isPending} act={(a) => slot.mutate({ id: s.id, a })} />)}
+              {!d.sale.slots.length ? <li className="px-4 py-3 text-slate-500">Không có dịp nào trong 45 ngày tới.</li> : null}
+            </ul>
+          </Panel>
+          <Panel>
+            <div className="space-y-2 border-b border-slate-100 p-4">
+              <h3 className="text-sm font-semibold">Deal hời <span className="font-normal text-slate-500">· {d.deals.subscribers} khách chọn danh mục · đoán gu được {d.deals.inferred} khách · hôm nay gửi {d.deals.sent_today} tin cho {d.deals.sent_people} khách</span></h3>
+              <div className="flex flex-wrap gap-2">{sw("deals", "Deal hời")}{sw("deals_infer", "Đoán gu khách chưa chọn")}{sw("deals_xtra_note", "Nhắc mua đúng món")}{sw("deals_saving_rank", "Xếp theo tổng tiết kiệm")}</div>
+              <p className="text-xs text-slate-500">{d.deals.scan}{d.deals.per_category.length ? " · " + d.deals.per_category.map((c) => `${c.label} ${c.count}`).join(" · ") : ""}</p>
+            </div>
+            <div className="max-h-[420px] overflow-y-auto">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-4 py-2">Món đang hời (12 giờ qua)</th><th className="hidden px-3 text-right sm:table-cell">Giá</th><th className="hidden px-3 text-right sm:table-cell">Hoàn</th><th className="px-3">Gửi khách</th></tr></thead>
+                <tbody className="divide-y divide-slate-100">
+                  {d.deals.items.map((i) => (
+                    <tr key={i.item_id} className={i.removed ? "text-slate-400" : undefined}>
+                      <td className="px-4 py-1.5"><div className="line-clamp-2">{i.name}</div><div className="text-xs text-slate-500">{i.category}{i.drop_pct != null ? ` · −${i.drop_pct}%` : ""}{i.rating ? ` · ⭐${i.rating}` : ""}<span className="sm:hidden"> · {vnd(i.price)}</span></div></td>
+                      <td className="hidden px-3 text-right tabular-nums sm:table-cell">{vnd(i.price)}{i.usual ? <div className="text-xs text-slate-400 line-through">{vnd(i.usual)}</div> : null}</td>
+                      <td className="hidden px-3 text-right tabular-nums sm:table-cell">{vnd(i.cashback)}</td>
+                      <td className="px-3"><button type="button" disabled={deal.isPending} onClick={() => deal.mutate({ id: i.item_id, on: i.removed })}
+                        className={cn("whitespace-nowrap rounded-lg px-2.5 py-1 text-xs ring-1 disabled:opacity-50", i.removed ? "ring-emerald-300 text-emerald-800" : "ring-slate-300")}>{i.removed ? "Lấy lại" : "Bỏ món"}</button></td>
+                    </tr>
+                  ))}
+                  {!d.deals.items.length ? <tr><td colSpan={4} className="px-4 py-3 text-slate-500">Chưa có món hời trong 12 giờ qua.</td></tr> : null}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Panel>
+              <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Tin giới thiệu <span className="font-normal text-slate-500">(mỗi khách nhận một lần)</span></h3>
+              <ul className="divide-y divide-slate-100 text-sm">
+                {d.announcements.map((a) => (
+                  <li key={a.key} className="space-y-2 px-4 py-2">
+                    <div className="flex flex-wrap items-center gap-2"><b>{a.title}</b><span className="text-xs text-slate-500">đã gửi {a.sent} · còn {a.waiting} khách ({a.telegram} Telegram, {a.zalo} Zalo)</span>
+                      <button type="button" onClick={() => setPreview(preview === a.key ? null : a.key)} className="text-xs text-sky-800 hover:underline">{preview === a.key ? "Ẩn tin" : "Xem tin"}</button>
+                      {a.waiting ? <button type="button" disabled={announce.isPending}
+                        onClick={() => { if (window.confirm(`Gửi «${a.title}» cho ${a.waiting} khách chưa nhận?`)) announce.mutate(a.key); }}
+                        className="ml-auto inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50"><Send className="size-3.5" />Gửi {a.waiting} khách</button> : null}
+                    </div>
+                    {preview === a.key ? <blockquote className="whitespace-pre-wrap rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">{a.text}{a.buttons.length ? <div className="mt-2 flex flex-wrap gap-1">{a.buttons.map((b) => <span key={b} className="rounded bg-white px-2 py-0.5 text-xs ring-1 ring-slate-200">{b}</span>)}</div> : null}</blockquote> : null}
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+            <Panel>
+              <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Báo mã giảm giá</h3>
+              <div className="space-y-2 p-4 text-sm">
+                <div className="flex flex-wrap gap-2">{sw("voucher", "Báo mã")}{sw("voucher_customers", "Gửi mọi khách (tắt = chỉ admin)")}</div>
+                <p className="text-slate-600">Kênh: {d.sale.voucher.bound ? "đã gắn" : "chưa gắn (gắn trên Telegram)"} · 7 ngày qua {d.sale.voucher.posts} tin mã, {d.sale.voucher.sent} tin gửi khách · {d.sale.voucher.on} khách đang nhận.</p>
+              </div>
+            </Panel>
+          </div>
+        </div>
+      ) : null}
+    </QueryBody>
+  );
+}
+
 function PolicyView() {
   const query = useQuery({ queryKey: ["bots", "policy"], queryFn: fetchPolicy });
   const d = query.data;
@@ -1429,7 +1656,7 @@ export function BotsFinancePage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Tiền hai bot" subtitle="Cashbot và AI Store · xem số liệu, duyệt theo lô" />
-      <nav className="flex gap-1 overflow-x-auto border-b border-slate-200" aria-label="Mục">
+      <nav className="flex gap-1 overflow-x-auto border-b border-slate-200 lg:flex-wrap" aria-label="Mục">
         {TABS.map(([k, l]) => (
           <button key={k} type="button" onClick={() => setParams({ tab: k })}
             className={cn("min-h-10 shrink-0 border-b-2 px-3 text-sm font-medium",
@@ -1445,6 +1672,8 @@ export function BotsFinancePage() {
       {tab === "payouts" ? <Payouts /> : null}
       {tab === "settlement" ? <SettlementView /> : null}
       {tab === "policy" ? <PolicyView /> : null}
+      {tab === "support" ? <SupportView /> : null}
+      {tab === "engage" ? <EngageView /> : null}
       {tab === "store" ? <StoreView /> : null}
     </div>
   );

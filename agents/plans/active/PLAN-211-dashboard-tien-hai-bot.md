@@ -89,7 +89,7 @@ Thứ tự làm (mỗi nhóm dùng lại hàm admin Telegram, ghi cùng `admin_c
 | 3b | 🧾 Dự phòng thuế & phí + huỷ lịch đã hẹn | Có | Một tin Telegram | **Xong** a3551114 (chờ restart bot) |
 | 4 | 💳 Kỳ thanh toán Shopee (đối soát, quyết toán) | Có | Tiền về + đóng điều chỉnh qua một tin Telegram; đối soát lại, đã xem làm thẳng | **Xong** (chờ restart bot) |
 | 5 | AI Store: giá bán, bật / tắt món, nạp tay, hoàn tiền | Có (nạp, hoàn) | Giá, bật/tắt làm thẳng; nạp, hoàn qua Telegram | **Xong** (chờ restart store-bot) |
-| 6 | Hỗ trợ (ticket), thông báo, deal, nhắc sale | Không | Làm thẳng trên web | Chưa |
+| 6 | Hỗ trợ (ticket), thông báo, deal, nhắc sale | Không | Làm thẳng trên web | **Xong** (chờ restart Web_Dashboard) |
 
 Proof nhóm 1: `tests/test_bots_finance_api.py` 4 pass (lô 4 id → ghi 2, bỏ qua đơn gian lận, không đổi hoa hồng, 2 dòng nhật ký `via: web`).
 Bấm thử trên bản sao DB thật (server tạm cổng 8019, đã xoá bản sao): ghi 1 đơn, nhật ký đúng. Ảnh máy tính, điện thoại, ngăn chi tiết.
@@ -135,3 +135,14 @@ Người làm ghi `admin:<id>:web`. Web: `app/features/bots_finance/store_admin.
 Huỷ và hết hạn không đổi gì; mã đã xác nhận trên Telegram thì lô bỏ qua; API mức tăng, xem trước không ghi, bật/tắt, tìm khách, tạo lô.
 3 test lỗi trong `test_store_bot.py` (trang public, ví FatCat thấp) vẫn lỗi khi gỡ thay đổi `bot.py`: lỗi có sẵn.
 Đọc DB thật chỉ đọc: mức chung +5%, 33 món (13 đang bán), xem trước +10% đổi 11 món. Chụp trên DB giả (đã xoá).
+
+Proof nhóm 6 (10/12): `app/features/bots_finance/engage.py`, tab «Hỗ trợ» và «Nhắc & deal». Mỗi nút gọi đúng lớp Telegram
+(`DealsAdmin.route`, `EngagementAdmin.route`, `AnnounceAdmin._send`) hoặc `support.transition` / `admin_reply` +
+`SupportAdmin._tell_customer`; 📊 Lịch sử ghi như `_log_setting`, thêm `via: web`. Báo mã chỉ có bật/tắt và «gửi mọi khách»;
+gắn kênh vẫn làm trên Telegram (cần bot thấy kênh). `tests/test_bots_engage.py` 4 pass: ticket đổi trạng thái (cần lý do khi
+kết luận), trả lời khách (escape HTML), công tắc + bỏ/lấy lại món có nhật ký `via: web`, duyệt / bỏ qua / huỷ duyệt lượt nhắc sale
+và chặn lượt đã gửi, tin giới thiệu mỗi khách một lần. Bộ test Cashbot announce / engagement / terms_support / deals: 56 pass ở
+HEAD (worktree sạch); trong thư mục làm việc có 7 lỗi do phần sửa dở chưa commit của phiên khác ở `cashback_bot/`.
+Đọc DB thật (bản sao, đã xoá): 0 ticket, 4 lượt nhắc sale 25/12 · 1.1 · 15/1 · 25/1 chờ duyệt, 53 món hời. Ảnh trên DB giả (đã xoá).
+Sự cố: script dựng DB giả gọi helper `_link` ngoài pytest nên gửi một yêu cầu rút gọn link giả tới cầu nối shopee-mcp 9224
+(timeout 6 giây, không tạo link). Đã thêm chặn kết nối ra ngoài cho server xem trước và ghi nhớ để lần sau chặn trước.

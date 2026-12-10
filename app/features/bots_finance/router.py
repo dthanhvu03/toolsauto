@@ -15,11 +15,11 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from app.features.bots_finance import commissions, data, payout_batch, settlement, store_admin
+from app.features.bots_finance import commissions, data, engage, payout_batch, settlement, store_admin
 from cashback_bot.admin.handlers import web_batch
 from store_bot import web_batch as store_batch
 from cashback_bot.db import TrackingRepository
-from cashback_bot import insights
+from cashback_bot import insights, support
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/bots/api", tags=["bots-finance"])
@@ -460,3 +460,119 @@ def store_batch_status(request_id: int):
     if found is None:
         raise HTTPException(404, "Không có lô này")
     return found
+
+
+# --- Hỗ trợ, tin giới thiệu, deal hời, nhắc mùa sale: không đụng tiền, làm thẳng (cùng hàm, cùng 📊 Lịch sử) ---------
+
+
+class TicketStatusBody(BaseModel):
+    status: str
+    note: str = Field("", max_length=1_000)
+
+
+class TicketReplyBody(BaseModel):
+    text: str = Field(min_length=1, max_length=1_000)
+
+
+class SwitchBody(BaseModel):
+    on: bool
+
+
+class SlotBody(BaseModel):
+    action: str
+
+
+def _cashbot_admin() -> int:
+    admin_id = data.cashbot_admin_id()
+    if admin_id is None:
+        raise HTTPException(409, "Chưa cấu hình CASHBACK_ADMIN_USER_IDS")
+    return admin_id
+
+
+def _repo() -> TrackingRepository:
+    return TrackingRepository(data.cashbot_db())
+
+
+@router.get("/support")
+def support_list(group: str = "new"):
+    with data.cashbot() as conn:
+        return engage.support_overview(conn, group)
+
+
+@router.get("/support/{ticket_id}")
+def support_ticket(ticket_id: int):
+    found = engage.support_detail(_repo(), ticket_id)
+    if found is None:
+        raise HTTPException(404, "Không thấy yêu cầu này")
+    return found
+
+
+@router.post("/support/{ticket_id}/status")
+def support_status(ticket_id: int, body: TicketStatusBody):
+    admin_id = _cashbot_admin()
+    try:
+        engage.support_status(_repo(), ticket_id, admin_id, body.status, body.note, _now())
+    except support.SupportError as exc:
+        code = exc.args[0] if exc.args else ""
+        raise HTTPException(422, {"reason": "Cần lý do (khách sẽ thấy).",
+                                  "transition": "Không chuyển được từ trạng thái hiện tại."}.get(code, "Không thấy yêu cầu.")) from exc
+    return engage.support_detail(_repo(), ticket_id)
+
+
+@router.post("/support/{ticket_id}/reply")
+def support_reply(ticket_id: int, body: TicketReplyBody):
+    admin_id = _cashbot_admin()
+    try:
+        engage.support_reply(_repo(), ticket_id, admin_id, body.text, _now())
+    except support.SupportError as exc:
+        raise HTTPException(422, "Không gửi được: ticket đã đóng hoặc nội dung rỗng.") from exc
+    return engage.support_detail(_repo(), ticket_id)
+
+
+@router.get("/engage")
+def engage_overview():
+    repo, now = _repo(), _now()
+    return {"switches": engage.switches(repo), "deals": engage.deals_view(repo, now),
+            "sale": engage.sale_view(repo, now), "announcements": engage.announcements(repo, now)}
+
+
+@router.post("/engage/switch/{key}")
+def engage_switch(key: str, body: SwitchBody):
+    if key not in engage.SWITCHES:
+        raise HTTPException(404, "Không có công tắc này")
+    admin_id = _cashbot_admin()
+    engage.switch(_repo(), engage.web_audit(data.cashbot_db()), admin_id, key, body.on, _now())
+    return {"key": key, "on": engage.switches(_repo())[key]}
+
+
+@router.post("/engage/deals/{item_id}")
+def engage_deal(item_id: int, body: SwitchBody):
+    """on = món còn được gửi (bỏ chọn = ❌ Bỏ món, như Telegram)."""
+    admin_id = _cashbot_admin()
+    engage.deal_item(_repo(), engage.web_audit(data.cashbot_db()), admin_id, item_id, not body.on, _now())
+    return {"item_id": item_id, "on": body.on}
+
+
+@router.post("/engage/sale/{slot_id}")
+def engage_slot(slot_id: str, body: SlotBody):
+    if body.action not in ("approve", "skip", "undo"):
+        raise HTTPException(422, "Thao tác không hợp lệ")
+    admin_id = _cashbot_admin()
+    try:
+        status = engage.slot_action(_repo(), engage.web_audit(data.cashbot_db()), admin_id, slot_id, body.action, _now())
+    except LookupError as exc:
+        raise HTTPException(404, "Không có lượt này") from exc
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return {"id": slot_id, "status": status}
+
+
+@router.post("/engage/announce/{key}")
+def engage_announce(key: str):
+    admin_id = _cashbot_admin()
+    try:
+        result = engage.send_announcement(_repo(), engage.web_audit(data.cashbot_db()), admin_id, key, _now())
+    except LookupError as exc:
+        raise HTTPException(404, "Không có tin này") from exc
+    logger.info("[Bots] web gửi tin giới thiệu %s: %s khách", key, result["queued"])
+    return result

@@ -181,6 +181,27 @@ export type StoreTopup = { id: number; code: string; amount: number; user_id: nu
   product_id: number | null; quantity: number | null };
 export type StoreCustomer = { user_id: number; label: string; balance: number };
 export type StoreChange = { type: "topup" | "topup_cancel"; id: number } | { type: "adjust"; user_id: number; delta: number; note: string };
+export type TicketRow = { id: number; user_id: number; username: string | null; category: string; status: string;
+  status_label: string; message: string; resolution: string | null; created_at: string; updated_at: string };
+export type SupportList = { groups: { key: string; label: string; count: number }[]; tickets: TicketRow[] };
+export type TicketDetail = TicketRow & {
+  facts: string[]; history: { at: string; actor: string; action: string; change: string; note: string | null }[];
+  targets: { status: string; label: string; needs_reason: boolean }[]; can_reply: boolean;
+};
+export type EngageSwitch = "deals" | "deals_infer" | "deals_xtra_note" | "deals_saving_rank" | "sale" | "nudge" | "price_drop"
+  | "watchlist" | "voucher" | "voucher_customers";
+export type SaleSlot = { id: string; label: string; tier: string; stage: string; at: string; status: string; status_label: string;
+  can_change: boolean; text: string };
+export type DealItem = { item_id: number; category: string; name: string; price: number | null; usual: number | null;
+  drop_pct: number | null; rating: number | null; cashback: number | null; removed: boolean };
+export type Engage = {
+  switches: Record<EngageSwitch, boolean>;
+  deals: { subscribers: number; inferred: number; per_category: { label: string; count: number }[]; scan: string;
+    sent_today: number; sent_people: number; items: DealItem[] };
+  sale: { recipients: number; dormant: number; dormant_opener: string; nudge: { total: number; sent: number }; price_drop: string;
+    watch: { items: number; sent: number }; voucher: { bound: boolean; on: number; posts: number; sent: number }; slots: SaleSlot[] };
+  announcements: { key: string; title: string; text: string; buttons: string[]; sent: number; waiting: number; telegram: number; zalo: number }[];
+};
 export type BatchItem = { id: number; version: number; ref?: string; verify?: boolean; reason?: string };
 export type Batch = {
   id: number; kind: "pay" | "reject" | "policy" | "settlement" | "store"; kind_label: string; status: string; status_label: string;
@@ -236,3 +257,15 @@ export const findStoreCustomer = (q: string) => getJson<StoreCustomer>(`/bots/ap
 export const createStoreBatch = (changes: StoreChange[]) =>
   sendJson<{ id: number; items: number; total: number; expires_at: string }>("/bots/api/store/batch", "POST", { changes });
 export const fetchStoreBatch = (id: number) => getJson<Batch>(`/bots/api/store/batch/${id}`);
+export const fetchSupport = (group: string) => getJson<SupportList>(`/bots/api/support?${q({ group })}`);
+export const fetchTicket = (id: number) => getJson<TicketDetail>(`/bots/api/support/${id}`);
+export const setTicketStatus = (id: number, status: string, note: string) =>
+  sendJson<TicketDetail>(`/bots/api/support/${id}/status`, "POST", { status, note });
+export const replyTicket = (id: number, text: string) => sendJson<TicketDetail>(`/bots/api/support/${id}/reply`, "POST", { text });
+export const fetchEngage = () => getJson<Engage>("/bots/api/engage");
+export const setEngageSwitch = (key: EngageSwitch, on: boolean) =>
+  sendJson<{ key: string; on: boolean }>(`/bots/api/engage/switch/${key}`, "POST", { on });
+export const setDealItem = (id: number, on: boolean) => sendJson<{ item_id: number; on: boolean }>(`/bots/api/engage/deals/${id}`, "POST", { on });
+export const setSaleSlot = (id: string, action: "approve" | "skip" | "undo") =>
+  sendJson<{ id: string; status: string }>(`/bots/api/engage/sale/${encodeURIComponent(id)}`, "POST", { action });
+export const sendAnnouncement = (key: string) => sendJson<{ queued: number; total: number }>(`/bots/api/engage/announce/${key}`, "POST", {});

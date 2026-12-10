@@ -1,3 +1,14 @@
+## Session 2026-12-10 (40) — Dashboard đợt 2 nhóm 6: hỗ trợ, nhắc sale, deal, tin giới thiệu (PLAN-211)
+
+- Sau restart nhóm 5: store-bot chạy bản mới (bảng `web_admin_requests` đã tạo trong store.sqlite), log không lỗi; Web_Dashboard /health 200.
+- Tab «Hỗ trợ»: lọc theo nhóm, ngăn chi tiết (dữ liệu đối chiếu, lịch sử), trả lời khách, đổi trạng thái (kết luận cần lý do).
+- Tab «Nhắc & deal»: công tắc nhắc sale / nhắc link / báo giảm giá / theo dõi giá / deal hời (đoán gu, nhắc đúng món, xếp tiết kiệm) / báo mã; duyệt · bỏ qua · huỷ duyệt từng lượt nhắc sale (xem tin trước); bỏ / lấy lại món hời; gửi tin giới thiệu (hỏi lại trước khi gửi).
+- Proof: `tests/test_bots_engage.py` 4 pass; cùng các test dashboard 23 pass. 7 lỗi test Cashbot trong thư mục làm việc là do phần sửa dở của phiên khác (ở HEAD 56 pass).
+- Sự cố nhỏ: script dựng DB giả gửi 1 yêu cầu rút gọn link giả tới cầu nối shopee-mcp (timeout, không tạo link). Đã chặn mạng cho script/preview về sau.
+- **Chờ chủ bot**: `pm2 restart Web_Dashboard` (không cần restart bot).
+- Còn chờ anh duyệt: 4 lượt nhắc sale 25/12, 1.1, 15/1, 25/1 (giờ duyệt được trên web).
+- Next: PLAN-211 đợt 2 xong 6 nhóm; chờ chủ bot dùng thử và góp ý.
+
 ## Session 2026-12-10 (39) — Dashboard đợt 2 nhóm 5: AI Store trên web (PLAN-211)
 
 - Sau restart nhóm 4: cashback-bot, cashback-zalo, store-api active, log không lỗi; Web_Dashboard lên lại (/health 200).
