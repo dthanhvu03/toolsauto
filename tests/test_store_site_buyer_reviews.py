@@ -96,7 +96,7 @@ def test_card_hides_reviews_until_opened_and_escapes():
     box = page[page.index('<details class="rv"'):]
     box = box[:box.index("</details>")]
     assert 'data-rv="/danh-gia/' in box and " data-done>" in box and "<details class=\"rv\" open" not in box
-    assert "<b>99%</b> người mua chấm 4–5★ · 100 đánh giá" in box
+    assert "<b>99%</b> người mua chấm 4–5 sao · 100 đánh giá" in box
     assert "<q>Da mềm &lt;b&gt;đẹp&lt;/b&gt;, đóng gói kỹ</q><figcaption>s*****h · đã mua, 5 sao</figcaption>" in box
     assert '<span class="said-who" aria-hidden="true">S</span>' in box
     assert "<q>" not in page.replace(box, ""), "lời người mua chỉ nằm trong ô gập"
@@ -141,6 +141,7 @@ def test_lookup_rests_blocked_source():
 def test_fragment_and_box_on_every_shopee_card():
     review = Review((1, 0, 0, 3, 16), quotes=(("Vải mát, mặc Tết rất xinh", 5, "a"), ("Đúng mô tả, giao nhanh", 4, "")))
     body = review_fragment(review, "https://s.shopee.vn/x")
+    assert "★" not in body  # quy ước web: biểu tượng sao, không ký tự
     assert "<b>95%</b>" in body and body.count("<figure") == 2 and "Người mua · đã mua, 4 sao" in body
     assert '<b style="width:100%"></b></i><small>16</small>' in body and 'href="https://s.shopee.vn/x"' in body
     assert "Chưa tải được đánh giá" in review_fragment(None, "https://s.shopee.vn/x")

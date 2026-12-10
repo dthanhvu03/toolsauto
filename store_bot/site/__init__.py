@@ -272,7 +272,7 @@ def _quote(quote: str, star: int, author: str) -> str:
 
 def review_fragment(review: Review | None, link: str) -> str:
     """Ruột ô «Xem đánh giá» (chủ bot 10/12/2026: bấm mới hiện). Dùng chung cho thẻ dựng sẵn và /danh-gia/<shop>/<item>:
-    % chấm 4–5★, số đánh giá theo sao, nhãn khen nhiều, tối đa 3 lời người mua, link xem tất cả trên Shopee."""
+    % chấm 4–5 sao, số đánh giá theo sao, nhãn khen nhiều, tối đa 3 lời người mua, link xem tất cả trên Shopee."""
     more = (f'<a class="rv-more" href="{escape(link)}" target="_blank" rel="nofollow sponsored noopener">'
             f'Xem tất cả đánh giá trên Shopee{_icon("external-link")}</a>')
     if review is None:
@@ -280,10 +280,10 @@ def review_fragment(review: Review | None, link: str) -> str:
     total = review.total
     if not total:
         return f'<p class="rv-none">Món này chưa có đánh giá nào.</p>{more}'
-    head = (f'<p class="rv-head"><b>{review.happy}%</b> người mua chấm 4–5★ · {_num(total)} đánh giá</p>'
+    head = (f'<p class="rv-head"><b>{review.happy}%</b> người mua chấm 4–5 sao · {_num(total)} đánh giá</p>'
             if total >= MIN_REVIEWS else f'<p class="rv-head">{_num(total)} đánh giá, còn ít để kết luận</p>')
     top = max(review.stars) or 1
-    bars = "".join(f'<li><span>{star}★</span><i><b style="width:{count * 100 // top}%"></b></i>'
+    bars = "".join(f'<li><span>{star}{_icon("star", "star")}</span><i><b style="width:{count * 100 // top}%"></b></i>'
                    f'<small>{_compact(count)}</small></li>'
                    for star, count in zip(range(5, 0, -1), reversed(review.stars)))
     praise = (f'<p class="said-tags">{_icon("thumbs-up")}Khen nhiều: '
@@ -814,6 +814,18 @@ def flash_html(settings: Settings, feed: FlashFeed, slot: str | None = None, now
 # --- TikTok Shop ---------------------------------------------------------------------------------------------------------
 
 
+def _tiktok_reviews(item: TikTokItem, link: str) -> str:
+    """Ô «Xem đánh giá» thẻ TikTok, cùng dáng ô Shopee. RioHub chỉ trả điểm trung bình và tổng số đánh giá (không có số
+    theo sao hay lời người mua), nên ruột ô dựng sẵn từ dữ liệu đã lưu, không gọi thêm."""
+    score = f"{item.score:.1f}".replace(".", ",")
+    head = (f'<p class="rv-head">{_icon("star", "star")}<b>{score}</b> trung bình · {_num(item.reviews)} đánh giá trên TikTok</p>'
+            if item.reviews else '<p class="rv-none">Món này chưa có đánh giá nào.</p>')
+    more = (f'<a class="rv-more" href="{escape(link)}" target="_blank" rel="nofollow sponsored noopener">'
+            f'Xem tất cả đánh giá trên TikTok{_icon("external-link")}</a>')
+    return (f'<details class="rv" data-done><summary>{_icon("message-circle")}<span>Xem đánh giá</span>'
+            f'{_icon("chevron-down")}</summary><div class="rv-body">{head}{more}</div></details>')
+
+
 def _tiktok_card(item: TikTokItem, cashbot: str, hidden: bool, eager: bool, cash: int = 0) -> str:
     """Thẻ TikTok: nút chính «Mua ngay» qua `/tiktok/mua/<id>` (link affiliate của chủ bot); dòng phụ mời mua qua Cashbot
     đúng món (`?start=tt_<id>`) để được hoàn, như thẻ Shopee."""
@@ -832,7 +844,8 @@ def _tiktok_card(item: TikTokItem, cashbot: str, hidden: bool, eager: bool, cash
         f'{_img(item.image, name, eager)}</a></div>'
         f'<div class="body"><h3 title="{name}">{name}</h3><div class="prices">{price}</div>'
         f'<p class="meta">{_icon("star", "star")}{score} · Đã bán {_short(item.sold)}{shop}</p>'
-        f'{_cta(bot, product_url(item.product_id), direct, f"~{_vnd(cash)}" if cash else "")}</div></article>'
+        f'{_cta(bot, product_url(item.product_id), direct, f"~{_vnd(cash)}" if cash else "")}'
+        f'{_tiktok_reviews(item, direct)}</div></article>'
     )
 
 

@@ -11,7 +11,8 @@ Góc Tết, Flash Sale, outfit Tết không có đánh giá.
 ## Scope
 1. Mọi thẻ món Shopee có ô gập `<details class="rv">` «Xem đánh giá», mặc định đóng: deal (trang chủ), góc Tết `/tet`,
    Flash Sale (thẻ Python + thẻ JS trong `flash.html`), món chính outfit `/tet/mac-gi`.
-   TikTok không có nguồn đánh giá nên không có ô. Dải ngang nhỏ (Flash/giá đang cao/TikTok trên trang chủ) giữ gọn,
+   TikTok (bổ sung cùng ngày): ô dựng sẵn từ điểm + tổng số đánh giá RioHub, link «Xem tất cả trên TikTok»; RioHub
+   không có số theo sao / lời người mua. Dải ngang nhỏ (Flash/giá đang cao/TikTok trên trang chủ) giữ gọn,
    không thêm ô.
 2. Ruột ô (`review_fragment`): % chấm 4–5★, số đánh giá theo sao, nhãn khen nhiều, tối đa 3 lời người mua, link affiliate
    «Xem tất cả đánh giá trên Shopee».
