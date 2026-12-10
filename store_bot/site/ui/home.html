@@ -40,6 +40,12 @@ __PROOF__
 <label class="paste"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><input id="link" type="url" inputmode="url" placeholder="Dán link Shopee hoặc TikTok Shop" aria-label="Link món Shopee hoặc TikTok Shop" autocomplete="off" enterkeyhint="go"><button class="pastebtn" id="paste" type="button"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-paste"/></svg>Dán</button></label>
 <div class="check-row">__CHANNEL__<button class="go" id="go" type="button"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg>Kiểm tra hoàn tiền</button></div>
 <p class="hint" id="hint" aria-live="polite">Bot trả lời trong vài giây: tên món, số hoàn dự kiến, link mua.</p>
+<div class="mg" id="mg"><p class="mg-or">Hoặc lấy mã giảm Shopee ngay, <b>không hoàn tiền</b>:</p>
+<input class="mg-hp" id="mg-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+<div class="mg-codes"><button class="mgq fb" type="button" data-kenh="fb" aria-label="Lấy mã giảm Facebook 24%"><svg class="ic" aria-hidden="true"><use href="#i-facebook"/></svg><span>Facebook <b>24%</b></span></button>
+<button class="mgq ig" type="button" data-kenh="ig" aria-label="Lấy mã giảm Instagram 22%"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg><span>Instagram <b>22%</b></span></button></div>
+<p class="mg-hint" id="mg-hint" aria-live="polite"></p>
+<div class="mg-out" id="mg-out" hidden></div></div>
 </div>
 __EXAMPLE__
 </div>
@@ -49,18 +55,13 @@ __SALE__
 __TET_CALENDAR__
 <section class="vouch" aria-labelledby="vouch-title">
 <div class="vouch-head"><h2 id="vouch-title"><svg class="ic" aria-hidden="true"><use href="#i-ticket-percent"/></svg>Mã giảm Facebook · Instagram kèm link</h2>
-<p>Dán link món rồi chọn mã: web gắn mã ngay, không cần vào bot. Link lấy ở đây <b>không hoàn tiền</b>; muốn được hoàn, lấy link qua bot Telegram.</p></div>
-<div class="mg" id="mg">
-<label class="paste mg-paste"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><input id="mg-link" type="url" inputmode="url" placeholder="Dán link món Shopee" aria-label="Link món Shopee để lấy mã giảm" autocomplete="off" enterkeyhint="go"><button class="pastebtn" id="mg-pastebtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-paste"/></svg>Dán</button></label>
-<input class="mg-hp" id="mg-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
-<div class="vouch-codes"><button class="code fb" type="button" data-kenh="fb"><svg class="ic" aria-hidden="true"><use href="#i-facebook"/></svg><span><small>Lấy mã Facebook</small><b>24%</b></span></button>
-<button class="code ig" type="button" data-kenh="ig"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg><span><small>Lấy mã Instagram</small><b>22%</b></span></button></div>
-<p class="mg-hint" id="mg-hint" aria-live="polite"></p>
-<div class="mg-out" id="mg-out" hidden></div>
-</div>
+<p>Dán link món ở ô đầu trang rồi bấm «Mã Facebook» hoặc «Mã Instagram»: web gắn mã ngay, không cần vào bot. Link lấy kiểu này <b>không hoàn tiền</b>; muốn được hoàn, bấm «Kiểm tra hoàn tiền» để lấy link qua bot.</p></div>
+<div class="vouch-codes"><div class="code fb"><svg class="ic" aria-hidden="true"><use href="#i-facebook"/></svg><span><small>Mã Facebook giảm</small><b>24%</b></span></div>
+<div class="code ig"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg><span><small>Mã Instagram giảm</small><b>22%</b></span></div></div>
 <ul class="vouch-notes"><li>Không thấy mã: món có thể bị lọc hoặc hết lượt. Sàn thêm lượt khoảng 0h, 9h, 15h, 20h mỗi ngày.</li>
 <li>Mã có thể về trễ 30–40 giây. Link hết hạn nhanh, dùng ngay sau khi lấy.</li>
 <li>Món đã có trong giỏ: xoá đi rồi mở lại bằng link lấy mã.</li></ul>
+<a class="go vouch-go" href="#check"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Dán link ở đầu trang</a>
 </section>
 __FLASH_STRIP__
 <section class="section" aria-labelledby="deals-title">
