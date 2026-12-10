@@ -4,7 +4,10 @@
 - Code: `store_bot/site/tet.py` (bảng ngày Tết 2027–2029, hiện từ 75 ngày trước tới hết 30 Tết, hạn đặt = Tết − 12 ngày), lịch đọc từ `cashback_bot.sale_calendar`. Không gọi mạng, không ghi DB.
 - Proof: `tests/test_store_site_tet.py` 6 pass; `test_store_site_deals` pass. 3 test `test_store_bot.py` (ai-store, hướng dẫn, ví FatCat) hỏng sẵn ở HEAD, đã chạy lại trên worktree sạch. Ảnh chụp: điện thoại, máy tính, giao diện tối.
 - **Chờ chủ bot**: `systemctl restart store-api`. Lượt nhắc sale 25/12, 1.1, 15/1, 25/1 chưa duyệt: bot báo admin trước 48 giờ, admin bấm ✅ Duyệt gửi thì khách mới được nhắn.
-- Next: ý 3 (quà theo ngân sách), ý 4 (giao diện Tết); ý 5–6 cần chủ bot duyệt vì đổi lượt quét Cashbot.
+- Chủ bot đã restart store-api, kiểm live: dải và lịch hiện đúng.
+- Ý 3–4 (commit 9cfae6af): lọc «Quà Tết: Mọi giá / Dưới 100k / 200k / 500k» trong thanh lọc deal (JS, `?gia=`), lịch Tết có link «Tìm quà Tết theo ngân sách»; mùa Tết `body.tet-season`: bông mai trên logo cả 3 trang, cành mai ở hero (điện thoại) / cạnh lịch (máy tính), dòng nhỏ hero «Sắm Tết có hoàn tiền». Tự tắt từ mùng 1. Test 7 pass, chụp 3 trang + giao diện tối.
+- **Chờ chủ bot restart store-api**: mẫu HTML mới đã trên đĩa, code cũ chưa điền `__EYEBROW__` nên dòng nhỏ hero đang trống tới khi restart.
+- Next: ý 5–6 cần chủ bot duyệt vì đổi lượt quét Cashbot.
 
 ## Session 2026-12-10 (30) — Sắp lại repo theo dự án (PLAN-210, commit f7d95741)
 
