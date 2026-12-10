@@ -270,6 +270,14 @@ footer{border-top:1px solid var(--line);margin-top:20px}
 .code.ig{border-color:#0b8a57;background:var(--leafsoft)}.code.ig .ic{background:#0b8a57}.code.ig b{color:var(--leaf)}
 .vouch-notes{margin:0;padding-left:18px;display:grid;gap:4px;font-size:12.5px;color:var(--muted)}
 .vouch{grid-template-columns:minmax(0,1fr)}.mg{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}.mg-hint:empty{display:none}.mg-paste{box-shadow:none;border:1px solid var(--line);min-height:52px}
+.mg-wait{position:relative;display:flex;align-items:center;gap:10px;padding:2px 0 8px;font-size:14px;font-weight:650;color:var(--ink);overflow:hidden}
+.mg-spin{flex:none;width:20px;height:20px;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--leaf) 25%,transparent);border-top-color:var(--leaf);animation:mg-spin .8s linear infinite}
+.mg-bar{position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:3px;background:color-mix(in srgb,var(--leaf) 18%,transparent);overflow:hidden}
+.mg-bar::after{content:"";position:absolute;inset:0;width:40%;border-radius:3px;background:var(--leaf);animation:mg-run 1.3s ease-in-out infinite}
+.code:disabled:not(.loading){opacity:.5}.code.loading{border-style:solid;opacity:1}.code.loading>.ic{color:transparent;background:none;border:2.5px solid currentColor;border-top-color:transparent;border-radius:50%;padding:0;animation:mg-spin .8s linear infinite}
+.code.fb.loading>.ic{border-color:#1c58a6;border-top-color:transparent}.code.ig.loading>.ic{border-color:#0b8a57;border-top-color:transparent}
+@keyframes mg-spin{to{transform:rotate(360deg)}}@keyframes mg-run{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media(prefers-reduced-motion:reduce){.mg-spin,.code.loading>.ic,.mg-bar::after{animation-duration:2.4s}}
 .mg-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .mg-hint{margin:0;min-height:1.4em;font-size:13px;color:var(--muted)}.mg-hint.bad{color:#b4541a;font-weight:600}[data-theme=dark] .mg-hint.bad{color:#ffc27a}
 .mg-out{display:grid;gap:8px;padding:12px;border-radius:14px;background:var(--leafsoft);border:1px solid color-mix(in srgb,var(--leaf) 40%,transparent)}

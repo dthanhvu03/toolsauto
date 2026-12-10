@@ -85,7 +85,8 @@ const btns=[...box.querySelectorAll('[data-kenh]')],NAME={fb:'Facebook',ig:'Inst
 const MSG={bad_link:'Chưa nhận ra link món Shopee. Trong app Shopee, mở món → Chia sẻ → Sao chép liên kết rồi dán vào đây.',
   limit:'Bạn lấy mã hơi nhanh, đợi vài phút rồi thử lại nha.',busy:'Đang đông, thử lại sau vài giây nha.',
   full:'Hôm nay web đã hết lượt tạo mã. Lấy mã qua bot Telegram nha, còn được hoàn tiền.',
-  off:'Web tạm chưa gắn được mã. Lấy mã qua bot Telegram nha, còn được hoàn tiền.',fail:'Chưa tạo được link, bạn thử lại nha.'};
+  off:'Web tạm chưa gắn được mã. Lấy mã qua bot Telegram nha, còn được hoàn tiền.',fail:'Chưa tạo được link, bạn thử lại nha.',
+  cf:'Bạn bấm hơi nhanh nên mạng tạm chặn. Đợi khoảng 1 phút rồi bấm lại, không cần tải lại trang.',slow:'Shopee phản hồi chậm quá, bạn bấm lại nha.'};
 function say(t,bad){hint.textContent=t;hint.classList.toggle('bad',!!bad)}
 function icon(name){const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),u=document.createElementNS('http://www.w3.org/2000/svg','use');
   s.setAttribute('class','ic');s.setAttribute('aria-hidden','true');u.setAttribute('href','#i-'+name);s.appendChild(u);return s}
@@ -104,13 +105,21 @@ function show(data,kenh){out.replaceChildren();out.classList.remove('warn');
   }else if(data.bot)out.append(botLine(data.bot,'Lấy mã qua bot Telegram'));
   out.hidden=!out.childElementCount}
 let busy=false;
+// Đang chờ: nút bấm quay vòng, thẻ chờ có thanh chạy và lời đổi theo thời gian (ký mã thường 3–15 giây).
+function wait(kenh){out.replaceChildren();out.classList.remove('warn');const w=el('div','mg-wait');w.setAttribute('role','status');
+  const t=el('span','mg-wait-t','Đang đọc link món…');w.append(el('i','mg-spin'),t,el('b','mg-bar'));out.append(w);out.hidden=false;
+  const steps=[[1500,'Đang gắn mã '+NAME[kenh]+'…'],[6000,'Sắp xong, gắn mã thường mất 5–15 giây…'],[16000,'Vẫn đang chờ Shopee, bạn đợi thêm chút nha…']];
+  const ids=steps.map(([ms,text])=>setTimeout(()=>{t.textContent=text},ms));return()=>ids.forEach(clearTimeout)}
 async function get(kenh){if(busy)return;const link=input.value.trim();
   if(!link){say('Dán link món Shopee trước nha.',true);input.focus();return}
-  busy=true;for(const b of btns){b.disabled=true;b.setAttribute('aria-busy',String(b.dataset.kenh===kenh))}
-  out.hidden=true;say('Đang gắn mã '+NAME[kenh]+'…');
-  let data;try{const r=await fetch('/ma-giam',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
-    body:JSON.stringify({link,kenh,hp:hp.value})});data=await r.json()}catch(e){data={ok:false,code:'fail'}}
-  busy=false;for(const b of btns){b.disabled=false;b.removeAttribute('aria-busy')}
+  busy=true;input.readOnly=true;for(const b of btns){b.disabled=true;b.classList.toggle('loading',b.dataset.kenh===kenh);b.setAttribute('aria-busy',String(b.dataset.kenh===kenh))}
+  say('');const stop=wait(kenh);const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),40000);
+  let data;try{const r=await fetch('/ma-giam',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',signal:ctl.signal,
+    body:JSON.stringify({link,kenh,hp:hp.value})});
+    data=(r.headers.get('content-type')||'').includes('application/json')?await r.json():{ok:false,code:r.status===429||r.status===403?'cf':'fail'}}
+  catch(e){data={ok:false,code:e.name==='AbortError'?'slow':'fail'}}
+  clearTimeout(timer);stop();busy=false;input.readOnly=false;
+  for(const b of btns){b.disabled=false;b.classList.remove('loading');b.removeAttribute('aria-busy')}
   if(data.ok){say('');show(data,kenh)}else{say(MSG[data.code]||MSG.fail,true);show(['full','off'].includes(data.code)?data:{},kenh)}}
 for(const b of btns)b.addEventListener('click',()=>get(b.dataset.kenh));
 input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();get('fb')}});
