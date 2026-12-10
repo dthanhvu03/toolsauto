@@ -10,6 +10,8 @@
 - Ý 5–6 (chủ bot duyệt, commit ddcc1193): danh mục «🧧 Sắm Tết» (cuối danh sách, chỉ quét trong mùa Tết: +5 từ khoá Market Search, ≤150 món lịch sử giá, ≤10 product-data mỗi lượt); món bán chạy đắt hơn trung vị 30 ngày từ 10% lưu `bot_state.deals_pricey` từ cùng dữ liệu quét (không gọi thêm API), web hiện «Đang đội giá, khoan mua» với nút mở bot đúng món («Báo khi giảm giá», price_watch). Bảng ngày Tết chuyển về `cashback_bot.sale_calendar.TET`.
 - Test: 6 test mới + test deal/site pass. Cả bộ `test_cashback_*` so với bản chỉ có WIP người khác: không thêm lỗi (56 vs 57 lỗi có sẵn; 1 test timing native_quote chập chờn khi chạy song song, chạy riêng 3/3 pass).
 - **Chờ chủ bot**: `systemctl restart cashback-bot cashback-zalo` (lượt quét mới có Sắm Tết và món đội giá; restart cũng nạp WIP Cashbot của phiên khác) rồi `systemctl restart store-api`.
+- Chủ bot restart 3 dịch vụ lúc 10:31 VN; chờ lượt quét 11:00 để kiểm món Tết / đội giá.
+- Ý chủ bot: thêm «🌸 Đồ Tết nữ», «👔 Đồ Tết nam» (commit 65364a39), cùng luật theo mùa, áo dài chuyển sang hai danh mục này. **Cần restart lại** `cashback-bot cashback-zalo` và `store-api`.
 - Lưu ý: ngoài mùa Tết, menu chọn danh mục của bot vẫn hiện «Sắm Tết» (service.py đang có WIP phiên khác nên chưa ẩn).
 
 ## Session 2026-12-10 (30) — Sắp lại repo theo dự án (PLAN-210, commit f7d95741)
