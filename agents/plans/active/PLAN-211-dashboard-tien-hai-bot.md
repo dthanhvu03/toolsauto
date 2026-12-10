@@ -86,7 +86,7 @@ Thứ tự làm (mỗi nhóm dùng lại hàm admin Telegram, ghi cùng `admin_c
 | 1 | 🧾 Duyệt hoa hồng: đánh dấu đã kiểm tra | Không | Làm thẳng trên web | **Xong** 9d6098e1 |
 | 2 | 👛 Ví khách → yêu cầu rút: duyệt, VietQR, nhập mã giao dịch, đã nhận | Có | Một tin Telegram cho cả lô | **Xong** bebfdcf8 (chờ restart bot) |
 | 3 | 💰 % hoàn, 🎖️ Hạng (tỷ lệ + điều kiện lên hạng) | Có | Một tin Telegram | **Xong** 8c8270f3 (chờ restart bot) |
-| 3b | 🧾 Dự phòng thuế & phí | Có | Một tin Telegram | Chưa |
+| 3b | 🧾 Dự phòng thuế & phí + huỷ lịch đã hẹn | Có | Một tin Telegram | **Xong** a3551114 (chờ restart bot) |
 | 4 | 💳 Kỳ thanh toán Shopee (đối soát, quyết toán) | Có | Một tin Telegram | Chưa |
 | 5 | AI Store: giá bán, bật / tắt món, nạp tay, hoàn tiền | Có (nạp, hoàn) | Giá, bật/tắt làm thẳng; nạp, hoàn qua Telegram | Chưa |
 | 6 | Hỗ trợ (ticket), thông báo, deal, nhắc sale | Không | Làm thẳng trên web | Chưa |
@@ -112,3 +112,8 @@ Proof nhóm 3 (10/12): lô `policy` trong `web_batch.py`. Bấm Duyệt thì bot
 - tỷ lệ «từ 0 giờ mai» không đổi tỷ lệ hôm nay;
 - API xem trước và tạo lô.
 19 test lỗi ở pricing_policy, reserve, share, wallet và backup vẫn lỗi y hệt khi gỡ 4 file cashback của thay đổi này: lỗi có sẵn.
+
+Proof nhóm 3b (10/12): lô `policy` có thêm `reserve` (loại tài khoản, phí, thuế, ngay / 0 giờ mai → `_reserve_action`) và `cancel`
+(lịch tỷ lệ chia / dự phòng chưa tới mốc → `_policy_cancel`). `tests/test_web_batch.py`: 10 pass, cùng `test_bots_finance_api.py` là 14.
+Test mới kiểm chặn >50%, chặn thiếu loại tài khoản, áp ngay, hẹn mai rồi huỷ qua lô, chặn huỷ mốc đã hiệu lực,
+nhật ký có `reserve_apply` và `reserve_cancel`. Đã chụp trên DB giả (đã xoá).

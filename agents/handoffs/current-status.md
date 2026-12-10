@@ -1,3 +1,10 @@
+## Session 2026-12-10 (36) — Dashboard đợt 2 nhóm 3b: dự phòng thuế & phí, huỷ lịch hẹn (PLAN-211, a3551114)
+
+- Sau khi chủ bot restart: cashback-bot và cashback-zalo active, log không lỗi.
+- Tab «Tỉ lệ hoa hồng» có thêm mục dự phòng (loại tài khoản nhận tiền Shopee, % phí, % thuế, ngay hoặc từ 0 giờ mai) và «Lịch đã hẹn» (tick để huỷ trước giờ hiệu lực). Gửi chung một lô với tỷ lệ và hạng, Duyệt một lần.
+- **Chờ chủ bot**: `systemctl restart cashback-bot cashback-zalo` và `pm2 restart Web_Dashboard`.
+- Next: nhóm 4 kỳ thanh toán Shopee, nhóm 5 AI Store.
+
 ## Session 2026-12-10 (35) — Dashboard đợt 2 nhóm 3: tỷ lệ hoàn và hạng trên web (PLAN-211, 8c8270f3)
 
 - Đã kiểm tra sau khi chủ bot restart: cashback-bot và cashback-zalo active, log không lỗi; API `/bots/api/batches` trả 401 (endpoint đã có, chỉ cần đăng nhập).
