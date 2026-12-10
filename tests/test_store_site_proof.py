@@ -69,7 +69,7 @@ def test_home_shows_real_numbers_example_and_minimum():
     assert "Rút từ 20.000đ về ngân hàng" in page and "Ví có từ 20.000đ" in page and "__" not in page.split("<script")[0]
     assert 'data-count="69" data-unit="">69</b><span>người đã dùng bot' in page
     assert 'data-count="188836" data-unit="đ">188.836đ</b><span>đã chuyển' in page
-    assert page.index('class="stats"') < page.index('id="link"') < page.index('class="eg"')  # số liệu ngay dưới tiêu đề
+    assert page.index('id="link"') < page.index('class="eg"') < page.index('class="stats"')  # ô dán lên đầu, số liệu sau (chủ bot 10/12)
     hidden = deals_html(_settings(), DEALS_EMPTY, now=NOW)
     assert 'class="stats"' not in hidden and "Rút từ 10.000đ" in hidden and "Ví dụ hôm nay" not in hidden
 
@@ -98,7 +98,7 @@ def test_deals_default_to_most_cashback_and_voucher_section():
     page = deals_html(_settings(), feed, now=NOW)
     assert page.index('id="d2"') < page.index('id="d1"')  # món 1.000đ không đứng đầu
     assert '<option value="cash">Hoàn nhiều nhất</option><option value="drop">' in page
-    assert "Mã giảm Facebook · Instagram kèm link" in page and "giảm</small><b>24%</b>" in page and "giảm</small><b>22%</b>" in page
+    assert "Lưu ý khi dùng mã giảm" in page and "Facebook <b>24%</b>" in page and "Instagram <b>22%</b>" in page
 
 
 def test_duplicate_names_shown_once_and_show_more_button():

@@ -178,7 +178,9 @@ def test_route_guards(tmp_path):
 def test_home_has_form_and_no_cashback_note():
     page = deals_html(_settings(), DealFeed((), NOW), now=NOW)
     assert page.count('type="url"') == 1, "chỉ một ô dán link"
-    assert page.index('id="link"') < page.index('data-kenh="fb"') < page.index('id="vouch-title"')  # nút mã ngay dưới ô
-    assert 'data-kenh="ig"' in page and 'href="#check"' in page
+    assert page.index('id="link"') < page.index('data-kenh="fb"') < page.index('class="mg-notes"')  # nút mã + lưu ý dưới ô
+    assert 'data-kenh="ig"' in page and 'class="vouch"' not in page  # bỏ khối mã giảm riêng
+    # ô dán lên trước số liệu bot; lịch sale Tết xuống sau lưới deal
+    assert page.index('id="link"') < page.index('class="hero-proof"')
     assert "không hoàn tiền" in page and "xoá đi rồi mở lại bằng link" in page
     assert 'id="mg-hp"' in page and 'tabindex="-1"' in page
