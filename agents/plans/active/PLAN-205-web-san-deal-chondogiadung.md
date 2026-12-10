@@ -294,3 +294,11 @@ Nhãn 10 danh mục: chép vào `store_bot/site/deals.py`. Lý do: import `cashb
   - Ẩn: rèm, Reedle Shot, YAKO…
 - **ChoCode đã gọi 7 lượt trong ngày 08/12.**
 - **Test:** `tests/test_store_site_deals.py` thêm 4 test (đọc giá không voucher, lỗi 429, quay về AddLiveTag, gọi lại khi có món mới). Site và store: 178 passed. 3 lỗi `test_store_bot` là lỗi cũ.
+
+## 14. Tăng món Tết + Góc sắm Tết `/tet` (10/12): chủ bot «làm tăng món Tết đi em, có thể làm 1 không gian để trưng bày tết không cần món giảm giá»
+
+- **Tăng món deal Tết** (`cashback_bot/deals.py`): 3 danh mục Tết lên 16 từ khoá, mỗi lượt quét một nửa (`category_keywords`, giờ chẵn 8 đầu, giờ lẻ 8 sau; danh mục quanh năm giữ 5 / phần còn lại). Lượt bán tối thiểu cho danh mục Tết 30 (`SEASONAL_MIN_SOLD`, quanh năm vẫn 100). Mức rẻ hơn thường ngày vẫn ≥ 10%: deal vẫn phải rẻ thật. Thêm mỗi lượt: +9 lượt Market Search (3 danh mục × 3 từ khoá), ≤270 món lịch sử giá; product-data vẫn tối đa 10 món / danh mục.
+- **Kho trưng bày** `bot_state.deals_tet_showcase`: gom từ chính dữ liệu lượt quét (không gọi thêm API): món Tết đánh giá ≥ 4,5, bán ≥ 30 / 30 ngày, còn hàng, có ảnh CDN Shopee, **giá nào cũng được**. Ghi từ khoá tìm ra món (`kw`) làm «góc». Giữ 26 giờ, tối đa 60 món / danh mục, bán chạy trước. Món admin bỏ (`deals_removed`) web không hiện.
+- **Trang `/tet`** (`store_bot/site/ui/tet.html`, `tet_html`): đếm ngược tới Tết, chip 3 danh mục, hàng «góc» theo từ khoá khi đã chọn danh mục (`?goc=`), lọc ngân sách (`?gia=`), tìm, sắp xếp (bán chạy / đang rẻ / giá / đánh giá), JSON-LD 20 món, 20 món đầu + «Xem thêm». Thẻ: nhãn −X% khi rẻ hơn thường ngày ≥ 5%, «Đang cao hơn X%» khi đội giá ≥ 10%, không giấu. Nút chính vào Cashbot (`w_<shop>_<item>`), dòng phụ mua thẳng `an_redir` sub_id `WEBSAMTT`. Ngoài mùa trang hiện lời hẹn, mục «Sắm Tết» trên thanh điều hướng chỉ có trong mùa; lịch sale trang chủ có nút «Góc sắm Tết».
+- Proof: commit `4ac319c2`; 8 test mới trong `tests/test_cashback_tet_deals.py`; 67 test deal / site đạt; ảnh chụp /tet điện thoại + máy tính bằng dữ liệu giả, chặn mạng.
+- Chờ chủ bot: `systemctl restart cashback-bot cashback-zalo` (lượt quét mới gom kho trưng bày) và `systemctl restart store-api` (trang /tet). Sau restart, lượt quét đầu tiên mới có món; trước đó /tet hiện «Bot đang gom đồ Tết».
