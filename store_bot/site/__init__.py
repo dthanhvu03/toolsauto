@@ -11,12 +11,13 @@ from html import escape
 from pathlib import Path
 
 from cashback_bot import start_links
+from cashback_bot.affiliate import build_an_redir
 from cashback_bot.pricing import PolicyResolution
 from cashback_bot.deals import SEASONAL
 from cashback_bot.wallet import DEFAULT_MIN_WITHDRAW
 from store_bot.config import Settings, telegram_url
 from store_bot.site.cashback import cash_vnd
-from store_bot.site.deals import CATEGORIES, ICT, DealFeed, SiteDeal
+from store_bot.site.deals import CATEGORIES, ICT, DealFeed, ShelfItem, SiteDeal
 from store_bot.site.flash import FlashFeed, FlashItem, FlashSlot, buy_link
 from store_bot.site.flash_prices import FlashPrice
 from store_bot.site.proof import Proof
@@ -115,17 +116,23 @@ PAGES = (("/", "home", "house", "Trang chủ"), ("/flash-sale", "flash", "zap", 
          ("/tiktok", "tiktok", "clapperboard", "TikTok"), ("/#nhan-hoan", "how", "wallet", "Nhận hoàn"))
 
 
+# Trong mùa Tết thêm trang trưng bày Tết sau Trang chủ (chủ bot 10/12/2026).
+TET_PAGE = ("/tet", "tet", "gift", "Sắm Tết")
+
+
 def _shell(settings: Settings, active: str, now: datetime | None = None) -> dict[str, str]:
     """Phần khung dùng chung: biểu tượng, thanh trên, thanh tab dưới (điện thoại), chân trang, chọn kênh bot.
     `SEASON`: lớp của <body>, «tet-season» trong mùa Tết (store_bot/site/tet.py) để CSS thêm hoa mai."""
     cashbot = telegram_url(settings.cashbot_username)
     current = lambda key: ' aria-current="page"' if key == active else ""
-    nav = "".join(f'<a href="{path}"{current(key)}>{_icon(icon)}{label}</a>' for path, key, icon, label in PAGES)
+    season = tet_plan((now or datetime.now(ICT)).astimezone(ICT).date()) is not None
+    pages = PAGES[:1] + (TET_PAGE,) + PAGES[1:] if season else PAGES
+    nav = "".join(f'<a href="{path}"{current(key)}>{_icon(icon)}{label}</a>' for path, key, icon, label in pages)
     header = (f'<header><div class="head"><a class="brand" href="/"><span class="mark">{_icon("leaf")}</span>'
               f'<span>{escape(settings.site_name)}</span></a><nav class="nav" aria-label="Điều hướng">{nav}</nav>'
               '<button class="theme" id="theme" type="button" aria-label="Đổi giao diện sáng tối">'
               f'{_icon("moon", "moon")}{_icon("sun", "sun")}</button></div></header>')
-    tabs = "".join(f'<a href="{path}"{current(key)}>{_icon(icon)}<span>{label}</span></a>' for path, key, icon, label in PAGES)
+    tabs = "".join(f'<a href="{path}"{current(key)}>{_icon(icon)}<span>{label}</span></a>' for path, key, icon, label in pages)
     tg = escape(start_links.web(cashbot))
     zalo = escape(settings.cashbot_zalo_url)
     bots = (f'<a href="{tg}" target="_blank" rel="noopener">{_icon("send")}Bot Telegram</a>' if tg else "") + (
@@ -139,7 +146,7 @@ def _shell(settings: Settings, active: str, now: datetime | None = None) -> dict
     return {"ICONS": _icons(), "HEADER": header, "TABBAR": f'<nav class="tabbar" aria-label="Chuyển trang">{tabs}</nav>',
             "FOOTER": footer, "CHANNEL": _channel(settings), "BOT_LINKS": _json(links),
             "BASE_CSS": _read("app.css"), "BASE_JS": _read("app.js"),
-            "SEASON": "tet-season" if tet_plan((now or datetime.now(ICT)).astimezone(ICT).date()) else ""}
+            "SEASON": "tet-season" if season else ""}
 
 
 def _channel(settings: Settings) -> str:
@@ -537,7 +544,8 @@ def _tet_calendar(tet: TetPlan | None, cashbot: str) -> str:
     head = ("Sát Tết các đơn vị giao hàng nghỉ dần: hàng đặt bây giờ có thể về sau Tết." if tet.ship_late else
             f"Sale mở lúc 0:00. Nên đặt trước {_dm(tet.order_by)}: sát Tết các đơn vị giao hàng nghỉ dần.")
     gifts = "".join(f'<a href="/?gia={k}#deals-title">Dưới {k}k</a>' for k in BUDGETS)
-    gifts = f'<p class="tet-gifts">{_icon("gift")}<span>Tìm quà Tết theo ngân sách:</span>{gifts}</p>'
+    gifts = (f'<p class="tet-gifts">{_icon("gift")}<span>Tìm quà Tết theo ngân sách:</span>{gifts}'
+             f'<a class="shelf-link" href="/tet">Góc sắm Tết{_icon("chevron-right")}</a></p>')
     bot = escape(start_links.web(cashbot))
     act = (f'<div class="tet-act"><p>{_icon("bell-ring")}<span>Đã dùng Cashbot thì tối hôm trước mỗi đợt sale bot nhắn bạn, '
            'kèm cách mua để đơn có hoàn tiền. Tắt nhắc bằng lệnh /thongbao trong bot.</span></p>'
@@ -820,4 +828,127 @@ def tiktok_html(settings: Settings, feed: TikTokFeed, cat: str | None = None,
         CHIPS=_chip_row([i.cat for i in feed.items], chosen, "/tiktok"),
         CARDS=cards,
         NOTHING_HIDDEN="" if visible == 0 else " hidden",
+    )
+
+
+# --- Góc sắm Tết (/tet): trưng bày đồ Tết, không cần đang giảm giá ------------------------------------------------------
+
+TET_SUB_ID = "WEBSAMTT"  # nút «Mua thẳng» của /tet, xem riêng trong báo cáo Shopee như WEBFLASH (đúng 8 ký tự)
+SHELF_SORTS = (("sold", "Bán chạy nhất"), ("cheap", "Đang rẻ hơn thường ngày"), ("price", "Giá thấp nhất"),
+               ("priceDesc", "Giá cao nhất"), ("rating", "Đánh giá cao nhất"))
+
+
+def _shelf_direct(item: ShelfItem, affiliate_id: str) -> str:
+    try:
+        return build_an_redir(item.product_url, affiliate_id, TET_SUB_ID)
+    except ValueError:
+        return item.product_url
+
+
+def _shelf_card(item: ShelfItem, settings: Settings, cashbot: str, eager: bool) -> str:
+    """Thẻ trưng bày: món gì → giá (kèm giá thường ngày khi khác hẳn) → đánh giá, lượt bán → mua qua bot có hoàn.
+    Nhãn trên ảnh chỉ khi giá hôm nay lệch thường ngày từ 5%: rẻ hơn (xanh) hay đang cao hơn (navy), không giấu."""
+    bot_url = start_links.deal(cashbot, item.shop_id, item.item_id)
+    direct = _shelf_direct(item, settings.affiliate_id)
+    name = escape(item.name)
+    change = item.change_percent
+    badge = (f'<span class="off">{change}%</span>' if change <= -5 else
+             f'<span class="tag up">{_icon("trending-up")}Đang cao hơn {change}%</span>' if change >= 10 else "")
+    low = f'<span class="low">{_icon("flame")}Thấp nhất 30 ngày</span>' if item.lowest_30d and change <= -5 else ""
+    usual = f"<s>{_vnd(item.usual)}</s>" if change <= -5 else ""
+    rating = f"{item.rating:.1f}".replace(".", ",")
+    shop = f' title="{escape(item.shop)}"' if item.shop else ""
+    kw = escape(item.kw[:1].upper() + item.kw[1:]) if item.kw else ""
+    corner = f'<p class="kw">{kw}</p>' if kw else ""
+    return (
+        f'<article class="card" id="t{item.item_id}" data-cat="{item.cat}" data-kw="{kw}" data-price="{item.price}" '
+        f'data-sold="{item.sold_30d}" data-rating="{item.rating}" data-change="{change}" data-name="{name}">'
+        f'<div class="pic"><a class="pic-link" href="{escape(bot_url or direct)}" target="_blank" rel="noopener" '
+        f'tabindex="-1" aria-hidden="true"{" data-bot" if bot_url else ""} data-link="{escape(item.product_url)}">'
+        f'<span class="ph">{_icon(_cat_icon(item.cat))}</span>{_img(item.thumb, name, eager)}</a>{badge}{low}'
+        f'<button class="share" type="button" aria-label="Chia sẻ món này">{_icon("share-2")}</button></div>'
+        f'<div class="body">{corner}<h3 title="{name}">{name}</h3>'
+        f'<div class="prices"><strong>{_vnd(item.price)}</strong>{usual}</div>'
+        f'<p class="meta"{shop}>{_icon("star", "star")}<b>{rating}</b> · Bán {_compact(item.sold_30d)}/tháng</p>'
+        f'{_cta(bot_url, item.product_url, direct, MAIN_LABEL)}'
+        "</div></article>"
+    )
+
+
+def _shelf_chips(items: tuple[ShelfItem, ...], cat: str) -> str:
+    """Ba danh mục Tết (cùng nhãn bot) kèm số món; danh mục chưa có món vẫn hiện, mờ."""
+    keys = [k for k in CATEGORIES if k in SEASONAL]
+    rows = [("", "layout-grid", "Tất cả", len(items))] + [
+        (k, _cat_icon(k), _cat_label(k), sum(1 for i in items if i.cat == k)) for k in keys]
+    return "".join(
+        f'<a class="chip{" empty" if not count else ""}" href="{"/tet?cat=" + key if key else "/tet"}" data-cat="{key}" '
+        f'aria-current="{str(key == cat).lower()}">{_icon(icon)}{escape(label)}<small>{count}</small></a>'
+        for key, icon, label, count in rows)
+
+
+def _shelf_corners(items: tuple[ShelfItem, ...]) -> str:
+    """«Góc» trong từng danh mục: từ khoá tìm ra món (hộp quà tết, áo dài nữ…), nhiều món trước. JS chỉ hiện góc của
+    danh mục đang chọn."""
+    counts: dict[tuple[str, str], int] = {}
+    for item in items:
+        if item.kw:
+            key = (item.cat, item.kw[:1].upper() + item.kw[1:])
+            counts[key] = counts.get(key, 0) + 1
+    ordered = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0][1]))
+    return "".join(f'<button class="filter" type="button" data-cat="{cat}" data-kw="{escape(kw)}" aria-pressed="false" '
+                   f'hidden>{escape(kw)} <small>{n}</small></button>' for (cat, kw), n in ordered)
+
+
+def _shelf_structured(items: tuple[ShelfItem, ...], canonical: str) -> str:
+    rows = []
+    for position, item in enumerate(items[:20], start=1):
+        product = {"@type": "Product", "name": item.name, "image": item.image,
+                   "offers": {"@type": "Offer", "price": item.price, "priceCurrency": "VND",
+                              "url": item.product_url, "availability": "https://schema.org/InStock"}}
+        rows.append({"@type": "ListItem", "position": position, "url": f"{canonical}#t{item.item_id}", "item": product})
+    data = {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": rows}
+    return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+
+
+def tet_html(settings: Settings, feed: DealFeed, cat: str | None = None, now: datetime | None = None,
+             min_withdraw: int = DEFAULT_MIN_WITHDRAW) -> str:
+    """Góc sắm Tết (chủ bot 10/12/2026: «không gian để trưng bày tết không cần món giảm giá»): món Tết bán chạy, đánh giá
+    tốt, còn hàng từ lượt quét Cashbot (`cashback_bot.deals.showcase`). Ngoài mùa Tết kho tự cạn, trang hiện lời hẹn."""
+    moment = (now or datetime.now(ICT)).astimezone(ICT)
+    tet = tet_plan(moment.date())
+    items = feed.shelf if tet else ()
+    chosen = cat if cat in SEASONAL else ""
+    cashbot = telegram_url(settings.cashbot_username)
+    cards = "".join(_shelf_card(i, settings, cashbot, n < EAGER) for n, i in enumerate(items))
+    visible = sum(1 for i in items if not chosen or i.cat == chosen)
+    seen = max((i.seen for i in items), default=None)
+    updated = f"Giá tham khảo lúc {seen.astimezone(ICT):%H:%M %d/%m}" if seen else "Món mới lên lúc 7:00 sáng"
+    if tet:
+        ship = "hàng có thể về sau Tết" if tet.ship_late else f"đặt trước {_dm(tet.order_by)}"
+        countdown = f'<span class="stat">{_icon("calendar-days")}Còn <b>{tet.days_left}</b> ngày tới Tết · {ship}</span>'
+        title = f"Góc sắm Tết {tet.name}"
+    else:
+        countdown, title = "", "Góc sắm Tết"
+    canonical = _canonical(settings) + "tet"
+    cover = next((i.image for i in items), "")
+    return _page(
+        UI + "tet.html",
+        **_shell(settings, "tet", now),
+        SITE_NAME=escape(settings.site_name),
+        TITLE=escape(title),
+        CANONICAL=escape(canonical),
+        OG_IMAGE=f'<meta property="og:image" content="{escape(cover)}">' if cover else "",
+        STRUCTURED=_shelf_structured(items, canonical),
+        COUNT=str(len(items)),
+        UPDATED=escape(updated),
+        COUNTDOWN=countdown,
+        CHIPS=_shelf_chips(items, chosen),
+        CORNERS=_shelf_corners(items),
+        BUDGET=_budget_row(True),
+        SORTS="".join(f'<option value="{k}">{label}</option>' for k, label in SHELF_SORTS),
+        CARDS=cards,
+        MIN_WITHDRAW=_vnd(min_withdraw),
+        NOTHING_HIDDEN="" if visible == 0 else " hidden",
+        NOTHING_TEXT=("Bot đang gom đồ Tết, món mới lên mỗi giờ từ 7:00 đến 21:00." if tet else
+                      "Góc sắm Tết mở lại khoảng 75 ngày trước Tết. Trong lúc chờ, xem deal rẻ thật ở trang chủ."),
     )

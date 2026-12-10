@@ -99,3 +99,99 @@ def test_site_puts_seasonal_chips_with_items_first(tmp_path):
     chips = page.split('<nav class="chips"', 1)[1].split("</nav>", 1)[0]
     assert chips.index('data-cat="tetnu"') < chips.index('data-cat="nu"') and "Đồ Tết nữ<small>1</small>" in chips
     assert 'data-cat="tetnam"' not in chips and 'data-cat="tet"' not in chips
+
+
+# --- Tăng món Tết và Góc sắm Tết /tet (chủ bot 10/12/2026) --------------------------------------------------------------
+
+
+def test_seasonal_keywords_split_in_halves():
+    even, odd = IN_SEASON.replace(hour=1), IN_SEASON.replace(hour=2)  # 8:00 và 9:00 giờ VN
+    for key in deals.SEASONAL:
+        words = deals.CATEGORIES[key][1]
+        assert len(words) == 16 and len(set(words)) == 16
+        assert deals.category_keywords(key, even) + deals.category_keywords(key, odd) == words
+        assert len(deals.category_keywords(key, even)) == 8
+    assert deals.category_keywords("nu", even) == deals.CATEGORIES["nu"][1][:5]  # danh mục quanh năm như cũ
+
+
+def test_seasonal_pick_accepts_fewer_sales_but_still_cheaper():
+    products = [_product(1, sold=40), _product(2, sold=40)]
+    stats = {1: _stat(85_000), 2: _stat(95_000)}
+    assert deals.pick(products, stats) == []  # quanh năm: cần bán ≥ 100
+    assert [d["item_id"] for d in deals.pick(products, stats, deals.SEASONAL_MIN_SOLD)] == [1]  # 2 chỉ rẻ hơn 5%
+
+
+def test_showcase_keeps_good_items_at_any_price():
+    products = {i: _product(i) for i in range(1, 8)}
+    products[3] = _product(3, sold=10)
+    products[4] = _product(4, rating=4.2)
+    products[6] = {**_product(6), "imageUrl": "http://evil.example/x.jpg"}
+    stats = {1: _stat(100_000), 2: _stat(130_000), 3: _stat(80_000), 4: _stat(80_000), 5: _stat(80_000, in_stock=False),
+             6: _stat(80_000), 7: _stat(70_000)}
+    found = deals.showcase(products, stats, "tet", {1: "hộp quà tết", 7: "mứt tết"})
+    assert [r["item_id"] for r in found] == [1, 2, 7]  # giá nào cũng được; bỏ bán ít, sao thấp, hết hàng, ảnh lạ
+    assert found[0]["kw"] == "hộp quà tết" and found[1]["kw"] == "" and found[2]["lowest_30d"] is True
+
+
+def test_merge_showcase_expires_and_caps_per_category(monkeypatch):
+    monkeypatch.setattr(deals, "SHOWCASE_PER_CAT", 2)
+    now = IN_SEASON
+    old = {"1": {"item_id": 1, "cat": "tet", "sold_30d": 50, "seen": deals._stamp(now - timedelta(hours=25))},
+           "2": {"item_id": 2, "cat": "tet", "sold_30d": 60, "seen": deals._stamp(now - timedelta(hours=27))}}
+    found = [{"item_id": 3, "cat": "tet", "sold_30d": 900}, {"item_id": 4, "cat": "tet", "sold_30d": 10},
+             {"item_id": 5, "cat": "tetnu", "sold_30d": 5}]
+    merged = deals.merge_showcase(old, found, now)
+    assert set(merged) == {"3", "1", "5"}  # 2 quá 26 giờ; «tet» giữ 2 món bán chạy nhất
+    assert merged["3"]["seen"] == deals._stamp(now)
+
+
+def _shelf_db(tmp_path, rows: dict, removed: list | None = None) -> str:
+    path = _db(tmp_path, {}, removed)
+    conn = sqlite3.connect(path)
+    conn.execute("INSERT INTO bot_state VALUES (?, ?)", (deals.SHOWCASE_KEY, json.dumps(rows, ensure_ascii=False)))
+    conn.commit()
+    conn.close()
+    return path
+
+
+def _shelf_row(item: int, **extra) -> dict:
+    return {"item_id": item, "shop_id": 77, "name": f"[SALE] Hộp quà Tết {item}", "cat": "tet", "price": 250_000,
+            "usual": 250_000, "lowest_30d": False, "rating": 4.8, "sold_30d": 500, "kw": "hộp quà tết",
+            "image": "https://down-vn.img.susercontent.com/file/abc", "shop": "Shop A",
+            "seen": deals._stamp(IN_SEASON - timedelta(hours=1)), **extra}
+
+
+def test_tet_page_shows_shelf_without_discount(tmp_path):
+    from store_bot.site import tet_html
+    rows = {"1": _shelf_row(1), "2": _shelf_row(2, price=200_000, lowest_30d=True, sold_30d=900),
+            "3": _shelf_row(3, price=300_000, cat="tetnam", kw="áo dài nam"),
+            "4": _shelf_row(4, seen=deals._stamp(IN_SEASON - timedelta(hours=30))), "5": _shelf_row(5)}
+    feed = read_feed(_shelf_db(tmp_path, rows, removed=[5]), IN_SEASON)
+    assert [i.item_id for i in feed.shelf] == [2, 1, 3]  # 4 quá cũ, 5 admin đã bỏ; bán chạy trước
+    settings = Settings(bot_token="t", admin_ids=frozenset({1}), cashbot_username="san_hoan_bot",
+                        affiliate_id="17315920094")
+    page = tet_html(settings, feed, now=IN_SEASON)
+    assert "Góc sắm Tết Đinh Mùi" in page and "[SALE]" not in page and "Hộp quà Tết 1" in page
+    assert "https://t.me/san_hoan_bot?start=w_77_1" in page and "sub_id=WEBSAMTT" in page
+    card2 = page.split('id="t2"', 1)[1].split("</article>", 1)[0]
+    assert ">-20%<" in card2 and "Thấp nhất 30 ngày" in card2 and "<s>250.000đ</s>" in card2
+    card1 = page.split('id="t1"', 1)[1].split("</article>", 1)[0]
+    assert "<s>" not in card1 and 'class="off"' not in card1  # không giảm giá vẫn được trưng bày
+    card3 = page.split('id="t3"', 1)[1].split("</article>", 1)[0]
+    assert "Đang cao hơn 20%" in card3 and "Áo dài nam" in card3
+    chips = page.split('<nav class="chips"', 1)[1].split("</nav>", 1)[0]
+    assert "Sắm Tết<small>2</small>" in chips and "Đồ Tết nữ<small>0</small>" in chips
+    assert 'data-kw="Hộp quà tết"' in page and "__" not in page.replace("__proto__", "")
+    assert 'href="/tet" aria-current="page"' in page  # mục Sắm Tết trên thanh điều hướng trong mùa
+
+
+def test_tet_page_off_season_is_empty_and_hidden_from_nav(tmp_path):
+    from store_bot.site import tet_html
+    feed = read_feed(_shelf_db(tmp_path, {"1": _shelf_row(1, seen=deals._stamp(OFF_SEASON))}), OFF_SEASON)
+    settings = Settings(bot_token="t", admin_ids=frozenset({1}))
+    page = tet_html(settings, feed, now=OFF_SEASON)
+    assert 'id="t1"' not in page and "mở lại khoảng 75 ngày trước Tết" in page
+    assert 'id="nothing">' in page
+    home = deals_html(settings, feed, now=OFF_SEASON)
+    assert 'href="/tet"' not in home
+    assert 'href="/tet"' in deals_html(settings, feed, now=IN_SEASON)  # trong mùa: thanh điều hướng và lịch sale

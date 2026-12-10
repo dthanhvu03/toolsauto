@@ -95,19 +95,33 @@ CATEGORIES = {
     "dochoi": ("🧸 Đồ chơi", ("đồ chơi lắp ráp", "gấu bông", "mô hình", "đồ chơi giáo dục", "xe đồ chơi",
                              "búp bê", "đồ chơi xếp hình", "slime", "xe điều khiển từ xa", "bộ đồ chơi nấu ăn")),
     # Theo mùa (chủ bot 10/12/2026 duyệt ý 5): chỉ quét trong mùa Tết (`SEASONAL`), dọn nhà đón Tết gộp ở đây để không
-    # thêm lượt cho «Nhà cửa». Mỗi lượt +5 từ khoá Market Search, ≤150 món lịch sử giá, ≤10 lượt product-data.
+    # thêm lượt cho «Nhà cửa». Chủ bot 10/12 «tăng món Tết»: 16 từ khoá, mỗi lượt quét một nửa (`category_keywords`),
+    # tức +8 lượt Market Search, ≤240 món lịch sử giá, ≤10 lượt product-data mỗi danh mục Tết.
     "tet": ("🧧 Sắm Tết", ("hộp quà tết", "bánh kẹo tết", "giỏ quà tết", "đồ trang trí tết", "hạt dưa",
-                         "mứt tết", "đèn lồng tết", "bao lì xì", "nước lau sàn", "bình xịt tẩy rửa")),
-    # Chủ bot 10/12/2026: «danh mục đồ tết nữ và đồ tết nam». Cũng theo mùa; mỗi danh mục thêm chừng ấy lượt như Sắm Tết.
+                         "mứt tết", "bao lì xì", "nước lau sàn",
+                         "hạt điều rang muối", "bánh quy hộp thiếc", "khay đựng mứt tết", "câu đối tết", "cành đào giả",
+                         "đèn lồng tết", "trà quà biếu", "bình xịt tẩy rửa")),
+    # Chủ bot 10/12/2026: «danh mục đồ tết nữ và đồ tết nam». Cũng theo mùa, cũng 16 từ khoá chia hai nửa.
     "tetnu": ("🌸 Đồ Tết nữ", ("áo dài nữ", "áo dài cách tân nữ", "váy tết", "đầm dự tiệc", "áo len nữ",
-                             "set áo dài", "áo khoác dạ nữ", "chân váy dài", "túi xách dự tiệc", "giày cao gót")),
+                             "set áo dài", "áo khoác dạ nữ", "chân váy dài",
+                             "túi xách dự tiệc", "giày cao gót", "áo dài cho mẹ", "áo dài trơn nữ", "khăn choàng nữ",
+                             "bông tai nữ", "áo dài bé gái", "váy len nữ")),
     "tetnam": ("👔 Đồ Tết nam", ("áo dài nam", "áo dài cách tân nam", "áo sơ mi nam dài tay", "quần âu nam",
-                               "áo len nam", "áo khoác dạ nam", "bộ vest nam", "giày tây nam", "thắt lưng nam",
-                               "áo polo nam")),
+                               "áo len nam", "áo khoác dạ nam", "bộ vest nam", "giày tây nam",
+                               "thắt lưng nam", "áo polo nam", "áo dài bé trai", "giày lười nam", "đồng hồ nam",
+                               "ví da nam", "áo khoác nam mùa đông", "quần kaki nam")),
 }
 POOL_KEY = "deals_pool"
 # Danh mục theo mùa: ngoài mùa thì không quét (khách đã chọn thì chỉ không có món mới).
 SEASONAL = {"tet": sale_calendar.tet_season, "tetnu": sale_calendar.tet_season, "tetnam": sale_calendar.tet_season}
+# Danh mục theo mùa nới lượt bán (chủ bot 10/12 «tăng món Tết»): đồ Tết chỉ bán mạnh vài tuần, 30 ngày qua ít đơn hơn đồ
+# quanh năm. Mức rẻ hơn thường ngày vẫn từ MIN_DROP: deal vẫn phải rẻ thật.
+SEASONAL_MIN_SOLD = 30
+# Trưng bày Tết (trang /tet của chondogiadung, chủ bot 10/12: «không gian trưng bày tết không cần món giảm giá»): món
+# Tết đánh giá tốt, bán chạy, còn hàng, có ảnh, giá nào cũng được. Lấy từ chính dữ liệu lượt quét, không gọi thêm API.
+SHOWCASE_KEY = "deals_tet_showcase"
+SHOWCASE_KEEP = timedelta(hours=26)  # hai nửa từ khoá xen kẽ, qua đêm (không quét 22:00–7:00) vẫn còn món
+SHOWCASE_PER_CAT = 60  # mỗi danh mục Tết giữ bấy nhiêu món, bán chạy trước
 # Món bán chạy đang đắt hơn thường ngày (ý 6, chủ bot 10/12/2026): lấy từ chính dữ liệu lượt quét, không gọi thêm API.
 PRICEY_KEY = "deals_pricey"
 PRICEY_MIN_UP = 0.10  # giá hôm nay cao hơn trung vị 30 ngày từ 10%
@@ -474,7 +488,7 @@ def recently_shown(conn: sqlite3.Connection, user: int, now: datetime) -> set[in
     return items
 
 
-def pick(products: list[dict], stats: dict) -> list[dict]:
+def pick(products: list[dict], stats: dict, min_sold: int = MIN_SOLD) -> list[dict]:
     """Món «hời thật» của một danh mục, sắp theo % rẻ hơn thường ngày."""
     chosen, seen = [], set()
     for product in products:
@@ -484,7 +498,7 @@ def pick(products: list[dict], stats: dict) -> list[dict]:
         except (TypeError, ValueError):
             continue
         stat = stats.get(item_id)
-        if item_id in seen or stat is None or rating < MIN_RATING or sold < MIN_SOLD or stat.in_stock is False:
+        if item_id in seen or stat is None or rating < MIN_RATING or sold < min_sold or stat.in_stock is False:
             continue
         if stat.price > stat.usual * (1 - MIN_DROP):  # «thấp nhất 30 ngày» chỉ còn là nhãn (PLAN-206)
             continue
@@ -542,34 +556,85 @@ def merge_pricey(current: dict[str, dict], found: list[dict], scanned: set[int],
     return dict(best)
 
 
+def showcase(products: dict[int, dict], stats: dict, cat: str, keyword_of: dict[int, str]) -> list[dict]:
+    """Món trưng bày Tết (SHOWCASE_KEY): đánh giá ≥ MIN_RATING, bán ≥ SEASONAL_MIN_SOLD, còn hàng, có ảnh và giá.
+    Không xét giảm giá; giá thường ngày giữ để web gắn nhãn «đang rẻ» / «đang đội giá». `kw`: từ khoá tìm ra món."""
+    found = []
+    for item_id, product in products.items():
+        try:
+            shop_id = int(product.get("shopId"))
+            rating, sold = float(product.get("rating") or 0), int(product.get("sold30d") or 0)
+        except (TypeError, ValueError):
+            continue
+        stat = stats.get(item_id)
+        image = shopee_image(product.get("imageUrl"))
+        if stat is None or not image or stat.price <= 0 or rating < MIN_RATING or sold < SEASONAL_MIN_SOLD \
+                or stat.in_stock is False:
+            continue
+        found.append({"item_id": item_id, "shop_id": shop_id, "name": str(product.get("productName") or "")[:200],
+                      "price": stat.price, "usual": stat.usual, "lowest_30d": stat.price <= stat.lowest,
+                      "rating": rating, "sold_30d": sold, "cat": cat, "kw": keyword_of.get(item_id, ""),
+                      "image": image, "shop": str(product.get("shopName") or "")[:80]})
+    return found
+
+
+def merge_showcase(current: dict[str, dict], found: list[dict], now: datetime) -> dict[str, dict]:
+    """Món vừa quét ghi đè bản cũ; bản cũ giữ trong SHOWCASE_KEEP; mỗi danh mục tối đa SHOWCASE_PER_CAT, bán chạy trước."""
+    keep = _stamp(now - SHOWCASE_KEEP)
+    merged = {key: row for key, row in current.items() if isinstance(row, dict) and row.get("seen", "") >= keep}
+    for row in found:
+        merged[str(row["item_id"])] = {**row, "seen": _stamp(now)}
+    kept: dict[str, dict] = {}
+    for key, row in sorted(merged.items(), key=lambda kv: -int(kv[1].get("sold_30d") or 0)):
+        if sum(1 for r in kept.values() if r.get("cat") == row.get("cat")) < SHOWCASE_PER_CAT:
+            kept[key] = row
+    return kept
+
+
 def keywords_for(now: datetime) -> slice:
     """Giờ chẵn 5 từ khoá đầu, giờ lẻ phần còn lại: hai lượt liền nhau ra món khác nhau."""
     return slice(0, 5) if now.astimezone(ICT).hour % 2 == 0 else slice(5, None)
 
 
+def category_keywords(key: str, now: datetime) -> tuple[str, ...]:
+    """Từ khoá của lượt này. Danh mục theo mùa (16 từ khoá) chia đôi đều thay vì 5 / phần còn lại."""
+    words = CATEGORIES[key][1]
+    if key not in SEASONAL:
+        return words[keywords_for(now)]
+    half = (len(words) + 1) // 2
+    return words[:half] if now.astimezone(ICT).hour % 2 == 0 else words[half:]
+
+
 def build(repo: TrackingRepository, service, market: MarketSearchClient, history: PriceHistoryClient,
           now: datetime, pause: Callable[[float], None] = clock.sleep,
-          dear: tuple[list[dict], set[int]] | None = None) -> dict[str, list[dict]]:
+          dear: tuple[list[dict], set[int]] | None = None,
+          shelf: list[dict] | None = None) -> dict[str, list[dict]]:
     """Deal của mọi danh mục trong một lượt quét. Số hoàn tính như thẻ link, theo chính sách lúc quét.
-    `dear`: (món đang đắt hơn thường ngày, mọi món đã có lịch sử giá) gom thêm từ cùng dữ liệu, cho PRICEY_KEY."""
+    `dear`: (món đang đắt hơn thường ngày, mọi món đã có lịch sử giá) gom thêm từ cùng dữ liệu, cho PRICEY_KEY.
+    `shelf`: món trưng bày Tết của các danh mục theo mùa, gom từ cùng dữ liệu, cho SHOWCASE_KEY."""
     # Tin deal gửi chung nhiều khách: tính theo mức Đồng (thấp nhất) để không báo cao hơn link khách sẽ nhận (PLAN-154).
     resolution = service._resolve_for(None, now)
     result: dict[str, list[dict]] = {}
     for key in active_categories(now):
         products: dict[int, dict] = {}
-        for keyword in CATEGORIES[key][1][keywords_for(now)]:
+        keyword_of: dict[int, str] = {}
+        for keyword in category_keywords(key, now):
             for product in market.top(keyword):
                 try:
-                    products.setdefault(int(product.get("itemId")), product)
+                    item_id = int(product.get("itemId"))
                 except (TypeError, ValueError):
                     continue
+                products.setdefault(item_id, product)
+                keyword_of.setdefault(item_id, keyword)
         stats = history.stats(sorted(products), days=30)
         pause(len(products) * 60 / HISTORY_ITEMS_PER_MIN)
         if dear is not None:
             dear[0].extend(pricey(list(products.values()), stats, key))
             dear[1].update(stats)
+        if shelf is not None and key in SEASONAL:
+            shelf.extend(showcase(products, stats, key, keyword_of))
         deals: list[dict] = []
-        for deal in pick(list(products.values()), stats):
+        for deal in pick(list(products.values()), stats, SEASONAL_MIN_SOLD if key in SEASONAL else MIN_SOLD):
             try:
                 payload = service.client.fetch(ShopeeTarget("", deal["item_id"], deal["shop_id"], None))
                 quote = quote_from_payload(payload, now, service.settings.product_max_age_hours)
@@ -838,8 +903,9 @@ def scan(repo: TrackingRepository, service, market: MarketSearchClient, history:
     """Một lượt quét: soạn, gộp kho, gửi. Trả bản ghi lượt (cũng lưu ở SCAN_KEY)."""
     hour = _hour_key(now)
     dear: tuple[list[dict], set[int]] = ([], set())
+    shelf: list[dict] = []
     try:
-        found = build(repo, service, market, history, now, pause, dear)
+        found = build(repo, service, market, history, now, pause, dear, shelf)
     except PriceWatchError as exc:
         logger.warning("[Cashback] deal hời: AddLiveTag lỗi %s", exc)
         result = {"hour": hour, "status": "error", "error": str(exc), "at": _stamp(now)}
@@ -854,6 +920,8 @@ def scan(repo: TrackingRepository, service, market: MarketSearchClient, history:
     prefill_links(merged, _stamp(now))
     _save(repo, POOL_KEY, merged)
     _save(repo, PRICEY_KEY, merge_pricey(_load(repo, PRICEY_KEY, {}), dear[0], dear[1], now))
+    if shelf:
+        _save(repo, SHOWCASE_KEY, merge_showcase(_load(repo, SHOWCASE_KEY, {}), shelf, now))
     sent = send_round(repo, now)
     result = {"hour": hour, "status": "done", "at": _stamp(now), "found": sum(len(v) for v in found.values()),
               "new": new, "sent": sent, "checked": checked}

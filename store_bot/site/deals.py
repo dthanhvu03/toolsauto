@@ -96,10 +96,42 @@ class PriceyItem:
 
 
 @dataclass(frozen=True)
+class ShelfItem:
+    """Món trưng bày Tết (`bot_state.deals_tet_showcase`, trang /tet): đánh giá tốt, bán chạy, không cần đang giảm giá."""
+    item_id: int
+    shop_id: int
+    name: str
+    cat: str
+    price: int
+    usual: int
+    lowest_30d: bool
+    rating: float
+    sold_30d: int
+    kw: str
+    image: str
+    shop: str
+    seen: datetime
+
+    @property
+    def change_percent(self) -> int:
+        """Giá hôm nay so với thường ngày: âm là đang rẻ hơn, dương là đang đội giá."""
+        return round((self.price - self.usual) * 100 / self.usual) if self.usual > 0 else 0
+
+    @property
+    def thumb(self) -> str:
+        return self.image + "_tn" if re.search(r"/file/[\w-]+$", self.image) else self.image
+
+    @property
+    def product_url(self) -> str:
+        return f"https://shopee.vn/product/{self.shop_id}/{self.item_id}"
+
+
+@dataclass(frozen=True)
 class DealFeed:
     deals: tuple[SiteDeal, ...]
     updated: datetime | None
     pricey: tuple[PriceyItem, ...] = ()
+    shelf: tuple[ShelfItem, ...] = ()
 
 
 EMPTY = DealFeed((), None)
@@ -152,6 +184,19 @@ def _pricey(raw: dict) -> PriceyItem | None:
     return item if item.name and item.cat in CATEGORIES and item.price > item.usual > 0 else None
 
 
+def _shelf(raw: dict) -> ShelfItem | None:
+    try:
+        item = ShelfItem(int(raw["item_id"]), int(raw["shop_id"]), clean_name(str(raw.get("name") or "")),
+                         str(raw.get("cat") or ""), int(raw["price"]), int(raw.get("usual") or 0),
+                         bool(raw.get("lowest_30d")), float(raw.get("rating") or 0), int(raw.get("sold_30d") or 0),
+                         str(raw.get("kw") or "")[:60], shopee_image(raw.get("image")), str(raw.get("shop") or "")[:80],
+                         _stamp(raw.get("seen")))
+    except (KeyError, TypeError, ValueError):
+        return None
+    ok = item.name and item.cat in cashbot_deals.SEASONAL and item.price > 0 and item.image and item.seen
+    return item if ok else None
+
+
 def _state(conn: sqlite3.Connection, key: str, default):
     row = conn.execute("SELECT value FROM bot_state WHERE key = ?", (key,)).fetchone()
     try:
@@ -173,6 +218,7 @@ def read_feed(db_path: str, now: datetime) -> DealFeed:
         removed = {int(i) for i in _state(conn, cashbot_deals.REMOVED_KEY, []) if str(i).isdigit()}
         row = conn.execute("SELECT value FROM bot_state WHERE key = ?", (upsell.SAVING_RANK_KEY,)).fetchone()
         dear = _state(conn, cashbot_deals.PRICEY_KEY, {})
+        shelf_rows = _state(conn, cashbot_deals.SHOWCASE_KEY, {})
     except sqlite3.Error as exc:
         logger.warning("[Site] không đọc được kho deal: %s", exc)
         return EMPTY
@@ -184,7 +230,11 @@ def read_feed(db_path: str, now: datetime) -> DealFeed:
     since = (now - FRESH).strftime("%Y-%m-%dT%H:%M:%SZ")
     fresh = [r for r in dear.values() if isinstance(r, dict) and str(r.get("seen") or "") >= since]
     pricey = sorted((p for p in map(_pricey, fresh) if p and p.item_id not in removed), key=lambda p: -p.sold_30d)
-    return DealFeed(tuple(deals), max((d.checked or d.seen for d in deals), default=None), tuple(pricey))
+    # Trưng bày Tết: thấy trong SHOWCASE_KEEP như bot giữ, admin chưa bỏ, bán chạy trước.
+    keep = now - cashbot_deals.SHOWCASE_KEEP
+    shelf = sorted((i for i in (_shelf(r) for r in shelf_rows.values() if isinstance(r, dict))
+                    if i and i.seen >= keep and i.item_id not in removed), key=lambda i: -i.sold_30d)
+    return DealFeed(tuple(deals), max((d.checked or d.seen for d in deals), default=None), tuple(pricey), tuple(shelf))
 
 
 class DealSource:

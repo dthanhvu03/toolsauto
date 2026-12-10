@@ -26,13 +26,14 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+from cashback_bot.deals import SEASONAL
 from cashback_bot.wallet import DEFAULT_MIN_WITHDRAW
 from store_bot import messages as msg
 from store_bot.bot import StoreBot
 from store_bot.config import ConfigError, Settings, default_dotenv, load_settings
 from store_bot.db import ApiKey, Order, StoreError, StoreRepository, unit_price
 from store_bot.fulfill import Fulfiller
-from store_bot.site import deals_html, flash_html, guide_html, landing_html, tiktok_html
+from store_bot.site import deals_html, flash_html, guide_html, landing_html, tet_html, tiktok_html
 from store_bot.site.cashback import PRODUCT_DATA_URL, FlashCommission, PolicySource, cash_percent, product_data_quote
 from store_bot.site.deals import CATEGORIES, DealSource
 from store_bot.site.flash import EMPTY as FLASH_EMPTY
@@ -293,6 +294,13 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             feed = tiktok_source.feed()
             return _site_page(await run_in_threadpool(page_cache.get, f"/tiktok?cat={cat}",
                                                       lambda: tiktok_html(settings, feed, cat, policies.get(), _min_withdraw())))
+        if path == "/tet":
+            # Góc sắm Tết (chủ bot 10/12/2026): trưng bày đồ Tết từ kho Cashbot, không cần đang giảm giá.
+            cat = request.query_params.get("cat")
+            cat = cat if cat in SEASONAL else ""
+            feed = deal_source.feed()
+            return _site_page(await run_in_threadpool(page_cache.get, f"/tet?cat={cat}",
+                                                      lambda: tet_html(settings, feed, cat, min_withdraw=_min_withdraw())))
         if found := TIKTOK_BUY.fullmatch(path):
             product_id = found.group(1)
             if product_id not in {item.product_id for item in tiktok_source.feed().items}:
