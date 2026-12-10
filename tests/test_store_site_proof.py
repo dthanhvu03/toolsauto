@@ -98,7 +98,7 @@ def test_deals_default_to_most_cashback_and_voucher_section():
     page = deals_html(_settings(), feed, now=NOW)
     assert page.index('id="d2"') < page.index('id="d1"')  # món 1.000đ không đứng đầu
     assert '<option value="cash">Hoàn nhiều nhất</option><option value="drop">' in page
-    assert "Mã giảm Facebook · Instagram kèm link" in page and "giảm</small><b>24%</b>" in page and "giảm</small><b>22%</b>" in page
+    assert "Mã giảm Facebook · Instagram kèm link" in page and "Facebook</small><b>24%</b>" in page and "Instagram</small><b>22%</b>" in page
 
 
 def test_duplicate_names_shown_once_and_show_more_button():

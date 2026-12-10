@@ -13,12 +13,14 @@ Chạy: python -m store_bot.api_server
 from __future__ import annotations
 
 import hmac
+import json
 import logging
 import re
 import time
 from concurrent.futures import Executor, ThreadPoolExecutor
 from dataclasses import replace
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 
 import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -26,7 +28,10 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+from cashback_bot import start_links
+from cashback_bot.affipad import AffiPadClient
 from cashback_bot.deals import SEASONAL
+from cashback_bot.shopee_resolve import ResolveError, resolve_to_product
 from cashback_bot.wallet import DEFAULT_MIN_WITHDRAW
 from store_bot import messages as msg
 from store_bot.bot import StoreBot
@@ -48,6 +53,7 @@ from store_bot.site.cheaper import Cheaper, Want, chocode_cheaper
 from store_bot.site.shop_vouchers import ShopVouchers, bridge_vouchers
 from store_bot.site.tiktok import RioHubSearch, TikTokLinks, TikTokSource
 from store_bot.site.guard import SECURITY_HEADERS, PageCache, RateLimiter, client_ip
+from store_bot.site.meta_links import MetaLinks
 from store_bot.telegram_api import TelegramApi
 from store_bot.upstream import FatCatClient
 
@@ -206,7 +212,8 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
                tiktok: TikTokSource | None = None, flash_cash: FlashCommission | None = None,
                buy_links: TikTokLinks | None = None, flash_prices: FlashPrices | None = None,
                flash_bridge: BridgeFlash | None = None, shop_vouchers: ShopVouchers | None = None,
-               buyer_reviews: BuyerReviews | None = None, cheaper: Cheaper | None = None) -> FastAPI:
+               buyer_reviews: BuyerReviews | None = None, cheaper: Cheaper | None = None,
+               meta: MetaLinks | None = None) -> FastAPI:
     # Không mở /docs và /openapi.json: hai trang đó liệt kê cả đường nạp tiền.
     app = FastAPI(title=f"{settings.shop_name} API", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -223,6 +230,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
     vouchers = shop_vouchers or ShopVouchers(None, cache_path=None)
     reviews = buyer_reviews or BuyerReviews([], cache_path=None)
     alternatives = cheaper or Cheaper(None, cache_path=None)
+    meta_links = meta or MetaLinks(None, settings.affiliate_id, cache_path=None)  # mã giảm FB/IG trên web (PLAN-214)
 
     def flash_quote(item):
         # Giá Flash hai nguồn: trang Flash qua cầu nối (giá Shopee hiện cho người mua) trước, ChoCode phủ phần còn lại.
@@ -257,6 +265,38 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
         shown |= {(i.shop_id, i.item_id) for look in outfit_source.get() for piece in look.pieces for i in piece.items}
         return shown
 
+    META_STATUS = {"ok": 200, "bad_link": 400, "limit": 429, "full": 429, "busy": 503, "off": 503, "fail": 502}
+
+    async def _meta_link(request: Request, ip: str) -> JSONResponse:
+        """Mã giảm FB/IG ngay trên web (PLAN-214): link KHÔNG hoàn tiền; chống spam trong MetaLinks."""
+        headers = {**SECURITY_HEADERS, "Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
+        cashbot = settings.cashbot_username
+
+        def reply(status: int, code: str, **extra) -> JSONResponse:
+            return JSONResponse({"ok": code == "ok", "code": code, "bot": start_links.web(cashbot), **extra},
+                                status_code=status, headers=headers)
+        if request.method != "POST":
+            return reply(405, "method")
+        # Chỉ trang của mình gọi được (trình duyệt luôn gửi Origin với fetch POST); script ngoài còn bị giới hạn IP.
+        if (urlparse(request.headers.get("origin") or "").hostname or "") not in settings.site_hosts:
+            return reply(403, "origin")
+        if "application/json" not in (request.headers.get("content-type") or ""):
+            return reply(415, "bad_link")
+        body = await request.body()
+        if len(body) > 2048:
+            return reply(413, "bad_link")
+        try:
+            data = json.loads(body)
+        except ValueError:
+            return reply(400, "bad_link")
+        if not isinstance(data, dict) or data.get("hp"):  # ô bẫy: người thật không thấy ô này
+            return reply(400, "bad_link")
+        result = await run_in_threadpool(meta_links.make, ip, str(data.get("link") or ""), str(data.get("kenh") or ""))
+        extra = {"url": result.url, "voucher": result.voucher} if result.status == "ok" else {}
+        if result.item_id:
+            extra["bot"] = start_links.deal(cashbot, result.shop_id, result.item_id)
+        return reply(META_STATUS.get(result.status, 502), result.status, **extra)
+
     @app.middleware("http")
     async def _public_site(request: Request, call_next):
         if _request_host(request) not in settings.site_hosts:
@@ -267,6 +307,8 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             response.headers["Retry-After"] = "60"
             return response
         path = request.url.path
+        if path == "/ma-giam":
+            return await _meta_link(request, ip)
         if path == "/":
             # Tham số chuẩn hoá trước khi làm khoá cache: giá trị lạ không tạo thêm bản dựng (chống làm đầy cache).
             cat = request.query_params.get("cat")
@@ -580,6 +622,23 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
     return app
 
 
+def _affipad_sign(settings: Settings):
+    """Ký mã giảm FB/IG (PLAN-214); None khi Cashbot chưa bật AffiPad."""
+    if not (settings.affipad_api_key and settings.affipad_tool_id):
+        return None
+    client = AffiPadClient(settings.affipad_api_key, settings.affipad_tool_id)
+    return lambda url, preset: client.sign_tracking_only(url, preset=preset, deadline=time.monotonic() + 12)
+
+
+def _resolve_ids(short_url: str) -> tuple[int, int] | None:
+    """Link rút gọn Shopee → (shop, item); chặn SSRF trong resolve_to_product."""
+    try:
+        found = resolve_to_product(short_url, deadline=time.monotonic() + 8)
+    except ResolveError:
+        return None
+    return found.shop_id, found.item_id
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [StoreAPI] %(levelname)s %(message)s")
     try:
@@ -605,6 +664,7 @@ def main() -> None:
                          + ([Source("bridge", bridge_reviews(settings.flash_bridge_url), BRIDGE_GAP)]
                             if settings.flash_bridge_url else [])),
                      cheaper=Cheaper(chocode_cheaper(settings.chocode_api_key) if settings.chocode_api_key else None),
+                     meta=MetaLinks(_affipad_sign(settings), settings.affiliate_id, resolve=_resolve_ids),
                      buy_links=(TikTokLinks.from_keys(settings.riohub_api_key, settings.riohub_creator)
                                 if settings.riohub_api_key and settings.riohub_creator else None),
                      flash_cash=FlashCommission(product_data_quote(settings.addlivetag_api_key, PRODUCT_DATA_URL,

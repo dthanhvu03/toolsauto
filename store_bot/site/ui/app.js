@@ -77,3 +77,43 @@ document.addEventListener('click',e=>{const b=e.target.closest('.rv-open');if(!b
     fetch(url,{headers:{'Accept':'text/html'}}).then(r=>r.ok?r.text():Promise.reject(r.status)).then(t=>{rvSeen[url]=t;if(d.dataset.want===url)main.innerHTML=t})
     .catch(()=>{if(d.dataset.want===url)main.innerHTML='<p class="rv-none">Chưa tải được đánh giá, bạn thử lại sau ít phút nha.</p>'})}
   main.scrollTop=0;if(!d.open)d.showModal()});
+// Mã giảm Facebook / Instagram ngay trên web (PLAN-214, chủ bot 10/12/2026): link KHÔNG hoàn tiền, muốn hoàn thì lấy
+// link qua bot Telegram. Chống spam ở máy chủ (/ma-giam); ở đây chỉ chặn bấm dồn khi đang chờ.
+(()=>{const box=document.getElementById('mg');if(!box)return;
+const input=document.getElementById('mg-link'),hint=document.getElementById('mg-hint'),out=document.getElementById('mg-out'),hp=document.getElementById('mg-hp');
+const btns=[...box.querySelectorAll('[data-kenh]')],NAME={fb:'Facebook',ig:'Instagram'};
+const MSG={bad_link:'Chưa nhận ra link món Shopee. Trong app Shopee, mở món → Chia sẻ → Sao chép liên kết rồi dán vào đây.',
+  limit:'Bạn lấy mã hơi nhanh, đợi vài phút rồi thử lại nha.',busy:'Đang đông, thử lại sau vài giây nha.',
+  full:'Hôm nay web đã hết lượt tạo mã. Lấy mã qua bot Telegram nha, còn được hoàn tiền.',
+  off:'Web tạm chưa gắn được mã. Lấy mã qua bot Telegram nha, còn được hoàn tiền.',fail:'Chưa tạo được link, bạn thử lại nha.'};
+function say(t,bad){hint.textContent=t;hint.classList.toggle('bad',!!bad)}
+function icon(name){const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),u=document.createElementNS('http://www.w3.org/2000/svg','use');
+  s.setAttribute('class','ic');s.setAttribute('aria-hidden','true');u.setAttribute('href','#i-'+name);s.appendChild(u);return s}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.append(text);return e}
+function botLine(bot,text){const a=el('a','mg-bot');a.href=bot;a.target='_blank';a.rel='noopener';a.append(icon('send'),text);return a}
+function show(data,kenh){out.replaceChildren();out.classList.remove('warn');
+  if(data.ok&&/^https:\/\//.test(data.url||'')){
+    const h=el('h3');h.append(icon(data.voucher?'check':'circle-help'),data.voucher?'Đã gắn mã giảm '+NAME[kenh]:'Chưa gắn được mã '+NAME[kenh]);out.append(h);
+    if(!data.voucher){out.classList.add('warn');out.append(el('p','','Link vẫn mở đúng món, chỉ chưa có mã. Thử lại sau ít phút hoặc lấy qua bot.'))}
+    const act=el('div','mg-act'),go=el('a','go');go.href=data.url;go.target='_blank';go.rel='noopener nofollow';
+    go.append(icon('external-link'),'Mở Shopee'+(data.voucher?' với mã '+NAME[kenh]:''));
+    const cp=el('button','mg-copy');cp.type='button';cp.append(icon('copy'),'Chép link');
+    cp.addEventListener('click',()=>copyText(data.url).then(ok=>say(ok?'Đã chép link, dán vào trình duyệt hoặc app Shopee nha.':'Chưa chép được, bấm giữ nút Mở Shopee để chép.',!ok)));
+    act.append(go,cp);out.append(act);
+    if(data.bot)out.append(botLine(data.bot,'Link này không hoàn tiền. Muốn được hoàn, lấy link món này qua bot Telegram'));
+  }else if(data.bot)out.append(botLine(data.bot,'Lấy mã qua bot Telegram'));
+  out.hidden=!out.childElementCount}
+let busy=false;
+async function get(kenh){if(busy)return;const link=input.value.trim();
+  if(!link){say('Dán link món Shopee trước nha.',true);input.focus();return}
+  busy=true;for(const b of btns){b.disabled=true;b.setAttribute('aria-busy',String(b.dataset.kenh===kenh))}
+  out.hidden=true;say('Đang gắn mã '+NAME[kenh]+'…');
+  let data;try{const r=await fetch('/ma-giam',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+    body:JSON.stringify({link,kenh,hp:hp.value})});data=await r.json()}catch(e){data={ok:false,code:'fail'}}
+  busy=false;for(const b of btns){b.disabled=false;b.removeAttribute('aria-busy')}
+  if(data.ok){say('');show(data,kenh)}else{say(MSG[data.code]||MSG.fail,true);show(['full','off'].includes(data.code)?data:{},kenh)}}
+for(const b of btns)b.addEventListener('click',()=>get(b.dataset.kenh));
+input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();get('fb')}});
+document.getElementById('mg-pastebtn').addEventListener('click',async()=>{
+  try{const t=await navigator.clipboard.readText();if(t){input.value=t.trim();say('')}}catch(e){say('Nhấn giữ vào ô rồi chọn Dán nha.')}input.focus()});
+})();

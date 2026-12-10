@@ -105,6 +105,9 @@ class Settings:
     addlivetag_api_key: str = ""
     # PLAN-206: giá Flash thật qua ChoCode (cùng khoá Cashbot soát giá deal). Trống thì thẻ Flash ẩn giá như cũ.
     chocode_api_key: str = ""
+    # PLAN-214: mã giảm FB/IG lấy ngay trên web (AffiPad ký, cùng khoá và cờ bật của Cashbot). Thiếu → khối web dẫn sang bot.
+    affipad_api_key: str = ""
+    affipad_tool_id: str = ""
     # Cầu nối shopee-mcp cho giá Flash và mã giảm giá shop trên web (chủ bot duyệt 09/12). «off» tắt cả hai.
     flash_bridge_url: str = ""
     product_max_age_hours: int = 24
@@ -234,6 +237,9 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         riohub_creator=(env.get("RIOHUB_CREATOR_USERNAME") or "").strip(),
         addlivetag_api_key=(env.get("ADDLIVETAG_API_KEY") or "").strip(),
         chocode_api_key=(env.get("CHOCODE_API_KEY") or "").strip(),
+        affipad_api_key=((env.get("AFFIPAD_API_KEY") or "").strip()
+                         if (env.get("AFFIPAD_FB_VOUCHER_ENABLED") or "").strip().lower() in {"1", "true", "yes", "on"} else ""),
+        affipad_tool_id=(env.get("AFFIPAD_TOOL_ID") or "").strip(),
         flash_bridge_url=_bridge_url(env.get("STORE_FLASH_BRIDGE_URL")),
         product_max_age_hours=_bounded_int(env, "PRODUCT_MAX_AGE_HOURS", 24, 1, 24 * 30),
     )

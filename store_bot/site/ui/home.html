@@ -49,12 +49,18 @@ __SALE__
 __TET_CALENDAR__
 <section class="vouch" aria-labelledby="vouch-title">
 <div class="vouch-head"><h2 id="vouch-title"><svg class="ic" aria-hidden="true"><use href="#i-ticket-percent"/></svg>Mã giảm Facebook · Instagram kèm link</h2>
-<p>Dán link món vào bot: bot gửi số hoàn và hai nút mua kèm mã giảm. Mua bằng link đó vẫn được hoàn tiền như thường.</p></div>
-<div class="vouch-codes"><div class="code fb"><svg class="ic" aria-hidden="true"><use href="#i-facebook"/></svg><span><small>Mã Facebook giảm</small><b>24%</b></span></div>
-<div class="code ig"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg><span><small>Mã Instagram giảm</small><b>22%</b></span></div></div>
+<p>Dán link món rồi chọn mã: web gắn mã ngay, không cần vào bot. Link lấy ở đây <b>không hoàn tiền</b>; muốn được hoàn, lấy link qua bot Telegram.</p></div>
+<div class="mg" id="mg">
+<label class="paste mg-paste"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><input id="mg-link" type="url" inputmode="url" placeholder="Dán link món Shopee" aria-label="Link món Shopee để lấy mã giảm" autocomplete="off" enterkeyhint="go"><button class="pastebtn" id="mg-pastebtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-paste"/></svg>Dán</button></label>
+<input class="mg-hp" id="mg-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+<div class="vouch-codes"><button class="code fb" type="button" data-kenh="fb"><svg class="ic" aria-hidden="true"><use href="#i-facebook"/></svg><span><small>Lấy mã Facebook</small><b>24%</b></span></button>
+<button class="code ig" type="button" data-kenh="ig"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg><span><small>Lấy mã Instagram</small><b>22%</b></span></button></div>
+<p class="mg-hint" id="mg-hint" aria-live="polite"></p>
+<div class="mg-out" id="mg-out" hidden></div>
+</div>
 <ul class="vouch-notes"><li>Không thấy mã: món có thể bị lọc hoặc hết lượt. Sàn thêm lượt khoảng 0h, 9h, 15h, 20h mỗi ngày.</li>
-<li>Mã có thể về trễ 30–40 giây. Link hết hạn nhanh, dùng ngay sau khi bot gửi.</li></ul>
-<a class="go vouch-go" href="#check"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Dán link để lấy mã</a>
+<li>Mã có thể về trễ 30–40 giây. Link hết hạn nhanh, dùng ngay sau khi lấy.</li>
+<li>Món đã có trong giỏ: xoá đi rồi mở lại bằng link lấy mã.</li></ul>
 </section>
 __FLASH_STRIP__
 <section class="section" aria-labelledby="deals-title">
