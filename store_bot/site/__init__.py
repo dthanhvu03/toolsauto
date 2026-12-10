@@ -254,30 +254,58 @@ def _compact(value: int) -> str:
     return f"{value / 1000:.1f}".replace(".0", "").replace(".", ",") + "k" if value >= 1000 else str(value)
 
 
-def _social(deal: SiteDeal, review: Review | None) -> str:
-    """Một dòng bằng chứng: sao, số đánh giá (Shopee), lượt bán tháng. Không lặp sao ở hai nơi."""
+def _social(deal: SiteDeal) -> str:
+    """Một dòng bằng chứng: sao, lượt bán tháng. Số đánh giá nằm ở ô «Xem đánh giá» ngay dưới."""
     rating = f"{deal.rating:.1f}".replace(".", ",")
-    count = (f' <span title="{_num(review.total)} đánh giá trên Shopee">({_compact(review.total)})</span>'
-             if review and review.total >= MIN_REVIEWS else "")
     shop = f' title="{escape(deal.shop)}"' if deal.shop else ""
-    return f'<p class="meta"{shop}>{_icon("star", "star")}<b>{rating}</b>{count} · Bán {_compact(deal.sold_30d)}/tháng</p>'
+    return f'<p class="meta"{shop}>{_icon("star", "star")}<b>{rating}</b> · Bán {_compact(deal.sold_30d)}/tháng</p>'
 
 
-def _said(review: Review | None) -> str:
-    """Lời một người đã mua (đánh giá 4–5 sao nguyên văn trên Shopee), dạng bong bóng thoại có chữ cái đầu tên: khách
-    tin lời người giống mình hơn lời người bán. Không có câu hợp thì nhãn khen nhiều nhất."""
-    if review is None or review.total < MIN_REVIEWS:
-        return ""
-    if review.quote:
-        name = review.author or "Người mua"
-        initial = escape((name.strip("*_ .")[:1] or "N").upper())
-        return (f'<figure class="said"><span class="said-who" aria-hidden="true">{initial}</span>'
-                f'<blockquote><q>{escape(review.quote)}</q>'
-                f'<figcaption>{escape(name)} · đã mua, {review.quote_star} sao</figcaption></blockquote></figure>')
-    if review.tags:
-        praise = " · ".join(f"{escape(name)} ({_short(count)})" for name, count in review.tags)
-        return f'<p class="said-tags">{_icon("thumbs-up")}Khen nhiều: {praise}</p>'
-    return ""
+def _quote(quote: str, star: int, author: str) -> str:
+    """Lời một người đã mua (4–5 sao nguyên văn trên Shopee), bong bóng thoại có chữ cái đầu tên."""
+    name = author or "Người mua"
+    initial = escape((name.strip("*_ .")[:1] or "N").upper())
+    return (f'<figure class="said"><span class="said-who" aria-hidden="true">{initial}</span>'
+            f'<blockquote><q>{escape(quote)}</q>'
+            f'<figcaption>{escape(name)} · đã mua, {star} sao</figcaption></blockquote></figure>')
+
+
+def review_fragment(review: Review | None, link: str) -> str:
+    """Ruột ô «Xem đánh giá» (chủ bot 10/12/2026: bấm mới hiện). Dùng chung cho thẻ dựng sẵn và /danh-gia/<shop>/<item>:
+    % chấm 4–5★, số đánh giá theo sao, nhãn khen nhiều, tối đa 3 lời người mua, link xem tất cả trên Shopee."""
+    more = (f'<a class="rv-more" href="{escape(link)}" target="_blank" rel="nofollow sponsored noopener">'
+            f'Xem tất cả đánh giá trên Shopee{_icon("external-link")}</a>')
+    if review is None:
+        return f'<p class="rv-none">Chưa tải được đánh giá lúc này, bạn xem trực tiếp trên Shopee nha.</p>{more}'
+    total = review.total
+    if not total:
+        return f'<p class="rv-none">Món này chưa có đánh giá nào.</p>{more}'
+    head = (f'<p class="rv-head"><b>{review.happy}%</b> người mua chấm 4–5★ · {_num(total)} đánh giá</p>'
+            if total >= MIN_REVIEWS else f'<p class="rv-head">{_num(total)} đánh giá, còn ít để kết luận</p>')
+    top = max(review.stars) or 1
+    bars = "".join(f'<li><span>{star}★</span><i><b style="width:{count * 100 // top}%"></b></i>'
+                   f'<small>{_compact(count)}</small></li>'
+                   for star, count in zip(range(5, 0, -1), reversed(review.stars)))
+    praise = (f'<p class="said-tags">{_icon("thumbs-up")}Khen nhiều: '
+              + " · ".join(f"{escape(name)} ({_short(count)})" for name, count in review.tags) + "</p>"
+              if review.tags else "")
+    quotes = review.quotes or (((review.quote, review.quote_star, review.author),) if review.quote else ())
+    said = "".join(_quote(*q) for q in quotes)
+    return f'{head}<ul class="rv-bars">{bars}</ul>{praise}{said}{more}'
+
+
+def review_link(shop_id: int, item_id: int, affiliate_id: str) -> str:
+    """Link «Xem tất cả đánh giá trên Shopee» của /danh-gia/: link affiliate đúng món."""
+    return _aff(_shopee_product(shop_id, item_id), affiliate_id, DEAL_SUB_ID)
+
+
+def _reviews_box(shop_id: int, item_id: int, link: str, review: Review | None = None) -> str:
+    """Ô gập «Xem đánh giá người mua», mặc định đóng. Đánh giá đã có trong đệm thì dựng sẵn bên trong; chưa có thì
+    app.js đọc /danh-gia/<shop>/<item> lúc khách mở ô (máy chủ mới đọc đúng món đó, có giới hạn lượt)."""
+    body = review_fragment(review, link) if review else '<p class="rv-wait">Đang tải đánh giá…</p>'
+    return (f'<details class="rv" data-rv="/danh-gia/{shop_id}/{item_id}"{" data-done" if review else ""}>'
+            f'<summary>{_icon("message-circle")}<span>Xem đánh giá</span>{_icon("chevron-down")}'
+            f'</summary><div class="rv-body" aria-live="polite">{body}</div></details>')
 
 
 def _cheaper(alts: list[Alt] | None, affiliate_id: str) -> str:
@@ -313,7 +341,7 @@ def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False, vouch
 
     - Mỗi cái lợi một nhãn riêng (mã shop): nhiều cái lợi nhỏ đứng riêng thấy «được» hơn gộp một số. Mức giảm đã
       có ở nhãn −% trên ảnh và giá gạch, không lặp thêm.
-    - Bằng chứng gom một dòng (sao, đánh giá, lượt bán) + lời một người đã mua, không hộp màu nặng."""
+    - Bằng chứng gom một dòng (sao, lượt bán); đánh giá người mua nằm trong ô gập, khách bấm mới mở."""
     bot_url = start_links.deal(cashbot, deal.shop_id, deal.item_id)
     name = escape(deal.name)
     picture = _img(deal.thumb, name, eager) if deal.image else ""
@@ -333,8 +361,9 @@ def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False, vouch
         f'<div class="prices"><strong>{_vnd(deal.price)}</strong><s>{_vnd(deal.usual)}</s></div>'
         f'<p class="ref">{_icon("clock")}{_reference(deal)}</p>'
         f'{_voucher(voucher, deal.price)}'
-        f'{_social(deal, review)}{_said(review)}'
+        f'{_social(deal)}'
         f'{_cta(bot_url, product, direct, cash)}'
+        f'{_reviews_box(deal.shop_id, deal.item_id, direct, review)}'
         f'{_cheaper(alts, affiliate_id)}'
         "</div></article>"
     )
@@ -708,7 +737,8 @@ def _flash_card(item: FlashItem, settings: Settings, cashbot: str, remind: bool 
         f'tabindex="-1" aria-hidden="true"><span class="ph">{_icon("zap")}</span>{picture}</a>'
         f'{badges}'
         f'<button class="fav" type="button" aria-label="Lưu vào Yêu thích" aria-pressed="false">{_icon("heart")}</button></div>'
-        f'<div class="body"><h3 title="{name}">{name}</h3>{_flash_price(quote)}{cta}</div></article>'
+        f'<div class="body"><h3 title="{name}">{name}</h3>{_flash_price(quote)}{cta}'
+        f'{_reviews_box(item.shop_id, item.item_id, buy)}</div></article>'
     )
 
 
@@ -872,6 +902,7 @@ def _shelf_card(item: ShelfItem, settings: Settings, cashbot: str, eager: bool) 
         f'<div class="prices"><strong>{_vnd(item.price)}</strong>{usual}</div>'
         f'<p class="meta"{shop}>{_icon("star", "star")}<b>{rating}</b> · Bán {_compact(item.sold_30d)}/tháng</p>'
         f'{_cta(bot_url, item.product_url, direct)}'
+        f'{_reviews_box(item.shop_id, item.item_id, direct)}'
         "</div></article>"
     )
 
@@ -999,7 +1030,7 @@ def _outfit_item(item: OutfitItem, settings: Settings, cashbot: str, main: bool)
             f'tabindex="-1" aria-hidden="true">{_img(item.thumb, name, False) if item.image else ""}</a><div class="oi-body">'
             f'<span class="oi-name" title="{name}">{name}</span><span class="oi-meta"><b>{_vnd(item.price)}</b>'
             f' · {_icon("star", "star")}{rating} · Bán {_compact(item.sold_30d)}/tháng</span>'
-            f'{_cta(bot, item.product_url, direct)}</div></div>')
+            f'{_cta(bot, item.product_url, direct)}{_reviews_box(item.shop_id, item.item_id, direct)}</div></div>')
 
 
 def _outfit_card(outfit: Outfit, settings: Settings, cashbot: str, eager: bool) -> str:

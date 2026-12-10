@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from store_bot.site import deals_html
-from store_bot.site.buyer_reviews import (COOLDOWN, REFRESH, BuyerReviews, Review, Source, _snippet, build, pick)
+from store_bot.site import deals_html, flash_html, review_fragment
+from store_bot.site.buyer_reviews import (COOLDOWN, ON_DEMAND_GAP, REFRESH, RETRY, BuyerReviews, Review, Source,
+                                          _snippet, build, pick)
 from store_bot.site.deals import DealFeed
+from store_bot.site.flash import FlashFeed, FlashItem, FlashSlot
 from tests.test_store_site_proof import NOW, _deal
 from tests.test_store_site_ui import _settings
 
@@ -86,20 +88,67 @@ def test_falls_back_to_bridge_and_rests_blocked_source():
     assert blocked._sources[0].fetch.calls == [10, 11]
 
 
-def test_card_shows_what_buyers_say_escaped():
+def test_card_hides_reviews_until_opened_and_escapes():
+    """Chủ bot 10/12/2026: đánh giá gập sẵn, khách bấm «Xem đánh giá người mua» mới hiện."""
     deal = _deal(1, 299_000, 14_599, "Túi da")
     quoted = Review((0, 0, 1, 9, 90), "Da mềm <b>đẹp</b>, đóng gói kỹ", 5, "s*****h")
     page = deals_html(_settings(), DealFeed((deal,), NOW), now=NOW, review_of=lambda d: quoted)
-    assert "(100)</span> · Bán" in page, "số đánh giá gộp vào dòng sao, không lặp khối % riêng"
-    assert "<q>Da mềm &lt;b&gt;đẹp&lt;/b&gt;, đóng gói kỹ</q><figcaption>s*****h · đã mua, 5 sao</figcaption>" in page
-    assert '<span class="said-who" aria-hidden="true">S</span>' in page
+    box = page[page.index('<details class="rv"'):]
+    box = box[:box.index("</details>")]
+    assert 'data-rv="/danh-gia/' in box and " data-done>" in box and "<details class=\"rv\" open" not in box
+    assert "<b>99%</b> người mua chấm 4–5★ · 100 đánh giá" in box
+    assert "<q>Da mềm &lt;b&gt;đẹp&lt;/b&gt;, đóng gói kỹ</q><figcaption>s*****h · đã mua, 5 sao</figcaption>" in box
+    assert '<span class="said-who" aria-hidden="true">S</span>' in box
+    assert "<q>" not in page.replace(box, ""), "lời người mua chỉ nằm trong ô gập"
     tags = Review((0, 0, 0, 2, 8), tags=(("Giao Hàng Nhanh", 2116),))
     assert "Khen nhiều: Giao Hàng Nhanh (2.116)" in deals_html(_settings(), DealFeed((deal,), NOW), now=NOW,
                                                                review_of=lambda d: tags)
-    few = Review((0, 0, 0, 1, 2), "Đẹp lắm, giao nhanh, rất đáng tiền")
-    assert 'class="said' not in deals_html(_settings(), DealFeed((deal,), NOW), now=NOW, review_of=lambda d: few)
+    few = deals_html(_settings(), DealFeed((deal,), NOW), now=NOW, review_of=lambda d: Review((0, 0, 0, 1, 2)))
+    assert "3 đánh giá, còn ít để kết luận" in few
+    unread = deals_html(_settings(), DealFeed((deal,), NOW), now=NOW)
+    assert 'class="rv-wait"' in unread and " data-done>" not in unread  # chưa có trong đệm: app.js đọc khi mở
 
 
+def test_lookup_on_click_reads_once_with_daily_cap(tmp_path, monkeypatch):
+    monkeypatch.setattr("store_bot.site.buyer_reviews.ON_DEMAND_DAILY", 2)
+    clock, sleeps, chocode, bridge = [T], [], Fetch(), Fetch()
+    source = BuyerReviews([Source("bridge", bridge, (90, 180)), Source("chocode", chocode, (20, 40))],
+                          cache_path=tmp_path / "r.json", clock=lambda: clock[0], sleep=sleeps.append,
+                          background=False)
+    ok, review = source.lookup(1, 10)
+    assert ok and review.happy == 98 and len(review.quotes) == 2 and chocode.calls == [10] and not bridge.calls
+    assert source.lookup(1, 10) == (True, review) and chocode.calls == [10]  # đã có trong đệm
+    assert source.lookup(1, 11)[0] and sleeps == [ON_DEMAND_GAP]  # hai lần bấm sát nhau: chờ đủ khoảng cách
+    assert source.lookup(1, 12) == (False, None) and chocode.calls == [10, 11]  # hết lượt trong ngày
+    clock[0] += 24 * 3600
+    assert source.lookup(1, 12)[0] and chocode.calls == [10, 11, 12]  # sang ngày mới
+    again = BuyerReviews([], cache_path=tmp_path / "r.json", background=False)
+    assert again.get(10).quotes == review.quotes  # 3 câu lưu vào đệm
+
+
+def test_lookup_rests_blocked_source():
+    clock, chocode = [T], Fetch("429 too many requests")
+    source = BuyerReviews([Source("chocode", chocode, (20, 40))], cache_path=None, clock=lambda: clock[0],
+                          sleep=lambda s: None, background=False)
+    assert source.lookup(1, 10) == (False, None)
+    clock[0] += 60
+    assert source.lookup(1, 11) == (False, None) and chocode.calls == [10]  # nguồn đang nghỉ, không gọi
+    clock[0] += RETRY
+    assert source.lookup(1, 11) == (False, None) and chocode.calls == [10, 11]  # hết nghỉ thì đọc lại
+    assert BuyerReviews([], cache_path=None, background=False).lookup(1, 10) == (False, None)
+
+
+def test_fragment_and_box_on_every_shopee_card():
+    review = Review((1, 0, 0, 3, 16), quotes=(("Vải mát, mặc Tết rất xinh", 5, "a"), ("Đúng mô tả, giao nhanh", 4, "")))
+    body = review_fragment(review, "https://s.shopee.vn/x")
+    assert "<b>95%</b>" in body and body.count("<figure") == 2 and "Người mua · đã mua, 4 sao" in body
+    assert '<b style="width:100%"></b></i><small>16</small>' in body and 'href="https://s.shopee.vn/x"' in body
+    assert "Chưa tải được đánh giá" in review_fragment(None, "https://s.shopee.vn/x")
+    assert "chưa có đánh giá nào" in review_fragment(Review((0, 0, 0, 0, 0)), "https://s.shopee.vn/x")
+    settings = _settings()
+    item = FlashItem(5, 6, "Nồi chiên", "", 0, 0, 0, 0, int(T))
+    assert 'data-rv="/danh-gia/6/5"' in flash_html(settings, FlashFeed((FlashSlot(int(T), int(T) + 3600, (item,)),), NOW),
+                                                    now=NOW)
 def test_quote_from_old_filter_is_read_again(tmp_path):
     path = tmp_path / "r.json"
     path.write_text('{"rest": {}, "items": {"10": [%f, true, [[0, 0, 0, 5, 95], "Tay cầm:tay cam vua van , cam chac Oke", 4, "m", []]],'

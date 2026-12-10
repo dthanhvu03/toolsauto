@@ -33,7 +33,8 @@ from store_bot.bot import StoreBot
 from store_bot.config import ConfigError, Settings, default_dotenv, load_settings
 from store_bot.db import ApiKey, Order, StoreError, StoreRepository, unit_price
 from store_bot.fulfill import Fulfiller
-from store_bot.site import deals_html, flash_html, guide_html, landing_html, outfits_html, tet_html, tiktok_html
+from store_bot.site import (deals_html, flash_html, guide_html, landing_html, outfits_html, review_fragment, review_link,
+                            tet_html, tiktok_html)
 from store_bot.site.cashback import PRODUCT_DATA_URL, FlashCommission, PolicySource, cash_percent, product_data_quote
 from store_bot.site.deals import CATEGORIES, DealSource
 from store_bot.site.outfits import OutfitSource
@@ -54,6 +55,7 @@ logger = logging.getLogger("store_bot")
 
 # Nút «Mua ngay» thẻ TikTok: /tiktok/mua/<product_id> → link affiliate RioHub.
 TIKTOK_BUY = re.compile(r"/tiktok/mua/(\d{1,25})")
+REVIEWS = re.compile(r"/danh-gia/(\d{1,15})/(\d{1,15})")
 
 ERROR_STATUS = {
     "bad_quantity": 400,
@@ -245,6 +247,16 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
         headers = {**SECURITY_HEADERS, **({"Cache-Control": "public, max-age=60"} if cache else {})}
         return HTMLResponse(page, status_code=status, headers=headers)
 
+    def _on_site() -> set[tuple[int, int]]:
+        """(shop, item) của mọi món Shopee đang bày: deal, giá đang cao, góc Tết, Flash Sale, outfit Tết."""
+        feed = deal_source.feed()
+        shown = {(d.shop_id, d.item_id) for d in (*feed.deals, *feed.pricey, *feed.shelf)}
+        flash_feed = flash_source.feed(False) if flash_source else None
+        if flash_feed is not None:
+            shown |= {(i.shop_id, i.item_id) for slot in flash_feed.slots for i in slot.items}
+        shown |= {(i.shop_id, i.item_id) for look in outfit_source.get() for piece in look.pieces for i in piece.items}
+        return shown
+
     @app.middleware("http")
     async def _public_site(request: Request, call_next):
         if _request_host(request) not in settings.site_hosts:
@@ -308,6 +320,17 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
         if path in ("/tet/mac-gi", "/tet/mac-gi/"):
             looks = await run_in_threadpool(outfit_source.get)
             return _site_page(await run_in_threadpool(page_cache.get, "/tet/mac-gi", lambda: outfits_html(settings, looks)))
+        if found := REVIEWS.fullmatch(path):
+            # Ô «Xem đánh giá» (chủ bot 10/12/2026): chỉ món đang bày trên web, để người ngoài không dùng web đọc hộ
+            # đánh giá món bất kỳ (lượt ChoCode dùng chung với Cashbot).
+            shop_id, item_id = int(found.group(1)), int(found.group(2))
+            if (shop_id, item_id) not in await run_in_threadpool(_on_site):
+                return _site_page("Không có món này.", 404, cache=False)
+            ok, review = await run_in_threadpool(reviews.lookup, shop_id, item_id)
+            response = _site_page(review_fragment(review, review_link(shop_id, item_id, settings.affiliate_id)),
+                                  cache=ok)
+            response.headers["X-Robots-Tag"] = "noindex"
+            return response
         if found := TIKTOK_BUY.fullmatch(path):
             product_id = found.group(1)
             if product_id not in {item.product_id for item in tiktok_source.feed().items}:

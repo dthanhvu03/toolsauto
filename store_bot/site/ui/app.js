@@ -57,3 +57,8 @@ window.openZalo=link=>{const done=link?copyText(link):Promise.resolve(false);
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-bot]');if(!a||channel!=='zalo'||!B.zalo)return;
   e.preventDefault();openZalo(a.dataset.link)});
 })();
+// Ô «Xem đánh giá người mua» (chủ bot 10/12/2026): mở lần đầu mới đọc /danh-gia/<shop>/<item>; toggle không nổi bọt nên bắt ở pha capture.
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.rv')||!d.open||d.hasAttribute('data-done')||d.dataset.busy)return;
+  d.dataset.busy='1';const body=d.querySelector('.rv-body');
+  fetch(d.dataset.rv,{headers:{'Accept':'text/html'}}).then(r=>r.ok?r.text():Promise.reject(r.status)).then(t=>{body.innerHTML=t;d.setAttribute('data-done','')})
+  .catch(()=>{body.innerHTML='<p class="rv-none">Chưa tải được đánh giá, bạn bấm lại sau ít phút nha.</p>'}).finally(()=>{delete d.dataset.busy})},true);

@@ -12,6 +12,10 @@ Hai nguồn, nguồn trước lỗi thì sang nguồn sau (không phụ thuộc 
 
 Chống antibot: một luồng nền đọc từng món; đánh giá ít đổi nên mỗi món đọc lại sau REFRESH; nguồn báo chặn / hết lượt
 → nguồn đó nghỉ COOLDOWN; trang web không bao giờ chờ nguồn.
+
+Bấm mới xem (chủ bot 10/12/2026: «khách cần bấm vào xem review thì mới hiển thị, làm tất cả sản phẩm trên web»): thẻ món
+nào cũng có ô «Xem đánh giá» gập sẵn. Món chưa có trong đệm thì lúc khách bấm mới đọc đúng món đó (`lookup`), chỉ qua
+ON_DEMAND_SOURCES, cách nhau ON_DEMAND_GAP giây, tối đa ON_DEMAND_DAILY lượt / ngày (lượt ChoCode dùng chung với Cashbot).
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ import threading
 import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -38,6 +43,12 @@ COOLDOWN = 6 * 3600
 CHOCODE_GAP = (20.0, 40.0)
 BRIDGE_GAP = (90.0, 180.0)
 MAX_ITEMS = 60
+MAX_QUOTES = 3
+ON_DEMAND_SOURCES = ("chocode",)  # cầu nối shopee-mcp xếp hàng chung với link rút gọn Cashbot: không cho khách bấm gọi
+ON_DEMAND_GAP = 12.0  # ≤ 5 lượt / phút; ChoCode giới hạn 10 lượt / phút cho cả khoá
+ON_DEMAND_DAILY = 100
+ON_DEMAND_WAIT = 15.0  # khách bấm cùng lúc: chờ lượt trước tối đa bấy nhiêu giây
+ICT = timezone(timedelta(hours=7))
 QUOTE_MIN, QUOTE_MAX = 25, 120
 MIN_TAG = 10  # nhãn khen ít hơn 10 lượt chưa nói lên gì
 BLOCKED = ("auth_required", "captcha", "antibot", "429", "418", "403", "402", "quota")
@@ -59,6 +70,7 @@ class Review:
     quote_star: int = 0
     author: str = ""
     tags: tuple[tuple[str, int], ...] = field(default_factory=tuple)
+    quotes: tuple[tuple[str, int, str], ...] = field(default_factory=tuple)  # (câu, sao, người viết), tối đa MAX_QUOTES
 
     @property
     def total(self) -> int:
@@ -94,21 +106,27 @@ def _snippet(comment: str) -> str:
     return cut[:at].rstrip(" ,;") + "…" if at >= QUOTE_MIN else ""
 
 
-def pick(rows: Iterable[dict]) -> tuple[str, int, str]:
-    """(câu trích, số sao, người viết) — câu của người mua 4–5★, ưu tiên nhiều lượt thích rồi đầy đủ ý."""
-    best: tuple[tuple[int, int], str, int, str] | None = None
+def pick_many(rows: Iterable[dict], limit: int = MAX_QUOTES) -> list[tuple[str, int, str]]:
+    """Câu của người mua 4–5★, ưu tiên nhiều lượt thích rồi đầy đủ ý; bỏ câu trùng."""
+    ranked: list[tuple[tuple[int, int], str, int, str]] = []
     for row in rows:
         try:
             star = int(row.get("star") or 0)
             quote = _snippet(str(row.get("comment") or ""))
+            likes = int(row.get("likes") or 0)
         except (TypeError, ValueError, AttributeError):
             continue
-        if star < 4 or not quote:
+        if star < 4 or not quote or any(quote == r[1] for r in ranked):
             continue
-        rank = (int(row.get("likes") or 0), min(len(quote), 90))
-        if best is None or rank > best[0]:
-            best = (rank, quote, star, str(row.get("author") or "")[:24])
-    return (best[1], best[2], best[3]) if best else ("", 0, "")
+        ranked.append(((likes, min(len(quote), 90)), quote, star, str(row.get("author") or "")[:24]))
+    ranked.sort(key=lambda r: r[0], reverse=True)
+    return [(q, star, author) for _rank, q, star, author in ranked[:limit]]
+
+
+def pick(rows: Iterable[dict]) -> tuple[str, int, str]:
+    """(câu trích, số sao, người viết) — câu hay nhất; không có thì rỗng."""
+    best = pick_many(rows, 1)
+    return best[0] if best else ("", 0, "")
 
 
 def build(raw: dict) -> Review | None:
@@ -118,7 +136,8 @@ def build(raw: dict) -> Review | None:
         return None
     if len(stars) != 5 or not sum(stars):
         return None
-    quote, star, author = pick(raw.get("rows") or [])
+    quotes = pick_many(raw.get("rows") or [])
+    quote, star, author = quotes[0] if quotes else ("", 0, "")
     tags = []
     for tag in raw.get("tags") or []:
         try:
@@ -128,7 +147,7 @@ def build(raw: dict) -> Review | None:
         if name and count >= MIN_TAG and len(name) <= 40:
             tags.append((name, count))
     tags.sort(key=lambda t: -t[1])
-    return Review(stars, quote, star, author, tuple(tags[:2]))  # type: ignore[arg-type]
+    return Review(stars, quote, star, author, tuple(tags[:2]), tuple(quotes))  # type: ignore[arg-type]
 
 
 def _raise(response: requests.Response, body: object) -> None:
@@ -195,6 +214,10 @@ class BuyerReviews:
         self._lock = threading.Lock()
         self._busy = False
         self._items: dict[int, tuple[float, bool, Review | None]] = {}  # item → (lúc đọc, đọc được, đánh giá)
+        self._demand_lock = threading.Lock()
+        self._demand_last = 0.0
+        self._demand_day = ""
+        self._demand_count = 0
         self._read()
 
     def _read(self) -> None:
@@ -206,7 +229,8 @@ class BuyerReviews:
             for source in self._sources:
                 source.rest_until = float(rest.get(source.name) or 0)
             for k, v in data["items"].items():
-                review = Review(tuple(v[2][0]), v[2][1], v[2][2], v[2][3], tuple(tuple(t) for t in v[2][4])) if v[2] else None
+                review = Review(tuple(v[2][0]), v[2][1], v[2][2], v[2][3], tuple(tuple(t) for t in v[2][4]),
+                                tuple(tuple(q) for q in (v[2][5] if len(v[2]) > 5 else []))) if v[2] else None
                 # Câu lưu theo bộ lọc cũ mà bộ lọc nay loại (vd dòng mẫu «Tay cầm:…») → đọc lại ngay, không chờ REFRESH.
                 stale = bool(review and review.quote and not _snippet(review.quote.rstrip("…")))
                 self._items[int(k)] = (0.0 if stale else float(v[0]), bool(v[1]), review)
@@ -218,7 +242,8 @@ class BuyerReviews:
             return
         with self._lock:
             data = {"rest": {s.name: s.rest_until for s in self._sources},
-                    "items": {str(k): [at, ok, [list(r.stars), r.quote, r.quote_star, r.author, [list(t) for t in r.tags]]
+                    "items": {str(k): [at, ok, [list(r.stars), r.quote, r.quote_star, r.author, [list(t) for t in r.tags],
+                                                [list(q) for q in r.quotes]]
                                        if r else None] for k, (at, ok, r) in self._items.items()}}
         try:
             self._cache_path.parent.mkdir(parents=True, exist_ok=True)
@@ -232,6 +257,46 @@ class BuyerReviews:
         with self._lock:
             hit = self._items.get(item_id)
             return hit[2] if hit else None
+
+    def lookup(self, shop_id: int, item_id: int) -> tuple[bool, Review | None]:
+        """Khách bấm «Xem đánh giá»: (đã có câu trả lời, đánh giá). Có trong đệm thì trả ngay; chưa có / quá hạn thì đọc
+        đúng món này qua ON_DEMAND_SOURCES. Hết lượt ngày, nguồn đang nghỉ, đông khách → (False, bản cũ nếu có)."""
+        now = self._clock()
+        with self._lock:
+            hit = self._items.get(item_id)
+            due = self._due(item_id, now)
+        old = hit[2] if hit else None
+        if not due:
+            return bool(hit and hit[1]), old
+        source = next((s for s in self._sources if s.name in ON_DEMAND_SOURCES), None)
+        if source is None or not self._demand_lock.acquire(timeout=ON_DEMAND_WAIT):
+            return old is not None, old
+        try:
+            now = self._clock()
+            day = datetime.fromtimestamp(now, ICT).strftime("%Y-%m-%d")
+            if day != self._demand_day:
+                self._demand_day, self._demand_count = day, 0
+            if now < source.rest_until or self._demand_count >= ON_DEMAND_DAILY:
+                return old is not None, old
+            wait = self._demand_last + ON_DEMAND_GAP - now
+            if wait > 0:
+                self._sleep(wait)
+            self._demand_last, self._demand_count = self._clock(), self._demand_count + 1
+            try:
+                review, ok = build(source.fetch(shop_id, item_id)), True
+            except Exception as exc:
+                reason = str(exc) or type(exc).__name__
+                if any(mark in reason.lower() for mark in BLOCKED):
+                    with self._lock:
+                        source.rest_until = self._clock() + COOLDOWN
+                logger.warning("[Site] đánh giá khách bấm %s qua %s lỗi: %s", item_id, source.name, reason[:80])
+                review, ok = None, False
+        finally:
+            self._demand_lock.release()
+        with self._lock:
+            self._items[item_id] = (self._clock(), ok, review if ok else old)
+        self._write()
+        return (True, review) if ok else (old is not None, old)
 
     def _due(self, item_id: int, now: float) -> bool:
         hit = self._items.get(item_id)

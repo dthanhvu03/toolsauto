@@ -87,7 +87,9 @@ function card(it){const n=esc(it.name),buy=esc(it.buy),f=favs.has(it.id);
     +(L.deal?'<a class="direct via-bot" href="'+esc(link(L.deal,it))+'" target="_blank" rel="noopener" data-bot data-link="https://shopee.vn/product/'+it.shop+'/'+it.id+'">'+ic('wallet')+(it.pct?'Mua qua bot được hoàn ~'+it.pct+'%':'Mua qua bot để được hoàn tiền')+ic('chevron-right')+'</a>':'');
   return '<article class="card" data-id="'+it.id+'" data-slot="'+it.start+'" data-name="'+n+'"><div class="pic"><a class="pic-link" href="'+buy+'" target="_blank" rel="nofollow sponsored noopener" tabindex="-1" aria-hidden="true"><span class="ph">'+ic('zap')+'</span>'+pic+'</a>'
    +(it.off?'<span class="off">-'+it.off+'%</span>':'')
-   +'<button class="fav" type="button" aria-label="Lưu vào Yêu thích" aria-pressed="'+f+'">'+ic('heart')+'</button></div><div class="body"><h3 title="'+n+'">'+n+'</h3>'+price(it)+'<div class="cta">'+cta+'</div></div></article>'}
+   +'<button class="fav" type="button" aria-label="Lưu vào Yêu thích" aria-pressed="'+f+'">'+ic('heart')+'</button></div><div class="body"><h3 title="'+n+'">'+n+'</h3>'+price(it)+'<div class="cta">'+cta+'</div>'+rv(it)+'</div></article>'}
+// Ô «Xem đánh giá người mua», cùng cấu trúc _reviews_box; app.js đọc /danh-gia/ khi khách mở.
+function rv(it){return '<details class="rv" data-rv="/danh-gia/'+it.shop+'/'+it.id+'"><summary>'+ic('message-circle')+'<span>Xem đánh giá</span>'+ic('chevron-down')+'</summary><div class="rv-body" aria-live="polite"><p class="rv-wait">Đang tải đánh giá…</p></div></details>'}
 function pick(){const words=norm(q.value).split(/\s+/).filter(Boolean);
   let l=items.filter(it=>words.every(w=>it.key.includes(w))&&(!on.has('fav')||favs.has(it.id)));
   const k=sort.value;

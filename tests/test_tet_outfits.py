@@ -229,3 +229,8 @@ def test_route_serves_outfit_page(tmp_path):
     page = client.get("/tet/mac-gi", headers={"host": host})
     assert page.status_code == 200 and 'id="o111222333444"' in page.text
     assert client.get("/tet/mac-gi/", headers={"host": host}).status_code == 200
+    assert 'data-rv="/danh-gia/5/803"' in page.text  # ô «Xem đánh giá» trên món chính
+    review = client.get("/danh-gia/5/803", headers={"host": host})  # chưa có nguồn đánh giá: mời xem trên Shopee
+    assert review.status_code == 200 and "Chưa tải được đánh giá" in review.text and "shopee.vn/product/5/803" in review.text
+    assert "cache-control" not in review.headers  # chưa đọc được thì không cho Cloudflare giữ
+    assert client.get("/danh-gia/5/999", headers={"host": host}).status_code == 404  # món không bày trên web
