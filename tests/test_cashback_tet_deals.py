@@ -26,9 +26,10 @@ def _stat(price: int, usual: int = 100_000, in_stock: bool | None = True) -> Pri
 
 
 def test_tet_category_only_in_season():
-    assert "tet" in deals.active_categories(IN_SEASON) and deals.active_categories(IN_SEASON)[-1] == "tet"
-    assert "tet" not in deals.active_categories(OFF_SEASON) and len(deals.active_categories(OFF_SEASON)) == 10
-    assert deals.active_categories(datetime(2027, 2, 6, 3, tzinfo=timezone.utc)).count("tet") == 0  # mùng 1
+    seasonal = ["tet", "tetnu", "tetnam"]
+    assert deals.active_categories(IN_SEASON)[-3:] == seasonal  # cuối danh sách: số menu Zalo cũ không đổi
+    assert len(deals.active_categories(OFF_SEASON)) == 10 and not set(seasonal) & set(deals.active_categories(OFF_SEASON))
+    assert not set(seasonal) & set(deals.active_categories(datetime(2027, 2, 6, 3, tzinfo=timezone.utc)))  # mùng 1
 
 
 def test_pricey_keeps_only_dear_bestsellers():
@@ -82,4 +83,19 @@ def test_site_shows_pricey_strip(tmp_path):
 def test_site_hides_empty_seasonal_chip(tmp_path):
     settings = Settings(bot_token="t", admin_ids=frozenset({1}))
     page = deals_html(settings, read_feed(_db(tmp_path, {}), OFF_SEASON), now=OFF_SEASON)
-    assert 'data-cat="tet"' not in page and "Đang đội giá" not in page
+    assert 'data-cat="tet' not in page and "Đang đội giá" not in page
+
+
+def test_site_puts_seasonal_chips_with_items_first(tmp_path):
+    row = {"item_id": 21, "shop_id": 77, "name": "Áo dài cách tân", "cat": "tetnu", "price": 199_000, "usual": 260_000,
+           "lowest_30d": True, "cashback": 5000, "rating": 4.9, "sold_30d": 800, "seen": deals._stamp(IN_SEASON),
+           "first": deals._stamp(IN_SEASON), "url": "https://s.shopee.vn/abc"}
+    path = _db(tmp_path, {})
+    conn = sqlite3.connect(path)
+    conn.execute("UPDATE bot_state SET value = ? WHERE key = 'deals_pool'", (json.dumps({"21": row}, ensure_ascii=False),))
+    conn.commit()
+    conn.close()
+    page = deals_html(Settings(bot_token="t", admin_ids=frozenset({1})), read_feed(path, IN_SEASON), now=IN_SEASON)
+    chips = page.split('<nav class="chips"', 1)[1].split("</nav>", 1)[0]
+    assert chips.index('data-cat="tetnu"') < chips.index('data-cat="nu"') and "Đồ Tết nữ<small>1</small>" in chips
+    assert 'data-cat="tetnam"' not in chips and 'data-cat="tet"' not in chips

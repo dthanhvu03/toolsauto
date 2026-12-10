@@ -90,7 +90,7 @@ UI = "ui/"
 # Biểu tượng danh mục (Lucide); nhãn danh mục lấy từ bot, bỏ emoji đầu nhãn.
 CAT_ICONS = {"nu": "shopping-bag", "nam": "shirt", "dep": "sparkles", "be": "baby", "nha": "sofa", "dien": "smartphone",
              "thethao": "dumbbell", "anvat": "shopping-basket", "thucung": "paw-print", "dochoi": "toy-brick",
-             "tet": "gift"}
+             "tet": "gift", "tetnu": "shopping-bag", "tetnam": "shirt"}
 
 
 def _icon(name: str, cls: str = "") -> str:

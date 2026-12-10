@@ -97,11 +97,17 @@ CATEGORIES = {
     # Theo mùa (chủ bot 10/12/2026 duyệt ý 5): chỉ quét trong mùa Tết (`SEASONAL`), dọn nhà đón Tết gộp ở đây để không
     # thêm lượt cho «Nhà cửa». Mỗi lượt +5 từ khoá Market Search, ≤150 món lịch sử giá, ≤10 lượt product-data.
     "tet": ("🧧 Sắm Tết", ("hộp quà tết", "bánh kẹo tết", "giỏ quà tết", "đồ trang trí tết", "hạt dưa",
-                         "mứt tết", "áo dài tết", "bao lì xì", "nước lau sàn", "bình xịt tẩy rửa")),
+                         "mứt tết", "đèn lồng tết", "bao lì xì", "nước lau sàn", "bình xịt tẩy rửa")),
+    # Chủ bot 10/12/2026: «danh mục đồ tết nữ và đồ tết nam». Cũng theo mùa; mỗi danh mục thêm chừng ấy lượt như Sắm Tết.
+    "tetnu": ("🌸 Đồ Tết nữ", ("áo dài nữ", "áo dài cách tân nữ", "váy tết", "đầm dự tiệc", "áo len nữ",
+                             "set áo dài", "áo khoác dạ nữ", "chân váy dài", "túi xách dự tiệc", "giày cao gót")),
+    "tetnam": ("👔 Đồ Tết nam", ("áo dài nam", "áo dài cách tân nam", "áo sơ mi nam dài tay", "quần âu nam",
+                               "áo len nam", "áo khoác dạ nam", "bộ vest nam", "giày tây nam", "thắt lưng nam",
+                               "áo polo nam")),
 }
 POOL_KEY = "deals_pool"
 # Danh mục theo mùa: ngoài mùa thì không quét (khách đã chọn thì chỉ không có món mới).
-SEASONAL = {"tet": sale_calendar.tet_season}
+SEASONAL = {"tet": sale_calendar.tet_season, "tetnu": sale_calendar.tet_season, "tetnam": sale_calendar.tet_season}
 # Món bán chạy đang đắt hơn thường ngày (ý 6, chủ bot 10/12/2026): lấy từ chính dữ liệu lượt quét, không gọi thêm API.
 PRICEY_KEY = "deals_pricey"
 PRICEY_MIN_UP = 0.10  # giá hôm nay cao hơn trung vị 30 ngày từ 10%

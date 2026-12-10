@@ -263,7 +263,7 @@ def test_quet_moi_gio_co_mon_moi_la_gui(tmp_path):
     deals.tick(bot.repo, bot, admin, SCAN, market, history, pause=lambda _s: None)
     scan = _wait_scan(bot)
     assert scan["status"] == "done" and (scan["found"], scan["new"], scan["sent"]) == (2, 2, 1)
-    assert market.keywords == [k for key, (_label, words) in deals.CATEGORIES.items() if key != "tet" for k in words[:5]], \
+    assert market.keywords == [k for key, (_label, words) in deals.CATEGORIES.items() if key not in deals.SEASONAL for k in words[:5]], \
         "giờ chẵn: 5 từ khoá đầu, đủ 10 danh mục (ngoài mùa Tết: không quét «Sắm Tết»)"
     assert {d["cat"] for d in deals.pool(bot.repo).values()} == {"dep"}
     (sent,) = _events(bot, "DEALS")
