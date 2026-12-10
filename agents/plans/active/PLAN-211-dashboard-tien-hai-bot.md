@@ -53,12 +53,15 @@ Nhóm menu mới **«Hai bot»** trên SPA (`/app/go/bots/...`). Các trang:
 - Web ghi một «yêu cầu» vào hàng chờ (bảng mới hoặc `admin_drafts`).
 - Bot Cashbot / AI Store đọc hàng chờ, gửi admin tin Telegram «Duyệt / Huỷ» kèm tóm tắt số tiền.
 - Bấm Duyệt thì **chính hàm admin Telegram đang chạy** thực hiện. Trigger trong DB vẫn chặn như cũ, và có ghi nhật ký ai làm gì.
+- **Chủ bot chốt 10/12: bấm Telegram từng cái mất thời gian.** Nên xác nhận theo lô và theo mức rủi ro:
+  - Việc không đụng tiền (đánh dấu «đã kiểm tra» đơn cảnh báo, ghi chú): làm thẳng trên web, chọn nhiều đơn một lần, có ghi nhật ký. Không qua Telegram.
+  - Việc đụng tiền (duyệt rút, đổi tỉ lệ, cộng trừ ví): web gom cả lô thành **một** tin Telegram, bấm Duyệt một lần cho cả lô (kèm số món, tổng tiền).
 
 | Nhóm | Việc |
 |---|---|
 | Rút tiền / chuyển khoản | Duyệt nhiều yêu cầu một lúc. Hiện mã VietQR (ngân hàng, số tiền, nội dung) để chủ bot quét bằng app ngân hàng. Nhập mã giao dịch để đánh dấu «đã chuyển». Web **không tự chuyển tiền** (chưa có API ngân hàng). |
 | Hoa hồng | Đổi tỉ lệ chia, giữ quỹ, mức hạng. Có xem trước «khách nhận bao nhiêu», áp từ link mới (như luồng Telegram). |
-| Duyệt hoa hồng hàng loạt | Cần chủ bot nói rõ là duyệt kỳ đối soát hay duyệt từng đơn vào ví (hiện do trigger đối soát quyết định). |
+| Duyệt hoa hồng hàng loạt | Web có danh sách «Gian lận / cần kiểm tra», «Chờ xác minh», «Hoa hồng thay đổi» (giống màn 🧾 Duyệt hoa hồng của Telegram). Tick nhiều đơn → «Đã kiểm tra» một lần (`mark_conversion_reviewed`, không đổi tiền). Tiền vào ví vẫn do kỳ đối soát MATCHED quyết định. 10/12 có 4 đơn cần kiểm tra, 4 đơn đã xem chờ Shopee, 6 đơn chờ xác minh. |
 | Ví | Cộng / trừ thủ công có lý do. Cần thiết kế vì `cashback_entries` gắn theo đơn. |
 | AI Store | Sửa giá bán, bật / tắt món. |
 
