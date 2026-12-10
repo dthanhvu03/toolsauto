@@ -646,14 +646,14 @@ def _proof(proof: Proof | None) -> str:
     """Số đếm thật từ DB Cashbot (PLAN-208), đặt trong hero: số to, có biểu tượng, đếm lên khi hiện. Không đọc được thì ẩn."""
     if proof is None or proof.users <= 0:
         return ""
-    items = [("users-round", proof.users, "", "người đã dùng bot"),
-             ("link-2", proof.links, "", "link mua đã tạo"),
-             ("package-check", proof.orders, "", "đơn đã ghi nhận hoàn")]
-    if proof.paid_vnd > 0:
-        items.append(("hand-coins", proof.paid_vnd, "đ", "đã chuyển về tài khoản khách"))
+    items = [("users-round", proof.users, "người đã dùng bot", False),
+             ("link-2", proof.links, "link mua đã tạo", False),
+             ("package-check", proof.orders, "đơn đã ghi nhận hoàn", False)]
+    if proof.paid_users > 0:  # số khách, không hiện số tiền (chủ bot 10/12)
+        items.append(("hand-coins", proof.paid_users, "khách đã nhận tiền hoàn về tài khoản", True))
     cells = "".join(
-        f'<div class="stat{" paid" if unit else ""}"><i>{_icon(icon)}</i><b data-count="{value}" data-unit="{unit}">'
-        f'{_num(value)}{unit}</b><span>{label}</span></div>' for icon, value, unit, label in items)
+        f'<div class="stat{" paid" if paid else ""}"><i>{_icon(icon)}</i><b data-count="{value}" data-unit="">'
+        f'{_num(value)}</b><span>{label}</span></div>' for icon, value, label, paid in items)
     return (f'<div class="stats" role="group" aria-label="Số liệu thật của bot">{cells}</div>'
             f'<p class="live"><span class="dot" aria-hidden="true"></span>Số thật từ bot · cập nhật 10 phút/lần</p>')
 

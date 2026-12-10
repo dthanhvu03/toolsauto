@@ -25,7 +25,7 @@ class Proof:
     users: int  # Telegram + Zalo (Zalo lưu id âm cùng bảng)
     links: int  # link mua bot đã tạo
     orders: int  # đơn đã ghi nhận hoàn
-    paid_vnd: int  # đã chuyển cho khách
+    paid_users: int  # số khách đã được chuyển tiền (chủ bot 10/12: hiện số khách, không hiện số tiền)
     min_withdraw: int
 
 
@@ -40,7 +40,7 @@ def read(db_path: str) -> Proof:
             min_withdraw = DEFAULT_MIN_WITHDRAW
         return Proof(one("SELECT COUNT(*) FROM telegram_users"), one("SELECT COUNT(*) FROM link_requests"),
                      one("SELECT COUNT(*) FROM cashback_entries"),
-                     one("SELECT COALESCE(SUM(amount_vnd), 0) FROM cashback_payouts WHERE status = 'paid_confirmed'"),
+                     one("SELECT COUNT(DISTINCT telegram_user_id) FROM cashback_payouts WHERE status = 'paid_confirmed'"),
                      min_withdraw)
 
 

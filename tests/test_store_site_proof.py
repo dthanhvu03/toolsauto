@@ -26,11 +26,12 @@ def _db(tmp_path, min_withdraw: str | None = None, name: str = "cashback.sqlite"
         "CREATE TABLE telegram_users (telegram_user_id INTEGER);"
         "CREATE TABLE link_requests (id INTEGER);"
         "CREATE TABLE cashback_entries (id INTEGER);"
-        "CREATE TABLE cashback_payouts (amount_vnd INTEGER, status TEXT);"
+        "CREATE TABLE cashback_payouts (telegram_user_id INTEGER, amount_vnd INTEGER, status TEXT);"
         "INSERT INTO telegram_users VALUES (1), (2), (-3);"
         "INSERT INTO link_requests VALUES (1), (2), (3), (4);"
         "INSERT INTO cashback_entries VALUES (1);"
-        "INSERT INTO cashback_payouts VALUES (100000, 'paid_confirmed'), (50000, 'requested');")
+        "INSERT INTO cashback_payouts VALUES (1, 100000, 'paid_confirmed'), (1, 30000, 'paid_confirmed'), "
+        "(2, 20000, 'paid_confirmed'), (3, 50000, 'requested');")
     if min_withdraw is not None:
         conn.execute("INSERT INTO bot_state VALUES ('wallet_min_withdraw_vnd', ?)", (min_withdraw,))
     conn.commit()
@@ -39,7 +40,7 @@ def _db(tmp_path, min_withdraw: str | None = None, name: str = "cashback.sqlite"
 
 
 def test_read_counts_only_confirmed_payouts(tmp_path):
-    assert read(_db(tmp_path, "20000")) == Proof(users=3, links=4, orders=1, paid_vnd=100_000, min_withdraw=20_000)
+    assert read(_db(tmp_path, "20000")) == Proof(users=3, links=4, orders=1, paid_users=2, min_withdraw=20_000)
     assert read(_db(tmp_path, None, "default.sqlite")).min_withdraw == 10_000
 
 
@@ -62,13 +63,14 @@ def test_source_caches_and_keeps_last_on_error(tmp_path):
 
 def test_home_shows_real_numbers_example_and_minimum():
     feed = DealFeed((_deal(1, 380_000, 28_500, "Áo polo nam cotton"), _deal(2, 50_000, 1_000)), NOW)
-    page = deals_html(_settings(), feed, now=NOW, proof=Proof(69, 299, 29, 188_836, 20_000))
+    page = deals_html(_settings(), feed, now=NOW, proof=Proof(69, 299, 29, 3, 20_000))
     assert '<span class="eg-name">Áo polo nam cotton</span><span class="eg-price">Giá 380.000đ</span>' in page
     assert "<b>~28.500đ</b>" in page
     assert 'href="#d1"' in page and "hoàn ~2–8% giá món" in page
     assert "Rút từ 20.000đ về ngân hàng" in page and "Ví có từ 20.000đ" in page and "__" not in page.split("<script")[0]
     assert 'data-count="69" data-unit="">69</b><span>người đã dùng bot' in page
-    assert 'data-count="188836" data-unit="đ">188.836đ</b><span>đã chuyển' in page
+    assert 'class="stat paid"' in page and 'data-count="3" data-unit="">3</b><span>khách đã nhận tiền hoàn' in page
+    assert "188.836" not in page and "đã chuyển về tài khoản khách" not in page  # không lộ số tiền đã chuyển
     assert page.index('id="link"') < page.index('class="eg"') < page.index('class="stats"')  # ô dán lên đầu, số liệu sau (chủ bot 10/12)
     hidden = deals_html(_settings(), DEALS_EMPTY, now=NOW)
     assert 'class="stats"' not in hidden and "Rút từ 10.000đ" in hidden and "Ví dụ hôm nay" not in hidden
