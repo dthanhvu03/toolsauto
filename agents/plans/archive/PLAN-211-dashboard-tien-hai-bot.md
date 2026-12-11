@@ -146,3 +146,5 @@ HEAD (worktree sạch); trong thư mục làm việc có 7 lỗi do phần sửa
 Đọc DB thật (bản sao, đã xoá): 0 ticket, 4 lượt nhắc sale 25/12 · 1.1 · 15/1 · 25/1 chờ duyệt, 53 món hời. Ảnh trên DB giả (đã xoá).
 Sự cố: script dựng DB giả gọi helper `_link` ngoài pytest nên gửi một yêu cầu rút gọn link giả tới cầu nối shopee-mcp 9224
 (timeout 6 giây, không tạo link). Đã thêm chặn kết nối ra ngoài cho server xem trước và ghi nhớ để lần sau chặn trước.
+
+- 11/12: chủ bot cho archive → Done.

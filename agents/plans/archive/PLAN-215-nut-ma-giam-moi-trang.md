@@ -17,4 +17,8 @@
 Backend /ma-giam, chống spam, giới hạn — giữ nguyên PLAN-214.
 
 ## Proof
-(điền sau khi làm)
+- pytest site (meta_links, store_site_*, tet_outfits): 125 passed (thêm test_floating_voucher_button_on_every_page).
+- Playwright 375px sáng/tối + 1280px: trang chủ đầu trang nút ẩn (ô đang hiện), cuộn xuống nút hiện, bấm → cuộn về ô; TikTok bấm → bảng mở có ô dán + FB/IG, nút Đóng đóng được.
+- Chờ chủ bot restart store-api để lên web.
+
+- 11/12: chủ bot cho archive → Done.

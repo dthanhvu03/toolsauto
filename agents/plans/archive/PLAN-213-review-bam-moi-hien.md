@@ -44,3 +44,13 @@ và dặn «lọc nhiều đánh giá text để được xem nhiều hơn».
   có chữ, câu dài tới 200 ký tự, 4 nhãn khen. Đệm ghi `fmt: 2`; đệm cũ (không có fmt) đọc lại ngay ở luồng nền (~60 món,
   20–40 giây / món ≈ 30 phút, ~60 lượt ChoCode).
 - Proof: 126 passed; trình duyệt chặn mạng: bảng món có đệm / món đọc qua /danh-gia/ / TikTok / chế độ tối, không lỗi JS.
+
+## Vòng 3 — nút đánh giá nổi hơn (10/12)
+- `.rv-open` thành viên thuốc xanh lá có viền + bóng nhẹ, chữ đậm xanh đậm, bỏ gạch chân; tối dùng `--leaf`.
+- Có sao mà chưa có số lượt: nhãn «Đánh giá» (thay «Xem đánh giá») cho vừa thẻ hẹp.
+- Proof: 4 trang × 320/360/390/620/1280px lệch nút mua 0px, cao nút 30px không đổi; «12,3k đánh giá» không cắt từ 340px trở lên (320px còn «…» với lượt ≥10k). 129 test pass. Commit 4f7b16c8.
+- Live 10/12 sau restart: 4 trang × 5 cỡ lệch 0px, không cắt chữ, bảng mở 8 lời. Phát hiện «5,05,8k» dính số → thêm dấu «·» giữa điểm và số lượt (commit sau 4f7b16c8); đo lại bằng nhãn live, 320–1280px không cắt.
+- Live sau restart 10:19Z: dấu «·» đã lên; chỉ còn «129k đánh giá» TikTok 320px thiếu 3px → sao 12px ở ≤359px (commit kế tiếp); đo lại bằng nhãn live 4 trang × 320–1280 không cắt.
+- Live sau restart 10:22Z: 4 trang × 320/360/390/620/1280 lệch 0px, không cắt chữ (kể cả «129k» TikTok 320px), không lỗi JS, bảng mở 8 lời. Vòng 3 xong.
+
+- 11/12: chủ bot cho archive → Done.

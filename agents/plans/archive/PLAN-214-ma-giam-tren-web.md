@@ -38,3 +38,10 @@ Telegram» (deep link món).
 - Ảnh giả lập 320/360/390/620/1280px sáng + tối: không tràn, không cắt chữ; trạng thái đã gắn mã / chưa gắn / giới hạn.
 - Chưa gọi AffiPad / Shopee thật. Cần chủ bot: mở `/ma-giam` (POST) trong Cloudflare WAF, đặt luật giới hạn tần suất,
   restart store-api.
+- 10/12 live: lượt thử của chủ bot không tới máy chủ (Cloudflare chặn, chỉ thấy 3 lượt «chao shop» của em). Thêm thẻ chờ + báo bị Cloudflare chặn (commit sau 2913c5c8).
+- Live 10/12 18:25 VN: chủ bot tạo link FB thật cho 515475275/40425158512 → 200, an_redir sub_id WEBMAGIA, affiliate đúng cấu hình, đủ chữ ký Meta (fb_content_id, encrypted_payload, sm_sig_id, channel_type=fb, REELS); sổ link count=1, voucher=true.
+- 10/12: chủ bot chọn một ô dán: nút mã FB/IG nằm dưới ô đầu trang, khối mã giảm chỉ giới thiệu + lưu ý (commit gộp ô).
+- 10/12: sắp lại đầu trang chủ (ô dán lên đầu, số liệu xuống dưới ô; bỏ khối mã giảm riêng, lưu ý vào <details>; lịch Tết xuống sau lưới deal). Deal bắt đầu ~1.750px thay vì ~2.470px (390px).
+- 10/12: thêm khối lấy mã (voucher_box.html) vào /tet và /flash-sale; sửa Enter ở trang chủ chạy cả hai.
+
+- 11/12: chủ bot cho archive → Done.
