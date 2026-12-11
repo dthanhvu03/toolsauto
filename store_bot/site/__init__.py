@@ -55,11 +55,12 @@ def guide_html(settings: Settings) -> str:
     )
 
 
-def landing_html(settings: Settings) -> str:
-    """Hai cửa công khai. Không giá, không tỷ lệ hoàn, không mã mời nội bộ."""
+def landing_html(settings: Settings, ga: bool = False) -> str:
+    """Hai cửa công khai. Không giá, không tỷ lệ hoàn, không mã mời nội bộ. `ga`: bản /ai-store trên web (PLAN-216)."""
     origin = (settings.api_public_url or "").rstrip("/")
     return _page(
         "landing.html",
+        GA=_ga(settings) if ga else "",
         SHOP_NAME=escape(settings.shop_name or "Cửa hàng"),
         GUIDE_URL=escape(f"{origin}/huong-dan"),
         AI_BOT_URL=escape(telegram_url(settings.bot_username)),
@@ -122,6 +123,32 @@ PAGES = (("/", "home", "house", "Trang chủ"), ("/flash-sale", "flash", "zap", 
 TET_PAGE = ("/tet", "tet", "gift", "Sắm Tết")
 
 
+# PLAN-216: thẻ Google tag GA4 chính thức. Chạy trước gtag.js:
+# - giữ History.replaceState gốc (window.nativeReplace): bộ lọc đổi URL qua bản gốc, gtag không thấy → mỗi lượt xem 1 page_view;
+# - đo lượt bấm sang sàn: `marketplace_outbound_click` chỉ mang tên sàn, không gửi URL mua / tham số affiliate.
+#   Bắt ở pha capture, không chặn mặc định: link vẫn mở như cũ (tab mới hoặc chuyển trang; gtag gửi bằng beacon).
+_GA_JS = (
+    "window.nativeReplace=History.prototype.replaceState;window.dataLayer=window.dataLayer||[];"
+    "function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','GA_ID');"
+    "(()=>{const market=a=>{let u;try{u=new URL(a.href,location.href)}catch(e){return''}const h=u.hostname.toLowerCase();"
+    "if(h==='shopee.vn'||h.endsWith('.shopee.vn')||h==='shope.ee')return'shopee';"
+    "if(h==='tiktok.com'||h.endsWith('.tiktok.com'))return'tiktok';"
+    "return u.origin===location.origin&&u.pathname.startsWith('/tiktok/mua/')?'tiktok':''};"
+    "const track=e=>{if(e.type==='auxclick'&&e.button!==1)return;const a=e.target.closest&&e.target.closest('a[href]');"
+    "if(!a)return;const m=market(a);if(m)gtag('event','marketplace_outbound_click',{marketplace:m})};"
+    "addEventListener('click',track,true);addEventListener('auxclick',track,true)})();"
+)
+
+
+def _ga(settings: Settings) -> str:
+    """Đoạn <head> GA4; rỗng khi tắt (STORE_SITE_GA4_ID rỗng). ID đã kiểm dạng G-XXXX trong config."""
+    gid = settings.site_ga4_id
+    if not gid:
+        return ""
+    return (f"<script>{_GA_JS.replace('GA_ID', gid)}</script>"
+            f'<script async src="https://www.googletagmanager.com/gtag/js?id={gid}"></script>')
+
+
 def _shell(settings: Settings, active: str, now: datetime | None = None) -> dict[str, str]:
     """Phần khung dùng chung: biểu tượng, thanh trên, thanh tab dưới (điện thoại), chân trang, chọn kênh bot.
     `SEASON`: lớp của <body>, «tet-season» trong mùa Tết (store_bot/site/tet.py) để CSS thêm hoa mai."""
@@ -148,7 +175,7 @@ def _shell(settings: Settings, active: str, now: datetime | None = None) -> dict
     return {"ICONS": _icons(), "HEADER": header, "TABBAR": f'<nav class="tabbar" aria-label="Chuyển trang">{tabs}</nav>',
             "FOOTER": footer, "CHANNEL": _channel(settings), "BOT_LINKS": _json(links),
             "BASE_CSS": _read("app.css"), "BASE_JS": _read("app.js"),
-            "SEASON": "tet-season" if season else "", "MG_FAB": _MG_FAB, "MG_SHEET": _mg_sheet()}
+            "SEASON": "tet-season" if season else "", "GA": _ga(settings), "MG_FAB": _MG_FAB, "MG_SHEET": _mg_sheet()}
 
 
 # Nút nổi «Lấy mã giảm» ở mọi trang (PLAN-215): trang có sẵn ô lấy mã thì app.js cuộn tới ô, trang không có thì mở bảng

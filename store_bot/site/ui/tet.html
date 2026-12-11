@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+__GA__
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0b2a3a">
@@ -78,7 +79,7 @@ if(!budgets.some(b=>+b.dataset.max===max))max=0;
 const LIMIT=20;
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
 for(const c of cards)c.dataset.key=norm(c.dataset.name+' '+c.dataset.kw);
-function syncUrl(){const u=new URLSearchParams();if(cat)u.set('cat',cat);if(kw)u.set('goc',kw);if(max)u.set('gia',max/1000);const s=u.toString();history.replaceState(null,'',(s?'?'+s:location.pathname)+location.hash)}
+function syncUrl(){const u=new URLSearchParams();if(cat)u.set('cat',cat);if(kw)u.set('goc',kw);if(max)u.set('gia',max/1000);const s=u.toString();(window.nativeReplace||history.replaceState).call(history,null,'',(s?'?'+s:location.pathname)+location.hash)}
 function apply(){const words=norm(q.value).split(/\s+/).filter(Boolean);let shown=0,extra=0;
   for(const c of grid.querySelectorAll('.card')){const ok=(!cat||c.dataset.cat===cat)&&(!kw||c.dataset.kw===kw)&&(!max||+c.dataset.price<max)&&words.every(w=>c.dataset.key.includes(w));
     const beyond=ok&&!words.length&&shown+extra>=LIMIT,over=beyond&&!more;c.hidden=!ok||over;shown+=ok&&!over;extra+=beyond}

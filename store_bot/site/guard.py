@@ -28,8 +28,11 @@ SECURITY_HEADERS = {
     "Content-Security-Policy": (
         # Cloudflare Web Analytics (beacon từ static.cloudflareinsights.com, gửi số liệu về cloudflareinsights.com) và
         # script chống bot Cloudflare tự chèn dưới /cdn-cgi/ cùng tên miền ('self').
-        "default-src 'none'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; "
-        "style-src 'unsafe-inline'; img-src https: data:; connect-src 'self' https://cloudflareinsights.com; "
+        # GA4 gắn trong mã nguồn (PLAN-216): gtag.js từ googletagmanager.com, gửi hit về *.google-analytics.com.
+        "default-src 'none'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com "
+        "https://www.googletagmanager.com; style-src 'unsafe-inline'; img-src https: data:; connect-src 'self' "
+        "https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com "
+        "https://www.googletagmanager.com; "
         "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     ),
 }

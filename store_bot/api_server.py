@@ -382,7 +382,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             return RedirectResponse(link, status_code=302,
                                     headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
         if path == "/ai-store":
-            return _site_page(landing_html(settings), cache=False)
+            return _site_page(landing_html(settings, ga=True), cache=False)
         if path == "/huong-dan":
             guide = (settings.api_public_url or "").rstrip("/") + "/huong-dan"
             return RedirectResponse(guide, status_code=302)

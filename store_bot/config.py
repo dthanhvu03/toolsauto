@@ -7,6 +7,7 @@ File tunnel Cloudflare là cửa máy, sửa riêng khi đổi tên miền.
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,6 +19,7 @@ DEFAULT_CASHBOT_USERNAME = "zt_shopee_bot"
 # Bot Zalo «Bot Săn Hoàn Tiền» (chủ bot gửi 12/11/2026, cùng link Threads growth CASHBOT_ZALO_URL).
 DEFAULT_CASHBOT_ZALO_URL = "https://zalo.me/2175525805361761559"
 DEFAULT_FLASH_BRIDGE_URL = "http://192.168.112.1:9224"
+DEFAULT_SITE_GA4_ID = "G-YMJCXVCWQY"
 DEFAULT_SITE_HOSTS = frozenset({"chondogiadung.id.vn", "www.chondogiadung.id.vn"})
 
 
@@ -89,6 +91,8 @@ class Settings:
     cashbot_username: str = DEFAULT_CASHBOT_USERNAME
     # PLAN-207: bot hoàn tiền trên Zalo (cùng lõi Cashbot). Zalo không nhận tham số: web chép link món rồi mở bot.
     cashbot_zalo_url: str = DEFAULT_CASHBOT_ZALO_URL
+    # PLAN-216: GA4 gắn thẳng trên web công khai (rỗng = tắt). Chỉ nhận dạng G-XXXX.
+    site_ga4_id: str = DEFAULT_SITE_GA4_ID
     # Host được coi là trang chủ công khai. Host khác nhận cửa API.
     site_hosts: frozenset[str] = DEFAULT_SITE_HOSTS
     # Username bot bán tài khoản, không có @. Trang chủ gắn link từ đây.
@@ -150,6 +154,14 @@ def _bounded_int(env, key: str, default: int, low: int, high: int) -> int:
 def _username(raw: str | None, default: str) -> str:
     value = (raw or "").strip().lstrip("@")
     return value or default
+
+
+def _ga4_id(raw: str | None) -> str:
+    """Không đặt biến: dùng mặc định; đặt rỗng: tắt; sai dạng G-XXXX: tắt (chuỗi này chèn vào <script>)."""
+    if raw is None:
+        return DEFAULT_SITE_GA4_ID
+    value = raw.strip().upper()
+    return value if re.fullmatch(r"G-[A-Z0-9]{4,20}", value) else ""
 
 
 def _site_hosts(raw: str | None) -> frozenset[str]:
@@ -229,6 +241,7 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         cashbot_username=_username(env.get("STORE_CASHBOT_USERNAME"), DEFAULT_CASHBOT_USERNAME),
         cashbot_zalo_url=_zalo_url(env.get("STORE_CASHBOT_ZALO_URL")),
         site_hosts=_site_hosts(env.get("STORE_SITE_HOSTS")),
+        site_ga4_id=_ga4_id(env.get("STORE_SITE_GA4_ID")),
         bot_username=_username(env.get("STORE_BOT_USERNAME"), DEFAULT_STORE_BOT_USERNAME),
         deals_db_path=(env.get("STORE_DEALS_DB_PATH") or "./data/cashback.sqlite").strip(),
         site_name=(env.get("STORE_SITE_NAME") or "Chợ Đồ Gia Dụng").strip(),

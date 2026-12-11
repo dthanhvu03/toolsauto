@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+__GA__
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0b2a3a">
@@ -156,7 +157,7 @@ const params=new URLSearchParams(location.search);let cat=params.get('cat')||'';
 // Lọc theo ngân sách (mùa Tết: «Quà Tết»): ?gia=100|200|500 (nghìn đồng), chia sẻ link được.
 const budgets=[...document.querySelectorAll('.budget .filter')];let max=(+params.get('gia')||0)*1000;
 if(!budgets.some(b=>+b.dataset.max===max))max=0;
-function syncUrl(){const u=new URLSearchParams();if(cat)u.set('cat',cat);if(max)u.set('gia',max/1000);const qs=u.toString();history.replaceState(null,'',(qs?'?'+qs:location.pathname)+location.hash)}
+function syncUrl(){const u=new URLSearchParams();if(cat)u.set('cat',cat);if(max)u.set('gia',max/1000);const qs=u.toString();(window.nativeReplace||history.replaceState).call(history,null,'',(qs?'?'+qs:location.pathname)+location.hash)}
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
 for(const c of cards)c.dataset.key=norm(c.dataset.name);
 // Lưới gọn (PLAN-208): hiện LIMIT món đầu theo thứ tự đang xếp, nút «Xem thêm» mở hết; đang tìm thì hiện đủ.

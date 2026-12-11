@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+__GA__
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0b2a3a">
@@ -71,7 +72,7 @@ function apply(){const words=norm(q.value).split(/\s+/).filter(Boolean);let show
   nothing.hidden=shown>0;for(const ch of chips)ch.setAttribute('aria-current',String(ch.dataset.cat===cat))}
 function order(){const k=sort.value,v=c=>k==='price'?+c.dataset.price:k==='priceDesc'?-c.dataset.price:k==='cash'?-c.dataset.cash:-c.dataset.sold;
   cards.slice().sort((a,b)=>v(a)-v(b)).forEach(c=>grid.appendChild(c))}
-for(const ch of chips)ch.addEventListener('click',e=>{e.preventDefault();cat=ch.dataset.cat;history.replaceState(null,'',cat?'?cat='+cat:location.pathname);apply();if(grid.getBoundingClientRect().top<0)grid.scrollIntoView({block:'start',behavior:'smooth'});window.showTools&&showTools()});
+for(const ch of chips)ch.addEventListener('click',e=>{e.preventDefault();cat=ch.dataset.cat;(window.nativeReplace||history.replaceState).call(history,null,'',cat?'?cat='+cat:location.pathname);apply();if(grid.getBoundingClientRect().top<0)grid.scrollIntoView({block:'start',behavior:'smooth'});window.showTools&&showTools()});
 q.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(apply,120)});sort.addEventListener('change',order);
 apply();
 })();
