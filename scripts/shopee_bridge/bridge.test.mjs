@@ -211,3 +211,31 @@ test('HTTP timeout aborts active work and the next browser route waits', async t
   const next = await fetch(base + '/api/generate_shortlink?' + new URLSearchParams({ url: 'https://shopee.vn/product/1/2' }));
   assert.equal(next.status, 200);
 });
+
+test('failure that drops readiness queues one warm with its own budget, rate-limited', async t => {
+  let warms = 0, warmBudget = 0;
+  const { base, backend } = await fixture(t, {
+    ready: true,
+    async shortlink() { this.ready = false; throw new Error('context closed'); },
+    async warm(job) { warms += 1; warmBudget = job.remaining(); await wait(5); this.ready = true; },
+  }, { warmGapMs: 60000 });
+  const shortlink = () => fetch(base + '/api/generate_shortlink?' + new URLSearchParams({ url: 'https://shopee.vn/product/1/2', timeout_ms: '50' }));
+  assert.equal((await shortlink()).status, 502);
+  await wait(30);
+  assert.equal(warms, 1);
+  assert.ok(warmBudget > 1000);
+  assert.equal(backend.ready, true);
+  assert.equal((await shortlink()).status, 502);
+  await wait(30);
+  assert.equal(warms, 1);
+});
+
+test('no warm while ready, on health, or for backends without warm', async t => {
+  let warms = 0;
+  const { base } = await fixture(t, { ready: true, async warm() { warms += 1; } }, { warmGapMs: 0 });
+  await fetch(base + '/api/generate_shortlink?' + new URLSearchParams({ url: 'https://shopee.vn/product/1/2' }));
+  const other = await fixture(t, { ready: false, async warm() { warms += 1; } }, { warmGapMs: 0 });
+  await fetch(other.base + '/health');
+  await wait(20);
+  assert.equal(warms, 0);
+});

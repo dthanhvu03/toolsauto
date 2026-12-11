@@ -287,6 +287,16 @@ export function createBrowserBackend({ session, getShopVouchersRaw, cookiePath, 
       });
       try { await Promise.race([preparation, expired]); } finally { clearTimeout(timer); }
     },
+    // Re-warm after a failure dropped readiness. Runs inside the server queue
+    // with its own budget, so the next caller's short deadline is not spent on
+    // relaunching and settling the portal.
+    async warm(job) {
+      return owned(job, 'warm', async (page, currentJob) => {
+        await portalReady(page, currentJob);
+        check(currentJob);
+        ready = true;
+      });
+    },
     async quote(request, job) {
       return owned(job, 'quote', async (page, currentJob) => {
         const body = await portalRequest(page, currentJob, { ...request, kind: 'quote' });

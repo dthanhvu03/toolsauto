@@ -112,9 +112,21 @@ function voucherRows(rows) {
   })));
 }
 
-export function createBridgeServer({ backend, allowedPeers = LOOPBACK, maxTimeoutMs = 20000, queue = new BrowserQueue() }) {
+export function createBridgeServer({ backend, allowedPeers = LOOPBACK, maxTimeoutMs = 20000, queue = new BrowserQueue(), warmTimeoutMs = 45000, warmGapMs = 60000 }) {
   const peers = new Set(allowedPeers.map(normalizedIp));
   const cache = new Map();
+  // A timed-out portal job closes the browser context. Without this, every
+  // later short-deadline caller pays the cold relaunch, times out and closes
+  // it again. One queued warm (own budget, at most once per gap) breaks that loop;
+  // nothing runs while no request arrives.
+  let warming = false, lastWarm = -Infinity;
+  const rewarm = () => {
+    if (warming || backend.ready !== false || typeof backend.warm !== 'function') return;
+    if (performance.now() - lastWarm < warmGapMs) return;
+    warming = true;
+    lastWarm = performance.now();
+    queue.run(job => backend.warm(job), warmTimeoutMs).catch(() => {}).finally(() => { warming = false; });
+  };
   const server = http.createServer(async (req, res) => {
     const received = performance.now();
     const controller = new AbortController();
@@ -185,6 +197,7 @@ export function createBridgeServer({ backend, allowedPeers = LOOPBACK, maxTimeou
       respond(res, safe.status, { success: false, error: safe.code });
     } finally {
       res.off('close', disconnected);
+      if (req.url && !req.url.startsWith('/health')) rewarm();
     }
   });
   server.requestTimeout = 50000;

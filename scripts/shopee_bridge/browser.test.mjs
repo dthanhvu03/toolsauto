@@ -357,3 +357,24 @@ test('buyer detail timeout closes the product tab and leaves the browser context
   await backend.close();
   assert.equal(closed.context, 1);
 });
+
+test('warm after an active timeout reopens and settles the portal, then quotes reuse it', async () => {
+  const queue = new BrowserQueue();
+  const f = fakeBrowser();
+  await f.backend.prepare(45000);
+  const evaluation = f.page.evaluate;
+  let hang = true, rejectEvaluation;
+  f.page.evaluate = (fn, args) => hang && args ? new Promise((_resolve, reject) => { rejectEvaluation = reject; }) : evaluation(fn, args);
+  f.session.closeContext = async () => { rejectEvaluation?.(new Error('context closed')); };
+  await assert.rejects(queue.run(job => f.backend.quote({ shopId: '12', itemId: '34' }, job), 20), /timeout/);
+  assert.equal(f.backend.ready, false);
+  hang = false;
+  const gotoBefore = f.calls.filter(call => call[0] === 'goto').length;
+  await queue.run(job => f.backend.warm(job), 45000);
+  assert.equal(f.backend.ready, true);
+  assert.equal(f.calls.filter(call => call[0] === 'goto').length, gotoBefore + 1);
+  const settles = f.calls.filter(call => call[0] === 'settle').length;
+  await queue.run(job => f.backend.quote({ shopId: '12', itemId: '34' }, job), 200);
+  assert.equal(f.calls.filter(call => call[0] === 'settle').length, settles);
+  await queue.close();
+});
