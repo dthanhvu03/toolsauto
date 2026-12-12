@@ -30,3 +30,6 @@
 - Dựng offline (chặn mạng, DB chỉ đọc), chụp 390px/1280px: desktop ví dụ bot cột trái dưới tiêu đề, ô dán + dòng tiền cột phải; mobile thứ tự tiêu đề → ô dán → dòng tiền → ví dụ. Món ví dụ thật: Thùng 30 gói mì VIFON, hoàn ~4%, deal trong trang ~1–12%.
 - Sửa thêm khi chụp: chữ gợi ý ô dán TikTok dùng màu của hero tối (khó đọc trên nền sáng) → `.tt-check .hint{color:var(--muted)}`.
 - Chờ: chủ bot `systemctl restart store-api` → em kiểm live.
+- GA4: link_paste/check_click cũng gửi `channel` (commit 7fd318e5), khớp chiều «Kênh thao tác».
+- Live 12/12 02:54Z (chủ bot restart store-api): `/` có hero mới, ví dụ bot (mì VIFON, @zt_shopee_bot), mục gập mã giảm; `/tiktok` có ô dán; không lộ `__` ở cả 4 trang. Playwright trên web thật (chặn sàn/bot/Google): link_paste, check_click (trang chủ + TikTok), voucher_get facebook + instagram, buy_via_bot đều bắn kèm channel.
+- Chờ: chủ bot xác nhận thấy trong GA4 Realtime → archive.
