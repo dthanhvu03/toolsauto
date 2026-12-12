@@ -284,28 +284,38 @@ async function readReviews(page, request, timeoutMs) {
 
 // Flash Sale (chủ bot 09/12: thử lấy danh sách món Flash qua trình duyệt đã đăng nhập).
 // Mở trang /flash_sale như người dùng rồi đọc các phản hồi flash_sale/* chính trang tải; không tự gọi API.
-export async function captureFlash(page, timeoutMs) {
-  return withPaintedWindow(page, () => readFlash(page, timeoutMs));
+// Có promotionId thì mở đúng khung giờ đó (shopee.vn/flash_sale?promotionId=…), kể cả khung sắp mở.
+export function flashUrl(promotionId = null) {
+  return promotionId ? `${PRODUCT_ORIGIN}/flash_sale?promotionId=${promotionId}` : `${PRODUCT_ORIGIN}/flash_sale`;
 }
 
-async function readFlash(page, timeoutMs) {
+export async function captureFlash(page, timeoutMs, promotionId = null) {
+  return withPaintedWindow(page, () => readFlash(page, timeoutMs, promotionId));
+}
+
+async function readFlash(page, timeoutMs, promotionId) {
   const deadline = Date.now() + timeoutMs;
   const remaining = () => Math.max(1, deadline - Date.now());
-  const found = await collect(page, `${PRODUCT_ORIGIN}/flash_sale`, 'flash_sale/', timeoutMs, async collected => {
+  const found = await collect(page, flashUrl(promotionId), 'flash_sale/', timeoutMs, async collected => {
     const hasItems = () => collected.some(json => Array.isArray(json?.data?.items) && json.data.items.length > 0);
     await waitUntil(hasItems, Math.min(remaining(), 20000), async () => {
       if (page.mouse) await page.mouse.wheel(0, 700);
     });
   });
-  const flash = summarizeFlash(found);
+  const flash = summarizeFlash(found, promotionId);
   // Chẩn đoán lượt thử: trang cuối cùng mở ra và các API trang đã gọi (không có dữ liệu khách).
   try { flash.location = new URL(page.url()).pathname; } catch { flash.location = ''; }
+  // Trang bị chuyển sang captcha giữa chừng (sau khi đã tải danh sách khung): báo captcha, không báo «ok, 0 món»,
+  // để web nghỉ COOLDOWN thay vì mở lại ở khung sau (lượt thử 12/12 04:27Z).
+  if (!flash.count && /\/verify\/(?:captcha|traffic)/.test(flash.location)) throw new BridgeError('captcha', 503);
   try { flash.title = text(await page.title(), 80); } catch { flash.title = ''; }
   flash.api_paths = [...new Set(found.paths || [])].slice(0, 40);
   return flash;
 }
 
-export function summarizeFlash(found) {
+// promotionId: khung được hỏi. `matched` đếm món mang đúng mã khung đó, để bên gọi biết trang có mở đúng khung
+// không (Shopee có thể chuyển về khung đang diễn ra khi mã đã hết hạn).
+export function summarizeFlash(found, promotionId = null) {
   let sessions = [];
   let antibot = false;
   const items = new Map();
@@ -332,6 +342,11 @@ export function summarizeFlash(found) {
   }
   if (!items.size && antibot) throw new BridgeError('auth_required');
   const paths = [...new Set(found.paths || [])].filter(path => path.includes('flash_sale')).slice(0, 20);
-  return { sessions, count: items.size, items: [...items.values()].slice(0, 300), keys, paths, responses: found.length };
+  const summary = { sessions, count: items.size, items: [...items.values()].slice(0, 300), keys, paths, responses: found.length };
+  if (promotionId) {
+    summary.promotion_id = String(promotionId);
+    summary.matched = [...items.values()].filter(item => item.promotionid === summary.promotion_id).length;
+  }
+  return summary;
 }
 

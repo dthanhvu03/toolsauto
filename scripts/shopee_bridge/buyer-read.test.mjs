@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { detailFromPc, reviewsFromRatings, captureDetail, captureReviews, ratingsQuery, summarizeFlash } from './buyer-read.mjs';
+import { detailFromPc, reviewsFromRatings, captureDetail, captureFlash, captureReviews, flashUrl, ratingsQuery, summarizeFlash } from './buyer-read.mjs';
 
 const ids = { shopId: '12', itemId: '34' };
 
@@ -81,4 +81,34 @@ test('summarizeFlash keeps sessions and items from flash_sale responses', () => 
   assert.equal(flash.items[0].name, 'Món A');
   assert.equal(flash.paths.length, 2);
   assert.throws(() => summarizeFlash(Object.assign([{ error: 90309999 }], { paths: [] })), /auth_required/);
+});
+
+test('flash sale opens the requested session page and counts items of that session', async () => {
+  assert.equal(flashUrl(), 'https://shopee.vn/flash_sale');
+  assert.equal(flashUrl('531876553502990'), 'https://shopee.vn/flash_sale?promotionId=531876553502990');
+  const found = [{ error: 0, data: { items: [
+    { itemid: 5, shopid: 7, name: 'A', price: 1, promotionid: 531876553502990 },
+    { itemid: 6, shopid: 7, name: 'B', price: 1, promotionid: 42 },
+  ] } }];
+  found.paths = [];
+  const flash = summarizeFlash(found, '531876553502990');
+  assert.equal(flash.promotion_id, '531876553502990');
+  assert.equal(flash.matched, 1);
+  assert.equal(summarizeFlash(found).matched, undefined);
+  const page = pageEmitting(found[0], 'flash_sale/flash_sale_batch_get_items');
+  let opened = '';
+  const goto = page.goto.bind(page);
+  page.goto = async url => { opened = url; await goto(url); };
+  const read = await captureFlash(page, 1000, '531876553502990');
+  assert.equal(opened, 'https://shopee.vn/flash_sale?promotionId=531876553502990');
+  assert.equal(read.matched, 1);
+});
+
+test('flash sale redirected to captcha after loading sessions reports captcha, not an empty success', async () => {
+  const page = pageEmitting({ error: 0, data: { sessions: [{ promotionid: 1, start_time: 1, end_time: 2 }] } }, 'flash_sale/get_all_sessions');
+  let here = 'https://shopee.vn/flash_sale';
+  page.url = () => here;
+  const goto = page.goto.bind(page);
+  page.goto = async url => { await goto(url); here = 'https://shopee.vn/verify/captcha?anti_bot_tracking_id=x'; };
+  await assert.rejects(captureFlash(page, 300), /captcha/);
 });

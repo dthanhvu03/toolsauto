@@ -162,7 +162,10 @@ export function createBridgeServer({ backend, allowedPeers = LOOPBACK, maxTimeou
         const detail = await run(job => backend.productDetail({ shopId, itemId }, job));
         respond(res, 200, { success: true, detail });
       } else if (url.pathname === '/api/flash_sale') {
-        const flash = await run(job => backend.flashSale(job));
+        const rawPromotion = url.searchParams.get('promotion_id');
+        const promotionId = rawPromotion === null ? null : positiveId(rawPromotion);
+        if (rawPromotion !== null && !promotionId) throw new BridgeError('invalid_identity', 400);
+        const flash = await run(job => backend.flashSale(job, { promotionId }));
         respond(res, 200, { success: true, flash });
       } else if (url.pathname === '/api/product_reviews') {
         const shopId = positiveId(url.searchParams.get('shop_id'));

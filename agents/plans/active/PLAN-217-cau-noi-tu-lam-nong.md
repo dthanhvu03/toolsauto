@@ -25,3 +25,10 @@ Nguyên nhân (đọc `scripts/shopee_bridge/browser.mjs`):
 ## Proof
 - `node --test` trong scripts/shopee_bridge: 50 pass (thêm 3 test: warm xếp hàng một lần với hạn 45s và giới hạn 60s; không warm khi ready/health/backend cũ; warm sau timeout mở lại + ổn định portal, quote sau đó không phải ổn định lại).
 - Chờ chủ bot restart shopee-mcp (pm2) để nạp code; sau đó xem log bot: lượt lỗi đầu có thể vẫn quá giờ, lượt kế tiếp (sau ~30s nghỉ của bot) phải OK.
+- 12/12 vẫn lỗi 07:55/08:08/08:49 VN sau bản warm → thêm log bridge (commit b4b134f5): 1 dòng/lượt lỗi, chậm >2s, warm/prepare; chỉ tên bước + ms + mã lỗi. 51 test pass. Restart 08:54 VN: prepare nguội 15,0s (context 2,1s, goto 1s, networkidle hết 8s, settle 3,9s).
+- Chờ lần lỗi kế tiếp để đọc dòng `op=shortlink … FAIL` / `op=warm` trong ~/.pm2/logs/shopee-mcp-error.log.
+
+## Chẩn đoán lỗi còn lại (log 12/12 04:10–04:13Z)
+- 3 lần shortlink FAIL, mỗi lần ngay sau một lượt `op=vouchers`. Dòng log: `navigate_start` → `network_idle` ~3–5 giây → `settle` → `abort` ở giây 6 (timeout bot 6 giây).
+- Nguyên nhân: `getShopVouchersRaw` (gói npm cũ, `captureAll` → `getPage()`) dùng trang mở đầu tiên của context, mà `browser.mjs` cũng nhận chính trang đó làm trang portal. Mỗi lượt lấy voucher chuyển trang portal sang `shopee.vn/shop/…`, nên shortlink kế tiếp phải mở lại portal (~6–7 giây) và quá 6 giây.
+- Hướng vá (chờ chủ bot duyệt): cho voucher chạy trên trang riêng, không dùng chung trang portal.

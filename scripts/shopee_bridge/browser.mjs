@@ -333,8 +333,8 @@ export function createBrowserBackend({ session, getShopVouchersRaw, cookiePath, 
     async productReviews(request, job) {
       return buyerOwned(job, 'product_reviews', async page => captureReviews(page, request, Math.max(1, Math.floor(job.remaining()))));
     },
-    async flashSale(job) {
-      return buyerOwned(job, 'flash_sale', async page => captureFlash(page, Math.max(1, Math.floor(job.remaining()))));
+    async flashSale(job, request = {}) {
+      return buyerOwned(job, 'flash_sale', async page => captureFlash(page, Math.max(1, Math.floor(job.remaining())), request.promotionId ?? null));
     },
     async vouchers(shopId, job) {
       return owned(job, 'vouchers', async (_page, currentJob) => {

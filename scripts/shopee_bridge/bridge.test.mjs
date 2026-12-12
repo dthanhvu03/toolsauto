@@ -239,3 +239,17 @@ test('no warm while ready, on health, or for backends without warm', async t => 
   await wait(20);
   assert.equal(warms, 0);
 });
+
+test('flash sale passes an exact promotion id and rejects a bad one', async t => {
+  const { base, calls } = await fixture(t, {
+    async flashSale(job, request) { calls.push(['flash', request]); return { count: 0 }; },
+  });
+  assert.deepEqual(await (await fetch(base + '/api/flash_sale?promotion_id=531876553502990&timeout_ms=200')).json(),
+    { success: true, flash: { count: 0 } });
+  await fetch(base + '/api/flash_sale?timeout_ms=200');
+  assert.deepEqual(calls, [['flash', { promotionId: '531876553502990' }], ['flash', { promotionId: null }]]);
+  for (const query of ['promotion_id=', 'promotion_id=abc', 'promotion_id=0', 'promotion_id=1%26x%3D2']) {
+    assert.equal((await fetch(base + '/api/flash_sale?' + query)).status, 400);
+  }
+  assert.equal(calls.length, 2);
+});
