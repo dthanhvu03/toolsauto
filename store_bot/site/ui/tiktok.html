@@ -28,10 +28,14 @@ __HEADER__
 <main>
 <section class="page-hero" aria-labelledby="title">
 <div class="eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-clapperboard"/></svg>TikTok Shop · có hoàn tiền</div>
-<h1 id="title">TikTok Shop bán chạy, mua qua bot được hoàn</h1>
+<h1 id="title">Mua TikTok Shop? Dán link vào đây trước</h1>
 <p>Món bán từ 50 đơn, đánh giá từ 4,5 sao và còn hàng. Bấm «Mua qua bot»: bot gửi link mua riêng của bạn, đơn hợp lệ được hoàn tiền. Dòng «Mua ngay, không hoàn» mở thẳng TikTok Shop.</p>
 <div class="stats"><span class="stat"><b>__COUNT__</b> món</span><span class="stat"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>__UPDATED__</span></div>
-__CHANNEL__
+<div class="check tt-check" id="check">
+<label class="paste"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><input id="link" type="url" inputmode="url" placeholder="Dán link món TikTok Shop" aria-label="Link món TikTok Shop" autocomplete="off" enterkeyhint="go"><button class="pastebtn" id="paste" type="button"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-paste"/></svg>Dán</button></label>
+<div class="check-row">__CHANNEL__<button class="go" id="go" type="button"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg>Kiểm tra món của tôi</button></div>
+<p class="hint" id="hint" aria-live="polite">Bot trả lời trong vài giây: tên món, số hoàn dự kiến, link mua. Món không có trong trang cũng dán được.</p>
+</div>
 </section>
 <div class="tools">
 <nav class="chips" aria-label="Danh mục">__CHIPS__</nav>

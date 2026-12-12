@@ -16,6 +16,7 @@ from cashback_bot.outfit_catalog import BODIES, KINDS, OCCASIONS, STYLES
 from cashback_bot.affiliate import build_an_redir
 from cashback_bot.pricing import PolicyResolution
 from cashback_bot.deals import SEASONAL
+from cashback_bot.messages import buyer_name
 from cashback_bot.wallet import DEFAULT_MIN_WITHDRAW
 from store_bot.config import Settings, telegram_url
 from store_bot.site.cashback import cash_vnd
@@ -137,7 +138,17 @@ _GA_JS = (
     "return u.origin===location.origin&&u.pathname.startsWith('/tiktok/mua/')?'tiktok':''};"
     "const track=e=>{if(e.type==='auxclick'&&e.button!==1)return;const a=e.target.closest&&e.target.closest('a[href]');"
     "if(!a)return;const m=market(a);if(m)gtag('event','marketplace_outbound_click',{marketplace:m})};"
-    "addEventListener('click',track,true);addEventListener('auxclick',track,true)})();"
+    "addEventListener('click',track,true);addEventListener('auxclick',track,true);"
+    # PLAN-219: sự kiện phễu. Chỉ tên sự kiện và kênh, không URL, không mã món.
+    "let pasted=false;const paste=()=>{if(!pasted){pasted=true;gtag('event','link_paste')}};"
+    "const funnel=e=>{if(e.type==='auxclick'&&e.button!==1)return;const t=e.target;if(!t||!t.closest)return;"
+    "if(t.closest('a[data-bot]'))gtag('event','buy_via_bot',{channel:(window.botChannel&&botChannel())||'telegram'});"
+    "else if(t.closest('#go'))gtag('event','check_click');"
+    "else if(t.closest('#paste,.mg-pastebtn'))paste();"
+    "else{const q=t.closest('.mgq');if(q)gtag('event','voucher_get',{channel:q.dataset.kenh==='ig'?'instagram':'facebook'})}};"
+    "addEventListener('click',funnel,true);addEventListener('auxclick',funnel,true);"
+    "addEventListener('paste',e=>{const t=e.target;if(t&&(t.id==='link'||t.classList&&t.classList.contains('mg-link')))paste()},true)"
+    "})();"
 )
 
 
@@ -655,22 +666,29 @@ def _tet_calendar(tet: TetPlan | None, cashbot: str) -> str:
             f'<ol class="tet-days">{"".join(days)}</ol>{gifts}{act}</section>')
 
 
-def _example(feed: DealFeed, min_withdraw: int) -> str:
-    """Thẻ ví dụ hoàn thật ở hero: món hoàn nhiều nhất hôm nay (ảnh, giá, số hoàn) + khoảng % hoàn của deal trong trang."""
+def _example(feed: DealFeed, min_withdraw: int, handle: str = "") -> str:
+    """Khung «Ví dụ tin bot trả lời» cạnh ô dán link (PLAN-219): dựng theo đúng mẫu thẻ link của bot
+    (`cashback_bot.messages._render_card`: tên, giá tham khảo, hoàn dự kiến, nhắc xoá giỏ, nút mua) bằng món thật hôm nay.
+    Chọn món có % hoàn ở giữa (không lấy món hoàn cao nhất: ví dụ ở trần dễ tạo kỳ vọng sai). Ghi rõ là ví dụ."""
     rated = [d for d in feed.deals if d.cashback > 0 and d.price > 0]
     if not rated:
         return f'<p class="rate">Rút từ <b>{_vnd(min_withdraw)}</b> về tài khoản ngân hàng.</p>'
-    best = max(rated, key=lambda d: d.cashback)
-    pcts = sorted(max(1, round(d.cashback * 100 / d.price)) for d in rated)
+    pct = lambda d: d.cashback * 100 / d.price  # noqa: E731
+    pcts = sorted(max(1, round(pct(d))) for d in rated)
+    typical = sorted(rated, key=pct)[len(rated) // 2]
     span = f"~{pcts[0]}%" if pcts[0] == pcts[-1] else f"~{pcts[0]}–{pcts[-1]}%"
-    name = escape(best.name)
-    pic = (f'<img src="{escape(best.thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">'
-           if best.image else f'<span class="ph">{_icon(_cat_icon(best.cat))}</span>')
-    return (f'<a class="eg" href="#d{best.item_id}"><span class="eg-pic">{pic}</span><span class="eg-body">'
-            f'<small>Ví dụ hoàn hôm nay</small><span class="eg-name">{name}</span>'
-            f'<span class="eg-price">Giá {_vnd(best.price)}</span></span>'
-            f'<span class="eg-cash"><small>Hoàn về ví</small><b>~{_vnd(best.cashback)}</b></span></a>'
-            f'<p class="rate">{_icon("wallet")}<span>Deal trong trang hoàn {span} giá món · rút từ <b>{_vnd(min_withdraw)}</b> về ngân hàng</span></p>')
+    who = f"<b>{escape(handle)}</b>" if handle else "<b>Bot</b>"
+    return (f'<div class="botmsg" aria-label="Ví dụ tin bot trả lời"><p class="bm-head">{_icon("send")}{who}'
+            f'<small>Ví dụ tin bot trả lời</small></p><div class="bm-bubble">'
+            f'<p>🛍️ <b>{escape(buyer_name(typical.name))}</b></p><p>🏷️ Giá tham khảo: {_vnd(typical.price)}</p>'
+            f'<p>💰 <b>Hoàn dự kiến: khoảng {_vnd(typical.cashback)}</b></p>'
+            '<p class="bm-warn">⚠️ Món đã có trong giỏ: xoá khỏi giỏ trước rồi mới bấm link.</p>'
+            '<span class="bm-btn">🛒 Mua trên Shopee</span></div>'
+            '<p class="bm-note">Bạn nhận tin như vậy trong vài giây. Không nạp tiền, không cần tài khoản web, không cần OTP.</p>'
+            + (f'<p class="bm-note">{_icon("badge-check")}<span>Bot chính chủ: {who}. Kiểm tra đúng tên trước khi dán link.'
+               '</span></p>' if handle else "")
+            + f'<p class="rate">{_icon("wallet")}<span>Món này hoàn ~{max(1, round(pct(typical)))}% giá; deal trong trang '
+            f'hoàn {span} · rút từ <b>{_vnd(min_withdraw)}</b> về ngân hàng</span></p></div>')
 
 
 def _num(value: int) -> str:
@@ -743,7 +761,7 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
         OG_IMAGE=f'<meta property="og:image" content="{escape(cover)}">' if cover else "",
         STRUCTURED=_structured(feed, canonical),
         FLASH_STRIP=_flash_strip(settings, flash, moment, price_of, cash_pct),
-        EXAMPLE=_example(feed, min_withdraw),
+        EXAMPLE=_example(feed, min_withdraw, "@" + settings.cashbot_username if settings.cashbot_username else ""),
         MIN_WITHDRAW=_vnd(min_withdraw),
         PROOF=_proof(proof),
         SALE=_sale_banner(now or datetime.now(ICT)),

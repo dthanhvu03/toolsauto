@@ -64,14 +64,14 @@ def test_source_caches_and_keeps_last_on_error(tmp_path):
 def test_home_shows_real_numbers_example_and_minimum():
     feed = DealFeed((_deal(1, 380_000, 28_500, "Áo polo nam cotton"), _deal(2, 50_000, 1_000)), NOW)
     page = deals_html(_settings(), feed, now=NOW, proof=Proof(69, 299, 29, 3, 20_000))
-    assert '<span class="eg-name">Áo polo nam cotton</span><span class="eg-price">Giá 380.000đ</span>' in page
-    assert "<b>~28.500đ</b>" in page
-    assert 'href="#d1"' in page and "hoàn ~2–8% giá món" in page
-    assert "Rút từ 20.000đ về ngân hàng" in page and "Ví có từ 20.000đ" in page and "__" not in page.split("<script")[0]
+    # Ví dụ tin bot: món có % hoàn ở giữa, ghi rõ là ví dụ (PLAN-219)
+    assert 'class="botmsg" aria-label="Ví dụ tin bot trả lời"' in page and "Hoàn dự kiến: khoảng" in page
+    assert "deal trong trang hoàn ~2–8%" in page and "rút từ <b>20.000đ</b> về ngân hàng" in page
+    assert "Ví có từ 20.000đ" in page and "__" not in page.split("<script")[0]
     assert 'data-count="69" data-unit="">69</b><span>người đã dùng bot' in page
     assert 'class="stat paid"' in page and 'data-count="3" data-unit="">3</b><span>khách đã nhận tiền hoàn' in page
     assert "188.836" not in page and "đã chuyển về tài khoản khách" not in page  # không lộ số tiền đã chuyển
-    assert page.index('id="link"') < page.index('class="eg"') < page.index('class="stats"')  # ô dán lên đầu, số liệu sau (chủ bot 10/12)
+    assert page.index('id="link"') < page.index('class="botmsg"') < page.index('class="stats"')  # ô dán lên đầu, số liệu sau (chủ bot 10/12)
     hidden = deals_html(_settings(), DEALS_EMPTY, now=NOW)
     assert 'class="stats"' not in hidden and "Rút từ 10.000đ" in hidden and "Ví dụ hôm nay" not in hidden
 
@@ -79,7 +79,7 @@ def test_home_shows_real_numbers_example_and_minimum():
 def test_example_escapes_name_and_falls_back_without_image():
     feed = DealFeed((_deal(1, 100_000, 5_000, "Kem <b>chống nắng</b>"),), NOW)
     html = _example(feed, 10_000)
-    assert "Kem &lt;b&gt;chống nắng&lt;/b&gt;" in html and "<img" not in html and 'class="ph"' in html
+    assert "Kem &lt;b&gt;chống nắng&lt;/b&gt;" in html and "<b>chống" not in html and "<img" not in html
 
 
 def test_double_day_sale_banner():

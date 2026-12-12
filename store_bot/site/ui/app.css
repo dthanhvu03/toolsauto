@@ -477,5 +477,22 @@ dialog.mg-sheet .rv-top{justify-content:space-between}.mg-sheet-title{margin:0;f
 
 /* PLAN-218: số liệu bot rời khỏi hero, xuống mục «Nhận tiền hoàn thế nào» (vẫn nền tối của .hero). */
 .proof-band{margin-top:14px;padding:18px}.proof-band:not(:has(.stats)){display:none}.proof-band .stats{margin-top:0}
-@media(min-width:960px){.hero.v2>.hero-copy{grid-row:1/span 2;align-self:center}}
 @media(min-width:760px){.proof-band{display:block}.proof-band .stats{grid-template-columns:repeat(4,minmax(0,1fr))}.proof-band .stat.paid{grid-column:auto}.proof-band .live{margin-top:10px;font-size:12.5px}}
+/* PLAN-219: ba dòng tiền bạc dưới ô dán link, mã giảm thành lựa chọn phụ thu gọn, khung ví dụ tin bot trả lời. */
+.hero .money{list-style:none;margin:12px 0 0;padding:12px 0 0;border-top:1px dashed #ffffff2e;display:grid;gap:8px}
+.hero .money li{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.4;color:#d6efe4}.hero .money b{color:#fff}
+.hero .money .ic{flex:none;width:16px;height:16px;margin-top:1px;color:#7ff0b9}
+.mg-more{margin-top:10px}.mg-more>summary{cursor:pointer;font-size:12.5px;color:#cfe6dc;list-style:none;padding:6px 0}
+.mg-more>summary::-webkit-details-marker{display:none}.mg-more>summary b{color:#9ff0c6;text-decoration:underline;text-underline-offset:3px}
+.mg-more[open]>summary{margin-bottom:6px}
+.botmsg{display:grid;gap:8px;min-width:0}
+.bm-head{display:flex;align-items:center;gap:7px;margin:0;font-size:13px;color:#eafaf1}.bm-head .ic{width:16px;height:16px;color:#7ff0b9}
+.bm-head small{margin-left:auto;font-size:11px;font-weight:700;letter-spacing:.02em;color:#9fc7b7;text-transform:uppercase}
+.bm-bubble{background:#fff;color:#0c2a22;border-radius:4px 16px 16px 16px;padding:12px 14px;display:grid;gap:4px;font-size:13.5px;line-height:1.4;box-shadow:0 8px 24px #0003;max-width:440px}
+.bm-bubble p{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.bm-warn{font-size:12.5px;background:#fff4dc;border-left:3px solid #e0a526;border-radius:6px;padding:5px 8px;margin-top:2px!important}
+.bm-btn{display:block;text-align:center;margin-top:6px;padding:8px;border-radius:10px;background:#e8f2fb;color:#1c58a6;font-weight:700;font-size:13px}
+[data-theme=dark] .bm-bubble{background:#0f2a24;color:#e5f4ee}[data-theme=dark] .bm-warn{background:#3a2e12}[data-theme=dark] .bm-btn{background:#12304d;color:#9cc8f5}
+.bm-note{display:flex;gap:6px;align-items:flex-start;margin:0;font-size:12.5px;line-height:1.4;color:#cfe6dc}.bm-note .ic{flex:none;width:15px;height:15px;margin-top:1px;color:#7ff0b9}
+/* PLAN-219: ô dán link trang TikTok nằm trên nền sáng: chữ gợi ý theo màu chữ phụ, không dùng màu của hero tối */
+.tt-check{margin-top:4px}.tt-check .hint{color:var(--muted)}.tt-check .hint.bad{color:#b4531a}.tt-check .hint.vhint{color:var(--leafdeep)}

@@ -150,3 +150,38 @@ fab.addEventListener('click',()=>{target.scrollIntoView({behavior:matchMedia('(p
   ping(target);if(desk&&input)setTimeout(()=>input.focus({preventScroll:true}),400)});
 if('IntersectionObserver'in window)new IntersectionObserver(es=>{for(const e of es)fab.classList.toggle('away',e.isIntersecting)},{threshold:.25}).observe(target);
 })();
+
+// Ô dán link + nút «Kiểm tra món của tôi» (PLAN-207, chuyển từ trang chủ sang dùng chung ở PLAN-219: trang chủ, /tiktok).
+// Web không tạo link mua: hoàn tiền dựa trên link riêng bot tạo cho từng khách (sub_id), nên web chỉ đưa khách vào bot
+// đúng món. Link dài đọc được mã món thì mở thẳng; link rút gọn thì chép rồi mở bot để khách dán.
+(()=>{const input=document.getElementById('link'),go=document.getElementById('go'),pb=document.getElementById('paste'),hint=document.getElementById('hint');
+if(!input||!go||!pb||!hint)return;const HINT=hint.textContent;
+function parse(raw){const s=(raw.match(/https?:\/\/\S+/i)||[raw.trim()])[0];let m;
+  if(!s)return{kind:'empty'};
+  if((m=s.match(/-i\.(\d{1,12})\.(\d{1,15})/))||(m=s.match(/shopee\.vn\/product\/(\d{1,12})\/(\d{1,15})/i)))return{kind:'shopee',shop:m[1],item:m[2],url:s};
+  if(/tiktok\.com/i.test(s)&&((m=s.match(/\/(?:product|pdp)\/(?:[^?#\s]*\/)?(\d{10,25})/i))||(m=s.match(/[?&]product_id=(\d{10,25})/i))))return{kind:'tiktok',id:m[1],url:s};
+  if(/(shopee\.vn|shp\.ee|tiktok\.com)/i.test(s))return{kind:'short',url:s,...shortCode(s)};
+  return{kind:'bad'}}
+// Link rút gọn → mã `l_<máy>_<mã>` cho bot (cashback_bot.start_links.SHORT_HOSTS): bot tự mở link, khách khỏi dán lại.
+const SHORT_HOSTS={'s.shopee.vn':'s','vn.shp.ee':'v','vt.tiktok.com':'vt','vm.tiktok.com':'vm'};
+function shortCode(s){try{const u=new URL(/^https?:/i.test(s)?s:'https://'+s),h=u.hostname.toLowerCase(),seg=u.pathname.split('/').filter(Boolean);
+  let host=SHORT_HOSTS[h],code=seg.length===1?seg[0]:'';
+  if((h==='www.tiktok.com'||h==='tiktok.com')&&seg.length===2&&seg[0]==='t'){host='t';code=seg[1]}
+  return host&&code!=='an_redir'&&/^[A-Za-z0-9-]{3,40}$/.test(code)?{host,code}:{}}catch(e){return{}}}
+function tell(p){hint.classList.remove('vhint');hint.classList.toggle('bad',p.kind==='bad');
+  hint.textContent=p.kind==='shopee'?'Đã nhận món Shopee. Bấm «Kiểm tra món của tôi»':p.kind==='tiktok'?'Đã nhận món TikTok Shop. Bấm «Kiểm tra món của tôi»'
+    :p.kind==='short'&&p.host?'Đã nhận link. Bấm «Kiểm tra món của tôi»':p.kind==='short'?'Link rút gọn: web chép link rồi mở bot, bạn dán vào khung chat':p.kind==='bad'?'Link chưa đúng: cần link món trên Shopee hoặc TikTok Shop':HINT}
+function check(){const p=parse(input.value);
+  if(p.kind==='empty'){hint.classList.add('bad');hint.textContent='Dán link món Shopee hoặc TikTok Shop vào ô trên trước nhé';input.focus();return}
+  tell(p);if(p.kind==='bad')return;
+  if(botChannel()==='zalo'&&BOT.zalo){openZalo(p.url);return}
+  const t=p.kind==='shopee'&&BOT.deal?BOT.deal.replace('{shop}',p.shop).replace('{item}',p.item):p.kind==='tiktok'&&BOT.tiktok?BOT.tiktok.replace('{product}',p.id):'';
+  const sl=p.kind==='short'&&p.host&&BOT.short?BOT.short.replace('{host}',p.host).replace('{code}',p.code):'';
+  if(t||sl){location.href=t||sl;return}
+  copyText(p.url).then(ok=>{say(ok?'Đã chép link. Trong Telegram, dán vào khung chat với bot':'Mở bot rồi dán link món vào khung chat',4200);setTimeout(()=>{location.href=BOT.web},ok?1100:400)})}
+go.addEventListener('click',check);
+input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();check()}});
+input.addEventListener('input',()=>tell(parse(input.value)));
+if(navigator.clipboard&&navigator.clipboard.readText&&isSecureContext)pb.addEventListener('click',async()=>{try{const t=await navigator.clipboard.readText();if(t&&t.trim()){input.value=t.trim();tell(parse(input.value))}else{input.focus();say('Nhấn giữ vào ô rồi chọn Dán')}}catch(e){input.focus();say('Nhấn giữ vào ô rồi chọn Dán')}});
+else pb.hidden=true;
+})();

@@ -122,7 +122,8 @@ def test_flash_page_without_source_or_data_is_safe(tmp_path):
 
 def test_bad_affiliate_falls_back_to_plain_link():
     page = flash_html(_settings(affiliate_id=""), build_feed(ROWS, NOW), now=NOW)
-    assert 'href="https://shopee.vn/product/77/3"' in page and "an_redir" not in page
+    hrefs = re.findall(r'href="([^"]*)"', page)
+    assert "https://shopee.vn/product/77/3" in hrefs and not any("an_redir" in h for h in hrefs)
 
 
 def test_home_flash_strip_links_to_flash(tmp_path):
