@@ -25,3 +25,7 @@ Vẫn như cũ: Chrome đã đăng nhập mở trang, mã Shopee tự ký và g�
 - Lượt thử 1 lần 04:27Z `promotion_id=531876553502990`, 21 giây: đọc được danh sách khung (mã này là khung 10:00–12:00 ngày 12/12; các khung sau 12:00, 12:30, 13:00, 13:30 có mã riêng), rồi trang bị chuyển sang `/verify/captcha` trước khi tải món → 0 món. Không thử lại.
 - Lỗi phát hiện: cầu nối báo «ok, 0 món» khi bị captcha giữa chừng → web (flash_bridge.py) không nghỉ COOLDOWN. Đã sửa: báo `captcha` (503) khi trang cuối là /verify và không có món; test thêm; `node --test` 54 pass; restart lại 04:28Z.
 - Chưa kết luận được promotionId có mở đúng khung hay không (captcha chặn trước khi tới món). Thử lại sau khi hết captcha, cần chủ bot cho phép.
+- 04:50Z chủ bot yêu cầu: dừng shopee-mcp, mở hồ sơ Chrome ở cửa sổ thường (open_affiliate_login.mjs, vào thẳng link khung) để chủ bot giải captcha; trang mở không bị chuyển captcha. 04:53Z bật lại shopee-mcp.
+- Lượt thử thứ 2 (chủ bot cho phép) 04:54Z: 503 `captcha` sau 21,7 giây (bản sửa báo đúng). Không thử thêm.
+- Bối cảnh từ log web: đọc Flash tự động (không promotionId) cũng chập chờn: 10–12/12 có lượt 12–29 món, nhiều lượt timeout; 12/12 02:08Z và 02:36Z «0 món» (nhiều khả năng là captcha bị báo nhầm thành ok, nay đã sửa). Captcha không do tham số promotionId gây ra.
+- Kết luận hiện tại: chưa kiểm được promotionId có trả đúng món của khung không. Tham số giữ trong code, web chưa dùng.
