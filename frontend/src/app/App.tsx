@@ -25,7 +25,6 @@ import { StudioDocPage } from "@/features/studio/pages/StudioDocPage";
 import { ThreadsGrowthPage } from "@/features/threads-growth/pages/ThreadsGrowthPage";
 import { BotUsersPage } from "@/features/bot-users/pages/BotUsersPage";
 import { BotsFinancePage } from "@/features/bots-finance/pages/BotsFinancePage";
-import { BufferKeysPage } from "@/features/buffer-keys/pages/BufferKeysPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
