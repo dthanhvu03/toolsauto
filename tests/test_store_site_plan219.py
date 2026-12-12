@@ -52,3 +52,6 @@ def test_ga_funnel_events_are_named_and_carry_no_url():
         assert f"'{event}'" in page
     funnel = page.split("let pasted=false")[1].split("})();")[0]
     assert "href" not in funnel and "value" not in funnel  # chỉ tên sự kiện và kênh
+    for event in ("link_paste", "check_click", "buy_via_bot"):  # chiều GA4 «Kênh thao tác» (channel)
+        assert f"'{event}',{{channel:ch()}}" in page
+    assert "channel:q.dataset.kenh==='ig'?'instagram':'facebook'" in page
