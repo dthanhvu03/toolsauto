@@ -29,3 +29,4 @@ Vẫn như cũ: Chrome đã đăng nhập mở trang, mã Shopee tự ký và g�
 - Lượt thử thứ 2 (chủ bot cho phép) 04:54Z: 503 `captcha` sau 21,7 giây (bản sửa báo đúng). Không thử thêm.
 - Bối cảnh từ log web: đọc Flash tự động (không promotionId) cũng chập chờn: 10–12/12 có lượt 12–29 món, nhiều lượt timeout; 12/12 02:08Z và 02:36Z «0 món» (nhiều khả năng là captcha bị báo nhầm thành ok, nay đã sửa). Captcha không do tham số promotionId gây ra.
 - Kết luận hiện tại: chưa kiểm được promotionId có trả đúng món của khung không. Tham số giữ trong code, web chưa dùng.
+- Lượt thử thứ 3 sau khi chủ bot kéo captcha lần nữa (04:59Z): 200 trong 6,7 giây, 13 món, `matched` 13/13 mang đúng mã 531876553502990 (khung 10:00–12:00). Ví dụ: TRESemmé combo 377.000đ (gốc 462.000đ, còn 59/126), khăn LOTUSTOWEL 59.000đ (gốc 120.000đ). → promotionId mở đúng khung. Bước sau (chưa làm): web đọc trước khung sắp mở bằng mã trong `sessions`.
