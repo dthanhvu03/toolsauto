@@ -204,7 +204,7 @@ def test_home_has_form_and_no_cashback_note():
     assert page.index('id="link"') < page.index('data-kenh="fb"') < page.index('class="mg-notes"')  # nút mã + lưu ý dưới ô
     assert 'data-kenh="ig"' in page and 'class="vouch"' not in page  # bỏ khối mã giảm riêng
     # ô dán lên trước số liệu bot; lịch sale Tết xuống sau lưới deal
-    assert page.index('id="link"') < page.index('class="hero-proof"')
+    assert page.index('id="link"') < page.index('class="hero proof-band"')  # PLAN-218: số liệu dưới hero
     assert "không hoàn tiền" in page and "xoá đi rồi mở lại bằng link" in page
     assert 'id="mg-hp"' in page and 'tabindex="-1"' in page
 

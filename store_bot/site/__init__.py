@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from html import escape
@@ -244,16 +245,19 @@ def _aff(product: str, affiliate_id: str, sub_id: str) -> str:
 
 
 def _cta(bot: str, product: str, direct: str, cash: str = "") -> str:
-    """Nút chính «Mua ngay» (link affiliate). Dòng phụ: mua qua bot được hoàn tiền (`cash`: «~3,5k», «~5%», rỗng khi chưa
-    biết số). `data-link`: link món để chép khi khách chọn Zalo (Zalo không nhận tham số)."""
-    main = (f'<a class="btn main" href="{escape(direct)}" target="_blank" rel="nofollow sponsored noopener">'
-            f'{_icon("shopping-cart")}<span>{MAIN_LABEL}</span></a>')
-    # Luôn đúng hai dòng (chủ bot 10/12/2026: nút lệch lên lệch xuống): nút chính nằm sát đáy thẻ, nên phần dưới nút
-    # phải cao như nhau ở mọi thẻ; để trình duyệt tự xuống dòng thì thẻ 2 dòng, thẻ 3 dòng.
+    """Nút chính «Mua qua bot» kèm số hoàn dự kiến (`cash`: «~3,5k», «~5%», rỗng khi chưa biết số); dòng phụ «Mua ngay,
+    không hoàn» mở link affiliate (PLAN-218: đường có hoàn tiền là đường dễ nhất, đảo lại quyết định 10/12/2026).
+    `data-link`: link món để chép khi khách chọn Zalo (Zalo không nhận tham số). Không có bot thì chỉ còn «Mua ngay»."""
+    if not bot:
+        return (f'<div class="cta"><a class="btn main" href="{escape(direct)}" target="_blank" '
+                f'rel="nofollow sponsored noopener">{_icon("shopping-cart")}<span>{MAIN_LABEL}</span></a></div>')
     second = f"được hoàn {cash}" if cash else "để được hoàn tiền"
-    text = f'<span class="vb"><span>Mua qua bot</span><span>{second}</span></span>'
-    sub = (f'<a class="direct via-bot" href="{escape(bot)}" target="_blank" rel="noopener" data-bot '
-           f'data-link="{escape(product)}">{_icon("wallet")}{text}{_icon("chevron-right")}</a>' if bot else "")
+    main = (f'<a class="btn main via-bot" href="{escape(bot)}" target="_blank" rel="noopener" data-bot '
+            f'data-link="{escape(product)}">{_icon("wallet")}<span class="vb"><span>Mua qua bot</span>'
+            f'<span>{second}</span></span></a>')
+    # Dòng phụ luôn một dòng: phần dưới nút cao như nhau ở mọi thẻ (chủ bot 10/12/2026: nút thẳng hàng).
+    sub = (f'<a class="direct" href="{escape(direct)}" target="_blank" rel="nofollow sponsored noopener">'
+           f'{_icon("shopping-cart")}<span>{MAIN_LABEL}, không hoàn</span></a>')
     return f'<div class="cta">{main}{sub}</div>'
 
 
@@ -392,8 +396,8 @@ def _cheaper(alts: list[Alt] | None, affiliate_id: str) -> str:
 def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False, voucher: ShopVoucher | None = None,
           review: Review | None = None, alts: list[Alt] | None = None, affiliate_id: str = "") -> str:
     """Thẻ deal, xếp theo đúng thứ tự khách nghĩ khi lướt: món gì → giá có hời → mình được thêm gì → có đáng tin →
-    mua. Nút chính «Mua ngay» mở link affiliate (link rút gọn Cashbot đã làm, chưa có thì an_redir); dòng phụ mời mua
-    qua Cashbot đúng món (`?start=w_<shop>_<item>`) để được hoàn, kèm số hoàn dự kiến (chủ bot 10/12/2026).
+    mua. Nút chính «Mua qua bot» đúng món (`?start=w_<shop>_<item>`) kèm số hoàn dự kiến; dòng phụ «Mua ngay, không hoàn»
+    mở link affiliate (link rút gọn Cashbot đã làm, chưa có thì an_redir). PLAN-218 đảo thứ bậc của 10/12/2026.
 
     - Mỗi cái lợi một nhãn riêng (mã shop): nhiều cái lợi nhỏ đứng riêng thấy «được» hơn gộp một số. Mức giảm đã
       có ở nhãn −% trên ảnh và giá gạch, không lặp thêm.
@@ -465,8 +469,11 @@ def _structured(feed: DealFeed, canonical: str) -> str:
     return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
 
 
-def _countdown(until: int) -> str:
-    return f'<span class="clock" data-until="{until}">--:--:--</span>'
+def _countdown(until: int, now: float | None = None) -> str:
+    """Số còn lại in sẵn từ máy chủ (PLAN-218: không JS / trang trong bộ đệm 60s vẫn không hiện «--:--:--»); JS đếm
+    tiếp từ `data-until`."""
+    left = max(0, int(until - (time.time() if now is None else now)))
+    return f'<span class="clock" data-until="{until}">{left // 3600:02d}:{left % 3600 // 60:02d}:{left % 60:02d}</span>'
 
 
 def _focus_slot(feed: FlashFeed, now: datetime) -> FlashSlot | None:
@@ -638,9 +645,10 @@ def _tet_calendar(tet: TetPlan | None, cashbot: str) -> str:
     gifts = (f'<p class="tet-gifts">{_icon("gift")}<span>Tìm quà Tết theo ngân sách:</span>{gifts}'
              f'<a class="shelf-link" href="/tet">Góc sắm Tết{_icon("chevron-right")}</a></p>')
     bot = escape(start_links.web(cashbot))
-    act = (f'<div class="tet-act"><p>{_icon("bell-ring")}<span>Đã dùng Cashbot thì tối hôm trước mỗi đợt sale bot nhắn bạn, '
-           'kèm cách mua để đơn có hoàn tiền. Tắt nhắc bằng lệnh /thongbao trong bot.</span></p>'
-           f'<a class="go" href="{bot}" target="_blank" rel="noopener">{_icon("send")}Nhận nhắc qua Cashbot</a></div>'
+    handle = escape("@" + cashbot.rstrip("/").rsplit("/", 1)[-1]) if cashbot else ""  # PLAN-218: một tên bot trên web
+    act = (f'<div class="tet-act"><p>{_icon("bell-ring")}<span>Đã dùng {handle} thì tối hôm trước mỗi đợt sale bot nhắn '
+           'bạn, kèm cách mua để đơn có hoàn tiền. Tắt nhắc bằng lệnh /thongbao trong bot.</span></p>'
+           f'<a class="go" href="{bot}" target="_blank" rel="noopener">{_icon("send")}Nhận nhắc qua {handle}</a></div>'
            if bot else "")
     return (f'<section class="section tet" id="lich-sale" aria-labelledby="tet-title"><div class="shead">'
             f'<h2 id="tet-title">{_icon("calendar-days")}Lịch săn sale tới Tết</h2><p class="sub">{escape(head)}</p></div>'
@@ -887,8 +895,8 @@ def _tiktok_reviews(item: TikTokItem, link: str) -> str:
 
 
 def _tiktok_card(item: TikTokItem, cashbot: str, hidden: bool, eager: bool, cash: int = 0) -> str:
-    """Thẻ TikTok: nút chính «Mua ngay» qua `/tiktok/mua/<id>` (link affiliate của chủ bot); dòng phụ mời mua qua Cashbot
-    đúng món (`?start=tt_<id>`) để được hoàn, như thẻ Shopee."""
+    """Thẻ TikTok: nút chính mua qua Cashbot đúng món (`?start=tt_<id>`) để được hoàn; dòng phụ «Mua ngay, không hoàn» qua
+    `/tiktok/mua/<id>` (link affiliate của chủ bot), như thẻ Shopee (PLAN-218)."""
     name = escape(item.name)
     bot = start_links.tiktok(cashbot, item.product_id)
     price = (f"<strong>{_vnd(item.price)}</strong>" if item.ceiling <= item.price
@@ -981,7 +989,10 @@ def _mixed(items: tuple[ShelfItem, ...]) -> list[ShelfItem]:
     corners: dict[tuple[str, str], list[ShelfItem]] = {}
     for item in items:
         corners.setdefault((item.cat, item.kw), []).append(item)
-    queues, mixed = list(corners.values()), []
+    # PLAN-218: góc Tết thật (quà, lì xì, bánh mứt, trang trí) xoay trước, quần áo Tết sau, dọn nhà đón Tết cuối cùng,
+    # để màn đầu trang Tết không mở bằng túi rác, cây lau nhà.
+    rank = {"tet": 0, "tetnu": 1, "tetnam": 1, "tetdc": 2}
+    queues, mixed = sorted(corners.values(), key=lambda q: rank.get(q[0].cat, 1)), []
     while any(queues):
         for queue in queues:
             if queue:

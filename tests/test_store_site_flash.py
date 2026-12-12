@@ -99,9 +99,9 @@ def test_flash_page_renders_live_slot_with_affiliate_links(tmp_path):
     assert _cards(text) == 3 and "Giá Flash xem trên Shopee" in text
     # Nguồn trả số xáo cho máy chủ mình (08/12): không hiện giá, % hay SL (PLAN-205 §10).
     assert "9.000đ" not in text and "-90%" not in text and 'class="qty"' not in text
-    # Khung đang diễn ra (chủ bot 10/12/2026): «Mua ngay» (affiliate) là nút chính, «Mua qua bot» là dòng phụ.
-    assert 'class="direct via-bot" href="https://t.me/zt_shopee_bot?start=w_77_2"' in text and "<span>Mua ngay</span>" in text
-    href = text.split('class="btn main" href="', 1)[1].split('"', 1)[0].replace("&amp;", "&")
+    # Khung đang diễn ra (PLAN-218): «Mua qua bot» là nút chính, «Mua ngay, không hoàn» (affiliate) là dòng phụ.
+    assert 'class="btn main via-bot" href="https://t.me/zt_shopee_bot?start=w_77_2"' in text and "<span>Mua ngay, không hoàn</span>" in text
+    href = text.split('class="direct" href="', 1)[1].split('"', 1)[0].replace("&amp;", "&")
     query = parse_qs(urlsplit(href).query)
     assert href.startswith("https://s.shopee.vn/an_redir?")
     assert query == {"origin_link": ["https://shopee.vn/product/77/2"], "affiliate_id": ["17312345678"],
