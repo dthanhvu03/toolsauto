@@ -144,7 +144,9 @@ export function createBrowserBackend({ session, cookiePath, diagnostics }) {
       return await task(page, job);
     } catch (error) {
       job.mark(errorStage(error, job));
-      if (page && buyerPage === page) {
+      // Captcha: giữ tab mở cho chủ bot kéo tay (lượt sau dùng lại tab này và tự chuyển trang).
+      const captcha = error instanceof BridgeError && error.code === 'captcha';
+      if (page && buyerPage === page && !captcha) {
         if (!page.isClosed()) await page.close().catch(() => {});
         buyerPage = undefined;
         buyerContext = undefined;

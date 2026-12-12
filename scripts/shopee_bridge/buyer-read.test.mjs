@@ -123,3 +123,19 @@ test('shop vouchers are read on the given buyer tab from the shop page', async (
   assert.equal(opened, 'https://shopee.vn/shop/77');
   await assert.rejects(captureShopVouchers(pageEmitting({ error: 90309999 }, 'shop/get_shop_tab'), '77', 1000), /auth_required/);
 });
+
+test('captcha keeps the window up and saves a screenshot, without touching the captcha itself', async () => {
+  const page = pageEmitting({ error: 0, data: { sessions: [] } }, 'flash_sale/get_all_sessions');
+  let here = 'https://shopee.vn/flash_sale';
+  const shots = [], bounds = [];
+  page.url = () => here;
+  const goto = page.goto.bind(page);
+  page.goto = async url => { await goto(url); here = 'https://shopee.vn/verify/captcha'; };
+  page.screenshot = async options => { shots.push(options.path); };
+  page.mouse = { async wheel() {}, async move() { throw new Error('must not move the mouse on captcha'); }, async down() { throw new Error('no drag'); } };
+  page.context = () => ({ async newCDPSession() { return { async send(method, params) { if (method === 'Browser.getWindowForTarget') return { windowId: 1 }; bounds.push(params.bounds.windowState); return {}; } }; } });
+  await assert.rejects(captureFlash(page, 300), /captcha/);
+  assert.equal(shots.length, 1);
+  assert.ok(shots[0].endsWith('captcha-latest.png'));
+  assert.equal(bounds.includes('minimized'), false);
+});

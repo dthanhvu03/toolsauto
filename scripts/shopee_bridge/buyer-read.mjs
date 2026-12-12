@@ -1,3 +1,5 @@
+import os from 'node:os';
+import path from 'node:path';
 import { BridgeError } from './queue.mjs';
 
 export const REVIEW_FILTERS = ['all', '5', '4', '3', '2', '1', 'with_comments', 'with_media'];
@@ -203,6 +205,10 @@ async function clickNext(page) {
   });
 }
 
+// Gặp captcha: chụp màn hình để chủ bot thấy ngay, giữ cửa sổ hiện và giữ nguyên tab captcha để chủ bot kéo tay.
+// Cầu nối không phân tích hay tự giải captcha.
+export const CAPTCHA_SHOT = process.env.SHOPEE_CAPTCHA_SHOT || path.join(os.homedir(), '.shopee-mcp', 'captcha-latest.png');
+
 async function withPaintedWindow(page, fn) {
   let cdp;
   let windowId;
@@ -225,6 +231,11 @@ async function withPaintedWindow(page, fn) {
     return await fn();
   } catch (error) {
     keepVisible = error instanceof BridgeError && error.code === 'captcha';
+    if (keepVisible && typeof page.screenshot === 'function') {
+      await page.screenshot({ path: CAPTCHA_SHOT, timeout: 5000 })
+        .then(() => process.stderr.write(`[buyer-read] captcha shot=${CAPTCHA_SHOT}\n`))
+        .catch(shotError => process.stderr.write(`[buyer-read] captcha_shot_failed ${text(shotError?.message || '', 120)}\n`));
+    }
     throw error;
   } finally {
     if (cdp && windowId !== undefined && !keepVisible) {

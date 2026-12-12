@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { createBrowserBackend } from './browser.mjs';
-import { BrowserQueue } from './queue.mjs';
+import { BridgeError, BrowserQueue } from './queue.mjs';
 import { diagnosticLog, startPreparedBridge } from './index.mjs';
 
 function rawQuote() {
@@ -418,4 +418,30 @@ test('shop vouchers use the buyer tab and leave the settled portal tab alone', a
   await f.backend.quote({ shopId: '12', itemId: '34' }, f.job);
   assert.equal(f.calls.filter(call => call[0] === 'settle').length, settles);  // link kế tiếp không phải chờ portal lại
   await f.backend.close();
+});
+
+test('buyer captcha leaves the tab open for the owner; other buyer errors still close it', async () => {
+  const pages = [];
+  const context = {
+    pages() { return pages.filter(page => !page.gone); },
+    async newPage() {
+      const page = { gone: false, isClosed() { return this.gone; }, url() { return 'about:blank'; }, on() {}, off() {}, async close() { this.gone = true; } };
+      pages.push(page);
+      return page;
+    },
+  };
+  const backend = createBrowserBackend({ session: { async getContext() { return context; }, async closeContext() {} } });
+  const job = { signal: new AbortController().signal, remaining: () => 5000 };
+  pages.push({ kind: 'portal', gone: false, isClosed() { return this.gone; }, url() { return 'https://affiliate.shopee.vn/offer/product_offer'; }, async close() { this.gone = true; } });
+  const buyer = await context.newPage();
+  pages.pop();
+  context.newPage = async () => { pages.push(buyer); return buyer; };
+  const detail = () => backend.productDetail({ shopId: '1', itemId: '2' }, job);
+  buyer.goto = async () => { throw new BridgeError('captcha', 503); };
+  await assert.rejects(detail(), /captcha/);
+  assert.equal(buyer.gone, false);
+  buyer.goto = async () => { throw Object.assign(new Error('slow'), { name: 'TimeoutError' }); };
+  await assert.rejects(detail(), /timeout/);
+  assert.equal(buyer.gone, true);
+  await backend.close();
 });
