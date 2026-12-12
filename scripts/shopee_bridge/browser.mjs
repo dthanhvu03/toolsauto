@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
 import { BridgeError } from './queue.mjs';
 import { sanitizeQuote } from './quote.mjs';
-import { captureDetail, captureFlash, captureReviews } from './buyer-read.mjs';
+import { captureDetail, captureFlash, captureReviews, captureShopVouchers } from './buyer-read.mjs';
 
 const PORTAL = 'https://affiliate.shopee.vn';
 
@@ -18,7 +18,7 @@ function check(job) {
   if (job.signal.aborted || job.remaining() <= 0) throw new BridgeError('timeout', 504);
 }
 
-export function createBrowserBackend({ session, getShopVouchersRaw, cookiePath, diagnostics }) {
+export function createBrowserBackend({ session, cookiePath, diagnostics }) {
   let portalPage, portalContext, buyerPage, buyerContext, ready = false, portalSettled = false, portalNavigation = 0, sequence = 0;
   const active = new Set();
 
@@ -337,12 +337,12 @@ export function createBrowserBackend({ session, getShopVouchersRaw, cookiePath, 
       return buyerOwned(job, 'flash_sale', async page => captureFlash(page, Math.max(1, Math.floor(job.remaining())), request.promotionId ?? null));
     },
     async vouchers(shopId, job) {
-      return owned(job, 'vouchers', async (_page, currentJob) => {
-        const result = await getShopVouchersRaw(shopId);
-        check(currentJob);
+      // Tab mua hàng, không phải tab portal (xem captureShopVouchers).
+      return buyerOwned(job, 'vouchers', async page => {
+        const result = await captureShopVouchers(page, shopId, Math.max(1, Math.floor(job.remaining())));
         if (!Array.isArray(result)) throw new BridgeError('invalid_payload');
         return result;
-      }, false);
+      });
     },
     async close() {
       ready = false;

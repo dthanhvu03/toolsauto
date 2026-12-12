@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { detailFromPc, reviewsFromRatings, captureDetail, captureFlash, captureReviews, flashUrl, ratingsQuery, summarizeFlash } from './buyer-read.mjs';
+import { detailFromPc, reviewsFromRatings, captureDetail, captureFlash, captureReviews, captureShopVouchers, flashUrl, ratingsQuery, summarizeFlash } from './buyer-read.mjs';
 
 const ids = { shopId: '12', itemId: '34' };
 
@@ -111,4 +111,15 @@ test('flash sale redirected to captcha after loading sessions reports captcha, n
   const goto = page.goto.bind(page);
   page.goto = async url => { await goto(url); here = 'https://shopee.vn/verify/captcha?anti_bot_tracking_id=x'; };
   await assert.rejects(captureFlash(page, 300), /captcha/);
+});
+
+test('shop vouchers are read on the given buyer tab from the shop page', async () => {
+  const tab = { error: 0, data: { decoration: [{ shop_voucher: { voucher_list: [{ voucher_code: 'A' }] } }, { banner: {} }, { shop_voucher: { voucher_list: [{ voucher_code: 'B' }] } }] } };
+  const page = pageEmitting(tab, 'shop/get_shop_tab');
+  let opened = '';
+  const goto = page.goto.bind(page);
+  page.goto = async url => { opened = url; await goto(url); };
+  assert.deepEqual((await captureShopVouchers(page, '77', 1000)).map(v => v.voucher_code), ['A', 'B']);
+  assert.equal(opened, 'https://shopee.vn/shop/77');
+  await assert.rejects(captureShopVouchers(pageEmitting({ error: 90309999 }, 'shop/get_shop_tab'), '77', 1000), /auth_required/);
 });

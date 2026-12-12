@@ -14,15 +14,13 @@ export async function loadBackend(env = process.env, { diagnostics } = {}) {
   const packageDir = env.SHOPEE_MCP_PACKAGE_DIR || path.join(appData, 'npm', 'node_modules', ...packageName.split('/'));
   const pkg = JSON.parse(await readFile(path.join(packageDir, 'package.json'), 'utf8'));
   if (pkg.name !== packageName || pkg.version !== packageVersion) throw new Error('unsupported_dependency');
-  // Only browser/action exports: importing the installed index would start a
-  // second listener and expose its legacy diagnostic routes.
-  const [session, actions] = await Promise.all([
-    import(pathToFileURL(path.join(packageDir, 'build/browser/session.js')).href),
-    import(pathToFileURL(path.join(packageDir, 'build/tools/actions.js')).href),
-  ]);
+  // Only the browser session export: importing the installed index would start a
+  // second listener and expose its legacy diagnostic routes. Shop vouchers are
+  // read on the buyer tab by buyer-read.mjs, not by the package (PLAN-217).
+  const session = await import(pathToFileURL(path.join(packageDir, 'build/browser/session.js')).href);
   const cookiePath = env.SHOPEE_AFFILIATE_COOKIE_FILE
     || fileURLToPath(new URL('../../storage/db/config/shopee_affiliate_cookies.json', import.meta.url));
-  return createBrowserBackend({ session, getShopVouchersRaw: actions.getShopVouchersRaw, cookiePath, diagnostics });
+  return createBrowserBackend({ session, cookiePath, diagnostics });
 }
 
 // One stderr line per request that failed, was slow, or warmed the portal.

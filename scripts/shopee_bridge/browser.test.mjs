@@ -397,3 +397,25 @@ test('diagnostic log writes one line only for failed, slow or warm requests, wit
   assert.equal(lines.length, 3);
   assert.match(lines[2], /op=warm .* ok /);
 });
+
+test('shop vouchers use the buyer tab and leave the settled portal tab alone', async () => {
+  const f = fakeBrowser();
+  await f.backend.prepare(45000);
+  const tab = { kind: 'buyer', gone: false, isClosed() { return this.gone; }, off() {},
+    on(event, listener) { if (event === 'response') this.listener = listener; },
+    url() { return this.current || 'about:blank'; },
+    mouse: { async wheel() {} }, async close() { this.gone = true; } };
+  tab.goto = async url => {
+    tab.current = url;
+    await tab.listener({ url: () => 'https://shopee.vn/api/v4/shop/get_shop_tab', json: async () => ({ error: 0, data: { decoration: [] } }) });
+  };
+  f.context.newPage = async () => tab;
+  const gotoBefore = f.calls.filter(call => call[0] === 'goto').length;
+  assert.deepEqual(await f.backend.vouchers('77', f.job), []);
+  assert.equal(tab.current, 'https://shopee.vn/shop/77');
+  assert.equal(f.calls.filter(call => call[0] === 'goto').length, gotoBefore);  // tab portal không bị chuyển trang
+  const settles = f.calls.filter(call => call[0] === 'settle').length;
+  await f.backend.quote({ shopId: '12', itemId: '34' }, f.job);
+  assert.equal(f.calls.filter(call => call[0] === 'settle').length, settles);  // link kế tiếp không phải chờ portal lại
+  await f.backend.close();
+});

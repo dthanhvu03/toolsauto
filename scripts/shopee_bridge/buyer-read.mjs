@@ -64,6 +64,22 @@ async function collect(page, pageUrl, apiMatch, timeoutMs, interact) {
   return collected;
 }
 
+// Voucher shop: đọc trên tab mua hàng như chi tiết món. Trước đây dùng getShopVouchersRaw của gói npm cũ, mà gói đó
+// lấy tab mở đầu tiên của context = tab portal Affiliate: mỗi lượt voucher chuyển portal sang trang shop, link rút gọn
+// kế tiếp phải mở lại portal (~6–7 giây) và quá hạn 6 giây của bot (PLAN-217, log 12/12 04:10–04:13Z).
+export function vouchersFromTab(json) {
+  return (json?.data?.decoration ?? []).flatMap(row => row?.shop_voucher?.voucher_list ?? []);
+}
+
+export async function captureShopVouchers(page, shopId, timeoutMs) {
+  const found = await collect(page, `${PRODUCT_ORIGIN}/shop/${shopId}`, 'shop/get_shop_tab', timeoutMs, async collected => {
+    await waitUntil(() => collected.length > 0, Math.min(timeoutMs, 30000));
+  });
+  const tab = found.find(json => json?.data);
+  if (!tab && found.some(json => json?.error === ANTIBOT)) throw new BridgeError('auth_required');
+  return tab ? vouchersFromTab(tab) : [];
+}
+
 export function detailFromPc(json, ids) {
   rejectPayload(json, 'product_unavailable');
   const item = json.data.item;
