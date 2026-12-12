@@ -25,6 +25,22 @@ export async function loadBackend(env = process.env, { diagnostics } = {}) {
   return createBrowserBackend({ session, getShopVouchersRaw: actions.getShopVouchersRaw, cookiePath, diagnostics });
 }
 
+// One stderr line per request that failed, was slow, or warmed the portal.
+// Events carry only fixed operation/stage names and durations (see browser.mjs).
+export function diagnosticLog(write = line => process.stderr.write(line + '\n'), { slowMs = 2000, now = () => new Date() } = {}) {
+  const open = new Map();
+  return event => {
+    const stages = open.get(event.request) ?? [];
+    stages.push(`${event.stage}@${event.elapsed_ms}`);
+    open.set(event.request, stages);
+    if (event.stage !== 'cleanup_done') return;
+    open.delete(event.request);
+    const failed = stages.some(stage => stage.startsWith('error_') || stage.startsWith('abort@'));
+    if (!failed && event.elapsed_ms < slowMs && !['warm', 'prepare'].includes(event.operation)) return;
+    write(`[shopee-bridge] ${now().toISOString()} op=${event.operation} req=${event.request} ms=${event.elapsed_ms} ${failed ? 'FAIL' : 'ok'} ${stages.join(' ')}`);
+  };
+}
+
 export async function startPreparedBridge({ backend, config, createServer = createBridgeServer, prepareTimeoutMs = 45000 }) {
   let bridge;
   try {
@@ -45,7 +61,7 @@ export async function startPreparedBridge({ backend, config, createServer = crea
 
 async function main() {
   const config = bridgeConfig();
-  const backend = await loadBackend();
+  const backend = await loadBackend(process.env, { diagnostics: diagnosticLog() });
   // Caller deadlines never include cold preparation. No listener exists until
   // portal readiness passes; fail closed if dependency launch cannot drain.
   const startupStop = setTimeout(() => process.exit(1), 55000);

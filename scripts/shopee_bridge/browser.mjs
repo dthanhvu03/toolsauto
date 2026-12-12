@@ -6,6 +6,14 @@ import { captureDetail, captureFlash, captureReviews } from './buyer-read.mjs';
 
 const PORTAL = 'https://affiliate.shopee.vn';
 
+// Fixed stage name for diagnostics: bridge codes are a closed set; anything
+// else is reduced to its error class so no message or URL is ever logged.
+function errorStage(error, job) {
+  if (error instanceof BridgeError) return `error_${error.code}`;
+  if (job.signal.aborted) return 'error_aborted';
+  return error?.name === 'TimeoutError' ? 'error_playwright_timeout' : 'error_transport';
+}
+
 function check(job) {
   if (job.signal.aborted || job.remaining() <= 0) throw new BridgeError('timeout', 504);
 }
@@ -91,6 +99,7 @@ export function createBrowserBackend({ session, getShopVouchersRaw, cookiePath, 
     } catch (error) {
       ready = false;
       portalSettled = false;
+      job.mark(errorStage(error, job));
       if (page) {
         if (portalPage === page) { portalPage = undefined; portalContext = undefined; }
         await page.close().catch(() => {});
@@ -134,6 +143,7 @@ export function createBrowserBackend({ session, getShopVouchersRaw, cookiePath, 
       check(job);
       return await task(page, job);
     } catch (error) {
+      job.mark(errorStage(error, job));
       if (page && buyerPage === page) {
         if (!page.isClosed()) await page.close().catch(() => {});
         buyerPage = undefined;

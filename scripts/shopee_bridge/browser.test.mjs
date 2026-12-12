@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { createBrowserBackend } from './browser.mjs';
 import { BrowserQueue } from './queue.mjs';
-import { startPreparedBridge } from './index.mjs';
+import { diagnosticLog, startPreparedBridge } from './index.mjs';
 
 function rawQuote() {
   return { code: 0, data: { item_id: '34', period_start_time: 0, period_end_time: 0,
@@ -377,4 +377,23 @@ test('warm after an active timeout reopens and settles the portal, then quotes r
   await queue.run(job => f.backend.quote({ shopId: '12', itemId: '34' }, job), 200);
   assert.equal(f.calls.filter(call => call[0] === 'settle').length, settles);
   await queue.close();
+});
+
+test('diagnostic log writes one line only for failed, slow or warm requests, with error stage names', async () => {
+  const lines = [];
+  const log = diagnosticLog(line => lines.push(line), { now: () => new Date(0) });
+  const f = fakeBrowser({ status: 403, diagnostics: log });
+  await assert.rejects(f.backend.quote({ shopId: '12', itemId: '34' }, f.job), /auth_required/);
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /op=quote .* FAIL .*error_auth_required@\d+ .*cleanup_done@\d+$/);
+  assert.equal(lines[0].includes('shopee.vn'), false);
+  assert.equal(lines[0].includes('fixture-secret'), false);
+  const ok = fakeBrowser({ diagnostics: log });
+  await ok.backend.prepare(45000);
+  await ok.backend.quote({ shopId: '12', itemId: '34' }, ok.job);
+  assert.equal(lines.length, 2);
+  assert.match(lines[1], /op=prepare .* ok /);
+  await ok.backend.warm(ok.job);
+  assert.equal(lines.length, 3);
+  assert.match(lines[2], /op=warm .* ok /);
 });
