@@ -69,3 +69,28 @@ def test_khong_co_secret_thi_khong_ky():
         assert not muse_feed.feed_sig_ok("")
     finally:
         config.SECRET_KEY = old
+
+
+def test_ten_file_doc_duoc_khong_co_reup():
+    from app.features.buffer.muse_feed import file_name
+
+    assert file_name(2441, "Kỳ này lấp lánh nhất đêm! Gợi ý\n#viral") == "ky-nay-lap-lanh-nhat-dem-goi-y-2441.mp4"
+    assert file_name(9, "Đồ đẹp") == "do-dep-9.mp4"
+    assert file_name(9, "!!!") == "video-9.mp4"
+
+
+def test_link_ten_moi_tra_file_va_ten_tai_ve(tmp_path, monkeypatch):
+    from app.features.buffer.media import media_sig
+    from app.main import app
+
+    monkeypatch.setattr(config, "REUP_DIR", tmp_path / "reup")
+    monkeypatch.setattr(config, "SECRET_KEY", "test-secret")
+    d = tmp_path / "reup" / "tiktok"
+    d.mkdir(parents=True)
+    (d / "viral_7_abc_reup.mp4").write_bytes(b"bytes")
+    client = TestClient(app)
+    r = client.get(f"/buffer-media/v/7/{media_sig(7)}/do-dep-7.mp4")
+    assert r.status_code == 200 and r.content == b"bytes"
+    assert 'filename="do-dep-7.mp4"' in r.headers["content-disposition"]
+    assert "reup" not in r.headers["content-disposition"]
+    assert client.get("/buffer-media/v/7/sai/do-dep-7.mp4").status_code == 404

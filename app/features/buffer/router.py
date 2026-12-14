@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.database.core import get_db
 from app.features.buffer.media import sig_ok
 from app.features.buffer.muse_feed import feed_sig_ok, feed_url, ready_items, render_rss
+from app.features.buffer.muse_feed import file_name as muse_file_name
 from app.features.viral_intake.service import ViralService
 
 logger = logging.getLogger(__name__)
@@ -27,6 +28,23 @@ def muse_feed(sig: str, request: Request, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Khong thay feed")
     xml = render_rss(ready_items(db), feed_url() or str(request.url))
     return Response(content=xml, media_type="application/rss+xml; charset=utf-8")
+
+
+@router.api_route("/v/{material_id}/{sig}/{name}.mp4", methods=["GET", "HEAD"])
+def serve_named(material_id: int, sig: str, name: str, request: Request):
+    """Cùng file với link Buffer nhưng tên tải về đọc được (feed Muse, PLAN-222)."""
+    logger.info("[Buffer-Media] %s %s client=%s", request.method, request.url.path, getattr(request.client, "host", "unknown"))
+    if material_id < 1 or not sig_ok(material_id, sig):
+        raise HTTPException(status_code=404, detail="Khong thay file")
+    path = ViralService.find_reup_path(material_id)
+    if not path:
+        raise HTTPException(status_code=404, detail="Chua co file")
+    return FileResponse(
+        path,
+        media_type="video/mp4",
+        filename=muse_file_name(material_id, name.replace("-", " ").removesuffix(f" {material_id}")),
+        content_disposition_type="inline",
+    )
 
 
 @router.api_route("/{material_id}/{sig}.mp4", methods=["GET", "HEAD"])

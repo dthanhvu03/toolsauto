@@ -1,22 +1,25 @@
 """Feed RSS video sẵn sàng đăng cho công cụ ngoài (Muse AI) tự vào lấy (PLAN-222).
 
-Một link cố định có chữ ký HMAC; không đăng nhập. Mỗi mục có link mp4 ký sẵn
-(cùng /buffer-media) và caption AI. Chỉ đọc DB, không ghi gì.
+Một link cố định có chữ ký HMAC; không đăng nhập. Chỉ lấy video CHƯA gắn page Buffer
+(cả video lẫn nguồn của nó) — video đã gắn để Buffer đăng. Link mp4 mang tên đọc được
+theo caption, không còn chữ «reup». Chỉ đọc DB, không ghi gì.
 """
 from __future__ import annotations
 
 import hashlib
 import hmac
 import os
+import re
+import unicodedata
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from xml.sax.saxutils import escape
 
-from sqlalchemy import exists
+from sqlalchemy import exists, func
 
 import app.config as config
 from app.constants import JobStatus
-from app.core.database.models import Job, ViralMaterial
+from app.core.database.models import Job, ViralMaterial, ViralSource
 from app.features.buffer.media import media_base, media_sig
 from app.features.buffer.queue_job import caption_of
 from app.features.viral_intake.service import ViralService
@@ -48,8 +51,24 @@ def feed_url() -> str | None:
     return f"{base}/buffer-media/feed/{sig}.xml"
 
 
+def _no_pages(model):
+    return (
+        func.coalesce(model.target_page, "") == "",
+        func.coalesce(model.target_pages, "").in_(["", "[]"]),
+    )
+
+
+def file_name(material_id: int, caption: str) -> str:
+    """Tên file theo dòng đầu caption, bỏ dấu: «ky-nay-lap-lanh-nhat-dem-2441.mp4»."""
+    raw = _title(caption).replace("đ", "d").replace("Đ", "D")
+    plain = "".join(c for c in unicodedata.normalize("NFD", raw) if unicodedata.category(c) != "Mn")
+    words = re.findall(r"[a-z0-9]+", plain.lower())[:8]
+    slug = "-".join(words) or "video"
+    return f"{slug}-{int(material_id)}.mp4"
+
+
 def ready_items(db, limit: int = FEED_LIMIT) -> list[dict]:
-    """Video READY, có caption, có file reup, chưa có lịch Buffer (job DONE). Mới nhất trước."""
+    """Video READY, có caption, có file, chưa gắn page Buffer, chưa có lịch Buffer. Mới nhất trước."""
     scheduled = exists().where(
         Job.viral_material_id == ViralMaterial.id,
         Job.platform == "buffer",
@@ -57,7 +76,10 @@ def ready_items(db, limit: int = FEED_LIMIT) -> list[dict]:
     )
     rows = (
         db.query(ViralMaterial)
+        .outerjoin(ViralSource, ViralSource.id == ViralMaterial.source_id)
         .filter(ViralMaterial.status == "READY")
+        .filter(*_no_pages(ViralMaterial))
+        .filter(*_no_pages(ViralSource))  # không có nguồn thì outer join ra NULL → coi như chưa gắn
         .filter(ViralMaterial.ai_caption.isnot(None), ViralMaterial.ai_caption != "")
         .filter(~scheduled)
         .order_by(ViralMaterial.id.desc())
@@ -77,7 +99,7 @@ def ready_items(db, limit: int = FEED_LIMIT) -> list[dict]:
             {
                 "id": int(mat.id),
                 "caption": caption,
-                "url": f"{base}/buffer-media/{int(mat.id)}/{sig}.mp4",
+                "url": f"{base}/buffer-media/v/{int(mat.id)}/{sig}/{file_name(mat.id, caption)}",
                 "size": os.path.getsize(path),
                 "ts": int(ts),
             }
