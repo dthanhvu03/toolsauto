@@ -5,8 +5,12 @@ import json
 import os
 
 import pytest
+from fastapi.testclient import TestClient
 
+import app.config as config
 from app.features.buffer import muse_folder
+from app.features.buffer.media import media_sig
+from app.features.buffer.muse_feed import done_sig
 
 
 @pytest.fixture
@@ -72,3 +76,39 @@ def test_so_ghi_hong_thi_dung_khong_dua_video(box):
     with pytest.raises(json.JSONDecodeError):
         muse_folder.sync_folder(None)
     assert not folder.exists()
+
+
+def test_link_da_dang_chi_ghi_khi_bam_nut(box, monkeypatch):
+    from app.main import app
+
+    monkeypatch.setattr(config, "SECRET_KEY", "test-secret")
+    folder, items = box
+    muse_folder.sync_folder(None)
+    client = TestClient(app)
+    url = f"/buffer-media/done/7/{done_sig(7)}"
+
+    page = client.get(url)
+    assert page.status_code == 200 and "Đã đăng</button>" in page.text
+    assert muse_folder.taken_ids() == set()
+
+    for _ in range(2):
+        assert "Đã ghi nhận" in client.post(url).text
+    assert muse_folder.taken_ids() == {7}
+    assert not (folder / "do-dep-7.mp4").exists() and not (folder / "do-dep-7.txt").exists()
+    assert os.path.exists(items[1]["path"])
+    assert muse_folder.sync_folder(None)["added"] == 0
+
+    assert "chưa được đánh dấu" in client.post(url + "/undo").text
+    assert muse_folder.sync_folder(None)["added"] == 1
+
+
+def test_link_da_dang_sai_chu_ky_thi_404(box, monkeypatch):
+    from app.main import app
+
+    monkeypatch.setattr(config, "SECRET_KEY", "test-secret")
+    client = TestClient(app)
+    for sig in ("sai", media_sig(7), done_sig(8)):
+        assert client.get(f"/buffer-media/done/7/{sig}").status_code == 404
+        assert client.post(f"/buffer-media/done/7/{sig}").status_code == 404
+        assert client.post(f"/buffer-media/done/7/{sig}/undo").status_code == 404
+    assert muse_folder.taken_ids() == set()

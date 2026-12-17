@@ -43,6 +43,19 @@ def feed_sig_ok(sig: str) -> bool:
     return hmac.compare_digest(given, expected)
 
 
+def done_sig(material_id: int) -> str:
+    """Khác chữ ký link video: ai chỉ có link video thì không đánh dấu được."""
+    key = (getattr(config, "SECRET_KEY", None) or "").encode()
+    if not key:
+        return ""
+    return hmac.new(key, f"muse-done:{int(material_id)}".encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def done_sig_ok(material_id: int, sig: str) -> bool:
+    expected = done_sig(material_id)
+    return bool(expected) and hmac.compare_digest((sig or "").encode(), expected.encode())
+
+
 def feed_url() -> str | None:
     base = media_base()
     sig = feed_sig()
@@ -104,6 +117,7 @@ def ready_items(db, limit: int = FEED_LIMIT, exclude: set[int] | None = None) ->
                 "id": int(mat.id),
                 "caption": caption,
                 "url": f"{base}/buffer-media/v/{int(mat.id)}/{sig}/{file_name(mat.id, caption)}",
+                "done_url": f"{base}/buffer-media/done/{int(mat.id)}/{done_sig(mat.id)}",
                 "path": path,
                 "size": os.path.getsize(path),
                 "ts": int(ts),
@@ -123,7 +137,7 @@ def render_rss(items: list[dict], self_url: str) -> str:
     now = format_datetime(datetime.now(timezone.utc))
     parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/2005/Atom">',
+        '<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:ta="urn:toolsauto:muse">',
         "<channel>",
         "<title>Video sẵn sàng đăng</title>",
         f"<link>{escape(self_url)}</link>",
@@ -142,9 +156,27 @@ def render_rss(items: list[dict], self_url: str) -> str:
             f"<link>{url}</link>",
             f'<guid isPermaLink="false">viral-{it["id"]}</guid>',
             f"<pubDate>{pub}</pubDate>",
+            f"<ta:postedUrl>{escape(it['done_url'])}</ta:postedUrl>",
             f'<enclosure url="{url}" length="{it["size"]}" type="video/mp4"/>',
             f'<media:content url="{url}" type="video/mp4" medium="video" fileSize="{it["size"]}"/>',
             "</item>",
         ]
     parts += ["</channel>", "</rss>"]
     return "\n".join(parts)
+
+
+def done_page(material_id: int, sig: str, posted: bool) -> str:
+    """Trang một nút. Mở trang không ghi gì; chỉ bấm nút (POST) mới ghi."""
+    action = f"/buffer-media/done/{int(material_id)}/{escape(sig)}"
+    if posted:
+        status, label, action = "Đã ghi nhận: video này đã đăng.", "Hoàn tác", action + "/undo"
+    else:
+        status, label = "Video này chưa được đánh dấu đã đăng.", "Đã đăng"
+    return f"""<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Video {int(material_id)}</title><style>
+body{{font:18px/1.5 system-ui,sans-serif;background:#e6f2ea;color:#12304a;display:grid;place-items:center;min-height:100vh;margin:0}}
+main{{padding:24px;text-align:center}}
+button{{font:600 18px system-ui,sans-serif;padding:14px 32px;border:0;border-radius:10px;background:#17693f;color:#fff;cursor:pointer}}
+</style></head><body><main><h1>Video {int(material_id)}</h1><p role="status">{status}</p>
+<form method="post" action="{action}"><button type="submit">{label}</button></form></main></body></html>"""

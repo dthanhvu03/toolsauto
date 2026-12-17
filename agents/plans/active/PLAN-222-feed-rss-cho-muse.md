@@ -33,3 +33,9 @@ Feed dùng link mới `/buffer-media/v/<id>/<sig>/<ten-theo-caption>-<id>.mp4`, 
 - Giới hạn: Muse đăng mà không xoá / chuyển file thì hệ thống không biết là đã đăng.
 - Proof: test `tests/test_buffer_muse_folder.py` (5); chạy thật lần 1 thêm 50, lần 2 thêm 0; Windows liệt kê được thư mục.
 - Chờ `pm2 restart Maintenance Web_Dashboard`.
+
+## Link «đã đăng» (chủ bot 17/12: «làm luôn link "đã đăng" cho Muse tự báo về»)
+- Mỗi mục feed có `<ta:postedUrl>` → `/buffer-media/done/<id>/<sig>` (chữ ký riêng, khác link video). GET chỉ hiện trang; bấm nút (POST) mới ghi vào sổ `muse_folder.json`, gỡ khỏi thư mục và feed ngay. Có nút «Hoàn tác».
+- Web và Maintenance cùng ghi sổ nên dùng khoá file (`muse_folder.lock`).
+- Muse from Meta (muse.ai) là agent điều khiển Chrome; mã extension 2.1.68 lấy file tải lên từ workspace của nó, tổng tối đa 64 MB → dùng feed, không dùng thư mục máy.
+- Proof: 22 test pass. Chờ `pm2 restart Maintenance Web_Dashboard` rồi thử thật.

@@ -6,9 +6,11 @@ Cùng bộ lọc với feed RSS. Video biến mất khỏi thư mục (Muse ho�
 """
 from __future__ import annotations
 
+import fcntl
 import json
 import logging
 import os
+from contextlib import contextmanager
 from pathlib import Path
 
 import app.config as config
@@ -18,6 +20,15 @@ logger = logging.getLogger(__name__)
 
 MUSE_DIR = Path(config.STORAGE_MEDIA_DIR) / "muse"
 STATE_FILE = Path(config.RUNTIME_CONFIG_DIR) / "muse_folder.json"
+
+
+@contextmanager
+def _locked():
+    """Web (nút «Đã đăng») và Maintenance (đồng bộ) cùng ghi sổ: mỗi lúc một bên."""
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with open(STATE_FILE.with_suffix(".lock"), "w") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        yield
 
 
 def _load() -> dict:
@@ -39,6 +50,27 @@ def taken_ids() -> set[int]:
     return {int(i) for i in _load()["taken"]}
 
 
+def mark_posted(material_id: int) -> None:
+    """Muse báo đã đăng: ghi sổ và gỡ khỏi thư mục ngay. Gọi lại nhiều lần vẫn vậy."""
+    with _locked():
+        state = _load()
+        state["taken"] = sorted({int(i) for i in state["taken"]} | {int(material_id)})
+        name = state["placed"].pop(str(int(material_id)), None)
+        _save(state)
+        if name:
+            video = MUSE_DIR / name
+            video.unlink(missing_ok=True)
+            video.with_suffix(".txt").unlink(missing_ok=True)
+
+
+def undo_posted(material_id: int) -> None:
+    """Bấm nhầm: bỏ khỏi sổ, lượt đồng bộ sau đưa video lại nếu còn đủ điều kiện."""
+    with _locked():
+        state = _load()
+        state["taken"] = [i for i in state["taken"] if int(i) != int(material_id)]
+        _save(state)
+
+
 def _give_to_owner(path: Path) -> None:
     """Worker chạy root; chủ thư mục dự án (tài khoản Windows mở qua WSL) cần quyền xoá / chuyển file."""
     try:
@@ -50,6 +82,11 @@ def _give_to_owner(path: Path) -> None:
 
 def sync_folder(db, limit: int = FEED_LIMIT) -> dict:
     """Ghi nhận video đã lấy, gỡ video không còn đủ điều kiện, thêm video mới."""
+    with _locked():
+        return _sync(db, limit)
+
+
+def _sync(db, limit: int) -> dict:
     state = _load()
     placed: dict[str, str] = state["placed"]
     taken = {int(i) for i in state["taken"]}

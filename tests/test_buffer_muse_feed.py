@@ -15,6 +15,7 @@ ITEMS = [
         "id": 7,
         "caption": "Dòng đầu <b>&\nDòng hai\n\n#viral #xuhuong",
         "url": "https://x.ts.net/buffer-media/7/abc.mp4",
+        "done_url": "https://x.ts.net/buffer-media/done/7/d",
         "size": 1234,
         "ts": 1765000000,
     }
@@ -36,6 +37,8 @@ def test_rss_hop_le_co_enclosure_va_caption():
     assert enc.get("type") == "video/mp4"
     assert enc.get("length") == "1234"
     assert item.find("guid").text == "viral-7"
+    assert item.find("{urn:toolsauto:muse}postedUrl").text == ITEMS[0]["done_url"]
+    assert "/done/" not in item.find("description").text
 
 
 def test_feed_url_can_https(secret, monkeypatch):
