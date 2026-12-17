@@ -13,6 +13,7 @@ from app.core.database.core import get_db
 from app.features.buffer.media import sig_ok
 from app.features.buffer.muse_feed import feed_sig_ok, feed_url, ready_items, render_rss
 from app.features.buffer.muse_feed import file_name as muse_file_name
+from app.features.buffer.muse_folder import taken_ids
 from app.features.viral_intake.service import ViralService
 
 logger = logging.getLogger(__name__)
@@ -26,7 +27,7 @@ def muse_feed(sig: str, request: Request, db: Session = Depends(get_db)):
     logger.info("[Buffer-Media] feed %s client=%s", request.method, getattr(request.client, "host", "unknown"))
     if not feed_sig_ok(sig):
         raise HTTPException(status_code=404, detail="Khong thay feed")
-    xml = render_rss(ready_items(db), feed_url() or str(request.url))
+    xml = render_rss(ready_items(db, exclude=taken_ids()), feed_url() or str(request.url))
     return Response(content=xml, media_type="application/rss+xml; charset=utf-8")
 
 

@@ -54,7 +54,8 @@ def test_chu_ky_sai_thi_404(secret):
 def test_chu_ky_dung_tra_rss_khong_can_dang_nhap(secret, monkeypatch):
     from app.main import app
 
-    monkeypatch.setattr("app.features.buffer.router.ready_items", lambda db: ITEMS)
+    monkeypatch.setattr("app.features.buffer.router.ready_items", lambda db, exclude=None: ITEMS)
+    monkeypatch.setattr("app.features.buffer.router.taken_ids", set)
     r = TestClient(app).get(f"/buffer-media/feed/{feed_sig()}.xml")
     assert r.status_code == 200, r.text[:200]
     assert r.headers["content-type"].startswith("application/rss+xml")

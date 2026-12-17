@@ -27,6 +27,7 @@ from app.bootstrap_hooks import register_feature_hooks
 import app.config as config
 from app.core import settings as runtime_settings
 from app.constants import JobStatus, ViralStatus
+from app.features.buffer.muse_folder import sync_folder
 
 RUNNING = True
 CURRENT_POLLER = None
@@ -678,6 +679,15 @@ def run_loop():
                         _cleanup_orphaned_virals(db)
                         cleanup_old_source_files(db)
                         drop_ready_without_file(db)
+
+                        # Thư mục video cho Muse AI (PLAN-222)
+                        try:
+                            muse = sync_folder(db)
+                            if muse["added"] or muse["removed"] or muse["taken"]:
+                                logger.info("[Muse] thu muc: %s", muse)
+                        except Exception as exc:
+                            db.rollback()
+                            logger.error("[Muse] dong bo thu muc failed: %s", exc)
 
                         # 2c. Sweep orphaned DRAFTs → PENDING (every tick)
                         _sweep_orphaned_drafts(db)

@@ -67,8 +67,11 @@ def file_name(material_id: int, caption: str) -> str:
     return f"{slug}-{int(material_id)}.mp4"
 
 
-def ready_items(db, limit: int = FEED_LIMIT) -> list[dict]:
-    """Video READY, có caption, có file, chưa gắn page Buffer, chưa có lịch Buffer. Mới nhất trước."""
+def ready_items(db, limit: int = FEED_LIMIT, exclude: set[int] | None = None) -> list[dict]:
+    """Video READY, có caption, có file, chưa gắn page Buffer, chưa có lịch Buffer. Mới nhất trước.
+
+    ``exclude``: id video Muse đã lấy khỏi thư mục.
+    """
     scheduled = exists().where(
         Job.viral_material_id == ViralMaterial.id,
         Job.platform == "buffer",
@@ -82,6 +85,7 @@ def ready_items(db, limit: int = FEED_LIMIT) -> list[dict]:
         .filter(*_no_pages(ViralSource))  # không có nguồn thì outer join ra NULL → coi như chưa gắn
         .filter(ViralMaterial.ai_caption.isnot(None), ViralMaterial.ai_caption != "")
         .filter(~scheduled)
+        .filter(ViralMaterial.id.notin_(exclude or ()))
         .order_by(ViralMaterial.id.desc())
         .limit(_SCAN_LIMIT)
         .all()
@@ -100,6 +104,7 @@ def ready_items(db, limit: int = FEED_LIMIT) -> list[dict]:
                 "id": int(mat.id),
                 "caption": caption,
                 "url": f"{base}/buffer-media/v/{int(mat.id)}/{sig}/{file_name(mat.id, caption)}",
+                "path": path,
                 "size": os.path.getsize(path),
                 "ts": int(ts),
             }
