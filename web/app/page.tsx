@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import NextForm from "next/form";
 import Link from "next/link";
 import { More } from "@/components/More";
@@ -10,6 +11,9 @@ import { AiCard } from "@/components/AiCard";
 import { getAiStore, getHome } from "@/lib/api";
 import { vnd } from "@/lib/format";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+
+// Canonical lives here, not in the layout, so 404 pages do not point Google at the home page.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export const revalidate = 60;
 
