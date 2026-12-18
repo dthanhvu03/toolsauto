@@ -28,6 +28,7 @@
 - 18/12 SEO 404 (commit này): bỏ canonical "/" ở layout (404 trỏ về trang chủ), đặt ở app/page.tsx; not-found có title + noindex. Google đã lập chỉ mục ~2 trang kết quả, còn tên cũ và chưa thấy trang món → chờ chủ bot thêm Search Console + gửi sitemap.
 - 18/12 Search Console: property miền chondogiadung.id.vn đã xác minh sẵn; đã gửi sitemap.xml, Google đọc được 111 trang. Việc tiếp: xem báo cáo «Trang» sau vài ngày để tìm địa chỉ lặp tiêu đề cũ.
 - 18/12 PLAN-240 khu «Mã mới 24 giờ» trên /ma-giam-gia (bài kênh ZT báo mã, tự làm mới 15s) + báo mã đẩy không cần đăng nhập (đẩy ngay mỗi bài, mọi giờ, trần 40/ngày). Cờ WEB_VOUCHER_FEED_ENABLED/WEB_VOUCHER_PUSH_ENABLED=1, backup data/backups/cashback-before-plan240-202612181302.sqlite. CHỜ: chủ bot mở WAF Cloudflare cho POST /api/bao-ma (đang 403 từ ngoài, nội bộ 200).
+- 18/12 PLAN-240 vòng 2: «Voucher hôm nay» dạng vé (lọc theo loại, bài gom tách vé), ảnh bài mã (sale_relay giữ WebP ở storage/media/voucher_img, xoá sau 48h; đã lấy bù 11/12 ảnh 24h). Backup cashback-before-plan240b-202612181320.sqlite. CHỜ chủ bot restart cashback-bot cashback-zalo để bài mới có ảnh. Kế tiếp: «dán link tìm voucher cho món» (đề xuất đọc mã shop ngầm, không gọi Shopee tức thì).
 - Next: theo dõi GA / Search Console vài ngày; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
 - Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
 

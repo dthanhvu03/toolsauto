@@ -36,3 +36,12 @@
 - Dữ liệu thật (chỉ đọc): 13 bài 24 giờ, mỗi bài có nút Lưu mã Shopee.
 - Bản sao :3100 + stub chặn mạng: 390px không tràn, không lỗi trang; 6 bài + «Xem thêm 7 bài cũ hơn»;
   /api/bao-ma status→on→status đúng, thiếu Origin 403; bài mới hiện trên trang đang mở sau 14 giây.
+
+## Vòng 2 (18/12 tối, chủ bot: «UI không thẩm được», «lấy ảnh», «như này nè» – mẫu app Voucher hôm nay)
+- Khu đổi thành «Voucher hôm nay»: vé ngang (cuống trái ảnh/biểu tượng + loại, răng cưa, «Giảm 35%», «Tối đa… đơn từ…»,
+  thời gian đăng, nút Lưu mã), thanh lọc theo loại, bài gom nhiều mã tách từng vé (`toTickets` trong web/lib/vouchers.ts).
+  Không có thanh % đã dùng / hạn dùng vì nguồn không có số liệu (không bịa).
+- Ảnh: `cashback_bot/voucher_photos.py` (WebP ≤720px, `storage/media/voucher_img/<post_id>.webp`, xoá sau 48 giờ);
+  `sale_relay.send_to_channel(on_photo=…)` giữ ảnh bài mã (cần restart cashback-bot); `GET /voucher-photo/{id}`;
+  Next `/api/anh-ma/[id]` (cần WAF cho phép GET). Lấy bù ảnh 24 giờ: scratchpad backfill_voucher_photos.py (đọc t.me/s).
+- pytest: 170 passed (web vouchers + sale_relay + adversarial m1 + web channel/push/search).

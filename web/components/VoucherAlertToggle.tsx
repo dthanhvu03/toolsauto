@@ -44,7 +44,7 @@ export function VoucherAlertToggle({ vapidKey }: { vapidKey: string }) {
       const sub = (await reg.pushManager.getSubscription())
         ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(vapidKey) });
       if ((await post({ action: "on", subscription: sub.toJSON() }))?.on) {
-        setState("on"); setNote("Đã bật. Có mã mới, máy sẽ báo.");
+        setState("on"); setNote("Có mã mới, máy sẽ báo ngay.");
         (window as Window & { gtag?: (...a: unknown[]) => void }).gtag?.("event", "voucher_alert_on");
       } else { setState("off"); setNote("Chưa bật được, bạn thử lại sau nhé."); }
     } catch { setState("off"); setNote("Chưa bật được, bạn thử lại sau nhé."); }
@@ -59,21 +59,20 @@ export function VoucherAlertToggle({ vapidKey }: { vapidKey: string }) {
 
   if (state === "loading" || state === "unsupported") return null;
   return (
-    <div className="alert-box">
-      <div className="push-head"><span className="push-ic"><Icon name="spark" size={20} /></span>
-        <div><strong>Báo tôi khi có mã mới</strong>
-          <p className="fine">Không cần đăng nhập. Kênh có mã mới là máy báo ngay.</p></div></div>
-      {state === "ios-install" ? (
-        <p className="hint">iPhone chỉ nhận thông báo khi đã <b>cài app</b>: bấm Chia sẻ → Thêm vào MH chính, mở app rồi bật ở đây.</p>
-      ) : state === "denied" ? (
-        <p className="hint">Bạn đã chặn thông báo cho web này. Mở cài đặt trình duyệt → Quyền của trang → Thông báo → Cho phép.</p>
-      ) : state === "on" ? (
-        <button type="button" className="btn ghost" onClick={turnOff}>Đang bật · Tắt báo mã</button>
-      ) : (
-        <button type="button" className="btn main" disabled={state === "busy"} onClick={turnOn}>
-          {state === "busy" ? "Đang bật…" : "Bật báo mã"}</button>
-      )}
-      {note ? <p className="fine" role="status">{note}</p> : null}
+    <div className={`alert-box${state === "on" ? " on" : ""}`}>
+      <span className="alert-ic"><Icon name={state === "on" ? "check" : "spark"} size={20} /></span>
+      <div className="alert-text">
+        <strong>{state === "on" ? "Đang bật báo mã" : "Báo mã mới về máy"}</strong>
+        <span>{state === "ios-install" ? "iPhone: Chia sẻ → Thêm vào MH chính, mở app rồi bật."
+          : state === "denied" ? "Bạn đã chặn thông báo. Mở cài đặt trang → Thông báo → Cho phép."
+          : note || "Có mã là máy báo ngay. Không cần đăng nhập."}</span>
+      </div>
+      {state === "on" ? (
+        <button type="button" className="btn ghost small" onClick={turnOff}>Tắt</button>
+      ) : state === "off" || state === "busy" ? (
+        <button type="button" className="btn main small" disabled={state === "busy"} onClick={turnOn}>
+          {state === "busy" ? "Đang bật…" : "Bật"}</button>
+      ) : null}
     </div>
   );
 }

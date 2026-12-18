@@ -27,7 +27,7 @@ from typing import Callable, NamedTuple
 import uvicorn
 from dotenv import dotenv_values
 from fastapi import FastAPI, Header, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
 
@@ -46,6 +46,7 @@ from cashback_bot.product_data import ProductDataClient, ProductDataError
 from cashback_bot.service import CashbackService
 from cashback_bot.riohub_client import commission_rate_bps, price_range_vnd, product_id_of, product_image, product_title
 from cashback_bot.shopee_url import parse_shopee_target
+from cashback_bot import voucher_photos
 from cashback_bot.web_push import PushSender, PushStore, endpoint_ok
 from cashback_bot.web_vouchers import PUSH_EVERY_SEC as VOUCHER_PUSH_EVERY_SEC, TopicStore, VoucherPusher
 from cashback_bot.web_vouchers import feed as voucher_feed
@@ -607,6 +608,15 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
                 vouchers_cache.update(items=voucher_feed(conn, clock()), until=tick + VOUCHER_CACHE_SEC)
         push_key = config.push_public if topics is not None and config.voucher_push_on else ""
         return {"items": vouchers_cache["items"], "push_key": push_key}
+
+    @app.get("/voucher-photo/{post_id}")
+    def voucher_photo(post_id: int, x_web_secret: str | None = Header(None)):
+        """PLAN-240: ảnh bài mã (WebP nhỏ sale_relay đã giữ)."""
+        shared(x_web_secret)
+        file = voucher_photos.path_of(post_id) if config.voucher_feed and 0 < post_id < 10**12 else None
+        if file is None or not file.is_file():
+            raise HTTPException(status_code=404)
+        return FileResponse(file, media_type="image/webp", headers={"cache-control": "public, max-age=86400"})
 
     def topic_body(body: dict) -> tuple[str, str, str]:
         endpoint = str(body.get("endpoint") or "")[:1024]

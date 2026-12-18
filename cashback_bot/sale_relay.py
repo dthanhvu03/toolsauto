@@ -21,7 +21,7 @@ import time
 import zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Callable
 from urllib.parse import parse_qs, urlencode, urljoin, urlparse
 
 import requests
@@ -31,6 +31,7 @@ from cashback_bot.messages import fit_html
 from cashback_bot.money import format_vnd
 from cashback_bot.redact import error_brief
 from cashback_bot.telegram_api import TelegramApi
+from cashback_bot import voucher_photos
 
 logger = logging.getLogger("cashback_bot")
 
@@ -630,13 +631,23 @@ def send_to_channel(
     text: str,
     photo_url: str | None,
     buttons: list[list[dict]],
+    on_photo: Callable[[bytes], object] | None = None,
 ) -> bool:
-    """Gửi bài vào kênh Telegram trung gian (kèm ảnh và nút nếu có)."""
+    """Gửi bài vào kênh Telegram trung gian (kèm ảnh và nút nếu có). `on_photo`: nhận ảnh đã tải (PLAN-240: giữ ảnh
+    cho web), kể cả bài dài gửi dạng chữ."""
     markup = {"inline_keyboard": buttons} if buttons else None
     safe_text = post_html(text, buttons)
 
+    long_text = len(safe_text) > 1000
+    img_bytes = _download_safe_photo(photo_url) if photo_url and (on_photo or not long_text) else None
+    if img_bytes and on_photo:
+        try:
+            on_photo(img_bytes)
+        except Exception as exc:
+            logger.debug("[SaleRelay] on_photo error: %s", type(exc).__name__)
+
     # Nếu bài dài hơn 1000 ký tự (bài tổng hợp khung giờ), ưu tiên gửi tin nhắn chữ đầy đủ (tối đa 4000 ký tự)
-    if len(safe_text) > 1000:
+    if long_text:
         try:
             telegram.send_message(channel_id, fit_html(safe_text, 4000), reply_markup=markup)
             return True
@@ -644,28 +655,26 @@ def send_to_channel(
             logger.warning("[SaleRelay] sendMessage long text error: %s", exc)
             return False
 
-    if photo_url:
-        img_bytes = _download_safe_photo(photo_url)
-        if img_bytes:
-            try:
-                data = {
-                    "chat_id": channel_id,
-                    "caption": fit_html(safe_text, 1000),
-                    "parse_mode": "HTML",
-                }
-                if markup:
-                    data["reply_markup"] = json.dumps(markup)
-                files = {"photo": ("image.jpg", img_bytes, "image/jpeg")}
-                resp = requests.post(
-                    f"{telegram._base}/sendPhoto",
-                    data=data,
-                    files=files,
-                    timeout=telegram._timeout,
-                )
-                if resp.status_code == 200 and resp.json().get("ok"):
-                    return True
-            except Exception as exc:
-                logger.debug("[SaleRelay] sendPhoto error: %s, fallback to text", error_brief(exc))
+    if img_bytes:
+        try:
+            data = {
+                "chat_id": channel_id,
+                "caption": fit_html(safe_text, 1000),
+                "parse_mode": "HTML",
+            }
+            if markup:
+                data["reply_markup"] = json.dumps(markup)
+            files = {"photo": ("image.jpg", img_bytes, "image/jpeg")}
+            resp = requests.post(
+                f"{telegram._base}/sendPhoto",
+                data=data,
+                files=files,
+                timeout=telegram._timeout,
+            )
+            if resp.status_code == 200 and resp.json().get("ok"):
+                return True
+        except Exception as exc:
+            logger.debug("[SaleRelay] sendPhoto error: %s, fallback to text", error_brief(exc))
 
     # Fallback gửi tin nhắn chữ
     try:
@@ -950,9 +959,12 @@ def _scan_channel(
             continue
 
         sent_ok = False
+        lowered = text.lower()
+        is_voucher = any(k in lowered for k in _SEND_WORDS)
+        keep_photo = (lambda data, pid=post["id"]: voucher_photos.save(pid, data)) if is_voucher else None
         try:
             # 1. Đăng vào kênh trung gian (ZT báo mã)
-            sent_ok = send_to_channel(telegram, target_channel_id, text, post["photo_url"], buttons)
+            sent_ok = send_to_channel(telegram, target_channel_id, text, post["photo_url"], buttons, keep_photo)
         except Exception as exc:
             logger.warning("[SaleRelay] send_to_channel error for post %s: %s", post["id"], exc)
 
@@ -963,8 +975,6 @@ def _scan_channel(
                 logger.debug("[SaleRelay] mark_deal_posted error: %s", exc)
 
         # 2. Nếu là tin mã giảm giá / voucher hot -> xếp hàng gửi riêng cho khách
-        lowered = text.lower()
-        is_voucher = any(k in lowered for k in _SEND_WORDS)
         if is_voucher and subs:
             try:
                 enqueue_for_subscribers(repo, post["id"], text, buttons, subs)

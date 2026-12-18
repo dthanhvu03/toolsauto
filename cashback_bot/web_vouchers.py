@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo
 
 from pywebpush import WebPushException, webpush
 
+from cashback_bot import voucher_photos
 from cashback_bot.web_push import Send
 
 logger = logging.getLogger(__name__)
@@ -130,15 +131,16 @@ def _rows(conn: sqlite3.Connection, since: datetime, limit: int) -> list[sqlite3
         (_stamp(since), limit)).fetchall()
 
 
-def feed(conn: sqlite3.Connection, now: datetime, limit: int = FEED_MAX) -> list[dict]:
+def feed(conn: sqlite3.Connection, now: datetime, limit: int = FEED_MAX, photos=None) -> list[dict]:
     items = []
     for row in _rows(conn, now - FEED_FOR, limit):
         lines = to_lines(row["message_html"])
         buttons = _buttons(row["reply_markup_json"])
         if not lines and not buttons:
             continue
-        items.append({"id": str(row["source_ref"]).removeprefix("relay:"), "at": row["created_at"],
-                      "lines": lines, "buttons": buttons})
+        post_id = str(row["source_ref"]).removeprefix("relay:")
+        photo = post_id.isdigit() and voucher_photos.path_of(int(post_id), photos).is_file()
+        items.append({"id": post_id, "at": row["created_at"], "lines": lines, "buttons": buttons, "photo": photo})
     return items
 
 

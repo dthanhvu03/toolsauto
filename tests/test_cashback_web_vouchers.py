@@ -131,3 +131,52 @@ def test_tran_an_toan_moi_ngay(tmp_path, monkeypatch):
             _relay(conn, 40 + n, DAY + timedelta(seconds=n + 1))
     pusher.run_once(DAY + timedelta(seconds=10))
     assert {d["tag"] for _e, d, _ in send.calls} == {"bao-ma-42", "bao-ma-43"} and bot.repo.get_state(DAY_KEY).endswith(":2")
+
+
+def test_luu_anh_bai_ma_va_tra_cho_web(tmp_path, monkeypatch):
+    import io
+    from PIL import Image
+    import cashback_bot.voucher_photos as vp
+    monkeypatch.setattr(vp, "PHOTO_DIR", tmp_path / "img")
+    raw = io.BytesIO()
+    Image.new("RGB", (1600, 900), (10, 120, 80)).save(raw, "JPEG")
+    assert vp.save(77, raw.getvalue(), tmp_path / "img")
+    with Image.open(vp.path_of(77, tmp_path / "img")) as img:
+        assert img.format == "WEBP" and img.size == (720, 405)
+    assert not vp.save(78, b"khong phai anh", tmp_path / "img")
+    old = vp.path_of(1, tmp_path / "img")
+    old.write_bytes(b"x")
+    import os, time
+    os.utime(old, (time.time() - 3 * 86400,) * 2)
+    assert vp.cleanup(tmp_path / "img") == 1 and not old.exists()
+
+    bot, _topics, client = _app(tmp_path / "app")
+    with bot.repo.connect() as conn:
+        _relay(conn, 77, DAY - timedelta(minutes=3))
+        _relay(conn, 79, DAY - timedelta(minutes=2))
+        assert [i["photo"] for i in feed(conn, DAY, photos=tmp_path / "img")] == [False, True]
+    import cashback_bot.web_channel as wc
+    monkeypatch.setattr(wc.voucher_photos, "PHOTO_DIR", tmp_path / "img")
+    res = client.get("/voucher-photo/77", headers=H)
+    assert res.status_code == 200 and res.headers["content-type"] == "image/webp"
+    assert client.get("/voucher-photo/79", headers=H).status_code == 404
+    assert client.get("/voucher-photo/77").status_code == 403
+    assert client.get("/voucher-photo/..%2F..%2Fetc", headers=H).status_code in (404, 422)
+
+
+def test_relay_giu_anh_bai_ma(monkeypatch):
+    import cashback_bot.sale_relay as sr
+    kept = []
+    monkeypatch.setattr(sr, "_download_safe_photo", lambda url: b"IMG")
+    class Tele:
+        _base, _timeout = "https://api.telegram.invalid/bot", 5
+        def send_message(self, *a, **k):
+            return {"ok": True}
+    def post(*a, **k):
+        raise OSError("không gửi ảnh")
+    monkeypatch.setattr(sr.requests, "post", post)
+    assert sr.send_to_channel(Tele(), -100, "Mã 30%", "https://cdn4.telesco.pe/x.jpg", [], kept.append)
+    assert kept == [b"IMG"], "ảnh đã tải được giữ cho web kể cả khi gửi ảnh lỗi, rơi về tin chữ"
+    kept.clear()
+    assert sr.send_to_channel(Tele(), -100, "x" * 1200, "https://cdn4.telesco.pe/x.jpg", [], kept.append)
+    assert kept == [b"IMG"], "bài dài vẫn giữ ảnh"
