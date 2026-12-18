@@ -15,6 +15,7 @@ export type Me = {
   open_request: { amount: number; status: string } | null;
   entries: Entry[];
   notices: { html: string; at: string }[];
+  push_key?: string; // PLAN-237: khoá VAPID công khai, chỉ có với khách Google khi bật thông báo đẩy
 };
 export type Button = { text: string; url?: string; data?: string };
 export type Reply = { html: string; buttons: Button[][]; toast: string | null; alert?: boolean; replace?: boolean };

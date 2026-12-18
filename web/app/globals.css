@@ -518,3 +518,8 @@ button.is-busy{display:inline-flex;align-items:center;justify-content:center;gap
 label.paste{flex-wrap:nowrap}
 .paste label .paste-btn,label.paste .paste-btn,.chat-input label .paste-btn{width:auto;height:34px;padding:0 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--paper);color:var(--leafdeep);font-size:13px;font-weight:800}
 .paste label .paste-btn:active,label.paste .paste-btn:active,.chat-input label .paste-btn:active{background:var(--leafsoft)}
+
+/* PLAN-237: bật thông báo đẩy trên trang Ví */
+.push-panel .btn{width:100%}
+.push-head{display:flex;gap:12px;align-items:center}
+.push-ic{width:40px;height:40px;border-radius:12px;background:var(--leafsoft);color:var(--leafdeep);display:grid;place-items:center;flex:none}

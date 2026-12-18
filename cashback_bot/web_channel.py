@@ -41,6 +41,7 @@ from cashback_bot.pricing import cashback_for
 from cashback_bot.product_data import ProductDataClient, ProductDataError
 from cashback_bot.service import CashbackService
 from cashback_bot.shopee_url import parse_shopee_target
+from cashback_bot.web_push import PushSender, PushStore, endpoint_ok
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +50,8 @@ ZALO = "zalo"
 SESSION_DAYS = 30
 LOGIN_TOKEN_MINUTES = 10
 TELEGRAM_MAX_AGE = 86400  # giây: dữ liệu nút Telegram cũ hơn một ngày thì không nhận
+PUSH_EVERY_SEC = 30
+B64URL = re.compile(r"[A-Za-z0-9_-]{16,200}={0,2}")
 UPDATE_BASE = 10**12  # mã update của web: −(10^12 + id), không trùng Telegram (dương) hay Zalo (−id nhỏ)
 PER_MINUTE = 20  # thao tác /bot mỗi phiên mỗi phút
 MAX_TEXT = 2000
@@ -110,13 +113,24 @@ class WebConfig:
     quote_per_ip_hour: int = 10
     quote_per_day: int = 300
     affiliate_id: str = ""
+    push_enabled: bool = False  # PLAN-237: thông báo đẩy cho khách Google
+    push_public: str = ""
+    push_private: str = ""
+    push_subject: str = "https://chondogiadung.id.vn"
+
+    @property
+    def push_on(self) -> bool:
+        return self.push_enabled and bool(self.push_public) and bool(self.push_private)
 
     @staticmethod
     def from_env(env: dict, bot_token: str, affiliate_id: str = "") -> "WebConfig":
         return WebConfig(_on(env.get("WEB_WALLET_ENABLED")), str(env.get("WEB_CHANNEL_SECRET") or ""),
                          str(env.get("WEB_GOOGLE_CLIENT_ID") or ""), bot_token, int(env.get("WEB_CHANNEL_PORT") or 8093),
                          _on(env.get("WEB_QUOTE_ENABLED")), int(env.get("WEB_QUOTE_PER_IP_HOUR") or 10),
-                         int(env.get("WEB_QUOTE_PER_DAY") or 300), affiliate_id)
+                         int(env.get("WEB_QUOTE_PER_DAY") or 300), affiliate_id,
+                         _on(env.get("WEB_PUSH_ENABLED")), str(env.get("WEB_PUSH_PUBLIC_KEY") or ""),
+                         str(env.get("WEB_PUSH_PRIVATE_KEY") or ""),
+                         str(env.get("WEB_PUSH_SUBJECT") or "https://chondogiadung.id.vn"))
 
 
 @dataclass(frozen=True)
@@ -378,7 +392,7 @@ class QuoteGate:
 
 
 def create_app(config: WebConfig, store: WebStore, service, wallet, google_verify: GoogleVerify = _google_verify,
-               clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> FastAPI:
+               clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc), push: PushStore | None = None) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     limit = RateLimit()
     gate = QuoteGate(config.quote_per_ip_hour, config.quote_per_day)
@@ -470,6 +484,8 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
                                                                 "status": open_request["status"]},
             "entries": entries,
             "notices": store.take_notices(who.user_id) if who.channel == GOOGLE else [],
+            # Thông báo đẩy chỉ cho khách Google (Telegram / Zalo đã nhận tin trong app).
+            "push_key": config.push_public if push is not None and config.push_on and who.channel == GOOGLE else "",
         }
 
     @app.post("/bot")
@@ -501,6 +517,34 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         if result is None:
             return {"html": "", "buttons": [], "toast": None}
         return reply_json(result[1])
+
+    @app.post("/push/subscribe")
+    async def push_subscribe(request: Request, x_web_secret: str | None = Header(None), x_session: str | None = Header(None)):
+        """PLAN-237: lưu đăng ký Web Push của trình duyệt (chỉ khách Google, chỉ máy chủ đẩy quen biết)."""
+        guard(x_web_secret)
+        who = need(x_session)
+        if push is None or not config.push_on:
+            return JSONResponse({"error": "closed"}, status_code=503)
+        if who.channel != GOOGLE:
+            return JSONResponse({"error": "channel"}, status_code=409)
+        body = await request.json()
+        endpoint = str(body.get("endpoint") or "")
+        keys = body.get("keys") if isinstance(body.get("keys"), dict) else {}
+        p256dh, auth = str(keys.get("p256dh") or ""), str(keys.get("auth") or "")
+        if not endpoint_ok(endpoint) or not B64URL.fullmatch(p256dh) or not B64URL.fullmatch(auth):
+            raise HTTPException(status_code=400)
+        push.subscribe(who.user_id, endpoint, p256dh, auth, clock())
+        logger.info("[Web] bật thông báo đẩy")
+        return {"ok": True}
+
+    @app.post("/push/unsubscribe")
+    async def push_unsubscribe(request: Request, x_web_secret: str | None = Header(None), x_session: str | None = Header(None)):
+        guard(x_web_secret)
+        who = need(x_session)
+        body = await request.json()
+        if push is not None:
+            push.unsubscribe(who.user_id, str(body.get("endpoint") or "")[:1024], clock())
+        return {"ok": True}
 
     @app.post("/quote")
     def quote(body: dict, x_web_secret: str | None = Header(None), x_client_ip: str | None = Header(None)):
@@ -549,6 +593,20 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
     return app
 
 
+def start_push_loop(sender: PushSender, every: float = PUSH_EVERY_SEC) -> threading.Thread:
+    """Luồng nền gửi đẩy mỗi `every` giây; lỗi chỉ ghi log, không dừng kênh web."""
+    def loop() -> None:
+        while True:
+            try:
+                sender.run_once()
+            except Exception:
+                logger.exception("[WebPush] vòng gửi lỗi")
+            time.sleep(every)
+    thread = threading.Thread(target=loop, name="web-push", daemon=True)
+    thread.start()
+    return thread
+
+
 def main() -> None:
     configure_logging()
     path = _default_dotenv()
@@ -567,8 +625,13 @@ def main() -> None:
                                    customer_notification_test_ids=settings.customer_notification_test_ids)
     service = CashbackService(settings, repo, ProductDataClient(settings.api_key, settings.product_data_url),
                               admin_notifier=admin_notifier)
-    app = create_app(config, store, service, service.wallet)
-    logger.info("[Web] kênh web bật=%s cổng=%s", config.enabled, config.port)
+    push = None
+    if config.push_on:
+        push = PushStore(repo)
+        push.migrate()
+        start_push_loop(PushSender(push, config.push_private, config.push_subject))
+    app = create_app(config, store, service, service.wallet, push=push)
+    logger.info("[Web] kênh web bật=%s cổng=%s đẩy=%s", config.enabled, config.port, push is not None)
     uvicorn.run(app, host="127.0.0.1", port=config.port, log_level="warning")
 
 

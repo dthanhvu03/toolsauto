@@ -30,3 +30,22 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(fetch(req).catch(() => caches.match(OFFLINE)));
   }
 });
+
+// PLAN-237: thông báo đẩy (ví web, khách Google). Nội dung {title, body, url, tag}; bấm mở / chuyển tới trang đó.
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Chợ Gia Dụng", {
+    body: d.body || "", icon: "/pwa/icon-192.png", badge: "/pwa/icon-192.png", tag: d.tag || undefined,
+    data: { url: d.url || "/vi" }, lang: "vi",
+  }));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || "/vi", self.location.origin).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    for (const c of list) { if (c.url.startsWith(self.location.origin) && "focus" in c) { c.navigate(url); return c.focus(); } }
+    return self.clients.openWindow(url);
+  }));
+});
