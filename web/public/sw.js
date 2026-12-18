@@ -44,8 +44,10 @@ self.addEventListener("push", (e) => {
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || "/vi", self.location.origin).href;
-  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-    for (const c of list) { if (c.url.startsWith(self.location.origin) && "focus" in c) { c.navigate(url); return c.focus(); } }
+  // Tab của web đang mở: đưa lên trước rồi chuyển tới trang tin (tab chưa do sw.js quản lý thì mở cửa sổ mới).
+  e.waitUntil(self.clients.matchAll({ type: "window" }).then((list) => {
+    const c = list.find((w) => w.url.startsWith(self.location.origin));
+    if (c) return c.focus().then((w) => (w || c).navigate(url)).catch(() => self.clients.openWindow(url));
     return self.clients.openWindow(url);
   }));
 });

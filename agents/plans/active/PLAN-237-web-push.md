@@ -46,3 +46,9 @@ Báo giảm giá món đã xem cho khách chưa đăng nhập; đẩy cho khách
 1. `.venv/bin/pip install --no-deps pywebpush==2.3.0 py-vapid==1.9.6 http-ece==1.2.3`
 2. Thêm WEB_PUSH_ENABLED=1 + 2 khoá VAPID vào .env. 3. Backup data/cashback.sqlite. 4. Restart cashback-web.
 5. Build + restart store-web. 6. Kiểm /vi trên tên miền thật. Bot Telegram / Zalo không cần restart.
+
+## Rà soát 18/12 (chủ bot nhờ rà thay đổi web)
+- Lỗi: đăng xuất không tắt thông báo của máy → máy dùng chung vẫn nhận tin ví người vừa thoát. Sửa: LogoutButton tắt
+  đăng ký đẩy (POST thong-bao off + unsubscribe) trước khi đăng xuất. Thử trên bản sao: sau đăng xuất `disabled_reason=user`.
+- sw.js notificationclick: chỉ dùng tab đã do sw.js quản lý (focus rồi navigate, lỗi thì mở cửa sổ mới).
+- /push/subscribe, /push/unsubscribe: thân JSON hỏng / không phải object → 400 (trước là 500). Test mới, 24 passed.

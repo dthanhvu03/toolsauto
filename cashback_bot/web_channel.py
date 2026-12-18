@@ -549,7 +549,7 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
             return JSONResponse({"error": "closed"}, status_code=503)
         if who.channel != GOOGLE:
             return JSONResponse({"error": "channel"}, status_code=409)
-        body = await request.json()
+        body = await _json_body(request)
         endpoint = str(body.get("endpoint") or "")
         keys = body.get("keys") if isinstance(body.get("keys"), dict) else {}
         p256dh, auth = str(keys.get("p256dh") or ""), str(keys.get("auth") or "")
@@ -563,7 +563,7 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
     async def push_unsubscribe(request: Request, x_web_secret: str | None = Header(None), x_session: str | None = Header(None)):
         guard(x_web_secret)
         who = need(x_session)
-        body = await request.json()
+        body = await _json_body(request)
         if push is not None:
             push.unsubscribe(who.user_id, str(body.get("endpoint") or "")[:1024], clock())
         return {"ok": True}
@@ -648,6 +648,17 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         return result
 
     return app
+
+
+async def _json_body(request: Request) -> dict:
+    """Thân JSON là object; hỏng / không phải object → 400 (không để lỗi 500)."""
+    try:
+        body = await request.json()
+    except ValueError:
+        raise HTTPException(status_code=400) from None
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400)
+    return body
 
 
 def start_push_loop(sender: PushSender, every: float = PUSH_EVERY_SEC) -> threading.Thread:

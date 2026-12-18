@@ -111,3 +111,11 @@ def test_day_moi_tin_mot_lan_tin_van_cho_tren_trang_vi(tmp_path):
         enqueue_event(conn, event_key="w:2", event_type="ORDER", chat_id=-1, message_html="tin mới", audience="customer")
     client.get("/me", headers=session)  # khách đã mở Ví, đọc rồi
     assert sender.run_once() == 0, "tin đã đọc trên web thì không đẩy nữa"
+
+
+def test_than_hong_tra_400(tmp_path):
+    _bot, _push, client = _app(tmp_path)
+    session = _google_session(client)
+    assert client.post("/push/subscribe", content=b"{hong", headers={**session, "content-type": "application/json"}).status_code == 400
+    assert client.post("/push/subscribe", json=[1, 2], headers=session).status_code == 400
+    assert client.post("/push/unsubscribe", json="x", headers=session).status_code == 400
