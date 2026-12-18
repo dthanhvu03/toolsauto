@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import re
+import time
 from datetime import timedelta
 
 from fastapi.testclient import TestClient
@@ -122,6 +123,23 @@ def test_link_tao_qua_web_ghi_da_giao_va_bao_admin(tmp_path):
     assert len(sent) == 1 and sent[0]["chat_id"] == 999, "một link một tin, mở ví không báo"
     assert "🌐 Web" in sent[0]["message_html"] and "Google #1" in sent[0]["message_html"]
     assert "Zalo #1" not in sent[0]["message_html"]
+
+
+def test_khach_moi_dang_nhap_web_bao_admin_mot_lan(tmp_path):
+    bot, _store, client = _app(tmp_path)
+    bot.admin_notifier = AdminNotifier(repo=bot.repo, telegram=None, enabled=True, chat_id=999)
+    session = _login(client, "2002")
+    _login(client, "2002")
+    client.post("/bot", json={"text": "https://s.shopee.vn/abc123"}, headers=session)
+    fields = {"id": "4242", "first_name": "A", "username": "khach_tg", "auth_date": str(int(time.time()))}
+    assert client.post("/auth/telegram", json=_signed(fields), headers=H).status_code == 200
+    assert client.post("/auth/telegram", json=_signed(fields), headers=H).status_code == 200
+    with bot.repo.connect() as conn:
+        news = [r["message_html"] for r in conn.execute(
+            "SELECT message_html FROM admin_notifications WHERE event_type = 'NEW_USER' ORDER BY id")]
+    assert len(news) == 2, "mỗi khách một tin, đăng nhập lại / dán link sau không báo nữa"
+    assert "🌐 Web" in news[0] and "Google #1" in news[0] and "Zalo" not in news[0]
+    assert "🌐 Web" in news[1] and "@khach_tg" in news[1]
 
 
 def test_link_dang_nhap_mot_lan(tmp_path):

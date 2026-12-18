@@ -381,6 +381,11 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
             raise HTTPException(status_code=401)
         return found
 
+    def welcome(user_id: int, username: str | None) -> None:
+        """Khách mới vào lần đầu qua web: tin «🆕 Người dùng mới · 🌐 Web» như bot báo khi khách bấm /start."""
+        if service.admin_notifier:
+            service.admin_notifier.notify_new_user(user_id, username, source="web")
+
     def opened(user_id: int, channel: str) -> JSONResponse:
         token, expires = store.open_session(user_id, channel, clock())
         logger.info("[Web] đăng nhập kênh=%s", channel)
@@ -397,7 +402,11 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         sub = google_login(str(body.get("credential") or ""), config.google_client_id, google_verify)
         if sub is None:
             raise HTTPException(status_code=401)
-        return opened(store.google_identity(sub, clock()), GOOGLE)
+        user_id = store.google_identity(sub, clock())
+        if service.repo.get_user(user_id) is None:  # khách Google lần đầu: ghi sổ khách + báo admin như /start
+            service.repo.upsert_user(user_id, None)
+            welcome(user_id, None)
+        return opened(user_id, GOOGLE)
 
     @app.post("/auth/telegram")
     async def auth_telegram(request: Request, x_web_secret: str | None = Header(None)):
@@ -407,7 +416,8 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         if user_id is None:
             raise HTTPException(status_code=401)
         username = body.get("username") if isinstance(body.get("username"), str) else None
-        service.repo.upsert_user(user_id, username)
+        if service.repo.upsert_user(user_id, username):
+            welcome(user_id, username)
         return opened(user_id, "telegram")
 
     @app.post("/auth/link")

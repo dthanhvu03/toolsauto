@@ -101,6 +101,11 @@ def _web_who(repo, user_id: int) -> str | None:
     return f"Google #{-user_id}"
 
 
+def _web_line(who: str, user_id: int) -> str:
+    """Dòng chi tiết khớp tiêu đề: khách Google trên web không bị ghi là Zalo."""
+    return f"Google <code>#{-user_id}</code>" if who.startswith("Google #") else _user_line(user_id)
+
+
 def _user_line(user_id: int | None) -> str:
     """Dòng chi tiết người dùng. Khách Zalo mang ID nội bộ âm (PLAN-082): hiện Zalo #N."""
     if user_id is None:
@@ -299,12 +304,15 @@ class AdminNotifier:
         if not self._active():
             return
         total = self.repo.count_users()
+        who = _who(telegram_user_id, username)
+        if telegram_user_id < 0:
+            who = _web_who(self.repo, telegram_user_id) or who
         body = (
-            f"🆕 <b>Người dùng mới</b> · {_who(telegram_user_id, username)}\n\n"
+            f"🆕 <b>Người dùng mới</b>{' · 🌐 Web' if source == 'web' else ''} · {who}\n\n"
             f"👥 Tổng: <b>{total}</b> người dùng\n"
             + (f"📍 Nguồn: <b>{source}</b>\n" if source else "")
             + f"🕓 {_vn_now_text()}\n"
-            + _details(_user_line(telegram_user_id))
+            + _details(_web_line(who, telegram_user_id))
         )
         self.repo.enqueue_admin_event(
             event_key=f"new_user:{telegram_user_id}",
@@ -381,7 +389,7 @@ class AdminNotifier:
             + "".join(f"{line}\n" for line in split)
             + f"🕓 {_vn_now_text()}\n"
             + _details(
-                _user_line(row.telegram_user_id),
+                _web_line(who, row.telegram_user_id),
                 f"Item <code>{row.item_id or '-'}</code>",
                 f"Sub <code>{row.sub_id}</code>",
                 _update_line(update_id),

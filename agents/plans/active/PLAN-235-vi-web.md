@@ -56,3 +56,8 @@
 - Sửa: `/bot` của cashback-web ghi đã giao + báo admin sau mỗi thao tác (chỉ link có sub_id mới báo, một link một tin). Tin có dấu «🌐 Web»; khách Google hiện «Google #N» (trước bị nhãn «Zalo #N»).
 - Màn /vi làm lại: đầu ví có nút Rút tiền / Xem đơn + 3 ô số + dòng tài khoản; khung hội thoại với bot (giữ 8 lượt, ô tự xoá sau khi gửi, dấu đang trả lời, nút chọn chỉ ở câu mới nhất); cột phải Đơn gần đây + 3 bước tiền hoàn. Không thêm câu hứa thời gian.
 - Proof: tests/test_cashback_web_channel.py 13 passed (thêm test dán link → chọn mã → link «sent» + đúng 1 tin LINK_SENT có «🌐 Web», «Google #1»). 15 test cashback lỗi giống hệt HEAD (có sẵn). Bản thử Playwright 1280 / 390 không lỗi console. Nạp: backup `storage/db/cashback-before-web-notify-20261218T093505Z.sqlite`, restart cashback-web, bù link #418 (sent + tin admin gửi 09:35:20Z), build + restart store-web, CSS mới có trên tên miền thật.
+
+## Báo admin khách mới vào qua web — DONE, nạp 18/12 09:40Z (chủ bot duyệt)
+- Lỗi: đăng nhập Telegram trên web upsert khách nhưng bỏ tin «Người dùng mới»; khách Google chỉ được ghi sổ (và báo, nhãn sai «Zalo #N») khi gõ tin đầu tiên.
+- Sửa: lần đầu vào qua web (Google / Telegram) → `notify_new_user(source="web")`, tin «🆕 Người dùng mới · 🌐 Web», khách Google «Google #N» (cả dòng chi tiết, cả tin «Đã gửi link»). Một khách một tin. Zalo «web» không đổi (khách Zalo đã có từ bot).
+- Proof: test_cashback_web_channel 14 passed (thêm test 2 đường đăng nhập, 1 tin / khách, đúng nhãn); 15 test cashback lỗi giống hệt HEAD. Nạp: backup `storage/db/cashback-before-web-newuser-20261218T094051Z.sqlite`, restart cashback-web, bù khách Google #28 (đăng nhập 09:32Z) → tin NEW_USER.
