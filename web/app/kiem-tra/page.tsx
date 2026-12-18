@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import NextForm from "next/form";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
+import { PasteButton } from "@/components/PasteButton";
+import { SubmitPending } from "@/components/SubmitPending";
 import { headers } from "next/headers";
 import { channel } from "@/lib/account";
 import { getFlash, getHome, getInfo, getTet, getTikTok, type FlashItem } from "@/lib/api";
@@ -8,12 +11,14 @@ import { botDeal, botShort, botTikTok, parseLink, type Parsed } from "@/lib/chec
 import { compact, short, vnd } from "@/lib/format";
 
 export const revalidate = 60;
-type Props = { searchParams: Promise<{ link?: string }> };
+// `text` / `title`: khách chia sẻ từ app Shopee sang app web đã cài (share_target trong manifest, PLAN-236).
+type Props = { searchParams: Promise<{ link?: string; text?: string; title?: string }> };
+const pick = (q: { link?: string; text?: string; title?: string }) => (q.link || q.text || q.title || "").slice(0, 2000);
 const TITLE = "Kiểm tra hoàn tiền Shopee, TikTok Shop";
 const LEAD = "Dán link món để xem giá, giá đã tốt chưa và số tiền được hoàn khi mua qua bot.";
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const { link } = await searchParams;
+  const link = pick(await searchParams);
   // Trang kết quả theo từng link không cho Google lập chỉ mục; chỉ trang ô dán link.
   return { title: TITLE, description: LEAD, alternates: { canonical: "/kiem-tra" }, robots: link ? { index: false, follow: true } : undefined };
 }
@@ -104,17 +109,18 @@ async function quoteLive(url: string, bot: string): Promise<Quoted | null> {
 
 function Form({ value, error }: { value: string; error?: string }) {
   return (
-    <form className="paste light check-form" action="/kiem-tra" method="get">
+    <NextForm key={value} className="paste light check-form" action="/kiem-tra">
       <label><Icon name="link" size={20} /><span className="sr">Link sản phẩm Shopee hoặc TikTok Shop</span>
-        <input name="link" type="text" inputMode="url" autoComplete="off" defaultValue={value} placeholder="Dán link món Shopee hoặc TikTok Shop" required /></label>
-      <button type="submit">Kiểm tra</button>
+        <input name="link" type="text" inputMode="url" autoComplete="off" defaultValue={value} placeholder="Dán link món Shopee hoặc TikTok Shop" required />
+        <PasteButton submit /></label>
+      <SubmitPending label="Kiểm tra" />
       {error ? <p className="hint bad" role="alert">{error}</p> : null}
-    </form>
+    </NextForm>
   );
 }
 
 export default async function CheckPage({ searchParams }: Props) {
-  const { link = "" } = await searchParams;
+  const link = pick(await searchParams);
   const value = link.slice(0, 2000);
   const p = parseLink(value);
   const [home, info] = await Promise.all([getHome(), getInfo()]);

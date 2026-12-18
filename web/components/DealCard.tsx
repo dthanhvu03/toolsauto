@@ -4,9 +4,10 @@ import type { Deal } from "@/lib/api";
 import { compact, short, vnd } from "@/lib/format";
 
 // Nút chính: mua thẳng trên sàn (link affiliate của shop). Nút phụ: mua có hoàn (qua bot, sau này qua ví web).
+// Điện thoại (PLAN-236): thẻ gọn, bấm cả thẻ mở trang món (ở đó có thanh «Mua trên Shopee» sát đáy).
 export function DealCard({ deal, eager }: { deal: Deal; eager?: boolean }) {
   return (
-    <article className="card" data-group={deal.group}>
+    <article className="card tap" data-group={deal.group}>
       <div className="pic">
         <Link href={`/deal/${deal.slug}`} tabIndex={-1} aria-hidden="true">
           {deal.thumb ? <img src={deal.thumb} alt="" loading={eager ? "eager" : "lazy"} width={300} height={300} /> : null}
@@ -15,11 +16,11 @@ export function DealCard({ deal, eager }: { deal: Deal; eager?: boolean }) {
         {deal.cashback > 0 ? <span className="cash-tag">Hoàn ≈{short(deal.cashback)}</span> : null}
       </div>
       <div className="body">
-        <h3 title={deal.name}><Link href={`/deal/${deal.slug}`}>{deal.name}</Link></h3>
+        <h3 title={deal.name}><Link href={`/deal/${deal.slug}`} className="stretch">{deal.name}</Link></h3>
         <div className="prices"><strong>{vnd(deal.price)}</strong>{deal.usual > deal.price ? <s>{vnd(deal.usual)}</s> : null}</div>
         <p className="meta">
           {deal.rating ? <><Icon name="star" size={13} className="star" />{deal.rating.toFixed(1).replace(".", ",")} · </> : null}
-          Bán {compact(deal.sold_30d)} / 30 ngày{deal.lowest_30d ? " · Thấp nhất 30 ngày" : ""}
+          Bán {compact(deal.sold_30d)}<span className="long"> / 30 ngày{deal.lowest_30d ? " · Thấp nhất 30 ngày" : ""}</span>
         </p>
         <a className="btn main" href={deal.buy_url} target="_blank" rel="nofollow sponsored noopener">Mua trên Shopee</a>
         {deal.cashback > 0 && deal.cashback_url ? (

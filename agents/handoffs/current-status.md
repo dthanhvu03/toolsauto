@@ -18,6 +18,7 @@
 - Tin admin khách Zalo hiện tên («Tên · Zalo #N») như Google / Telegram; cần chủ bot restart cashback-bot + cashback-zalo. Còn: màn thống kê admin ghi khách Google là Zalo, web_batch ghi «#-N» (chờ chủ bot). PLAN-235.
 - PLAN-236 web như app trên điện thoại ĐÃ NẠP 18/12: thanh trên gọn + tab đáy Deal · Mã giảm · Kiểm tra · Ví + tờ «Thêm» + quay lại ở trang chi tiết; PWA (manifest, icon, sw.js chỉ đệm file tĩnh, gợi ý cài). WAF đã mở, cài như app đã kiểm trên tên miền thật (service worker active, Chrome đủ điều kiện cài). Tab đáy chọn theo luồng khách (GA4 chưa đọc được) — xem lại khi có số liệu.
 - PLAN-236 phần 2 ĐÃ NẠP: trong Zalo/FB/Threads có nút mở Chrome/Safari để cài, thẻ cài từ trang đầu (3,5 giây), khung cài ở trang Ví, hướng dẫn iPhone có hình. GA: app_install_click / app_installed / app_open_browser_click / app_ios_guide_open. Chờ chủ bot thử thật trong Zalo.
+- PLAN-236 phần 3 ĐÃ NẠP: thẻ món gọn (bấm cả thẻ), hiện 20 rồi tự thêm, hàng nhóm dính, nút Dán, nhận chia sẻ từ app Shopee (Android), Kiểm tra có trạng thái đang tải. Trang chủ điện thoại 16.3k → 6.1k px.
 - Next: theo dõi GA / Search Console vài ngày; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
 - Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
 

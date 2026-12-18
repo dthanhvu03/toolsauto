@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ACT_EVENT } from "@/components/ActButton";
 import { Icon } from "@/components/Icon";
+import { PasteButton } from "@/components/PasteButton";
 import type { Button, Reply } from "@/lib/account";
 
 const SHORTCUTS: [string, string][] = [["Ví và rút tiền", "u:p:wallet"], ["Đơn hàng", "u:p:orders"], ["Hỗ trợ", "u:p:support"], ["Điều khoản", "u:p:rules"]];
@@ -110,7 +111,7 @@ export function BotPanel({ start }: { start?: string }) {
         <label><span className="sr">Dán link món hoặc gõ câu trả lời cho bot</span>
           <Icon name="link" size={18} />
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Dán link món, hoặc gõ trả lời cho bot"
-            autoComplete="off" maxLength={2000} enterKeyHint="send" /></label>
+            autoComplete="off" maxLength={2000} enterKeyHint="send" /><PasteButton /></label>
         <button type="submit" disabled={busy || !text.trim()} aria-label="Gửi"><Icon name="send" size={18} /><span>Gửi</span></button>
       </form>
       <div className="chat-chips" aria-label="Thao tác nhanh">{SHORTCUTS.map(([label, data]) => (

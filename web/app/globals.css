@@ -482,3 +482,39 @@ body.sheet-open{overflow:hidden}
 @keyframes nudgeup{50%{translate:0 -6px}}
 button.btn{border:0;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.ios-arrow svg,.ios-guide,.ios-card{animation:none}}
+
+/* PLAN-236 (3): thẻ gọn trên điện thoại, xem thêm, danh mục dính, nút Dán, đang kiểm tra */
+.more-row{display:flex;justify-content:center;padding-top:16px}
+.more-row .btn{padding:0 22px}
+.paste-btn{flex:none;display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--paper);color:var(--leafdeep);font-weight:800;font-size:13px;cursor:pointer}
+.paste-btn:active{background:var(--leafsoft)}
+.paste-note{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:var(--navy);color:#fff;border-radius:12px;padding:10px 14px;font-size:13.5px;text-align:center}
+button.is-busy{display:inline-flex;align-items:center;justify-content:center;gap:8px;opacity:.85}
+.pending-note{flex-basis:100%;margin:0;font-size:13px;color:var(--muted);padding:0 6px}
+.hero .pending-note{color:#cfe6dc}
+.skel{gap:14px}
+.skel-row{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center}
+.skel-row div{display:flex;flex-direction:column;gap:10px}
+.skel-img,.skel-line,.skel-btn{display:block;border-radius:12px;background:linear-gradient(90deg,var(--soft) 25%,#f1f8f3 50%,var(--soft) 75%);background-size:200% 100%;animation:shine 1.2s linear infinite}
+.skel-img{width:96px;height:96px;border-radius:16px}
+.skel-line{height:14px}.skel-line.w80{width:80%}.skel-line.w50{width:50%}.skel-line.w60{width:60%}
+.skel-btn{height:48px}
+@keyframes shine{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel-img,.skel-line,.skel-btn{animation:none}}
+@media (max-width:760px){
+  /* Thẻ món có trang chi tiết: bấm cả thẻ, bỏ 2 nút to; 1 dòng thông tin */
+  .card.tap{position:relative}
+  .card.tap .stretch::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit}
+  .card.tap .body .btn{display:none}
+  .card.tap .body{gap:4px}
+  .card .meta .long{display:none}
+  .card .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* Thẻ không có trang chi tiết (Flash, TikTok, Tết): giữ nút nhưng gọn hơn */
+  .card:not(.tap) .body .btn{min-height:36px;font-size:12.5px}
+  /* Hàng nhóm dính dưới thanh trên khi cuộn */
+  .block > .chips{position:sticky;top:calc(56px + env(safe-area-inset-top));z-index:20;background:var(--bg);padding:8px 20px;margin-top:-8px;box-shadow:0 6px 10px -10px #0b2a3a55}
+  .paste label .paste-btn{margin-right:-4px}
+}
+label.paste{flex-wrap:nowrap}
+.paste label .paste-btn,label.paste .paste-btn,.chat-input label .paste-btn{width:auto;height:34px;padding:0 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--paper);color:var(--leafdeep);font-size:13px;font-weight:800}
+.paste label .paste-btn:active,label.paste .paste-btn:active,.chat-input label .paste-btn:active{background:var(--leafsoft)}

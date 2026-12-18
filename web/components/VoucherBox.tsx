@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { Icon } from "./Icon";
+import { PasteButton } from "./PasteButton";
 
 // Ô lấy mã giảm Facebook / Instagram (PLAN-214): link KHÔNG hoàn tiền. Câu chữ như trang Python (ui/app.js).
 const NAME = { fb: "Facebook", ig: "Instagram" } as const;
@@ -49,7 +50,7 @@ export function VoucherBox({ offers }: { offers: { fb: string; ig: string } }) {
       <p className="mg-or"><Icon name="link" size={17} />Dán link món Shopee lấy mã giảm ngay, <b>không hoàn tiền</b>:</p>
       <label className="paste light"><Icon name="link" size={20} /><span className="sr">Link món Shopee để lấy mã giảm</span>
         <input value={link} onChange={(e) => setLink(e.target.value)} type="url" inputMode="url" placeholder="Dán link món Shopee"
-          autoComplete="off" enterKeyHint="go" readOnly={!!busy} /></label>
+          autoComplete="off" enterKeyHint="go" readOnly={!!busy} /><PasteButton /></label>
       <input ref={hp} className="hp" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       <div className="mg-codes">
         {(Object.keys(NAME) as Kenh[]).map((k) => (

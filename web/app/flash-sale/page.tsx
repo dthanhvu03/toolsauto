@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { More } from "@/components/More";
 import { Countdown } from "@/components/Countdown";
 import { Icon } from "@/components/Icon";
 import { getFlash, type FlashItem } from "@/lib/api";
@@ -76,7 +77,7 @@ export default async function FlashPage({ searchParams }: Props) {
       <div className="wrap page">
         {soon ? <p className="hint"><Icon name="check" size={15} /> Khung sắp mở: mua trước giờ là giá thường. Bấm «Nhắc tôi» để bot Telegram báo trước giờ mở.</p> : null}
         {flash?.items.length ? (
-          <div className="grid">{flash.items.map((it, i) => <FlashCard key={it.id} item={it} soon={soon} eager={i < 4} />)}</div>
+          <More>{flash.items.map((it, i) => <FlashCard key={it.id} item={it} soon={soon} eager={i < 4} />)}</More>
         ) : <p className="hint">{flash?.slots.length ? "Khung này chưa có món." : "Chưa có món Flash Sale."}</p>}
         {pages > 1 ? (
           <nav className="pager" aria-label="Trang">

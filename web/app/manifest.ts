@@ -20,6 +20,8 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/pwa/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/pwa/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
+    // Android (app đã cài): Chia sẻ từ app Shopee / TikTok → «Chợ Gia Dụng» → trang Kiểm tra với link đó.
+    share_target: { action: "/kiem-tra", method: "GET", params: { title: "title", text: "text", url: "link" } },
     shortcuts: [
       { name: "Kiểm tra hoàn tiền", short_name: "Kiểm tra", url: "/kiem-tra", icons: [{ src: "/pwa/icon-192.png", sizes: "192x192" }] },
       { name: "Mã giảm giá", short_name: "Mã giảm", url: "/ma-giam-gia", icons: [{ src: "/pwa/icon-192.png", sizes: "192x192" }] },

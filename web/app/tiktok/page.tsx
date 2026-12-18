@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { More } from "@/components/More";
 import { Icon } from "@/components/Icon";
 import { getInfo, getTikTok, type TikTokItem } from "@/lib/api";
 import { compact, short, vnd } from "@/lib/format";
@@ -51,7 +52,7 @@ export default async function TikTokPage({ searchParams }: Props) {
             <Link key={c.key} href={`/tiktok?cat=${c.key}`} aria-current={chosen === c.key ? "page" : undefined}>{c.label} <small>{c.count}</small></Link>
           ))}
         </nav>
-        {items.length ? <div className="grid">{items.map((it, i) => <TikTokCard key={it.id} item={it} eager={i < 4} />)}</div>
+        {items.length ? <More>{items.map((it, i) => <TikTokCard key={it.id} item={it} eager={i < 4} />)}</More>
           : <p className="hint">Đang cập nhật danh sách TikTok, bạn quay lại sau nhé.</p>}
       </div>
     </main>

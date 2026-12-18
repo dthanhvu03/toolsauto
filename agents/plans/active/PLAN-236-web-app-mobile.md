@@ -59,3 +59,18 @@ Build lại commit trước + restart store-web. Service worker có `/sw.js` t�
 - Nạp phần 2 18/12: build + restart store-web; tên miền thật đúng cả 3 kịch bản (iPhone «Cách cài» → hướng dẫn;
   Zalo Android → `intent://chondogiadung.id.vn/kiem-tra?cai=1`; Zalo iPhone → `x-safari-https://…?cai=1`), không lỗi.
   Chờ chủ bot thử thật trong Zalo.
+
+## Phần 3 — trải nghiệm điện thoại 1→6 (chủ bot duyệt 18/12)
+1. Thẻ món có trang chi tiết (DealCard): trên điện thoại bấm cả thẻ, bỏ 2 nút to, 1 dòng «★ · Bán N». Thẻ Flash /
+   TikTok / Tết (không có trang chi tiết) giữ nút, gọn hơn. Máy tính không đổi.
+2. `More`: hiện 20 món, gần cuối tự mở thêm 20 (nút dự phòng); HTML vẫn đủ món cho Google. Trang chủ, nhóm, TikTok, Flash.
+3. Hàng nhóm dính dưới thanh trên khi cuộn (điện thoại).
+4. `PasteButton` «Dán» một chạm: Kiểm tra (dán xong gửi luôn), trang chủ, Mã giảm, Ví. GA `link_paste_button`.
+5. `share_target` trong manifest: Android (app đã cài) Chia sẻ từ Shopee → /kiem-tra?text=… ; trang Kiểm tra nhận `link` / `text` / `title`.
+6. Kiểm tra: form `next/form` + `SubmitPending` (nút «Đang kiểm tra…» + dòng chờ) và `kiem-tra/loading.tsx` (khung chờ khi từ trang khác sang).
+- Proof (bản thử 3100): trang chủ điện thoại cao 16.289 → 6.093 px; 20 thẻ hiện / 41 ẩn, cuộn thật mở đủ 61; hàng
+  nhóm dính y=56; bấm cuối thẻ → /deal/…; Dán ở Kiểm tra → gửi luôn; ?text= (chia sẻ) nhận đúng; mạng chậm 3 giây:
+  trên trang Kiểm tra nút «Đang kiểm tra…» + dòng chờ, từ trang chủ sang → khung chờ. Không lỗi trang. Máy tính 1280 như cũ.
+- Nạp phần 3 18/12: build + restart store-web. Tên miền thật: trang chủ điện thoại cao 6.118 px, 20 thẻ hiện / 41 ẩn,
+  cuộn mở đủ 61; bấm thẻ → /deal/…; Dán ở Kiểm tra → báo giá món ngoài danh sách (NixCare) đúng; /kiem-tra?text= 200;
+  manifest có share_target. Không lỗi trang.

@@ -1,4 +1,8 @@
+import NextForm from "next/form";
 import Link from "next/link";
+import { More } from "@/components/More";
+import { PasteButton } from "@/components/PasteButton";
+import { SubmitPending } from "@/components/SubmitPending";
 import { CategoryChips } from "@/components/CategoryChips";
 import { DealCard } from "@/components/DealCard";
 import { Icon } from "@/components/Icon";
@@ -34,11 +38,12 @@ export default async function Home() {
             <h1>Mua rẻ hơn.<br />Còn được <em>trả lại tiền.</em></h1>
             <p>Dán link món bạn định mua: biết ngay giá đã thấp chưa và bạn được hoàn bao nhiêu.</p>
             {/* Ô dán link → /kiem-tra (giai đoạn 3c). type=text: khách hay dán cả câu chia sẻ kèm link. */}
-            <form className="paste" action="/kiem-tra" method="get">
+            <NextForm className="paste" action="/kiem-tra">
               <label><Icon name="link" size={20} /><span className="sr">Link sản phẩm</span>
-                <input name="link" type="text" inputMode="url" autoComplete="off" placeholder="Dán link sản phẩm vào đây" required /></label>
-              <button type="submit">Kiểm tra hoàn tiền</button>
-            </form>
+                <input name="link" type="text" inputMode="url" autoComplete="off" placeholder="Dán link sản phẩm vào đây" required />
+                <PasteButton submit /></label>
+              <SubmitPending label="Kiểm tra hoàn tiền" />
+            </NextForm>
             {proof ? (
               <div className="proof">
                 <span><b>{proof.orders.toLocaleString("vi-VN")}</b> đơn đã ghi nhận</span>
@@ -69,7 +74,7 @@ export default async function Home() {
           {deals.length ? (
             <>
               <CategoryChips categories={home?.categories ?? []} total={deals.length} />
-              <div className="grid">{deals.map((d, i) => <DealCard key={d.id} deal={d} eager={i < 4} />)}</div>
+              <More>{deals.map((d, i) => <DealCard key={d.id} deal={d} eager={i < 4} />)}</More>
             </>
           ) : <p className="hint">Chưa có deal lúc này, bạn quay lại sau nhé.</p>}
         </section>
