@@ -88,17 +88,20 @@ def _who(telegram_user_id: int, username: str | None) -> str:
 WEB_UPDATE_BASE = 10**12  # cùng mốc với cashback_bot.web_channel.UPDATE_BASE: update web = −(10^12 + id)
 
 
-def _web_who(repo, user_id: int) -> str | None:
-    """Khách web ID âm: Google hiện «Google #N», Zalo giữ «Zalo #N». Không đọc được thì None (dùng nhãn mặc định)."""
+def _named_who(repo, user_id: int) -> str | None:
+    """Khách ID âm (Zalo, hoặc Google trên web): «Tên · Zalo #N» / «Tên · Google #N» theo tên đã lưu ở
+    channel_identities; chưa có tên thì «Zalo #N» / «Google #N». Không đọc được thì None (dùng nhãn mặc định)."""
     try:
         with repo.connect() as conn:
             found = conn.execute("SELECT channel, display_name FROM channel_identities WHERE internal_user_id = ?",
                                  (user_id,)).fetchone()
     except sqlite3.Error:
         return None
-    if found is None or not str(found[0]).startswith("web_google"):
+    if found is None:
         return None
-    return f"{html.escape(found[1])} · Google #{-user_id}" if found[1] else f"Google #{-user_id}"
+    label = "Google" if str(found[0]).startswith("web_google") else "Zalo"
+    name = " ".join(str(found[1] or "").split())[:40]
+    return f"{html.escape(name)} · {label} #{-user_id}" if name else f"{label} #{-user_id}"
 
 
 def _web_line(who: str, user_id: int) -> str:
@@ -300,13 +303,17 @@ class AdminNotifier:
     def _active(self) -> bool:
         return self.enabled and self.chat_id is not None
 
+    def _who(self, user_id: int, username: str | None) -> str:
+        """Như _who, khách Zalo / Google hiện thêm tên đã lưu để admin dễ nhận ra."""
+        if user_id < 0:
+            return _named_who(self.repo, user_id) or _who(user_id, username)
+        return _who(user_id, username)
+
     def notify_new_user(self, telegram_user_id: int, username: str | None, source: str | None = None) -> None:
         if not self._active():
             return
         total = self.repo.count_users()
-        who = _who(telegram_user_id, username)
-        if telegram_user_id < 0:
-            who = _web_who(self.repo, telegram_user_id) or who
+        who = self._who(telegram_user_id, username)
         body = (
             f"🆕 <b>Người dùng mới</b>{' · 🌐 Web' if source == 'web' else ''} · {who}\n\n"
             f"👥 Tổng: <b>{total}</b> người dùng\n"
@@ -326,7 +333,7 @@ class AdminNotifier:
         if not self._active():
             return
         body = (
-            f"📩 <b>Yêu cầu hỗ trợ #{ticket.id}</b> · {_who(ticket.telegram_user_id, username)}\n\n"
+            f"📩 <b>Yêu cầu hỗ trợ #{ticket.id}</b> · {self._who(ticket.telegram_user_id, username)}\n\n"
             f"{CATEGORIES.get(ticket.category, ticket.category)}\n"
             f"<i>{html.escape(ticket.message[:300])}</i>\n"
             f"🕓 {_vn_now_text()}\n"
@@ -348,7 +355,7 @@ class AdminNotifier:
         if not self._active():
             return
         body = (
-            f"💬 <b>Khách bổ sung yêu cầu #{ticket.id}</b> · {_who(ticket.telegram_user_id, username)}\n"
+            f"💬 <b>Khách bổ sung yêu cầu #{ticket.id}</b> · {self._who(ticket.telegram_user_id, username)}\n"
             f"🕓 {_vn_now_text()}\n"
             "Mở: /admin → 📩 Hỗ trợ"
         )
@@ -377,10 +384,8 @@ class AdminNotifier:
             label = found.label if found is not None else label
         except sqlite3.Error:
             logger.warning("[Cashback] không đọc được snapshot link id=%s cho tin báo admin", row.id)
-        who = _who(row.telegram_user_id, username)
+        who = self._who(row.telegram_user_id, username)
         web = update_id <= -WEB_UPDATE_BASE
-        if web and row.telegram_user_id < 0:
-            who = _web_who(self.repo, row.telegram_user_id) or who
         body = (
             f"🔗 <b>Đã gửi link</b>{' · 🎵 TikTok' if row.platform == 'tiktok' else ''}{' · 🌐 Web' if web else ''} · "
             f"{who}\n\n"
@@ -492,7 +497,7 @@ class AdminNotifier:
                 receipt = receipt_line(customer) or RECEIPT_PENDING
         comm_text = format_vnd(commission_vnd) if commission_vnd is not None else "Đang cập nhật"
         status_text = html.escape(_SHOPEE_STATUS.get((order_status or "").upper(), order_status or "Chờ duyệt"))
-        who = _who(telegram_user_id or 0, username) if telegram_user_id else "Chưa xác định"
+        who = self._who(telegram_user_id, username) if telegram_user_id else "Chưa xác định"
         body = (
             "🎉 <b>Có đơn Shopee mới qua bot!</b>\n\n"
             f"📦 Đơn hàng: <code>{html.escape(order_sn)}</code>\n"
@@ -569,7 +574,7 @@ class AdminNotifier:
             return
         user_id = int(payout["telegram_user_id"])
         body = (
-            f"💸 <b>Yêu cầu rút tiền</b> · {_who(user_id, username)}\n\n"
+            f"💸 <b>Yêu cầu rút tiền</b> · {self._who(user_id, username)}\n\n"
             f"Số tiền: <b>{format_vnd(int(payout['amount_vnd']))}</b>\n"
             f"Mã: <code>{html.escape(payout['transfer_note'] or '')}</code>\n"
             f"🕓 {_vn_now_text()}\n\n"

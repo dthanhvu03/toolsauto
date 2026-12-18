@@ -145,6 +145,20 @@ def test_khach_moi_dang_nhap_web_bao_admin_mot_lan(tmp_path):
     assert "🌐 Web" in news[1] and "@khach_tg" in news[1]
 
 
+def test_tin_admin_khach_zalo_hien_ten(tmp_path):
+    bot, _store, _client = _app(tmp_path)
+    notifier = AdminNotifier(repo=bot.repo, telegram=None, enabled=True, chat_id=999)
+    zalo = ZaloStore(bot.repo)
+    named, _ = zalo.identity("zalo-a", "Trần  Thị <B>", NOW)
+    nameless, _ = zalo.identity("zalo-b", None, NOW)
+    notifier.notify_new_user(named, None)
+    notifier.notify_new_user(nameless, None)
+    with bot.repo.connect() as conn:
+        news = [r[0] for r in conn.execute("SELECT message_html FROM admin_notifications ORDER BY id")]
+    assert f"Trần Thị &lt;B&gt; · Zalo #{-named}" in news[0], "tên Zalo hiện như Google / Telegram, đã thoát HTML"
+    assert f"· Zalo #{-nameless}" in news[1] and "None" not in news[1]
+
+
 def test_link_dang_nhap_mot_lan(tmp_path):
     _bot, store, client = _app(tmp_path)
     token = store.issue_login_token(-7, "zalo", NOW)

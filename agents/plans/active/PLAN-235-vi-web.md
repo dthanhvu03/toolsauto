@@ -66,3 +66,8 @@
 - Chủ bot muốn thấy tên khách Google để dễ hình dung. Lưu claim `name` của ID token vào `channel_identities.display_name` (như tên Zalo; gọn khoảng trắng, ≤80 ký tự; không email / ảnh), cập nhật mỗi lần đăng nhập. Tin admin: «Tên · Google #N». Ảnh đăng bài vẫn che tên (showcase.mask_name).
 - Khách #28 đăng nhập trước bản này: chưa có tên, có khi đăng nhập lại.
 - Proof: test_cashback_web_channel 14 passed; 15 test cashback lỗi giống hệt HEAD. Nạp: backup `storage/db/cashback-before-web-gname-20261218T094456Z.sqlite`, restart cashback-web.
+
+## Tên Zalo trong mọi tin admin — nạp 18/12 (chủ bot yêu cầu)
+- `AdminNotifier._who`: khách ID âm tra `channel_identities` → «Tên · Zalo #N» / «Tên · Google #N» (thoát HTML, ≤40 ký tự); chưa có tên giữ «Zalo #N». Áp cho tin người dùng mới, đã gửi link, hỗ trợ, khách bổ sung, đơn Shopee mới, rút tiền.
+- Proof: test_cashback_web_channel 15 passed (thêm test tên Zalo / không tên / ký tự HTML); bộ cashback lỗi giống hệt HEAD (15 + test_csv_export_sent_as_document). Nạp: backup `storage/db/cashback-before-zalo-name-20261218T095312Z.sqlite`, restart cashback-web; chủ bot restart cashback-bot + cashback-zalo.
+- Chưa làm (chờ chủ bot): màn thống kê admin (views._stats_who, insights) ghi khách Google là «Zalo · tên»; web_batch ghi khách Zalo «#-N».
