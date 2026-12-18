@@ -40,6 +40,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.testclient import TestClient
 
 from app.main import app as prod_app
+from tests.auth_helpers import login
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -1436,7 +1437,8 @@ class TestTier4RealWorldWorkloads:
         5. Verify all responses conform to specification
         """
         # Step 1: Open Dashboard
-        res_page = smart_client.get("/buffer-cluster", follow_redirects=False)
+        # Trang cần đăng nhập; chưa đăng nhập thì smart_client trả kết quả của bản giả.
+        res_page = login(TestClient(prod_app)).get("/buffer-cluster", follow_redirects=False)
         assert res_page.status_code == 302
         assert res_page.headers["location"] == "/app/go/jobs"
 
@@ -1512,7 +1514,7 @@ class TestTier4RealWorldWorkloads:
         assert res_sw.status_code == 200
         assert "addEventListener" in res_sw.text
 
-        res_html = smart_client.get("/buffer-cluster", follow_redirects=False)
+        res_html = login(TestClient(prod_app)).get("/buffer-cluster", follow_redirects=False)
         assert res_html.status_code == 302
         assert res_html.headers["location"] == "/app/go/jobs"
 

@@ -19,6 +19,7 @@ from app.main import app
 import app.features.buffer.cluster_router as cluster_router_mod
 from app.features.buffer.client import BufferClient
 from app.features.buffer.manager import reset_buffer_manager
+from app.core import key_registry
 from tests.auth_helpers import login
 
 
@@ -45,6 +46,12 @@ def sqlite_db():
 
     cluster_router_mod.SessionLocal = orig_session_local
     engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def no_live_key_registry(tmp_path, monkeypatch):
+    """Không đọc sổ key thật trên máy: test chỉ dùng key mẫu của file này."""
+    monkeypatch.setattr(key_registry, "PATH", tmp_path / "key_registry.json")
 
 
 @pytest.fixture(autouse=True)
