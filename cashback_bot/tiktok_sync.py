@@ -3,8 +3,9 @@
 - Mỗi dòng RioHub (một SKU, khoá `order_id` + `sku_id`) thành một dòng `shopee_conversions` mã `tt:<order>:<sku>`, đi
   qua `record_conversion_snapshot`. Sổ ví, thông báo đơn cho khách, dashboard và 🔍 Tìm dùng chung với Shopee.
 - Trạng thái: 1 → PENDING · 2 → COMPLETED (hoa hồng `actual_commission`) · 3 hoặc hoàn hết → CANCELLED.
-  Không bao giờ gán APPROVED hay SETTLED: ví TikTok vẫn khoá như Shopee cho tới khi có nguồn đối soát tiền thật.
-- Cột `pit` (thuế TNCN) giữ trong raw_json. Đơn thật 26/10 có pit = 0; cách tính hoàn dùng chung chính sách Shopee.
+  Không bao giờ gán APPROVED hay SETTLED ở đây: đơn vào ví qua kỳ thanh toán (tiktok_payout, PLAN-225) như Shopee.
+- Hoa hồng ghi sổ là số TRƯỚC thuế, như Shopee: chính sách hoàn tự trừ dự phòng thuế 10%. Từ 06/12/2026 TikTok trừ
+  sẵn 10% trong số RioHub trả về, nên phải cộng lại, không thì khách bị trừ thuế hai lần (PLAN-225).
 - Chạy trong luồng nền của bot Telegram (không chặn vòng poll); mốc lần trước lưu ở bot_state, chồng lấn 10 phút.
   Chỉ đọc RioHub (`GET /orders`), không gọi Shopee.
 """
@@ -18,10 +19,11 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from cashback_bot import tiktok_payout
 from cashback_bot.commission_validation import PENDING, REJECTED, Assessment
 from cashback_bot.db import TrackingRepository
 from cashback_bot.messages import TIKTOK_CONVERSION_PREFIX
-from cashback_bot.riohub_client import RioHubClient, RioHubError, parse_order, sync_window, to_vnd
+from cashback_bot.riohub_client import RioHubClient, RioHubError, TikTokOrder, parse_order, sync_window, to_vnd
 
 logger = logging.getLogger("cashback_bot")
 
@@ -63,14 +65,20 @@ def _iso(value: object) -> str | None:
     return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _commission(order: TikTokOrder, status: str) -> int | None:
+    """Hoa hồng trước thuế: thực nhận (hoặc ước tính) + phần thuế TikTok đã trừ sẵn."""
+    net = order.actual_commission_vnd if status == "COMPLETED" and order.actual_commission_vnd is not None \
+        else order.est_commission_vnd
+    return None if net is None else net + order.tax_vnd
+
+
 def record(repo: TrackingRepository, row: dict, now: datetime) -> bool | None:
     """Ghi một dòng đơn. True: lần đầu khớp link bot · False: đã ghi · None: dòng thiếu khoá / trạng thái lạ (bỏ qua)."""
     order = parse_order(row)
     if order is None:
         return None
     status = "CANCELLED" if order.fully_refunded else STATUS[order.status]
-    commission = order.actual_commission_vnd if status == "COMPLETED" and order.actual_commission_vnd is not None \
-        else order.est_commission_vnd
+    commission = _commission(order, status)
     if status == "CANCELLED":
         commission = None  # giữ số đã ghi: đơn huỷ không được làm «hoàn tạm tính» tăng lên
     if status == "CANCELLED":
@@ -106,6 +114,26 @@ def record(repo: TrackingRepository, row: dict, now: datetime) -> bool | None:
         platform="tiktok",
     )
     return result.is_new and result.is_matched
+
+
+def recalc_tax(repo: TrackingRepository, now: datetime) -> int:
+    """Đơn đã ghi trước PLAN-225 với hoa hồng sau thuế: tính lại từ dữ liệu RioHub đã lưu. Đúng rồi thì không ghi gì.
+
+    Ghi qua repo không gắn hook: lỗi cách tính của bot, không nhắn khách là «TikTok đã điều chỉnh hoa hồng»."""
+    quiet = TrackingRepository(repo.path)
+    with repo.connect() as conn:
+        rows = conn.execute(
+            "SELECT net_commission_vnd, order_status, raw_json FROM shopee_conversions "
+            "WHERE platform = 'tiktok' AND order_status != 'CANCELLED' AND settlement_status != 'SETTLED'").fetchall()
+    changed = 0
+    for row in rows:
+        raw = json.loads(row["raw_json"] or "{}").get("riohub") or {}
+        order = parse_order(raw)
+        if order is None or not order.tax_vnd or _commission(order, row["order_status"]) == row["net_commission_vnd"]:
+            continue
+        record(quiet, raw, now)
+        changed += 1
+    return changed
 
 
 def run(repo: TrackingRepository, client: RioHubClient, now: datetime | None = None) -> SyncResult | None:
@@ -162,6 +190,9 @@ def maybe_start(repo: TrackingRepository, client: RioHubClient | None, admin_not
                     admin_notifier.notify_tiktok_sync_failed(day, kind)
                 elif result.matched_new:
                     admin_notifier.notify_tiktok_new_orders(str(int(moment)), result.matched_new)
+            recalc_tax(repo, datetime.now(timezone.utc))
+            enabled = admin_notifier is not None and admin_notifier.enabled
+            tiktok_payout.poll(repo, admin_notifier.chat_id if enabled else None)
         except Exception:
             logger.exception("[Cashback] đồng bộ đơn TikTok lỗi bất ngờ")
             repo.set_state(ERROR_KEY, "unexpected")

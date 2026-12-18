@@ -72,20 +72,26 @@ def test_gui_link_tao_link_affiliate_gan_id_am(tmp_path):
     bot, channel, zalo = _channel(tmp_path)
     channel.handle(_update("https://s.shopee.vn/abc123"), now=NOW)
     with bot.repo.connect() as conn:
-        link = conn.execute("SELECT telegram_user_id, telegram_update_id, sub_id FROM link_requests").fetchone()
-    assert link["telegram_user_id"] == -1 and link["telegram_update_id"] < 0 and link["sub_id"]
+        link = conn.execute(
+            "SELECT telegram_user_id, telegram_update_id, sub_id, link_status FROM link_requests"
+        ).fetchone()
+    assert link["telegram_user_id"] == -1 and link["telegram_update_id"] < 0 and link["sub_id"] is None
+    assert link["link_status"] == "choice"
     text = _texts(zalo)
     assert "Chào bạn" in text and "bot tự động" in text, "tin đầu tiên báo đây là bot tự động"
-    buy = zalo.sent[-1][1]
-    card = buy.split(BUY_LEAD)[0]
-    assert "Hoàn dự kiến" in card and "sub_id=" not in card and "Chào bạn" not in buy
-    assert "bên dưới" not in card and "Bấm 🛒" not in card, "Zalo không có nút: bỏ câu bấm nút của Telegram"
-    assert f"\n\n{BUY_LEAD}\nhttps://" in buy and f"sub_id={link['sub_id']}" in buy, "thẻ và link mua chung một tin"
-    assert buy.index("Gõ số để chọn:") > buy.index("https://"), "danh sách số nằm cuối cùng"
-    assert "<b>" not in text and "&amp;" not in text
-    assert all(chat == ZALO_ID for chat, _t, _s in zalo.sent) and zalo.typing == 1
+    chooser = zalo.sent[-1][1]
+    assert "Hoàn thêm dự kiến" in chooser and "1 · 🎟 Mã giảm Facebook 24%" in chooser
+    assert "sub_id=" not in chooser and "Chào bạn" not in chooser
+    channel.handle(_update("1", "m-buy"), now=NOW)
     with bot.repo.connect() as conn:
-        assert conn.execute("SELECT delivery_status FROM link_requests").fetchone()[0] == "sent"
+        created = conn.execute(
+            "SELECT sub_id FROM link_requests WHERE link_status = 'created'"
+        ).fetchone()
+    buy = zalo.sent[-1][1]
+    assert "Lưu ý mã giảm giá" in buy and f"sub_id={created['sub_id']}" in buy
+    assert "Hoàn thêm dự kiến" not in buy
+    assert "<b>" not in _texts(zalo) and "&amp;" not in _texts(zalo)
+    assert all(chat == ZALO_ID for chat, _t, _s in zalo.sent)
 
 
 def test_zalo_link_shopeefood_bao_sap_co_va_gui_link_dat_mon(tmp_path):
@@ -129,7 +135,7 @@ def test_lenh_go_tat_va_trang_huong_dan_rieng_zalo(tmp_path):
     _bot, channel, zalo = _channel(tmp_path)
     channel.handle(_update("HD"), now=NOW)
     text = _texts(zalo)
-    assert "Cách dùng trên Zalo" in text and "bấm dấu ✕" in text and "link 🛒 Mua trên Shopee" in text
+    assert "Cách dùng trên Zalo" in text and "bấm dấu ✕" in text and "Gõ số của mã muốn dùng" in text
     assert "nút" not in text.split("Cách dùng trên Zalo", 1)[1]
 
 
@@ -164,7 +170,7 @@ def test_loi_mang_luu_cau_tra_loi_gui_lai_khong_chay_lai(tmp_path):
         assert conn.execute("SELECT status FROM zalo_inbox").fetchone()[0] == "replied"
         assert tuple(conn.execute("SELECT COUNT(*), MAX(delivery_status) FROM link_requests").fetchone()) == (1, "sent")
     assert bot.client.calls == client_calls, "gửi lại câu đã lưu, không gọi lại nguồn giá"
-    assert "sub_id=" in _texts(zalo)
+    assert "Mã giảm Facebook 24%" in _texts(zalo)
 
 
 def test_loi_vinh_vien_danh_dau_failed(tmp_path):
@@ -348,8 +354,9 @@ def _zalo_wallet(tmp_path, accepted: bool):
     """Khách Zalo -1 có 70.000đ rút được; `accepted`: đã đồng ý điều khoản chi trả."""
     bot, channel, zalo = _channel(tmp_path)
     channel.handle(_update("https://s.shopee.vn/abc123", message_id="w0"), now=NOW)
+    channel.handle(_update("1", message_id="w0b"), now=NOW)
     with bot.repo.connect() as conn:
-        sub = conn.execute("SELECT sub_id FROM link_requests").fetchone()[0]
+        sub = conn.execute("SELECT sub_id FROM link_requests WHERE link_status = 'created'").fetchone()[0]
     _financially_ready(bot, users=(-1,) if accepted else ())
     _order(bot, sub, status="COMPLETED", commission=100_000, complete="2026-09-01T10:00:00Z", cid="z1", approved=True)
     bot.wallet.set_enabled(True)

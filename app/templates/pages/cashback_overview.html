@@ -105,7 +105,7 @@
 <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-5">
   <div class="cb-card">
     <div class="cb-h">Tiền hoàn của khách (hiện tại)</div>
-    {% for label, value in [("Chờ Shopee trả", d.waiting_shopee_vnd), ("Chờ đủ ngày giữ", d.waiting_hold_vnd),
+    {% for label, value in [("Chờ sàn trả", d.waiting_shopee_vnd), ("Chờ đủ ngày giữ", d.waiting_hold_vnd),
                             ("Trong ví", d.in_wallet_vnd), ("Đang chờ chuyển", d.reserved_vnd), ("Đã chuyển", d.paid_vnd),
                             ("Đang trừ lại", d.owed_back_vnd)] %}
     <div class="cb-row"><span>{{ label }}</span><span>{{ vnd(value) }}</span></div>

@@ -63,10 +63,21 @@ def _card(bot, update_id: int = 1):
     return bot.handle_text(USER, "u", LINK, update_id=update_id, now=NOW)
 
 
+def _buy(bot, update_id: int = 1, click_id: int = 8000):
+    card = _card(bot, update_id)
+    [choice] = [d for d in _buttons(card) if d.startswith("u:ch:fb:")]
+    update = {"update_id": click_id, "callback_query": {
+        "id": f"q{click_id}", "from": {"id": USER}, "data": choice,
+        "message": {"message_id": 5, "chat": {"id": USER, "type": "private"}},
+    }}
+    bought = bot.handle_update(update)[1]
+    sub_id = _rows(bot, "SELECT sub_id FROM link_requests WHERE link_status = 'created'")[0]["sub_id"]
+    return card, bought, sub_id
+
+
 def _watch(bot):
-    card = _card(bot)
-    [add] = [d for d in _buttons(card) if d.startswith(watchlist.ADD)]
-    return card, _act(bot, add)
+    card, _bought, sub_id = _buy(bot)
+    return card, _act(bot, f"u:pw:a:{sub_id}")
 
 
 def _rows(bot, sql: str, *args):
@@ -80,9 +91,9 @@ def _alerts(bot) -> list:
 
 def test_the_link_co_nut_bat_theo_doi_va_khong_sua_de_the(tmp_path):
     bot, _client = _bot(tmp_path)
-    card = _card(bot)
-    sub_id = _rows(bot, "SELECT sub_id FROM link_requests")[0]["sub_id"]
-    assert _buttons(card)[0] == f"u:pw:a:{sub_id}" and card.button_url, "🔔 ngay dưới nút mua"
+    card, _bought, sub_id = _buy(bot)
+    assert _buttons(card) == [f"u:ch:fb:{_buttons(card)[0].rsplit(':', 1)[-1]}", f"u:ch:ig:{_buttons(card)[1].rsplit(':', 1)[-1]}"]
+    assert card.button_url is None and not any(d.startswith("u:pw:") for d in _buttons(card))
     update = {"callback_query": {"id": "q-add", "from": {"id": USER}, "data": f"u:pw:a:{sub_id}",
                                  "message": {"message_id": 5, "chat": {"id": USER, "type": "private"}}}}
     reply = bot.handle_update(update)[1]
@@ -96,7 +107,7 @@ def test_the_link_co_nut_bat_theo_doi_va_khong_sua_de_the(tmp_path):
     _press(bot, f"u:pw:a:{sub_id}")
     assert len(_rows(bot, "SELECT * FROM price_watches")) == 1, "bấm lại không thêm món"
     again = bot.handle_text(USER, "u", LINK, update_id=1, now=NOW)  # Telegram gửi lại cùng update
-    assert f"u:pw:a:{sub_id}" in _buttons(again)
+    assert _buttons(again)[0].startswith("u:ch:fb:")
     assert watchlist.start(bot.repo, 222, sub_id, NOW) == (None, "no_link"), "không bật được link của khách khác"
 
 
@@ -111,7 +122,7 @@ def test_luot_chung_co_giam_la_bao_gia_len_roi_giam_lai_van_bao(tmp_path):
     assert "<s>250.000đ</s> → <b>240.000đ</b> (−4%)" in alert["message_html"]
     assert "Hoàn dự kiến theo giá mới" in alert["message_html"]
     keyboard = json.loads(alert["reply_markup_json"])["inline_keyboard"]
-    link = _rows(bot, "SELECT affiliate_url FROM link_requests")[0][0]
+    link = _rows(bot, "SELECT affiliate_url FROM link_requests WHERE link_status = 'created'")[0][0]
     assert keyboard[0] == [{"text": "🛒 Mua trên Shopee", "url": link}], "link cũ, cùng sub_id"
     assert keyboard[1][0]["callback_data"].startswith("u:pw:x:")
     # Không giảm thêm: không báo.
@@ -209,7 +220,7 @@ def test_dan_link_luc_dang_cho_gio_thi_tao_link_nhu_thuong(tmp_path):
     watch_id = _rows(bot, "SELECT id FROM price_watches")[0]["id"]
     _act(bot, f"u:pw:t:{watch_id}")
     card = bot.handle_text(USER, "u", LINK, update_id=7, now=NOW)
-    assert card.button_url and "Đặt giờ kiểm" not in card.text
+    assert card.button_url is None and _buttons(card)[0].startswith("u:ch:fb:") and "Đặt giờ kiểm" not in card.text
     assert watchlist.waiting(bot.repo, USER, NOW) is None
     _act(bot, f"u:pw:t:{watch_id}")
     _press(bot, "u:p:home")
@@ -231,7 +242,7 @@ def test_ngung_het_han_va_toi_da_10_mon(tmp_path):
             conn.execute("INSERT INTO price_watches (telegram_user_id, link_id, item_id, shop_id, product_name, "
                          "start_price_vnd, last_price_vnd, created_at, expires_at) VALUES (?, 1, ?, 9, 'x', 1, 1, ?, ?)",
                          (USER, item, "2026-10-21T08:00:00Z", "2026-11-20T08:00:00Z"))
-    sub_id = _rows(bot, "SELECT sub_id FROM link_requests")[0]["sub_id"]
+    sub_id = _rows(bot, "SELECT sub_id FROM link_requests WHERE sub_id IS NOT NULL")[0]["sub_id"]
     full = _act(bot, f"u:pw:a:{sub_id}")
     assert "tối đa" in full.text and len(_rows(bot, "SELECT * FROM price_watches WHERE stopped_at IS NULL")) == 10
     late = NOW + timedelta(days=31)
@@ -240,11 +251,11 @@ def test_ngung_het_han_va_toi_da_10_mon(tmp_path):
 
 def test_che_do_tu_dong_bo_mon_khach_dang_theo_doi(tmp_path):
     bot, _client = _bot(tmp_path)
-    _card(bot)
+    _buy(bot)
     later = NOW + timedelta(days=1)
     with bot.repo.connect() as conn:
         assert len(price_watch.candidates(conn, later)) == 1
-    sub_id = _rows(bot, "SELECT sub_id FROM link_requests")[0]["sub_id"]
+    sub_id = _rows(bot, "SELECT sub_id FROM link_requests WHERE sub_id IS NOT NULL")[0]["sub_id"]
     _act(bot, f"u:pw:a:{sub_id}")
     with bot.repo.connect() as conn:
         assert price_watch.candidates(conn, later) == [], "không nhắn trùng"
@@ -267,13 +278,16 @@ def test_admin_tat_thi_the_khong_co_nut_va_khong_kiem(tmp_path):
 def test_zalo_chon_so_bat_theo_doi_go_gio_va_lenh_theodoi(tmp_path):
     bot, channel, zalo = _channel(tmp_path)
     channel.handle(_update("https://shopee.vn/product/9/8", "m1"), now=NOW)
-    assert "1 · 🔔 Báo khi giảm giá" in zalo.sent[-1][1]
+    assert "1 · 🎟 Mã giảm Facebook 24%" in zalo.sent[-1][1]
     channel.handle(_update("1", "m2"), now=NOW)
-    assert "Đang theo dõi giá" in zalo.sent[-1][1]
+    assert "link mua" in zalo.sent[-1][1].lower() or "https://" in zalo.sent[-1][1]
+    sub_id = _rows(bot, "SELECT sub_id FROM link_requests WHERE sub_id IS NOT NULL")[0]["sub_id"]
+    user = _rows(bot, "SELECT telegram_user_id FROM link_requests WHERE sub_id IS NOT NULL")[0][0]
+    assert user < 0, "khách Zalo có id âm"
+    started, err = watchlist.start(bot.repo, user, sub_id, NOW)
+    assert err == "" and started is not None
     [row] = _rows(bot, "SELECT * FROM price_watches")
-    assert row["telegram_user_id"] < 0, "khách Zalo có id âm"
-    channel.handle(_update("1", "m3"), now=NOW)  # 1 · ⏰ Đặt giờ kiểm
-    assert "Đặt giờ kiểm giá" in zalo.sent[-1][1]
+    watchlist.action(bot.repo, user, f"u:pw:t:{row['id']}", NOW)
     channel.handle(_update("12h 20h", "m4"), now=NOW)
     assert "Bot sẽ kiểm giá lúc 12h, 20h mỗi ngày" in zalo.sent[-1][1], "giờ có chữ h không bị hiểu là số chọn mục"
     channel.handle(_update("theodoi", "m5"), now=NOW)

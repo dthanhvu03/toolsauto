@@ -39,7 +39,7 @@ NEXT_ACTIONS = {
     "OBSERVED_RECENTLY": None,
     "APPROACHING_WINDOW": "Theo dõi; sau mốc 30 ngày bot không còn đọc được đơn này",
     "OUTSIDE_WINDOW_UNVERIFIED": "Kiểm tra trạng thái đơn trên Shopee Affiliate",
-    "RECONCILIATION_REQUIRED": "Đối soát đơn với Shopee; có chứng từ thì nhập ở 💰 Tiền & ví → 💳 Kỳ thanh toán Shopee",
+    "RECONCILIATION_REQUIRED": "Đối soát đơn với Shopee; có chứng từ thì nhập ở 💰 Tiền & ví → 💳 Kỳ thanh toán",
     "RECONCILED": None,
 }
 

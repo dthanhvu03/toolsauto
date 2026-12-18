@@ -592,7 +592,7 @@ class TestFinancialLock:
         assert [(r["status"], r["cashback_vnd"]) for r in rows] == [("holding", 7_000)]
         assert links == 1
         stats = _callback(bot, ADMIN, "c:menu:wallet")
-        assert "Khách chưa được cộng ví, Shopee chưa trả kỳ: <b>7.000đ</b>" in stats.text
+        assert "Khách chưa được cộng ví, sàn chưa trả kỳ: <b>7.000đ</b>" in stats.text
 
     def test_quotes_unchanged_v11_70_percent(self, tmp_path):
         bot = _bot(tmp_path)

@@ -84,7 +84,7 @@ def test_du_hoa_hong_phi_thue_va_thuc_nhan(tmp_path):
     kept = position.bot_commission_vnd - position.customer_vnd
     assert kept + position.own_commission_vnd - position.fee_vnd - position.tax_vnd == position.owner_vnd
     text = _callback(bot, ADMIN, "c:wl:own").text
-    assert "Thuế Shopee giữ" in text and "TNCN + VAT" in text and "= Thực nhận" in text
+    assert "Thuế sàn giữ" in text and "TNCN + VAT" in text and "= Thực nhận" in text
     detail = _callback(bot, ADMIN, "c:sm:b:1").text
     assert "Tiền hoàn khách của kỳ: <b>14.000đ</b> · phần anh: <b>8.585đ</b>" in detail, "chi tiết kỳ cùng số với Ví của anh"
 

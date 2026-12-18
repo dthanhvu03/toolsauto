@@ -310,7 +310,7 @@ def inferred(conn: sqlite3.Connection, now: datetime) -> dict[int, tuple[list[st
     """Khách chưa chọn danh mục mà lượt này được gửi theo gu bot đoán."""
     since = _stamp(now - INFER_ACTIVE)
     users = [int(r[0]) for r in conn.execute(
-        "SELECT DISTINCT telegram_user_id FROM link_requests WHERE link_status = 'created' AND created_at >= ?", (since,))]
+        "SELECT DISTINCT telegram_user_id FROM link_requests WHERE link_status IN ('created', 'choice') AND created_at >= ?", (since,))]
     cfg = NotifyConfig(True)
     found: dict[int, tuple[list[str], str]] = {}
     for user in users:
@@ -321,7 +321,7 @@ def inferred(conn: sqlite3.Connection, now: datetime) -> dict[int, tuple[list[st
         if customer_block_reason(conn, {"category": engagement.CATEGORY, "chat_id": user}, cfg, now) is not None:
             continue
         last_link = conn.execute("SELECT MAX(created_at) FROM link_requests WHERE telegram_user_id = ? "
-                                 "AND link_status = 'created'", (user,)).fetchone()[0]
+                                 "AND link_status IN ('created', 'choice')", (user,)).fetchone()[0]
         sent = conn.execute("SELECT COUNT(*), MAX(created_at) FROM admin_notifications WHERE event_type = 'DEALS' "
                             "AND chat_id = ? AND created_at >= ?", (user, last_link)).fetchone()
         if sent[0] >= INFER_STOP_AFTER:
@@ -331,7 +331,7 @@ def inferred(conn: sqlite3.Connection, now: datetime) -> dict[int, tuple[list[st
         if recent and recent >= _stamp(now - INFER_GAP):
             continue
         names = conn.execute("SELECT product_name, cat_name FROM link_requests WHERE telegram_user_id = ? "
-                             "AND link_status = 'created' ORDER BY created_at DESC LIMIT 10", (user,)).fetchall()
+                             "AND link_status IN ('created', 'choice') ORDER BY created_at DESC LIMIT 10", (user,)).fetchall()
         cats, reason = guess([(r[0], r[1]) for r in names])
         if cats:
             found[user] = (cats, reason)

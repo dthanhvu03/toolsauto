@@ -46,6 +46,8 @@
 
 **Hệ quả với chính sách V1.2 của bot:** báo giá hiện trừ "dự phòng thuế 10%" trên hoa hồng gộp. Với TikTok, TNCN 10% và phần chia MCN đã bị trừ trong `actual_commission`. Nếu đem công thức Shopee áp nguyên thì **trừ thuế hai lần**. Cần một hồ sơ phí / thuế riêng cho TikTok (chủ bot quyết mức).
 
+**Cập nhật 2026-12-16 (PLAN-225):** từ 06/12/2026 TikTok khấu trừ thẳng 10% (GTGT 5% + TNCN 5%, theo sapo.vn/blog/thue-affiliate-tiktok). Đơn thật khớp: `isr` = `iva` = −129đ trên 2.574đ, `actual_commission` 2.316đ; đơn chưa trả dùng `est_isr`, `est_iva`. Bot ghi sổ hoa hồng trước thuế rồi áp chính sách chung, nên thuế chỉ trừ một lần.
+
 **Thử thật 2026-10-25 (chủ bot duyệt, chỉ đọc):** `GET /orders` → `403 mcn_membership_required`: creator phải là **thành viên RioMCN đã được duyệt** mới dùng được API. Vậy tiền đi TikTok → MCN RioHub (`shared_with_partner`, số âm trong `actual_commission`) → chủ bot.
 
 ## 3. Điều khoản RioHub (trang /terms)

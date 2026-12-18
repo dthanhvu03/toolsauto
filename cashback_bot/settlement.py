@@ -33,6 +33,24 @@ MAX_ITEMS = 20_000
 _PERIOD = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 _REF = re.compile(r"^[0-9A-Za-z._:/-]{1,64}$")
 
+# Kỳ TikTok Shop (PLAN-225) có mã thanh toán bắt đầu bằng tiền tố này; còn lại là Shopee.
+TIKTOK_REF_PREFIX = "tiktok-"
+
+
+def is_tiktok_ref(ref: str | None) -> bool:
+    return (ref or "").startswith(TIKTOK_REF_PREFIX)
+
+
+def ref_tail(ref: str | None) -> str:
+    """Đuôi mã thanh toán để phân biệt nhiều lần chi cùng tháng: «…261116», kỳ TikTok là «TikTok 15/11»."""
+    if not ref:
+        return ""
+    if is_tiktok_ref(ref):
+        day, _, number = ref.removeprefix(TIKTOK_REF_PREFIX).partition("-")
+        return f"TikTok {day[6:8]}/{day[4:6]}" + (f" ({number})" if number else "")
+    return f"…{ref[-6:]}" if len(ref) > 6 else ref
+
+
 DRAFT, EVIDENCE_PENDING, PARTIALLY_MATCHED, MATCHED, DISPUTED, REVERSED = (
     "DRAFT", "EVIDENCE_PENDING", "PARTIALLY_MATCHED", "MATCHED", "DISPUTED", "REVERSED")
 
@@ -349,8 +367,10 @@ class SettlementEngine:
         conv = conn.execute(
             "SELECT conversion_id, matched_link_id, telegram_user_id, net_commission_vnd, validation_status "
             # Báo cáo thanh toán Shopee chỉ khớp đơn Shopee (đơn TikTok có order_sn riêng của TikTok).
-            "FROM shopee_conversions WHERE platform = 'shopee' AND (order_sn = ? OR conversion_id = ?) LIMIT 1",
-            (item["order_ref"], item["order_ref"]),
+            # Kỳ TikTok ghi thẳng mã «tt:<đơn>:<sku>» vì một đơn TikTok có nhiều món.
+            "FROM shopee_conversions WHERE (platform = 'shopee' AND (order_sn = ? OR conversion_id = ?)) "
+            "OR (platform = 'tiktok' AND conversion_id = ?) LIMIT 1",
+            (item["order_ref"], item["order_ref"], item["order_ref"]),
         ).fetchone()
         settled = item["settled_vnd"]
         conversion_id = None if conv is None else conv["conversion_id"]

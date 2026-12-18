@@ -13,19 +13,21 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from functools import lru_cache
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from typing import TYPE_CHECKING
 
-from cashback_bot import admin_tiktok, chat_ai, flash_remind, start_links
+from cashback_bot import admin_tiktok, attribution, chat_ai, flash_remind, order_lookup, start_links
+from cashback_bot import similar
 from cashback_bot.admin.handlers import tamly
 from cashback_bot.admin_policy import AdminPanel
 from cashback_bot.affiliate import build_an_redir, build_food_redir, new_sub_id
-from cashback_bot.affipad import AffiPadClient, pick_tracking_preset
+from cashback_bot.affipad import AffiPadClient, is_meta_signed, pick_tracking_preset
 from cashback_bot.alt_shopee_link import HttpAltShopeeLinkClient, NullAltShopeeLinkClient
 from cashback_bot.config import Settings
 from cashback_bot.native_shopee_quote import NativeProductQuote, NativeQuoteError, NativeShopeeQuoteClient
 from cashback_bot.shopee_shortener import shorten_shopee_url
 from cashback_bot.customer_desk import CustomerDesk
-from cashback_bot import deals, membership, order_notify, payouts, policy_snapshot, referral, shop_voucher, upsell, voucher, watchlist
+from cashback_bot import deals, membership, order_notify, payouts, policy_snapshot, referral, shop_voucher, voucher, watchlist
 from cashback_bot.pricing import EstimatePolicy, PolicyResolution, cashback_for, estimate_cashback, quote_displayed_vnd
 from cashback_bot.db import FOOD_PLATFORM, LinkRow, TrackingRepository, enqueue_event
 from cashback_bot.messages import (
@@ -46,7 +48,6 @@ from cashback_bot.messages import (
     TIKTOK_NOT_OPEN,
     TIKTOK_NOT_PROMOTABLE,
     TIKTOK_WORKING,
-    DEAL_PROMPT,
     DEALS_OFF_NOTICE,
     deal_categories_reply,
     with_tiktok,
@@ -71,21 +72,24 @@ from cashback_bot.messages import (
     invalid_link_reply,
     page_reply,
     rate_limited_reply,
-    render_degraded_unquoted,
+    CHOICE_EXPIRED,
+    CHOICE_NOT_YOURS,
+    channel_buy_reply,
+    channel_choice_reply,
     render_success,
     render_success_v12,
-    same_item_voucher_reply,
     tip_reply,
     wallet_reply,
     withdraw_confirm_reply,
     withdraw_done_reply,
     withdraw_error_reply,
+    source_text,
 )
 from cashback_bot.price_watch import PriceHistoryClient
 from cashback_bot.product_data import ProductDataClient, ProductDataError, quote_from_payload
 from cashback_bot.riohub_client import RioHubClient, RioHubError, commission_rate_bps, price_range_vnd, product_title
 from cashback_bot.shopee_resolve import ResolveError, from_target, resolve_to_product
-from cashback_bot.shopee_url import food_url, is_shopee_food_link, parse_shopee_target
+from cashback_bot.shopee_url import ShopeeTarget, food_url, is_shopee_food_link, parse_shopee_target
 from cashback_bot.tiktok_url import parse_tiktok_target
 from cashback_bot.wallet import BANKS, BankAccount, Split, Transition, Wallet, parse_bank_text
 
@@ -119,7 +123,7 @@ def start_source(text: str) -> str | None:
     if len(parts) != 2 or _command_name(parts[0]) != "/start":
         return None
     code = parts[1].lower()
-    if web_deal_url(text) or flash_remind.parse_start(text):
+    if web_deal_url(text) or flash_remind.parse_start(text) or code in (start_links.SUPPORT, start_links.LOOKUP):
         return "web"
     return code if re.fullmatch(r"[a-z0-9_]{1,32}", code) else None
 
@@ -188,6 +192,9 @@ class CashbackService:
         self._tiktok_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="tiktok-link")
         self.tiktok_runner: Callable[[Callable[[], None]], object] = self._tiktok_pool.submit
         self.after_deferred: Callable[[], object] | None = None
+        # 🔎 Mẫu giống rẻ hơn (ChoCode tìm theo ảnh, cùng luật với web): chỉ có khi .env có khoá ChoCode.
+        chocode_key = getattr(settings, "chocode_api_key", None)
+        self.similar: similar.Finder | None = similar.Finder(similar.chocode_cheaper(chocode_key)) if chocode_key else None
         self.tamly_generate: Callable[[str], tuple] | None = None  # PLAN-170: test thay AI giả; None = AI thật
         self.chat_generate: Callable[[str], tuple] | None = None  # PLAN-172 T2: test thay AI giả; None = 9Router
         self.chat_ai_enabled = False  # chỉ tiến trình bot thật (poller / zalo_bot) bật — test không gọi 9Router thật
@@ -240,6 +247,8 @@ class CashbackService:
             with self.repo.connect() as conn:
                 membership.ensure_schema(conn)
                 referral.ensure_schema(conn)
+                attribution.ensure_schema(conn)
+                order_lookup.ensure_schema(conn)
                 if not self.settings.membership_enabled:
                     return
                 seeded = membership.seed_existing(conn, datetime.now(timezone.utc))
@@ -281,7 +290,8 @@ class CashbackService:
     def handle_update(self, update: dict) -> tuple[int, BotReply] | None:
         callback = update.get("callback_query")
         if isinstance(callback, dict):
-            return self._handle_callback(callback)
+            raw_id = update.get("update_id")
+            return self._handle_callback(callback, raw_id if isinstance(raw_id, int) else None)
         post = update.get("channel_post") or update.get("edited_channel_post")
         if isinstance(post, dict):
             # Tin AddLiveTag trong kênh báo mã (PLAN-104): không trả lời trong kênh.
@@ -310,7 +320,7 @@ class CashbackService:
         )
         return user_id, reply
 
-    def _handle_callback(self, callback: dict) -> tuple[int, BotReply] | None:
+    def _handle_callback(self, callback: dict, update_id: int | None = None) -> tuple[int, BotReply] | None:
         sender = callback.get("from") or {}
         message = callback.get("message") or {}
         chat = message.get("chat") or {}
@@ -323,7 +333,8 @@ class CashbackService:
         if data.startswith("u:"):
             chat_id = chat.get("id")
             reply = self._customer_callback(
-                user_id, data, str(chat.get("type") or ""), chat_id if isinstance(chat_id, int) else None, query_id
+                user_id, data, str(chat.get("type") or ""), chat_id if isinstance(chat_id, int) else None, query_id,
+                update_id,
             )
         else:
             reply = self.admin_panel.handle_callback(
@@ -336,7 +347,8 @@ class CashbackService:
         # 🖼 Tạo ảnh: ảnh và bài viết là tin mới, màn chỉnh mục hiển thị ở lại để tạo tiếp.
         # 🔔 Báo khi giảm giá: màn theo dõi là tin mới, thẻ link ở lại để khách còn bấm mua.
         # 🛡️ Lưu ý: trang lưu ý là tin mới, thẻ link ở lại để khách bấm mua.
-        keep = data.startswith(("u:dl:", watchlist.ADD, shop_voucher.VOUCHER_CALLBACK_PREFIX, TIP + ":")) \
+        keep = data.startswith(("u:dl:", "u:ch:", watchlist.ADD, shop_voucher.VOUCHER_CALLBACK_PREFIX, similar.CALLBACK,
+                                TIP + ":")) \
             or data in ("c:pb:go", TIP)
         return user_id, replace(
             reply,
@@ -345,7 +357,8 @@ class CashbackService:
         )
 
     def _customer_callback(
-        self, user_id: int, data: str, chat_type: str, chat_id: int | None = None, query_id: str | None = None
+        self, user_id: int, data: str, chat_type: str, chat_id: int | None = None, query_id: str | None = None,
+        update_id: int | None = None,
     ) -> BotReply:
         if chat_type != "private":
             return BotReply("")
@@ -353,9 +366,15 @@ class CashbackService:
             return BotReply("", toast=CLOSED_ALERT, show_alert=True)
         if not data.startswith("u:w:bk:"):
             self._set_bank_waiting(user_id, None)
+        if data.startswith("u:ch:"):
+            self.desk.clear(user_id)
+            return self._channel_click(user_id, data, update_id)
         if data.startswith(shop_voucher.VOUCHER_CALLBACK_PREFIX):
             self.desk.clear(user_id)
             return shop_voucher.action(self.repo, user_id, data, getattr(self.settings, "affiliate_id", None))
+        if data.startswith(similar.CALLBACK):
+            self.desk.clear(user_id)
+            return self._similar(user_id, data.removeprefix(similar.CALLBACK))
         if data.startswith("u:pw:"):
             self.desk.clear(user_id)
             return watchlist.action(self.repo, user_id, data, datetime.now(timezone.utc))
@@ -569,11 +588,11 @@ class CashbackService:
                 event_key=f"wallet:{item.conversion_id}:{item.status}",
                 event_type="WALLET_ENTRY",
                 chat_id=item.telegram_user_id,
-                message_html=entry_notice(
+                message_html=source_text(entry_notice(
                     item.status, item.item_name, item.cashback_vnd, item.available_at, settings.hold_days,
                     item.estimated_vnd,
                     invite_pct=referral.SHARE_BPS // 100 if self.settings.referral_enabled else None,
-                ),
+                ), item.conversion_id),
                 reply_markup_json=invite_markup,
             )
 
@@ -625,6 +644,14 @@ class CashbackService:
             home = self._page("home", user_id)
             return replace(home, text=f"{notice}\n\n{home.text}")
         return BotReply(notice)
+
+    def _record_touch(self, user_id: int, code: str) -> None:
+        """Ghi nguồn lần đầu / lần cuối. Lỗi ghi nguồn không được làm hỏng tin của khách."""
+        try:
+            with self.repo.connect() as conn:
+                attribution.record(conn, user_id, code, datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        except sqlite3.Error:
+            logger.exception("[Cashback] ghi nguồn khách thất bại")
 
     def _promote(self, moment: datetime) -> None:
         """PLAN-154: xét tháng, lên hạng, nhắc giữ hạng (lúc khởi động và sau mỗi lần cập nhật ví); báo khách."""
@@ -706,8 +733,12 @@ class CashbackService:
         now: datetime | None = None,
         message_id: int | None = None,
     ) -> BotReply:
+        text, campaign = attribution.split_start(text)  # phần `__<nguồn>_<chiến dịch>` web nối vào mã (PLAN-223)
         is_new = self.repo.upsert_user(telegram_user_id, username if isinstance(username, str) else None)
-        source = start_source(text) if is_new else None
+        touch = campaign or start_source(text)
+        source = touch if is_new else None
+        if touch:
+            self._record_touch(telegram_user_id, touch)
         if source:
             self.repo.set_state(f"src:{telegram_user_id}", source)
         if is_new and self.admin_notifier:
@@ -750,6 +781,10 @@ class CashbackService:
             watchlist.clear_waiting(self.repo, telegram_user_id)
         if command in pages:
             return self._page(pages[command], telegram_user_id)
+        if command == "/tracuu" or (command == "/start" and stripped.endswith(f" {start_links.LOOKUP}")):
+            return self.desk.lookup_page(telegram_user_id, moment)
+        if command == "/start" and stripped.endswith(f" {start_links.SUPPORT}"):
+            return self._page("support", telegram_user_id)
         if command == "/deal" and deals.enabled(self.repo):
             return self._deal_action(telegram_user_id, deals.FEED)
         if command == "/theodoi" and watchlist.enabled(self.repo):
@@ -890,58 +925,30 @@ class CashbackService:
         resolution = self._resolve_or_reject(update_id, telegram_user_id, target.original_url, moment)
         if resolution is None:
             return BotReply(GENERIC_FAIL)
-        # AffiPad bật: không cho gửi lại đúng món vừa tạo liên tiếp để farm chữ ký FB/IG.
-        if self.affipad is not None:
-            prev = self._last_created_same_item(telegram_user_id, quote.item_id, quote.shop_id)
-            if prev:
-                self._reject(update_id, telegram_user_id, target.original_url, "same_item_voucher")
-                return same_item_voucher_reply(prev)
-        # Báo theo hoa hồng chắc chắn; phần Shopee Comm trên 2,5% chỉ ghi là có thể được thêm.
+        # Báo theo hoa hồng chắc chắn. Link mua tạo khi khách bấm mã FB hoặc IG, không ký ở bước này.
         priced = cashback_for(quote.sure_commission_vnd, resolution)
         cashback = priced.cashback_vnd
-        extra = cashback_for(quote.commission_vnd, resolution).cashback_vnd - cashback
         v12 = resolution.pricing_version == "v1.2"
-        render = render_success_v12 if v12 else render_success
-        try:
-            if time.monotonic() >= deadline:
-                # Hết ngân sách sau quote: vẫn trả an_redir dài + số đã có (không chờ short/AffiPad).
-                sub_id = self._unique_sub_id()
-                affiliate_url = build_an_redir(quote.product_url, self.settings.affiliate_id, sub_id)
-                link_source = "an_redir"
-            else:
-                sub_id = self._unique_sub_id()
-                affiliate_url, link_source = self._build_affiliate_url(
-                    quote.product_url, sub_id, deadline, item_id=quote.item_id,
-                )
-        except (ValueError, ProductDataError):
-            logger.error("[Cashback] build link failed item=%s", quote.item_id)
-            self._reject(update_id, telegram_user_id, target.original_url, "link_build_failed")
-            if self.admin_notifier:
-                self.admin_notifier.notify_request_failed(
-                    error_type="affiliate_link_generation_failed",
-                    update_id=update_id,
-                    telegram_user_id=telegram_user_id,
-                    status="REQUEST_FAILED",
-                )
-            return BotReply(GENERIC_FAIL)
-
-        saved = self._save_link(
-            {
-                "telegram_update_id": update_id,
-                "telegram_user_id": telegram_user_id,
-                "sub_id": sub_id,
-                "original_url": target.original_url[:500],
-                "affiliate_url": affiliate_url,
-                "item_id": quote.item_id,
-                "shop_id": quote.shop_id,
-                "product_name": quote.name[:300],
-                "price_vnd": quote.price_vnd,
-                "estimated_commission": quote.sure_commission_vnd,
-                "estimated_cashback": cashback,
-                "cashback_rate_percent": resolution.rate_percent,
-                "estimate_policy": resolution.label if v12 else None,
-                "api_status": quote.api_status,
-                "data_source": quote.data_source,
+        return self._offer_channel_choice(
+            update_id=update_id,
+            telegram_user_id=telegram_user_id,
+            original_url=target.original_url[:500],
+            product_url=quote.product_url,
+            name=quote.name[:300],
+            price_vnd=quote.price_vnd,
+            cashback_vnd=cashback,
+            commission_vnd=quote.sure_commission_vnd,
+            resolution=resolution,
+            moment=moment,
+            item_id=quote.item_id,
+            shop_id=quote.shop_id,
+            api_status=quote.api_status,
+            data_source=quote.data_source,
+            v12=v12,
+            priced=priced,
+            quote_source=quote_source,
+            quoted=True,
+            extra_fields={
                 "product_last_update": quote.last_update.strftime("%Y-%m-%d %H:%M:%S") if quote.last_update else None,
                 "cat_name": quote.category,
                 "shop_name": quote.shop_name,
@@ -950,12 +957,7 @@ class CashbackService:
                 "commission_rate_bps": quote.commission_rate_bps,
                 "is_xtra": quote.is_xtra,
                 "is_capped": quote.is_capped,
-                "link_status": "created",
-                "reject_reason": None,
             },
-            update_id, telegram_user_id, resolution, priced, moment,
-            quote_source=quote_source,
-            link_source=link_source,
             quote_note=(
                 f"price_basis={quote.price_basis} price_min_vnd={quote.price_min_vnd} "
                 f"price_max_vnd={quote.price_max_vnd} fetched_at={quote.fetched_at.isoformat()} "
@@ -963,21 +965,6 @@ class CashbackService:
                 if isinstance(quote, NativeProductQuote) else None
             ),
         )
-        if not saved:
-            return BotReply(GENERIC_FAIL)
-        xtra = upsell.xtra_note_enabled(self.repo) and upsell.shows_xtra_note(quote.seller_commission_vnd, cashback)
-        card = render(quote.name, quote.price_vnd, cashback, affiliate_url, extra_vnd=extra, capped=bool(quote.is_capped),
-                      rank_line=self._rank_line(telegram_user_id, quote.sure_commission_vnd, resolution, moment),
-                      xtra=xtra)
-        if watchlist.enabled(self.repo):
-            card = replace(card, inline_keyboard=watchlist.card_row(sub_id) + (card.inline_keyboard or ()))
-        if shop_voucher.enabled(self.repo) and quote.shop_id:
-            card = replace(card, inline_keyboard=(card.inline_keyboard or ()) + shop_voucher.card_row(quote.shop_id, self.settings.affiliate_id))
-        if deals.enabled(self.repo) and not deals.user_categories(self.repo, telegram_user_id) and \
-                self._first_link(telegram_user_id):
-            # Link đầu tiên: mời chọn danh mục deal hời một lần (khách chưa chọn).
-            card = replace(card, inline_keyboard=(card.inline_keyboard or ()) + DEAL_PROMPT)
-        return card
 
     def _resolve_or_reject(self, update_id: int | None, telegram_user_id: int, original_url: str,
                            moment: datetime) -> PolicyResolution | None:
@@ -998,6 +985,7 @@ class CashbackService:
 
     def _build_affiliate_url(
         self, product_url: str, sub_id: str, deadline: float, *, item_id: int | None = None,
+        preset: str | None = None,
     ) -> tuple[str, str]:
         """an_redir (+ bridge short / AffiPad / alt shopee-link trong ngân sách). Trả (url, link_source).
 
@@ -1020,13 +1008,15 @@ class CashbackService:
         candidate = short or alt or an_redir
         candidate_source = "bridge_short" if short else ("alt_shopee_link" if alt else "an_redir")
         if self.affipad is not None and time.monotonic() < deadline:
-            preset = pick_tracking_preset(self.settings.affipad_tracking_preset, salt=sub_id)
-            signed = _with_deadline(self.affipad.sign_tracking_only, candidate, preset=preset, deadline=deadline)
+            chosen = preset or pick_tracking_preset(self.settings.affipad_tracking_preset, salt=sub_id)
+            signed = _with_deadline(
+                self.affipad.sign_tracking_only, candidate, preset=chosen, deadline=deadline,
+            )
             if signed:
                 return signed, candidate_source
             logger.warning(
                 "[Cashback] AffiPad sign fail item=%s preset=%s short=%s; dùng an_redir",
-                item_id, preset, bool(short),
+                item_id, chosen, bool(short),
             )
             return an_redir, "an_redir"
         return candidate, candidate_source
@@ -1050,67 +1040,39 @@ class CashbackService:
         resolution = self._resolve_or_reject(update_id, telegram_user_id, target.original_url, moment)
         if resolution is None:
             return None
-        if self.affipad is not None:
-            prev = self._last_created_same_item(telegram_user_id, resolved.item_id, resolved.shop_id)
-            if prev:
-                self._reject(update_id, telegram_user_id, target.original_url, "same_item_voucher")
-                return same_item_voucher_reply(prev)
-        try:
-            sub_id = self._unique_sub_id()
-            if time.monotonic() >= deadline:
-                affiliate_url = build_an_redir(resolved.product_url, self.settings.affiliate_id, sub_id)
-                link_source = "an_redir"
-            else:
-                affiliate_url, link_source = self._build_affiliate_url(
-                    resolved.product_url, sub_id, deadline, item_id=resolved.item_id,
-                )
-        except (ValueError, ProductDataError):
-            logger.error("[Cashback] degraded build link failed item=%s", resolved.item_id)
-            return None
         v12 = resolution.pricing_version == "v1.2"
-        saved = self._save_link(
-            {
-                "telegram_update_id": update_id,
-                "telegram_user_id": telegram_user_id,
-                "sub_id": sub_id,
-                "original_url": target.original_url[:500],
-                "affiliate_url": affiliate_url,
-                "item_id": resolved.item_id,
-                "shop_id": resolved.shop_id,
-                "product_name": f"Shopee {resolved.shop_id}/{resolved.item_id}",
-                "price_vnd": None,
-                "estimated_commission": None,
-                "estimated_cashback": None,
-                "cashback_rate_percent": resolution.rate_percent,
-                "estimate_policy": resolution.label if v12 else None,
-                "api_status": "degraded",
-                "data_source": "degraded_unquoted",
-                "product_last_update": None,
-                "link_status": "created",
-                "reject_reason": None,
-            },
-            update_id, telegram_user_id, resolution, None, moment,
+        logger.info("[Cashback] degraded unquoted choice item=%s reason=%s", resolved.item_id, reason)
+        return self._offer_channel_choice(
+            update_id=update_id,
+            telegram_user_id=telegram_user_id,
+            original_url=target.original_url[:500],
+            product_url=resolved.product_url,
+            name="Sản phẩm Shopee",
+            price_vnd=None,
+            cashback_vnd=None,
+            commission_vnd=None,
+            resolution=resolution,
+            moment=moment,
+            item_id=resolved.item_id,
+            shop_id=resolved.shop_id,
+            api_status="degraded",
+            data_source="degraded_unquoted",
+            v12=v12,
+            priced=None,
             quote_source="degraded_unquoted",
-            link_source=link_source,
+            quoted=False,
         )
-        if not saved:
-            return None
-        logger.info(
-            "[Cashback] degraded unquoted created item=%s reason=%s source=%s",
-            resolved.item_id, reason, link_source,
-        )
-        return render_degraded_unquoted(affiliate_url)
 
     def _save_link(self, fields: dict, update_id: int | None, telegram_user_id: int, resolution: PolicyResolution,
                    priced, moment: datetime, *, quote_source: str = "product_data",
-                   link_source: str | None = None, quote_note: str | None = None) -> bool:
-        """Ghi link đã tạo cùng snapshot chính sách và điều khoản. Lỗi DB thì báo admin, trả False."""
+                   link_source: str | None = None, quote_note: str | None = None) -> int:
+        """Ghi link cùng snapshot chính sách và điều khoản. Lỗi DB thì báo admin, trả 0."""
         try:
             snap = self._snapshot_record(resolution, priced, quote_source=quote_source)
             if snap is not None and (link_source or quote_note):
                 notes = " ".join(part for part in (snap.get("note"), f"link_source={link_source}" if link_source else None, quote_note) if part)
                 snap = {**snap, "note": notes}
-            self.repo.insert_created(
+            return self.repo.insert_created(
                 fields,
                 snapshot=snap,
                 terms=self.desk.link_terms(telegram_user_id, moment) if self._snapshots_on else None,
@@ -1124,7 +1086,7 @@ class CashbackService:
                     telegram_user_id=telegram_user_id,
                     status="FAILED_DB_WRITE",
                 )
-            return False
+            return 0
         except sqlite3.Error:
             logger.exception("[Cashback] db write failed")
             if self.admin_notifier:
@@ -1134,8 +1096,7 @@ class CashbackService:
                     telegram_user_id=telegram_user_id,
                     status="FAILED_DB_WRITE",
                 )
-            return False
-        return True
+            return 0
 
     def _tiktok_link(self, update_id: int | None, telegram_user_id: int, url: str, moment: datetime) -> BotReply:
         """PLAN-085 giai đoạn A: link TikTok Shop qua RioHub `/product-links`, báo giá cùng cách tính với Shopee."""
@@ -1191,6 +1152,47 @@ class CashbackService:
                 self.after_deferred()
             except Exception:
                 logger.exception("[Cashback] gửi trả lời chat AI ngay lỗi; vòng sau sẽ gửi")
+
+    def _with_similar(self, card: BotReply, link_id: int | None) -> BotReply:
+        """Thêm nút 🔎 Mẫu giống rẻ hơn dưới thẻ món Shopee (khi có khoá ChoCode)."""
+        if self.similar is None or not link_id:
+            return card
+        return replace(card, inline_keyboard=(card.inline_keyboard or ()) + similar.card_row(link_id))
+
+    def _similar(self, user_id: int, link_id: str) -> BotReply:
+        """🔎 Mẫu giống rẻ hơn: giữ lượt rồi tìm ở luồng nền (ChoCode có thể mất 10–40 giây); kết quả đi qua hàng đợi tin
+        như trả lời chat AI. Thẻ link ở lại để khách còn bấm mua."""
+        item = similar.link_item(self.repo, user_id, link_id) if self.similar is not None else None
+        if item is None:
+            return BotReply("", toast=similar.NO_LINK)
+        refused = self.similar.ask(user_id)
+        if refused:
+            return BotReply("", toast=refused)
+        key = f"similar:{user_id}:{link_id}:{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f')}"
+        self.tiktok_runner(lambda: self._similar_deliver(user_id, item, key))
+        return BotReply("", toast=similar.WORKING)
+
+    def _similar_deliver(self, user_id: int, item: similar.Item, key: str) -> None:
+        def image() -> str:
+            payload = self.client.fetch(ShopeeTarget("", item.item_id, item.shop_id, None))
+            return deals.shopee_image((payload.get("productInfo") or {}).get("imageUrl"))
+
+        try:
+            alts = self.similar.find(item, image)
+        except Exception:
+            logger.exception("[Cashback] tìm mẫu giống rẻ hơn lỗi")
+            alts = None
+        reply = similar.result_reply(item.name, item.price, alts)
+        markup = reply.markup()
+        with self.repo.connect() as conn:
+            enqueue_event(conn, event_key=key, event_type="SIMILAR_READY", chat_id=user_id, message_html=reply.text,
+                          audience="customer", category="similar", source_ref=f"similar:{item.item_id}",
+                          reply_markup_json=json.dumps(markup, ensure_ascii=False) if markup else None)
+        if self.after_deferred is not None:
+            try:
+                self.after_deferred()
+            except Exception:
+                logger.exception("[Cashback] gửi kết quả mẫu rẻ hơn ngay lỗi; vòng sau sẽ gửi")
 
     def _tamly(self, admin_id: int, question: str, moment: datetime) -> BotReply:
         """PLAN-170 ``/tamly``: không câu hỏi → danh sách chủ đề; có → AI trả lời ở luồng nền (dùng chung pool link
@@ -1504,7 +1506,162 @@ class CashbackService:
             logger.warning("[Cashback] không ghép được link ShopeeFood")
             return food_link_reply()
 
+    CHOICE_TTL_SEC = 30 * 60
+
+    def _offer_channel_choice(
+        self, *, update_id, telegram_user_id, original_url, product_url, name, price_vnd, cashback_vnd,
+        commission_vnd, resolution, moment, item_id, shop_id, api_status, data_source, v12, priced,
+        quote_source, quoted: bool, extra_fields: dict | None = None, quote_note: str | None = None,
+    ) -> BotReply:
+        """Lưu phiên chọn mã và gửi tin 1. Chưa tạo sub_id, chưa ký FB/IG."""
+        fields = {
+            "telegram_update_id": update_id,
+            "telegram_user_id": telegram_user_id,
+            "sub_id": None,
+            "original_url": original_url,
+            "affiliate_url": None,
+            "item_id": item_id,
+            "shop_id": shop_id,
+            "product_name": name,
+            "price_vnd": price_vnd,
+            "estimated_commission": commission_vnd,
+            "estimated_cashback": cashback_vnd,
+            "cashback_rate_percent": resolution.rate_percent,
+            "estimate_policy": resolution.label if v12 else None,
+            "api_status": api_status,
+            "data_source": data_source,
+            "link_status": "choice",
+            "reject_reason": None,
+        }
+        if extra_fields:
+            fields.update(extra_fields)
+        choice_id = self._save_link(
+            fields, update_id, telegram_user_id, resolution, priced, moment,
+            quote_source=quote_source, quote_note=quote_note,
+        )
+        if not choice_id:
+            return BotReply(GENERIC_FAIL)
+        payload = {
+            "user_id": telegram_user_id,
+            "product_url": product_url,
+            "name": name,
+            "price_vnd": price_vnd,
+            "cashback_vnd": cashback_vnd,
+            "item_id": item_id,
+            "shop_id": shop_id,
+            "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "quoted": quoted,
+        }
+        self.repo.set_state(f"ch:{choice_id}", json.dumps(payload, ensure_ascii=False))
+        card = channel_choice_reply(name, choice_id, price_vnd if quoted else None, cashback_vnd if quoted else None)
+        return self._with_similar(card, choice_id) if quoted and price_vnd else card
+
+    def _channel_click(self, user_id: int, data: str, update_id: int | None) -> BotReply:
+        """Bấm mã FB hoặc IG: tạo một link cho đúng kênh, hoặc gửi lại link đã ký trong ngày."""
+        parts = data.split(":")
+        if len(parts) != 4 or parts[2] not in {"fb", "ig"} or not parts[3].isdigit():
+            return BotReply("", toast=STALE_BUTTON)
+        channel, choice_id = parts[2], int(parts[3])
+        raw = self.repo.get_state(f"ch:{choice_id}")
+        if not raw:
+            return BotReply("", toast=STALE_BUTTON)
+        try:
+            payload = json.loads(raw)
+            started = datetime.strptime(payload["created_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        except (ValueError, KeyError, TypeError):
+            return BotReply("", toast=STALE_BUTTON)
+        if int(payload.get("user_id") or 0) != user_id:
+            return BotReply("", toast=CHOICE_NOT_YOURS)
+        if datetime.now(timezone.utc) - started > timedelta(seconds=self.CHOICE_TTL_SEC):
+            return BotReply(CHOICE_EXPIRED)
+        item_id = payload.get("item_id")
+        shop_id = payload.get("shop_id")
+        name = str(payload.get("name") or "Sản phẩm Shopee")
+        product_url = str(payload.get("product_url") or "")
+        if not product_url:
+            return BotReply(GENERIC_FAIL)
+        day = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%Y%m%d")
+        sig_key = f"sig:{user_id}:{item_id}:{shop_id}:{channel}:{day}"
+        existing = self.repo.get_state(sig_key)
+        if existing:
+            return channel_buy_reply(name, channel, existing, voucher=is_meta_signed(existing))
+        moment = datetime.now(timezone.utc)
+        deadline = time.monotonic() + 20
+        try:
+            sub_id = self._unique_sub_id()
+            affiliate_url, link_source = self._build_affiliate_url(
+                product_url, sub_id, deadline, item_id=item_id if isinstance(item_id, int) else None,
+                preset="fb_reels" if channel == "fb" else "ig_reels",
+            )
+        except (ValueError, ProductDataError):
+            logger.error("[Cashback] channel link failed item=%s channel=%s", item_id, channel)
+            return BotReply(GENERIC_FAIL)
+        self.repo.set_state(sig_key, affiliate_url)
+        try:
+            resolution = self._resolve_for(user_id, moment)
+        except sqlite3.Error:
+            logger.exception("[Cashback] đọc mức dự phòng khi bấm mã thất bại")
+            return channel_buy_reply(name, channel, affiliate_url, voucher=is_meta_signed(affiliate_url))
+        priced = None
+        commission = None
+        with self.repo.connect() as conn:
+            row = conn.execute(
+                "SELECT estimated_commission, estimated_cashback, cashback_rate_percent, api_status, data_source, "
+                "original_url FROM link_requests WHERE id = ? AND telegram_user_id = ?",
+                (choice_id, user_id),
+            ).fetchone()
+        if row is not None and row["estimated_commission"] is not None:
+            commission = int(row["estimated_commission"])
+            priced = cashback_for(commission, resolution)
+        saved = self._save_link(
+            {
+                "telegram_update_id": update_id,
+                "telegram_user_id": user_id,
+                "sub_id": sub_id,
+                "original_url": (row["original_url"] if row else product_url)[:500],
+                "affiliate_url": affiliate_url,
+                "item_id": item_id if isinstance(item_id, int) else None,
+                "shop_id": shop_id if isinstance(shop_id, int) else None,
+                "product_name": name[:300],
+                "price_vnd": payload.get("price_vnd"),
+                "estimated_commission": commission,
+                "estimated_cashback": None if row is None else row["estimated_cashback"],
+                "cashback_rate_percent": resolution.rate_percent,
+                "estimate_policy": resolution.label if resolution.pricing_version == "v1.2" else None,
+                "api_status": None if row is None else row["api_status"],
+                "data_source": None if row is None else row["data_source"],
+                "link_status": "created",
+                "reject_reason": None,
+                "platform": "shopee",
+            },
+            update_id, user_id, resolution, priced, moment,
+            quote_source="channel_choice",
+            link_source=link_source,
+        )
+        if not saved:
+            return BotReply(GENERIC_FAIL)
+        logger.info(
+            "[Cashback] channel link user=%s item=%s channel=%s signed=%s",
+            user_id, item_id, channel, is_meta_signed(affiliate_url),
+        )
+        return channel_buy_reply(name, channel, affiliate_url, voucher=is_meta_signed(affiliate_url))
+
     def _render_existing(self, row: LinkRow) -> BotReply:
+        if row.link_status == "choice":
+            raw = self.repo.get_state(f"ch:{row.id}")
+            if not raw:
+                return BotReply(STALE)
+            try:
+                payload = json.loads(raw)
+            except ValueError:
+                return BotReply(STALE)
+            card = channel_choice_reply(
+                str(payload.get("name") or row.product_name or "Sản phẩm Shopee"),
+                row.id,
+                payload.get("price_vnd"),
+                payload.get("cashback_vnd"),
+            )
+            return self._with_similar(card, row.id) if payload.get("price_vnd") else card
         if row.link_status == "created" and row.affiliate_url and row.product_name is not None:
             render = render_success_v12 if row.estimate_policy else render_success
             card = render(
@@ -1516,6 +1673,8 @@ class CashbackService:
             )
             if row.platform == "shopee" and watchlist.enabled(self.repo):
                 card = replace(card, inline_keyboard=watchlist.card_row(row.sub_id) + (card.inline_keyboard or ()))
+            if row.platform == "shopee" and getattr(row, "shop_id", None):
+                card = self._with_similar(card, row.id)
             if row.platform == "shopee" and shop_voucher.enabled(self.repo) and getattr(row, "shop_id", None):
                 card = replace(card, inline_keyboard=(card.inline_keyboard or ()) + shop_voucher.card_row(row.shop_id, self.settings.affiliate_id))
             return card

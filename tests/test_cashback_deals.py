@@ -122,15 +122,16 @@ def test_khach_chon_danh_muc_va_bam_mon_thi_ra_the_link(tmp_path):
     update = {"callback_query": {"id": "q-deal", "from": {"id": USER}, "data": "u:dl:9:8",
                                  "message": {"message_id": 5, "chat": {"id": USER, "type": "private"}}}}
     _chat, card = bot.handle_update(update)
-    assert "Hoàn dự kiến" in card.text and card.button_url and card.edit_message_id is None, \
-        "thẻ link là tin mới, không sửa đè danh sách deal"
+    assert "Hoàn thêm dự kiến" in card.text and card.button_url is None and card.edit_message_id is None, \
+        "tin chọn mã là tin mới, không sửa đè danh sách deal"
 
 
 def test_link_dau_tien_moi_chon_danh_muc(tmp_path):
     bot, _admin = _ready(tmp_path)
     bot.repo.set_state(deals.ENABLED_KEY, "1")
     first = bot.handle_text(USER, "buyer", "https://shopee.vn/product/9/8", update_id=1, now=BUILD)
-    assert DEAL_PROMPT[0][0] in [b for row in first.inline_keyboard for b in row]
+    assert [cb for row in first.inline_keyboard for _label, cb in row if cb.startswith("u:ch:")]
+    assert DEAL_PROMPT[0][0] not in [b for row in first.inline_keyboard for b in row]
     second = bot.handle_text(USER, "buyer", "https://shopee.vn/product/9/8", update_id=2, now=BUILD)
     assert DEAL_PROMPT[0][0] not in [b for row in second.inline_keyboard for b in row]
 

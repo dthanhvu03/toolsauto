@@ -1,5 +1,5 @@
 """Kỳ thanh toán Shopee trên web (PLAN-211 đợt 2, nhóm 4). Cùng số và cùng nhãn với màn Telegram
-/admin → 💰 Tiền & ví → 💳 Kỳ thanh toán Shopee (`cashback_bot.admin.handlers.settlement`).
+/admin → 💰 Tiền & ví → 💳 Kỳ thanh toán (`cashback_bot.admin.handlers.settlement`).
 
 - Đọc: kỳ (`money_flow.snapshot`), đối chiếu (`SettlementEngine.evaluate`, không ghi), đơn thuộc kỳ, chứng từ,
   điều chỉnh đang mở, lịch sử `settlement_audit`.
@@ -16,7 +16,7 @@ import sqlite3
 from cashback_bot import money_flow, shopee_payout
 from cashback_bot.admin.handlers.settlement import DISCREPANCY_LABELS, ITEM_LABELS, KIND_LABELS, STATUS_LABELS, VERIFY_LABELS
 from cashback_bot.db import TrackingRepository
-from cashback_bot.settlement import REVERSED, SettlementEngine
+from cashback_bot.settlement import REVERSED, SettlementEngine, is_tiktok_ref
 
 AUDIT_LABELS = {
     "batch_create": "tạo kỳ", "evidence_import": "nhập chứng từ", "evidence_viewed": "admin đã xem chứng từ",
@@ -75,29 +75,34 @@ def detail(conn: sqlite3.Connection, repo: TrackingRepository, batch_id: int) ->
     batch = conn.execute("SELECT * FROM settlement_batches WHERE id = ?", (batch_id,)).fetchone()
     if batch is None:
         return None
+    source = "TikTok" if is_tiktok_ref(batch["shopee_payment_ref"]) else "Shopee"  # PLAN-225
+
+    def named(text: str) -> str:
+        return text.replace("Shopee", source)
+
     result = engine.evaluate(batch_id)
     period = next((p for p in money_flow.snapshot(conn).periods if p.batch_id == batch_id), None)
     items = [
-        {"order": r["order_ref"], "kind": KIND_LABELS.get(r["kind"], r["kind"]), "is_bot": bool(r["is_bot"]),
+        {"order": r["order_ref"], "kind": named(KIND_LABELS.get(r["kind"], r["kind"])), "is_bot": bool(r["is_bot"]),
          "user_id": r["telegram_user_id"], "approved": r["approved_vnd"], "settled": r["settled_vnd"],
-         "adjustment": r["adjustment_vnd"], "match": r["match_status"], "match_label": ITEM_LABELS.get(r["match_status"], r["match_status"])}
+         "adjustment": r["adjustment_vnd"], "match": r["match_status"], "match_label": named(ITEM_LABELS.get(r["match_status"], r["match_status"]))}
         for r in conn.execute(
             "SELECT i.*, e.kind FROM settlement_items i JOIN settlement_evidence e ON e.id = i.evidence_id "
             "WHERE i.batch_id = ? AND e.verification != 'SUPERSEDED' ORDER BY i.is_bot DESC, i.id", (batch_id,))]
     evidence = [
-        {"id": r["id"], "kind": KIND_LABELS.get(r["kind"], r["kind"]), "ref": r["document_ref"], "source": r["source"],
+        {"id": r["id"], "kind": named(KIND_LABELS.get(r["kind"], r["kind"])), "ref": r["document_ref"], "source": r["source"],
          "verification": VERIFY_LABELS.get(r["verification"], r["verification"]), "recorded_at": r["recorded_at"],
          "viewed": r["viewed_by"] is not None, "viewed_at": r["viewed_at"]}
         for r in conn.execute("SELECT * FROM settlement_evidence WHERE batch_id = ? ORDER BY id", (batch_id,))]
     return {
         "batch_id": batch_id, "period": batch["period"], "status": batch["status"],
         "status_label": _label(STATUS_LABELS, batch["status"]), "payment_ref": batch["shopee_payment_ref"],
-        "reversed": batch["status"] == REVERSED,
+        "reversed": batch["status"] == REVERSED, "source": source,
         "fee_includes_vat": batch["fee_includes_vat"],
         "rows": [
-            ["Hoa hồng Shopee báo", batch["reported_commission_vnd"]], ["Điều chỉnh", batch["adjustments_vnd"]],
+            [f"Hoa hồng {source} báo", batch["reported_commission_vnd"]], ["Điều chỉnh", batch["adjustments_vnd"]],
             ["Phí dịch vụ", batch["fee_vnd"]], ["VAT trên phí", batch["fee_vat_vnd"]],
-            ["Thuế Shopee giữ", batch["tax_withheld_vnd"]], ["Shopee báo chuyển", batch["shopee_payout_vnd"]],
+            [f"Thuế {source} giữ", batch["tax_withheld_vnd"]], [f"{source} báo chuyển", batch["shopee_payout_vnd"]],
             ["Tính lại HH − phí − thuế", result.expected_payout_vnd], ["Về tài khoản", batch["bank_received_vnd"]],
         ],
         "split": [["Đơn qua bot (khớp)", result.bot_vnd], ["Đơn ngoài bot", result.non_bot_vnd],
@@ -105,7 +110,7 @@ def detail(conn: sqlite3.Connection, repo: TrackingRepository, batch_id: int) ->
                   ["Chưa phân bổ", result.unallocated_vnd]],
         "customer": None if period is None else period.customer_vnd,
         "owner": None if period is None else period.owner_vnd,
-        "discrepancies": [{"label": DISCREPANCY_LABELS.get(d.code, d.code), "amount": d.amount_vnd, "detail": d.detail}
+        "discrepancies": [{"label": named(DISCREPANCY_LABELS.get(d.code, d.code)), "amount": d.amount_vnd, "detail": d.detail}
                           for d in result.discrepancies],
         "items": items, "evidence": evidence,
     }

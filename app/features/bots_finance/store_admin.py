@@ -15,6 +15,7 @@ from store_bot import pricing
 from store_bot.db import StoreError, StoreRepository
 from store_bot.fulfill import Fulfiller
 from store_bot.pricing import Markup, Projection
+from store_bot.suppliers import FATCAT
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +56,7 @@ def products(repo: StoreRepository, discount_bps: int) -> dict:
         row = rows.get(p.id)
         items.append({
             "id": p.id, "name": p.name, "price": p.price, "cost": p.cost, "active": p.active,
-            "available": p.available, "fatcat": p.upstream_id is not None,
+            "available": p.available, "fatcat": p.upstream_id is not None and p.supplier == FATCAT,
             "margin": None if p.cost is None else p.price - p.cost,
             "base": row.base if row else None, "own": _markup(row.own) if row else None,
             "sold": row.sold if row else 0, "revenue": row.revenue if row else 0,
@@ -96,6 +97,9 @@ def apply_markup(repo: StoreRepository, discount_bps: int, target: int | None, c
 
 
 def set_active(repo: StoreRepository, product_id: int, active: bool, admin_id: int) -> dict:
+    current = repo.get_product(product_id)
+    if active and current and current.supplier != FATCAT and current.price <= (current.cost or 0):
+        raise ValueError("Giá bán đang bằng giá vốn. Đặt mức tăng cho món này trước rồi mở bán.")
     try:
         product = repo.update_product(product_id, active=active)
     except StoreError as exc:

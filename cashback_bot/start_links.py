@@ -7,6 +7,7 @@ Một chỗ ghép (web Python, JS trang Flash qua `templates`) và một chỗ �
 - `w_<shop>_<item>`: món Shopee (PLAN-205 Đợt 2): bot tạo link như khi khách tự dán.
 - `tt_<product>`: món TikTok Shop (PLAN-205 §9).
 - `f_<giờ mở unix>_<shop>_<item>`: nhắc giờ Flash Sale (PLAN-205 Đợt 4, `flash_remind`).
+- `<mã>__<nguồn>_<chiến dịch>`: nguồn khách nối sau hai gạch dưới (PLAN-223, `attribution`).
 - `l_<máy>_<mã>`: link rút gọn khách dán ở ô trang chủ (`vn.shp.ee/<mã>`…): bot dựng lại link rồi xử lý như khách tự dán.
 """
 
@@ -14,7 +15,11 @@ from __future__ import annotations
 
 import re
 
+from cashback_bot import attribution
+
 WEB = "web"
+SUPPORT = "hotro"  # mở thẳng trang Hỗ trợ / khiếu nại (PLAN-223)
+LOOKUP = "tracuu"  # mở trang Tra cứu đơn
 DEAL = "w_{shop}_{item}"
 TIKTOK = "tt_{product}"
 REMIND = "f_{start}_{shop}_{item}"
@@ -66,4 +71,4 @@ def templates(bot: str) -> dict[str, str]:
     if not bot:
         return {}
     return {"deal": url(bot, DEAL), "remind": url(bot, REMIND), "tiktok": url(bot, TIKTOK), "short": url(bot, SHORT),
-            "web": web(bot)}
+            "web": web(bot), "src": len(attribution.SEP)}  # số gạch dưới trước mã nguồn (app.js)

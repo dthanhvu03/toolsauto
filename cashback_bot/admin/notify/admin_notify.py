@@ -19,7 +19,7 @@ from cashback_bot.admin.notify.customer_notify import REASON_LABELS
 from cashback_bot.db import TrackingRepository, enqueue_event
 from cashback_bot.notify_dispatch import Dispatcher
 from cashback_bot.order_notify import bought_items
-from cashback_bot.messages import buyer_name
+from cashback_bot.messages import buyer_name, source_text
 from cashback_bot.money import format_vnd
 from cashback_bot.pricing import V12, cashback_for
 from cashback_bot.product_data import SHOPEE_BASE_BPS
@@ -559,7 +559,7 @@ class AdminNotifier:
         có thể âm."""
         if not self._active():
             return
-        title = "Shopee giảm hoa hồng đơn đã vào ví" if transition.status == "clawback" else "Đơn đã vào ví bị huỷ"
+        title = source_text("Shopee giảm hoa hồng đơn đã vào ví", transition.conversion_id) if transition.status == "clawback" else "Đơn đã vào ví bị huỷ"
         body = (
             f"⚠️ <b>{title}</b>\n\n"
             f"🛍️ {html.escape(buyer_name(transition.item_name))}\n"

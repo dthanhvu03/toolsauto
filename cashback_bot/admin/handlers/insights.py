@@ -19,7 +19,7 @@ from cashback_bot import insights
 from cashback_bot.admin.ui.glossary import MONEY_HOME, OWNER_REAL, OWNER_SOON
 from cashback_bot.admin.ui.views import customer_money_lines, unbilled_line
 from cashback_bot.db import TrackingRepository
-from cashback_bot.messages import BotReply, fit_html
+from cashback_bot.messages import BotReply, fit_html, source_text
 from cashback_bot.money import format_vnd
 
 _MONEY = re.compile(r"^c:in:(m|g):(7d|30d|month|all)$")
@@ -237,9 +237,9 @@ def _link_order_line(o: insights.LinkOrder) -> str:
     if o.complete_time:
         head += f" · hoàn thành {_when(o.complete_time)}"
     if o.owner is None:
-        return head + f"\n  Shopee báo {format_vnd(o.net)} · chưa ghi sổ"
+        return head + f"\n  {source_text('Shopee', o.conversion_id)} báo {format_vnd(o.net)} · chưa ghi sổ"
     booked = o.net if o.booked is None else o.booked
-    return (head + f"\n  Shopee báo <b>{format_vnd(booked)}</b> · khách <b>{format_vnd(o.cashback)}</b> · "
+    return (head + f"\n  {source_text('Shopee', o.conversion_id)} báo <b>{format_vnd(booked)}</b> · khách <b>{format_vnd(o.cashback)}</b> · "
             f"anh <b>{format_vnd(o.owner)}</b>")
 
 
@@ -286,10 +286,10 @@ def money_text(view: insights.Overview) -> str:
             f"{format_vnd(m.ops_cost_monthly or 0)}/tháng) → lãi <b>{format_vnd(m.profit or 0)}</b>"
         )
     lines.append(f"❌ Mất do huỷ / gian lận: {format_vnd(m.cancelled_net)} ({m.cancelled_orders} đơn, {m.cancel_rate * 100:.0f}%)")
-    lines += ["", "🏦 <b>Theo chứng từ</b> · mọi kỳ Shopee, không theo khung ngày"]
+    lines += ["", "🏦 <b>Theo chứng từ</b> · mọi kỳ của hai sàn, không theo khung ngày"]
     if snap.settled:
         lines.append(f"💼 {OWNER_REAL}: <b>{format_vnd(snap.owner_vnd)}</b> ({len(snap.settled)} kỳ khớp, "
-                     f"Shopee chuyển {format_vnd(snap.received_vnd)})")
+                     f"sàn chuyển {format_vnd(snap.received_vnd)})")
     else:
         lines.append(f"💼 {OWNER_REAL}: chưa có kỳ Shopee nào khớp")
     pending = unbilled_line(snap.customers)

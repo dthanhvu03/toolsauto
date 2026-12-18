@@ -83,6 +83,6 @@ def test_don_da_vao_vi_la_tien_hoan_khong_con_tam_tinh():
     row = _row("COMPLETED", "NEEDS_REVIEW", "available", settlement_status="SETTLED", cashback=12_157)
     stats = {"total": 1, "waiting": 0, "approved": 1, "ineligible": 0, "estimated": 0, "available": 1, "in_wallet": 12_157}
     page = orders_summary_reply(stats, [row], 1, 1).text
-    assert "✅ Tiền hoàn đã vào ví: <b>12.157đ</b>" in page and "✅ 1 Shopee đã trả" in page
+    assert "✅ Tiền hoàn đã vào ví: <b>12.157đ</b>" in page and "✅ 1 sàn đã trả" in page
     assert "Hoàn tạm tính" not in page and "Số tạm tính" not in page
     assert "✅ Đã mua › ✅ Hoàn thành › ✅ Shopee trả › ✅ Vào ví" in page

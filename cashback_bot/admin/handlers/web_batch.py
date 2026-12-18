@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS web_admin_requests (
 CREATE INDEX IF NOT EXISTS idx_web_admin_requests_status ON web_admin_requests(status, created_at);
 """
 KINDS = {"pay": "Ghi đã chuyển khoản", "reject": "Từ chối yêu cầu rút", "policy": "Đổi tỷ lệ hoàn / hạng / dự phòng",
-         "settlement": "Kỳ thanh toán Shopee"}
+         "settlement": "Kỳ thanh toán"}
 BANK_ERRORS = {
     "bank_already_confirmed": "kỳ này đã xác nhận tiền về rồi",
     "amount_changed": "số dự kiến đã đổi, xem lại kỳ",
@@ -297,7 +297,7 @@ def message_html(request_id: int, kind: str, items: list[dict], expires: datetim
     if kind == "settlement":
         lines = [f"🌐 <b>Lô #{request_id} từ dashboard web</b>: {KINDS[kind]}", ""]
         lines += [f"• {html.escape(i['label'])}" for i in items]
-        lines += ["", "Bấm Duyệt: bot ghi chứng từ tiền về / đóng điều chỉnh như trên màn 💳 Kỳ thanh toán Shopee. "
+        lines += ["", "Bấm Duyệt: bot ghi chứng từ tiền về / đóng điều chỉnh như trên màn 💳 Kỳ thanh toán. "
                   "Kỳ khớp thì tiền hoàn của khách trong kỳ vào ví ở lần cập nhật ví kế tiếp. Chỉ duyệt khi sao kê "
                   "đúng số.", f"Hết hạn lúc {hhmm}."]
         return "\n".join(lines)

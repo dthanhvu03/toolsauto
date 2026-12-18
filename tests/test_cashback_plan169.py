@@ -14,10 +14,12 @@ LINK = "https://shopee.vn/product/9/8"
 
 
 def test_the_mon_xtra_co_dong_nhac_dung_mon(tmp_path):
+    """Tin chọn mã chỉ có tên, giá và hoàn. Nhắc đúng món vẫn nằm trên thẻ render_success."""
+    lines = render_success("Áo", 179_000, 15_057, "https://shopee.vn/x", xtra=True).text.split("\n")
+    assert XTRA_HINT in lines and lines.index(XTRA_HINT) > lines.index(next(x for x in lines if "Hoàn dự kiến" in x))
     bot = service(tmp_path, FakeClient(payload(**EXTRA)))
     card = bot.handle_text(111, "buyer", LINK, update_id=1, now=NOW).text
-    lines = card.split("\n")
-    assert XTRA_HINT in lines and lines.index(XTRA_HINT) > lines.index(next(x for x in lines if "Hoàn dự kiến" in x))
+    assert "Hoàn thêm dự kiến" in card and XTRA_HINT not in card
 
 
 def test_dong_hang_sat_so_hoan_va_noi_ro_da_gom():
@@ -49,7 +51,8 @@ def test_admin_tat_bat_nhac_dung_mon(tmp_path):
     assert ("📌 Bật nhắc đúng món", "c:dl:xn:on") in [b for row in page.inline_keyboard for b in row]
     assert XTRA_HINT not in bot.handle_text(111, "buyer", LINK, update_id=1, now=NOW).text
     admin.route(7, "c:dl:xn:on", NOW)
-    assert XTRA_HINT in bot.handle_text(111, "buyer", LINK, update_id=2, now=NOW + timedelta(seconds=1)).text
+    assert upsell.xtra_note_enabled(bot.repo)
+    assert XTRA_HINT not in bot.handle_text(111, "buyer", LINK, update_id=2, now=NOW + timedelta(seconds=1)).text
     assert history_line({}, {"xtra_note": False}).endswith("tắt")
 
 

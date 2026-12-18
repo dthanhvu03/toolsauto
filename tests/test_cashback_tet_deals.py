@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
@@ -97,8 +98,11 @@ def test_site_puts_seasonal_chips_with_items_first(tmp_path):
     conn.close()
     page = deals_html(Settings(bot_token="t", admin_ids=frozenset({1})), read_feed(path, IN_SEASON), now=IN_SEASON)
     chips = page.split('<nav class="chips"', 1)[1].split("</nav>", 1)[0]
-    assert chips.index('data-cat="tetnu"') < chips.index('data-cat="nu"') and "Đồ Tết nữ<small>1</small>" in chips
-    assert 'data-cat="tetnam"' not in chips and 'data-cat="tet"' not in chips
+    # PLAN-224: trang chủ gộp các danh mục Tết thành một «Sắm Tết»; link cũ ?cat=tetnu mở đúng nhóm này.
+    assert chips.index('data-cat="tet"') < chips.index('data-cat="nu"') and "Sắm Tết<small>1</small>" in chips
+    assert 'data-cat="tetnu"' not in chips and 'data-cat="tetnam"' not in chips
+    old = deals_html(Settings(bot_token="t", admin_ids=frozenset({1})), read_feed(path, IN_SEASON), "tetnu", now=IN_SEASON)
+    assert 'data-cat="tet" aria-current="true"' in old and re.search(r'<article class="card" id="d21"[^>]*data-cat="tet"[^>]*(?<! hidden)>', old)
 
 
 # --- Tăng món Tết và Góc sắm Tết /tet (chủ bot 10/12/2026) --------------------------------------------------------------

@@ -400,7 +400,7 @@ class TestSettlementScreen:
         assert "Chưa có kỳ thanh toán nào" in home.text and "settlement_import" in home.text
         assert "0đ" not in home.text, "chưa có chứng từ thì không hiện 0đ"
         money = _callback(bot, ADMIN, "c:menu:money")
-        assert ("💳 Kỳ thanh toán Shopee", "c:sm:home") in [b for row in money.inline_keyboard for b in row]
+        assert ("💳 Kỳ thanh toán", "c:sm:home") in [b for row in money.inline_keyboard for b in row]
         assert ("◀️ Tiền & ví", "c:menu:money") in [b for row in home.inline_keyboard for b in row]
 
     def test_batch_detail_items_evidence_viewed_and_history(self, world):

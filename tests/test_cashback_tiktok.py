@@ -365,14 +365,12 @@ def test_cot_platform_va_khoa_tien_tiktok_o_tang_db(tmp_path):
     bot.repo.migrate()
     assert _conversion(bot)["platform"] == "tiktok"
     bot.refresh_wallet(NOW + timedelta(days=30))
-    with bot.repo.connect() as conn:
-        conn.execute("UPDATE shopee_conversions SET settlement_status = 'SETTLED' WHERE platform = 'tiktok'")
     try:
         with bot.repo.connect() as conn:
             conn.execute("UPDATE cashback_entries SET status = 'available' WHERE conversion_id LIKE 'tt:%'")
-        raise AssertionError("khoản TikTok không được vào ví khi chưa có nguồn đối soát TikTok")
+        raise AssertionError("khoản TikTok không được vào ví khi đơn chưa nằm trong kỳ khớp (PLAN-225)")
     except sqlite3.IntegrityError as exc:
-        assert "platform" in str(exc)
+        assert "financial_lock" in str(exc)
 
 
 def test_thong_ke_shopee_va_duyet_hoa_hong_tach_tiktok(tmp_path):

@@ -193,7 +193,7 @@ def test_17_20_donhang_tong_quan_va_chi_tiet(tmp_path):
     bot.refresh_wallet(datetime(2026, 10, 22, tzinfo=timezone.utc))
     page = bot.handle_text(USER, "b", "/donhang", update_id=801, now=QUOTE_NOW)
     assert "Đã ghi nhận <b>2</b> đơn qua link của bạn" in page.text
-    assert "⏳ 2 chờ Shopee trả" in page.text and "Shopee đã trả" not in page.text, "chỉ hiện số khác 0"
+    assert "⏳ 2 chờ sàn trả" in page.text and "sàn đã trả" not in page.text, "chỉ hiện số khác 0"
     assert "💰 Hoàn tạm tính: <b>13.117đ</b>" in page.text
     assert "Chưa có khoản nào vào ví." in page.text
     assert "<b>1. Áo Polo Nam</b>" in page.text and "🛒 Mua 21/10/2026 · Đang xử lý" in page.text

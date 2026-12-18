@@ -23,7 +23,7 @@ from cashback_bot.product_data import ProductDataClient, ProductDataError
 from cashback_bot.service import CashbackService
 from cashback_bot.shopee_resolve import ResolveError, ResolvedProduct
 from cashback_bot.shopee_url import ShopeeTarget
-from tests.test_cashback_bot import NOW, FakeClient, payload, repo, settings
+from tests.test_cashback_bot import NOW, FakeClient, choose, payload, repo, settings
 
 URL = "https://shopee.vn/product/9/8"
 TARGET = ShopeeTarget(URL, 8, 9, None)
@@ -69,9 +69,13 @@ def bot(tmp_path, pd=None, native=None, **changes):
 
 def stored(service):
     with service.repo.connect() as conn:
-        link = dict(conn.execute("SELECT * FROM link_requests WHERE link_status='created'").fetchone())
-        snap = dict(conn.execute("SELECT * FROM link_policy_snapshots").fetchone())
-    return link, snap
+        link = conn.execute(
+            "SELECT * FROM link_requests WHERE link_status='created' ORDER BY id DESC"
+        ).fetchone()
+        if link is None:
+            link = conn.execute("SELECT * FROM link_requests ORDER BY id DESC").fetchone()
+        snap = conn.execute("SELECT * FROM link_policy_snapshots ORDER BY rowid").fetchone()
+    return dict(link), dict(snap)
 
 
 def env():
@@ -92,15 +96,16 @@ def test_native_success_skips_pd_and_saves_truthful_snapshot(tmp_path):
     pd = FakeClient(payload())
     service = bot(tmp_path, pd=pd)
     reply = service.handle_text(111, "buyer", URL, 19001, now=NOW)
+    bought = choose(service, reply, update_id=19051)
     link, snap = stored(service)
-    assert reply.button_url and pd.calls == 0
+    assert bought.button_url and pd.calls == 0
     assert link["estimated_commission"] == 23750
     assert link["estimated_cashback"] == 16625
     assert link["data_source"] == snap["quote_source"] == "native_shopee"
     assert link["product_last_update"] is None
     assert "source_updated_at=unknown" in snap["note"]
     assert "fetched_at=" in snap["note"]
-    assert parse_qs(urlparse(reply.button_url).query)["sub_id"] == [link["sub_id"]]
+    assert parse_qs(urlparse(bought.button_url).query)["sub_id"] == [link["sub_id"]]
     assert snap["quote_commission_vnd"] == link["estimated_commission"]
 
 
@@ -108,7 +113,8 @@ def test_product_data_default_does_not_call_native(tmp_path):
     pd = FakeClient(payload())
     native = NativeClient(error=AssertionError("must not call"))
     service = CashbackService(settings(tmp_path), repo(tmp_path), pd, native_client=native)
-    assert service.handle_text(111, "buyer", URL, 19002, now=NOW).button_url
+    reply = service.handle_text(111, "buyer", URL, 19002, now=NOW)
+    assert any(cb.startswith("u:ch:") for row in reply.inline_keyboard for _label, cb in row)
     assert pd.calls == 1 and native.targets == []
     assert stored(service)[1]["quote_source"] == "product_data"
 
@@ -116,7 +122,8 @@ def test_product_data_default_does_not_call_native(tmp_path):
 def test_native_error_falls_back_to_pd_with_expected_ids(tmp_path):
     pd = FakeClient(payload())
     service = bot(tmp_path, pd=pd, native=NativeClient(error=NativeQuoteError("auth_required")))
-    assert service.handle_text(111, "buyer", URL, 19003, now=NOW).button_url
+    reply = service.handle_text(111, "buyer", URL, 19003, now=NOW)
+    assert any(cb.startswith("u:ch:") for row in reply.inline_keyboard for _label, cb in row)
     link, snap = stored(service)
     assert pd.calls == 1
     assert pd.targets[0].shop_id == 9 and pd.targets[0].item_id == 8
@@ -129,7 +136,7 @@ def test_pd_fallback_identity_mismatch_never_displays_other_item(tmp_path, part,
     service = bot(tmp_path, pd=FakeClient(wrong), native=NativeClient(error=NativeQuoteError("transport")))
     reply = service.handle_text(111, "buyer", URL, 19004, now=NOW)
     link, snap = stored(service)
-    assert reply.text == DEGRADED_UNQUOTED
+    assert reply.button_url is None and "Hoàn thêm dự kiến" not in reply.text
     assert link["item_id"] == 8 and link["shop_id"] == 9
     assert link["estimated_cashback"] is None and snap["quote_source"] == "degraded_unquoted"
 
@@ -145,7 +152,7 @@ def test_native_zero_is_valid_quoted_zero_not_unquoted(tmp_path):
 
 def test_variant_minimum_basis_is_recorded_in_snapshot(tmp_path):
     service = bot(tmp_path, native=NativeClient(native_dto(price_raw="30000000000", price_max_raw="35000000000")))
-    assert service.handle_text(111, "buyer", URL, 19006, now=NOW).button_url
+    assert any(cb.startswith("u:ch:") for row in service.handle_text(111, "buyer", URL, 19006, now=NOW).inline_keyboard for _l, cb in row)
     link, snap = stored(service)
     assert link["price_vnd"] == 250000
     assert "price_basis=variant_min" in snap["note"] and "price_max_vnd=350000" in snap["note"]
@@ -161,7 +168,7 @@ def test_short_resolved_once_and_both_providers_receive_exact_target(tmp_path, m
     native = NativeClient(error=NativeQuoteError("timeout"))
     service = bot(tmp_path, pd=pd, native=native)
     reply = service.handle_text(111, "buyer", "https://s.shopee.vn/testing", 19007, now=NOW)
-    assert reply.button_url and calls == ["https://s.shopee.vn/testing"]
+    assert any(cb.startswith("u:ch:") for row in reply.inline_keyboard for _l, cb in row) and calls == ["https://s.shopee.vn/testing"]
     assert native.targets[0].short_url is None and pd.targets[0].short_url is None
     assert native.targets[0].shop_id == pd.targets[0].shop_id == 9
     assert stored(service)[1]["quote_source"] == "product_data"
@@ -210,7 +217,8 @@ def test_affipad_signed_link_and_sub_id_preserved(tmp_path, monkeypatch):
     service = bot(tmp_path)
     service.affipad = Pad()
     reply = service.handle_text(111, "buyer", URL, 19011, now=NOW)
-    assert is_meta_signed(reply.button_url) and seen[0][0] == "https://s.shopee.vn/opaque"
+    bought = choose(service, reply, update_id=19061)
+    assert is_meta_signed(bought.button_url) and seen[0][0] == "https://s.shopee.vn/opaque"
     assert stored(service)[1]["quote_source"] == "native_shopee"
 
 
@@ -302,7 +310,7 @@ def test_full_native_pd_timeout_returns_canonical_unquoted_inside_budget(tmp_pat
         started = time.monotonic()
         reply = service.handle_text(111, "buyer", URL, 19012, now=NOW)
         elapsed = time.monotonic() - started
-        assert reply.text == DEGRADED_UNQUOTED and reply.button_url
+        assert reply.button_url is None and "Hoàn thêm dự kiến" not in reply.text
         # The shared deadline bounds provider I/O, measured before snapshot
         # SQLite writes. Synchronous local DB work and scheduler pauses are not
         # hard-cancelled; record whole-handle latency instead of an arbitrary

@@ -16,7 +16,7 @@ from cashback_bot.admin_notify import AdminNotifier
 from cashback_bot.affiliate import build_an_redir, build_food_redir, is_valid_sub_id
 from cashback_bot.config import ConfigError, load_settings
 from cashback_bot.db import TrackingRepository
-from cashback_bot.messages import CART_HINT, DEGRADED_UNQUOTED, FOOD_BUTTON, STALE, tip_reply
+from cashback_bot.messages import CART_HINT, FOOD_BUTTON, STALE, tip_reply
 from cashback_bot.money import estimated_cashback
 from cashback_bot.product_data import ProductDataClient, ProductDataError, quote_from_payload
 from cashback_bot.service import CashbackService
@@ -128,25 +128,44 @@ class _DummyAdminTelegram:
         self.sent.append((chat_id, html, reply_markup))
 
 
+def choose(bot, reply, user=111, channel="fb", update_id=9000):
+    """Bấm nút mã giảm trên tin 1. update_id phải khác lần gửi link."""
+    data = next(
+        cb for row in reply.inline_keyboard or () for _label, cb in row
+        if cb.startswith(f"u:ch:{channel}:")
+    )
+    _user, bought = bot.handle_update({
+        "update_id": update_id,
+        "callback_query": {
+            "id": f"q{update_id}",
+            "from": {"id": user},
+            "data": data,
+            "message": {"message_id": 1, "chat": {"id": user, "type": "private"}},
+        },
+    })
+    return bought
+
+
 def test_ac01_link_hop_le_va_cashback_70(tmp_path):
     client = FakeClient(payload())
-    reply = service(tmp_path, client).handle_text(
-        111, "buyer", "mua https://shopee.vn/product/9/8 nhe", update_id=1, now=NOW
-    )
+    bot = service(tmp_path, client)
+    reply = bot.handle_text(111, "buyer", "mua https://shopee.vn/product/9/8 nhe", update_id=1, now=NOW)
     assert "Áo Polo Nam" in reply.text
     assert "Giá tham khảo: 250.000đ" in reply.text
-    tip = tip_reply(reply.inline_keyboard[-1][0][1]).text
-    assert "Mua thẳng trong app" in tip and "xoá đi rồi mở lại" in tip, "nhắc mua qua link của bot (trang 🛡️ Lưu ý)"
     assert "20.000đ" not in reply.text
-    assert "💰 <b>Hoàn dự kiến: khoảng</b>" in reply.text
-    assert "💰 <b>Hoàn dự kiến:" in reply.text
+    assert "💰 <b>Hoàn thêm dự kiến: khoảng</b>" in reply.text
     assert "<b>14.000đ</b>" in reply.text
     assert "70%" not in reply.text
     assert "an_redir" not in reply.text
-    assert "Shopee xác nhận đơn hợp lệ" in tip
-    assert "Chưa phải tiền có thể rút." in tip
-    assert reply.markup()["inline_keyboard"][0][0]["text"] == "🛒 Mua trên Shopee"
-    query = parse_qs(urlparse(reply.button_url).query)
+    assert reply.button_url is None
+    labels = [label for row in reply.inline_keyboard for label, _cb in row]
+    assert labels == ["🎟 Mã giảm Facebook 24%", "🎟 Mã giảm Instagram 22%"]
+    bought = choose(bot, reply, update_id=2)
+    assert "Hoàn thêm dự kiến" not in bought.text
+    assert "14.000đ" not in bought.text
+    assert "Lưu ý mã giảm giá" in bought.text
+    assert bought.markup()["inline_keyboard"][0][0]["text"] == "🛒 Mua trên Shopee"
+    query = parse_qs(urlparse(bought.button_url).query)
     sub_id = query["sub_id"][0]
     assert is_valid_sub_id(sub_id)
     assert query["affiliate_id"] == ["17300001"]
@@ -155,13 +174,12 @@ def test_ac01_link_hop_le_va_cashback_70(tmp_path):
     assert "111" not in sub_id
 
     conn = sqlite3.connect(tmp_path / "cashback.sqlite")
-    row = conn.execute("SELECT * FROM link_requests").fetchone()
     user = conn.execute("SELECT telegram_user_id FROM telegram_users").fetchone()
     tables = {item[0] for item in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert user[0] == 111
-    assert row[2] == 111  # telegram_user_id column index checked below by name
     saved = conn.execute(
-        "SELECT sub_id, telegram_user_id, estimated_cashback, link_status, affiliate_url FROM link_requests"
+        "SELECT sub_id, telegram_user_id, estimated_cashback, link_status, affiliate_url "
+        "FROM link_requests WHERE link_status = 'created'"
     ).fetchone()
     assert saved == (sub_id, 111, 14000, "created", build_an_redir("https://shopee.vn/product/9/8", "17300001", sub_id))
     assert tables.isdisjoint({"wallet", "payouts", "withdrawals", "transactions"})
@@ -169,10 +187,15 @@ def test_ac01_link_hop_le_va_cashback_70(tmp_path):
 
 def test_ac02_moi_luot_mot_sub_id(tmp_path):
     bot = service(tmp_path, FakeClient(payload()))
-    bot.handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=1, now=NOW)
-    bot.handle_text(111, "buyer", "https://shopee.vn/Ao-i.9.8", update_id=2, now=NOW)
+    first = bot.handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=1, now=NOW)
+    bot.client = FakeClient(payload(itemId=88, shopId=9, productLink="https://shopee.vn/product/9/88"))
+    second = bot.handle_text(111, "buyer", "https://shopee.vn/product/9/88", update_id=2, now=NOW)
+    choose(bot, first, update_id=11)
+    choose(bot, second, update_id=12)
     conn = sqlite3.connect(tmp_path / "cashback.sqlite")
-    rows = conn.execute("SELECT sub_id FROM link_requests ORDER BY id").fetchall()
+    rows = conn.execute(
+        "SELECT sub_id FROM link_requests WHERE link_status = 'created' ORDER BY id"
+    ).fetchall()
     assert len(rows) == 2
     assert rows[0][0] != rows[1][0]
     assert all(is_valid_sub_id(item[0]) for item in rows)
@@ -203,11 +226,11 @@ def test_ac02_trung_sub_id_thi_sinh_lai(tmp_path, monkeypatch):
     )
     issued = iter(["takenid1", "freenew1"])
     monkeypatch.setattr("cashback_bot.service.new_sub_id", lambda: next(issued))
-    reply = CashbackService(settings(tmp_path), store, FakeClient(payload())).handle_text(
-        111, "buyer", "https://shopee.vn/product/9/8", update_id=3, now=NOW
-    )
-    assert "sub_id=freenew1" in reply.button_url
-    assert "an_redir" not in reply.text
+    bot = CashbackService(settings(tmp_path), store, FakeClient(payload()))
+    reply = bot.handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=3, now=NOW)
+    bought = choose(bot, reply, update_id=4)
+    assert "sub_id=freenew1" in bought.button_url
+    assert "an_redir" not in bought.text
 
 
 def test_ac03_cache_cu_va_warning_khong_dua_so(tmp_path):
@@ -222,16 +245,16 @@ def test_ac03_cache_cu_va_warning_khong_dua_so(tmp_path):
     reply = service(tmp_path, FakeClient(stale)).handle_text(
         111, "buyer", "https://shopee.vn/product/9/8", update_id=4, now=NOW
     )
-    assert reply.text == DEGRADED_UNQUOTED
-    assert reply.button_url is not None
+    assert reply.button_url is None
+    assert reply.inline_keyboard[0][0][0] == "🎟 Mã giảm Facebook 24%"
     assert "8.021" not in reply.text
     assert "145.820" not in reply.text
-    assert "Hoàn dự kiến" not in reply.text
+    assert "Hoàn thêm dự kiến" not in reply.text
     conn = sqlite3.connect(tmp_path / "cashback.sqlite")
     saved = conn.execute(
         "SELECT link_status, estimated_cashback, reject_reason FROM link_requests"
     ).fetchone()
-    assert saved == ("created", None, None)
+    assert saved == ("choice", None, None)
 
 
 def test_ac03_qua_han_du_khong_co_warning(tmp_path):
@@ -239,7 +262,7 @@ def test_ac03_qua_han_du_khong_co_warning(tmp_path):
     reply = service(tmp_path, FakeClient(old)).handle_text(
         111, "buyer", "https://shopee.vn/product/9/8", update_id=5, now=NOW
     )
-    assert reply.text == DEGRADED_UNQUOTED
+    assert reply.button_url is None and reply.inline_keyboard[0][0][0] == "🎟 Mã giảm Facebook 24%"
     assert "14.000đ" not in reply.text
 
 
@@ -248,8 +271,7 @@ def test_ac03_api_loi_va_timeout(tmp_path):
         reply = service(tmp_path, FakeClient(error=ProductDataError(code))).handle_text(
             111, "buyer", "https://shopee.vn/product/9/8", update_id=update_id, now=NOW
         )
-        assert reply.text == DEGRADED_UNQUOTED
-        assert reply.button_url is not None
+        assert reply.button_url is None and reply.inline_keyboard[0][0][0] == "🎟 Mã giảm Facebook 24%"
 
 
 def test_ac03_rollback_tat_degraded_van_stale(tmp_path):
@@ -266,9 +288,9 @@ def test_cashback_bang_0_hien_thi_trung_thuc(tmp_path):
         111, "buyer", "https://shopee.vn/product/9/8", update_id=12, now=NOW
     )
     assert "💰 Món này hiện không có tiền hoàn." in reply.text
-    assert reply.button_url is not None
-    assert not any(data.startswith("u:tip") for row in reply.inline_keyboard or () for _l, data in row), \
-        "không có hoàn: không có trang lưu ý"
+    assert reply.button_url is None
+    assert [cb for row in reply.inline_keyboard for _l, cb in row if cb.startswith("u:ch:")] 
+    assert not any(data.startswith("u:tip") for row in reply.inline_keyboard or () for _l, data in row)
 
 
 def test_thieu_cau_hinh_khong_lo_secret():
@@ -626,7 +648,7 @@ def test_last_update_tuong_lai_va_db_con_trong_nguong(tmp_path):
         111, "buyer", "https://shopee.vn/product/9/8", update_id=40, now=NOW
     )
     # PLAN-177: quote hỏng → link degraded (không bịa số); tắt cờ thì STALE.
-    assert reply.text == DEGRADED_UNQUOTED and reply.button_url
+    assert reply.button_url is None and reply.inline_keyboard[0][0][0] == "🎟 Mã giảm Facebook 24%" and "Hoàn thêm dự kiến" not in reply.text
     blocked = service(
         tmp_path, FakeClient(payload(last_update=future)), product_quote_allow_degraded=False,
     ).handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=41, now=NOW)
@@ -681,8 +703,8 @@ def test_gui_tin_that_bai_khong_danh_dau_da_giao(tmp_path, caplog):
             if self.attempts == 1:
                 raise requests.ConnectionError("down")
             assert "an_redir" not in html
-            assert "Hoàn dự kiến" in html
-            assert reply_markup["inline_keyboard"][0][0]["url"].startswith("https://s.shopee.vn/an_redir?")
+            assert "Hoàn thêm dự kiến" in html
+            assert reply_markup["inline_keyboard"][0][0]["callback_data"].startswith("u:ch:fb:")
             assert chat_id == 111
 
     telegram = FlakyTelegram()
@@ -692,9 +714,9 @@ def test_gui_tin_that_bai_khong_danh_dau_da_giao(tmp_path, caplog):
         "SELECT sub_id, delivery_status, link_status FROM link_requests"
     ).fetchone()
     assert saved[1] != "sent"
-    assert saved[2] == "created"
+    assert saved[2] == "choice"
     assert store.get_offset() == 51
-    assert f"update_id=50 sub_id={saved[0]}" in caplog.text
+    assert "update_id=50 sub_id=-" in caplog.text
     assert "down" not in caplog.text
     assert admin.link_sent == []
     assert admin.failed and admin.failed[0]["error_type"] == "telegram_send_customer_failed"
@@ -750,7 +772,16 @@ def test_link_sent_notify_khong_trung_khi_retry_cung_update(tmp_path):
         },
     }
     process_updates(bot, customer_tg, store, [update], admin)
-    process_updates(bot, customer_tg, store, [update], admin)
+    choice = customer_tg.sent[-1][2]["inline_keyboard"][0][0]["callback_data"]
+    clicked = {
+        "update_id": 711,
+        "callback_query": {
+            "id": "q711", "data": choice, "from": {"id": 111},
+            "message": {"message_id": 1, "chat": {"id": 111, "type": "private"}},
+        },
+    }
+    process_updates(bot, customer_tg, store, [clicked], admin)
+    process_updates(bot, customer_tg, store, [clicked], admin)
     conn = sqlite3.connect(tmp_path / "cashback.sqlite")
     count = conn.execute(
         "SELECT COUNT(*) FROM admin_notifications WHERE event_type='LINK_SENT'"
@@ -776,8 +807,17 @@ def test_admin_send_loi_khong_anh_huong_khach(tmp_path):
     }
     process_updates(bot, customer, store, [update], admin)
     assert len(customer.sent) == 1
+    choice = customer.sent[-1][2]["inline_keyboard"][0][0]["callback_data"]
+    process_updates(bot, customer, store, [{
+        "update_id": 712,
+        "callback_query": {
+            "id": "q712", "data": choice, "from": {"id": 111},
+            "message": {"message_id": 1, "chat": {"id": 111, "type": "private"}},
+        },
+    }], admin)
+    assert len(customer.sent) == 2
     row = sqlite3.connect(tmp_path / "cashback.sqlite").execute(
-        "SELECT delivery_status FROM link_requests WHERE telegram_update_id=702"
+        "SELECT delivery_status FROM link_requests WHERE link_status = 'created' ORDER BY id DESC LIMIT 1"
     ).fetchone()
     assert row[0] == "sent"
     ev = sqlite3.connect(tmp_path / "cashback.sqlite").execute(
@@ -798,9 +838,9 @@ def test_api_loi_notify_admin_khong_lo_secret(tmp_path):
         admin_notifier=admin,
     )
     reply = bot.handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=703, now=NOW)
-    # PLAN-177: khách vẫn nhận link degraded; admin vẫn được báo product_data_timeout.
-    assert reply.text == DEGRADED_UNQUOTED
-    assert reply.button_url is not None
+    # Quote hỏng: vẫn cho chọn mã, không bịa số. Admin vẫn được báo product_data_timeout.
+    assert reply.button_url is None and reply.inline_keyboard[0][0][0] == "🎟 Mã giảm Facebook 24%"
+    assert "Hoàn thêm dự kiến" not in reply.text
     admin.flush_pending()
     assert admin_tg.sent, "admin should receive timeout alert"
     msg = "\n".join(item[1] for item in admin_tg.sent)
@@ -833,6 +873,14 @@ def test_escape_html_trong_admin_notify(tmp_path):
         },
     }
     process_updates(bot, customer, store, [update], admin)
+    choice = customer.sent[-1][2]["inline_keyboard"][0][0]["callback_data"]
+    process_updates(bot, customer, store, [{
+        "update_id": 714,
+        "callback_query": {
+            "id": "q714", "data": choice, "from": {"id": 111},
+            "message": {"message_id": 1, "chat": {"id": 111, "type": "private"}},
+        },
+    }], admin)
     # NEW_USER + LINK_SENT
     merged = "\n".join(item[1] for item in admin_tg.sent)
     assert "<script>" not in merged
@@ -927,8 +975,9 @@ def test_dan_lai_link_bot_da_gui_thi_doc_san_pham_goc(tmp_path):
     client = FakeClient(payload())
     bot = service(tmp_path, client)
     reply = bot.handle_text(111, "u", sent, update_id=9201, now=NOW)
-    assert "Hoàn dự kiến" in reply.text and client.targets[-1].item_id == 8
-    assert "sub_id=Ab12Cd34" not in reply.button_url, "link mới, sub_id mới"
+    assert "Hoàn thêm dự kiến" in reply.text and client.targets[-1].item_id == 8
+    bought = choose(bot, reply, update_id=9202)
+    assert "sub_id=Ab12Cd34" not in (bought.button_url or ""), "link mới, sub_id mới"
 
 
 def test_link_shopeefood_chi_ghep_link_food():
@@ -965,7 +1014,7 @@ def test_link_san_pham_loi_api_van_bao_thu_lai(tmp_path):
     # PLAN-177: api lỗi + có shop/item → link degraded; tắt cờ thì vẫn STALE.
     bot = service(tmp_path, FakeClient({"status": "error"}))
     reply = bot.handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=1, now=NOW)
-    assert reply.text == DEGRADED_UNQUOTED and reply.button_url
+    assert reply.button_url is None and reply.inline_keyboard[0][0][0] == "🎟 Mã giảm Facebook 24%" and "Hoàn thêm dự kiến" not in reply.text
     blocked = service(
         tmp_path, FakeClient({"status": "error"}), product_quote_allow_degraded=False,
     ).handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=2, now=NOW)

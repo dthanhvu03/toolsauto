@@ -6,13 +6,14 @@ Không đụng tiền, sổ ví hay trạng thái hoa hồng. Không gửi tin c
 
 from __future__ import annotations
 
+import html
 import logging
 import re
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
-from cashback_bot import customer_orders, deals, support, terms
+from cashback_bot import customer_orders, deals, order_lookup, support, terms
 from cashback_bot.db import TrackingRepository
 from cashback_bot.notify_dispatch import NotifyConfig
 from cashback_bot.wallet import KEY_ENABLED
@@ -54,6 +55,10 @@ _ORDER_PAGE = re.compile(r"^u:o:l:(\d{1,4})$")
 # Mã đơn TikTok có dấu «:» (tt:<order>:<sku>, PLAN-095); callback_data Telegram tối đa 64 byte.
 _ORDER = re.compile(r"^u:o:d:([0-9A-Za-z:_-]{1,58})$")
 _NOTIFY = re.compile(r"^u:n:t:(orders|updates|support|wallet|reminders)$")
+
+
+def _utc(moment: datetime) -> str:
+    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 class CustomerDesk:
@@ -108,9 +113,27 @@ class CustomerDesk:
     def order_detail(self, user_id: int, conversion_id: str) -> BotReply:
         with self.repo.connect() as conn:
             row = customer_orders.detail(conn, user_id, conversion_id)
+            if row is not None:
+                link = conn.execute("SELECT matched_link_id FROM shopee_conversions WHERE conversion_id = ?",
+                                    (conversion_id,)).fetchone()[0]
+                code = order_lookup.code_for(conn, user_id, int(link), _utc(datetime.now(timezone.utc)))
+                row["lookup"] = order_lookup.pretty(code) if code else None
         if row is None:
             return BotReply("", toast="Không thấy đơn này trong các đơn của bạn.")
         return order_detail_reply(row)
+
+    def lookup_page(self, user_id: int, now: datetime) -> BotReply:
+        """/tracuu: trạng thái và mã tra cứu web của các link mới nhất (PLAN-223)."""
+        with self.repo.connect() as conn:
+            rows = order_lookup.recent(conn, user_id, _utc(now))
+        lines = ["🔎 <b>Tra cứu đơn</b>"]
+        for code, found in rows:
+            lines += ["", f"<b>{html.escape(found.product[:60])}</b>", f"{found.status.label}. {found.status.next_step}",
+                      f"Mã tra cứu trên web: <code>{order_lookup.pretty(code)}</code>"]
+        lines += ["", "Ai có mã này xem được trạng thái món, nên bạn giữ riêng nhé." if rows
+                  else "Bạn chưa có link nào. Gửi link món cho bot để bắt đầu."]
+        return BotReply("\n".join(lines), inline_keyboard=(
+            (("📦 Đơn hàng của tôi", "u:o:l:1"), ("📩 Hỗ trợ", "u:p:support")), (("◀️ Trang chủ", "u:p:home"),)))
 
     def notify_page(self, user_id: int) -> BotReply:
         with self.repo.connect() as conn:

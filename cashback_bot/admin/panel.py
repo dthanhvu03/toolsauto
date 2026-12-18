@@ -159,6 +159,8 @@ class AdminPanel:
     # Admin đang gõ một mốc thời hạn lưu dữ liệu (C2): user_id → (mã mốc, hạn chờ).
     _retention_waiting: dict[int, tuple[str, datetime]] = field(default_factory=dict, compare=False, repr=False)
     _membership_waiting: dict[int, tuple[str, datetime]] = field(default_factory=dict, compare=False, repr=False)
+    # Admin đang gõ số thực nhận của một kỳ TikTok (PLAN-225): user_id → (id kỳ, hạn chờ).
+    _settlement_waiting: dict[int, tuple[int, datetime]] = field(default_factory=dict, compare=False, repr=False)
     # Dựng lại mỗi lần tạo panel (kể cả dataclasses.replace) để handler trỏ đúng panel mới.
     _router: AdminRouter = field(init=False, compare=False, repr=False)
 
@@ -438,7 +440,7 @@ class AdminPanel:
             f"{latest_line}\n"
             "• 🧾 Duyệt hoa hồng: từng đơn có 3 số — Shopee báo, khách nhận, phần của anh.\n"
             "• 🔎 Theo dõi đơn: đơn chờ lâu hoặc vắng trong báo cáo Shopee.\n"
-            "ⓘ Shopee trả tiền theo kỳ: xem 💰 Tiền &amp; ví → 💳 Kỳ thanh toán Shopee."
+            "ⓘ Shopee trả tiền theo kỳ: xem 💰 Tiền &amp; ví → 💳 Kỳ thanh toán."
         )
 
     def _pending_count(self, now: datetime) -> int | None:

@@ -12,9 +12,10 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
+from cashback_bot import offers
 from cashback_bot.affipad import is_meta_signed, meta_channel
 from cashback_bot.money import format_vnd
-from cashback_bot.money_flow import IN_WALLET, OWED_BACK, PAID_OUT, RESERVED, WAIT_SHOPEE
+from cashback_bot.money_flow import IN_WALLET, OWED_BACK, PAID_OUT, RESERVED, WAIT_PLATFORM, WAIT_SHOPEE
 
 Keyboard = tuple[tuple[tuple[str, str], ...], ...]
 
@@ -103,8 +104,8 @@ HUONGDAN = (
     "1. Mở sản phẩm trên Shopee, bấm Chia sẻ.\n"
     "2. Chọn Telegram rồi chọn bot này là gửi xong, khỏi sao chép. "
     "Không thấy Telegram thì bấm Sao chép liên kết rồi dán vào đây.\n"
-    "3. Bot gửi lại số tiền hoàn dự kiến và nút <b>🛒 Mua trên Shopee</b>.\n"
-    "4. Bấm nút đó để mở sản phẩm và đặt hàng như bình thường.\n\n"
+    f"3. Bot gửi tên món, số hoàn dự kiến và hai nút mã giảm {offers.BOTH}.\n"
+    "4. Bấm một nút. Bot gửi lưu ý mã giảm giá và link mua. Đặt hàng qua link đó.\n\n"
     "Bot không thu phí sử dụng. Bạn thanh toán trực tiếp trên Shopee.\n\n"
     "ⓘ Số hoàn là ước tính, không bảo đảm đơn hàng được ghi nhận hay được hoàn tiền."
 )
@@ -261,7 +262,7 @@ def invite_page(stats, bot_username: str, share_percent: int, months: int) -> st
         f"Mỗi đơn bạn bè mua qua bot trong <b>{months} tháng</b> đầu, bạn nhận thêm <b>{share_percent}% hoa hồng</b> "
         "của đơn đó. Bạn bè vẫn nhận đủ tiền hoàn của họ, không bị trừ gì.\n",
         f"Đã mời: <b>{stats.invited}</b> người",
-        f"Thưởng đang chờ Shopee trả: <b>{format_vnd(stats.waiting_vnd)}</b>",
+        f"Thưởng đang chờ sàn trả: <b>{format_vnd(stats.waiting_vnd)}</b>",
         f"Thưởng đã vào ví: <b>{format_vnd(stats.in_wallet_vnd)}</b>\n",
         "ⓘ Chỉ tính người mới (chưa tạo link nào). Thưởng vào 👛 Ví cùng lúc với đơn của bạn bè; đơn huỷ "
         "hoặc trả hàng thì không có thưởng. Không tính vào hạng thành viên của bạn.",
@@ -420,11 +421,12 @@ _NOTE_V12 = (
 )
 # PLAN-085 A6: TikTok Shop dùng chung cách tính với Shopee (chủ bot 2026-10-26: «giống với shopee»).
 _NOTE_TIKTOK_V11 = (
-    "Số hoàn tính theo giá tham khảo. "
+    "Số hoàn là ước tính theo giá tham khảo; TikTok tính hoa hồng thật khi có đơn, có thể thấp hơn. "
     "Chỉ được hoàn khi TikTok xác nhận đơn hợp lệ. Chưa phải tiền có thể rút."
 )
 _NOTE_TIKTOK_V12 = (
-    "Số hoàn tính theo giá tham khảo, sau dự phòng phí và thuế. "
+    "Số hoàn là ước tính theo giá tham khảo, sau dự phòng phí và thuế; TikTok tính hoa hồng thật khi có đơn, "
+    "có thể thấp hơn. "
     "Chỉ được hoàn khi TikTok xác nhận đơn hợp lệ. Chưa phải tiền có thể rút."
 )
 # Rà soát P3: tạo link TikTok chạy nền, thẻ link tới sau vài giây qua hàng đợi chung.
@@ -558,6 +560,8 @@ def buyer_name(name: str) -> str:
 # Đối chiếu AMS 2026-10-27: Shopee Comm AddLiveTag báo trên 2,5% không phải đơn nào cũng được. Bot báo mức thận trọng;
 # không ghi số «thêm tới Xđ» vì khách cộng lại và lấy tổng làm mốc (tâm lý neo số, chủ bot duyệt 2026-10-27).
 EXTRA_NOTE = " · <i>có thể cao hơn</i>"
+# PLAN-225: 3 trong 4 món TikTok đầu tiên có tỷ lệ hoa hồng thật thấp hơn tỷ lệ RioHub báo lúc tạo link.
+TIKTOK_LOWER_NOTE = " · <i>có thể thấp hơn</i>"
 
 
 def _tip_data(v12: bool, tiktok: bool, capped: bool, fb: bool = False) -> str:
@@ -572,7 +576,7 @@ def _render_card(name: str, price_vnd: int, cashback_vnd: int, affiliate_url: st
     Link Meta (PLAN-174): hiện lưu ý voucher FB trên thẻ. Lưu ý khác ở nút 🛡️ (tip_reply)."""
     safe_name = html.escape(buyer_name(name))
     fb = (not tiktok) and is_meta_signed(affiliate_url)
-    amount = (f"💰 <b>Hoàn dự kiến: khoảng</b> <b>{format_vnd(cashback_vnd)}</b>" + (EXTRA_NOTE if extra_vnd > 0 else "")
+    amount = (f"💰 <b>Hoàn dự kiến: khoảng</b> <b>{format_vnd(cashback_vnd)}</b>" + (TIKTOK_LOWER_NOTE if tiktok else EXTRA_NOTE if extra_vnd > 0 else "")
               if cashback_vnd > 0 else "💰 Món này hiện không có tiền hoàn.")
     if tiktok:
         buy_line = TIKTOK_BUY_HINT
@@ -675,6 +679,55 @@ def render_degraded_unquoted(affiliate_url: str) -> BotReply:
     return BotReply(DEGRADED_UNQUOTED, button_url=affiliate_url, button_label=BUY_BUTTON)
 
 
+CHOICE_FB = f"🎟 Mã giảm {offers.FB.short}"
+CHOICE_IG = f"🎟 Mã giảm {offers.IG.short}"
+CHOICE_LEAD = "👉 Chọn mã giảm để lấy link mua"
+VOUCHER_NOTE = (
+    "⚠️ <b>Lưu ý mã giảm giá</b>\n"
+    "• Không thấy mã: món có thể bị lọc hoặc hết lượt. Thêm lượt khoảng 0h, 9h, 15h, 20h.\n"
+    "• Mã có thể về trễ 30–40 giây.\n"
+    "• Link hết hạn nhanh, dùng ngay."
+)
+CHOICE_EXPIRED = (
+    "⏳ <b>Tin chọn mã đã cũ</b>\n"
+    "Gửi lại link món để lấy mã mới."
+)
+CHOICE_NOT_YOURS = "Nút này không phải của bạn."
+UNSIGNED_NOTE = "Chưa gắn được mã kênh này. Link bên dưới vẫn mua được và vẫn được tính hoàn."
+
+
+def channel_choice_reply(
+    name: str,
+    choice_id: int,
+    price_vnd: int | None = None,
+    cashback_vnd: int | None = None,
+) -> BotReply:
+    """Tin 1: tên, giá, hoàn dự kiến, hai nút mã. Chưa có link mua."""
+    lines = [f"🛍️ <b>{html.escape(buyer_name(name))}</b>"]
+    if price_vnd is not None:
+        lines.append(f"🏷️ Giá tham khảo: {format_vnd(price_vnd)}")
+    if cashback_vnd is not None and cashback_vnd > 0:
+        lines.append(f"💰 <b>Hoàn thêm dự kiến: khoảng</b> <b>{format_vnd(cashback_vnd)}</b>")
+    elif cashback_vnd == 0:
+        lines.append("💰 Món này hiện không có tiền hoàn.")
+    lines += ["", CHOICE_LEAD]
+    keyboard = (
+        ((CHOICE_FB, f"u:ch:fb:{choice_id}"),),
+        ((CHOICE_IG, f"u:ch:ig:{choice_id}"),),
+    )
+    return BotReply("\n".join(lines), inline_keyboard=keyboard)
+
+
+def channel_buy_reply(name: str, channel: str, affiliate_url: str, *, voucher: bool) -> BotReply:
+    """Tin 2: lưu ý mã giảm giá và một nút mua. Không lặp số hoàn."""
+    title = "Facebook" if channel == "fb" else "Instagram"
+    head = f"✅ Đã gắn mã giảm {title}" if voucher else f"⚠️ Chưa gắn được mã giảm {title}"
+    lines = [head, f"🛍️ <b>{html.escape(buyer_name(name))}</b>", "", VOUCHER_NOTE]
+    if not voucher:
+        lines += ["", UNSIGNED_NOTE]
+    return BotReply("\n".join(lines), button_url=affiliate_url, button_label=BUY_BUTTON)
+
+
 # --- Ví hoàn tiền (PLAN-066) -------------------------------------------------
 
 ICT = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -694,12 +747,12 @@ def _lower(label: str) -> str:
 # Trạng thái tiền hoàn của một đơn (cùng tên gọi với admin, money_flow.py).
 ENTRY_LABELS = {
     "pending": "Đơn đang xử lý",
-    "holding": WAIT_SHOPEE,
+    "holding": WAIT_PLATFORM,
     "available": IN_WALLET,
     "cancelled": "Không được hoàn",
 }
 # Shopee trả hoa hồng theo kỳ thanh toán; tiền hoàn của đơn vào ví khi kỳ đó Shopee đã trả.
-WALLET_RULE = "Tiền hoàn vào ví khi Shopee trả hoa hồng của đơn (Shopee trả theo kỳ, thường vài tuần sau khi đơn hoàn thành)"
+WALLET_RULE = "Tiền hoàn vào ví khi sàn trả hoa hồng của đơn (sàn trả theo kỳ, thường vài tuần sau khi đơn hoàn thành)"
 BANK_PICK = (
     "🏦 <b>Tài khoản nhận tiền</b>\n\n"
     "Bấm chọn ngân hàng của bạn.\n\n"
@@ -715,7 +768,7 @@ WITHDRAW_ERRORS = {
     "disabled": WALLET_CLOSED,
     "no_bank": "🏦 <b>Chưa có tài khoản nhận tiền</b>\nBấm Tài khoản nhận tiền để khai trước khi rút.",
     "pending_exists": "📤 <b>Bạn đang có một yêu cầu rút chờ chuyển</b>\nYêu cầu này xong bạn mới tạo được yêu cầu mới. Bot sẽ báo khi admin chuyển xong.",
-    "below_min": "⏳ <b>Chưa đủ số tối thiểu để rút</b>\nTiền hoàn cộng dần khi Shopee trả hoa hồng các đơn tiếp theo.",
+    "below_min": "⏳ <b>Chưa đủ số tối thiểu để rút</b>\nTiền hoàn cộng dần khi sàn trả hoa hồng các đơn tiếp theo.",
     # Khoá tài chính (hardening V1): chưa có bằng chứng Shopee đã trả hoặc vượt số Shopee đã trả.
     "locked": "⏳ <b>Chưa mở rút tiền</b>\nBot chỉ chi khi sàn đã duyệt và thanh toán hoa hồng. Tiền hoàn của bạn vẫn được ghi lại.",
     "fund": "⏳ <b>Chưa rút được lúc này</b>\nTiền sàn thanh toán chưa về đủ. Bạn thử lại sau vài ngày nhé.",
@@ -775,7 +828,7 @@ def wallet_reply(settings, balance, entries, bank, open_request, notice: str = "
         lines += [notice, ""]
     lines += [
         f"✅ {IN_WALLET} (rút được): <b>{format_vnd(withdrawable)}</b>",
-        f"⏳ {WAIT_SHOPEE}: <b>{format_vnd(balance.pending_vnd)}</b>",
+        f"⏳ {WAIT_PLATFORM}: <b>{format_vnd(balance.pending_vnd)}</b>",
     ]
     if open_request is not None:
         label = PAYOUT_CUSTOMER_STATUS.get(open_request["status"], open_request["status"])
@@ -1344,7 +1397,7 @@ def _order_list_entry(number: int, row: dict) -> list[str]:
         f"<b>{number}. {html.escape(_order_title(row))}</b>",
         f"🛒 Mua {row['date']} · {status}",
         source_text(money, row.get("conversion_id")),
-        *([] if _ineligible(row) else [order_progress(row)]),
+        *([] if _ineligible(row) else [source_text(order_progress(row), row.get("conversion_id"))]),
     ]
 
 
@@ -1352,7 +1405,7 @@ def orders_summary_reply(stats: dict, rows, page: int, pages: int, start: int = 
     """stats: tổng, chờ, duyệt, không đủ điều kiện, hoàn tạm tính. rows: đơn của trang (mới trước); start: số thứ tự đầu."""
     counts = [
         f"{label} {stats[key]} {text}"
-        for key, label, text in (("waiting", "⏳", _lower(WAIT_SHOPEE)), ("approved", "✅", "Shopee đã trả"),
+        for key, label, text in (("waiting", "⏳", _lower(WAIT_PLATFORM)), ("approved", "✅", "sàn đã trả"),
                                  ("ineligible", "❌", "không đủ điều kiện"))
         if stats[key]
     ]
@@ -1439,6 +1492,8 @@ def order_detail_reply(row: dict) -> BotReply:
         "ⓘ " + note,
         f"Mã link: <code>{html.escape(row['sub_id'] or '-')}</code>",
     ]
+    if row.get("lookup"):  # mã riêng xem trạng thái trên web (PLAN-223)
+        lines.append(f"Mã tra cứu trên web: <code>{html.escape(row['lookup'])}</code>")
     keyboard = (
         (("📩 Yêu cầu kiểm tra", "u:h:c:amount"),),
         (("◀️ Đơn hàng của tôi", "u:o:l:1"), ("◀️ Trang chủ", "u:p:home")),
@@ -1471,7 +1526,7 @@ DEALS_ANNOUNCE_KEYBOARD: Keyboard = ((("🛍️ Chọn danh mục deal", "u:dc:h
 WALLET_ANNOUNCE = (
     "👛 <b>Ví hoàn tiền đã lên bot rồi nè!</b>\n\n"
     "Giờ bạn xem được tiền hoàn của các đơn mua qua link bot ngay trong 👛 Ví:\n"
-    f"⏳ {WAIT_SHOPEE} · ✅ {IN_WALLET} · 📤 {RESERVED} · 💸 {PAID_OUT}\n\n"
+    f"⏳ {WAIT_PLATFORM} · ✅ {IN_WALLET} · 📤 {RESERVED} · 💸 {PAID_OUT}\n\n"
     f"{WALLET_RULE}. "
     "Rút tiền chưa mở: bot chỉ chi khi sàn đã trả hoa hồng.\n\n"
     "📋 Điều khoản mới có thêm phần ví và rút tiền. Mở /dieukien, đọc rồi bấm đồng ý, "

@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 
 from cashback_bot.db import TrackingRepository, enqueue_event
 from cashback_bot.money import format_vnd
-from cashback_bot.settlement import FORMAT, MATCHED, REVERSED, EvidenceError, Reconciliation, SettlementEngine
+from cashback_bot.settlement import FORMAT, MATCHED, REVERSED, EvidenceError, Reconciliation, SettlementEngine, is_tiktok_ref
 from cashback_bot.wallet import KEY_LAST_REFRESH
 
 logger = logging.getLogger(__name__)
@@ -193,7 +193,7 @@ def confirm_buttons(batch) -> tuple:
     if amount is None or amount <= 0 or batch["bank_evidence_id"] is not None or batch["status"] == REVERSED:
         return ()
     return ((f"✅ Đã nhận đúng {format_vnd(amount)}", f"{CONFIRM}:{batch['id']}:{amount}"),
-            ("⚠️ Số khác", f"{OTHER}:{batch['id']}"))
+            ("✍️ Nhập số khác" if is_tiktok_ref(batch["shopee_payment_ref"]) else "⚠️ Số khác", f"{OTHER}:{batch['id']}"))
 
 
 def _notice(batch, payout: Payout, paid: bool) -> str:
@@ -215,7 +215,7 @@ def _notice(batch, payout: Payout, paid: bool) -> str:
         tax,
         f"Dự kiến về tài khoản: <b>{format_vnd(amount)}</b>" if amount is not None else "Chưa tính được số dự kiến.",
         "",
-        f"Bot đã nhập báo cáo Shopee vào 💰 Tiền &amp; ví → 💳 Kỳ thanh toán Shopee (kỳ {batch['period']}).",
+        f"Bot đã nhập báo cáo Shopee vào 💰 Tiền &amp; ví → 💳 Kỳ thanh toán (kỳ {batch['period']}).",
         step,
         "ⓘ Kỳ khớp (tiền về đúng số) thì tính vào 💼 Thực nhận, và tiền hoàn của khách trong kỳ vào ví.",
     ])

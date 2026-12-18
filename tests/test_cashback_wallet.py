@@ -23,7 +23,7 @@ from cashback_bot.shopee_client import ShopeeStatusResult
 from cashback_bot.shopee_sync import SYNC_REQUEST_KEY, BotOrder, ShopeeSyncEngine, SyncResult
 from cashback_bot.sync_scheduler import SyncCoordinator
 from cashback_bot.wallet import BankAccount, parse_bank_text
-from tests.test_cashback_bot import NOW, FakeClient, payload, service
+from tests.test_cashback_bot import NOW, FakeClient, choose, payload, service
 
 USER = 111
 ADMIN = 7
@@ -35,7 +35,8 @@ def _bot(tmp_path, **overrides):
 
 
 def _link(bot) -> str:
-    bot.handle_text(USER, "buyer", "https://shopee.vn/product/9/8", update_id=1, now=NOW)
+    reply = bot.handle_text(USER, "buyer", "https://shopee.vn/product/9/8", update_id=1, now=NOW)
+    choose(bot, reply, user=USER, update_id=91001)
     with bot.repo.connect() as conn:
         return conn.execute("SELECT sub_id FROM link_requests WHERE link_status = 'created'").fetchone()[0]
 
@@ -485,7 +486,7 @@ class TestSwitch:
         bot.refresh_wallet(datetime(2026, 10, 21, 11, tzinfo=timezone.utc))
         page = _callback(bot, USER, "u:p:wallet")
         assert "Chưa mở rút tiền: bot chỉ chi khi sàn đã duyệt và thanh toán hoa hồng" in page.text
-        assert "Trong ví (rút được): <b>0đ</b>" in page.text and "Chờ Shopee trả: <b>7.000đ</b>" in page.text
+        assert "Trong ví (rút được): <b>0đ</b>" in page.text and "Chờ sàn trả: <b>7.000đ</b>" in page.text
         assert "Áo Polo Nam" in page.text and "Nhận tiền" not in page.text and "tài khoản nhận tiền" not in page.text
         assert _buttons(page) == ["u:p:orders", "u:p:home"]
         assert bot.handle_text(USER, "buyer", "/vi", update_id=2, now=NOW).text == page.text
@@ -650,8 +651,8 @@ class TestPaidBasisWording:
 
     def test_link_card_explains_paid_basis(self, tmp_path):
         reply = _bot(tmp_path).handle_text(USER, "buyer", "https://shopee.vn/product/9/8", update_id=901, now=NOW)
-        assert "💰 <b>Hoàn dự kiến: khoảng</b> <b>" in reply.text
-        tip = tip_reply(reply.inline_keyboard[-1][0][1]).text
+        assert "💰 <b>Hoàn thêm dự kiến: khoảng</b> <b>" in reply.text
+        tip = tip_reply("u:tip").text
         assert "• Dùng voucher, xu hoặc mua lúc giảm giá thì số hoàn giảm theo." in tip
         assert "%" not in reply.text
 

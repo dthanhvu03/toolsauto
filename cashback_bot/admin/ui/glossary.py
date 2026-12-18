@@ -36,7 +36,7 @@ GLOSSARY = (
     "• <b>Quỹ chi trả</b>: phần đơn qua bot của các kỳ khớp, sau phí và thuế, trừ tiền đang chờ chuyển và đã chuyển. "
     "Là trần chi cho khách.\n\n"
     "<b>Tiền hoàn của khách</b>\n"
-    "• <b>Chưa được cộng ví</b>: Shopee chưa trả kỳ của đơn đó.\n"
+    "• <b>Chưa được cộng ví</b>: sàn chưa trả kỳ của đơn đó.\n"
     "• <b>Đang giữ, rút được</b>: tiền đã vào ví, khách bấm rút được.\n"
     "• <b>Đã bấm rút, chưa chuyển</b>: anh chưa chuyển khoản.\n"
     "• <b>Đã chuyển</b>: đã có mã giao dịch ngân hàng.\n"

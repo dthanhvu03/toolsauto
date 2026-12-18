@@ -93,6 +93,7 @@ class TikTokOrder:
     create_time: int | None
     update_time: int | None
     settled_at_iso: str | None
+    tax_vnd: int = 0  # thuế TikTok đã trừ sẵn trong hoa hồng (số dương); 0 khi chưa trừ
 
 
 def validate_sub_id(sub_id: str) -> str:
@@ -180,6 +181,14 @@ def price_range_vnd(product: dict) -> tuple[int, int] | None:
     return None
 
 
+def _withheld_tax(row: dict, status: int) -> int:
+    """Từ 06/12/2026 TikTok trừ thẳng GTGT 5% + TNCN 5%: RioHub trả `isr`, `iva` (âm); đơn chưa trả là `est_isr`,
+    `est_iva`. Đơn cũ chỉ có `pit`. est / actual_commission đã trừ các khoản này."""
+    paid = status == 2 and to_vnd(row.get("actual_commission")) is not None
+    keys = ("isr", "iva", "pit") if paid else ("est_isr", "est_iva")
+    return sum(-min(0, to_vnd(row.get(key)) or 0) for key in keys)
+
+
 def parse_order(row: dict) -> TikTokOrder | None:
     """Chỉ dùng field có trong spec. Thiếu khoá đơn hoặc trạng thái lạ → None (bỏ qua, ghi log ở nơi gọi)."""
     order_id, sku_id, status = _text(row.get("order_id")), _text(row.get("sku_id")), _int(row.get("status"))
@@ -200,6 +209,7 @@ def parse_order(row: dict) -> TikTokOrder | None:
         create_time=_int(row.get("create_time")),
         update_time=_int(row.get("update_time")),
         settled_at_iso=_text(row.get("settled_at_iso")),
+        tax_vnd=_withheld_tax(row, status),
     )
 
 

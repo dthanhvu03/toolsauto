@@ -30,8 +30,10 @@ from cashback_bot.admin.handlers.reserve import (
 from cashback_bot.admin.panel import stored_rates
 from cashback_bot.config import load_settings as load_cashbot_settings
 from cashback_bot.pricing import cashback_for
+from cashback_bot.settlement import is_tiktok_ref
 from store_bot.config import load_settings as load_store_settings
 from store_bot.db import StoreRepository
+from store_bot.suppliers import label as supplier_label
 
 ROOT = Path(__file__).resolve().parents[3]
 ICT = insights.ICT
@@ -182,13 +184,14 @@ def transactions(cash_conn: sqlite3.Connection | None, repo: StoreRepository | N
     rows: list[dict] = []
     if cash_conn is not None:
         for r in cash_conn.execute(
-                "SELECT id, period, bank_received_vnd, shopee_payout_vnd, status, updated_at FROM settlement_batches "
+                "SELECT id, period, shopee_payment_ref, bank_received_vnd, shopee_payout_vnd, status, updated_at FROM settlement_batches "
                 "WHERE COALESCE(bank_received_vnd, shopee_payout_vnd) IS NOT NULL AND updated_at >= ?", (stamp,)):
             amount = r["bank_received_vnd"] if r["bank_received_vnd"] is not None else r["shopee_payout_vnd"]
+            source = "TikTok" if is_tiktok_ref(r["shopee_payment_ref"]) else "Shopee"
             rows.append({"at": _iso(r["updated_at"]), "bot": "cashbot", "dir": "in", "kind": "shopee",
-                         "label": f"Shopee trả kỳ {r['period']}" + ("" if r["bank_received_vnd"] is not None
-                                                                    else " (Shopee báo, chưa xác nhận về TK)"),
-                         "amount": int(amount), "party": "Shopee", "ref": f"Kỳ #{r['id']} · {r['status']}"})
+                         "label": f"{source} trả kỳ {r['period']}" + ("" if r["bank_received_vnd"] is not None
+                                                                    else " (Sàn báo, chưa xác nhận về TK)"),
+                         "amount": int(amount), "party": source, "ref": f"Kỳ #{r['id']} · {r['status']}"})
         for r in cash_conn.execute(
                 """SELECT p.id, p.telegram_user_id, p.amount_vnd, p.bank_code, p.account_no, p.status, e.created_at,
                           u.username
@@ -211,11 +214,12 @@ def transactions(cash_conn: sqlite3.Connection | None, repo: StoreRepository | N
                 rows.append({"at": r["resolved_at"], "bot": "store", "dir": "in", "kind": "topup",
                              "label": "Khách nạp ví" + (" (admin tự nạp)" if r["user_id"] in admins else ""),
                              "amount": int(r["amount"]), "party": name, "ref": f"Nạp #{r['id']}"})
-            for r in conn.execute("SELECT id, amount, note, created_at FROM capital WHERE created_at >= ?", (iso,)):
+            for r in conn.execute("SELECT * FROM capital WHERE created_at >= ?", (iso,)):
                 out = int(r["amount"]) > 0
+                who = supplier_label(r["supplier"] if "supplier" in r.keys() else "fatcat")
                 rows.append({"at": r["created_at"], "bot": "store", "dir": "out" if out else "in", "kind": "capital",
-                             "label": "Nạp vốn ví FatCat" if out else "Rút vốn về", "amount": abs(int(r["amount"])),
-                             "party": "FatCat", "ref": (r["note"] or f"Vốn #{r['id']}")[:80]})
+                             "label": f"Nạp vốn ví {who}" if out else "Rút vốn về", "amount": abs(int(r["amount"])),
+                             "party": who, "ref": (r["note"] or f"Vốn #{r['id']}")[:80]})
             for r in conn.execute("SELECT id, amount, note, created_at FROM expenses WHERE created_at >= ?", (iso,)):
                 rows.append({"at": r["created_at"], "bot": "store", "dir": "out", "kind": "expense",
                              "label": "Chi phí", "amount": int(r["amount"]), "party": "",

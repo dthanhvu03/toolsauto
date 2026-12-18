@@ -2,8 +2,8 @@
 
 Chế độ ở `bot_state.tiktok_mode`: off (tắt) · admin (chỉ admin thử, mặc định) · all (mở cho khách).
 Giai đoạn A tạo link và báo giá. Giai đoạn B (PLAN-095, tiktok_sync.py) kéo đơn mỗi 2 giờ, ghi sổ và báo đơn như Shopee;
-ví vẫn khoá.
-Callback: c:tk:home · c:tk:m:<chế độ> · c:tk:m:all:ok (mở cho khách cần xác nhận). Ghi 📊 Lịch sử action `tiktok_mode`.
+đơn TikTok đã trả vào ví qua kỳ thanh toán (PLAN-225, tiktok_payout.py).
+Callback: c:tk:home · c:tk:pay (kỳ TikTok) · c:tk:m:<chế độ> · c:tk:m:all:ok (mở cho khách cần xác nhận). Ghi 📊 Lịch sử action `tiktok_mode`.
 """
 
 from __future__ import annotations
@@ -16,12 +16,15 @@ from zoneinfo import ZoneInfo
 
 from cashback_bot.db import TrackingRepository
 from cashback_bot.messages import BotReply
+from cashback_bot.money import format_vnd
+from cashback_bot.settlement import TIKTOK_REF_PREFIX, ref_tail
 
 ICT = ZoneInfo("Asia/Ho_Chi_Minh")
 MODE_KEY = "tiktok_mode"
 MODES = {"off": "⚪ Tắt", "admin": "🧪 Chỉ admin thử", "all": "🟢 Mở cho khách"}
 DEFAULT_MODE = "admin"
 HOME = "c:tk:home"
+PAY = "c:tk:pay"
 _MODE = re.compile(r"^c:tk:m:(off|admin|all)(:ok)?$")
 NAV = ((("◀️ Tổng quan", "c:menu:home"),),)
 
@@ -69,6 +72,8 @@ class TikTokAdmin:
     def route(self, admin_id: int, data: str, now: datetime) -> BotReply:
         if data == HOME:
             return self._home(now)
+        if data == PAY:
+            return self._payouts()
         if (found := _MODE.fullmatch(data)) is not None:
             mode, confirmed = found.group(1), bool(found.group(2))
             if mode == "all" and not self.configured:
@@ -106,16 +111,37 @@ class TikTokAdmin:
             "Đồng bộ đơn (mỗi 2 giờ): " + _sync_line(self.repo, now),
             "",
             "ⓘ Báo giá dùng chung cách tính với Shopee. Đơn qua link bot được ghi sổ và báo khách như Shopee; "
-            "ví vẫn khoá.",
+            "TikTok trả hoa hồng, anh xác nhận đã nhận ở 💳 Đối soát TikTok thì tiền hoàn mới vào ví khách.",
         ]
         rows = [((("• " if key == mode else "") + label, f"c:tk:m:{key}"),) for key, label in MODES.items()]
-        return BotReply("\n".join(lines), inline_keyboard=(*rows, *NAV))
+        return BotReply("\n".join(lines), inline_keyboard=((("💳 Đối soát TikTok", PAY),), *rows, *NAV))
+
+    def _payouts(self) -> BotReply:
+        """Kỳ TikTok chờ xác nhận trước, rồi kỳ đã xong. Bấm vào mở màn kỳ dùng chung với Shopee."""
+        with self.repo.connect() as conn:
+            batches = conn.execute(
+                "SELECT * FROM settlement_batches WHERE shopee_payment_ref LIKE ? AND status != 'REVERSED' "
+                "ORDER BY bank_evidence_id IS NOT NULL, id DESC LIMIT 20", (TIKTOK_REF_PREFIX + "%",)).fetchall()
+            waiting = conn.execute(
+                "SELECT COUNT(*) FROM shopee_conversions WHERE platform = 'tiktok' AND order_status = 'PENDING'"
+            ).fetchone()[0]
+        lines = ["⚙️ Quản trị › 🎵 TikTok Shop › <b>💳 Đối soát TikTok</b>", ""]
+        if not batches:
+            lines.append("Chưa có kỳ nào. RioHub báo đơn đã trả thì bot lập kỳ và nhắn anh.")
+        todo = [b for b in batches if b["bank_evidence_id"] is None and b["shopee_payout_vnd"] is not None]
+        if todo:
+            lines += [f"Chờ anh xác nhận: {len(todo)} kỳ · <b>{format_vnd(sum(b['shopee_payout_vnd'] for b in todo))}</b>",
+                      "Bấm vào kỳ, đúng số tiền đã về thì bấm «✅ Đã nhận đúng …»."]
+        lines += [f"Đơn đang chờ TikTok trả: {waiting}", "", "ⓘ Mỗi kỳ là các đơn TikTok trả trong một ngày."]
+        rows = [((f"{'⏳' if b['bank_evidence_id'] is None else '✅'} {ref_tail(b['shopee_payment_ref'])} · "
+                  f"{format_vnd(int(b['shopee_payout_vnd'] or 0))}", f"c:sm:b:{b['id']}"),) for b in batches]
+        return BotReply("\n".join(lines), inline_keyboard=(*rows, (("◀️ TikTok Shop", HOME),)))
 
     def _confirm_open(self) -> BotReply:
         return BotReply(
             "⚙️ Quản trị › 🎵 TikTok Shop › <b>Mở cho khách?</b>\n\n"
             "Mọi khách dán link TikTok Shop sẽ nhận link mua và số hoàn dự kiến.\n"
-            "Đơn mua qua link được đồng bộ mỗi 2 giờ, ghi sổ và báo khách như đơn Shopee; ví vẫn khoá.\n"
+            "Đơn mua qua link được đồng bộ mỗi 2 giờ, ghi sổ và báo khách như đơn Shopee.\n"
             "⚠️ Nên có xác nhận bằng văn bản của RioHub cho phép dùng làm bot hoàn tiền trước khi mở.",
             inline_keyboard=((("✅ Mở cho khách", "c:tk:m:all:ok"),), (("◀️ Quay lại", HOME),)),
         )

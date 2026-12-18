@@ -21,7 +21,7 @@ from cashback_bot.admin.notify.admin_notify import change_value, short_order
 from cashback_bot.admin.ui.glossary import _ENTRY_ADMIN
 from cashback_bot.commission_validation import APPROVED, FRAUD, NEEDS_REVIEW, PENDING, REJECTED, UNKNOWN
 from cashback_bot.db import TrackingRepository
-from cashback_bot.messages import BotReply, buyer_name
+from cashback_bot.messages import BotReply, buyer_name, source_text
 from cashback_bot.money import format_vnd
 
 ICT = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -32,7 +32,7 @@ SECTION = "Đơn &amp; hoa hồng"
 NO_APPROVAL_NOTE = "ⓘ Chưa có đơn nào nằm trong kỳ Shopee đã khớp."
 SOURCE_NOTE = (
     "ⓘ Trạng thái duyệt suy ra từ báo cáo đơn Shopee (<b>suy luận</b>). Đơn nằm trong kỳ thanh toán đã khớp là "
-    "chắc chắn Shopee đã duyệt và đã trả (💰 Tiền &amp; ví → 💳 Kỳ thanh toán Shopee). Màn này không mở ví hay chi trả."
+    "chắc chắn Shopee đã duyệt và đã trả (💰 Tiền &amp; ví → 💳 Kỳ thanh toán). Màn này không mở ví hay chi trả."
 )
 SETTLED = "settlement_status = 'SETTLED'"
 NOT_SETTLED = "COALESCE(settlement_status, '') != 'SETTLED'"
@@ -232,6 +232,7 @@ class ValidationAdmin:
             diff = "+" + diff
         who = f"@{html.escape(row['username'])}" if row["username"] else f"<code>{row['telegram_user_id']}</code>"
         reason = REASON_LABELS.get(row["validation_reason"] or "", row["validation_reason"] or "-")
+        reason = source_text(reason, conversion_id)
         tiktok = row["platform"] == "tiktok"
         market, source = ("TikTok", "RioHub (TikTok Shop)") if tiktok else ("Shopee", "báo cáo Shopee")
         lines = [_title(SECTION, "Duyệt hoa hồng", "Chi tiết đơn"), ""]
@@ -248,7 +249,7 @@ class ValidationAdmin:
             f"• Mã đơn: <code>{html.escape(short_order(row['order_sn']))}</code> · Sub ID: <code>{html.escape(row['sub_id'] or '-')}</code>",
             f"• Người được ghi nhận: {who}",
             "",
-            *_split_lines(entry, current, settled),
+            *(line.replace("Shopee", market) for line in _split_lines(entry, current, settled)),
             "",
             f"• Trạng thái đơn: <b>{_order_label(row['order_status'])}</b>",
             (f"• Duyệt hoa hồng: <b>{PAID_LABEL.replace('Shopee', market)}</b> (đơn nằm trong kỳ thanh toán đã khớp)" if settled else
@@ -297,7 +298,8 @@ class ValidationAdmin:
         if not rows:
             lines.append("Chưa có thay đổi nào được ghi nhận.")
         for row in rows:
-            lines.append(f"<code>{html.escape(short_order(row['order_sn']))}</code> {_change_line(row)}")
+            lines.append(f"<code>{html.escape(short_order(row['order_sn']))}</code> "
+                         + source_text(_change_line(row), row["conversion_id"]))
         return BotReply("\n".join(lines), inline_keyboard=(BACK_HOME_ROW,))
 
 
@@ -309,7 +311,7 @@ def _recent_orders(conn: sqlite3.Connection) -> list[str]:
     """Năm đơn mới nhất, ngay trên màn Duyệt hoa hồng. Không bắt anh bấm thêm một bộ lọc."""
     rows = conn.execute(
         f"""
-        SELECT c.item_name, c.net_commission_vnd, e.commission_vnd, e.cashback_vnd, e.fee_vnd, e.tax_vnd
+        SELECT c.conversion_id, c.item_name, c.net_commission_vnd, e.commission_vnd, e.cashback_vnd, e.fee_vnd, e.tax_vnd
         FROM shopee_conversions c
         LEFT JOIN cashback_entries e ON e.conversion_id = c.conversion_id
         WHERE c.{_BOT}
@@ -320,12 +322,13 @@ def _recent_orders(conn: sqlite3.Connection) -> list[str]:
     for row in rows:
         name = html.escape(buyer_name(row["item_name"] or "-")[:32])
         if row["cashback_vnd"] is None:
-            lines.append(f"• {name} · Shopee báo {_money(row['net_commission_vnd'])} · chưa ghi sổ")
+            lines.append(source_text(f"• {name} · Shopee báo {_money(row['net_commission_vnd'])} · chưa ghi sổ",
+                                     row["conversion_id"]))
             continue
         owner = int(row["commission_vnd"]) - int(row["cashback_vnd"]) - int(row["fee_vnd"] or 0) - int(row["tax_vnd"] or 0)
         lines.append(
             f"• {name}\n"
-            f"  Shopee báo <b>{format_vnd(int(row['commission_vnd']))}</b> · "
+            f"  {source_text('Shopee', row['conversion_id'])} báo <b>{format_vnd(int(row['commission_vnd']))}</b> · "
             f"khách <b>{format_vnd(int(row['cashback_vnd']))}</b> · anh <b>{format_vnd(owner)}</b>"
         )
     return lines

@@ -220,7 +220,7 @@ def test_policy_v12_chi_bat_khi_co_cot(tmp_path):
         111, "buyer", "https://shopee.vn/product/9/8", update_id=1, now=NOW
     )
     assert "14.000đ" in reply.text
-    assert "Hoàn dự kiến:" in reply.text
+    assert "Hoàn thêm dự kiến:" in reply.text
     assert "dự phòng" not in reply.text
 
     store = repo(tmp_path)

@@ -425,6 +425,8 @@ def store_product_active(product_id: int, body: ActiveBody):
     admin_id = _store_admin()
     try:
         return store_admin.set_active(data.store_writer(), product_id, body.active, admin_id)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
     except LookupError as exc:
         raise HTTPException(404, "Không có món này") from exc
 

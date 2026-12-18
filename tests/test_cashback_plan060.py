@@ -131,16 +131,15 @@ def test_the_ket_qua_co_nut_mua_va_nut_luu_y_popup(tmp_path):
     tg = Telegram()
     process_updates(bot, tg, bot.repo, [_message(30, "https://shopee.vn/product/9/8")], Admin())
     rows = tg.sent[0]["markup"]["inline_keyboard"]
-    assert rows[0][0]["text"] == "🛒 Mua trên Shopee"
-    assert rows[0][0]["url"].startswith("https://s.shopee.vn/an_redir?")
-    assert rows[1][0]["callback_data"].startswith("u:pw:a:"), "🔔 Báo khi giảm giá (PLAN-103)"
-    tip = rows[2][0]["callback_data"]
-    assert tip.startswith("u:tip")
-
-    process_updates(bot, tg, bot.repo, [_callback(31, tip)], Admin())
-    assert tg.edited == [], "trang Lưu ý không được đè thẻ kết quả"
-    assert len(tg.sent) == 2 and "Lưu ý trước khi mua" in tg.sent[-1]["html"], "Lưu ý là tin mới, đủ nội dung"
-    assert "Mua thẳng trong app" in tg.sent[-1]["html"] and "Chưa phải tiền có thể rút." in tg.sent[-1]["html"]
+    assert [row[0]["callback_data"].split(":")[2] for row in rows] == ["fb", "ig"]
+    assert "url" not in rows[0][0]
+    choice = rows[0][0]["callback_data"]
+    process_updates(bot, tg, bot.repo, [_callback(31, choice)], Admin())
+    assert tg.edited == [], "tin mua là tin mới, không đè tin chọn mã"
+    assert len(tg.sent) == 2
+    assert tg.sent[-1]["markup"]["inline_keyboard"][0][0]["text"] == "🛒 Mua trên Shopee"
+    assert tg.sent[-1]["markup"]["inline_keyboard"][0][0]["url"].startswith("https://s.shopee.vn/an_redir?")
+    assert "Lưu ý mã giảm giá" in tg.sent[-1]["html"]
     assert bot.repo.get_offset() == 32
 
 
@@ -151,8 +150,7 @@ def test_gui_lai_giu_du_nut(tmp_path):
     assert tg.sent == []
     flush_outbound(bot, tg, bot.repo, Admin(), now=datetime.now(timezone.utc))
     markup = tg.sent[0]["markup"]
-    assert markup["inline_keyboard"][0][0]["url"].startswith("https://s.shopee.vn/an_redir?")
-    assert [d.split(":")[1] for d in _callbacks(markup)] == ["pw", "tip"]
+    assert [d.split(":")[2] for d in _callbacks(markup)] == ["fb", "ig"]
 
 
 def test_dong_cu_chua_co_markup_van_dung_nut_mua(tmp_path):
@@ -253,6 +251,8 @@ def test_thong_bao_link_gon_ma_ky_thuat_thu_gon(tmp_path):
     bot.client.payload["productInfo"]["productName"] = "Quần Ống Rộng Nữ Túi Xéo Mộc Studio, Thiết Kế Suông Dài"
     customer = Telegram()
     process_updates(bot, customer, store, [_message(95, "https://shopee.vn/product/9/8")], notifier)
+    choice = customer.sent[-1]["markup"]["inline_keyboard"][0][0]["callback_data"]
+    process_updates(bot, customer, store, [_callback(96, choice)], notifier)
     html = [m["html"] for m in tg.sent if "Đã gửi link" in m["html"]][0]
     head, details = html.split("<blockquote expandable>")
     assert "🛍️ Quần Ống Rộng Nữ Túi Xéo Mộc Studio\n" in head
@@ -352,7 +352,7 @@ def test_bat_v12_moi_man_khop_cach_tinh(tmp_path):
 
     card = bot.handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=1)
     assert "<b>12.462đ</b>" in card.text
-    assert "sau dự phòng phí và thuế" in tip_reply(card.inline_keyboard[-1][0][1]).text, "chữ nhỏ V1.2 ở trang 🛡️ Lưu ý"
+    assert "sau dự phòng phí và thuế" in tip_reply("u:tip:2").text, "chữ nhỏ V1.2 ở trang 🛡️ Lưu ý"
     calc = bot.handle_text(111, "buyer", "/cachtinh", update_id=2)
     assert "đã trừ trước dự phòng phí và thuế" in calc.text
     assert "không phải số thuế bạn phải nộp" in calc.text

@@ -1,9 +1,9 @@
-"""Màn /admin → 💰 Tiền & ví → 💳 Kỳ thanh toán Shopee (PLAN-075; số tiền đọc từ money_flow).
+"""Màn /admin → 💰 Tiền & ví → 💳 Kỳ thanh toán (PLAN-075; số tiền đọc từ money_flow).
 
 Xem kỳ thanh toán, chứng từ, đối chiếu tiền nhận, chênh lệch, đơn thuộc kỳ, lịch sử. Thao tác ghi:
 "👁 Đã xem chứng từ" (không phải xác minh), "🔄 Đối soát lại" (tính lại từ chứng từ đã có) và, từ PLAN-101 (chủ bot
-duyệt 29/10/2026), "✅ Đã nhận đúng …": xác nhận tài khoản nhận đúng số bot tính (shopee_payout.confirm_bank). Không có
-nút gõ số tiền, gán duyệt, gán đã trả hay mở ví. Thiếu chứng từ thì hiện "Chưa xác minh", không hiện 0đ.
+duyệt 29/10/2026), "✅ Đã nhận đúng …": xác nhận tài khoản nhận đúng số bot tính (shopee_payout.confirm_bank). Kỳ TikTok
+có «✍️ Nhập số khác» (gõ số thực nhận, 10 phút): chỉ sửa phí của kỳ, vẫn phải bấm xác nhận. Không có nút gán duyệt, gán đã trả hay mở ví. Thiếu chứng từ thì hiện "Chưa xác minh", không hiện 0đ.
 """
 
 from __future__ import annotations
@@ -11,22 +11,22 @@ from __future__ import annotations
 import html
 import json
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from cashback_bot import money_flow, shopee_payout
+from cashback_bot import money_flow, shopee_payout, tiktok_payout
 from cashback_bot.admin.notify.admin_notify import short_order
 from cashback_bot.admin.ui.glossary import MONEY_HOME
 from cashback_bot.admin.ui.views import money_todo
 from cashback_bot.db import TrackingRepository
-from cashback_bot.messages import BotReply
+from cashback_bot.messages import BotReply, source_text
 from cashback_bot.money import format_vnd
-from cashback_bot.settlement import REVERSED, EvidenceError, SettlementEngine
+from cashback_bot.settlement import REVERSED, EvidenceError, SettlementEngine, is_tiktok_ref, ref_tail
 
 ICT = ZoneInfo("Asia/Ho_Chi_Minh")
 HOME = "c:sm:home"
 MONEY = html.escape(MONEY_HOME)
-SECTION = "Kỳ thanh toán Shopee"
+SECTION = "Kỳ thanh toán"
 BACK_MONEY = (("◀️ Tiền & ví", "c:menu:money"),)
 BACK_HOME = ((f"◀️ {SECTION}", HOME),)
 NOT_VERIFIED = "Chưa xác minh"
@@ -94,6 +94,9 @@ OTHER_NOTE = (
     "⚠️ Bot chưa ghi gì. Anh gửi em ảnh trang «Đối soát vào ngày …» trên Shopee (Thanh toán → Lịch sử thanh toán → "
     "Xem chi tiết) và số tiền tài khoản thực nhận, em nhập tay."
 )
+WAIT = timedelta(minutes=10)
+# 2280 · 2.280 · 2,280đ
+_AMOUNT = re.compile(r"^(\d{1,9}|\d{1,3}(?:[.,]\d{3}){1,2})\s*(?:đ|₫|vnd)?$", re.IGNORECASE)
 
 
 def _money(value) -> str:
@@ -115,10 +118,18 @@ def _title(*path: str) -> str:
 
 
 def _ref_tail(ref: str | None) -> str:
-    """Đuôi mã thanh toán Shopee — phân biệt nhiều lần chi cùng tháng (vd 2026-11 ×3)."""
-    if not ref:
-        return ""
-    return f"…{ref[-6:]}" if len(ref) > 6 else ref
+    """Đuôi mã thanh toán — phân biệt nhiều lần chi cùng tháng (vd 2026-11 ×3)."""
+    return ref_tail(ref)
+
+
+def _for_source(text: str, ref: str | None) -> str:
+    """Kỳ TikTok dùng chung màn với Shopee: đổi tên sàn trong chữ (như messages.source_text)."""
+    return text.replace("Shopee", "TikTok") if is_tiktok_ref(ref) else text
+
+
+def _back_home(ref: str | None) -> tuple:
+    """Kỳ TikTok mở từ «Đối soát TikTok» thì quay về đó."""
+    return (("◀️ Đối soát TikTok", "c:tk:pay"),) if is_tiktok_ref(ref) else BACK_HOME
 
 
 def _batch_label(batch_id: int, period: str, payment_ref: str | None = None) -> str:
@@ -156,7 +167,8 @@ def _period_line(p: money_flow.Period) -> str:
         money = f"Shopee báo {format_vnd(p.payout_vnd)} · chưa về TK"
     else:
         money = "Shopee đang xử lý / chưa có số chuyển · chưa về TK"
-    return f"• Kỳ <b>{html.escape(_batch_label(p.batch_id, p.period, p.payment_ref))}</b> {label} · {money}"
+    return _for_source(
+        f"• Kỳ <b>{html.escape(_batch_label(p.batch_id, p.period, p.payment_ref))}</b> {label} · {money}", p.payment_ref)
 
 
 def _table(rows: list[tuple[str, str]]) -> str:
@@ -166,8 +178,9 @@ def _table(rows: list[tuple[str, str]]) -> str:
 
 
 class SettlementAdmin:
-    def __init__(self, repo: TrackingRepository):
+    def __init__(self, repo: TrackingRepository, waiting: dict | None = None):
         self.repo = repo
+        self.waiting = {} if waiting is None else waiting
         self.engine = SettlementEngine(repo)
 
     def route(self, admin_id: int, data: str, now: datetime) -> BotReply:
@@ -217,6 +230,9 @@ class SettlementAdmin:
             return self._adjustment(admin_id, int(adjust.group(1)), bool(adjust.group(2)))
         other = _OTHER.fullmatch(data)
         if other:
+            batch = self.engine.batch(int(other.group(1)))
+            if batch is not None and is_tiktok_ref(batch["shopee_payment_ref"]):
+                return self._ask_received(admin_id, batch, now)
             return BotReply(OTHER_NOTE, inline_keyboard=((("🧾 Xem kỳ", f"c:sm:b:{int(other.group(1))}"),), BACK_HOME))
         evidence = _EVIDENCE.fullmatch(data)
         if evidence:
@@ -226,6 +242,44 @@ class SettlementAdmin:
                 return self.evidence_detail(evidence_id, "👁 Đã ghi nhận anh đã đọc (chưa phải xác minh)." if ok else "")
             return self.evidence_detail(evidence_id)
         return BotReply("Nút này không còn hiệu lực.", inline_keyboard=(BACK_HOME,))
+
+    def _ask_received(self, admin_id: int, batch, now: datetime) -> BotReply:
+        batch_id = int(batch["id"])
+        if batch["bank_evidence_id"] is not None or batch["status"] == REVERSED:
+            return self.batch_detail(batch_id, "⚠️ Kỳ này đã xác nhận hoặc đã đảo, không nhập số được nữa.")
+        self.waiting[admin_id] = (batch_id, now + WAIT)
+        return BotReply(
+            f"✍️ <b>Số thực nhận {html.escape(ref_tail(batch['shopee_payment_ref']))}</b>\n\n"
+            f"Bot đang tính: phí {_money(batch['fee_vnd'])} · thực nhận <b>{_money(batch['shopee_payout_vnd'])}</b>.\n"
+            "Gõ số tiền TikTok trả anh, sau thuế và phí. Ví dụ: <code>2280</code>. Bot tự tính lại phí.",
+            inline_keyboard=((("✖️ Hủy", f"c:sm:b:{batch_id}"),),))
+
+    def consume_text(self, admin_id: int, text: str, now: datetime) -> BotReply | None:
+        entry = self.waiting.get(admin_id)
+        if entry is None:
+            return None
+        batch_id, deadline = entry
+        stripped = (text or "").strip()
+        if deadline <= now or stripped.startswith("/"):
+            self.waiting.pop(admin_id, None)
+            return None
+        cancel = ((("✖️ Hủy", f"c:sm:b:{batch_id}"),),)
+        found = _AMOUNT.fullmatch(stripped)
+        if found is None:
+            return BotReply("⚠️ Gõ một số tiền, ví dụ <code>2280</code>.", inline_keyboard=cancel)
+        amount = int(re.sub(r"\D", "", found.group(1)))
+        try:
+            tiktok_payout.set_received(self.repo, batch_id, amount, admin_id)
+        except EvidenceError as exc:
+            if exc.code == "bad_amount":
+                return BotReply("⚠️ Số này bằng 0 hoặc lớn hơn hoa hồng sau thuế của kỳ. Anh xem lại rồi gõ lại.",
+                                inline_keyboard=cancel)
+            self.waiting.pop(admin_id, None)
+            return BotReply("⚠️ Kỳ này đã xác nhận hoặc không còn, bot chưa ghi gì.", inline_keyboard=(BACK_HOME,))
+        self.waiting.pop(admin_id, None)
+        fee = format_vnd(int(self.engine.batch(batch_id)["fee_vnd"]))
+        return self.batch_detail(
+            batch_id, f"✍️ Đã sửa: phí {fee}, thực nhận {format_vnd(amount)}. Đúng thì bấm «✅ Đã nhận đúng {format_vnd(amount)}».")
 
     # --- Tổng quan -------------------------------------------------------------------------------
 
@@ -333,9 +387,10 @@ class SettlementAdmin:
             shopee_payout.confirm_buttons(batch),
             (("📦 Đơn thuộc kỳ", f"c:sm:items:{batch_id}"), ("📄 Chứng từ kỳ", f"c:sm:ev:{batch_id}")),
             ((("🔄 Đối soát lại", f"c:sm:rc:{batch_id}"),) if batch["status"] != REVERSED else ()),
-            BACK_HOME,
+            _back_home(batch["shopee_payment_ref"]),
         )
-        return BotReply("\n".join(lines), inline_keyboard=tuple(row for row in keyboard if row))
+        return BotReply(_for_source("\n".join(lines), batch["shopee_payment_ref"]),
+                        inline_keyboard=tuple(row for row in keyboard if row))
 
     def items(self, batch_id: int) -> BotReply:
         with self.repo.connect() as conn:
@@ -404,7 +459,7 @@ class SettlementAdmin:
         with self.repo.connect() as conn:
             row = conn.execute(
                 "SELECT e.*, b.period, b.shopee_payment_ref, b.status AS batch_status, "
-                "b.bank_received_vnd, b.shopee_payout_vnd, b.reported_commission_vnd, b.tax_withheld_vnd "
+                "b.bank_received_vnd, b.shopee_payout_vnd, b.reported_commission_vnd, b.tax_withheld_vnd, b.fee_vnd "
                 "FROM settlement_evidence e JOIN settlement_batches b ON b.id = e.batch_id WHERE e.id = ?",
                 (evidence_id,),
             ).fetchone()
@@ -431,6 +486,8 @@ class SettlementAdmin:
         elif kind == "shopee_payment_report":
             if row["reported_commission_vnd"] is not None:
                 lines.append(f"• Hoa hồng Shopee báo: <b>{format_vnd(int(row['reported_commission_vnd']))}</b>")
+            if row["fee_vnd"] is not None:
+                lines.append(f"• Phí dịch vụ: {format_vnd(int(row['fee_vnd']))}")
             if row["tax_withheld_vnd"] is not None:
                 lines.append(f"• Thuế Shopee giữ: {format_vnd(int(row['tax_withheld_vnd']))}")
             if row["shopee_payout_vnd"] is not None:
@@ -457,7 +514,8 @@ class SettlementAdmin:
             (("📋 Xem kỳ này", f"c:sm:b:{row['batch_id']}"),),
             (("◀️ Danh sách chứng từ", f"c:sm:ev:{row['batch_id']}"),),
         ]
-        return BotReply("\n".join(line for line in lines if line is not None), inline_keyboard=tuple(keyboard))
+        return BotReply(_for_source("\n".join(line for line in lines if line is not None), row["shopee_payment_ref"]),
+                        inline_keyboard=tuple(keyboard))
 
     def _evidence_note(self, row) -> str:
         """Ghi chú tiếng Việt cho anh — không lộ API path / PLAN / câu cũ mâu thuẫn."""
@@ -524,10 +582,10 @@ class SettlementAdmin:
             if row["shopee_payout_vnd"] is not None and row["bank_received_vnd"] is not None:
                 gap = format_vnd(int(row["bank_received_vnd"]) - int(row["shopee_payout_vnd"]))
             label = _batch_label(row["id"], row["period"], row["shopee_payment_ref"])
-            lines.append(
+            lines.append(_for_source(
                 f"• {html.escape(label)}: Shopee báo {_money(row['shopee_payout_vnd'])} · "
-                f"nhận {_money(row['bank_received_vnd'])} · lệch {gap}"
-            )
+                f"nhận {_money(row['bank_received_vnd'])} · lệch {gap}", row["shopee_payment_ref"]
+            ))
         return BotReply("\n".join(lines), inline_keyboard=(BACK_HOME,))
 
     def _adjustment(self, admin_id: int, adjustment_id: int, confirmed: bool) -> BotReply:
@@ -550,14 +608,14 @@ class SettlementAdmin:
             "Đóng nghĩa là anh đã xem và chấp nhận số mới. Bot không đổi tiền khách ở bước này: Shopee giảm hoa hồng "
             "thì ví khách đã tự trừ lại. Sau khi đóng, đơn không còn bị giữ vì điều chỉnh này."
         )
-        return BotReply(text, inline_keyboard=(
+        return BotReply(source_text(text, row["conversion_id"]), inline_keyboard=(
             (("✅ Đóng điều chỉnh", f"c:sm:adj:{adjustment_id}:ok"),), (("◀️ Khoản chênh lệch", "c:sm:diff"),),
         ))
 
     def differences(self, notice: str = "") -> BotReply:
         with self.repo.connect() as conn:
             batches = conn.execute(
-                "SELECT id, period, status FROM settlement_batches WHERE status IN ('DISPUTED', 'PARTIALLY_MATCHED', 'EVIDENCE_PENDING') "
+                "SELECT id, period, status, shopee_payment_ref FROM settlement_batches WHERE status IN ('DISPUTED', 'PARTIALLY_MATCHED', 'EVIDENCE_PENDING') "
                 "ORDER BY period DESC LIMIT 10"
             ).fetchall()
             adjustments = conn.execute(
@@ -571,7 +629,7 @@ class SettlementAdmin:
             lines.append("Không có khoản nào cần kiểm tra.")
         if batches:
             lines.append("📅 <b>Kỳ chưa khớp</b>")
-            lines += [f"• Kỳ {r['period']}: {STATUS_LABELS.get(r['status'], r['status'])}" for r in batches]
+            lines += [f"• Kỳ {html.escape(_batch_label(r['id'], r['period'], r['shopee_payment_ref']))}: {STATUS_LABELS.get(r['status'], r['status'])}" for r in batches]
             lines.append("")
         if adjustments:
             lines.append("🔁 <b>Điều chỉnh sau khi đã vào kỳ</b> (chưa xử lý)")
@@ -581,7 +639,7 @@ class SettlementAdmin:
                     f"{format_vnd(int(row['old_vnd']))} → <b>{format_vnd(int(row['new_vnd']))}</b> ({format_vnd(int(row['delta_vnd']))})"
                 )
         buttons = tuple(
-            ((f"{STATUS_LABELS.get(r['status'], r['status'])} · kỳ {r['period']}", f"c:sm:b:{r['id']}"),) for r in batches
+            ((f"{STATUS_LABELS.get(r['status'], r['status'])} · kỳ {_batch_label(r['id'], r['period'], r['shopee_payment_ref'])}", f"c:sm:b:{r['id']}"),) for r in batches
         )
         buttons += tuple(
             ((f"✅ Đóng · {short_order(r['order_sn'] or r['conversion_id'])} ({format_vnd(int(r['delta_vnd']))})",

@@ -9,10 +9,10 @@ from urllib.parse import parse_qs, urlparse
 from cashback_bot.affiliate import is_valid_sub_id
 from cashback_bot.config import load_settings
 from cashback_bot.db import TrackingRepository
-from cashback_bot.messages import DEGRADED_UNQUOTED, STALE
+from cashback_bot.messages import STALE
 from cashback_bot.product_data import ProductDataError
 from cashback_bot.service import CashbackService
-from tests.test_cashback_bot import FakeClient, payload, settings
+from tests.test_cashback_bot import FakeClient, choose, payload, settings
 
 
 NOW = datetime(2026, 10, 21, 8, 8, tzinfo=timezone.utc)
@@ -31,21 +31,23 @@ def test_degraded_when_product_data_timeout(tmp_path):
         FakeClient(error=ProductDataError("timeout")),
     )
     reply = bot.handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=17701, now=NOW)
-    assert reply.text == DEGRADED_UNQUOTED
-    assert reply.button_url
-    query = parse_qs(urlparse(reply.button_url).query)
+    assert reply.button_url is None
+    assert reply.inline_keyboard[0][0][0] == "🎟 Mã giảm Facebook 24%"
+    bought = choose(bot, reply, update_id=17751)
+    query = parse_qs(urlparse(bought.button_url).query)
     assert is_valid_sub_id(query["sub_id"][0])
     assert query["origin_link"] == ["https://shopee.vn/product/9/8"]
     # Không bịa số hoàn / giá
-    assert "Hoàn dự kiến" not in reply.text
+    assert "Hoàn thêm dự kiến" not in reply.text
     assert "14.000" not in reply.text
     assert "250.000" not in reply.text
 
     conn = sqlite3.connect(tmp_path / "cashback.sqlite")
     row = conn.execute(
-        "SELECT link_status, estimated_commission, estimated_cashback, item_id, shop_id, sub_id FROM link_requests"
+        "SELECT link_status, estimated_commission, estimated_cashback, item_id, shop_id "
+        "FROM link_requests WHERE link_status = 'choice'"
     ).fetchone()
-    assert row[0] == "created"
+    assert row[0] == "choice"
     assert row[1] is None and row[2] is None
     assert row[3] == 8 and row[4] == 9
     snap = conn.execute("SELECT quote_source, quote_cashback_vnd FROM link_policy_snapshots").fetchone()
@@ -79,7 +81,7 @@ def test_stale_payload_degraded_no_fake_numbers(tmp_path):
         FakeClient(stale),
     )
     reply = bot.handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=17703, now=NOW)
-    assert reply.text == DEGRADED_UNQUOTED
+    assert reply.button_url is None and "Hoàn thêm dự kiến" not in reply.text and "8.021" not in reply.text
     assert "8.021" not in reply.text
     assert "145.820" not in reply.text
 
@@ -141,7 +143,7 @@ def test_deadline_budget_is_forwarded_and_expiry_skips_remaining_calls(tmp_path,
 
     def slow_shorten(url, sub_id="AUTOSALE", timeout=6.0, *, deadline=None):
         calls.append((url, sub_id, timeout, deadline))
-        assert deadline == 1000.0 + budget
+        assert deadline == 1020.0  # bấm mã có ngân sách riêng 20 giây
         assert 0 < timeout <= deadline - clock["t"]
         clock["t"] = deadline  # The provider uses its entire allowed budget.
         return None
@@ -156,10 +158,11 @@ def test_deadline_budget_is_forwarded_and_expiry_skips_remaining_calls(tmp_path,
     bot.alt_shopee_link = bot.affipad = Unexpected()
     monkeypatch.setattr("cashback_bot.service.shorten_shopee_url", slow_shorten)
     reply = bot.handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=17704, now=NOW)
-    assert reply.button_url and "an_redir" in reply.button_url
+    bought = choose(bot, reply, update_id=17754)
+    assert bought.button_url and "an_redir" in bought.button_url
     assert len(calls) == 1
     assert calls[0][0] == "https://shopee.vn/product/9/8"
-    assert clock["t"] == 1000.0 + budget
+    assert clock["t"] == 1020.0
 
 
 def test_alt_flag_default_off_and_mock_contract(tmp_path):
@@ -194,5 +197,6 @@ def test_alt_flag_default_off_and_mock_contract(tmp_path):
     bot.alt_shopee_link = mock
     # Không có bridge trong pytest → fallback alt khi flag bật
     reply = bot.handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=17705, now=NOW)
-    assert reply.button_url == "https://s.shopee.vn/ALTMOCK"
+    bought = choose(bot, reply, update_id=17755)
+    assert bought.button_url == "https://s.shopee.vn/ALTMOCK"
     assert mock.calls and mock.calls[0][0] == "https://shopee.vn/product/9/8"

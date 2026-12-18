@@ -1227,6 +1227,7 @@ class LinkOrder:
     fee: int = 0
     tax: int = 0
     booked: int | None = None
+    conversion_id: str = ""
 
     @property
     def owner(self) -> int | None:
@@ -1279,7 +1280,7 @@ def link_detail(conn: sqlite3.Connection, link_id: int) -> LinkDetail | None:
             r["purchase_time"], r["complete_time"],
             None if r["cashback_vnd"] is None else int(r["cashback_vnd"]),
             int(r["fee_vnd"] or 0), int(r["tax_vnd"] or 0),
-            None if r["commission_vnd"] is None else int(r["commission_vnd"]),
+            None if r["commission_vnd"] is None else int(r["commission_vnd"]), r["conversion_id"],
         ) for r in conn.execute(
             """
             SELECT c.order_sn, c.conversion_id, c.order_status, c.net_commission_vnd, c.purchase_time, c.complete_time,

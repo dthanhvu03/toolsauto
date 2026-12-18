@@ -70,6 +70,10 @@ def is_fraud(raw_json: str | None) -> bool:
         data = json.loads(raw_json)
     except ValueError:
         return True
+    if isinstance(data, dict) and isinstance(data.get("riohub"), dict):
+        # Đơn TikTok (PLAN-225): RioHub không có cờ gian lận; đơn huỷ / hoàn hết là status 3 hoặc fully_refunded.
+        row = data["riohub"]
+        return str(row.get("status")) != "2" or str(row.get("fully_refunded") or "0") != "0"
     order = data.get("order") if isinstance(data, dict) else None
     items = order.get("items") if isinstance(order, dict) else None
     if not isinstance(items, list):

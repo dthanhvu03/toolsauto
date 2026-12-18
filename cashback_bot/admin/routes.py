@@ -124,6 +124,11 @@ def build_router(panel: AdminPanel) -> AdminRouter:
         text=lambda u, t, n: panel._membership().consume_text(u, t, n), waiting=panel._membership_waiting,
         keeps=lambda d: d.startswith("c:mb:e:"),
     ))
+    router.register(DomainRoute(
+        "settlement", lambda u, d, n: SettlementAdmin(repo(), panel._settlement_waiting).route(u, d, n),
+        prefixes=("c:sm:",), text=lambda u, t, n: SettlementAdmin(repo(), panel._settlement_waiting).consume_text(u, t, n),
+        waiting=panel._settlement_waiting, keeps=lambda d: d.startswith("c:sm:box:"),
+    ))
 
     # --- Chỉ nút bấm ------------------------------------------------------------------------
     router.register(DomainRoute("stats", lambda u, d, n: _stats(panel, d, n), prefixes=("c:st:",)))
@@ -143,8 +148,6 @@ def build_router(panel: AdminPanel) -> AdminRouter:
     router.register(DomainRoute(
         "web_batch", lambda u, d, n: WebBatchAdmin(repo(), audit=audit, panel=panel).route(u, d, n),
         prefixes=("c:wr:",)))
-    router.register(DomainRoute(
-        "settlement", lambda u, d, n: SettlementAdmin(repo()).route(u, d, n), prefixes=("c:sm:",)))
     router.register(DomainRoute(
         "terms", lambda u, d, n: TermsAdmin(repo(), audit=audit).route(u, d, n), prefixes=("c:tm:",)))
     router.register(DomainRoute(

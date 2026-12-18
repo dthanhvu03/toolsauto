@@ -19,6 +19,7 @@ import re
 from dataclasses import dataclass
 from html.parser import HTMLParser
 
+from cashback_bot import offers
 from cashback_bot.affipad import is_meta_signed
 from cashback_bot.messages import BUY_BUTTON, FOOD_BUTTON, HUONGDAN, TIKTOK_BUY_BUTTON, BotReply, with_tiktok
 from cashback_bot.shopee_shortener import shorten_if_an_redir, zalo_buy_url
@@ -50,8 +51,8 @@ GUIDE = (
     "1. Mở sản phẩm trên Shopee, bấm <b>Chia sẻ</b> rồi <b>Sao chép liên kết</b>.\n"
     "2. Dán link vào đây. Zalo hiện thẻ xem trước thì bấm dấu <b>✕</b> trên thẻ rồi mới gửi "
     "(hoặc xoá phần https:// ở đầu link).\n"
-    "3. Bot gửi lại số tiền hoàn dự kiến và link <b>🛒 Mua trên Shopee</b>.\n"
-    "4. Bấm link đó để mở sản phẩm và đặt hàng như bình thường.\n\n"
+    f"3. Bot gửi tên món, số hoàn dự kiến và hai lựa chọn mã giảm {offers.BOTH}.\n"
+    "4. Gõ số của mã muốn dùng. Bot gửi lưu ý mã giảm giá và link mua. Đặt hàng qua link đó.\n\n"
     "Gõ <b>don</b> để xem đơn, <b>hotro</b> khi cần hỗ trợ, <b>menu</b> để về trang chủ.\n\n"
     "Bot không thu phí sử dụng. Bạn thanh toán trực tiếp trên Shopee.\n\n"
     "ⓘ Số hoàn là ước tính, không bảo đảm đơn hàng được ghi nhận hay được hoàn tiền."
@@ -76,7 +77,6 @@ PHRASES = (
     ("👉 Bấm <b>🛒 Mua trên TikTok Shop</b> bên dưới rồi đặt hàng.", ""),
     ("Bấm nút dưới hoặc gõ /huongdan", "Gõ /huongdan"),
     ("nút <b>🛒 Mua trên Shopee</b>", "link <b>🛒 Mua trên Shopee</b>"),
-    ("Bấm nút đó", "Bấm link đó"),
     ("Bạn vẫn có thể đặt món qua nút dưới nếu muốn.", "Bạn vẫn có thể đặt món qua link bên dưới nếu muốn."),
     ("Bấm chọn ngân hàng của bạn.", "Gõ số để chọn ngân hàng của bạn."),
     ("Bạn bấm chọn ngân hàng trước", "Bạn chọn ngân hàng trước"),

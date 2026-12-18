@@ -964,7 +964,8 @@ SEEN_SOURCE = "report_list_30d"
 PLATFORM_SOURCES = {"tiktok": "riohub_orders"}
 # Link ShopeeFood (PLAN-102): có sub_id riêng để làm căn cứ, nhưng chưa hoàn tiền.
 FOOD_PLATFORM = "shopeefood"
-# Chưa có nguồn đối soát tiền thật cho nền tảng khác Shopee: khoản của đơn đó không được vào ví (tầng DB, sau khi có cột).
+# Nền tảng chưa có nguồn đối soát tiền thật: khoản của đơn đó không được vào ví (tầng DB, sau khi có cột). Shopee và
+# TikTok Shop (PLAN-225) có kỳ thanh toán; trigger v2 vẫn đòi đơn nằm trong kỳ khớp.
 # Sổ ví (rà soát 2026-10-26): phần khách không vượt hoa hồng (trừ dòng đã huỷ: giữ số đã chốt để thấy khoản bị trừ);
 # khoản đã vào ví thì số tiền không đổi được nữa
 # (huỷ / thu hồi đi bằng trạng thái và dòng «:clawback:» riêng).
@@ -989,11 +990,11 @@ BEGIN SELECT RAISE(ABORT, 'ledger_guard: available amount is frozen'); END;
 PLATFORM_LOCK_SQL = """
 CREATE TRIGGER IF NOT EXISTS financial_lock_platform_entry_insert BEFORE INSERT ON cashback_entries
 WHEN NEW.status = 'available' AND EXISTS (
-    SELECT 1 FROM shopee_conversions WHERE conversion_id = substr(NEW.conversion_id, 1, instr(NEW.conversion_id || ':ref', ':ref') - 1) AND platform != 'shopee')
+    SELECT 1 FROM shopee_conversions WHERE conversion_id = substr(NEW.conversion_id, 1, instr(NEW.conversion_id || ':ref', ':ref') - 1) AND platform NOT IN ('shopee', 'tiktok'))
 BEGIN SELECT RAISE(ABORT, 'financial_lock: no settlement source for this platform'); END;
 CREATE TRIGGER IF NOT EXISTS financial_lock_platform_entry_update BEFORE UPDATE OF status ON cashback_entries
 WHEN NEW.status = 'available' AND OLD.status != 'available' AND EXISTS (
-    SELECT 1 FROM shopee_conversions WHERE conversion_id = substr(NEW.conversion_id, 1, instr(NEW.conversion_id || ':ref', ':ref') - 1) AND platform != 'shopee')
+    SELECT 1 FROM shopee_conversions WHERE conversion_id = substr(NEW.conversion_id, 1, instr(NEW.conversion_id || ':ref', ':ref') - 1) AND platform NOT IN ('shopee', 'tiktok'))
 BEGIN SELECT RAISE(ABORT, 'financial_lock: no settlement source for this platform'); END;
 """
 NARROW_SOURCE = "report_list_narrow"
@@ -1126,6 +1127,10 @@ class TrackingRepository:
             for name in REF_AWARE_TRIGGERS:
                 row = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = ?", (name,)).fetchone()
                 if row is not None and "':ref'" not in (row[0] or ""):
+                    conn.execute(f"DROP TRIGGER {name}")
+            for name in ("financial_lock_platform_entry_insert", "financial_lock_platform_entry_update"):
+                row = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = ?", (name,)).fetchone()
+                if row is not None and "'tiktok'" not in (row[0] or ""):  # PLAN-225: bản cũ khoá cả TikTok
                     conn.execute(f"DROP TRIGGER {name}")
             conn.executescript(SCHEMA)
             conn.executescript(CANCEL_SCHEMA_PATH.read_text(encoding="utf-8"))
@@ -1339,7 +1344,7 @@ class TrackingRepository:
                 SET delivery_status = 'sent',
                     next_retry_at = NULL,
                     last_delivery_error = NULL
-                WHERE telegram_update_id = ? AND link_status = 'created'
+                WHERE telegram_update_id = ?
                 """,
                 (update_id,),
             )

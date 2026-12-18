@@ -25,7 +25,7 @@ MONEY_BACK = (("◀️ Tiền & ví", "c:menu:money"),)
 MONEY_SETTINGS_BACK = (("◀️ Cài đặt tiền", "c:menu:moneycfg"), ("◀️ Tổng quan", "c:menu:home"))
 MONEY_MENU_KEYBOARD: Keyboard = (
     (("💼 Ví của anh", "c:wl:own"), ("👛 Ví khách", "c:menu:wallet")),
-    (("💳 Kỳ thanh toán Shopee", "c:sm:home"), ("💹 Dòng tiền", "c:in:m:30d")),
+    (("💳 Kỳ thanh toán", "c:sm:home"), ("💹 Dòng tiền", "c:in:m:30d")),
     (("⚙️ Cài đặt tiền", "c:menu:moneycfg"),),
     BACK_HOME,
 )

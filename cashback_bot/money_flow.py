@@ -5,8 +5,8 @@ Dòng tiền:
     Đơn qua link bot ─▶ Shopee duyệt, gom vào KỲ THANH TOÁN ─▶ Shopee chuyển (hoa hồng − phí − thuế Shopee giữ)
     ─▶ TIỀN VỀ TÀI KHOẢN (anh xác nhận) = kỳ KHỚP ─▶ chia: TIỀN HOÀN của khách + PHẦN CỦA ANH
 
-- Tiền hoàn của khách có 4 trạng thái: Chờ Shopee trả → Trong ví → Đang chờ chuyển → Đã chuyển.
-  «Chờ Shopee trả» gồm cả đơn đã nằm trong kỳ khớp nhưng chưa đủ ngày giữ (tách riêng để anh thấy).
+- Tiền hoàn của khách có 4 trạng thái: Chờ sàn trả → Trong ví → Đang chờ chuyển → Đã chuyển.
+  «Chờ sàn trả» gồm cả đơn đã nằm trong kỳ khớp nhưng chưa đủ ngày giữ (tách riêng để anh thấy).
 - Phần của anh: THỰC NHẬN (kỳ đã khớp, theo chứng từ: tiền về − tiền hoàn của đơn trong kỳ) và SẮP VỀ (kỳ chưa
   khớp, theo số Shopee báo). Phí và thuế cả kỳ trừ vào phần của anh; khách nhận đúng số đã báo.
 - Quỹ chi trả: phần đơn bot của các kỳ khớp sau phí, thuế − đang chờ chuyển − đã chuyển (payouts.fund_position).
@@ -28,7 +28,8 @@ REF_TAG = ":ref"
 MATCHED = "MATCHED"
 
 # Tên gọi tiền dùng chung cho admin, khách (Telegram, Zalo) và web. Đổi chữ ở đây, không viết lại ở từng màn.
-WAIT_SHOPEE = "Chờ Shopee trả"
+WAIT_PLATFORM = "Chờ sàn trả"  # dòng tổng: cộng cả đơn Shopee và TikTok
+WAIT_SHOPEE = "Chờ Shopee trả"  # một đơn cụ thể; đơn TikTok đổi tên qua messages.source_text
 WAIT_HOLD = "Chờ đủ ngày giữ"
 IN_WALLET = "Trong ví"
 OWED_BACK = "Đang trừ lại"

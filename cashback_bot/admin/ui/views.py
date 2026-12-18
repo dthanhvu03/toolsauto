@@ -24,8 +24,9 @@ from cashback_bot.admin.ui.glossary import (
     STEP_LABELS,
 )
 from cashback_bot.db import SCRUB_AFTER_SEND_MARK
-from cashback_bot.messages import buyer_name
+from cashback_bot.messages import buyer_name, source_text
 from cashback_bot.money import format_vnd
+from cashback_bot.settlement import ref_tail
 
 
 _MONEY = html.escape(MONEY_HOME)  # tiêu đề là HTML; nút bấm dùng chữ thường
@@ -76,13 +77,13 @@ def home_text(
 def customer_money_lines(customers, fund=None) -> list[str]:
     """Khối tiền khách trên màn admin. Mỗi dòng nói số đó là tiền của ai, đang ở đâu."""
     lines = [
-        f"Khách chưa được cộng ví, Shopee chưa trả kỳ: <b>{format_vnd(customers.waiting_shopee_vnd)}</b>",
+        f"Khách chưa được cộng ví, sàn chưa trả kỳ: <b>{format_vnd(customers.waiting_shopee_vnd)}</b>",
     ]
     if customers.waiting_hold_vnd:
         lines.append(f"Kỳ đã khớp, còn giữ thêm ngày: <b>{format_vnd(customers.waiting_hold_vnd)}</b>")
     lines.append(f"Khách đang giữ, rút được: <b>{format_vnd(customers.in_wallet_vnd)}</b>")
     if customers.owed_back_vnd:
-        lines.append(f"Shopee thu lại, ví khách đang âm: <b>{format_vnd(customers.owed_back_vnd)}</b>")
+        lines.append(f"Sàn thu lại, ví khách đang âm: <b>{format_vnd(customers.owed_back_vnd)}</b>")
     lines += [
         f"Khách đã bấm rút, anh chưa chuyển: <b>{format_vnd(customers.reserved_vnd)}</b> "
         f"({customers.open_requests} yêu cầu)",
@@ -117,15 +118,15 @@ def money_todo(snap) -> list[str]:
     for p in snap.upcoming:
         # Nhiều lần chi cùng tháng → luôn kèm #batch + đuôi payment_ref (đỡ nhầm «Tháng 11»).
         ref = p.payment_ref or ""
-        tail = f"…{ref[-6:]}" if len(ref) > 6 else ref
+        tail = ref_tail(ref)
         label = f"#{p.batch_id} · {html.escape(p.period)}" + (f" · {html.escape(tail)}" if tail else "")
         if p.received_vnd is None and p.payout_vnd is not None:
             items.append(f"🏦 Kỳ {label}: tiền về {format_vnd(p.payout_vnd)} thì xác nhận "
-                         "(💳 Kỳ thanh toán Shopee)")
+                         "(💳 Kỳ thanh toán)")
         elif p.received_vnd is not None:
-            items.append(f"🔍 Kỳ {label}: đã nhận tiền nhưng chưa khớp (💳 Kỳ thanh toán Shopee)")
+            items.append(f"🔍 Kỳ {label}: đã nhận tiền nhưng chưa khớp (💳 Kỳ thanh toán)")
     if snap.open_adjustments:
-        items.append(f"🔁 {snap.open_adjustments} điều chỉnh chưa đóng (💳 Kỳ thanh toán Shopee → 🔍)")
+        items.append(f"🔁 {snap.open_adjustments} điều chỉnh chưa đóng (💳 Kỳ thanh toán → 🔍)")
     return items
 
 
@@ -142,7 +143,7 @@ def money_text(snap) -> str:
     for p in snap.upcoming:
         if p.owner_vnd is not None:
             ref = p.payment_ref or ""
-            tail = f"…{ref[-6:]}" if len(ref) > 6 else ref
+            tail = ref_tail(ref)
             label = f"#{p.batch_id} · {html.escape(p.period)}" + (f" · {html.escape(tail)}" if tail else "")
             lines.append(f"• {OWNER_SOON}: ~{format_vnd(p.owner_vnd)} (kỳ {label})")
     lines += ["", "👛 <b>Tiền hoàn của khách</b>", *customer_money_lines(snap.customers, snap.fund)]
@@ -893,11 +894,11 @@ def wallet_owner_text(snap) -> str:
             f"💼 <b>{OWNER_REAL}: {format_vnd(snap.owner_vnd)}</b>",
             "Đây là phần anh giữ, sau khi đã trừ tiền hoàn của khách.",
             "",
-            f"<b>1. Shopee trả</b> ({len(snap.settled)} kỳ đã về tài khoản, khớp)",
+            f"<b>1. Sàn trả</b> ({len(snap.settled)} kỳ đã về tài khoản, khớp)",
             _aligned([
-                ("Hoa hồng Shopee báo", snap.commission_vnd, ""),
+                ("Hoa hồng sàn báo", snap.commission_vnd, ""),
                 ("− Phí dịch vụ", snap.fee_vnd, ""),
-                ("− Thuế Shopee giữ", snap.tax_vnd, "TNCN + VAT"),
+                ("− Thuế sàn giữ", snap.tax_vnd, "TNCN + VAT"),
                 ("= Về tài khoản anh", snap.received_vnd, ""),
             ]),
             "<b>2. Chia hoa hồng</b> (trước phí, thuế)",
@@ -925,7 +926,7 @@ def wallet_owner_text(snap) -> str:
         for p in snap.upcoming:
             head = f"• Kỳ {html.escape(p.period)}"
             if p.amount_vnd is None:
-                lines.append(f"{head}: Shopee chưa báo số · tiền hoàn khách {format_vnd(p.customer_vnd)}")
+                lines.append(f"{head}: sàn chưa báo số · tiền hoàn khách {format_vnd(p.customer_vnd)}")
                 continue
             parts = []
             if p.commission_vnd is not None:
@@ -994,7 +995,7 @@ def wallet_member_text(label: str, balance, entries, bank) -> str:
         "🧾 <b>Đơn</b>",
     ]
     lines += [
-        f"• {html.escape(buyer_name(e['item_name'] or '-'))} · Shopee báo {format_vnd(int(e['commission_vnd']))} · "
+        f"• {html.escape(buyer_name(e['item_name'] or '-'))} · {source_text('Shopee', e['conversion_id'])} báo {format_vnd(int(e['commission_vnd']))} · "
         f"khách <b>{format_vnd(int(e['cashback_vnd']))}</b> · anh <b>{format_vnd(int(e['commission_vnd']) - int(e['cashback_vnd']) - int(e['fee_vnd'] or 0) - int(e['tax_vnd'] or 0))}</b> · "
         f"{_ENTRY_ADMIN.get(e['status'], e['status'])}"
         for e in entries
@@ -1029,7 +1030,7 @@ def _payout_state(status: str | None) -> str:
 
 def _payout_source(row) -> str:
     tail = html.escape((row["order_sn"] or row["conversion_id"] or "")[-6:])
-    paid = _SETTLE.get(row["settlement_status"] or "", "chưa rõ Shopee đã trả chưa")
+    paid = source_text(_SETTLE.get(row["settlement_status"] or "", "chưa rõ Shopee đã trả chưa"), row["conversion_id"])
     period = f"kỳ {row['batches']}" if row["batches"] else "chưa rõ kỳ"
     check = _CHECK.get(row["validation_status"] or "", "hoa hồng chưa rõ")
     warn = _ENTRY_WARN.get(row["entry_status"] or "")

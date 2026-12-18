@@ -105,7 +105,10 @@ def significant_change(old: int | None, new: int | None) -> bool:
 
 def bought_items(raw_json: str | None) -> set[int]:
     try:
-        items = json.loads(raw_json or "{}").get("order", {}).get("items") or []
+        data = json.loads(raw_json or "{}")
+        if "riohub" in data:  # đơn TikTok: mỗi dòng một món
+            return {int(data["riohub"]["product_id"])}
+        items = data.get("order", {}).get("items") or []
         return {int(item["item_id"]) for item in items if item.get("item_id") is not None}
     except (ValueError, TypeError, AttributeError, KeyError):
         return set()
@@ -123,6 +126,8 @@ def why_lower(conn: sqlite3.Connection, link_id: int, cashback: int | None, valu
     bought = bought_items(values.get("raw_json"))
     other_item = bool(bought) and item_id is not None and int(item_id) not in bought
     paid = values.get("gmv_vnd")
+    if other_item and values.get("platform") == "tiktok":
+        paid = None  # món khác thì không so với giá món trong link
     # Đã trừ phần do trả ít hơn mà vẫn thấp hơn hẳn: Shopee tính mức thấp hơn số AddLiveTag báo.
     expected = estimated * int(paid) // int(price) if paid and price and int(paid) < int(price) else estimated
     rate_lower = not other_item and cashback < expected and significant_change(expected, cashback)
