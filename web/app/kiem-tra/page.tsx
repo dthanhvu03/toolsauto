@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
+import { headers } from "next/headers";
+import { channel } from "@/lib/account";
 import { getFlash, getHome, getInfo, getTet, getTikTok, type FlashItem } from "@/lib/api";
 import { botDeal, botShort, botTikTok, parseLink, type Parsed } from "@/lib/check";
 import { compact, short, vnd } from "@/lib/format";
@@ -79,6 +81,27 @@ async function findFlash(shop: number, item: number): Promise<FlashItem | null> 
   return found;
 }
 
+/** Món ngoài danh sách đã quét: báo giá trực tiếp qua kênh web của bot (cùng nguồn + chính sách bot; chủ bot duyệt
+ * 18/12; mỗi IP 10 lượt / giờ, cả web 300 lượt / ngày, mỗi món nhớ 30 phút). Lỗi / hết lượt → nút mở bot như cũ. */
+type Quoted = { found: Found; shop: number; item: number } | { error: "limit" | "not_found" | "source" };
+
+async function quoteLive(url: string, bot: string): Promise<Quoted | null> {
+  const ip = (await headers()).get("cf-connecting-ip") ?? "";
+  const res = await channel("POST", "/quote", { url }, undefined, ip ? { "x-client-ip": ip } : {});
+  if (res.status === 429) return { error: "limit" };
+  if (res.status === 404) return { error: "not_found" };
+  if (res.status !== 200 || !res.data?.item_id) return res.status === 503 ? null : { error: "source" };
+  const q = res.data as { shop_id: number; item_id: number; name: string; price: number; cashback: number; shop: string; buy_url: string };
+  return {
+    shop: q.shop_id, item: q.item_id,
+    found: {
+      name: q.name, thumb: "", shop: q.shop, rating: 0, sold: "", price: q.price, usual: 0, from: false,
+      cashback: q.cashback > 0 && q.cashback < q.price ? q.cashback : 0, cash_pct: 0, verdict: "", good: false,
+      buy_url: q.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", cashback_url: botDeal(bot, q.shop_id, q.item_id), deal_href: "",
+    },
+  };
+}
+
 function Form({ value, error }: { value: string; error?: string }) {
   return (
     <form className="paste light check-form" action="/kiem-tra" method="get">
@@ -96,7 +119,15 @@ export default async function CheckPage({ searchParams }: Props) {
   const p = parseLink(value);
   const [home, info] = await Promise.all([getHome(), getInfo()]);
   const bot = home?.cashbot_url ?? "";
-  const found = await find(p);
+  let found = await find(p);
+  let live: Quoted | null = null;
+  const shopeeShort = p.kind === "short" && /(shopee\.vn|shp\.ee)/i.test(p.url);
+  if (!found && (p.kind === "shopee" || shopeeShort)) {
+    live = await quoteLive(value, bot);
+    if (live && "found" in live) found = live.found;
+  }
+  const liveNote = live && "error" in live ? (live.error === "limit" ? "Web đang có nhiều lượt kiểm tra. Bạn xem tiền hoàn trong bot nhé, mất vài giây."
+    : live.error === "not_found" ? "Không tìm thấy món này trên Shopee, hoặc món chưa có hoa hồng. Bot sẽ kiểm tra lại giúp bạn." : "") : "";
   const botUrl = p.kind === "shopee" ? botDeal(bot, p.shop, p.item) : p.kind === "tiktok" ? botTikTok(bot, p.id)
     : p.kind === "short" && p.host && p.code ? botShort(bot, p.host, p.code) : "";
   const error = !value ? undefined : p.kind === "bad" || p.kind === "empty" ? "Link chưa đúng: cần link món trên Shopee hoặc TikTok Shop."
@@ -113,7 +144,7 @@ export default async function CheckPage({ searchParams }: Props) {
         <Form value={value} error={error} />
         {found ? (
           <section className="panel check-card" aria-label="Kết quả kiểm tra">
-            <div className="check-top">
+            <div className={found.thumb ? "check-top" : "check-top noimg"}>
               {found.thumb ? <img src={found.thumb} alt="" width={120} height={120} /> : null}
               <div>
                 <h2>{found.name}</h2>
@@ -138,12 +169,12 @@ export default async function CheckPage({ searchParams }: Props) {
             <p className="tip">Mẹo: món đã có trong giỏ thì xoá đi, mở link bot gửi rồi mới thêm vào giỏ, để đơn được ghi nhận.</p>
             <a className="btn ghost" href={found.buy_url} target="_blank" rel="nofollow sponsored noopener">{found.buy_label}</a>
             {found.deal_href ? <Link className="more" href={found.deal_href}>Xem đánh giá và mã giảm của món →</Link> : null}
-            <p className="fine">{info?.not_promise}</p>
+            <p className="fine">{live && "found" in live ? "Giá và hoa hồng lấy lúc bạn kiểm tra, có thể đổi khi shop đổi giá. " : ""}{info?.not_promise}</p>
           </section>
         ) : botUrl ? (
           <section className="panel check-card" aria-label="Kết quả kiểm tra">
-            <h2>{p.kind === "short" ? "Đã nhận link" : "Món này web chưa theo dõi"}</h2>
-            <p>Bot sẽ đọc món, báo giá và số tiền được hoàn, rồi gửi link mua có hoàn riêng cho bạn. Mất vài giây.</p>
+            <h2>{p.kind === "short" ? "Đã nhận link" : "Xem tiền hoàn trong bot"}</h2>
+            <p>{liveNote || "Bot sẽ đọc món, báo giá và số tiền được hoàn, rồi gửi link mua có hoàn riêng cho bạn. Mất vài giây."}</p>
             <a className="btn main big" href={botUrl} target="_blank" rel="noopener"><Icon name="send" size={17} /> Xem tiền hoàn trong bot</a>
             <p className="tip">Mẹo: món đã có trong giỏ thì xoá đi, mở link bot gửi rồi mới thêm vào giỏ, để đơn được ghi nhận.</p>
             <p className="fine">{info?.not_promise}</p>

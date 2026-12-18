@@ -32,12 +32,15 @@ from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
 
 from cashback_bot.admin_notify import AdminNotifier
+from cashback_bot.affiliate import build_an_redir
 from cashback_bot.config import load_settings
 from cashback_bot.db import TrackingRepository
 from cashback_bot.messages import BotReply
 from cashback_bot.poller import _default_dotenv, configure_logging
-from cashback_bot.product_data import ProductDataClient
+from cashback_bot.pricing import cashback_for
+from cashback_bot.product_data import ProductDataClient, ProductDataError
 from cashback_bot.service import CashbackService
+from cashback_bot.shopee_url import parse_shopee_target
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +52,11 @@ TELEGRAM_MAX_AGE = 86400  # giây: dữ liệu nút Telegram cũ hơn một ngà
 UPDATE_BASE = 10**12  # mã update của web: −(10^12 + id), không trùng Telegram (dương) hay Zalo (−id nhỏ)
 PER_MINUTE = 20  # thao tác /bot mỗi phiên mỗi phút
 MAX_TEXT = 2000
+# /kiem-tra báo giá món bất kỳ (chủ bot duyệt 18/12): mỗi IP 10 lượt / giờ, cả web 300 lượt / ngày (chỉ lượt gọi nguồn;
+# món đã có trong bộ nhớ 30 phút thì không tính). Lỗi nguồn nhớ 5 phút để không gọi dồn.
+QUOTE_CACHE_SEC = 1800
+QUOTE_FAIL_CACHE_SEC = 300
+CHECK_SUB_ID = "WEBCHECK"  # «Mua thẳng» trên /kiem-tra (đúng 8 ký tự, xem riêng trong báo cáo Shopee như WEBFLASH)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS web_sessions (
@@ -87,6 +95,10 @@ def _sha(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def _on(value: object) -> bool:
+    return str(value or "").strip().lower() in ("1", "true", "yes", "on")
+
+
 @dataclass(frozen=True)
 class WebConfig:
     enabled: bool
@@ -94,12 +106,17 @@ class WebConfig:
     google_client_id: str
     telegram_bot_token: str
     port: int = 8093
+    quote_enabled: bool = False
+    quote_per_ip_hour: int = 10
+    quote_per_day: int = 300
+    affiliate_id: str = ""
 
     @staticmethod
-    def from_env(env: dict, bot_token: str) -> "WebConfig":
-        flag = str(env.get("WEB_WALLET_ENABLED") or "").strip().lower() in ("1", "true", "yes", "on")
-        return WebConfig(flag, str(env.get("WEB_CHANNEL_SECRET") or ""), str(env.get("WEB_GOOGLE_CLIENT_ID") or ""),
-                         bot_token, int(env.get("WEB_CHANNEL_PORT") or 8093))
+    def from_env(env: dict, bot_token: str, affiliate_id: str = "") -> "WebConfig":
+        return WebConfig(_on(env.get("WEB_WALLET_ENABLED")), str(env.get("WEB_CHANNEL_SECRET") or ""),
+                         str(env.get("WEB_GOOGLE_CLIENT_ID") or ""), bot_token, int(env.get("WEB_CHANNEL_PORT") or 8093),
+                         _on(env.get("WEB_QUOTE_ENABLED")), int(env.get("WEB_QUOTE_PER_IP_HOUR") or 10),
+                         int(env.get("WEB_QUOTE_PER_DAY") or 300), affiliate_id)
 
 
 @dataclass(frozen=True)
@@ -305,10 +322,52 @@ class RateLimit:
             return True
 
 
+class QuoteGate:
+    """Bộ nhớ báo giá + giới hạn lượt gọi nguồn cho /kiem-tra. Giữ trong RAM: restart thì đếm lại từ đầu."""
+
+    def __init__(self, per_ip_hour: int, per_day: int):
+        self.per_ip_hour, self.per_day = per_ip_hour, per_day
+        self.ips: dict[str, list[float]] = {}
+        self.day: tuple[str, int] = ("", 0)
+        self.cache: dict[str, tuple[float, int, dict]] = {}
+        self.lock = threading.Lock()
+
+    def cached(self, key: str, now: float) -> tuple[int, dict] | None:
+        with self.lock:
+            hit = self.cache.get(key)
+            return None if hit is None or hit[0] < now else (hit[1], hit[2])
+
+    def remember(self, keys: list[str], status: int, body: dict, now: float) -> None:
+        ttl = QUOTE_CACHE_SEC if status == 200 else QUOTE_FAIL_CACHE_SEC
+        with self.lock:
+            if len(self.cache) > 5000:
+                self.cache = {k: v for k, v in self.cache.items() if v[0] >= now}
+            for key in keys:
+                self.cache[key] = (now + ttl, status, body)
+
+    def take(self, ip: str, now: float, today: str) -> str | None:
+        """Giành một lượt gọi nguồn; hết lượt thì trả lý do ('ip' | 'day')."""
+        with self.lock:
+            day, used = self.day if self.day[0] == today else (today, 0)
+            if used >= self.per_day:
+                return "day"
+            recent = [t for t in self.ips.get(ip, []) if now - t < 3600]
+            if len(recent) >= self.per_ip_hour:
+                self.ips[ip] = recent
+                return "ip"
+            recent.append(now)
+            self.ips[ip] = recent
+            self.day = (day, used + 1)
+            if len(self.ips) > 20000:
+                self.ips = {k: v for k, v in self.ips.items() if v and now - v[-1] < 3600}
+            return None
+
+
 def create_app(config: WebConfig, store: WebStore, service, wallet, google_verify: GoogleVerify = _google_verify,
                clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     limit = RateLimit()
+    gate = QuoteGate(config.quote_per_ip_hour, config.quote_per_day)
 
     def guard(secret: str | None) -> None:
         if not config.secret or not secret or not hmac.compare_digest(config.secret, secret):
@@ -415,6 +474,50 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
             return {"html": "", "buttons": [], "toast": None}
         return reply_json(result[1])
 
+    @app.post("/quote")
+    def quote(body: dict, x_web_secret: str | None = Header(None), x_client_ip: str | None = Header(None)):
+        """Báo giá món Shopee cho /kiem-tra: cùng nguồn và cùng chính sách bot (mức hạng thấp nhất). Chỉ xem: không tạo
+        link, không sub_id khách, không ghi sổ link. Nút «Mua có hoàn» trên web vẫn dẫn vào bot / ví."""
+        if not config.secret or not x_web_secret or not hmac.compare_digest(config.secret, x_web_secret):
+            raise HTTPException(status_code=403)
+        if not config.quote_enabled:
+            return JSONResponse({"error": "closed"}, status_code=503)
+        url = str(body.get("url") or "")[:MAX_TEXT].strip()
+        target = parse_shopee_target(url)
+        if target is None:
+            return JSONResponse({"error": "not_shopee"}, status_code=400)
+        key = f"i:{target.shop_id}:{target.item_id}" if target.item_id else f"u:{target.short_url or target.original_url}"
+        moment, tick = clock(), time.monotonic()
+        hit = gate.cached(key, tick)
+        if hit is not None:
+            return JSONResponse(hit[1], status_code=hit[0])
+        busy = gate.take((x_client_ip or "?")[:64], tick, moment.strftime("%Y-%m-%d"))
+        if busy:
+            logger.info("[Web] báo giá hết lượt (%s)", busy)
+            return JSONResponse({"error": "limit", "scope": busy}, status_code=429)
+        deadline = tick + float(service.settings.product_quote_deadline_sec)
+        try:
+            found, _target, source = service.quote_link(target, moment, deadline)
+            priced = cashback_for(found.sure_commission_vnd, service._resolve_for(None, moment))
+        except ProductDataError as exc:
+            logger.info("[Web] báo giá không được code=%s", exc.code)
+            status, result = (404, {"error": "not_found"}) if exc.code == "not_found" else (502, {"error": "source"})
+            gate.remember([key], status, result, tick)
+            return JSONResponse(result, status_code=status)
+        except Exception as exc:  # chính sách / mạng: web quay về nút mở bot
+            logger.warning("[Web] báo giá lỗi: %s", type(exc).__name__)
+            return JSONResponse({"error": "source"}, status_code=502)
+        product = f"https://shopee.vn/product/{found.shop_id}/{found.item_id}"
+        try:
+            buy = build_an_redir(product, config.affiliate_id, CHECK_SUB_ID)
+        except ValueError:
+            buy = product
+        result = {"shop_id": found.shop_id, "item_id": found.item_id, "name": found.name[:300], "price": found.price_vnd,
+                  "cashback": max(0, int(priced.cashback_vnd or 0)), "shop": found.shop_name or "", "source": source,
+                  "buy_url": buy}
+        gate.remember([key, f"i:{found.shop_id}:{found.item_id}"], 200, result, tick)
+        return result
+
     return app
 
 
@@ -422,7 +525,7 @@ def main() -> None:
     configure_logging()
     path = _default_dotenv()
     settings = load_settings(dotenv_path=path)
-    config = WebConfig.from_env({**dotenv_values(path)}, settings.bot_token)
+    config = WebConfig.from_env({**dotenv_values(path)}, settings.bot_token, settings.affiliate_id)
     if not config.secret:
         logger.error("WEB_CHANNEL_SECRET chưa có trong .env, không chạy kênh web")
         raise SystemExit(2)

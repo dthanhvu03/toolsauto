@@ -851,39 +851,11 @@ class CashbackService:
         deadline = time.monotonic() + float(self.settings.product_quote_deadline_sec)
         payload = None
         quote_target = target
-        quote_source = "product_data"
+        state: dict = {}
         try:
-            quote = None
-            if self.settings.product_quote_primary == "native":
-                resolved = from_target(target)
-                if resolved is None:
-                    try:
-                        resolved = resolve_to_product(target.short_url or target.original_url, deadline=deadline)
-                    except ResolveError as error:
-                        raise ProductDataError("resolve_" + error.code) from None
-                quote_target = replace(target, shop_id=resolved.shop_id, item_id=resolved.item_id, short_url=None)
-                try:
-                    if self.native_client is None:
-                        raise NativeQuoteError("unconfigured")
-                    quote = self.native_client.fetch_quote(quote_target, now=moment, deadline=deadline)
-                    if (quote.shop_id, quote.item_id) != (quote_target.shop_id, quote_target.item_id):
-                        quote = None
-                        raise NativeQuoteError("identity_mismatch")
-                    quote_source = "native_shopee"
-                except NativeQuoteError as error:
-                    logger.info("[Cashback] native quote rejected code=%s", error.code)
-            if quote is None:
-                if time.monotonic() >= deadline:
-                    raise ProductDataError("timeout")
-                payload = _with_deadline(self.client.fetch, quote_target, deadline=deadline)
-                if time.monotonic() >= deadline:
-                    raise ProductDataError("timeout")
-                quote = quote_from_payload(payload, moment, self.settings.product_max_age_hours)
-                if quote_target.item_id is not None and (
-                    quote.item_id != quote_target.item_id or quote.shop_id != quote_target.shop_id
-                ):
-                    raise ProductDataError("identity_mismatch")
+            quote, quote_target, quote_source = self.quote_link(target, moment, deadline, state)
         except ProductDataError as exc:
+            payload, quote_target = state.get("payload"), state.get("target", target)
             # Ghi kèm câu AddLiveTag trả (status / message) để lần sau biết vì sao lỗi.
             said = {k: str(payload.get(k))[:160] for k in ("status", "message", "error") if k in payload} \
                 if isinstance(payload, dict) else {}
@@ -965,6 +937,47 @@ class CashbackService:
                 if isinstance(quote, NativeProductQuote) else None
             ),
         )
+
+    def quote_link(self, target: ShopeeTarget, moment: datetime, deadline: float, state: dict | None = None):
+        """Báo giá một link Shopee như lúc khách gửi link: cầu nối Shopee (native) nếu cấu hình, không được thì
+        Product Data (AddLiveTag). Trả (quote, quote_target, quote_source); lỗi thì ProductDataError.
+        Dùng chung cho bot và /kiem-tra trên web (PLAN-235). `state` nhận payload / quote_target để ghi log khi lỗi."""
+        state = {} if state is None else state
+        state["target"] = quote_target = target
+        quote_source = "product_data"
+        quote = None
+        if self.settings.product_quote_primary == "native":
+            resolved = from_target(target)
+            if resolved is None:
+                try:
+                    resolved = resolve_to_product(target.short_url or target.original_url, deadline=deadline)
+                except ResolveError as error:
+                    raise ProductDataError("resolve_" + error.code) from None
+            quote_target = replace(target, shop_id=resolved.shop_id, item_id=resolved.item_id, short_url=None)
+            state["target"] = quote_target
+            try:
+                if self.native_client is None:
+                    raise NativeQuoteError("unconfigured")
+                quote = self.native_client.fetch_quote(quote_target, now=moment, deadline=deadline)
+                if (quote.shop_id, quote.item_id) != (quote_target.shop_id, quote_target.item_id):
+                    quote = None
+                    raise NativeQuoteError("identity_mismatch")
+                quote_source = "native_shopee"
+            except NativeQuoteError as error:
+                logger.info("[Cashback] native quote rejected code=%s", error.code)
+        if quote is None:
+            if time.monotonic() >= deadline:
+                raise ProductDataError("timeout")
+            payload = _with_deadline(self.client.fetch, quote_target, deadline=deadline)
+            state["payload"] = payload
+            if time.monotonic() >= deadline:
+                raise ProductDataError("timeout")
+            quote = quote_from_payload(payload, moment, self.settings.product_max_age_hours)
+            if quote_target.item_id is not None and (
+                quote.item_id != quote_target.item_id or quote.shop_id != quote_target.shop_id
+            ):
+                raise ProductDataError("identity_mismatch")
+        return quote, quote_target, quote_source
 
     def _resolve_or_reject(self, update_id: int | None, telegram_user_id: int, original_url: str,
                            moment: datetime) -> PolicyResolution | None:

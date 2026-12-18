@@ -329,3 +329,4 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2.5px solid var
 .entries small{color:var(--muted);font-size:12px}
 .account-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;font-size:14px;color:var(--muted)}
 .btn.small{min-height:36px;font-size:13px;padding:0 14px}
+.check-top.noimg{grid-template-columns:1fr}

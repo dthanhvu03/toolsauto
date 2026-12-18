@@ -10,6 +10,7 @@ from datetime import timedelta
 from fastapi.testclient import TestClient
 
 from cashback_bot.db import enqueue_event
+from cashback_bot.product_data import ProductDataError
 from cashback_bot.web_channel import (
     GOOGLE, UPDATE_BASE, WebConfig, WebStore, clean_html, create_app, google_login, telegram_login,
 )
@@ -151,3 +152,51 @@ def test_zalo_go_web_nhan_link_dang_nhap_dung_vi_zalo(tmp_path):
     off.handle(_update("web", "m2"), now=NOW)
     with bot.repo.connect() as conn:
         assert conn.execute("SELECT COUNT(*) FROM web_login_tokens").fetchone()[0] == 1, "ví web tắt: không phát link"
+
+
+def _quote_app(tmp_path, client=None, per_ip=10, per_day=300, enabled=True):
+    bot = service(tmp_path, client or FakeClient(payload()), customer_access_enabled=True)
+    store = WebStore(bot.repo)
+    store.migrate()
+    config = WebConfig(True, SECRET, "cid", BOT_TOKEN, quote_enabled=enabled, quote_per_ip_hour=per_ip,
+                       quote_per_day=per_day, affiliate_id="17315920094")
+    return bot, TestClient(create_app(config, store, bot, bot.wallet, google_verify=_google, clock=lambda: NOW))
+
+
+def test_bao_gia_web_cung_nguon_bot_khong_tao_link(tmp_path):
+    fake = FakeClient(payload())
+    bot, client = _quote_app(tmp_path, fake)
+    res = client.post("/quote", json={"url": "https://shopee.vn/product/9/8"}, headers={**H, "x-client-ip": "1.1.1.1"})
+    body = res.json()
+    assert res.status_code == 200 and body["name"] == "Áo Polo Nam" and body["price"] == 250000
+    assert 0 < body["cashback"] < 20000, "hoàn theo chính sách bot, nhỏ hơn hoa hồng"
+    assert "sub_id=WEBCHECK" in body["buy_url"] and "affiliate_id=17315920094" in body["buy_url"]
+    again = client.post("/quote", json={"url": "https://shopee.vn/x-i.9.8"}, headers={**H, "x-client-ip": "2.2.2.2"})
+    assert again.json() == body and fake.calls == 1, "cùng món trong 30 phút: không gọi nguồn lại"
+    with bot.repo.connect() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM link_requests").fetchone()[0] == 0, "chỉ xem, không ghi sổ link"
+
+
+def test_bao_gia_web_gioi_han_va_tat(tmp_path):
+    _bot, client = _quote_app(tmp_path, per_ip=2, per_day=3)
+    ip = {**H, "x-client-ip": "9.9.9.9"}
+    codes = [client.post("/quote", json={"url": f"https://shopee.vn/product/9/{n}"}, headers=ip).status_code
+             for n in (1, 2, 3)]
+    assert codes[2] == 429, "mỗi IP tối đa 2 lượt / giờ trong test"
+    other = client.post("/quote", json={"url": "https://shopee.vn/product/9/4"}, headers={**H, "x-client-ip": "8.8.8.8"})
+    assert other.status_code != 429, "IP khác vẫn còn lượt"
+    last = client.post("/quote", json={"url": "https://shopee.vn/product/9/5"}, headers={**H, "x-client-ip": "7.7.7.7"})
+    assert last.status_code == 429 and last.json()["scope"] == "day", "cả web hết 3 lượt / ngày"
+    assert client.post("/quote", json={"url": "https://lazada.vn/a"}, headers=ip).status_code == 400
+    assert client.post("/quote", json={"url": "https://shopee.vn/product/9/8"}).status_code == 403
+    _bot, off = _quote_app(tmp_path / "off", enabled=False)
+    assert off.post("/quote", json={"url": "https://shopee.vn/product/9/8"}, headers=H).status_code == 503
+
+
+def test_bao_gia_web_loi_nguon_nho_5_phut(tmp_path):
+    fake = FakeClient(error=ProductDataError("not_found"))
+    _bot, client = _quote_app(tmp_path, fake)
+    for _ in range(2):
+        res = client.post("/quote", json={"url": "https://shopee.vn/product/9/8"}, headers={**H, "x-client-ip": "1.1.1.1"})
+        assert res.status_code == 404
+    assert fake.calls == 1
