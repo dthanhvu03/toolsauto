@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import NextForm from "next/form";
+import { Suspense } from "react";
 import Link from "next/link";
+import { CheckSkeleton } from "@/components/CheckSkeleton";
 import { Icon } from "@/components/Icon";
 import { PasteButton } from "@/components/PasteButton";
 import { SubmitPending } from "@/components/SubmitPending";
@@ -79,11 +81,14 @@ async function findFlash(shop: number, item: number): Promise<FlashItem | null> 
   const first = await getFlash("", 0, 96);
   if (!first) return null;
   const hit = (list: FlashItem[]) => list.find((x) => x.id === item && x.shop_id === shop) ?? null;
-  let found = hit(first.items);
-  for (let offset = 96; !found && offset < Math.min(first.total, 1056); offset += 96) {
-    found = hit((await getFlash("", offset, 96))?.items ?? []);
-  }
-  return found;
+  const found = hit(first.items);
+  if (found) return found;
+  // Các trang sau đọc cùng lúc (trước đây lần lượt từng trang, chậm thêm ~2 giây khi hết bộ nhớ đệm).
+  const offsets: number[] = [];
+  for (let offset = 96; offset < Math.min(first.total, 1056); offset += 96) offsets.push(offset);
+  const pages = await Promise.all(offsets.map((o) => getFlash("", o, 96)));
+  for (const page of pages) { const f = hit(page?.items ?? []); if (f) return f; }
+  return null;
 }
 
 /** Món ngoài danh sách đã quét: báo giá trực tiếp qua kênh web của bot (cùng nguồn + chính sách bot; chủ bot duyệt
@@ -96,11 +101,11 @@ async function quoteLive(url: string, bot: string): Promise<Quoted | null> {
   if (res.status === 429) return { error: "limit" };
   if (res.status === 404) return { error: "not_found" };
   if (res.status !== 200 || !res.data?.item_id) return res.status === 503 ? null : { error: "source" };
-  const q = res.data as { shop_id: number; item_id: number; name: string; price: number; cashback: number; shop: string; buy_url: string };
+  const q = res.data as { shop_id: number; item_id: number; name: string; price: number; cashback: number; shop: string; buy_url: string; image?: string };
   return {
     shop: q.shop_id, item: q.item_id,
     found: {
-      name: q.name, thumb: "", shop: q.shop, rating: 0, sold: "", price: q.price, usual: 0, from: false,
+      name: q.name, thumb: q.image ?? "", shop: q.shop, rating: 0, sold: "", price: q.price, usual: 0, from: false,
       cashback: q.cashback > 0 && q.cashback < q.price ? q.cashback : 0, cash_pct: 0, verdict: "", good: false,
       buy_url: q.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", cashback_url: botDeal(bot, q.shop_id, q.item_id), deal_href: "",
     },
@@ -119,9 +124,7 @@ function Form({ value, error }: { value: string; error?: string }) {
   );
 }
 
-export default async function CheckPage({ searchParams }: Props) {
-  const link = pick(await searchParams);
-  const value = link.slice(0, 2000);
+async function Result({ value }: { value: string }) {
   const p = parseLink(value);
   const [home, info] = await Promise.all([getHome(), getInfo()]);
   const bot = home?.cashbot_url ?? "";
@@ -136,64 +139,77 @@ export default async function CheckPage({ searchParams }: Props) {
     : live.error === "not_found" ? "Không tìm thấy món này trên Shopee, hoặc món chưa có hoa hồng. Bot sẽ kiểm tra lại giúp bạn." : "") : "";
   const botUrl = p.kind === "shopee" ? botDeal(bot, p.shop, p.item) : p.kind === "tiktok" ? botTikTok(bot, p.id)
     : p.kind === "short" && p.host && p.code ? botShort(bot, p.host, p.code) : "";
-  const error = !value ? undefined : p.kind === "bad" || p.kind === "empty" ? "Link chưa đúng: cần link món trên Shopee hoặc TikTok Shop."
-    : p.kind === "short" && !botUrl ? "Link rút gọn này web chưa đọc được. Mở bot rồi dán link vào khung chat nhé." : undefined;
   const cashUrl = found?.cashback_url || botUrl;
-  return (
-    <main>
-      <section className="band"><div className="wrap band-row">
-        <span className="eyebrow">Kiểm tra hoàn tiền</span>
-        <h1>Dán link, xem <em>được hoàn bao nhiêu</em></h1>
-        <p>{LEAD}</p>
-      </div></section>
-      <div className="wrap page narrow">
-        <Form value={value} error={error} />
-        {found ? (
-          <section className="panel check-card" aria-label="Kết quả kiểm tra">
-            <div className={found.thumb ? "check-top" : "check-top noimg"}>
-              {found.thumb ? <img src={found.thumb} alt="" width={120} height={120} /> : null}
-              <div>
-                <h2>{found.name}</h2>
-                <p className="meta">{found.shop ? `Shop ${found.shop}` : ""}{found.rating ? <> · <Icon name="star" size={13} className="star" />{found.rating.toFixed(1).replace(".", ",")}</> : null}{found.sold ? ` · ${found.sold}` : ""}</p>
-                {found.price ? <div className="prices"><strong>{found.from ? <small>từ </small> : null}{vnd(found.price)}</strong>{found.usual ? <s>{vnd(found.usual)}</s> : null}</div>
-                  : <p className="meta">Giá Flash xem trên Shopee</p>}
-              </div>
-            </div>
-            {found.cashback > 0 ? (
-              <div className="check-cash"><span>Bạn được hoàn khoảng</span><b>≈{vnd(found.cashback)}</b>
-                <small>Tiền vào ví sau khi bạn nhận hàng, không trả hàng. {info?.wait}</small></div>
-            ) : found.cash_pct > 0 ? (
-              <div className="check-cash"><span>Bạn được hoàn khoảng</span><b>≈{found.cash_pct}% giá trị đơn</b>
-                <small>Bot báo số tiền cụ thể khi mở món. Tiền vào ví sau khi bạn nhận hàng, không trả hàng. {info?.wait}</small></div>
-            ) : (
-              <div className="check-cash soft"><span>Tiền hoàn</span><b>Bot báo khi mở món</b>
-                <small>Mức hoàn tuỳ hoa hồng sàn trả cho món này. {info?.wait}</small></div>
-            )}
-            {found.verdict ? <p className={`verdict${found.good ? " good" : ""}`}><Icon name="check" size={15} /> Giá này đã tốt chưa? <b>{found.verdict}</b></p> : null}
-            {cashUrl ? <a className="btn main big" href={cashUrl} target="_blank" rel="noopener">
-              <Icon name="send" size={17} /> Mua có hoàn{found.cashback > 0 ? ` ≈${short(found.cashback)}` : found.cash_pct > 0 ? ` ≈${found.cash_pct}%` : ""} qua bot</a> : null}
-            <p className="tip">Mẹo: món đã có trong giỏ thì xoá đi, mở link bot gửi rồi mới thêm vào giỏ, để đơn được ghi nhận.</p>
-            <a className="btn ghost" href={found.buy_url} target="_blank" rel="nofollow sponsored noopener">{found.buy_label}</a>
-            {found.deal_href ? <Link className="more" href={found.deal_href}>Xem đánh giá và mã giảm của món →</Link> : null}
-            <p className="fine">{live && "found" in live ? "Giá và hoa hồng lấy lúc bạn kiểm tra, có thể đổi khi shop đổi giá. " : ""}{info?.not_promise}</p>
-          </section>
-        ) : botUrl ? (
-          <section className="panel check-card" aria-label="Kết quả kiểm tra">
-            <h2>{p.kind === "short" ? "Đã nhận link" : "Xem tiền hoàn trong bot"}</h2>
-            <p>{liveNote || "Bot sẽ đọc món, báo giá và số tiền được hoàn, rồi gửi link mua có hoàn riêng cho bạn. Mất vài giây."}</p>
-            <a className="btn main big" href={botUrl} target="_blank" rel="noopener"><Icon name="send" size={17} /> Xem tiền hoàn trong bot</a>
-            <p className="tip">Mẹo: món đã có trong giỏ thì xoá đi, mở link bot gửi rồi mới thêm vào giỏ, để đơn được ghi nhận.</p>
-            <p className="fine">{info?.not_promise}</p>
-          </section>
-        ) : null}
-        <section className="how">
-          <div><h2>Kiểm tra xong thì sao?</h2></div>
-          <ol>
-            <li><b>1</b><strong>Mua có hoàn</strong><span>Mở bot, bot gửi link mua riêng. Đơn mua qua link này tự vào ví, rút từ {vnd(info?.min_withdraw ?? 10000)}.</span></li>
-            <li><b>2</b><strong>Mua thẳng</strong><span>Không cần bot, không có tiền hoàn. Hợp khi bạn chỉ muốn mua nhanh.</span></li>
-          </ol>
-        </section>
+  const tip = <p className="check-tip">Món đã có trong giỏ: xoá đi, mở link bot rồi mới thêm vào giỏ.</p>;
+
+  if (found) return (
+    <section className="panel check-card" aria-label="Kết quả kiểm tra">
+      <div className={found.thumb ? "check-top" : "check-top noimg"}>
+        {found.thumb ? <img src={found.thumb} alt="" width={96} height={96} /> : null}
+        <div>
+          <h2>{found.name}</h2>
+          {found.price ? <div className="prices"><strong>{found.from ? <small>từ </small> : null}{vnd(found.price)}</strong>{found.usual ? <s>{vnd(found.usual)}</s> : null}</div>
+            : <p className="meta">Giá Flash xem trên Shopee</p>}
+          <p className="meta">{[found.rating ? `★ ${found.rating.toFixed(1).replace(".", ",")}` : "", found.sold, found.shop].filter(Boolean).join(" · ")}</p>
+        </div>
       </div>
+      <div className={`check-hoan${found.cashback > 0 || found.cash_pct > 0 ? "" : " soft"}`}>
+        <span>{found.cashback > 0 || found.cash_pct > 0 ? "Mua qua bot, được hoàn" : "Tiền hoàn"}</span>
+        <b>{found.cashback > 0 ? `≈${vnd(found.cashback)}` : found.cash_pct > 0 ? `≈${found.cash_pct}% giá trị đơn` : "Bot báo khi mở món"}</b>
+      </div>
+      {found.verdict ? <p className={`verdict${found.good ? " good" : ""}`}><Icon name="check" size={15} />{found.verdict}</p> : null}
+      {cashUrl ? <a className="btn main big" href={cashUrl} target="_blank" rel="noopener">
+        Mua có hoàn{found.cashback > 0 ? ` ≈${short(found.cashback)}` : ""}</a> : null}
+      <a className="check-direct" href={found.buy_url} target="_blank" rel="nofollow sponsored noopener">{found.buy_label.replace(", không cần hoàn", "")} (không hoàn)</a>
+      {tip}
+      {found.deal_href ? <Link className="more" href={found.deal_href}>Đánh giá và mã giảm của món →</Link> : null}
+      <details className="check-notes"><summary>Lưu ý về tiền hoàn</summary>
+        <p>Tiền vào ví sau khi bạn nhận hàng, không trả hàng. {info?.wait}</p>
+        <p>{live && "found" in live ? "Giá và hoa hồng lấy lúc bạn kiểm tra, có thể đổi khi shop đổi giá. " : ""}{info?.not_promise}</p>
+      </details>
+    </section>
+  );
+  if (botUrl) return (
+    <section className="panel check-card" aria-label="Kết quả kiểm tra">
+      <h2>{p.kind === "short" ? "Đã nhận link" : "Xem tiền hoàn trong bot"}</h2>
+      <p className="meta">{liveNote || "Bot đọc món, báo số tiền được hoàn và gửi link mua riêng cho bạn."}</p>
+      <a className="btn main big" href={botUrl} target="_blank" rel="noopener"><Icon name="send" size={17} /> Xem tiền hoàn trong bot</a>
+      {tip}
+    </section>
+  );
+  return null;
+}
+
+export default async function CheckPage({ searchParams }: Props) {
+  const value = pick(await searchParams).slice(0, 2000);
+  const p = parseLink(value);
+  const bad = p.kind === "bad" || p.kind === "empty" || (p.kind === "short" && !(p.host && p.code));
+  const error = !value ? undefined : p.kind === "bad" || p.kind === "empty" ? "Link chưa đúng: cần link món trên Shopee hoặc TikTok Shop."
+    : bad ? "Link rút gọn này web chưa đọc được. Mở bot rồi dán link vào khung chat nhé." : undefined;
+  if (!value) {
+    const info = await getInfo();
+    return (
+      <main>
+        <section className="band check-band"><div className="wrap band-row">
+          <span className="eyebrow">Kiểm tra hoàn tiền</span>
+          <h1>Dán link, xem <em>được hoàn bao nhiêu</em></h1>
+        </div></section>
+        <div className="wrap page narrow">
+          <Form value="" />
+          <ol className="check-steps">
+            <li>Mở món trên Shopee / TikTok → <b>Chia sẻ → Sao chép liên kết</b></li>
+            <li>Dán vào ô trên → biết giá và số tiền được hoàn</li>
+            <li>Mua bằng nút <b>Mua có hoàn</b>, nhận hàng xong tiền vào ví (rút từ {vnd(info?.min_withdraw ?? 10000)})</li>
+          </ol>
+        </div>
+      </main>
+    );
+  }
+  return (
+    <main className="wrap page narrow check-page">
+      <h1 className="check-title">Kiểm tra hoàn tiền</h1>
+      <Form value={value} error={error} />
+      {bad ? null : <Suspense key={value} fallback={<CheckSkeleton />}><Result value={value} /></Suspense>}
     </main>
   );
 }

@@ -21,6 +21,7 @@
 - PLAN-236 phần 3 ĐÃ NẠP: thẻ món gọn (bấm cả thẻ), hiện 20 rồi tự thêm, hàng nhóm dính, nút Dán, nhận chia sẻ từ app Shopee (Android), Kiểm tra có trạng thái đang tải. Trang chủ điện thoại 16.3k → 6.1k px.
 - PLAN-237 thông báo đẩy ĐÃ NẠP 11:04Z (chủ bot duyệt): 3 thư viện trong .venv, WEB_PUSH_ENABLED=1 + khoá VAPID trong .env, backup cashback-before-web-push-20261218T110340Z.sqlite, restart cashback-web («đẩy=True»), store-web build + restart; commit da2a11d6. Chờ khách Google bật thử.
 - PLAN-238 ĐÃ NẠP 11:18Z (chủ bot duyệt): lấy mã ở trang món, ô tìm kiếm (WEB_SEARCH_ENABLED=1, AddLiveTag; thử thật «nồi chiên» ra 17 món), ví kiểu ví điện tử. Backup cashback-before-web-search-20261218T111727Z.sqlite. WAF đã mở /tim-kiem (chủ bot 18/12); kiểm trên tên miền thật 11:20Z: /tim-kiem 200, «máy hút bụi» ra 15 món, dán link → 307 sang /kiem-tra. Đã có 1 máy bật thông báo đẩy (11:19Z).
+- PLAN-239 trang Kiểm tra gọn + nhanh hơn ĐÃ NẠP 11:27Z (backup cashback-before-check-page-20261218T112722Z.sqlite): kết quả hiện dần, Flash dò song song, báo giá kèm ảnh, trang 1.890 → 1.049 px.
 - Next: theo dõi GA / Search Console vài ngày; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
 - Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
 

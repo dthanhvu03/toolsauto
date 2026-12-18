@@ -35,7 +35,7 @@ from cashback_bot.admin_notify import AdminNotifier
 from cashback_bot.affiliate import build_an_redir
 from cashback_bot.config import load_settings
 from cashback_bot.db import TrackingRepository
-from cashback_bot.deals import MarketSearchClient
+from cashback_bot.deals import MarketSearchClient, shopee_image
 from cashback_bot.messages import BotReply
 from cashback_bot.outfits import from_market
 from cashback_bot.poller import _default_dotenv, configure_logging
@@ -624,8 +624,9 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
             logger.info("[Web] báo giá hết lượt (%s)", busy)
             return JSONResponse({"error": "limit", "scope": busy}, status_code=429)
         deadline = tick + float(service.settings.product_quote_deadline_sec)
+        state: dict = {}
         try:
-            found, _target, source = service.quote_link(target, moment, deadline)
+            found, _target, source = service.quote_link(target, moment, deadline, state)
             priced = cashback_for(found.sure_commission_vnd, service._resolve_for(None, moment))
         except ProductDataError as exc:
             logger.info("[Web] báo giá không được code=%s", exc.code)
@@ -642,7 +643,7 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
             buy = product
         result = {"shop_id": found.shop_id, "item_id": found.item_id, "name": found.name[:300], "price": found.price_vnd,
                   "cashback": max(0, int(priced.cashback_vnd or 0)), "shop": found.shop_name or "", "source": source,
-                  "buy_url": buy}
+                  "buy_url": buy, "image": shopee_image(((state.get("payload") or {}).get("productInfo") or {}).get("imageUrl"))}
         gate.remember([key, f"i:{found.shop_id}:{found.item_id}"], 200, result, tick)
         return result
 
