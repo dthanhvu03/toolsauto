@@ -1730,11 +1730,11 @@ TRẢ VỀ JSON LIST (Mảng các object):
     "growth.min_reach": SettingSpec(
         key="growth.min_reach",
         type="int",
-        default_getter=lambda: 0,
+        default_getter=lambda: 175,
         title="Kéo khách: độ phủ tối thiểu",
         section="Threads — Kéo khách",
-        description="Bỏ bài có độ phủ thấp hơn mức này. Độ phủ = 3×số reply + số like của bài lúc quét (bài 5 reply, "
-                    "3 like = 18). 0 = không lọc, chỉ ưu tiên bài độ phủ cao khi đăng.",
+        description="Chỉ reply bài có độ phủ từ mức này trở lên. Độ phủ = 3×số reply + số like lúc quét. "
+                    "175 là mức cao đo trên 875 bài quét trong 14 ngày tới 2026-12-02: khoảng 10% bài đạt. 0 = không lọc.",
         min=0,
         max=200,
         unit="điểm",

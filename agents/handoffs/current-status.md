@@ -1,3 +1,101 @@
+## Session 2026-12-17 (3) — AI Store nhiều nguồn (PLAN-230)
+- **Done:** code + test xong, tunoshop nối sẵn nhưng TẮT. LIVE 02:19Z 17/12 (Claude restart, chủ bot đồng ý), chưa commit.
+- **LIVE 02:26Z:** nút «📖 Cách đăng nhập» dưới tin giao hàng.
+- **LIVE:** tài chính AI Store: xác nhận xoá, tách CTV / khách lẻ, gộp Thống kê (PLAN-231 bổ sung; Claude restart, chủ bot đồng ý); chưa commit.
+- **LIVE:** mốc tự nâng mức CTV (PLAN-231 bổ sung; Claude restart, chủ bot đồng ý), đã đặt 500.000đ / 30 ngày → 5%; chưa commit.
+- **LIVE:** giá CTV riêng từng món (PLAN-231 bổ sung; Claude restart, chủ bot đồng ý), đã đặt 3 món Claude chính chủ; chưa commit.
+- **LIVE:** cộng tác viên mua giá riêng trong bot (PLAN-231; Claude restart, chủ bot đồng ý); chưa commit. Chưa có CTV nào.
+- **LIVE:** shop chia danh mục cho khách (PLAN-230 bổ sung; Claude restart, chủ bot đồng ý); chưa commit.
+- **LIVE 01:25Z 18/12 (Claude restart, chủ bot đồng ý; backup `data/backups/store-before-fbgroup-20261218T012532Z.sqlite`):** nhóm «📘 Facebook» trong shop (messages.CATEGORIES, khớp «page facebook / page fb / fanpage»; Dola Cookie vẫn ở AI khác). Test store 463 đạt, 3 lỗi có từ trước.
+- **01:18Z 18/12 — AI Store thêm món #58 «Page Facebook bật kiếm tiền nội dung (trọn gói Payout)»** (chủ bot yêu cầu, theo ảnh tuyển CTV): shop làm trực tiếp, giá gốc 1.000.000đ, giá bán 1.600.000đ (chủ bot đặt), MỞ BÁN 01:2xZ. Backup `data/backups/store-before-fbpage-20261218T011842Z.sqlite`.
+- **01:09Z 18/12 — shopee-mcp đã đăng nhập lại (chủ bot yêu cầu):** chủ bot login trên cửa sổ Cloak; đóng êm (CloseMainWindow); export_affiliate_cookies.mjs → 23 cookie có SPC_ST/SPC_U, ghi đè `shopee_affiliate_cookies.json` (0600; bản cũ `.bak-20261210`); `shopee_login.json` = 2026-12-18T08:09:17+07:00 → hạn 25/12, bot nhắc từ 9h 24/12. `pm2 start shopee-mcp`, /health ok. Verify 01:16:38Z: chủ bot dán link → «[ShopeeShortener] OK 0.3s» ra s.shopee.vn.
+- **LIVE 13:27Z 17/12:** hỏi shop còn hàng trước khi mua món shop làm trực tiếp (PLAN-230).
+- **LIVE 13:17Z 17/12:** nút sửa lời dặn khách ở món shop làm trực tiếp (PLAN-230).
+- **LIVE 13:12Z 17/12:** màn sửa tên / mô tả món hiện nội dung cũ, sửa từng chỗ (PLAN-230).
+- **13:01Z 17/12:** chủ bot yêu cầu mở hết → đủ 19 món TunoShop đang mở bán (không restart). Tắt tin tự động «hàng mới về» cho 6 món Hotmail/Outlook #46–51 bằng state `announced:<id>`=4102444800 (xoá khoá là bật lại). Backup `data/backups/store-before-tuno-all-20261217T130159Z.sqlite`. Ví TunoShop 8.500đ.
+- **03:10Z:** TunoShop BẬT, đã đặt giá 19 món (chung +5.000đ, 12 món giá riêng), mới mở bán Muse 4B #39 3.500đ; ẩn FatCat #8. Backup `data/backups/store-before-tuno-price-20261217T030044Z.sqlite`. Chờ chủ bot mua thử đơn API đầu tiên.
+- **LIVE 02:40Z:** làm lại màn «Quản lý shop» trong bot, FatCat và TunoShop cùng một kiểu (Claude restart, chủ bot đồng ý); chưa commit.
+- **Next:** chủ bot bật nguồn, đặt giá, dán hướng dẫn đăng nhập, thử 1 đơn API thật (ví nguồn 8.500đ).
+- **Blockers:** chưa có mẫu phản hồi mua hàng của tunoshop. Bài 09:00 Hoa Lệ Đây đã lên (09:02).
+
+## Session 2026-12-17 (2) — Chặn gửi lặp Buffer (PLAN-229)
+- **Done:** LIVE 17/12 (Claude restart, chủ bot đồng ý), chưa commit. Gốc key YouTube khoá tới 05/01: 741 lệnh hỏng tối 11/12.
+
+## Session 2026-12-17 — Thông báo key Buffer trên web (PLAN-228)
+- **Done:** LIVE 01:18Z 17/12 (Claude restart, chủ bot đồng ý), chưa commit. Uyển Nhi đã tự xếp bài lại. **Next:** chủ bot kết nối lại Hoa Lệ Đây, bấm «Kiểm tra lại».
+- **State 08:17 VN:** Uyển Nhi, Sống Nhẹ Tuổi 40 đã kết nối lại (bài 08:00 Uyển Nhi đã lên); Hoa Lệ Đây vẫn mất kết nối → chờ chủ bot. Key #3 khoá tới 19/12, #4 tới 05/01 (hết lượt gọi).
+
+## Session 2026-12-16 (3) — Buffer: lưu lý do lỗi đăng (PLAN-227)
+- **Done:** lý do Buffer báo lỗi ghi vào job + tin Telegram; trang hỏng 3 bài liên tiếp thì ngừng xếp thêm. LIVE 11:19Z 16/12 (Claude restart, chủ bot đồng ý); chưa commit. Đợt 2 (hỏi được kết quả tài khoản #1, 104 bài tồn): LIVE 12:21Z 16/12. Nguyên nhân thật: Buffer mất quyền đăng Facebook ở cả 3 trang (Hoa Lệ Đây, Uyển Nhi, Sống Nhẹ Tuổi 40) → **chờ chủ bot kết nối lại trên Buffer**; còn 90 bài tồn bot tự hỏi bù. Hoa Lệ Đây đang hỏng 3/3, 10 bài còn hẹn (gần nhất 19:00 16/12); chủ bot cần xem kết nối trang trên Buffer.
+
+## Session 2026-12-16 (2) — AI Store: món bán qua liên hệ (PLAN-226)
+- **PLAN-226 bổ sung (16/12):** món shop làm trực tiếp đổi sang trả trước → mã đơn (`orders.status='shop'`) → khách nhắn shop kèm mã; admin chốt xong / hoàn ví. Code + test xong, LIVE 16/12 11:12 (Claude restart, chủ bot đồng ý); chờ chủ bot thử đơn thật. Thêm 2 món BH7D 420k, BHF 490k; KBH giữ 360k (vốn 310/380/450k). Tên 3 món đã ghi rõ «Claude Pro». Làm xong đơn tự ghi giá gốc vào khoản chi (`products.shop_cost`), LIVE 16/12.
+- **Done:** món riêng «Claude chính chủ 1 tháng» (#36) đổi sang bán qua liên hệ, code + DB xong. LIVE sau restart `store-bot store-api` 16/12 (Claude restart, chủ bot đồng ý).
+
+## Session 2026-12-16 — Đối soát TikTok, thuế TikTok, thẻ báo giá (PLAN-225)
+- **Done:** đơn TikTok RioHub báo đã trả → kỳ `tiktok-YYYYMMDD` → nút «✅ Đã nhận đúng …» → ví khách, dùng chung bộ đối soát Shopee; hoa hồng TikTok ghi trước thuế (hết trừ thuế 2 lần); thẻ báo giá ghi «có thể thấp hơn».
+- **Proof:** diễn tập trên bản sao DB thật (chặn mạng): kỳ 15/11 = 4.416đ khớp, 2 món vào ví, số Shopee không đổi. Test cashback: 55 hỏng trước và sau y hệt nhau, 7 test mới đạt. Backup `data/backups/cashback-manual-20261216T021616Z.sqlite`.
+- **17/12:** chủ bot báo kỳ 15/11 TikTok trừ phí dịch vụ 68đ (RioHub không ghi phí này), thực nhận 4.348đ → Claude thay báo cáo kỳ #8 (phí 68, chuyển 4.348), không sửa code.
+- Kỳ #8 chủ bot đã xác nhận, khớp. Kỳ #10 16/12 đã ghi phí 36đ, thực nhận 2.280đ. Kỳ mới tự trừ phí 1,54% (`tiktok_payout.FEE_BPS`): nút «✍️ Nhập số khác» cho chủ bot gõ số thực nhận (bot tính lại phí, vẫn phải bấm xác nhận). LIVE 08:06Z 17/12 (chủ bot đồng ý), chưa commit.
+- Kỳ #10 chủ bot đã xác nhận, khớp. Sửa chữ «Shopee» ở màn / tin của đơn TikTok: LIVE 08:43Z 17/12, gồm web (PLAN-225 mục 5), chưa commit.
+- **Next:** kỳ TikTok tới kiểm tra phí 1,54% có khớp không; xác nhận kỳ Shopee #9 khi tiền về. Chữ «Chờ sàn trả» ở các dòng tổng (`money_flow.WAIT_PLATFORM`) LIVE 2026-12-17 09:05:01Z, backup `data/backups/cashback-before-waitlabel-20261217T090433Z.sqlite`, chưa commit.
+- **LIVE 02:54Z 16/12** (Claude restart, chủ bot đồng ý). 03:52Z lập kỳ #8 `tiktok-20261115` 4.416đ, đã nhắn admin, chờ xác nhận. Hoa hồng 2 đơn đã tính lại 2.574đ / 7.860đ. Lưu ý: đơn ••••0698 nằm trong lượt kéo 24 giờ nên `run` ghi trước `recalc_tax`, khách vẫn nhận 1 tin «hoàn tạm tính thay đổi».
+- Đã tra tỷ lệ RioHub: đổi theo đơn gần nhất, không phải do thưởng / ads (PLAN-225).
+- **Chưa rõ:** tiền TikTok về ví hay ngân hàng. Chưa commit.
+
+## Session 2026-12-15 (2) — Sắp lại menu web (PLAN-224)
+- **System State:** menu mới + bản rà co giãn (đợt 2) đã live; chưa commit. Đợt 2 chỉ HTML / CSS.
+- **Done:** menu chính 4 mục (Săn deal, Mã giảm giá, Hoàn tiền, Tra cứu đơn), tab phụ ở trang mua hàng, chân trang 3 nhóm, gộp 4 danh mục Tết ở trang chủ / TikTok.
+- **Proof:** test trong PLAN-224; xem trước 320–1280px.
+- **Blockers:** không.
+- **Next:** chủ bot xem lại trên máy thật; quyết giữ / bỏ nút nổi «Lấy mã giảm»; trang /tet/mac-gi đang 0 bộ đồ → archive PLAN-224.
+
+## Session 2026-12-15 — EXP-REV-001: link sâu, mã giảm, nguồn khách, tra cứu, tin cậy, API số liệu (PLAN-223)
+- **System State:** đã restart 09:24 UTC 15/12, 4 trang mới + sitemap chạy thật; bảng mới đã có trên DB thật; service sạch lỗi. Chưa commit.
+- **Done:** `/ma-giam-gia`, `/hoan-tien`, `/tin-cay`, `/tra-cuu`, sitemap, robots; mức mã giảm một nguồn; first / last touch; tra cứu bằng mã riêng; API số liệu chỉ đọc. Sửa số công khai: 402 → 261 link, 34 → 31 đơn (trước đếm cả lượt bị từ chối và đơn huỷ).
+- **Proof:** 18 test mới, 215 test liên quan đạt; 58 lỗi store / cashback có từ trước; Playwright 390 / 1280 px sạch.
+- **Blockers:** không. Tra cứu, đường dẫn có `/` cuối và chuyển sang https đều đã chạy trên web thật.
+- **Phát hiện thêm:** log store-api 15/12: ChoCode hết 1000 lượt tháng này, cầu nối Shopee báo `auth_required` → đánh giá người mua không đọc thêm được.
+- **Next:** chủ bot gửi thông tin đơn vị vận hành cho `/tin-cay`; đặt `STORE_METRICS_TOKEN` khi cần API cho Muse → đóng PLAN-223. Chưa commit.
+
+## Session 2026-12-10 (45) — Rà UI/UX web cho khách (chủ bot yêu cầu), commit 7978e9e7
+- **Đã soát trên web thật (chặn ảnh / tên miền ngoài):** giá, % giảm, giá gạch, tiền hoàn, link aff (Mua ngay), link bot đúng món, sao trên thẻ so với % trong bảng đánh giá: khớp hết (62 deal, 561 kệ Tết, 1035 Flash, 208 TikTok). Không lỗi JS.
+- **Lỗi nghiệp vụ đã sửa:** kệ Tết lấy món theo tìm từ khoá nên lẫn món lạc đề (13/13 góc «Nồi luộc bánh chưng» là bánh kẹo, 7/7 «Áo dài trơn nữ» là áo thun) → `deals.on_topic` (tên phải chứa cụm 2 chữ của từ khoá), áp khi quét + khi web đọc kệ (bỏ 25/561 ngay sau restart store-api). Tiêu đề lời người mua ghi rõ «chấm 4–5 sao»; nút sao gọn hơn.
+- **Còn mở:** `/danh-gia/` bị Cloudflare WAF chặn (403) → chờ chủ bot thêm vào luật cho phép; deal «Combo bánh Karo» trong «Dụng cụ Tết» ở trang chủ hết khi `cashback-bot` restart + lượt quét sau; trang chủ «Sale 12.12 còn hơn 1 ngày» cạnh lịch «Còn 2 ngày» (đếm giờ vs đếm ngày lịch).
+- **Đã live (09:54Z, chủ bot restart cả 3 + mở `/danh-gia/` trong Cloudflare):** kệ Tết 534 món, hết góc lạc đề; `/danh-gia/` 200 (món lạ 404); bảng đánh giá /tet và /flash-sale đọc thật 0,5–1,7 s, 8 câu/món; đệm đã đọc lại 28/93 món (24 món đủ 8 câu), chưa lỗi, ChoCode nhận limit 20.
+- **Sau đó (commit 79109ee3, 0f211f72):** dải sale ghi thứ mở («Sale 12.12 mở lúc 0:00 thứ Bảy (12/12)») thay vì «còn hơn N ngày»; nút «Mua ngay» thẳng hàng (phần dưới nút cao cố định: dòng bot luôn 2 dòng, ô «Mẫu giống» 26px, có ô giữ chỗ) — đo 0px lệch, không cắt chữ ở 320–1440px trên 4 trang; gỡ kiểu `.alt` của trang outfit lan sang trang chủ; `visible()` ẩn deal Tết lạc đề lưu từ trước (Karo).
+- **Đã live 10:07Z:** web thật nút thẳng hàng 0px ở 4 trang × 360/390/620/1280, không lỗi JS; dải sale mới; Karo hết. Còn thẻ TikTok 360px cắt «~10.602đ» → commit sau đổi số gọn «~10,6K» (chờ restart store-api).
+- **Next:** chủ bot `systemctl restart store-api`; archive PLAN-213 khi chủ bot ưng.
+
+## Session 2026-12-10 (44) — Đánh giá người mua gập sẵn, bấm mới hiện, mọi thẻ Shopee (PLAN-213, commit 91f2aa66)
+- **Done:** ô «Xem đánh giá» đóng sẵn trên thẻ deal, /tet, Flash Sale (cả thẻ JS), món chính outfit. Đệm có sẵn thì dựng trong ô; chưa có thì app.js gọi `/danh-gia/<shop>/<item>` (chỉ món đang bày, ChoCode ≥12 s/lượt, ≤100 lượt/ngày VN). Đệm giữ 3 câu trích, đọc được đệm cũ. Bỏ bong bóng lời người mua + số đánh giá khỏi dòng sao.
+- **Proof:** site tests 125 passed; ảnh dữ liệu giả chặn mạng (đóng/mở, 2 thẻ giống nhau).
+- **TikTok (commit sau):** ô gập dựng sẵn từ điểm + tổng số đánh giá RioHub, link xem tất cả trên TikTok; không gọi thêm.
+- **Không làm:** dải ngang nhỏ trên trang chủ.
+- **Đợt 2 — phương án A (chủ bot chọn):** dòng sao trên thẻ là nút mở bảng trượt từ dưới lên (đầu: ảnh/tên/giá; đáy: nút mua của thẻ). ChoCode lấy 20 đánh giá/lượt, giữ 8 câu có chữ (≤200 ký tự); đệm cũ (không `fmt`) được đọc lại ngay ở luồng nền (~60 lượt ChoCode). Bản vẽ 3 phương án: https://claude.ai/artifact/4fkZtCMZwkKYcQLgUnuQ1h
+- **Next:** chủ bot `systemctl restart store-api` (gộp luôn ebf4f910) → mở trang chủ, /tet, /flash-sale, /tiktok bấm dòng sao kiểm tra bảng → archive PLAN-213.
+
+## Session 2026-12-10 (43) — Web: «Mua ngay» ra link affiliate, hoàn tiền chỉ là lời mời mua qua bot (commit ebf4f910)
+- Chủ bot: «bỏ cái mua hoàn tiền, cứ cho user mua qua link aff của mình, chỉ giới thiệu mua qua bot sẽ được hoàn tiền»; chọn đổi toàn bộ web.
+- Done: mọi thẻ (deal, Flash kể cả thẻ JS, TikTok, /tet, /tet/mac-gi): nút chính «Mua ngay» + ảnh → link affiliate (deal chưa có link rút gọn → an_redir `WEBDEALS`); dòng phụ «Mua qua bot được hoàn ~X» mở Cashbot. Dải ngang trang chủ, «mẫu tương tự» → affiliate; bỏ nhãn hoàn trên ảnh và dòng «sau hoàn». Giữ: ô dán link, «Nhắc tôi» Flash, «Báo khi giảm giá» (không phải mua).
+- Proof: 260 test site/store đạt (3 lỗi cũ test_store_bot); ảnh chụp thẻ điện thoại.
+- Next: chủ bot `systemctl restart store-api` (chỉ store-api).
+
+## Session 2026-12-10 (42) — «Tết này mặc gì?» từ RSS bảng Pinterest (PLAN-212, commit 58f6099d)
+- Chủ bot: outfit Pinterest + thông số khách + AI; chọn cách 1 RSS.
+- Done: `cashback_bot/outfits.py` (RSS mỗi 6 giờ → AI đọc ảnh pin mới → món Shopee từ kho Tết / AddLiveTag), trang `/tet/mac-gi` (size, mệnh, chấm điểm chạy trên máy khách), lối vào từ `/tet`. 12 test mới.
+- Chờ chủ bot: link các bảng Pinterest (ghi vào `storage/db/config/tet_outfits.json`), restart `cashback-bot cashback-zalo` + `store-api`.
+- Next: sau restart + có bảng: xem lượt đầu (RSS đọc được bao nhiêu pin, AI tách món đúng không, mỗi món tìm được mấy món Shopee), chụp `/tet/mac-gi` thật. Song song: đếm món /tet sau lượt quét 15:00 / 16:00 (PLAN-205 §14).
+
+## Session 2026-12-10 (41) — Tăng món Tết + Góc sắm Tết /tet (PLAN-205 §14, commit 4ac319c2)
+- Chủ bot: «làm tăng món Tết đi em, có thể làm 1 không gian để trưng bày tết không cần món giảm giá».
+- Done: danh mục Tết 16 từ khoá (nửa mỗi lượt), lượt bán tối thiểu 30 cho Tết; kho trưng bày `deals_tet_showcase` gom từ cùng lượt quét (không gọi thêm API); trang `/tet` trên chondogiadung (lọc danh mục / góc / ngân sách / tìm / sắp xếp), mục «Sắm Tết» trên thanh điều hướng trong mùa.
+- Proof: 8 test mới, 67 test deal/site đạt; 3 lỗi `test_store_bot.py` có sẵn từ trước (landing / guide / ví FatCat), không liên quan.
+- Live 14:00 VN: /tet 180 món (60/danh mục), không lỗi. Đồ quanh năm chiếm chỗ → sửa chia đều theo góc + thứ tự «Nổi bật» (865d1ab0).
+- Restart lần 2 đã nạp (07:09Z). Chủ bot thêm ý: «get hết đồ nữ và đồ nam, công cụ dụng cụ tết» → `4b0bd6b5`: mục «Dụng cụ Tết», đồ nữ/nam quanh năm lên góc Tết, 150 món/mục.
+- Next: chủ bot restart lần 3 (`cashback-bot cashback-zalo`, `store-api`); sau 2 lượt quét (giờ chẵn + lẻ) đếm món mỗi góc trên /tet.
+- Chưa đụng: phần sửa dở `link_status IN ('created','choice')` trong `cashback_bot/deals.py` của phiên khác vẫn để nguyên, không commit.
+
 ## Session 2026-12-10 (40) — Dashboard đợt 2 nhóm 6: hỗ trợ, nhắc sale, deal, tin giới thiệu (PLAN-211)
 
 - Sau restart nhóm 5: store-bot chạy bản mới (bảng `web_admin_requests` đã tạo trong store.sqlite), log không lỗi; Web_Dashboard /health 200.
@@ -384,6 +482,80 @@
   1. Chủ bot chạy `systemctl restart store-api`. Sau đó kiểm `curl -H 'Host: chondogiadung.id.vn' 127.0.0.1:8091/` ra trang deal và `/ai-store` ra landing.
   2. Đợt 2 (ảnh món, link bot mở thẳng món) chờ duyệt riêng.
   3. Ba test store cũ đỏ sẵn cần người sửa riêng, ngoài scope.
+
+## Session 2026-12-07 (sáng) — Cashbot 2 bước FB/IG (owner: «oke vậy em triển khai»)
+- **Đã live**: paste link Shopee → tin 1 chỉ 2 nút «Mã giảm Facebook / Instagram» + hoàn dự kiến; bấm nút mới ký AffiPad và gửi tin 2 (lưu ý mã + 1 nút mua). TikTok / Food / wallet / homepage không đổi.
+- **Anti-farm**: 1 chữ ký / user / món / kênh / ngày ICT (kể cả fallback chưa ký). Nút chọn hết hạn 30 phút. Nút của người khác không tạo link.
+- **File**: `cashback_bot/messages.py`, `service.py`, `db.py` (mark_delivered cả choice), `deals.py` (inferred nhận cả choice), `zalo_render.py` (GUIDE + PHRASES), tests + `tests/test_cashback_channel_choice.py`.
+- **Proof**: 252 passed (deselect CSV date-drift). `cashback-bot` + `cashback-zalo` restart 03:49 UTC, code `3bfa7e7`.
+- **Chưa commit**. CSV test `test_csv_export_sent_as_document` đỏ ngoài scope: admin panel dùng `datetime.now()` nên cửa sổ 30 ngày tính từ hôm nay (07/12), còn fixture PURCHASE là 21/10.
+
+## Session 2026-12-07 — `ta` checked after the shortlink bridge fix (run_shopee_mcp.sh)
+- The fix (`"$NODE" "$SCRIPT" < <(sleep infinity)`) works with `ta`: PM2 tracks bash → node.exe, and 9224/health returns 200.
+- Blind spot closed: `ta` only read PM2 status, so it showed green while 9224 was dead (the exact failure in this incident). It now has the check «Rút link Shopee 9224 trả lời», using the WSL default gateway with 192.168.112.1 as fallback, and a new group `shopee` (`ta restart shopee`). `ta restart all` still does **not** touch shopee-mcp, on purpose: a restart kills the Chrome profile.
+- Proof: `bash -n` OK; `ta` all ✔, including 9224 (200).
+- Audit for other gaps («còn sót bên nào»):
+  - No other wrapper uses the `sleep infinity` pipe.
+  - Systemd units run python directly with Restart=always.
+  - Added to `ta` checks: 9Router 20128, Cloudflare tunnel /ready (connection count), backup age for Postgres / store / threads_growth (red when older than 30 h).
+  - Studio_Heavy/Light + VieNeu_TTS are now listed as «tắt tay»: shown yellow, and `ta up` does not start them; `ta start studio` does. They were stopped with `pm2 stop` on 06/12 at 08:22 UTC; no reason is recorded. Studio jobs do not run until the owner turns them back on.
+
+## Session 2026-12-06 (5) — Buffer media over Tailscale Funnel: automatic watchdog (owner request «vá giúp anh»)
+- **Problem**: after the host slept for more than 2 hours, the direct UDP path to the Funnel ingress got stuck at the handshake. Buffer could not fetch the video. Another agent's manual fix had two gaps: the ingress IPs were hardcoded in OUTPUT (`103.84.155.153/.217`, DNS TTL 300, so they can change), and nothing watched the path or recovered it automatically.
+- **Fix (system files, outside the repo)**:
+  - `/usr/local/sbin/buffer-funnel-watch.sh`:
+    - Reads the host from `tailscale status`. Gets the public ingress IPs from DoH (1.1.1.1, with dns.google as fallback).
+    - Syncs a dedicated iptables chain `BUFFER_RELAY` (drops UDP to the ingress IPs, which forces the relay). Removes the old hardcoded rules.
+    - Probes `/buffer-media/0/probe.mp4` through each public IP. Any HTTP code means OK; 000 means stuck.
+    - Detects wake-up: a gap of more than 5 minutes triggers rebind + restun.
+    - When stuck, escalates step by step: rebind/restun → rerun buffer-funnel.sh → restart tailscaled (at most once per 30 minutes).
+    - A 502/503 is only logged (the app on 8000 is down, so Tailscale is left alone).
+  - `buffer-funnel-watch.{service,timer}`: runs 90 s after boot, then every 2 minutes. `tailscale-funnel-relay.service` now runs `buffer-funnel-watch.sh --rules`. The old unit is backed up at `/var/lib/buffer-funnel-watch/relay.service.bak`.
+- **Proof**:
+  - `iptables -S`: OUTPUT holds only `-j BUFFER_RELAY`, and the chain holds the 2 current IPs.
+  - Probe returns `103.84.155.153:404 103.84.155.217:404`.
+  - Simulated wake (last_run set back 15 minutes): the log shows «vừa thức dậy … làm mới» and the path is still 404.
+  - Timer is active (next run in 2 minutes). Public curl returns 404 in 0.03 s.
+- **Not done**: the Buffer posts that failed earlier have not been resent. This waits for the owner's approval.
+- **Monitoring**: `journalctl -u buffer-funnel-watch` (logs only when there is an event).
+- **Failed Buffer posts (owner said «có»)**: nothing to resend by hand. The failed jobs are FAILED/«Video could not be read from its URL», which do not hold a slot, and the videos stay READY. Maintenance `sweep_unscheduled_ready` picks them up again by itself, 1 per cycle. After the fix, jobs 5392 (#2170 Uyển Nhi) and 5393 (#2221 Sống Nhẹ Tuổi 40) went DONE.
+  - Still waiting: Sống Nhẹ 7, Uyển Nhi 24 (queue full 10/10, waits for a slot), Hoa Lệ Đây 43 (key cooldown).
+  - TikTok trnvp89, 7 videos (#1864…1907): this is an older, separate error, video width < 360px. Not part of this incident.
+- **Central management (owner: «quản lý tập trung… khởi động mệt»)**: `scripts/ta.sh` (symlink `/usr/local/bin/ta`, **uncommitted**). One command covers both PM2 (Web/Maintenance/Threads/9Router/shopee-mcp) and systemd (cashback×2, store×2, postgres, tailscale, cloudflared, Buffer watchdog).
+  - `ta` shows status plus checks: Web /health, 8091, PG, Tailscale, the video path, disk.
+  - `ta up` starts whatever is missing.
+  - `ta restart|stop|logs <group>`. Groups: cashback, store, bots, web, maint, threads, router, buffer, all.
+  - Verified: `ta` all green; `ta up` → «Mọi dịch vụ đã chạy». Every unit + pm2-root is enabled at boot.
+  - Next possible step: show the systemd services on the web system page too (needs a PLAN; it is backend).
+- **Buffer moved off classic (owner: «hết qua go, bỏ classic»)**: the last classic Buffer page, Key Buffer (`/app/buffer/keys`, Jinja, other agent's uncommitted work), was rebuilt as the React page `/app/go/buffer-keys` (`frontend/src/features/buffer-keys/`).
+  - `keys_ui.py` is now JSON: `GET/POST /api/buffer/keys`. Keys are masked and sources are not returned. The old path does a 302 to the new page.
+  - Template `app_buffer_keys.html` removed. Links fixed in nav.ts, OverviewPage, app.html, app_light.html. `/buffer-cluster` was already redirected to `/app/go/jobs` by the other agent.
+  - Proof: `tests/test_buffer_key_page.py` 7 passed; `npm run build` OK.
+  - **The owner has to `ta restart web`** before the API is live (port 8000 is still running the old code).
+  - Added account rename (owner: «sửa tên để dễ theo dõi»). `key_registry.rename_buffer_key` + `PATCH /api/buffer/keys/{slot}`, which changes only the label (key/slot/sources untouched). The page gets a pencil next to the name: Enter saves, Esc cancels. Tests 8 passed, build OK. Needs another `ta restart web`.
+  - `ta restart` now waits for /health before printing the table (it used to show a false ✘).
+  - **The new key's channel was missing from the Sources page**. Cause: `BUFFER_CHANNELS` (read by Sources, Studio, the queue and Telegram) was only ever edited by hand. Nothing copied channels scanned from a new key (`buffer_channels.json`) into it.
+    - New `app/features/buffer/channel_sync.py`: adds missing channels and never deletes or renames. It runs when the Key page is opened (no network) and after a key is saved (scans once).
+    - Only facebook/tiktok/instagram are added. Other platforms are returned as `unsupported` and the Key page shows a warning.
+    - Tests 10 passed, build OK.
+  - **YouTube posting (the owner wants to pick a source → YouTube channel)**:
+    - `BufferClient.create_post` with service=youtube sends `metadata: { youtube: { title, categoryId: "22" } }`, per `YoutubePostMetadataInput` on developers.buffer.com, where title + categoryId are required on create. The title comes from the first caption line, with hashtags and `<>` removed, max 100 characters. No firstComment.
+    - `_kept_content_fields` (edit/reschedule) no longer adds facebook metadata for youtube.
+    - `channel_sync` now supports youtube, using the name prefix «YouTube: ». After `ta restart buffer`, opening Key Buffer adds the channel to BUFFER_CHANNELS.
+    - Tests: test_buffer_api + key_page pass.
+    - The 32 failures in test_buffer_cluster*/e2e_buffer_cluster are **pre-existing**: same count with the HEAD client.py, from the other agent's unfinished cluster work and the live registry now holding 4 keys.
+    - **Not yet tested on the real API**: the first YouTube post will show whether Buffer accepts it (watch the Lịch đăng page).
+    - YouTube golden hours: `slots.CHANNEL_HOURS` gains `("youtube:", 11:30, 17:30, 20:30)`, which applies to every channel whose name starts with «YouTube: ». test_buffer_slots 10 passed.
+    - Verified on the real API after the owner ran `ta restart maint`: the Telegram button «YouTube: Threads Confesssions» reports «Đã xếp vào hàng chờ». The 4 earlier failed jobs 5394–5397 happened because Maintenance was still on the old code.
+    - The Telegram «Đã xếp…» message now shows Vietnam time (`when.format_due`) instead of raw ISO UTC. Needs `ta restart maint`.
+    - The channel button uses addToQueue, which follows the **channel's Posting Schedule in Buffer**, not `slots.py`. The first YouTube post got 07:00. Golden hours only apply to auto-scheduling.
+    - test_telegram_schedule::test_edit_post_gui_kem_gio_va_chu fails **before this change** too (fake execute() has no purpose kwarg).
+- **Videos scanned before a page was chosen showed «Chưa chọn page cho nguồn này»** (source #11 @threadscityvietnam → YouTube).
+  - Cause: a material copies the source's page only at scan time.
+  - Fix: `SourceService.give_pages_to_waiting`, called from `update_source`. NEW/PROCESSING/READY videos without a page get the source's page; manually set pages and posted/duplicate/studio videos are left alone.
+  - Test added; test_viral_sources* 94 passed.
+  - Backfilled source #11 only: 43 videos got the YouTube page. Maintenance auto-schedules them at 3/day (golden hours), capped at 10 in the Buffer queue.
+  - Web 500 on the Sources page (ImportError format_due): web was started before `when.format_due` existed, then lazily imported the new queue_job. Fix = `ta restart buffer`.
 
 ## Session 2026-12-06 (4) — PLAN-204 «Đua 3 Miền» W1–W10 built and tested on 8811 (not loaded into 8810)
 
@@ -7670,3 +7842,69 @@ Smoke process thật (Chromium thật, không đụng job production):
 - No live request, public action, claim, schedule, money, wallet, price, or production mutation in this follow-up. Campaign/business goal remains pending.
 
 **Execution Done. Cần Claude Code verify + handoff.**
+
+
+### Phiên 46 (10/12) — nút đánh giá nổi hơn
+- Commit 4f7b16c8: `.rv-open` viên thuốc xanh có viền; nhãn «Đánh giá» khi chỉ có sao. Proof trong PLAN-213 vòng 3.
+- Live 10:22Z đã kiểm: đạt. Next: PLAN-213 chờ anh duyệt để archive; PLAN-212 chờ link bảng Pinterest.
+
+### Phiên 46b (10/12) — PLAN-214 mã giảm FB/IG ngay trên web
+- Commit 42134de7: `POST /ma-giam` + form trang chủ; link web không hoàn (sub_id WEBMAGIA), chống spam nhiều lớp (xem PLAN-214).
+- Chờ chủ bot: mở `/ma-giam` (POST) trong Cloudflare WAF + luật rate limit; `systemctl restart store-api`. Sau đó em kiểm live (không tự gọi thử AffiPad).
+
+### Phiên 46c (10/12) — shopee-mcp đăng nhập lại + nhắc 7 ngày
+- Cầu nối mất phiên Shopee (shortener timeout từ 14:43 VN, auth_required 17:10). Theo lệnh chủ bot: pm2 stop shopee-mcp → mở cửa sổ login (CloakBrowser, profile .shopee-mcp) → chủ bot đăng nhập 18:17 VN → đóng êm → pm2 start shopee-mcp; /health ok.
+- Commit f3d1111d: ops_watch.check_shopee_login nhắc admin từ 1 ngày trước hạn 7 ngày (9h VN, mỗi ngày 1 tin); ngày đăng nhập ở storage/db/config/shopee_login.json (đã ghi 2026-12-10T18:17:52+07:00 → hạn 17/12). Sửa open_affiliate_login.mjs (cloakbrowser ESM).
+- Cần chủ bot: `systemctl restart cashback-bot cashback-zalo` để bật nhắc. Lần đăng nhập sau: cập nhật logged_in_at trong tệp trên.
+
+### Phiên 46d (10/12) — cookie cầu nối Shopee
+- Nguyên nhân timeout sau login 18:17: browser.mjs ghi đè cookie từ storage/db/config/shopee_affiliate_cookies.json (bản 20/11) lên profile mỗi lần gọi → phiên mới mất (profile không còn cookie đăng nhập lúc mở lại).
+- Theo lệnh chủ bot: mở login lại, chủ bot đăng nhập 19:23 VN; xuất cookie từ profile (27 cookie, có SPC_ST/SPC_U) → ghi đè file cookie (0600), bản cũ giữ ở .bak-20261120; shopee_login.json = 2026-12-10T19:23:27+07:00 (hạn 17/12). shopee-mcp start lại, /health ok.
+- Lần sau login lại: phải cập nhật luôn file cookie (dùng helper xuất cookie), nếu không cookie cũ sẽ đè.
+- Verify 19:32 VN: chủ bot dán link trên Telegram → «[ShopeeShortener] OK 0.2s». Trước đó (cầu nối nguội) 2 lần «Bridge trả không có link» 3–4.6s; 1 lần gọi thử được duyệt (sub_id TESTCLAUDE) mất 12.3s rồi trang portal ấm → nhanh. Lưu ý: sau mỗi lần start shopee-mcp, vài lần đầu có thể rơi về link dài (vẫn có hoàn tiền).
+- PLAN-215 (nút nổi «Lấy mã giảm» mọi trang): commit xong, test 125 passed, chụp Playwright ok. Chờ `systemctl restart store-api`.
+- Web /ma-giam rút gọn qua cầu nối trước khi ký (link s.shopee.vn như bot), lỗi thì an_redir. Chờ restart store-api.
+- Số liệu trang chủ: ô «đã chuyển» hiện số khách đã nhận tiền (COUNT DISTINCT payout paid_confirmed), bỏ số tiền (chủ bot 10/12). Chờ restart store-api.
+- PLAN-216 GA4 trong mã nguồn (033fe594): chờ restart store-api, chờ chủ bot tắt GA4 trong Zaraz, rồi kiểm live (collect hit).
+- PLAN-216 live OK phía trình duyệt (page_view, shopee, tiktok). Chờ chủ bot: tắt GA4 Zaraz, xem GA4 Realtime, tắt Enhanced measurement history/outbound nếu muốn.
+- PLAN-216: Zaraz GA4 + Enhanced history/outbound đã tắt, dimension marketplace đã tạo (chủ bot). Bấm thử lại 13:07 VN 11/12 (shopee + tiktok, Google 204) để chủ bot xem Realtime → nếu thấy thì archive PLAN-216.
+- PLAN-216 DONE 11/12: chủ bot thấy marketplace_outbound_click trong Realtime → đã archive (agents/plans/archive/).
+- 11/12: chủ bot cho archive PLAN-211, 213, 214, 215 → đã chuyển vào agents/plans/archive/. Còn theo dõi: link web s.shopee.vn (d8d98dbf) chưa kiểm live vì chưa có món mới.
+- 11/12 22:15 VN check hệ thống: 4 service + pm2 chạy, site 200, backup 03:00 ok. Cầu nối rút gọn Shopee lỗi quá 6s liên tục từ 10/12 20:07 VN (66 lần, bot lùi an_redir) — nghi nguội sau ~30 phút rảnh; chờ chủ bot duyệt 1 lần gọi thử 20s.
+- 11/12 22:2x VN: chủ bot bảo tắt shopee-mcp → đã pm2 stop, cổng 9224 đóng. Bot + web dùng link an_redir (vẫn có hoàn tiền) đến khi bật lại.
+- 11/12 VN: chủ bot bảo bật lại shopee-mcp → pm2 online, /health 200 sau ~15s. Lượt rút gọn đầu có thể quá giờ (nguội).
+- 12/12 05:55 VN check: máy reboot 01:31 VN, dịch vụ tự lên đủ; web 200. Rút gọn OK 22:51–22:52 VN sau bật lại, rồi quá giờ lại từ 00:42 VN (khớp giả thuyết nguội). Telegram poll chập chờn 00–05h VN (ReadTimeout/ConnectionError, tự hồi). ChoCode hết 1000 lượt free tháng (429) → tra giá Flash/món rẻ hơn lỗi.
+- 12/12 PLAN-217 cầu nối tự làm nóng sau lỗi (commit f5627243): chờ chủ bot restart shopee-mcp, rồi xem log ShopeeShortener.
+- 12/12 VN: chủ bot duyệt → pm2 restart shopee-mcp, /health 200 sau ~10s, ready. Bản PLAN-217 đã nạp; chờ lượt dán link để xác nhận log ShopeeShortener.
+- 12/12 08:50 VN check: dịch vụ + pm2 ổn, RAM trống ~4,7GB (không tăng bất thường), Buffer chạy (hẹn job_6211/6212, Buffer tải video về đăng, hàng chờ kênh 10/10; 4 kênh key cooldown; vài 429 đọc trạng thái). Rút gọn: 31 OK 07:07 VN sau restart, lại lỗi 07:55/08:08/08:49 VN — bridge không log nguyên nhân (diagnostics chưa nối). cashback-bot Telegram poll lỗi ~20/giờ trong khi store-bot 0, mạng ping 0% mất gói.
+- 12/12 09:10 VN kiểm toàn bộ: thêm log bridge (b4b134f5) + restart shopee-mcp. Phát hiện: (1) 9Router 0 lượt AI thành công ~11 ngày (antigravity 3 tài khoản 403/404); fallback Gemini gốc hỏng (gemini-2.5-pro/flash 404 ngừng cấp, quota 429), không có OPENROUTER_API_KEY → AI của Threads hỏng 10–11/12. (2) Threads_Growth: @us28qt tự tắt 11/12 18:53 VN (mất đăng nhập/không mở được threads.net), @anlinh tắt theo chủ → Threads kéo khách đang dừng hẳn, bài cuối 17:18 VN 11/12. (3) Telegram cashback-bot poll lỗi ~20/giờ (store-bot ~1/giờ). Chưa sửa (1)(2)(3) — chờ chủ bot.
+- 12/12 thử ChoCode TikTok API (key CHOCODE_API_KEY, ~8 lượt): mọi endpoint thử (trending, search/video, video/detail, video/download, social/tiktok/detail/aweme, web/item/detail/url, search/item) trả 200 nhưng DỮ LIỆU GIẢ (mẫu cố định, lặp lại input; video thật @doctrangsach2 trả tác giả tiktok_creator). Không dùng được. Shopee API của ChoCode: hạn mức free 1000/tháng riêng, đã hết.
+- 12/12 PLAN-218 (web tái cấu trúc GĐ1) commit 3d871c8a: nút chính «Mua qua bot», Tết món thật lên đầu, số liệu xuống dưới, đồng hồ in sẵn, tên @zt_shopee_bot. Chờ restart store-api. GĐ2–3 chờ chủ bot quyết mục 10 bản đề xuất.
+- 12/12 09:30 VN: store-api đã restart (02:30Z) → PLAN-218 live: 4 trang nút chính «Mua qua bot», không còn «Cashbot»/«--:--:--», Tết đầu trang Bao lì xì/Hộp quà/Hạt điều/Dây treo/Bánh kẹo/Giỏ quà.
+
+### 12/12/2026: PLAN-219 web tái cấu trúc giai đoạn 2 (commit b4326141)
+- Hero trang chủ «Sắp chốt đơn? Dán link vào đây trước» + nút «Kiểm tra món của tôi»; 3 dòng tiền (từ đâu / khi nào nhận / khi nào mất); ví dụ tin bot từ món thật (% hoàn ở giữa), ghi rõ là ví dụ; mã giảm Shopee vào mục gập «Lấy mã ở đây»; trang TikTok có ô dán riêng; GA4 thêm link_paste, check_click, buy_via_bot, voucher_get.
+- Test: 368 passed, 3 lỗi cũ test_store_bot.py. Ảnh offline: /tmp/claude-0/s/294008803134/scratchpad/re/p219_*.png
+- Live OK 02:54Z, 4 sự kiện GA bắn đúng kèm channel. Next: chủ bot xem GA4 Realtime → archive PLAN-219.
+- GA4: link_paste/check_click cũng gửi channel (Telegram/Zalo) cho khớp chiều «Kênh thao tác» (commit sau b4326141).
+
+### 12/12/2026 ~04:30Z: PLAN-220 cầu nối Flash theo khung + chẩn đoán PLAN-217
+- Cầu nối nhận `promotion_id`; thử 1 lần link chủ bot gửi → captcha sau khi đọc danh sách khung, 0 món. Sửa: báo captcha thay vì «ok 0 món». Restart shopee-mcp 2 lần (đã được duyệt). Node 54 pass.
+- PLAN-217: link rút gọn lỗi vì lấy voucher (gói npm cũ) dùng chung trang portal → shortlink kế tiếp phải mở lại portal > 6s. Chờ duyệt vá (voucher chạy trang riêng).
+- PLAN-221: thử nguồn giá trả phí (Apify / Bright Data), chờ chủ bot tạo tài khoản.
+- 04:50–04:53Z mở Chrome cầu nối cho chủ bot giải captcha; thử lại Flash 1 lần vẫn captcha. Voucher đã chuyển sang tab mua (8505dcd1), chờ xác nhận shortlink hết lỗi.
+- 05:32Z captcha: tab giữ mở + ảnh captcha-latest.png (commit sau). Shortlink sau vá voucher: 15 OK 0,1–0,4s.
+
+### 12/12/2026: rà soát + merge cursor/store-fatcat-actual-cost vào main (local, chưa push)
+- main fast-forward cd701865 → e81c811f (159 commit). Không push origin.
+- Rà: không lộ khóa/cookie/dữ liệu khách; ruff không lỗi thật; frontend tsc sạch sau khi bỏ import BufferKeysPage lạc (e81c811f).
+- Test trên bản sạch: 6090 pass, 133 fail, 12 lỗi thu thập. ~95 fail + 12 lỗi thu thập có sẵn từ main. Fail mới so với main nhưng đã có trên code đang chạy: test_threads_growth (3), test_customer_agent_runtime (3), test_threads_social_storage (3), test_bots_engage (1, KeyError 'status'), test_buffer_cluster_fuzz_probes (21, 500 khi key lạ), test_store_bot (3, đã biết); material_caption/viral chỉ lỗi khi chạy chung (thứ tự test).
+- 13/12 ~03:47Z: đăng nhập lại Threads @anlinh_08_10 (LOGIN_OK, sessionid tới 13/12/2027); bật vai anlinh: Cashbot + AI Store, 16/ngày, 3/giờ, DM. @us28qt giữ tắt (chủ bot: làm ngách khác). Worker nhận cấu hình không cần restart.
+- 13/12 ~04:50Z Buffer YouTube: 747 lần lỗi tối 11/12 do khung 3 ô/ngày (Buffer chỉ cho hẹn 2 bài YouTube/ngày) + câu lỗi YouTube không được hiểu là hết suất ngày → thử lại cùng ô mỗi vòng quét, đốt suất key (429 ~25 ngày). Sửa (chủ bot duyệt, em chọn giờ): YouTube 11:30 + 20:30; queue_job._day_full nhận câu lỗi YouTube → lùi ngày. Test lịch đạt; restart Maintenance. CHƯA commit: slots.py/queue_job.py/test_buffer_slots.py đang lẫn phần dở chưa commit của phiên Buffer. Kênh YouTube vẫn chờ key hết cooldown.
+
+- 14/12 PLAN-222: feed RSS video sẵn sàng đăng cho Muse (/buffer-media/feed/<sig>.xml), 13 test pass, DB thật 50 mục. Chờ chủ bot `pm2 restart Web_Dashboard` rồi dán vào Muse.
+- 14/12 PLAN-222 lần 2: feed chỉ lấy video chưa gắn page Buffer + link tên đọc được (/buffer-media/v/...). Chờ restart Web_Dashboard lần 2.
+- 14/12 PLAN-222 live lần 2: feed 200 rss, 50 mục, 0 link có «reup»; video 2441 trả 206 video/mp4 filename ky-nay-lap-lanh-nhat-dem-goi-y-2441.mp4. Chờ chủ bot dán feed vào Muse.
+- 17/12 PLAN-222: thư mục storage/media/muse (50 video + caption) đã tạo; chờ chủ bot `pm2 restart Maintenance Web_Dashboard` để tự cập nhật.
+- 17/12 PLAN-222 live: sau restart Maintenance tự đồng bộ thư mục muse (50 video, 50 caption), feed 200. Chờ chủ bot xem Muse có tự quét thư mục / tự xoá file sau đăng không.
+- 17/12 PLAN-222: link «đã đăng» cho Muse (/buffer-media/done/...), 22 test pass; chờ chủ bot `pm2 restart Maintenance Web_Dashboard`.

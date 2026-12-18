@@ -76,4 +76,5 @@ fi
 export WSLENV="SHOPEE_PROFILE_DIR:SHOPEE_DOMAIN:USERPROFILE:HOMEDRIVE:HOMEPATH:SHOPEE_BRIDGE_LISTEN_HOST:SHOPEE_BRIDGE_ALLOWED_PEERS:SHOPEE_BRIDGE_PORT:SHOPEE_BRIDGE_IMPLEMENTATION${WSLENV:+:${WSLENV}}"
 
 # MCP stdio exits on EOF; PM2 does not keep stdin open.
-sleep infinity | "$NODE" "$SCRIPT"
+# Node là tiến trình chính. Pipe cũ để sleep sống tiếp khi node chết, PM2 vẫn báo online.
+"$NODE" "$SCRIPT" < <(sleep infinity)

@@ -26,6 +26,7 @@ from app.core.ai.use_cases import AIPurpose, AIUseCases
 from app.features.threads.adapter import ThreadsSessionInvalidError
 from app.features.threads.growth.acquisition import is_seller_offer
 from app.features.threads.growth.browser import GrowthBrowser
+from app.features.threads.growth.catalog import supplier_wallets
 from app.features.threads.growth.config import ABVariant, TargetBot
 from app.features.threads.growth.conversions import store_db
 from app.features.threads.growth.scanner import ScannedPost
@@ -124,7 +125,7 @@ def product_key(name: str) -> Optional[str]:
 
 
 def load_offers(path: Optional[Path] = None) -> list[Offer]:
-    """Món đang mở, còn hàng, giá vốn không vượt ví FatCat."""
+    """Món đang mở, còn hàng, giá vốn không vượt ví nguồn của món."""
     db_path = path or store_db()
     try:
         conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=5)
@@ -132,16 +133,8 @@ def load_offers(path: Optional[Path] = None) -> list[Offer]:
     except sqlite3.Error:
         return []
     try:
-        wallet_row = conn.execute("SELECT value FROM state WHERE key = 'upstream_balance'").fetchone()
-        if not wallet_row or not str(wallet_row["value"]).isdigit():
-            return []
-        wallet = int(wallet_row["value"])
-        rows = conn.execute(
-            """
-            SELECT id, name, price, upstream_cost, upstream_stock, upstream_available, active
-            FROM products
-            """
-        ).fetchall()
+        wallets = supplier_wallets(conn)
+        rows = conn.execute("SELECT * FROM products").fetchall()
     except sqlite3.Error:
         return []
     finally:
@@ -153,7 +146,8 @@ def load_offers(path: Optional[Path] = None) -> list[Offer]:
         stock = row["upstream_stock"] or 0
         if key is None or not row["active"] or not row["upstream_available"] or stock <= 0:
             continue
-        if cost is None or int(cost) > wallet or int(row["price"] or 0) <= 0:
+        wallet = wallets.get(row["supplier"] if "supplier" in row.keys() else "fatcat")
+        if cost is None or wallet is None or int(cost) > wallet or int(row["price"] or 0) <= 0:
             continue
         offers.append(Offer(int(row["id"]), str(row["name"]), int(row["price"]), int(cost), int(stock), key))
     return offers

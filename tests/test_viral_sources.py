@@ -977,3 +977,30 @@ def test_dat_nguong_rieng_khong_dung_nguon_khac(session_factory, fake_yt_dlp, mo
         monkeypatch.setattr(sources, "_setting_int", _muc_chung)
         found, skipped, error = SourceService.scan_source(db, db.get(ViralSource, aid))
         assert error is None and found == 2
+
+
+def test_chon_page_sau_thi_video_cu_chua_dang_nhan_page(session_factory):
+    with session_factory() as db:
+        src = ViralSource(platform="tiktok", url="https://www.tiktok.com/@x", handle="x", enabled=True)
+        db.add(src)
+        db.commit()
+        def mat(n, status, page=None):
+            m = ViralMaterial(url=f"https://www.tiktok.com/@x/video/{n}", platform="tiktok", status=status, source_id=src.id)
+            if page:
+                m.target_pages_list = [page]
+            db.add(m)
+            return m
+        ready, new, posted, manual, other = (
+            mat(1, ViralStatus.READY), mat(2, ViralStatus.NEW), mat(3, ViralStatus.POSTED),
+            mat(4, ViralStatus.READY, "page_tay"), mat(5, ViralStatus.DUPLICATE),
+        )
+        db.commit()
+
+        ok, msg = SourceService.update_source(db, src.id, target_pages=["yt_page"])
+
+        assert ok and "2 video đã quét trước đó nhận Page này." in msg
+        for m in (ready, new, posted, manual, other):
+            db.refresh(m)
+        assert ready.target_page == "yt_page" and new.target_page == "yt_page"
+        assert posted.target_page is None and other.target_page is None
+        assert manual.target_page == "page_tay"

@@ -578,8 +578,10 @@ class SourceService:
 
         src.min_views = new_min
         src.max_videos = new_max
+        given = 0
         if target_pages is not None:
             src.target_pages_list = list(target_pages)
+            given = SourceService.give_pages_to_waiting(db, src)
         db.commit()
         db.refresh(src)
 
@@ -587,10 +589,35 @@ class SourceService:
         shown_min = f"{new_min:,}" if new_min is not None else "mặc định"
         shown_max = new_max if new_max is not None else "mặc định"
         shown_pages = f"{pages} Page đích" if pages else "không Page đích"
+        extra = f" {given} video đã quét trước đó nhận Page này." if given else ""
         return True, (
             f"Đã lưu nguồn @{src.handle or src.url} — min views {shown_min}, "
-            f"max video {shown_max}, {shown_pages}."
+            f"max video {shown_max}, {shown_pages}.{extra}"
         )
+
+    @staticmethod
+    def give_pages_to_waiting(db: Session, src: ViralSource) -> int:
+        """Video của nguồn quét về TRƯỚC khi chọn Page (chưa có Page, chưa đăng) nhận Page của nguồn.
+
+        Trước đây video chỉ chép Page lúc quét, nên chọn Page sau thì video cũ vẫn báo «chưa chọn page» (anh 06/12).
+        Không đụng video đã có Page (có thể anh gắn tay), đã đăng, trùng, hỏng hay đã chuyển Studio. Không commit.
+        """
+        pages = src.target_pages_list
+        if not pages:
+            return 0
+        waiting = (
+            db.query(ViralMaterial)
+            .filter(
+                ViralMaterial.source_id == src.id,
+                ViralMaterial.status.in_([ViralStatus.NEW, ViralStatus.PROCESSING, ViralStatus.READY]),
+                (ViralMaterial.target_page.is_(None)) | (ViralMaterial.target_page == ""),
+            )
+            .all()
+        )
+        for mat in waiting:
+            if not mat.target_pages_list:
+                mat.target_pages_list = list(pages)
+        return len(waiting)
 
     @staticmethod
     def delete_source(db: Session, source_id: int) -> bool:
