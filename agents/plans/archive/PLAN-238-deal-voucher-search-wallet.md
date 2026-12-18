@@ -42,3 +42,9 @@ Web: revert commit + build store-web. Tìm kiếm: WEB_SEARCH_ENABLED=0 + restar
 - Thử thật qua 127.0.0.1:3000: «nồi chiên» → 17 món (log «tìm kiếm ra 17 món»), 1,2 giây. Trang món có khung lấy mã; trang đầu có ô tìm.
 - Tên miền: /tim-kiem 403 (Cloudflare WAF) → chủ bot thêm đường dẫn /tim-kiem vào luật cho phép.
 - 11:20Z sau khi mở WAF: /tim-kiem 200, «máy hút bụi» 15 món, dán link → 307 /kiem-tra.
+
+## Sửa 18/12 (chủ bot: «gõ polo ra có 1 sản phẩm»)
+- 11:50Z «polo» ra 1 món rồi bị nhớ 6 giờ. Gọi lại nguồn: Market Search 20 món, 17 có lịch sử giá → lượt trước lịch sử giá
+  (chung giới hạn với lượt quét deal) chỉ trả vài món, `from_market` bỏ hết món thiếu lịch sử.
+- Sửa: `web_channel.search_market` — món thiếu lịch sử giá dùng priceMin / price của Market Search; lịch sử giá lỗi vẫn trả
+  kết quả; lấy 30 món nguồn, trả ≤ 20; kết quả < 5 món chỉ nhớ 10 phút. 3 test mới, 27 passed.

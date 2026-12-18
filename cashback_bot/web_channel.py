@@ -37,7 +37,8 @@ from cashback_bot.config import load_settings
 from cashback_bot.db import TrackingRepository
 from cashback_bot.deals import MarketSearchClient, shopee_image
 from cashback_bot.messages import BotReply
-from cashback_bot.outfits import from_market
+from cashback_bot.outfits import MIN_RATING as OUTFIT_MIN_RATING, MIN_SOLD as OUTFIT_MIN_SOLD
+from cashback_bot.price_watch import PriceWatchError
 from cashback_bot.poller import _default_dotenv, configure_logging
 from cashback_bot.pricing import cashback_for
 from cashback_bot.product_data import ProductDataClient, ProductDataError
@@ -66,6 +67,9 @@ QUOTE_FAIL_CACHE_SEC = 300
 SEARCH_PER_MIN = 4
 SEARCH_CACHE_SEC = 6 * 3600
 SEARCH_MAX = 20
+SEARCH_LIMIT = 30  # món lấy từ Market Search mỗi lượt (≤ 30 món lịch sử giá)
+SEARCH_FEW = 5
+SEARCH_FEW_CACHE_SEC = 600
 CHECK_SUB_ID = "WEBCHECK"  # «Mua thẳng» trên /kiem-tra (đúng 8 ký tự, xem riêng trong báo cáo Shopee như WEBFLASH)
 
 SCHEMA = """
@@ -378,8 +382,8 @@ class QuoteGate:
             hit = self.cache.get(key)
             return None if hit is None or hit[0] < now else (hit[1], hit[2])
 
-    def remember(self, keys: list[str], status: int, body: dict, now: float) -> None:
-        ttl = self.ttl if status == 200 else QUOTE_FAIL_CACHE_SEC
+    def remember(self, keys: list[str], status: int, body: dict, now: float, ttl: int | None = None) -> None:
+        ttl = ttl or (self.ttl if status == 200 else QUOTE_FAIL_CACHE_SEC)
         with self.lock:
             if len(self.cache) > 5000:
                 self.cache = {k: v for k, v in self.cache.items() if v[0] >= now}
@@ -590,15 +594,13 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
             logger.info("[Web] tìm kiếm hết lượt (%s)", busy)
             return JSONResponse({"error": "limit", "scope": busy}, status_code=429)
         try:
-            rows = from_market(q, market, service.price_history, lambda _s: None)[:SEARCH_MAX]
+            items = search_market(q, market, service.price_history)
         except Exception as exc:  # nguồn lỗi / hết lượt: web gợi ý dán link
             logger.warning("[Web] tìm kiếm lỗi: %s", type(exc).__name__)
             return JSONResponse({"error": "source"}, status_code=502)
-        items = [{"item_id": r["item_id"], "shop_id": r["shop_id"], "name": r["name"], "price": r["price"],
-                  "usual": r.get("usual") or 0, "rating": r.get("rating") or 0, "sold_30d": r.get("sold_30d") or 0,
-                  "image": r.get("image") or "", "shop": r.get("shop") or ""} for r in rows]
         result = {"link": False, "items": items}
-        finder.remember(["q:" + q], 200, result, tick)
+        # Ra ít món (nguồn chập chờn?): chỉ nhớ ngắn, lượt sau tìm lại.
+        finder.remember(["q:" + q], 200, result, tick, ttl=None if len(items) >= SEARCH_FEW else SEARCH_FEW_CACHE_SEC)
         logger.info("[Web] tìm kiếm ra %d món", len(items))
         return result
 
@@ -648,6 +650,51 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         return result
 
     return app
+
+
+def search_market(q: str, market, history) -> list[dict]:
+    """PLAN-238: AddLiveTag Market Search theo chữ, giá hôm nay từ lịch sử giá khi có. Món thiếu lịch sử giá (nguồn
+    chập chờn / chưa theo dõi) dùng giá thấp nhất trong kết quả tìm, không bỏ món. Bỏ món hết hàng, < 4,5★, bán < 30."""
+    products: dict[int, dict] = {}
+    for product in market.top(q, limit=SEARCH_LIMIT):
+        try:
+            products.setdefault(int(product.get("itemId")), product)
+        except (TypeError, ValueError):
+            continue
+    if not products:
+        return []
+    try:
+        stats = history.stats(sorted(products), days=30)
+    except PriceWatchError as exc:
+        logger.info("[Web] tìm kiếm: lịch sử giá lỗi %s, dùng giá trong kết quả tìm", exc)
+        stats = {}
+    found = []
+    for item_id, product in products.items():
+        try:
+            shop_id = int(product.get("shopId"))
+            rating, sold = float(product.get("rating") or 0), int(product.get("sold30d") or 0)
+        except (TypeError, ValueError):
+            continue
+        stat = stats.get(item_id)
+        image = shopee_image(product.get("imageUrl"))
+        if stat is not None and stat.in_stock is False or not image or rating < OUTFIT_MIN_RATING or sold < OUTFIT_MIN_SOLD:
+            continue
+        price, usual = (stat.price, stat.usual) if stat is not None and stat.price > 0 else (_vnd(product.get("priceMin"))
+                                                                                            or _vnd(product.get("price")), 0)
+        if price <= 0:
+            continue
+        found.append({"item_id": item_id, "shop_id": shop_id, "name": str(product.get("productName") or "")[:200],
+                      "price": price, "usual": usual if usual > price else 0, "rating": rating, "sold_30d": sold,
+                      "image": image, "shop": str(product.get("shopName") or "")[:80]})
+    found.sort(key=lambda r: -r["sold_30d"])
+    return found[:SEARCH_MAX]
+
+
+def _vnd(value: object) -> int:
+    try:
+        return max(0, int(float(value)))
+    except (TypeError, ValueError):
+        return 0
 
 
 async def _json_body(request: Request) -> dict:
