@@ -112,6 +112,25 @@ async function quoteLive(url: string, bot: string): Promise<Quoted | null> {
   };
 }
 
+/** Món TikTok ngoài danh sách: báo giá qua bot (RioHub, cùng cách tính hoàn với bot), PLAN-238. */
+async function quoteTikTok(id: string, bot: string): Promise<Quoted | null> {
+  const ip = (await headers()).get("cf-connecting-ip") ?? "";
+  const res = await channel("POST", "/quote-tiktok", { id }, undefined, ip ? { "x-client-ip": ip } : {});
+  if (res.status === 429) return { error: "limit" };
+  if (res.status === 404) return { error: "not_found" };
+  if (res.status !== 200 || !res.data?.id) return res.status === 503 ? null : { error: "source" };
+  const q = res.data as { id: string; name: string; price: number; cashback: number; image: string };
+  return {
+    shop: 0, item: 0,
+    found: {
+      name: q.name, thumb: q.image, shop: "", rating: 0, sold: "", price: q.price, usual: 0, from: true,
+      cashback: q.cashback > 0 && q.cashback < q.price ? q.cashback : 0, cash_pct: 0, verdict: "", good: false,
+      buy_url: `https://www.tiktok.com/view/product/${q.id}`, buy_label: "Mua thẳng trên TikTok, không cần hoàn",
+      cashback_url: botTikTok(bot, q.id), deal_href: "",
+    },
+  };
+}
+
 function Form({ value, error }: { value: string; error?: string }) {
   return (
     <NextForm key={value} className="paste light check-form" action="/kiem-tra">
@@ -133,6 +152,9 @@ async function Result({ value }: { value: string }) {
   const shopeeShort = p.kind === "short" && /(shopee\.vn|shp\.ee)/i.test(p.url);
   if (!found && (p.kind === "shopee" || shopeeShort)) {
     live = await quoteLive(value, bot);
+    if (live && "found" in live) found = live.found;
+  } else if (!found && p.kind === "tiktok") {
+    live = await quoteTikTok(p.id, bot);
     if (live && "found" in live) found = live.found;
   } else if (found && p.kind === "shopee" && found.cashback <= 0 && found.cash_pct <= 0) {
     // Món trong góc Tết chưa tính sẵn số hoàn: báo giá trực tiếp như món ngoài danh sách, giữ ảnh / sao / nhận định giá.
@@ -158,7 +180,7 @@ async function Result({ value }: { value: string }) {
   if (found) return (
     <section className="panel check-card" aria-label="Kết quả kiểm tra">
       <div className={found.thumb ? "check-top" : "check-top noimg"}>
-        {found.thumb ? <img src={found.thumb} alt="" width={96} height={96} /> : null}
+        {found.thumb ? <img src={found.thumb} alt="" width={96} height={96} referrerPolicy="no-referrer" /> : null}
         <div>
           <h2>{found.name}</h2>
           {found.price ? <div className="prices"><strong>{found.from ? <small>từ </small> : null}{vnd(found.price)}</strong>{found.usual ? <s>{vnd(found.usual)}</s> : null}</div>

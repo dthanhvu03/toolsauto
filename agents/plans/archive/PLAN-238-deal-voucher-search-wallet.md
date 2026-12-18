@@ -48,3 +48,14 @@ Web: revert commit + build store-web. Tìm kiếm: WEB_SEARCH_ENABLED=0 + restar
   (chung giới hạn với lượt quét deal) chỉ trả vài món, `from_market` bỏ hết món thiếu lịch sử.
 - Sửa: `web_channel.search_market` — món thiếu lịch sử giá dùng priceMin / price của Market Search; lịch sử giá lỗi vẫn trả
   kết quả; lấy 30 món nguồn, trả ≤ 20; kết quả < 5 món chỉ nhớ 10 phút. 3 test mới, 27 passed.
+
+## TikTok trong ô tìm kiếm (chủ bot 18/12)
+- `cashback_bot/accesstrade_client.py` (chỉ đọc): `GET /v2/tiktokshop_product_feeds` (BEST_SELLERS) — đọc được khi chưa
+  đăng ký chiến dịch. Chỉ nhận link tiktok.com, ảnh ibyteimg / tiktokcdn; bỏ món hết hàng / bán < 30.
+- /search trả thêm `tiktok`; một nguồn lỗi vẫn trả nguồn kia. Cờ `WEB_SEARCH_TIKTOK_ENABLED` + `ACCESSTRADE_API_KEY`.
+- Bấm món TikTok → /kiem-tra: POST /quote-tiktok (RioHub `/products` chỉ đọc, chỉ khi TikTok mở «all»): giá thấp ×
+  % hoa hồng → hoàn theo chính sách mức thấp nhất, như bot (khớp số bot báo). Chung giới hạn lượt với /quote.
+- 32 test web đạt (8 mới). Bản sao: mục «Trên TikTok Shop»; kiểm tra món TikTok ra «được hoàn ≈10.500đ» (nguồn giả).
+- Nạp 12:03Z: WEB_SEARCH_TIKTOK_ENABLED=1, backup cashback-before-tiktok-search-20261218T120330Z.sqlite, restart cashback-web,
+  build + restart store-web. Tên miền thật: «polo» → 20 Shopee + 20 TikTok (3,8 giây lần đầu); món TikTok Everest
+  81.000đ → kiểm tra «được hoàn ≈1.730đ», có ảnh ibyteimg (0,78 giây).

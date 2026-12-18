@@ -31,6 +31,7 @@ from fastapi.responses import JSONResponse
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
 
+from cashback_bot.accesstrade_client import AccessTradeClient
 from cashback_bot.admin_notify import AdminNotifier
 from cashback_bot.affiliate import build_an_redir
 from cashback_bot.config import load_settings
@@ -43,6 +44,7 @@ from cashback_bot.poller import _default_dotenv, configure_logging
 from cashback_bot.pricing import cashback_for
 from cashback_bot.product_data import ProductDataClient, ProductDataError
 from cashback_bot.service import CashbackService
+from cashback_bot.riohub_client import commission_rate_bps, price_range_vnd, product_id_of, product_image, product_title
 from cashback_bot.shopee_url import parse_shopee_target
 from cashback_bot.web_push import PushSender, PushStore, endpoint_ok
 
@@ -131,6 +133,8 @@ class WebConfig:
     search_enabled: bool = False  # PLAN-238: ô tìm kiếm web (AddLiveTag Market Search)
     search_per_ip_hour: int = 20
     search_per_day: int = 300
+    search_tiktok: bool = False  # PLAN-238: thêm món TikTok Shop (AccessTrade) vào ô tìm kiếm
+    accesstrade_key: str = ""
 
     @property
     def push_on(self) -> bool:
@@ -146,7 +150,8 @@ class WebConfig:
                          str(env.get("WEB_PUSH_PRIVATE_KEY") or ""),
                          str(env.get("WEB_PUSH_SUBJECT") or "https://chondogiadung.id.vn"),
                          _on(env.get("WEB_SEARCH_ENABLED")), int(env.get("WEB_SEARCH_PER_IP_HOUR") or 20),
-                         int(env.get("WEB_SEARCH_PER_DAY") or 300))
+                         int(env.get("WEB_SEARCH_PER_DAY") or 300), _on(env.get("WEB_SEARCH_TIKTOK_ENABLED")),
+                         str(env.get("ACCESSTRADE_API_KEY") or ""))
 
 
 @dataclass(frozen=True)
@@ -416,11 +421,13 @@ class QuoteGate:
 
 def create_app(config: WebConfig, store: WebStore, service, wallet, google_verify: GoogleVerify = _google_verify,
                clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc), push: PushStore | None = None,
-               market=None) -> FastAPI:
+               market=None, tiktok=None) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     limit = RateLimit()
     gate = QuoteGate(config.quote_per_ip_hour, config.quote_per_day)
     market = market or MarketSearchClient(service.settings.api_key)
+    if tiktok is None and config.search_tiktok and config.accesstrade_key:
+        tiktok = AccessTradeClient(config.accesstrade_key)
     finder = QuoteGate(config.search_per_ip_hour, config.search_per_day, SEARCH_PER_MIN, SEARCH_CACHE_SEC)
 
     def guard(secret: str | None) -> None:
@@ -584,7 +591,7 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         if len(q) < 2:
             return JSONResponse({"error": "short"}, status_code=400)
         if parse_shopee_target(q) is not None:
-            return {"link": True, "items": []}
+            return {"link": True, "items": [], "tiktok": []}
         tick = time.monotonic()
         hit = finder.cached("q:" + q, tick)
         if hit is not None:
@@ -593,15 +600,66 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         if busy:
             logger.info("[Web] tìm kiếm hết lượt (%s)", busy)
             return JSONResponse({"error": "limit", "scope": busy}, status_code=429)
+        items: list[dict] | None
         try:
             items = search_market(q, market, service.price_history)
-        except Exception as exc:  # nguồn lỗi / hết lượt: web gợi ý dán link
+        except Exception as exc:  # nguồn lỗi / hết lượt
             logger.warning("[Web] tìm kiếm lỗi: %s", type(exc).__name__)
+            items = None
+        tiktok_items: list[dict] = []
+        if tiktok is not None:
+            try:
+                tiktok_items = [r for r in tiktok.tiktok_search(q, SEARCH_MAX) if r["in_stock"] and r["image"]
+                                and r["sold"] >= OUTFIT_MIN_SOLD][:SEARCH_MAX]
+            except Exception as exc:  # AccessTrade lỗi: vẫn trả phần Shopee
+                logger.warning("[Web] tìm TikTok lỗi: %s", type(exc).__name__)
+        if items is None and not tiktok_items:
             return JSONResponse({"error": "source"}, status_code=502)
-        result = {"link": False, "items": items}
+        items = items or []
+        result = {"link": False, "items": items, "tiktok": tiktok_items}
         # Ra ít món (nguồn chập chờn?): chỉ nhớ ngắn, lượt sau tìm lại.
-        finder.remember(["q:" + q], 200, result, tick, ttl=None if len(items) >= SEARCH_FEW else SEARCH_FEW_CACHE_SEC)
-        logger.info("[Web] tìm kiếm ra %d món", len(items))
+        thin = len(items) < SEARCH_FEW or (tiktok is not None and len(tiktok_items) < SEARCH_FEW)
+        finder.remember(["q:" + q], 200, result, tick, ttl=SEARCH_FEW_CACHE_SEC if thin else None)
+        logger.info("[Web] tìm kiếm ra %d món Shopee, %d món TikTok", len(items), len(tiktok_items))
+        return result
+
+    @app.post("/quote-tiktok")
+    def quote_tiktok(body: dict, x_web_secret: str | None = Header(None), x_client_ip: str | None = Header(None)):
+        """PLAN-238: báo giá món TikTok Shop cho /kiem-tra: RioHub `/products` (chỉ đọc, RioHub đệm 24 giờ) + cùng cách
+        tính hoàn của bot (giá thấp nhất × % hoa hồng, chính sách mức thấp nhất). Không tạo link, không ghi sổ."""
+        if not config.secret or not x_web_secret or not hmac.compare_digest(config.secret, x_web_secret):
+            raise HTTPException(status_code=403)
+        if not config.quote_enabled or not service.tiktok_open():
+            return JSONResponse({"error": "closed"}, status_code=503)
+        pid = str(body.get("id") or "")
+        if not pid.isdigit() or not 10 <= len(pid) <= 25:
+            return JSONResponse({"error": "bad_id"}, status_code=400)
+        key, tick, moment = "t:" + pid, time.monotonic(), clock()
+        hit = gate.cached(key, tick)
+        if hit is not None:
+            return JSONResponse(hit[1], status_code=hit[0])
+        busy = gate.take((x_client_ip or "?")[:64], tick, moment.strftime("%Y-%m-%d"))
+        if busy:
+            return JSONResponse({"error": "limit", "scope": busy}, status_code=429)
+        try:
+            products, _missing = service.riohub.get_products([pid])
+        except Exception as exc:  # RioHub lỗi: web quay về nút mở bot
+            logger.warning("[Web] báo giá TikTok lỗi: %s", type(exc).__name__)
+            return JSONResponse({"error": "source"}, status_code=502)
+        product = next((p for p in products if product_id_of(p) == pid), None)
+        prices = price_range_vnd(product) if product else None
+        rate_bps = commission_rate_bps(product) if product else None
+        name = product_title(product) if product else None
+        if not prices or rate_bps is None or not name:
+            result = {"error": "not_found"}
+            gate.remember([key], 404, result, tick)
+            return JSONResponse(result, status_code=404)
+        price = prices[0]  # khoảng giá: báo theo mức thấp, như bot (PLAN-085 A4)
+        priced = cashback_for(price * rate_bps // 10_000, service._resolve_for(None, moment))
+        image = str(product_image(product) or "")
+        result = {"id": pid, "name": name[:300], "price": price, "cashback": max(0, int(priced.cashback_vnd or 0)),
+                  "image": image if image.startswith("https://") and '"' not in image else ""}
+        gate.remember([key], 200, result, tick)
         return result
 
     @app.post("/quote")
