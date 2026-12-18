@@ -1,7 +1,7 @@
 /* PLAN-234 — bảng màu Mộc lấy từ store_bot/site/ui/app.css: xanh lá bản mệnh + navy / xanh dương (Thủy sinh Mộc);
    tránh trắng-xám-bạc và cam đỏ làm màu chính. */
 :root{--bg:#ecf5ef;--paper:#f8fcfa;--card:#fff;--ink:#0c2a22;--muted:#4f6e64;--line:#d3e6da;--soft:#e2f0e8;
---leaf:#0b8a57;--leafdeep:#08693f;--leafsoft:#d4efe0;--mint:#7ff0b9;--water:#1c58a6;--watersoft:#deeaf8;
+--leaf:#0a7f50;--leafdeep:#08693f;--leafsoft:#d4efe0;--mint:#7ff0b9;--water:#1c58a6;--watersoft:#deeaf8;
 --navy:#0b2a3a;--navy2:#123f52;--r:20px;--shadow:0 1px 2px #0b2a3a10,0 10px 24px -14px #0b2a3a40}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}

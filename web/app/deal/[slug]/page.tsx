@@ -71,7 +71,9 @@ export default async function DealDetail({ params }: Props) {
         <section className="item-main">
           <div className="deal-top">
             <div className="deal-pic">
-              {d.image ? <img src={d.image} alt={d.name} width={600} height={600} /> : null}
+              {d.image ? <img src={d.image} alt={d.name} width={600} height={600} fetchPriority="high"
+                srcSet={d.thumb && d.thumb !== d.image ? `${d.thumb} 300w, ${d.image} 800w` : undefined}
+                sizes="(max-width: 760px) 92vw, 460px" /> : null}
               {d.drop > 0 ? <span className="off">-{d.drop}%</span> : null}
               {d.lowest_30d ? <span className="low">Thấp nhất 30 ngày</span> : null}
             </div>

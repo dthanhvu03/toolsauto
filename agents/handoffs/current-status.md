@@ -23,6 +23,7 @@
 - PLAN-238 ĐÃ NẠP 11:18Z (chủ bot duyệt): lấy mã ở trang món, ô tìm kiếm (WEB_SEARCH_ENABLED=1, AddLiveTag; thử thật «nồi chiên» ra 17 món), ví kiểu ví điện tử. Backup cashback-before-web-search-20261218T111727Z.sqlite. WAF đã mở /tim-kiem (chủ bot 18/12); kiểm trên tên miền thật 11:20Z: /tim-kiem 200, «máy hút bụi» ra 15 món, dán link → 307 sang /kiem-tra. Đã có 1 máy bật thông báo đẩy (11:19Z).
 - PLAN-239 trang Kiểm tra gọn + nhanh hơn ĐÃ NẠP 11:27Z (backup cashback-before-check-page-20261218T112722Z.sqlite): kết quả hiện dần, Flash dò song song, báo giá kèm ảnh, trang 1.890 → 1.049 px.
 - Đổi tên web «Chợ Đồ Gia Dụng» → «Mộc Deal» (chủ bot chọn 18/12) ĐÃ NẠP 11:45Z: Next (SITE_NAME, title, manifest name/short_name, appleWebApp, offline, sw cache v2) + store_bot site_name mặc định; backup store-before-rename-20261218T114507Z.sqlite, restart store-api + store-web. Tên miền giữ nguyên; mô tả SEO còn «đồ gia dụng». Rà soát web: đăng xuất tắt đẩy của máy (cdcb9515).
+- 18/12 12:20Z Lighthouse (báo cáo chủ bot): tắt prefetch thẻ món (kéo ảnh gốc 0,5–0,9 MB), gtag.js lazyOnload, --leaf #0a7f50 (tương phản 5,04), srcSet ảnh trang món. Tên miền thật: ảnh trang chủ máy tính 3,1 MB → 1,6 MB (lớn nhất 64 KB), điện thoại 562 KB; GA vẫn chạy. TikTok trong ô tìm kiếm (AccessTrade) + số hoàn TikTok ở /kiem-tra (RioHub) đã nạp 12:03Z.
 - Next: theo dõi GA / Search Console vài ngày; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
 - Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
 

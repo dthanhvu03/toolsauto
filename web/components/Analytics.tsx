@@ -38,7 +38,8 @@ export function Analytics({ id }: { id: string }) {
   return (
     <>
       <Script id="ga-init" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}window.gtag=gtag;gtag('js',new Date());gtag('config','${id}');${EVENTS}`}</Script>
-      <Script src={`https://www.googletagmanager.com/gtag/js?id=${id}`} strategy="afterInteractive" />
+      {/* Tải gtag.js lúc trình duyệt rảnh (sau khi trang hiện): sự kiện vẫn xếp hàng trong dataLayer, không mất. */}
+      <Script src={`https://www.googletagmanager.com/gtag/js?id=${id}`} strategy="lazyOnload" />
       <Suspense fallback={null}><PageViews id={id} /></Suspense>
     </>
   );
