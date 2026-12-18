@@ -1,4 +1,4 @@
-export const SITE_NAME = "Chợ Đồ Gia Dụng";
+export const SITE_NAME = "Mộc Deal";
 export const SITE_URL = process.env.SITE_URL ?? "https://chondogiadung.id.vn";
 
 // Giữ nguyên đường dẫn web cũ (PLAN-224/233) để không mất thứ hạng Google.

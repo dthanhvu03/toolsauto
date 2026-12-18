@@ -102,7 +102,7 @@ class Settings:
     bot_username: str = DEFAULT_STORE_BOT_USERNAME
     # PLAN-205: trang chủ săn deal đọc kho deal Cashbot (chỉ đọc) và hiện tên này.
     deals_db_path: str = "./data/cashback.sqlite"
-    site_name: str = "Chợ Đồ Gia Dụng"
+    site_name: str = "Mộc Deal"
     # PLAN-205 Đợt 3: affiliate gắn vào link Flash Sale. Trống thì đọc SHOPEE_AFFILIATE_ID (cùng ID Cashbot).
     affiliate_id: str = ""
     # PLAN-205 §9: trang /tiktok tìm sản phẩm qua RioHub (cùng khoá Cashbot). Trống thì trang chỉ đọc tệp đệm.
@@ -265,7 +265,7 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         site_ga4_id=_ga4_id(env.get("STORE_SITE_GA4_ID")),
         bot_username=_username(env.get("STORE_BOT_USERNAME"), DEFAULT_STORE_BOT_USERNAME),
         deals_db_path=(env.get("STORE_DEALS_DB_PATH") or "./data/cashback.sqlite").strip(),
-        site_name=(env.get("STORE_SITE_NAME") or "Chợ Đồ Gia Dụng").strip(),
+        site_name=(env.get("STORE_SITE_NAME") or "Mộc Deal").strip(),
         affiliate_id=(env.get("STORE_AFFILIATE_ID") or env.get("SHOPEE_AFFILIATE_ID") or "").strip(),
         riohub_api_key=(env.get("RIOHUB_API_KEY") or "").strip(),
         riohub_creator=(env.get("RIOHUB_CREATOR_USERNAME") or "").strip(),

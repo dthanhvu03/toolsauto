@@ -2,7 +2,7 @@
 // - File tĩnh có mã băm (/_next/static/, /pwa/): đệm lâu, lấy từ đệm trước.
 // - Trang HTML, /api/: luôn lấy mạng (giá, ví, đơn phải mới); mất mạng mới hiện /pwa/offline.html.
 // Gỡ khẩn cấp: thay nội dung file này bằng `self.registration.unregister()`.
-const STATIC = "cdgd-static-v1";
+const STATIC = "cdgd-static-v2"; // v2: đổi tên Mộc Deal (trang offline mới)
 const OFFLINE = "/pwa/offline.html";
 
 self.addEventListener("install", (e) => {
@@ -35,7 +35,7 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "Chợ Gia Dụng", {
+  e.waitUntil(self.registration.showNotification(d.title || "Mộc Deal", {
     body: d.body || "", icon: "/pwa/icon-192.png", badge: "/pwa/icon-192.png", tag: d.tag || undefined,
     data: { url: d.url || "/vi" }, lang: "vi",
   }));

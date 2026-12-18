@@ -158,7 +158,7 @@ export function InstallHint() {
     <div className="install-card" role="region" aria-label="Cài app">
       <span className="install-logo" aria-hidden="true"><Icon name="bag" size={22} /></span>
       <div className="install-text">
-        <b>Cài app Chợ Gia Dụng</b>
+        <b>Cài app Mộc Deal</b>
         <small>{blurb(k)}</small>
       </div>
       <Actions k={k} compact />

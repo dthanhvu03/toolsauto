@@ -27,7 +27,7 @@ export function Footer() {
   return (
     <footer className="foot">
       <div className="wrap foot-row">
-        <div className="foot-brand"><b>{SITE_NAME}</b><p>Deal đồ gia dụng kèm hoàn tiền.</p></div>
+        <div className="foot-brand"><b>{SITE_NAME}</b><p>Deal Shopee, TikTok Shop kèm hoàn tiền.</p></div>
         <div><b>Mua sắm</b><Link href="/">Deal hôm nay</Link><Link href="/flash-sale">Flash Sale</Link><Link href="/ai-store">AI Store</Link></div>
         <div><b>Tiền của bạn</b><Link href="/vi" prefetch={false}>Ví của tôi</Link><Link href="/hoan-tien">Hoàn tiền</Link><Link href="/tra-cuu">Tra cứu đơn</Link><Link href="/tin-cay">Vì sao tin được</Link></div>
       </div>

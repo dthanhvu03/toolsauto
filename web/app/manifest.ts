@@ -4,8 +4,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Chợ Đồ Gia Dụng: deal kèm hoàn tiền",
-    short_name: "Chợ Gia Dụng",
+    name: "Mộc Deal: deal kèm hoàn tiền",
+    short_name: "Mộc Deal",
     description: "Deal đồ gia dụng giá thấp, mã giảm Shopee, kiểm tra và nhận hoàn tiền.",
     lang: "vi",
     start_url: "/?nguon=app",
@@ -20,7 +20,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/pwa/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/pwa/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
-    // Android (app đã cài): Chia sẻ từ app Shopee / TikTok → «Chợ Gia Dụng» → trang Kiểm tra với link đó.
+    // Android (app đã cài): Chia sẻ từ app Shopee / TikTok → «Mộc Deal» → trang Kiểm tra với link đó.
     share_target: { action: "/kiem-tra", method: "GET", params: { title: "title", text: "text", url: "link" } },
     shortcuts: [
       { name: "Kiểm tra hoàn tiền", short_name: "Kiểm tra", url: "/kiem-tra", icons: [{ src: "/pwa/icon-192.png", sizes: "192x192" }] },

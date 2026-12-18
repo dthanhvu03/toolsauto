@@ -74,7 +74,7 @@ def to_text(message_html: str) -> tuple[str, str]:
     lines = [_SPACE.sub(" ", line).strip() for line in text.splitlines()]
     lines = [line for line in lines if line]
     if not lines:
-        return "Chợ Gia Dụng", ""
+        return "Mộc Deal", ""
     title = lines[0][:80]
     body = " · ".join(lines[1:4])[:180]
     return title, body
