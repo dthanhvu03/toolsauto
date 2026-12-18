@@ -38,6 +38,9 @@ MIN_429_COOLDOWN_SEC = 900  # 15 phút
 MAX_429_COOLDOWN_SEC = 30 * 24 * 60 * 60  # 30 ngày (bằng trần hiển thị cluster_router)
 # Phần bucket còn lại giữ cho createPost/editPost. Hỏi kênh, hỏi suất, hỏi status phải dừng trước.
 POST_RESERVE_RATIO = 0.70
+# Hỏi kết quả bài đã tới giờ («status») chỉ tốn vài request/ngày nên được dùng sâu hơn. Dừng hẳn ở 70% thì
+# key gần cạn suất 30 ngày sẽ mù kết quả cả tháng: bài hỏng không ai biết (PLAN-227).
+STATUS_RESERVE_RATIO = 0.10
 # Không bị mức giữ chặn. channel_bootstrap: quét kênh lần đầu của key chưa có bảng (2 request).
 _RESERVE_EXEMPT = frozenset({"publish", "channel_bootstrap"})
 
@@ -154,6 +157,23 @@ def _gql_string(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
+# YouTube «People & Blogs» — hợp nội dung reup đời sống; Buffer bắt categoryId khi tạo bài YouTube.
+YOUTUBE_CATEGORY_ID = "22"
+YOUTUBE_TITLE_MAX = 100
+
+
+def youtube_title(text: str) -> str:
+    """Tiêu đề YouTube từ caption: dòng đầu có chữ, bỏ hashtag và ký tự < > (YouTube cấm), tối đa 100 ký tự."""
+    for line in (text or "").splitlines():
+        clean = re.sub(r"#\S+", "", line).replace("<", "").replace(">", "")
+        clean = re.sub(r"\s+", " ", clean).strip(" -–—|·")
+        if clean:
+            if len(clean) > YOUTUBE_TITLE_MAX:
+                clean = clean[: YOUTUBE_TITLE_MAX - 1].rstrip() + "…"
+            return clean
+    return "Video mới"
+
+
 def asset_kind(url: str) -> str:
     """image | video. Đuôi không rõ thì coi là video (reup của tool)."""
     path = (url or "").split("?", 1)[0].split("#", 1)[0].lower()
@@ -188,7 +208,7 @@ class BufferClient:
         self._cooldown_until = until
         return max(0.0, until - time.time())
 
-    def reserve_block_reason(self) -> str | None:
+    def reserve_block_reason(self, purpose: str = "background") -> str | None:
         """Hỏi status/kênh/suất phải dừng khi phần còn lại đã chạm mức giữ cho đăng bài."""
         with _GUARD_LOCK:
             row = _guard_row(self._key)
@@ -196,18 +216,25 @@ class BufferClient:
             remaining = row["remaining"]
         if limit is None or remaining is None or int(limit) <= 0:
             return None
-        floor = int(int(limit) * POST_RESERVE_RATIO)
+        ratio = STATUS_RESERVE_RATIO if purpose == "status" else POST_RESERVE_RATIO
+        floor = int(int(limit) * ratio)
         if int(remaining) <= floor:
             return (
-                f"Giữ {int(POST_RESERVE_RATIO * 100)}% suất API cho đăng bài "
+                f"Giữ {int(ratio * 100)}% suất API cho đăng bài "
                 f"(còn {remaining}/{limit}, ngưỡng giữ {floor})."
             )
         return None
 
+    def budget(self) -> tuple[int | None, int | None]:
+        """(hạn mức, còn lại) theo phản hồi gần nhất của Buffer."""
+        with _GUARD_LOCK:
+            row = _guard_row(self._key)
+            return row["limit"], row["remaining"]
+
     def allows(self, purpose: str = "background") -> bool:
         if self.cooldown_remaining() > 0:
             return False
-        if purpose != "publish" and self.reserve_block_reason():
+        if purpose != "publish" and self.reserve_block_reason(purpose):
             return False
         return True
 
@@ -297,7 +324,7 @@ class BufferClient:
         purpose: str = "background",
     ) -> dict[str, Any]:
         if purpose not in _RESERVE_EXEMPT:
-            held = self.reserve_block_reason()
+            held = self.reserve_block_reason(purpose)
             if held:
                 raise BufferError(held)
         self._wait_for_slot()
@@ -466,6 +493,12 @@ class BufferClient:
         if svc == "tiktok":
             # Strictly omit metadata / firstComment for TikTok to prevent GraphQL 422 error
             pass
+        elif svc == "youtube":
+            # YoutubePostMetadataInput: title + categoryId bắt buộc khi tạo; type mặc định short. Không có firstComment.
+            fields.append(
+                f"metadata: {{ youtube: {{ title: {_gql_string(youtube_title(text))}, "
+                f"categoryId: {_gql_string(YOUTUBE_CATEGORY_ID)} }} }}"
+            )
         elif svc == "instagram":
             if clean_fc:
                 fields.append(f"metadata: {{ instagram: {{ firstComment: {_gql_string(clean_fc)} }} }}")
@@ -543,6 +576,7 @@ class BufferClient:
             }}
             """,
             "deletePost",
+            purpose="status",  # dọn bài hỏng đi liền với hỏi kết quả
         )
 
     def edit_post(
@@ -694,8 +728,24 @@ class BufferClient:
             return post
         raise BufferError("Khong thay bai tren Buffer.")
 
+    def channel_disconnected(self, channel_ids: list[str]) -> dict[str, bool]:
+        """Trang nào mất kết nối mạng xã hội. Một request cho mọi trang của key."""
+        fields = [
+            f"c{index}: channel(input: {{ id: {_gql_string(cid)} }}) {{ id isDisconnected }}"
+            for index, cid in enumerate(channel_ids)
+        ]
+        data = self.execute("query ChannelState {\n" + "\n".join(fields) + "\n}", partial=True, purpose="status")
+        return {
+            cid: bool(node.get("isDisconnected"))
+            for index, cid in enumerate(channel_ids)
+            if isinstance(node := data.get(f"c{index}"), dict)
+        }
+
     def post_statuses(self, post_ids: list[str]) -> dict[str, str]:
-        """Đọc status nhiều bài trong một request. Tránh gọi từng bài rồi dính 429."""
+        """Đọc status nhiều bài trong một request. Tránh gọi từng bài rồi dính 429.
+
+        Bài lỗi trả «error: <lý do Buffer báo>» (Post.error) — bài bị xoá sau đó nên đây là lần duy nhất đọc được.
+        """
         unique: list[str] = []
         seen: set[str] = set()
         for raw in post_ids:
@@ -707,14 +757,21 @@ class BufferClient:
         if not unique:
             return {}
         fields = [
-            f"p{index}: post(input: {{ id: {_gql_string(pid)} }}) {{ id status }}"
+            f"p{index}: post(input: {{ id: {_gql_string(pid)} }}) {{ id status error {{ message rawError }} }}"
             for index, pid in enumerate(unique)
         ]
-        data = self.execute("query PostStatuses {\n" + "\n".join(fields) + "\n}", partial=True)
+        data = self.execute("query PostStatuses {\n" + "\n".join(fields) + "\n}", partial=True, purpose="status")
         out: dict[str, str] = {}
         for index, pid in enumerate(unique):
             node = data.get(f"p{index}")
-            out[pid] = str(node.get("status") or "") if isinstance(node, dict) else ""
+            status = str(node.get("status") or "") if isinstance(node, dict) else ""
+            if status == "error":
+                detail = node.get("error") or {}
+                # rawError = lỗi gốc của mạng xã hội, thường rõ hơn message.
+                parts = [str(detail.get(key) or "").strip() for key in ("message", "rawError")]
+                reason = " | ".join(dict.fromkeys(part for part in parts if part))
+                status = f"error: {reason}" if reason else "error"
+            out[pid] = status
         return out
 
     def post_detail(self, post_id: str) -> dict:
@@ -758,7 +815,8 @@ class BufferClient:
         if fb_type not in {"post", "reel", "story"}:
             fb_type = "post"
         cid = str(snap.get("channelId") or "").strip()
-        if self.infer_channel_service(cid) != "tiktok":
+        # YouTube khi sửa bài: bỏ metadata thì Buffer giữ tiêu đề / danh mục cũ.
+        if self.infer_channel_service(cid) not in {"tiktok", "youtube"}:
             fields.append(f"metadata: {{ facebook: {{ type: {fb_type} }} }}")
         return fields
 

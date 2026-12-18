@@ -1286,7 +1286,9 @@ class TestTier2BoundaryAndCorner:
         conn.close()
 
     def test_t2_f16_environment_variable_override_boundary(self):
-        with patch.dict(os.environ, {"BUFFER_API_KEYS": "key1,key2"}):
+        with patch.dict(os.environ, {"BUFFER_API_KEYS": "key1,key2"}), patch(
+            "app.core.key_registry.buffer_secrets", return_value=None
+        ):
             from app.features.buffer.manager import get_configured_api_keys
             keys = get_configured_api_keys()
             assert "key1" in keys and "key2" in keys
@@ -1434,9 +1436,9 @@ class TestTier4RealWorldWorkloads:
         5. Verify all responses conform to specification
         """
         # Step 1: Open Dashboard
-        res_page = smart_client.get("/buffer-cluster")
-        assert res_page.status_code == 200
-        assert "BUFFER 3D NEURAL CLUSTER" in res_page.text
+        res_page = smart_client.get("/buffer-cluster", follow_redirects=False)
+        assert res_page.status_code == 302
+        assert res_page.headers["location"] == "/app/go/jobs"
 
         # Step 2: Query Status
         res_status = smart_client.get("/api/buffer/cluster-status")
@@ -1510,8 +1512,9 @@ class TestTier4RealWorldWorkloads:
         assert res_sw.status_code == 200
         assert "addEventListener" in res_sw.text
 
-        res_html = smart_client.get("/buffer-cluster")
-        assert "width=device-width" in res_html.text
+        res_html = smart_client.get("/buffer-cluster", follow_redirects=False)
+        assert res_html.status_code == 302
+        assert res_html.headers["location"] == "/app/go/jobs"
 
     def test_scenario_5_adversarial_stress_and_error_cascading_resilience(self, smart_client):
         """

@@ -35,6 +35,7 @@ from app.features.system_panel import ai_studio_router as ai_studio
 from app.features.telegram_bot import router as telegram
 from app.features.buffer import router as buffer_media
 from app.features.buffer.cluster_router import router as buffer_cluster
+from app.features.buffer.keys_ui import router as buffer_keys
 from app.features.viral_intake import router as viral
 from app.features.viral_intake import intro_router as viral_intros
 from app.features.studio import router as studio
@@ -85,12 +86,13 @@ app.include_router(threads_growth.router)
 app.include_router(doctype_api.router)
 app.include_router(buffer_media.router)
 app.include_router(buffer_cluster)
+app.include_router(buffer_keys)
 app.include_router(system_panel.router)
 app.include_router(cashback_insights.router)
 app.include_router(bot_users.router)
+app.include_router(bots_finance.router)
 app.include_router(compliance.router)
 app.include_router(database.router)
-app.include_router(bots_finance.router)
 app.include_router(ai.router)
 app.include_router(ai_studio.router)
 

@@ -10,8 +10,8 @@ from sqlalchemy.orm import sessionmaker
 from app.constants import JobStatus
 from app.core.database.models import Base, Job, ViralMaterial
 from app.features.buffer.queue_job import auto_schedule_ready
-from app.features.buffer.slots import channel_hours, next_free_slot
-from app.features.buffer.when import ICT
+from app.features.buffer.slots import channel_hours, daily_limit, next_free_slot, slots_label
+from app.features.buffer.when import ICT, format_due
 
 NOW = datetime(2026, 9, 24, 9, 0, tzinfo=ICT)
 UYEN = "chan-uyen"
@@ -207,3 +207,37 @@ def test_buffer_429_thi_dung(db, monkeypatch):
     assert ok is False
     assert "429" in msg
     assert len(calls) == 1
+
+
+def test_gio_vang_youtube():
+    # Buffer chỉ cho hẹn 2 bài YouTube mỗi ngày (13/12).
+    assert channel_hours("YouTube: Threads Confesssions") == [(11, 30), (20, 30)]
+    assert slots_label("YouTube: Threads Confesssions") == "11:30, 20:30"
+    assert daily_limit("YouTube: Threads Confesssions") == 2
+    # Kênh Facebook có chữ «Threads» trong tên không bị kéo theo giờ YouTube.
+    assert channel_hours("Threads Confesssions") == [(9, 0), (14, 0), (19, 0)]
+
+
+def test_gio_buffer_doi_sang_gio_viet_nam():
+    assert format_due("2026-12-07T00:00:00.000Z") == "07:00 07/12"
+    assert format_due("không phải giờ") == "không phải giờ"
+
+
+def test_youtube_bao_du_bai_trong_ngay_thi_sang_ngay_sau(db, monkeypatch):
+    """Buffer từ chối vì YouTube đã đủ 2 bài hẹn trong ngày: không thử lại cùng ô, lùi sang ngày sau (13/12)."""
+    mat = _mat(db)
+    monkeypatch.setattr("app.features.buffer.queue_job._channels", lambda: CHANNELS)
+    calls = []
+
+    def fake_schedule(_db, material_id, channel_id, when_ts):
+        calls.append(when_ts)
+        if len(calls) == 1:
+            return False, ("You have already scheduled the maximum number of posts YouTube allows in a day (2). "
+                           "Please consider scheduling this post for another day.")
+        return True, "đã hẹn ngày sau"
+
+    monkeypatch.setattr("app.features.buffer.queue_job.schedule_reup", fake_schedule)
+    ok, msg = auto_schedule_ready(db, mat.id)
+    assert ok is True and msg == "đã hẹn ngày sau"
+    assert len(calls) == 2
+    assert datetime.fromtimestamp(calls[1], ICT).date() > datetime.fromtimestamp(calls[0], ICT).date()

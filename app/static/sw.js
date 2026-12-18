@@ -1,10 +1,9 @@
 /* Buffer 3D Neural Cluster Service Worker */
 /* Bump CACHE_NAME mỗi lần đổi CSS/JS để iOS/PWA không giữ bản cũ (màn tối / backdrop). */
-const CACHE_NAME = 'buffer-cluster-v20261021e';
+const CACHE_NAME = 'buffer-cluster-v20261206a';
 const API_CACHE_NAME = 'buffer-cluster-api-v1';
 
 const STATIC_ASSETS = [
-  '/buffer-cluster',
   '/manifest.json',
   '/static/css/buffer_cluster.css?v=20261021e',
   '/static/js/buffer_cluster/app.js?v=20261021e',
@@ -47,6 +46,13 @@ self.addEventListener('activate', (event) => {
         })
       );
     }).then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+      .then((windowClients) => Promise.all(windowClients.map((client) => {
+        if (client.url.includes('/buffer-cluster')) {
+          return client.navigate('/app/jobs');
+        }
+        return undefined;
+      })))
   );
 });
 
@@ -57,6 +63,11 @@ self.addEventListener('fetch', (event) => {
 
   // Non-GET requests (e.g. POST ping-key) bypass cache
   if (request.method !== 'GET') {
+    return;
+  }
+
+  // Trang 3D đã gỡ. Không giữ bản cache, để trình duyệt nhận redirect về lịch đăng.
+  if (url.pathname === '/buffer-cluster' || url.pathname.startsWith('/buffer-cluster/')) {
     return;
   }
 

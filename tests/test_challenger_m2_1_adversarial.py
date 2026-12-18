@@ -86,60 +86,19 @@ class TestFrontendDOMContractsM2:
     """Stress-test buffer_3d_cluster.html DOM contracts and CSS rules."""
 
     def test_html_pwa_head_meta_tags(self):
-        res = client.get("/buffer-cluster")
-        assert res.status_code == 200
-        html_txt = res.text
-        
-        assert '<link rel="manifest" href="/manifest.json">' in html_txt
-        assert 'name="viewport"' in html_txt
-        assert 'viewport-fit=cover' in html_txt
-        assert 'name="theme-color" content="#0a0e17"' in html_txt
-        assert 'name="apple-mobile-web-app-capable" content="yes"' in html_txt
-        assert 'apple-touch-icon' in html_txt
+        res = client.get("/buffer-cluster", follow_redirects=False)
+        assert res.status_code == 302
+        assert res.headers["location"] == "/app/go/jobs"
 
     def test_html_toolbar_search_and_filter_elements(self):
-        res = client.get("/buffer-cluster")
-        html_txt = res.text
-        
-        # Toolbar & Search
-        assert 'id="cluster-toolbar"' in html_txt
-        assert 'id="cluster-search-input"' in html_txt
-        assert 'id="search-clear-btn"' in html_txt
-        
-        # Platform Filter Pills
-        assert 'data-platform="all"' in html_txt
-        assert 'data-platform="facebook"' in html_txt
-        assert 'data-platform="tiktok"' in html_txt
-        assert 'data-platform="instagram"' in html_txt
-        
-        # Filter Feedback badge
-        assert 'id="filter-feedback"' in html_txt
+        res = client.get("/buffer-cluster", follow_redirects=False)
+        assert res.status_code == 302
+        assert res.headers["location"] == "/app/go/jobs"
 
     def test_html_inspector_drawer_elements(self):
-        res = client.get("/buffer-cluster")
-        html_txt = res.text
-        
-        assert 'id="right-inspector"' in html_txt
-        assert 'id="inspector-backdrop"' in html_txt
-        assert 'id="inspector-drag-handle"' in html_txt
-        assert 'id="inspect-header-title"' in html_txt
-        assert 'id="inspect-close"' in html_txt
-        
-        # Hero Ping & Latency
-        assert 'id="inspect-btn-ping"' in html_txt
-        assert 'id="inspect-latency-badge"' in html_txt
-        assert 'id="inspect-latency-val"' in html_txt
-        
-        # Quota Panels
-        assert 'id="inspect-quota-panel"' in html_txt
-        assert 'id="inspect-daily-quota"' in html_txt
-        assert 'id="inspect-burst-quota"' in html_txt
-        assert 'id="inspect-quota-fill"' in html_txt
-        
-        # Cooldown Card
-        assert 'id="inspect-cooldown-row"' in html_txt
-        assert 'id="inspect-cooldown-timer"' in html_txt
-        assert 'id="inspect-cooldown-reset-ict"' in html_txt
+        res = client.get("/buffer-cluster", follow_redirects=False)
+        assert res.status_code == 302
+        assert res.headers["location"] == "/app/go/jobs"
 
     def test_css_mobile_and_cyberpunk_contracts(self):
         res = client.get("/static/css/buffer_cluster.css")

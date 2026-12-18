@@ -31,6 +31,18 @@ def format_ict(ts: int) -> str:
     return datetime.fromtimestamp(int(ts), ICT).strftime("%H:%M %d/%m")
 
 
+def format_due(iso: str) -> str:
+    """dueAt của Buffer (ISO UTC, vd 2026-12-07T00:00:00.000Z) → «07:00 07/12» giờ Việt Nam. Không đọc được thì trả nguyên."""
+    raw = str(iso or "").strip()
+    try:
+        when = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return raw
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return format_ict(int(when.timestamp()))
+
+
 def due_iso(ts: int) -> str:
     return datetime.fromtimestamp(int(ts), timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 

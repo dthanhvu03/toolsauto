@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Request, Form
-from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
+from fastapi.responses import HTMLResponse, JSONResponse, FileResponse, RedirectResponse
 from pathlib import Path
 from sqlalchemy.orm import Session
 from app.core.database.core import get_db
@@ -66,13 +66,16 @@ def app_overview_legacy(request: Request):
 def app_jobs(request: Request, db: Session = Depends(get_db), platform: str | None = None):
     """SaaS UI: Jobs page. ?platform=threads locks silo (hide cross-MXH chips)."""
     raw = (platform or request.query_params.get("platform") or "").strip().lower()
-    allowed = {"facebook", "threads", "instagram", "tiktok"}
+    if raw == "buffer":
+        return RedirectResponse(url="/app/go/jobs", status_code=302)
+    allowed = {"facebook", "threads", "instagram", "tiktok", "buffer"}
     locked = raw if raw in allowed else None
     labels = {
         "facebook": "Facebook",
         "threads": "Threads",
         "instagram": "Instagram",
         "tiktok": "TikTok",
+        "buffer": "Buffer",
     }
     return templates.TemplateResponse(
         "pages/app_jobs.html",

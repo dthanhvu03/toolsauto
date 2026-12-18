@@ -313,3 +313,33 @@ def test_adapter_missing_channel_is_fatal():
     result = adapter.publish(job)
     assert result.ok is False
     assert result.is_fatal is True
+
+
+def test_youtube_gui_tieu_de_va_danh_muc_khong_kem_facebook(monkeypatch):
+    seen = {}
+
+    def fake_post(url, headers, json, timeout):
+        seen["body"] = json
+        return _response({"data": {"createPost": {"post": {"id": "yt_1", "text": "x", "dueAt": None}}}})
+
+    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    BufferClient("k").create_post(
+        text="Chuyện <thật> buồn #confession #fyp\nDòng hai",
+        channel_id="yt_chan",
+        media_url="https://cdn.example/clip.mp4",
+        service="youtube",
+        first_comment="không gửi",
+    )
+    query = seen["body"]["query"]
+    assert 'metadata: { youtube: { title: "Chuyện thật buồn", categoryId: "22" } }' in query
+    assert "facebook" not in query
+    assert "không gửi" not in query
+
+
+def test_youtube_title_cat_100_va_mac_dinh():
+    from app.features.buffer.client import youtube_title
+
+    assert youtube_title("#a #b\n\n  Hai  ") == "Hai"
+    assert youtube_title("#only") == "Video mới"
+    long = youtube_title("x" * 300)
+    assert len(long) == 100 and long.endswith("…")

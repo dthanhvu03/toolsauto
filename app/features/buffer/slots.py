@@ -18,6 +18,11 @@ CHANNEL_HOURS: tuple[tuple[str, tuple[tuple[int, int], ...]], ...] = (
     ("uyển nhi", ((8, 0), (15, 30), (19, 30))),
     ("sống nhẹ", ((7, 30), (11, 30), (14, 30), (17, 30), (20, 30))),
     ("mê câu cá", ((11, 0), (16, 30), (20, 0))),
+    # YouTube Shorts, khán giả Việt: nghỉ trưa và tối sau bữa cơm (anh 06/12 — «giờ vàng YouTube»).
+    # Chỉ 2 ô: Buffer chỉ cho hẹn trước 2 bài YouTube mỗi ngày; ô thứ 3 (17:30) bị từ chối và từng làm
+    # tự xếp lịch thử lại 747 lần tối 11/12 (chủ bot duyệt bỏ 17:30, 13/12).
+    # Áp cho mọi kênh có tên «YouTube: …» (channel_sync đặt tiền tố này).
+    ("youtube:", ((11, 30), (20, 30))),
 )
 DEFAULT_HOURS: tuple[tuple[int, int], ...] = ((9, 0), (14, 0), (19, 0))
 

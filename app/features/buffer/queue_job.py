@@ -7,12 +7,13 @@ from __future__ import annotations
 
 import logging
 
-from app.constants import JobStatus
+from app.constants import JobStatus, ViralStatus
 from app.core.database.models import Job, ViralMaterial
 from app.core.database.models.base import now_ts
+from app.features.buffer import send_guard
 from app.features.buffer.adapter import BufferAdapter
 from app.features.buffer.client import BufferError
-from app.features.buffer.when import accept_ts, due_iso, format_ict
+from app.features.buffer.when import accept_ts, due_iso, format_due, format_ict
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +21,11 @@ logger = logging.getLogger(__name__)
 QUEUE_GRACE_SEC = 15 * 60
 # Một lần gửi Buffer chỉ mất vài giây; RUNNING lâu hơn mức này là tiến trình chết giữa chừng (PLAN-162).
 STUCK_RUNNING_SEC = 30 * 60
+# Bài Buffer đã nhận nhưng tới giờ đăng thì hỏng (sync_posted ghi vào Job.last_error).
+PUBLISH_ERROR_PREFIX = "Buffer báo lỗi đăng bài"
+# Trang hỏng liên tiếp bấy nhiêu bài thì ngừng xếp thêm, chỉ giữ một bài thử.
+FAILING_STREAK = 3
+PROBE_WAIT_SEC = 24 * 3600
 
 
 def _channels() -> list[dict]:
@@ -74,6 +80,53 @@ def taken_slots(db, channel_id: str) -> list[int]:
     return stamps
 
 
+def _publish_failed():
+    return (Job.status == JobStatus.FAILED) & Job.last_error.like(f"{PUBLISH_ERROR_PREFIX}%")
+
+
+def channel_failing(db, channel_id: str) -> bool:
+    """``FAILING_STREAK`` bài gần nhất đã biết kết quả của trang đều hỏng lúc đăng.
+
+    Bài quá giờ mà Buffer chưa xác nhận (DONE, video còn READY) là chưa biết kết quả, không tính.
+    """
+    rows = (
+        db.query(Job.status)
+        .outerjoin(ViralMaterial, ViralMaterial.id == Job.viral_material_id)
+        .filter(
+            Job.platform == "buffer",
+            Job.target_page == channel_id,
+            Job.external_post_id.isnot(None),
+            _publish_failed() | ((Job.status == JobStatus.DONE) & (ViralMaterial.status == ViralStatus.POSTED)),
+        )
+        .order_by(Job.schedule_ts.desc(), Job.id.desc())
+        .limit(FAILING_STREAK)
+        .all()
+    )
+    return len(rows) == FAILING_STREAK and all(status == JobStatus.FAILED for (status,) in rows)
+
+
+def _pause_reason(db, channel_id: str) -> str | None:
+    """Trang đang hỏng và còn bài chờ kết quả thì không xếp thêm. Hết bài chờ thì cho xếp đúng một bài để thử:
+    bài đó lên được là trang tự chạy lại."""
+    if not channel_failing(db, channel_id):
+        return None
+    waiting = (
+        db.query(Job.id)
+        .join(ViralMaterial, ViralMaterial.id == Job.viral_material_id)
+        .filter(
+            Job.platform == "buffer",
+            Job.target_page == channel_id,
+            Job.status == JobStatus.DONE,
+            ViralMaterial.status == ViralStatus.READY,
+            Job.schedule_ts > int(now_ts()) - PROBE_WAIT_SEC,
+        )
+        .first()
+    )
+    if not waiting:
+        return None
+    return f"Tạm ngừng xếp bài: {channel_name(channel_id)} hỏng {FAILING_STREAK} bài liên tiếp, chờ kết quả bài đã hẹn."
+
+
 def _stop_scheduling(msg: str) -> bool:
     """Hết suất cả tuần, đầy hàng chờ hoặc Buffer chặn nhịp thì không thử ngày khác."""
     text = (msg or "").lower()
@@ -83,6 +136,14 @@ def _stop_scheduling(msg: str) -> bool:
         or "limit reached" in text
         or "đã kín" in text
     )
+
+
+def _day_full(msg: str) -> bool:
+    """Ngày của ô giờ đã kín: suất ngày của mình, hoặc Buffer báo YouTube đã đủ số bài hẹn trong ngày
+    («You have already scheduled the maximum number of posts YouTube allows in a day»). Trước 13/12 câu YouTube
+    không được nhận ra nên mỗi vòng quét lại thử đúng ô đó (747 lần tối 11/12)."""
+    text = (msg or "").lower()
+    return "hết suất hôm nay" in text or ("maximum number of posts" in text and "in a day" in text)
 
 
 def _expire_stuck_running(db, material_id: int, channel_id: str) -> None:
@@ -155,20 +216,33 @@ def auto_schedule_ready(db, material_id: int) -> tuple[bool, str]:
         # Không trả True: sweep sẽ đếm là «đã xếp» và dừng ở đúng video này mãi (PLAN-162).
         return False, "Đang xếp lịch (job khác đang chạy)."
 
+    paused = _pause_reason(db, channel_id) or send_guard.block_reason(db, channel_id)
+    if paused:
+        return False, paused
+    resting = send_guard.video_block(db, material_id, channel_id)
+    if resting:
+        return False, resting
+
     name = channel_name(channel_id)
-    skip_days: set = set()
+    skip_days: set = send_guard.full_days(db, channel_id)
     last = "Không có ô giờ."
     for _ in range(3):
         when_ts, err = next_free_slot(name, taken_slots(db, channel_id), skip_days=skip_days)
         if err or not when_ts:
             return False, err or last
+        seen = send_guard.last_rejected_id(db, channel_id)
         ok, msg = schedule_reup(db, material_id, channel_id, int(when_ts))
         if ok:
             return True, msg
         last = msg
+        if send_guard.last_rejected_id(db, channel_id) != seen:
+            send_guard.notify_rejected(db, material_id, channel_id, name)
+            resting = send_guard.channel_block(db, channel_id)
+            if resting:
+                return False, resting
         if _stop_scheduling(msg):
             return False, msg
-        if "Hết suất hôm nay" in (msg or ""):
+        if _day_full(msg):
             skip_days.add(datetime.fromtimestamp(int(when_ts), ICT).date())
             continue
         return False, msg
@@ -176,9 +250,9 @@ def auto_schedule_ready(db, material_id: int) -> tuple[bool, str]:
 
 
 def _is_local_skip(msg: str) -> bool:
-    """Cooldown nội bộ hoặc kênh chưa gắn key. Không phải 429 từ Buffer."""
+    """Cooldown nội bộ, kênh chưa gắn key hoặc trang đang tạm ngừng. Không phải 429 từ Buffer."""
     text = msg or ""
-    return "đang cooldown" in text or "chưa gắn với key" in text
+    return "Tạm ngừng xếp bài" in text or "đang cooldown" in text or "chưa gắn với key" in text
 
 
 def _channel_blocked_quietly(channel_id: str) -> str | None:
@@ -226,6 +300,10 @@ def sweep_unscheduled_ready(db, limit: int = 4) -> int:
         .order_by(ViralMaterial.id.asc())
         .all()
     )
+
+    # Video từng hỏng lúc đăng xếp sau cùng: một video lỗi không chặn mãi các video khác của trang.
+    failed_ids = {row[0] for row in db.query(Job.viral_material_id).filter(Job.platform == "buffer", _publish_failed())}
+    candidates.sort(key=lambda mat: (mat.id in failed_ids, mat.id))
 
     scheduled = 0
     skipped = 0
@@ -381,7 +459,7 @@ def queue_reup(db, material_id: int, channel_id: str) -> tuple[bool, str]:
     db.commit()
     due = ""
     if isinstance(result.details, dict) and result.details.get("dueAt"):
-        due = f" · slot {result.details['dueAt']}"
+        due = f" · đăng lúc {format_due(result.details['dueAt'])}"
     return True, f"Đã xếp vào hàng chờ {name}{due}."
 
 

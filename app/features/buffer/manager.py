@@ -128,7 +128,17 @@ def parse_api_keys(raw: Any) -> list[str]:
 
 
 def get_configured_api_keys() -> list[str]:
-    """Lấy danh sách các Buffer API keys từ runtime settings và environment."""
+    """Lấy danh sách các Buffer API keys.
+
+    Có sổ ``key_registry.json`` thì sổ là nguồn duy nhất (đúng slot, không trộn .env).
+    Chưa có sổ thì đọc runtime settings rồi tới biến môi trường như trước.
+    """
+    from app.core.key_registry import buffer_secrets
+
+    owned = buffer_secrets()
+    if owned is not None:
+        return owned
+
     keys: list[str] = []
 
     # 1. Từ runtime settings (nếu có)

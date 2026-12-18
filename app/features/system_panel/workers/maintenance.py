@@ -654,6 +654,13 @@ def run_loop():
                             db.rollback()
                             logger.error("[Buffer] sync da dang failed: %s", exc)
 
+                        # Trang mất kết nối / key hết lượt → thông báo ở trang Key Buffer.
+                        try:
+                            from app.features.buffer.health import refresh as refresh_buffer_health
+                            refresh_buffer_health()
+                        except Exception as exc:
+                            logger.error("[Buffer] kiem tra tinh trang key failed: %s", exc)
+
                         # Video READY đã có caption nhưng lần hỏi suất bị 429 nên chưa thành job.
                         # Chỉ xếp 1 bài/vòng, và chỉ khi còn key chưa cooldown.
                         try:

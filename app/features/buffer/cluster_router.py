@@ -11,9 +11,8 @@ import time
 from typing import Any, Optional
 
 import requests
-from fastapi import APIRouter, Body, Query, Request, Response
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
-from fastapi.templating import Jinja2Templates
+from fastapi import APIRouter, Body, Query, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
 from app.constants import JobStatus
 from app.core import settings as runtime_settings
@@ -26,7 +25,6 @@ from app.features.buffer.when import format_ict
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["buffer-cluster"])
-templates = Jinja2Templates(directory="app/templates")
 
 MAX_COOLDOWN_SEC = 2592000  # Trần bảo vệ tối đa 30 ngày (tránh tràn số năm trong format_ict)
 CHANNEL_CACHE_TTL_SEC = 300  # 5 phút — tránh poll cluster đốt organizations/channels
@@ -880,7 +878,7 @@ def get_dispatch_feed(limit: int = 25):
 # Dashboard HTML View (/buffer-cluster)
 # ============================================================================
 
-@router.get("/buffer-cluster", response_class=HTMLResponse)
-def render_buffer_cluster(request: Request):
-    """Trang giao diện 3D Three.js giám sát cụm tài khoản Buffer."""
-    return templates.TemplateResponse("pages/buffer_3d_cluster.html", {"request": request})
+@router.get("/buffer-cluster")
+def render_buffer_cluster():
+    """Trang 3D đã gỡ vì nặng máy. Quản trị Buffer nằm ở lịch đăng."""
+    return RedirectResponse(url="/app/go/jobs", status_code=302)

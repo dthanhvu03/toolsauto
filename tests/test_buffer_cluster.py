@@ -186,12 +186,10 @@ def test_sw_js_accessible_without_auth_cookie(test_client):
 
 
 def test_buffer_cluster_html_page_renders_200(test_client):
-    """Kiểm tra /buffer-cluster render trang HTML với 3D canvas container."""
-    res = test_client.get("/buffer-cluster")
-    assert res.status_code == 200
-    assert "text/html" in res.headers["content-type"]
-    assert "Buffer 3D Neural Cluster" in res.text
-    assert "webgl-container" in res.text
+    """Trang 3D đã gỡ. /buffer-cluster chuyển sang lịch đăng."""
+    res = test_client.get("/buffer-cluster", follow_redirects=False)
+    assert res.status_code == 302
+    assert res.headers["location"] == "/app/go/jobs"
 
 
 # ============================================================================

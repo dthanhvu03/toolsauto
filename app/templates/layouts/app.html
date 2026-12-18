@@ -113,11 +113,12 @@
     <aside id="sidebar"
       class="fixed inset-y-0 left-0 z-50 w-64 bg-[var(--surface)] border-r border-[var(--border)] transform -translate-x-full lg:translate-x-0 transition-transform overflow-y-auto overflow-x-hidden">
       <div class="h-16 px-5 flex items-center justify-between border-b border-[var(--border)] shrink-0">
-        <div class="font-bold tracking-tight">Auto Publisher</div>
+        {% set p = request.url.path %}
+        {% set on_buffer = p.startswith('/app/buffer') or (p.startswith('/app/jobs') and request.query_params.get('platform') == 'buffer') %}
+        <div class="font-bold tracking-tight">{% if on_buffer %}Buffer{% else %}Auto Publisher{% endif %}</div>
         <button type="button" onclick="closeSidebar()" aria-label="Đóng menu" class="lg:hidden h-11 w-11 text-xl">×</button>
       </div>
       <nav class="p-3 text-sm space-y-0.5 pb-4">
-        {% set p = request.url.path %}
         {% macro nav_section(label) %}
         <p class="nav-section-label px-3 pt-4 pb-1.5 first:pt-1 select-none">{{ label }}</p>
         {% endmacro %}
@@ -155,8 +156,7 @@
             ('Nguồn video', '/app/viral/sources', 'link', p.startswith('/app/viral/sources')),
           ]),
           ('Buffer', [
-            ('Lịch đăng', '/app/go/jobs', 'list', p.startswith('/app/jobs')),
-            ('Cụm Buffer', '/buffer-cluster', 'send', p.startswith('/buffer-cluster')),
+            ('Quản lý Buffer', '/app/go/jobs', 'send', p.startswith('/app/go/jobs')),
           ]),
           ('Nội dung & AI', [
             ('AI', '/app/go/ai-studio', 'spark', p.startswith('/app/ai-studio')),
@@ -174,6 +174,28 @@
             ('Cơ sở dữ liệu', '/database', 'db', p.startswith('/database')),
           ]),
         ] %}
+        {% if on_buffer %}
+        {{ nav_section('Quản lý') }}
+        {% for label, href, icon, active in [
+          ('Lịch đăng', '/app/go/jobs', 'list', False),
+          ('Key Buffer', '/app/go/buffer-keys', 'send', False),
+        ] %}
+        <a href="{{ href }}"
+          class="nav-item flex items-center gap-3 px-3 py-2 rounded {% if active %}is-active{% endif %} transition-colors">
+          <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ icons[icon] }}"></path>
+          </svg>
+          <span class="truncate">{{ label }}</span>
+        </a>
+        {% endfor %}
+        <a href="/app"
+          class="nav-item mt-2 flex items-center gap-3 px-3 py-2 rounded text-[var(--color-mist)] transition-colors">
+          <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ icons['home'] }}"></path>
+          </svg>
+          <span class="truncate">Về trang chính</span>
+        </a>
+        {% else %}
         {% for section, items in nav_sections %}
         {% if section %}{{ nav_section(section) }}{% endif %}
         {% for label, href, icon, active in items %}
@@ -186,6 +208,7 @@
         </a>
         {% endfor %}
         {% endfor %}
+        {% endif %}
 
         <div class="my-3 border-t border-[var(--border)]"></div>
 
