@@ -34,7 +34,8 @@ def _signed(fields: dict, token: str = BOT_TOKEN) -> dict:
 def _google(token: str, client_id: str) -> dict:
     if token == "bad":
         raise ValueError("chữ ký sai")
-    return {"iss": "https://accounts.google.com", "sub": token, "aud": client_id}
+    return {"iss": "https://accounts.google.com", "sub": token, "aud": client_id, "name": f"Nguyễn  Văn\t{token}",
+            "email": f"k{token}@gmail.com", "picture": "https://x/y.png"}
 
 
 def _app(tmp_path, enabled: bool = True):
@@ -61,7 +62,7 @@ def test_nut_telegram_dung_chu_ky_moi_nhan():
 
 
 def test_google_chi_nhan_token_hop_le():
-    assert google_login("1001", "cid", _google) == "1001"
+    assert google_login("1001", "cid", _google) == ("1001", "Nguyễn Văn 1001")
     assert google_login("bad", "cid", _google) is None
     assert google_login("1001", "", _google) is None, "chưa có Client ID thì không mở đăng nhập Google"
     assert google_login("x", "cid", lambda t, c: {"iss": "evil.com", "sub": "1"}) is None
@@ -82,7 +83,8 @@ def test_google_tao_id_am_rieng_va_vi(tmp_path):
     with bot.repo.connect() as conn:
         rows = conn.execute("SELECT internal_user_id, channel, external_id, display_name FROM channel_identities").fetchall()
         stored = [r[0] for r in conn.execute("SELECT token_sha FROM web_sessions")]
-    assert [(r[0], r[1], r[2], r[3]) for r in rows] == [(-1, GOOGLE, "1001", None)], "một khách một ID, không lưu tên"
+    assert [(r[0], r[1], r[2], r[3]) for r in rows] == [(-1, GOOGLE, "1001", "Nguyễn Văn 1001")], \
+        "một khách một ID; chỉ lưu tên hiển thị (gọn khoảng trắng), không email / ảnh"
     assert session["x-session"] not in stored, "chỉ lưu bản băm token"
     me = client.get("/me", headers=session).json()
     assert me["channel"] == GOOGLE and me["wallet"]["withdrawable"] == 0 and me["entries"] == []
@@ -138,7 +140,8 @@ def test_khach_moi_dang_nhap_web_bao_admin_mot_lan(tmp_path):
         news = [r["message_html"] for r in conn.execute(
             "SELECT message_html FROM admin_notifications WHERE event_type = 'NEW_USER' ORDER BY id")]
     assert len(news) == 2, "mỗi khách một tin, đăng nhập lại / dán link sau không báo nữa"
-    assert "🌐 Web" in news[0] and "Google #1" in news[0] and "Zalo" not in news[0]
+    assert "🌐 Web" in news[0] and "Nguyễn Văn 2002 · Google #1" in news[0] and "Zalo" not in news[0]
+    assert "gmail" not in news[0]
     assert "🌐 Web" in news[1] and "@khach_tg" in news[1]
 
 

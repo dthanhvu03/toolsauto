@@ -92,18 +92,18 @@ def _web_who(repo, user_id: int) -> str | None:
     """Khách web ID âm: Google hiện «Google #N», Zalo giữ «Zalo #N». Không đọc được thì None (dùng nhãn mặc định)."""
     try:
         with repo.connect() as conn:
-            found = conn.execute("SELECT channel FROM channel_identities WHERE internal_user_id = ?",
+            found = conn.execute("SELECT channel, display_name FROM channel_identities WHERE internal_user_id = ?",
                                  (user_id,)).fetchone()
     except sqlite3.Error:
         return None
     if found is None or not str(found[0]).startswith("web_google"):
         return None
-    return f"Google #{-user_id}"
+    return f"{html.escape(found[1])} · Google #{-user_id}" if found[1] else f"Google #{-user_id}"
 
 
 def _web_line(who: str, user_id: int) -> str:
     """Dòng chi tiết khớp tiêu đề: khách Google trên web không bị ghi là Zalo."""
-    return f"Google <code>#{-user_id}</code>" if who.startswith("Google #") else _user_line(user_id)
+    return f"Google <code>#{-user_id}</code>" if "Google #" in who else _user_line(user_id)
 
 
 def _user_line(user_id: int | None) -> str:

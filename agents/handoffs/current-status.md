@@ -13,6 +13,7 @@
 - /kiem-tra báo giá món bất kỳ ĐÃ NẠP 09:06Z (chủ bot duyệt): cashback-web POST /quote (cờ WEB_QUOTE_ENABLED=1, 10 lượt/IP/giờ, 300/ngày, nhớ 30 phút), `CashbackService.quote_link` dùng chung với bot. Kiểm trên tên miền thật: món ngoài danh sách ra giá + hoàn, mua thẳng sub_id WEBCHECK. Tắt: WEB_QUOTE_ENABLED=0 + restart cashback-web. Chủ bot đã restart cả hai bot 09:10Z, cùng chạy a2de1c90.
 - 09:35Z: link khách tạo trên ví web giờ báo admin «🔗 Đã gửi link · 🌐 Web» như Telegram/Zalo (trước bị sót); màn /vi làm lại dạng hội thoại. Chủ bot thử đăng nhập Telegram trên web OK. Chi tiết PLAN-235.
 - 09:40Z: khách mới vào qua web (Google / Telegram) báo admin «🆕 Người dùng mới · 🌐 Web»; bù khách Google #28. PLAN-235.
+- Tin admin khách Google hiện tên Google («Tên · Google #N»), chỉ lưu tên hiển thị. PLAN-235.
 - Next: theo dõi GA / Search Console vài ngày; thử đăng nhập Google / Telegram / Zalo thật cùng chủ bot; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
 - Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
 

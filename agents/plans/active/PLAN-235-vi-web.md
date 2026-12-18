@@ -61,3 +61,8 @@
 - Lỗi: đăng nhập Telegram trên web upsert khách nhưng bỏ tin «Người dùng mới»; khách Google chỉ được ghi sổ (và báo, nhãn sai «Zalo #N») khi gõ tin đầu tiên.
 - Sửa: lần đầu vào qua web (Google / Telegram) → `notify_new_user(source="web")`, tin «🆕 Người dùng mới · 🌐 Web», khách Google «Google #N» (cả dòng chi tiết, cả tin «Đã gửi link»). Một khách một tin. Zalo «web» không đổi (khách Zalo đã có từ bot).
 - Proof: test_cashback_web_channel 14 passed (thêm test 2 đường đăng nhập, 1 tin / khách, đúng nhãn); 15 test cashback lỗi giống hệt HEAD. Nạp: backup `storage/db/cashback-before-web-newuser-20261218T094051Z.sqlite`, restart cashback-web, bù khách Google #28 (đăng nhập 09:32Z) → tin NEW_USER.
+
+## Tên Google trong tin admin — DONE, nạp 18/12 (chủ bot yêu cầu)
+- Chủ bot muốn thấy tên khách Google để dễ hình dung. Lưu claim `name` của ID token vào `channel_identities.display_name` (như tên Zalo; gọn khoảng trắng, ≤80 ký tự; không email / ảnh), cập nhật mỗi lần đăng nhập. Tin admin: «Tên · Google #N». Ảnh đăng bài vẫn che tên (showcase.mask_name).
+- Khách #28 đăng nhập trước bản này: chưa có tên, có khi đăng nhập lại.
+- Proof: test_cashback_web_channel 14 passed; 15 test cashback lỗi giống hệt HEAD. Nạp: backup `storage/db/cashback-before-web-gname-20261218T094456Z.sqlite`, restart cashback-web.

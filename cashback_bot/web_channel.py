@@ -22,7 +22,7 @@ import threading
 import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Callable
+from typing import Callable, NamedTuple
 
 import uvicorn
 from dotenv import dotenv_values
@@ -136,7 +136,7 @@ class WebStore:
             conn.executescript(SCHEMA)
 
     # --- Danh tính ------------------------------------------------------------
-    def google_identity(self, sub: str, now: datetime) -> int:
+    def google_identity(self, sub: str, now: datetime, name: str | None = None) -> int:
         """ID nội bộ âm của khách Google (tạo nếu chưa có). Cấp số cùng dải với Zalo (MIN − 1); hai tiến trình cùng
         cấp một số thì UNIQUE chặn, thử lại."""
         for _ in range(5):
@@ -144,12 +144,15 @@ class WebStore:
                 row = conn.execute("SELECT internal_user_id FROM channel_identities WHERE channel = ? AND external_id = ?",
                                    (GOOGLE, sub)).fetchone()
                 if row is not None:
+                    if name:  # khách đổi tên Google thì cập nhật theo lần đăng nhập mới nhất
+                        conn.execute("UPDATE channel_identities SET display_name = ? WHERE internal_user_id = ? "
+                                     "AND display_name IS NOT ?", (name, row[0], name))
                     return int(row[0])
                 internal = int(conn.execute(
                     "SELECT COALESCE(MIN(internal_user_id), 0) - 1 FROM channel_identities").fetchone()[0])
                 try:
                     conn.execute("INSERT INTO channel_identities (internal_user_id, channel, external_id, display_name, "
-                                 "created_at) VALUES (?, ?, ?, NULL, ?)", (internal, GOOGLE, sub, _stamp(now)))
+                                 "created_at) VALUES (?, ?, ?, ?, ?)", (internal, GOOGLE, sub, name, _stamp(now)))
                     return internal
                 except sqlite3.IntegrityError:
                     continue
@@ -255,8 +258,19 @@ def _google_verify(credential: str, client_id: str) -> dict:
     return id_token.verify_oauth2_token(credential, google_requests.Request(), client_id)
 
 
-def google_login(credential: str, client_id: str, verify: GoogleVerify = _google_verify) -> str | None:
-    """ID token của nút Google (Google Identity Services): kiểm chữ ký, hạn, aud = Client ID. Trả `sub`."""
+class GoogleUser(NamedTuple):
+    sub: str
+    name: str | None  # tên hiển thị Google, chỉ để admin dễ nhận ra khách (như tên Zalo); không lấy email / ảnh
+
+
+def _clean_name(value) -> str | None:
+    name = " ".join(str(value or "").split())
+    name = "".join(ch for ch in name if ch.isprintable())[:80]
+    return name or None
+
+
+def google_login(credential: str, client_id: str, verify: GoogleVerify = _google_verify) -> GoogleUser | None:
+    """ID token của nút Google (Google Identity Services): kiểm chữ ký, hạn, aud = Client ID. Trả `sub` + tên."""
     if not client_id or not credential or len(credential) > 4096:
         return None
     try:
@@ -267,7 +281,7 @@ def google_login(credential: str, client_id: str, verify: GoogleVerify = _google
     if info.get("iss") not in ("accounts.google.com", "https://accounts.google.com"):
         return None
     sub = str(info.get("sub") or "")
-    return sub if re.fullmatch(r"\d{1,40}", sub) else None
+    return GoogleUser(sub, _clean_name(info.get("name"))) if re.fullmatch(r"\d{1,40}", sub) else None
 
 
 # --- Vẽ BotReply cho web ---------------------------------------------------------------------
@@ -399,10 +413,10 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
     async def auth_google(request: Request, x_web_secret: str | None = Header(None)):
         guard(x_web_secret)
         body = await request.json()
-        sub = google_login(str(body.get("credential") or ""), config.google_client_id, google_verify)
-        if sub is None:
+        found = google_login(str(body.get("credential") or ""), config.google_client_id, google_verify)
+        if found is None:
             raise HTTPException(status_code=401)
-        user_id = store.google_identity(sub, clock())
+        user_id = store.google_identity(found.sub, clock(), found.name)
         if service.repo.get_user(user_id) is None:  # khách Google lần đầu: ghi sổ khách + báo admin như /start
             service.repo.upsert_user(user_id, None)
             welcome(user_id, None)
