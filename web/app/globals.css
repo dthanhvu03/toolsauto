@@ -398,3 +398,64 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2.5px solid var
 @media (max-width:520px){.vi-stats dd{font-size:16px}.vi-stats small{display:none}.vi-stats div{padding:10px}
   .chat-head,.chat-thread{padding-left:14px;padding-right:14px}.chat-input,.chat-toast{margin-left:14px;margin-right:14px}.chat-chips{padding:0 14px 14px}
   .chat-input button span{display:none}.chat-input button{padding:0 14px}.msg{max-width:94%}.chat-thread{max-height:none;overflow:visible}.vi-cta .btn{flex:1 1 140px}}
+
+/* PLAN-236: khung app trên điện thoại — thanh trên gọn, tab đáy, tờ «Thêm», gợi ý cài app */
+.app-more,.app-back,.tabbar,.install-card{display:none}
+html{-webkit-tap-highlight-color:transparent}
+label.paste{align-items:center;padding-left:14px}
+@media (max-width:760px){
+  .head{position:sticky;top:0;padding-top:env(safe-area-inset-top);box-shadow:0 1px 0 var(--line)}
+  .head-row{flex-wrap:nowrap;min-height:56px;padding-top:6px;padding-bottom:6px}
+  .head .nav,.head .wallet-btn{display:none}
+  .brand{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .brand .mark{width:34px;height:34px;flex:none}
+  .app-more,.app-back{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--navy);cursor:pointer;flex:none}
+  .app-more{margin-left:auto}
+  .app-back{margin-left:-10px;margin-right:-6px}
+  .app-more:active,.app-back:active{background:var(--soft)}
+  .tabs{padding-bottom:8px}
+  body:has(.tabbar){padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:45;
+    background:var(--paper);box-shadow:0 -6px 18px -12px #0b2a3a40;
+    border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border-radius:14px;color:var(--muted);font-size:11.5px;font-weight:700}
+  .tabbar svg{width:44px;height:28px;padding:3px 11px;border-radius:999px;transition:background .15s}
+  .tabbar a[aria-current=page]{color:var(--leafdeep)}
+  .tabbar a[aria-current=page] svg{background:var(--leafsoft);stroke-width:2.2}
+  .tabbar a:active svg{background:var(--soft)}
+  .foot{padding-bottom:8px}
+  .install-card{display:flex;align-items:center;gap:10px;position:fixed;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:44;
+    background:var(--navy);color:#fff;border-radius:18px;padding:10px 8px 10px 12px;box-shadow:0 12px 30px -10px #0b2a3a99;animation:up .25s ease-out}
+  .install-logo{width:40px;height:40px;border-radius:11px;background:var(--leaf);display:grid;place-items:center;flex:none}
+  .install-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .install-text b{font-size:14px}.install-text small{font-size:12px;color:#cfe6dc}
+  .install-text svg{vertical-align:-2px}
+  .install-go{height:38px;padding:0 16px;border:0;border-radius:11px;background:var(--mint);color:var(--navy);font-weight:800;cursor:pointer}
+  .install-x{width:36px;height:36px;border:0;background:transparent;color:#cfe6dc;display:grid;place-items:center;cursor:pointer}
+  .btn:active,.card:active,.chips a:active,.chips button:active{transform:scale(.98)}
+}
+.sheet-wrap{position:fixed;inset:0;z-index:60;background:#0b2a3a73;display:flex;align-items:flex-end;animation:fade .2s ease-out}
+.sheet{width:100%;max-height:85vh;overflow-y:auto;background:var(--paper);border-radius:24px 24px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;animation:up .25s ease-out}
+.sheet-grip{width:40px;height:5px;border-radius:9px;background:var(--line);margin:2px auto 4px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px}
+.sheet-head b{font-size:18px}
+.sheet-head button{width:44px;height:44px;border:0;border-radius:12px;background:transparent;display:grid;place-items:center;color:var(--muted);cursor:pointer}
+.sheet-list{display:flex;flex-direction:column}
+.sheet-list a{display:flex;align-items:center;gap:12px;min-height:52px;padding:4px;border-radius:14px;font-weight:700;font-size:15px}
+.sheet-list a:active,.sheet-list a[aria-current=page]{background:var(--leafsoft);color:var(--leafdeep)}
+.sheet-ic{width:38px;height:38px;border-radius:11px;background:var(--soft);color:var(--leafdeep);display:grid;place-items:center;flex:none}
+.sheet-install{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.sheet-install p{font-size:13.5px;color:var(--muted);margin:0}.sheet-install p b{color:var(--ink)}.sheet-install svg{vertical-align:-3px}
+.sheet-install .btn{width:100%}
+body.sheet-open{overflow:hidden}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.sheet,.sheet-wrap,.install-card{animation:none}.btn:active,.card:active{transform:none}}
+.subtabs{background:var(--paper);border-bottom:1px solid var(--line)}
+.subtabs:not(:has(.tabs)){display:none}
+.subtabs .tabs{padding-top:10px}
+@media (max-width:760px){
+  /* Bàn phím đang mở: ẩn tab đáy / thẻ cài để không che ô nhập (Android đẩy phần cố định lên trên bàn phím) */
+  body:has(input:focus,textarea:focus) .tabbar,body:has(input:focus,textarea:focus) .install-card{display:none}
+  body:has(input:focus,textarea:focus){padding-bottom:0}
+}

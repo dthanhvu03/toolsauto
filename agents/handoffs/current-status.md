@@ -16,6 +16,7 @@
 - Tin admin khách Google hiện tên Google («Tên · Google #N»), chỉ lưu tên hiển thị. PLAN-235.
 - Đăng nhập thật trên web đã thử 18/12: Telegram (chủ bot, 09:21Z), Zalo «web» (chủ bot, 09:48Z: link dùng một lần, used_at ghi, phiên kênh zalo đúng ví), Google (khách thật #28, 09:32Z). Log: logs/cashback_web.log.
 - Tin admin khách Zalo hiện tên («Tên · Zalo #N») như Google / Telegram; cần chủ bot restart cashback-bot + cashback-zalo. Còn: màn thống kê admin ghi khách Google là Zalo, web_batch ghi «#-N» (chờ chủ bot). PLAN-235.
+- PLAN-236 web như app trên điện thoại ĐÃ NẠP 18/12: thanh trên gọn + tab đáy Deal · Mã giảm · Kiểm tra · Ví + tờ «Thêm» + quay lại ở trang chi tiết; PWA (manifest, icon, sw.js chỉ đệm file tĩnh, gợi ý cài). CHỜ chủ bot thêm WAF: /manifest.webmanifest, /sw.js, /apple-icon.png, /pwa/. Tab đáy chọn theo luồng khách (GA4 chưa đọc được) — xem lại khi có số liệu.
 - Next: theo dõi GA / Search Console vài ngày; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
 - Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
 

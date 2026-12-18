@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackButton, MoreMenu } from "./AppShell";
 import { Icon } from "./Icon";
 import { Nav, ShopTabs } from "./Nav";
 import { SITE_NAME } from "@/lib/site";
@@ -7,13 +8,18 @@ export function Header() {
   return (
     <header className="head">
       <div className="wrap head-row">
+        <BackButton />
         <Link href="/" className="brand"><span className="mark"><Icon name="bag" size={20} /></span>{SITE_NAME}</Link>
         <Nav />
         <Link href="/vi" className="wallet-btn" prefetch={false}><Icon name="wallet" />Ví hoàn tiền</Link>
+        <MoreMenu />
       </div>
-      <ShopTabs />
     </header>
   );
+}
+
+export function SubTabs() {
+  return <div className="subtabs"><ShopTabs /></div>;
 }
 
 export function Footer() {
