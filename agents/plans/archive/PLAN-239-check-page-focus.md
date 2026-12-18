@@ -27,3 +27,4 @@ Revert commit, build store-web, restart cashback-web.
 ## Bổ sung 18/12 (ảnh chủ bot trên iPhone)
 - Bỏ ô «Tiền hoàn · Bot báo khi mở món» khi chưa có số (món góc Tết): chỉ còn 2 nút «Mua có hoàn» + «Mua thẳng (không hoàn)» cùng cỡ.
 - Lưu ý giỏ hàng thành khung nổi bật (xoá món khỏi giỏ → mở link bot → thêm lại). Nạp: build + restart store-web; tên miền thật đúng.
+- 18/12 (ảnh chủ bot: «khi bấm kiểm tra được cái gì»): món góc Tết chưa có số hoàn → báo giá trực tiếp (giữ ảnh / sao / nhận định; giá mới cao hơn > 2% thì bỏ nhận định). Tên miền thật: áo khoác KTNstore 199.000đ → «được hoàn ≈6.908đ».

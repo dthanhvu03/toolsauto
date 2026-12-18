@@ -134,6 +134,16 @@ async function Result({ value }: { value: string }) {
   if (!found && (p.kind === "shopee" || shopeeShort)) {
     live = await quoteLive(value, bot);
     if (live && "found" in live) found = live.found;
+  } else if (found && p.kind === "shopee" && found.cashback <= 0 && found.cash_pct <= 0) {
+    // Món trong góc Tết chưa tính sẵn số hoàn: báo giá trực tiếp như món ngoài danh sách, giữ ảnh / sao / nhận định giá.
+    live = await quoteLive(value, bot);
+    if (live && "found" in live) {
+      const q = live.found;
+      found = { ...found, cashback: q.cashback, price: q.price || found.price, usual: q.price && found.usual > q.price ? found.usual : 0,
+        thumb: found.thumb || q.thumb,
+        // Giá vừa lấy cao hơn giá đã quét: nhận định cũ («thấp nhất 30 ngày»…) không còn đúng, bỏ đi.
+        verdict: q.price > found.price * 1.02 ? "" : found.verdict };
+    }
   }
   const liveNote = live && "error" in live ? (live.error === "limit" ? "Web đang có nhiều lượt kiểm tra. Bạn xem tiền hoàn trong bot nhé, mất vài giây."
     : live.error === "not_found" ? "Không tìm thấy món này trên Shopee, hoặc món chưa có hoa hồng. Bot sẽ kiểm tra lại giúp bạn." : "") : "";
