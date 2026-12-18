@@ -29,4 +29,4 @@ Hero mới, ảnh chụp bot, ba dòng tiền bạc, bằng chứng mới, lịc
   - Trang Tết «Nổi bật»: bao lì xì, hộp quà, hạt điều, dây treo trang trí, bánh kẹo (trước: đồ dọn nhà đứng đầu).
   - Trang chủ: hero chỉ còn tiêu đề + ô dán link; số liệu (2 khách đứng đầu) xuống dưới «Nhận tiền hoàn thế nào», máy tính 4 ô một hàng.
   - Chữ «Cashbot» hiện cho khách → «@zt_shopee_bot».
-- Chờ chủ bot restart store-api để lên web thật.
+- Live 12/12 09:30 VN sau restart: 4 trang nút chính «Mua qua bot», không còn «Cashbot» / «--:--:--», Tết đầu trang Bao lì xì, Hộp quà, Hạt điều, Dây treo, Bánh kẹo, Giỏ quà.

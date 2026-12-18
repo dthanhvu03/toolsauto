@@ -1,8 +1,10 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { Coins, Home, Menu, MessageCircle, Users, X, LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Dialog } from "radix-ui";
 import { NAV_GROUPS } from "@/app/nav";
+import { fetchBufferAlerts } from "@/features/buffer-keys/api/bufferKeysApi";
 import { cn } from "@/shared/lib/cn";
 
 const TAB_BAR = [
@@ -18,6 +20,8 @@ const tabClass = (active: boolean) => cn(
 );
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
+  const alerts = useQuery({ queryKey: ["buffer-alerts"], queryFn: fetchBufferAlerts, refetchInterval: 5 * 60_000, retry: false });
+  const badges: Record<string, number> = { "/app/go/buffer-keys": alerts.data?.errors ?? 0 };
   return <>
     <nav aria-label="Tất cả chức năng" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 text-sm">
       {NAV_GROUPS.map((group) => (
@@ -26,7 +30,8 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
           <ul className="flex flex-col gap-1">
             {group.items.map((item) => {
               const Icon = item.icon;
-              const content = <><Icon className="size-5 shrink-0" /><span className="truncate">{item.label}</span></>;
+              const content = <><Icon className="size-5 shrink-0" /><span className="truncate">{item.label}</span>
+                {badges[item.to] ? <span aria-label={`${badges[item.to]} lỗi cần xử lý`} className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-semibold text-white">{badges[item.to]}</span> : null}</>;
               const classes = "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600";
               return <li key={item.to}>
                 {item.external ? (

@@ -117,19 +117,19 @@ function CashbotBlock({ s }: { s: CashbotSummary }) {
           note={m.ops_cost == null ? "chưa nhập chi phí" : `chi phí kỳ ${vnd(m.ops_cost)}`} />
         <Stat label="Đơn" value={String(m.orders)} note={`${m.customers} khách · huỷ ${m.cancelled_orders}`} />
         <Stat label="Doanh số qua bot" value={vnd(m.gmv)} />
-        <Stat label="Đã đối soát (Shopee trả)" value={vnd(m.settled_commission)} />
+        <Stat label="Đã đối soát (sàn trả)" value={vnd(m.settled_commission)} />
         <Stat label="Quỹ được phép chi" value={vnd(s.fund.allocatable)} note={s.fund.verified ? `${s.fund.batches} kỳ đã khớp` : "chưa có kỳ khớp"} />
       </div>
       <DayBars days={s.days} />
       <div>
         <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Tiền của khách (mọi thời điểm)</h3>
         <div className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-6">
-          <Stat label="Chờ Shopee trả" value={vnd(s.owed.waiting_shopee)} />
+          <Stat label="Chờ sàn trả" value={vnd(s.owed.waiting_shopee)} />
           <Stat label="Chờ đủ ngày giữ" value={vnd(s.owed.waiting_hold)} />
           <Stat label="Trong ví, rút được" value={vnd(s.owed.in_wallet)} />
           <Stat label="Đang chờ chuyển" value={vnd(s.owed.reserved)} note={`${s.owed.open_requests} yêu cầu`} />
           <Stat label="Đã chuyển" value={vnd(s.owed.paid)} />
-          <Stat label="Khách âm (Shopee trừ lại)" value={vnd(s.owed.owed_back)} tone={s.owed.owed_back ? "bad" : undefined} />
+          <Stat label="Khách âm (sàn trừ lại)" value={vnd(s.owed.owed_back)} tone={s.owed.owed_back ? "bad" : undefined} />
         </div>
         <p className="mt-2 text-xs text-slate-500">Tổng còn nợ khách (chưa chuyển): <b className="tabular-nums text-slate-800">{vnd(owedNow)}</b></p>
       </div>
@@ -211,7 +211,7 @@ function CommissionDrawer({ id, onClose, onAck, busy }: { id: string; onClose: (
                 <StatusBadge r={d} />{d.reason ? <span>{d.reason}</span> : null}
               </div>
               <div className="grid grid-cols-3 gap-2">
-                <Stat label="Shopee báo" value={vnd(d.commission)} note={d.first_commission != null && d.first_commission !== d.commission ? `ban đầu ${vnd(d.first_commission)}` : undefined} />
+                <Stat label={d.platform === "tiktok" ? "TikTok báo" : "Shopee báo"} value={vnd(d.commission)} note={d.first_commission != null && d.first_commission !== d.commission ? `ban đầu ${vnd(d.first_commission)}` : undefined} />
                 <Stat label="Khách nhận" value={vnd(d.cashback)} />
                 <Stat label="Phần anh" value={vnd(d.owner)} />
               </div>
@@ -221,7 +221,7 @@ function CommissionDrawer({ id, onClose, onAck, busy }: { id: string; onClose: (
                 <dt className="text-slate-500">Mua lúc</dt><dd>{when(d.purchased_at, true)}</dd>
                 <dt className="text-slate-500">Giá trị đơn</dt><dd>{vnd(d.gmv)}</dd>
                 <dt className="text-slate-500">Dự phòng</dt><dd>phí {vnd(d.fee)} · thuế {vnd(d.tax)}</dd>
-                <dt className="text-slate-500">Tiền Shopee</dt><dd>{d.settled ? "đã trả, kỳ đã khớp" : "chưa trả (chưa nằm trong kỳ đã khớp)"}</dd>
+                <dt className="text-slate-500">{d.platform === "tiktok" ? "Tiền TikTok" : "Tiền Shopee"}</dt><dd>{d.settled ? "đã trả, kỳ đã khớp" : "chưa trả (chưa nằm trong kỳ đã khớp)"}</dd>
                 <dt className="text-slate-500">Đồng bộ</dt><dd>{when(d.synced_at, true)}</dd>
                 {d.reviewed_at ? <><dt className="text-slate-500">Đã kiểm tra</dt><dd>{when(d.reviewed_at, true)}</dd></> : null}
               </dl>
@@ -278,7 +278,7 @@ function Review() {
     <div className="space-y-3">
       <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600">
         Giống màn Duyệt hoa hồng trên Telegram, nhưng tick được nhiều đơn rồi bấm một lần. «Đã kiểm tra» chỉ ghi là anh đã xem cảnh báo:
-        không đổi hoa hồng, không đổi ví khách. Tiền vào ví vẫn chờ kỳ thanh toán Shopee khớp như cũ.
+        không đổi hoa hồng, không đổi ví khách. Tiền vào ví vẫn chờ kỳ thanh toán khớp như cũ.
       </p>
       <div className="flex flex-wrap gap-2">
         {REVIEW_LISTS.map((k) => (
@@ -298,7 +298,7 @@ function Review() {
                       <input type="checkbox" aria-label="Chọn mọi đơn cần kiểm tra" disabled={!ackable.length} checked={allOn}
                         onChange={() => setPicked(allOn ? new Set() : new Set(ackable))} />
                     </th>
-                    <th className="px-2">Đơn</th><th className="px-3 text-right">Shopee báo</th><th className="px-3 text-right">Khách nhận</th>
+                    <th className="px-2">Đơn</th><th className="px-3 text-right">Sàn báo</th><th className="px-3 text-right">Khách nhận</th>
                     <th className="px-3 text-right">Phần anh</th><th className="px-3">Trạng thái</th>
                   </tr>
                 </thead>
@@ -319,7 +319,7 @@ function Review() {
                       <td className="px-3 text-right tabular-nums">{vnd(r.cashback)}</td>
                       <td className="px-3 text-right font-semibold tabular-nums">{vnd(r.owner)}</td>
                       <td className="px-3 py-2"><StatusBadge r={r} />{r.reason ? <div className="mt-0.5 text-xs text-slate-500">{r.reason}</div> : null}
-                        {r.fraud && !r.can_ack ? <div className="mt-0.5 text-xs text-rose-700">Chờ Shopee xử lý, không cần bấm</div> : null}</td>
+                        {r.fraud && !r.can_ack ? <div className="mt-0.5 text-xs text-rose-700">Chờ {r.platform === "tiktok" ? "TikTok" : "Shopee"} xử lý, không cần bấm</div> : null}</td>
                     </tr>
                   ))}
                   {!d.rows.length ? <tr><td colSpan={6} className="px-4 py-6 text-slate-500">Chưa có đơn nào trong mục này.</td></tr> : null}
@@ -397,7 +397,7 @@ function Transactions() {
               </ul>
             </Panel>
             <Pagination page={d.page} totalPages={d.pages} onPageChange={setPage} disabled={query.isFetching} />
-            <p className="text-xs text-slate-500">Tiền vào: Shopee trả kỳ đối soát, khách nạp AI Store. Tiền ra: chuyển tiền khách rút (lúc tiền rời tài khoản), nạp vốn ví FatCat, chi phí ngoài bot.</p>
+            <p className="text-xs text-slate-500">Tiền vào: Shopee / TikTok trả kỳ đối soát, khách nạp AI Store. Tiền ra: chuyển tiền khách rút (lúc tiền rời tài khoản), nạp vốn ví FatCat, chi phí ngoài bot.</p>
           </>
         ) : null}
       </QueryBody>
@@ -976,7 +976,7 @@ function SettlementDrawer({ id, onClose }: { id: number; onClose: () => void }) 
                 <h3 className="border-b border-slate-100 px-4 py-2 text-sm font-semibold">Đơn trong kỳ ({d.items.length})</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Mã đơn</th><th className="px-3">Loại</th><th className="px-3 text-right">Bot ghi</th><th className="px-3 text-right">Shopee trả</th><th className="px-3">Khớp</th></tr></thead>
+                    <thead className="text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Mã đơn</th><th className="px-3">Loại</th><th className="px-3 text-right">Bot ghi</th><th className="px-3 text-right">Sàn trả</th><th className="px-3">Khớp</th></tr></thead>
                     <tbody className="divide-y divide-slate-100">
                       {d.items.map((r, i) => (
                         <tr key={i}><td className="px-3 py-1.5 font-mono text-xs">{r.order}</td><td className="px-3">{r.is_bot ? "qua bot" : "ngoài bot"}</td>
@@ -1042,8 +1042,8 @@ function SettlementView() {
       {d ? (
         <div className="space-y-4">
           <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600">
-            Mỗi kỳ là một lần Shopee chuyển hoa hồng. Xem sao kê tài khoản, đúng số thì tick <b>Đã nhận đúng</b>; gửi <b>một</b> tin Telegram cho cả lô,
-            anh bấm Duyệt thì bot ghi như nút trên màn 💳 Kỳ thanh toán Shopee. «Đối soát lại» và «Đã xem chứng từ» không đổi tiền nên làm ngay trên web.
+            Mỗi kỳ là một lần Shopee hoặc TikTok chuyển hoa hồng. Xem sao kê tài khoản, đúng số thì tick <b>Đã nhận đúng</b>; gửi <b>một</b> tin Telegram cho cả lô,
+            anh bấm Duyệt thì bot ghi như nút trên màn 💳 Kỳ thanh toán. «Đối soát lại» và «Đã xem chứng từ» không đổi tiền nên làm ngay trên web.
           </p>
           {active != null && watch.data ? <BatchCard b={watch.data} /> : null}
           <Panel>
@@ -1051,7 +1051,7 @@ function SettlementView() {
               <table className="w-full text-sm">
                 <thead className="text-left text-xs text-slate-500">
                   <tr><th className="px-3 py-2">Kỳ</th><th className="px-3">Trạng thái</th><th className="px-3 text-right">Hoa hồng</th><th className="px-3 text-right">Phí + thuế</th>
-                    <th className="px-3 text-right">Shopee chuyển</th><th className="px-3 text-right">Về tài khoản</th><th className="px-3 text-right">Khách</th><th className="px-3 text-right">Phần anh</th><th className="hidden px-3 sm:table-cell">Tiền về</th></tr>
+                    <th className="px-3 text-right">Sàn chuyển</th><th className="px-3 text-right">Về tài khoản</th><th className="px-3 text-right">Khách</th><th className="px-3 text-right">Phần anh</th><th className="hidden px-3 sm:table-cell">Tiền về</th></tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {d.periods.map((p) => (

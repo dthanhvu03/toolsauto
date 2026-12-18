@@ -25,6 +25,7 @@ import { StudioDocPage } from "@/features/studio/pages/StudioDocPage";
 import { ThreadsGrowthPage } from "@/features/threads-growth/pages/ThreadsGrowthPage";
 import { BotUsersPage } from "@/features/bot-users/pages/BotUsersPage";
 import { BotsFinancePage } from "@/features/bots-finance/pages/BotsFinancePage";
+import { BufferKeysPage } from "@/features/buffer-keys/pages/BufferKeysPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -41,6 +42,7 @@ export default function App() {
             <Route index element={<OverviewPage />} />
             <Route path="settings" element={<SettingsRoute />} />
             <Route path="go/jobs" element={<JobsPage />} />
+            <Route path="go/buffer-keys" element={<BufferKeysPage />} />
             <Route path="go/studio" element={<StudioBoardPage />} />
             <Route path="go/studio/:id" element={<StudioEditorPage />} />
             <Route path="go/studio-assets" element={<StudioAssetsPage />} />
@@ -49,8 +51,8 @@ export default function App() {
             <Route path="go/studio-doc" element={<StudioDocPage />} />
             <Route path="go/threads-growth" element={<ThreadsGrowthPage />} />
             <Route path="go/bot-users" element={<BotUsersPage />} />
-            <Route path="go/viral" element={<ViralPage />} />
             <Route path="go/bots-finance" element={<BotsFinancePage />} />
+            <Route path="go/viral" element={<ViralPage />} />
             <Route path="go/viral-sources" element={<ViralSourcesPage />} />
             <Route path="go/compliance" element={<CompliancePage />} />
             <Route path="go/logs" element={<LogsPage />} />

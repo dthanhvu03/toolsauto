@@ -7,10 +7,10 @@ import {
   Film,
   Home,
   Layers,
+  KeyRound,
   Link2,
   MessageCircle,
   ListTodo,
-  Orbit,
   ScrollText,
   Send,
   Server,
@@ -62,7 +62,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Buffer",
     items: [
       { to: "/app/go/jobs", label: "Lịch đăng", icon: ListTodo },
-      { to: "/buffer-cluster", label: "Cụm Buffer", icon: Orbit, external: true },
+      { to: "/app/go/buffer-keys", label: "Key Buffer", icon: KeyRound },
     ],
   },
   {

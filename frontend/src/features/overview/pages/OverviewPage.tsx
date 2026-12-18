@@ -1,4 +1,4 @@
-import { Film, ListTodo, Orbit } from "lucide-react";
+import { Film, KeyRound, ListTodo } from "lucide-react";
 import { formatTs } from "@/shared/lib/time";
 import { ScreenSettingsButton } from "@/features/settings/components/ScreenSettingsButton";
 import { PageHeader } from "@/shared/ui/PageHeader";
@@ -149,18 +149,7 @@ export function OverviewPage() {
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
               <QuickLink to="/app/go/jobs" title="Lịch đăng" desc="Từng lần đưa video lên Buffer" icon={ListTodo} />
               <QuickLink to="/app/go/viral" title="Kho video" desc="Video đã tải / đã xử lý" icon={Film} />
-              <a
-                href="/buffer-cluster"
-                className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-200"
-              >
-                <span className="rounded-lg bg-indigo-50 p-2 text-indigo-700">
-                  <Orbit className="size-5" />
-                </span>
-                <div>
-                  <div className="font-semibold text-slate-900">Cụm Buffer</div>
-                  <div className="mt-1 text-xs text-slate-500">Key, suất, cooldown theo thời gian thực</div>
-                </div>
-              </a>
+              <QuickLink to="/app/go/buffer-keys" title="Key Buffer" desc="Thêm hoặc đổi key từng tài khoản" icon={KeyRound} />
             </div>
             </section>
         ) : null}
