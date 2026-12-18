@@ -157,12 +157,13 @@ def as_utc(value: datetime) -> datetime:
     return value.astimezone(timezone.utc)
 
 
-def observe_vendor_balance(repo, balance: int, snapshot_started_at: datetime) -> bool:
+def observe_vendor_balance(repo, balance: int, snapshot_started_at: datetime,
+                           key: str = 'upstream_balance') -> bool:
     """A late GET must not overwrite a newer balance or unlock a newer spend."""
     started = as_utc(snapshot_started_at)
     at = started.isoformat()
     with repo._tx() as conn:
-        old = conn.execute("SELECT value FROM state WHERE key='upstream_balance_observed_at'").fetchone()
+        old = conn.execute("SELECT value FROM state WHERE key=?", (f'{key}_observed_at',)).fetchone()
         if old:
             try:
                 previous = as_utc(datetime.fromisoformat(old[0]))
@@ -172,7 +173,7 @@ def observe_vendor_balance(repo, balance: int, snapshot_started_at: datetime) ->
                 return False
         conn.executemany(
             "INSERT INTO state(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-            [('upstream_balance',str(balance)),('upstream_balance_observed_at',at)])
+            [(key,str(balance)),(f'{key}_observed_at',at)])
         return True
 
 
@@ -206,7 +207,7 @@ class StarsLedger:
             raise StarsError("invalid_offer")
         with self.repo._tx() as conn:
             product = conn.execute("SELECT * FROM products WHERE id=?", (product_id,)).fetchone()
-            if not product or not product['active'] or not product['upstream_available'] or not product['upstream_id']:
+            if not product or not product['active'] or not product['upstream_available'] or not product['upstream_id'] or product['supplier'] != 'fatcat':
                 raise StarsError("product_unavailable")
             cost = product['upstream_cost']
             if not cost or cost <= 0:
@@ -251,9 +252,10 @@ class StarsLedger:
                 error = 'payment_mismatch'
             elif row['status'] != 'created' or not _fresh(row['created_at'],at,900):
                 error = 'checkout_not_open'
-            elif vendor_hold(conn) or conn.execute("SELECT 1 FROM orders WHERE status='pending' LIMIT 1").fetchone():
+            elif vendor_hold(conn) or conn.execute("""SELECT 1 FROM orders o JOIN products p ON p.id=o.product_id
+                              WHERE o.status='pending' AND p.supplier='fatcat' LIMIT 1""").fetchone():
                 error = 'vendor_busy'
-            elif conn.execute("""SELECT 1 FROM topups t JOIN products p ON p.id=t.intent_product_id WHERE p.upstream_id IS NOT NULL AND
+            elif conn.execute("""SELECT 1 FROM topups t JOIN products p ON p.id=t.intent_product_id WHERE p.upstream_id IS NOT NULL AND p.supplier='fatcat' AND
                               (t.status='pending' OR (t.status='paid'
                               AND NOT EXISTS(SELECT 1 FROM orders o WHERE o.client_ref='topup:'||t.id AND o.user_id=t.user_id))) LIMIT 1""",
                               ()).fetchone():

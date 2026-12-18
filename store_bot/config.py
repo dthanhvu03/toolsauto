@@ -84,6 +84,9 @@ class Settings:
     fatcat_api_url: str = "https://api.fatcatstore.click"
     # Mức FatCat giảm cho khóa đại lý. Giá bán = giá FatCat cho mình ÷ (1 − mức này) = giá lẻ bên FatCat.
     fatcat_discount_bps: int = 200
+    # Nguồn hàng thứ hai (PLAN-230). Có khoá vẫn tắt tới khi admin bật trong bot: Hàng hoá → TunoShop.
+    tuno_api_key: str | None = None
+    tuno_api_url: str = "https://tunoshop.site/api/v1"
     sync_seconds: int = 180
     # Đăng "HÀNG MỚI VỀ" khi một món FatCat tăng ít nhất chừng này (hoặc từ hết hàng có lại).
     restock_announce_min: int = 5
@@ -120,6 +123,11 @@ class Settings:
     stars_product_id: int | None = None
     stars_price_xtr: int | None = None
     stars_terms_ref: str = ""
+    # PLAN-223: thông tin người vận hành trên /tin-cay (trống thì không hiện) và khoá API số liệu chỉ đọc (trống = tắt).
+    site_operator: str = ""
+    site_email: str = ""
+    site_phone: str = ""
+    metrics_token: str = ""
 
 
 def default_dotenv() -> Path:
@@ -162,6 +170,13 @@ def _ga4_id(raw: str | None) -> str:
         return DEFAULT_SITE_GA4_ID
     value = raw.strip().upper()
     return value if re.fullmatch(r"G-[A-Z0-9]{4,20}", value) else ""
+
+
+def _metrics_token(raw: str | None) -> str:
+    value = (raw or "").strip()
+    if value and len(value) < 32:  # khoá ngắn dễ dò: báo lỗi cấu hình thay vì mở API yếu
+        raise ConfigError(["STORE_METRICS_TOKEN"])
+    return value
 
 
 def _site_hosts(raw: str | None) -> frozenset[str]:
@@ -219,6 +234,10 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         stars_product_id=stars_product_id,
         stars_price_xtr=stars_price_xtr,
         stars_terms_ref=stars_terms_ref,
+        site_operator=(env.get("STORE_SITE_OPERATOR") or "").strip(),
+        site_email=(env.get("STORE_SITE_EMAIL") or "").strip(),
+        site_phone=(env.get("STORE_SITE_PHONE") or "").strip(),
+        metrics_token=_metrics_token(env.get("STORE_METRICS_TOKEN")),
         admin_ids=admin_ids,
         db_path=(env.get("STORE_DB_PATH") or "./data/store.sqlite").strip(),
         shop_name=(env.get("STORE_SHOP_NAME") or "Store").strip(),
@@ -236,6 +255,8 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         fatcat_api_key=(env.get("FATCAT_API_KEY") or "").strip() or None,
         fatcat_api_url=(env.get("FATCAT_API_URL") or "https://api.fatcatstore.click").strip().rstrip("/"),
         fatcat_discount_bps=_bounded_int(env, "FATCAT_DISCOUNT_BPS", 200, 0, 5_000),
+        tuno_api_key=(env.get("TUNO_API_KEY") or "").strip() or None,
+        tuno_api_url=(env.get("TUNO_API_URL") or "https://tunoshop.site/api/v1").strip().rstrip("/"),
         sync_seconds=_bounded_int(env, "STORE_SYNC_SECONDS", 180, 60, 3600),
         restock_announce_min=_bounded_int(env, "STORE_RESTOCK_ANNOUNCE_MIN", 5, 1, 10_000),
         cashbot_username=_username(env.get("STORE_CASHBOT_USERNAME"), DEFAULT_CASHBOT_USERNAME),

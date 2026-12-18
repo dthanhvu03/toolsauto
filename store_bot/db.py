@@ -14,12 +14,14 @@ import secrets
 import sqlite3
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from store_bot.pricing import decode as decode_rule
 from store_bot.stars_ledger import SCHEMA as STARS_SCHEMA
 from store_bot.stars_ledger import as_utc, finish_reconciliation, reconciliation_cost, vendor_hold
+from store_bot.suppliers import EXTRA_ID_BASE, FATCAT, funds_base_key, funds_key, label
 
 logger = logging.getLogger("store_bot")
 
@@ -150,6 +152,8 @@ ADDED_COLUMNS = {
     "users": {
         "notify_off": "INTEGER NOT NULL DEFAULT 0",  # khách tự tắt tin "HÀNG MỚI VỀ"
         "blocked_at": "TEXT",  # khách đã chặn bot (gửi tin bị 403); /start lại thì xoá
+        # PLAN-231: cộng tác viên mua trong bot được giảm bấy nhiêu (bps, 300 = 3%); 0 = khách thường.
+        "ctv_bps": "INTEGER NOT NULL DEFAULT 0",
     },
     "products": {
         "upstream_id": "INTEGER",  # id sản phẩm bên FatCat; NULL = hàng tự nhập kho
@@ -158,9 +162,20 @@ ADDED_COLUMNS = {
         "upstream_max": "INTEGER",  # số tối đa mỗi lượt mua bên FatCat
         "upstream_available": "INTEGER NOT NULL DEFAULT 1",  # FatCat còn mở bán cho khóa của mình
         "synced_at": "TEXT",
+        # PLAN-226: 1 = hàng riêng của shop, khách phải nhắn shop để mua; bot và API không bán tự động.
+        "contact_only": "INTEGER NOT NULL DEFAULT 0",
+        # PLAN-230: nguồn của món (fatcat / tuno) và mã món bên nguồn khác FatCat (sku). Hàng tự nhập: không dùng.
+        "supplier": "TEXT NOT NULL DEFAULT 'fatcat'",
+        "upstream_ref": "TEXT",
+        # Giá gốc món shop làm trực tiếp. Tách khỏi upstream_cost / unit_cost: hai cột đó dùng đối chiếu ví FatCat.
+        "shop_cost": "INTEGER",
+        # PLAN-231: mức giảm CTV riêng của món, thay mức của từng người. p1000 = giảm 10% · v20000 = giảm 20.000đ ·
+        # p0 = không giảm · NULL = theo mức từng người.
+        "ctv_rule": "TEXT",
+        "contact_note": "TEXT",  # lời dặn khách ở món shop làm trực tiếp; NULL = câu mặc định
     },
     "orders": {
-        "status": "TEXT NOT NULL DEFAULT 'done'",  # done · pending (chờ FatCat) · partial · failed
+        "status": "TEXT NOT NULL DEFAULT 'done'",  # done · pending (chờ FatCat) · shop (đã trả, chờ shop làm) · partial · failed
         "refunded": "INTEGER NOT NULL DEFAULT 0",
         "upstream_request_id": "TEXT",
         "upstream_order_id": "TEXT",
@@ -171,6 +186,15 @@ ADDED_COLUMNS = {
         "waiting_funds": "INTEGER NOT NULL DEFAULT 0",
         # Số đang giữ trong cache upstream_balance cho đơn này. 0 = chưa giữ. Khác giá FatCat thực trừ thì chỉnh cache.
         "funds_held": "INTEGER NOT NULL DEFAULT 0",
+        # PLAN-230, chỉ dùng cho nguồn không có mã chống mua trùng: NULL = chưa gửi lệnh mua · calling = đang gửi ·
+        # unclear = đã gửi nhưng chưa rõ kết quả, chờ admin. upstream_call: JSON giờ gọi, ví trước / sau, phản hồi gốc.
+        "upstream_state": "TEXT",
+        "upstream_call": "TEXT",
+        # PLAN-231: mức CTV của người mua lúc đặt đơn (bps); 0 = mua với tư cách khách lẻ. Đơn trước 17/12 đều là 0.
+        "ctv_bps": "INTEGER NOT NULL DEFAULT 0",
+    },
+    "capital": {
+        "supplier": "TEXT NOT NULL DEFAULT 'fatcat'",  # ví nguồn nào được nạp
     },
     "topups": {
         # Thanh toán QR cho một đơn (mua thẳng không cần nạp ví trước): tiền vào là bot tự mua món này.
@@ -184,6 +208,8 @@ POST_MIGRATE = """
 UPDATE orders SET unit_cost = (SELECT p.upstream_cost FROM products p WHERE p.id = orders.product_id)
     WHERE unit_cost IS NULL AND upstream_request_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_products_upstream ON products(upstream_id) WHERE upstream_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_products_supplier_ref ON products(supplier, upstream_ref)
+    WHERE upstream_ref IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id, id);
 CREATE INDEX IF NOT EXISTS idx_topups_user_status ON topups(user_id, status);
@@ -198,7 +224,8 @@ STOCK_SQL = """CASE WHEN p.upstream_id IS NULL
         ELSE COALESCE(p.upstream_stock, 0) END AS stock"""
 
 ICT = timezone(timedelta(hours=7))
-FUNDS_BASE_KEY = "funds_base"  # mốc đối chiếu ví FatCat: {"balance": số dư lẽ ra còn, "at": giờ đọc}
+# Nguồn của đơn `o`. Món không đổi nguồn nên đọc từ bảng sản phẩm là đủ.
+ORDER_SUPPLIER_SQL = "(SELECT p.supplier FROM products p WHERE p.id = o.product_id)"
 FUNDS_MIN_DELTA = 1_000  # lệch dưới mức này cộng dồn, chưa ghi sổ
 FUNDS_QUIET_SEC = 120
 AUTO_CAPITAL_BY = "auto"
@@ -207,8 +234,9 @@ _CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # bỏ 0/O, 1/I dễ gõ nh
 KEY_PREFIX = "sk_"
 
 
-UPSTREAM_FUNDS_KEY = "upstream_balance"
 AUTO_REFUND_NOTE = "tự hoàn sau 6 giờ chờ nhập hàng"
+SHOP_DONE_ITEM = "Shop đã làm xong đơn này"
+SHOP_REFUND_NOTE = "shop huỷ đơn"
 
 
 class StoreError(Exception):
@@ -227,6 +255,7 @@ class User:
     first_name: str | None
     balance: int
     notify_off: bool = False
+    ctv_bps: int = 0  # > 0: cộng tác viên, mua trong bot được giảm giá
 
     @property
     def label(self) -> str:
@@ -245,6 +274,13 @@ class Product:
     cost: int | None = None
     max_quantity: int | None = None
     available: bool = True
+    contact_only: bool = False  # shop làm trực tiếp: khách trả trước, nhắn shop kèm mã đơn, không giao tự động
+    shop_cost: int | None = None  # giá gốc món contact_only, ghi vào khoản chi khi làm xong đơn
+    supplier: str = FATCAT
+    upstream_ref: str | None = None  # mã món bên nguồn khác FatCat
+    ctv_rule: str | None = None  # mức giảm CTV riêng của món (xem cột products.ctv_rule)
+    contact_note: str | None = None  # lời dặn khách riêng của món contact_only; None = câu mặc định
+    list_price: int | None = None  # chỉ có khi `price` đang là giá CTV: giá lẻ để so
 
     @property
     def on_sale(self) -> bool:
@@ -272,6 +308,14 @@ class Order:
     waiting_funds: bool = False
     upstream_order_id: str | None = None  # mã đơn FatCat trả về (vd DH5FG3NW) — khách đưa mã này khi khiếu nại
     client_ref: str | None = None
+    ctv_bps: int = 0  # > 0: người mua là cộng tác viên lúc đặt đơn
+
+
+@dataclass(frozen=True)
+class PurchaseJob:
+    ref: str  # mã món bên nguồn (sku)
+    quantity: int
+    unit_cost: int
 
 
 @dataclass(frozen=True)
@@ -308,6 +352,25 @@ def utcnow() -> str:
 def unit_price(price: int, discount_bps: int) -> int:
     """Giá sau giảm, làm tròn giảm giá xuống (phần lẻ đồng thuộc về shop)."""
     return price - price * discount_bps // 10_000
+
+
+def ctv_price(product: Product, bps: int) -> int:
+    """Giá CTV trong bot: theo mức riêng của món nếu có, không thì giảm `bps` (mức của người mua, 0 = khách thường).
+    Không dưới giá vốn (kể cả giá gốc món shop tự làm), không quá giá lẻ."""
+    if bps <= 0:
+        return product.price
+    rule = decode_rule(product.ctv_rule)
+    if rule is None:
+        price = unit_price(product.price, bps)
+    else:
+        price = unit_price(product.price, rule.value) if rule.kind == "pct" else product.price - rule.value
+    return min(max(price, product.cost or 0, product.shop_cost or 0), product.price)
+
+
+def for_ctv(product: Product, bps: int) -> Product:
+    """Bản của món để hiện cho người mua này: CTV thấy giá CTV kèm giá lẻ, khách thường thấy y nguyên."""
+    price = ctv_price(product, bps)
+    return replace(product, price=price, list_price=product.price) if price < product.price else product
 
 
 def hash_key(raw: str) -> str:
@@ -398,9 +461,9 @@ class StoreRepository:
                                 (prefix, prefix + "\U0010ffff")).fetchall()
         return {row["key"]: row["value"] for row in rows}
 
-    def upstream_funds(self) -> int | None:
-        """Số dư ví FatCat lần đọc gần nhất (trừ dần theo đơn vừa đặt). None = chưa biết."""
-        raw = self.get_state(UPSTREAM_FUNDS_KEY)
+    def upstream_funds(self, supplier: str = FATCAT) -> int | None:
+        """Số dư ví nguồn lần đọc gần nhất (trừ dần theo đơn vừa đặt). None = chưa biết."""
+        raw = self.get_state(funds_key(supplier))
         return int(raw) if raw and raw.lstrip("-").isdigit() else None
 
     # ---------- users ----------
@@ -469,6 +532,48 @@ class StoreRepository:
                 ).fetchone()
         return _user(row) if row else None
 
+    def set_ctv(self, user_id: int, bps: int) -> User | None:
+        """Đặt mức giảm CTV (0 = thôi làm CTV). Trả khách sau khi đổi, None nếu chưa từng /start."""
+        if not 0 <= bps <= 5_000:
+            raise StoreError("bad_discount")
+        with self._tx() as conn:
+            conn.execute("UPDATE users SET ctv_bps = ? WHERE user_id = ?", (bps, user_id))
+        return self.get_user(user_id)
+
+    def raise_ctv(self, user_id: int, current: int, bps: int) -> bool:
+        """Bot tự nâng mức CTV. Chỉ ghi khi mức vẫn là `current`: admin vừa đổi tay thì nhường admin."""
+        with self._tx() as conn:
+            return conn.execute("UPDATE users SET ctv_bps = ? WHERE user_id = ? AND ctv_bps = ? AND ctv_bps > 0",
+                                (bps, user_id, current)).rowcount == 1
+
+    def ctv_tiers(self) -> list[tuple[int, int]]:
+        """Mốc tự nâng admin đặt: [(doanh thu 30 ngày, mức giảm bps)], từ thấp tới cao. Rỗng = không tự nâng."""
+        raw = self.get_state("ctv_tiers")
+        return sorted((int(a), int(b)) for a, b in json.loads(raw)) if raw else []
+
+    def set_ctv_tiers(self, tiers: list[tuple[int, int]]) -> None:
+        self.set_state("ctv_tiers", json.dumps(sorted(tiers)))
+
+    def set_ctv_rule(self, product_id: int, code: str | None) -> Product | None:
+        """Đặt mức giảm CTV riêng của món; None = bỏ, theo mức từng người."""
+        if code is not None and decode_rule(code) is None:
+            raise StoreError("bad_discount")
+        with self._tx() as conn:
+            conn.execute("UPDATE products SET ctv_rule = ? WHERE id = ?", (code, product_id))
+        return self.get_product(product_id)
+
+    def ctv_list(self, days: int = 30) -> list[tuple[User, dict[str, int]]]:
+        """Mọi CTV kèm số mua trong kỳ, người mua nhiều tiền đứng trước."""
+        with self._read() as conn:
+            users = [_user(r) for r in conn.execute("SELECT * FROM users WHERE ctv_bps > 0").fetchall()]
+        return sorted(((u, self.buyer_stats(u.user_id, days)) for u in users), key=lambda x: -x[1]["revenue"])
+
+    def buyer_stats(self, user_id: int, days: int = 30) -> dict[str, int]:
+        """Đơn đã giao của một khách trong kỳ, mua trong bot lẫn qua API. Cách tính như stats()."""
+        since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
+        with self._read() as conn:
+            return _sales_summary(conn, "o.user_id = ? AND o.created_at >= ?", (user_id, since))
+
     def set_notify(self, user_id: int, on: bool) -> None:
         with self._tx() as conn:
             conn.execute("UPDATE users SET notify_off = ? WHERE user_id = ?", (0 if on else 1, user_id))
@@ -501,14 +606,18 @@ class StoreRepository:
             return int(cur.lastrowid)
 
     def update_product(self, product_id: int, *, price: int | None = None, active: bool | None = None,
-                       name: str | None = None, description: str | None = None) -> Product:
+                       name: str | None = None, description: str | None = None,
+                       contact_only: bool | None = None, shop_cost: int | None = None,
+                       contact_note: str | None = None) -> Product:
         if price is not None and price <= 0:
             raise StoreError("bad_price")
         with self._tx() as conn:
             if not conn.execute("SELECT 1 FROM products WHERE id = ?", (product_id,)).fetchone():
                 raise StoreError("product_not_found")
             for column, value in (("price", price), ("active", None if active is None else int(active)),
-                                  ("name", name), ("description", description)):
+                                  ("name", name), ("description", description),
+                                  ("contact_only", None if contact_only is None else int(contact_only)),
+                                  ("shop_cost", shop_cost), ("contact_note", contact_note)):
                 if value is not None:
                     conn.execute(f"UPDATE products SET {column} = ? WHERE id = ?", (value, product_id))
             return _load_product(conn, product_id)
@@ -560,15 +669,17 @@ class StoreRepository:
                 raise StoreError("product_not_found")
             if not product.on_sale:
                 raise StoreError("product_inactive")
+            if product.contact_only and source != "bot":
+                raise StoreError("contact_only")
             if api_key_id is not None and conn.execute(
                 "SELECT 1 FROM api_key_blocks WHERE key_id = ? AND product_id = ?", (api_key_id, product_id)
             ).fetchone():
                 raise StoreError("product_blocked")
-            if product.stock < quantity:
+            if product.stock < quantity and not product.contact_only:
                 raise StoreError("out_of_stock", available=product.stock)
-            if product.upstream_id is not None and vendor_hold(conn):
+            if product.upstream_id is not None and product.supplier == FATCAT and vendor_hold(conn):
                 raise StoreError("vendor_reserved")
-            funds = _upstream_funds(conn) if product.upstream_id is not None and product.cost else None
+            funds = _upstream_funds(conn, product.supplier) if product.upstream_id is not None and product.cost else None
             # Ví FatCat không đủ nhập: vẫn bán, nhưng giữ đơn chờ admin nạp ví — không gọi FatCat để khỏi bị 402
             # rồi hoàn tiền bắt khách mua lại (sự cố 04/11 đơn #2 #3).
             waiting = funds is not None and funds < product.cost * quantity
@@ -576,6 +687,11 @@ class StoreRepository:
             if product.max_quantity and quantity > product.max_quantity:
                 raise StoreError("bad_quantity", max=product.max_quantity)
             unit = unit_price(product.price, discount_bps)
+            ctv = 0
+            if source == "bot":  # đọc mức CTV ngay trong giao dịch: màn cũ hay QR cũ cũng ra đúng mức hiện tại
+                row = conn.execute("SELECT ctv_bps FROM users WHERE user_id = ?", (user_id,)).fetchone()
+                ctv = row["ctv_bps"] if row else 0
+                unit = min(unit, ctv_price(product, ctv))
             if locked_unit_price:
                 unit = min(unit, locked_unit_price)  # giá đã báo trên QR; giá giảm thì khách được giá mới
             if product.cost:
@@ -591,12 +707,12 @@ class StoreRepository:
             order_id = int(conn.execute(
                 """INSERT INTO orders(user_id, product_id, product_name, quantity, unit_price, total, source,
                                       api_key_id, client_ref, created_at, status, upstream_request_id, updated_at,
-                                      unit_cost, waiting_funds, funds_held)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                      unit_cost, waiting_funds, funds_held, ctv_bps)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (user_id, product_id, product.name, quantity, unit, total, source, api_key_id, client_ref, now,
-                 "pending" if upstream else "done", request_id, now, product.cost, int(waiting), held),
+                 "shop" if product.contact_only else "pending" if upstream else "done", request_id, now, product.cost, int(waiting), held, ctv),
             ).lastrowid)
-            if not upstream:
+            if not upstream and not product.contact_only:
                 item_ids = [row["id"] for row in conn.execute(
                     "SELECT id FROM stock_items WHERE product_id = ? AND status = 'available' ORDER BY id LIMIT ?",
                     (product_id, quantity),
@@ -613,8 +729,38 @@ class StoreRepository:
             if held:
                 # Giữ chỗ trong ví FatCat để hai đơn cùng lúc không vượt số dư; khi có giá thật thì chỉnh lại.
                 conn.execute("UPDATE state SET value = ? WHERE key = ?",
-                             (str(funds - held), UPSTREAM_FUNDS_KEY))
+                             (str(funds - held), funds_key(product.supplier)))
             return _load_order(conn, order_id)
+
+    # ---------- đơn shop làm trực tiếp (PLAN-226) ----------
+
+    def shop_orders(self) -> list[Order]:
+        """Đơn khách đã trả, chờ shop làm (cũ trước)."""
+        with self._read() as conn:
+            return [_order(row) for row in conn.execute("SELECT * FROM orders WHERE status = 'shop' ORDER BY id")]
+
+    def close_shop_order(self, order_id: int, done: bool, by: str) -> tuple[Order | None, bool]:
+        """Admin chốt đơn: làm xong (ghi giá gốc vào khoản chi), hoặc huỷ và hoàn đủ vào số dư khách. Chỉ chạy một lần mỗi đơn."""
+        with self._tx() as conn:
+            row = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
+            if row is None:
+                return None, False
+            if row["status"] != "shop":
+                return _load_order(conn, order_id), False
+            if done:  # ghi một dòng hàng để thống kê và 🧾 Đơn hàng đọc như đơn đã giao
+                conn.executemany("INSERT INTO order_items(order_id, content) VALUES (?, ?)",
+                                 [(order_id, SHOP_DONE_ITEM)] * row["quantity"])
+                cost = conn.execute("SELECT shop_cost FROM products WHERE id = ?", (row["product_id"],)).fetchone()[0]
+                if cost:
+                    conn.execute(
+                        "INSERT INTO expenses(amount, note, order_id, created_by, created_at) VALUES (?, ?, ?, ?, ?)",
+                        (cost * row["quantity"], f"giá gốc đơn #{order_id} {row['product_name']}"[:200], order_id, by, utcnow()))
+            else:
+                _move_money(conn, row["user_id"], row["total"], "refund", f"order:{order_id}", SHOP_REFUND_NOTE)
+            conn.execute("UPDATE orders SET status = ?, refunded = ?, note = ?, updated_at = ? WHERE id = ?",
+                         ("done" if done else "failed", 0 if done else row["total"],
+                          None if done else SHOP_REFUND_NOTE, utcnow(), order_id))
+            return _load_order(conn, order_id), True
 
     # ---------- đơn lấy từ FatCat ----------
 
@@ -646,14 +792,15 @@ class StoreRepository:
         cutoff = (datetime.now(timezone.utc) - timedelta(seconds=older_than_sec)).isoformat(timespec="seconds")
         with self._read() as conn:
             return [row["id"] for row in conn.execute(
-                "SELECT id FROM orders WHERE status = 'pending' AND waiting_funds = 0 AND created_at <= ? ORDER BY id",
+                """SELECT id FROM orders WHERE status = 'pending' AND waiting_funds = 0 AND upstream_state IS NULL
+                   AND created_at <= ? ORDER BY id""",
                 (cutoff,),
             )]
 
     def cleanup_state(self, now: float, keep_sec: int = 24 * 3600) -> int:
         """Dọn khoá state hết tác dụng (vòng nền gọi mỗi giờ). Trả số dòng đã xoá. Không đụng src:/menu_sent:/icon:/markup.
         - stuck_alerted:<đơn> khi đơn hết chờ · topup_msg:<mã> khi mã nạp đã xong
-        - announced:<món> / callme:<khách> (giá trị = thời điểm) cũ hơn keep_sec
+        - announced:<món> / callme:<khách> / ask:<món>:<khách> (giá trị bắt đầu bằng thời điểm) cũ hơn keep_sec
         - await:<khách> (đang chờ gõ chữ) của khách không hoạt động quá keep_sec"""
         cutoff_iso = datetime.fromtimestamp(now - keep_sec, timezone.utc).isoformat(timespec="seconds")
         with self._tx() as conn:
@@ -664,7 +811,8 @@ class StoreRepository:
                 ("""DELETE FROM state WHERE key >= 'topup_msg:' AND key < 'topup_msg;'
                     AND CAST(substr(key, 11) AS INTEGER) NOT IN (SELECT id FROM topups WHERE status = 'pending')""", ()),
                 ("""DELETE FROM state WHERE ((key >= 'announced:' AND key < 'announced;')
-                                            OR (key >= 'callme:' AND key < 'callme;'))
+                                            OR (key >= 'callme:' AND key < 'callme;')
+                                            OR (key >= 'ask:' AND key < 'ask;'))
                     AND CAST(value AS REAL) < ?""", (now - keep_sec,)),
                 ("""DELETE FROM state WHERE key >= 'await:' AND key < 'await;'
                     AND CAST(substr(key, 7) AS INTEGER) IN (SELECT user_id FROM users WHERE last_seen_at < ?)""",
@@ -678,14 +826,115 @@ class StoreRepository:
             return conn.execute("SELECT 1 FROM orders WHERE user_id = ? AND client_ref = ?",
                                 (user_id, client_ref)).fetchone() is not None
 
-    def waiting_summary(self) -> tuple[int, int]:
-        """(số đơn chờ ví, tổng vốn cần nạp) — một truy vấn, không tải cả đơn (vòng nền gọi mỗi 10 giây)."""
+    def waiting_summary(self, supplier: str = FATCAT) -> tuple[int, int]:
+        """(số đơn chờ ví của một nguồn, tổng vốn cần nạp) — một truy vấn, không tải cả đơn (vòng nền gọi mỗi 10 giây)."""
         with self._read() as conn:
             row = conn.execute(
-                """SELECT COUNT(*), SUM(COALESCE(unit_cost, 0) * quantity) FROM orders
-                   WHERE status = 'pending' AND waiting_funds = 1"""
+                f"""SELECT COUNT(*), SUM(COALESCE(o.unit_cost, 0) * o.quantity) FROM orders o
+                   WHERE o.status = 'pending' AND o.waiting_funds = 1 AND {ORDER_SUPPLIER_SQL} = ?""", (supplier,)
             ).fetchone()
         return int(row[0] or 0), int(row[1] or 0)
+
+    # ---------- nguồn không có mã chống mua trùng (PLAN-230) ----------
+
+    def order_supplier(self, order_id: int) -> str:
+        with self._read() as conn:
+            row = conn.execute(f"SELECT {ORDER_SUPPLIER_SQL} FROM orders o WHERE o.id = ?", (order_id,)).fetchone()
+        return (row[0] if row else None) or FATCAT
+
+    def claim_purchase(self, order_id: int) -> PurchaseJob | None:
+        """Giữ quyền gửi lệnh mua cho đơn (bot và API là hai tiến trình). Chỉ một bên nhận được, chỉ khi đơn chưa từng
+        gửi, và mỗi nguồn một lệnh tại một thời điểm để đối chiếu ví trước / sau không lẫn đơn khác."""
+        with self._tx() as conn:
+            row = conn.execute(
+                """SELECT o.quantity, COALESCE(o.unit_cost, 0) AS cost, p.upstream_ref, p.supplier FROM orders o
+                   JOIN products p ON p.id = o.product_id
+                   WHERE o.id = ? AND o.status = 'pending' AND o.waiting_funds = 0 AND o.upstream_state IS NULL""",
+                (order_id,)).fetchone()
+            if row is None or not row["upstream_ref"]:
+                return None
+            if conn.execute(f"SELECT 1 FROM orders o WHERE o.status = 'pending' AND o.upstream_state = 'calling' "
+                            f"AND {ORDER_SUPPLIER_SQL} = ?", (row["supplier"],)).fetchone():
+                return None
+            conn.execute("UPDATE orders SET upstream_state = 'calling', upstream_call = ?, updated_at = ? WHERE id = ?",
+                         (json.dumps({"at": utcnow()}), utcnow(), order_id))
+        return PurchaseJob(row["upstream_ref"], int(row["quantity"]), int(row["cost"]))
+
+    def release_purchase(self, order_id: int) -> None:
+        """Chắc chắn chưa mua (chưa gửi lệnh, hoặc nguồn từ chối và ví không đổi): trả đơn về hàng chờ."""
+        with self._tx() as conn:
+            conn.execute("UPDATE orders SET upstream_state = NULL, upstream_call = NULL, updated_at = ? "
+                         "WHERE id = ? AND status = 'pending' AND upstream_state = 'calling'", (utcnow(), order_id))
+
+    def note_purchase(self, order_id: int, **info) -> None:
+        """Ghi thêm dữ kiện của lượt mua (ví trước / sau, phản hồi gốc). Ghi trước khi xử lý để bot chết giữa chừng
+        admin vẫn lấy lại được hàng."""
+        with self._tx() as conn:
+            row = conn.execute("SELECT upstream_call FROM orders WHERE id = ? AND status = 'pending'",
+                               (order_id,)).fetchone()
+            if row is not None:
+                conn.execute("UPDATE orders SET upstream_call = ? WHERE id = ?",
+                             (json.dumps({**json.loads(row[0] or "{}"), **info}, ensure_ascii=False), order_id))
+
+    def mark_unclear(self, order_id: int, message: str) -> None:
+        """Đã gửi lệnh mà không chắc kết quả: dừng hẳn, không tự mua lại, chờ admin."""
+        self.note_purchase(order_id, message=message[:200])
+        with self._tx() as conn:
+            conn.execute("UPDATE orders SET upstream_state = 'unclear', updated_at = ? "
+                         "WHERE id = ? AND status = 'pending' AND upstream_state = 'calling'", (utcnow(), order_id))
+
+    def stale_purchases(self, older_than_sec: int) -> list[int]:
+        """Đơn kẹt ở bước gửi lệnh (bot bị tắt giữa chừng): không biết nguồn đã nhận chưa → coi là chưa rõ."""
+        cutoff = datetime.now(timezone.utc) - timedelta(seconds=older_than_sec)
+        with self._read() as conn:
+            rows = conn.execute("SELECT id, upstream_call FROM orders WHERE status = 'pending' "
+                                "AND upstream_state = 'calling'").fetchall()
+        stale = [r["id"] for r in rows if datetime.fromisoformat(json.loads(r["upstream_call"])["at"]) < cutoff]
+        for order_id in stale:
+            self.mark_unclear(order_id, "bot dừng khi đang gửi lệnh mua")
+        return stale
+
+    def unclear_call(self, order_id: int) -> dict | None:
+        """Dữ kiện lượt mua của đơn đang chưa rõ kết quả; None nếu đơn không (còn) ở trạng thái đó."""
+        with self._read() as conn:
+            row = conn.execute("SELECT upstream_call FROM orders WHERE id = ? AND status = 'pending' "
+                               "AND upstream_state = 'unclear'", (order_id,)).fetchone()
+        return json.loads(row[0] or "{}") if row else None
+
+    def purchase_call(self, order_id: int) -> dict:
+        with self._read() as conn:
+            row = conn.execute("SELECT upstream_call FROM orders WHERE id = ?", (order_id,)).fetchone()
+        return json.loads(row[0] or "{}") if row else {}
+
+    def unclear_orders(self) -> list[int]:
+        with self._read() as conn:
+            return [r["id"] for r in conn.execute(
+                "SELECT id FROM orders WHERE status = 'pending' AND upstream_state = 'unclear' ORDER BY id")]
+
+    def retry_unclear(self, order_id: int) -> bool:
+        """Admin xác nhận mua lại: cho phép gửi lệnh thêm đúng một lần."""
+        with self._tx() as conn:
+            return conn.execute("UPDATE orders SET upstream_state = NULL, upstream_call = NULL, updated_at = ? "
+                                "WHERE id = ? AND status = 'pending' AND upstream_state = 'unclear'",
+                                (utcnow(), order_id)).rowcount == 1
+
+    def hide_supplier(self, supplier: str) -> None:
+        """Tắt nguồn: món của nguồn đó thôi bán ngay; giữ lại lựa chọn mở / ẩn và giá riêng cho lần bật sau."""
+        with self._tx() as conn:
+            conn.execute("UPDATE products SET upstream_available = 0, upstream_stock = 0 WHERE supplier = ? "
+                         "AND upstream_id IS NOT NULL", (supplier,))
+
+    def supplier_pending(self, supplier: str) -> int:
+        with self._read() as conn:
+            return int(conn.execute(f"SELECT COUNT(*) FROM orders o WHERE o.status = 'pending' AND {ORDER_SUPPLIER_SQL} = ?",
+                                    (supplier,)).fetchone()[0])
+
+    def supplier_cost(self, supplier: str) -> int:
+        """Vốn đã dùng cho mọi đơn đã giao của một nguồn."""
+        with self._read() as conn:
+            return int(conn.execute(
+                f"""SELECT SUM(COALESCE(o.unit_cost, 0) * {_SOLD_SQL}) FROM orders o
+                    WHERE o.status IN ('done', 'partial') AND {ORDER_SUPPLIER_SQL} = ?""", (supplier,)).fetchone()[0] or 0)
 
     def waiting_orders(self) -> list[Order]:
         """Đơn khách đã trả, đang chờ admin nạp ví FatCat (cũ trước)."""
@@ -694,20 +943,21 @@ class StoreRepository:
                 "SELECT id FROM orders WHERE status = 'pending' AND waiting_funds = 1 ORDER BY id")]
             return [_load_order(conn, order_id) for order_id in ids]
 
-    def release_waiting(self) -> list[int]:
-        """Ví FatCat đủ lại: mở các đơn chờ (cũ trước) vừa đủ số dư, giữ chỗ ví cho từng đơn. Trả id đơn được mở."""
+    def release_waiting(self, supplier: str = FATCAT) -> list[int]:
+        """Ví nguồn đủ lại: mở các đơn chờ (cũ trước) vừa đủ số dư, giữ chỗ ví cho từng đơn. Trả id đơn được mở."""
         released = []
-        if not self.waiting_summary()[0]:
+        if not self.waiting_summary(supplier)[0]:
             return released  # không giữ khoá ghi mỗi 10 giây khi chẳng có đơn chờ
         with self._tx() as conn:
-            if vendor_hold(conn):
+            if supplier == FATCAT and vendor_hold(conn):
                 return []
-            funds = _upstream_funds(conn)
+            funds = _upstream_funds(conn, supplier)
             if funds is None:
                 return []
             for row in conn.execute(
-                """SELECT id, quantity, COALESCE(unit_cost, 0) AS cost FROM orders
-                   WHERE status = 'pending' AND waiting_funds = 1 ORDER BY id"""
+                f"""SELECT o.id, o.quantity, COALESCE(o.unit_cost, 0) AS cost FROM orders o
+                   WHERE o.status = 'pending' AND o.waiting_funds = 1 AND {ORDER_SUPPLIER_SQL} = ? ORDER BY o.id""",
+                (supplier,),
             ).fetchall():
                 need = row["cost"] * row["quantity"]
                 if need > funds:
@@ -719,7 +969,7 @@ class StoreRepository:
                 )
                 released.append(row["id"])
             if released:
-                conn.execute("UPDATE state SET value = ? WHERE key = ?", (str(funds), UPSTREAM_FUNDS_KEY))
+                conn.execute("UPDATE state SET value = ? WHERE key = ?", (str(funds), funds_key(supplier)))
         return released
 
     def wait_for_funds(self, order_id: int) -> tuple[Order, bool]:
@@ -727,7 +977,8 @@ class StoreRepository:
         Đổi request_id mới vì id cũ đã bị từ chối. Trả (đơn, vừa chuyển sang chờ không)."""
         with self._tx() as conn:
             cur = conn.execute(
-                """UPDATE orders SET waiting_funds = 1, upstream_request_id = ?, updated_at = ?
+                """UPDATE orders SET waiting_funds = 1, upstream_request_id = ?, updated_at = ?,
+                          upstream_state = NULL, upstream_call = NULL
                    WHERE id = ? AND status = 'pending' AND waiting_funds = 0""",
                 (f"aps-{secrets.token_hex(8)}", utcnow(), order_id),
             )
@@ -790,7 +1041,7 @@ class StoreRepository:
                 if held:
                     # Cache đang giữ giá catalog. Chênh với số FatCat thực trừ thì trả hoặc giữ thêm ngay,
                     # không đợi lần đọc số dư sau (lần đó có thể lỗi mạng).
-                    _shift_upstream_cache(conn, held - net)
+                    _shift_upstream_cache(conn, held - net, _product_supplier(conn, row["product_id"]))
                     held = 0
             elif charged is not None and items:
                 logger.warning(
@@ -801,7 +1052,7 @@ class StoreRepository:
                 _move_money(conn, row["user_id"], refund, "refund", f"order:{order_id}", f"thiếu {missing} món")
             conn.execute(
                 """UPDATE orders SET status = ?, refunded = ?, upstream_order_id = ?, unit_cost = ?,
-                          funds_held = ?, updated_at = ? WHERE id = ?""",
+                          funds_held = ?, updated_at = ?, upstream_state = NULL, upstream_call = NULL WHERE id = ?""",
                 (status, refund, upstream_order_id, unit_cost, held, utcnow(), order_id),
             )
             conn.execute(
@@ -810,33 +1061,39 @@ class StoreRepository:
             )
             return _load_order(conn, order_id), True
 
-    def fail_upstream(self, order_id: int, note: str) -> tuple[Order, bool]:
-        """FatCat từ chối chắc chắn (không trừ tiền bên đó): hoàn đủ cho khách. Chỉ chạy một lần mỗi đơn."""
+    def fail_upstream(self, order_id: int, note: str, by_admin: bool = False) -> tuple[Order, bool]:
+        """Nguồn từ chối chắc chắn (không trừ tiền bên đó): hoàn đủ cho khách. Chỉ chạy một lần mỗi đơn.
+        `by_admin`: admin bấm hoàn đơn nguồn thêm; không làm khi lệnh mua đang được gửi dở."""
         with self._tx() as conn:
             row = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
             if row["status"] != "pending":
                 return _load_order(conn, order_id), False
+            if by_admin and row["upstream_state"] == "calling":
+                return _load_order(conn, order_id), False
             held = int(row["funds_held"] or 0)
             if held:
                 # FatCat không trừ tiền: trả lại phần vừa giữ, kẻo đơn sau bị chặn oan đến lần đọc số dư.
-                _shift_upstream_cache(conn, held)
+                _shift_upstream_cache(conn, held, _product_supplier(conn, row["product_id"]))
             _move_money(conn, row["user_id"], row["total"], "refund", f"order:{order_id}", note[:200])
             conn.execute(
-                "UPDATE orders SET status = 'failed', refunded = ?, funds_held = 0, note = ?, updated_at = ? WHERE id = ?",
+                """UPDATE orders SET status = 'failed', refunded = ?, funds_held = 0, note = ?, updated_at = ?,
+                          upstream_state = NULL, upstream_call = NULL WHERE id = ?""",
                 (row["total"], note[:200], utcnow(), order_id),
             )
             return _load_order(conn, order_id), True
 
-    def sync_upstream(self, rows: list[dict], price_fn) -> list[tuple[Product, int]]:
-        """Cập nhật sản phẩm theo danh sách FatCat; giá bán = price_fn(giá vốn, upstream_id).
+    def sync_upstream(self, rows: list[dict], price_fn, supplier: str = FATCAT) -> list[tuple[Product, int]]:
+        """Cập nhật sản phẩm theo danh sách của một nguồn (mặc định FatCat); giá bán = price_fn(giá vốn, upstream_id).
         Trả [(sản phẩm, số tăng)] cho món vừa có thêm hàng.
-        Món FatCat không trả về nữa thì ẩn (upstream_available = 0), không xoá để giữ lịch sử đơn."""
+        Món nguồn đó không trả về nữa thì ẩn (upstream_available = 0), không xoá để giữ lịch sử đơn.
+        Nguồn khác FatCat: khớp theo `ref`; món mới để ẩn cho admin chọn mở; tên / mô tả chỉ ghi lần đầu để admin sửa được."""
         now = utcnow()
         restocked: list[tuple[Product, int]] = []
         with self._tx() as conn:
             seen: set[int] = set()
             for item in rows:
-                upstream_id = int(item["id"])
+                ref = None if supplier == FATCAT else str(item["ref"])
+                upstream_id = int(item["id"]) if ref is None else _extra_upstream_id(conn, supplier, ref)
                 seen.add(upstream_id)
                 cost = int(item.get("regular_price_vnd") or item["price_vnd"])
                 stock = max(int(item.get("stock") or 0), 0)
@@ -848,8 +1105,9 @@ class StoreRepository:
                 if old is None:
                     conn.execute(
                         """INSERT INTO products(name, description, price, upstream_cost, upstream_stock, upstream_max,
-                                                synced_at, upstream_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                        (*values, upstream_id, now),
+                                                synced_at, upstream_id, created_at, supplier, upstream_ref, active)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        (*values, upstream_id, now, supplier, ref, int(ref is None)),
                     )
                     continue
                 product_id = old["id"]
@@ -857,22 +1115,27 @@ class StoreRepository:
                     """UPDATE products SET name = ?, description = ?, price = ?, upstream_cost = ?, upstream_stock = ?,
                               upstream_max = ?, synced_at = ?, upstream_available = 1 WHERE id = ?""",
                     (*values, product_id),
+                ) if ref is None else conn.execute(
+                    """UPDATE products SET price = ?, upstream_cost = ?, upstream_stock = ?,
+                              upstream_max = ?, synced_at = ?, upstream_available = 1 WHERE id = ?""",
+                    (*values[2:], product_id),
                 )
                 before = old["upstream_stock"] if old["upstream_available"] else 0
                 if before is not None and stock > before:
                     restocked.append((_load_product(conn, product_id), stock - before))
-            for row in conn.execute("SELECT id, upstream_id FROM products WHERE upstream_id IS NOT NULL").fetchall():
+            for row in conn.execute("SELECT id, upstream_id FROM products WHERE upstream_id IS NOT NULL AND supplier = ?",
+                                    (supplier,)).fetchall():
                 if row["upstream_id"] not in seen:
                     conn.execute("UPDATE products SET upstream_available = 0, upstream_stock = 0 WHERE id = ?", (row["id"],))
         return restocked
 
-    def reprice_upstream(self, price_fn) -> int:
-        """Tính lại giá bán mọi món FatCat từ giá vốn đã lưu (admin vừa đổi mức tăng giá). Trả số món đổi giá."""
+    def reprice_upstream(self, price_fn, supplier: str = FATCAT) -> int:
+        """Tính lại giá bán mọi món của một nguồn từ giá vốn đã lưu (admin vừa đổi mức tăng giá). Trả số món đổi giá."""
         changed = 0
         with self._tx() as conn:
             rows = conn.execute(
                 "SELECT id, price, upstream_id, upstream_cost FROM products WHERE upstream_id IS NOT NULL "
-                "AND upstream_cost IS NOT NULL").fetchall()
+                "AND upstream_cost IS NOT NULL AND supplier = ?", (supplier,)).fetchall()
             for row in rows:
                 price = price_fn(row["upstream_cost"], row["upstream_id"])
                 if price != row["price"]:
@@ -927,8 +1190,9 @@ class StoreRepository:
                      quantity: int | None = None, unit_price: int | None = None) -> Topup:
         with self._tx() as conn:
             if product_id is not None:
-                product = conn.execute("SELECT upstream_id FROM products WHERE id=?", (product_id,)).fetchone()
-                if product and product['upstream_id'] is not None and vendor_hold(conn):
+                product = conn.execute("SELECT upstream_id, supplier FROM products WHERE id=?", (product_id,)).fetchone()
+                if (product and product['upstream_id'] is not None and product['supplier'] == FATCAT
+                        and vendor_hold(conn)):
                     raise StoreError("vendor_reserved")
             for _ in range(10):
                 code = "NAP" + "".join(secrets.choice(_CODE_ALPHABET) for _ in range(6))
@@ -1188,12 +1452,18 @@ class StoreRepository:
                                         args).fetchone()[0] or 0)
             admin_balance = (int(conn.execute(f"SELECT SUM(balance) FROM users WHERE NOT (user_id {not_admin})",
                                               args).fetchone()[0] or 0) if admins else 0)
-            capital = int(conn.execute("SELECT SUM(amount) FROM capital").fetchone()[0] or 0)
-            capital_count = int(conn.execute("SELECT COUNT(*) FROM capital").fetchone()[0] or 0)
+            capital = int(conn.execute("SELECT SUM(amount) FROM capital WHERE supplier = ?",
+                                       (FATCAT,)).fetchone()[0] or 0)
+            capital_count = int(conn.execute("SELECT COUNT(*) FROM capital WHERE supplier = ?", (FATCAT,)).fetchone()[0] or 0)
             used_all = int(conn.execute(
                 f"""SELECT SUM(COALESCE(o.unit_cost, 0) * {_SOLD_SQL}) FROM orders o
-                    WHERE o.status IN ('done', 'partial')""").fetchone()[0] or 0)
+                    WHERE o.status IN ('done', 'partial') AND {ORDER_SUPPLIER_SQL} = ?""", (FATCAT,)).fetchone()[0] or 0)
             names = {r["id"]: r["name"] for r in conn.execute("SELECT id, name FROM products")}
+            scope = f"o.created_at >= ? AND o.user_id {not_admin}"
+            ctv = _sales_summary(conn, f"{scope} AND o.ctv_bps > 0", (start, *args))
+            retail = _sales_summary(conn, f"{scope} AND o.ctv_bps = 0", (start, *args))
+            refunded = int(conn.execute(f"SELECT SUM(o.refunded) FROM orders o WHERE {scope}",
+                                        (start, *args)).fetchone()[0] or 0)
 
         span = (today - first_day).days + 1
         day_keys = [(today - timedelta(days=back)).date().isoformat() for back in range(span)]  # mới nhất trước
@@ -1224,6 +1494,9 @@ class StoreRepository:
             "unit": unit,
             "buckets": buckets,
             "top": sorted(products, key=lambda p: p["profit"], reverse=True)[:top],
+            "ctv": ctv,  # đơn đặt lúc đang là CTV; `retail` là phần còn lại
+            "retail": retail,
+            "refunded": refunded,  # đã hoàn vào ví khách cho đơn trong kỳ
             "balances": balances,
             "admin": admin_total,  # None = không tách admin
             "admin_balance": admin_balance,
@@ -1248,10 +1521,19 @@ class StoreRepository:
             )
             return int(cur.lastrowid)
 
+    def order_expense(self, order_id: int) -> int:
+        with self._read() as conn:
+            return int(conn.execute("SELECT SUM(amount) FROM expenses WHERE order_id = ?", (order_id,)).fetchone()[0] or 0)
+
     def recent_expenses(self, limit: int = 10) -> list[dict]:
         with self._read() as conn:
             rows = conn.execute("SELECT * FROM expenses ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
         return [dict(row) for row in rows]
+
+    def get_expense(self, expense_id: int) -> dict | None:
+        with self._read() as conn:
+            row = conn.execute("SELECT * FROM expenses WHERE id = ?", (expense_id,)).fetchone()
+        return dict(row) if row else None
 
     def delete_expense(self, expense_id: int) -> bool:
         """Xoá khoản admin ghi nhầm (chỉ bảng expenses, không đụng ví khách / đơn)."""
@@ -1260,16 +1542,17 @@ class StoreRepository:
 
     # ---------- vốn nạp ví FatCat ----------
 
-    def add_capital(self, amount: int, note: str, by: str) -> int:
+    def add_capital(self, amount: int, note: str, by: str, supplier: str = FATCAT) -> int:
         if amount == 0:
             raise StoreError("bad_amount")
         with self._tx() as conn:
-            cur = conn.execute("INSERT INTO capital(amount, note, created_by, created_at) VALUES (?, ?, ?, ?)",
-                               (amount, note.strip()[:200], by, utcnow()))
+            cur = conn.execute(
+                "INSERT INTO capital(amount, note, created_by, created_at, supplier) VALUES (?, ?, ?, ?, ?)",
+                (amount, note.strip()[:200], by, utcnow(), supplier))
             return int(cur.lastrowid)
 
-    def reconcile_funds(self, balance: int, read_at: datetime) -> int | None:
-        """Tự đối chiếu ví FatCat sau mỗi lần đọc số dư. Lẽ ra còn = mốc trước − giá vốn đơn bot giao từ mốc đó;
+    def reconcile_funds(self, balance: int, read_at: datetime, supplier: str = FATCAT) -> int | None:
+        """Tự đối chiếu ví một nguồn (mặc định FatCat) sau mỗi lần đọc số dư. Lẽ ra còn = mốc trước − giá vốn đơn bot giao từ mốc đó;
         số dư thực lệch ≥ FUNDS_MIN_DELTA → tự ghi một dòng sổ vốn (dương: anh nạp / FatCat hoàn; âm: FatCat trừ
         ngoài bot, vd anh mua thẳng). Chỉ đối chiếu lúc yên: không có đơn đang gọi FatCat và không đơn nào vừa đổi
         trạng thái trong FUNDS_QUIET_SEC giây (tránh tính đơn FatCat đã trừ mà bot chưa ghi). Lệch nhỏ cộng dồn.
@@ -1277,21 +1560,27 @@ class StoreRepository:
         read_iso = read_at.astimezone(timezone.utc).isoformat(timespec="seconds")
         snapshot_iso = read_at.astimezone(timezone.utc).isoformat()
         with self._tx() as conn:
-            stars_cost = reconciliation_cost(conn, snapshot_iso)
+            stars = supplier == FATCAT  # Stars chỉ lấy hàng FatCat
+            stars_cost = reconciliation_cost(conn, snapshot_iso) if stars else 0
             if stars_cost is None:
                 return None  # Unresolved XTR exposure must not become phantom capital.
-            row = conn.execute("SELECT value FROM state WHERE key = ?", (FUNDS_BASE_KEY,)).fetchone()
+            row = conn.execute("SELECT value FROM state WHERE key = ?", (funds_base_key(supplier),)).fetchone()
             base = json.loads(row["value"]) if row else None
 
             def save(expected: int) -> None:
                 conn.execute(
                     "INSERT INTO state(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                    (FUNDS_BASE_KEY, json.dumps({"balance": expected, "at": read_iso,
+                    (funds_base_key(supplier), json.dumps({"balance": expected, "at": read_iso,
                                                 "snapshot_started_at": snapshot_iso})))
 
             if base is None:
                 save(balance)
-                finish_reconciliation(conn, snapshot_iso)
+                if stars:
+                    finish_reconciliation(conn, snapshot_iso)
+                elif balance:  # nguồn mới bật: ghi luôn số đang có để sổ vốn khớp từ đầu
+                    conn.execute(
+                        "INSERT INTO capital(amount, note, created_by, created_at, supplier) VALUES (?, ?, ?, ?, ?)",
+                        (balance, f"số dư ví {label(supplier)} lúc bật nguồn", "setup", read_iso, supplier))
                 return None
             marker = base.get("snapshot_started_at") or base.get("at")
             try:
@@ -1303,26 +1592,30 @@ class StoreRepository:
             quiet_from = (read_at - timedelta(seconds=FUNDS_QUIET_SEC)).astimezone(timezone.utc).isoformat(
                 timespec="seconds")
             busy = conn.execute(
-                """SELECT 1 FROM orders WHERE (status = 'pending' AND waiting_funds = 0)
-                   OR (unit_cost IS NOT NULL AND updated_at >= ?) LIMIT 1""", (quiet_from,)).fetchone()
+                f"""SELECT 1 FROM orders o WHERE ((o.status = 'pending' AND o.waiting_funds = 0)
+                   OR (o.unit_cost IS NOT NULL AND o.updated_at >= ?)) AND {ORDER_SUPPLIER_SQL} = ? LIMIT 1""",
+                (quiet_from, supplier)).fetchone()
             if busy:
                 return None
             bot_cost = int(conn.execute(
                 f"""SELECT SUM(COALESCE(o.unit_cost, 0) * {_SOLD_SQL}) FROM orders o
-                    WHERE o.status IN ('done', 'partial') AND o.updated_at >= ? AND o.updated_at <= ?""",
-                (base["at"], read_iso)).fetchone()[0] or 0)
+                    WHERE o.status IN ('done', 'partial') AND o.updated_at >= ? AND o.updated_at <= ?
+                    AND {ORDER_SUPPLIER_SQL} = ?""",
+                (base["at"], read_iso, supplier)).fetchone()[0] or 0)
             expected = int(base["balance"]) - bot_cost - stars_cost
             delta = balance - expected
             capital_id = None
             if abs(delta) >= FUNDS_MIN_DELTA:
-                note = ("tự ghi: ví FatCat tăng ngoài đơn bot (anh nạp?)" if delta > 0
-                        else "tự ghi: FatCat trừ ngoài đơn bot (anh mua thẳng trên FatCat?)")
+                who = label(supplier)
+                note = (f"tự ghi: ví {who} tăng ngoài đơn bot (anh nạp?)" if delta > 0
+                        else f"tự ghi: {who} trừ ngoài đơn bot (anh mua thẳng trên {who}?)")
                 capital_id = int(conn.execute(
-                    "INSERT INTO capital(amount, note, created_by, created_at) VALUES (?, ?, ?, ?)",
-                    (delta, note, AUTO_CAPITAL_BY, read_iso)).lastrowid)
+                    "INSERT INTO capital(amount, note, created_by, created_at, supplier) VALUES (?, ?, ?, ?, ?)",
+                    (delta, note, AUTO_CAPITAL_BY, read_iso, supplier)).lastrowid)
                 expected = balance
             save(expected)
-            finish_reconciliation(conn, snapshot_iso)
+            if stars:
+                finish_reconciliation(conn, snapshot_iso)
             return capital_id
 
     def auto_capital_after(self, last_id: int) -> list[dict]:
@@ -1342,18 +1635,25 @@ class StoreRepository:
             row = conn.execute(f"SELECT o.unit_cost, {_SOLD_SQL} FROM orders o WHERE o.id = ?", (order_id,)).fetchone()
         return None if row is None or row[0] is None else int(row[0]) * int(row[1] or 0)
 
-    def last_synced(self) -> str | None:
-        """Lần đồng bộ FatCat gần nhất (synced_at mới nhất của sản phẩm FatCat)."""
+    def last_synced(self, supplier: str = FATCAT) -> str | None:
+        """Lần đồng bộ một nguồn gần nhất (synced_at mới nhất của món nguồn đó)."""
         with self._read() as conn:
-            return conn.execute("SELECT MAX(synced_at) FROM products WHERE upstream_id IS NOT NULL").fetchone()[0]
+            return conn.execute("SELECT MAX(synced_at) FROM products WHERE upstream_id IS NOT NULL AND supplier = ?",
+                                (supplier,)).fetchone()[0]
 
-    def capital_total(self) -> int:
+    def capital_count(self, supplier: str = FATCAT) -> int:
         with self._read() as conn:
-            return int(conn.execute("SELECT SUM(amount) FROM capital").fetchone()[0] or 0)
+            return int(conn.execute("SELECT COUNT(*) FROM capital WHERE supplier = ?", (supplier,)).fetchone()[0])
 
-    def recent_capital(self, limit: int = 10) -> list[dict]:
+    def capital_total(self, supplier: str = FATCAT) -> int:
         with self._read() as conn:
-            rows = conn.execute("SELECT * FROM capital ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+            return int(conn.execute("SELECT SUM(amount) FROM capital WHERE supplier = ?",
+                                    (supplier,)).fetchone()[0] or 0)
+
+    def recent_capital(self, limit: int = 10, supplier: str = FATCAT) -> list[dict]:
+        with self._read() as conn:
+            rows = conn.execute("SELECT * FROM capital WHERE supplier = ? ORDER BY id DESC LIMIT ?",
+                                (supplier, limit)).fetchall()
         return [dict(row) for row in rows]
 
     def delete_capital(self, capital_id: int) -> bool:
@@ -1375,6 +1675,16 @@ class StoreRepository:
 
 _SOLD_SQL = "(SELECT COUNT(*) FROM order_items i WHERE i.order_id = o.id)"
 _ZERO_TOTALS = {"orders": 0, "revenue": 0, "cost": 0, "cash_in": 0, "adjust": 0, "expense": 0}
+
+
+def _sales_summary(conn: sqlite3.Connection, where: str, args: tuple) -> dict[str, int]:
+    """Đơn đã giao khớp `where`. Lãi = doanh thu − giá vốn − khoản chi gắn với đơn (giá gốc món shop tự làm ghi ở đó)."""
+    row = conn.execute(
+        f"""SELECT COUNT(*), SUM({_SOLD_SQL}), SUM(o.total - o.refunded), SUM(COALESCE(o.unit_cost, 0) * {_SOLD_SQL}),
+                   SUM((SELECT SUM(e.amount) FROM expenses e WHERE e.order_id = o.id))
+            FROM orders o WHERE o.status IN ('done', 'partial') AND {where}""", args).fetchone()
+    orders, items, revenue, cost, expense = (int(v or 0) for v in row)
+    return {"orders": orders, "items": items, "revenue": revenue, "profit": revenue - cost - expense}
 
 
 def _utc_iso(local: datetime) -> str:
@@ -1450,18 +1760,32 @@ def _net_charge(charged: int | None, upstream_refunded: int | None, missing: int
     return net
 
 
-def _shift_upstream_cache(conn: sqlite3.Connection, delta: int) -> None:
-    """Cộng (âm hoặc dương) vào cache ví FatCat. Chưa từng ghi số dư thì không tạo số mới."""
+def _shift_upstream_cache(conn: sqlite3.Connection, delta: int, supplier: str = FATCAT) -> None:
+    """Cộng (âm hoặc dương) vào cache ví nguồn. Chưa từng ghi số dư thì không tạo số mới."""
     if not delta:
         return
-    funds = _upstream_funds(conn)
+    funds = _upstream_funds(conn, supplier)
     if funds is None:
         return
-    conn.execute("UPDATE state SET value = ? WHERE key = ?", (str(funds + delta), UPSTREAM_FUNDS_KEY))
+    conn.execute("UPDATE state SET value = ? WHERE key = ?", (str(funds + delta), funds_key(supplier)))
 
 
-def _upstream_funds(conn: sqlite3.Connection) -> int | None:
-    row = conn.execute("SELECT value FROM state WHERE key = ?", (UPSTREAM_FUNDS_KEY,)).fetchone()
+def _product_supplier(conn: sqlite3.Connection, product_id: int) -> str:
+    return conn.execute("SELECT supplier FROM products WHERE id = ?", (product_id,)).fetchone()[0]
+
+
+def _extra_upstream_id(conn: sqlite3.Connection, supplier: str, ref: str) -> int:
+    """upstream_id nội bộ của món nguồn khác FatCat: dùng lại số cũ, món mới lấy số kế tiếp."""
+    row = conn.execute("SELECT upstream_id FROM products WHERE supplier = ? AND upstream_ref = ?",
+                       (supplier, ref)).fetchone()
+    if row:
+        return int(row[0])
+    last = conn.execute("SELECT MAX(upstream_id) FROM products WHERE upstream_id >= ?", (EXTRA_ID_BASE,)).fetchone()[0]
+    return int(last) + 1 if last is not None else EXTRA_ID_BASE
+
+
+def _upstream_funds(conn: sqlite3.Connection, supplier: str = FATCAT) -> int | None:
+    row = conn.execute("SELECT value FROM state WHERE key = ?", (funds_key(supplier),)).fetchone()
     return int(row["value"]) if row and str(row["value"]).lstrip("-").isdigit() else None
 
 
@@ -1491,12 +1815,19 @@ def _stock(conn: sqlite3.Connection, product_id: int) -> int:
 
 
 def _user(row: sqlite3.Row) -> User:
-    return User(row["user_id"], row["username"], row["first_name"], row["balance"], bool(row["notify_off"]))
+    return User(row["user_id"], row["username"], row["first_name"], row["balance"], bool(row["notify_off"]),
+                row["ctv_bps"])
 
 
 def _product(row: sqlite3.Row) -> Product:
     return Product(row["id"], row["name"], row["description"], row["price"], bool(row["active"]), row["stock"],
-                   row["upstream_id"], row["upstream_cost"], row["upstream_max"], bool(row["upstream_available"]))
+                   row["upstream_id"], row["upstream_cost"], row["upstream_max"], bool(row["upstream_available"]),
+                   bool(row["contact_only"]), shop_cost=row["shop_cost"],
+                   # web đọc DB trước khi bot chạy migrate thì chưa có hai cột này
+                   supplier=row["supplier"] if "supplier" in row.keys() else FATCAT,
+                   upstream_ref=row["upstream_ref"] if "upstream_ref" in row.keys() else None,
+                   ctv_rule=row["ctv_rule"] if "ctv_rule" in row.keys() else None,
+                   contact_note=row["contact_note"] if "contact_note" in row.keys() else None)
 
 
 def _load_product(conn: sqlite3.Connection, product_id: int) -> Product | None:
@@ -1510,7 +1841,8 @@ def _order(row: sqlite3.Row, **extra) -> Order:
                  refunded=row["refunded"], note=row["note"],
                  waiting_funds=bool(row["waiting_funds"]) if "waiting_funds" in row.keys() else False,
                  upstream_order_id=row["upstream_order_id"] if "upstream_order_id" in row.keys() else None,
-                 client_ref=row["client_ref"] if "client_ref" in row.keys() else None, **extra)
+                 client_ref=row["client_ref"] if "client_ref" in row.keys() else None,
+                 ctv_bps=row["ctv_bps"] if "ctv_bps" in row.keys() else 0, **extra)
 
 
 def _load_order(conn: sqlite3.Connection, order_id: int, replayed: bool = False) -> Order:

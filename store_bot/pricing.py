@@ -80,7 +80,8 @@ class PriceRow:
     own: Markup | None  # mức riêng của món (None = theo mức chung)
     sold: int  # số món đã giao trong kỳ
     revenue: int  # tiền khách thực trả trong kỳ
-    paid_cost: int  # tiền vốn đã trả FatCat trong kỳ
+    paid_cost: int  # tiền vốn đã trả nguồn trong kỳ
+    supplier: str = "fatcat"
 
 
 @dataclass(frozen=True)

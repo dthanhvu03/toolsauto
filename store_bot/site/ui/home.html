@@ -46,10 +46,10 @@ __HEADER__
 <li><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg><span><b>Khi nào mất hoàn:</b> huỷ hoặc trả hàng; món có sẵn trong giỏ mà không xoá rồi mở lại bằng link bot; mua ngoài link bot gửi.</span></li>
 </ul>
 <details class="mg-more"><summary>Chỉ cần mã giảm Shopee, không cần hoàn tiền? <b>Lấy mã ở đây</b></summary>
-<div class="mg" id="mg"><p class="mg-or">Dán link món ở ô trên rồi chọn mã (không hoàn tiền):</p>
+<div class="mg" id="mg"><p class="mg-or">Dán link món ở ô trên rồi chọn mã. Link lấy ở đây <b>không hoàn tiền</b>; muốn hoàn thì mua qua bot:</p>
 <input class="mg-hp" id="mg-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
-<div class="mg-codes"><button class="mgq fb" type="button" data-kenh="fb" aria-label="Lấy mã giảm Facebook 24%"><svg class="ic" aria-hidden="true"><use href="#i-facebook"/></svg><span>Facebook <b>24%</b></span></button>
-<button class="mgq ig" type="button" data-kenh="ig" aria-label="Lấy mã giảm Instagram 22%"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg><span>Instagram <b>22%</b></span></button></div>
+<div class="mg-codes"><button class="mgq fb" type="button" data-kenh="fb" aria-label="Lấy mã giảm Facebook"><svg class="ic" aria-hidden="true"><use href="#i-facebook"/></svg><span>Facebook <b data-offer="fb">24%</b></span></button>
+<button class="mgq ig" type="button" data-kenh="ig" aria-label="Lấy mã giảm Instagram"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg><span>Instagram <b data-offer="ig">22%</b></span></button></div>
 <p class="mg-hint" id="mg-hint" aria-live="polite"></p>
 <div class="mg-out" id="mg-out" hidden></div>
 <details class="mg-notes"><summary>Lưu ý khi dùng mã giảm</summary><ul><li>Không thấy mã: món có thể bị lọc hoặc hết lượt. Sàn thêm lượt khoảng 0h, 9h, 15h, 20h mỗi ngày.</li>
@@ -133,6 +133,7 @@ if(nums.length&&'IntersectionObserver'in window&&!matchMedia('(prefers-reduced-m
 const grid=document.getElementById('deals'),cards=[...grid.querySelectorAll('.card')],chips=[...document.querySelectorAll('.chip')];
 const q=document.getElementById('q'),sort=document.getElementById('sort'),nothing=document.getElementById('nothing');
 const params=new URLSearchParams(location.search);let cat=params.get('cat')||'';
+if(!chips.some(c=>c.dataset.cat===cat))cat=cat.startsWith('tet')&&chips.some(c=>c.dataset.cat==='tet')?'tet':'';  // link cũ ?cat=tetnu… mở nhóm Tết gộp
 // Lọc theo ngân sách (mùa Tết: «Quà Tết»): ?gia=100|200|500 (nghìn đồng), chia sẻ link được.
 const budgets=[...document.querySelectorAll('.budget .filter')];let max=(+params.get('gia')||0)*1000;
 if(!budgets.some(b=>+b.dataset.max===max))max=0;
@@ -155,7 +156,7 @@ moreBtn&&moreBtn.addEventListener('click',()=>{more=!more;apply();if(!more)moreB
 const vg=document.querySelector('.vouch-go');vg&&vg.addEventListener('click',e=>{e.preventDefault();
   // Cùng ô dán link với «Kiểm tra hoàn tiền»: nói rõ một lần dán là có cả hai, để khách không băn khoăn.
   hint.classList.remove('bad');hint.classList.add('vhint');
-  hint.textContent='Cùng ô này: dán link món là bot gửi cả tiền hoàn lẫn nút mua kèm mã Facebook 24% / Instagram 22%.';
+  hint.textContent='Cùng ô này: dán link món là bot gửi cả tiền hoàn lẫn nút mua kèm mã giảm Facebook / Instagram.';
   document.getElementById('check').scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>input.focus({preventScroll:true}),450)});
 for(const ch of chips)ch.addEventListener('click',e=>{e.preventDefault();cat=ch.dataset.cat;syncUrl();apply();if(grid.getBoundingClientRect().top<0)grid.scrollIntoView({block:'start',behavior:'smooth'});window.showTools&&showTools()});
 q.addEventListener('input',apply);sort.addEventListener('change',order);

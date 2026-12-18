@@ -11,7 +11,7 @@ from datetime import date, datetime
 from html import escape
 from pathlib import Path
 
-from cashback_bot import start_links
+from cashback_bot import offers, start_links
 from cashback_bot.outfit_catalog import BODIES, KINDS, OCCASIONS, STYLES
 from cashback_bot.affiliate import build_an_redir
 from cashback_bot.pricing import PolicyResolution
@@ -44,7 +44,16 @@ def _page(filename: str, **values: str) -> str:
         # Mẫu HTML đọc từ đĩa mỗi lượt, mã Python chỉ đổi khi restart: mẫu mới có chỗ trống mà mã cũ chưa điền thì để
         # rỗng và ghi log, không trả 500 cả trang (08/12: /flash-sale lỗi 500 trong lúc chờ restart, PLAN-206).
         logger.error("[Site] %s còn chỗ trống chưa điền: %s", filename, ", ".join(missing))
+    text = apply_offers(text)
     return _TOKEN.sub(lambda match: values.get(match.group(0)[2:-2], ""), text)
+
+
+_OFFER = re.compile(r'(<b data-offer="(fb|ig)">)[^<]*')
+
+
+def apply_offers(text: str) -> str:
+    """Điền mức mã giảm từ một nguồn (`cashback_bot.offers`, PLAN-223). Số ghi sẵn trong mẫu chỉ là dự phòng."""
+    return _OFFER.sub(lambda m: f"{m.group(1)}{offers.CURRENT[m.group(2)].percent}%", text)
 
 
 def guide_html(settings: Settings) -> str:
@@ -116,12 +125,15 @@ def _shopee_product(shop_id: int, item_id: int) -> str:
     return f"https://shopee.vn/product/{shop_id}/{item_id}"
 
 
-# Trang của web: (đường dẫn, khoá, biểu tượng, nhãn). «Nhận hoàn» là phần hướng dẫn cuối trang chủ.
-PAGES = (("/", "home", "house", "Trang chủ"), ("/flash-sale", "flash", "zap", "Flash Sale"),
-         ("/tiktok", "tiktok", "clapperboard", "TikTok"), ("/#nhan-hoan", "how", "wallet", "Nhận hoàn"))
+# Menu chính (PLAN-224): theo việc khách cần làm, cùng 4 mục trên thanh trên và thanh dưới. (đường dẫn, khoá, biểu tượng, nhãn)
+MENU = (("/", "shop", "shopping-bag", "Săn deal"), ("/ma-giam-gia", "ma-giam-gia", "ticket-percent", "Mã giảm giá"),
+        ("/hoan-tien", "hoan-tien", "wallet", "Hoàn tiền"), ("/tra-cuu", "tra-cuu", "search", "Tra cứu đơn"))
+# Các trang mua hàng: tab phụ dưới thanh trên, chỉ hiện khi đang ở một trong các trang này.
+PAGES = (("/", "home", "trending-down", "Deal hôm nay"), ("/flash-sale", "flash", "zap", "Flash Sale"),
+         ("/tiktok", "tiktok", "clapperboard", "TikTok"))
 
 
-# Trong mùa Tết thêm trang trưng bày Tết sau Trang chủ (chủ bot 10/12/2026).
+# Trong mùa Tết thêm trang trưng bày Tết cuối hàng tab (chủ bot 10/12/2026).
 TET_PAGE = ("/tet", "tet", "gift", "Sắm Tết")
 
 
@@ -166,26 +178,36 @@ def _shell(settings: Settings, active: str, now: datetime | None = None) -> dict
     """Phần khung dùng chung: biểu tượng, thanh trên, thanh tab dưới (điện thoại), chân trang, chọn kênh bot.
     `SEASON`: lớp của <body>, «tet-season» trong mùa Tết (store_bot/site/tet.py) để CSS thêm hoa mai."""
     cashbot = telegram_url(settings.cashbot_username)
-    current = lambda key: ' aria-current="page"' if key == active else ""
     season = tet_plan((now or datetime.now(ICT)).astimezone(ICT).date()) is not None
-    pages = PAGES[:1] + (TET_PAGE,) + PAGES[1:] if season else PAGES
-    nav = "".join(f'<a href="{path}"{current(key)}>{_icon(icon)}{label}</a>' for path, key, icon, label in pages)
+    pages = PAGES + (TET_PAGE,) if season else PAGES
+    shopping = active in {"tet", *(key for _, key, _, _ in PAGES)}
+
+    def link(page: tuple[str, str, str, str]) -> str:
+        path, key, icon, label = page
+        # «Săn deal» sáng ở mọi trang mua hàng; chỉ tab đúng trang mới là aria-current="page".
+        current = ' aria-current="true"' if key == "shop" and shopping else ' aria-current="page"' if key == active else ""
+        return f'<a href="{path}"{current}>{_icon(icon)}<span>{label}</span></a>'
+
+    nav = "".join(map(link, MENU))
+    subnav = (f'<nav class="subnav" aria-label="Săn deal"><div>{"".join(map(link, pages))}</div></nav>' if shopping else "")
     header = (f'<header><div class="head"><a class="brand" href="/"><span class="mark">{_icon("leaf")}</span>'
               f'<span>{escape(settings.site_name)}</span></a><nav class="nav" aria-label="Điều hướng">{nav}</nav>'
               '<button class="theme" id="theme" type="button" aria-label="Đổi giao diện sáng tối">'
-              f'{_icon("moon", "moon")}{_icon("sun", "sun")}</button></div></header>')
-    tabs = "".join(f'<a href="{path}"{current(key)}>{_icon(icon)}<span>{label}</span></a>' for path, key, icon, label in pages)
+              f'{_icon("moon", "moon")}{_icon("sun", "sun")}</button></div>{subnav}</header>')
     tg = escape(start_links.web(cashbot))
     zalo = escape(settings.cashbot_zalo_url)
     bots = (f'<a href="{tg}" target="_blank" rel="noopener">{_icon("send")}Bot Telegram</a>' if tg else "") + (
         f'<a href="{zalo}" target="_blank" rel="noopener">{_icon("message-circle")}Bot Zalo</a>' if zalo else "")
+    group = lambda title, body: f'<nav aria-label="{title}"><b>{title}</b>{body}</nav>'  # noqa: E731
+    plain = lambda rows: "".join(f'<a href="{path}">{_icon(icon)}{label}</a>' for path, _, icon, label in rows)  # noqa: E731
+    columns = (group("Săn deal", plain(pages)) + group("Tiền của bạn", plain(MENU[1:])) + group(
+        "Hỗ trợ", f'<a href="/tin-cay">{_icon("shield-check")}Có đáng tin không?</a>{bots}'
+                  f'<a href="/ai-store">{_icon("store")}AI Store</a>'))
     footer = (f'<footer><div class="foot"><div><b>{escape(settings.site_name)}</b><p>Săn món rẻ thật trên Shopee, TikTok '
               'Shop và nhận tiền hoàn qua bot. Giá theo lần soát gần nhất, Shopee / TikTok có thể đổi giá bất cứ lúc '
-              f'nào.</p></div><nav aria-label="Liên kết">{bots}<a href="/flash-sale">{_icon("zap")}Flash Sale</a>'
-              f'<a href="/tiktok">{_icon("clapperboard")}TikTok Shop</a><a href="/ai-store">{_icon("store")}AI Store</a>'
-              '</nav></div></footer>')
+              f'nào.</p></div><div class="fcols">{columns}</div></div></footer>')
     links = {**start_links.templates(cashbot), "zalo": settings.cashbot_zalo_url}
-    return {"ICONS": _icons(), "HEADER": header, "TABBAR": f'<nav class="tabbar" aria-label="Chuyển trang">{tabs}</nav>',
+    return {"ICONS": _icons(), "HEADER": header, "TABBAR": f'<nav class="tabbar" aria-label="Chuyển trang">{nav}</nav>',
             "FOOTER": footer, "CHANNEL": _channel(settings), "BOT_LINKS": _json(links),
             "BASE_CSS": _read("app.css"), "BASE_JS": _read("app.js"),
             "SEASON": "tet-season" if season else "", "GA": _ga(settings), "MG_FAB": _MG_FAB, "MG_SHEET": _mg_sheet()}
@@ -202,7 +224,7 @@ def _mg_sheet() -> str:
             '<span class="rv-grip" aria-hidden="true"></span><div class="rv-top"><p class="mg-sheet-title" '
             'id="mg-sheet-title">Lấy mã giảm Shopee</p><button class="rv-close" type="button" aria-label="Đóng">'
             '<svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>'
-            f'<div class="mg-sheet-body">{_read("voucher_box.html")}</div></dialog>')
+            f'<div class="mg-sheet-body">{apply_offers(_read("voucher_box.html"))}</div></dialog>')
 
 
 def _channel(settings: Settings) -> str:
@@ -422,7 +444,7 @@ def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False, vouch
     direct = deal.buy_url if deal.buy_url != product else _aff(product, affiliate_id, DEAL_SUB_ID)
     cash = f"~{_kk(deal.cashback)}" if 0 < deal.cashback < deal.price else ""
     return (
-        f'<article class="card" id="d{deal.item_id}" data-id="{deal.item_id}" data-cat="{deal.cat}" '
+        f'<article class="card" id="d{deal.item_id}" data-id="{deal.item_id}" data-cat="{_cat_group(deal.cat)}" '
         f'data-drop="{deal.drop_percent}" data-price="{deal.price}" data-cash="{deal.cashback}" data-sold="{deal.sold_30d}" '
         f'data-name="{name}"{" hidden" if hidden else ""}>'
         f'<div class="pic"><a class="pic-link" href="{escape(direct)}" target="_blank" rel="nofollow sponsored noopener" '
@@ -440,10 +462,16 @@ def _card(deal: SiteDeal, cashbot: str, hidden: bool, eager: bool = False, vouch
     )
 
 
+def _cat_group(cat: str) -> str:
+    """Trang chủ, TikTok: các danh mục Tết gộp thành một «Sắm Tết» (PLAN-224). Trang /tet mới tách từng danh mục."""
+    return "tet" if cat in SEASONAL else cat
+
+
 def _chip_row(cats: list[str], cat: str, base: str) -> str:
     """Danh mục kèm biểu tượng và số món; `base` là trang của chip «Tất cả»."""
+    cats = [_cat_group(c) for c in cats]
     counts = {key: cats.count(key) for key in CATEGORIES}
-    # Danh mục theo mùa (Sắm Tết): có món thì đứng đầu, chưa có món (ngoài mùa) thì ẩn.
+    # Nhóm Tết: có món thì đứng đầu, chưa có món (ngoài mùa) thì ẩn.
     keys = [k for k in CATEGORIES if k in SEASONAL and counts[k]] + [k for k in CATEGORIES if k not in SEASONAL]
     items = [("", "layout-grid", "Tất cả", len(cats))] + [
         (key, _cat_icon(key), _cat_label(key), counts[key]) for key in keys]
@@ -702,7 +730,7 @@ def _proof(proof: Proof | None) -> str:
         return ""
     items = [("users-round", proof.users, "người đã dùng bot", False),
              ("link-2", proof.links, "link mua đã tạo", False),
-             ("package-check", proof.orders, "đơn đã ghi nhận hoàn", False)]
+             ("package-check", proof.orders, "đơn hợp lệ đã ghi nhận", False)]
     if proof.paid_users > 0:  # số khách, không hiện số tiền (chủ bot 10/12)
         items.append(("hand-coins", proof.paid_users, "khách đã nhận tiền hoàn về tài khoản", True))
     cells = "".join(
@@ -733,15 +761,15 @@ def deals_html(settings: Settings, feed: DealFeed, cat: str | None = None, flash
                cheaper_of: Callable[[SiteDeal], list[Alt] | None] | None = None) -> str:
     """Trang chủ theo việc của khách (PLAN-207): dán link kiểm tra hoàn → Flash đang diễn ra → deal giảm thật →
     TikTok bán chạy → cách nhận tiền. `cat` lạ coi như Tất cả."""
-    chosen = cat if cat in CATEGORIES else ""
+    chosen = _cat_group(cat) if cat in CATEGORIES else ""
     cashbot = telegram_url(settings.cashbot_username)
     # Mặc định «Hoàn nhiều nhất» (PLAN-208): món 1.000đ hoàn vài chục đồng không đứng đầu trông như mồi câu.
     ordered = _unique(sorted(feed.deals, key=lambda d: (-d.cashback, d.price)))
-    cards = "".join(_card(d, cashbot, bool(chosen) and d.cat != chosen, n < EAGER, voucher_of(d) if voucher_of else None,
+    cards = "".join(_card(d, cashbot, bool(chosen) and _cat_group(d.cat) != chosen, n < EAGER, voucher_of(d) if voucher_of else None,
                           review_of(d) if review_of else None, cheaper_of(d) if cheaper_of else None,
                           settings.affiliate_id)
                     for n, d in enumerate(ordered))
-    visible = sum(1 for d in ordered if not chosen or d.cat == chosen)
+    visible = sum(1 for d in ordered if not chosen or _cat_group(d.cat) == chosen)
     updated = (f"Giá tham khảo · soát {feed.updated.astimezone(ICT):%H:%M %d/%m}" if feed.updated
                else "Deal mới lên lúc 7:00 sáng")
     count = len(ordered)
@@ -923,7 +951,7 @@ def _tiktok_card(item: TikTokItem, cashbot: str, hidden: bool, eager: bool, cash
     shop = f" · {escape(item.shop)}" if item.shop else ""
     direct = f"/tiktok/mua/{item.product_id}"
     return (
-        f'<article class="card" id="t{item.product_id}" data-id="{item.product_id}" data-cat="{item.cat}" '
+        f'<article class="card" id="t{item.product_id}" data-id="{item.product_id}" data-cat="{_cat_group(item.cat)}" '
         f'data-price="{item.price}" data-sold="{item.sold}" data-cash="{cash}" data-name="{name}"{" hidden" if hidden else ""}>'
         f'<div class="pic"><a class="pic-link" href="{escape(direct)}" target="_blank" rel="nofollow sponsored noopener" '
         f'tabindex="-1" aria-hidden="true"><span class="ph">{_icon(_cat_icon(item.cat))}</span>'
@@ -937,11 +965,11 @@ def _tiktok_card(item: TikTokItem, cashbot: str, hidden: bool, eager: bool, cash
 def tiktok_html(settings: Settings, feed: TikTokFeed, cat: str | None = None,
                 policy: PolicyResolution | None = None, min_withdraw: int = DEFAULT_MIN_WITHDRAW) -> str:
     """Trang TikTok Shop (PLAN-205 §9): món bán chạy, đánh giá tốt, mua qua Cashbot để được hoàn."""
-    chosen = cat if cat in CATEGORIES else ""
+    chosen = _cat_group(cat) if cat in CATEGORIES else ""
     cashbot = telegram_url(settings.cashbot_username)
-    cards = "".join(_tiktok_card(i, cashbot, bool(chosen) and i.cat != chosen, n < EAGER, cash_vnd(i.commission, policy))
+    cards = "".join(_tiktok_card(i, cashbot, bool(chosen) and _cat_group(i.cat) != chosen, n < EAGER, cash_vnd(i.commission, policy))
                     for n, i in enumerate(feed.items))
-    visible = sum(1 for i in feed.items if not chosen or i.cat == chosen)
+    visible = sum(1 for i in feed.items if not chosen or _cat_group(i.cat) == chosen)
     updated = (f"Cập nhật {datetime.fromtimestamp(feed.loaded, ICT):%H:%M %d/%m}" if feed.loaded
                else "Đang cập nhật danh sách")
     cover = next((i.image for i in feed.items if i.image), "")

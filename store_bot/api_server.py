@@ -16,19 +16,21 @@ import hmac
 import json
 import logging
 import re
+import sqlite3
 import time
 from concurrent.futures import Executor, ThreadPoolExecutor
 from dataclasses import replace
 from datetime import datetime, timezone
+from pathlib import Path
 from urllib.parse import urlparse
 
 import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from cashback_bot import start_links
+from cashback_bot import metrics, order_lookup, start_links
 from cashback_bot.affipad import AffiPadClient
 from cashback_bot.deals import SEASONAL
 from cashback_bot.shopee_resolve import ResolveError, resolve_to_product
@@ -48,7 +50,9 @@ from store_bot.site.flash import EMPTY as FLASH_EMPTY
 from store_bot.site.flash import FlashSource
 from store_bot.site.flash_bridge import BridgeFlash, bridge_fetch
 from store_bot.site.flash_prices import FlashPrices, chocode_quote
-from store_bot.site.proof import ProofSource
+from store_bot.site.info import (cashback_html, lookup_html, lookup_json, robots_txt, sitemap_xml, trust_html,
+                                 voucher_html)
+from store_bot.site.proof import ProofSource, read_trust
 from store_bot.site.buyer_reviews import BRIDGE_GAP, CHOCODE_GAP, BuyerReviews, Source, bridge_reviews, chocode_reviews
 from store_bot.site.cheaper import Cheaper, Want, chocode_cheaper
 from store_bot.site.shop_vouchers import ShopVouchers, bridge_vouchers
@@ -56,18 +60,22 @@ from store_bot.site.tiktok import RioHubSearch, TikTokLinks, TikTokSource
 from store_bot.site.guard import SECURITY_HEADERS, PageCache, RateLimiter, client_ip
 from store_bot.site.meta_links import MetaLinks
 from store_bot.telegram_api import TelegramApi
+from store_bot.suppliers import extra_suppliers
 from store_bot.upstream import FatCatClient
 
 logger = logging.getLogger("store_bot")
 
 # Nút «Mua ngay» thẻ TikTok: /tiktok/mua/<product_id> → link affiliate RioHub.
 TIKTOK_BUY = re.compile(r"/tiktok/mua/(\d{1,25})")
+# Trang công khai: thêm gạch chéo cuối thì chuyển về đường dẫn gốc (PLAN-223).
+PAGES = {"/flash-sale", "/tiktok", "/tet", "/ai-store", "/ma-giam-gia", "/hoan-tien", "/tin-cay", "/tra-cuu"}
 REVIEWS = re.compile(r"/danh-gia/(\d{1,15})/(\d{1,15})")
 
 ERROR_STATUS = {
     "bad_quantity": 400,
     "insufficient_balance": 402,
     "product_blocked": 403,
+    "contact_only": 403,
     "product_not_found": 404,
     "product_inactive": 409,
     "out_of_stock": 409,
@@ -83,6 +91,7 @@ PARTNER_STATUS = {
     "product_not_found": 404,
     "product_inactive": 404,
     "product_blocked": 404,
+    "contact_only": 404,
     "insufficient_balance": 402,
     "vendor_reserved": 429,
 }
@@ -193,6 +202,7 @@ def _partner_error(exc: StoreError) -> JSONResponse:
         "product_not_found": "Sản phẩm không tồn tại hoặc khóa này không được bán.",
         "product_inactive": "Sản phẩm không tồn tại hoặc khóa này không được bán.",
         "product_blocked": "Sản phẩm không tồn tại hoặc khóa này không được bán.",
+        "contact_only": "Sản phẩm không tồn tại hoặc khóa này không được bán.",
         "bad_quantity": "Số lượng không hợp lệ.",
         "vendor_reserved": "Shop đang bận, thử lại sau.",
     }
@@ -298,6 +308,45 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             extra["bot"] = start_links.deal(cashbot, result.shop_id, result.item_id)
         return reply(META_STATUS.get(result.status, 502), result.status, **extra)
 
+    lookup_limiter = RateLimiter(10, 600)
+
+    def _find_order(code: str):
+        uri = Path(settings.deals_db_path).resolve().as_uri() + "?mode=ro"
+        conn = sqlite3.connect(uri, uri=True, timeout=5)
+        try:
+            return order_lookup.lookup(conn, code)
+        finally:
+            conn.close()
+
+    async def _lookup(request: Request, ip: str) -> JSONResponse:
+        """Tra cứu đơn bằng mã riêng (PLAN-223). Không ghi mã vào log, không cho lưu đệm."""
+        headers = {**SECURITY_HEADERS, "Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
+        if (urlparse(request.headers.get("origin") or "").hostname or "") not in settings.site_hosts:
+            return JSONResponse({"ok": False}, status_code=403, headers=headers)
+        if not lookup_limiter.allow(ip):
+            return JSONResponse({"ok": False}, status_code=429, headers=headers)
+        body = await request.body()
+        try:
+            code = json.loads(body).get("code") if len(body) <= 256 else None
+        except (ValueError, AttributeError):
+            code = None
+        if not isinstance(code, str):
+            return JSONResponse({"ok": False}, status_code=400, headers=headers)
+        try:
+            found = await run_in_threadpool(_find_order, code)
+        except sqlite3.Error as exc:
+            logger.warning("[Site] tra cứu đơn lỗi: %s", type(exc).__name__)
+            return JSONResponse({"ok": False}, status_code=503, headers=headers)
+        return JSONResponse(lookup_json(found, settings), status_code=200 if found else 404, headers=headers)
+
+    def _trust_page() -> str:
+        try:
+            trust = read_trust(settings.deals_db_path)
+        except (sqlite3.Error, OSError, ValueError) as exc:
+            logger.warning("[Site] không đọc được số liệu chi trả: %s", type(exc).__name__)
+            trust = None
+        return trust_html(settings, proofs.get(), trust, _min_withdraw())
+
     @app.middleware("http")
     async def _public_site(request: Request, call_next):
         if _request_host(request) not in settings.site_hosts:
@@ -308,6 +357,15 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             response.headers["Retry-After"] = "60"
             return response
         path = request.url.path
+        if request.method in ("GET", "HEAD"):
+            # Một địa chỉ cho mỗi trang: bỏ www và gạch chéo cuối, giữ nguyên tham số (utm…).
+            host = _request_host(request)
+            bare = host.removeprefix("www.")
+            clean = path.rstrip("/") if path.rstrip("/") in PAGES else path
+            if (host != bare and bare in settings.site_hosts) or clean != path:
+                query = f"?{request.url.query}" if request.url.query else ""
+                target = f"https://{bare}{clean}" if host != bare and bare in settings.site_hosts else clean
+                return RedirectResponse(target + query, status_code=301)
         if path == "/ma-giam":
             return await _meta_link(request, ip)
         if path == "/":
@@ -381,6 +439,20 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             link = await run_in_threadpool(tiktok_links.get, product_id)
             return RedirectResponse(link, status_code=302,
                                     headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+        if path == "/ma-giam-gia":
+            return _site_page(await run_in_threadpool(page_cache.get, path, lambda: voucher_html(settings)))
+        if path == "/hoan-tien":
+            return _site_page(await run_in_threadpool(page_cache.get, path, lambda: cashback_html(settings, _min_withdraw())))
+        if path == "/tin-cay":
+            return _site_page(await run_in_threadpool(page_cache.get, path, _trust_page))
+        if path == "/tra-cuu":
+            if request.method == "POST":
+                return await _lookup(request, ip)
+            return _site_page(await run_in_threadpool(page_cache.get, path, lambda: lookup_html(settings)))
+        if path == "/sitemap.xml":
+            return Response(sitemap_xml(settings), media_type="application/xml")
+        if path == "/robots.txt":
+            return Response(robots_txt(settings), media_type="text/plain")
         if path == "/ai-store":
             return _site_page(landing_html(settings, ga=True), cache=False)
         if path == "/huong-dan":
@@ -457,6 +529,29 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
     def health() -> dict:
         return {"ok": True}
 
+    @app.get("/api/v1/metrics")
+    def cashback_metrics(days: int = 30, format: str = "json", authorization: str | None = Header(default=None)):
+        """Số liệu đối soát chỉ đọc cho Muse (PLAN-223): không thông tin cá nhân. Chưa đặt khoá thì coi như không có."""
+        if not settings.metrics_token:
+            raise HTTPException(404)
+        if not hmac.compare_digest((authorization or "").encode(), f"Bearer {settings.metrics_token}".encode()):
+            raise HTTPException(401)
+        if not 1 <= days <= 365 or format not in ("json", "csv"):
+            raise HTTPException(400)
+        proof = proofs.get()
+        shown = proof and {"users": proof.users, "links": proof.links, "orders": proof.orders, "paid_users": proof.paid_users}
+        try:
+            data = metrics.report(settings.deals_db_path, days, shown=shown)
+        except (sqlite3.Error, OSError) as exc:
+            logger.warning("[Metrics] không đọc được số liệu: %s", type(exc).__name__)
+            raise HTTPException(503) from exc
+        if data["public_mismatch"]:
+            logger.warning("[Metrics] số web lệch dữ liệu gốc: %s", data["public_mismatch"])
+        headers = {"Cache-Control": "no-store"}
+        if format == "csv":
+            return Response(metrics.to_csv(data), media_type="text/csv; charset=utf-8", headers=headers)
+        return JSONResponse(data, headers=headers)
+
     @app.get("/api/v1/me")
     def me(key: ApiKey = Depends(current_key)) -> dict:
         user = repo.get_user(key.user_id)
@@ -481,7 +576,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
                 "max_quantity": min(p.max_quantity or settings.max_order_quantity, settings.max_order_quantity),
             }
             for p in repo.list_products()
-            if p.id not in blocked
+            if p.id not in blocked and not p.contact_only
         ]}
 
     @app.post("/api/v1/orders")
@@ -506,7 +601,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
         blocked = repo.blocked_products(key.id)
         rows = []
         for product in repo.list_products():
-            if product.id in blocked:
+            if product.id in blocked or product.contact_only:
                 continue
             price = max(unit_price(product.price, key.discount_bps), product.cost or 0)
             rows.append({
@@ -656,7 +751,7 @@ def main() -> None:
     repo.migrate()
     client = FatCatClient(settings.fatcat_api_url, settings.fatcat_api_key) if settings.fatcat_api_key else None
     app = create_app(settings, repo, TelegramApi(settings.bot_token),
-                     Fulfiller(repo, client, settings.fatcat_discount_bps), flash=FlashSource(),
+                     Fulfiller(repo, client, settings.fatcat_discount_bps, extra_suppliers(settings)), flash=FlashSource(),
                      tiktok=TikTokSource(RioHubSearch(settings.riohub_api_key, settings.riohub_creator)
                                          if settings.riohub_api_key and settings.riohub_creator else None),
                      flash_prices=(FlashPrices(chocode_quote(settings.chocode_api_key))

@@ -31,6 +31,7 @@ class BuyResult:
     status_code: int | None = None
     message: str = ""
     refunded: int | None = None  # tiền FatCat hoàn lại ví khi giao thiếu; None = phản hồi không có số này
+    raw: str = field(default="", repr=False)  # phản hồi gốc (nguồn chưa rõ định dạng), có tài khoản: không ghi log
 
 
 class UpstreamError(Exception):

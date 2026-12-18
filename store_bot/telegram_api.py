@@ -155,8 +155,11 @@ class TelegramApi:
             body["reply_markup"] = jsonlib.dumps(reply_markup, ensure_ascii=False)
         return self._call("sendPhoto", data=body, files={"photo": ("qr.png", data, "image/png")}) is not None
 
-    def send_document(self, chat_id: int, filename: str, data: bytes, caption: str | None = None) -> bool:
+    def send_document(self, chat_id: int, filename: str, data: bytes, caption: str | None = None,
+                      reply_markup: dict | None = None) -> bool:
         body: dict = {"chat_id": chat_id}
+        if reply_markup:
+            body["reply_markup"] = jsonlib.dumps(reply_markup)  # gửi dạng form kèm file nên phải là chuỗi JSON
         if caption:
             body.update(caption=caption, parse_mode="HTML")
         return self._call("sendDocument", data=body, files={"document": (filename, data)}) is not None

@@ -24,12 +24,12 @@ def _db(tmp_path, min_withdraw: str | None = None, name: str = "cashback.sqlite"
     conn.executescript(
         "CREATE TABLE bot_state (key TEXT PRIMARY KEY, value TEXT);"
         "CREATE TABLE telegram_users (telegram_user_id INTEGER);"
-        "CREATE TABLE link_requests (id INTEGER);"
-        "CREATE TABLE cashback_entries (id INTEGER);"
+        "CREATE TABLE link_requests (id INTEGER, link_status TEXT);"
+        "CREATE TABLE cashback_entries (conversion_id TEXT, status TEXT);"
         "CREATE TABLE cashback_payouts (telegram_user_id INTEGER, amount_vnd INTEGER, status TEXT);"
         "INSERT INTO telegram_users VALUES (1), (2), (-3);"
-        "INSERT INTO link_requests VALUES (1), (2), (3), (4);"
-        "INSERT INTO cashback_entries VALUES (1);"
+        "INSERT INTO link_requests VALUES (1, 'created'), (2, 'created'), (3, 'created'), (4, 'created'), (5, 'rejected'), (6, 'choice');"
+        "INSERT INTO cashback_entries VALUES ('a', 'available'), ('b', 'cancelled'), ('a:ref', 'available');"
         "INSERT INTO cashback_payouts VALUES (1, 100000, 'paid_confirmed'), (1, 30000, 'paid_confirmed'), "
         "(2, 20000, 'paid_confirmed'), (3, 50000, 'requested');")
     if min_withdraw is not None:
@@ -100,7 +100,7 @@ def test_deals_default_to_most_cashback_and_voucher_section():
     page = deals_html(_settings(), feed, now=NOW)
     assert page.index('id="d2"') < page.index('id="d1"')  # món 1.000đ không đứng đầu
     assert '<option value="cash">Hoàn nhiều nhất</option><option value="drop">' in page
-    assert "Lưu ý khi dùng mã giảm" in page and "Facebook <b>24%</b>" in page and "Instagram <b>22%</b>" in page
+    assert "Lưu ý khi dùng mã giảm" in page and 'data-offer="fb">24%<' in page and 'data-offer="ig">22%<' in page
 
 
 def test_duplicate_names_shown_once_and_show_more_button():

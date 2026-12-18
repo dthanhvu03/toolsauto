@@ -41,7 +41,7 @@ class FakeTelegram:
     def answer_callback(self, callback_query_id, text=None, show_alert=False):
         return None
 
-    def send_document(self, chat_id, filename, data, caption=None):
+    def send_document(self, chat_id, filename, data, caption=None, reply_markup=None):
         return True
 
 

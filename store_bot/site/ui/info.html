@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+__GA__
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0b2a3a">
+<title>__TITLE__ · __SITE_NAME__</title>
+<meta name="description" content="__LEAD__">
+__ROBOTS__
+<link rel="canonical" href="__CANONICAL__">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:site_name" content="__SITE_NAME__">
+<meta property="og:title" content="__TITLE__">
+<meta property="og:description" content="__LEAD__">
+<meta property="og:url" content="__CANONICAL__">
+<script>try{const t=localStorage.getItem('deal-theme');document.documentElement.dataset.theme=t==='dark'||t==='light'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){}</script>
+<style>
+__BASE_CSS__
+.info{max-width:820px;margin:16px auto 0;display:grid;gap:18px}.info .how{margin-top:8px}.info>.btn{justify-self:start;padding:10px 18px}
+.page-hero{max-width:820px;margin:0 auto}.info .check,.info .mg.lite{max-width:none}.info .mg.lite{background:var(--paper);box-shadow:var(--shadow);padding:16px}.info .hint{color:var(--muted)}.info .hint.bad{color:#b4541a}[data-theme=dark] .info .hint.bad{color:#ffc27a}
+.info .steps:has(>.step:nth-child(2):last-child) .step i:after{display:none}.info .how .btn{margin-top:14px;padding:10px 18px}
+@media(min-width:620px){.info .steps{grid-template-columns:repeat(2,minmax(0,1fr))}.info .how .btn{width:max-content}}@media(max-width:619px){.info>.btn{justify-self:stretch}}
+.info .rules li span{min-width:0}.tc-card{background:var(--paper);box-shadow:var(--shadow);border-radius:var(--r);padding:14px 16px;margin-top:12px;display:grid;gap:4px;font-size:14px;overflow-wrap:anywhere}
+.tc-card b{font-size:16px;color:var(--leafdeep)}[data-theme=dark] .tc-card b{color:var(--leaf)}
+.tc-help{color:var(--water);font-weight:700;text-decoration:underline;min-height:40px;display:inline-flex;align-items:center}
+</style>
+</head>
+<body class="__SEASON__">
+<a class="skip" href="#info">Chuyển đến nội dung</a>
+__ICONS__
+__HEADER__
+<main>
+<section class="page-hero" aria-labelledby="title"><h1 id="title">__TITLE__</h1><p>__LEAD__</p></section>
+<div class="info" id="info">__BODY__</div>
+</main>
+__TABBAR__
+__MG_FAB__
+__MG_SHEET__
+<div class="toast" id="toast" role="status" hidden></div>
+__FOOTER__
+<script type="application/json" id="bot-links">__BOT_LINKS__</script>
+<script>__BASE_JS__</script>
+<script>
+(()=>{const input=document.getElementById('tc-code');if(!input)return;
+const go=document.getElementById('tc-go'),hint=document.getElementById('tc-hint'),out=document.getElementById('tc-out');
+const line=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
+const say=(t,bad)=>{hint.textContent=t;hint.classList.toggle('bad',!!bad)};
+async function run(){const code=input.value.replace(/[\s-]/g,'').toUpperCase();out.replaceChildren();
+  if(code.length!==12){say('Mã tra cứu gồm 12 ký tự, bạn kiểm tra lại nhé.',true);input.focus();return}
+  go.disabled=true;say('Đang xem…');
+  try{const r=await fetch('/tra-cuu',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+    if(r.status===429){say('Bạn tra hơi nhanh, đợi vài phút rồi thử lại nhé.',true);return}
+    const d=r.ok||r.status===404?await r.json():null;
+    if(!d){say('Chưa tra được, bạn thử lại sau ít phút nhé.',true);return}
+    if(!d.ok){say('Không tìm thấy mã này. Lấy lại mã bằng /tracuu trong bot nhé.',true);return}
+    say('');for(const o of d.orders){const c=document.createElement('article');c.className='tc-card';c.append(line('b',o.status),line('span',o.product));
+      if(o.cashback_vnd!=null)c.append(line('span',(o.key==='wallet'||o.key==='withdrawn'?'Tiền hoàn: ':'Hoàn dự kiến, chưa chắc chắn: ')+o.cashback_vnd.toLocaleString('vi-VN')+'đ'));
+      if(o.reason)c.append(line('span',o.reason));c.append(line('span','Tiếp theo: '+o.next));
+      if(o.eta)c.append(line('span','Thời gian: '+o.eta));
+      const t=new Date(o.updated_at);if(!isNaN(t))c.append(line('span','Cập nhật: '+t.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})));
+      if(d.support){const a=line('a','Khiếu nại đơn này');a.href=d.support;a.target='_blank';a.rel='noopener';a.className='tc-help';c.append(a)}
+      out.append(c)}}
+  catch(e){say('Mất kết nối, bạn thử lại nhé.',true)}finally{go.disabled=false}}
+go.addEventListener('click',run);input.addEventListener('keydown',e=>{if(e.key==='Enter')run()})})();
+</script>
+</body>
+</html>

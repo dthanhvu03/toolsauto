@@ -15,6 +15,7 @@ import threading
 import time
 from concurrent.futures import Executor, ThreadPoolExecutor
 from datetime import datetime, timezone
+from urllib.parse import quote
 
 import requests
 
@@ -23,11 +24,13 @@ from store_bot import cashbot_invite, chat_ai, hours
 from store_bot import messages as msg
 from store_bot import pricing, web_batch
 from store_bot.config import ConfigError, Settings, default_dotenv, load_settings
-from store_bot.db import ICT, Order, Product, StoreError, StoreRepository, Topup, User
+from store_bot.db import ICT, Order, Product, StoreError, StoreRepository, Topup, User, ctv_price, for_ctv
 from store_bot.pricing import Markup
 from store_bot.fulfill import Fulfiller
 from store_bot.telegram_api import TelegramApi
 from store_bot.stars import StarsCheckout, financial_update
+from store_bot.suppliers import FATCAT, LABELS, MARKUP_TARGETS, extra_suppliers, label
+from store_bot.suppliers import icon as supplier_icon
 from store_bot.upstream import BuyResult, FatCatClient, UpstreamError, retail_price
 
 logger = logging.getLogger("store_bot")
@@ -37,9 +40,13 @@ QUICK_TOPUPS = (50_000, 100_000, 200_000, 500_000, 1_000_000)
 RETRY_EVERY_SEC = 10  # FatCat khuyên gọi lại cùng request_id sau khoảng 10 giây
 RETRY_AFTER_SEC = 40  # đơn mới để luồng mua xử lý trước, quá mốc này luồng nền mới gọi lại
 STUCK_ALERT_SEC = 15 * 60
+ASK_OK_SEC = 24 * 3600  # shop xác nhận còn hàng: khách mua được trong chừng này (cleanup_state dọn cùng mốc)
+ASK_GAP_SEC = 30 * 60  # đã hỏi / vừa báo hết: chờ chừng này mới hỏi lại được
+EDIT_FIELDS = {"en": "name", "ed": "description", "ew": "contact_note"}  # nút a:<mã>:<món> → cột được sửa
 ANNOUNCE_GAP_SEC = 20 * 60  # một món không đăng kênh dày hơn mức này
 BROADCAST_DELAY_SEC = 0.05  # ~20 tin/giây, dưới giới hạn 30 tin/giây của Telegram
 MARKUP_DAYS = 30  # xem trước dòng tăng giá theo số món bán trong 30 ngày qua
+CTV_REQUEST_GAP_SEC = 24 * 3600  # link ?start=ctv: mỗi khách 1 yêu cầu / ngày
 CALLBACK_GAP_SEC = 24 * 3600  # /supportadmin: mỗi khách 1 lần/ngày
 WAITING_FUNDS_CHECK_SEC = 30  # có đơn chờ ví: đọc số dư FatCat mỗi 30 giây (GET, không trừ tiền)
 TOPUP_REUSE_SEC = msg.TOPUP_VALID_MIN * 60  # bấm QR lại cùng món / cùng số tiền khi mã còn hạn → dùng lại mã cũ
@@ -49,6 +56,9 @@ MAX_TOPUP_VND = 50_000_000
 SEND_RETRY_SEC = 2
 RETRY_BUDGET_SEC = 60  # mỗi vòng nền gọi lại FatCat tối đa ~60 giây (mỗi lượt có thể chờ 40 giây)
 CLEANUP_EVERY_SEC = 3600
+PRODUCT_PAGE = 10  # số món mỗi trang trong danh sách quản lý
+MARKUP_GONE = "Món này không phải hàng lấy từ nguồn đang bán."
+PURCHASE_STALE_SEC = 5 * 60  # lệnh mua nguồn thêm tối đa ~100 giây; quá 5 phút là tiến trình đã chết giữa chừng
 
 
 def _now_iso() -> str:
@@ -232,6 +242,9 @@ class StoreBot:
                     announce(source)
                 else:
                     announce()
+                if source == "ctv" and not self.is_admin(user.user_id):
+                    self.request_ctv(chat_id, user)
+                    return
                 if product_id is not None:
                     # Opening a link only shows the product; purchase/QR still require customer actions.
                     if not self.repo.get_state(f"menu_sent:{user.user_id}"):
@@ -240,7 +253,7 @@ class StoreBot:
                 else:
                     self.send_welcome(chat_id, user)
                     if is_new:  # PLAN-172 T1: khách mới vào thẳng danh sách món (trước: trang chủ «Số dư 0đ», 46/76 bỏ đi)
-                        self.show_shop(chat_id, None)
+                        self.show_shop(chat_id, None, user)
                     else:
                         self.show_home(chat_id, None, user)
                 return
@@ -267,7 +280,7 @@ class StoreBot:
 
         announce()
         menu = {
-            msg.MENU_SHOP: lambda: self.show_shop(chat_id, None),
+            msg.MENU_SHOP: lambda: self.show_shop(chat_id, None, user),
             msg.MENU_PROFILE: lambda: self.show_account(chat_id, None, user),
             msg.MENU_ORDERS: lambda: self.show_orders(chat_id, None, user),
             msg.MENU_WALLET: lambda: self.show_wallet(chat_id, None, user),
@@ -286,6 +299,13 @@ class StoreBot:
             document = message.get("document")
             if document and pending["kind"] == "stock" and self.is_admin(user.user_id):
                 self._stock_from_document(chat_id, user, pending, document)
+                return
+            if document and pending["kind"] == "supply" and self.is_admin(user.user_id):
+                data = self.tg.download_file(document["file_id"])
+                if data is None:
+                    self.tg.send_message(chat_id, "Không tải được file (tối đa 2 MB).")
+                else:
+                    self._supply_goods(chat_id, user, pending, data.decode("utf-8-sig", errors="replace"))
                 return
             if pending["kind"] == "icon" and self.is_admin(user.user_id) and not text.startswith("/"):
                 self._set_icon(chat_id, user, pending, message)
@@ -353,7 +373,7 @@ class StoreBot:
         answer: str | None = None
         alert = False
         try:
-            if parts[0] == "a" or data in {"adm", "agf", "agp", "agc", "ap", "apn", "ak", "akn", "at", "aa", "as", "acf", "acf1", "acf7", "acf30", "acf0", "axn", "axl", "avn", "avl", "al", "async", "abt", "aic", "amk", "amp",
+            if parts[0] in {"a", "spl", "ctvp"} or data in {"ctv", "ctvn", "ctvt", "ctvta", "adm", "agf", "agp", "agc", "ap", "apn", "ak", "akn", "at", "aa", "as", "acf", "acf1", "acf7", "acf30", "acf0", "axn", "axl", "avn", "avl", "al", "aso", "async", "abt", "aic", "amk", "amp",
                                                "ahr", "ahc", "aho", "ahs", "ahx"}:
                 if not self.is_admin(user.user_id):
                     answer = "Không có quyền."
@@ -372,9 +392,13 @@ class StoreBot:
         if data == "home":
             self.show_home(chat_id, message_id, user)
         elif data == "shop":
-            self.show_shop(chat_id, message_id)
+            self.show_shop(chat_id, message_id, user)
+        elif parts[0] == "cat":
+            self.show_category(chat_id, message_id, user, parts[1])
         elif parts[0] == "p":
             self.show_product(chat_id, message_id, user, int(parts[1]))
+        elif parts[0] == "ask":
+            return self.ask_stock(chat_id, message_id, user, int(parts[1]))
         elif parts[0] in {"xbuy", "xagree"}:
             if chat_id != user.user_id:
                 return "Vui lòng thanh toán trong chat riêng với bot.", True
@@ -400,11 +424,11 @@ class StoreBot:
             self.show_wallet(chat_id, message_id, user)
         elif data == "sup":
             self.show_support(chat_id, message_id)
-        elif data == "callme":
-            self.request_callback(chat_id, user)
+        elif parts[0] == "callme":
+            self.request_callback(chat_id, user, int(parts[1]) if len(parts) > 1 else None)
         elif data == "wake":
             if not self.shop_status().closed:
-                self.show_shop(chat_id, message_id)
+                self.show_shop(chat_id, message_id, user)
                 return "Shop đang mở, bạn đặt mua được rồi.", False
             self.repo.add_wake(user.user_id)
             return msg.WAKE_SAVED, True
@@ -446,10 +470,19 @@ class StoreBot:
             self._show(chat_id, message_id, msg.order_failed(order), keyboard([button("🛒 Sản phẩm", "shop")]))
             self.notify_admins(msg.admin_waiting_cancelled(order, user), quiet=True)
             return "Đã huỷ đơn, tiền đã về ví.", False
+        elif parts[0] == "hd":  # hướng dẫn gửi thành tin mới, không sửa đè tin chứa hàng
+            order = self.repo.get_order(int(parts[1]), user.user_id)
+            product = self.repo.get_product(order.product_id) if order and order.items else None
+            if product is None or msg.guide_button(product) is None:
+                return "Chưa có hướng dẫn cho món này. Bấm ☎️ Hỗ trợ để hỏi shop.", True
+            self.tg.send_message(chat_id, msg.order_guide(order, product), keyboard([button("☎️ Hỗ trợ", "sup")]))
         elif parts[0] == "o":
             order = self.repo.get_order(int(parts[1]), user.user_id)
             if order is None:
                 return "Không tìm thấy đơn.", True
+            if order.status == "shop":
+                self.show_shop_order(chat_id, None, order)
+                return None, False
             if order.status == "pending" and order.waiting_funds:
                 return "Đơn đang chờ shop nhập hàng, có hàng bot gửi ngay.", True
             if order.status == "pending":
@@ -489,31 +522,104 @@ class StoreBot:
         self._show(chat_id, message_id, msg.support(*self.support_contacts()),
                    keyboard([button("🆘 Nhờ admin nhắn cho tôi", "callme")], [button("🏠 Menu chính", "home")]))
 
-    def request_callback(self, chat_id: int, user: User) -> None:
+    def show_shop_order(self, chat_id: int, message_id: int | None, order: Order) -> None:
+        """Đơn khách đã trả, chờ shop làm (PLAN-226): mã đơn + nút mở chat với shop đã soạn sẵn mã."""
+        telegram, zalo = self.support_contacts()
+        name = telegram.removeprefix("https://t.me/").removeprefix("@").strip()
+        chat = [{"text": msg.CONTACT_BUTTON, "url": f"https://t.me/{name}?text={quote(msg.contact_text(order))}"}] if name else []
+        self._show(chat_id, message_id, msg.order_shop(order, telegram, zalo),
+                   keyboard(chat, [button("🧾 Đơn hàng", "ord"), button("🏠 Trang chủ", "home")]))
+
+    def show_admin_shop_order(self, chat_id: int, message_id: int | None, order: Order) -> None:
+        rows = [[button("✅ Đã làm xong", f"a:od:{order.id}")],
+                [button("↩️ Huỷ, hoàn tiền vào ví", f"a:oq:{order.id}")]] if order.status == "shop" else []
+        self._show(chat_id, message_id, msg.admin_shop_order(
+            order, self.repo.get_user(order.user_id), self.repo.order_expense(order.id)),
+                   keyboard(*rows, [button("⬅️ Đơn chờ shop", "aso")]))
+
+    def _close_shop_order(self, chat_id: int, message_id: int, order_id: int, done: bool,
+                          by: str) -> str:
+        order, newly = self.repo.close_shop_order(order_id, done, by)
+        if order is None:
+            return "Không tìm thấy đơn."
+        self.show_admin_shop_order(chat_id, message_id, order)
+        if not newly:
+            return "Đơn này đã chốt trước đó."
+        self.tg.send_message(order.user_id, msg.order_shop_closed(order), keyboard([button("🏠 Trang chủ", "home")]))
+        return "Đã chốt đơn, bot đã báo khách." if done else "Đã hoàn tiền vào ví khách."
+
+    def request_callback(self, chat_id: int, user: User, product_id: int | None = None) -> None:
         last = float(self.repo.get_state(f"callme:{user.user_id}") or 0)
         if time.time() - last < CALLBACK_GAP_SEC:
             self.tg.send_message(chat_id, msg.CALLBACK_ALREADY)
             return
         self.repo.set_state(f"callme:{user.user_id}", str(time.time()))
-        self.notify_admins(msg.admin_callback_request(user))
+        self.notify_admins(msg.admin_callback_request(user, self.repo.get_product(product_id) if product_id else None))
         self.tg.send_message(chat_id, msg.CALLBACK_DONE)
 
-    def show_shop(self, chat_id: int, message_id: int | None) -> None:
-        products = self.repo.list_products()
-        funds = self.repo.upstream_funds()
-        rows = [[button((f"{p.name} · {self.settings.stars_price_xtr} Stars" if self.stars.offer_ready(p.id)
-                         else f"{p.name} · Stars tạm đóng") if self.stars.selected(p.id)
-                        else msg.product_button(p, self.restocking(p, funds)), f"p:{p.id}", msg.icon_id(p.name))]
-                for p in products]
+    def request_ctv(self, chat_id: int, user: User) -> None:
+        """Link ?start=ctv: khách xin làm cộng tác viên, admin bấm duyệt. Mỗi khách 1 yêu cầu / ngày."""
+        shop = keyboard([button("🛒 Mua hàng", "shop")])
+        if user.ctv_bps:
+            self.tg.send_message(chat_id, msg.ctv_welcome(user.ctv_bps), shop)
+            return
+        if time.time() - float(self.repo.get_state(f"ctvreq:{user.user_id}") or 0) < CTV_REQUEST_GAP_SEC:
+            self.tg.send_message(chat_id, msg.CTV_REQUEST_WAIT, shop)
+            return
+        self.repo.set_state(f"ctvreq:{user.user_id}", str(time.time()))
+        self.notify_admins(msg.admin_ctv_request(user, self.repo.buyer_stats(user.user_id)), keyboard(
+            *self._ctv_levels(user), [button("❌ Từ chối", f"a:cvn:{user.user_id}")]))
+        self.tg.send_message(chat_id, msg.CTV_REQUEST_SENT, shop)
+
+    def shop_products(self, user: User) -> list[Product]:
+        return [for_ctv(p, user.ctv_bps) for p in self.repo.list_products()]
+
+    def product_for(self, user: User, product_id: int) -> Product | None:
+        product = self.repo.get_product(product_id)
+        return for_ctv(product, user.ctv_bps) if product else None
+
+    def show_shop(self, chat_id: int, message_id: int | None, user: User) -> None:
+        products = self.shop_products(user)
+        groups = msg.by_category(products)
+        grouped = len(products) >= msg.GROUP_FROM and len(groups) > 1
+        rows = [[button(msg.category_button(c, items), f"cat:{c.key}")] for c, items in groups] if grouped \
+            else self._product_rows(products)
         closed = self.closed_note()
         if closed:
             rows.insert(0, [button(msg.WAKE_BUTTON, "wake")])
         rows.append([button("🏠 Trang chủ", "home")])
-        self._show(chat_id, message_id, msg.shop_list(products, closed), keyboard(*rows))
+        self._show(chat_id, message_id, msg.shop_list(products, closed, grouped, user.ctv_bps), keyboard(*rows))
+
+    def show_category(self, chat_id: int, message_id: int | None, user: User, key: str) -> None:
+        found = next(((c, items) for c, items in msg.by_category(self.shop_products(user)) if c.key == key), None)
+        if found is None:  # nút cũ, nhóm không còn món nào
+            self.show_shop(chat_id, message_id, user)
+            return
+        category, items = found
+        closed = self.closed_note()
+        self._show(chat_id, message_id, msg.category_list(category, closed, user.ctv_bps), keyboard(
+            [button(msg.WAKE_BUTTON, "wake")] if closed else [],
+            *self._product_rows(items),
+            [button("⬅️ Các nhóm", "shop"), button("🏠 Trang chủ", "home")]))
+
+    def _back_to_list(self, product: Product) -> dict:
+        """Nút lùi từ thẻ món: về nhóm của món khi shop đang chia nhóm, không thì về danh sách chung."""
+        products = self.repo.list_products()
+        if len(products) >= msg.GROUP_FROM and len(msg.by_category(products)) > 1:
+            category = msg.category_of(product.name)
+            return button(f"⬅️ {category.label}", f"cat:{category.key}")
+        return button("⬅️ Sản phẩm", "shop")
+
+    def _product_rows(self, products: list[Product]) -> list[list[dict]]:
+        funds = self._all_funds()
+        return [[button((f"{p.name} · {self.settings.stars_price_xtr} Stars" if self.stars.offer_ready(p.id)
+                         else f"{p.name} · Stars tạm đóng") if self.stars.selected(p.id)
+                        else msg.product_button(p, self.restocking(p, funds)), f"p:{p.id}", msg.icon_id(p.name))]
+                for p in products]
 
     def show_product(self, chat_id: int, message_id: int | None, user: User, product_id: int) -> None:
         if self.stars.selected(product_id):
-            product = self.repo.get_product(product_id)
+            product = self.product_for(user, product_id)
             if product is None or not product.on_sale:
                 self._show(chat_id, message_id, "Sản phẩm này hiện không bán.")
                 return
@@ -528,7 +634,7 @@ class StoreBot:
             rows.append([button("⬅️ Sản phẩm", "shop")])
             self._show(chat_id, message_id, text, keyboard(*rows))
             return
-        product = self.repo.get_product(product_id)
+        product = self.product_for(user, product_id)
         if product is None or not product.on_sale:
             self._show(chat_id, message_id, "Sản phẩm này hiện không bán.", keyboard([button("🛒 Xem sản phẩm khác", "shop")]))
             return
@@ -536,30 +642,85 @@ class StoreBot:
         if closed:  # nghỉ: xem được món, không có nút số lượng / không chờ gõ số
             self._show(chat_id, message_id, msg.product_detail(product, user.balance, closed=closed),
                        keyboard([button(msg.WAKE_BUTTON, "wake")],
-                                [button("⬅️ Sản phẩm", "shop"), button("💰 Nạp tiền", "top")]))
+                                [self._back_to_list(product), button("💰 Nạp tiền", "top")]))
             return
         self.repo.mark_step(user.user_id, "product", f"{product.id}@{_now_iso()}")
+        if product.contact_only:
+            asked = self.asked(product.id, user.user_id)
+            first = ([button("🛒 Mua ngay", f"q:{product.id}:1")] if asked == "ok"
+                     else [button(msg.ASK_STOCK_BUTTON, f"ask:{product.id}")] if asked is None else [])
+            self._show(chat_id, message_id, msg.contact_detail(product, user.balance, asked),
+                       keyboard(first, [self._back_to_list(product)]))
+            return
         limit = self._max_quantity(product)
         quick = [button(str(q), f"q:{product.id}:{q}") for q in QUICK_QUANTITIES if q <= limit]
         rows = [quick]
         if limit > 1:
             rows.append([button("✍️ Số lượng khác", f"qx:{product.id}")])
-        rows.append([button("⬅️ Sản phẩm", "shop"), button("💰 Nạp tiền", "top")])
+        rows.append([self._back_to_list(product), button("💰 Nạp tiền", "top")])
         if limit >= 1:
             # Khách hay gõ thẳng số lượng thay vì bấm nút: nhận luôn. Gõ chữ khác thì về trang chủ như thường.
             self._set_await(user.user_id, "qty", pid=product.id, soft=True)
         self._show(chat_id, message_id, msg.product_detail(product, user.balance, self.restocking(product)),
                    keyboard(*rows))
 
+    # ---------- hỏi còn hàng ở món shop làm trực tiếp ----------
+    # state `ask:<món>:<khách>` = "<thời điểm>:<wait|ok|no>". Shop chưa xác nhận thì không có đường trả tiền nào.
+
+    def asked(self, product_id: int, user_id: int) -> str | None:
+        """wait / ok / no còn hiệu lực; None = chưa hỏi, hoặc đã tới lúc hỏi lại được."""
+        at, _, state = (self.repo.get_state(f"ask:{product_id}:{user_id}") or "").partition(":")
+        if not state or time.time() - float(at) > (ASK_OK_SEC if state == "ok" else ASK_GAP_SEC):
+            return None
+        return state
+
+    def _needs_ask(self, product: Product | None, user: User) -> bool:
+        return bool(product and product.contact_only and self.asked(product.id, user.user_id) != "ok")
+
+    def ask_stock(self, chat_id: int, message_id: int, user: User, product_id: int) -> tuple[str | None, bool]:
+        product = self.product_for(user, product_id)
+        ready = product is not None and product.on_sale and product.contact_only and not self.closed_note()
+        fresh = ready and self.asked(product_id, user.user_id) is None
+        if fresh:
+            sent = self.notify_admins(msg.ask_stock_admin(product, user, "wait"), keyboard(
+                [button("✅ Còn hàng", f"a:hy:{product_id}:{user.user_id}"),
+                 button("❌ Hết hàng", f"a:hn:{product_id}:{user.user_id}")]))
+            if not sent:
+                return "Chưa gửi được câu hỏi tới shop. Bạn thử lại hoặc bấm ☎️ Hỗ trợ.", True
+            self.repo.set_state(f"ask:{product_id}:{user.user_id}", f"{time.time()}:wait")
+        self.show_product(chat_id, message_id, user, product_id)
+        return (msg.ASK_SENT, True) if fresh else (None, False)
+
+    def _answer_stock(self, chat_id: int, message_id: int, product_id: int, user_id: int, state: str) -> str:
+        """Admin trả lời còn / hết. Đổi ý được: tin giữ nút còn lại cho tới khi khách mua."""
+        key = f"ask:{product_id}:{user_id}"
+        target, old = self.repo.get_user(user_id), self.repo.get_state(key)
+        product = self.product_for(target, product_id) if target else None
+        if product is None or not product.contact_only or old is None:
+            return "Câu hỏi này đã quá 24 giờ, hoặc khách đã mua rồi."
+        other = button("❌ Đổi: hết hàng", f"a:hn:{product_id}:{user_id}") if state == "ok" else button(
+            "✅ Đổi: còn hàng", f"a:hy:{product_id}:{user_id}")
+        if old.partition(":")[2] == state:
+            self._show(chat_id, message_id, msg.ask_stock_admin(product, target, state), keyboard([other]))
+            return "Đã báo khách trước đó rồi."
+        if state == "ok" and not product.on_sale:
+            return "Món này đang ẩn. Mở bán trước rồi bấm lại."
+        self.repo.set_state(key, f"{time.time()}:{state}")
+        self._show(chat_id, message_id, msg.ask_stock_admin(product, target, state), keyboard([other]))
+        sent = self.tg.send_message(user_id, msg.ask_stock_answer(product, state), keyboard(
+            [button("🛒 Mua ngay", f"q:{product_id}:1")] if state == "ok" else [],
+            [button("🛒 Sản phẩm khác", "shop"), button("☎️ Hỗ trợ", "sup")]))
+        return "Đã báo khách." if sent else "Đã lưu, nhưng không nhắn được cho khách (có thể khách đã chặn bot)."
+
     def show_confirm(self, chat_id: int, message_id: int | None, user: User, product_id: int, quantity: int) -> None:
         if self.stars.selected(product_id):
             self.show_product(chat_id, message_id, user, product_id)
             return
-        product = self.repo.get_product(product_id)
+        product = self.product_for(user, product_id)
         if product is None or not product.on_sale:
             self._show(chat_id, message_id, "Sản phẩm này hiện không bán.", keyboard([button("🛒 Sản phẩm", "shop")]))
             return
-        if self.closed_note():
+        if self.closed_note() or self._needs_ask(product, user):
             self.show_product(chat_id, message_id, user, product_id)
             return
         limit = self._max_quantity(product)
@@ -584,11 +745,12 @@ class StoreBot:
         if self.stars.selected(product_id):
             self.show_product(chat_id, message_id, user, product_id)
             return
-        product = self.repo.get_product(product_id)
-        if product and product.upstream_id is not None and self.stars.ledger.vendor_reserved():
+        product = self.product_for(user, product_id)
+        if (product and product.upstream_id is not None and product.supplier == FATCAT
+                and self.stars.ledger.vendor_reserved()):
             self._show(chat_id, message_id, msg.error_text(StoreError("vendor_reserved")))
             return
-        if (product is None or not product.on_sale or self.closed_note()
+        if (product is None or not product.on_sale or self.closed_note() or self._needs_ask(product, user)
                 or not 1 <= quantity <= self._max_quantity(product)):
             self.show_product(chat_id, message_id, user, product_id)
             return
@@ -604,7 +766,11 @@ class StoreBot:
         if closed:  # nút «Xác nhận mua» còn trên màn cũ từ trước giờ nghỉ
             self._show(chat_id, message_id, closed, keyboard([button("🏠 Trang chủ", "home")]))
             return "Shop đang tạm nghỉ.", True
-        return self.buy_and_deliver(chat_id, message_id, user, product_id, quantity, f"tg:{nonce}")
+        ref = f"tg:{nonce}"
+        if self._needs_ask(self.repo.get_product(product_id), user) and not self.repo.has_order_ref(user.user_id, ref):
+            self.show_product(chat_id, message_id, user, product_id)  # nút mua cũ, shop chưa xác nhận còn hàng
+            return "Bạn hỏi shop còn hàng trước nhé.", True
+        return self.buy_and_deliver(chat_id, message_id, user, product_id, quantity, ref)
 
     def buy_and_deliver(self, chat_id: int, message_id: int | None, user: User, product_id: int, quantity: int,
                         client_ref: str, locked_unit_price: int | None = None) -> tuple[str | None, bool]:
@@ -618,6 +784,14 @@ class StoreBot:
             self._show(chat_id, message_id, "❌ " + msg.error_text(exc),
                        keyboard([button("💰 Nạp tiền", "top"), button("🛒 Sản phẩm", "shop")]))
             return msg.error_text(exc), True
+        if order.status == "shop":
+            self.show_shop_order(chat_id, message_id, order)
+            if not order.replayed:
+                self.repo.delete_state(f"ask:{product_id}:{user.user_id}")  # mỗi lần xác nhận dùng cho một đơn
+                self.notify_admins(msg.admin_shop_order(order, user), keyboard(
+                    [button("✅ Đã làm xong", f"a:od:{order.id}")],
+                    [button("↩️ Huỷ, hoàn tiền vào ví", f"a:oq:{order.id}")]))
+            return f"Đã thanh toán đơn #{order.id}, chờ shop làm.", False
         if order.status == "pending" and order.waiting_funds:
             if order.replayed:
                 return "Đơn đang chờ shop nhập hàng.", False
@@ -641,6 +815,8 @@ class StoreBot:
         return "Mua thành công!", False
 
     def _max_quantity(self, product: Product) -> int:
+        if product.contact_only:
+            return 1  # shop làm cho từng tài khoản: mỗi đơn một món, không theo tồn kho
         limit = min(product.stock, product.max_quantity or self.settings.max_order_quantity,
                     self.settings.max_order_quantity)
         return limit
@@ -648,13 +824,15 @@ class StoreBot:
     _UNREAD = object()
 
     def restocking(self, product: Product, funds=_UNREAD) -> bool:
-        """Còn hàng bên FatCat nhưng ví FatCat của shop không đủ nhập 1 món: vẫn bán, đơn chờ admin nạp ví.
-        Xét nhiều món thì truyền `funds` đọc một lần (khỏi mở 1 kết nối DB cho mỗi món)."""
+        """Còn hàng bên nguồn nhưng ví nguồn của shop không đủ nhập 1 món: vẫn bán, đơn chờ admin nạp ví.
+        Xét nhiều món thì truyền `funds` = {nguồn: số dư} đọc một lần (khỏi mở 1 kết nối DB cho mỗi món)."""
         if product.stock <= 0 or product.upstream_id is None or not product.cost:
             return False
-        if funds is self._UNREAD:
-            funds = self.repo.upstream_funds()
-        return funds is not None and funds < product.cost
+        wallet = self.repo.upstream_funds(product.supplier) if funds is self._UNREAD else funds.get(product.supplier)
+        return wallet is not None and wallet < product.cost
+
+    def _all_funds(self) -> dict[str, int | None]:
+        return {code: self.repo.upstream_funds(code) for code in self.fulfiller.codes()}
 
     def shop_status(self) -> hours.Status:
         return hours.status(hours.parse_window(self.repo.get_state("closed_hours")),
@@ -701,8 +879,10 @@ class StoreBot:
             self._show(chat_id, message_id, msg.order_waiting_funds(order),
                        keyboard([button("↩️ Huỷ đơn, hoàn tiền vào ví", f"ow:{order.id}")],
                                 [button("🏠 Trang chủ", "home")]))
-        count, need = self.repo.waiting_summary()  # vốn theo giá lúc bán (unit_cost), một truy vấn
-        self.notify_admins(msg.admin_waiting_funds(order, user, self.repo.upstream_funds(), count, need))
+        supplier = self.repo.order_supplier(order.id)
+        count, need = self.repo.waiting_summary(supplier)  # vốn theo giá lúc bán (unit_cost), một truy vấn
+        self.notify_admins(msg.admin_waiting_funds(order, user, self.repo.upstream_funds(supplier), count, need,
+                                                   label(supplier)))
 
     def _fulfill_now(self, order_id: int, chat_id: int, message_id: int | None) -> None:
         try:
@@ -728,20 +908,25 @@ class StoreBot:
         if order.items:
             self.after_sale(order, self.repo.get_user(order.user_id))
         if order.status == "failed" and result is not None:
-            self.notify_admins(msg.admin_upstream_rejected(order, result.status_code, result.message))
+            self.notify_admins(msg.admin_upstream_rejected(order, result.status_code, result.message,
+                                                           self.repo.order_supplier(order.id)))
 
     def retry_pending(self) -> None:
         """Luồng nền: gọi lại FatCat cho đơn còn chờ, báo admin một lần nếu chờ quá lâu."""
         now = datetime.now(timezone.utc)
-        if self.repo.waiting_summary()[0] and time.monotonic() - self._funds_checked >= WAITING_FUNDS_CHECK_SEC:
+        codes = self.fulfiller.codes()
+        waiting = [code for code in codes if self.repo.waiting_summary(code)[0]]
+        if waiting and time.monotonic() - self._funds_checked >= WAITING_FUNDS_CHECK_SEC:
             self._funds_checked = time.monotonic()
-            self.fulfiller.refresh_funds()  # có khách đang chờ: hỏi ví FatCat dày hơn để anh nạp xong là giao
+            for code in waiting:
+                self.fulfiller.refresh_funds(code)  # có khách đang chờ: hỏi ví nguồn dày hơn để anh nạp xong là giao
             self.notify_auto_capital()
         for order in self.repo.expire_waiting(WAITING_REFUND_SEC):
             if order.source == "bot":
                 self.tg.send_message(order.user_id, msg.order_failed(order), keyboard([button("🛒 Sản phẩm", "shop")]))
-            self.notify_admins(msg.admin_waiting_expired(order))
-        released = self.repo.release_waiting()
+            self.notify_admins(msg.admin_waiting_expired(order, label(self.repo.order_supplier(order.id))))
+        self.alert_unclear()
+        released = [order_id for code in codes for order_id in self.repo.release_waiting(code)]
         for order_id in released:  # admin vừa nạp ví: lấy hàng ngay cho đơn đang chờ
             order, result, newly = self.fulfiller.attempt(order_id)
             if newly:
@@ -750,21 +935,110 @@ class StoreBot:
         # Xoay vòng từ sau đơn gọi lần trước; hết ngân sách thời gian hoặc FatCat mất kết nối 2 lần liền thì dừng vòng
         # này (trước đây FatCat sập + 10 đơn chờ = ~7 phút/vòng, đồng bộ / hoàn đơn chờ ví bị trễ theo).
         pending = [i for i in pending if i > self._retry_cursor] + [i for i in pending if i <= self._retry_cursor]
-        started, offline = time.monotonic(), 0
+        started, offline = time.monotonic(), dict.fromkeys(codes, 0)
         for order_id in pending:
-            if time.monotonic() - started > RETRY_BUDGET_SEC or offline >= 2:
+            supplier = self.repo.order_supplier(order_id)
+            if supplier != FATCAT and offline.get(supplier, 0) >= 2:
+                continue  # nguồn thêm mất kết nối: không chặn đơn FatCat
+            if time.monotonic() - started > RETRY_BUDGET_SEC or offline[FATCAT] >= 2:
                 logger.info("[Store] gọi lại FatCat: dừng vòng (%s đơn còn chờ)", len(pending))
                 break
             self._retry_cursor = order_id
             order, result, newly = self.fulfiller.attempt(order_id)
-            offline = offline + 1 if result is not None and result.status_code is None and not newly else 0
+            lost = result is not None and result.status_code is None and not newly
+            offline[supplier] = offline.get(supplier, 0) + 1 if lost else 0
             if newly:
                 self.report_resolved(order, result, order.user_id, None)
                 continue
+            if supplier != FATCAT and self.repo.unclear_call(order_id) is not None:
+                continue  # đã có tin báo riêng kèm nút xử lý
             if order and (now - datetime.fromisoformat(order.created_at)).total_seconds() > STUCK_ALERT_SEC:
                 if not self.repo.get_state(f"stuck_alerted:{order_id}"):
                     self.repo.set_state(f"stuck_alerted:{order_id}", "1")
-                    self.notify_admins(msg.admin_upstream_stuck(order))
+                    if supplier == FATCAT:
+                        self.notify_admins(msg.admin_upstream_stuck(order))
+                    else:
+                        self.notify_admins(msg.admin_extra_stuck(order, label(supplier)), keyboard(
+                            [button("↩️ Hoàn tiền khách", f"a:uf:{order_id}")]))
+
+    # ---------- đơn chưa rõ kết quả ở nguồn thêm (PLAN-230) ----------
+
+    def alert_unclear(self) -> None:
+        """Báo admin một lần cho mỗi đơn đã gửi lệnh mà không rõ kết quả (kể cả đơn do tiến trình API gửi)."""
+        self.repo.stale_purchases(PURCHASE_STALE_SEC)
+        for order_id in self.repo.unclear_orders():
+            call = self.repo.unclear_call(order_id)
+            if call is None or call.get("notified"):
+                continue
+            order = self.repo.get_order(order_id)
+            self.notify_admins(msg.admin_unclear(order, call, label(self.repo.order_supplier(order_id))),
+                               self._unclear_buttons(order_id))
+            self.repo.note_purchase(order_id, notified=True)
+
+    @staticmethod
+    def _unclear_buttons(order_id: int) -> dict:
+        return keyboard([button("📦 Nhập hàng giao khách", f"a:ug:{order_id}")],
+                        [button("📄 Xem phản hồi nguồn", f"a:uw:{order_id}")],
+                        [button("🔁 Mua lại", f"a:ur:{order_id}"), button("↩️ Hoàn tiền khách", f"a:uf:{order_id}")])
+
+    def _on_unclear(self, chat_id: int, message_id: int, user: User, action: str, order_id: int) -> str | None:
+        """a:uv xem · a:uw phản hồi gốc · a:ug nhập hàng · a:ur/ury mua lại · a:uf/ufy hoàn tiền."""
+        order = self.repo.get_order(order_id)
+        if order is None or self.repo.order_supplier(order_id) == FATCAT:
+            return "Không tìm thấy đơn."
+        call = self.repo.unclear_call(order_id)
+        if order.status != "pending" or (call is None and action not in {"uf", "ufy"}):
+            return "Đơn này đã xử lý rồi."
+        back = [button("⬅️ Không, quay lại", f"a:uv:{order_id}")] if call is not None else []
+        if action == "uv":
+            self._clear_await(user.user_id)
+            self._show(chat_id, message_id, msg.admin_unclear(order, call, label(self.repo.order_supplier(order_id))),
+                       self._unclear_buttons(order_id))
+        elif action == "uw":
+            if not call.get("reply"):
+                return "Nguồn không trả về nội dung nào."
+            self.tg.send_document(chat_id, f"don-{order_id}-nguon.txt", call["reply"].encode(), f"Phản hồi gốc đơn #{order_id}")
+        elif action == "ug":
+            self._set_await(user.user_id, "supply", oid=order_id)
+            self._show(chat_id, message_id, msg.ask_supply(order), keyboard([button("⬅️ Quay lại", f"a:uv:{order_id}")]))
+        elif action == "ur":
+            self._show(chat_id, message_id, msg.admin_rebuy_confirm(order, call), keyboard(
+                [button("🔁 Đúng, mua lại", f"a:ury:{order_id}")], back))
+        elif action == "ury":
+            if not self.repo.retry_unclear(order_id):
+                return "Đơn này đã xử lý rồi."
+            logger.info("[Store] admin %s cho mua lại đơn %s", user.user_id, order_id)
+            self._show(chat_id, message_id, f"🔁 Đang mua lại đơn #{order_id}.")
+            self.executor.submit(self._fulfill_now, order_id, order.user_id, None)
+        elif action == "uf":
+            self._show(chat_id, message_id, msg.admin_supplier_refund_confirm(order, call), keyboard(
+                [button("↩️ Đúng, hoàn tiền", f"a:ufy:{order_id}")], back))
+        elif action == "ufy":
+            failed, newly = self.repo.fail_upstream(order_id, "shop hoàn tiền: nguồn chưa giao", by_admin=True)
+            if not newly:
+                return "Đơn đang được gửi lệnh mua hoặc đã xử lý rồi. Xem lại sau một phút."
+            logger.info("[Store] admin %s hoàn đơn %s", user.user_id, order_id)
+            self.report_resolved(failed, None, order.user_id, None)
+            self._show(chat_id, message_id, f"↩️ Đã hoàn {msg.vnd(failed.refunded)} cho khách, đơn #{order_id}.")
+        return None
+
+    def _supply_goods(self, chat_id: int, user: User, pending: dict, text: str) -> None:
+        """Admin gửi hàng của đơn chưa rõ kết quả (mỗi dòng một món): đủ số thì giao ngay cho khách."""
+        order = self.repo.get_order(pending["oid"])
+        items = [line.strip() for line in text.splitlines() if line.strip()]
+        if order is None or self.repo.unclear_call(pending["oid"]) is None:
+            self._clear_await(user.user_id)
+            self.tg.send_message(chat_id, "Đơn này đã xử lý rồi.")
+            return
+        if len(items) != order.quantity:
+            self.tg.send_message(chat_id, f"Đơn cần đúng {order.quantity} dòng, anh vừa gửi {len(items)} dòng. "
+                                          "Chưa giao gì. Gửi lại, hoặc /huy để thôi.")
+            return
+        self._clear_await(user.user_id)
+        done, newly = self.fulfiller.supply_unclear(order.id, items)
+        if newly:
+            self.report_resolved(done, None, done.user_id, None)
+        self.tg.send_message(chat_id, f"✅ Đã giao đơn #{order.id} cho khách." if newly else "Đơn này đã xử lý rồi.")
 
     def notify_auto_capital(self) -> None:
         """Báo admin các dòng sổ vốn bot vừa tự ghi (kể cả do tiến trình API ghi). Mỗi dòng báo một lần."""
@@ -773,13 +1047,36 @@ class StoreBot:
             buttons = [button("🗑 Xoá dòng này", f"a:vd:{row['id']}")]
             if row["amount"] < 0:
                 buttons.insert(0, button("➖ Là bù khách", f"a:vx:{row['id']}"))
-            self.notify_admins(msg.admin_auto_capital(row, self._upstream_balance()), keyboard(buttons),
+            self.notify_admins(msg.admin_auto_capital(row, self._upstream_balance(row["supplier"]),
+                                                      label(row["supplier"])), keyboard(buttons),
                                quiet=row["amount"] > 0)
             self.repo.set_state("auto_capital_notified", str(row["id"]))
 
     def sync_upstream(self) -> tuple[int, int | None]:
         """Đồng bộ FatCat và đăng kênh món vừa có thêm hàng. Trả (số món FatCat, số dư ví FatCat)."""
         restocked, balance = self.fulfiller.sync()
+        self._after_sync(restocked)
+        count = sum(1 for p in self.repo.list_products(include_inactive=True)
+                    if p.upstream_id is not None and p.supplier == FATCAT and p.available)
+        self.alert_low_funds(balance)
+        return count, balance
+
+    def sync_extras(self) -> None:
+        """Đồng bộ các nguồn thêm đang bật, mỗi nguồn độc lập. Nguồn tắt hoặc mất khoá thì món của nó không được bán."""
+        for code in LABELS:
+            if code == FATCAT:
+                continue
+            if not self.fulfiller.enabled(code):
+                self.repo.hide_supplier(code)
+                continue
+            try:
+                self._after_sync(self.fulfiller.sync_extra(code)[0])
+            except UpstreamError as exc:
+                logger.warning("[Store] đồng bộ %s lỗi: %s", label(code), exc)
+            except Exception:
+                logger.exception("[Store] đồng bộ %s lỗi", label(code))
+
+    def _after_sync(self, restocked: list[tuple[Product, int]]) -> None:
         self.notify_auto_capital()
         now = time.time()
         if self.shop_status().closed:
@@ -793,9 +1090,6 @@ class StoreBot:
                 continue
             self.announce_restock(product.id, added)
             self.repo.set_state(f"announced:{product.id}", str(now))
-        count = sum(1 for p in self.repo.list_products(include_inactive=True) if p.upstream_id is not None and p.available)
-        self.alert_low_funds(balance)
-        return count, balance
 
     def alert_low_funds(self, _balance: int | None) -> None:
         """Không nhắn admin khi ví FatCat không đủ nhập một số món (chủ bot 2026-11-30).
@@ -806,8 +1100,10 @@ class StoreBot:
 
     def after_sale(self, order: Order, user: User | None) -> None:
         """Báo admin (im lặng) mỗi đơn và báo (có chuông) khi vừa hết hàng. Bot và API cùng dùng."""
-        self.notify_admins(msg.admin_sale(order, user, self.repo.order_cost(order.id), self.repo.upstream_funds(),
-                                          self.repo.waiting_summary()), quiet=True)
+        supplier = self.repo.order_supplier(order.id)
+        self.notify_admins(msg.admin_sale(order, user, self.repo.order_cost(order.id),
+                                          self.repo.upstream_funds(supplier), self.repo.waiting_summary(supplier),
+                                          label(supplier)), quiet=True)
         product = self.repo.get_product(order.product_id)
         if product and product.upstream_id is None and product.stock == 0:
             self.notify_admins(msg.admin_sold_out(product),
@@ -833,13 +1129,16 @@ class StoreBot:
         self.notify_admins(msg.admin_delivery_failed(order))
 
     def _send_items_once(self, chat_id: int, order: Order) -> bool:
+        guide = msg.guide_button(self.repo.get_product(order.product_id))
+        extra = [keyboard([button(guide, f"hd:{order.id}")])] if guide else []
         if msg.items_fit_inline(order):
-            return self.tg.send_message(chat_id, msg.order_items(order)) is not None
+            return self.tg.send_message(chat_id, msg.order_items(order), *extra) is not None
         else:
             data = ("\n".join(order.items) + "\n").encode("utf-8")
             return self.tg.send_document(chat_id, f"don_{order.id}.txt", data,
                                   f"📦 Đơn #{order.id} · {msg.esc(order.product_name)} × {order.quantity}"
-                                  + (f" · mã hàng {msg.esc(order.upstream_order_id)}" if order.upstream_order_id else ""))
+                                  + (f" · mã hàng {msg.esc(order.upstream_order_id)}" if order.upstream_order_id else ""),
+                                  *extra)
 
     def show_topup_menu(self, chat_id: int, message_id: int | None, user: User) -> None:
         if self.settings.bank is None:
@@ -900,7 +1199,7 @@ class StoreBot:
         auto = self.settings.sepay_webhook_key is not None
         product = self.repo.get_product(topup.intent_product_id) if topup.intent_product_id else None
         text = msg.topup_instructions(topup, bank.bank_name, bank.account_no, bank.owner, auto,
-                                      product.name if product else None)
+                                      product.name if product else None, bool(product and product.contact_only))
         markup = keyboard([button("🏠 Trang chủ", "home")])
         png = None
         try:
@@ -920,7 +1219,10 @@ class StoreBot:
     def show_account(self, chat_id: int, message_id: int | None, user: User) -> None:
         key = next((k for k in self.repo.list_keys() if k.user_id == user.user_id), None)
         notify = "🔔 Bật báo hàng mới" if user.notify_off else "🔕 Tắt báo hàng mới"
-        self._show(chat_id, message_id, msg.account(user, key, self.settings.api_public_url),
+        self._show(chat_id, message_id, msg.account(
+            user, key, self.settings.api_public_url,
+            msg.next_tier(self.repo.ctv_tiers(), self.repo.buyer_stats(user.user_id)["revenue"], user.ctv_bps)
+            if user.ctv_bps and self._ctv_auto(user.user_id) else None),
                    keyboard([button("💰 Nạp tiền", "top"), button("🧾 Đơn hàng", "ord")],
                             [button(notify, "ntog")],
                             [button("🏠 Trang chủ", "home")]))
@@ -977,10 +1279,22 @@ class StoreBot:
         elif data == "agc":
             self.show_customers_hub(chat_id, message_id)
         elif data == "ap":
-            self.show_admin_products(chat_id, message_id)
+            self.show_goods_hub(chat_id, message_id)  # nút trên tin cũ
         elif data == "apn":
             self._set_await(user.user_id, "new_product")
-            self._show(chat_id, message_id, msg.ASK_NEW_PRODUCT, keyboard([button("⬅️ Quay lại", "ap")]))
+            self._show(chat_id, message_id, msg.ASK_NEW_PRODUCT, keyboard([button("⬅️ Quay lại", "spl:shop:l:s:0")]))
+        elif data == "ctv":
+            self.show_ctv_list(chat_id, message_id)
+        elif parts[0] == "ctvp":
+            self.show_ctv_products(chat_id, message_id, int(parts[1]))
+        elif data == "ctvt":
+            self.show_ctv_tiers(chat_id, message_id)
+        elif data == "ctvta":
+            self._set_await(user.user_id, "ctv_tier")
+            self._show(chat_id, message_id, msg.ASK_CTV_TIER, keyboard([button("⬅️ Quay lại", "ctvt")]))
+        elif data == "ctvn":
+            self._set_await(user.user_id, "ctv_who")
+            self._show(chat_id, message_id, msg.CTV_ASK_WHO, keyboard([button("⬅️ Quay lại", "ctv")]))
         elif data == "ak":
             self.show_admin_keys(chat_id, message_id)
         elif data == "akn":
@@ -1029,16 +1343,17 @@ class StoreBot:
         elif data == "ahx":
             self.repo.delete_state("closed_hours")
             self.show_hours(chat_id, message_id)
+        elif data == "aso":
+            orders = self.repo.shop_orders()
+            self._show(chat_id, message_id, msg.admin_shop_orders(orders), keyboard(
+                *[[button(msg.order_button(o), f"a:oi:{o.id}")] for o in orders[:30]], [button("⬅️ Quản lý", "adm")]))
         elif data == "async":
-            try:
-                count, balance = self.sync_upstream()
-            except UpstreamError as exc:
-                return f"Không đồng bộ được FatCat: {exc}"
-            self._show(chat_id, message_id, msg.admin_sync_result(count, balance), keyboard([button("⬅️ Hàng hoá", "agp")]))
-        elif data == "as":
-            self._show(chat_id, message_id, msg.admin_stats(self.repo.stats(self.settings.admin_ids), self._upstream_balance(), self.repo.source_counts()),
-                       keyboard([button("💵 Dòng tiền & biên lãi", "acf"), button("💸 Giao dịch gần đây", "al")],
-                                [button("⬅️ Tài chính", "agf")]))
+            results = [(code, self._sync_supplier(code)) for code in self._supplier_codes() if self.fulfiller.selling(code)]
+            self._show(chat_id, message_id, msg.admin_sync_all(results), keyboard([button("⬅️ Hàng hoá", "agp")]))
+        elif data.startswith("spl:"):
+            return self._on_supplier(chat_id, message_id, user, parts)
+        elif data == "as":  # nút «Thống kê» trên tin cũ: đã gộp vào báo cáo dòng tiền
+            self.show_cashflow(chat_id, message_id)
         elif data.startswith("acf"):
             self.show_cashflow(chat_id, message_id, data.removeprefix("acf"))
         elif data == "axn":
@@ -1046,14 +1361,13 @@ class StoreBot:
             self._show(chat_id, message_id, msg.ASK_EXPENSE, keyboard([button("⬅️ Quay lại", "acf")]))
         elif data == "axl":
             self.show_expenses(chat_id, message_id)
-        elif data == "avn":
-            self._set_await(user.user_id, "capital")
-            self._show(chat_id, message_id, msg.ASK_CAPITAL, keyboard([button("⬅️ Quay lại", "acf")]))
+        elif data == "avn":  # nút trên tin cũ
+            return self._on_supplier(chat_id, message_id, user, ["spl", FATCAT, "capn"])
         elif data == "avl":
-            self.show_capital(chat_id, message_id)
+            self.show_capital_hub(chat_id, message_id)
         elif data == "al":
             self._show(chat_id, message_id, msg.admin_ledger(self.repo.recent_ledger()),
-                       keyboard([button("📊 Thống kê", "as"), button("⬅️ Tài chính", "agf")]))
+                       keyboard([button("⬅️ Tài chính", "agf")]))
         elif parts[:2] == ["a", "wr"]:  # lô thao tác tiền từ dashboard web (store_bot/web_batch.py)
             return web_batch.route(self, user.user_id, parts)
         else:
@@ -1068,31 +1382,82 @@ class StoreBot:
         elif action == "vx":
             row = self.repo.get_capital(ident)
             if row is None or row["amount"] >= 0:
-                return "Dòng này không còn / không phải khoản FatCat trừ."
+                return "Dòng này không còn / không phải khoản nguồn trừ."
             if self.repo.get_state(f"vx:{ident}"):
                 return "Đã ghi khoản chi cho dòng này rồi."
-            expense_id = self.repo.add_expense(-row["amount"], f"bù khách — FatCat trừ ngoài bot (sổ vốn #{ident})", by)
+            expense_id = self.repo.add_expense(-row["amount"], f"bù khách — {label(row['supplier'])} trừ ngoài bot (sổ vốn #{ident})", by)
             self.repo.set_state(f"vx:{ident}", str(expense_id))
             self.show_expenses(chat_id, message_id)
             return f"Đã ghi khoản chi #{expense_id}: {msg.vnd(-row['amount'])}."
-        elif action == "vd":
-            deleted = self.repo.delete_capital(ident)
-            self.show_capital(chat_id, message_id)
-            return f"Đã xoá lần nạp #{ident}." if deleted else "Đã xoá trước đó."
-        elif action == "xd":
-            deleted = self.repo.delete_expense(ident)
+        elif action in {"vd", "vdy"}:
+            row = self.repo.get_capital(ident)
+            if row is None:
+                self.show_capital(chat_id, message_id)
+                return "Dòng này đã xoá trước đó."
+            if action == "vd":
+                self._show(chat_id, message_id, msg.ask_delete_capital(row), keyboard(
+                    [button("🗑 Xoá thật", f"a:vdy:{ident}"), button("⬅️ Giữ lại", f"spl:{row['supplier']}:cap")]))
+                return None
+            self.repo.delete_capital(ident)
+            logger.info("[Store] %s xoá dòng vốn #%s (%s, %s)", by, ident, row["supplier"], row["amount"])
+            self.show_capital(chat_id, message_id, row["supplier"])
+            return f"Đã xoá lần nạp #{ident}."
+        elif action in {"xd", "xdy"}:
+            row = self.repo.get_expense(ident)
+            if row is None:
+                self.show_expenses(chat_id, message_id)
+                return "Khoản này đã xoá trước đó."
+            if action == "xd":
+                self._show(chat_id, message_id, msg.ask_delete_expense(row), keyboard(
+                    [button("🗑 Xoá thật", f"a:xdy:{ident}"), button("⬅️ Giữ lại", "axl")]))
+                return None
+            self.repo.delete_expense(ident)
+            logger.info("[Store] %s xoá khoản chi #%s (%s)", by, ident, row["amount"])
             self.show_expenses(chat_id, message_id)
-            return f"Đã xoá khoản chi #{ident}." if deleted else "Khoản chi đã xoá trước đó."
+            return f"Đã xoá khoản chi #{ident}."
         elif action == "tg":
             product = self.repo.get_product(ident)
+            if product and product.supplier != FATCAT and not product.active and product.price <= (product.cost or 0):
+                return "Giá bán đang bằng giá vốn. Đặt giá trước (💲 món này, hoặc Giá bán của cả nguồn) rồi mở bán."
             if product:
                 self.repo.update_product(ident, active=not product.active)
             self.show_admin_product(chat_id, message_id, ident)
-        elif action in {"pr", "ed"}:
-            kind = "price" if action == "pr" else "edit_product"
-            self._set_await(user.user_id, kind, pid=ident)
-            text = msg.ASK_PRICE if action == "pr" else msg.ASK_EDIT_PRODUCT
-            self._show(chat_id, message_id, text, keyboard([button("⬅️ Quay lại", f"a:p:{ident}")]))
+        elif action == "ct":
+            product = self.repo.get_product(ident)
+            if product and product.upstream_id is None:  # hàng FatCat luôn giao tự động
+                self.repo.update_product(ident, contact_only=not product.contact_only)
+            self.show_admin_product(chat_id, message_id, ident)
+        elif action in {"uv", "uw", "ug", "ur", "ury", "uf", "ufy"}:
+            return self._on_unclear(chat_id, message_id, user, action, ident)
+        elif action in {"oi", "oq"}:
+            order = self.repo.get_order(ident)
+            if order is None:
+                return "Không tìm thấy đơn."
+            if action == "oi" or order.status != "shop":
+                self.show_admin_shop_order(chat_id, message_id, order)
+            else:
+                self._show(chat_id, message_id, msg.admin_shop_refund_confirm(order), keyboard(
+                    [button("↩️ Đúng, hoàn tiền", f"a:or:{ident}")], [button("⬅️ Không, quay lại", f"a:oi:{ident}")]))
+        elif action in {"od", "or"}:
+            return self._close_shop_order(chat_id, message_id, ident, done=action == "od", by=by)
+        elif action == "cg":
+            self._set_await(user.user_id, "shop_cost", pid=ident)
+            self._show(chat_id, message_id, msg.ASK_SHOP_COST, keyboard([button("⬅️ Quay lại", f"a:p:{ident}")]))
+        elif action == "pr":
+            self._set_await(user.user_id, "price", pid=ident)
+            self._show(chat_id, message_id, msg.ASK_PRICE, keyboard([button("⬅️ Quay lại", f"a:p:{ident}")]))
+        elif action in {"hy", "hn"}:
+            return self._answer_stock(chat_id, message_id, ident, int(parts[3]), "ok" if action == "hy" else "no")
+        elif action in {"en", "ed", "ew"}:
+            product = self.repo.get_product(ident)
+            if product is None:
+                return "Không tìm thấy sản phẩm."
+            if product.upstream_id is not None and product.supplier == FATCAT:
+                return "Tên và mô tả món này đi theo FatCat."
+            field = EDIT_FIELDS[action]
+            self._set_await(user.user_id, "edit_text", pid=ident, field=field)
+            self._show(chat_id, message_id, msg.ask_edit_text(product, field),
+                       keyboard([button("⬅️ Quay lại", f"a:p:{ident}")]))
         elif action == "st":
             product = self.repo.get_product(ident)
             if product is None:
@@ -1124,6 +1489,52 @@ class StoreBot:
             self._show(chat_id, message_id, msg.ask_icon(brand), keyboard(*rows, [button("⬅️ Quay lại", "aic")]))
         elif action == "an":
             return "📢 Đã đăng kênh." if self.announce(ident, 0) else "Không đăng được (kiểm tra STORE_CHANNEL_ID)."
+        elif action == "cvs":
+            return self.set_ctv(chat_id, message_id, ident, int(parts[3]), by)
+        elif action == "cvd":
+            self.repo.set_ctv_tiers([t for t in self.repo.ctv_tiers() if t[0] != ident])
+            logger.info("[Store] %s xoá mốc CTV %s", by, ident)
+            self.show_ctv_tiers(chat_id, message_id)
+            return "Đã xoá mốc."
+        elif action == "cva":
+            if self._ctv_auto(ident):
+                self.repo.set_state(f"ctv_noauto:{ident}", "1")
+            else:
+                self.repo.delete_state(f"ctv_noauto:{ident}")
+            target = self.repo.get_user(ident)
+            if target is None:
+                return "Không tìm thấy khách."
+            self.show_ctv(chat_id, message_id, target)
+        elif action in {"cp", "cps", "cpx"}:
+            product = self.repo.get_product(ident)
+            if product is None:
+                return "Không tìm thấy sản phẩm."
+            if action == "cpx":
+                self._set_await(user.user_id, "ctv_price", pid=ident)
+                self._show(chat_id, message_id, msg.ask_ctv_price(product), keyboard([button("⬅️ Quay lại", f"a:cp:{ident}")]))
+                return None
+            if action == "cps":
+                product = self.repo.set_ctv_rule(ident, None if parts[3] == "x" else parts[3])
+                logger.info("[Store] %s đặt giá CTV món %s: %s", by, ident, product.ctv_rule)
+            self.show_ctv_product(chat_id, message_id, product)
+            return f"Giá CTV món này: {msg.ctv_rule_label(product.ctv_rule)}." if action == "cps" else None
+        elif action in {"cv", "cvx", "cvn", "cvo"}:
+            target = self.repo.get_user(ident)
+            if target is None:
+                return "Không tìm thấy khách."
+            if action == "cvo":
+                self._show(chat_id, message_id, msg.admin_ctv_orders(target, self.repo.list_orders(ident, 15)),
+                           keyboard([button("⬅️ Quay lại", f"a:cv:{ident}")]))
+                return None
+            if action == "cvx":
+                self._set_await(user.user_id, "ctv_level", uid=ident)
+                self._show(chat_id, message_id, f"🤝 <b>{msg.esc(target.label)}</b>\n\n{msg.CTV_ASK_LEVEL}",
+                           keyboard([button("⬅️ Quay lại", f"a:cv:{ident}")]))
+                return None
+            self.show_ctv(chat_id, message_id, target)
+            if action == "cvn" and not target.ctv_bps:
+                self.tg.send_message(ident, msg.CTV_REJECTED, keyboard([button("🛒 Mua hàng", "shop")]))
+                return "Đã từ chối, bot đã báo khách."
         elif action == "k":
             self.show_admin_key(chat_id, message_id, ident)
         elif action == "kb":
@@ -1214,125 +1625,379 @@ class StoreBot:
         return "🟢 <b>Đang mở cửa</b>" + (f" · nghỉ hằng ngày {window.label}" if window else "")
 
     def show_admin(self, chat_id: int, message_id: int | None) -> None:
-        """Trang đầu Quản lý shop: số hôm nay + việc cần xử lý; chức năng chia 3 nhóm (Tài chính · Hàng hoá ·
-        Khách & đại lý). Việc đang chờ (duyệt nạp) có nút tắt ngay đầu."""
+        """Trang đầu Quản lý shop: số hôm nay, nguồn hàng, việc cần xử lý; chức năng chia 3 nhóm (Hàng hoá · Tài chính ·
+        Khách & đại lý). Việc đang chờ có nút tắt ngay đầu."""
         stats = self.repo.stats(self.settings.admin_ids)
-        upstream_balance = self._upstream_balance()
-        waiting = self.repo.waiting_summary()
-        funds = self.repo.upstream_funds()
-        low = sum(1 for p in self.repo.list_products() if self.restocking(p, funds)) if self.fulfiller.client else 0
+        suppliers = self._supplier_stats()
+        shop_orders, unclear = len(self.repo.shop_orders()), self.repo.unclear_orders()
         shortcuts = []
+        if shop_orders:
+            shortcuts.append(button(f"🤝 Đơn chờ làm ({shop_orders})", "aso"))
         if stats["pending_topups"]:
             shortcuts.append(button(f"💳 Duyệt nạp ({stats['pending_topups']})", "at"))
-        if waiting[0] or low:
-            shortcuts.append(button("🏦 Ghi nạp vốn FatCat", "avn"))
-        self._show(chat_id, message_id, msg.admin_home(stats, upstream_balance, shop_line=self._shop_line(),
-                                                       waiting=waiting, low_funds=low), keyboard(
+        self._show(chat_id, message_id, msg.admin_home(stats, suppliers, shop_line=self._shop_line(),
+                                                       shop_orders=shop_orders, unclear=len(unclear)), keyboard(
+            [button(f"❓ Đơn #{i}", f"a:uv:{i}") for i in unclear[:3]],
             shortcuts,
-            [button("💰 Tài chính", "agf"), button("📦 Hàng hoá", "agp")],
+            [button("📦 Hàng hoá", "agp"), button("💰 Tài chính", "agf")],
             [button("👥 Khách & đại lý", "agc")],
             [button(self._hours_button(), "ahr")],
             [button("🔄 Làm mới", "adm"), button("🏠 Trang chủ", "home")],
         ))
 
+    # ---------- nguồn hàng: mọi nguồn dùng chung một bộ màn ----------
+    # Callback spl:<nguồn>[:<việc>…]: (trống) tổng quan · l:<lọc>:<trang> danh sách món · price giá chung · own giá riêng ·
+    # cap sổ vốn · capn ghi nạp · sync · on / off. <nguồn> = fatcat, tuno, hoặc shop (hàng shop tự bán, chỉ có danh sách).
+
+    def _supplier_codes(self) -> list[str]:
+        return [c for c in self.fulfiller.codes() if c != FATCAT or self.fulfiller.client is not None]
+
+    def _supplier_stats(self, only: str | None = None) -> list[msg.SupplierStat]:
+        codes = [only] if only else self._supplier_codes()
+        products = self.repo.list_products(include_inactive=True)
+        sales = self.repo.sales_by_product(30, exclude=self.settings.admin_ids)
+        result = []
+        for code in codes:
+            mine = [p for p in products if p.supplier == code and p.upstream_id is not None]
+            groups = self._group_products(mine)
+            wallet = self._upstream_balance(code)
+            sold = [sales[p.id] for p in mine if p.id in sales]
+            revenue = sum(s[1] for s in sold)
+            result.append(msg.SupplierStat(
+                code=code, on=self.fulfiller.selling(code), balance=wallet,
+                selling=len(groups["s"]), out=len(groups["o"]), hidden=len(groups["h"]), stopped=len(groups["x"]),
+                waiting=self.repo.waiting_summary(code), orders=self.repo.supplier_pending(code),
+                low=sum(1 for p in groups["s"] if self.restocking(p, {code: wallet})),
+                synced=self.repo.last_synced(code), capital=self.repo.capital_total(code),
+                capital_count=self.repo.capital_count(code), used=self.repo.supplier_cost(code),
+                sold30=sum(s[0] for s in sold), revenue30=revenue, profit30=revenue - sum(s[2] for s in sold)))
+        return result
+
+    @staticmethod
+    def _group_products(products: list[Product]) -> dict[str, list[Product]]:
+        """Chia món theo tab: s còn bán · o hết hàng · h đang ẩn · x nguồn ngừng. Trong tab xếp theo danh mục."""
+        groups: dict[str, list[Product]] = {key: [] for key in msg.PRODUCT_FILTERS}
+        for p in sorted(products, key=lambda p: (msg.CATEGORIES.index(msg.category_of(p.name)), p.name.lower())):
+            key = "x" if not p.available else "h" if not p.active else "s" if p.contact_only or p.stock > 0 else "o"
+            groups[key].append(p)
+        return groups
+
+    def _on_supplier(self, chat_id: int, message_id: int, user: User, parts: list[str]) -> str | None:
+        code, action = parts[1], parts[2] if len(parts) > 2 else ""
+        if action == "l" and code == "shop" or code in self._supplier_codes() and action == "l":
+            self.show_product_list(chat_id, message_id, code, parts[3], int(parts[4]))
+            return None
+        if code not in self._supplier_codes():
+            return "Nguồn này chưa có khoá trong .env."
+        if action == "price":
+            self.show_markup(chat_id, message_id, code)
+            return None
+        if action == "own":
+            self.show_markup_products(chat_id, message_id, code)
+            return None
+        if action == "cap":
+            self.show_capital(chat_id, message_id, code)
+            return None
+        if action == "capn":
+            self._set_await(user.user_id, "capital", supplier=code)
+            self._show(chat_id, message_id, msg.ask_capital(label(code)),
+                       keyboard([button("⬅️ Quay lại", f"spl:{code}:cap")]))
+            return None
+        note = None
+        if action in {"on", "off"} and code != FATCAT:
+            self.fulfiller.set_enabled(code, action == "on")
+            logger.info("[Store] admin %s %s nguồn %s", user.user_id, "bật" if action == "on" else "tắt", code)
+            note = f"Đã tắt nguồn {label(code)}."
+        if action in {"on", "sync"}:
+            if not self.fulfiller.selling(code):
+                return "Nguồn đang tắt."
+            error = self._sync_supplier(code)
+            note = f"Chưa đọc được {label(code)}: {error}" if error else (
+                "Đã bật. Đặt giá chung rồi mở món muốn bán." if action == "on" else "Đã đồng bộ.")
+        self.show_supplier(chat_id, message_id, code)
+        return note
+
+    def _sync_supplier(self, code: str) -> str | None:
+        """Đồng bộ một nguồn theo lệnh admin. Trả lý do lỗi, None là xong."""
+        try:
+            if code == FATCAT:
+                self.sync_upstream()
+            else:
+                self._after_sync(self.fulfiller.sync_extra(code)[0])
+        except UpstreamError as exc:
+            return str(exc)
+        return None
+
+    def show_supplier(self, chat_id: int, message_id: int | None, code: str) -> None:
+        x = self._supplier_stats(code)[0]
+        rows = [
+            [button(f"📋 Món ({x.selling + x.out + x.hidden})", f"spl:{code}:l:{'s' if x.selling else 'h'}:0"),
+             button("💲 Giá bán", f"spl:{code}:price")],
+            [button("🔄 Đồng bộ", f"spl:{code}:sync"), button("🏦 Sổ vốn", f"spl:{code}:cap")],
+            [button("⏸ Tắt nguồn", f"spl:{code}:off")] if code != FATCAT else [],
+        ] if x.on else [[button("▶️ Bật nguồn", f"spl:{code}:on"), button("🏦 Sổ vốn", f"spl:{code}:cap")]]
+        self._show(chat_id, message_id, msg.admin_supplier(x), keyboard(*rows, [button("⬅️ Hàng hoá", "agp")]))
+
+    def show_product_list(self, chat_id: int, message_id: int | None, code: str, selected: str, page: int) -> None:
+        """Danh sách món của một nguồn (hoặc hàng shop tự bán), chia tab và trang."""
+        own = code == "shop"
+        groups = self._group_products([p for p in self.repo.list_products(include_inactive=True)
+                                       if (p.upstream_id is None if own else p.supplier == code and p.upstream_id is not None)])
+        selected = selected if selected in groups else "s"
+        counts = {key: len(items) for key, items in groups.items()}
+        pages = max((counts[selected] + PRODUCT_PAGE - 1) // PRODUCT_PAGE, 1)
+        page = min(max(page, 0), pages - 1)
+        tabs = [button(f"• {title} {counts[key]} •" if key == selected else f"{title} {counts[key]}", f"spl:{code}:l:{key}:0")
+                for key, title in msg.PRODUCT_FILTERS.items() if counts[key] or key == selected]
+        turn = [button("◀️ Trước", f"spl:{code}:l:{selected}:{page - 1}")] if page else []
+        turn += [button("Sau ▶️", f"spl:{code}:l:{selected}:{page + 1}")] if page < pages - 1 else []
+        title = "SHOP TỰ BÁN" if own else f"{supplier_icon(code)} {label(code).upper()}"
+        self._show(chat_id, message_id, msg.admin_product_list(title, counts, selected, page, pages), keyboard(
+            tabs[:2], tabs[2:],
+            *[[button(msg.list_product_button(p, selected), f"a:p:{p.id}", msg.icon_id(p.name))]
+              for p in groups[selected][page * PRODUCT_PAGE:(page + 1) * PRODUCT_PAGE]],
+            turn,
+            [button("➕ Thêm món", "apn")] if own else [],
+            [button("⬅️ Hàng hoá", "agp") if own else button(f"⬅️ {label(code)}", f"spl:{code}")],
+        ))
+
     def show_finance_hub(self, chat_id: int, message_id: int | None) -> None:
         stats = self.repo.stats(self.settings.admin_ids)
-        self._show(chat_id, message_id, msg.admin_finance_hub(stats, self.repo.capital_total()), keyboard(
+        self._show(chat_id, message_id, msg.admin_finance_hub(stats, self._supplier_stats()), keyboard(
             [button("💵 Dòng tiền & biên lãi", "acf")],
-            [button("📊 Thống kê", "as"), button("💸 Giao dịch", "al")],
+            [button("💸 Giao dịch", "al"), button("🏦 Vốn & ví nguồn", "avl")],
             [button("➖ Ghi khoản chi", "axn"), button("🧾 Khoản chi", "axl")],
-            [button("🏦 Nạp vốn FatCat", "avn"), button("📒 Sổ vốn", "avl")],
             [button("⬅️ Quản lý", "adm")],
         ))
 
     def show_goods_hub(self, chat_id: int, message_id: int | None) -> None:
-        products = self.repo.list_products(include_inactive=True)
-        upstream = bool(self.fulfiller.client)
-        self._show(chat_id, message_id, msg.admin_goods_hub(products, self._upstream_balance(),
-                                                            self.repo.last_synced() if upstream else None), keyboard(
-            [button("📦 Sản phẩm & kho", "ap")],
-            [button("🔄 Đồng bộ FatCat", "async"), button("💲 Tăng giá bán", "amk")] if upstream else [],
-            [button("🎨 Logo hãng", "aic")],
+        suppliers = self._supplier_stats()
+        own = [p for p in self.repo.list_products(include_inactive=True) if p.upstream_id is None]
+        sources = [button(msg.supplier_button(x), f"spl:{x.code}") for x in suppliers]
+        self._show(chat_id, message_id, msg.admin_goods_hub(suppliers, own), keyboard(
+            *[sources[i:i + 2] for i in range(0, len(sources), 2)],
+            [button(f"🤝 Shop tự bán ({len(own)})", "spl:shop:l:s:0")],
+            ([button("🔄 Đồng bộ tất cả", "async")] if suppliers else []) + [button("🎨 Logo hãng", "aic")],
             [button("⬅️ Quản lý", "adm")],
+        ))
+
+    def show_capital_hub(self, chat_id: int, message_id: int | None) -> None:
+        suppliers = self._supplier_stats()
+        self._show(chat_id, message_id, msg.admin_capital_hub(suppliers), keyboard(
+            *[[button(f"{x.icon} Sổ {x.label}", f"spl:{x.code}:cap"), button("➕ Ghi nạp", f"spl:{x.code}:capn")]
+              for x in suppliers],
+            [button("⬅️ Tài chính", "agf")],
         ))
 
     def show_customers_hub(self, chat_id: int, message_id: int | None) -> None:
         stats = self.repo.stats(self.settings.admin_ids)
         pending = f" ({stats['pending_topups']})" if stats["pending_topups"] else ""
         keys = sum(1 for k in self.repo.list_keys() if k.active)
-        self._show(chat_id, message_id, msg.admin_customers_hub(stats, self.repo.source_counts(), keys), keyboard(
+        self._show(chat_id, message_id, msg.admin_customers_hub(stats, self.repo.source_counts(), keys,
+                                                                 len(self.repo.ctv_list())), keyboard(
             [button(f"💳 Nạp chờ duyệt{pending}", "at"), button("💵 Cộng/trừ tiền", "aa")],
-            [button("🔑 Khóa API đại lý", "ak")],
+            [button("🤝 Cộng tác viên", "ctv"), button("🔑 Khóa API đại lý", "ak")],
             [button(("🔔 Báo hàng mới cho khách: Bật" if self.restock_dm_enabled() else "🔕 Báo hàng mới cho khách: Tắt"),
                     "abt")],
             [button("📢 Thông báo cho khách", "a:nt")],
             [button("⬅️ Quản lý", "adm")],
         ))
 
+    # ---------- cộng tác viên (PLAN-231) ----------
+    # ctvp:<trang> món · a:cp:<món> · a:cps:<món>:<mã mức, x = bỏ> · a:cpx:<món> gõ giá.
+    # ctv danh sách · ctvn thêm · a:cv:<khách> · a:cvs:<khách>:<bps> đặt mức (0 = dừng) · a:cvx gõ mức · a:cvn từ chối.
+
+    @staticmethod
+    def _ctv_levels(user: User) -> list[list[dict]]:
+        levels = [button(f"• {msg.percent(b)} •" if b == user.ctv_bps else f"Giảm {msg.percent(b)}", f"a:cvs:{user.user_id}:{b}")
+                  for b in msg.CTV_PRESETS]
+        return [levels, [button("✍️ Mức khác", f"a:cvx:{user.user_id}")]]
+
+    def show_ctv_list(self, chat_id: int, message_id: int | None) -> None:
+        rows = self.repo.ctv_list()
+        self._show(chat_id, message_id, msg.admin_ctv_list(rows, f"https://t.me/{self.bot_username}?start=ctv"), keyboard(
+            *[[button(msg.ctv_button(u, stats), f"a:cv:{u.user_id}")] for u, stats in rows[:50]],
+            [button("💲 Giá CTV từng món", "ctvp:0"), button("📈 Mốc tự nâng", "ctvt")], [button("➕ Thêm CTV", "ctvn")], [button("⬅️ Khách & đại lý", "agc")]))
+
+    def show_ctv(self, chat_id: int, message_id: int | None, target: User) -> None:
+        floored = [p for p in (for_ctv(p, target.ctv_bps) for p in self.repo.list_products())
+                   if p.list_price and p.price <= max(p.cost or 0, p.shop_cost or 0)]
+        stats, tiers, auto = self.repo.buyer_stats(target.user_id), self.repo.ctv_tiers(), self._ctv_auto(target.user_id)
+        note = ""
+        if target.ctv_bps and tiers:
+            ahead = msg.next_tier(tiers, stats["revenue"], target.ctv_bps)
+            note = "\n📈 Tự nâng: " + ("tắt" if not auto else f"còn {msg.vnd(ahead[0])} nữa lên {msg.percent(ahead[1])}" if ahead
+                                      else "đã ở mức cao nhất")
+        self._show(chat_id, message_id, msg.admin_ctv(target, stats, floored, note), keyboard(
+            *self._ctv_levels(target),
+            [button("📈 Tự nâng: Bật" if auto else "📈 Tự nâng: Tắt", f"a:cva:{target.user_id}")] if target.ctv_bps and tiers else [],
+            [button("🧾 Xem đơn", f"a:cvo:{target.user_id}")],
+            [button("⏹ Dừng làm CTV", f"a:cvs:{target.user_id}:0")] if target.ctv_bps else [],
+            [button("⬅️ Cộng tác viên", "ctv")]))
+
+    def _ctv_auto(self, user_id: int) -> bool:
+        return self.repo.get_state(f"ctv_noauto:{user_id}") is None
+
+    def show_ctv_tiers(self, chat_id: int, message_id: int | None) -> None:
+        tiers = self.repo.ctv_tiers()
+        products = self.repo.list_products()
+        at_cost = [(bps, sum(1 for p in products if not p.ctv_rule and msg.ctv_floor(p)
+                             and ctv_price(p, bps) <= msg.ctv_floor(p))) for _, bps in tiers]
+        self._show(chat_id, message_id, msg.admin_ctv_tiers(tiers, at_cost), keyboard(
+            *[[button(msg.tier_button(t), f"a:cvd:{t[0]}")] for t in tiers],
+            [button("➕ Thêm / đổi mốc", "ctvta")] if len(tiers) < msg.CTV_MAX_TIERS else [],
+            [button("⬅️ Cộng tác viên", "ctv")]))
+
+    def check_ctv_levels(self) -> int:
+        """Vòng nền: CTV đạt mốc doanh thu 30 ngày thì nâng mức, báo CTV và admin. Không bao giờ hạ. Trả số người được nâng."""
+        tiers = self.repo.ctv_tiers()
+        if not tiers:
+            return 0
+        raised = 0
+        for user, stats in self.repo.ctv_list():
+            bps = msg.tier_for(tiers, stats["revenue"])
+            if bps <= user.ctv_bps or not self._ctv_auto(user.user_id) or not self.repo.raise_ctv(user.user_id, user.ctv_bps, bps):
+                continue
+            raised += 1
+            logger.info("[Store] tự nâng CTV %s: %s → %s bps", user.user_id, user.ctv_bps, bps)
+            self.notify_admins(msg.admin_ctv_raised(user, user.ctv_bps, bps, stats["revenue"]),
+                               keyboard([button("🤝 Xem CTV", f"a:cv:{user.user_id}")]))
+            try:
+                self.tg.send_message(user.user_id, msg.ctv_raised(bps), keyboard([button("🛒 Mua hàng", "shop")]))
+            except Exception:
+                logger.warning("[Store] báo CTV %s lên mức lỗi", user.user_id)
+        return raised
+
+    def show_ctv_products(self, chat_id: int, message_id: int | None, page: int) -> None:
+        products = [p for _, items in msg.by_category(self.repo.list_products()) for p in items]
+        pages = max((len(products) + PRODUCT_PAGE - 1) // PRODUCT_PAGE, 1)
+        page = min(max(page, 0), pages - 1)
+        turn = [button("◀️ Trước", f"ctvp:{page - 1}")] if page else []
+        turn += [button("Sau ▶️", f"ctvp:{page + 1}")] if page < pages - 1 else []
+        self._show(chat_id, message_id, msg.admin_ctv_products(
+            len(products), sum(1 for p in products if p.ctv_rule), page, pages), keyboard(
+            *[[button(msg.ctv_product_button(p, ctv_price(p, 1)), f"a:cp:{p.id}", msg.icon_id(p.name))]
+              for p in products[page * PRODUCT_PAGE:(page + 1) * PRODUCT_PAGE]],
+            turn, [button("⬅️ Cộng tác viên", "ctv")]))
+
+    def show_ctv_product(self, chat_id: int, message_id: int | None, product: Product) -> None:
+        pid = product.id
+        prices = [("Mọi CTV", ctv_price(product, 1))] if product.ctv_rule else [
+            (f"CTV mức {msg.percent(b)}", ctv_price(product, b)) for b in msg.CTV_PRESETS]
+        levels = [button(("• {} •" if code == product.ctv_rule else "{}").format("−" + msg.percent(int(code[1:]))), f"a:cps:{pid}:{code}")
+                  for code in msg.CTV_PRODUCT_PRESETS]
+        self._show(chat_id, message_id, msg.admin_ctv_product(product, prices), keyboard(
+            levels, [button("✍️ Gõ giá CTV", f"a:cpx:{pid}"), button("🚫 Không giảm", f"a:cps:{pid}:p0")],
+            [button("↩️ Theo mức từng người", f"a:cps:{pid}:x")] if product.ctv_rule else [],
+            [button("📋 Món khác", "ctvp:0"), button("⬅️ Về món này", f"a:p:{pid}")]))
+
+    def set_ctv(self, chat_id: int, message_id: int | None, user_id: int, bps: int, by: str) -> str:
+        before = self.repo.get_user(user_id)
+        if before is None:
+            return "Không tìm thấy khách."
+        target = self.repo.set_ctv(user_id, bps)
+        # Anh chủ động để thấp hơn mốc họ đã đạt: tắt tự nâng, kẻo vòng nền nâng lại ngay. Lần duyệt đầu thì không.
+        held = 0 < bps < msg.tier_for(self.repo.ctv_tiers(), self.repo.buyer_stats(user_id)["revenue"]) and before.ctv_bps > 0
+        if held:
+            self.repo.set_state(f"ctv_noauto:{user_id}", "1")
+        elif not bps:
+            self.repo.delete_state(f"ctv_noauto:{user_id}")
+        self.show_ctv(chat_id, message_id, target)
+        if before.ctv_bps == bps:
+            return "Mức này đang dùng rồi."
+        logger.info("[Store] %s đổi mức CTV của %s: %s → %s bps", by, user_id, before.ctv_bps, bps)
+        self.tg.send_message(user_id, msg.ctv_welcome(bps) if bps else msg.CTV_ENDED, keyboard([button("🛒 Mua hàng", "shop")]))
+        return f"Đã đặt giảm {msg.percent(bps)}, bot đã báo CTV." + (" Đã tắt tự nâng cho người này." if held else "") if bps else "Đã dừng, bot đã báo khách."
+
     # ---------- tăng giá bán ----------
     # Callback: a:mkh:<sp> màn chọn mức · a:mkp:<sp>:<mã> xem trước · a:mka:<sp>:<mã> áp dụng · a:mkx:<sp> gõ mức.
     # <sp> = 0: mức chung mọi món FatCat; khác 0: id sản phẩm (giá riêng). <mã> = Markup.code, "x" = bỏ giá riêng.
 
-    def _markup_rows(self, target: int) -> list[list[dict]]:
-        presets = [button(msg.markup_button(m), f"a:mkp:{target}:{m.code}") for m in pricing.PRESETS]
+    def _markup_rows(self, target: int, supplier: str) -> list[list[dict]]:
+        # Nguồn thêm không có «giá lẻ»: mức 0 nghĩa là bán bằng vốn nên không đưa ra.
+        presets = [button(msg.markup_button(m), f"a:mkp:{target}:{m.code}") for m in pricing.PRESETS
+                   if m.value or supplier == FATCAT]
         return [presets[i:i + 3] for i in range(0, len(presets), 3)] + [[button("✍️ Mức khác", f"a:mkx:{target}")]]
 
-    def show_markup(self, chat_id: int, message_id: int | None) -> None:
-        rows = self.fulfiller.preview(None)
-        self._show(chat_id, message_id, msg.admin_markup(self.fulfiller.global_markup(), rows), keyboard(
-            *self._markup_rows(0),
-            [button("📦 Giá riêng từng món", "amp")],
-            [button("⬅️ Hàng hoá", "agp")],
+    def show_markup(self, chat_id: int, message_id: int | None, supplier: str = FATCAT) -> None:
+        rows = self.fulfiller.preview(None, supplier=supplier)
+        self._show(chat_id, message_id, msg.admin_markup(self.fulfiller.global_markup(supplier), rows, supplier), keyboard(
+            *self._markup_rows(MARKUP_TARGETS[supplier], supplier),
+            [button("📦 Giá riêng từng món", f"spl:{supplier}:own")],
+            [button(f"⬅️ {label(supplier)}", f"spl:{supplier}")],
         ))
 
-    def show_markup_products(self, chat_id: int, message_id: int | None) -> None:
+    def show_markup_products(self, chat_id: int, message_id: int | None, supplier: str = FATCAT) -> None:
         rows = [[button(f"{'🔒 ' if r.own else ''}{msg.button_icon(r.name)}{r.name} · {msg.vnd(r.price)}",
                         f"a:mkh:{r.product_id}", msg.icon_id(r.name))]
-                for r in self.fulfiller.preview(None)]
-        rows.append([button("⬅️ Tăng giá bán", "amk")])
-        self._show(chat_id, message_id, "📦 <b>Giá riêng từng món</b>\n🔒 = đang có giá riêng. Chọn món:",
+                for r in self.fulfiller.preview(None, supplier=supplier)]
+        rows.append([button("⬅️ Giá bán", f"spl:{supplier}:price")])
+        self._show(chat_id, message_id, f"📦 <b>Giá riêng từng món · {label(supplier)}</b>\n🔒 = đang có giá riêng. Chọn món:",
                    keyboard(*rows))
 
+    def _markup_supplier(self, target: int) -> str | None:
+        """Nguồn của đích tăng giá: số dương là sản phẩm, còn lại là mức chung của một nguồn."""
+        if target > 0:
+            return self.repo.get_product(target).supplier if self.fulfiller.preview(None, target) else None
+        return next((c for c, t in MARKUP_TARGETS.items() if t == target and c in self._supplier_codes()), None)
+
+    def _markup_preview_rows(self, target: int, markup: Markup | None, supplier: str) -> list[pricing.PriceRow]:
+        return self.fulfiller.preview(markup, target) if target > 0 else self.fulfiller.preview(markup, supplier=supplier)
+
     def show_markup_preview(self, chat_id: int, message_id: int | None, target: int, markup: Markup | None) -> None:
-        rows = self.fulfiller.preview(markup, target or None)
-        back = f"a:mkh:{target}" if target else "amk"
+        supplier = self._markup_supplier(target)
+        if supplier is None:
+            self._show(chat_id, message_id, MARKUP_GONE, keyboard([button("⬅️ Hàng hoá", "agp")]))
+            return
+        back = f"a:mkh:{target}" if target > 0 else f"spl:{supplier}:price"
         code = markup.code if markup else "x"
         self._show(chat_id, message_id,
-                   msg.markup_preview(markup, rows, MARKUP_DAYS, self._upstream_balance(), single=bool(target)),
+                   msg.markup_preview(markup, self._markup_preview_rows(target, markup, supplier), MARKUP_DAYS,
+                                      self._upstream_balance(supplier), single=target > 0, supplier=supplier),
                    keyboard([button("✅ Áp dụng", f"a:mka:{target}:{code}")], [button("⬅️ Chọn mức khác", back)]))
 
     def _on_markup(self, chat_id: int, message_id: int, user: User, action: str, target: int, code: str) -> str | None:
-        if target and not self.fulfiller.preview(None, target):
-            return "Món này không phải hàng FatCat đang bán."
+        supplier = self._markup_supplier(target)
+        if supplier is None:
+            return MARKUP_GONE
+        single = target > 0
         if action == "mkh":
-            if not target:
-                self.show_markup(chat_id, message_id)
+            if not single:
+                self.show_markup(chat_id, message_id, supplier)
                 return None
             row = self.fulfiller.preview(None, target)[0]
             extra = [[button("↩️ Theo mức chung", f"a:mkp:{target}:x")]] if row.own else []
-            self._show(chat_id, message_id, msg.admin_product_markup(row, self.fulfiller.global_markup()), keyboard(
-                *self._markup_rows(target), *extra,
-                [button("⬅️ Sản phẩm", f"a:p:{target}"), button("📦 Món khác", "amp")],
+            self._show(chat_id, message_id, msg.admin_product_markup(row, self.fulfiller.global_markup(supplier)), keyboard(
+                *self._markup_rows(target, supplier), *extra,
+                [button("⬅️ Sản phẩm", f"a:p:{target}"), button("📦 Món khác", f"spl:{supplier}:own")],
             ))
             return None
         if action == "mkx":
             self._set_await(user.user_id, "markup", target=target)
-            self._show(chat_id, message_id, msg.ASK_MARKUP,
-                       keyboard([button("⬅️ Quay lại", f"a:mkh:{target}" if target else "amk")]))
+            self._show(chat_id, message_id, msg.ask_markup(supplier),
+                       keyboard([button("⬅️ Quay lại", f"a:mkh:{target}")]))
             return None
-        markup = None if code == "x" and target else pricing.decode(code)
-        if markup is None and not (code == "x" and target):
+        markup = None if code == "x" and single else pricing.decode(code)
+        if markup is None and not (code == "x" and single):
             return "Mức tăng không hợp lệ."
         if action == "mkp":
             self.show_markup_preview(chat_id, message_id, target, markup)
             return None
-        changed = self.fulfiller.set_markup(markup, target or None)
-        name = self.repo.get_product(target).name if target else None
-        self._show(chat_id, message_id, msg.markup_applied(markup, changed, name), keyboard(
-            [button("💲 Tăng giá bán", "amk"), button("🛒 Xem shop", "shop")],
-            [button("⬅️ Hàng hoá", "agp")],
+        if supplier != FATCAT:
+            on_sale = {p.id for p in self.repo.list_products()}
+            if any(r.new_price <= r.cost for r in self._markup_preview_rows(target, markup, supplier)
+                   if r.product_id in on_sale):
+                return "Mức này làm món đang bán không còn lãi. Chọn mức cao hơn, hoặc ẩn món đó trước."
+        changed = self.fulfiller.set_markup(markup, target if single else None, supplier)
+        name = self.repo.get_product(target).name if single else None
+        self._show(chat_id, message_id, msg.markup_applied(markup, changed, name, supplier), keyboard(
+            [button("📦 Về món này", f"a:p:{target}")] if single else
+            [button("📋 Chọn món mở bán", f"spl:{supplier}:l:h:0")] if supplier != FATCAT else [],
+            [button("💲 Giá bán", f"spl:{supplier}:price"), button("🛒 Xem shop", "shop")],
+            [button(f"⬅️ {label(supplier)}", f"spl:{supplier}")],
         ))
-        logger.info("[Store] admin %s đổi tăng giá %s → %s (%s món)", user.user_id, target or "chung", code, changed)
+        logger.info("[Store] admin %s đổi tăng giá %s → %s (%s món)", user.user_id, target if single else f"chung {supplier}",
+                    code, changed)
         return "Đã đổi giá."
 
     def show_admin_icons(self, chat_id: int, message_id: int | None) -> None:
@@ -1363,19 +2028,20 @@ class StoreBot:
         tabs = [button(("• " + title + " •") if d == days else title, f"acf{d or 0}") for d, title in msg.CASHFLOW_PERIODS]
         now = datetime.now(ICT).strftime("%H:%M")
         report = self.repo.cashflow(days, admins=self.settings.admin_ids)
-        self._show(chat_id, message_id, msg.admin_cashflow(report, self._upstream_balance(), now),
+        report["suppliers"] = [x for x in self._supplier_stats() if x.on or x.capital_count or x.orders]
+        self._show(chat_id, message_id, msg.admin_cashflow(report, now),
                    keyboard(tabs[:2], tabs[2:], [button("➖ Ghi khoản chi", "axn"), button("🧾 Khoản chi", "axl")],
-                            [button("🏦 Nạp vốn FatCat", "avn"), button("📒 Sổ vốn", "avl")],
-                            [button("🔄 Làm mới", f"acf{days or 0}"), button("📊 Thống kê", "as")],
+                            [button("🏦 Vốn & ví nguồn", "avl")],
+                            [button("🔄 Làm mới", f"acf{days or 0}")],
                             [button("⬅️ Tài chính", "agf")]))
 
-    def show_capital(self, chat_id: int, message_id: int | None) -> None:
-        rows = self.repo.recent_capital()
-        total = self.repo.capital_total()
+    def show_capital(self, chat_id: int, message_id: int | None, supplier: str = FATCAT) -> None:
+        rows = self.repo.recent_capital(supplier=supplier)
         delete = [button(f"🗑 #{r['id']} {msg.vnd(r['amount'])}", f"a:vd:{r['id']}") for r in rows]
-        self._show(chat_id, message_id, msg.admin_capital(rows, total), keyboard(
+        self._show(chat_id, message_id, msg.admin_capital(rows, self.repo.capital_total(supplier), label(supplier)), keyboard(
             *[delete[i:i + 2] for i in range(0, len(delete), 2)],
-            [button("🏦 Nạp vốn FatCat", "avn"), button("💵 Dòng tiền", "acf")],
+            [button("➕ Ghi nạp vốn", f"spl:{supplier}:capn"), button("🏦 Mọi nguồn", "avl")],
+            [button(f"⬅️ {label(supplier)}", f"spl:{supplier}")],
         ))
 
     def show_expenses(self, chat_id: int, message_id: int | None) -> None:
@@ -1386,37 +2052,44 @@ class StoreBot:
             [button("➖ Ghi khoản chi", "axn"), button("💵 Dòng tiền", "acf")],
         ))
 
-    def _upstream_balance(self) -> int | None:
-        raw = self.repo.get_state("upstream_balance")
-        return int(raw) if raw and self.fulfiller.client else None
-
-    def show_admin_products(self, chat_id: int, message_id: int | None) -> None:
-        products = self.repo.list_products(include_inactive=True)
-        rows = [[button(msg.admin_product_button(p), f"a:p:{p.id}", msg.icon_id(p.name))] for p in products]
-        rows += [[button("➕ Thêm sản phẩm", "apn")], [button("⬅️ Hàng hoá", "agp")]]
-        self._show(chat_id, message_id, f"📦 <b>Sản phẩm</b> ({len(products)})", keyboard(*rows))
+    def _upstream_balance(self, supplier: str = FATCAT) -> int | None:
+        known = self.fulfiller.client if supplier == FATCAT else supplier in self.fulfiller.extras
+        return self.repo.upstream_funds(supplier) if known else None
 
     def show_admin_product(self, chat_id: int, message_id: int | None, product_id: int) -> None:
         product = self.repo.get_product(product_id)
         if product is None:
-            self._show(chat_id, message_id, "Không tìm thấy sản phẩm.", keyboard([button("⬅️ Quay lại", "ap")]))
+            self._show(chat_id, message_id, "Không tìm thấy sản phẩm.", keyboard([button("⬅️ Quay lại", "agp")]))
             return
         pid = product.id
-        toggle = "⏸ Ẩn khỏi shop" if product.active else "▶️ Mở bán lại"
+        toggle = "⏸ Ẩn khỏi shop" if product.active else "▶️ Mở bán"
         # Hàng FatCat: giá, tên, kho đi theo FatCat nên không có nút sửa / nhập kho.
-        local_rows = [[button("💲 Tăng giá món này", f"a:mkh:{pid}")]] if product.upstream_id is not None else [
-            [button("➕ Nhập kho", f"a:st:{pid}")],
-            [button("💰 Đổi giá", f"a:pr:{pid}"), button("✏️ Sửa tên/mô tả", f"a:ed:{pid}")],
+        contact = [button("🛒 Chuyển sang bán tự động" if product.contact_only else "🤝 Chuyển sang shop làm trực tiếp",
+                          f"a:ct:{pid}")]
+        extra = product.upstream_id is not None and product.supplier != FATCAT
+        local_rows = [
+            [button("💲 Tăng giá món này", f"a:mkh:{pid}")],
+            [button("✏️ Sửa tên", f"a:en:{pid}"), button("📝 Sửa mô tả", f"a:ed:{pid}")] if extra else [],
+        ] if product.upstream_id is not None else [
+            [button("🏷 Giá gốc", f"a:cg:{pid}")] if product.contact_only else [button("➕ Nhập kho", f"a:st:{pid}")],
+            contact,
+            [button("💰 Đổi giá", f"a:pr:{pid}")],
+            [button("✏️ Sửa tên", f"a:en:{pid}"), button("📝 Sửa mô tả", f"a:ed:{pid}")],
+            [button("💬 Sửa lời dặn khách", f"a:ew:{pid}")] if product.contact_only else [],
         ]
         base = rule = None
         if product.upstream_id is not None and product.cost is not None:
-            base = retail_price(product.cost, self.fulfiller.discount_bps)
+            base = None if extra else retail_price(product.cost, self.fulfiller.discount_bps)
             own = self.fulfiller.own_markup(product.upstream_id)
-            rule = f"🔒 {msg.markup_label(own)} (giá riêng)" if own else msg.markup_label(self.fulfiller.global_markup())
+            rule = f"🔒 {msg.markup_label(own)} (giá riêng)" if own else msg.markup_label(
+                self.fulfiller.global_markup(product.supplier), product.supplier)
         self._show(chat_id, message_id, msg.admin_product(product, base, rule or ""), keyboard(
             *local_rows,
+            [button("🤝 Giá CTV", f"a:cp:{pid}")],
             [button(toggle, f"a:tg:{pid}"), button("📢 Đăng kênh", f"a:an:{pid}")],
-            [button("⬅️ Sản phẩm", "ap")],
+            [button("⬅️ Shop tự bán" if product.upstream_id is None else f"⬅️ Món {label(product.supplier)}",
+                    f"spl:{'shop' if product.upstream_id is None else product.supplier}:l:"
+                    + next(k for k, v in self._group_products([product]).items() if v) + ":0")],
         ))
 
     def show_admin_keys(self, chat_id: int, message_id: int | None) -> None:
@@ -1578,6 +2251,9 @@ class StoreBot:
             if kind == "stock":
                 self._add_stock(chat_id, user, pending, text.splitlines())
                 return
+            if kind == "supply":
+                self._supply_goods(chat_id, user, pending, text)
+                return
             if kind == "notice":
                 self._stage_notice(chat_id, user, text)
                 return
@@ -1607,18 +2283,36 @@ class StoreBot:
                 self.repo.update_product(pending["pid"], price=price)
                 self._clear_await(user.user_id)
                 self.show_admin_product(chat_id, None, pending["pid"])
-            elif kind == "edit_product":
-                name, _, desc = text.partition("|")
-                if not name.strip():
-                    self.tg.send_message(chat_id, msg.ASK_EDIT_PRODUCT)
+            elif kind == "shop_cost":
+                cost = msg.parse_amount(text)
+                if cost is None:
+                    self.tg.send_message(chat_id, msg.ASK_SHOP_COST)
                     return
-                self.repo.update_product(pending["pid"], name=name.strip(), description=desc.strip())
+                self.repo.update_product(pending["pid"], shop_cost=cost)
                 self._clear_await(user.user_id)
                 self.show_admin_product(chat_id, None, pending["pid"])
+            elif kind == "edit_text":
+                pid, field = pending["pid"], pending["field"]
+                product = self.repo.get_product(pid)
+                if product is None:
+                    self._clear_await(user.user_id)
+                    self.tg.send_message(chat_id, "Không tìm thấy sản phẩm.")
+                    return
+                value, error = msg.apply_edit(msg.edit_value(product, field), text, field)
+                if error:
+                    self.tg.send_message(chat_id, error)
+                    return
+                product = self.repo.update_product(pid, **{field: value})
+                self._clear_await(user.user_id)
+                logger.info("[Store] %s sửa %s món #%s", by, field, pid)
+                self.tg.send_message(chat_id, msg.edit_text_done(product, field), keyboard(
+                    [button("✏️ Sửa tiếp", f"a:{next(k for k, v in EDIT_FIELDS.items() if v == field)}:{pid}"),
+                     button("⬅️ Về món này", f"a:p:{pid}")]))
             elif kind == "markup":
                 markup = pricing.parse(text, msg.parse_amount)
                 if markup is None:
-                    self.tg.send_message(chat_id, "Không hiểu mức tăng (tối đa +200% hoặc +5.000.000đ).\n\n" + msg.ASK_MARKUP)
+                    self.tg.send_message(chat_id, "Không hiểu mức tăng (tối đa +200% hoặc +5.000.000đ).\n\n" +
+                                         msg.ask_markup(self._markup_supplier(pending["target"]) or FATCAT))
                     return
                 self._clear_await(user.user_id)
                 self.show_markup_preview(chat_id, None, pending["target"], markup)
@@ -1632,6 +2326,44 @@ class StoreBot:
                 self.tg.send_message(chat_id, msg.key_granted(key, raw, self.settings.api_public_url),
                                      keyboard([button("📦 Sản phẩm được bán", f"a:kb:{key.id}")],
                                               [button("⬅️ Khóa API", "ak")]))
+            elif kind == "ctv_who":
+                target = self.repo.find_user(text)
+                if target is None:
+                    self.tg.send_message(chat_id, msg.error_text(StoreError("user_not_found")))
+                    return
+                self._clear_await(user.user_id)
+                self.show_ctv(chat_id, None, target)
+            elif kind == "ctv_tier":
+                tier = msg.parse_tier(text)
+                if tier is None:
+                    self.tg.send_message(chat_id, "Chưa đúng mẫu.\n\n" + msg.ASK_CTV_TIER)
+                    return
+                tiers = sorted([t for t in self.repo.ctv_tiers() if t[0] != tier[0]] + [tier])
+                if len(tiers) > msg.CTV_MAX_TIERS or any(a[1] >= b[1] for a, b in zip(tiers, tiers[1:])):
+                    self.tg.send_message(chat_id, msg.CTV_TIER_ORDER)
+                    return
+                self.repo.set_ctv_tiers(tiers)
+                logger.info("[Store] %s đặt mốc CTV %s", by, tiers)
+                self._clear_await(user.user_id)
+                self.show_ctv_tiers(chat_id, None)
+            elif kind == "ctv_price":
+                product = self.repo.get_product(pending["pid"])
+                code = msg.parse_ctv_rule(text, product) if product else None
+                if product is None or code is None:
+                    self.tg.send_message(chat_id, "Chưa nhận: gõ sai mẫu, cao hơn giá lẻ hoặc thấp hơn giá vốn.\n\n"
+                                         + msg.ask_ctv_price(product) if product else "Không tìm thấy sản phẩm.")
+                    return
+                self._clear_await(user.user_id)
+                product = self.repo.set_ctv_rule(product.id, code)
+                logger.info("[Store] %s đặt giá CTV món %s: %s", by, product.id, code)
+                self.show_ctv_product(chat_id, None, product)
+            elif kind == "ctv_level":
+                bps = msg.parse_percent(text)
+                if bps is None:
+                    self.tg.send_message(chat_id, "Không hiểu mức giảm. " + msg.CTV_ASK_LEVEL)
+                    return
+                self._clear_await(user.user_id)
+                self.tg.send_message(chat_id, self.set_ctv(chat_id, None, pending["uid"], bps, by))
             elif kind == "discount":
                 value = text.replace(",", ".").rstrip("%").strip()
                 try:
@@ -1645,16 +2377,17 @@ class StoreBot:
                 self._clear_await(user.user_id)
                 self.show_admin_key(chat_id, None, pending["kid"])
             elif kind == "capital":
+                supplier = pending.get("supplier", FATCAT)
                 parsed = msg.parse_capital(text)
                 if parsed is None:
-                    self.tg.send_message(chat_id, "Chưa đúng mẫu.\n\n" + msg.ASK_CAPITAL)
+                    self.tg.send_message(chat_id, "Chưa đúng mẫu.\n\n" + msg.ask_capital(label(supplier)))
                     return
                 amount, note = parsed
-                capital_id = self.repo.add_capital(amount, note, by)
+                capital_id = self.repo.add_capital(amount, note, by, supplier)
                 self._clear_await(user.user_id)
                 self.tg.send_message(chat_id, f"✅ Đã ghi #{capital_id}: {'nạp' if amount > 0 else 'rút'} "
-                                              f"{msg.vnd(abs(amount))} ví FatCat.")
-                self.show_cashflow(chat_id, None, "0")
+                                              f"{msg.vnd(abs(amount))} ví {label(supplier)}.")
+                self.show_capital(chat_id, None, supplier)
             elif kind == "expense":
                 parsed = msg.parse_expense(text)
                 if parsed is None:
@@ -1720,6 +2453,10 @@ def run_background(bot: StoreBot, stop: threading.Event) -> None:
         except Exception:
             logger.exception("[Store] báo khách shop mở lại lỗi")
         try:
+            bot.check_ctv_levels()
+        except Exception:
+            logger.exception("[Store] tự nâng mức CTV lỗi")
+        try:
             web_batch.deliver(bot)
         except Exception:
             logger.exception("[Store] gửi lô duyệt từ web lỗi")
@@ -1727,12 +2464,13 @@ def run_background(bot: StoreBot, stop: threading.Event) -> None:
             bot.stars.recover()
         except Exception:
             logger.exception("[Stars] recovery failed; durable state retained")
-        if bot.fulfiller.client is not None:
+        if bot.fulfiller.active:
             try:
                 bot.retry_pending()
             except Exception:
-                logger.exception("[Store] gọi lại đơn FatCat lỗi")
-            if time.monotonic() >= next_sync:
+                logger.exception("[Store] gọi lại đơn nguồn lỗi")
+        if time.monotonic() >= next_sync:
+            if bot.fulfiller.client is not None:
                 try:
                     count, balance = bot.sync_upstream()
                     logger.info("[Store] đồng bộ FatCat: %s món, ví %s", count, balance)
@@ -1740,7 +2478,11 @@ def run_background(bot: StoreBot, stop: threading.Event) -> None:
                     logger.warning("[Store] đồng bộ FatCat lỗi: %s", exc)
                 except Exception:
                     logger.exception("[Store] đồng bộ FatCat lỗi")
-                next_sync = time.monotonic() + bot.settings.sync_seconds
+            try:
+                bot.sync_extras()
+            except Exception:
+                logger.exception("[Store] đồng bộ nguồn thêm lỗi")
+            next_sync = time.monotonic() + bot.settings.sync_seconds
         stop.wait(RETRY_EVERY_SEC)
 
 
@@ -1823,7 +2565,7 @@ def main() -> None:
         telegram.set_my_commands(msg.ADMIN_COMMANDS, {"type": "chat", "chat_id": admin_id})
     client = FatCatClient(settings.fatcat_api_url, settings.fatcat_api_key) if settings.fatcat_api_key else None
     bot = StoreBot(settings, repo, telegram, me["username"],
-                   fulfiller=Fulfiller(repo, client, settings.fatcat_discount_bps))
+                   fulfiller=Fulfiller(repo, client, settings.fatcat_discount_bps, extra_suppliers(settings)))
     bot.stars.ledger.recover_interrupted()
     bot.chat_ai_enabled = True  # Xingchi primary + 9Router fallback (pipeline)
     threading.Thread(target=run_background, args=(bot, threading.Event()), name="store-bg", daemon=True).start()

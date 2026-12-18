@@ -37,6 +37,17 @@ for(const r of radios)r.addEventListener('click',()=>{channel=r.dataset.ch;try{l
   say(channel==='zalo'?'Đã chọn Zalo: bấm nút mua, web chép link món để bạn dán cho bot Zalo':'Đã chọn Telegram: bấm nút mua là mở bot đúng món')});
 paint();
 window.botChannel=()=>channel;
+// Nguồn khách (PLAN-223): link vào web có utm_source / utm_campaign / utm_content thì nhớ 30 ngày và nối vào link mở bot
+// sau hai gạch dưới: nguồn, chiến dịch, nội dung (cashback_bot/attribution.py). Máy chủ bản cũ không gửi B.src thì không nối.
+const SRC='bot-src',SEP='_'.repeat(B.src||2),tidy=(v,n)=>(v||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,n);
+try{const q=new URLSearchParams(location.search),s=tidy(q.get('utm_source'),12);
+  if(s)localStorage.setItem(SRC,JSON.stringify({t:Date.now(),v:[s,tidy(q.get('utm_campaign'),16),tidy(q.get('utm_content'),12)]}))}catch(e){}
+window.withSource=href=>{if(!B.src||!B.web||!href||!href.startsWith(B.web.split('?')[0]+'?start=')||href.includes(SEP))return href;
+  let d;try{d=JSON.parse(localStorage.getItem(SRC)||'null')}catch(e){}if(!d||Date.now()-d.t>2592e6)return href;
+  const code=href.split('?start=')[1];  // Telegram giới hạn 64 ký tự: dài quá thì bỏ nội dung, rồi bỏ chiến dịch
+  for(let n=3;n>0;n--){const s=code+SEP+d.v.slice(0,n).filter(Boolean).join('_');if(s.length<=64)return href.split('?start=')[0]+'?start='+s}return href};
+for(const ev of['pointerdown','click','auxclick'])document.addEventListener(ev,e=>{const a=e.target.closest&&e.target.closest('a[href]');
+  if(a){const to=withSource(a.href);if(to!==a.href)a.href=to}},true);
 // Chép chữ: thử Clipboard API, không được thì dùng ô ẩn (trình duyệt cũ / trang không an toàn).
 window.copyText=text=>{try{if(navigator.clipboard&&isSecureContext)return navigator.clipboard.writeText(text).then(()=>true,()=>legacy(text))}catch(e){}return Promise.resolve(legacy(text))};
 function legacy(text){const t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();return ok}
@@ -177,8 +188,8 @@ function check(){const p=parse(input.value);
   if(botChannel()==='zalo'&&BOT.zalo){openZalo(p.url);return}
   const t=p.kind==='shopee'&&BOT.deal?BOT.deal.replace('{shop}',p.shop).replace('{item}',p.item):p.kind==='tiktok'&&BOT.tiktok?BOT.tiktok.replace('{product}',p.id):'';
   const sl=p.kind==='short'&&p.host&&BOT.short?BOT.short.replace('{host}',p.host).replace('{code}',p.code):'';
-  if(t||sl){location.href=t||sl;return}
-  copyText(p.url).then(ok=>{say(ok?'Đã chép link. Trong Telegram, dán vào khung chat với bot':'Mở bot rồi dán link món vào khung chat',4200);setTimeout(()=>{location.href=BOT.web},ok?1100:400)})}
+  if(t||sl){location.href=withSource(t||sl);return}
+  copyText(p.url).then(ok=>{say(ok?'Đã chép link. Trong Telegram, dán vào khung chat với bot':'Mở bot rồi dán link món vào khung chat',4200);setTimeout(()=>{location.href=withSource(BOT.web)},ok?1100:400)})}
 go.addEventListener('click',check);
 input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();check()}});
 input.addEventListener('input',()=>tell(parse(input.value)));

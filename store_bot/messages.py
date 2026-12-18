@@ -7,8 +7,12 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 
+from store_bot import pricing
 from store_bot.db import ICT, ApiKey, Order, Product, StoreError, Topup, User
 from store_bot.pricing import Markup, PriceRow, Projection
+from store_bot.suppliers import FATCAT
+from store_bot.suppliers import icon as supplier_icon
+from store_bot.suppliers import label as supplier_label
 
 BOT_COMMANDS = [
     ("start", "🚀 Khởi động bot"),
@@ -73,6 +77,63 @@ def brand_of(name: str) -> Brand | None:
     return next((b for b in BRANDS if any(k in lowered for k in b.keywords)), None)
 
 
+# ---------- danh mục (khách chọn nhóm trước rồi mới chọn món) ----------
+
+@dataclass(frozen=True)
+class Category:
+    key: str  # nằm trong callback `cat:<key>`, đừng đổi
+    label: str
+    emoji: str
+    keywords: tuple[str, ...] = ()
+
+
+# Xếp theo tên món, từ trên xuống: món khớp nhóm nào trước thì vào nhóm đó. Không khớp → nhóm cuối.
+CATEGORIES = (
+    Category("gpt", "ChatGPT", "🤖", ("chatgpt", "chat gpt", "openai", "gpt")),
+    Category("claude", "Claude", "🔶", ("claude",)),
+    Category("gemini", "Gemini", "✨", ("gemini", "google one")),
+    Category("muse", "Muse AI", "🧠", ("muse",)),
+    Category("design", "Thiết kế & video", "🎬", ("capcut", "canva", "veo", "adobe", "photoshop")),
+    Category("ai", "AI khác", "⚡", ("grok", "cursor", "perplexity", "dola")),
+    Category("facebook", "Facebook", "📘", ("page facebook", "page fb", "fanpage")),  # sau «ai»: Dola Cookie | Facebook vẫn ở AI khác
+    Category("mail", "Gmail, Hotmail, Outlook", "📧", ("gmail", "hotmail", "outlook")),
+    Category("vpn", "VPN", "🛡", ("vpn",)),
+    Category("office", "Office & học tập", "💼", ("office", "microsoft", "copilot", "duolingo")),
+    Category("fun", "Giải trí", "🍿", ("youtube", "netflix", "spotify")),
+    Category("other", "Khác", DEFAULT_ICON),
+)
+GROUP_FROM = 9  # ít món hơn thì hiện thẳng danh sách, khỏi bắt khách bấm thêm một lần
+
+
+def category_of(name: str) -> Category:
+    lowered = name.lower()
+    return next((c for c in CATEGORIES if any(k in lowered for k in c.keywords)), CATEGORIES[-1])
+
+
+def sellable(product: Product) -> bool:
+    return product.contact_only or product.stock > 0
+
+
+def by_category(products: list[Product]) -> list[tuple[Category, list[Product]]]:
+    """Các nhóm có món, đúng thứ tự CATEGORIES; trong nhóm: còn hàng trước, rồi giá tăng dần."""
+    groups: dict[str, list[Product]] = {}
+    for p in products:
+        groups.setdefault(category_of(p.name).key, []).append(p)
+    return [(c, sorted(groups[c.key], key=lambda p: (not sellable(p), p.price))) for c in CATEGORIES if c.key in groups]
+
+
+def category_button(category: Category, products: list[Product]) -> str:
+    prices = [p.price for p in products if sellable(p)]
+    detail = f"{len(prices)} món · từ {vnd(min(prices))}" if len(prices) > 1 else (
+        f"1 món · {vnd(prices[0])}" if prices else "tạm hết hàng")
+    return f"{category.emoji} {category.label} · {detail}"
+
+
+def category_list(category: Category, closed: str | None = None, ctv_bps: int = 0) -> str:
+    banner = f"\n\n{closed}" if closed else ""
+    return f"{category.emoji} <b>{esc(category.label)}</b>{banner}\n\n{ctv_note(ctv_bps)}Chọn một sản phẩm để xem và mua:"
+
+
 def icon_id(name: str) -> str | None:
     """custom_emoji_id logo hãng cho nút bấm (None = chưa gắn logo)."""
     brand = brand_of(name)
@@ -83,7 +144,7 @@ def icon(name: str, rich: bool = True) -> str:
     """Icon đặt trước tên sản phẩm trong tin HTML. rich=False: chỉ emoji thường (kênh, gửi hàng loạt)."""
     brand = brand_of(name)
     if brand is None:
-        return DEFAULT_ICON
+        return category_of(name).emoji  # mail 📧, VPN 🛡…; không rõ nhóm → 📦
     custom = CUSTOM_ICONS.get(brand.key) if rich else None
     return f'<tg-emoji emoji-id="{custom}">{brand.emoji}</tg-emoji>' if custom else brand.emoji
 
@@ -137,6 +198,7 @@ def error_text(exc: StoreError) -> str:
         "product_not_found": "Sản phẩm không còn tồn tại.",
         "product_inactive": "Sản phẩm đang tạm ngừng bán.",
         "product_blocked": "Sản phẩm này không mở cho khóa của bạn.",
+        "contact_only": "Món này shop làm trực tiếp, chỉ mua được trong bot.",
         "out_of_stock": f"Không đủ hàng: chỉ còn {info.get('available', 0)}.",
         "shop_closed": "Shop đang tạm nghỉ, chưa nhận đơn. Thử lại khi shop mở cửa.",
         "vendor_reserved": "Shop đang xử lý một đơn thanh toán. Vui lòng thử lại sau; ví chưa bị trừ.",
@@ -175,12 +237,22 @@ def shop_closed(status) -> str:
             "đặt mua khi shop mở lại nhé.")
 
 
-def shop_list(products: list[Product], closed: str | None = None) -> str:
+def buyer_price(product: Product) -> str:
+    if product.list_price:
+        return f"🤝 Giá CTV: <b>{vnd(product.price)}</b> (giá lẻ {vnd(product.list_price)})"
+    return f"💰 Giá: <b>{vnd(product.price)}</b>"
+
+
+def ctv_note(bps: int) -> str:
+    return "🤝 Giá bên dưới là giá CTV của bạn.\n\n" if bps else ""
+
+
+def shop_list(products: list[Product], closed: str | None = None, grouped: bool = False, ctv_bps: int = 0) -> str:
     if not products:
         return "🛒 Shop chưa có sản phẩm nào đang bán."
     banner = f"{closed}\n\n" if closed else ""
     return (f"🛒 <b>Sản phẩm</b>\n\n{banner}Không cần nạp trước: chọn món → quét QR → bot gửi hàng ngay.\n\n"
-            "Chọn một sản phẩm để xem và mua:")
+            + ctv_note(ctv_bps) + ("Chọn nhóm sản phẩm:" if grouped else "Chọn một sản phẩm để xem và mua:"))
 
 
 # Ký hiệu bảo hành trong tên món FatCat → câu khách đọc hiểu. Không khớp ký hiệu nào thì không hiện dòng bảo hành.
@@ -188,6 +260,7 @@ _WARRANTY_RULES = (
     (re.compile(r"\bKBH\b|\(NW\)|không bảo hành", re.I), lambda m: "không có"),
     (re.compile(r"\bBHF\b|\(FW\)", re.I), lambda m: "suốt thời hạn gói (điều kiện xem mô tả)"),
     (re.compile(r"\bBH\s*(\d+)\s*D\b", re.I), lambda m: f"{m.group(1)} ngày"),
+    (re.compile(r"\bBH\s*(\d+)\s*H\b", re.I), lambda m: f"{m.group(1)} giờ sau khi nhận"),
     (re.compile(r"\bBH\s*(\d+)\s*p\b", re.I), lambda m: f"chỉ {m.group(1)} phút sau khi nhận"),
     (re.compile(r"dùng trong\s*(\d+)\s*p", re.I),
      lambda m: f"chỉ khi dùng ngay trong {m.group(1)} phút sau khi nhận"),
@@ -204,6 +277,8 @@ def warranty(name: str) -> str | None:
 
 def product_button(product: Product, restocking: bool = False) -> str:
     stock = f"còn {product.stock}" if product.stock else "hết hàng"
+    if product.contact_only:
+        stock = "🤝 shop làm trực tiếp"
     if restocking:
         stock += " · ⏳ giao sau ít phút"
     return f"{button_icon(product.name)}{product.name} · {vnd(product.price)} · {stock}"
@@ -223,7 +298,7 @@ def product_detail(product: Product, balance: int, restocking: bool = False, clo
     lines = [f"{icon(product.name)} <b>{esc(product.name)}</b>"]
     if product.description:
         lines += ["", esc(product.description)]
-    lines += ["", f"💰 Giá: <b>{vnd(product.price)}</b>"]
+    lines += ["", buyer_price(product)]
     guarantee = warranty(product.name)
     if guarantee:
         lines.append(f"🛡️ Bảo hành: <b>{guarantee}</b>")
@@ -244,6 +319,103 @@ def product_detail(product: Product, balance: int, restocking: bool = False, clo
     return "\n".join(lines)
 
 
+CONTACT_BUTTON = "💬 Nhắn shop kèm mã đơn"
+CONTACT_NOTE = ("🤝 Món này shop làm trực tiếp cho bạn. <b>Thanh toán trước</b>, bot gửi <b>mã đơn</b>, "
+                "rồi bạn nhắn shop kèm mã đơn để được làm.")
+
+
+def contact_note(product: Product) -> str:
+    """Lời dặn khách ở món shop làm trực tiếp: câu admin tự viết, chưa viết thì câu mặc định."""
+    return esc(product.contact_note) if product.contact_note else CONTACT_NOTE
+
+
+ASK_STOCK_BUTTON = "🙋 Hỏi shop còn hàng"
+ASK_SENT = "Đã hỏi shop. Shop xác nhận là bot nhắn bạn ngay."
+_ASK_LINES = {
+    None: "👉 Bấm <b>Hỏi shop còn hàng</b> trước. Shop xác nhận còn thì bot gửi bạn nút mua.",
+    "wait": "⏳ Đã hỏi shop, đang chờ xác nhận. Bot sẽ nhắn bạn ngay khi shop trả lời, chưa cần chuyển tiền.",
+    "ok": "✅ <b>Shop đã xác nhận còn hàng.</b> Bạn bấm mua được rồi.",
+    "no": "😔 Shop vừa báo món này đang hết hàng. Bạn hỏi lại sau nhé.",
+}
+
+
+def ask_stock_admin(product: Product, user: User, state: str) -> str:
+    head = {"ok": "✅ <b>Đã báo khách: còn hàng</b>", "no": "❌ <b>Đã báo khách: hết hàng</b>"}.get(
+        state, "🙋 <b>Khách hỏi còn hàng không</b>")
+    tail = {"ok": "Khách có nút mua trong 24 giờ.", "no": "Khách chưa mua được."}.get(
+        state, "Bấm «Còn hàng» thì khách mới thấy nút mua.")
+    return (f"{head}\n\n📦 {esc(product.name)} · {vnd(product.price)}\n"
+            f"👤 {user_link(user)} (<code>{user.user_id}</code>)\n\n{tail}")
+
+
+def ask_stock_answer(product: Product, state: str) -> str:
+    name = f"{icon(product.name)} <b>{esc(product.name)}</b>"
+    if state == "ok":
+        return f"✅ <b>Shop xác nhận còn hàng</b>\n\n{name}\n{buyer_price(product)}\n\nNút mua có hiệu lực trong 24 giờ."
+    return f"😔 <b>Món này đang hết hàng</b>\n\n{name}\n\nBạn chưa bị trừ tiền. Bạn xem món khác hoặc hỏi lại sau nhé."
+
+
+def contact_detail(product: Product, balance: int, asked: str | None = None) -> str:
+    """Món shop làm trực tiếp (PLAN-226): không số lượng, không tồn kho."""
+    lines = [f"{icon(product.name)} <b>{esc(product.name)}</b>"]
+    if product.description:
+        lines += ["", esc(product.description)]
+    lines += ["", buyer_price(product)]
+    guarantee = warranty(product.name)
+    if guarantee:
+        lines.append(f"🛡️ Bảo hành: <b>{guarantee}</b>")
+    return "\n".join([*lines, f"💼 Số dư của bạn: {vnd(balance)}", "", _ASK_LINES[asked], "",
+                      contact_note(product)])
+
+
+def contact_text(order: Order) -> str:
+    """Tin soạn sẵn trong ô chat với shop khi khách bấm nút liên hệ."""
+    return f"Chào shop, mình đã thanh toán đơn #{order.id}: {order.product_name} ({vnd(order.total)})."
+
+
+def order_shop(order: Order, telegram: str, zalo: str) -> str:
+    """Khách đã trả, chờ shop làm."""
+    lines = [f"✅ <b>Đã thanh toán đơn #{order.id}</b>", "",
+             f"🧾 Mã đơn: <code>#{order.id}</code> · {local_time(order.created_at)}",
+             f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity} · {vnd(order.total)}", "",
+             f"👉 Nhắn shop kèm mã đơn <b>#{order.id}</b> để shop làm cho bạn."]
+    if telegram:
+        lines.append(f"Telegram: {esc(telegram)}")
+    if zalo:
+        lines.append(f"Zalo: {esc(zalo)}")
+    return "\n".join([*lines, "", "Xem lại mã đơn ở 🧾 Đơn hàng. Shop làm xong bot sẽ báo bạn."])
+
+
+def order_shop_closed(order: Order) -> str:
+    what = f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity}"
+    if order.status == "done":
+        return f"✅ <b>Đơn #{order.id} đã xong</b>\n\n{what}\nCảm ơn bạn đã mua hàng."
+    return (f"↩️ <b>Shop đã huỷ đơn #{order.id}</b>\n\n{what}\nĐã hoàn {vnd(order.refunded)} vào số dư.\n"
+            f"💼 Số dư: {vnd(order.balance_after or 0)}\n\n"
+            "Tiền dùng mua món khác được, hoặc bấm ☎️ Hỗ trợ nếu muốn hoàn về ngân hàng.")
+
+
+def admin_shop_order(order: Order, user: User | None, cost: int = 0) -> str:
+    state = {"shop": "🤝 <b>Khách đã trả, chờ anh làm</b>", "done": "✅ <b>Đã làm xong</b>"}.get(
+        order.status, f"↩️ <b>Đã huỷ, hoàn {vnd(order.refunded)} vào ví khách</b>")
+    who = (user_link(user) if user else "khách") + ctv_tag(order.ctv_bps)
+    return (f"{state}\n\n🧾 Đơn <b>#{order.id}</b> · {local_time(order.created_at)}\n"
+            f"👤 {who} (<code>{order.user_id}</code>)\n"
+            f"📦 {esc(order.product_name)} × {order.quantity} · {vnd(order.total)}"
+            + (f"\n🧾 Đã ghi khoản chi {vnd(cost)} · lãi <b>{vnd(order.total - cost)}</b>"
+               if cost and order.status == "done" else ""))
+
+
+def admin_shop_refund_confirm(order: Order) -> str:
+    return (f"↩️ Huỷ đơn <b>#{order.id}</b> ({esc(order.product_name)}) và hoàn <b>{vnd(order.total)}</b> "
+            "vào ví khách trong bot?")
+
+
+def admin_shop_orders(orders: list[Order]) -> str:
+    return ("🤝 <b>Đơn chờ anh làm</b>\n\n"
+            + ("Khách đã trả tiền. Bấm một đơn để xem khách và chốt:" if orders else "Không có đơn nào đang chờ."))
+
+
 RESTOCKING_NOTE = ("⏳ Shop đang nhập thêm hàng món này. Bạn vẫn đặt bình thường: bot giữ đơn và gửi hàng ngay khi "
                    "shop nhập xong (thường ít phút). Không muốn chờ thì bấm huỷ đơn, tiền về lại ví.")
 
@@ -262,11 +434,11 @@ def confirm_buy(product: Product, quantity: int, balance: int, restocking: bool 
     return (
         "🧾 <b>Xác nhận mua</b>\n\n"
         f"{icon(product.name)} {esc(product.name)}\n"
-        f"Số lượng: <b>{quantity}</b> × {vnd(product.price)}\n"
+        f"Số lượng: <b>{quantity}</b> × {vnd(product.price)}{' (giá CTV)' if product.list_price else ''}\n"
         f"Tổng: <b>{vnd(total)}</b>\n"
         f"{guarantee_line}\n{tail}"
         + (f"\n\n{RESTOCKING_NOTE}" if restocking else "")
-        + (f"\n\n{note}" if (note := buy_note(product.description)) else "")
+        + (f"\n\n{note}" if (note := contact_note(product) if product.contact_only else buy_note(product.description)) else "")
     )
 
 
@@ -342,6 +514,26 @@ def order_items(order: Order) -> str:
     return f"{icon(order.product_name)} <b>Đơn #{order.id}</b> · {esc(order.product_name)}\n{code_line(order)}\n{body}"
 
 
+_LOGIN_RE = re.compile(r"đăng nhập|log\s?in\b|\blog\b", re.I)
+_USAGE_RE = re.compile(r"hướng dẫn|định dạng|bước 1|redeem|kích hoạt|mua xong|khi mua|sẽ nhận được|ấn vào|dán link|website", re.I)
+
+
+def guide_button(product: Product | None) -> str | None:
+    """Chữ trên nút hướng dẫn dưới tin giao hàng; mô tả món không có gì để hướng dẫn thì không hiện nút."""
+    text = product.description if product else ""
+    if _LOGIN_RE.search(text):
+        return "📖 Cách đăng nhập"
+    return "📖 Cách sử dụng" if _USAGE_RE.search(text) else None
+
+
+def order_guide(order: Order, product: Product) -> str:
+    text = product.description.strip()
+    if len(text) > 3000:  # giới hạn tin Telegram 4096 ký tự, chừa chỗ cho ký tự được mã hoá
+        text = text[:3000].rstrip() + "…"
+    return (f"{guide_button(product)} · đơn #{order.id}\n{icon(order.product_name)} <b>{esc(order.product_name)}</b>\n\n"
+            f"{esc(text)}\n\nChưa vào được thì bấm ☎️ Hỗ trợ, gửi kèm số đơn.")
+
+
 def items_fit_inline(order: Order) -> bool:
     return len(order_items(order)) <= INLINE_ITEMS_MAX_CHARS
 
@@ -353,11 +545,11 @@ def orders_list(orders: list[Order]) -> str:
 
 
 def order_button(order: Order) -> str:
-    code = f" · {order.upstream_order_id}" if order.upstream_order_id else ""
+    code = f" · {order.upstream_order_id}" if order.upstream_order_id else " · ⏳ chờ shop làm" if order.status == "shop" else ""
     return f"{button_icon(order.product_name)}#{order.id}{code} · {order.product_name} × {order.quantity} · {vnd(order.total)}"
 
 
-def account(user: User, key: ApiKey | None, api_url: str) -> str:
+def account(user: User, key: ApiKey | None, api_url: str, next_tier: tuple[int, int] | None = None) -> str:
     lines = [
         "👤 <b>Tài khoản</b>\n",
         f"ID: <code>{user.user_id}</code>",
@@ -365,6 +557,10 @@ def account(user: User, key: ApiKey | None, api_url: str) -> str:
         f"💼 Số dư: <b>{vnd(user.balance)}</b>",
         f"🔔 Báo hàng mới: {'Tắt' if user.notify_off else 'Bật'}",
     ]
+    if user.ctv_bps:
+        lines.append(f"🤝 Cộng tác viên: giảm <b>{percent(user.ctv_bps)}</b> khi mua trong bot (một số món có giá CTV riêng)")
+        if next_tier:
+            lines.append(f"📈 Mua thêm {vnd(next_tier[0])} trong 30 ngày để lên mức giảm <b>{percent(next_tier[1])}</b>")
     if key:
         lines += ["", f"🔑 Khóa API: <code>{esc(key.prefix)}…</code> · giảm {percent(key.discount_bps)}"]
         if api_url:
@@ -385,12 +581,15 @@ TOPUP_VALID_MIN = 5  # mã nạp tự huỷ sau bấy nhiêu phút (bot.TOPUP_EX
 
 
 def topup_instructions(topup: Topup, bank_name: str, account_no: str, owner: str, auto: bool,
-                       product_name: str | None = None) -> str:
+                       product_name: str | None = None, contact_only: bool = False) -> str:
     if product_name:
         head = f"📱 <b>Thanh toán {vnd(topup.amount)}</b>\n📦 {esc(product_name)} × {topup.intent_quantity}"
         when = ("Tiền vào là bot tự gửi hàng trong khoảng 1 phút." if auto
                 else "Shop xác nhận tiền (thường vài phút, ban đêm có thể lâu hơn) xong là bot tự gửi hàng, "
                      "không cần bấm gì thêm.")
+        if contact_only:
+            when = (("Tiền vào khoảng 1 phút là bot gửi mã đơn" if auto else "Shop xác nhận tiền xong là bot gửi mã đơn")
+                    + ", bạn nhắn shop kèm mã đó để được làm.")
     else:
         head = f"💳 <b>Nạp {vnd(topup.amount)}</b>"
         when = ("Tiền vào là bot tự cộng trong khoảng 1 phút." if auto
@@ -451,6 +650,9 @@ def balance_adjusted(delta: int, balance: int, note: str) -> str:
 # ---------- kênh ----------
 
 def restock_announcement(product: Product, added: int) -> str:
+    if product.contact_only:
+        return (f"🆕 <b>{esc(product.name)}</b>\n💰 Giá: <b>{vnd(product.price)}</b>\n"
+                "🤝 Shop làm trực tiếp: hỏi shop còn hàng trong bot, shop xác nhận rồi mới thanh toán.")
     return (
         "🆕 <b>HÀNG MỚI VỀ!</b>\n\n"
         f"{icon(product.name, rich=False)} <b>{esc(product.name)}</b>\n"
@@ -483,9 +685,66 @@ ASK_HOURS = ("✍️ Gõ khung giờ nghỉ hằng ngày (giờ VN), ví dụ <c
              "Gõ /huy để thôi.")
 
 
-def admin_home(stats: dict[str, int], upstream_balance: int | None = None, *, shop_line: str = "",
-               waiting: tuple[int, int] = (0, 0), low_funds: int = 0) -> str:
-    """Trang đầu Quản lý shop: trạng thái mở cửa, số hôm nay (của khách, đã trừ khoản chi) và việc cần xử lý."""
+@dataclass(frozen=True)
+class SupplierStat:
+    """Số liệu một nguồn hàng. Mọi màn quản lý dùng chung, nguồn nào cũng hiện giống nhau."""
+    code: str
+    on: bool
+    balance: int | None
+    selling: int  # đang mở bán và còn hàng
+    out: int  # đang mở bán nhưng nguồn hết hàng
+    hidden: int  # đang ẩn, nguồn vẫn bán
+    stopped: int  # nguồn ngừng bán
+    waiting: tuple[int, int]  # (đơn chờ ví, vốn cần)
+    orders: int  # mọi đơn đang chờ nguồn này
+    low: int  # món còn hàng mà ví không đủ nhập một cái
+    synced: str | None
+    capital: int
+    capital_count: int
+    used: int
+    sold30: int
+    revenue30: int
+    profit30: int
+
+    @property
+    def label(self) -> str:
+        return supplier_label(self.code)
+
+    @property
+    def icon(self) -> str:
+        return supplier_icon(self.code)
+
+    @property
+    def short(self) -> int:
+        """Tiền cần nạp thêm để giao hết đơn đang chờ ví."""
+        return max(self.waiting[1] - (self.balance or 0), 0) if self.waiting[0] else 0
+
+    @property
+    def expected(self) -> int:
+        return self.capital - self.used
+
+
+def _supplier_todo(x: SupplierStat) -> list[str]:
+    lines = []
+    count, need = x.waiting
+    if count:
+        lines.append(f"⏳ <b>{count}</b> đơn chờ ví {x.label} (vốn {vnd(need)}) — "
+                     + (f"<b>nạp thêm đúng {vnd(x.short)}</b> là đủ giao" if x.short else "ví đã đủ, bot đang lấy hàng"))
+    if x.orders > count:
+        lines.append(f"🔄 {x.orders - count} đơn đang chờ {x.label} giao")
+    if x.low:
+        lines.append(f"{x.icon} Ví {x.label} không đủ nhập <b>{x.low}</b> món — khách mua sẽ phải chờ")
+    return lines
+
+
+def _wallet_lines(suppliers: list[SupplierStat]) -> str:
+    return "\n".join(f"{x.icon} {x.label}: " + (f"ví <b>{vnd(x.balance)}</b> · {x.selling} món còn hàng" if x.on
+                                                else "⏸ đang tắt") for x in suppliers)
+
+
+def admin_home(stats: dict[str, int], suppliers: list[SupplierStat] = (), *, shop_line: str = "",
+               shop_orders: int = 0, unclear: int = 0) -> str:
+    """Trang đầu Quản lý shop: trạng thái mở cửa, số hôm nay (của khách, đã trừ khoản chi), nguồn hàng, việc cần xử lý."""
     revenue, profit = stats["revenue_today"], stats["profit_today"]
     today = "\n".join([
         _line("Đơn", str(stats["orders_today"])),
@@ -494,98 +753,74 @@ def admin_home(stats: dict[str, int], upstream_balance: int | None = None, *, sh
         _line("Biên", _pct(profit, revenue)),
     ])
     todo = []
+    if unclear:
+        todo.append(f"❓ <b>{unclear}</b> đơn chưa rõ nguồn đã giao chưa, cần anh quyết")
     if stats["pending_topups"]:
         todo.append(f"💳 <b>{stats['pending_topups']}</b> yêu cầu nạp chờ duyệt → Khách & đại lý")
-    count, need = waiting
-    if count:
-        short = max(need - (upstream_balance or 0), 0)
-        todo.append(f"⏳ <b>{count}</b> đơn chờ ví FatCat (vốn {vnd(need)}) — "
-                    + (f"<b>nạp thêm đúng {vnd(short)}</b> là đủ giao" if short else "ví đã đủ, bot đang lấy hàng"))
-    if low_funds:
-        todo.append(f"🐱 Ví FatCat không đủ nhập <b>{low_funds}</b> món — khách mua sẽ phải chờ")
-    if stats["pending_orders"] > count:
-        todo.append(f"🔄 {stats['pending_orders'] - count} đơn đang chờ FatCat giao")
-    wallet = f"\n🐱 Ví FatCat: <b>{vnd(upstream_balance)}</b>" if upstream_balance is not None else ""
+    if shop_orders:
+        todo.append(f"🤝 <b>{shop_orders}</b> đơn khách đã trả, chờ anh làm")
+    for x in suppliers:
+        todo += _supplier_todo(x)
     return (
         "⚙️ <b>QUẢN LÝ SHOP</b>\n"
         + (f"{shop_line}\n" if shop_line else "")
-        + f"\n<b>Hôm nay</b> <i>(đồng)</i>\n<pre>{today}</pre>{wallet}\n\n"
+        + f"\n<b>Hôm nay</b> <i>(đồng)</i>\n<pre>{today}</pre>\n"
+        + (f"\n<b>Nguồn hàng</b>\n{_wallet_lines(suppliers)}\n\n" if suppliers else "\n")
         + "<b>Cần xử lý</b>\n"
         + ("\n".join(todo) if todo else "✅ Không có việc gì đang chờ.")
     )
 
 
-def admin_finance_hub(stats: dict[str, int], capital: int) -> str:
-    rows = "\n".join([
-        _line("Lãi ròng 7 ngày", _signed(stats["profit_7d"]) if stats["profit_7d"] < 0 else _num(stats["profit_7d"])),
-        _line("Lãi ròng từ đầu", _signed(stats["profit_all"]) if stats["profit_all"] < 0 else _num(stats["profit_all"])),
-        _line("Ví khách (phải trả)", _num(stats["balances"])),
-        _line("Vốn FatCat đã ghi", _num(capital)),
-    ])
-    return ("💰 <b>TÀI CHÍNH</b>\n\n<pre>" + rows + "</pre>\n"
-            "💵 <b>Dòng tiền</b>: báo cáo theo kỳ · 📊 <b>Thống kê</b>: tóm tắt nhanh · 💸 giao dịch ví khách\n"
-            "➖ / 🧾 khoản chi ngoài bot (bù khách…) · 🏦 / 📒 tiền nạp ví FatCat")
+def admin_finance_hub(stats: dict[str, int], suppliers: list[SupplierStat]) -> str:
+    rows = [["", "Đơn", "Doanh thu", "Lãi ròng"]]
+    for key, title in (("today", "Hôm nay"), ("7d", "7 ngày"), ("all", "Từ đầu")):
+        profit = stats[f"profit_{key}"]
+        rows.append([title, str(stats[f"orders_{key}"]), _num(stats[f"revenue_{key}"]),
+                     _signed(profit) if profit < 0 else _num(profit)])
+    wallets = [_line("Ví khách (phải trả)", _num(stats["balances"]))] + [
+        _line(f"Ví {x.label}", _num(x.balance)) for x in suppliers if x.balance is not None]
+    return ("💰 <b>TÀI CHÍNH</b> <i>(đồng)</i>\n\n<pre>" + _table(rows) + "</pre>\n"
+            "<b>Đang giữ</b>\n<pre>" + "\n".join(wallets) + "</pre>\n"
+            "💵 <b>Dòng tiền</b>: báo cáo đầy đủ theo kỳ, CTV và khách lẻ · 💸 giao dịch ví khách\n"
+            "🏦 <b>Vốn & ví nguồn</b>: tiền nạp cho từng nguồn · ➖ / 🧾 khoản chi ngoài bot (bù khách…)")
 
 
-def admin_goods_hub(products: list[Product], upstream_balance: int | None, synced: str | None) -> str:
-    selling = [p for p in products if p.on_sale]
-    out = [p for p in selling if p.stock <= 0]
-    lines = [
-        _line("Đang bán", f"{len(selling)} món"),
-        _line("Hết hàng", f"{len(out)} món"),
-        _line("Ẩn / FatCat khoá", f"{len(products) - len(selling)} món"),
-    ]
-    if upstream_balance is not None:
-        lines.append(_line("Ví FatCat", _num(upstream_balance)))
-    return ("📦 <b>HÀNG HOÁ</b>\n\n<pre>" + "\n".join(lines) + "</pre>"
-            + (f"\n<i>Đồng bộ FatCat lần cuối: {local_time(synced)}</i>" if synced else ""))
+def admin_goods_hub(suppliers: list[SupplierStat], own: list[Product]) -> str:
+    rows = [["Nguồn", "Bán", "Hết", "Ẩn"]]
+    rows += [[x.label, str(x.selling), str(x.out), str(x.hidden)] if x.on else [x.label, "tắt", "–", "–"] for x in suppliers]
+    if own:
+        selling = [p for p in own if p.on_sale]
+        ready = sum(1 for p in selling if p.contact_only or p.stock > 0)
+        rows.append(["Shop tự bán", str(ready), str(len(selling) - ready), str(len(own) - len(selling))])
+    return ("📦 <b>HÀNG HOÁ</b>\n\n<pre>" + _table(rows) + "</pre>\n"
+            "<i>Bán: đang mở và còn hàng · Hết: đang mở, hết hàng · Ẩn: khách không thấy.</i>\n\n"
+            "Chọn nguồn để xem món, đặt giá, đồng bộ và ghi vốn.")
 
 
-def admin_customers_hub(stats: dict[str, int], sources: list[tuple[str, int]], keys: int) -> str:
+def admin_capital_hub(suppliers: list[SupplierStat]) -> str:
+    blocks = []
+    for x in suppliers:
+        rows = [_line("Đã nạp", _num(x.capital)), _line("Đã mua hàng", _signed(-x.used) if x.used else "0"), _RULE,
+                _line("Lẽ ra còn", _num(x.expected))]
+        if x.balance is not None:
+            rows.append(_line("Ví thật", _num(x.balance)))
+            rows.append(_line("Lệch", _signed(x.balance - x.expected)))
+        blocks.append(f"{x.icon} <b>{x.label}</b>{'' if x.on else ' · ⏸ đang tắt'}\n<pre>" + "\n".join(rows) + "</pre>")
+    return ("🏦 <b>VỐN & VÍ NGUỒN</b> <i>(đồng, từ đầu)</i>\n\n" + "\n".join(blocks)
+            + "\n<i>Anh nạp ví nguồn nào, bot tự ghi vào sổ nguồn đó.</i>")
+
+
+def admin_customers_hub(stats: dict[str, int], sources: list[tuple[str, int]], keys: int, ctv: int = 0) -> str:
     lines = [
         _line("Khách", str(stats["users"])),
         _line("Đã mua", str(stats["buyers"])),
         _line("Ví khách (phải trả)", _num(stats["balances"])),
         _line("Nạp chờ duyệt", str(stats["pending_topups"])),
+        _line("Cộng tác viên", str(ctv)),
         _line("Khóa API đại lý", str(keys)),
     ]
     src = f"\n📍 Khách mới 7 ngày: {' · '.join(f'{c} {n}' for c, n in sources)}" if sources else ""
     return "👥 <b>KHÁCH & ĐẠI LÝ</b>\n\n<pre>" + "\n".join(lines) + "</pre>" + src
-
-
-def admin_stats(stats: dict[str, int], upstream_balance: int | None = None,
-                sources: list[tuple[str, int]] | None = None) -> str:
-    blocks = []
-    for key, title in (("today", "Hôm nay"), ("7d", "7 ngày"), ("all", "Từ đầu")):
-        refunded = stats[f"refunded_{key}"]
-        blocks.append(
-            f"<b>{title}</b>\n"
-            f"💰 Khách nạp vào: {vnd(stats[f'topup_{key}'])}\n"
-            f"🛒 Bán: {stats[f'orders_{key}']} đơn · doanh thu {vnd(stats[f'revenue_{key}'])}\n"
-            f"🐱 Giá vốn FatCat: {vnd(stats[f'cost_{key}'])}\n"
-            + (f"💸 Chi ngoài (bù khách…): {vnd(stats[f'expense_{key}'])}\n" if stats.get(f"expense_{key}") else "")
-            + f"📈 Lãi: <b>{vnd(stats[f'profit_{key}'])}</b>"
-            f"{profit_margin(stats[f'profit_{key}'], stats[f'revenue_{key}'])}"
-            + (f"\n↩️ Đã hoàn khách: {vnd(refunded)}" if refunded else "")
-        )
-    wallet = f"\n🐱 Ví FatCat còn: {vnd(upstream_balance)}" if upstream_balance is not None else ""
-    waiting = f"\n⏳ Đơn đang chờ FatCat: {stats['pending_orders']}" if stats["pending_orders"] else ""
-    return (
-        "📊 <b>Thống kê dòng tiền</b>\n\n"
-        + "\n\n".join(blocks)
-        + "\n\n"
-        f"👥 Khách: {stats['users']} (đã mua: {stats['buyers']})\n"
-        f"💼 Số dư khách đang giữ: {vnd(stats['balances'])}"
-        + (f"\n📍 Khách mới 7 ngày theo nguồn: {' · '.join(f'{c} {n}' for c, n in sources)}" if sources else "")
-        + f"{wallet}{waiting}"
-    )
-
-
-def profit_margin(profit: int, revenue: int) -> str:
-    """« (biên 12,5%)» — lãi chia doanh thu; chưa bán gì thì bỏ trống."""
-    if revenue <= 0:
-        return ""
-    return f" (biên {profit * 100 / revenue:.1f}%)".replace(".", ",")
 
 
 CASHFLOW_PERIODS = ((1, "Hôm nay"), (7, "7 ngày"), (30, "30 ngày"), (None, "Từ đầu"))
@@ -648,7 +883,70 @@ def cashflow_period_title(days: int | None) -> str:
     return dict(CASHFLOW_PERIODS)[days]
 
 
-def admin_cashflow(cf: dict, upstream_balance: int | None = None, now: str = "") -> str:
+def _capital_block(x: SupplierStat) -> str:
+    """Đối chiếu vốn đã nạp vào ví một nguồn với vốn đã dùng và số dư thật."""
+    title = f"<b>Vốn {x.label}</b> <i>(từ đầu)</i>\n<pre>"
+    if not x.capital_count:
+        rows = [_line("Đã dùng mua hàng", _num(x.used))]
+        if x.balance is not None:
+            rows += [_line("Đang còn trong ví", _num(x.balance)), _RULE, _line("Ước tính anh đã nạp", _num(x.used + x.balance))]
+        return (title + "\n".join(rows) + "</pre>\n<i>Chưa ghi lần nạp nào — vào 🏦 Vốn & ví nguồn ghi các lần anh đã nạp "
+                "để bot đối chiếu.</i>")
+    rows = [_line("Anh đã ghi nạp", _num(x.capital)), _line("Đã dùng mua hàng", "−" + _num(x.used) if x.used else "0"), _RULE,
+            _line("Lẽ ra còn", _signed(x.expected))]
+    note = ""
+    if x.balance is not None:
+        diff = x.balance - x.expected
+        rows += [_line(f"Số dư {x.label} thực", _num(x.balance)), _line("Chênh lệch", _signed(diff))]
+        if diff > 0:
+            note = f"\n⚠️ {x.label} còn nhiều hơn sổ {_num(diff)}đ — có lần nạp chưa ghi, hoặc {x.label} hoàn tiền."
+        elif diff < 0:
+            note = (f"\n⚠️ {x.label} còn ít hơn sổ {_num(-diff)}đ — kiểm tra lịch sử ví {x.label} (bị trừ ngoài bot?) "
+                    "hoặc ghi nạp thừa.")
+        else:
+            note = f"\n✅ Sổ vốn khớp số dư {x.label}."
+    return title + "\n".join(rows) + "</pre>" + note
+
+
+def ctv_tag(bps: int) -> str:
+    return f" · 🤝 CTV −{percent(bps)}" if bps else ""
+
+
+def confirm_delete(what: str, detail: str, effect: str) -> str:
+    return f"🗑 <b>Xoá {what}?</b>\n\n{detail}\n\n⚠️ {effect} Xoá rồi không lấy lại được, phải ghi lại bằng tay."
+
+
+def _capital_effect(row: dict) -> str:
+    return ("Đây là dòng bot tự ghi theo số dư thật của ví nguồn: xoá là sổ vốn bị lệch." if row["created_by"] == "auto"
+            else "Tổng vốn đã nạp sẽ tính lại, không đụng tiền thật trong ví.")
+
+
+def ask_delete_capital(row: dict) -> str:
+    return confirm_delete(f"dòng vốn #{row['id']}", f"Ví {supplier_label(row['supplier'])} · {local_time(row['created_at'])} · "
+                          f"<b>{vnd(row['amount'])}</b>\n{esc(row['note'])}", _capital_effect(row))
+
+
+def ask_delete_expense(row: dict) -> str:
+    return confirm_delete(f"khoản chi #{row['id']}", f"{local_time(row['created_at'])} · <b>−{vnd(row['amount'])}</b>\n{esc(row['note'])}",
+                          "Lãi ròng sẽ tăng lại đúng số này.")
+
+
+_ORDER_STATE = {"done": "đã giao", "partial": "giao một phần", "pending": "đang lấy hàng", "shop": "chờ anh làm", "failed": "đã hoàn tiền"}
+
+
+def admin_ctv_orders(user: User, orders: list[Order]) -> str:
+    """Đơn gần nhất của một CTV, kèm mã bên nguồn để tra khi cần bảo hành."""
+    if not orders:
+        return f"🧾 <b>Đơn của {esc(user.label)}</b>\n\nChưa có đơn nào."
+    blocks = []
+    for o in orders:
+        code = f" · mã nguồn <code>{esc(o.upstream_order_id)}</code>" if o.upstream_order_id else ""
+        blocks.append(f"<b>#{o.id}</b> · {local_time(o.created_at)} · {_ORDER_STATE.get(o.status, esc(o.status))}\n"
+                      f"{esc(o.product_name)} × {o.quantity} · <b>{vnd(o.total)}</b>{ctv_tag(o.ctv_bps) or ' · giá lẻ'}{code}")
+    return f"🧾 <b>Đơn của {esc(user.label)}</b> ({len(orders)} đơn gần nhất)\n\n" + "\n\n".join(blocks)
+
+
+def admin_cashflow(cf: dict, now: str = "") -> str:
     """Báo cáo 💵 Dòng tiền & biên lãi một kỳ, trình bày kiểu báo cáo tài chính: kết quả kinh doanh, dòng tiền,
     diễn biến, sản phẩm, số dư & nghĩa vụ. Số trong bảng tính bằng đồng."""
     t, prev, title = cf["total"], cf["previous"], cashflow_period_title(cf["days"])
@@ -659,7 +957,7 @@ def admin_cashflow(cf: dict, upstream_balance: int | None = None, now: str = "")
     avg = t["revenue"] // t["orders"] if t["orders"] else 0
     pnl = [
         _line("Doanh thu", _num(t["revenue"])),
-        _line("Giá vốn FatCat", "−" + _num(t["cost"]) if t["cost"] else "0"),
+        _line("Giá vốn hàng", "−" + _num(t["cost"]) if t["cost"] else "0"),
         _RULE,
         _line("Lãi gộp", _signed(t["profit"]) if t["profit"] < 0 else _num(t["profit"])),
         _line("Biên lãi gộp", _pct(t["profit"], t["revenue"])),
@@ -684,11 +982,18 @@ def admin_cashflow(cf: dict, upstream_balance: int | None = None, now: str = "")
                        f"tiền vào <b>{_change(t['cash_in'], prev['cash_in'])}</b>")
         else:
             compare = f"\n<i>{label.capitalize()} chưa phát sinh — chưa có số để so sánh.</i>"
-    parts.append("<b>Kết quả kinh doanh</b> <i>(đồng)</i>\n<pre>" + "\n".join(pnl) + "</pre>" + compare)
+    parts.append("<b>Kết quả kinh doanh</b> <i>(đồng)</i>\n<pre>" + "\n".join(pnl) + "</pre>" + compare
+                 + (f"\n<i>Đã hoàn {vnd(cf['refunded'])} vào ví khách, không tính vào doanh thu.</i>" if cf["refunded"] else ""))
+
+    if cf["ctv"]["orders"]:
+        rows = [["", "Đơn", "Doanh thu", "Lãi", "Biên"]] + [
+            [who, str(x["orders"]), _num(x["revenue"]), _signed(x["profit"]) if x["profit"] < 0 else _num(x["profit"]),
+             _pct(x["profit"], x["revenue"])] for who, x in (("CTV", cf["ctv"]), ("Khách lẻ", cf["retail"]))]
+        parts.append(f"<b>CTV và khách lẻ</b>\n<pre>{esc(_table(rows))}</pre>")
 
     flow = [
         _line("Khách chuyển khoản", _num(t["cash_in"])),
-        _line("Chi vốn FatCat", "−" + _num(t["cost"]) if t["cost"] else "0"),
+        _line("Chi vốn hàng", "−" + _num(t["cost"]) if t["cost"] else "0"),
     ] + ([_line("Chi ngoài (bù khách…)", "−" + _num(t["expense"]))] if t["expense"] else []) + [
         _RULE,
         _line("Dòng tiền ròng", _signed(t["cash_in"] - t["cost"] - t["expense"])),
@@ -719,48 +1024,28 @@ def admin_cashflow(cf: dict, upstream_balance: int | None = None, now: str = "")
         rows = [
             _line("Anh tự nạp vào ví", _num(admin["cash_in"])),
             _line(f"Anh tự mua ({admin['orders']} đơn)", _num(admin["revenue"])),
-            _line("  giá vốn FatCat", _num(admin["cost"])),
+            _line("  giá vốn", _num(admin["cost"])),
         ]
         if admin["adjust"]:
             rows.append(_line("Cộng/trừ tay ví admin", _signed(admin["adjust"])))
         parts.append("<b>Ví admin</b> <i>(tiền của anh — không tính vào khách)</i>\n<pre>" + "\n".join(rows) + "</pre>")
 
-    used, capital = cf.get("capital_used", 0), cf.get("capital", 0)
-    if upstream_balance is not None or capital:
-        if cf.get("capital_count"):
-            rows = [_line("Anh đã ghi nạp", _num(capital)), _line("Đã dùng mua hàng", "−" + _num(used)), _RULE,
-                    _line("Lẽ ra còn", _signed(capital - used))]
-            note = ""
-            if upstream_balance is not None:
-                diff = upstream_balance - (capital - used)
-                rows += [_line("Số dư FatCat thực", _num(upstream_balance)), _line("Chênh lệch", _signed(diff))]
-                if diff > 0:
-                    note = (f"\n⚠️ FatCat còn nhiều hơn sổ {_num(diff)}đ — có lần nạp chưa ghi, hoặc FatCat hoàn tiền.")
-                elif diff < 0:
-                    note = (f"\n⚠️ FatCat còn ít hơn sổ {_num(-diff)}đ — kiểm tra lịch sử ví FatCat (bị trừ ngoài bot?) "
-                            "hoặc ghi nạp thừa.")
-                else:
-                    note = "\n✅ Sổ vốn khớp số dư FatCat."
-            parts.append("<b>Vốn FatCat</b> <i>(từ đầu)</i>\n<pre>" + "\n".join(rows) + "</pre>" + note)
-        else:
-            rows = [_line("Đã dùng mua hàng", _num(used))]
-            if upstream_balance is not None:
-                rows += [_line("Đang còn trong ví", _num(upstream_balance)), _RULE,
-                         _line("Ước tính anh đã nạp", _num(used + upstream_balance))]
-            parts.append("<b>Vốn FatCat</b> <i>(từ đầu)</i>\n<pre>" + "\n".join(rows) + "</pre>\n"
-                         "<i>Chưa ghi lần nạp nào — bấm «🏦 Nạp vốn FatCat» ghi các lần anh đã nạp để bot đối chiếu.</i>")
+    suppliers = cf.get("suppliers") or []
+    parts += [_capital_block(x) for x in suppliers if x.balance is not None or x.capital]
 
     holdings = [_line("Ví khách (phải trả)", _num(cf["balances"]))]
     if cf.get("admin") is not None:
         holdings.append(_line("Ví admin (của anh)", _num(cf["admin_balance"])))
-    if upstream_balance is not None:
-        holdings.append(_line("Ví FatCat", _num(upstream_balance)))
-    if cf["waiting_orders"]:
-        holdings.append(_line(f"Vốn {cf['waiting_orders']} đơn chờ", _num(cf["waiting_cost"])))
-        if upstream_balance is not None:
-            holdings.append(_line("→ Nạp thêm đúng", _num(max(cf["waiting_cost"] - upstream_balance, 0))))
-    warn = ("\n⚠️ <b>Ví FatCat không đủ vốn cho đơn đang chờ</b> — nạp thêm để bot tự giao."
-            if cf["waiting_orders"] and upstream_balance is not None and upstream_balance < cf["waiting_cost"] else "")
+    warn = ""
+    for x in suppliers:
+        if x.balance is not None:
+            holdings.append(_line(f"Ví {x.label}", _num(x.balance)))
+        if x.waiting[0]:
+            holdings.append(_line(f"  vốn {x.waiting[0]} đơn chờ", _num(x.waiting[1])))
+            if x.balance is not None:
+                holdings.append(_line("  → nạp thêm đúng", _num(x.short)))
+        if x.short and x.balance is not None:
+            warn += f"\n⚠️ <b>Ví {x.label} không đủ vốn cho đơn đang chờ</b> — nạp thêm để bot tự giao."
     parts.append("<b>Số dư & nghĩa vụ</b> <i>(hiện tại)</i>\n<pre>" + "\n".join(holdings) + "</pre>\n"
                  "<i>Ví khách là tiền khách gửi trước — giữ lại, không tính là lãi.</i>" + warn)
 
@@ -797,6 +1082,10 @@ def admin_expenses(rows: list[dict]) -> str:
             + "\n\n<i>Ghi nhầm thì bấm 🗑 để xoá — chỉ xoá dòng ghi chép, không đụng ví khách / đơn.</i>")
 
 
+def ask_capital(who: str = "FatCat") -> str:
+    return ASK_CAPITAL.replace("FatCat", who)
+
+
 ASK_CAPITAL = (
     "🏦 <b>Ghi tiền nạp ví FatCat</b>\n\n"
     "Gõ: <code>số tiền  ghi chú</code> — ví dụ <code>200k nạp qua MB</code>.\n"
@@ -816,25 +1105,25 @@ def parse_capital(text: str) -> tuple[int, str] | None:
     return sign * amount, note.strip()
 
 
-def admin_auto_capital(row: dict, balance: int | None) -> str:
-    """Tin báo admin: bot vừa tự ghi một dòng sổ vốn khi số dư FatCat lệch với đơn bot."""
-    wallet = f"\nVí FatCat giờ: <b>{vnd(balance)}</b>" if balance is not None else ""
+def admin_auto_capital(row: dict, balance: int | None, who: str = "FatCat") -> str:
+    """Tin báo admin: bot vừa tự ghi một dòng sổ vốn khi số dư ví nguồn lệch với đơn bot."""
+    wallet = f"\nVí {who} giờ: <b>{vnd(balance)}</b>" if balance is not None else ""
     if row["amount"] > 0:
-        return (f"🏦 <b>Ví FatCat tăng +{vnd(row['amount'])}</b> ngoài đơn bot → đã tự ghi sổ vốn là <b>nạp vốn</b> "
-                f"(#{row['id']}).{wallet}\n<i>Không phải anh nạp (vd FatCat hoàn tiền)? Bấm 🗑 để xoá.</i>")
-    return (f"🐱 <b>FatCat trừ {vnd(-row['amount'])}</b> ngoài đơn bot (anh mua thẳng trên FatCat?) → đã tự ghi "
+        return (f"🏦 <b>Ví {who} tăng +{vnd(row['amount'])}</b> ngoài đơn bot → đã tự ghi sổ vốn là <b>nạp vốn</b> "
+                f"(#{row['id']}).{wallet}\n<i>Không phải anh nạp (vd {who} hoàn tiền)? Bấm 🗑 để xoá.</i>")
+    return (f"🐱 <b>{who} trừ {vnd(-row['amount'])}</b> ngoài đơn bot (anh mua thẳng trên {who}?) → đã tự ghi "
             f"sổ vốn (#{row['id']}).{wallet}\n"
             "<i>Nếu là hàng bù / thay cho khách → bấm «Là bù khách» để trừ vào lãi.</i>")
 
 
-def admin_capital(rows: list[dict], total: int) -> str:
+def admin_capital(rows: list[dict], total: int, who: str = "FatCat") -> str:
     if not rows:
-        return "🏦 <b>Vốn nạp ví FatCat</b>\n\nChưa ghi lần nạp nào."
+        return f"🏦 <b>Vốn nạp ví {who}</b>\n\nChưa ghi lần nạp nào."
     lines = [f"{'🤖 ' if r['created_by'] == 'auto' else ''}#{r['id']} · {local_time(r['created_at'])} · "
              f"<b>{_signed(r['amount'])}đ</b>"
              + (f"\n   {esc(r['note'])}" if r["note"] else "") for r in rows]
-    return (f"🏦 <b>Vốn nạp ví FatCat</b> — tổng đã ghi <b>{vnd(total)}</b>\n\n" + "\n".join(lines)
-            + "\n\n<i>🤖 = bot tự ghi khi số dư FatCat lệch với đơn bot. Ghi nhầm thì bấm 🗑 — chỉ xoá dòng ghi chép.</i>")
+    return (f"🏦 <b>Vốn nạp ví {who}</b> — tổng đã ghi <b>{vnd(total)}</b>\n\n" + "\n".join(lines)
+            + f"\n\n<i>🤖 = bot tự ghi khi số dư {who} lệch với đơn bot. Ghi nhầm thì bấm 🗑 — chỉ xoá dòng ghi chép.</i>")
 
 
 _LEDGER_KIND = {"topup": "💰 Nạp", "order": "🛒 Mua", "refund": "↩️ Hoàn", "adjust": "💵 Admin"}
@@ -862,20 +1151,32 @@ def admin_ledger(rows: list[dict]) -> str:
 def admin_product(product: Product, base: int | None = None, rule: str = "") -> str:
     """base: giá lẻ FatCat; rule: mức tăng đang áp cho món (hàng FatCat)."""
     if not product.available:
-        state = "⛔ FatCat đã ngừng bán món này cho khóa của bạn"
+        state = ("⛔ FatCat đã ngừng bán món này cho khóa của bạn" if product.supplier == FATCAT
+                 else f"⛔ Nguồn {supplier_label(product.supplier)} đang tắt hoặc đã ngừng bán món này")
     else:
         state = "🟢 Đang bán" if product.active else "⏸ Đang ẩn"
-    desc = f"\n{esc(product.description)}\n" if product.description else ""
+    text = product.description
+    if len(text) > 220:  # màn quản lý chỉ cần nhận ra món; khách vẫn thấy đủ
+        text = text[:220].rstrip() + "…"
+    desc = f"\n<i>{esc(text)}</i>\n" if text else ""
     source = ""
     if product.upstream_id is not None:
         margin = product.price - (product.cost or 0)
         markup_note = f"💲 Giá lẻ FatCat {vnd(base)} · bạn tăng: <b>{rule}</b>\n" if base is not None else ""
         source = (f"🐱 Nguồn FatCat #{product.upstream_id} · giá vốn {vnd(product.cost or 0)} · "
                   f"lãi {vnd(margin)}/món\n{markup_note}Giá, tên, tồn kho tự cập nhật theo FatCat.\n")
+        if product.supplier != FATCAT:
+            who = supplier_label(product.supplier)
+            source = (f"{supplier_icon(product.supplier)} Nguồn {who} · mã {esc(product.upstream_ref)} · giá vốn {vnd(product.cost or 0)} · "
+                      f"lãi {vnd(margin)}/món\n"
+                      + (f"💲 Mức tăng: <b>{rule}</b>\n" if rule else "") + f"Giá vốn, tồn kho tự cập nhật theo {who}; tên và mô tả anh sửa được.\n")
     return (
         f"{icon(product.name)} <b>{esc(product.name)}</b> (#{product.id})\n{desc}\n"
         f"💰 Giá bán: {vnd(product.price)}\n"
-        f"🗄️ Tồn kho: {product.stock}\n"
+        + (f"🤝 Shop làm trực tiếp. Khách thấy:\n<i>{contact_note(product)}</i>\n"
+           + (f"🏷 Giá gốc: {vnd(product.shop_cost)} · lãi {vnd(product.price - product.shop_cost)}/món\n"
+              if product.shop_cost else "🏷 Giá gốc: chưa ghi\n") if product.contact_only
+           else f"🗄️ Tồn kho: {product.stock}\n") +
         f"{source}"
         f"{state}"
     )
@@ -886,11 +1187,11 @@ def admin_product(product: Product, base: int | None = None, rule: str = "") -> 
 PREVIEW_MAX_ROWS = 25  # giữ tin dưới giới hạn 4096 ký tự
 
 
-def markup_label(markup: Markup | None) -> str:
+def markup_label(markup: Markup | None, supplier: str = FATCAT) -> str:
     if markup is None:
         return "theo mức chung"
     if not markup.value:
-        return "giữ giá lẻ FatCat"
+        return "giữ giá lẻ FatCat" if supplier == FATCAT else "chưa đặt giá, bằng vốn"
     return "+" + (percent(markup.value) if markup.kind == "pct" else vnd(markup.value))
 
 
@@ -903,35 +1204,41 @@ def margin(price: int, cost: int) -> str:
     return f"{(price - cost) * 100 / price:.1f}".replace(".", ",").replace(",0", "") + "%" if price else "0%"
 
 
-def admin_markup(current: Markup, rows: list[PriceRow]) -> str:
-    """Màn 💲 Tăng giá bán: mức đang dùng + bảng giá FatCat → giá đang bán của từng món."""
+def admin_markup(current: Markup, rows: list[PriceRow], supplier: str = FATCAT) -> str:
+    """Màn 💲 Giá bán của một nguồn: mức đang dùng + bảng giá nguồn → giá đang bán của từng món."""
     own_count = sum(1 for r in rows if r.own)
     own = f"\n🔒 {own_count} món có giá riêng (giữ nguyên khi đổi mức chung)." if own_count else ""
     table = [price_line(r, current) for r in rows[:PREVIEW_MAX_ROWS]]
     if len(rows) > PREVIEW_MAX_ROWS:
         table.append(f"… và {len(rows) - PREVIEW_MAX_ROWS} món khác")
+    who = supplier_label(supplier)
+    base = f"giá lẻ {who}" if supplier == FATCAT else f"giá vốn {who}"
     return (
-        "💲 <b>Tăng giá bán</b>\n\n"
-        f"Đang dùng cho mọi món: <b>{markup_label(current)}</b>{own}\n\n"
-        "📋 <b>Bảng giá đang bán</b> (giá FatCat → giá bạn bán · lãi/món)\n"
-        + ("\n".join(table) or "Chưa có món FatCat nào.")
-        + "\n\nGiá bán = giá lẻ FatCat + phần tăng. % làm tròn lên 1.000đ (món dưới 10.000đ: 100đ); "
+        f"💲 <b>GIÁ BÁN · {supplier_icon(supplier)} {who}</b>\n\n"
+        f"Đang dùng cho mọi món: <b>{markup_label(current, supplier)}</b>{own}\n\n"
+        f"📋 <b>Bảng giá</b> (giá {who} → giá bạn bán · lãi/món)\n"
+        + ("\n".join(table) or f"Chưa có món {who} nào.")
+        + f"\n\nGiá bán = {base} + phần tăng. % làm tròn lên 1.000đ (món dưới 10.000đ: 100đ); "
         "số tiền thì cộng đúng. Không bán dưới giá vốn.\n"
         "Bấm một mức để <b>xem trước</b> giá và dòng tiền. Chưa đổi gì cho tới khi bấm ✅ Áp dụng."
     )
 
 
 def price_line(row: PriceRow, current_global: Markup) -> str:
-    rule = f"🔒 {markup_label(row.own)}" if row.own else markup_label(current_global)
+    rule = f"🔒 {markup_label(row.own)}" if row.own else markup_label(current_global, row.supplier)
     return (f"{icon(row.name)} {esc(row.name)}\n"
-            f"   FatCat {vnd(row.base)} → <b>{vnd(row.price)}</b> ({rule}) · lãi {vnd(row.price - row.cost)}")
+            f"   {supplier_label(row.supplier)} {vnd(row.base)} → <b>{vnd(row.price)}</b> ({rule}) · lãi {vnd(row.price - row.cost)}")
+
+
+def _retail(row: PriceRow) -> str:
+    return f"lẻ FatCat {vnd(row.base)} · " if row.supplier == FATCAT else ""
 
 
 def admin_product_markup(row: PriceRow, current_global: Markup) -> str:
-    using = markup_label(row.own) if row.own else f"theo mức chung ({markup_label(current_global)})"
+    using = markup_label(row.own) if row.own else f"theo mức chung ({markup_label(current_global, row.supplier)})"
     return (
         f"💲 <b>Giá riêng: {esc(row.name)}</b>\n\n"
-        f"Vốn {vnd(row.cost)} · lẻ FatCat {vnd(row.base)} · đang bán <b>{vnd(row.price)}</b>\n"
+        f"Vốn {vnd(row.cost)} · {_retail(row)}đang bán <b>{vnd(row.price)}</b>\n"
         f"Đang dùng: <b>{using}</b>\n\n"
         "Bấm một mức để xem trước. Giá riêng giữ nguyên khi bạn đổi mức chung."
     )
@@ -945,33 +1252,34 @@ def _preview_row(row: PriceRow, keep_own: bool) -> str:
     own = f"\n   🔒 giá riêng {markup_label(row.own)}, không đổi theo mức chung" if keep_own and row.own else ""
     return (
         f"{icon(row.name)} <b>{esc(row.name)}</b>\n"
-        f"   Vốn {vnd(row.cost)} · lẻ FatCat {vnd(row.base)}\n"
+        f"   Vốn {vnd(row.cost)}" + (f" · lẻ FatCat {vnd(row.base)}" if row.supplier == FATCAT else "") + "\n"
         f"   {sell} · lãi <b>{vnd(row.new_price - row.cost)}</b>/món ({margin(row.new_price, row.cost)}){own}"
     )
 
 
 def markup_preview(markup: Markup | None, rows: list[PriceRow], days: int, upstream_balance: int | None,
-                   single: bool) -> str:
-    title = f"Giá riêng {esc(rows[0].name)}" if single and rows else "Mọi món FatCat"
+                   single: bool, supplier: str = FATCAT) -> str:
+    title = f"Giá riêng {esc(rows[0].name)}" if single and rows else f"Mọi món {supplier_label(supplier)}"
     lines = [f"💲 <b>Xem trước: {markup_label(markup)}</b> · {title}",
              "⚠️ <b>Chưa áp dụng.</b> Bấm ✅ Áp dụng để đổi giá cho khách.", ""]
     lines += [_preview_row(r, keep_own=not single) for r in rows[:PREVIEW_MAX_ROWS]]
     if len(rows) > PREVIEW_MAX_ROWS:
         lines.append(f"… và {len(rows) - PREVIEW_MAX_ROWS} món khác")
     if not rows:
-        lines.append("Chưa có món FatCat nào đang mở bán.")
-    lines += ["", *flow_lines(Projection.of(rows), rows, days, upstream_balance)]
+        lines.append(f"Chưa có món {supplier_label(supplier)} nào đang mở bán.")
+    lines += ["", *flow_lines(Projection.of(rows), rows, days, upstream_balance, supplier_label(supplier))]
     return "\n".join(lines)
 
 
-def flow_lines(p: Projection, rows: list[PriceRow], days: int, upstream_balance: int | None) -> list[str]:
+def flow_lines(p: Projection, rows: list[PriceRow], days: int, upstream_balance: int | None,
+               who: str = "FatCat") -> list[str]:
     new_cost = p.new_revenue - p.new_profit
     if p.sold:
         diff = p.new_profit - p.profit
         lines = [
             f"📊 <b>Dòng tiền nếu bán như {days} ngày qua</b> ({p.sold} món)",
             f"💰 Khách trả: {vnd(p.revenue)} → <b>{vnd(p.new_revenue)}</b>",
-            f"🐱 Trả FatCat: {vnd(new_cost)}",
+            f"📦 Trả {who}: {vnd(new_cost)}",
             f"📈 Lãi: {vnd(p.profit)} → <b>{vnd(p.new_profit)}</b> ({'+' if diff >= 0 else '-'}{vnd(abs(diff))})",
         ]
     else:
@@ -981,14 +1289,18 @@ def flow_lines(p: Projection, rows: list[PriceRow], days: int, upstream_balance:
         lines.append(f"📐 Lãi trung bình mỗi món: {margin(sum(r.new_price for r in rows), total_cost)} giá bán")
     if upstream_balance is not None and total_cost:
         covers = upstream_balance * sum(r.new_price for r in rows) // total_cost
-        lines.append(f"👛 Ví FatCat {vnd(upstream_balance)} đủ giao ~{vnd(covers)} tiền hàng theo giá này")
+        lines.append(f"👛 Ví {who} {vnd(upstream_balance)} đủ giao ~{vnd(covers)} tiền hàng theo giá này")
     return lines
 
 
-def markup_applied(markup: Markup | None, changed: int, name: str | None) -> str:
-    target = f"<b>{esc(name)}</b>" if name else "mọi món FatCat"
-    return (f"✅ Đã áp dụng <b>{markup_label(markup)}</b> cho {target}. Đổi giá {changed} món.\n"
-            "Khách thấy giá mới ngay. Đồng bộ FatCat sau này vẫn giữ mức tăng này.")
+def markup_applied(markup: Markup | None, changed: int, name: str | None, supplier: str = FATCAT) -> str:
+    target = f"<b>{esc(name)}</b>" if name else f"mọi món {supplier_label(supplier)}"
+    return (f"✅ Đã áp dụng <b>{markup_label(markup, supplier)}</b> cho {target}. Đổi giá {changed} món.\n"
+            "Khách thấy giá mới ngay. Các lần đồng bộ sau vẫn giữ mức tăng này.")
+
+
+def ask_markup(supplier: str = FATCAT) -> str:
+    return ASK_MARKUP if supplier == FATCAT else ASK_MARKUP.replace("= giữ giá lẻ FatCat", "= bán bằng giá vốn")
 
 
 ASK_MARKUP = (
@@ -1001,8 +1313,8 @@ ASK_MARKUP = (
 
 def admin_product_button(product: Product) -> str:
     mark = "" if product.on_sale else "⏸ "
-    mark += "🐱 " if product.upstream_id is not None else ""
-    return f"{mark}{button_icon(product.name)}{product.name} · {vnd(product.price)} · {product.stock}"
+    mark += f"{supplier_icon(product.supplier)} " if product.upstream_id is not None else ""
+    return f"{mark}{button_icon(product.name)}{product.name} · {vnd(product.price)} · {'💬' if product.contact_only else product.stock}"
 
 
 ASK_NEW_PRODUCT = (
@@ -1010,9 +1322,237 @@ ASK_NEW_PRODUCT = (
     "Ví dụ: <code>Link Gemini Pro 18 tháng | 19999 | Dùng trong 1 tiếng</code>\n"
     "Mô tả có thể bỏ trống. Gõ /huy để thôi."
 )
-ASK_EDIT_PRODUCT = "✏️ Gửi tên và mô tả mới:\n<code>Tên | Mô tả</code>\nGõ /huy để thôi."
+EDIT_LABELS = {"name": "Tên", "description": "Mô tả", "contact_note": "Lời dặn khách"}
+EDIT_MAX = {"name": 150, "description": 3_000, "contact_note": 600}  # màn sửa hiện đủ nội dung trong một tin 4096 ký tự
+
+
+def edit_value(product: Product, field: str) -> str:
+    """Nội dung đang có (chữ thường, không thẻ HTML). Lời dặn chưa sửa thì là câu mặc định."""
+    if field == "contact_note" and not product.contact_note:
+        return re.sub(r"</?b>", "", CONTACT_NOTE)
+    return getattr(product, field)
+
+
+def _edit_current(product: Product, field: str) -> str:
+    value = edit_value(product, field)
+    if len(value) > EDIT_MAX[field]:
+        value = value[:EDIT_MAX[field]] + "…"
+    return f"<pre>{esc(value)}</pre>" if value else "<i>(đang trống)</i>"
+
+
+def ask_edit_text(product: Product, field: str) -> str:
+    what = EDIT_LABELS[field]
+    clear = "\n• Xoá trắng mô tả: gửi dấu <code>-</code>" if field == "description" else (
+        "\n• Về câu mặc định: gửi dấu <code>-</code>" if field == "contact_note" else "")
+    return (f"✏️ <b>{what} hiện tại</b> (chạm để chép)\n{_edit_current(product, field)}\n"
+            f"• Sửa vài chữ: gửi <code>chữ cũ =&gt; chữ mới</code>, mỗi dòng một chỗ\n"
+            f"• Thay hết: gửi nguyên {what.lower()} mới{clear}\n"
+            "Gõ /huy để thôi.")
+
+
+def edit_text_done(product: Product, field: str) -> str:
+    return f"✅ Đã lưu. <b>{EDIT_LABELS[field]} bây giờ</b>:\n{_edit_current(product, field)}"
+
+
+def apply_edit(current: str, text: str, field: str) -> tuple[str, str | None]:
+    """Nội dung mới của tên / mô tả từ tin admin gõ. Mọi dòng có «=>» là sửa từng chỗ, còn lại là thay hết.
+    Trả (nội dung, lỗi HTML); có lỗi thì không lưu gì."""
+    lines = [line for line in text.splitlines() if line.strip()]
+    if lines and all("=>" in line for line in lines):
+        value = current
+        for line in lines:
+            old, _, new = (part.strip() for part in line.partition("=>"))
+            if not old or old not in value:
+                return current, (f"Không thấy «{esc(old[:200])}» trong {EDIT_LABELS[field].lower()}, chưa sửa gì. "
+                                 "Anh chép đúng chữ cũ (cả hoa, thường) rồi gửi lại.")
+            value = value.replace(old, new)
+    else:
+        value = "" if field != "name" and text.strip() == "-" else text
+    value = value.strip()
+    if field == "name":
+        value = " ".join(value.split())
+        if not value:
+            return current, "Tên không được để trống. Anh gửi lại tên."
+    if len(value) > EDIT_MAX[field]:
+        return current, f"{EDIT_LABELS[field]} dài quá {EDIT_MAX[field]} ký tự (đang {len(value)}). Anh gửi bản ngắn hơn."
+    return value, None
 ASK_PRICE = "💰 Gõ giá mới (ví dụ <code>155000</code> hoặc <code>155k</code>). Gõ /huy để thôi."
+ASK_SHOP_COST = ("🏷 Gõ giá gốc của món (ví dụ <code>310k</code>; <code>0</code> là không ghi). Mỗi đơn làm xong, "
+                 "bot tự ghi số này vào khoản chi. Gõ /huy để thôi.")
 ASK_GRANT = "🔑 Gửi @username hoặc ID Telegram của người được cấp khóa (họ phải bấm /start bot trước)."
+# ---------- cộng tác viên (PLAN-231) ----------
+
+CTV_PRESETS = (200, 300, 500)  # từ 7% món FatCat gần như hết lãi; cần thì gõ mức khác
+CTV_MAX_BPS = 5_000
+CTV_ASK_WHO = ("🤝 <b>Thêm cộng tác viên</b>\n\nGửi @username hoặc ID Telegram của họ (họ phải bấm /start bot trước). "
+               "Gõ /huy để thôi.")
+CTV_ASK_LEVEL = f"✍️ Gõ mức giảm (%), ví dụ <code>4</code> hoặc <code>3,5</code>. Tối đa {CTV_MAX_BPS // 100}%. Gõ /huy để thôi."
+CTV_REQUEST_SENT = ("🤝 <b>Đã gửi yêu cầu làm cộng tác viên</b>\n\nShop duyệt xong, bot nhắn bạn ngay và mọi giá trong "
+                    "🛒 Mua hàng tự đổi sang giá CTV.")
+CTV_REQUEST_WAIT = "🤝 Yêu cầu làm cộng tác viên của bạn đã tới shop rồi, bạn chờ shop duyệt nhé."
+CTV_REJECTED = "🤝 Shop chưa nhận thêm cộng tác viên lúc này. Bạn vẫn mua theo giá lẻ bình thường."
+CTV_ENDED = "🤝 Mức giá cộng tác viên của bạn đã dừng. Từ giờ bạn mua theo giá lẻ."
+
+
+def parse_percent(text: str, max_bps: int = CTV_MAX_BPS) -> int | None:
+    """"4" · "3,5%" → bps. Sai, bằng 0 hoặc quá mức trả None."""
+    found = re.fullmatch(r"(\d{1,2}(?:[.,]\d{1,2})?)\s*%?", (text or "").strip())
+    bps = round(float(found[1].replace(",", ".")) * 100) if found else 0
+    return bps if 0 < bps <= max_bps else None
+
+
+def ctv_welcome(bps: int) -> str:
+    return (f"🤝 <b>Bạn đã là cộng tác viên</b>\n\nBạn được giảm <b>{percent(bps)}</b> khi mua trong bot, một số món có giá CTV riêng. "
+            "Bấm 🛒 Mua hàng, giá đang hiện đã là giá CTV.")
+
+
+def _buyer_lines(stats: dict[str, int]) -> str:
+    return "<pre>" + "\n".join([
+        _line("Đơn", str(stats["orders"])), _line("Món", str(stats["items"])),
+        _line("Doanh thu", _num(stats["revenue"])), _line("Lãi của shop", _num(stats["profit"]))]) + "</pre>"
+
+
+def admin_ctv_request(user: User, stats: dict[str, int]) -> str:
+    return (f"🤝 <b>{esc(user.label)}</b> xin làm cộng tác viên\nTên: {esc(user.first_name or '–')} · ID <code>{user.user_id}</code>\n\n"
+            f"30 ngày qua (đồng)\n{_buyer_lines(stats)}\nBấm một mức giảm để duyệt:")
+
+
+# Mốc tự nâng: doanh thu 30 ngày → mức giảm.
+CTV_MAX_TIERS = 5
+
+
+def tier_for(tiers: list[tuple[int, int]], revenue: int) -> int:
+    """Mức giảm (bps) của mốc cao nhất đã đạt; 0 = chưa đạt mốc nào."""
+    return max((bps for need, bps in tiers if revenue >= need), default=0)
+
+
+def next_tier(tiers: list[tuple[int, int]], revenue: int, current: int) -> tuple[int, int] | None:
+    """(còn thiếu bao nhiêu tiền, mức sẽ lên) của mốc gần nhất cao hơn mức đang có."""
+    return next(((need - revenue, bps) for need, bps in sorted(tiers) if revenue < need and bps > current), None)
+
+
+def parse_tier(text: str) -> tuple[int, int] | None:
+    """"500k 5%" → (500000, 500)."""
+    parts = (text or "").split()
+    if len(parts) != 2:
+        return None
+    amount, bps = parse_amount(parts[0]), parse_percent(parts[1])
+    return (amount, bps) if amount and bps else None
+
+
+ASK_CTV_TIER = ("✍️ Gõ <b>doanh thu 30 ngày</b> rồi <b>mức giảm</b>, ví dụ <code>500k 5%</code>.\n"
+                "Gõ lại số tiền của mốc đã có là đổi mức của mốc đó. Gõ /huy để thôi.")
+CTV_TIER_ORDER = "Mốc doanh thu cao hơn phải có mức giảm cao hơn. Xem lại các mốc đang có."
+
+
+def tier_button(tier: tuple[int, int]) -> str:
+    return f"🗑 Xoá mốc {vnd(tier[0])} → {percent(tier[1])}"
+
+
+def admin_ctv_tiers(tiers: list[tuple[int, int]], at_cost: list[tuple[int, int]]) -> str:
+    """`at_cost`: (mức giảm, số món đang bán sẽ chạm giá vốn ở mức đó)."""
+    body = "\n".join(f"• Mua từ <b>{vnd(need)}</b> → giảm <b>{percent(bps)}</b>" for need, bps in tiers) \
+        if tiers else "Chưa có mốc nào, bot không tự nâng ai."
+    warn = "".join(f"\n⚠️ Ở mức {percent(bps)} có {count} món bán bằng giá vốn, shop không có lãi." for bps, count in at_cost if count)
+    return (f"📈 <b>MỐC TỰ NÂNG CTV</b>\n\n{body}{warn}\n\n"
+            "Tính theo đơn đã giao trong 30 ngày gần nhất, đã trừ tiền hoàn. CTV đạt mốc là bot tự nâng, báo họ và báo anh. "
+            "Bot chỉ nâng, không tự hạ: muốn hạ thì anh bấm mức trong thẻ của CTV đó.")
+
+
+def ctv_raised(bps: int) -> str:
+    return (f"🎉 <b>Bạn vừa lên mức giảm {percent(bps)}</b>\n\nCảm ơn bạn đã mua đều trong 30 ngày qua. "
+            "Giá trong 🛒 Mua hàng đã đổi theo mức mới.")
+
+
+def admin_ctv_raised(user: User, before: int, bps: int, revenue: int) -> str:
+    return (f"📈 CTV <b>{esc(user.label)}</b> đạt mốc: mua {vnd(revenue)} trong 30 ngày, "
+            f"bot đã nâng {percent(before)} → <b>{percent(bps)}</b>.")
+
+
+def admin_ctv_list(rows: list[tuple[User, dict[str, int]]], link: str) -> str:
+    head = f"🤝 <b>CỘNG TÁC VIÊN</b> ({len(rows)})\n\nCTV mua ngay trong bot, giá tự giảm theo mức anh đặt, không bao giờ dưới giá vốn."
+    return head + f"\n\nGửi link này cho người muốn làm CTV, họ bấm vào là yêu cầu tới anh duyệt:\n<code>{esc(link)}</code>"
+
+
+CTV_PRODUCT_PRESETS = ("p200", "p300", "p500", "p1000")
+
+
+def ctv_floor(product: Product) -> int:
+    return max(product.cost or 0, product.shop_cost or 0)
+
+
+def ctv_rule_label(code: str | None) -> str:
+    rule = pricing.decode(code)
+    if rule is None:
+        return "theo mức từng người"
+    if not rule.value:
+        return "không giảm"
+    return f"giảm {percent(rule.value) if rule.kind == 'pct' else vnd(rule.value)}"
+
+
+def parse_ctv_rule(text: str, product: Product) -> str | None:
+    """"8%" → giảm 8% · "340k" → giá CTV 340.000đ, lưu thành số tiền giảm để giá lẻ đổi thì giá CTV đổi theo.
+    Trả None khi không hiểu, cao hơn giá lẻ, hoặc dưới giá vốn."""
+    raw = (text or "").strip()
+    if raw.endswith("%"):
+        if re.fullmatch(r"0+([.,]0+)?\s*%", raw):
+            return "p0"
+        bps = parse_percent(raw)
+        return f"p{bps}" if bps else None
+    price = parse_amount(raw)
+    if price is None or not max(ctv_floor(product), 1) <= price <= product.price:
+        return None
+    return f"v{product.price - price}" if price < product.price else "p0"
+
+
+def ask_ctv_price(product: Product) -> str:
+    floor = ctv_floor(product)
+    return (f"✍️ <b>{esc(product.name)}</b>\n\nGõ giá CTV, ví dụ <code>{product.price * 95 // 100}</code>, "
+            "hoặc mức giảm, ví dụ <code>8%</code> (<code>0%</code> = không giảm món này).\n"
+            f"Giá lẻ {vnd(product.price)}" + (f" · giá vốn {vnd(floor)}, không đặt thấp hơn được" if floor else "")
+            + ". Gõ /huy để thôi.")
+
+
+def admin_ctv_products(total: int, own: int, page: int, pages: int) -> str:
+    return (f"💲 <b>GIÁ CTV TỪNG MÓN</b> · {total} món đang bán" + (f" · trang {page + 1}/{pages}" if pages > 1 else "")
+            + f"\n\n🔒 = có giá CTV riêng ({own} món), áp cho mọi CTV. Món còn lại giảm theo mức từng người.\n"
+              "Bấm một món để đặt:")
+
+
+def ctv_product_button(product: Product, price: int) -> str:
+    # cắt ở giữa: đuôi tên là ký hiệu bảo hành (BHF / KBH), mất nó thì ba món Claude trông y hệt nhau
+    name = product.name if len(product.name) <= 32 else product.name[:20].rstrip() + "…" + product.name[-10:].lstrip()
+    tail = f"{vnd(product.price)} → {vnd(price)}" if product.ctv_rule else vnd(product.price)
+    return f"{'🔒 ' if product.ctv_rule else ''}{button_icon(product.name)}{name} · {tail}"
+
+
+def admin_ctv_product(product: Product, prices: list[tuple[str, int]]) -> str:
+    """`prices`: (ai, giá CTV). Món có giá riêng chỉ có một dòng vì mọi CTV mua cùng giá."""
+    floor = ctv_floor(product)
+    lines = [_line("Giá lẻ", _num(product.price))] + ([_line("Giá vốn", _num(floor))] if floor else [])
+    text = (f"🤝 <b>GIÁ CTV</b> · {icon(product.name)} {esc(product.name)}\n\nĐang dùng: <b>{ctv_rule_label(product.ctv_rule)}</b>\n\n"
+            "<i>(đồng)</i>\n<pre>" + "\n".join(lines) + "</pre>\n"
+            + "\n".join(f"• {who}: <b>{vnd(price)}</b>" + (f" · lãi {vnd(price - floor)}" if floor else "") for who, price in prices))
+    if floor and any(price <= floor for _, price in prices):
+        text += "\n\n⚠️ Ở mức này món bán bằng giá vốn, shop không có lãi."
+    return text
+
+
+def ctv_button(user: User, stats: dict[str, int]) -> str:
+    return f"{user.label} · −{percent(user.ctv_bps)} · 30 ngày {vnd(stats['revenue'])}"
+
+
+def admin_ctv(user: User, stats: dict[str, int], floored: list[Product], auto: str = "") -> str:
+    state = f"Đang giảm <b>{percent(user.ctv_bps)}</b>, trừ món có giá CTV riêng" if user.ctv_bps else "Chưa là cộng tác viên"
+    text = (f"🤝 <b>{esc(user.label)}</b>\nTên: {esc(user.first_name or '–')} · ID <code>{user.user_id}</code>\n{state}{auto}\n\n"
+            f"<b>Mua 30 ngày qua</b> <i>(đồng)</i>\n{_buyer_lines(stats)}")
+    if floored:
+        names = "\n".join(f"• {esc(p.name)}: {vnd(p.price)}" for p in floored[:8])
+        more = f"\n… và {len(floored) - 8} món nữa" if len(floored) > 8 else ""
+        text += f"\n⚠️ <b>Ở mức này các món sau bán bằng giá vốn, shop không có lãi:</b>\n{names}{more}"
+    return text
+
+
 ASK_ADJUST = (
     "💵 Gửi theo mẫu:\n<code>@username số_tiền lý do</code>\n\n"
     "Cộng: <code>@abc 50000 hoàn đơn 12</code>\nTrừ: <code>@abc -20000 cộng nhầm</code>"
@@ -1131,7 +1671,7 @@ def admin_topup(topup: Topup, user: User | None, auto: bool, product_name: str |
                if product_name else "")
     return (
         f"💳 <b>Yêu cầu nạp #{topup.id}</b>\n\n"
-        f"Khách: {who} (<code>{topup.user_id}</code>)\n"
+        f"Khách: {who} (<code>{topup.user_id}</code>){ctv_tag(user.ctv_bps) if user else ''}\n"
         f"Số tiền: <b>{vnd(topup.amount)}</b>\n"
         f"{purpose}"
         f"Nội dung: <code>{topup.code}</code>\n"
@@ -1144,22 +1684,23 @@ def admin_topup_button(topup: Topup) -> str:
 
 
 def admin_sale(order: Order, user: User | None, cost: int | None = None, balance: int | None = None,
-               waiting: tuple[int, int] = (0, 0)) -> str:
+               waiting: tuple[int, int] = (0, 0), source: str = "FatCat") -> str:
     """Tin báo admin mỗi đơn đã giao. Hàng FatCat: kèm vốn đã trừ ví FatCat, lãi, và số cần nạp —
     nạp lại đúng vốn đơn này (lãi nằm ở tài khoản ngân hàng, không qua FatCat); có đơn chờ ví thì nạp phần thiếu."""
     who = esc(user.label) if user else str(order.user_id)
     via = " qua API" if order.source == "api" else ""
     code = f" · mã {esc(order.upstream_order_id)}" if order.upstream_order_id else ""
+    who += ctv_tag(order.ctv_bps)
     head = f"🛒 {who} mua {esc(order.product_name)} × {order.quantity} · {vnd(order.total)}{via}{code}"
     if not cost:
         return head
     paid = order.total - order.refunded
-    lines = [f"🐱 Vốn FatCat đã trừ: {vnd(cost)} · lãi <b>{vnd(paid - cost)}</b> (về tài khoản ngân hàng)"]
+    lines = [f"🐱 Vốn {source} đã trừ: {vnd(cost)} · lãi <b>{vnd(paid - cost)}</b> (về tài khoản ngân hàng)"]
     count, need = waiting
     if count and balance is not None and need > balance:
-        lines.append(f"💳 <b>Cần nạp FatCat: {vnd(need - balance)}</b> — {count} đơn đang chờ ví")
+        lines.append(f"💳 <b>Cần nạp {source}: {vnd(need - balance)}</b> — {count} đơn đang chờ ví")
     else:
-        lines.append(f"💳 Nạp lại FatCat: <b>{vnd(cost)}</b> (đúng vốn đơn này)")
+        lines.append(f"💳 Nạp lại {source}: <b>{vnd(cost)}</b> (đúng vốn đơn này)")
     if balance is not None:
         lines[-1] += f" · ví còn {vnd(balance)}"
     return head + "\n" + "\n".join(lines)
@@ -1221,14 +1762,17 @@ def admin_unmatched_transfer(amount: int, content: str) -> str:
     return f"❓ Tiền vào {vnd(amount)} không khớp mã nạp nào.\nNội dung: <code>{esc(content)}</code>"
 
 
-def admin_upstream_rejected(order: Order, status_code: int | None, message: str) -> str:
+def admin_upstream_rejected(order: Order, status_code: int | None, message: str, supplier: str = FATCAT) -> str:
     hint = ""
-    if status_code == 402:
+    if supplier != FATCAT:
+        if status_code in (401, 403):
+            hint = f"\n\n👉 Khoá {supplier_label(supplier)} sai hoặc bị tắt: kiểm tra .env."
+    elif status_code == 402:
         hint = "\n\n👉 Ví FatCat không đủ tiền: nạp thêm ở bot FatCat."
     elif status_code == 401:
         hint = "\n\n👉 Khóa FatCat sai hoặc bị tắt: kiểm tra FATCAT_API_KEY."
     return (
-        f"⚠️ FatCat từ chối đơn #{order.id} ({status_code}): {esc(message)}\n"
+        f"⚠️ {supplier_label(supplier)} từ chối đơn #{order.id} ({status_code}): {esc(message)}\n"
         f"📦 {esc(order.product_name)} × {order.quantity} · đã hoàn {vnd(order.refunded)} cho khách.{hint}"
     )
 
@@ -1242,21 +1786,23 @@ def admin_low_funds(balance: int, products: list[Product]) -> str:
     )
 
 
-def admin_waiting_funds(order: Order, user: User | None, balance: int | None, count: int, need: int) -> str:
-    who = esc(user.label) if user else f"khách {order.user_id}"
+def admin_waiting_funds(order: Order, user: User | None, balance: int | None, count: int, need: int,
+                        source: str = "FatCat") -> str:
+    who = (esc(user.label) if user else f"khách {order.user_id}") + ctv_tag(order.ctv_bps)
+    place = "bot FatCat" if source == "FatCat" else source
     funds = vnd(balance) if balance is not None else "?"
     short = max(need - (balance or 0), 0)
     return (
-        f"🔔 <b>Khách đã trả, chờ anh nạp ví FatCat</b>\n\n"
+        f"🔔 <b>Khách đã trả, chờ anh nạp ví {source}</b>\n\n"
         f"🧾 Đơn #{order.id} · {who}\n📦 {esc(order.product_name)} × {order.quantity} · {vnd(order.total)}\n\n"
-        f"🐱 Ví FatCat: {funds} · {count} đơn đang chờ cần {vnd(need)}"
+        f"🐱 Ví {source}: {funds} · {count} đơn đang chờ cần {vnd(need)}"
         + (f" → <b>cần nạp {vnd(short)}</b>" if short else "")
-        + "\n👉 Nạp ở bot FatCat; nạp xong khoảng 30 giây là bot tự lấy hàng và gửi khách."
+        + f"\n👉 Nạp ở {place}; nạp xong khoảng 30 giây là bot tự lấy hàng và gửi khách."
     )
 
 
-def admin_waiting_expired(order: Order) -> str:
-    return (f"↩️ Đơn #{order.id} ({esc(order.product_name)} × {order.quantity}) chờ nạp ví FatCat quá 6 giờ → "
+def admin_waiting_expired(order: Order, source: str = "FatCat") -> str:
+    return (f"↩️ Đơn #{order.id} ({esc(order.product_name)} × {order.quantity}) chờ nạp ví {source} quá 6 giờ → "
             f"bot đã tự hoàn {vnd(order.refunded)} vào ví khách <code>{order.user_id}</code>.")
 
 
@@ -1271,9 +1817,104 @@ def admin_upstream_stuck(order: Order) -> str:
     )
 
 
-def admin_sync_result(count: int, balance: int | None) -> str:
-    wallet = f" · ví FatCat {vnd(balance)}" if balance is not None else ""
-    return f"🔄 Đã đồng bộ {count} món từ FatCat{wallet}."
+# ---------- nguồn thêm (PLAN-230) ----------
+
+def admin_extra_stuck(order: Order, who: str) -> str:
+    return (f"⏳ Đơn #{order.id} ({esc(order.product_name)} × {order.quantity}) chờ {who} đã lâu.\n"
+            "Bot chưa gửi lệnh mua nên chưa mất tiền nguồn; thường do không đọc được ví hoặc nguồn mất kết nối. "
+            "Bot vẫn thử tiếp.")
+
+
+def _call_facts(call: dict) -> str:
+    before, after = call.get("before"), call.get("after")
+    if before is None:
+        return "Ví nguồn lúc gửi lệnh: chưa đọc được."
+    if after is None:
+        return f"Ví trước khi mua: {vnd(before)} · sau khi mua: chưa đọc được."
+    moved = (f"<b>đã trừ {vnd(before - after)}</b>" if after < before
+             else "<b>chưa trừ tiền</b>" if after == before else "ví tăng trong lúc mua")
+    found = " · ".join(f"<code>#{esc(code)}</code> −{vnd(amount)}" for code, amount in call.get("orders") or [])
+    return (f"Ví trước khi mua: {vnd(before)} · sau: {vnd(after)} → {moved}\n"
+            + (f"Đơn mới bên nguồn: {found}" if found else "Lịch sử ví nguồn: không có đơn mới."))
+
+
+def admin_unclear(order: Order, call: dict, who: str) -> str:
+    return (
+        f"❓ <b>Đơn #{order.id}: chưa rõ {who} đã giao chưa</b>\n\n"
+        f"📦 {esc(order.product_name)} × {order.quantity} · khách đã trả {vnd(order.total)}\n"
+        f"{_call_facts(call)}\n"
+        f"Lý do dừng: {esc(call.get('message') or 'không rõ')}"
+        + (f" (mã {call['status']})" if call.get("status") else "")
+        + f"\n\nAnh mở lịch sử đơn trên {who} để xem:\n"
+        "• Có đơn → bấm 📦, dán hàng vào, bot giao cho khách.\n"
+        "• Không có đơn → bấm 🔁 mua lại, hoặc ↩️ hoàn tiền khách.\n"
+        "Bot không tự mua lại đơn này để khỏi mất tiền hai lần."
+    )
+
+
+def ask_supply(order: Order) -> str:
+    return (f"📦 Gửi hàng của đơn #{order.id}: đúng <b>{order.quantity}</b> dòng, mỗi dòng một món "
+            "(dán vào đây hoặc gửi file .txt). Đủ số là bot giao cho khách ngay.\nGõ /huy để thôi.")
+
+
+def admin_rebuy_confirm(order: Order, call: dict) -> str:
+    return (f"🔁 <b>Mua lại đơn #{order.id}?</b>\n\n{_call_facts(call)}\n\n"
+            "Nếu lệnh trước đã tới nguồn thì lần này sẽ mất tiền thêm một lần nữa. Chỉ bấm khi anh đã xem lịch sử đơn "
+            "bên nguồn và không thấy đơn này.")
+
+
+def admin_supplier_refund_confirm(order: Order, call: dict | None) -> str:
+    facts = _call_facts(call) if call is not None else "Bot chưa gửi lệnh mua cho đơn này."
+    return (f"↩️ <b>Hoàn {vnd(order.total)} vào ví khách, đơn #{order.id}?</b>\n\n{facts}\n\n"
+            "Hoàn rồi thì khách không nhận hàng của đơn này nữa.")
+
+
+PRODUCT_FILTERS = {"s": "Đang bán", "o": "Hết hàng", "h": "Đang ẩn", "x": "Nguồn ngừng"}
+
+
+def supplier_button(x: SupplierStat) -> str:
+    return f"{x.icon} {x.label}" + ("" if x.on else " · ⏸ tắt")
+
+
+def list_product_button(product: Product, selected: str) -> str:
+    """Một dòng gọn trong danh sách: tên · giá · tồn. Món chưa có lãi thì nhắc đặt giá."""
+    stock = "🤝 shop làm" if product.contact_only else "hết" if product.stock <= 0 else f"còn {product.stock}"
+    price = vnd(product.price)
+    if product.upstream_id is not None and product.price <= (product.cost or 0):
+        price = f"vốn {vnd(product.cost or 0)} · chưa đặt giá"
+    return f"{button_icon(product.name)}{product.name[:34]} · {price}" + ("" if selected == "x" else f" · {stock}")
+
+
+def admin_product_list(title: str, counts: dict[str, int], selected: str, page: int, pages: int) -> str:
+    return (f"📋 <b>{title}</b> · {PRODUCT_FILTERS[selected].lower()} ({counts[selected]})"
+            + (f" · trang {page + 1}/{pages}" if pages > 1 else "")
+            + ("\n\nBấm một món để xem giá, ẩn / mở bán." if counts[selected] else "\n\nKhông có món nào ở mục này."))
+
+
+def admin_supplier(x: SupplierStat) -> str:
+    head = f"{x.icon} <b>NGUỒN {x.label.upper()}</b> · " + ("🟢 đang chạy" if x.on else "⏸ đang tắt")
+    if not x.on:
+        return (head + (f"\n\nVí: {vnd(x.balance)}" if x.balance is not None else "")
+                + "\n\nKhi bật, bot đọc danh sách món và số dư ví. Món mới về ở trạng thái ẩn: anh đặt giá rồi mở từng món "
+                "muốn bán. Các nguồn khác không bị ảnh hưởng."
+                + ("\n\n" + "\n".join(_supplier_todo(x)) if x.orders else ""))
+    goods = [_line("Còn hàng", f"{x.selling} món"), _line("Hết hàng", f"{x.out} món"), _line("Đang ẩn", f"{x.hidden} món")]
+    money = [_line("Số dư ví", _num(x.balance) if x.balance is not None else "chưa đọc"),
+             _line("Đã nạp", _num(x.capital)), _line("Đã mua hàng", _num(x.used))]
+    sales = [_line("Đã bán", f"{x.sold30} món"), _line("Doanh thu", _num(x.revenue30)),
+             _line("Lãi", _signed(x.profit30) if x.profit30 < 0 else _num(x.profit30)),
+             _line("Biên", _pct(x.profit30, x.revenue30))]
+    todo = _supplier_todo(x)
+    return (f"{head}\n\n<b>Món đang mở bán</b>\n<pre>" + "\n".join(goods) + "</pre>\n<b>Ví & vốn</b> <i>(đồng)</i>\n<pre>"
+            + "\n".join(money) + "</pre>\n<b>30 ngày qua</b> <i>(đồng)</i>\n<pre>" + "\n".join(sales) + "</pre>"
+            + ("\n" + "\n".join(todo) if todo else "")
+            + (f"\n<i>Đồng bộ lần cuối: {local_time(x.synced)}</i>" if x.synced else ""))
+
+
+def admin_sync_all(results: list[tuple[str, str | None]]) -> str:
+    return "🔄 <b>Đồng bộ nguồn hàng</b>\n\n" + "\n".join(
+        f"{supplier_icon(code)} {supplier_label(code)}: " + ("✅ xong" if error is None else f"⚠️ {esc(error)}")
+        for code, error in results)
 
 
 def welcome(shop_name: str, auto: bool) -> str:
@@ -1315,12 +1956,15 @@ CALLBACK_DONE = ("✅ Đã báo admin. Admin sẽ nhắn bạn qua Telegram sớ
 CALLBACK_ALREADY = "Hôm nay bạn đã nhờ admin rồi, admin sẽ nhắn bạn sớm. Cần gấp thì nhắn thẳng liên hệ ở ☎️ Hỗ trợ."
 
 
-def admin_callback_request(user: User) -> str:
+def user_link(user: User) -> str:
     if user.username:
-        link = f'<a href="https://t.me/{esc(user.username)}">@{esc(user.username)}</a>'
-    else:
-        link = f'<a href="tg://user?id={user.user_id}">{esc(user.first_name or user.user_id)}</a>'
-    return (f"🆘 {link} (<code>{user.user_id}</code>) nhờ admin nhắn tin hỗ trợ.\n"
+        return f'<a href="https://t.me/{esc(user.username)}">@{esc(user.username)}</a>'
+    return f'<a href="tg://user?id={user.user_id}">{esc(user.first_name or user.user_id)}</a>'
+
+
+def admin_callback_request(user: User, product: Product | None = None) -> str:
+    return (f"🆘 {user_link(user)} (<code>{user.user_id}</code>) nhờ admin nhắn tin "
+            + (f"để mua <b>{esc(product.name)}</b> ({vnd(product.price)}).\n" if product else "hỗ trợ.\n") +
             f"Số dư khách: {vnd(user.balance)}. Bấm tên để mở chat.")
 
 

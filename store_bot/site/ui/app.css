@@ -496,3 +496,35 @@ dialog.mg-sheet .rv-top{justify-content:space-between}.mg-sheet-title{margin:0;f
 .bm-note{display:flex;gap:6px;align-items:flex-start;margin:0;font-size:12.5px;line-height:1.4;color:#cfe6dc}.bm-note .ic{flex:none;width:15px;height:15px;margin-top:1px;color:#7ff0b9}
 /* PLAN-219: ô dán link trang TikTok nằm trên nền sáng: chữ gợi ý theo màu chữ phụ, không dùng màu của hero tối */
 .tt-check{margin-top:4px}.tt-check .hint{color:var(--muted)}.tt-check .hint.bad{color:#b4531a}.tt-check .hint.vhint{color:var(--leafdeep)}
+/* PLAN-224: menu chính 4 mục; trang mua hàng có tab phụ; chân trang chia nhóm. */
+.nav a[aria-current=true]{color:var(--leafdeep);background:var(--leafsoft)}[data-theme=dark] .nav a[aria-current=true],[data-theme=dark] .tabbar a[aria-current=true]{color:var(--leaf)}
+.tabbar a[aria-current=true]{color:var(--leafdeep)}.tabbar a[aria-current=true] .ic{stroke-width:2.3}
+.subnav{max-width:1240px;margin:auto;padding:8px 16px 4px}
+.subnav>div{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}.subnav>div::-webkit-scrollbar{display:none}
+.subnav a{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap;border-bottom:2.5px solid transparent}
+.subnav a:hover{color:var(--ink)}.subnav a:focus-visible{outline-offset:-3px}.subnav a[aria-current=page]{color:var(--leafdeep);border-color:var(--leaf)}[data-theme=dark] .subnav a[aria-current=page]{color:var(--leaf)}
+.foot>.fcols{max-width:none;display:grid;grid-template-columns:repeat(3,auto);gap:18px 48px}
+.foot .fcols nav{display:grid;gap:2px;align-content:start}.fcols b{font-size:13px;margin-bottom:4px}
+@media(max-width:560px){.subnav{padding:4px 12px 4px}.subnav>div{gap:0;justify-content:space-between}.subnav a{padding:0 5px;font-size:13px}.subnav .ic{display:none}.foot>.fcols{width:100%;grid-template-columns:1fr 1fr;gap:18px 16px}.foot .fcols nav a{min-height:40px}}
+.foot>div{align-content:start}.page-hero{grid-template-columns:minmax(0,1fr)}.page-hero h1,.page-hero p{overflow-wrap:anywhere}
+@media(min-width:960px){.foot{padding-bottom:96px}}
+@media(max-width:560px){.budget{margin:0 -12px;padding:0 12px}}
+/* PLAN-224 đợt 2: rà co giãn mọi màn. */
+.step{align-content:start;grid-template-rows:auto 1fr}.step p b{font-size:inherit;color:var(--ink)}
+.check.tt-check{grid-template-columns:minmax(0,1fr)}
+.mg-notes summary{padding:9px 0}
+@media(max-width:959px){.tet-season .hero:before{width:170px;height:118px;opacity:.4}}
+/* Từ 720px: menu nằm ở thanh trên, bỏ thanh dưới. */
+@media(min-width:720px) and (max-width:959px){.nav{display:flex}.nav a{padding:10px 11px}.nav a .ic{display:none}.theme{margin-left:0}}
+@media(min-width:720px){.tabbar{display:none}.mg-fab{bottom:28px}.toast{bottom:28px}.foot{padding-bottom:96px}}
+/* Điện thoại: «Mã giảm giá» đã có ở thanh dưới nên nút nổi thu thành hình tròn, đỡ che chữ. */
+@media(max-width:719px){.mg-fab{width:52px;min-height:52px;padding:0;justify-content:center;right:12px;bottom:calc(74px + env(safe-area-inset-bottom))}.mg-fab span{display:none}.mg-fab .ic{width:23px;height:23px}}
+@media(max-width:560px){.tabbar a{font-size:11px}.stat{padding:4px 10px}}
+/* Hai nút mã đứng cạnh nhau trên điện thoại, chỉ xếp dọc ở màn rất nhỏ. */
+@media(min-width:350px) and (max-width:419px){.mg-codes{grid-template-columns:repeat(2,minmax(0,1fr))}.mgq{font-size:13px;gap:5px;padding:0 4px}.mgq .ic{width:21px;height:21px;padding:3px}}
+@media(max-width:379px){.channel>span{display:none}}
+.page-hero .hint{color:var(--muted)}.page-hero .hint.bad{color:#b4531a}[data-theme=dark] .page-hero .hint.bad{color:#ffc27a}
+@media(max-width:1024px){.rv-open,.card .rv-open{min-height:36px}.cta .direct{height:36px}.vc-copy{min-height:32px;padding:4px 9px}}
+@media(max-width:379px){.nums span{padding:0 7px}.nums i{font-size:12px}.nums input{width:100%}.fit{grid-template-columns:minmax(0,1fr)}}
+.nums label{min-width:0;grid-template-columns:minmax(0,1fr)}.nums input{width:100%}
+[data-theme=dark] .slot[aria-current=true] small{color:var(--onleaf)}

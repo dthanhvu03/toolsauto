@@ -61,7 +61,7 @@ class FakeTelegram:
         self.photos.append((chat_id, caption))
         return True
 
-    def send_document(self, chat_id, filename, data, caption=None):
+    def send_document(self, chat_id, filename, data, caption=None, reply_markup=None):
         self.documents.append((chat_id, filename, data))
         return True
 
@@ -912,6 +912,8 @@ def test_admin_records_outside_expense_and_profit_drops(fatcat, repo):
     assert repo.get_user(BUYER).balance == 0  # không đụng ví khách
 
     store.handle_update(_click(ADMIN, f"a:xd:{row['id']}", "boss"))
+    assert len(repo.recent_expenses()) == 1 and "Xoá khoản chi" in telegram.edits[-1][2]  # mới hỏi lại, chưa xoá
+    store.handle_update(_click(ADMIN, f"a:xdy:{row['id']}", "boss"))
     assert repo.recent_expenses() == [] and repo.stats()["profit_all"] == 3_100
     store.handle_update(_click(BUYER, "axn"))
     assert repo.get_state(f"await:{BUYER}") is None
@@ -939,13 +941,16 @@ def test_admin_wallet_separated_and_fatcat_capital_reconciled(fatcat, repo):
     store.handle_update(_click(ADMIN, "avn", "boss"))
     store.handle_update(_private(ADMIN, "-50k rút về", "boss"))
     assert repo.capital_total() == 350_000
-    report = telegram.texts_to(ADMIN)[-1]
+    store.handle_update(_click(ADMIN, "acf0", "boss"))
+    report = telegram.edits[-1][2]
     assert "Ví admin" in report and "Anh tự nạp vào ví" in report and "Vốn FatCat" in report
     assert "Anh đã ghi nạp" in report and "Lẽ ra còn" in report
 
     store.handle_update(_click(ADMIN, "avl", "boss"))
     rows = repo.recent_capital()
     store.handle_update(_click(ADMIN, f"a:vd:{rows[0]['id']}", "boss"))
+    assert repo.capital_total() == 350_000 and "Xoá dòng vốn" in telegram.edits[-1][2]  # mới hỏi lại, chưa xoá
+    store.handle_update(_click(ADMIN, f"a:vdy:{rows[0]['id']}", "boss"))
     assert repo.capital_total() == 400_000
     store.handle_update(_click(BUYER, "avn"))
     assert repo.get_state(f"await:{BUYER}") is None
@@ -1275,7 +1280,7 @@ def test_start_source_counts_new_customers_once(bot, repo, product):
     assert repo.get_state(f"src:{NEWBIE}") == "live"
     assert repo.get_state(f"src:{NEWBIE + 2}") is None and repo.get_state(f"src:{NEWBIE + 3}") is None
     assert repo.source_counts() == [("kenh", 1), ("live", 1)]
-    assert "theo nguồn: kenh 1 · live 1" in msg.admin_stats(repo.stats(), None, repo.source_counts())
+    assert "kenh 1 · live 1" in msg.admin_customers_hub(repo.stats(), repo.source_counts(), 0)
 
 
 def test_new_customer_notifies_admins_once(bot, repo):
@@ -1852,7 +1857,7 @@ def test_waiting_summary_and_batched_prices(fatcat, repo):
     store.fulfiller.set_markup(pricing.Markup("vnd", 5_000), products[49].id)
     fn = store.fulfiller._price_fn()
     for p in repo.list_products():
-        assert fn(p.cost, p.upstream_id) == store.fulfiller.price_for(p.cost, p.upstream_id) == p.price
+        assert fn(p.cost, p.upstream_id) == p.price
 
 
 # ---------- giờ nghỉ / gọi lại có giới hạn / dọn state (06/11) ----------

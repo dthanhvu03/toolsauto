@@ -45,26 +45,25 @@ def sellable(key: str, path: Path | None = None) -> bool:
     return find_offer(key, path) is not None
 
 
+def supplier_wallets(conn: sqlite3.Connection) -> dict[str, int]:
+    """Số dư ví từng nguồn hàng của AI Store: {mã nguồn: đồng}. Khoá state theo store_bot/suppliers.py."""
+    wallets = {}
+    for row in conn.execute("SELECT key, value FROM state WHERE key = 'upstream_balance' OR key LIKE 'upstream_balance:%'"):
+        if str(row["value"]).isdigit():
+            wallets[row["key"].partition(":")[2] or "fatcat"] = int(row["value"])
+    return wallets
+
+
 def find_offer(key: str, path: Path | None = None) -> LiveOffer | None:
-    """Món còn bán được: đang mở, còn hàng, ví FatCat đủ giá vốn."""
+    """Món còn bán được: đang mở, còn hàng, ví nguồn của món đủ giá vốn."""
     db_path = path or store_db()
     try:
         uri = f"file:{db_path}?mode=ro"
         with closing(sqlite3.connect(uri, uri=True, timeout=5)) as conn:
             conn.row_factory = sqlite3.Row
-            wallet_row = conn.execute(
-                "SELECT value FROM state WHERE key = 'upstream_balance'"
-            ).fetchone()
-            wallet = int(wallet_row["value"]) if wallet_row and str(wallet_row["value"]).isdigit() else None
-            rows = conn.execute(
-                """
-                SELECT id, name, price, upstream_cost, upstream_stock, upstream_available, active
-                FROM products
-                """
-            ).fetchall()
+            wallets = supplier_wallets(conn)
+            rows = conn.execute("SELECT * FROM products").fetchall()
     except (OSError, sqlite3.Error, ValueError, TypeError):
-        return None
-    if wallet is None:
         return None
     chosen: LiveOffer | None = None
     for row in rows:
@@ -75,7 +74,8 @@ def find_offer(key: str, path: Path | None = None) -> LiveOffer | None:
         stock = row["upstream_stock"] or 0
         if not row["active"] or not row["upstream_available"] or stock <= 0:
             continue
-        if cost is None or int(cost) > wallet or int(row["price"] or 0) <= 0:
+        wallet = wallets.get(row["supplier"] if "supplier" in row.keys() else "fatcat")
+        if cost is None or wallet is None or int(cost) > wallet or int(row["price"] or 0) <= 0:
             continue
         offer = LiveOffer(key, int(row["id"]), str(row["name"]), int(row["price"]))
         if chosen is None or offer.product_id < chosen.product_id:

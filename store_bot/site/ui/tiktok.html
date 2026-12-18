@@ -69,6 +69,7 @@ __FOOTER__
 const grid=document.getElementById('deals'),cards=[...grid.querySelectorAll('.card')],chips=[...document.querySelectorAll('.chip')];
 const q=document.getElementById('q'),sort=document.getElementById('sort'),nothing=document.getElementById('nothing');
 let cat=new URLSearchParams(location.search).get('cat')||'',timer;
+if(!chips.some(c=>c.dataset.cat===cat))cat=cat.startsWith('tet')&&chips.some(c=>c.dataset.cat==='tet')?'tet':'';  // link cũ ?cat=tetnu… mở nhóm Tết gộp
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
 for(const c of cards)c.dataset.key=norm(c.dataset.name);
 function apply(){const words=norm(q.value).split(/\s+/).filter(Boolean);let shown=0;

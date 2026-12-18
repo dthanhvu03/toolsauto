@@ -1,0 +1,15 @@
+# PLAN-231 — AI Store: cộng tác viên mua trong bot
+
+**Executor:** Claude Code (chủ bot yêu cầu trực tiếp 17/12)
+
+- **Mục tiêu:** admin chọn người + mức giảm; người đó mua ngay trong bot theo giá CTV. Khách thường không đổi gì.
+- **Cấu trúc:** cột `users.ctv_bps` (chỉ thêm, mặc định 0). `db.ctv_price` / `for_ctv` tính giá; `repo.buy` tự đọc mức CTV trong giao dịch khi `source="bot"`. Bot hiện giá qua `shop_products` / `product_for`.
+- **Chặn lỗ:** giá CTV không dưới giá vốn (món shop tự làm: không dưới `shop_cost`), không cao hơn giá lẻ. Màn CTV liệt kê món chạm giá vốn.
+- **Màn:** Quản lý → Khách & đại lý → 🤝 Cộng tác viên (`ctv`, `ctvn`, `a:cv / cvs / cvx / cvn`). Link `?start=ctv` để khách tự xin, 1 lần / ngày, admin duyệt.
+- **Ngoài phạm vi:** không tự lên mức (mail 400đ làm mốc «20 món» dễ bị lách; anh tự nâng theo doanh thu 30 ngày). Mức của khoá API tách riêng. Món trả bằng Stars không giảm. Tin báo hàng mới vẫn ghi giá lẻ.
+- **Proof:** `tests/test_store_ctv.py` 15 đạt; store + bots_finance 441 đạt, 3 lỗi có từ trước. Bản sao DB thật: migrate 2 lần, số khách và tổng ví không đổi, integrity ok. Lãi còn lại ở 3% / 5% đều dương với mọi món đang bán.
+- **Rollback:** đặt mọi `ctv_bps` về 0, hoặc quay về code cũ (cột thêm không ảnh hưởng).
+- **Trạng thái:** LIVE 17/12 (Claude restart, chủ bot đồng ý), chưa commit. Backup `data/backups/store-before-ctv-20261217T032638Z.sqlite`.
+- **Bổ sung 17/12 — giá CTV riêng từng món (LIVE 17/12, Claude restart, chủ bot đồng ý; chưa commit; 3 món Claude #36 335k, #37 400k, #38 470k; backup `data/backups/store-before-ctv-price-20261217T033725Z.sqlite`):** cột `products.ctv_rule` (`p500` giảm 5% · `v20000` giảm 20.000đ · `p0` không giảm · NULL theo mức từng người), thay mức của từng người, áp cho mọi CTV. Gõ giá CTV thì lưu thành số tiền giảm nên giá lẻ đổi là giá CTV đổi theo. Màn: CTV → 💲 Giá CTV từng món, hoặc trong thẻ món → 🤝 Giá CTV (`ctvp`, `a:cp / cps / cpx`). Test: store + bots_finance 445 đạt, 3 lỗi có từ trước.
+- **Bổ sung 17/12 — mốc tự nâng (LIVE 17/12, Claude restart, chủ bot đồng ý; chưa commit; đã đặt 500.000đ → 5%; backup `data/backups/store-before-ctv-tier-20261217T034853Z.sqlite`):** thay ý «không tự lên mức» ở trên, theo doanh thu chứ không theo số món. State `ctv_tiers` (JSON `[[doanh thu 30 ngày, bps]]`, rỗng = tắt, tối đa 5 mốc), `ctv_noauto:<khách>`. Vòng nền `check_ctv_levels` chỉ nâng, không hạ; admin đặt tay thấp hơn mốc đã đạt thì tự tắt cho người đó. Màn CTV → 📈 Mốc tự nâng (`ctvt`, `ctvta`, `a:cvd / cva`). Test: 449 đạt, 3 lỗi có từ trước.
+- **Bổ sung 17/12 — tài chính (LIVE 17/12, Claude restart, chủ bot đồng ý; chưa commit; backup `data/backups/store-before-finance-20261217T042253Z.sqlite`):** xoá dòng vốn / khoản chi phải xác nhận (`a:vdy`, `a:xdy`); cột `orders.ctv_bps` ghi mức CTV lúc đặt (đơn cũ = 0, tính khách lẻ), báo cáo dòng tiền có bảng CTV / khách lẻ, tin báo đơn gắn «CTV −x%», thẻ CTV có «Xem đơn» (`a:cvo`) kèm mã nguồn; lãi CTV trừ cả khoản chi gắn đơn (món shop tự làm). Bỏ màn Thống kê: tóm tắt vào trang Tài chính, nút cũ `as` mở dòng tiền. Test: 453 đạt, 3 lỗi có từ trước. Số tổng trên bản sao DB thật không đổi.

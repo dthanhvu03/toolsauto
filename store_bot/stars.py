@@ -10,6 +10,7 @@ import sqlite3
 from datetime import datetime, timezone
 
 from store_bot.stars_ledger import StarsError, StarsLedger
+from store_bot.suppliers import FATCAT
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +55,7 @@ class StarsCheckout:
         if not self.offer_ready(product_id) or self.bot.closed_note():
             return None
         product = self.repo.get_product(product_id)
-        if not product or not product.on_sale or product.upstream_id is None:
+        if not product or not product.on_sale or product.upstream_id is None or product.supplier != FATCAT:
             return None
         settings = self.bot.settings
         return {'product':product,'amount_xtr':settings.stars_price_xtr,'terms_ref':settings.stars_terms_ref,
