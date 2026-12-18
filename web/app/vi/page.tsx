@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ActButton } from "@/components/ActButton";
 import { BotPanel } from "@/components/BotPanel";
 import { Icon } from "@/components/Icon";
+import { InstallItem } from "@/components/Install";
 import { LoginButtons } from "@/components/LoginButtons";
 import { LogoutButton } from "@/components/LogoutButton";
 import { getMe, type Me } from "@/lib/account";
@@ -100,6 +101,7 @@ export default async function WalletPage({ searchParams }: Props) {
               ))}</ul>
             ) : <p className="hint">Chưa có đơn. Đơn mua qua link bot sẽ hiện ở đây sau khi sàn ghi nhận.</p>}
           </section>
+          <InstallItem panel />
           <section className="panel vi-how">
             <h2>Tiền hoàn đi thế nào</h2>
             <ol>

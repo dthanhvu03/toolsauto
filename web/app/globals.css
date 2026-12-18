@@ -459,3 +459,26 @@ body.sheet-open{overflow:hidden}
   body:has(input:focus,textarea:focus) .tabbar,body:has(input:focus,textarea:focus) .install-card{display:none}
   body:has(input:focus,textarea:focus){padding-bottom:0}
 }
+
+/* PLAN-236 (2): hướng dẫn cài trên iPhone có hình, khung cài trên trang Ví */
+.install-panel .btn{width:100%}
+.install-panel p{margin:0}
+.sheet-install{display:flex;flex-direction:column;gap:8px}
+.ios-guide{position:fixed;inset:0;z-index:70;background:#0b2a3acc;display:flex;align-items:center;justify-content:center;padding:20px;animation:fade .2s ease-out}
+.ios-card{width:100%;max-width:380px;background:var(--paper);border-radius:22px;padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px;animation:up .25s ease-out}
+.ios-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.ios-steps li{display:flex;gap:12px;align-items:center}
+.ios-steps b{display:block;font-size:15px}.ios-steps small{color:var(--muted);font-size:13px;line-height:1.4;display:block}
+.ios-key{width:44px;height:44px;flex:none;border-radius:12px;background:var(--watersoft);color:var(--water);display:grid;place-items:center}
+.ios-key.ok{width:auto;padding:0 10px;font-weight:800;font-size:14px}
+.ios-arrow{position:fixed;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:0;color:var(--mint);pointer-events:none}
+.ios-arrow span{background:var(--mint);color:var(--navy);font-weight:800;font-size:13px;padding:5px 12px;border-radius:999px}
+.ios-arrow svg{filter:drop-shadow(0 2px 6px #0008)}
+.ios-arrow.bottom{bottom:calc(4px + env(safe-area-inset-bottom))}
+.ios-arrow.bottom svg{transform:rotate(-90deg);animation:nudge 1s ease-in-out infinite}
+.ios-arrow.top{top:calc(4px + env(safe-area-inset-top));left:auto;right:8px;flex-direction:column-reverse;align-items:flex-end}
+.ios-arrow.top svg{transform:rotate(90deg);margin-right:6px;animation:nudgeup 1s ease-in-out infinite}
+@keyframes nudge{50%{translate:0 6px}}
+@keyframes nudgeup{50%{translate:0 -6px}}
+button.btn{border:0;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.ios-arrow svg,.ios-guide,.ios-card{animation:none}}
