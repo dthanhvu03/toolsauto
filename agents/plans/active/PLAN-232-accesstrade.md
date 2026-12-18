@@ -35,3 +35,12 @@ Cờ tắt = về y nguyên luồng RioHub. Dữ liệu chỉ thêm. Không lưu
 - `POST /v1/product_link/create` Shopee Smartlink (campaign 4751584435713464237): `success:false`, `status_code "07"`, «You have not registered for campaign…». Không tạo link nào.
 - Chiến dịch liên quan: «Shopee Việt Nam Smartlink» (id 4751584435713464237, cookie 7 ngày, đơn lên sau 24 giờ, đơn huỷ trong 24 giờ không hiện), «TIKTOK SHOP CPS» (id 6648523843406889655, cookie 14 ngày, link hết hạn sau 100 ngày, mở đăng ký cho Publisher từ 5 ATSP, trả tiền tháng T+1 ngày 18/25), Lazada Cashback (5249638763776692551).
 - CHỜ: chủ bot đăng ký chiến dịch Shopee Smartlink và TikTok Shop CPS trên pub2.accesstrade.vn.
+
+## Gọi thử đọc dữ liệu 18/12 ~12:00Z (chủ bot duyệt 4 lượt, chỉ GET, tài khoản mới duyệt «Referral»)
+1. `GET /v1/datafeeds?campaign=shopee&limit=5` → 200, total **11.963** món Shopee, cập nhật 18/12 01:30; có tên, giá, ảnh,
+   url shopee.vn/product/…, aff_link (go.isclix.com). Không có số bán / sao; tài liệu không có tham số tìm theo chữ.
+2. `GET /v1/top_products?merchant=shopee` (11–18/12) → 200, 0 món.
+3. `GET /v1/offers_informations/coupon?URL=<món Shopee>` → 200, 0 mã.
+4. `GET /v2/tiktokshop_product_feeds?title_keywords=polo&sort_field=BEST_SELLERS` → 200, total_count **359**; mỗi món: tên,
+   giá bán / giá gốc, % + số tiền hoa hồng, số đã bán, sao, còn hàng, shop, ảnh, link TikTok. → Đọc được khi CHƯA đăng ký.
+Chưa thử tạo link TikTok (có thể cần đăng ký «TIKTOK SHOP CPS»).
