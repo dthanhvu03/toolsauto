@@ -140,7 +140,10 @@ async function Result({ value }: { value: string }) {
   const botUrl = p.kind === "shopee" ? botDeal(bot, p.shop, p.item) : p.kind === "tiktok" ? botTikTok(bot, p.id)
     : p.kind === "short" && p.host && p.code ? botShort(bot, p.host, p.code) : "";
   const cashUrl = found?.cashback_url || botUrl;
-  const tip = <p className="check-tip">Món đã có trong giỏ: xoá đi, mở link bot rồi mới thêm vào giỏ.</p>;
+  const tip = (
+    <div className="check-warn" role="note"><Icon name="shield" size={20} />
+      <p><b>Lưu ý để được hoàn tiền:</b> món đã có trong giỏ thì <b>xoá đi</b>, mở link bot rồi mới thêm lại vào giỏ. Đơn mới được ghi nhận.</p></div>
+  );
 
   if (found) return (
     <section className="panel check-card" aria-label="Kết quả kiểm tra">
@@ -153,14 +156,14 @@ async function Result({ value }: { value: string }) {
           <p className="meta">{[found.rating ? `★ ${found.rating.toFixed(1).replace(".", ",")}` : "", found.sold, found.shop].filter(Boolean).join(" · ")}</p>
         </div>
       </div>
-      <div className={`check-hoan${found.cashback > 0 || found.cash_pct > 0 ? "" : " soft"}`}>
-        <span>{found.cashback > 0 || found.cash_pct > 0 ? "Mua qua bot, được hoàn" : "Tiền hoàn"}</span>
-        <b>{found.cashback > 0 ? `≈${vnd(found.cashback)}` : found.cash_pct > 0 ? `≈${found.cash_pct}% giá trị đơn` : "Bot báo khi mở món"}</b>
-      </div>
+      {found.cashback > 0 || found.cash_pct > 0 ? (
+        <div className="check-hoan"><span>Mua qua bot, được hoàn</span>
+          <b>{found.cashback > 0 ? `≈${vnd(found.cashback)}` : `≈${found.cash_pct}% giá trị đơn`}</b></div>
+      ) : null}
       {found.verdict ? <p className={`verdict${found.good ? " good" : ""}`}><Icon name="check" size={15} />{found.verdict}</p> : null}
       {cashUrl ? <a className="btn main big" href={cashUrl} target="_blank" rel="noopener">
         Mua có hoàn{found.cashback > 0 ? ` ≈${short(found.cashback)}` : ""}</a> : null}
-      <a className="check-direct" href={found.buy_url} target="_blank" rel="nofollow sponsored noopener">{found.buy_label.replace(", không cần hoàn", "")} (không hoàn)</a>
+      <a className="btn ghost big" href={found.buy_url} target="_blank" rel="nofollow sponsored noopener">Mua thẳng (không hoàn)</a>
       {tip}
       {found.deal_href ? <Link className="more" href={found.deal_href}>Đánh giá và mã giảm của món →</Link> : null}
       <details className="check-notes"><summary>Lưu ý về tiền hoàn</summary>

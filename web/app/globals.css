@@ -603,3 +603,9 @@ label.paste{flex-wrap:nowrap}
 .check-steps{margin:4px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:8px;color:var(--muted);font-size:14.5px}
 .check-steps b{color:var(--ink)}
 @media (max-width:520px){.check-top{grid-template-columns:84px 1fr}.check-top img{width:84px;height:84px}}
+/* PLAN-239 bổ sung: 2 nút rõ, lưu ý giỏ hàng nổi bật */
+.check-card > .btn.ghost{margin:0;width:100%;justify-content:center}
+.check-warn{display:flex;gap:10px;align-items:flex-start;background:var(--watersoft);border:1.5px solid #9cc3e6;border-radius:14px;padding:12px 14px;color:var(--navy)}
+.check-warn svg{flex:none;color:var(--water);margin-top:1px}
+.check-warn p{margin:0;font-size:14.5px;line-height:1.5}
+.check-card > .btn.ghost{white-space:normal;border-color:#b9cfc4;font-size:15px}

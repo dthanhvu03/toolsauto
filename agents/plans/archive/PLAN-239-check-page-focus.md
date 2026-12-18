@@ -23,3 +23,7 @@ Revert commit, build store-web, restart cashback-web.
 ## Nạp 18/12
 - Backup cashback-before-check-page-20261218T112722Z.sqlite, restart cashback-web, build + restart store-web.
 - Tên miền thật: món mới 1,98 giây (trang về 0,55 giây, phần còn lại là báo giá), lần 2: 0,40 giây; có ảnh (cf.shopee.vn), ô hoàn, không còn khối «Kiểm tra xong thì sao?»; /kiem-tra 200.
+
+## Bổ sung 18/12 (ảnh chủ bot trên iPhone)
+- Bỏ ô «Tiền hoàn · Bot báo khi mở món» khi chưa có số (món góc Tết): chỉ còn 2 nút «Mua có hoàn» + «Mua thẳng (không hoàn)» cùng cỡ.
+- Lưu ý giỏ hàng thành khung nổi bật (xoá món khỏi giỏ → mở link bot → thêm lại). Nạp: build + restart store-web; tên miền thật đúng.
