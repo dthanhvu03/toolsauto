@@ -1,0 +1,15 @@
+tunnel: 09b84bea-8c2e-46c3-b690-ae433f954bad
+credentials-file: /root/.cloudflared/<tunnel-id>.json
+ingress:
+  # PLAN-234 giai đoạn 4: web Next.js (store-web :3000). Vài trang còn ở Python (store-api :8091) đi thẳng tới Python.
+  # Quay lại web Python: xoá 2 luật dưới, để lại luật «chondogiadung.id.vn → 8091», restart cloudflared.
+  - hostname: chondogiadung.id.vn
+    path: ^/(tet/mac-gi/?|danh-gia/[0-9]+/[0-9]+|huong-dan|ma-giam)$
+    service: http://127.0.0.1:8091
+  - hostname: chondogiadung.id.vn
+    service: http://127.0.0.1:3000
+  - hostname: www.chondogiadung.id.vn
+    service: http://127.0.0.1:8091
+  - hostname: api.chondogiadung.id.vn
+    service: http://127.0.0.1:8091
+  - service: http_status:404

@@ -1,0 +1,31 @@
+# /etc/systemd/system/store-web.service
+# PLAN-234: web Next.js chondogiadung.id.vn. Chỉ nghe 127.0.0.1:3000; đọc dữ liệu từ store-api :8091 (/api/site/*).
+# Node riêng /opt/node22 (Node 18 hệ thống giữ nguyên cho pm2). Cài:
+#   cd /home/vu/toolsauto/web && PATH=/opt/node22/bin:$PATH npm ci && PATH=/opt/node22/bin:$PATH npm run build
+#   cp deploy/store/store-web.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now store-web
+# Giai đoạn 1-3: CHƯA trỏ tên miền (tunnel vẫn → :8091). Rollback: systemctl disable --now store-web.
+[Unit]
+Description=Store web (Next.js, chondogiadung.id.vn)
+After=network-online.target store-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/home/vu/toolsauto/web
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+Environment=PATH=/opt/node22/bin:/usr/bin:/bin
+Environment=SITE_API_URL=http://127.0.0.1:8091
+# PLAN-235: WEB_CHANNEL_SECRET (khoá chung với cashback-web) + WEB_GOOGLE_CLIENT_ID. Chỉ hai khoá này, không đọc cả .env.
+EnvironmentFile=-/home/vu/toolsauto/storage/db/config/store-web.env
+# Trang đệm ISR của Next 16 (.next/server/route-cache) sống qua lần build: trang cũ trỏ tới CSS đã xoá → xoá khi khởi động.
+ExecStartPre=/bin/rm -rf /home/vu/toolsauto/web/.next/server/route-cache
+ExecStart=/opt/node22/bin/node node_modules/next/dist/bin/next start -p 3000 -H 127.0.0.1
+Restart=always
+RestartSec=10
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

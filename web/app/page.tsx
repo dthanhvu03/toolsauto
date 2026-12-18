@@ -1,0 +1,98 @@
+import Link from "next/link";
+import { CategoryChips } from "@/components/CategoryChips";
+import { DealCard } from "@/components/DealCard";
+import { Icon } from "@/components/Icon";
+import { AiCard } from "@/components/AiCard";
+import { getAiStore, getHome } from "@/lib/api";
+import { vnd } from "@/lib/format";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
+
+export const revalidate = 60;
+
+export default async function Home() {
+  const [home, store] = await Promise.all([getHome(), getAiStore()]);
+  const deals = home?.deals ?? [];
+  const proof = home?.proof;
+  const ai = (store?.groups ?? []).flatMap((g) => g.items).filter((i) => i.state !== "out").slice(0, 4);
+  const sample = deals.find((d) => d.cashback > 0 && d.thumb);
+  const jsonLd = {
+    "@context": "https://schema.org", "@type": "ItemList", name: `Deal hôm nay · ${SITE_NAME}`, url: SITE_URL,
+    itemListElement: deals.slice(0, 30).map((d, i) => ({
+      "@type": "ListItem", position: i + 1,
+      item: { "@type": "Product", name: d.name, image: d.image || undefined,
+        offers: { "@type": "Offer", price: d.price, priceCurrency: "VND", url: d.buy_url, availability: "https://schema.org/InStock" } },
+    })),
+  };
+
+  return (
+    <main>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <section className="hero">
+        <div className="wrap hero-row">
+          <div className="hero-main">
+            <span className="eyebrow">Shopee · TikTok Shop</span>
+            <h1>Mua rẻ hơn.<br />Còn được <em>trả lại tiền.</em></h1>
+            <p>Dán link món bạn định mua: biết ngay giá đã thấp chưa và bạn được hoàn bao nhiêu.</p>
+            {/* Ô dán link → /kiem-tra (giai đoạn 3c). type=text: khách hay dán cả câu chia sẻ kèm link. */}
+            <form className="paste" action="/kiem-tra" method="get">
+              <label><Icon name="link" size={20} /><span className="sr">Link sản phẩm</span>
+                <input name="link" type="text" inputMode="url" autoComplete="off" placeholder="Dán link sản phẩm vào đây" required /></label>
+              <button type="submit">Kiểm tra hoàn tiền</button>
+            </form>
+            {proof ? (
+              <div className="proof">
+                <span><b>{proof.orders.toLocaleString("vi-VN")}</b> đơn đã ghi nhận</span>
+                <span><b>{proof.paid_users.toLocaleString("vi-VN")}</b> khách đã nhận tiền</span>
+                <span><b>Miễn phí</b> không thu phí nào</span>
+              </div>
+            ) : null}
+          </div>
+          {sample ? (
+            <div className="hero-demo" aria-hidden="true">
+              <div className="demo-card">
+                <img src={sample.thumb} alt="" width={96} height={96} />
+                <div><b>{sample.name}</b><span><strong>{vnd(sample.price)}</strong>{sample.lowest_30d ? " · thấp nhất 30 ngày" : ""}</span>
+                  <em>Hoàn ≈{vnd(sample.cashback)}</em></div>
+              </div>
+              <div className="demo-ok"><Icon name="check" size={26} /><span><b>Đơn đã ghi nhận</b><br />tiền về ví khi đơn hoàn tất</span></div>
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      <div className="wrap page">
+        <section className="block">
+          <div className="block-head">
+            <h2>Deal hôm nay</h2>
+            <span>{deals.length ? `${deals.length} món giá thấp, soát với Shopee` : "Deal mới lên lúc 7:00 sáng"}</span>
+          </div>
+          {deals.length ? (
+            <>
+              <CategoryChips categories={home?.categories ?? []} total={deals.length} />
+              <div className="grid">{deals.map((d, i) => <DealCard key={d.id} deal={d} eager={i < 4} />)}</div>
+            </>
+          ) : <p className="hint">Chưa có deal lúc này, bạn quay lại sau nhé.</p>}
+        </section>
+
+        <section className="how">
+          <div><h2>Hoàn tiền: 3 bước</h2><p>Mua như bình thường, nhận lại tiền vào ví rồi rút về ngân hàng.</p></div>
+          <ol>
+            <li><b>1</b>Bấm «Mua có hoàn» hoặc dán link</li>
+            <li><b>2</b>Mua như bình thường trên Shopee</li>
+            <li><b>3</b>Nhận hàng xong, tiền vào ví{proof ? `, rút từ ${vnd(proof.min_withdraw)}` : ""}</li>
+          </ol>
+        </section>
+
+        {ai.length ? (
+          <section className="block">
+            <div className="block-head"><h2>AI Store</h2><span>Tài khoản AI, nhận ngay sau khi trả tiền</span>
+              <Link href="/ai-store" className="more">Xem cả cửa hàng</Link></div>
+            <div className="ai-grid">
+              {ai.map((item) => <AiCard key={item.id} item={item} />)}
+            </div>
+          </section>
+        ) : null}
+      </div>
+    </main>
+  );
+}

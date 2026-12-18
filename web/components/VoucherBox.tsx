@@ -1,0 +1,86 @@
+"use client";
+import { useRef, useState } from "react";
+import { Icon } from "./Icon";
+
+// Ô lấy mã giảm Facebook / Instagram (PLAN-214): link KHÔNG hoàn tiền. Câu chữ như trang Python (ui/app.js).
+const NAME = { fb: "Facebook", ig: "Instagram" } as const;
+type Kenh = keyof typeof NAME;
+const MSG: Record<string, string> = {
+  bad_link: "Chưa nhận ra link món Shopee. Trong app Shopee, mở món → Chia sẻ → Sao chép liên kết rồi dán vào ô phía trên.",
+  limit: "Bạn lấy mã hơi nhanh, đợi vài phút rồi thử lại nha.", busy: "Đang đông, thử lại sau vài giây nha.",
+  full: "Hôm nay web đã hết lượt tạo mã. Lấy mã qua bot Telegram nha, còn được hoàn tiền.",
+  off: "Web tạm chưa gắn được mã. Lấy mã qua bot Telegram nha, còn được hoàn tiền.", fail: "Chưa tạo được link, bạn thử lại nha.",
+  cf: "Bạn bấm hơi nhanh nên mạng tạm chặn. Đợi khoảng 1 phút rồi bấm lại, không cần tải lại trang.",
+  slow: "Shopee phản hồi chậm quá, bạn bấm lại nha.",
+};
+type Result = { ok: boolean; code?: string; url?: string; voucher?: boolean; bot?: string };
+
+export function VoucherBox({ offers }: { offers: { fb: string; ig: string } }) {
+  const [link, setLink] = useState("");
+  const [busy, setBusy] = useState<Kenh | null>(null);
+  const [hint, setHint] = useState<{ text: string; bad?: boolean }>({ text: "" });
+  const [result, setResult] = useState<(Result & { kenh: Kenh }) | null>(null);
+  const hp = useRef<HTMLInputElement>(null);
+
+  async function get(kenh: Kenh) {
+    if (busy) return;
+    const value = link.trim();
+    if (!value) { setHint({ text: "Dán link món Shopee vào ô phía trên trước nha.", bad: true }); return; }
+    if (/tiktok/i.test(value) && !/shopee|shp\.ee/i.test(value)) {
+      setHint({ text: "Mã Facebook / Instagram chỉ dùng cho món Shopee. Món TikTok thì bấm «Kiểm tra hoàn tiền».", bad: true }); return;
+    }
+    setBusy(kenh); setResult(null); setHint({ text: `Đang gắn mã ${NAME[kenh]}… thường mất 5–15 giây.` });
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 40000);
+    let data: Result;
+    try {
+      const r = await fetch("/api/ma-giam", { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctl.signal,
+        body: JSON.stringify({ link: value, kenh, hp: hp.current?.value ?? "" }) });
+      data = (r.headers.get("content-type") ?? "").includes("application/json") ? await r.json() : { ok: false, code: r.status === 429 || r.status === 403 ? "cf" : "fail" };
+    } catch (e) {
+      data = { ok: false, code: e instanceof DOMException && e.name === "AbortError" ? "slow" : "fail" };
+    }
+    clearTimeout(timer); setBusy(null);
+    if (data.ok && /^https:\/\//.test(data.url ?? "")) { setHint({ text: "" }); setResult({ ...data, kenh }); }
+    else { setHint({ text: MSG[data.code ?? "fail"] ?? MSG.fail, bad: true }); if (data.bot && ["full", "off"].includes(data.code ?? "")) setResult({ ...data, ok: false, kenh }); }
+  }
+
+  return (
+    <section className="panel mg" aria-label="Lấy mã giảm Facebook, Instagram">
+      <p className="mg-or"><Icon name="link" size={17} />Dán link món Shopee lấy mã giảm ngay, <b>không hoàn tiền</b>:</p>
+      <label className="paste light"><Icon name="link" size={20} /><span className="sr">Link món Shopee để lấy mã giảm</span>
+        <input value={link} onChange={(e) => setLink(e.target.value)} type="url" inputMode="url" placeholder="Dán link món Shopee"
+          autoComplete="off" enterKeyHint="go" readOnly={!!busy} /></label>
+      <input ref={hp} className="hp" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+      <div className="mg-codes">
+        {(Object.keys(NAME) as Kenh[]).map((k) => (
+          <button key={k} type="button" className={`mgq ${k}`} disabled={!!busy} aria-busy={busy === k} onClick={() => get(k)}>
+            {NAME[k]} <b>{offers[k]}</b>{busy === k ? <i className="spin" aria-hidden="true" /> : null}</button>
+        ))}
+      </div>
+      <p className={`hint${hint.bad ? " bad" : ""}`} aria-live="polite">{hint.text}</p>
+      {result ? (
+        <div className={`mg-out${result.ok && !result.voucher ? " warn" : ""}`}>
+          {result.ok ? (
+            <>
+              <h3>{result.voucher ? `Đã gắn mã giảm ${NAME[result.kenh]}` : `Chưa gắn được mã ${NAME[result.kenh]}`}</h3>
+              {!result.voucher ? <p>Link vẫn mở đúng món, chỉ chưa có mã. Thử lại sau ít phút hoặc lấy qua bot.</p> : null}
+              <div className="mg-act">
+                <a className="btn main" href={result.url} target="_blank" rel="noopener nofollow">Mở Shopee{result.voucher ? ` với mã ${NAME[result.kenh]}` : ""}</a>
+                <button type="button" className="btn ghost" onClick={() => navigator.clipboard?.writeText(result.url ?? "").then(
+                  () => setHint({ text: "Đã chép link, dán vào trình duyệt hoặc app Shopee nha." }),
+                  () => setHint({ text: "Chưa chép được, bấm giữ nút Mở Shopee để chép.", bad: true }))}>Chép link</button>
+              </div>
+            </>
+          ) : null}
+          {result.bot ? <a className="mg-bot" href={result.bot} target="_blank" rel="noopener"><Icon name="send" size={16} />
+            {result.ok ? "Link này không hoàn tiền. Muốn được hoàn, lấy link món này qua bot Telegram" : "Lấy mã qua bot Telegram"}</a> : null}
+        </div>
+      ) : null}
+      <details className="mg-notes"><summary>Lưu ý khi dùng mã giảm</summary><ul>
+        <li>Không thấy mã: món có thể bị lọc hoặc hết lượt. Sàn thêm lượt khoảng 0h, 9h, 15h, 20h mỗi ngày.</li>
+        <li>Mã có thể về trễ 30–40 giây. Link hết hạn nhanh, dùng ngay sau khi lấy.</li>
+        <li>Món đã có trong giỏ: xoá đi rồi mở lại bằng link lấy mã.</li>
+        <li>Muốn được hoàn tiền: bấm «Mua có hoàn» trên thẻ món.</li></ul></details>
+    </section>
+  );
+}

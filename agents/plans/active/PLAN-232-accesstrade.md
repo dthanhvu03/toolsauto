@@ -28,3 +28,10 @@ Cờ tắt = về y nguyên luồng RioHub. Dữ liệu chỉ thêm. Không lưu
 ## Quyết định chủ bot (18/12)
 - Q1: TikTok **và cả Shopee** (thêm một nguồn bên cạnh cách lấy đơn hiện tại), nếu tài khoản được duyệt chiến dịch.
 - Q2: TikTok: AccessTrade là **dự phòng** khi RioHub lỗi / món không thuộc chương trình. Shopee: dự phòng tương tự (rút gọn link khi cầu nối lỗi, đối chiếu đơn); nguồn đơn chính vẫn là cookie hiện tại.
+
+## B0 — kết quả gọi thử 18/12 (chủ bot duyệt)
+- `GET /v1/campaigns?approval=successful`: chỉ 1 chiến dịch đã đăng ký: «ACCESSTRADE Referral» (id 6136638414227853852). `limit` tối đa 50 (quá 50 trả `{"message": "Max limited is 50"}`, body là chuỗi JSON lồng).
+- Danh sách mọi chiến dịch: trường `approval` ở đây KHÔNG phải trạng thái đăng ký của tài khoản (Shopee Smartlink hiện «successful» nhưng tạo link báo chưa đăng ký).
+- `POST /v1/product_link/create` Shopee Smartlink (campaign 4751584435713464237): `success:false`, `status_code "07"`, «You have not registered for campaign…». Không tạo link nào.
+- Chiến dịch liên quan: «Shopee Việt Nam Smartlink» (id 4751584435713464237, cookie 7 ngày, đơn lên sau 24 giờ, đơn huỷ trong 24 giờ không hiện), «TIKTOK SHOP CPS» (id 6648523843406889655, cookie 14 ngày, link hết hạn sau 100 ngày, mở đăng ký cho Publisher từ 5 ATSP, trả tiền tháng T+1 ngày 18/25), Lazada Cashback (5249638763776692551).
+- CHỜ: chủ bot đăng ký chiến dịch Shopee Smartlink và TikTok Shop CPS trên pub2.accesstrade.vn.

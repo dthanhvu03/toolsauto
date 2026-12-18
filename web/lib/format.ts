@@ -1,0 +1,11 @@
+export const vnd = (n: number) => n.toLocaleString("vi-VN") + "đ";
+
+/** 12.300 → «12K», 1.250.000 → «1,3tr» (nhãn ngắn trên ảnh). */
+export function short(n: number): string {
+  if (n >= 1_000_000) return (Math.round(n / 100_000) / 10).toString().replace(".", ",") + "tr";
+  if (n >= 1_000) return Math.round(n / 1_000) + "K";
+  return n + "đ";
+}
+
+export const compact = (n: number) =>
+  n >= 1000 ? (Math.round(n / 100) / 10).toString().replace(".", ",") + "k" : String(n);

@@ -51,6 +51,8 @@ from store_bot.site.flash import FlashSource
 from store_bot.site.flash_bridge import BridgeFlash, bridge_fetch
 from store_bot.site.flash_prices import FlashPrices, chocode_quote
 from store_bot.site.ai_store import ai_store_html
+from store_bot.site.site_api import (ai_store_json, deal_json, flash_json, home_json, info_json, tet_json,
+                                     tiktok_json)
 from store_bot.site.info import (cashback_html, lookup_html, lookup_json, robots_txt, sitemap_xml, trust_html,
                                  voucher_html)
 from store_bot.site.proof import ProofSource, read_trust
@@ -563,6 +565,78 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             "balance": user.balance if user else 0,
             "discount_percent": key.discount_bps / 100,
         }
+
+    # PLAN-234: JSON chỉ đọc cho web Next.js; cùng bộ đệm 60 giây với trang Python, không ghi gì.
+    @app.get("/api/site/home")
+    async def site_home() -> Response:
+        def build() -> str:
+            feed = deal_source.feed()
+            # Như trang chủ Python: xếp hàng đọc nền mã shop / đánh giá / mẫu giống (đệm cho trang chi tiết deal).
+            vouchers.want(d.shop_id for d in feed.deals)
+            reviews.want((d.shop_id, d.item_id) for d in feed.deals)
+            alternatives.want(Want(d.shop_id, d.item_id, d.name, d.price, d.image) for d in feed.deals)
+            return json.dumps(home_json(settings, feed, proofs.get()), ensure_ascii=False)
+
+        return Response(await run_in_threadpool(page_cache.get, "api:/api/site/home", build), media_type="application/json")
+
+    @app.get("/api/site/deal/{item_id}")
+    async def site_deal(item_id: int) -> Response:
+        def build() -> str:
+            feed = deal_source.feed()
+            deal = next((d for d in feed.deals if d.item_id == item_id), None)
+            data = deal_json(settings, feed, item_id, reviews.get(item_id) if deal else None,
+                             vouchers.best_for(deal.shop_id, deal.price) if deal else None,
+                             alternatives.get(item_id, deal.price, deal.name) if deal else None)
+            return json.dumps(data, ensure_ascii=False)
+
+        body = await run_in_threadpool(page_cache.get, f"api:/api/site/deal/{item_id}", build)
+        return Response(body, status_code=404 if body == "null" else 200, media_type="application/json")
+
+    @app.get("/api/site/flash")
+    async def site_flash(slot: str = "", offset: int = 0, limit: int = 48) -> Response:
+        feed = await run_in_threadpool(flash_source.feed) if flash_source else FLASH_EMPTY
+        slot = slot if slot in {str(s.start) for s in feed.slots} else ""
+        offset, limit = max(0, min(offset, 5000)), max(1, min(limit, 96))
+        # Như trang /flash-sale Python: xếp hàng tra % hoàn và giá Flash (cầu nối / ChoCode) cho khung.
+        flash_commission.want(feed)
+        flash_price.want(feed)
+        bridge_price.want(feed)
+        body = await run_in_threadpool(page_cache.get, f"api:/api/site/flash?{slot}:{offset}:{limit}", lambda: json.dumps(
+            flash_json(settings, feed, slot or None, flash_pct, flash_quote, offset, limit), ensure_ascii=False))
+        return Response(body, media_type="application/json")
+
+    @app.get("/api/site/tiktok")
+    async def site_tiktok() -> Response:
+        feed = tiktok_source.feed()
+        body = await run_in_threadpool(page_cache.get, "api:/api/site/tiktok", lambda: json.dumps(
+            tiktok_json(settings, feed, policies.get()), ensure_ascii=False))
+        return Response(body, media_type="application/json")
+
+    @app.get("/api/site/tet")
+    async def site_tet() -> Response:
+        body = await run_in_threadpool(page_cache.get, "api:/api/site/tet", lambda: json.dumps(
+            tet_json(settings, deal_source.feed()), ensure_ascii=False))
+        return Response(body, media_type="application/json")
+
+    @app.get("/api/site/info")
+    async def site_info() -> Response:
+        def build() -> str:
+            try:
+                trust = read_trust(settings.deals_db_path)
+            except (sqlite3.Error, OSError, ValueError) as exc:
+                logger.warning("[Site] không đọc được số liệu chi trả: %s", type(exc).__name__)
+                trust = None
+            return json.dumps(info_json(settings, proofs.get(), trust, _min_withdraw()), ensure_ascii=False)
+
+        return Response(await run_in_threadpool(page_cache.get, "api:/api/site/info", build), media_type="application/json")
+
+    @app.get("/api/site/ai-store")
+    async def site_ai_store() -> Response:
+        def build() -> str:
+            return json.dumps(ai_store_json(settings, repo.list_products()), ensure_ascii=False)
+
+        return Response(await run_in_threadpool(page_cache.get, "api:/api/site/ai-store", build),
+                        media_type="application/json")
 
     @app.get("/api/v1/products")
     def products(key: ApiKey = Depends(current_key)) -> dict:

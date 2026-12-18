@@ -1,0 +1,134 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Icon } from "@/components/Icon";
+import { getHome, getInfo, getTet, getTikTok } from "@/lib/api";
+import { botDeal, botShort, botTikTok, parseLink, type Parsed } from "@/lib/check";
+import { compact, short, vnd } from "@/lib/format";
+
+export const revalidate = 60;
+type Props = { searchParams: Promise<{ link?: string }> };
+const TITLE = "Kiểm tra hoàn tiền Shopee, TikTok Shop";
+const LEAD = "Dán link món để xem giá, giá đã tốt chưa và số tiền được hoàn khi mua qua bot.";
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const { link } = await searchParams;
+  // Trang kết quả theo từng link không cho Google lập chỉ mục; chỉ trang ô dán link.
+  return { title: TITLE, description: LEAD, alternates: { canonical: "/kiem-tra" }, robots: link ? { index: false, follow: true } : undefined };
+}
+
+/** Món đã có trong kho web theo dõi (deal hôm nay, góc Tết, TikTok): đọc từ dữ liệu đã quét, không gọi thêm nguồn ngoài. */
+type Found = {
+  name: string; thumb: string; shop: string; rating: number; sold: string;
+  price: number; usual: number; from: boolean; cashback: number; verdict: string; good: boolean;
+  buy_url: string; buy_label: string; cashback_url: string; deal_href: string;
+};
+
+async function find(p: Parsed): Promise<Found | null> {
+  if (p.kind === "shopee") {
+    const [home, tet] = await Promise.all([getHome(), getTet()]);
+    const d = home?.deals.find((x) => x.id === p.item && x.shop_id === p.shop);
+    if (d) return {
+      name: d.name, thumb: d.image || d.thumb, shop: d.shop, rating: d.rating, sold: d.sold_30d ? `Bán ${compact(d.sold_30d)} / 30 ngày` : "",
+      price: d.price, usual: d.usual > d.price ? d.usual : 0, from: false, cashback: d.cashback,
+      verdict: d.lowest_30d ? "Thấp nhất 30 ngày · nên mua" : d.drop > 0 ? `Rẻ hơn giá thường ${d.drop}%` : "Giá như thường ngày",
+      good: d.lowest_30d || d.drop >= 10,
+      buy_url: d.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", cashback_url: d.cashback_url, deal_href: `/deal/${d.slug}`,
+    };
+    const t = tet?.items.find((x) => x.id === p.item && x.shop_id === p.shop);
+    if (t) return {
+      name: t.name, thumb: t.thumb, shop: t.shop, rating: t.rating, sold: t.sold_30d ? `Bán ${compact(t.sold_30d)} / 30 ngày` : "",
+      price: t.price, usual: t.change <= -5 ? t.usual : 0, from: false, cashback: 0,
+      verdict: t.lowest_30d ? "Thấp nhất 30 ngày · nên mua" : t.change <= -5 ? `Rẻ hơn giá thường ${-t.change}%`
+        : t.change >= 10 ? `Đang cao hơn giá thường ${t.change}% · nên chờ` : "Giá như thường ngày",
+      good: t.lowest_30d || t.change <= -10,
+      buy_url: t.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", cashback_url: t.cashback_url, deal_href: "",
+    };
+  }
+  if (p.kind === "tiktok") {
+    const i = (await getTikTok())?.items.find((x) => x.id === p.id);
+    if (i) return {
+      name: i.name, thumb: i.image, shop: i.shop, rating: i.reviews ? i.score : 0, sold: `Đã bán ${compact(i.sold)}`,
+      price: i.price, usual: 0, from: i.ceiling > i.price, cashback: i.cashback, verdict: "", good: false,
+      buy_url: i.buy_url, buy_label: "Mua thẳng trên TikTok, không cần hoàn", cashback_url: i.cashback_url, deal_href: "",
+    };
+  }
+  return null;
+}
+
+function Form({ value, error }: { value: string; error?: string }) {
+  return (
+    <form className="paste light check-form" action="/kiem-tra" method="get">
+      <label><Icon name="link" size={20} /><span className="sr">Link sản phẩm Shopee hoặc TikTok Shop</span>
+        <input name="link" type="text" inputMode="url" autoComplete="off" defaultValue={value} placeholder="Dán link món Shopee hoặc TikTok Shop" required /></label>
+      <button type="submit">Kiểm tra</button>
+      {error ? <p className="hint bad" role="alert">{error}</p> : null}
+    </form>
+  );
+}
+
+export default async function CheckPage({ searchParams }: Props) {
+  const { link = "" } = await searchParams;
+  const value = link.slice(0, 2000);
+  const p = parseLink(value);
+  const [home, info] = await Promise.all([getHome(), getInfo()]);
+  const bot = home?.cashbot_url ?? "";
+  const found = await find(p);
+  const botUrl = p.kind === "shopee" ? botDeal(bot, p.shop, p.item) : p.kind === "tiktok" ? botTikTok(bot, p.id)
+    : p.kind === "short" && p.host && p.code ? botShort(bot, p.host, p.code) : "";
+  const error = !value ? undefined : p.kind === "bad" || p.kind === "empty" ? "Link chưa đúng: cần link món trên Shopee hoặc TikTok Shop."
+    : p.kind === "short" && !botUrl ? "Link rút gọn này web chưa đọc được. Mở bot rồi dán link vào khung chat nhé." : undefined;
+  const cashUrl = found?.cashback_url || botUrl;
+  return (
+    <main>
+      <section className="band"><div className="wrap band-row">
+        <span className="eyebrow">Kiểm tra hoàn tiền</span>
+        <h1>Dán link, xem <em>được hoàn bao nhiêu</em></h1>
+        <p>{LEAD}</p>
+      </div></section>
+      <div className="wrap page narrow">
+        <Form value={value} error={error} />
+        {found ? (
+          <section className="panel check-card" aria-label="Kết quả kiểm tra">
+            <div className="check-top">
+              {found.thumb ? <img src={found.thumb} alt="" width={120} height={120} /> : null}
+              <div>
+                <h2>{found.name}</h2>
+                <p className="meta">{found.shop ? `Shop ${found.shop}` : ""}{found.rating ? <> · <Icon name="star" size={13} className="star" />{found.rating.toFixed(1).replace(".", ",")}</> : null}{found.sold ? ` · ${found.sold}` : ""}</p>
+                <div className="prices"><strong>{found.from ? <small>từ </small> : null}{vnd(found.price)}</strong>{found.usual ? <s>{vnd(found.usual)}</s> : null}</div>
+              </div>
+            </div>
+            {found.cashback > 0 ? (
+              <div className="check-cash"><span>Bạn được hoàn khoảng</span><b>≈{vnd(found.cashback)}</b>
+                <small>Tiền vào ví sau khi bạn nhận hàng, không trả hàng. {info?.wait}</small></div>
+            ) : (
+              <div className="check-cash soft"><span>Tiền hoàn</span><b>Bot báo khi mở món</b>
+                <small>Mức hoàn tuỳ hoa hồng sàn trả cho món này. {info?.wait}</small></div>
+            )}
+            {found.verdict ? <p className={`verdict${found.good ? " good" : ""}`}><Icon name="check" size={15} /> Giá này đã tốt chưa? <b>{found.verdict}</b></p> : null}
+            {cashUrl ? <a className="btn main big" href={cashUrl} target="_blank" rel="noopener">
+              <Icon name="send" size={17} /> Mua có hoàn{found.cashback > 0 ? ` ≈${short(found.cashback)}` : ""} qua bot</a> : null}
+            <p className="tip">Mẹo: món đã có trong giỏ thì xoá đi, mở link bot gửi rồi mới thêm vào giỏ, để đơn được ghi nhận.</p>
+            <a className="btn ghost" href={found.buy_url} target="_blank" rel="nofollow sponsored noopener">{found.buy_label}</a>
+            {found.deal_href ? <Link className="more" href={found.deal_href}>Xem đánh giá và mã giảm của món →</Link> : null}
+            <p className="fine">{info?.not_promise}</p>
+          </section>
+        ) : botUrl ? (
+          <section className="panel check-card" aria-label="Kết quả kiểm tra">
+            <h2>{p.kind === "short" ? "Đã nhận link" : "Món này web chưa theo dõi"}</h2>
+            <p>Bot sẽ đọc món, báo giá và số tiền được hoàn, rồi gửi link mua có hoàn riêng cho bạn. Mất vài giây.</p>
+            <a className="btn main big" href={botUrl} target="_blank" rel="noopener"><Icon name="send" size={17} /> Xem tiền hoàn trong bot</a>
+            <p className="tip">Mẹo: món đã có trong giỏ thì xoá đi, mở link bot gửi rồi mới thêm vào giỏ, để đơn được ghi nhận.</p>
+            <p className="fine">{info?.not_promise}</p>
+          </section>
+        ) : null}
+        <section className="how">
+          <div><h2>Kiểm tra xong thì sao?</h2></div>
+          <ol>
+            <li><b>1</b><strong>Mua có hoàn</strong><span>Mở bot, bot gửi link mua riêng. Đơn mua qua link này tự vào ví, rút từ {vnd(info?.min_withdraw ?? 10000)}.</span></li>
+            <li><b>2</b><strong>Mua thẳng</strong><span>Không cần bot, không có tiền hoàn. Hợp khi bạn chỉ muốn mua nhanh.</span></li>
+          </ol>
+        </section>
+      </div>
+    </main>
+  );
+}

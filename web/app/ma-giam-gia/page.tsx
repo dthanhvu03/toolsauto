@@ -1,0 +1,41 @@
+import type { Metadata } from "next";
+import { Band, BotButton, Rules } from "@/components/Info";
+import { VoucherBox } from "@/components/VoucherBox";
+import { getInfo } from "@/lib/api";
+
+export const revalidate = 60;
+const TITLE = "Mã giảm giá Shopee Facebook, Instagram";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const info = await getInfo();
+  const lead = `Dán link món để lấy mã ${info?.offers.both ?? "Facebook / Instagram"}. Mã lấy trên web không kèm hoàn tiền.`;
+  return { title: TITLE, description: lead, alternates: { canonical: "/ma-giam-gia" } };
+}
+
+export default async function VoucherPage() {
+  const info = await getInfo();
+  const both = info?.offers.both ?? "Facebook / Instagram";
+  const caps = info?.offers.caps ?? [];
+  return (
+    <main>
+      <Band eyebrow="Mã giảm giá" title={TITLE} lead={`Dán link món để lấy mã ${both}. Mã lấy trên web không kèm hoàn tiền.`} />
+      <div className="wrap page narrow">
+        <VoucherBox offers={{ fb: info?.offers.fb ?? "", ig: info?.offers.ig ?? "" }} />
+        <section className="how">
+          <div><h2>Chọn cách nào?</h2></div>
+          <ol>
+            <li><b>1</b><strong>Lấy mã trên web</strong><span>Giảm ngay lúc thanh toán: {both}, khi mã còn lượt và món được áp mã. <span className="must">Đơn này không được hoàn tiền.</span></span></li>
+            <li><b>2</b><strong>Mua qua link bot</strong><span>Bot cũng có nút lấy mã {both}, và đơn hợp lệ được hoàn thêm tiền sau. {info?.wait} Dùng mã thì tiền hoàn giảm theo số bạn thực trả.</span></li>
+          </ol>
+        </section>
+        <BotButton href={info?.links.bot ?? ""} label="Mua qua bot để được hoàn" />
+        <Rules title="Điều kiện dùng mã" rows={[
+          "Mỗi kênh là một chương trình riêng của Shopee nên mức giảm khác nhau.",
+          caps.length ? `Mức tối đa: ${caps.join("; ")}.` : "Mức giảm tối đa và đơn tối thiểu: xem trên mã lúc thanh toán ở Shopee.",
+          "Mã có giới hạn lượt. Sàn thường thêm lượt khoảng 0h, 9h, 15h, 20h.",
+          "Món đã có trong giỏ: xoá đi, mở lại bằng link vừa lấy rồi mới thêm vào giỏ.",
+        ]} />
+      </div>
+    </main>
+  );
+}
