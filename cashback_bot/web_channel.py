@@ -47,6 +47,8 @@ from cashback_bot.service import CashbackService
 from cashback_bot.riohub_client import commission_rate_bps, price_range_vnd, product_id_of, product_image, product_title
 from cashback_bot.shopee_url import parse_shopee_target
 from cashback_bot.web_push import PushSender, PushStore, endpoint_ok
+from cashback_bot.web_vouchers import PUSH_EVERY_SEC as VOUCHER_PUSH_EVERY_SEC, TopicStore, VoucherPusher
+from cashback_bot.web_vouchers import feed as voucher_feed
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +70,7 @@ QUOTE_FAIL_CACHE_SEC = 300
 # mỗi lượt tìm ≤ 20 món, ≤ 4 lượt / phút; cùng từ khoá nhớ 6 giờ.
 SEARCH_PER_MIN = 4
 SEARCH_CACHE_SEC = 6 * 3600
+VOUCHER_CACHE_SEC = 10  # PLAN-240: khu «Mã mới» phải kịp thời; đọc DB tối đa 10 giây một lần
 SEARCH_MAX = 20
 SEARCH_LIMIT = 30  # món lấy từ Market Search mỗi lượt (≤ 30 món lịch sử giá)
 SEARCH_FEW = 5
@@ -135,6 +138,8 @@ class WebConfig:
     search_per_day: int = 300
     search_tiktok: bool = False  # PLAN-238: thêm món TikTok Shop (AccessTrade) vào ô tìm kiếm
     accesstrade_key: str = ""
+    voucher_feed: bool = False  # PLAN-240: khu «Mã mới» trên /ma-giam-gia
+    voucher_push: bool = False  # PLAN-240: báo mã qua thông báo đẩy (không cần đăng nhập)
 
     @property
     def push_on(self) -> bool:
@@ -151,7 +156,12 @@ class WebConfig:
                          str(env.get("WEB_PUSH_SUBJECT") or "https://chondogiadung.id.vn"),
                          _on(env.get("WEB_SEARCH_ENABLED")), int(env.get("WEB_SEARCH_PER_IP_HOUR") or 20),
                          int(env.get("WEB_SEARCH_PER_DAY") or 300), _on(env.get("WEB_SEARCH_TIKTOK_ENABLED")),
-                         str(env.get("ACCESSTRADE_API_KEY") or ""))
+                         str(env.get("ACCESSTRADE_API_KEY") or ""), _on(env.get("WEB_VOUCHER_FEED_ENABLED")),
+                         _on(env.get("WEB_VOUCHER_PUSH_ENABLED")))
+
+    @property
+    def voucher_push_on(self) -> bool:
+        return self.voucher_feed and self.voucher_push and bool(self.push_public) and bool(self.push_private)
 
 
 @dataclass(frozen=True)
@@ -421,7 +431,7 @@ class QuoteGate:
 
 def create_app(config: WebConfig, store: WebStore, service, wallet, google_verify: GoogleVerify = _google_verify,
                clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc), push: PushStore | None = None,
-               market=None, tiktok=None) -> FastAPI:
+               market=None, tiktok=None, topics: TopicStore | None = None) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     limit = RateLimit()
     gate = QuoteGate(config.quote_per_ip_hour, config.quote_per_day)
@@ -429,6 +439,7 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
     if tiktok is None and config.search_tiktok and config.accesstrade_key:
         tiktok = AccessTradeClient(config.accesstrade_key)
     finder = QuoteGate(config.search_per_ip_hour, config.search_per_day, SEARCH_PER_MIN, SEARCH_CACHE_SEC)
+    vouchers_cache: dict = {}
 
     def guard(secret: str | None) -> None:
         if not config.secret or not secret or not hmac.compare_digest(config.secret, secret):
@@ -578,6 +589,54 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         if push is not None:
             push.unsubscribe(who.user_id, str(body.get("endpoint") or "")[:1024], clock())
         return {"ok": True}
+
+    def shared(secret: str | None) -> None:
+        """Trang công khai (không phiên): chỉ cần khoá chung của máy chủ Next."""
+        if not config.secret or not secret or not hmac.compare_digest(config.secret, secret):
+            raise HTTPException(status_code=403)
+
+    @app.get("/vouchers")
+    def vouchers(x_web_secret: str | None = Header(None)):
+        """PLAN-240: bài kênh ZT báo mã 24 giờ qua (chữ + link Shopee đã gắn affiliate) cho khu «Mã mới»."""
+        shared(x_web_secret)
+        if not config.voucher_feed:
+            return JSONResponse({"error": "closed"}, status_code=503)
+        tick = time.monotonic()
+        if vouchers_cache.get("until", 0) < tick:
+            with service.repo.connect() as conn:
+                vouchers_cache.update(items=voucher_feed(conn, clock()), until=tick + VOUCHER_CACHE_SEC)
+        push_key = config.push_public if topics is not None and config.voucher_push_on else ""
+        return {"items": vouchers_cache["items"], "push_key": push_key}
+
+    def topic_body(body: dict) -> tuple[str, str, str]:
+        endpoint = str(body.get("endpoint") or "")[:1024]
+        keys = body.get("keys") if isinstance(body.get("keys"), dict) else {}
+        return endpoint, str(keys.get("p256dh") or ""), str(keys.get("auth") or "")
+
+    @app.post("/push/topic")
+    async def push_topic(request: Request, x_web_secret: str | None = Header(None), x_client_ip: str | None = Header(None)):
+        """PLAN-240: bật / tắt / hỏi báo mã của một trình duyệt. {action: on|off|status, endpoint, keys}.
+        Chỉ lưu endpoint + khoá (không gắn người dùng); chỉ máy chủ đẩy quen biết."""
+        shared(x_web_secret)
+        if topics is None or not config.voucher_push_on:
+            return JSONResponse({"error": "closed"}, status_code=503)
+        if not limit.ok("topic:" + (x_client_ip or "?")[:64]):
+            return JSONResponse({"error": "busy"}, status_code=429)
+        body = await _json_body(request)
+        action = body.get("action")
+        endpoint, p256dh, auth = topic_body(body)
+        if not endpoint_ok(endpoint):
+            raise HTTPException(status_code=400)
+        if action == "status":
+            return {"on": topics.has(endpoint)}
+        if action == "off":
+            topics.unsubscribe(endpoint, clock())
+            return {"ok": True, "on": False}
+        if action != "on" or not B64URL.fullmatch(p256dh) or not B64URL.fullmatch(auth):
+            raise HTTPException(status_code=400)
+        topics.subscribe(endpoint, p256dh, auth, clock())
+        logger.info("[Web] bật báo mã")
+        return {"ok": True, "on": True}
 
     @app.post("/search")
     def search(body: dict, x_web_secret: str | None = Header(None), x_client_ip: str | None = Header(None)):
@@ -766,7 +825,7 @@ async def _json_body(request: Request) -> dict:
     return body
 
 
-def start_push_loop(sender: PushSender, every: float = PUSH_EVERY_SEC) -> threading.Thread:
+def start_push_loop(sender: PushSender | VoucherPusher, every: float = PUSH_EVERY_SEC) -> threading.Thread:
     """Luồng nền gửi đẩy mỗi `every` giây; lỗi chỉ ghi log, không dừng kênh web."""
     def loop() -> None:
         while True:
@@ -803,8 +862,15 @@ def main() -> None:
         push = PushStore(repo)
         push.migrate()
         start_push_loop(PushSender(push, config.push_private, config.push_subject))
-    app = create_app(config, store, service, service.wallet, push=push)
-    logger.info("[Web] kênh web bật=%s cổng=%s đẩy=%s", config.enabled, config.port, push is not None)
+    topics = None
+    if config.voucher_push_on:
+        topics = TopicStore(repo)
+        topics.migrate()
+        start_push_loop(VoucherPusher(topics, config.push_private, config.push_subject),
+                        every=VOUCHER_PUSH_EVERY_SEC)
+    app = create_app(config, store, service, service.wallet, push=push, topics=topics)
+    logger.info("[Web] kênh web bật=%s cổng=%s đẩy=%s báo mã=%s", config.enabled, config.port, push is not None,
+                topics is not None)
     uvicorn.run(app, host="127.0.0.1", port=config.port, log_level="warning")
 
 

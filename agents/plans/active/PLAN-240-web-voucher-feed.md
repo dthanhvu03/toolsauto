@@ -1,0 +1,38 @@
+# PLAN-240: Khu «Mã mới» trên web + báo mã qua thông báo đẩy
+
+- Executor: Claude Code (chủ bot giao trực tiếp 18/12/2026: «mình có thông báo đẩy rồi thì làm khu có mã giảm giá, như ZT báo mã»)
+- Liên quan: PLAN-104 (báo mã), PLAN-106 (sale relay → kênh ZT báo mã), PLAN-237 (Web Push)
+
+## Mục tiêu
+1. Trang /ma-giam-gia có khu «Mã mới 24 giờ»: đúng các bài kênh ZT báo mã đã đăng (chữ + nút «Lưu mã» đã gắn affiliate).
+2. Khách bấm «Báo tôi khi có mã mới» (không cần đăng nhập) → máy nhận thông báo đẩy khi kênh có bài mới.
+
+## Nguồn dữ liệu (chỉ đọc, không gọi Shopee/nguồn ngoài)
+- Bài relay đã lưu trong `admin_notifications` (`source_ref = 'relay:<post_id>'`, HTML đã lọc chỉ còn link Shopee
+  qua `sale_relay.post_html`). Lấy một dòng mỗi bài, 24 giờ gần nhất, tối đa 20 bài.
+- Không dùng `voucher_posts` (mã bóc tự động từ bài có nhiều chữ rác: USER, TRANG, FULL…).
+
+## Thay đổi
+- `cashback_bot/web_vouchers.py` (mới): `feed()` đọc + chuyển HTML thành đoạn chữ/link (chỉ link Shopee),
+  bảng additive `web_push_topics` (endpoint, khoá; không gắn người dùng), `VoucherPusher` gửi đẩy.
+- `cashback_bot/web_channel.py`: `GET /vouchers`, `POST /push/topic` (on/off/status), luồng nền gửi.
+- Web: `components/VoucherFeed.tsx`, `components/VoucherAlertToggle.tsx`, `LiveRefresh.tsx`, route `/api/bao-ma`, trang /ma-giam-gia.
+
+## Quy tắc gửi (chủ bot 18/12: «ZT báo mã phải realtime, mã phải kịp thời, dùng tất cả các loại»)
+- Bài mới là đẩy ngay (luồng 15 giây), mỗi bài một thông báo, mọi giờ (không giờ yên lặng: mã 0h quan trọng).
+- Trần an toàn 40 tin/ngày (phòng kênh nguồn spam); một lượt tối đa 3 bài mới nhất; bài quá 30 phút không đẩy.
+- Máy chủ đẩy lạ bị chặn (`endpoint_ok`); 404/410 → tắt đăng ký. Giới hạn bật/tắt theo IP.
+- Trang /ma-giam-gia động (không ISR), kênh web đệm 10 giây, trang đang mở tự làm mới 15 giây.
+
+## Cờ / rollback
+- `WEB_VOUCHER_FEED_ENABLED` (khu mã), `WEB_VOUCHER_PUSH_ENABLED` (gửi đẩy). Tắt cờ + restart cashback-web là gỡ.
+- Bảng mới additive, không sửa bảng cũ. Backup data/cashback.sqlite trước restart.
+
+## Verify
+- pytest tests/test_cashback_web_vouchers.py; bản sao web :3100 với stub; Playwright 390px.
+
+## Proof
+- pytest web: 38 passed (test_cashback_web_vouchers + push + channel + search). Bộ cashback đầy đủ: 55 failed như HEAD.
+- Dữ liệu thật (chỉ đọc): 13 bài 24 giờ, mỗi bài có nút Lưu mã Shopee.
+- Bản sao :3100 + stub chặn mạng: 390px không tràn, không lỗi trang; 6 bài + «Xem thêm 7 bài cũ hơn»;
+  /api/bao-ma status→on→status đúng, thiếu Origin 403; bài mới hiện trên trang đang mở sau 14 giây.

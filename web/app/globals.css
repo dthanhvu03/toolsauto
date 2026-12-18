@@ -609,3 +609,17 @@ label.paste{flex-wrap:nowrap}
 .check-warn svg{flex:none;color:var(--water);margin-top:1px}
 .check-warn p{margin:0;font-size:14.5px;line-height:1.5}
 .check-card > .btn.ghost{white-space:normal;border-color:#b9cfc4;font-size:15px}
+/* PLAN-240: khu «Mã mới 24 giờ» */
+.vfeed{gap:14px;scroll-margin-top:80px}
+.vfeed-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.alert-box{display:flex;flex-direction:column;gap:10px;background:var(--watersoft);border-radius:14px;padding:14px}
+.alert-box .push-ic{background:#fff;color:var(--water)}
+.alert-box .btn{width:100%}
+.vfeed-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.vpost{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.vpost time{font-size:12px;font-weight:700;color:var(--leafdeep)}
+.vpost-body{display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.vpost-body a{color:var(--water);font-weight:700;text-decoration:underline}
+.vpost-body summary{cursor:pointer;color:var(--muted);font-weight:700;margin-top:4px}
+.vpost-btn{align-self:flex-start;padding:0 16px}
+.vfeed-more>summary{cursor:pointer;font-weight:800;color:var(--leafdeep);padding:6px 0}.vfeed-more[open]>summary{margin-bottom:10px}

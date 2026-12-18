@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Band, BotButton, Rules } from "@/components/Info";
 import { VoucherBox } from "@/components/VoucherBox";
+import { VoucherFeed } from "@/components/VoucherFeed";
 import { getInfo } from "@/lib/api";
+import { getVouchers } from "@/lib/vouchers";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic"; // PLAN-240: khu «Mã mới» phải kịp thời (kênh web đệm 10 giây)
 const TITLE = "Mã giảm giá Shopee Facebook, Instagram";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,13 +15,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function VoucherPage() {
-  const info = await getInfo();
+  const [info, vouchers] = await Promise.all([getInfo(), getVouchers()]);
   const both = info?.offers.both ?? "Facebook / Instagram";
   const caps = info?.offers.caps ?? [];
   return (
     <main>
       <Band eyebrow="Mã giảm giá" title={TITLE} lead={`Dán link món để lấy mã ${both}. Mã lấy trên web không kèm hoàn tiền.`} />
       <div className="wrap page narrow">
+        {vouchers ? <VoucherFeed items={vouchers.items} pushKey={vouchers.push_key} /> : null}
         <VoucherBox offers={{ fb: info?.offers.fb ?? "", ig: info?.offers.ig ?? "" }} />
         <section className="how">
           <div><h2>Chọn cách nào?</h2></div>
