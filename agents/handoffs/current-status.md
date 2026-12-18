@@ -20,7 +20,7 @@
 - PLAN-236 phần 2 ĐÃ NẠP: trong Zalo/FB/Threads có nút mở Chrome/Safari để cài, thẻ cài từ trang đầu (3,5 giây), khung cài ở trang Ví, hướng dẫn iPhone có hình. GA: app_install_click / app_installed / app_open_browser_click / app_ios_guide_open. Chờ chủ bot thử thật trong Zalo.
 - PLAN-236 phần 3 ĐÃ NẠP: thẻ món gọn (bấm cả thẻ), hiện 20 rồi tự thêm, hàng nhóm dính, nút Dán, nhận chia sẻ từ app Shopee (Android), Kiểm tra có trạng thái đang tải. Trang chủ điện thoại 16.3k → 6.1k px.
 - PLAN-237 thông báo đẩy ĐÃ NẠP 11:04Z (chủ bot duyệt): 3 thư viện trong .venv, WEB_PUSH_ENABLED=1 + khoá VAPID trong .env, backup cashback-before-web-push-20261218T110340Z.sqlite, restart cashback-web («đẩy=True»), store-web build + restart; commit da2a11d6. Chờ khách Google bật thử.
-- PLAN-238 ĐÃ NẠP 11:18Z (chủ bot duyệt): lấy mã ở trang món, ô tìm kiếm (WEB_SEARCH_ENABLED=1, AddLiveTag; thử thật «nồi chiên» ra 17 món), ví kiểu ví điện tử. Backup cashback-before-web-search-20261218T111727Z.sqlite. CHỜ chủ bot mở WAF cho /tim-kiem (tên miền trả 403, máy chủ 200).
+- PLAN-238 ĐÃ NẠP 11:18Z (chủ bot duyệt): lấy mã ở trang món, ô tìm kiếm (WEB_SEARCH_ENABLED=1, AddLiveTag; thử thật «nồi chiên» ra 17 món), ví kiểu ví điện tử. Backup cashback-before-web-search-20261218T111727Z.sqlite. WAF đã mở /tim-kiem (chủ bot 18/12); kiểm trên tên miền thật 11:20Z: /tim-kiem 200, «máy hút bụi» ra 15 món, dán link → 307 sang /kiem-tra. Đã có 1 máy bật thông báo đẩy (11:19Z).
 - Next: theo dõi GA / Search Console vài ngày; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
 - Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
 

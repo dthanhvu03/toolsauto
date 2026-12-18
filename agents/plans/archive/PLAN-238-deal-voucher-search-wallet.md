@@ -1,7 +1,7 @@
 # PLAN-238 — Lấy mã ngay ở trang món · ô tìm kiếm · ví kiểu ví điện tử
 
 - Executor: Claude Code (chủ bot giao trực tiếp 18/12)
-- Status: ĐÃ NẠP 18/12 11:18Z — chờ WAF mở /tim-kiem
+- Status: DONE 18/12 (WAF đã mở /tim-kiem, kiểm trên tên miền thật)
 - Liên quan: PLAN-214 (mã giảm FB/IG), PLAN-235 (ví web), PLAN-236 (web như app)
 
 ## Yêu cầu (chủ bot 18/12)
@@ -41,3 +41,4 @@ Web: revert commit + build store-web. Tìm kiếm: WEB_SEARCH_ENABLED=0 + restar
 - WEB_SEARCH_ENABLED=1, backup cashback-before-web-search-20261218T111727Z.sqlite, restart cashback-web, build + restart store-web.
 - Thử thật qua 127.0.0.1:3000: «nồi chiên» → 17 món (log «tìm kiếm ra 17 món»), 1,2 giây. Trang món có khung lấy mã; trang đầu có ô tìm.
 - Tên miền: /tim-kiem 403 (Cloudflare WAF) → chủ bot thêm đường dẫn /tim-kiem vào luật cho phép.
+- 11:20Z sau khi mở WAF: /tim-kiem 200, «máy hút bụi» 15 món, dán link → 307 /kiem-tra.
