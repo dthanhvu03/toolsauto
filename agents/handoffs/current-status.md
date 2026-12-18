@@ -14,7 +14,8 @@
 - 09:35Z: link khách tạo trên ví web giờ báo admin «🔗 Đã gửi link · 🌐 Web» như Telegram/Zalo (trước bị sót); màn /vi làm lại dạng hội thoại. Chủ bot thử đăng nhập Telegram trên web OK. Chi tiết PLAN-235.
 - 09:40Z: khách mới vào qua web (Google / Telegram) báo admin «🆕 Người dùng mới · 🌐 Web»; bù khách Google #28. PLAN-235.
 - Tin admin khách Google hiện tên Google («Tên · Google #N»), chỉ lưu tên hiển thị. PLAN-235.
-- Next: theo dõi GA / Search Console vài ngày; thử đăng nhập Google / Telegram / Zalo thật cùng chủ bot; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
+- Đăng nhập thật trên web đã thử 18/12: Telegram (chủ bot, 09:21Z), Zalo «web» (chủ bot, 09:48Z: link dùng một lần, used_at ghi, phiên kênh zalo đúng ví), Google (khách thật #28, 09:32Z). Log: logs/cashback_web.log.
+- Next: theo dõi GA / Search Console vài ngày; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
 - Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
 
 ## Session 2026-12-17 (3) — AI Store nhiều nguồn (PLAN-230)
