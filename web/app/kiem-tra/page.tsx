@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { getHome, getInfo, getTet, getTikTok } from "@/lib/api";
+import { getFlash, getHome, getInfo, getTet, getTikTok, type FlashItem } from "@/lib/api";
 import { botDeal, botShort, botTikTok, parseLink, type Parsed } from "@/lib/check";
 import { compact, short, vnd } from "@/lib/format";
 
@@ -19,7 +19,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 /** Món đã có trong kho web theo dõi (deal hôm nay, góc Tết, TikTok): đọc từ dữ liệu đã quét, không gọi thêm nguồn ngoài. */
 type Found = {
   name: string; thumb: string; shop: string; rating: number; sold: string;
-  price: number; usual: number; from: boolean; cashback: number; verdict: string; good: boolean;
+  price: number; usual: number; from: boolean; cashback: number; cash_pct: number; verdict: string; good: boolean;
   buy_url: string; buy_label: string; cashback_url: string; deal_href: string;
 };
 
@@ -29,7 +29,7 @@ async function find(p: Parsed): Promise<Found | null> {
     const d = home?.deals.find((x) => x.id === p.item && x.shop_id === p.shop);
     if (d) return {
       name: d.name, thumb: d.image || d.thumb, shop: d.shop, rating: d.rating, sold: d.sold_30d ? `Bán ${compact(d.sold_30d)} / 30 ngày` : "",
-      price: d.price, usual: d.usual > d.price ? d.usual : 0, from: false, cashback: d.cashback,
+      price: d.price, usual: d.usual > d.price ? d.usual : 0, from: false, cashback: d.cashback, cash_pct: 0,
       verdict: d.lowest_30d ? "Thấp nhất 30 ngày · nên mua" : d.drop > 0 ? `Rẻ hơn giá thường ${d.drop}%` : "Giá như thường ngày",
       good: d.lowest_30d || d.drop >= 10,
       buy_url: d.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", cashback_url: d.cashback_url, deal_href: `/deal/${d.slug}`,
@@ -37,22 +37,46 @@ async function find(p: Parsed): Promise<Found | null> {
     const t = tet?.items.find((x) => x.id === p.item && x.shop_id === p.shop);
     if (t) return {
       name: t.name, thumb: t.thumb, shop: t.shop, rating: t.rating, sold: t.sold_30d ? `Bán ${compact(t.sold_30d)} / 30 ngày` : "",
-      price: t.price, usual: t.change <= -5 ? t.usual : 0, from: false, cashback: 0,
+      price: t.price, usual: t.change <= -5 ? t.usual : 0, from: false, cashback: 0, cash_pct: 0,
       verdict: t.lowest_30d ? "Thấp nhất 30 ngày · nên mua" : t.change <= -5 ? `Rẻ hơn giá thường ${-t.change}%`
         : t.change >= 10 ? `Đang cao hơn giá thường ${t.change}% · nên chờ` : "Giá như thường ngày",
       good: t.lowest_30d || t.change <= -10,
       buy_url: t.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", cashback_url: t.cashback_url, deal_href: "",
     };
   }
+  if (p.kind === "shopee") {
+    const f = await findFlash(p.shop, p.item);
+    if (f) {
+      const q = f.quote;
+      return {
+        name: f.name, thumb: f.thumb, shop: "", rating: 0, sold: "Đang Flash Sale",
+        price: q?.in_stock ? q.price : 0, usual: q?.in_stock && q.strike > q.price ? q.strike : 0, from: false,
+        cashback: 0, cash_pct: f.cash_pct, verdict: q && !q.in_stock ? `Hết suất Flash lúc ${q.at}` : "Đang trong khung Flash Sale",
+        good: !!q?.in_stock, buy_url: f.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", cashback_url: f.cashback_url, deal_href: "",
+      };
+    }
+  }
   if (p.kind === "tiktok") {
     const i = (await getTikTok())?.items.find((x) => x.id === p.id);
     if (i) return {
       name: i.name, thumb: i.image, shop: i.shop, rating: i.reviews ? i.score : 0, sold: `Đã bán ${compact(i.sold)}`,
-      price: i.price, usual: 0, from: i.ceiling > i.price, cashback: i.cashback, verdict: "", good: false,
+      price: i.price, usual: 0, from: i.ceiling > i.price, cashback: i.cashback, cash_pct: 0, verdict: "", good: false,
       buy_url: i.buy_url, buy_label: "Mua thẳng trên TikTok, không cần hoàn", cashback_url: i.cashback_url, deal_href: "",
     };
   }
   return null;
+}
+
+/** Món đang trong khung Flash Sale hiện tại (dữ liệu đã quét, chia trang 96 món; tối đa ~1.000 món). */
+async function findFlash(shop: number, item: number): Promise<FlashItem | null> {
+  const first = await getFlash("", 0, 96);
+  if (!first) return null;
+  const hit = (list: FlashItem[]) => list.find((x) => x.id === item && x.shop_id === shop) ?? null;
+  let found = hit(first.items);
+  for (let offset = 96; !found && offset < Math.min(first.total, 1056); offset += 96) {
+    found = hit((await getFlash("", offset, 96))?.items ?? []);
+  }
+  return found;
 }
 
 function Form({ value, error }: { value: string; error?: string }) {
@@ -94,19 +118,23 @@ export default async function CheckPage({ searchParams }: Props) {
               <div>
                 <h2>{found.name}</h2>
                 <p className="meta">{found.shop ? `Shop ${found.shop}` : ""}{found.rating ? <> · <Icon name="star" size={13} className="star" />{found.rating.toFixed(1).replace(".", ",")}</> : null}{found.sold ? ` · ${found.sold}` : ""}</p>
-                <div className="prices"><strong>{found.from ? <small>từ </small> : null}{vnd(found.price)}</strong>{found.usual ? <s>{vnd(found.usual)}</s> : null}</div>
+                {found.price ? <div className="prices"><strong>{found.from ? <small>từ </small> : null}{vnd(found.price)}</strong>{found.usual ? <s>{vnd(found.usual)}</s> : null}</div>
+                  : <p className="meta">Giá Flash xem trên Shopee</p>}
               </div>
             </div>
             {found.cashback > 0 ? (
               <div className="check-cash"><span>Bạn được hoàn khoảng</span><b>≈{vnd(found.cashback)}</b>
                 <small>Tiền vào ví sau khi bạn nhận hàng, không trả hàng. {info?.wait}</small></div>
+            ) : found.cash_pct > 0 ? (
+              <div className="check-cash"><span>Bạn được hoàn khoảng</span><b>≈{found.cash_pct}% giá trị đơn</b>
+                <small>Bot báo số tiền cụ thể khi mở món. Tiền vào ví sau khi bạn nhận hàng, không trả hàng. {info?.wait}</small></div>
             ) : (
               <div className="check-cash soft"><span>Tiền hoàn</span><b>Bot báo khi mở món</b>
                 <small>Mức hoàn tuỳ hoa hồng sàn trả cho món này. {info?.wait}</small></div>
             )}
             {found.verdict ? <p className={`verdict${found.good ? " good" : ""}`}><Icon name="check" size={15} /> Giá này đã tốt chưa? <b>{found.verdict}</b></p> : null}
             {cashUrl ? <a className="btn main big" href={cashUrl} target="_blank" rel="noopener">
-              <Icon name="send" size={17} /> Mua có hoàn{found.cashback > 0 ? ` ≈${short(found.cashback)}` : ""} qua bot</a> : null}
+              <Icon name="send" size={17} /> Mua có hoàn{found.cashback > 0 ? ` ≈${short(found.cashback)}` : found.cash_pct > 0 ? ` ≈${found.cash_pct}%` : ""} qua bot</a> : null}
             <p className="tip">Mẹo: món đã có trong giỏ thì xoá đi, mở link bot gửi rồi mới thêm vào giỏ, để đơn được ghi nhận.</p>
             <a className="btn ghost" href={found.buy_url} target="_blank" rel="nofollow sponsored noopener">{found.buy_label}</a>
             {found.deal_href ? <Link className="more" href={found.deal_href}>Xem đánh giá và mã giảm của món →</Link> : null}
