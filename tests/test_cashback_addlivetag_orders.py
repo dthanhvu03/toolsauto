@@ -233,3 +233,16 @@ def test_lich_du_phong_60_phut_chi_khi_cookie_loi(tmp_path):
     alt.maybe_fallback(bot.repo, FakeClient(error="auth"), NotifyConfig(True), notifier,
                        now=NOW.replace(hour=4, minute=1)).join(5)
     assert notifier.notify_alt_fallback_orders.call_count == 1, "lỗi API không nhắn admin mỗi giờ"
+
+
+def test_don_gian_lan_hoa_hong_0_tinh_la_huy(tmp_path):
+    bot, sub = _seed(tmp_path)
+    with bot.repo.connect() as conn:  # Shopee: đơn hoàn thành nhưng gắn cờ gian lận, hoa hồng 0đ
+        conn.execute("UPDATE shopee_conversions SET validation_status = 'FRAUD', net_commission_vnd = 0 "
+                     "WHERE order_sn IN ('SN-o1', 'SN-o2')")
+        conn.execute("UPDATE shopee_conversions SET net_commission_vnd = 0 WHERE order_sn = 'SN-o3'")
+    rows = [_row("SN-o1", sub, 0, status="cancelled"),  # AddLiveTag ghi huỷ → khớp
+            _row("SN-o2", sub, 0),  # AddLiveTag chưa huỷ → vẫn báo lệch
+            _row("SN-o3", sub, 0, status="cancelled")]  # hoa hồng 0đ nhưng không gian lận → vẫn báo lệch
+    result = alt.run(bot.repo, FakeClient(rows), NOW)
+    assert result.matched == 1 and result.cancel_mismatch == ["SN-o2", "SN-o3"]

@@ -199,7 +199,8 @@ def compare(conn: sqlite3.Connection, alt: dict[str, AltOrder], now: datetime, s
             result: CrossCheck) -> CrossCheck:
     bot = {}
     for row in conn.execute(
-        "SELECT order_sn, order_status, net_commission_vnd, matched_link_id, purchase_time FROM shopee_conversions "
+        "SELECT order_sn, order_status, net_commission_vnd, matched_link_id, purchase_time, validation_status "
+        "FROM shopee_conversions "
         "WHERE platform = 'shopee' AND order_sn IS NOT NULL"
     ):
         bot.setdefault(str(row[0]), []).append(row)
@@ -215,7 +216,7 @@ def compare(conn: sqlite3.Connection, alt: dict[str, AltOrder], now: datetime, s
                 result.not_linked.append(order_sn)
             continue
         result.compared += 1
-        bot_cancelled = all("CANCEL" in str(row[1] or "").upper() for row in rows)
+        bot_cancelled = all(_bot_cancelled(row) for row in rows)
         if bot_cancelled != order.cancelled:
             result.cancel_mismatch.append(order_sn)
             continue
@@ -233,6 +234,12 @@ def compare(conn: sqlite3.Connection, alt: dict[str, AltOrder], now: datetime, s
         if bought is not None and since <= bought <= now - LAG_AFTER:
             result.alt_lagging += 1
     return result
+
+
+def _bot_cancelled(row) -> bool:
+    """Đơn huỷ, hoặc Shopee gắn cờ gian lận và hoa hồng 0đ (AddLiveTag ghi những đơn này là huỷ)."""
+    status, net, validation = str(row[1] or "").upper(), int(row[2] or 0), str(row[5] or "").upper()
+    return "CANCEL" in status or (validation == "FRAUD" and net == 0)
 
 
 def _parse_iso(stamp: str) -> datetime | None:
