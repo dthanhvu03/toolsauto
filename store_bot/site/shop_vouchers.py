@@ -104,6 +104,7 @@ class ShopVouchers:
         self._busy = False
         self._rest_until = 0.0
         self._shops: dict[int, tuple[float, bool, list[ShopVoucher]]] = {}  # shop → (lúc đọc, đọc được, mã)
+        self._queue: list[int] = []  # shop chờ đọc; khách dán link (ask) chen lên đầu
         self._read()
 
     def _read(self) -> None:
@@ -146,26 +147,60 @@ class ShopVouchers:
 
     def want(self, shop_ids: Iterable[int]) -> None:
         """Shop chưa đọc / quá hạn → một luồng nền đọc lần lượt, giãn cách ngẫu nhiên."""
+        self._enqueue(list(dict.fromkeys(shop_ids)), first=False)
+
+    def ask(self, shop_id: int) -> None:
+        """PLAN-240: khách dán link tìm voucher → shop lên đầu hàng đọc nền (không gọi cầu nối ngay, vẫn giãn cách)."""
+        self._enqueue([shop_id], first=True)
+
+    def status(self, shop_id: int) -> str:
+        """ok: đã đọc được; pending: đang chờ đọc; rest: cầu nối đang nghỉ vì bị chặn; off: không có cầu nối."""
+        with self._lock:
+            hit = self._shops.get(shop_id)
+            if hit and hit[1]:
+                return "ok"
+            if self._fetch is None:
+                return "off"
+            return "rest" if self._clock() < self._rest_until else "pending"
+
+    def _enqueue(self, shop_ids: list[int], first: bool) -> None:
         if self._fetch is None:
             return
         now = self._clock()
         with self._lock:
-            if self._busy or now < self._rest_until:
+            if now < self._rest_until:
                 return
-            todo = [s for s in dict.fromkeys(shop_ids) if self._due(s, now)][:MAX_SHOPS]
-            if not todo:
+            fresh = [s for s in shop_ids if self._due(s, now)]
+            if first:
+                self._queue = fresh + [s for s in self._queue if s not in fresh]
+            else:
+                self._queue += [s for s in fresh if s not in self._queue]
+            self._queue = self._queue[:MAX_SHOPS * 2]
+            if self._busy or not self._queue:
                 return
             self._busy = True
         if self._background:
-            threading.Thread(target=self._run, args=(todo,), name="site-shop-vouchers", daemon=True).start()
+            threading.Thread(target=self._run, name="site-shop-vouchers", daemon=True).start()
         else:
-            self._run(todo)
+            self._run()
 
-    def _run(self, todo: list[int]) -> None:
+    def _next(self) -> int | None:
+        with self._lock:
+            now = self._clock()
+            while self._queue:
+                shop_id = self._queue.pop(0)
+                if self._due(shop_id, now):
+                    return shop_id
+            self._busy = False  # cùng khoá với _enqueue: shop xếp sau lúc này sẽ mở luồng mới
+            return None
+
+    def _run(self) -> None:
         try:
-            for n, shop_id in enumerate(todo):
+            n = 0
+            while (shop_id := self._next()) is not None:
                 if n:
                     self._sleep(random.uniform(GAP_MIN, GAP_MAX))
+                n += 1
                 try:
                     found = parse(self._fetch(shop_id))
                     with self._lock:
@@ -178,6 +213,8 @@ class ShopVouchers:
                         with self._lock:
                             self._rest_until = self._clock() + COOLDOWN
                         logger.warning("[Site] mã shop: cầu nối báo chặn (%s), nghỉ %s giờ", reason[:60], COOLDOWN // 3600)
+                        with self._lock:
+                            self._queue.clear()
                         return
                     logger.warning("[Site] mã shop %s lỗi: %s", shop_id, reason[:80])
                 self._write()

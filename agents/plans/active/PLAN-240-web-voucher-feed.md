@@ -45,3 +45,14 @@
   `sale_relay.send_to_channel(on_photo=…)` giữ ảnh bài mã (cần restart cashback-bot); `GET /voucher-photo/{id}`;
   Next `/api/anh-ma/[id]` (cần WAF cho phép GET). Lấy bù ảnh 24 giờ: scratchpad backfill_voucher_photos.py (đọc t.me/s).
 - pytest: 170 passed (web vouchers + sale_relay + adversarial m1 + web channel/push/search).
+
+## Vòng 3 (18/12, chủ bot duyệt «đọc ngầm»): «Dán link tìm voucher cho món» (kiểu NOTI)
+- /ma-giam-gia: khung «Tìm voucher to, giảm sâu cho món cần mua» (ô dán link → /kiem-tra?link=…#voucher) +
+  «Sản phẩm đã tìm» lưu localStorage trên máy khách (web/lib/history.ts), xoá từng món / xoá tất cả, «Tìm voucher mới».
+- /kiem-tra (món Shopee): khu «Voucher dùng được cho món này» (components/VoucherMatch.tsx): mã shop (store-api
+  `GET /api/site/shop-vouchers`, chỉ đọc đệm, `ShopVouchers.ask()` chen shop lên đầu hàng đọc nền, không gọi cầu nối ngay)
+  + mã toàn sàn / ngành hàng từ kênh ZT; ước tính «Giá sau mã ≈» = giá − mã shop tốt nhất − mã sàn tốt nhất.
+  Mã chỉ có % không rõ mức tối đa thì không ước tính tiền; bỏ mã một shop / cận date / kênh video / deal.
+- pytest store: tests/test_store_site_shop_vouchers.py 6 passed; store_site + store_bot 277 passed, 3 failed như HEAD.
+- Bản sao :3100 + store-api giả :8191 (đọc tệp đệm mã shop thật, không mạng): KRIK1000K «Mua thêm 21K để dùng mã»,
+  Giá sau mã ≈ 359.250đ; lịch sử ghi sau khi tìm; 390px không tràn, không lỗi trang.

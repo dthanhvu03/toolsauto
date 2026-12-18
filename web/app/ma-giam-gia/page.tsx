@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Band, BotButton, Rules } from "@/components/Info";
 import { VoucherBox } from "@/components/VoucherBox";
 import { VoucherFeed } from "@/components/VoucherFeed";
+import { VoucherFinder } from "@/components/VoucherFinder";
 import { getInfo } from "@/lib/api";
 import { getVouchers } from "@/lib/vouchers";
 
@@ -22,6 +23,7 @@ export default async function VoucherPage() {
     <main>
       <Band eyebrow="Mã giảm giá" title={TITLE} lead={`Mã Shopee mới cập nhật trực tiếp từ các nhóm săn sale. Dán link món để lấy thêm mã ${both}.`} />
       <div className="wrap page narrow">
+        <VoucherFinder />
         {vouchers ? <VoucherFeed items={vouchers.items} pushKey={vouchers.push_key} /> : null}
         <VoucherBox offers={{ fb: info?.offers.fb ?? "", ig: info?.offers.ig ?? "" }} />
         <section className="how">

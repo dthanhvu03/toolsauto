@@ -75,3 +75,36 @@ def test_card_shows_voucher_and_copy_button():
     assert "Mã shop <b>−49,7K</b>" in page and 'title="Mã shop −10% tối đa 70K, đơn từ 300K.' in page
     assert 'data-code="HAPASHPM4"' in page
     assert 'class="vc"' not in deals_html(_settings(), DealFeed((deal,), NOW), now=NOW)
+
+
+def test_ask_puts_pasted_shop_first_and_reports_status(tmp_path):
+    clock, fetch = [T], Fetch()
+    source = ShopVouchers(fetch, cache_path=None, clock=lambda: clock[0], sleep=lambda s: None, background=False)
+    assert source.status(9) == "pending"
+    source._busy = True  # đang đọc lô deal: hàng đợi giữ lại, khách dán link chen lên đầu
+    source.want([1, 2, 3])
+    source.ask(9)
+    assert source._queue == [9, 1, 2, 3]
+    source._busy = False
+    source.ask(9)
+    assert fetch.calls == [9, 1, 2, 3] and source.status(9) == "ok"
+    assert ShopVouchers(None, cache_path=None).status(9) == "off"
+    blocked = ShopVouchers(Fetch("captcha"), cache_path=None, clock=lambda: clock[0], sleep=lambda s: None, background=False)
+    blocked.ask(5)
+    assert blocked.status(6) == "rest" and blocked._queue == []
+
+
+def test_site_api_shop_vouchers_sorted_by_saving(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from store_bot.api_server import create_app
+    from store_bot.db import StoreRepository
+    import store_bot.api_server as api
+    repo = StoreRepository(str(tmp_path / "store.sqlite"))
+    repo.migrate()
+    source = ShopVouchers(Fetch(), cache_path=None, clock=lambda: T, sleep=lambda s: None, background=False)
+    client = TestClient(create_app(_settings(), repo, telegram=None, shop_vouchers=source))
+    monkeypatch.setattr(api.time, "time", lambda: T)  # mốc giờ của mã mẫu
+    body = client.get("/api/site/shop-vouchers", params={"shop": 7, "price": 800_000}).json()
+    assert body["status"] == "ok"
+    assert [(v["code"], v["saving"]) for v in body["vouchers"]][:2] == [("HAPADCDT5", 150_000), ("HAPASHPM4", 70_000)]
+    assert client.get("/api/site/shop-vouchers", params={"shop": 0}).json()["status"] == "bad"

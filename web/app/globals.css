@@ -657,3 +657,37 @@ label.paste{flex-wrap:nowrap}
 .vnote{display:flex;gap:10px;align-items:flex-start;background:var(--leafsoft);color:var(--leafdeep);border-radius:14px;padding:12px 14px;font-size:13px}
 .vnote svg{flex:none;margin-top:1px}
 @media (min-width:760px){.vts{display:grid;grid-template-columns:1fr 1fr}.vfeed-head h2{font-size:24px}.vchips{margin:0;padding:2px 0;flex-wrap:wrap}}
+/* PLAN-240: tìm voucher cho món */
+.vfind{background:linear-gradient(160deg,var(--leaf),var(--leafdeep));color:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.vfind-top{display:flex;align-items:center;gap:12px}
+.vfind-ic{width:44px;height:44px;border-radius:14px;background:#ffffff22;display:grid;place-items:center;flex:none}
+.vfind h2{font-size:19px;font-weight:900;line-height:1.3}
+.vfind-form{margin:0}
+.vfind-tip{color:#e3f6ec}.vfind-tip b{color:#fff}
+.vfind-hist{background:var(--card);color:var(--ink);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.vfind-hist-head{display:flex;align-items:center;justify-content:space-between}
+.vfind-hist-head h3{font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+.vfind-hist-head h3 span{background:var(--leaf);color:#fff;border-radius:99px;font-size:12px;min-width:22px;height:22px;display:grid;place-items:center;padding:0 6px}
+.vfind-hist-head button{border:0;background:none;color:var(--muted);text-decoration:underline;font-weight:600;cursor:pointer}
+.vfind-hist ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.vfind-hist li{display:grid;grid-template-columns:56px 1fr auto;gap:6px 12px;align-items:start;border:1px solid var(--line);border-radius:14px;padding:10px}
+.vfind-hist li img,.vfind-noimg{width:56px;height:56px;border-radius:10px;object-fit:cover;background:var(--soft);display:grid;place-items:center;color:var(--muted)}
+.vfind-hist li strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.35}
+.vfind-hist li span{font-size:12px;color:var(--muted)}
+.vfind-del{border:0;background:none;color:var(--muted);cursor:pointer;padding:4px}
+.vfind-again{grid-column:1/-1;min-height:40px}
+.vm{gap:12px;scroll-margin-top:80px}
+.vm h2{display:flex;align-items:center;gap:8px;color:var(--leafdeep)}
+.vm h3{font-size:14px;font-weight:800;margin-top:4px}.vm h3 small{font-weight:600;color:var(--muted);font-size:12px}
+.vm-after{background:var(--leafsoft);border-radius:12px;padding:10px 12px;color:var(--leafdeep)}
+.vm-after b{font-size:18px;font-weight:900}.vm-after span{display:block;font-size:12px;opacity:.85}
+.vm-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.vm-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px dashed var(--line);border-radius:12px;padding:10px 12px}
+.vm-row>div:first-child{display:flex;flex-direction:column;min-width:0}
+.vm-row strong{font-size:14px;overflow-wrap:anywhere}.vm-row span{font-size:12.5px;color:var(--muted)}
+.vm-act{display:flex;align-items:center;gap:8px;flex:none}.vm-act b{color:var(--leaf);font-weight:900}
+.vsave{flex:none;background:var(--leaf);color:#fff;font-weight:800;font-size:13px;border-radius:99px;padding:7px 14px}
+.vsave:hover{background:var(--leafdeep)}
+.vm-row em{font-style:normal;font-size:12px;color:var(--water);font-weight:700}
+.vfind-form label{min-width:0;flex-basis:100%}.vfind-form input{width:0}
+.vm-act .copy span{display:none}

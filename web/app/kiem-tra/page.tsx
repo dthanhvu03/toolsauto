@@ -3,6 +3,7 @@ import NextForm from "next/form";
 import { Suspense } from "react";
 import Link from "next/link";
 import { CheckSkeleton } from "@/components/CheckSkeleton";
+import { VoucherMatch } from "@/components/VoucherMatch";
 import { Icon } from "@/components/Icon";
 import { PasteButton } from "@/components/PasteButton";
 import { SubmitPending } from "@/components/SubmitPending";
@@ -178,7 +179,10 @@ async function Result({ value }: { value: string }) {
       <p><b>Lưu ý để được hoàn tiền:</b> món đã có trong giỏ thì <b>xoá đi</b>, mở link bot rồi mới thêm lại vào giỏ. Đơn mới được ghi nhận.</p></div>
   );
 
-  if (found) return (
+  // PLAN-240: món Shopee → khu «Voucher dùng được cho món này» (mã shop đọc nền + mã sàn kênh ZT báo mã).
+  const shopId = p.kind === "shopee" ? p.shop : live && "found" in live ? live.shop : 0;
+  const isShopee = p.kind === "shopee" || shopeeShort;
+  if (found) return (<>
     <section className="panel check-card" aria-label="Kết quả kiểm tra">
       <div className={found.thumb ? "check-top" : "check-top noimg"}>
         {found.thumb ? <img src={shopeeThumb(found.thumb)} alt="" width={96} height={96} referrerPolicy="no-referrer" /> : null}
@@ -204,7 +208,12 @@ async function Result({ value }: { value: string }) {
         <p>{live && "found" in live ? "Giá và hoa hồng lấy lúc bạn kiểm tra, có thể đổi khi shop đổi giá. " : ""}{info?.not_promise}</p>
       </details>
     </section>
-  );
+    {isShopee ? (
+      <Suspense fallback={<section className="panel vm"><p className="hint">Đang tìm voucher cho món…</p></section>}>
+        <VoucherMatch shop={shopId} price={found.price} link={value} name={found.name} image={found.thumb} />
+      </Suspense>
+    ) : null}
+  </>);
   if (botUrl) return (
     <section className="panel check-card" aria-label="Kết quả kiểm tra">
       <h2>{p.kind === "short" ? "Đã nhận link" : "Xem tiền hoàn trong bot"}</h2>

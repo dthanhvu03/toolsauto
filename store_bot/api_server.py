@@ -58,7 +58,7 @@ from store_bot.site.info import (cashback_html, lookup_html, lookup_json, robots
 from store_bot.site.proof import ProofSource, read_trust
 from store_bot.site.buyer_reviews import BRIDGE_GAP, CHOCODE_GAP, BuyerReviews, Source, bridge_reviews, chocode_reviews
 from store_bot.site.cheaper import Cheaper, Want, chocode_cheaper
-from store_bot.site.shop_vouchers import ShopVouchers, bridge_vouchers
+from store_bot.site.shop_vouchers import USED_MAX, ShopVouchers, bridge_vouchers
 from store_bot.site.tiktok import RioHubSearch, TikTokLinks, TikTokSource
 from store_bot.site.guard import SECURITY_HEADERS, PageCache, RateLimiter, client_ip
 from store_bot.site.meta_links import MetaLinks
@@ -591,6 +591,21 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
 
         body = await run_in_threadpool(page_cache.get, f"api:/api/site/deal/{item_id}", build)
         return Response(body, status_code=404 if body == "null" else 200, media_type="application/json")
+
+    @app.get("/api/site/shop-vouchers")
+    def site_shop_vouchers(shop: int, price: int = 0) -> dict:
+        """PLAN-240: mã shop cho «dán link tìm voucher». Chỉ đọc bộ đệm; shop chưa có / quá hạn thì xếp lên đầu hàng
+        đọc nền (không gọi cầu nối Shopee ngay lúc khách hỏi)."""
+        if not 0 < shop < 10**12:
+            return {"status": "bad", "vouchers": []}
+        price = max(0, min(price, 10**10))
+        vouchers.ask(shop)
+        now = time.time()
+        rows = [v for v in vouchers.get(shop) if v.end > now and v.used < USED_MAX]
+        rows.sort(key=lambda v: (-(v.saving(price) if price else 0), v.min_spend))
+        return {"status": vouchers.status(shop), "vouchers": [
+            {"code": v.code, "percent": v.percent, "value": v.value, "cap": v.cap, "min_spend": v.min_spend,
+             "end": v.end, "used": v.used, "saving": v.saving(price) if price else 0} for v in rows[:12]]}
 
     @app.get("/api/site/flash")
     async def site_flash(slot: str = "", offset: int = 0, limit: int = 48) -> Response:

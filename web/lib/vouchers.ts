@@ -87,12 +87,31 @@ export function toCard(p: VoucherPost): Card {
 export type Ticket = {
   key: string; at: string; group: string; stub: string; photo: string | null; value: string | null; unit: string;
   cond: string | null; note: string | null; list: string | null; cta: { url: string; label: string } | null; deal: boolean;
+  pct: number; off: number; cap: number; min: number; // số để tính tiền giảm cho một món (0 = không rõ / không giới hạn)
 };
 
 const MONEY = "([\\d.,]+\\s?(?:k|tr\\d*|triệu|đ)?)";
 const up = (s: string) => s.replace(/\s+/g, "").replace(/k$/i, "K").replace(/tr/i, "TR");
 
-function terms(text: string): { value: string | null; unit: string; cond: string | null; rest: string } {
+/** «100k» → 100.000, «2tr» → 2.000.000, «1tr2» → 1.200.000, «500.000đ» → 500.000. Không đọc được → 0. */
+export function toVnd(raw: string): number {
+  const s = raw.toLowerCase().replace(/\s+/g, "");
+  let m = /^(\d+)(?:tr|triệu)(\d)?$/.exec(s);
+  if (m) return Number(m[1]) * 1_000_000 + (m[2] ? Number(m[2]) * 100_000 : 0);
+  m = /^([\d.,]+)k$/.exec(s);
+  if (m) return Math.round(Number(m[1].replace(",", ".")) * 1000);
+  m = /^([\d.]+)đ?$/.exec(s);
+  return m ? Number(m[1].replace(/\./g, "")) : 0;
+}
+
+/** Số tiền mã giảm cho món giá `price` (0: chưa đủ đơn tối thiểu hoặc không rõ mức giảm). */
+export function savingOf(t: { pct: number; off: number; cap: number; min: number }, price: number): number {
+  if (!price || price < t.min) return 0;
+  if (t.pct) return t.cap ? Math.round(Math.min(price * t.pct / 100, t.cap)) : 0; // không rõ mức tối đa: không ước tính
+  return t.off;
+}
+
+function terms(text: string): { value: string | null; unit: string; cond: string | null; rest: string; pct: number; off: number; cap: number; min: number } {
   const pct = [...text.matchAll(/(\d{1,2})\s?%/g)].map((m) => Number(m[1])).filter((n) => n > 0 && n < 100);
   const max = new RegExp(`tối đa\\s*${MONEY}`, "i").exec(text);
   const min = new RegExp(`(?:đơn\\s*)?từ\\s*${MONEY}`, "i").exec(text);
@@ -101,7 +120,9 @@ function terms(text: string): { value: string | null; unit: string; cond: string
   const cond = [max && /\d/.test(max[1]) ? `Tối đa ${up(max[1])}` : "", min && /\d/.test(min[1]) ? `đơn từ ${up(min[1])}` : ""]
     .filter(Boolean).join(" ");
   const rest = text.replace(/tối đa\s*\S+/i, "").replace(/(?:đơn\s*)?từ\s*[\d.,]+\S*/i, "").replace(/\s+/g, " ").trim();
-  return { value, unit: pct.length > 1 ? "Giảm đến" : "Giảm", cond: cond ? cond.charAt(0).toUpperCase() + cond.slice(1) : null, rest };
+  return { value, unit: pct.length > 1 ? "Giảm đến" : "Giảm", cond: cond ? cond.charAt(0).toUpperCase() + cond.slice(1) : null, rest,
+    pct: pct.length === 1 ? pct[0] : 0, off: money ? Number(money[1]) * 1000 : 0,
+    cap: max ? toVnd(max[1]) : 0, min: min ? toVnd(min[1]) : 0 };
 }
 
 function groupOf(text: string): string {
@@ -116,6 +137,7 @@ export function toTickets(p: VoucherPost): Ticket[] {
     const group = c.badge?.big === "Deal" ? "Deal" : groupOf([c.title, ...c.intro].join(" "));
     const list = c.sections.find((s) => s.href)?.href ?? null;
     return [{ ...base, key: c.id, group, stub: group, value: c.badge?.big === "Deal" ? null : t.value, unit: t.unit,
+      pct: t.pct, off: t.off, cap: t.cap, min: t.min,
       cond: t.cond, note: c.title, list, deal: c.badge?.big === "Deal",
       cta: c.primary ? { url: c.primary.url, label: c.badge?.big === "Deal" ? "Xem món" : "Lưu mã" } : null }];
   }
@@ -128,8 +150,16 @@ export function toTickets(p: VoucherPost): Ticket[] {
       if (!url) return;
       const t = terms(b.t);
       out.push({ ...base, key: `${c.id}-${i}-${j}`, group, stub: s.title, value: t.value, unit: t.unit, cond: t.cond,
+        pct: t.pct, off: t.off, cap: t.cap, min: t.min,
         note: b.t === s.title ? null : b.t, list: null, deal: false, cta: { url, label: "Lưu mã" } });
     });
   });
   return out;
 }
+
+/** Loại vé áp được cho món bất kỳ (toàn sàn) / chỉ món đúng ngành; còn lại (mã một shop, cận date, kênh video, deal) bỏ. */
+export const SITEWIDE = new Set(["Toàn sàn", "Xtra", "Shopee VIP", "FB / IG"]);
+export const BY_CATEGORY = new Set(["Thời trang", "Bách hoá", "Hàng Việt", "Làm đẹp", "Điện tử"]);
+
+export type ShopCode = { code: string; percent: number; value: number; cap: number; min_spend: number; end: number; used: number; saving: number };
+export type ShopCodes = { status: "ok" | "pending" | "rest" | "off" | "bad"; vouchers: ShopCode[] };

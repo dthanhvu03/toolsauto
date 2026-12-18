@@ -1,4 +1,5 @@
 // Đọc JSON chỉ-đọc từ store-api (Python, PLAN-234). Lỗi mạng / API chưa có → trả null, trang vẫn dựng được.
+import type { ShopCodes } from "./vouchers";
 
 export const API = process.env.SITE_API_URL ?? "http://127.0.0.1:8091";
 const REVALIDATE = 60; // giây, bằng bộ đệm trang Python
@@ -87,3 +88,13 @@ export type Tet = {
   categories: { key: string; label: string; count: number }[]; items: ShelfItem[];
 };
 export const getTet = () => get<Tet>("/api/site/tet");
+
+/** PLAN-240: mã shop cho «dán link tìm voucher» (bộ đệm; shop chưa đọc thì store-api xếp lên đầu hàng đọc nền). */
+export async function getShopVouchers(shop: number, price: number): Promise<ShopCodes | null> {
+  try {
+    const res = await fetch(`${API}/api/site/shop-vouchers?shop=${shop}&price=${price}`, { cache: "no-store", signal: AbortSignal.timeout(4000) });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
