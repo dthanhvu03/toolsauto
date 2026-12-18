@@ -528,3 +528,19 @@ dialog.mg-sheet .rv-top{justify-content:space-between}.mg-sheet-title{margin:0;f
 @media(max-width:379px){.nums span{padding:0 7px}.nums i{font-size:12px}.nums input{width:100%}.fit{grid-template-columns:minmax(0,1fr)}}
 .nums label{min-width:0;grid-template-columns:minmax(0,1fr)}.nums input{width:100%}
 [data-theme=dark] .slot[aria-current=true] small{color:var(--onleaf)}
+/* PLAN-233: AI Store trên web */
+.ai-chips{margin-top:4px}.ai-chips small{color:var(--muted);font-weight:600;margin-left:2px}
+.ai-group{scroll-margin-top:90px}.ai-group h2{display:flex;align-items:center;gap:8px;font-size:18px;margin:10px 0 10px}
+.ai-grid{display:grid;gap:12px}@media(min-width:620px){.ai-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ai-card{background:var(--paper);box-shadow:var(--shadow);border-radius:var(--r);padding:14px 16px;display:grid;gap:8px;height:100%;align-content:start}
+.ai-card h3{margin:0;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.ai-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}.ai-meta b{font-size:18px;color:var(--leafdeep)}
+[data-theme=dark] .ai-meta b{color:var(--leaf)}
+.ai-st{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--leafsoft);color:var(--leafdeep)}
+.ai-card.ask .ai-st{background:var(--watersoft);color:var(--water)}.ai-card.out .ai-st{background:var(--soft);color:var(--muted)}
+.ai-card.out h3,.ai-card.out .ai-meta b{color:var(--muted)}
+.ai-bh{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;color:var(--muted)}.ai-bh .ic{width:15px;height:15px}
+.ai-card details summary{cursor:pointer;display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--water);min-height:32px}
+.ai-card details summary .ic{width:15px;height:15px}.ai-card details[open] summary .ic{transform:rotate(180deg)}
+.ai-card details p{white-space:pre-line;font-size:13px;color:var(--muted);margin:6px 0 0;overflow-wrap:anywhere}
+.ai-card .btn{margin-top:2px}.btn.ghost{background:var(--soft);color:var(--ink)}

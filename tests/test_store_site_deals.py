@@ -136,7 +136,7 @@ def test_empty_pool_and_odd_names_are_safe(tmp_path):
 
 def test_ai_store_moved_and_api_hidden(tmp_path):
     client = _client(tmp_path, _db(tmp_path, {}))
-    assert "AI Pass Store" in client.get("/ai-store", headers=HOST).text
+    assert "Mua trong bot" in client.get("/ai-store", headers=HOST).text or "Shop đang cập nhật" in client.get("/ai-store", headers=HOST).text
     assert client.get("/api/products", headers=HOST).status_code == 404
     assert client.get("/deal/1", headers=HOST).status_code == 404
 

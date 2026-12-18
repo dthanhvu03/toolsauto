@@ -41,7 +41,7 @@ from store_bot.bot import StoreBot
 from store_bot.config import ConfigError, Settings, default_dotenv, load_settings, telegram_url
 from store_bot.db import ApiKey, Order, StoreError, StoreRepository, unit_price
 from store_bot.fulfill import Fulfiller
-from store_bot.site import (deals_html, flash_html, guide_html, landing_html, outfits_html, review_fragment, review_link,
+from store_bot.site import (deals_html, flash_html, guide_html, outfits_html, review_fragment, review_link,
                             tet_html, tiktok_html)
 from store_bot.site.cashback import PRODUCT_DATA_URL, FlashCommission, PolicySource, cash_percent, product_data_quote
 from store_bot.site.deals import CATEGORIES, DealSource
@@ -50,6 +50,7 @@ from store_bot.site.flash import EMPTY as FLASH_EMPTY
 from store_bot.site.flash import FlashSource
 from store_bot.site.flash_bridge import BridgeFlash, bridge_fetch
 from store_bot.site.flash_prices import FlashPrices, chocode_quote
+from store_bot.site.ai_store import ai_store_html
 from store_bot.site.info import (cashback_html, lookup_html, lookup_json, robots_txt, sitemap_xml, trust_html,
                                  voucher_html)
 from store_bot.site.proof import ProofSource, read_trust
@@ -453,8 +454,9 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             return Response(sitemap_xml(settings), media_type="application/xml")
         if path == "/robots.txt":
             return Response(robots_txt(settings), media_type="text/plain")
-        if path == "/ai-store":
-            return _site_page(landing_html(settings, ga=True), cache=False)
+        if path == "/ai-store":  # PLAN-233: danh mục món thật, cùng danh sách khách thấy trong bot
+            return _site_page(await run_in_threadpool(
+                page_cache.get, path, lambda: ai_store_html(settings, repo.list_products())))
         if path == "/huong-dan":
             guide = (settings.api_public_url or "").rstrip("/") + "/huong-dan"
             return RedirectResponse(guide, status_code=302)

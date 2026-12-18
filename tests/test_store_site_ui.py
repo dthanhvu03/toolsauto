@@ -62,9 +62,9 @@ def test_home_puts_paste_box_first_then_strips():
         < page.index('id="tt-title"') < page.index('id="nhan-hoan"')
     assert 'id="go"' in page and 'id="paste"' in page and "Kiểm tra hoàn tiền" in page
     assert '<a class="all" href="/tiktok">3 món' in page and 'class="mini" href="/tiktok/mua/1006"' in page
-    # AI Store chỉ còn ở chân trang, không ở thanh điều hướng.
+    # PLAN-233: AI Store lên menu chính, vẫn có ở chân trang.
     nav = page.split('<nav class="nav"', 1)[1].split("</nav>", 1)[0]
-    assert "AI Store" not in nav and 'href="/ai-store"' in page.split("<footer>", 1)[1]
+    assert "AI Store" in nav and 'href="/ai-store"' in page.split("<footer>", 1)[1]
 
 
 def test_bot_link_templates_include_tiktok_web_and_zalo():

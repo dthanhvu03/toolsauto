@@ -127,7 +127,8 @@ def _shopee_product(shop_id: int, item_id: int) -> str:
 
 # Menu chính (PLAN-224): theo việc khách cần làm, cùng 4 mục trên thanh trên và thanh dưới. (đường dẫn, khoá, biểu tượng, nhãn)
 MENU = (("/", "shop", "shopping-bag", "Săn deal"), ("/ma-giam-gia", "ma-giam-gia", "ticket-percent", "Mã giảm giá"),
-        ("/hoan-tien", "hoan-tien", "wallet", "Hoàn tiền"), ("/tra-cuu", "tra-cuu", "search", "Tra cứu đơn"))
+        ("/hoan-tien", "hoan-tien", "wallet", "Hoàn tiền"), ("/ai-store", "ai-store", "store", "AI Store"),
+        ("/tra-cuu", "tra-cuu", "search", "Tra cứu đơn"))  # PLAN-233: AI Store lên menu chính
 # Các trang mua hàng: tab phụ dưới thanh trên, chỉ hiện khi đang ở một trong các trang này.
 PAGES = (("/", "home", "trending-down", "Deal hôm nay"), ("/flash-sale", "flash", "zap", "Flash Sale"),
          ("/tiktok", "tiktok", "clapperboard", "TikTok"))
@@ -200,7 +201,7 @@ def _shell(settings: Settings, active: str, now: datetime | None = None) -> dict
         f'<a href="{zalo}" target="_blank" rel="noopener">{_icon("message-circle")}Bot Zalo</a>' if zalo else "")
     group = lambda title, body: f'<nav aria-label="{title}"><b>{title}</b>{body}</nav>'  # noqa: E731
     plain = lambda rows: "".join(f'<a href="{path}">{_icon(icon)}{label}</a>' for path, _, icon, label in rows)  # noqa: E731
-    columns = (group("Săn deal", plain(pages)) + group("Tiền của bạn", plain(MENU[1:])) + group(
+    columns = (group("Săn deal", plain(pages)) + group("Tiền của bạn", plain([m for m in MENU[1:] if m[1] != "ai-store"])) + group(
         "Hỗ trợ", f'<a href="/tin-cay">{_icon("shield-check")}Có đáng tin không?</a>{bots}'
                   f'<a href="/ai-store">{_icon("store")}AI Store</a>'))
     footer = (f'<footer><div class="foot"><div><b>{escape(settings.site_name)}</b><p>Săn món rẻ thật trên Shopee, TikTok '

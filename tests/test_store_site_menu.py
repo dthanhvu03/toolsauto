@@ -1,11 +1,11 @@
-"""PLAN-224: menu chính 4 mục theo việc của khách, tab phụ cho trang mua hàng, chân trang chia nhóm."""
+"""PLAN-224 / PLAN-233: menu chính 5 mục theo việc của khách, tab phụ cho trang mua hàng, chân trang chia nhóm."""
 
 import re
 
 from store_bot.site.info import lookup_html
 from tests.test_store_site_ui import _pages, _settings
 
-MENU = ["/", "/ma-giam-gia", "/hoan-tien", "/tra-cuu"]
+MENU = ["/", "/ma-giam-gia", "/hoan-tien", "/ai-store", "/tra-cuu"]
 
 
 def _nav(page: str, cls: str) -> str:
@@ -16,7 +16,7 @@ def _hrefs(html: str) -> list[str]:
     return re.findall(r'href="([^"#]+)"', html)
 
 
-def test_same_four_items_on_top_bar_and_bottom_bar():
+def test_same_items_on_top_bar_and_bottom_bar():
     for page in (*_pages().values(), lookup_html(_settings())):
         assert _hrefs(_nav(page, "nav")) == MENU and _hrefs(_nav(page, "tabbar")) == MENU
 
