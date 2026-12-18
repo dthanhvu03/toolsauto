@@ -8,6 +8,7 @@ import { SubmitPending } from "@/components/SubmitPending";
 import { channel } from "@/lib/account";
 import { getHome, type Deal } from "@/lib/api";
 import { compact, short, vnd } from "@/lib/format";
+import { shopeeThumb } from "@/lib/img";
 
 // PLAN-238: ô tìm kiếm. Gõ chữ → món deal web đang có + tìm trên Shopee (AddLiveTag Market Search, qua cashback-web
 // /search, có giới hạn lượt) + TikTok Shop (AccessTrade). Dán link → /kiem-tra. Bấm món → /kiem-tra báo giá + hoàn.
@@ -43,6 +44,7 @@ export default async function SearchPage({ searchParams }: Props) {
 
   return (
     <main className="wrap page search-page">
+      <h1 className="sr">{q ? `Tìm «${q.slice(0, 60)}»` : "Tìm món Shopee, TikTok Shop"}</h1>
       <NextForm action="/tim-kiem" className="search-box" key={q}>
         <label><Icon name="search" size={20} /><span className="sr">Tìm món</span>
           <input name="q" type="search" defaultValue={q} placeholder="Tìm món, hoặc dán link Shopee / TikTok" autoComplete="off"
@@ -75,7 +77,7 @@ export default async function SearchPage({ searchParams }: Props) {
             {items.length ? (
               <ul className="found">{items.map((i) => (
                 <li key={i.item_id}><Link href={`/kiem-tra?link=${encodeURIComponent(`https://shopee.vn/product/${i.shop_id}/${i.item_id}`)}`} className="found-item" prefetch={false}>
-                  {i.image ? <img src={i.image} alt="" width={84} height={84} loading="lazy" /> : <span className="ph" />}
+                  {i.image ? <img src={shopeeThumb(i.image)} alt="" width={84} height={84} loading="lazy" /> : <span className="ph" />}
                   <span className="found-body"><b>{i.name}</b>
                     <span className="found-price"><strong>{vnd(i.price)}</strong>{i.usual > i.price ? <s>{vnd(i.usual)}</s> : null}</span>
                     <small>{i.rating ? <><Icon name="star" size={12} className="star" />{i.rating.toFixed(1).replace(".", ",")} · </> : null}

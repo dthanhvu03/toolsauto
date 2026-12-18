@@ -7,6 +7,7 @@ import { VoucherBox } from "@/components/VoucherBox";
 import { Icon } from "@/components/Icon";
 import { getDeal, getInfo, idFromSlug, type DealPage } from "@/lib/api";
 import { compact, short, vnd } from "@/lib/format";
+import { isShopeeImage, shopeeSized } from "@/lib/img";
 import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 60;
@@ -71,8 +72,8 @@ export default async function DealDetail({ params }: Props) {
         <section className="item-main">
           <div className="deal-top">
             <div className="deal-pic">
-              {d.image ? <img src={d.image} alt={d.name} width={600} height={600} fetchPriority="high"
-                srcSet={d.thumb && d.thumb !== d.image ? `${d.thumb} 300w, ${d.image} 800w` : undefined}
+              {d.image ? <img src={shopeeSized(d.image, 640)} alt={d.name} width={600} height={600} fetchPriority="high"
+                srcSet={isShopeeImage(d.image) ? `${shopeeSized(d.image, 450)} 450w, ${shopeeSized(d.image, 640)} 640w` : undefined}
                 sizes="(max-width: 760px) 92vw, 460px" /> : null}
               {d.drop > 0 ? <span className="off">-{d.drop}%</span> : null}
               {d.lowest_30d ? <span className="low">Thấp nhất 30 ngày</span> : null}

@@ -11,6 +11,7 @@ import { channel } from "@/lib/account";
 import { getFlash, getHome, getInfo, getTet, getTikTok, type FlashItem } from "@/lib/api";
 import { botDeal, botShort, botTikTok, parseLink, type Parsed } from "@/lib/check";
 import { compact, short, vnd } from "@/lib/format";
+import { shopeeThumb } from "@/lib/img";
 
 export const revalidate = 60;
 // `text` / `title`: khách chia sẻ từ app Shopee sang app web đã cài (share_target trong manifest, PLAN-236).
@@ -180,7 +181,7 @@ async function Result({ value }: { value: string }) {
   if (found) return (
     <section className="panel check-card" aria-label="Kết quả kiểm tra">
       <div className={found.thumb ? "check-top" : "check-top noimg"}>
-        {found.thumb ? <img src={found.thumb} alt="" width={96} height={96} referrerPolicy="no-referrer" /> : null}
+        {found.thumb ? <img src={shopeeThumb(found.thumb)} alt="" width={96} height={96} referrerPolicy="no-referrer" /> : null}
         <div>
           <h2>{found.name}</h2>
           {found.price ? <div className="prices"><strong>{found.from ? <small>từ </small> : null}{vnd(found.price)}</strong>{found.usual ? <s>{vnd(found.usual)}</s> : null}</div>

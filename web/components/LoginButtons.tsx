@@ -54,12 +54,17 @@ export function LoginButtons({ googleClientId, telegramBot, next = "/vi" }: { go
       s.setAttribute("data-request-access", "write");
       telegram.current.appendChild(s);
     }
+    // Nút Google / Telegram là iframe do họ chèn, không có title: đặt tên cho trình đọc màn hình (Lighthouse 18/12).
+    const names: [HTMLDivElement | null, string][] = [[google.current, "Đăng nhập bằng Google"], [telegram.current, "Đăng nhập bằng Telegram"]];
+    const name = () => names.forEach(([box, title]) => box?.querySelectorAll("iframe:not([title])").forEach((f) => f.setAttribute("title", title)));
+    const watch = new MutationObserver(name);
+    names.forEach(([box]) => { if (box) watch.observe(box, { childList: true, subtree: true }); });
     // Trình chặn quảng cáo / mạng chặn script Google, Telegram: sau 6 giây chưa có nút thì báo cách khác.
     const timer = setTimeout(() => {
       const shown = (google.current?.childElementCount ?? 0) + (telegram.current?.querySelector("iframe") ? 1 : 0);
       if (!shown) setMsg("Không tải được nút đăng nhập. Tắt chặn quảng cáo rồi tải lại trang, hoặc dùng ví trong bot.");
     }, 6000);
-    return () => clearTimeout(timer);
+    return () => { clearTimeout(timer); watch.disconnect(); };
   }, [googleClientId, telegramBot, next]);
 
   return (

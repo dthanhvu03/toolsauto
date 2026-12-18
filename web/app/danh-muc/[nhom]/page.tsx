@@ -52,7 +52,7 @@ export default async function CategoryPage({ params }: Props) {
         <nav aria-label="Đường dẫn" className="crumbs"><Link href="/">Trang chủ</Link> › {category.label}</nav>
         <div className="block-head"><h1 className="h1">Deal {category.label}</h1><span>{deals.length} món giá thấp, soát với Shopee</span></div>
         <CategoryChips categories={home.categories} total={home.deals.length} current={category.slug} />
-        <More>{deals.map((d, i) => <DealCard key={d.id} deal={d} eager={i < 4} />)}</More>
+        <More>{deals.map((d, i) => <DealCard key={d.id} deal={d} eager={i < 4} h2 />)}</More>
       </section>
     </main>
   );
