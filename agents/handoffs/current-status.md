@@ -24,6 +24,7 @@
 - PLAN-239 trang Kiểm tra gọn + nhanh hơn ĐÃ NẠP 11:27Z (backup cashback-before-check-page-20261218T112722Z.sqlite): kết quả hiện dần, Flash dò song song, báo giá kèm ảnh, trang 1.890 → 1.049 px.
 - Đổi tên web «Chợ Đồ Gia Dụng» → «Mộc Deal» (chủ bot chọn 18/12) ĐÃ NẠP 11:45Z: Next (SITE_NAME, title, manifest name/short_name, appleWebApp, offline, sw cache v2) + store_bot site_name mặc định; backup store-before-rename-20261218T114507Z.sqlite, restart store-api + store-web. Tên miền giữ nguyên; mô tả SEO còn «đồ gia dụng». Rà soát web: đăng xuất tắt đẩy của máy (cdcb9515).
 - 18/12 12:20Z Lighthouse (báo cáo chủ bot): tắt prefetch thẻ món (kéo ảnh gốc 0,5–0,9 MB), gtag.js lazyOnload, --leaf #0a7f50 (tương phản 5,04), srcSet ảnh trang món. Tên miền thật: ảnh trang chủ máy tính 3,1 MB → 1,6 MB (lớn nhất 64 KB), điện thoại 562 KB; GA vẫn chạy. TikTok trong ô tìm kiếm (AccessTrade) + số hoàn TikTok ở /kiem-tra (RioHub) đã nạp 12:03Z.
+- 18/12 Lighthouse vòng 2 (d6b8c289): ảnh trang món dùng bản Shopee 640px WebP (~70 KB, trước 886 KB), ảnh tìm kiếm + /kiem-tra dùng _tn, thẻ danh mục là h2 (đúng thứ tự tiêu đề), khung nút đăng nhập Google/Telegram có title, /tim-kiem có h1 ẩn. Đã kiểm trên tên miền thật. noindex ở /tim-kiem, /vi, /dang-nhap là cố ý.
 - Next: theo dõi GA / Search Console vài ngày; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
 - Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
 
