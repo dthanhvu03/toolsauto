@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { CopyCode } from "@/components/CopyCode";
 import { DealCard } from "@/components/DealCard";
+import { VoucherBox } from "@/components/VoucherBox";
 import { Icon } from "@/components/Icon";
-import { getDeal, idFromSlug, type DealPage } from "@/lib/api";
+import { getDeal, getInfo, idFromSlug, type DealPage } from "@/lib/api";
 import { compact, short, vnd } from "@/lib/format";
 import { SITE_URL } from "@/lib/site";
 
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function DealDetail({ params }: Props) {
   const { slug } = await params;
-  const data = await load(slug);
+  const [data, info] = await Promise.all([load(slug), getInfo()]);
   if (!data) notFound();
   const { deal: d, review, voucher, alts, category, related } = data;
   if (slug !== d.slug) permanentRedirect(`/deal/${d.slug}`);
@@ -97,6 +98,10 @@ export default async function DealDetail({ params }: Props) {
               <p className="tip">Mẹo khi mua có hoàn: món đã có trong giỏ thì xoá đi, mở link bot rồi mới thêm vào giỏ.</p>
             </div>
           </div>
+
+          {info?.offers.fb || info?.offers.ig ? (
+            <VoucherBox item={`https://shopee.vn/product/${d.shop_id}/${d.id}`} offers={{ fb: info.offers.fb, ig: info.offers.ig }} />
+          ) : null}
 
           {review ? (
             <div className="panel">

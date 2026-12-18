@@ -3,7 +3,8 @@
 // Form được gắn key theo link nên trang kết quả mới vẽ lại nút; phòng hờ tự trả nút sau 25 giây.
 import { useEffect, useRef, useState } from "react";
 
-export function SubmitPending({ label, busy = "Đang kiểm tra…" }: { label: string; busy?: string }) {
+export function SubmitPending({ label, busy = "Đang kiểm tra…", note = "Đang lấy giá và tiền hoàn, thường vài giây…" }:
+  { label: string; busy?: string; note?: string }) {
   const [pending, setPending] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -24,7 +25,7 @@ export function SubmitPending({ label, busy = "Đang kiểm tra…" }: { label: 
     <>
       <button ref={ref} type="submit" aria-busy={pending} className={pending ? "is-busy" : undefined}>
         {pending ? <><i className="spin" aria-hidden="true" />{busy}</> : label}</button>
-      {pending ? <p className="pending-note" role="status">Đang lấy giá và tiền hoàn, thường vài giây…</p> : null}
+      {pending ? <p className="pending-note" role="status">{note}</p> : null}
     </>
   );
 }

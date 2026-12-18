@@ -35,7 +35,9 @@ from cashback_bot.admin_notify import AdminNotifier
 from cashback_bot.affiliate import build_an_redir
 from cashback_bot.config import load_settings
 from cashback_bot.db import TrackingRepository
+from cashback_bot.deals import MarketSearchClient
 from cashback_bot.messages import BotReply
+from cashback_bot.outfits import from_market
 from cashback_bot.poller import _default_dotenv, configure_logging
 from cashback_bot.pricing import cashback_for
 from cashback_bot.product_data import ProductDataClient, ProductDataError
@@ -59,6 +61,11 @@ MAX_TEXT = 2000
 # món đã có trong bộ nhớ 30 phút thì không tính). Lỗi nguồn nhớ 5 phút để không gọi dồn.
 QUOTE_CACHE_SEC = 1800
 QUOTE_FAIL_CACHE_SEC = 300
+# PLAN-238 tìm kiếm: lịch sử giá AddLiveTag giới hạn 600 món / phút / IP, dùng chung với lượt quét deal (≤ 500 / phút):
+# mỗi lượt tìm ≤ 20 món, ≤ 4 lượt / phút; cùng từ khoá nhớ 6 giờ.
+SEARCH_PER_MIN = 4
+SEARCH_CACHE_SEC = 6 * 3600
+SEARCH_MAX = 20
 CHECK_SUB_ID = "WEBCHECK"  # «Mua thẳng» trên /kiem-tra (đúng 8 ký tự, xem riêng trong báo cáo Shopee như WEBFLASH)
 
 SCHEMA = """
@@ -117,6 +124,9 @@ class WebConfig:
     push_public: str = ""
     push_private: str = ""
     push_subject: str = "https://chondogiadung.id.vn"
+    search_enabled: bool = False  # PLAN-238: ô tìm kiếm web (AddLiveTag Market Search)
+    search_per_ip_hour: int = 20
+    search_per_day: int = 300
 
     @property
     def push_on(self) -> bool:
@@ -130,7 +140,9 @@ class WebConfig:
                          int(env.get("WEB_QUOTE_PER_DAY") or 300), affiliate_id,
                          _on(env.get("WEB_PUSH_ENABLED")), str(env.get("WEB_PUSH_PUBLIC_KEY") or ""),
                          str(env.get("WEB_PUSH_PRIVATE_KEY") or ""),
-                         str(env.get("WEB_PUSH_SUBJECT") or "https://chondogiadung.id.vn"))
+                         str(env.get("WEB_PUSH_SUBJECT") or "https://chondogiadung.id.vn"),
+                         _on(env.get("WEB_SEARCH_ENABLED")), int(env.get("WEB_SEARCH_PER_IP_HOUR") or 20),
+                         int(env.get("WEB_SEARCH_PER_DAY") or 300))
 
 
 @dataclass(frozen=True)
@@ -353,8 +365,9 @@ class RateLimit:
 class QuoteGate:
     """Bộ nhớ báo giá + giới hạn lượt gọi nguồn cho /kiem-tra. Giữ trong RAM: restart thì đếm lại từ đầu."""
 
-    def __init__(self, per_ip_hour: int, per_day: int):
-        self.per_ip_hour, self.per_day = per_ip_hour, per_day
+    def __init__(self, per_ip_hour: int, per_day: int, per_min: int = 0, ttl: int = QUOTE_CACHE_SEC):
+        self.per_ip_hour, self.per_day, self.per_min, self.ttl = per_ip_hour, per_day, per_min, ttl
+        self.minute: list[float] = []
         self.ips: dict[str, list[float]] = {}
         self.day: tuple[str, int] = ("", 0)
         self.cache: dict[str, tuple[float, int, dict]] = {}
@@ -366,7 +379,7 @@ class QuoteGate:
             return None if hit is None or hit[0] < now else (hit[1], hit[2])
 
     def remember(self, keys: list[str], status: int, body: dict, now: float) -> None:
-        ttl = QUOTE_CACHE_SEC if status == 200 else QUOTE_FAIL_CACHE_SEC
+        ttl = self.ttl if status == 200 else QUOTE_FAIL_CACHE_SEC
         with self.lock:
             if len(self.cache) > 5000:
                 self.cache = {k: v for k, v in self.cache.items() if v[0] >= now}
@@ -379,6 +392,10 @@ class QuoteGate:
             day, used = self.day if self.day[0] == today else (today, 0)
             if used >= self.per_day:
                 return "day"
+            if self.per_min:
+                self.minute = [t for t in self.minute if now - t < 60]
+                if len(self.minute) >= self.per_min:
+                    return "busy"
             recent = [t for t in self.ips.get(ip, []) if now - t < 3600]
             if len(recent) >= self.per_ip_hour:
                 self.ips[ip] = recent
@@ -386,16 +403,21 @@ class QuoteGate:
             recent.append(now)
             self.ips[ip] = recent
             self.day = (day, used + 1)
+            if self.per_min:
+                self.minute.append(now)
             if len(self.ips) > 20000:
                 self.ips = {k: v for k, v in self.ips.items() if v and now - v[-1] < 3600}
             return None
 
 
 def create_app(config: WebConfig, store: WebStore, service, wallet, google_verify: GoogleVerify = _google_verify,
-               clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc), push: PushStore | None = None) -> FastAPI:
+               clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc), push: PushStore | None = None,
+               market=None) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     limit = RateLimit()
     gate = QuoteGate(config.quote_per_ip_hour, config.quote_per_day)
+    market = market or MarketSearchClient(service.settings.api_key)
+    finder = QuoteGate(config.search_per_ip_hour, config.search_per_day, SEARCH_PER_MIN, SEARCH_CACHE_SEC)
 
     def guard(secret: str | None) -> None:
         if not config.secret or not secret or not hmac.compare_digest(config.secret, secret):
@@ -545,6 +567,40 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         if push is not None:
             push.unsubscribe(who.user_id, str(body.get("endpoint") or "")[:1024], clock())
         return {"ok": True}
+
+    @app.post("/search")
+    def search(body: dict, x_web_secret: str | None = Header(None), x_client_ip: str | None = Header(None)):
+        """PLAN-238: tìm món Shopee theo chữ cho ô tìm kiếm web: AddLiveTag Market Search + giá hôm nay (như bot quét
+        deal, không gọi thẳng Shopee). Chỉ xem: bấm món → /kiem-tra báo giá + hoàn."""
+        if not config.secret or not x_web_secret or not hmac.compare_digest(config.secret, x_web_secret):
+            raise HTTPException(status_code=403)
+        if not config.search_enabled:
+            return JSONResponse({"error": "closed"}, status_code=503)
+        q = " ".join(str(body.get("q") or "")[:200].split())[:60].lower()
+        if len(q) < 2:
+            return JSONResponse({"error": "short"}, status_code=400)
+        if parse_shopee_target(q) is not None:
+            return {"link": True, "items": []}
+        tick = time.monotonic()
+        hit = finder.cached("q:" + q, tick)
+        if hit is not None:
+            return JSONResponse(hit[1], status_code=hit[0])
+        busy = finder.take((x_client_ip or "?")[:64], tick, clock().strftime("%Y-%m-%d"))
+        if busy:
+            logger.info("[Web] tìm kiếm hết lượt (%s)", busy)
+            return JSONResponse({"error": "limit", "scope": busy}, status_code=429)
+        try:
+            rows = from_market(q, market, service.price_history, lambda _s: None)[:SEARCH_MAX]
+        except Exception as exc:  # nguồn lỗi / hết lượt: web gợi ý dán link
+            logger.warning("[Web] tìm kiếm lỗi: %s", type(exc).__name__)
+            return JSONResponse({"error": "source"}, status_code=502)
+        items = [{"item_id": r["item_id"], "shop_id": r["shop_id"], "name": r["name"], "price": r["price"],
+                  "usual": r.get("usual") or 0, "rating": r.get("rating") or 0, "sold_30d": r.get("sold_30d") or 0,
+                  "image": r.get("image") or "", "shop": r.get("shop") or ""} for r in rows]
+        result = {"link": False, "items": items}
+        finder.remember(["q:" + q], 200, result, tick)
+        logger.info("[Web] tìm kiếm ra %d món", len(items))
+        return result
 
     @app.post("/quote")
     def quote(body: dict, x_web_secret: str | None = Header(None), x_client_ip: str | None = Header(None)):

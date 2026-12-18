@@ -16,8 +16,9 @@ const MSG: Record<string, string> = {
 };
 type Result = { ok: boolean; code?: string; url?: string; voucher?: boolean; bot?: string };
 
-export function VoucherBox({ offers }: { offers: { fb: string; ig: string } }) {
-  const [link, setLink] = useState("");
+// `item`: link món có sẵn (trang /deal): không cần dán, chỉ bấm Facebook / Instagram.
+export function VoucherBox({ offers, item }: { offers: { fb: string; ig: string }; item?: string }) {
+  const [link, setLink] = useState(item ?? "");
   const [busy, setBusy] = useState<Kenh | null>(null);
   const [hint, setHint] = useState<{ text: string; bad?: boolean }>({ text: "" });
   const [result, setResult] = useState<(Result & { kenh: Kenh }) | null>(null);
@@ -47,10 +48,15 @@ export function VoucherBox({ offers }: { offers: { fb: string; ig: string } }) {
 
   return (
     <section className="panel mg" aria-label="Lấy mã giảm Facebook, Instagram">
-      <p className="mg-or"><Icon name="link" size={17} />Dán link món Shopee lấy mã giảm ngay, <b>không hoàn tiền</b>:</p>
-      <label className="paste light"><Icon name="link" size={20} /><span className="sr">Link món Shopee để lấy mã giảm</span>
-        <input value={link} onChange={(e) => setLink(e.target.value)} type="url" inputMode="url" placeholder="Dán link món Shopee"
-          autoComplete="off" enterKeyHint="go" readOnly={!!busy} /><PasteButton /></label>
+      {item ? (
+        <div className="mg-item"><h2><Icon name="tag" size={19} />Lấy mã giảm cho món này</h2>
+          <p className="fine">Chọn mã, web gắn sẵn vào link món, bạn chỉ việc mở Shopee. Mua bằng mã này <b>không được hoàn tiền</b>.</p></div>
+      ) : (<>
+        <p className="mg-or"><Icon name="link" size={17} />Dán link món Shopee lấy mã giảm ngay, <b>không hoàn tiền</b>:</p>
+        <label className="paste light"><Icon name="link" size={20} /><span className="sr">Link món Shopee để lấy mã giảm</span>
+          <input value={link} onChange={(e) => setLink(e.target.value)} type="url" inputMode="url" placeholder="Dán link món Shopee"
+            autoComplete="off" enterKeyHint="go" readOnly={!!busy} /><PasteButton /></label></>
+      )}
       <input ref={hp} className="hp" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       <div className="mg-codes">
         {(Object.keys(NAME) as Kenh[]).map((k) => (

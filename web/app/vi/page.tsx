@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ActButton } from "@/components/ActButton";
-import { BotPanel } from "@/components/BotPanel";
 import { Icon } from "@/components/Icon";
 import { InstallItem } from "@/components/Install";
 import { PushToggle } from "@/components/PushToggle";
+import { LinkMaker, WalletActions } from "@/components/WalletBot";
 import { LoginButtons } from "@/components/LoginButtons";
 import { LogoutButton } from "@/components/LogoutButton";
 import { getMe, type Me } from "@/lib/account";
@@ -52,31 +51,24 @@ export default async function WalletPage({ searchParams }: Props) {
   const short = w.withdrawable > 0 && w.withdrawable < w.min_withdraw ? w.min_withdraw - w.withdrawable : 0;
   return (
     <main className="vi">
-      <section className="band vi-band"><div className="wrap vi-head">
-        <div className="vi-bal">
-          <span className="eyebrow">Ví hoàn tiền</span>
-          <p className="vi-label">Có thể rút</p>
-          <h1>{vnd(w.withdrawable)}</h1>
+      <section className="band vi-band"><div className="wrap vi-top">
+        <div className="vi-card">
+          <div className="vi-card-top">
+            <span className="vi-label">Có thể rút</span>
+            <span className="vi-chan">{CHANNEL[me.channel]}</span>
+          </div>
+          <p className="vi-amount">{vnd(w.withdrawable)}</p>
           <p className="vi-sub">{!w.enabled ? "Ví đang ở chế độ xem: đơn và tiền hoàn vẫn ghi đủ, rút tiền mở lại sau."
             : short ? `Còn ${vnd(short)} nữa là rút được (rút từ ${vnd(w.min_withdraw)}).`
-            : `Rút từ ${vnd(w.min_withdraw)}, không thu phí. Chủ shop chuyển khoản tay, không có chuyển tự động.`}</p>
-          <div className="vi-cta">
-            {w.enabled ? <ActButton data="u:p:wallet" label="Ví và rút tiền" className="btn mint big"><Icon name="wallet" />Rút tiền</ActButton> : null}
-            <ActButton data="u:p:orders" label="Đơn hàng" className="btn onnavy big"><Icon name="bag" />Xem đơn</ActButton>
-          </div>
-        </div>
-        <div className="vi-side-head">
-          <dl className="vi-stats">
-            <div><dt>Đang chờ</dt><dd>{vnd(w.pending)}</dd><small>đơn chưa hoàn thành</small></div>
-            <div><dt>Đang rút</dt><dd>{vnd(w.requested)}</dd><small>chờ chuyển khoản</small></div>
-            <div><dt>Đã nhận</dt><dd>{vnd(w.paid)}</dd><small>đã về tài khoản</small></div>
+            : `Rút từ ${vnd(w.min_withdraw)}, không thu phí. Chủ shop chuyển khoản tay.`}</p>
+          <dl className="vi-mini">
+            <div><dt>Đang chờ</dt><dd>{vnd(w.pending)}</dd></div>
+            <div><dt>Đang rút</dt><dd>{vnd(w.requested)}</dd></div>
+            <div><dt>Đã nhận</dt><dd>{vnd(w.paid)}</dd></div>
           </dl>
-          <div className="vi-acct">
-            <span className="vi-chan">Đăng nhập bằng {CHANNEL[me.channel]}</span>
-            <span>{me.bank ? <>Nhận tiền: <b>{me.bank.name} {me.bank.masked}</b></> : "Chưa có tài khoản nhận tiền"}</span>
-            <LogoutButton />
-          </div>
+          <p className="vi-bank"><Icon name="wallet" size={15} />{me.bank ? <>Nhận tiền: <b>{me.bank.name} {me.bank.masked}</b></> : "Chưa có tài khoản nhận tiền"}</p>
         </div>
+        <WalletActions canWithdraw={w.enabled} />
       </div></section>
 
       <div className="wrap vi-grid">
@@ -89,10 +81,7 @@ export default async function WalletPage({ searchParams }: Props) {
               {me.notices.map((n, i) => <div key={i} className="notice"><small>{day(n.at)}</small><div dangerouslySetInnerHTML={{ __html: n.html }} /></div>)}
             </section>
           ) : null}
-          <BotPanel start={link} />
-        </div>
-
-        <aside className="vi-aside">
+          <LinkMaker start={link} />
           <section className="panel">
             <h2>Đơn gần đây</h2>
             {me.entries.length ? (
@@ -100,8 +89,11 @@ export default async function WalletPage({ searchParams }: Props) {
                 <li key={i}><span className="e-name">{e.item || "Đơn hàng"}</span><span className={`e-st ${e.status}`}>{STATUS[e.status] ?? e.status}</span>
                   <b>{vnd(e.cashback)}</b><small>{day(e.at)}</small></li>
               ))}</ul>
-            ) : <p className="hint">Chưa có đơn. Đơn mua qua link bot sẽ hiện ở đây sau khi sàn ghi nhận.</p>}
+            ) : <p className="hint">Chưa có đơn. Đơn mua qua link có hoàn sẽ hiện ở đây sau khi sàn ghi nhận.</p>}
           </section>
+        </div>
+
+        <aside className="vi-aside">
           {me.push_key ? <PushToggle vapidKey={me.push_key} /> : null}
           <InstallItem panel />
           <section className="panel vi-how">
@@ -113,6 +105,7 @@ export default async function WalletPage({ searchParams }: Props) {
             </ol>
             <p className="fine">{info?.wait} {info?.not_promise}</p>
           </section>
+          <div className="vi-out"><span>Đăng nhập bằng {CHANNEL[me.channel]}</span><LogoutButton /></div>
         </aside>
       </div>
     </main>

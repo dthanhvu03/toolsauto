@@ -11,6 +11,7 @@ export function Header() {
         <BackButton />
         <Link href="/" className="brand"><span className="mark"><Icon name="bag" size={20} /></span>{SITE_NAME}</Link>
         <Nav />
+        <Link href="/tim-kiem" className="app-search" aria-label="Tìm món"><Icon name="search" size={21} /></Link>
         <Link href="/vi" className="wallet-btn" prefetch={false}><Icon name="wallet" />Ví hoàn tiền</Link>
         <MoreMenu />
       </div>

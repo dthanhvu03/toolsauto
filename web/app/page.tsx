@@ -44,6 +44,10 @@ export default async function Home() {
                 <PasteButton submit /></label>
               <SubmitPending label="Kiểm tra hoàn tiền" />
             </NextForm>
+            <NextForm className="search-box home" action="/tim-kiem">
+              <label><Icon name="search" size={19} /><span className="sr">Tìm món</span>
+                <input name="q" type="search" placeholder="Hoặc tìm món: nồi chiên, áo khoác…" autoComplete="off" enterKeyHint="search" required /></label>
+            </NextForm>
             {proof ? (
               <div className="proof">
                 <span><b>{proof.orders.toLocaleString("vi-VN")}</b> đơn đã ghi nhận</span>
