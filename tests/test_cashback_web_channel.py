@@ -1,0 +1,153 @@
+"""PLAN-235: kênh web cho ví hoàn tiền dùng chung lõi bot (đăng nhập, phiên, thao tác bot, thông báo)."""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import re
+from datetime import timedelta
+
+from fastapi.testclient import TestClient
+
+from cashback_bot.db import enqueue_event
+from cashback_bot.web_channel import (
+    GOOGLE, UPDATE_BASE, WebConfig, WebStore, clean_html, create_app, google_login, telegram_login,
+)
+from cashback_bot.zalo_bot import ZaloChannel, ZaloStore
+from tests.test_cashback_bot import NOW, FakeClient, payload, service
+from tests.test_cashback_zalo import FakeZalo, _update
+
+BOT_TOKEN = "123:test-token"
+SECRET = "s3cret"
+H = {"x-web-secret": SECRET}
+
+
+def _signed(fields: dict, token: str = BOT_TOKEN) -> dict:
+    check = "\n".join(f"{k}={fields[k]}" for k in sorted(fields))
+    digest = hmac.new(hashlib.sha256(token.encode()).digest(), check.encode(), hashlib.sha256).hexdigest()
+    return {**fields, "hash": digest}
+
+
+def _google(token: str, client_id: str) -> dict:
+    if token == "bad":
+        raise ValueError("chữ ký sai")
+    return {"iss": "https://accounts.google.com", "sub": token, "aud": client_id}
+
+
+def _app(tmp_path, enabled: bool = True):
+    bot = service(tmp_path, FakeClient(payload()), customer_access_enabled=True)
+    store = WebStore(bot.repo)
+    store.migrate()
+    config = WebConfig(enabled, SECRET, "client.apps.googleusercontent.com", BOT_TOKEN)
+    app = create_app(config, store, bot, bot.wallet, google_verify=_google, clock=lambda: NOW)
+    return bot, store, TestClient(app)
+
+
+def _login(client, sub: str = "1001") -> dict:
+    res = client.post("/auth/google", json={"credential": sub}, headers=H)
+    assert res.status_code == 200
+    return {**H, "x-session": res.json()["session"]}
+
+
+def test_nut_telegram_dung_chu_ky_moi_nhan():
+    fields = {"id": 42, "first_name": "An", "auth_date": int(NOW.timestamp())}
+    assert telegram_login(_signed(fields), BOT_TOKEN, now=NOW.timestamp() + 60) == 42
+    assert telegram_login(_signed(fields, "khac:token"), BOT_TOKEN, now=NOW.timestamp()) is None
+    assert telegram_login({**_signed(fields), "id": 43}, BOT_TOKEN, now=NOW.timestamp()) is None, "sửa ID thì sai chữ ký"
+    assert telegram_login(_signed(fields), BOT_TOKEN, now=NOW.timestamp() + 2 * 86400) is None, "dữ liệu quá một ngày"
+
+
+def test_google_chi_nhan_token_hop_le():
+    assert google_login("1001", "cid", _google) == "1001"
+    assert google_login("bad", "cid", _google) is None
+    assert google_login("1001", "", _google) is None, "chưa có Client ID thì không mở đăng nhập Google"
+    assert google_login("x", "cid", lambda t, c: {"iss": "evil.com", "sub": "1"}) is None
+
+
+def test_can_khoa_chung_va_co_bat(tmp_path):
+    _bot, _store, client = _app(tmp_path)
+    assert client.post("/auth/google", json={"credential": "1"}).status_code == 403
+    assert client.post("/auth/google", json={"credential": "1"}, headers={"x-web-secret": "sai"}).status_code == 403
+    _bot, _store, closed = _app(tmp_path / "b", enabled=False)
+    assert closed.post("/auth/google", json={"credential": "1"}, headers=H).status_code == 503
+
+
+def test_google_tao_id_am_rieng_va_vi(tmp_path):
+    bot, store, client = _app(tmp_path)
+    session = _login(client)
+    again = _login(client)
+    with bot.repo.connect() as conn:
+        rows = conn.execute("SELECT internal_user_id, channel, external_id, display_name FROM channel_identities").fetchall()
+        stored = [r[0] for r in conn.execute("SELECT token_sha FROM web_sessions")]
+    assert [(r[0], r[1], r[2], r[3]) for r in rows] == [(-1, GOOGLE, "1001", None)], "một khách một ID, không lưu tên"
+    assert session["x-session"] not in stored, "chỉ lưu bản băm token"
+    me = client.get("/me", headers=session).json()
+    assert me["channel"] == GOOGLE and me["wallet"]["withdrawable"] == 0 and me["entries"] == []
+    assert client.get("/me", headers=again).status_code == 200
+    client.post("/auth/logout", headers=session)
+    assert client.get("/me", headers=session).status_code == 401
+    assert client.get("/me", headers={**H, "x-session": "khong-co"}).status_code == 401
+
+
+def test_dan_link_qua_web_di_qua_loi_bot(tmp_path):
+    bot, _store, client = _app(tmp_path)
+    session = _login(client)
+    res = client.post("/bot", json={"text": "https://s.shopee.vn/abc123"}, headers=session).json()
+    with bot.repo.connect() as conn:
+        link = conn.execute("SELECT telegram_user_id, telegram_update_id FROM link_requests").fetchone()
+    assert link["telegram_user_id"] == -1 and link["telegram_update_id"] <= -(UPDATE_BASE + 1)
+    assert res["html"] and res["buttons"], "web vẽ lại thẻ bot: chữ + nút"
+    assert all(b.get("url") or b["data"].startswith("u:") for row in res["buttons"] for b in row)
+    wallet = client.post("/bot", json={"data": "u:p:wallet"}, headers=session)
+    assert wallet.status_code == 200 and wallet.json()["html"]
+    assert client.post("/bot", json={"data": "a:menu"}, headers=session).status_code == 400, "nút admin không chạy từ web"
+    assert client.post("/bot", json={}, headers=session).status_code == 400
+
+
+def test_link_dang_nhap_mot_lan(tmp_path):
+    _bot, store, client = _app(tmp_path)
+    token = store.issue_login_token(-7, "zalo", NOW)
+    first = client.post("/auth/link", json={"token": token}, headers=H)
+    assert first.status_code == 200 and first.json()["channel"] == "zalo"
+    assert client.post("/auth/link", json={"token": token}, headers=H).status_code == 401, "dùng một lần"
+    old = store.issue_login_token(-7, "zalo", NOW - timedelta(minutes=11))
+    assert client.post("/auth/link", json={"token": old}, headers=H).status_code == 401, "hết hạn 10 phút"
+
+
+def test_tin_khach_google_hien_tren_web_khong_vao_zalo(tmp_path):
+    bot, _store, client = _app(tmp_path)
+    session = _login(client)
+    with bot.repo.connect() as conn:
+        enqueue_event(conn, event_key="web:1", event_type="ORDER", chat_id=-1, message_html="<b>Đơn</b> đã ghi nhận",
+                      audience="customer")
+        enqueue_event(conn, event_key="zalo:1", event_type="ORDER", chat_id=-2, message_html="tin Zalo", audience="customer")
+    zalo = [r["chat_id"] for r in bot.repo.list_pending_admin_events(channel="zalo", now="2100-01-01T00:00:00Z")]
+    assert zalo == [-2], "kênh Zalo bỏ qua khách web Google"
+    notices = client.get("/me", headers=session).json()["notices"]
+    assert [n["html"] for n in notices] == ["<b>Đơn</b> đã ghi nhận"]
+    assert client.get("/me", headers=session).json()["notices"] == [], "đọc xong thì thôi"
+
+
+def test_html_an_toan():
+    assert clean_html('<b>x</b><script>alert(1)</script>') == "<b>x</b>&lt;script&gt;alert(1)&lt;/script&gt;"
+    assert clean_html('<a href="https://shopee.vn/a">mua</a>') == (
+        '<a href="https://shopee.vn/a" target="_blank" rel="noopener nofollow">mua</a>')
+    assert "<a " not in clean_html('<a href="javascript:alert(1)">x</a>')
+
+
+def test_zalo_go_web_nhan_link_dang_nhap_dung_vi_zalo(tmp_path):
+    bot = service(tmp_path, FakeClient(payload()), customer_access_enabled=True)
+    WebStore(bot.repo).migrate()
+    zalo = FakeZalo()
+    channel = ZaloChannel(bot, ZaloStore(bot.repo), zalo, web_login_url="https://chondogiadung.id.vn/dang-nhap/zalo")
+    channel.handle(_update("Web"), now=NOW)
+    sent = "\n".join(text for _c, text, _s in zalo.sent)
+    found = re.search(r"/dang-nhap/zalo\?t=([A-Za-z0-9_-]+)", sent)
+    assert found, sent
+    session = WebStore(bot.repo).use_login_token(found.group(1), NOW + timedelta(minutes=1))
+    assert session is not None and session.user_id == -1 and session.channel == "zalo"
+
+    off = ZaloChannel(bot, ZaloStore(bot.repo), FakeZalo(), web_login_url=None)
+    off.handle(_update("web", "m2"), now=NOW)
+    with bot.repo.connect() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM web_login_tokens").fetchone()[0] == 1, "ví web tắt: không phát link"

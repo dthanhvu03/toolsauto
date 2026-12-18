@@ -1,0 +1,27 @@
+# PLAN-235: kênh web của ví hoàn tiền (chỉ nghe 127.0.0.1:8093, chỉ web Next gọi kèm WEB_CHANNEL_SECRET).
+# Cài: cp deploy/cashback/cashback-web.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now cashback-web
+# Gỡ nhanh: systemctl disable --now cashback-web (bot Telegram / Zalo không phụ thuộc tiến trình này).
+[Unit]
+Description=Cashback wallet web channel (PLAN-235)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/home/vu/toolsauto
+UMask=0077
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/vu/toolsauto/.venv/bin/python -m cashback_bot.web_channel
+Restart=always
+RestartSec=10
+# 2: thiếu WEB_CHANNEL_SECRET trong .env
+RestartPreventExitStatus=2
+KillSignal=SIGTERM
+TimeoutStopSec=30
+StandardOutput=append:/home/vu/toolsauto/logs/cashback_web.log
+StandardError=append:/home/vu/toolsauto/logs/cashback_web.log
+
+[Install]
+WantedBy=multi-user.target

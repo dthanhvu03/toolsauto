@@ -18,6 +18,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import requests
+from dotenv import dotenv_values
 
 from cashback_bot import ops_watch
 from cashback_bot.admin_notify import AdminNotifier
@@ -32,6 +33,7 @@ from cashback_bot.service import CashbackService
 from cashback_bot.shopee_url import parse_shopee_target
 from cashback_bot.tiktok_url import parse_tiktok_target
 from cashback_bot.telegram_api import TelegramApi, TelegramDeliveryError
+from cashback_bot.web_channel import WebStore
 from cashback_bot.zalo_api import POLL_TIMEOUT_SEC, ZaloApi
 from cashback_bot.zalo_render import (
     ERROR_REPLY,
@@ -93,6 +95,11 @@ _MULTI_PICK = re.compile(r"\d{1,2}(?:[\s,;.]+\d{1,2})+")
 MULTI_PICK_PREFIXES = ("u:dc:t:", "u:n:t:")
 MULTI_PICK_ONLY = ("Gõ nhiều số một lần chỉ dùng để bật / tắt các mục có ✅. "
                    "Số {numbers} là mở màn khác, bạn gõ riêng từng số nha.")
+
+WEB_WORDS = {"web", "vi web", "ví web", "dang nhap web", "đăng nhập web"}
+WEB_LOGIN_TEXT = ("👛 Link vào ví trên web của bạn (dùng một lần, hết hạn sau 10 phút).\n"
+                  "Mở link rồi bấm «Vào ví bằng tài khoản Zalo». Đừng gửi link này cho người khác.")
+
 
 class ZaloStore:
     """Bảng channel_identities, zalo_inbox và menu số gần nhất của khách (bot_state)."""
@@ -190,11 +197,14 @@ class ZaloStore:
 
 
 class ZaloChannel:
-    def __init__(self, service: CashbackService, store: ZaloStore, api: ZaloApi, admin_notifier=None):
+    def __init__(self, service: CashbackService, store: ZaloStore, api: ZaloApi, admin_notifier=None,
+                 web_login_url: str | None = None):
         self.service = service
         self.store = store
         self.api = api
         self.admin_notifier = admin_notifier
+        # PLAN-235: khách gõ «web» → link đăng nhập ví web dùng một lần. None: ví web tắt, «web» đi như tin thường.
+        self.web_login_url = web_login_url
 
     def _render(self, reply: BotReply):
         """render Zalo kèm username Telegram để điều phối voucher Meta (PLAN-174)."""
@@ -297,6 +307,9 @@ class ZaloChannel:
             data = entries[number - 1][1]
             reply = self._press(internal, data, update_id)
             return _keep_deal_list(reply, entries) if data.startswith(DEAL_ITEM) else reply
+        if key in WEB_WORDS and self.web_login_url:
+            token = WebStore(self.service.repo).issue_login_token(internal, "zalo", now)
+            return BotReply(WEB_LOGIN_TEXT, button_url=f"{self.web_login_url}?t={token}", button_label="👛 Vào ví trên web")
         command = SHORTCUTS.get(key, text)
         if parse_shopee_target(command) is not None or parse_tiktok_target(command) is not None:
             try:
@@ -478,7 +491,10 @@ def main() -> None:
                               admin_notifier=admin_notifier)
     api = ZaloApi(settings.zalo_bot_token)
     store = ZaloStore(repo)
-    channel = ZaloChannel(service, store, api, admin_notifier)
+    env = dotenv_values(_default_dotenv())
+    web_on = str(env.get("WEB_WALLET_ENABLED") or "").strip().lower() in ("1", "true", "yes", "on")
+    web_url = (str(env.get("WEB_SITE_URL") or "https://chondogiadung.id.vn").rstrip("/") + "/dang-nhap/zalo") if web_on else None
+    channel = ZaloChannel(service, store, api, admin_notifier, web_login_url=web_url)
     # Tin admin do bot Telegram gửi; tiến trình này chỉ gửi tin khách Zalo (chat_id âm).
     dispatcher = Dispatcher(
         repo, ZaloSender(api, store, settings.bot_username), False, None,

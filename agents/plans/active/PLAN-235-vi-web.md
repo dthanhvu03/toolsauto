@@ -1,0 +1,44 @@
+# PLAN-235 — Ví hoàn tiền trên web (đăng nhập Google / Telegram / Zalo)
+
+- Executor: Claude Code · Chủ bot duyệt 18/12/2026: «ok em làm tiếp ví hoàn tiền trên web luôn đi»
+- Liên quan: PLAN-234 (web Next.js), PLAN-082 (kênh Zalo, channel_identities), PLAN-078 (rút tiền), PLAN-211 (duyệt lô trên dashboard)
+
+## Chủ bot chốt 18/12
+- Telegram: nút đăng nhập chính thức (Telegram Login Widget). Chủ bot tự vào @BotFather → /setdomain cho bot cashback → chondogiadung.id.vn.
+- Zalo: bot Zalo gửi link đăng nhập dùng một lần (khách gõ «web»).
+- Google: ví riêng của web, chung sổ với bot (ID nội bộ âm trong channel_identities, kênh `web_google`; chỉ lưu `sub`, không lưu email / tên).
+- Tên miền: chuyển cả web sang Next.js một lần (giai đoạn 4 PLAN-234) khi ví xong; luật đường dẫn giữ webhook / trang Python còn dùng.
+- Quản lý rút tiền: lệnh rút từ web vào đúng bảng `cashback_payouts` → duyệt / «đã chuyển» theo lô ở dashboard hiện có (PLAN-211). Không có đường chuyển tiền tự động.
+
+## Kiến trúc
+- Tiến trình mới `cashback-web` (`python -m cashback_bot.web_channel`, FastAPI 127.0.0.1:8093, chỉ Next gọi, khoá chung `WEB_CHANNEL_SECRET`).
+- Đi qua cùng `CashbackService` như kênh Zalo: dán link, thẻ link, 👛 ví, chọn ngân hàng, rút, điều khoản, đơn hàng, hỗ trợ → web vẽ lại `BotReply` (chữ + nút). Không viết lại luật tiền.
+- Bảng mới (thêm, không sửa bảng cũ): `web_sessions` (băm token, hạn 30 ngày), `web_login_tokens` (link Zalo dùng 1 lần, 10 phút), `web_inbox` (mã update âm riêng dải −10^12…).
+- Tin bot gửi khách web (đơn ghi nhận, rút tiền…) nằm trong `outbound_messages`; kênh Zalo bỏ qua ID web; web hiện ở mục Thông báo.
+- Next: `/dang-nhap`, `/vi`, `/api/tai-khoan/*` (cookie httpOnly Secure SameSite=Lax; chỉ cùng Origin).
+- Cờ: `WEB_WALLET_ENABLED` (tắt = /vi báo «sắp mở», API từ chối).
+
+## Đợt
+- W1: web_channel (đăng nhập Google / Telegram, phiên, /me, /bot), tách tin Zalo / web, test.
+- W2: trang Next /dang-nhap, /vi.
+- W3: bot Zalo lệnh «web» → link đăng nhập (restart cashback-zalo, cần duyệt).
+- W4: chủ bot làm /setdomain + tạo Google OAuth Client ID; chuyển tunnel (PLAN-234 giai đoạn 4, cần duyệt).
+
+## Chờ chủ bot
+- Google Cloud Console → APIs & Services → Credentials → OAuth client ID (Web application), Authorized JavaScript origins: https://chondogiadung.id.vn → gửi Client ID (không cần secret).
+- @BotFather → /setdomain → bot cashback → chondogiadung.id.vn.
+
+## W1 + W2 + W3 — đã nạp 18/12 08:21Z (chủ bot duyệt «sao lưu rồi nạp ví web luôn»)
+- `cashback_bot/web_channel.py` (mới): WebStore (bảng `web_sessions`, `web_login_tokens`, `web_inbox` tạo bằng CREATE IF NOT EXISTS), kiểm nút Telegram (HMAC, ≤1 ngày), ID token Google (google-auth, iss + aud), FastAPI `/auth/google|telegram|link|logout`, `/me`, `/bot` (chỉ nút «u:…»; 20 thao tác / phút / phiên), HTML trả về đã lọc (chỉ b/i/u/s/code/pre/blockquote + link https).
+- `cashback_bot/db.py`: `_channel_scope('zalo')` bỏ ID khách web Google (tin của họ hiện trên web, không gửi nhầm sang Zalo).
+- `cashback_bot/zalo_bot.py`: khách gõ «web» → link `/dang-nhap/zalo?t=…` dùng 1 lần 10 phút; chỉ khi `WEB_WALLET_ENABLED` bật.
+- Web: `/vi` (số dư, thông báo, bảng thao tác bot, đơn gần đây, đăng xuất), `/dang-nhap` (nút Google + Telegram, hướng dẫn Zalo; tự báo khi script bị chặn), `/dang-nhap/zalo` (bấm nút mới đăng nhập: xem trước link không làm mất link), `/api/tai-khoan/*` (kiểm Origin, cookie `vi_phien` HttpOnly Secure Lax 30 ngày). Nút «Ví hoàn tiền» ở đầu trang → `/vi`. robots chặn `/vi`, `/dang-nhap`.
+- Deploy soạn sẵn: `deploy/cashback/cashback-web.service`; `store-web.service` đọc `storage/db/config/store-web.env` (chỉ WEB_CHANNEL_SECRET + WEB_GOOGLE_CLIENT_ID).
+- Proof:
+  - `tests/test_cashback_web_channel.py` 9 passed (chữ ký Telegram, Google, khoá chung + cờ, ID Google âm không lưu tên, chỉ lưu băm token, đăng xuất, dán link qua lõi bot với update âm ≤ −10^12, nút admin bị chặn, link một lần + hết hạn, tin khách Google không vào Zalo, HTML an toàn, Zalo «web»). `tests/test_cashback_zalo.py` pass. ruff sạch.
+  - Bộ `tests/test_cashback_*.py`: 53 lỗi CÓ SẴN (so 4 file v11 / referral / pricing_policy / voucher: HEAD 25 lỗi = bản mới 25 lỗi; test cố định ngày 21/10), cộng 2 lỗi đã ghi (CSV 30 ngày, announce).
+  - Thử trọn luồng: bản sao DB cashback + chặn mạng + nguồn giá giả, kênh web 8193 + web 3100 (đã tắt, đã xoá bản sao DB): đăng nhập Google giả → cookie HttpOnly/Secure/Lax; /vi «Có thể rút 0đ»; dán link → chọn mã FB → nút «Mua trên Shopee» có `sub_id` riêng; 👛 ví → nút «🏦 Tài khoản nhận tiền»; đã đăng nhập vào /dang-nhap → /vi; đăng xuất xoá cookie; Origin lạ → 403.
+- Nạp 08:21Z: backup `data/backups/cashback-before-web-wallet-20261218T081958Z.sqlite` (integrity ok, 72 khách / 36 dòng ví / 2 lệnh rút khớp DB thật) + bản .env cũ `data/backups/env-before-web-wallet-*.bak`; thêm `WEB_CHANNEL_SECRET` (sinh ngẫu nhiên, không in), `WEB_WALLET_ENABLED=1`, `WEB_GOOGLE_CLIENT_ID=` (trống) vào .env và `storage/db/config/store-web.env` (600); cài + bật `cashback-web` (127.0.0.1:8093, health ok, thiếu khoá → 403, 3 bảng web_* đã tạo); restart cashback-zalo (log khởi động sạch); cài lại store-web.service (EnvironmentFile) + build + restart: /vi /dang-nhap /dang-nhap/zalo /kiem-tra 200, Google sai → 401, /bot chưa đăng nhập → 401. Site Python thật 200; 5 dịch vụ active.
+- Gỡ nhanh: `WEB_WALLET_ENABLED=0` + restart cashback-web cashback-zalo (web báo «tạm đóng»), hoặc `systemctl disable --now cashback-web`.
+- Còn: chủ bot gửi Google Client ID (điền vào .env + store-web.env, restart cashback-web + store-web) và /setdomain; giai đoạn 4 PLAN-234 chuyển tên miền.
+- 18/12 08:51Z: chủ bot điền WEB_GOOGLE_CLIENT_ID (.env + store-web.env, khớp, đúng dạng); restart cashback-web, build + restart store-web: /dang-nhap có Client ID, token Google sai → 401. Nút Google chạy khi tên miền chuyển sang Next (chờ WAF).

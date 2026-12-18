@@ -863,9 +863,15 @@ SCRUB_AFTER_SEND_MARK = "🏦 <b>Chuyển tay</b>"
 SCRUBBED_BODY = "(đã xoá sau khi gửi: có số tài khoản)"
 
 
+# PLAN-235: khách đăng nhập web bằng Google có ID âm như khách Zalo nhưng không có Zalo: tin của họ hiện trên web.
+WEB_IDS = "(SELECT internal_user_id FROM channel_identities WHERE channel = 'web_google')"
+
+
 def _channel_scope(channel: str) -> str:
-    """PLAN-082: bot Telegram lo tin admin và tin khách ID dương; bot Zalo lo tin khách ID âm."""
-    return "audience = 'customer' AND chat_id < 0" if channel == "zalo" else "(audience = 'admin' OR chat_id > 0)"
+    """PLAN-082: bot Telegram lo tin admin và tin khách ID dương; bot Zalo lo tin khách ID âm (trừ khách web Google)."""
+    if channel == "zalo":
+        return f"audience = 'customer' AND chat_id < 0 AND chat_id NOT IN {WEB_IDS}"
+    return "(audience = 'admin' OR chat_id > 0)"
 
 
 def _utc_now() -> str:

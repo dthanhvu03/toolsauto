@@ -1,3 +1,18 @@
+## Session 2026-12-18 — AccessTrade gọi thử (PLAN-232) · khung web Next.js (PLAN-234)
+- AccessTrade: key chạy được; tài khoản mới đăng ký chiến dịch Referral. Tạo link Shopee Smartlink trả «not registered» (mã 07). CHỜ chủ bot đăng ký Shopee Smartlink + TikTok Shop CPS trên pub2.accesstrade.vn.
+- PLAN-234 (DRAFT): làm lại web bằng Next.js. Khung giao diện + sơ đồ hệ thống trên canvas https://claude.ai/artifact/WLv9mHKgbtdQxTyi6twpFb. Chưa đụng code web.
+- Chủ bot duyệt: mua thẳng là nút chính, kiểm tra + ví hoàn tiền trên web, đăng nhập Google/Telegram/Zalo (ví chung sổ).
+- Giai đoạn 1 XONG trong code (chưa live): /api/site/home + /api/site/ai-store, web/ Next 16 trang chủ, Node 22 ở /opt/node22. Chi tiết + proof: PLAN-234.
+- 18/12 04:42Z: backup + restart store-api (có /api/site/*), cài store-web (systemd, 127.0.0.1:3000) — active. Tên miền vẫn → Python :8091.
+- Giai đoạn 2 XONG trong code: /ai-store + 34 trang /ai-store/<ten>-<id> (Product JSON-LD, 308 slug cũ, 404 món ẩn). Đã build + restart store-web (chạy ở :3000).
+- Giai đoạn 3a XONG và đã nạp 05:00Z (store-api restart, store-web rebuild + restart).
+- Giai đoạn 3b ĐÃ NẠP 05:27Z (backup store-before-site-api-3b-20261218T052700Z.sqlite, restart store-api, cài lại store-web.service có ExecStartPre xoá route-cache, build + restart store-web; tất cả 200).
+- Giai đoạn 3c (/kiem-tra) ĐÃ NẠP 06:08Z (build + restart store-web, tất cả 200). Món trong kho web → giá + tiền hoàn; ngoài kho → mở bot đúng món. CHỜ chủ bot quyết có cho web gọi nguồn báo giá trực tiếp (cầu nối Shopee / AddLiveTag) không.
+- PLAN-235 ví web ĐÃ NẠP 08:21Z: backup cashback-before-web-wallet-20261218T081958Z.sqlite; cashback-web chạy (127.0.0.1:8093), WEB_WALLET_ENABLED=1; cashback-zalo restart (lệnh «web»); store-web rebuild + restart (/vi, /dang-nhap). Khách chưa thấy vì tên miền chưa chuyển. Google Client ID đã điền 08:51Z (restart cashback-web + store-web). /setdomain đã xong (chủ bot 18/12). 53 test cashback lỗi có sẵn (ngày cố định 21/10).
+- Giai đoạn 4 XONG 18/12 08:52Z: chondogiadung.id.vn → Next (store-web :3000); /tet/mac-gi, /danh-gia/, /huong-dan, /ma-giam → Python (luật path cloudflared); www + api → Python. Lần đầu 08:27Z bị WAF chặn → quay lại; chủ bot mở WAF rồi chuyển lại, kiểm trên tên miền thật đều đúng (PLAN-234). Quay lại: chép /etc/cloudflared/config.yml.before-next-20261218T085227Z + restart cloudflared.
+- Next: theo dõi GA / Search Console vài ngày; thử đăng nhập Google / Telegram / Zalo thật cùng chủ bot; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
+- Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
+
 ## Session 2026-12-17 (3) — AI Store nhiều nguồn (PLAN-230)
 - **Done:** code + test xong, tunoshop nối sẵn nhưng TẮT. LIVE 02:19Z 17/12 (Claude restart, chủ bot đồng ý), chưa commit.
 - **LIVE 02:26Z:** nút «📖 Cách đăng nhập» dưới tin giao hàng.

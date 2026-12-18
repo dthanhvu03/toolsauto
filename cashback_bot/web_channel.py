@@ -1,0 +1,445 @@
+"""Kênh web cho ví hoàn tiền (PLAN-235): python -m cashback_bot.web_channel
+
+- Khách đăng nhập trên chondogiadung.id.vn bằng Google, Telegram (nút đăng nhập chính thức) hoặc link một lần
+  bot Zalo gửi. Telegram dùng thẳng ID Telegram (chung ví bot); Zalo dùng ID nội bộ âm của khách Zalo; Google có
+  ID nội bộ âm riêng (channel_identities, kênh `web_google`; chỉ lưu `sub`, không lưu email / tên).
+- Mọi thao tác (dán link, 👛 ví, chọn ngân hàng, rút, điều khoản, đơn hàng) đi qua cùng CashbackService như kênh
+  Zalo; web vẽ lại BotReply. Không viết lại luật tiền; không có đường chuyển tiền tự động.
+- Chỉ nghe 127.0.0.1; chỉ web Next (máy chủ) gọi, kèm khoá chung WEB_CHANNEL_SECRET. Token phiên chỉ lưu bản băm.
+- Tin bot gửi khách Google (đơn ghi nhận, rút tiền…) nằm trong admin_notifications; web hiện ở mục Thông báo.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import html
+import logging
+import re
+import secrets
+import sqlite3
+import threading
+import time
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from typing import Callable
+
+import uvicorn
+from dotenv import dotenv_values
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token
+
+from cashback_bot.admin_notify import AdminNotifier
+from cashback_bot.config import load_settings
+from cashback_bot.db import TrackingRepository
+from cashback_bot.messages import BotReply
+from cashback_bot.poller import _default_dotenv, configure_logging
+from cashback_bot.product_data import ProductDataClient
+from cashback_bot.service import CashbackService
+
+logger = logging.getLogger(__name__)
+
+GOOGLE = "web_google"
+ZALO = "zalo"
+SESSION_DAYS = 30
+LOGIN_TOKEN_MINUTES = 10
+TELEGRAM_MAX_AGE = 86400  # giây: dữ liệu nút Telegram cũ hơn một ngày thì không nhận
+UPDATE_BASE = 10**12  # mã update của web: −(10^12 + id), không trùng Telegram (dương) hay Zalo (−id nhỏ)
+PER_MINUTE = 20  # thao tác /bot mỗi phiên mỗi phút
+MAX_TEXT = 2000
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS web_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    token_sha TEXT NOT NULL UNIQUE,
+    user_id INTEGER NOT NULL,
+    channel TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    revoked_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_web_sessions_user ON web_sessions (user_id);
+CREATE TABLE IF NOT EXISTS web_login_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    token_sha TEXT NOT NULL UNIQUE,
+    user_id INTEGER NOT NULL,
+    channel TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT
+);
+CREATE TABLE IF NOT EXISTS web_inbox (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('text', 'callback')),
+    created_at TEXT NOT NULL
+);
+"""
+
+
+def _stamp(moment: datetime) -> str:
+    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _sha(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class WebConfig:
+    enabled: bool
+    secret: str
+    google_client_id: str
+    telegram_bot_token: str
+    port: int = 8093
+
+    @staticmethod
+    def from_env(env: dict, bot_token: str) -> "WebConfig":
+        flag = str(env.get("WEB_WALLET_ENABLED") or "").strip().lower() in ("1", "true", "yes", "on")
+        return WebConfig(flag, str(env.get("WEB_CHANNEL_SECRET") or ""), str(env.get("WEB_GOOGLE_CLIENT_ID") or ""),
+                         bot_token, int(env.get("WEB_CHANNEL_PORT") or 8093))
+
+
+@dataclass(frozen=True)
+class Session:
+    user_id: int
+    channel: str  # telegram | zalo | web_google
+
+
+class WebStore:
+    """Phiên, link đăng nhập một lần, ID khách Google, hộp thư web (mã update)."""
+
+    def __init__(self, repo: TrackingRepository):
+        self.repo = repo
+
+    def migrate(self) -> None:
+        with self.repo.connect() as conn:
+            conn.executescript(SCHEMA)
+
+    # --- Danh tính ------------------------------------------------------------
+    def google_identity(self, sub: str, now: datetime) -> int:
+        """ID nội bộ âm của khách Google (tạo nếu chưa có). Cấp số cùng dải với Zalo (MIN − 1); hai tiến trình cùng
+        cấp một số thì UNIQUE chặn, thử lại."""
+        for _ in range(5):
+            with self.repo.connect() as conn:
+                row = conn.execute("SELECT internal_user_id FROM channel_identities WHERE channel = ? AND external_id = ?",
+                                   (GOOGLE, sub)).fetchone()
+                if row is not None:
+                    return int(row[0])
+                internal = int(conn.execute(
+                    "SELECT COALESCE(MIN(internal_user_id), 0) - 1 FROM channel_identities").fetchone()[0])
+                try:
+                    conn.execute("INSERT INTO channel_identities (internal_user_id, channel, external_id, display_name, "
+                                 "created_at) VALUES (?, ?, ?, NULL, ?)", (internal, GOOGLE, sub, _stamp(now)))
+                    return internal
+                except sqlite3.IntegrityError:
+                    continue
+        raise RuntimeError("không cấp được ID khách web")
+
+    def channel_of(self, user_id: int) -> str | None:
+        if user_id > 0:
+            return "telegram"
+        with self.repo.connect() as conn:
+            row = conn.execute("SELECT channel FROM channel_identities WHERE internal_user_id = ?", (user_id,)).fetchone()
+        return None if row is None else str(row[0])
+
+    # --- Phiên ------------------------------------------------------------------
+    def open_session(self, user_id: int, channel: str, now: datetime) -> tuple[str, datetime]:
+        token = secrets.token_urlsafe(32)
+        expires = now + timedelta(days=SESSION_DAYS)
+        with self.repo.connect() as conn:
+            conn.execute("INSERT INTO web_sessions (token_sha, user_id, channel, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
+                         (_sha(token), user_id, channel, _stamp(now), _stamp(expires)))
+        return token, expires
+
+    def session(self, token: str | None, now: datetime) -> Session | None:
+        if not token or len(token) > 100:
+            return None
+        with self.repo.connect() as conn:
+            row = conn.execute("SELECT user_id, channel FROM web_sessions WHERE token_sha = ? AND revoked_at IS NULL "
+                               "AND expires_at > ?", (_sha(token), _stamp(now))).fetchone()
+        return None if row is None else Session(int(row["user_id"]), str(row["channel"]))
+
+    def close_session(self, token: str, now: datetime) -> None:
+        with self.repo.connect() as conn:
+            conn.execute("UPDATE web_sessions SET revoked_at = ? WHERE token_sha = ? AND revoked_at IS NULL",
+                         (_stamp(now), _sha(token)))
+
+    # --- Link đăng nhập một lần (bot Zalo gửi) -------------------------------------
+    def issue_login_token(self, user_id: int, channel: str, now: datetime) -> str:
+        token = secrets.token_urlsafe(24)
+        with self.repo.connect() as conn:
+            conn.execute("INSERT INTO web_login_tokens (token_sha, user_id, channel, created_at, expires_at) "
+                         "VALUES (?, ?, ?, ?, ?)",
+                         (_sha(token), user_id, channel, _stamp(now), _stamp(now + timedelta(minutes=LOGIN_TOKEN_MINUTES))))
+        return token
+
+    def use_login_token(self, token: str, now: datetime) -> Session | None:
+        """Dùng đúng một lần, trong hạn. UPDATE có điều kiện: hai lần bấm cùng lúc thì chỉ một lần thành công."""
+        if not token or len(token) > 100:
+            return None
+        with self.repo.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT id, user_id, channel FROM web_login_tokens WHERE token_sha = ? AND used_at IS NULL "
+                               "AND expires_at > ?", (_sha(token), _stamp(now))).fetchone()
+            if row is None:
+                return None
+            conn.execute("UPDATE web_login_tokens SET used_at = ? WHERE id = ?", (_stamp(now), row["id"]))
+        return Session(int(row["user_id"]), str(row["channel"]))
+
+    # --- Mã update cho lõi -------------------------------------------------------
+    def next_update_id(self, user_id: int, kind: str, now: datetime) -> int:
+        with self.repo.connect() as conn:
+            cursor = conn.execute("INSERT INTO web_inbox (user_id, kind, created_at) VALUES (?, ?, ?)",
+                                  (user_id, kind, _stamp(now)))
+            return -(UPDATE_BASE + int(cursor.lastrowid))
+
+    # --- Thông báo cho khách Google ---------------------------------------------
+    def take_notices(self, user_id: int, limit: int = 20) -> list[dict]:
+        """Tin bot xếp cho khách web (chỉ khách Google: Telegram / Zalo nhận trong app). Đọc xong ghi 'sent'."""
+        with self.repo.connect() as conn:
+            rows = conn.execute(
+                "SELECT id, message_html, created_at FROM admin_notifications WHERE audience = 'customer' AND chat_id = ? "
+                "AND status IN ('pending', 'retry') ORDER BY id LIMIT ?", (user_id, limit)).fetchall()
+            if rows:
+                marks = ", ".join("?" for _ in rows)
+                conn.execute(f"UPDATE admin_notifications SET status = 'sent', sent_at = ? WHERE id IN ({marks})",
+                             (_stamp(datetime.now(timezone.utc)), *[r["id"] for r in rows]))
+        return [{"html": clean_html(r["message_html"]), "at": r["created_at"]} for r in rows]
+
+
+# --- Kiểm tra đăng nhập --------------------------------------------------------------
+def telegram_login(data: dict, bot_token: str, now: float | None = None) -> int | None:
+    """Nút đăng nhập Telegram: băm HMAC theo tài liệu Telegram (khoá = SHA256(token bot)). Đúng thì trả ID Telegram."""
+    if not bot_token or not isinstance(data, dict):
+        return None
+    given = str(data.get("hash") or "")
+    fields = {k: str(v) for k, v in data.items() if k != "hash" and v is not None and k in
+              ("id", "first_name", "last_name", "username", "photo_url", "auth_date")}
+    check = "\n".join(f"{k}={fields[k]}" for k in sorted(fields))
+    expected = hmac.new(hashlib.sha256(bot_token.encode()).digest(), check.encode(), hashlib.sha256).hexdigest()
+    if not given or not hmac.compare_digest(expected, given):
+        return None
+    try:
+        user_id, auth_date = int(fields["id"]), int(fields["auth_date"])
+    except (KeyError, ValueError):
+        return None
+    if user_id <= 0 or (now or time.time()) - auth_date > TELEGRAM_MAX_AGE:
+        return None
+    return user_id
+
+
+GoogleVerify = Callable[[str, str], dict]
+
+
+def _google_verify(credential: str, client_id: str) -> dict:
+    return id_token.verify_oauth2_token(credential, google_requests.Request(), client_id)
+
+
+def google_login(credential: str, client_id: str, verify: GoogleVerify = _google_verify) -> str | None:
+    """ID token của nút Google (Google Identity Services): kiểm chữ ký, hạn, aud = Client ID. Trả `sub`."""
+    if not client_id or not credential or len(credential) > 4096:
+        return None
+    try:
+        info = verify(credential, client_id)
+    except Exception as exc:  # chữ ký sai, hết hạn, sai aud, mạng
+        logger.info("[Web] google login bị từ chối: %s", type(exc).__name__)
+        return None
+    if info.get("iss") not in ("accounts.google.com", "https://accounts.google.com"):
+        return None
+    sub = str(info.get("sub") or "")
+    return sub if re.fullmatch(r"\d{1,40}", sub) else None
+
+
+# --- Vẽ BotReply cho web ---------------------------------------------------------------------
+ALLOWED_TAGS = re.compile(r"&lt;(/?)(b|strong|i|em|u|s|code|pre|blockquote)&gt;")
+LINK_TAG = re.compile(r'&lt;a href=&quot;(https://[^&\s]+?)&quot;&gt;(.*?)&lt;/a&gt;', re.S)
+
+
+def clean_html(text: str) -> str:
+    """HTML kiểu Telegram → HTML an toàn cho web: thoát hết rồi chỉ mở lại vài thẻ định dạng và link https."""
+    safe = html.escape(html.unescape(text or ""), quote=True)
+    safe = ALLOWED_TAGS.sub(lambda m: f"<{m.group(1)}{m.group(2)}>", safe)
+    safe = LINK_TAG.sub(lambda m: f'<a href="{m.group(1)}" target="_blank" rel="noopener nofollow">{m.group(2)}</a>', safe)
+    return safe.replace("\n", "<br>")
+
+
+def reply_json(reply: BotReply) -> dict:
+    """Nút như bot Telegram vẽ (BotReply.markup: link an toàn thành nút link). Nút gọi lại chỉ giữ loại của khách
+    («u:…»); nút admin / kênh khác không chạy từ web nên bỏ."""
+    buttons = []
+    for row in (reply.markup() or {}).get("inline_keyboard") or []:
+        line = [{"text": b["text"], "url": b["url"]} if "url" in b else {"text": b["text"], "data": b["callback_data"]}
+                for b in row if "url" in b or str(b.get("callback_data") or "").startswith("u:")]
+        if line:
+            buttons.append(line)
+    return {
+        "html": clean_html(reply.text) if reply.text else "",
+        "buttons": buttons,
+        "toast": reply.toast,
+        "alert": reply.show_alert,
+        "replace": reply.edit_message_id is not None,
+    }
+
+
+# --- Ứng dụng HTTP -------------------------------------------------------------------------------
+class RateLimit:
+    def __init__(self, per_minute: int = PER_MINUTE):
+        self.per_minute = per_minute
+        self.hits: dict[str, list[float]] = {}
+        self.lock = threading.Lock()
+
+    def ok(self, key: str, now: float | None = None) -> bool:
+        moment = now or time.monotonic()
+        with self.lock:
+            recent = [t for t in self.hits.get(key, []) if moment - t < 60]
+            if len(recent) >= self.per_minute:
+                self.hits[key] = recent
+                return False
+            recent.append(moment)
+            self.hits[key] = recent
+            if len(self.hits) > 5000:
+                self.hits = {k: v for k, v in self.hits.items() if v and moment - v[-1] < 60}
+            return True
+
+
+def create_app(config: WebConfig, store: WebStore, service, wallet, google_verify: GoogleVerify = _google_verify,
+               clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> FastAPI:
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    limit = RateLimit()
+
+    def guard(secret: str | None) -> None:
+        if not config.secret or not secret or not hmac.compare_digest(config.secret, secret):
+            raise HTTPException(status_code=403)
+        if not config.enabled:
+            raise HTTPException(status_code=503, detail="closed")
+
+    def need(token: str | None) -> Session:
+        found = store.session(token, clock())
+        if found is None:
+            raise HTTPException(status_code=401)
+        return found
+
+    def opened(user_id: int, channel: str) -> JSONResponse:
+        token, expires = store.open_session(user_id, channel, clock())
+        logger.info("[Web] đăng nhập kênh=%s", channel)
+        return JSONResponse({"session": token, "expires": _stamp(expires), "channel": channel})
+
+    @app.get("/health")
+    def health() -> dict:
+        return {"ok": True, "enabled": config.enabled}
+
+    @app.post("/auth/google")
+    async def auth_google(request: Request, x_web_secret: str | None = Header(None)):
+        guard(x_web_secret)
+        body = await request.json()
+        sub = google_login(str(body.get("credential") or ""), config.google_client_id, google_verify)
+        if sub is None:
+            raise HTTPException(status_code=401)
+        return opened(store.google_identity(sub, clock()), GOOGLE)
+
+    @app.post("/auth/telegram")
+    async def auth_telegram(request: Request, x_web_secret: str | None = Header(None)):
+        guard(x_web_secret)
+        body = await request.json()
+        user_id = telegram_login(body if isinstance(body, dict) else {}, config.telegram_bot_token)
+        if user_id is None:
+            raise HTTPException(status_code=401)
+        username = body.get("username") if isinstance(body.get("username"), str) else None
+        service.repo.upsert_user(user_id, username)
+        return opened(user_id, "telegram")
+
+    @app.post("/auth/link")
+    async def auth_link(request: Request, x_web_secret: str | None = Header(None)):
+        guard(x_web_secret)
+        body = await request.json()
+        found = store.use_login_token(str(body.get("token") or ""), clock())
+        if found is None:
+            raise HTTPException(status_code=401)
+        return opened(found.user_id, found.channel)
+
+    @app.post("/auth/logout")
+    async def auth_logout(x_web_secret: str | None = Header(None), x_session: str | None = Header(None)):
+        guard(x_web_secret)
+        if x_session:
+            store.close_session(x_session, clock())
+        return {"ok": True}
+
+    @app.get("/me")
+    def me(x_web_secret: str | None = Header(None), x_session: str | None = Header(None)):
+        guard(x_web_secret)
+        who = need(x_session)
+        settings = wallet.settings()
+        balance = wallet.balance(who.user_id)
+        bank = wallet.bank(who.user_id) if settings.enabled else None
+        open_request = wallet.open_request(who.user_id) if settings.enabled else None
+        entries = [{"item": str(e["item_name"] or "")[:120], "status": e["status"], "cashback": int(e["cashback_vnd"] or 0),
+                    "at": e["purchase_time"] or e["created_at"]} for e in wallet.entries(who.user_id, limit=20)]
+        return {
+            "channel": who.channel,
+            "wallet": {"enabled": settings.enabled, "min_withdraw": settings.min_withdraw_vnd,
+                       "pending": balance.pending_vnd, "held": balance.held_vnd, "withdrawable": balance.withdrawable_vnd,
+                       "requested": balance.requested_vnd, "paid": balance.paid_vnd},
+            "bank": None if bank is None else {"name": bank.bank_name, "masked": bank.masked},
+            "open_request": None if open_request is None else {"amount": int(open_request["amount_vnd"]),
+                                                                "status": open_request["status"]},
+            "entries": entries,
+            "notices": store.take_notices(who.user_id) if who.channel == GOOGLE else [],
+        }
+
+    @app.post("/bot")
+    async def bot(request: Request, x_web_secret: str | None = Header(None), x_session: str | None = Header(None)):
+        """Một thao tác như khách bấm / gõ trong bot: {"text": "..."} hoặc {"data": "u:..."}."""
+        guard(x_web_secret)
+        who = need(x_session)
+        if not limit.ok(str(who.user_id)):
+            raise HTTPException(status_code=429)
+        body = await request.json()
+        text, data = body.get("text"), body.get("data")
+        now = clock()
+        if isinstance(data, str) and data.startswith("u:") and len(data.encode()) <= 64:
+            update_id = store.next_update_id(who.user_id, "callback", now)
+            update = {"update_id": update_id, "callback_query": {
+                "id": f"web{-update_id}", "data": data, "from": {"id": who.user_id},
+                "message": {"chat": {"id": who.user_id, "type": "private"}}}}
+            result = service.handle_update(update)
+        elif isinstance(text, str) and text.strip():
+            update_id = store.next_update_id(who.user_id, "text", now)
+            reply = service.handle_text(who.user_id, None, text.strip()[:MAX_TEXT], update_id, now=now)
+            result = (who.user_id, reply)
+        else:
+            raise HTTPException(status_code=400)
+        if result is None:
+            return {"html": "", "buttons": [], "toast": None}
+        return reply_json(result[1])
+
+    return app
+
+
+def main() -> None:
+    configure_logging()
+    path = _default_dotenv()
+    settings = load_settings(dotenv_path=path)
+    config = WebConfig.from_env({**dotenv_values(path)}, settings.bot_token)
+    if not config.secret:
+        logger.error("WEB_CHANNEL_SECRET chưa có trong .env, không chạy kênh web")
+        raise SystemExit(2)
+    repo = TrackingRepository(settings.db_path)
+    repo.migrate()
+    store = WebStore(repo)
+    store.migrate()
+    admin_notifier = AdminNotifier(repo=repo, telegram=None, enabled=settings.admin_notifications_enabled,
+                                   chat_id=settings.admin_chat_id,
+                                   customer_notifications_enabled=settings.customer_notifications_enabled,
+                                   customer_notification_test_ids=settings.customer_notification_test_ids)
+    service = CashbackService(settings, repo, ProductDataClient(settings.api_key, settings.product_data_url),
+                              admin_notifier=admin_notifier)
+    app = create_app(config, store, service, service.wallet)
+    logger.info("[Web] kênh web bật=%s cổng=%s", config.enabled, config.port)
+    uvicorn.run(app, host="127.0.0.1", port=config.port, log_level="warning")
+
+
+if __name__ == "__main__":
+    main()
