@@ -1,7 +1,7 @@
 # PLAN-236 — Web cài như app + giao diện app trên điện thoại
 
 - Executor: Claude Code (chủ bot giao trực tiếp 18/12, ADR-067 vận hành tăng trưởng)
-- Status: ĐÃ NẠP 18/12 (giao diện app chạy); phần cài app CHỜ chủ bot thêm WAF
+- Status: DONE 18/12 (giao diện app + cài như app chạy trên tên miền thật)
 - Liên quan: PLAN-234 (web Next.js), PLAN-235 (ví web)
 
 ## Yêu cầu chủ bot (18/12)
@@ -41,3 +41,6 @@ Build lại commit trước + restart store-web. Service worker có `/sw.js` t�
 - Nạp 18/12: build + restart store-web. Tên miền thật: các trang 200, tab đáy / tờ Thêm / quay lại đúng trên 390px, máy
   tính không đổi. `/manifest.webmanifest`, `/sw.js`, `/apple-icon.png`, `/pwa/*` → 403 do WAF (chờ chủ bot thêm);
   `/icon.svg` 200. Lỗi console duy nhất: tải /sw.js 403 (hết khi thêm WAF).
+- Chủ bot thêm WAF 18/12. Kiểm lại tên miền thật: manifest / sw.js / apple-icon / pwa/* 200; service worker active;
+  Chrome `getInstallabilityErrors` = [], manifest không lỗi; cache `cdgd-static-v1`; tắt mạng → trang «Mất kết nối»;
+  /sw.js no-store (cập nhật được ngay). Không lỗi console.
