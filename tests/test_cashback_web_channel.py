@@ -9,6 +9,7 @@ from datetime import timedelta
 
 from fastapi.testclient import TestClient
 
+from cashback_bot.admin_notify import AdminNotifier
 from cashback_bot.db import enqueue_event
 from cashback_bot.product_data import ProductDataError
 from cashback_bot.web_channel import (
@@ -103,6 +104,24 @@ def test_dan_link_qua_web_di_qua_loi_bot(tmp_path):
     assert wallet.status_code == 200 and wallet.json()["html"]
     assert client.post("/bot", json={"data": "a:menu"}, headers=session).status_code == 400, "nút admin không chạy từ web"
     assert client.post("/bot", json={}, headers=session).status_code == 400
+
+
+def test_link_tao_qua_web_ghi_da_giao_va_bao_admin(tmp_path):
+    bot, _store, client = _app(tmp_path)
+    bot.admin_notifier = AdminNotifier(repo=bot.repo, telegram=None, enabled=True, chat_id=999)
+    session = _login(client)
+    card = client.post("/bot", json={"text": "https://s.shopee.vn/abc123"}, headers=session).json()
+    choice = card["buttons"][0][0]["data"]  # món có mã giảm: khách chọn mã rồi bot mới tạo link
+    client.post("/bot", json={"data": choice}, headers=session)
+    client.post("/bot", json={"data": "u:p:wallet"}, headers=session)
+    with bot.repo.connect() as conn:
+        link = conn.execute("SELECT delivery_status FROM link_requests WHERE sub_id IS NOT NULL").fetchone()
+        events = conn.execute("SELECT event_type, chat_id, message_html FROM admin_notifications").fetchall()
+    assert link["delivery_status"] == "sent", "trang web đã trả câu trả lời: link không treo «pending»"
+    sent = [e for e in events if e["event_type"] == "LINK_SENT"]
+    assert len(sent) == 1 and sent[0]["chat_id"] == 999, "một link một tin, mở ví không báo"
+    assert "🌐 Web" in sent[0]["message_html"] and "Google #1" in sent[0]["message_html"]
+    assert "Zalo #1" not in sent[0]["message_html"]
 
 
 def test_link_dang_nhap_mot_lan(tmp_path):

@@ -85,6 +85,22 @@ def _who(telegram_user_id: int, username: str | None) -> str:
     return f"<code>{telegram_user_id}</code>"
 
 
+WEB_UPDATE_BASE = 10**12  # cùng mốc với cashback_bot.web_channel.UPDATE_BASE: update web = −(10^12 + id)
+
+
+def _web_who(repo, user_id: int) -> str | None:
+    """Khách web ID âm: Google hiện «Google #N», Zalo giữ «Zalo #N». Không đọc được thì None (dùng nhãn mặc định)."""
+    try:
+        with repo.connect() as conn:
+            found = conn.execute("SELECT channel FROM channel_identities WHERE internal_user_id = ?",
+                                 (user_id,)).fetchone()
+    except sqlite3.Error:
+        return None
+    if found is None or not str(found[0]).startswith("web_google"):
+        return None
+    return f"Google #{-user_id}"
+
+
 def _user_line(user_id: int | None) -> str:
     """Dòng chi tiết người dùng. Khách Zalo mang ID nội bộ âm (PLAN-082): hiện Zalo #N."""
     if user_id is None:
@@ -353,9 +369,13 @@ class AdminNotifier:
             label = found.label if found is not None else label
         except sqlite3.Error:
             logger.warning("[Cashback] không đọc được snapshot link id=%s cho tin báo admin", row.id)
+        who = _who(row.telegram_user_id, username)
+        web = update_id <= -WEB_UPDATE_BASE
+        if web and row.telegram_user_id < 0:
+            who = _web_who(self.repo, row.telegram_user_id) or who
         body = (
-            f"🔗 <b>Đã gửi link</b>{' · 🎵 TikTok' if row.platform == 'tiktok' else ''} · "
-            f"{_who(row.telegram_user_id, username)}\n\n"
+            f"🔗 <b>Đã gửi link</b>{' · 🎵 TikTok' if row.platform == 'tiktok' else ''}{' · 🌐 Web' if web else ''} · "
+            f"{who}\n\n"
             f"🛍️ {html.escape(buyer_name(row.product_name or '-'))}\n"
             f"💰 Giá {format_vnd(row.price_vnd or 0)} · Hoàn <b>{format_vnd(row.estimated_cashback or 0)}</b>\n"
             + "".join(f"{line}\n" for line in split)

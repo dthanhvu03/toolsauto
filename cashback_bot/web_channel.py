@@ -470,6 +470,10 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
             result = (who.user_id, reply)
         else:
             raise HTTPException(status_code=400)
+        # Như Telegram / Zalo: câu trả lời tới tay khách ngay trong trang → ghi đã giao, báo admin «Đã gửi link».
+        service.repo.mark_delivered(update_id)
+        if service.admin_notifier:
+            service.admin_notifier.notify_link_sent(update_id)
         if result is None:
             return {"html": "", "buttons": [], "toast": None}
         return reply_json(result[1])
