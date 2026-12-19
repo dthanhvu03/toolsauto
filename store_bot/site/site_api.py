@@ -22,7 +22,7 @@ from cashback_bot.pricing import PolicyResolution
 from store_bot.site import (DEAL_SUB_ID, _aff, _cat_group, _focus_slot, _mixed, _shelf_direct, _shopee_product, _slot_state,
                             _unique)
 from store_bot.site.cashback import cash_vnd
-from store_bot.site.deals import CATEGORIES, ICT, DealFeed, SiteDeal
+from store_bot.site.deals import CATEGORIES, ICT, DealFeed, ShelfItem, SiteDeal
 from store_bot.site.flash import FlashFeed, FlashItem, buy_link
 from store_bot.site.flash_prices import FlashPrice
 from store_bot.site.tet import plan as tet_plan
@@ -34,6 +34,7 @@ from store_bot.site.shop_vouchers import ShopVoucher
 
 VERSION = 1
 DESC_MAX = 3000  # bằng EDIT_MAX của mô tả trong bot
+TOP_SUB_ID = "WEBTOPRT"  # nút «Mua trên Shopee» của khu Đánh giá cao (PLAN-241), xem riêng trong báo cáo Shopee (8 ký tự)
 
 
 def slugify(text: str) -> str:
@@ -77,8 +78,16 @@ def home_json(settings: Settings, feed: DealFeed, proof: Proof | None) -> dict:
     groups: dict[str, int] = {}
     for deal in deals:
         groups[deal["group"]] = groups.get(deal["group"], 0) + 1
-    categories = [{"key": key, "slug": slugify(_plain(label)), "label": _plain(label), "count": groups[key]}
-                  for key, label in CATEGORIES.items() if key in groups]
+    # PLAN-241: ngành chưa có deal nhưng có món đánh giá cao vẫn có trang /danh-muc. `top`: số món đánh giá cao,
+    # `top_thumb`: ảnh món bán chạy nhất của ngành cho hàng «Đánh giá cao theo ngành hàng» ở trang chủ.
+    top_count: dict[str, int] = {}
+    top_thumb: dict[str, str] = {}
+    for item in feed.top:  # đã xếp bán chạy trước
+        top_count[item.cat] = top_count.get(item.cat, 0) + 1
+        top_thumb.setdefault(item.cat, item.thumb)
+    categories = [{"key": key, "slug": slugify(_plain(label)), "label": _plain(label), "count": groups.get(key, 0),
+                   "top": top_count.get(key, 0), "top_thumb": top_thumb.get(key, "")}
+                  for key, label in CATEGORIES.items() if key in groups or key in top_count]
     return {
         "version": VERSION, "updated": _iso(feed.updated), "deals": deals, "categories": categories,
         "proof": ({"users": proof.users, "orders": proof.orders, "paid_users": proof.paid_users,
@@ -234,6 +243,36 @@ def tiktok_json(settings: Settings, feed: TikTokFeed, policy: PolicyResolution |
                                            for k, label in CATEGORIES.items() if k in groups]}
 
 
+def _shelf_json(item: ShelfItem, cashbot: str, direct: str) -> dict:
+    """Thẻ trưng bày (Tết, Đánh giá cao): giá hôm nay so thường ngày, sao, bán 30 ngày, mua thẳng / mua qua bot."""
+    return {"id": item.item_id, "shop_id": item.shop_id, "name": item.name, "cat": item.cat, "kw": item.kw,
+            "price": item.price, "usual": item.usual, "change": item.change_percent, "lowest_30d": item.lowest_30d,
+            "rating": item.rating, "sold_30d": item.sold_30d, "shop": item.shop, "thumb": item.thumb, "buy_url": direct,
+            "cashback_url": start_links.deal(cashbot, item.shop_id, item.item_id) if cashbot else ""}
+
+
+def top_category(cat: str) -> str | None:
+    """Mã ngành quanh năm từ mã hoặc slug («be», «me-be»); ngành lạ / theo mùa → None."""
+    key = next((k for k, label in CATEGORIES.items() if cat in (k, slugify(_plain(label)))), None)
+    return key if key and key not in SEASONAL else None
+
+
+def top_json(settings: Settings, feed: DealFeed, key: str) -> dict:
+    """PLAN-241: món đánh giá cao của một ngành (`top_category`), xen kẽ theo góc (từ khoá) như trang Tết; góc kèm số món."""
+    cashbot = telegram_url(settings.cashbot_username)
+    items = _mixed(tuple(i for i in feed.top if i.cat == key))
+    corners: dict[str, int] = {}
+    for item in sorted(items, key=lambda i: -i.sold_30d):
+        if item.kw:
+            corners[item.kw] = corners.get(item.kw, 0) + 1
+    return {
+        "version": VERSION, "updated": _iso(max((i.seen for i in items), default=None)),
+        "category": {"key": key, "slug": slugify(_plain(CATEGORIES[key])), "label": _plain(CATEGORIES[key])},
+        "corners": [{"kw": kw, "count": n} for kw, n in corners.items()],
+        "items": [_shelf_json(i, cashbot, _aff(i.product_url, settings.affiliate_id, TOP_SUB_ID)) for i in items],
+    }
+
+
 def tet_json(settings: Settings, feed: DealFeed, now: datetime | None = None) -> dict:
     moment = (now or datetime.now(ICT)).astimezone(ICT)
     tet = tet_plan(moment.date())
@@ -250,9 +289,5 @@ def tet_json(settings: Settings, feed: DealFeed, now: datetime | None = None) ->
                  "sales": [{"day": s.day.isoformat(), "label": s.label, "note": s.note, "tier": s.tier, "late": s.late}
                            for s in tet.sales]} if tet else None),
         "categories": [{"key": k, "label": _plain(CATEGORIES[k]), "count": counts.get(k, 0)} for k in CATEGORIES if k in SEASONAL],
-        "items": [{"id": i.item_id, "shop_id": i.shop_id, "name": i.name, "cat": i.cat, "kw": i.kw, "price": i.price,
-                   "usual": i.usual, "change": i.change_percent, "lowest_30d": i.lowest_30d, "rating": i.rating,
-                   "sold_30d": i.sold_30d, "shop": i.shop, "thumb": i.thumb,
-                   "buy_url": _shelf_direct(i, settings.affiliate_id),
-                   "cashback_url": start_links.deal(cashbot, i.shop_id, i.item_id) if cashbot else ""} for i in items],
+        "items": [_shelf_json(i, cashbot, _shelf_direct(i, settings.affiliate_id)) for i in items],
     }

@@ -51,8 +51,8 @@ from store_bot.site.flash import FlashSource
 from store_bot.site.flash_bridge import BridgeFlash, bridge_fetch
 from store_bot.site.flash_prices import FlashPrices, chocode_quote
 from store_bot.site.ai_store import ai_store_html
-from store_bot.site.site_api import (ai_store_json, deal_json, flash_json, home_json, info_json, tet_json,
-                                     tiktok_json)
+from store_bot.site.site_api import (ai_store_json, deal_json, flash_json, home_json, info_json, tet_json, tiktok_json,
+                                     top_category, top_json)
 from store_bot.site.info import (cashback_html, lookup_html, lookup_json, robots_txt, sitemap_xml, trust_html,
                                  voucher_html)
 from store_bot.site.proof import ProofSource, read_trust
@@ -631,6 +631,16 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
     async def site_tet() -> Response:
         body = await run_in_threadpool(page_cache.get, "api:/api/site/tet", lambda: json.dumps(
             tet_json(settings, deal_source.feed()), ensure_ascii=False))
+        return Response(body, media_type="application/json")
+
+    # PLAN-241: món đánh giá cao của một ngành (mã hoặc slug), cùng kho deal, không gọi thêm nguồn.
+    @app.get("/api/site/top")
+    async def site_top(cat: str = "") -> Response:
+        key = top_category(cat.strip()[:60])
+        if key is None:  # trước bộ đệm: tên ngành lạ không tạo thêm khoá đệm
+            return Response('{"error":"not_found"}', status_code=404, media_type="application/json")
+        body = await run_in_threadpool(page_cache.get, f"api:/api/site/top?{key}", lambda: json.dumps(
+            top_json(settings, deal_source.feed(), key), ensure_ascii=False))
         return Response(body, media_type="application/json")
 
     @app.get("/api/site/info")

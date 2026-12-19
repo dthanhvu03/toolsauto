@@ -1,10 +1,15 @@
 """PLAN-234 giai đoạn 1: JSON chỉ đọc cho web Next.js. Không lộ giá vốn, nguồn hàng, số tồn, tổng tiền đã trả."""
 
+import json
+import sqlite3
+from datetime import timedelta
+
 from fastapi.testclient import TestClient
 
+from cashback_bot import deals
 from store_bot.site.site_api import slugify
 from tests.test_store_site_ai_store import _client as _store_client
-from tests.test_store_site_deals import _client, _db, _raw
+from tests.test_store_site_deals import NOW, _client, _db, _raw
 
 
 def test_slugify_vietnamese():
@@ -86,3 +91,41 @@ def test_tiktok_and_tet_json_empty_sources(tmp_path):
     assert tiktok["items"] == [] and tiktok["categories"] == []
     tet = client.get("/api/site/tet").json()
     assert "items" in tet and isinstance(tet["categories"], list)
+
+
+def _top_row(item: int, cat: str = "be", kw: str = "bỉm", **extra) -> dict:
+    return {"item_id": item, "shop_id": 77, "name": f"Bỉm quần cho bé {item}", "cat": cat, "price": 199_000,
+            "usual": 210_000, "lowest_30d": False, "rating": 4.9, "sold_30d": 1000 - item, "kw": kw,
+            "image": "https://down-vn.img.susercontent.com/file/abc", "shop": "Shop A",
+            "seen": deals._stamp(NOW - timedelta(hours=2)), **extra}
+
+
+def test_top_rated_category_page_data(tmp_path):
+    """PLAN-241: món đánh giá cao các ngành quanh năm; ngành chưa có deal vẫn có trang; ngành lạ 404, không vào bộ đệm."""
+    rows = {"1": _top_row(1), "2": _top_row(2, kw="khăn ướt", name="Khăn ướt cho bé không mùi"),
+            "3": _top_row(3, rating=4.6),                                    # dưới 4,8★
+            "4": _top_row(4, sold_30d=20),                                   # bán ít
+            "5": _top_row(5, seen=deals._stamp(NOW - timedelta(days=3))),  # quá cũ
+            "6": _top_row(6, kw="bỉm", name="Tai nghe bluetooth"),             # lạc từ khoá
+            "7": _top_row(7, cat="tet", kw="hộp quà tết", name="Hộp quà Tết 7"),  # ngành theo mùa
+            "8": _top_row(8)}
+    path = _db(tmp_path, {"9": _raw(9, cat="nha")}, removed=[8])
+    conn = sqlite3.connect(path)
+    conn.execute("INSERT INTO bot_state VALUES (?, ?)", (deals.TOP_KEY, json.dumps(rows, ensure_ascii=False)))
+    conn.commit()
+    conn.close()
+    client = _client(tmp_path, path)
+    home = client.get("/api/site/home").json()
+    cats = {c["key"]: c for c in home["categories"]}
+    assert cats["be"]["count"] == 0 and cats["be"]["top"] == 2 and cats["be"]["top_thumb"].endswith("_tn")
+    assert cats["be"]["slug"] == "me-be" and cats["nha"]["count"] == 1 and cats["nha"]["top"] == 0
+    data = client.get("/api/site/top?cat=me-be").json()
+    assert data["category"] == {"key": "be", "slug": "me-be", "label": "Mẹ & Bé"}
+    assert [i["id"] for i in data["items"]] == [1, 2]
+    assert data["corners"] == [{"kw": "bỉm", "count": 1}, {"kw": "khăn ướt", "count": 1}]
+    first = data["items"][0]
+    assert "sub_id=WEBTOPRT" in first["buy_url"] or first["buy_url"].startswith("https://shopee.vn/product/77/1")
+    assert first["rating"] == 4.9 and first["sold_30d"] == 999 and "cashback" not in first
+    assert client.get("/api/site/top?cat=be").json()["items"] == data["items"]
+    assert client.get("/api/site/top?cat=tet").status_code == 404
+    assert client.get("/api/site/top?cat=khong-co").status_code == 404

@@ -10,7 +10,8 @@ export type Deal = {
   rating: number; sold_30d: number; shop: string; image: string; thumb: string;
   buy_url: string; cashback_url: string; checked: string | null;
 };
-export type Category = { key: string; slug: string; label: string; count: number };
+/** `count`: số deal đang giảm; `top`, `top_thumb`: món đánh giá cao của ngành (PLAN-241). */
+export type Category = { key: string; slug: string; label: string; count: number; top?: number; top_thumb?: string };
 export type Proof = { users: number; orders: number; paid_users: number; min_withdraw: number };
 export type Home = { version: number; updated: string | null; deals: Deal[]; categories: Category[]; proof: Proof | null; cashbot_url: string };
 
@@ -88,6 +89,11 @@ export type Tet = {
   categories: { key: string; label: string; count: number }[]; items: ShelfItem[];
 };
 export const getTet = () => get<Tet>("/api/site/tet");
+
+/** PLAN-241: món đánh giá cao (≥4,8★, bán chạy) của một ngành, xen kẽ theo góc; `corners`: từ khoá kèm số món. */
+export type Top = { version: number; updated: string | null; category: { key: string; slug: string; label: string };
+  corners: { kw: string; count: number }[]; items: ShelfItem[] };
+export const getTop = (cat: string) => get<Top>(`/api/site/top?cat=${encodeURIComponent(cat)}`);
 
 /** PLAN-240: mã shop cho «dán link tìm voucher» (bộ đệm; shop chưa đọc thì store-api xếp lên đầu hàng đọc nền). */
 export async function getShopVouchers(shop: number, price: number): Promise<ShopCodes | null> {

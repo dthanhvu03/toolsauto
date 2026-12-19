@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Icon } from "@/components/Icon";
-import { getInfo, getTet, type ShelfItem } from "@/lib/api";
-import { compact, vnd } from "@/lib/format";
+import { ShelfCard } from "@/components/ShelfCard";
+import { getInfo, getTet } from "@/lib/api";
+import { vnd } from "@/lib/format";
 
 export const revalidate = 60;
 type Props = { searchParams: Promise<{ cat?: string; trang?: string }> };
@@ -16,28 +16,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const dm = (iso: string) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
-
-function ShelfCard({ item, eager }: { item: ShelfItem; eager: boolean }) {
-  const cheaper = item.change <= -5;
-  return (
-    <article className="card">
-      <div className="pic">
-        <a href={item.buy_url} target="_blank" rel="nofollow sponsored noopener" tabIndex={-1} aria-hidden="true">
-          {item.thumb ? <img src={item.thumb} alt="" loading={eager ? "eager" : "lazy"} width={300} height={300} /> : null}</a>
-        {cheaper ? <span className="off">{item.change}%</span> : item.change >= 10 ? <span className="up">Đang cao hơn {item.change}%</span> : null}
-      </div>
-      <div className="body">
-        {item.kw ? <p className="kw">{item.kw[0].toUpperCase() + item.kw.slice(1)}</p> : null}
-        <h3 title={item.name}>{item.name}</h3>
-        <div className="prices"><strong>{vnd(item.price)}</strong>{cheaper ? <s>{vnd(item.usual)}</s> : null}</div>
-        <p className="meta">{item.rating ? <><Icon name="star" size={13} className="star" />{item.rating.toFixed(1).replace(".", ",")} · </> : null}
-          Bán {compact(item.sold_30d)} / 30 ngày</p>
-        <a className="btn main" href={item.buy_url} target="_blank" rel="nofollow sponsored noopener">Mua trên Shopee</a>
-        {item.cashback_url ? <a className="btn soft" href={item.cashback_url} target="_blank" rel="noopener">Mua có hoàn tiền</a> : null}
-      </div>
-    </article>
-  );
-}
 
 export default async function TetPage({ searchParams }: Props) {
   const [{ cat = "", trang = "1" }, data, info] = await Promise.all([searchParams, getTet(), getInfo()]);

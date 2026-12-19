@@ -267,3 +267,36 @@ def test_visible_hides_off_topic_seasonal_deals_saved_before_filter():
     shown = deals.visible(pool, set(), now, timedelta(hours=26), False)
     assert sorted(d["item_id"] for d in shown) == [2, 3]
 
+
+
+def test_build_collects_top_rated_items_of_every_year_round_category():
+    """PLAN-241: món ngành quanh năm ≥ TOP_MIN_RATING, bán ≥ TOP_MIN_SOLD, giá nào cũng được → kho TOP_KEY (không gọi thêm API)."""
+    from unittest.mock import MagicMock
+
+    class Market:
+        def top(self, keyword, limit=30):
+            if keyword == deals.CATEGORIES["be"][1][0]:
+                return [{**_product(1, sold=500, rating=4.9), "productName": f"{keyword} loại 1"},
+                        {**_product(2, sold=500, rating=4.7), "productName": f"{keyword} loại 2"},
+                        {**_product(3, sold=50, rating=4.9), "productName": f"{keyword} loại 3"}]
+            return []
+
+    class History:
+        def stats(self, item_ids, days=30):
+            return {i: _stat(100_000) for i in item_ids}  # giá như thường ngày: không phải deal
+
+    top: list[dict] = []
+    found = deals.build(MagicMock(), MagicMock(), Market(), History(), OFF_SEASON, pause=lambda _s: None, top=top)
+    assert [(r["item_id"], r["cat"]) for r in top] == [(1, "be")]  # 2: 4,7★; 3: bán ít
+    assert found["be"] == [] and top[0]["kw"] == deals.CATEGORIES["be"][1][0]
+    shelf: list[dict] = []
+    top.clear()
+    deals.build(MagicMock(), MagicMock(), Market(), History(), IN_SEASON, pause=lambda _s: None, shelf=shelf, top=top)
+    assert [r["cat"] for r in top] == ["be"] and all(r["cat"] in deals.SEASONAL for r in shelf)
+
+
+def test_merge_top_rated_uses_its_own_cap():
+    found = [{"item_id": i, "cat": "be", "kw": "bỉm", "sold_30d": 1000 - i} for i in range(1, 6)]
+    merged = deals.merge_showcase({}, found, OFF_SEASON, per_cat=3, keep_for=deals.TOP_KEEP)
+    assert set(merged) == {"1", "2", "3"}
+    assert deals.TOP_PER_CAT == 150 and deals.TOP_MIN_RATING == 4.8 and deals.TOP_MIN_SOLD == deals.MIN_SOLD

@@ -132,6 +132,7 @@ class DealFeed:
     updated: datetime | None
     pricey: tuple[PriceyItem, ...] = ()
     shelf: tuple[ShelfItem, ...] = ()
+    top: tuple[ShelfItem, ...] = ()  # PLAN-241: món đánh giá cao các ngành quanh năm (`bot_state.deals_top_rated`)
 
 
 EMPTY = DealFeed((), None)
@@ -184,7 +185,8 @@ def _pricey(raw: dict) -> PriceyItem | None:
     return item if item.name and item.cat in CATEGORIES and item.price > item.usual > 0 else None
 
 
-def _shelf(raw: dict) -> ShelfItem | None:
+def _shelf_item(raw: dict) -> ShelfItem | None:
+    """Một món trưng bày (Tết hoặc đánh giá cao): đủ tên, giá, ảnh, lúc thấy, đúng từ khoá tìm ra món."""
     try:
         item = ShelfItem(int(raw["item_id"]), int(raw["shop_id"]), clean_name(str(raw.get("name") or "")),
                          str(raw.get("cat") or ""), int(raw["price"]), int(raw.get("usual") or 0),
@@ -193,9 +195,22 @@ def _shelf(raw: dict) -> ShelfItem | None:
                          _stamp(raw.get("seen")))
     except (KeyError, TypeError, ValueError):
         return None
-    ok = item.name and item.cat in cashbot_deals.SEASONAL and item.price > 0 and item.image and item.seen
+    ok = item.name and item.price > 0 and item.image and item.seen
     # Món lạc đề lưu từ trước khi bot lọc (on_topic) thì web bỏ luôn, không chờ hết hạn SHOWCASE_KEEP.
     return item if ok and cashbot_deals.on_topic(item.name, item.kw) else None
+
+
+def _shelf(raw: dict) -> ShelfItem | None:
+    item = _shelf_item(raw)
+    return item if item and item.cat in cashbot_deals.SEASONAL else None
+
+
+def _top(raw: dict) -> ShelfItem | None:
+    """Món đánh giá cao (PLAN-241): cùng dạng trưng bày Tết, ngành quanh năm, đúng mức lọc của bot."""
+    item = _shelf_item(raw)
+    if item is None or item.cat not in CATEGORIES or item.cat in cashbot_deals.SEASONAL:
+        return None
+    return item if item.rating >= cashbot_deals.TOP_MIN_RATING and item.sold_30d >= cashbot_deals.TOP_MIN_SOLD else None
 
 
 def _state(conn: sqlite3.Connection, key: str, default):
@@ -220,6 +235,7 @@ def read_feed(db_path: str, now: datetime) -> DealFeed:
         row = conn.execute("SELECT value FROM bot_state WHERE key = ?", (upsell.SAVING_RANK_KEY,)).fetchone()
         dear = _state(conn, cashbot_deals.PRICEY_KEY, {})
         shelf_rows = _state(conn, cashbot_deals.SHOWCASE_KEY, {})
+        top_rows = _state(conn, cashbot_deals.TOP_KEY, {})
     except sqlite3.Error as exc:
         logger.warning("[Site] không đọc được kho deal: %s", exc)
         return EMPTY
@@ -235,7 +251,11 @@ def read_feed(db_path: str, now: datetime) -> DealFeed:
     keep = now - cashbot_deals.SHOWCASE_KEEP
     shelf = sorted((i for i in (_shelf(r) for r in shelf_rows.values() if isinstance(r, dict))
                     if i and i.seen >= keep and i.item_id not in removed), key=lambda i: -i.sold_30d)
-    return DealFeed(tuple(deals), max((d.checked or d.seen for d in deals), default=None), tuple(pricey), tuple(shelf))
+    top_keep = now - cashbot_deals.TOP_KEEP
+    top = sorted((i for i in (_top(r) for r in top_rows.values() if isinstance(r, dict)) if i and i.seen >= top_keep and i.item_id not in removed),
+                 key=lambda i: -i.sold_30d)
+    return DealFeed(tuple(deals), max((d.checked or d.seen for d in deals), default=None), tuple(pricey), tuple(shelf),
+                    tuple(top))
 
 
 class DealSource:

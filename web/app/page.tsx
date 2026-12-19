@@ -23,6 +23,7 @@ export default async function Home() {
   const proof = home?.proof;
   const ai = (store?.groups ?? []).flatMap((g) => g.items).filter((i) => i.state !== "out").slice(0, 4);
   const sample = deals.find((d) => d.cashback > 0 && d.thumb);
+  const topCats = (home?.categories ?? []).filter((c) => (c.top ?? 0) > 0);
   const jsonLd = {
     "@context": "https://schema.org", "@type": "ItemList", name: `Deal hôm nay · ${SITE_NAME}`, url: SITE_URL,
     itemListElement: deals.slice(0, 30).map((d, i) => ({
@@ -74,6 +75,20 @@ export default async function Home() {
       </section>
 
       <div className="wrap page">
+        {topCats.length ? (
+          <section className="block" aria-labelledby="top-h">
+            <div className="block-head"><h2 id="top-h">Đánh giá cao theo ngành hàng</h2><span>Từ 4,8★, bán chạy 30 ngày qua trên Shopee</span></div>
+            <div className="top-cats">
+              {topCats.map((c) => (
+                <Link key={c.key} href={`/danh-muc/${c.slug}#danh-gia-cao`} className="top-cat">
+                  {c.top_thumb ? <img src={c.top_thumb} alt="" width={64} height={64} loading="lazy" decoding="async" /> : <span className="top-cat-ic"><Icon name="star" size={22} /></span>}
+                  <span><b>{c.label}</b><small><Icon name="star" size={12} className="star" />{c.top} món</small></span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
         <section className="block">
           <div className="block-head">
             <h2>Deal hôm nay</h2>
