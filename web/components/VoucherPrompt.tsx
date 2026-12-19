@@ -1,0 +1,61 @@
+"use client";
+// PLAN-240: popup mời bật báo mã kiểu app — hiện sau vài giây ở lần vào trang mã, chỉ khi máy chưa bật và chưa chặn.
+// Bấm «Để sau» thì 3 ngày không hỏi lại (nhớ trong máy). Xin quyền thông báo chỉ khi khách bấm «Bật thông báo».
+import { useEffect, useState } from "react";
+import { current, turnOn, type PushState } from "@/lib/voucherPush";
+import { Icon } from "./Icon";
+
+const KEY = "md_bao_ma_hoi";
+const QUIET_DAYS = 3;
+const DELAY_MS = 4000;
+
+export function VoucherPrompt({ vapidKey }: { vapidKey: string }) {
+  const [state, setState] = useState<PushState | "hidden">("hidden");
+
+  useEffect(() => {
+    let last = 0;
+    try { last = Number(localStorage.getItem(KEY) ?? 0); } catch { /* chế độ riêng tư */ }
+    if (Date.now() - last < QUIET_DAYS * 86400000) return;
+    const timer = setTimeout(() => {
+      current().then((s) => { if (s === "off" || s === "ios-install") setState(s); }, () => undefined);
+    }, DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  function later() {
+    try { localStorage.setItem(KEY, String(Date.now())); } catch { /* bỏ qua */ }
+    setState("hidden");
+  }
+
+  async function on() {
+    setState("busy");
+    const s = await turnOn(vapidKey);
+    if (s === "on") { setState("on"); setTimeout(() => setState("hidden"), 2500); }
+    else if (s === "denied") later();
+    else setState("off");
+  }
+
+  if (state === "hidden" || state === "loading" || state === "unsupported" || state === "denied") return null;
+  const ios = state === "ios-install";
+  return (
+    <div className="vprompt" role="dialog" aria-modal="false" aria-labelledby="vprompt-h">
+      <button type="button" className="vprompt-x" aria-label="Đóng" onClick={later}><Icon name="close" size={18} /></button>
+      <span className="vprompt-ic" aria-hidden>{state === "on" ? <Icon name="check" size={26} /> : "🎟"}</span>
+      <div className="vprompt-body">
+        <strong id="vprompt-h">{state === "on" ? "Đã bật báo mã" : "Nhận mã giảm giá ngay khi có?"}</strong>
+        <p>{state === "on" ? "Có mã mới, máy sẽ hiện thông báo như app."
+          : ios ? "iPhone: bấm Chia sẻ → Thêm vào MH chính, mở Mộc Deal từ màn hình chính rồi bật báo mã."
+          : "Mã Shopee hết rất nhanh. Bật để máy hiện thông báo ngay khi có mã mới — không cần đăng nhập."}</p>
+        {state === "on" ? null : (
+          <div className="vprompt-act">
+            {ios ? null : (
+              <button type="button" className="btn main" disabled={state === "busy"} onClick={on}>
+                {state === "busy" ? "Đang bật…" : "Bật thông báo"}</button>
+            )}
+            <button type="button" className="btn ghost" onClick={later}>{ios ? "Đã hiểu" : "Để sau"}</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

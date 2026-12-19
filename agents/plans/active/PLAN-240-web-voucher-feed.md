@@ -56,3 +56,15 @@
 - pytest store: tests/test_store_site_shop_vouchers.py 6 passed; store_site + store_bot 277 passed, 3 failed như HEAD.
 - Bản sao :3100 + store-api giả :8191 (đọc tệp đệm mã shop thật, không mạng): KRIK1000K «Mua thêm 21K để dùng mã»,
   Giá sau mã ≈ 359.250đ; lịch sử ghi sau khi tìm; 390px không tràn, không lỗi trang.
+
+## Vòng 4 (19/12, chủ bot: «sao không có popup thông báo như app»)
+- Popup mời bật kiểu app (components/VoucherPrompt.tsx): ở /ma-giam-gia, 4 giây sau khi vào, bảng trượt lên từ đáy
+  (trên tab đáy) «Nhận mã giảm giá ngay khi có?» · Bật thông báo / Để sau. Chỉ hiện khi máy chưa bật và chưa chặn;
+  «Để sau» / đóng → 3 ngày không hỏi lại (localStorage md_bao_ma_hoi); quyền trình duyệt chỉ xin khi khách bấm Bật.
+  iPhone chưa thêm vào màn hình chính: hướng dẫn Chia sẻ → Thêm vào MH chính.
+- Thông báo nổi trong trang (VoucherList `useNewTicket`): trang đang mở mà LiveRefresh tải về mã mới → thẻ «Mã mới vừa về»
+  trượt xuống ở đầu màn hình (vd «Toàn sàn · Giảm đến 50%»), bấm để cuộn tới danh sách, tự ẩn sau 8 giây.
+- Logic bật/tắt tách ra web/lib/voucherPush.ts (dùng chung nút trong trang + popup, phát sự kiện md:bao-ma để đồng bộ).
+- Proof: tsc sạch; bản sao :3100 + stub chặn mạng: popup hiện sau ~3s (390px + 1280px), Để sau → tải lại không hỏi;
+  iPhone ra hướng dẫn; bài mã mới → thông báo nổi sau 8s, tự ẩn. Không đổi backend.
+- Ghi nhận: tới 19/12 11h (giờ VN) mới 1 máy bật báo mã, 1 lượt đẩy (18/12 22h29); từ đó kênh nguồn chưa có bài mã mới.

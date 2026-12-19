@@ -4,6 +4,7 @@ import { Icon } from "./Icon";
 import { LiveRefresh } from "./LiveRefresh";
 import { VoucherAlertToggle } from "./VoucherAlertToggle";
 import { VoucherList } from "./VoucherList";
+import { VoucherPrompt } from "./VoucherPrompt";
 
 export function VoucherFeed({ items, pushKey }: { items: VoucherPost[]; pushKey: string }) {
   const now = Date.now();
@@ -16,7 +17,7 @@ export function VoucherFeed({ items, pushKey }: { items: VoucherPost[]; pushKey:
       </div>
       <LiveRefresh />
       <p className="vtrust-line"><Icon name="shield" size={15} /><span><b>{tickets.length} mã</b> trong 24 giờ · link Shopee chính thức · miễn phí</span></p>
-      {pushKey ? <VoucherAlertToggle vapidKey={pushKey} /> : null}
+      {pushKey ? <><VoucherAlertToggle vapidKey={pushKey} /><VoucherPrompt vapidKey={pushKey} /></> : null}
       {tickets.length ? <VoucherList tickets={tickets} now={now} />
         : <p className="hint">Chưa có mã mới trong 24 giờ qua. Bật báo mã để máy báo ngay khi có mã.</p>}
       <div className="vnote"><Icon name="shield" size={18} />
