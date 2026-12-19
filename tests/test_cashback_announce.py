@@ -101,3 +101,33 @@ def test_tin_ru_thu_mot_mon_chi_gui_khach_chua_tao_link(tmp_path):
     ((chat, html, markup),) = _announces(bot)
     assert chat == OTHER and html == START_ANNOUNCE and "u:p:guide" in markup
     assert "xoá khỏi giỏ" in START_ANNOUNCE and "link của bot" in START_ANNOUNCE, "tin bán hàng có lưu ý mua"
+
+
+def test_tin_gioi_thieu_web_gui_moi_khach_nut_mo_web(tmp_path):
+    """19/12 «khách zalo chưa biết gì về web»: mọi khách vào bot quá 1 giờ (Telegram + Zalo), nút link mở web."""
+    import json
+    from datetime import datetime, timedelta, timezone
+
+    from cashback_bot.messages import WEB_ANNOUNCE, WEB_URL
+
+    real = datetime.now(timezone.utc)
+    bot = _bot(tmp_path, allowed_telegram_ids=frozenset({USER, OTHER}))
+    _link(bot)  # USER đã tạo link
+    with bot.repo.connect() as conn:
+        for uid, at in ((OTHER, real - timedelta(hours=5)), (-7, real - timedelta(days=2)), (333, real - timedelta(minutes=10))):
+            conn.execute("INSERT OR REPLACE INTO telegram_users (telegram_user_id, username, created_at, last_seen_at)"
+                         " VALUES (?, NULL, ?, ?)", (uid, at.strftime("%Y-%m-%dT%H:%M:%SZ"), at.strftime("%Y-%m-%dT%H:%M:%SZ")))
+        conn.execute("UPDATE telegram_users SET created_at = ? WHERE telegram_user_id = ?",
+                     ((real - timedelta(days=3)).strftime("%Y-%m-%dT%H:%M:%SZ"), USER))
+    preview = _callback(bot, ADMIN, "c:an:v:web-v1")
+    assert "Sẽ gửi: <b>3 khách</b> chưa nhận (2 Telegram, 1 Zalo)" in preview.text, "333 vừa vào chưa nhận"
+    _callback(bot, ADMIN, "c:an:ok:web-v1")
+    sent = _announces(bot)
+    assert [s[0] for s in sent] == [-7, USER, OTHER] and all(s[1] == WEB_ANNOUNCE for s in sent)
+    assert json.loads(sent[0][2]) == {"inline_keyboard": [[{"text": "🌐 Mở web Mộc Deal", "url": WEB_URL}]]}
+    assert "xoá đi, mở lại bằng link của bot" in WEB_ANNOUNCE and "chondogiadung.id.vn" in WEB_ANNOUNCE
+    lowered = WEB_ANNOUNCE.lower()
+    assert "cam kết" not in lowered and "ngày" not in lowered, "không hứa ngày trả"
+    messages, _menu = render(BotReply(WEB_ANNOUNCE, button_url=WEB_URL, button_label="🌐 Mở web Mộc Deal"))
+    text = "\n".join(m.text for m in messages)
+    assert "gõ web" in text and "/thongbao" not in text and "<b>" not in text

@@ -26,6 +26,8 @@ from cashback_bot.messages import (
     WALLET_ANNOUNCE_KEYBOARD,
     WATCH_ANNOUNCE,
     WATCH_ANNOUNCE_KEYBOARD,
+    WEB_ANNOUNCE,
+    WEB_ANNOUNCE_KEYBOARD,
     BotReply,
     Keyboard,
 )
@@ -42,6 +44,7 @@ ANNOUNCEMENTS: dict[str, tuple[str, str, Keyboard]] = {
     "watch-v1": ("Theo dõi giá · deal gửi liền · ShopeeFood sắp có", WATCH_ANNOUNCE, WATCH_ANNOUNCE_KEYBOARD),
     "invite-v1": ("Mời bạn bè nhận thưởng mỗi đơn", INVITE_ANNOUNCE, INVITE_ANNOUNCE_KEYBOARD),
     "start-v1": ("Rủ khách chưa gửi link nào thử 1 món", START_ANNOUNCE, START_ANNOUNCE_KEYBOARD),
+    "web-v1": ("Giới thiệu web Mộc Deal (mọi khách)", WEB_ANNOUNCE, WEB_ANNOUNCE_KEYBOARD),
 }
 
 # Tin chỉ đúng với một nhóm khách: mã → điều kiện SQL thêm trên telegram_user_id (chưa tin nào cần).
@@ -52,6 +55,8 @@ AUDIENCE_FULL_SQL: dict[str, str] = {
     "start-v1": "SELECT telegram_user_id FROM telegram_users u WHERE u.created_at <= ? AND NOT EXISTS "
                 "(SELECT 1 FROM link_requests l WHERE l.telegram_user_id = u.telegram_user_id "
                 "AND l.link_status = 'created') ORDER BY telegram_user_id",
+    # Web: mọi khách đã vào bot quá 1 giờ (Telegram và Zalo), có hay chưa tạo link.
+    "web-v1": "SELECT telegram_user_id FROM telegram_users WHERE created_at <= ? ORDER BY telegram_user_id",
 }
 
 AuditFn = Callable[[int, str, dict | None, dict | None, datetime], None]
@@ -105,7 +110,9 @@ class AnnounceAdmin:
 
     def _send(self, key: str, now: datetime) -> tuple[int, int]:
         _title, text, keyboard = ANNOUNCEMENTS[key]
-        markup = json.dumps({"inline_keyboard": [[{"text": t, "callback_data": d} for t, d in row] for row in keyboard]},
+        # Nút có `data` là https → nút mở link (Telegram url, Zalo nút link); còn lại là nút bấm trong bot.
+        markup = json.dumps({"inline_keyboard": [[{"text": t, "url": d} if d.startswith("https://") else
+                                                  {"text": t, "callback_data": d} for t, d in row] for row in keyboard]},
                             ensure_ascii=False)
         stamp = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         queued = 0

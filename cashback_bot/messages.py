@@ -1568,6 +1568,22 @@ START_ANNOUNCE = (
     "Phiền thì gõ /thongbao tắt nha 🫶"
 )
 START_ANNOUNCE_KEYBOARD: Keyboard = ((("📖 Cách dùng", "u:p:guide"),),)
+# Tin giới thiệu web Mộc Deal (chủ bot 19/12: «khách zalo chưa biết gì về web»). Nút mở web là nút link (https).
+# Không hứa ngày trả hoàn; tin bán hàng kèm lưu ý mua (mua bằng link bot, món trong giỏ xoá rồi mở lại bằng link bot).
+WEB_URL = "https://chondogiadung.id.vn"
+WEB_ANNOUNCE = (
+    "🌐 <b>Bot giờ có thêm trang web: Mộc Deal</b>\n\n"
+    "Mở <b>chondogiadung.id.vn</b> trên điện thoại là dùng được, không cần cài gì:\n"
+    "🔍 Dán link món: biết giá đã thấp chưa và được hoàn khoảng bao nhiêu\n"
+    "🎟 Mã giảm giá Shopee mới liên tục, bật thông báo là có mã máy báo liền\n"
+    "⭐ Món đánh giá cao, bán chạy theo từng ngành hàng\n"
+    "👛 Xem ví hoàn tiền trên web: bạn dùng Zalo thì gõ <b>web</b> để nhận link vào ví, "
+    "dùng Telegram thì bấm Đăng nhập Telegram trên web\n\n"
+    "🛒 Muốn được hoàn: bấm «Mua có hoàn tiền» trên web rồi đặt hàng bằng link bot gửi. "
+    "Món đã có trong giỏ thì xoá đi, mở lại bằng link của bot rồi mới thêm giỏ.\n"
+    "Phiền thì gõ /thongbao tắt nha 🫶"
+)
+WEB_ANNOUNCE_KEYBOARD: Keyboard = ((("🌐 Mở web Mộc Deal", WEB_URL),),)
 DEALS_PICK_HINT = "👉 Bấm link hoặc nút bên dưới để mở Shopee mua ngay:"
 DEALS_CHANGE_HINT = "Đổi danh mục hay tắt deal: bấm ⚙️ Đổi danh mục bên dưới nha 🫶"
 DEALS_INFER_HINT = "Chọn danh mục để bot gửi đúng gu hơn, hoặc tắt nếu không cần nha 🫶"
