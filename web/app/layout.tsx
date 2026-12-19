@@ -7,7 +7,7 @@ import { Footer, Header, SubTabs } from "@/components/Shell";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const font = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["400", "500", "600", "700", "800", "900"], display: "swap" });
+const font = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["400", "600", "700", "800"], display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

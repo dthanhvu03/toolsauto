@@ -33,6 +33,7 @@
 - 19/12 PLAN-240 vòng 4 ĐÃ NẠP (build + restart store-web, kiểm tên miền thật: popup hiện, 10 vé, không lỗi trang): popup mời bật báo mã kiểu app ở /ma-giam-gia (4s, «Để sau» thì 3 ngày không hỏi) + thông báo nổi «Mã mới vừa về» khi trang đang mở. Chỉ store-web (build + restart), không đổi backend.
 - 19/12 04:21Z chủ bot đã restart cashback-bot + cashback-zalo (chạy c527d14): bài mã mới từ giờ tự có ảnh. setMyCommands lỗi kết nối lúc khởi động (menu lệnh cũ vẫn giữ), sau đó không lỗi.
 - 19/12 điện thoại như app ĐÃ NẠP (build + restart store-web, kiểm tên miền thật): ẩn chân trang website trên ≤760px (liên kết vẫn trong HTML + menu «Thêm»), tab đáy mờ trong (backdrop blur), chữ tab gọn. Chỉ CSS web/app/globals.css; đã kiểm bản sao :3100 (máy tính vẫn có chân trang).
+- 19/12 thang chữ điện thoại ĐÃ NẠP (kiểm tên miền thật: tiêu đề 24/20/17): bỏ tải font 900 (tự về 800), gom cỡ lẻ 10.5/11.5/12.5/13.5/14.5/15.5 về cỡ chẵn, ≤760px: tiêu đề trang 24 (trang chủ 28) · khu 20 · thẻ 17 · nhỏ 15; số tiền lớn 26–36. Trước đo 40 kiểu chữ / 6 trang, sau 34; tiêu đề hết nhảy 18–34px. Chỉ web/app/globals.css + weight trong app/layout.tsx.
 - Next: theo dõi GA / Search Console vài ngày; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
 - Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
 
