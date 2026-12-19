@@ -31,6 +31,8 @@
 - 18/12 PLAN-240 vòng 2: «Voucher hôm nay» dạng vé (lọc theo loại, bài gom tách vé), ảnh bài mã (sale_relay giữ WebP ở storage/media/voucher_img, xoá sau 48h; đã lấy bù 11/12 ảnh 24h). Backup cashback-before-plan240b-202612181320.sqlite. CHỜ chủ bot restart cashback-bot cashback-zalo để bài mới có ảnh. Kế tiếp: «dán link tìm voucher cho món» (đề xuất đọc mã shop ngầm, không gọi Shopee tức thì).
 - 18/12 PLAN-240 vòng 3: «Tìm voucher cho món» (khung dán link + Sản phẩm đã tìm ở /ma-giam-gia, khu «Voucher dùng được cho món này» ở /kiem-tra: mã shop đọc ngầm qua store-api /api/site/shop-vouchers + mã sàn kênh ZT, Giá sau mã ≈). Backup store-before-plan240c-202612181403.sqlite; restart store-api + store-web; kiểm tên miền thật OK.
 - 19/12 PLAN-240 vòng 4 ĐÃ NẠP (build + restart store-web, kiểm tên miền thật: popup hiện, 10 vé, không lỗi trang): popup mời bật báo mã kiểu app ở /ma-giam-gia (4s, «Để sau» thì 3 ngày không hỏi) + thông báo nổi «Mã mới vừa về» khi trang đang mở. Chỉ store-web (build + restart), không đổi backend.
+- 19/12 04:21Z chủ bot đã restart cashback-bot + cashback-zalo (chạy c527d14): bài mã mới từ giờ tự có ảnh. setMyCommands lỗi kết nối lúc khởi động (menu lệnh cũ vẫn giữ), sau đó không lỗi.
+- 19/12 điện thoại như app ĐÃ NẠP (build + restart store-web, kiểm tên miền thật): ẩn chân trang website trên ≤760px (liên kết vẫn trong HTML + menu «Thêm»), tab đáy mờ trong (backdrop blur), chữ tab gọn. Chỉ CSS web/app/globals.css; đã kiểm bản sao :3100 (máy tính vẫn có chân trang).
 - Next: theo dõi GA / Search Console vài ngày; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
 - Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
 
