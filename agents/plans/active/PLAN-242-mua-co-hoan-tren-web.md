@@ -16,3 +16,8 @@
 
 ## Trạng thái: ĐÃ NẠP 20/12 03:06Z (chủ bot duyệt), commit 2c15bae7; chờ chủ bot thử đăng nhập thật
 - Nạp: sao lưu DB → restart cashback-web → build + restart store-web. Quay lại: git revert + làm lại ba bước.
+
+## Gộp còn một nút mua (chủ bot 20/12: «có hoàn trên web rồi thì hiện 2 nút là vô nghĩa»)
+- Món có hoàn: chỉ «Mua có hoàn ≈X» (bấm ảnh cũng vậy ở /tet, danh mục, TikTok, Flash Sale); món không hoàn: «Mua trên Shopee / TikTok». Thay quyết định 18/12 «mua thẳng là nút chính».
+- Khách không muốn đăng nhập, hoặc không tạo được link: dòng nhỏ «Mua luôn, không nhận hoàn tiền» trong tờ (link affiliate của shop).
+- `BuyLink` trong `CashbackLink.tsx` dùng chung. Proof: tsc sạch, build OK; bản thử 390px: 5 trang, mỗi thẻ đúng 1 nút, trang món + thanh đáy đúng, 0 lỗi trang. Nạp 20/12 (chủ bot duyệt): build + restart store-web.

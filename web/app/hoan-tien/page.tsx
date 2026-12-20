@@ -30,7 +30,7 @@ export default async function CashbackPage() {
         ]} />
         <Rules title="Khi nào không được hoàn" rows={[
           "Đơn huỷ, trả hàng, hoặc sàn không trả hoa hồng cho đơn.",
-          "Mua ngoài link có hoàn, gồm cả link lấy mã trên web và nút «Mua trên Shopee».",
+          "Mua ngoài link có hoàn, gồm cả link lấy mã trên web và dòng «Mua luôn, không nhận hoàn tiền».",
           info?.not_promise ?? "",
         ].filter(Boolean)} />
         <section className="panel"><h2>Các trạng thái của đơn</h2>

@@ -32,7 +32,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 type Found = {
   name: string; thumb: string; shop: string; rating: number; sold: string;
   price: number; usual: number; from: boolean; cashback: number; cash_pct: number; verdict: string; good: boolean;
-  buy_url: string; buy_label: string; deal_href: string;
+  buy_url: string; deal_href: string;
 };
 
 async function find(p: Parsed): Promise<Found | null> {
@@ -44,7 +44,7 @@ async function find(p: Parsed): Promise<Found | null> {
       price: d.price, usual: d.usual > d.price ? d.usual : 0, from: false, cashback: d.cashback, cash_pct: 0,
       verdict: d.lowest_30d ? "Thấp nhất 30 ngày · nên mua" : d.drop > 0 ? `Rẻ hơn giá thường ${d.drop}%` : "Giá như thường ngày",
       good: d.lowest_30d || d.drop >= 10,
-      buy_url: d.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", deal_href: `/deal/${d.slug}`,
+      buy_url: d.buy_url, deal_href: `/deal/${d.slug}`,
     };
     const t = tet?.items.find((x) => x.id === p.item && x.shop_id === p.shop);
     if (t) return {
@@ -53,7 +53,7 @@ async function find(p: Parsed): Promise<Found | null> {
       verdict: t.lowest_30d ? "Thấp nhất 30 ngày · nên mua" : t.change <= -5 ? `Rẻ hơn giá thường ${-t.change}%`
         : t.change >= 10 ? `Đang cao hơn giá thường ${t.change}% · nên chờ` : "Giá như thường ngày",
       good: t.lowest_30d || t.change <= -10,
-      buy_url: t.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", deal_href: "",
+      buy_url: t.buy_url, deal_href: "",
     };
   }
   if (p.kind === "shopee") {
@@ -64,7 +64,7 @@ async function find(p: Parsed): Promise<Found | null> {
         name: f.name, thumb: f.thumb, shop: "", rating: 0, sold: "Đang Flash Sale",
         price: q?.in_stock ? q.price : 0, usual: q?.in_stock && q.strike > q.price ? q.strike : 0, from: false,
         cashback: 0, cash_pct: f.cash_pct, verdict: q && !q.in_stock ? `Hết suất Flash lúc ${q.at}` : "Đang trong khung Flash Sale",
-        good: !!q?.in_stock, buy_url: f.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", deal_href: "",
+        good: !!q?.in_stock, buy_url: f.buy_url, deal_href: "",
       };
     }
   }
@@ -73,7 +73,7 @@ async function find(p: Parsed): Promise<Found | null> {
     if (i) return {
       name: i.name, thumb: i.image, shop: i.shop, rating: i.reviews ? i.score : 0, sold: `Đã bán ${compact(i.sold)}`,
       price: i.price, usual: 0, from: i.ceiling > i.price, cashback: i.cashback, cash_pct: 0, verdict: "", good: false,
-      buy_url: i.buy_url, buy_label: "Mua thẳng trên TikTok, không cần hoàn", deal_href: "",
+      buy_url: i.buy_url, deal_href: "",
     };
   }
   return null;
@@ -110,7 +110,7 @@ async function quoteLive(url: string): Promise<Quoted | null> {
     found: {
       name: q.name, thumb: q.image ?? "", shop: q.shop, rating: 0, sold: "", price: q.price, usual: 0, from: false,
       cashback: q.cashback > 0 && q.cashback < q.price ? q.cashback : 0, cash_pct: 0, verdict: "", good: false,
-      buy_url: q.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", deal_href: "",
+      buy_url: q.buy_url, deal_href: "",
     },
   };
 }
@@ -128,7 +128,7 @@ async function quoteTikTok(id: string): Promise<Quoted | null> {
     found: {
       name: q.name, thumb: q.image, shop: "", rating: 0, sold: "", price: q.price, usual: 0, from: true,
       cashback: q.cashback > 0 && q.cashback < q.price ? q.cashback : 0, cash_pct: 0, verdict: "", good: false,
-      buy_url: `https://www.tiktok.com/view/product/${q.id}`, buy_label: "Mua thẳng trên TikTok, không cần hoàn",
+      buy_url: `https://www.tiktok.com/view/product/${q.id}`,
       deal_href: "",
     },
   };
@@ -198,9 +198,8 @@ async function Result({ value }: { value: string }) {
           <b>{found.cashback > 0 ? `≈${vnd(found.cashback)}` : `≈${found.cash_pct}% giá trị đơn`}</b></div>
       ) : null}
       {found.verdict ? <p className={`verdict${found.good ? " good" : ""}`}><Icon name="check" size={15} />{found.verdict}</p> : null}
-      {cashLink ? <CashbackLink className="btn main big" link={cashLink}>
+      {cashLink ? <CashbackLink className="btn main big" link={cashLink} direct={found.buy_url}>
         Mua có hoàn{found.cashback > 0 ? ` ≈${short(found.cashback)}` : ""}</CashbackLink> : null}
-      <a className="btn ghost big" href={found.buy_url} target="_blank" rel="nofollow sponsored noopener">Mua thẳng (không hoàn)</a>
       {tip}
       {found.deal_href ? <Link className="more" href={found.deal_href}>Đánh giá và mã giảm của món →</Link> : null}
       <details className="check-notes"><summary>Lưu ý về tiền hoàn</summary>

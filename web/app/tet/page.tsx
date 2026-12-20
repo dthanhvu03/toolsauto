@@ -11,7 +11,7 @@ const PER_PAGE = 48;
 export async function generateMetadata(): Promise<Metadata> {
   const tet = await getTet();
   const title = tet?.tet ? `Góc sắm Tết ${tet.tet.name}` : "Góc sắm Tết";
-  return { title, description: "Đồ Tết bán chạy, đánh giá tốt trên Shopee: quà, bánh mứt, lì xì, quần áo Tết. Mua thẳng hoặc mua có hoàn tiền.",
+  return { title, description: "Đồ Tết bán chạy, đánh giá tốt trên Shopee: quà, bánh mứt, lì xì, quần áo Tết. Mua có hoàn tiền.",
     alternates: { canonical: "/tet" } };
 }
 

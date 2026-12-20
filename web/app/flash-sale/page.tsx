@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CashbackLink, shopeeLink } from "@/components/CashbackLink";
+import { BuyLink, shopeeLink } from "@/components/CashbackLink";
 import Link from "next/link";
 import { More } from "@/components/More";
 import { Countdown } from "@/components/Countdown";
@@ -22,12 +22,14 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 function FlashCard({ item, soon, eager }: { item: FlashItem; soon: boolean; eager: boolean }) {
   const q = item.quote;
+  // Khung chưa mở: ảnh chỉ mở xem trước trên Shopee, chưa tạo link mua.
+  const buy = { cash: !!item.cashback_url && !soon, link: shopeeLink(item.shop_id, item.id), direct: item.buy_url };
   const off = q && q.in_stock && q.strike > q.price ? Math.round(((q.strike - q.price) * 100) / q.strike) : 0;
   return (
     <article className="card">
       <div className="pic">
-        <a href={item.buy_url} target="_blank" rel="nofollow sponsored noopener" tabIndex={-1} aria-hidden="true">
-          {item.thumb ? <img src={item.thumb} alt="" loading={eager ? "eager" : "lazy"} width={300} height={300} /> : null}</a>
+        <BuyLink {...buy} hidden>
+          {item.thumb ? <img src={item.thumb} alt="" loading={eager ? "eager" : "lazy"} width={300} height={300} /> : null}</BuyLink>
         {off ? <span className="off">-{off}%</span> : null}
         {item.cash_pct > 0 && !soon ? <span className="cash-tag">Hoàn ≈{item.cash_pct}%</span> : null}
       </div>
@@ -41,9 +43,8 @@ function FlashCard({ item, soon, eager }: { item: FlashItem; soon: boolean; eage
           <><a className="btn main" href={item.remind_url} target="_blank" rel="noopener">Nhắc tôi trước giờ mở</a>
             <a className="btn soft" href={item.buy_url} target="_blank" rel="nofollow sponsored noopener">Xem trước trên Shopee</a></>
         ) : (
-          <><a className="btn main" href={item.buy_url} target="_blank" rel="nofollow sponsored noopener">Mua trên Shopee</a>
-            {item.cashback_url ? <CashbackLink className="btn soft" link={shopeeLink(item.shop_id, item.id)}>
-              Mua có hoàn{item.cash_pct ? ` ≈${item.cash_pct}%` : ""}</CashbackLink> : null}</>
+          <BuyLink {...buy} className="btn main">
+            {buy.cash ? `Mua có hoàn${item.cash_pct ? ` ≈${item.cash_pct}%` : ""}` : "Mua trên Shopee"}</BuyLink>
         )}
       </div>
     </article>

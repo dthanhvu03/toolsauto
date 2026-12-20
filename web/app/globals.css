@@ -773,3 +773,4 @@ label.paste{flex-wrap:nowrap}
 .cb-login>p:first-child{display:flex;flex-direction:column;gap:4px}
 .cb-login>p:first-child b{font-size:17px}
 .cb-login>p:first-child span{font-size:14px;color:var(--muted)}
+.cb-skip{align-self:center;min-height:44px;display:inline-flex;align-items:center;padding:0 12px;font-size:14px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}

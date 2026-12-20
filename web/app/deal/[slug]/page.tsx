@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { CashbackLink, shopeeLink } from "@/components/CashbackLink";
+import { BuyLink, shopeeLink } from "@/components/CashbackLink";
 import { CopyCode } from "@/components/CopyCode";
 import { DealCard } from "@/components/DealCard";
 import { VoucherBox } from "@/components/VoucherBox";
@@ -95,10 +95,8 @@ export default async function DealDetail({ params }: Props) {
                 <div className="voucher"><span><b>Mã shop giảm {short(voucher.saving)}</b>
                   {voucher.min_spend ? ` · đơn từ ${short(voucher.min_spend)}` : ""}</span><CopyCode code={voucher.code} /></div>
               ) : null}
-              <a className="btn main big" href={d.buy_url} target="_blank" rel="nofollow sponsored noopener">Mua trên Shopee</a>
-              {d.cashback > 0 && d.cashback_url ? (
-                <CashbackLink className="btn soft big" link={shopeeLink(d.shop_id, d.id)}>Mua có hoàn ≈{short(d.cashback)}</CashbackLink>
-              ) : null}
+              <BuyLink className="btn main big" cash={d.cashback > 0} link={shopeeLink(d.shop_id, d.id)} direct={d.buy_url}>
+                {d.cashback > 0 ? `Mua có hoàn ≈${short(d.cashback)}` : "Mua trên Shopee"}</BuyLink>
               <p className="tip">Mẹo khi mua có hoàn: món đã có trong giỏ thì xoá đi, mở link vừa tạo rồi mới thêm vào giỏ.</p>
             </div>
           </div>
@@ -150,8 +148,9 @@ export default async function DealDetail({ params }: Props) {
         </section>
       ) : null}
 
-      <div className="buy-bar"><span><b>{vnd(d.price)}</b>{d.cashback > 0 ? `Hoàn ≈${short(d.cashback)} khi bấm «Mua có hoàn»` : d.name}</span>
-        <a className="btn main" href={d.buy_url} target="_blank" rel="nofollow sponsored noopener">Mua trên Shopee</a></div>
+      <div className="buy-bar"><span><b>{vnd(d.price)}</b>{d.cashback > 0 ? `Hoàn ≈${short(d.cashback)}` : d.name}</span>
+        <BuyLink className="btn main" cash={d.cashback > 0} link={shopeeLink(d.shop_id, d.id)} direct={d.buy_url}>
+          {d.cashback > 0 ? "Mua có hoàn" : "Mua trên Shopee"}</BuyLink></div>
     </main>
   );
 }

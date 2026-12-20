@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { CashbackLink, shopeeLink } from "./CashbackLink";
+import { BuyLink, shopeeLink } from "./CashbackLink";
 import { Icon } from "./Icon";
 import type { Deal } from "@/lib/api";
 import { compact, short, vnd } from "@/lib/format";
 
-// Nút chính: mua thẳng trên sàn (link affiliate của shop). Nút phụ: mua có hoàn (tạo link ngay trên web, PLAN-242).
+// Một nút mua: có hoàn thì «Mua có hoàn» (tạo link ngay trên web), không thì mở thẳng sàn (PLAN-242).
 // prefetch tắt: tải trước trang món kéo theo ảnh gốc 0,5–0,9 MB mỗi món (Lighthouse 18/12).
-// Điện thoại (PLAN-236): thẻ gọn, bấm cả thẻ mở trang món (ở đó có thanh «Mua trên Shopee» sát đáy).
+// Điện thoại (PLAN-236): thẻ gọn, bấm cả thẻ mở trang món (ở đó có thanh mua sát đáy).
 // `h2`: trang danh mục (tiêu đề trang là h1, không có h2 ở giữa) — giữ đúng thứ tự tiêu đề.
 export function DealCard({ deal, eager, h2 }: { deal: Deal; eager?: boolean; h2?: boolean }) {
   const H = h2 ? "h2" : "h3";
@@ -26,10 +26,8 @@ export function DealCard({ deal, eager, h2 }: { deal: Deal; eager?: boolean; h2?
           {deal.rating ? <><Icon name="star" size={13} className="star" />{deal.rating.toFixed(1).replace(".", ",")} · </> : null}
           Bán {compact(deal.sold_30d)}<span className="long"> / 30 ngày{deal.lowest_30d ? " · Thấp nhất 30 ngày" : ""}</span>
         </p>
-        <a className="btn main" href={deal.buy_url} target="_blank" rel="nofollow sponsored noopener">Mua trên Shopee</a>
-        {deal.cashback > 0 && deal.cashback_url ? (
-          <CashbackLink className="btn soft" link={shopeeLink(deal.shop_id, deal.id)}>Mua có hoàn ≈{short(deal.cashback)}</CashbackLink>
-        ) : null}
+        <BuyLink className="btn main" cash={deal.cashback > 0} link={shopeeLink(deal.shop_id, deal.id)} direct={deal.buy_url}>
+          {deal.cashback > 0 ? `Mua có hoàn ≈${short(deal.cashback)}` : "Mua trên Shopee"}</BuyLink>
       </div>
     </article>
   );

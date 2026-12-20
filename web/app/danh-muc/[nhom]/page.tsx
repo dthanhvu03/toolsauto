@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category, deals, top } = found;
   const title = deals.length ? `Deal ${category.label} giá thấp nhất 30 ngày` : `${category.label} đánh giá cao trên Shopee`;
   const description = [deals.length ? `${deals.length} món ${category.label.toLowerCase()} đang giảm trên Shopee, giá soát hằng ngày.` : "",
-    top.length ? `${top.length} món đánh giá từ 4,8 sao, bán chạy 30 ngày qua.` : "", "Mua thẳng hoặc mua có hoàn tiền."].filter(Boolean).join(" ");
+    top.length ? `${top.length} món đánh giá từ 4,8 sao, bán chạy 30 ngày qua.` : "", "Mua có hoàn tiền."].filter(Boolean).join(" ");
   return { title, description, alternates: { canonical: `/danh-muc/${category.slug}` }, openGraph: { title, description } };
 }
 
