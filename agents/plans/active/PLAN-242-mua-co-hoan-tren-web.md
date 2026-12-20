@@ -14,5 +14,5 @@
 - Playwright 390px: chưa đăng nhập → tờ đăng nhập → (Google giả) → link TikTok tại chỗ; Shopee → chọn mã FB → link có sub_id; /kiem-tra link rút gọn → link, không còn link t.me; mất phiên → đăng nhập lại; 0 lỗi trang.
 - Chưa thử: nút Google / Telegram thật trong tờ, RioHub thật.
 
-## Trạng thái: ĐÃ NẠP 20/12 03:06Z (chủ bot duyệt), CHƯA COMMIT; chờ chủ bot thử đăng nhập thật
+## Trạng thái: ĐÃ NẠP 20/12 03:06Z (chủ bot duyệt), commit 2c15bae7; chờ chủ bot thử đăng nhập thật
 - Nạp: sao lưu DB → restart cashback-web → build + restart store-web. Quay lại: git revert + làm lại ba bước.
