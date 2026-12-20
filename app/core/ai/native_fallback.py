@@ -18,23 +18,18 @@ import app.config as config
 
 logger = logging.getLogger(__name__)
 
-# Models tried in order, newest/fastest first.
-# 2.0 da shut down (kiem 2026-09-07) — ADR-014.
+# Models tried in order. Kiem bang key that 2026-12-19: 2.5-flash / 2.5-pro tra 404 (Google ngung cap),
+# pro-latest luon 429, 3.7 / 3.8-flash treo ~24s. Ban free: 3.5-flash chi 20 luot/ngay, nen can hai ban lite
+# (moi model mot han muc rieng). Khong dung alias *-latest vi co the trung han muc voi model da co.
 NATIVE_TEXT_MODELS = [
     "gemini-3.5-flash",
     "gemini-3.5-flash-lite",
-    "gemini-2.5-flash",
-    "gemini-2.5-pro",
-    "gemini-pro-latest",
+    "gemini-3.1-flash-lite",
+    "gemini-3-flash-preview",
 ]
 
 # Vision-capable subset (must support multimodal input).
-NATIVE_VISION_MODELS = [
-    "gemini-3.5-flash",
-    "gemini-3.5-flash-lite",
-    "gemini-2.5-flash",
-    "gemini-2.5-pro",
-]
+NATIVE_VISION_MODELS = list(NATIVE_TEXT_MODELS)
 
 COOLDOWN_SECONDS = 60
 
