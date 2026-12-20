@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CashbackLink, shopeeLink } from "@/components/CashbackLink";
 import Link from "next/link";
 import { More } from "@/components/More";
 import { Countdown } from "@/components/Countdown";
@@ -14,7 +15,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const { slot } = await searchParams;
   const flash = await getFlash(slot ?? "", 0, 1);
   const s = flash?.slot;
-  const description = s ? `${flash.total} món Flash Sale Shopee khung ${s.label} ngày ${s.day}. Hẹn bot nhắc trước giờ mở bán, mua qua bot được hoàn tiền.`
+  const description = s ? `${flash.total} món Flash Sale Shopee khung ${s.label} ngày ${s.day}. Hẹn bot nhắc trước giờ mở bán, mua có hoàn tiền.`
     : "Món Flash Sale Shopee theo từng khung giờ. Hẹn bot nhắc trước giờ mở bán.";
   return { title: s ? `Flash Sale Shopee ${s.label} ${s.day}` : "Flash Sale Shopee", description, alternates: { canonical: "/flash-sale" } };
 }
@@ -41,8 +42,8 @@ function FlashCard({ item, soon, eager }: { item: FlashItem; soon: boolean; eage
             <a className="btn soft" href={item.buy_url} target="_blank" rel="nofollow sponsored noopener">Xem trước trên Shopee</a></>
         ) : (
           <><a className="btn main" href={item.buy_url} target="_blank" rel="nofollow sponsored noopener">Mua trên Shopee</a>
-            {item.cashback_url ? <a className="btn soft" href={item.cashback_url} target="_blank" rel="noopener">
-              Mua có hoàn{item.cash_pct ? ` ≈${item.cash_pct}%` : ""}</a> : null}</>
+            {item.cashback_url ? <CashbackLink className="btn soft" link={shopeeLink(item.shop_id, item.id)}>
+              Mua có hoàn{item.cash_pct ? ` ≈${item.cash_pct}%` : ""}</CashbackLink> : null}</>
         )}
       </div>
     </article>

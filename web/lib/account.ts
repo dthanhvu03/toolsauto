@@ -21,11 +21,11 @@ export type Button = { text: string; url?: string; data?: string };
 export type Reply = { html: string; buttons: Button[][]; toast: string | null; alert?: boolean; replace?: boolean };
 
 export async function channel(method: "GET" | "POST", path: string, body?: unknown, session?: string,
-  extra: Record<string, string> = {}): Promise<{ status: number; data: any }> {
+  extra: Record<string, string> = {}, timeout = 45000): Promise<{ status: number; data: any }> {
   if (!SECRET) return { status: 503, data: null };
   try {
     const res = await fetch(URL_ + path, {
-      method, cache: "no-store", signal: AbortSignal.timeout(45000),
+      method, cache: "no-store", signal: AbortSignal.timeout(timeout),
       headers: { "x-web-secret": SECRET, ...extra, ...(session ? { "x-session": session } : {}), ...(body ? { "content-type": "application/json" } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     });

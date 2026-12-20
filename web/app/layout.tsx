@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
 import { Analytics } from "@/components/Analytics";
 import { TabBar } from "@/components/AppShell";
+import { CashbackSheet } from "@/components/CashbackSheet";
 import { InstallHint } from "@/components/Install";
 import { Footer, Header, SubTabs } from "@/components/Shell";
+import { loginConfig } from "@/lib/login-config";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -21,7 +23,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#0b2a3a", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const { googleClientId, telegramBot } = await loginConfig();
   return (
     <html lang="vi" className={font.className}>
       <body>
@@ -32,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Footer />
         <InstallHint />
         <TabBar />
+        <CashbackSheet googleClientId={googleClientId} telegramBot={telegramBot} />
         <Analytics id={process.env.SITE_GA4_ID ?? ""} />
       </body>
     </html>

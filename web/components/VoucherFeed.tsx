@@ -21,8 +21,8 @@ export function VoucherFeed({ items, pushKey }: { items: VoucherPost[]; pushKey:
       {tickets.length ? <VoucherList tickets={tickets} now={now} />
         : <p className="hint">Chưa có mã mới trong 24 giờ qua. Bật báo mã để máy báo ngay khi có mã.</p>}
       <div className="vnote"><Icon name="shield" size={18} />
-        <p><b>Muốn được hoàn tiền:</b> lưu mã xong, dán link món vào bot rồi mua bằng link bot gửi. Món đã có trong giỏ thì
-          xoá đi, mở lại bằng link bot. Dùng mã thì tiền hoàn tính trên giá sau giảm.</p></div>
+        <p><b>Muốn được hoàn tiền:</b> lưu mã xong, dán link món vào <a href="/vi">ví web</a> rồi mua bằng link vừa tạo. Món đã có trong giỏ thì
+          xoá đi, mở lại bằng link đó. Dùng mã thì tiền hoàn tính trên giá sau giảm.</p></div>
     </section>
   );
 }

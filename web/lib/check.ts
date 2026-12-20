@@ -1,6 +1,5 @@
 // Đọc link khách dán ở /kiem-tra (giống app.js của site Python, PLAN-207/219).
-// Mã mở bot lấy theo cashback_bot/start_links.py: DEAL "w_{shop}_{item}", TIKTOK "tt_{product}", SHORT "l_{host}_{code}".
-// Đổi mã bên Python thì đổi cả ở đây.
+// Link rút gọn chỉ nhận các tên miền bot mở được (cashback_bot/start_links.py SHORT).
 
 export type Parsed =
   | { kind: "empty" } | { kind: "bad" }
@@ -34,8 +33,3 @@ export function parseLink(raw: string): Parsed {
   if (/(shopee\.vn|shp\.ee|tiktok\.com)/i.test(s)) return { kind: "short", url: s, ...shortCode(s) };
   return { kind: "bad" };
 }
-
-const start = (bot: string, code: string) => (bot ? `${bot}?start=${code}` : "");
-export const botDeal = (bot: string, shop: number, item: number) => start(bot, `w_${shop}_${item}`);
-export const botTikTok = (bot: string, id: string) => start(bot, `tt_${id}`);
-export const botShort = (bot: string, host: string, code: string) => start(bot, `l_${host}_${code}`);

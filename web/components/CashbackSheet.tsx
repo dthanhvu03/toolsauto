@@ -1,0 +1,73 @@
+"use client";
+// PLAN-242: tờ «Mua có hoàn» dùng chung cho mọi trang. Đã đăng nhập → tạo link riêng của khách ngay tại chỗ;
+// chưa đăng nhập → nút Google / Telegram, xong thì tự tạo tiếp link món đang chọn. Lõi vẫn là bot (PLAN-235).
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Icon } from "./Icon";
+import { LoginButtons } from "./LoginButtons";
+import { ReplyCard, useBot } from "./WalletBot";
+
+type Login = { googleClientId: string; telegramBot: string };
+
+function Maker({ link, login }: { link: string; login: Login }) {
+  const [need, setNeed] = useState(false);
+  const bot = useBot(() => setNeed(true));
+  const started = useRef(false);
+  const make = () => { setNeed(false); bot.act({ text: link }); };
+  useEffect(() => { if (!started.current) { started.current = true; make(); } });
+
+  if (need) return (
+    <div className="cb-login">
+      <p><b>Đăng nhập để nhận tiền hoàn</b><span>Đơn mua sẽ vào đúng ví của bạn. Đăng nhập xong, link mua hiện ngay tại đây.</span></p>
+      <LoginButtons {...login} onDone={make} />
+      <p className="fine">Đang dùng bot Zalo? Gõ <code>web</code> trong bot để nhận link đăng nhập.</p>
+    </div>
+  );
+  const buttons = bot.reply?.buttons.flat() ?? [];
+  const usable = buttons.some((b) => b.url || b.data?.startsWith("u:ch:"));
+  return (<>
+    {bot.reply ? <ReplyCard reply={bot.reply} busy={bot.busy} onPick={(data) => bot.act({ data })} /> : null}
+    {bot.busy ? <div className="sheet-loading"><i className="spin" aria-hidden="true" />{bot.reply ? "Đang làm…" : "Đang tạo link mua có hoàn…"}</div> : null}
+    {bot.toast ? <p className="maker-toast" role="status">{bot.toast}</p> : null}
+    {!bot.busy && !usable ? <button type="button" className="btn ghost big" onClick={make}>Thử tạo link lại</button> : null}
+    {usable ? <p className="check-warn" role="note"><Icon name="shield" size={20} />
+      <span>Món đã có trong giỏ thì <b>xoá đi</b>, mở link ở đây rồi mới thêm lại. Đơn mới được hoàn tiền.</span></p> : null}
+  </>);
+}
+
+export function CashbackSheet(login: Login) {
+  const [open, setOpen] = useState<{ link: string; n: number } | null>(null);
+
+  useEffect(() => {
+    const click = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = (e.target as Element | null)?.closest?.("a[data-cashback]")?.getAttribute("data-cashback");
+      if (!link) return;
+      e.preventDefault();
+      window.gtag?.("event", "buy_via_bot", { channel: "web" });
+      setOpen((o) => ({ link, n: (o?.n ?? 0) + 1 }));
+    };
+    document.addEventListener("click", click);
+    return () => document.removeEventListener("click", click);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(null); };
+    document.body.classList.add("sheet-open");
+    addEventListener("keydown", esc);
+    return () => { document.body.classList.remove("sheet-open"); removeEventListener("keydown", esc); };
+  }, [open]);
+
+  if (!open) return null;
+  return createPortal(
+    <div className="sheet-wrap" onClick={() => setOpen(null)}>
+      <div className="sheet wallet-sheet" role="dialog" aria-modal="true" aria-label="Mua có hoàn" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-grip" aria-hidden="true" />
+        <div className="sheet-head"><b>Mua có hoàn</b>
+          <button type="button" onClick={() => setOpen(null)} aria-label="Đóng"><Icon name="close" size={20} /></button></div>
+        <div aria-live="polite" className="sheet-body"><Maker key={open.n} link={open.link} login={login} /></div>
+      </div>
+    </div>, document.body,
+  );
+}

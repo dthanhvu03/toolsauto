@@ -20,16 +20,18 @@ async function send(path: string, body: unknown): Promise<"ok" | "closed" | "bad
 
 const MSG = { closed: "Ví trên web đang tạm đóng, bạn dùng ví trong bot nhé.", bad: "Đăng nhập chưa được, bạn thử lại giúp mình." };
 
-export function LoginButtons({ googleClientId, telegramBot, next = "/vi" }: { googleClientId: string; telegramBot: string; next?: string }) {
+export function LoginButtons({ googleClientId, telegramBot, next = "/vi", onDone }: { googleClientId: string; telegramBot: string; next?: string; onDone?: () => void }) {
   const google = useRef<HTMLDivElement>(null);
   const telegram = useRef<HTMLDivElement>(null);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const after = useRef(onDone); // có onDone (tờ «Mua có hoàn»): ở lại trang, làm tiếp việc đang dở
+  useEffect(() => { after.current = onDone; }, [onDone]);
 
   useEffect(() => {
     const done = (r: "ok" | "closed" | "bad") => {
       setBusy(false);
-      if (r === "ok") location.href = next; else setMsg(MSG[r]);
+      if (r === "ok") { if (after.current) after.current(); else location.href = next; } else setMsg(MSG[r]);
     };
     if (googleClientId && google.current) {
       const s = document.createElement("script");

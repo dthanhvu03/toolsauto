@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Band, BotButton, Rules } from "@/components/Info";
+import Link from "next/link";
+import { Band, Rules } from "@/components/Info";
 import { VoucherBox } from "@/components/VoucherBox";
 import { VoucherFeed } from "@/components/VoucherFeed";
 import { VoucherFinder } from "@/components/VoucherFinder";
@@ -30,10 +31,10 @@ export default async function VoucherPage() {
           <div><h2>Chọn cách nào?</h2></div>
           <ol>
             <li><b>1</b><strong>Lấy mã trên web</strong><span>Giảm ngay lúc thanh toán: {both}, khi mã còn lượt và món được áp mã. <span className="must">Đơn này không được hoàn tiền.</span></span></li>
-            <li><b>2</b><strong>Mua qua link bot</strong><span>Bot cũng có nút lấy mã {both}, và đơn hợp lệ được hoàn thêm tiền sau. {info?.wait} Dùng mã thì tiền hoàn giảm theo số bạn thực trả.</span></li>
+            <li><b>2</b><strong>Mua có hoàn</strong><span>Dán link vào ví web, chọn mã {both}, và đơn hợp lệ được hoàn thêm tiền sau. {info?.wait} Dùng mã thì tiền hoàn giảm theo số bạn thực trả.</span></li>
           </ol>
         </section>
-        <BotButton href={info?.links.bot ?? ""} label="Mua qua bot để được hoàn" />
+        <Link className="btn main big inline" href="/vi" prefetch={false}>Tạo link mua có hoàn</Link>
         <Rules title="Điều kiện dùng mã" rows={[
           "Mỗi kênh là một chương trình riêng của Shopee nên mức giảm khác nhau.",
           caps.length ? `Mức tối đa: ${caps.join("; ")}.` : "Mức giảm tối đa và đơn tối thiểu: xem trên mã lúc thanh toán ở Shopee.",

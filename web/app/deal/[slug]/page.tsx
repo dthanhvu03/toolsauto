@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
+import { CashbackLink, shopeeLink } from "@/components/CashbackLink";
 import { CopyCode } from "@/components/CopyCode";
 import { DealCard } from "@/components/DealCard";
 import { VoucherBox } from "@/components/VoucherBox";
@@ -96,9 +97,9 @@ export default async function DealDetail({ params }: Props) {
               ) : null}
               <a className="btn main big" href={d.buy_url} target="_blank" rel="nofollow sponsored noopener">Mua trên Shopee</a>
               {d.cashback > 0 && d.cashback_url ? (
-                <a className="btn soft big" href={d.cashback_url} target="_blank" rel="noopener">Mua có hoàn ≈{short(d.cashback)} qua bot</a>
+                <CashbackLink className="btn soft big" link={shopeeLink(d.shop_id, d.id)}>Mua có hoàn ≈{short(d.cashback)}</CashbackLink>
               ) : null}
-              <p className="tip">Mẹo khi mua có hoàn: món đã có trong giỏ thì xoá đi, mở link bot rồi mới thêm vào giỏ.</p>
+              <p className="tip">Mẹo khi mua có hoàn: món đã có trong giỏ thì xoá đi, mở link vừa tạo rồi mới thêm vào giỏ.</p>
             </div>
           </div>
 
@@ -149,7 +150,7 @@ export default async function DealDetail({ params }: Props) {
         </section>
       ) : null}
 
-      <div className="buy-bar"><span><b>{vnd(d.price)}</b>{d.cashback > 0 ? `Hoàn ≈${short(d.cashback)} nếu mua qua bot` : d.name}</span>
+      <div className="buy-bar"><span><b>{vnd(d.price)}</b>{d.cashback > 0 ? `Hoàn ≈${short(d.cashback)} khi bấm «Mua có hoàn»` : d.name}</span>
         <a className="btn main" href={d.buy_url} target="_blank" rel="nofollow sponsored noopener">Mua trên Shopee</a></div>
     </main>
   );

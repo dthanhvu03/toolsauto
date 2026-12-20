@@ -13,7 +13,8 @@ export async function POST(request: Request): Promise<Response> {
   try { body = JSON.parse(text); } catch { return Response.json({ ok: false }, { status: 400 }); }
   const clean = typeof body.data === "string" ? { data: body.data } : typeof body.text === "string" ? { text: body.text } : null;
   if (!clean) return Response.json({ ok: false }, { status: 400 });
-  const res = await channel("POST", "/bot", clean, token);
+  // Link TikTok (RioHub) có thể mất tới ~60 giây; dưới hạn 100 giây của Cloudflare.
+  const res = await channel("POST", "/bot", clean, token, {}, 85000);
   const headers = res.status === 401 ? { ...NO_STORE, "set-cookie": CLEAR_COOKIE } : NO_STORE;
   return new Response(JSON.stringify(res.data ?? { ok: false }), { status: res.status, headers });
 }

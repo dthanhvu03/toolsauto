@@ -11,7 +11,7 @@ import type { Reply } from "@/lib/account";
 
 type Body = { text?: string; data?: string };
 
-function useBot() {
+export function useBot(onAuth?: () => void) {
   const [reply, setReply] = useState<Reply | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
@@ -22,7 +22,7 @@ function useBot() {
     try {
       const res = await fetch("/api/tai-khoan/bot", { method: "POST", headers: { "content-type": "application/json" },
         credentials: "same-origin", body: JSON.stringify(body) });
-      if (res.status === 401) { location.href = "/dang-nhap"; return false; }
+      if (res.status === 401) { if (onAuth) onAuth(); else location.href = "/dang-nhap"; return false; }
       if (res.status === 429) { setToast("Bạn thao tác nhanh quá, chờ một phút nhé."); return false; }
       if (!res.ok) { setToast("Chưa làm được, bạn thử lại sau ít phút."); return false; }
       const data = (await res.json()) as Reply;
@@ -36,7 +36,7 @@ function useBot() {
 }
 
 /** Câu trả lời bot dạng thẻ: chữ + nút mở link (nút to) + lựa chọn (danh sách). */
-function ReplyCard({ reply, busy, onPick }: { reply: Reply; busy: boolean; onPick: (data: string) => void }) {
+export function ReplyCard({ reply, busy, onPick }: { reply: Reply; busy: boolean; onPick: (data: string) => void }) {
   const links = reply.buttons.flat().filter((b) => b.url);
   const picks = reply.buttons.flat().filter((b) => !b.url && b.data);
   return (

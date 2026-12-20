@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import html
+import json
 import logging
 import re
 import secrets
@@ -27,6 +28,7 @@ from typing import Callable, NamedTuple
 import uvicorn
 from dotenv import dotenv_values
 from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
@@ -57,6 +59,8 @@ GOOGLE = "web_google"
 ZALO = "zalo"
 SESSION_DAYS = 30
 LOGIN_TOKEN_MINUTES = 10
+# Câu trả lời bot làm ở luồng nền rồi gửi qua hàng đợi tin; trên web thì hiện ngay tại chỗ khách bấm (PLAN-242).
+DEFERRED_EVENTS = ("LINK_READY", "SIMILAR_READY", "CHAT_AI_ANSWER")
 TELEGRAM_MAX_AGE = 86400  # giây: dữ liệu nút Telegram cũ hơn một ngày thì không nhận
 PUSH_EVERY_SEC = 30
 B64URL = re.compile(r"[A-Za-z0-9_-]{16,200}={0,2}")
@@ -262,6 +266,28 @@ class WebStore:
                                   (user_id, kind, _stamp(now)))
             return -(UPDATE_BASE + int(cursor.lastrowid))
 
+    # --- Câu trả lời làm nền (PLAN-242) -------------------------------------------
+    def last_event_id(self) -> int:
+        with self.repo.connect() as conn:
+            return int(conn.execute("SELECT COALESCE(MAX(id), 0) FROM admin_notifications").fetchone()[0])
+
+    def take_deferred(self, user_id: int, after_id: int) -> dict | None:
+        """Thẻ vừa xếp hàng cho khách này sau `after_id` (link TikTok, mẫu rẻ hơn): trả về trang và ghi 'sent' để
+        Telegram / Zalo / mục Thông báo không gửi lại. Bot đã kịp lấy gửi thì trang vẫn hiện thẻ."""
+        marks = ", ".join("?" for _ in DEFERRED_EVENTS)
+        with self.repo.connect() as conn:
+            row = conn.execute(
+                "SELECT id, message_html, reply_markup_json FROM admin_notifications WHERE id > ? AND chat_id = ? "
+                f"AND audience = 'customer' AND event_type IN ({marks}) ORDER BY id DESC LIMIT 1",
+                (after_id, user_id, *DEFERRED_EVENTS)).fetchone()
+            if row is None:
+                return None
+            conn.execute("UPDATE admin_notifications SET status = 'sent', sent_at = ? WHERE id = ? "
+                         "AND status IN ('pending', 'retry')", (_stamp(datetime.now(timezone.utc)), row["id"]))
+        markup = json.loads(row["reply_markup_json"]) if row["reply_markup_json"] else None
+        return {"html": clean_html(row["message_html"]), "buttons": web_buttons(markup), "toast": None,
+                "alert": False, "replace": False}
+
     # --- Thông báo cho khách Google ---------------------------------------------
     def take_notices(self, user_id: int, limit: int = 20) -> list[dict]:
         """Tin bot xếp cho khách web (chỉ khách Google: Telegram / Zalo nhận trong app). Đọc xong ghi 'sent'."""
@@ -343,18 +369,22 @@ def clean_html(text: str) -> str:
     return safe.replace("\n", "<br>")
 
 
-def reply_json(reply: BotReply) -> dict:
+def web_buttons(markup: dict | None) -> list[list[dict]]:
     """Nút như bot Telegram vẽ (BotReply.markup: link an toàn thành nút link). Nút gọi lại chỉ giữ loại của khách
     («u:…»); nút admin / kênh khác không chạy từ web nên bỏ."""
     buttons = []
-    for row in (reply.markup() or {}).get("inline_keyboard") or []:
+    for row in (markup or {}).get("inline_keyboard") or []:
         line = [{"text": b["text"], "url": b["url"]} if "url" in b else {"text": b["text"], "data": b["callback_data"]}
                 for b in row if "url" in b or str(b.get("callback_data") or "").startswith("u:")]
         if line:
             buttons.append(line)
+    return buttons
+
+
+def reply_json(reply: BotReply) -> dict:
     return {
         "html": clean_html(reply.text) if reply.text else "",
-        "buttons": buttons,
+        "buttons": web_buttons(reply.markup()),
         "toast": reply.toast,
         "alert": reply.show_alert,
         "replace": reply.edit_message_id is not None,
@@ -435,6 +465,8 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
                market=None, tiktok=None, topics: TopicStore | None = None) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     limit = RateLimit()
+    # Việc nền của lõi chạy ngay trong lượt gọi (ở luồng riêng của lượt đó) để thẻ link TikTok về thẳng trang.
+    service.tiktok_runner = lambda job: job()
     gate = QuoteGate(config.quote_per_ip_hour, config.quote_per_day)
     market = market or MarketSearchClient(service.settings.api_key)
     if tiktok is None and config.search_tiktok and config.accesstrade_key:
@@ -543,15 +575,17 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         body = await request.json()
         text, data = body.get("text"), body.get("data")
         now = clock()
+        before = await run_in_threadpool(store.last_event_id)
+        # Gọi nguồn giá / RioHub có thể mất nhiều giây: chạy ở luồng riêng để khách khác không phải đợi.
         if isinstance(data, str) and data.startswith("u:") and len(data.encode()) <= 64:
             update_id = store.next_update_id(who.user_id, "callback", now)
             update = {"update_id": update_id, "callback_query": {
                 "id": f"web{-update_id}", "data": data, "from": {"id": who.user_id},
                 "message": {"chat": {"id": who.user_id, "type": "private"}}}}
-            result = service.handle_update(update)
+            result = await run_in_threadpool(service.handle_update, update)
         elif isinstance(text, str) and text.strip():
             update_id = store.next_update_id(who.user_id, "text", now)
-            reply = service.handle_text(who.user_id, None, text.strip()[:MAX_TEXT], update_id, now=now)
+            reply = await run_in_threadpool(service.handle_text, who.user_id, None, text.strip()[:MAX_TEXT], update_id, now=now)
             result = (who.user_id, reply)
         else:
             raise HTTPException(status_code=400)
@@ -559,6 +593,9 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         service.repo.mark_delivered(update_id)
         if service.admin_notifier:
             service.admin_notifier.notify_link_sent(update_id)
+        deferred = await run_in_threadpool(store.take_deferred, who.user_id, before)
+        if deferred is not None:
+            return deferred
         if result is None:
             return {"html": "", "buttons": [], "toast": None}
         return reply_json(result[1])

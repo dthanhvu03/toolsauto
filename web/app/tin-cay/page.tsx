@@ -32,7 +32,7 @@ export default async function TrustPage() {
         <Rules title="Số liệu chi trả" rows={facts} />
         <p className="hint">Số lấy từ dữ liệu của bot, cập nhật 10 phút một lần.</p>
         <Rules title="Tiền hoàn từ đâu" rows={[
-          "Bạn mua qua link bot, sàn trả hoa hồng giới thiệu cho người vận hành, bot chia lại một phần cho bạn.",
+          "Bạn mua qua link có hoàn (tạo trên web hoặc trong bot), sàn trả hoa hồng giới thiệu cho người vận hành, shop chia lại một phần cho bạn.",
           `Đơn huỷ, trả hàng hoặc không có hoa hồng thì không có tiền hoàn. ${info?.not_promise ?? ""}`,
           `Rút từ ${vnd(info?.min_withdraw ?? 10000)}, không thu phí. Tài khoản nhận tiền phải đứng tên bạn.`,
         ]} />

@@ -10,6 +10,7 @@ from datetime import timedelta
 
 from fastapi.testclient import TestClient
 
+from cashback_bot import admin_tiktok
 from cashback_bot.admin_notify import AdminNotifier
 from cashback_bot.db import enqueue_event
 from cashback_bot.product_data import ProductDataError
@@ -18,6 +19,7 @@ from cashback_bot.web_channel import (
 )
 from cashback_bot.zalo_bot import ZaloChannel, ZaloStore
 from tests.test_cashback_bot import NOW, FakeClient, payload, service
+from tests.test_cashback_tiktok import FakeRioHub
 from tests.test_cashback_zalo import FakeZalo, _update
 
 BOT_TOKEN = "123:test-token"
@@ -257,3 +259,24 @@ def test_bao_gia_web_loi_nguon_nho_5_phut(tmp_path):
         res = client.post("/quote", json={"url": "https://shopee.vn/product/9/8"}, headers={**H, "x-client-ip": "1.1.1.1"})
         assert res.status_code == 404
     assert fake.calls == 1
+
+
+def test_link_tiktok_ve_thang_trang_khong_gui_lai_qua_bot(tmp_path):
+    """PLAN-242: thẻ link TikTok (lõi làm nền, gửi qua hàng đợi) phải hiện ngay chỗ khách bấm trên web."""
+    bot, store, client = _app(tmp_path)
+    bot.riohub = FakeRioHub()
+    bot.repo.set_state(admin_tiktok.MODE_KEY, "all")
+    session = _login(client)
+    res = client.post("/bot", json={"text": "https://shop.tiktok.com/view/product/1732000000000000001"}, headers=session).json()
+    links = [b for row in res["buttons"] for b in row if b.get("url")]
+    assert links and links[0]["url"] == "https://www.tiktok.com/t/ZSgCQR9y3/"
+    assert "Máy mài" in res["html"]
+    with bot.repo.connect() as conn:
+        event = conn.execute("SELECT status FROM admin_notifications WHERE event_type = 'LINK_READY'").fetchone()
+        link = conn.execute("SELECT telegram_user_id, delivery_status FROM link_requests WHERE sub_id IS NOT NULL").fetchone()
+    assert event["status"] == "sent", "bot không gửi lại thẻ khách đã thấy trên web"
+    assert link["telegram_user_id"] == -1 and link["delivery_status"] == "sent"
+    assert client.get("/me", headers=session).json()["notices"] == []
+    assert store.take_deferred(-2, 0) is None, "không lấy thẻ của khách khác"
+    wallet = client.post("/bot", json={"data": "u:p:wallet"}, headers=session).json()
+    assert "Máy mài" not in wallet["html"], "thao tác sau không lặp lại thẻ cũ"

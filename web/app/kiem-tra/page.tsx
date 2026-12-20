@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import NextForm from "next/form";
 import { Suspense } from "react";
 import Link from "next/link";
+import { CashbackLink, shopeeLink, tiktokLink } from "@/components/CashbackLink";
 import { CheckSkeleton } from "@/components/CheckSkeleton";
 import { VoucherMatch } from "@/components/VoucherMatch";
 import { Icon } from "@/components/Icon";
@@ -10,7 +11,7 @@ import { SubmitPending } from "@/components/SubmitPending";
 import { headers } from "next/headers";
 import { channel } from "@/lib/account";
 import { getFlash, getHome, getInfo, getTet, getTikTok, type FlashItem } from "@/lib/api";
-import { botDeal, botShort, botTikTok, parseLink, type Parsed } from "@/lib/check";
+import { parseLink, type Parsed } from "@/lib/check";
 import { compact, short, vnd } from "@/lib/format";
 import { shopeeThumb } from "@/lib/img";
 
@@ -19,7 +20,7 @@ export const revalidate = 60;
 type Props = { searchParams: Promise<{ link?: string; text?: string; title?: string }> };
 const pick = (q: { link?: string; text?: string; title?: string }) => (q.link || q.text || q.title || "").slice(0, 2000);
 const TITLE = "Kiểm tra hoàn tiền Shopee, TikTok Shop";
-const LEAD = "Dán link món để xem giá, giá đã tốt chưa và số tiền được hoàn khi mua qua bot.";
+const LEAD = "Dán link món để xem giá, giá đã tốt chưa và số tiền được hoàn khi mua có hoàn.";
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const link = pick(await searchParams);
@@ -31,7 +32,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 type Found = {
   name: string; thumb: string; shop: string; rating: number; sold: string;
   price: number; usual: number; from: boolean; cashback: number; cash_pct: number; verdict: string; good: boolean;
-  buy_url: string; buy_label: string; cashback_url: string; deal_href: string;
+  buy_url: string; buy_label: string; deal_href: string;
 };
 
 async function find(p: Parsed): Promise<Found | null> {
@@ -43,7 +44,7 @@ async function find(p: Parsed): Promise<Found | null> {
       price: d.price, usual: d.usual > d.price ? d.usual : 0, from: false, cashback: d.cashback, cash_pct: 0,
       verdict: d.lowest_30d ? "Thấp nhất 30 ngày · nên mua" : d.drop > 0 ? `Rẻ hơn giá thường ${d.drop}%` : "Giá như thường ngày",
       good: d.lowest_30d || d.drop >= 10,
-      buy_url: d.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", cashback_url: d.cashback_url, deal_href: `/deal/${d.slug}`,
+      buy_url: d.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", deal_href: `/deal/${d.slug}`,
     };
     const t = tet?.items.find((x) => x.id === p.item && x.shop_id === p.shop);
     if (t) return {
@@ -52,7 +53,7 @@ async function find(p: Parsed): Promise<Found | null> {
       verdict: t.lowest_30d ? "Thấp nhất 30 ngày · nên mua" : t.change <= -5 ? `Rẻ hơn giá thường ${-t.change}%`
         : t.change >= 10 ? `Đang cao hơn giá thường ${t.change}% · nên chờ` : "Giá như thường ngày",
       good: t.lowest_30d || t.change <= -10,
-      buy_url: t.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", cashback_url: t.cashback_url, deal_href: "",
+      buy_url: t.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", deal_href: "",
     };
   }
   if (p.kind === "shopee") {
@@ -63,7 +64,7 @@ async function find(p: Parsed): Promise<Found | null> {
         name: f.name, thumb: f.thumb, shop: "", rating: 0, sold: "Đang Flash Sale",
         price: q?.in_stock ? q.price : 0, usual: q?.in_stock && q.strike > q.price ? q.strike : 0, from: false,
         cashback: 0, cash_pct: f.cash_pct, verdict: q && !q.in_stock ? `Hết suất Flash lúc ${q.at}` : "Đang trong khung Flash Sale",
-        good: !!q?.in_stock, buy_url: f.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", cashback_url: f.cashback_url, deal_href: "",
+        good: !!q?.in_stock, buy_url: f.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", deal_href: "",
       };
     }
   }
@@ -72,7 +73,7 @@ async function find(p: Parsed): Promise<Found | null> {
     if (i) return {
       name: i.name, thumb: i.image, shop: i.shop, rating: i.reviews ? i.score : 0, sold: `Đã bán ${compact(i.sold)}`,
       price: i.price, usual: 0, from: i.ceiling > i.price, cashback: i.cashback, cash_pct: 0, verdict: "", good: false,
-      buy_url: i.buy_url, buy_label: "Mua thẳng trên TikTok, không cần hoàn", cashback_url: i.cashback_url, deal_href: "",
+      buy_url: i.buy_url, buy_label: "Mua thẳng trên TikTok, không cần hoàn", deal_href: "",
     };
   }
   return null;
@@ -94,10 +95,10 @@ async function findFlash(shop: number, item: number): Promise<FlashItem | null> 
 }
 
 /** Món ngoài danh sách đã quét: báo giá trực tiếp qua kênh web của bot (cùng nguồn + chính sách bot; chủ bot duyệt
- * 18/12; mỗi IP 10 lượt / giờ, cả web 300 lượt / ngày, mỗi món nhớ 30 phút). Lỗi / hết lượt → nút mở bot như cũ. */
+ * 18/12; mỗi IP 10 lượt / giờ, cả web 300 lượt / ngày, mỗi món nhớ 30 phút). Lỗi / hết lượt → vẫn có nút tạo link có hoàn. */
 type Quoted = { found: Found; shop: number; item: number } | { error: "limit" | "not_found" | "source" };
 
-async function quoteLive(url: string, bot: string): Promise<Quoted | null> {
+async function quoteLive(url: string): Promise<Quoted | null> {
   const ip = (await headers()).get("cf-connecting-ip") ?? "";
   const res = await channel("POST", "/quote", { url }, undefined, ip ? { "x-client-ip": ip } : {});
   if (res.status === 429) return { error: "limit" };
@@ -109,13 +110,13 @@ async function quoteLive(url: string, bot: string): Promise<Quoted | null> {
     found: {
       name: q.name, thumb: q.image ?? "", shop: q.shop, rating: 0, sold: "", price: q.price, usual: 0, from: false,
       cashback: q.cashback > 0 && q.cashback < q.price ? q.cashback : 0, cash_pct: 0, verdict: "", good: false,
-      buy_url: q.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", cashback_url: botDeal(bot, q.shop_id, q.item_id), deal_href: "",
+      buy_url: q.buy_url, buy_label: "Mua thẳng trên Shopee, không cần hoàn", deal_href: "",
     },
   };
 }
 
 /** Món TikTok ngoài danh sách: báo giá qua bot (RioHub, cùng cách tính hoàn với bot), PLAN-238. */
-async function quoteTikTok(id: string, bot: string): Promise<Quoted | null> {
+async function quoteTikTok(id: string): Promise<Quoted | null> {
   const ip = (await headers()).get("cf-connecting-ip") ?? "";
   const res = await channel("POST", "/quote-tiktok", { id }, undefined, ip ? { "x-client-ip": ip } : {});
   if (res.status === 429) return { error: "limit" };
@@ -128,7 +129,7 @@ async function quoteTikTok(id: string, bot: string): Promise<Quoted | null> {
       name: q.name, thumb: q.image, shop: "", rating: 0, sold: "", price: q.price, usual: 0, from: true,
       cashback: q.cashback > 0 && q.cashback < q.price ? q.cashback : 0, cash_pct: 0, verdict: "", good: false,
       buy_url: `https://www.tiktok.com/view/product/${q.id}`, buy_label: "Mua thẳng trên TikTok, không cần hoàn",
-      cashback_url: botTikTok(bot, q.id), deal_href: "",
+      deal_href: "",
     },
   };
 }
@@ -147,20 +148,19 @@ function Form({ value, error }: { value: string; error?: string }) {
 
 async function Result({ value }: { value: string }) {
   const p = parseLink(value);
-  const [home, info] = await Promise.all([getHome(), getInfo()]);
-  const bot = home?.cashbot_url ?? "";
+  const info = await getInfo();
   let found = await find(p);
   let live: Quoted | null = null;
   const shopeeShort = p.kind === "short" && /(shopee\.vn|shp\.ee)/i.test(p.url);
   if (!found && (p.kind === "shopee" || shopeeShort)) {
-    live = await quoteLive(value, bot);
+    live = await quoteLive(value);
     if (live && "found" in live) found = live.found;
   } else if (!found && p.kind === "tiktok") {
-    live = await quoteTikTok(p.id, bot);
+    live = await quoteTikTok(p.id);
     if (live && "found" in live) found = live.found;
   } else if (found && p.kind === "shopee" && found.cashback <= 0 && found.cash_pct <= 0) {
     // Món trong góc Tết chưa tính sẵn số hoàn: báo giá trực tiếp như món ngoài danh sách, giữ ảnh / sao / nhận định giá.
-    live = await quoteLive(value, bot);
+    live = await quoteLive(value);
     if (live && "found" in live) {
       const q = live.found;
       found = { ...found, cashback: q.cashback, price: q.price || found.price, usual: q.price && found.usual > q.price ? found.usual : 0,
@@ -169,14 +169,14 @@ async function Result({ value }: { value: string }) {
         verdict: q.price > found.price * 1.02 ? "" : found.verdict };
     }
   }
-  const liveNote = live && "error" in live ? (live.error === "limit" ? "Web đang có nhiều lượt kiểm tra. Bạn xem tiền hoàn trong bot nhé, mất vài giây."
-    : live.error === "not_found" ? "Không tìm thấy món này trên Shopee, hoặc món chưa có hoa hồng. Bot sẽ kiểm tra lại giúp bạn." : "") : "";
-  const botUrl = p.kind === "shopee" ? botDeal(bot, p.shop, p.item) : p.kind === "tiktok" ? botTikTok(bot, p.id)
-    : p.kind === "short" && p.host && p.code ? botShort(bot, p.host, p.code) : "";
-  const cashUrl = found?.cashback_url || botUrl;
+  const liveNote = live && "error" in live ? (live.error === "limit" ? "Web đang có nhiều lượt kiểm tra. Bấm nút dưới để tạo link, số tiền hoàn hiện cùng link."
+    : live.error === "not_found" ? "Không tìm thấy món này trên Shopee, hoặc món chưa có hoa hồng. Bấm nút dưới để kiểm tra lại." : "") : "";
+  // Link khách mang đi tạo link có hoàn (CashbackSheet): món đã rõ mã thì dùng link chuẩn, link rút gọn giữ nguyên.
+  const cashLink = p.kind === "shopee" ? shopeeLink(p.shop, p.item) : p.kind === "tiktok" ? tiktokLink(p.id)
+    : p.kind === "short" && p.host && p.code ? p.url : "";
   const tip = (
     <div className="check-warn" role="note"><Icon name="shield" size={20} />
-      <p><b>Lưu ý để được hoàn tiền:</b> món đã có trong giỏ thì <b>xoá đi</b>, mở link bot rồi mới thêm lại vào giỏ. Đơn mới được ghi nhận.</p></div>
+      <p><b>Lưu ý để được hoàn tiền:</b> món đã có trong giỏ thì <b>xoá đi</b>, mở link vừa tạo rồi mới thêm lại vào giỏ. Đơn mới được ghi nhận.</p></div>
   );
 
   // PLAN-240: món Shopee → khu «Voucher dùng được cho món này» (mã shop đọc nền + mã sàn kênh ZT báo mã).
@@ -194,12 +194,12 @@ async function Result({ value }: { value: string }) {
         </div>
       </div>
       {found.cashback > 0 || found.cash_pct > 0 ? (
-        <div className="check-hoan"><span>Mua qua bot, được hoàn</span>
+        <div className="check-hoan"><span>Mua có hoàn, bạn nhận</span>
           <b>{found.cashback > 0 ? `≈${vnd(found.cashback)}` : `≈${found.cash_pct}% giá trị đơn`}</b></div>
       ) : null}
       {found.verdict ? <p className={`verdict${found.good ? " good" : ""}`}><Icon name="check" size={15} />{found.verdict}</p> : null}
-      {cashUrl ? <a className="btn main big" href={cashUrl} target="_blank" rel="noopener">
-        Mua có hoàn{found.cashback > 0 ? ` ≈${short(found.cashback)}` : ""}</a> : null}
+      {cashLink ? <CashbackLink className="btn main big" link={cashLink}>
+        Mua có hoàn{found.cashback > 0 ? ` ≈${short(found.cashback)}` : ""}</CashbackLink> : null}
       <a className="btn ghost big" href={found.buy_url} target="_blank" rel="nofollow sponsored noopener">Mua thẳng (không hoàn)</a>
       {tip}
       {found.deal_href ? <Link className="more" href={found.deal_href}>Đánh giá và mã giảm của món →</Link> : null}
@@ -214,11 +214,11 @@ async function Result({ value }: { value: string }) {
       </Suspense>
     ) : null}
   </>);
-  if (botUrl) return (
+  if (cashLink) return (
     <section className="panel check-card" aria-label="Kết quả kiểm tra">
-      <h2>{p.kind === "short" ? "Đã nhận link" : "Xem tiền hoàn trong bot"}</h2>
-      <p className="meta">{liveNote || "Bot đọc món, báo số tiền được hoàn và gửi link mua riêng cho bạn."}</p>
-      <a className="btn main big" href={botUrl} target="_blank" rel="noopener"><Icon name="send" size={17} /> Xem tiền hoàn trong bot</a>
+      <h2>{p.kind === "short" ? "Đã nhận link" : "Tạo link mua có hoàn"}</h2>
+      <p className="meta">{liveNote || "Web đọc món, báo số tiền được hoàn và tạo link mua riêng cho bạn."}</p>
+      <CashbackLink className="btn main big" link={cashLink}>Xem tiền hoàn và lấy link</CashbackLink>
       {tip}
     </section>
   );

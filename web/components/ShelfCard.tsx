@@ -1,7 +1,8 @@
 // Thẻ trưng bày (trang /tet, khu «Đánh giá cao» của /danh-muc — PLAN-241): món gì → giá (kèm giá thường ngày khi rẻ hơn hẳn)
-// → sao, lượt bán 30 ngày → mua thẳng / mua có hoàn tiền qua bot.
+// → sao, lượt bán 30 ngày → mua thẳng / mua có hoàn tiền (tạo link ngay trên web).
 import type { ShelfItem } from "@/lib/api";
 import { compact, vnd } from "@/lib/format";
+import { CashbackLink, shopeeLink } from "./CashbackLink";
 import { Icon } from "./Icon";
 
 export function ShelfCard({ item, eager }: { item: ShelfItem; eager: boolean }) {
@@ -20,7 +21,7 @@ export function ShelfCard({ item, eager }: { item: ShelfItem; eager: boolean }) 
         <p className="meta">{item.rating ? <><Icon name="star" size={13} className="star" />{item.rating.toFixed(1).replace(".", ",")} · </> : null}
           Bán {compact(item.sold_30d)} / 30 ngày</p>
         <a className="btn main" href={item.buy_url} target="_blank" rel="nofollow sponsored noopener">Mua trên Shopee</a>
-        {item.cashback_url ? <a className="btn soft" href={item.cashback_url} target="_blank" rel="noopener">Mua có hoàn tiền</a> : null}
+        {item.cashback_url ? <CashbackLink className="btn soft" link={shopeeLink(item.shop_id, item.id)}>Mua có hoàn tiền</CashbackLink> : null}
       </div>
     </article>
   );

@@ -99,7 +99,7 @@ export default async function WalletPage({ searchParams }: Props) {
           <section className="panel vi-how">
             <h2>Tiền hoàn đi thế nào</h2>
             <ol>
-              <li><b>Mua qua link bot</b><span>Đơn hiện ở «Đang chờ».</span></li>
+              <li><b>Mua qua link có hoàn</b><span>Đơn hiện ở «Đang chờ».</span></li>
               <li><b>Nhận hàng, không trả hàng</b><span>Sàn trả hoa hồng, tiền vào «Có thể rút».</span></li>
               <li><b>Rút về ngân hàng</b><span>Từ {vnd(w.min_withdraw)}, không phí.</span></li>
             </ol>

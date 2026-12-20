@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { More } from "@/components/More";
+import { CashbackLink, tiktokLink } from "@/components/CashbackLink";
 import { Icon } from "@/components/Icon";
 import { getInfo, getTikTok, type TikTokItem } from "@/lib/api";
 import { compact, short, vnd } from "@/lib/format";
@@ -8,7 +9,7 @@ import { compact, short, vnd } from "@/lib/format";
 export const revalidate = 60;
 type Props = { searchParams: Promise<{ cat?: string }> };
 const TITLE = "TikTok Shop bán chạy, mua có hoàn tiền";
-const LEAD = "Món TikTok Shop bán chạy, đánh giá tốt. Mua thẳng trên TikTok, hoặc mua qua bot để được hoàn tiền.";
+const LEAD = "Món TikTok Shop bán chạy, đánh giá tốt. Mua thẳng trên TikTok, hoặc bấm «Mua có hoàn» để được hoàn tiền.";
 export const metadata: Metadata = { title: TITLE, description: LEAD, alternates: { canonical: "/tiktok" } };
 
 function TikTokCard({ item, eager }: { item: TikTokItem; eager: boolean }) {
@@ -26,8 +27,8 @@ function TikTokCard({ item, eager }: { item: TikTokItem; eager: boolean }) {
           {item.reviews ? <><Icon name="star" size={13} className="star" />{item.score.toFixed(1).replace(".", ",")} ({compact(item.reviews)}) · </> : null}
           Đã bán {compact(item.sold)}{item.shop ? ` · ${item.shop}` : ""}</p>
         <a className="btn main" href={item.buy_url} target="_blank" rel="nofollow sponsored noopener">Mua trên TikTok</a>
-        {item.cashback_url ? <a className="btn soft" href={item.cashback_url} target="_blank" rel="noopener">
-          Mua có hoàn{item.cashback > 0 ? ` ≈${short(item.cashback)}` : ""}</a> : null}
+        {item.cashback_url ? <CashbackLink className="btn soft" link={tiktokLink(item.id)}>
+          Mua có hoàn{item.cashback > 0 ? ` ≈${short(item.cashback)}` : ""}</CashbackLink> : null}
       </div>
     </article>
   );

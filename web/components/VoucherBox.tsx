@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { CashbackLink } from "./CashbackLink";
 import { Icon } from "./Icon";
 import { PasteButton } from "./PasteButton";
 
@@ -9,8 +10,8 @@ type Kenh = keyof typeof NAME;
 const MSG: Record<string, string> = {
   bad_link: "Chưa nhận ra link món Shopee. Trong app Shopee, mở món → Chia sẻ → Sao chép liên kết rồi dán vào ô phía trên.",
   limit: "Bạn lấy mã hơi nhanh, đợi vài phút rồi thử lại nha.", busy: "Đang đông, thử lại sau vài giây nha.",
-  full: "Hôm nay web đã hết lượt tạo mã. Lấy mã qua bot Telegram nha, còn được hoàn tiền.",
-  off: "Web tạm chưa gắn được mã. Lấy mã qua bot Telegram nha, còn được hoàn tiền.", fail: "Chưa tạo được link, bạn thử lại nha.",
+  full: "Hôm nay web đã hết lượt tạo mã. Tạo link mua có hoàn bên dưới nha, vẫn chọn được mã.",
+  off: "Web tạm chưa gắn được mã ở đây. Tạo link mua có hoàn bên dưới nha, vẫn chọn được mã.", fail: "Chưa tạo được link, bạn thử lại nha.",
   cf: "Bạn bấm hơi nhanh nên mạng tạm chặn. Đợi khoảng 1 phút rồi bấm lại, không cần tải lại trang.",
   slow: "Shopee phản hồi chậm quá, bạn bấm lại nha.",
 };
@@ -70,7 +71,7 @@ export function VoucherBox({ offers, item }: { offers: { fb: string; ig: string 
           {result.ok ? (
             <>
               <h3>{result.voucher ? `Đã gắn mã giảm ${NAME[result.kenh]}` : `Chưa gắn được mã ${NAME[result.kenh]}`}</h3>
-              {!result.voucher ? <p>Link vẫn mở đúng món, chỉ chưa có mã. Thử lại sau ít phút hoặc lấy qua bot.</p> : null}
+              {!result.voucher ? <p>Link vẫn mở đúng món, chỉ chưa có mã. Thử lại sau ít phút nha.</p> : null}
               <div className="mg-act">
                 <a className="btn main" href={result.url} target="_blank" rel="noopener nofollow">Mở Shopee{result.voucher ? ` với mã ${NAME[result.kenh]}` : ""}</a>
                 <button type="button" className="btn ghost" onClick={() => navigator.clipboard?.writeText(result.url ?? "").then(
@@ -79,8 +80,8 @@ export function VoucherBox({ offers, item }: { offers: { fb: string; ig: string 
               </div>
             </>
           ) : null}
-          {result.bot ? <a className="mg-bot" href={result.bot} target="_blank" rel="noopener"><Icon name="send" size={16} />
-            {result.ok ? "Link này không hoàn tiền. Muốn được hoàn, lấy link món này qua bot Telegram" : "Lấy mã qua bot Telegram"}</a> : null}
+          {result.bot ? <CashbackLink className="mg-bot" link={link.trim()}><Icon name="wallet" size={16} />
+            {result.ok ? "Link này không hoàn tiền. Muốn được hoàn, bấm đây tạo link mua có hoàn" : "Tạo link mua có hoàn, có cả mã giảm"}</CashbackLink> : null}
         </div>
       ) : null}
       <details className="mg-notes"><summary>Lưu ý khi dùng mã giảm</summary><ul>
