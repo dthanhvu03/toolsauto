@@ -13,7 +13,8 @@ const LEAD = "Món TikTok Shop bán chạy, đánh giá tốt. Bấm «Mua có h
 export const metadata: Metadata = { title: TITLE, description: LEAD, alternates: { canonical: "/tiktok" } };
 
 function TikTokCard({ item, eager }: { item: TikTokItem; eager: boolean }) {
-  const buy = { cash: !!item.cashback_url, link: tiktokLink(item.id), direct: item.buy_url };
+  const buy = { cash: !!item.cashback_url, link: tiktokLink(item.id), direct: item.buy_url,
+    amount: item.cashback > 0 ? `≈${short(item.cashback)}` : "" };
   return (
     <article className="card">
       <div className="pic">

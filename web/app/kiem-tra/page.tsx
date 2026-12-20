@@ -198,7 +198,8 @@ async function Result({ value }: { value: string }) {
           <b>{found.cashback > 0 ? `≈${vnd(found.cashback)}` : `≈${found.cash_pct}% giá trị đơn`}</b></div>
       ) : null}
       {found.verdict ? <p className={`verdict${found.good ? " good" : ""}`}><Icon name="check" size={15} />{found.verdict}</p> : null}
-      {cashLink ? <CashbackLink className="btn main big" link={cashLink} direct={found.buy_url}>
+      {cashLink ? <CashbackLink className="btn main big" link={cashLink} direct={found.buy_url}
+        amount={found.cashback > 0 ? `≈${short(found.cashback)}` : ""}>
         Mua có hoàn{found.cashback > 0 ? ` ≈${short(found.cashback)}` : ""}</CashbackLink> : null}
       {tip}
       {found.deal_href ? <Link className="more" href={found.deal_href}>Đánh giá và mã giảm của món →</Link> : null}

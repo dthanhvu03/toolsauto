@@ -22,7 +22,7 @@ const FROM_INAPP = "cai"; // ?cai=1: vừa mở từ Zalo / Facebook sang trình
 type Kind = "installed" | "prompt" | "ios" | "inapp" | "none";
 
 const isIOS = (ua: string) => /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
-const isInApp = (ua: string) => /Zalo|FBAN|FBAV|FB_IAB|Instagram|Barcelona|Line\/|musical_ly|BytedanceWebview|; wv\)/i.test(ua);
+export const isInApp = (ua: string) => /Zalo|FBAN|FBAV|FB_IAB|Instagram|Barcelona|Line\/|musical_ly|BytedanceWebview|; wv\)/i.test(ua);
 
 function kind(): Kind {
   if (typeof window === "undefined") return "none";
@@ -63,8 +63,12 @@ function hereForInstall(): URL {
 /** Mở trang này bằng Chrome (Android) / Safari (iOS) từ trình duyệt trong app. App chặn thì không có gì xảy ra:
  * khách vẫn thấy hướng dẫn «⋯ → Mở bằng trình duyệt» bên dưới nút. */
 function openInBrowser() {
-  const url = hereForInstall();
   track("app_open_browser_click", { os: isIOS(navigator.userAgent) ? "ios" : "android" });
+  leaveApp(hereForInstall());
+}
+
+/** Từ trình duyệt trong Zalo / Facebook sang Safari / Chrome, tới đúng địa chỉ `url` (cài app, đăng nhập). */
+export function leaveApp(url: URL) {
   if (isIOS(navigator.userAgent)) {
     location.href = `x-safari-${url.href}`;
   } else {

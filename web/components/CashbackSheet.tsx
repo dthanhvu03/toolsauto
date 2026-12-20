@@ -4,12 +4,10 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
-import { LoginButtons } from "./LoginButtons";
+import { LoginButtons, type LoginConfig } from "./LoginButtons";
 import { ReplyCard, useBot } from "./WalletBot";
 
-type Login = { googleClientId: string; telegramBot: string };
-
-function Maker({ link, direct, login }: { link: string; direct: string; login: Login }) {
+function Maker({ link, direct, amount, login }: { link: string; direct: string; amount: string; login: LoginConfig }) {
   const [need, setNeed] = useState(false);
   const bot = useBot(() => setNeed(true));
   const started = useRef(false);
@@ -19,9 +17,10 @@ function Maker({ link, direct, login }: { link: string; direct: string; login: L
   const skip = direct ? <a className="cb-skip" href={direct} target="_blank" rel="nofollow sponsored noopener">Mua luôn, không nhận hoàn tiền</a> : null;
   if (need) return (
     <div className="cb-login">
-      <p><b>Đăng nhập để nhận tiền hoàn</b><span>Đơn mua sẽ vào đúng ví của bạn. Đăng nhập xong, link mua hiện ngay tại đây.</span></p>
-      <LoginButtons {...login} onDone={make} />
-      <p className="fine">Đang dùng bot Zalo? Gõ <code>web</code> trong bot để nhận link đăng nhập.</p>
+      <div className="cb-hello"><span className="cb-ic"><Icon name="wallet" size={24} /></span>
+        <b>{amount ? <>Đăng nhập để nhận lại <em>{amount}</em></> : "Đăng nhập để nhận tiền hoàn"}</b>
+        <span>Chỉ cần một lần. Xong là link mua hiện ngay tại đây.</span></div>
+      <LoginButtons {...login} next={`/vi?link=${encodeURIComponent(link)}`} onDone={make} />
       {skip}
     </div>
   );
@@ -38,8 +37,8 @@ function Maker({ link, direct, login }: { link: string; direct: string; login: L
   </>);
 }
 
-export function CashbackSheet(login: Login) {
-  const [open, setOpen] = useState<{ link: string; direct: string; n: number } | null>(null);
+export function CashbackSheet(login: LoginConfig) {
+  const [open, setOpen] = useState<{ link: string; direct: string; amount: string; n: number } | null>(null);
 
   useEffect(() => {
     const click = (e: MouseEvent) => {
@@ -49,7 +48,7 @@ export function CashbackSheet(login: Login) {
       if (!link) return;
       e.preventDefault();
       window.gtag?.("event", "buy_via_bot", { channel: "web" });
-      setOpen((o) => ({ link, direct: a?.getAttribute("data-direct") ?? "", n: (o?.n ?? 0) + 1 }));
+      setOpen((o) => ({ link, direct: a?.getAttribute("data-direct") ?? "", amount: a?.getAttribute("data-amount") ?? "", n: (o?.n ?? 0) + 1 }));
     };
     document.addEventListener("click", click);
     return () => document.removeEventListener("click", click);
@@ -70,7 +69,7 @@ export function CashbackSheet(login: Login) {
         <div className="sheet-grip" aria-hidden="true" />
         <div className="sheet-head"><b>Mua có hoàn</b>
           <button type="button" onClick={() => setOpen(null)} aria-label="Đóng"><Icon name="close" size={20} /></button></div>
-        <div aria-live="polite" className="sheet-body"><Maker key={open.n} link={open.link} direct={open.direct} login={login} /></div>
+        <div aria-live="polite" className="sheet-body"><Maker key={open.n} link={open.link} direct={open.direct} amount={open.amount} login={login} /></div>
       </div>
     </div>, document.body,
   );

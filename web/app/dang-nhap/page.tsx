@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Đăng nhập ví hoàn tiền", rob
 export default async function LoginPage() {
   const me = await getMe();
   if (me && me !== "closed") redirect("/vi");
-  const { googleClientId, telegramBot, botUrl } = await loginConfig();
+  const { googleClientId, telegramBot, telegramBotId, botUrl } = await loginConfig();
   return (
     <main>
       <section className="band"><div className="wrap band-row">
@@ -21,13 +21,8 @@ export default async function LoginPage() {
       <div className="wrap page narrow">
         <section className="panel login-card">
           {me === "closed" ? <p className="hint bad">Ví trên web đang tạm đóng. Bạn vẫn dùng ví trong bot như thường.</p> : null}
-          <LoginButtons googleClientId={googleClientId} telegramBot={telegramBot} />
-          <div className="login-zalo">
-            <b>Dùng bot Zalo?</b>
-            <span>Mở bot Zalo, gõ <code>web</code>. Bot gửi link đăng nhập dùng một lần (10 phút), mở ra là thấy đúng ví Zalo của bạn.</span>
-          </div>
-          <p className="fine">Web chỉ lưu mã tài khoản để nhận ra bạn, không lưu email, tên hay ảnh. Không đăng nhập vẫn mua được:
-            {botUrl ? <> <a href={botUrl} target="_blank" rel="noopener">dùng bot Telegram</a>.</> : " dùng bot."}</p>
+          <LoginButtons googleClientId={googleClientId} telegramBot={telegramBot} telegramBotId={telegramBotId} />
+          {botUrl ? <p className="fine">Không muốn đăng nhập web? <a href={botUrl} target="_blank" rel="noopener">Dùng bot Telegram</a>.</p> : null}
         </section>
       </div>
     </main>

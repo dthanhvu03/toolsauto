@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { InstallItem } from "@/components/Install";
 import { PushToggle } from "@/components/PushToggle";
@@ -27,7 +26,7 @@ const day = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7
 export default async function WalletPage({ searchParams }: Props) {
   const [{ link = "" }, me, info] = await Promise.all([searchParams, getMe(), getInfo()]);
   if (me === null || me === "closed") {
-    const { googleClientId, telegramBot, botUrl } = await loginConfig();
+    const { googleClientId, telegramBot, telegramBotId, botUrl } = await loginConfig();
     return (
       <main>
         <section className="band"><div className="wrap band-row">
@@ -40,8 +39,7 @@ export default async function WalletPage({ searchParams }: Props) {
             <><p className="hint bad">Ví trên web đang tạm đóng. Bạn vẫn xem ví và rút tiền trong bot như thường.</p>
               {botUrl ? <a className="btn main big" href={`${botUrl}?start=web`} target="_blank" rel="noopener">Mở ví trong bot</a> : null}</>
           ) : (
-            <><LoginButtons googleClientId={googleClientId} telegramBot={telegramBot} next={link ? `/vi?link=${encodeURIComponent(link)}` : "/vi"} />
-              <p className="fine">Dùng bot Zalo? Gõ <code>web</code> trong bot để nhận link đăng nhập. <Link href="/dang-nhap">Thêm cách đăng nhập</Link></p></>
+            <LoginButtons googleClientId={googleClientId} telegramBot={telegramBot} telegramBotId={telegramBotId} next={link ? `/vi?link=${encodeURIComponent(link)}` : "/vi"} />
           )}
         </section></div>
       </main>

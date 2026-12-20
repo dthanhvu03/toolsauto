@@ -26,7 +26,7 @@ export function DealCard({ deal, eager, h2 }: { deal: Deal; eager?: boolean; h2?
           {deal.rating ? <><Icon name="star" size={13} className="star" />{deal.rating.toFixed(1).replace(".", ",")} · </> : null}
           Bán {compact(deal.sold_30d)}<span className="long"> / 30 ngày{deal.lowest_30d ? " · Thấp nhất 30 ngày" : ""}</span>
         </p>
-        <BuyLink className="btn main" cash={deal.cashback > 0} link={shopeeLink(deal.shop_id, deal.id)} direct={deal.buy_url}>
+        <BuyLink className="btn main" cash={deal.cashback > 0} link={shopeeLink(deal.shop_id, deal.id)} direct={deal.buy_url} amount={`≈${short(deal.cashback)}`}>
           {deal.cashback > 0 ? `Mua có hoàn ≈${short(deal.cashback)}` : "Mua trên Shopee"}</BuyLink>
       </div>
     </article>
