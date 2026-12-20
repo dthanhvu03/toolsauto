@@ -144,13 +144,48 @@ def feed(conn: sqlite3.Connection, now: datetime, limit: int = FEED_MAX, photos=
     return items
 
 
-def headline(item: dict) -> str:
-    """Dòng đầu có chữ của bài, gọn cho thông báo."""
-    for line in item["lines"]:
-        text = " ".join("".join(p["t"] for p in line).split())
-        if text.strip("—-–•► "):
-            return text[:120]
-    return "Lưu mã trên Shopee"
+# --- Câu chữ thông báo đẩy ---------------------------------------------------------------------------
+# Tiêu đề là chính mã (không phải «Mã giảm giá Shopee mới»), nội dung là điều kiện. Chỉ dọn chữ, không thêm / đoán số liệu.
+_EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2190-\u21FF\u2300-\u27BF\u2B00-\u2BFF\uFE0F\u200D]")
+_BULLET = re.compile(r"^[\s►▶•▪◆◼●*+\-–—]+")
+_FILLER = re.compile(r"^(?:(?:nhanh tay|đang|back|các|thêm)\s+)+(?=mã\b)", re.I)
+_TAIL = re.compile(r"\s+(?:này\s+)?(?:nè|nha|nhé)(?:\s+(?:mn|mọi người|chị em|cả nhà)\b.*)?$", re.I)
+_CHEAP = re.compile(r"^rẻ\s*[—–\-:]\s*", re.I)
+_HOUR = re.compile(r"\b\d{1,2}h\b", re.I)
+_TERMS = re.compile(r"\d\s?(?:%|k\b|tr\d*\b|đ\b)", re.I)
+TITLE_MAX, BODY_MAX, BODY_LINES = 70, 150, 3
+
+
+def _tidy(text: str) -> str:
+    text = " ".join(_BULLET.sub("", _EMOJI.sub(" ", text)).split()).strip(" :")
+    if text and text == text.upper() and any(c.isalpha() for c in text):
+        text = text.lower()
+    text = re.sub(r"\bshopee\b", "Shopee", text, flags=re.I)
+    text = re.sub(r"\b(vip|fb)\b", lambda m: m.group(1).upper(), text, flags=re.I)
+    text = re.sub(r"(?<=\d)(k|tr)(?=\d*\b)", lambda m: m.group(1).upper(), text, flags=re.I)
+    text = re.sub(r"(?<=\d)H\b", "h", text)
+    return text[:1].upper() + text[1:]
+
+
+def _cut(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[:limit - 1].rsplit(" ", 1)[0].rstrip(" ,·—-") + "…"
+
+
+def push_text(item: dict) -> tuple[str, str]:
+    """Bài relay → (tiêu đề, nội dung) cho màn hình khoá."""
+    # Nhãn link («🔗 Lưu mã») không phải nội dung: bỏ.
+    rows = [_tidy("".join(p["t"] for p in line if "href" not in p)) for line in item["lines"]]
+    rows = [r for r in rows if any(c.isalnum() for c in r)]
+    if not rows:
+        return "🎟 Có mã Shopee mới", "Chạm để xem và lưu mã."
+    head = _TAIL.sub("", _FILLER.sub("", rows[0])) or rows[0]
+    head = head[:1].upper() + head[1:]
+    if _CHEAP.match(head):
+        return "💸 " + _cut("Giá rẻ: " + _CHEAP.sub("", head), TITLE_MAX), "Chạm để xem món trên Shopee."
+    icon = "⏰" if _HOUR.search(head) else "🎟"
+    terms = [re.sub(r"\s+tại$", "", _TAIL.sub("", r)) for r in rows[1:] if _TERMS.search(r)][:BODY_LINES]
+    body = _cut(" · ".join(terms), BODY_MAX) if terms else "Chạm để lưu mã, lượt dùng có hạn."
+    return f"{icon} {_cut(head, TITLE_MAX)}", body
 
 
 class TopicStore:
@@ -225,8 +260,11 @@ class VoucherPusher:
         subs = self.store.active()
         delivered = 0
         for item in picks:
-            payload = json.dumps({"title": "🎟 Mã giảm giá Shopee mới", "body": headline(item),
-                                  "url": "/ma-giam-gia#ma-moi", "tag": f"bao-ma-{item['id']}"}, ensure_ascii=False)
+            title, body = push_text(item)
+            message = {"title": title, "body": body, "url": "/ma-giam-gia#ma-moi", "tag": f"bao-ma-{item['id']}"}
+            if item["photo"]:  # Android / máy tính hiện ảnh lớn; iPhone bỏ qua
+                message["image"] = f"/api/anh-ma/{item['id']}"
+            payload = json.dumps(message, ensure_ascii=False)
             for sub in subs:
                 try:
                     self.send(subscription_info={"endpoint": sub["endpoint"], "keys": {"p256dh": sub["p256dh"], "auth": sub["auth"]}},

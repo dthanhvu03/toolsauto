@@ -31,12 +31,13 @@ self.addEventListener("fetch", (e) => {
   }
 });
 
-// PLAN-237: thông báo đẩy (ví web, khách Google). Nội dung {title, body, url, tag}; bấm mở / chuyển tới trang đó.
+// PLAN-237: thông báo đẩy (ví web, khách Google). Nội dung {title, body, url, tag, image?}; bấm mở / chuyển tới trang đó.
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.title || "Mộc Deal", {
     body: d.body || "", icon: "/pwa/icon-192.png", badge: "/pwa/icon-192.png", tag: d.tag || undefined,
+    ...(d.image ? { image: d.image } : {}),
     data: { url: d.url || "/vi" }, lang: "vi",
   }));
 });

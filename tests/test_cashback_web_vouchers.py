@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 
 from cashback_bot.db import enqueue_event
 from cashback_bot.web_channel import WebConfig, WebStore, create_app
-from cashback_bot.web_vouchers import DAY_KEY, LAST_KEY, TopicStore, VoucherPusher, feed, headline, to_lines
-from tests.test_cashback_bot import NOW, FakeClient, payload, service
+from cashback_bot.web_vouchers import DAY_KEY, LAST_KEY, TopicStore, VoucherPusher, feed, push_text, to_lines
+from tests.test_cashback_bot import FakeClient, payload, service
 from tests.test_cashback_web_channel import BOT_TOKEN, H, SECRET, _google
 from tests.test_cashback_web_push import FCM, KEYS, FakeSend
 
@@ -49,7 +49,7 @@ def test_feed_moi_bai_mot_dong_24_gio(tmp_path):
     assert [i["id"] for i in items] == ["3", "2"], "mới nhất trước, bỏ bài quá 24 giờ, không lặp theo khách"
     assert items[0]["lines"] == [[{"t": "Mã 30% thời trang"}]]
     assert items[0]["buttons"] == [{"text": "🎟 Lưu mã trên Shopee", "url": "https://s.shopee.vn/btn"}]
-    assert headline(items[1]) == "🔥 SĂN MÃ SHOPEE LÚC 12H"
+    assert push_text(items[1])[0] == "⏰ Săn mã Shopee lúc 12h"
 
 
 def _app(tmp_path, feed_on=True, push_on=True):
@@ -107,9 +107,9 @@ def test_bao_ma_ngay_moi_bai_moi_gio(tmp_path):
         _relay(conn, 7, DAY + timedelta(seconds=10))
         _relay(conn, 8, DAY + timedelta(seconds=20), text="Mã 28% bách hóa")
     assert pusher.run_once(DAY + timedelta(seconds=30)) == 2, "đẩy ngay, mỗi bài một tin (máy 410 bị bỏ sau bài đầu)"
-    assert [(e, d["body"], d["tag"]) for e, d, _ in send.calls] == [
-        (FCM, "🔥 SĂN MÃ SHOPEE LÚC 12H", "bao-ma-7"), (FCM + "gone", "🔥 SĂN MÃ SHOPEE LÚC 12H", "bao-ma-7"),
-        (FCM, "Mã 28% bách hóa", "bao-ma-8")]
+    assert [(e, d["title"], d["tag"]) for e, d, _ in send.calls] == [
+        (FCM, "⏰ Săn mã Shopee lúc 12h", "bao-ma-7"), (FCM + "gone", "⏰ Săn mã Shopee lúc 12h", "bao-ma-7"),
+        (FCM, "🎟 Mã 28% bách hóa", "bao-ma-8")]
     assert send.calls[0][1]["url"] == "/ma-giam-gia#ma-moi" and send.calls[0][2]["vapid_private_key"] == "PRIV"
     assert pusher.run_once(DAY + timedelta(minutes=1)) == 0, "không báo lại bài đã báo"
     night = DAY + timedelta(hours=17)  # 0h giờ VN: mã 0h vẫn báo
@@ -180,3 +180,22 @@ def test_relay_giu_anh_bai_ma(monkeypatch):
     kept.clear()
     assert sr.send_to_channel(Tele(), -100, "x" * 1200, "https://cdn4.telesco.pe/x.jpg", [], kept.append)
     assert kept == [b"IMG"], "bài dài vẫn giữ ảnh"
+
+
+def test_cau_chu_thong_bao_neu_ma_va_dieu_kien():
+    def say(text: str) -> tuple[str, str]:
+        return push_text({"lines": to_lines(text)})
+
+    tap = "Chạm để lưu mã, lượt dùng có hạn."
+    assert say("nhanh tay mã 35% hàng thời trang có sẵn ví") == ("🎟 Mã 35% hàng thời trang có sẵn ví", tap)
+    assert say("nhanh tay đang back mã 35% thời trang Shopee")[0] == "🎟 Mã 35% thời trang Shopee"
+    assert say("Vifon có mã 42%")[0] == "🎟 Vifon có mã 42%", "mã riêng một shop: giữ tên shop, không thành mã chung"
+    assert say("0H lên thêm mã 50% tối đa 500k Shopee vip")[0] == "⏰ 0h lên thêm mã 50% tối đa 500K Shopee VIP"
+    link = '<a href="https://s.shopee.vn/a">🔗 Lưu mã</a>'
+    assert say(f"🔥 Shopee tặng sẵn các mã 25% trong ví nè mn tranh thủ dùng nha\n\n► Mã 25% tối đa 2tr đơn từ 1tr {link}\n"
+               f"► Mã 25% tối đa 250k từ 350k {link}") == (
+        "🎟 Shopee tặng sẵn các mã 25% trong ví", "Mã 25% tối đa 2TR đơn từ 1TR · Mã 25% tối đa 250K từ 350K")
+    assert say("Rẻ — Tinh Chất Dưỡng Da Đầu") == ("💸 Giá rẻ: Tinh Chất Dưỡng Da Đầu", "Chạm để xem món trên Shopee.")
+    assert say("———\n🔥") == ("🎟 Có mã Shopee mới", "Chạm để xem và lưu mã.")
+    title, body = say("mã " + "rất dài " * 40 + "\n" + "\n".join(["► Mã 20% tối đa 300k " + "x" * 60] * 5))
+    assert len(title) <= 75 and len(body) <= 150
