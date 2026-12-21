@@ -16,7 +16,8 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
-from cashback_bot.affiliate import build_voucher_redir
+from cashback_bot import sale_relay
+from cashback_bot.affiliate import VOUCHER_SUB_ID, build_voucher_redir
 from cashback_bot.db import TrackingRepository, enqueue_event
 from cashback_bot.messages import BotReply
 from cashback_bot.notify_dispatch import NotifyConfig, customer_block_reason
@@ -190,13 +191,14 @@ def subscribers(conn: sqlite3.Connection, now: datetime) -> list[int]:
 
 
 def _with_affiliate(url: str | None, affiliate_id: str | None) -> str | None:
-    """Link lưu mã gắn affiliate (sub_id chung). Không bọc được (link rút gọn…) thì giữ link gốc."""
+    """Link lưu mã gắn affiliate (sub_id chung). Link rút gọn thì mở ra rồi ký lại; không ký được
+    thì bỏ link, chỉ gửi mã: link gốc có thể mang mã tiếp thị của người khác (PLAN-253)."""
     if not url or not affiliate_id:
         return url
     try:
         return build_voucher_redir(url, affiliate_id)
     except ValueError:
-        return url
+        return sale_relay.resolve_shopee_link(url, affiliate_id, sub_id=VOUCHER_SUB_ID) or None
 
 
 def handle_post(repo: TrackingRepository, post: dict, edited: bool, now: datetime,
@@ -216,12 +218,12 @@ def handle_post(repo: TrackingRepository, post: dict, edited: bool, now: datetim
         repo.set_state(SKIPPED_KEY, str(int(repo.get_state(SKIPPED_KEY) or 0) + 1))
         return 0
     stamp = _stamp(now)
+    url = _with_affiliate(find_url(post), affiliate_id)  # có thể gọi mạng: làm trước khi mở giao dịch DB
     with repo.connect() as conn:
         if voucher.out and voucher.used is None:
             conn.execute("UPDATE voucher_posts SET status = 'out', updated_at = ? WHERE channel_id = ? AND code = ? "
                          "AND status = 'live'", (stamp, chat_id, voucher.code))
             return 0
-        url = _with_affiliate(find_url(post), affiliate_id)
         status = "out" if voucher.out else "live"
         row = conn.execute("SELECT id FROM voucher_posts WHERE channel_id = ? AND message_id = ?",
                            (chat_id, message_id)).fetchone()

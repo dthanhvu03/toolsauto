@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
 
 from cashback_bot import voucher
@@ -261,10 +262,13 @@ def test_link_luu_ma_gan_affiliate_sub_id_chung(tmp_path):
     [row] = _sent(bot)
     assert json.loads(row["reply_markup_json"])["inline_keyboard"][0][0]["url"] == wrapped
     assert voucher.list_reply(bot.repo, USER, NOW).button_url == wrapped
-    voucher.handle_post(bot.repo, _post(DEFAULT.replace("METAPARIGDOCT2211", "SHORT1") + "\nhttps://s.shopee.vn/abc", 61),
-                        False, NOW, "17300000000")
-    assert _rows(bot, "SELECT url FROM voucher_posts WHERE message_id = 61")[0]["url"] == "https://s.shopee.vn/abc", \
-        "link rút gọn không bọc được thì giữ nguyên"
+    for message_id, signed, stored in ((61, "https://s.shopee.vn/mine", "https://s.shopee.vn/mine"), (62, "", None)):
+        with patch("cashback_bot.sale_relay.resolve_shopee_link", return_value=signed) as resolve:
+            voucher.handle_post(bot.repo, _post(DEFAULT.replace("METAPARIGDOCT2211", f"SHORT{message_id}")
+                                                + "\nhttps://s.shopee.vn/abc", message_id), False, NOW, "17300000000")
+        resolve.assert_called_once_with("https://s.shopee.vn/abc", "17300000000", sub_id="VOUCHERS")
+        assert _rows(bot, f"SELECT url FROM voucher_posts WHERE message_id = {message_id}")[0]["url"] == stored, \
+            "link rút gọn: ký lại bằng mã của mình, không ký được thì bỏ link"
 
 
 def test_che_do_thu_mac_dinh_chi_gui_admin(tmp_path):

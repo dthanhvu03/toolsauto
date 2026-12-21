@@ -45,7 +45,9 @@ MAX_HOPS = 3
 CODES_PER_POST = 20  # voucher_posts.message_id = post_id * 100 + thứ tự mã
 # Bài tổng hợp mã có ~20 link. Giới hạn cũ 10 làm link thứ 11 trở đi giữ nguyên link rút gọn của kênh nguồn
 # (chủ bot 2026-10-31: «FULL MÃ SHOPEE» relay:65102, [10]–[20] chưa bọc affiliate).
-MAX_LINKS_PER_POST = 30
+# Trần an toàn. Link vượt trần bị BỎ, không để nguyên (PLAN-253: trần cũ 30 làm lọt 134 link của người khác).
+MAX_LINKS_PER_POST = 100
+RETRY_SCANS = 5  # bài chưa đổi được link nào (mạng / Shopee trục trặc): thử lại bấy nhiêu lượt quét rồi mới bỏ
 # Luồng nền nên chờ bridge rút gọn lâu hơn mặc định: hụt một lượt là breaker 30 s, cả bài rơi về an_redir dài.
 # Đo thật 2026-10-31: 2,1–2,5 s / link, 21 link hết 44 s.
 SHORTEN_TIMEOUT = 6.0
@@ -74,6 +76,7 @@ _local = threading.local()
 # Cache trong một lượt quét (run_once): {"dns": {host: an_toàn}, "links": {link gốc: link đã bọc}}. Ngoài lượt quét
 # (gọi lẻ, test) = None: luôn kiểm tra lại.
 _RUN: dict[str, dict] | None = None
+_failed: dict[tuple[str, int], int] = {}  # (kênh, bài) → số lượt quét đã hỏng
 
 _ALLOWED_PHOTO_HOSTS = frozenset({
     "telesco.pe",
@@ -207,31 +210,35 @@ def _https(url: str) -> str:
 
 
 def resolve_shopee_link(url: str, affiliate_id: str, sub_id: str = SUB_ID) -> str:
-    """Lấy link đích thực tế và bọc bằng link Affiliate của mình.
+    """Lấy link đích thực tế và bọc bằng link Affiliate của mình. Không làm được thì trả "" — không bao giờ trả lại link
+    gốc hay bọc một link rút gọn chưa mở: link đó có thể mang mã tiếp thị của người khác (PLAN-253).
 
     Chỉ HEAD link rút gọn; link an_redir lấy origin_link luôn, trang shopee.vn không gọi thêm.
     """
     if not affiliate_id or not affiliate_id.isdigit():
-        return url
+        return ""
 
     current_url = _https(url)
     for _ in range(MAX_HOPS):
         if not is_safe_shopee_url(current_url):
-            return url
+            return ""
         current_url = _unwrap(current_url)
         if (urlparse(current_url).hostname or "").lower() not in _SHORT_HOSTS:
             break
-        try:
-            resp = _head(current_url)
-        except Exception as exc:
-            logger.debug("[SaleRelay] Resolve error on %s: %s", current_url, exc)
-            break
-        if resp.status_code not in _REDIRECTS or "Location" not in resp.headers:
+        resp = None
+        for _attempt in range(2):  # mạng chập chờn: thử lại một lần
+            try:
+                resp = _head(current_url)
+                break
+            except Exception as exc:
+                logger.debug("[SaleRelay] Resolve error on %s: %s", current_url, exc)
+        if resp is None or resp.status_code not in _REDIRECTS or "Location" not in resp.headers:
             break
         current_url = _https(urljoin(current_url, resp.headers["Location"].strip()))
 
-    if not is_safe_shopee_url(current_url):
-        return url
+    current_url = _unwrap(current_url)
+    if not is_safe_shopee_url(current_url) or (urlparse(current_url).hostname or "").lower() in _SHORT_HOSTS:
+        return ""
 
     clean = _clean_shopee_url(current_url)
     try:
@@ -246,7 +253,7 @@ def resolve_shopee_link(url: str, affiliate_id: str, sub_id: str = SUB_ID) -> st
         query = urlencode({"origin_link": clean, "affiliate_id": affiliate_id, "sub_id": sub_id})
         return f"https://s.shopee.vn/an_redir?{query}"
     except Exception:
-        return url
+        return ""
 
 
 def _resolve(link: str, affiliate_id: str) -> str:
@@ -402,8 +409,30 @@ def extract_voucher_codes(text: str) -> list[dict]:
     return found
 
 
+def _only_ours(text: str, ours: list[str]) -> tuple[str, int]:
+    """Chốt chặn cuối. Trong `text`, link của mình đang là dấu giữ chỗ «\\0<số>\\0», nên link Shopee nào còn đọc được
+    đều chưa đổi: gỡ đi, dòng không còn link nào của mình thì bỏ cả dòng. Xong mới điền link của mình vào."""
+    dropped = 0
+    lines = []
+    for line in text.split("\n"):
+        bad = [m.group(0) for m in _ANY_LINK.finditer(line) if _shopee_like(m.group(0))]
+        if bad:
+            dropped += len(bad)
+            if "\0" not in line:
+                continue
+            for link in sorted(bad, key=len, reverse=True):
+                line = line.replace(link, "")
+        lines.append(line)
+    return re.sub(r"\0(\d+)\0", lambda m: ours[int(m.group(1))], "\n".join(lines)), dropped
+
+
+def _shopee_like(link: str) -> bool:
+    host = (urlparse(link if "://" in link else f"https://{link}").hostname or "").lower()
+    return any(host == h or host.endswith("." + h) for h in ("shopee.vn", "shp.ee", "shope.ee"))
+
+
 def process_post_content(post: dict[str, Any], affiliate_id: str) -> tuple[str, str | None, list[dict]]:
-    """Thay thế link trong bài thành link Affiliate và dựng inline keyboard."""
+    """Thay thế link trong bài thành link Affiliate và dựng inline keyboard. Link chưa đổi được bị bỏ khỏi bài."""
     text = post["text"]
     old_links = post.get("shopee_links", [])
 
@@ -419,11 +448,15 @@ def process_post_content(post: dict[str, Any], affiliate_id: str) -> tuple[str, 
 
     # Một lượt thay: link mới chèn vào không bị link cũ ngắn hơn thay tiếp.
     pattern = re.compile("|".join(map(re.escape, sorted(link_map, key=len, reverse=True))))
-    text = pattern.sub(lambda m: link_map[m.group(0)], text)
+    ours = [v for v in dict.fromkeys(link_map.values()) if v]
+    text = pattern.sub(lambda m: f"\0{ours.index(link_map[m.group(0)])}\0" if link_map[m.group(0)] else m.group(0), text.replace("\0", ""))
+    text, dropped = _only_ours(text, ours)
+    if dropped:
+        logger.warning("[SaleRelay] bài %s: bỏ %d link chưa đổi được sang link của mình", post.get("id"), dropped)
 
     # Nút bấm mở Shopee (chỉ hiện nút nếu bài có ít hơn 4 link, nếu bài quá nhiều link thì để link trong bài cho gọn)
     buttons: list[list[dict]] = []
-    first_link = list(link_map.values())[0] if link_map else None
+    first_link = next((v for v in link_map.values() if v), None)
     if first_link and len(link_map) <= 3:
         lowered = text.lower()
         is_voucher = any(k in lowered for k in _LABEL_WORDS)
@@ -938,6 +971,14 @@ def _scan_channel(
 
     for post in new_posts:
         text, first_link, buttons = process_post_content(post, affiliate_id)
+        if not first_link and post.get("shopee_links"):
+            key = (channel_name, post["id"])
+            _failed[key] = _failed.get(key, 0) + 1
+            if _failed[key] < RETRY_SCANS:
+                logger.warning("[SaleRelay] bài %s chưa đổi được link nào, lượt sau thử lại", post["id"])
+                return  # giữ nguyên mốc để không mất bài và không đảo thứ tự
+            logger.warning("[SaleRelay] bài %s bỏ: %d lượt không đổi được link", post["id"], _failed[key])
+        _failed.pop((channel_name, post["id"]), None)
         try:
             # Bài một link: link lưu mã là link đó; bài nhiều link không biết link nào của mã nào, để trống.
             store_codes(repo, channel_name, post["id"], post["text"],

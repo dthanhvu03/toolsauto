@@ -101,8 +101,8 @@ def test_resolve_shopee_link_rejects_adversarial_input_urls(url):
     """Verify resolve_shopee_link returns safe fallback without fetching adversarial URLs."""
     with patch("cashback_bot.sale_relay._head") as mock_head:
         resolved = sale_relay.resolve_shopee_link(url, affiliate_id="12345678")
-        # For adversarial URLs, it must return the unmodified input URL without making any network call
-        assert resolved == url
+        # For adversarial URLs, it must return nothing (PLAN-253: never the original link) without making any network call
+        assert resolved == ""
         mock_head.assert_not_called()
 
 
@@ -115,7 +115,7 @@ def test_resolve_shopee_link_rejects_redirect_to_private_ip():
     with patch("cashback_bot.sale_relay._head", return_value=mock_resp):
         resolved = sale_relay.resolve_shopee_link("https://s.shopee.vn/short_deal", affiliate_id="12345678")
         assert "169.254.169.254" not in resolved
-        assert resolved == "https://s.shopee.vn/short_deal"
+        assert resolved == ""
 
 
 def test_resolve_shopee_link_rejects_redirect_to_open_redirect_external():
@@ -127,7 +127,7 @@ def test_resolve_shopee_link_rejects_redirect_to_open_redirect_external():
     with patch("cashback_bot.sale_relay._head", return_value=mock_resp):
         resolved = sale_relay.resolve_shopee_link("https://s.shopee.vn/short_deal", affiliate_id="12345678")
         assert "attacker.com" not in resolved
-        assert resolved == "https://s.shopee.vn/short_deal"
+        assert resolved == ""
 
 
 def test_resolve_shopee_link_bounds_redirect_hops():
@@ -142,12 +142,12 @@ def test_resolve_shopee_link_bounds_redirect_hops():
 
 
 def test_resolve_shopee_link_with_invalid_affiliate_id():
-    """Verify non-numeric affiliate IDs return original URL immediately without network calls."""
+    """Verify non-numeric affiliate IDs return nothing without network calls."""
     with patch("cashback_bot.sale_relay._head") as mock_head:
-        assert sale_relay.resolve_shopee_link("https://s.shopee.vn/test", affiliate_id="") == "https://s.shopee.vn/test"
-        assert sale_relay.resolve_shopee_link("https://s.shopee.vn/test", affiliate_id="abc") == "https://s.shopee.vn/test"
-        assert sale_relay.resolve_shopee_link("https://s.shopee.vn/test", affiliate_id=None) == "https://s.shopee.vn/test"
-        assert sale_relay.resolve_shopee_link("https://s.shopee.vn/test", affiliate_id="-123") == "https://s.shopee.vn/test"
+        assert sale_relay.resolve_shopee_link("https://s.shopee.vn/test", affiliate_id="") == ""
+        assert sale_relay.resolve_shopee_link("https://s.shopee.vn/test", affiliate_id="abc") == ""
+        assert sale_relay.resolve_shopee_link("https://s.shopee.vn/test", affiliate_id=None) == ""
+        assert sale_relay.resolve_shopee_link("https://s.shopee.vn/test", affiliate_id="-123") == ""
         mock_head.assert_not_called()
 
 
