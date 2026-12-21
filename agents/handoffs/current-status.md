@@ -42,7 +42,7 @@
 - 21/12 PLAN-246 bot quét món riêng cho 15 gu: ĐÃ NẠP (commit f23e7290; store-api, store-web, bot chủ bot restart), lấy bù 08:11–08:22Z: web 2.092 → 3.163 món. AddLiveTag tìm kiếm đã sống lại. Chủ bot: đồ lót/ngủ/bầu vẫn lấy, chỉ đồ trẻ em không vào gu ăn mặc. Next: xem lượt quét gu tự động đầu tiên (09:00Z) trong logs/cashback_bot.log; GA gu_pick sau 7 ngày.
 - 21/12 PLAN-247 phân trang bằng thư viện (TanStack Query, Ark UI): nạp web 21/12.
 - 21/12 PLAN-248 tờ trượt (mua có hoàn, menu, ví) bằng Ark UI Drawer: nạp web 21/12.
-- 21/12 PLAN-249 một ô tìm có gợi ý (tên món hoặc link) + một tờ Cài đặt: xong và thử trên máy, chờ chủ bot duyệt commit / nạp web. Quét gu tự động lượt đầu 16:09 chạy tốt (y2k 67, vintage 82, street 77).
+- 21/12 PLAN-249 một ô tìm có gợi ý (tên món hoặc link) + một tờ Cài đặt: nạp web 21/12, kiểm trên tên miền thật OK. Chờ chủ bot thử thông báo đẩy trên điện thoại thật. Quét gu tự động lượt đầu 16:09 chạy tốt (y2k 67, vintage 82, street 77).
 - Next: theo dõi GA / Search Console vài ngày; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
 - Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
 

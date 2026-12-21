@@ -1,6 +1,6 @@
 # PLAN-249 — Một ô tìm có gợi ý, một chỗ Cài đặt
 
-Executor: Claude Code (chủ bot giao trực tiếp 21/12/2026) · Trạng thái: xong trên máy, chờ duyệt commit / nạp web
+Executor: Claude Code (chủ bot giao trực tiếp 21/12/2026) · Trạng thái: đã nạp web 21/12
 
 ## Scope
 - Trang chủ còn một ô: gõ tên món → `/tim-kiem`; dán link → `/kiem-tra`. Gợi ý từ khoá + món (ảnh, giá, tiền hoàn) từ kho web, không gọi AddLiveTag. Ark UI Combobox + TanStack Query, tải sau khi trang hiện.
@@ -14,4 +14,4 @@ Executor: Claude Code (chủ bot giao trực tiếp 21/12/2026) · Trạng thái
 - Ảnh: `docs/research/plan-249/` (chỉ trên máy).
 
 ## Chưa kiểm
-- Điện thoại thật; thông báo đẩy thật; tên miền thật (chờ nạp).
+- Điện thoại thật; thông báo đẩy thật.
