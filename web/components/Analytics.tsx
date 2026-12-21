@@ -6,6 +6,7 @@
 //   check_click                 gửi ô Kiểm tra / Tìm voucher            search_submit               gửi ô tìm kiếm / bấm từ khoá gợi ý
 // Sự kiện khác (voucher_view, voucher_copy, cashback_*, search_no_result) gửi ở đúng component làm việc đó.
 import Script from "next/script";
+import { isLink } from "@/lib/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
 import { campaign, cleanUrl, gaReady, marketIn, marketOf, pageView, searchTerm, startGa, track, type VoucherTag } from "@/lib/track";
@@ -43,8 +44,9 @@ function onSubmit(e: SubmitEvent) {
   const path = new URL(form.action, location.href).pathname;
   const text = (name: string) => String(new FormData(form).get(name) ?? "");
   if (path === "/kiem-tra") track("check_click", { marketplace: marketIn(text("link")) || "unknown", intent: form.dataset.intent ?? "cashback" });
-  // Dán link vào ô tìm kiếm là đi kiểm tra món, không phải tìm theo chữ.
-  else if (path === "/tim-kiem" && !marketIn(text("q"))) track("search_submit", { search_term: searchTerm(text("q")), method: "form" });
+  // Dán link vào ô chung là kiểm tra món, không phải tìm theo chữ.
+  else if (path === "/tim-kiem" && isLink(text("q"))) track("check_click", { marketplace: marketIn(text("q")) || "unknown", intent: "cashback" });
+  else if (path === "/tim-kiem") track("search_submit", { search_term: searchTerm(text("q")), method: "form" });
 }
 
 // Ô nhận nguyên một link trong một lần nhập = dán (phím dán, nút «Dán», gợi ý bàn phím Android); gõ tay từng chữ không tính.

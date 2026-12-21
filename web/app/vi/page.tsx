@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import { Icon } from "@/components/Icon";
-import { InstallItem } from "@/components/Install";
-import { PushToggle } from "@/components/PushToggle";
 import { LinkMaker, WalletActions } from "@/components/WalletBot";
 import { LoginButtons } from "@/components/LoginButtons";
-import { LogoutButton } from "@/components/LogoutButton";
 import { getMe, type Me } from "@/lib/account";
 import { getInfo } from "@/lib/api";
 import { vnd } from "@/lib/format";
@@ -92,8 +89,8 @@ export default async function WalletPage({ searchParams }: Props) {
         </div>
 
         <aside className="vi-aside">
-          {me.push_key ? <PushToggle vapidKey={me.push_key} /> : null}
-          <InstallItem panel />
+          <button type="button" className="panel set-open" data-settings><span className="sheet-ic"><Icon name="gear" size={20} /></span>
+            <span><b>Cài đặt</b><small>Báo tiền về ví, cài app, đăng xuất</small></span><i aria-hidden="true">›</i></button>
           <section className="panel vi-how">
             <h2>Tiền hoàn đi thế nào</h2>
             <ol>
@@ -103,7 +100,6 @@ export default async function WalletPage({ searchParams }: Props) {
             </ol>
             <p className="fine">{info?.wait} {info?.not_promise}</p>
           </section>
-          <div className="vi-out"><span>Đăng nhập bằng {CHANNEL[me.channel]}</span><LogoutButton /></div>
         </aside>
       </div>
     </main>

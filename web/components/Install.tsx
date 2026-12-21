@@ -145,19 +145,17 @@ export function InstallHint() {
   );
 }
 
-/** Mục trong tờ «Thêm» và khung trên trang Ví: nói đúng cách cài theo máy đang dùng. */
-export function InstallItem({ panel }: { panel?: boolean }) {
+/** Mục cuối tờ «Cài đặt»: nói đúng cách cài theo máy đang dùng. */
+export function InstallItem() {
   const k = useKind();
-  if (k === "installed" || (panel && k === "none")) return null;
-  const body = (
-    <>
-      {panel ? <h2>Cài app để mở ví nhanh</h2> : null}
+  if (k === "installed") return null;
+  return (
+    <div className="sheet-install">
       {k === "none" ? (
         <p><b>Cài như app:</b> mở menu trình duyệt, chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>.</p>
       ) : <p className="fine">{blurb(k)}</p>}
       <Actions k={k} />
       {k === "inapp" ? <p className="fine">Không mở được? Bấm <b>⋯</b> ở góc trên, chọn <b>Mở bằng trình duyệt</b>.</p> : null}
-    </>
+    </div>
   );
-  return panel ? <section className="panel install-panel">{body}</section> : <div className="sheet-install">{body}</div>;
 }

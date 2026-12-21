@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BackButton, MoreMenu } from "./AppShell";
+import { BackButton, HeaderSearch, MoreMenu } from "./AppShell";
 import { Icon } from "./Icon";
 import { Nav, ShopTabs } from "./Nav";
 import { SITE_NAME } from "@/lib/site";
@@ -11,7 +11,7 @@ export function Header() {
         <BackButton />
         <Link href="/" className="brand"><span className="mark"><Icon name="bag" size={20} /></span>{SITE_NAME}</Link>
         <Nav />
-        <Link href="/tim-kiem" className="app-search" aria-label="Tìm món"><Icon name="search" size={21} /></Link>
+        <HeaderSearch />
         <Link href="/vi" className="wallet-btn" prefetch={false}><Icon name="wallet" />Ví hoàn tiền</Link>
         <MoreMenu />
       </div>
@@ -29,7 +29,7 @@ export function Footer() {
       <div className="wrap foot-row">
         <div className="foot-brand"><b>{SITE_NAME}</b><p>Deal Shopee, TikTok Shop kèm hoàn tiền.</p></div>
         <div><b>Mua sắm</b><Link href="/">Deal hôm nay</Link><Link href="/flash-sale">Flash Sale</Link><Link href="/ai-store">AI Store</Link></div>
-        <div><b>Tiền của bạn</b><Link href="/vi" prefetch={false}>Ví của tôi</Link><Link href="/hoan-tien">Hoàn tiền</Link><Link href="/tra-cuu">Tra cứu đơn</Link><Link href="/tin-cay">Vì sao tin được</Link></div>
+        <div><b>Tiền của bạn</b><Link href="/vi" prefetch={false}>Ví của tôi</Link><Link href="/hoan-tien">Hoàn tiền</Link><Link href="/tra-cuu">Tra cứu đơn</Link><Link href="/tin-cay">Vì sao tin được</Link><button type="button" data-settings>Cài đặt</button></div>
       </div>
     </footer>
   );

@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import NextForm from "next/form";
 import Link from "next/link";
 import { More } from "@/components/More";
-import { PasteButton } from "@/components/PasteButton";
-import { SubmitPending } from "@/components/SubmitPending";
+import { SearchBar } from "@/components/SearchBar";
 import { CategoryChips } from "@/components/CategoryChips";
 import { DealCard } from "@/components/DealCard";
 import { GuRow } from "@/components/GuRow";
@@ -42,18 +40,8 @@ export default async function Home() {
           <div className="hero-main">
             <span className="eyebrow">Shopee · TikTok Shop</span>
             <h1>Mua rẻ hơn.<br />Còn được <em>trả lại tiền.</em></h1>
-            <p>Dán link món bạn định mua: biết ngay giá đã thấp chưa và bạn được hoàn bao nhiêu.</p>
-            {/* Ô dán link → /kiem-tra (giai đoạn 3c). type=text: khách hay dán cả câu chia sẻ kèm link. */}
-            <NextForm className="paste" action="/kiem-tra">
-              <label><Icon name="link" size={20} /><span className="sr">Link sản phẩm</span>
-                <input name="link" type="text" inputMode="url" autoComplete="off" placeholder="Dán link sản phẩm vào đây" required />
-                <PasteButton submit /></label>
-              <SubmitPending label="Kiểm tra hoàn tiền" />
-            </NextForm>
-            <NextForm className="search-box home" action="/tim-kiem">
-              <label><Icon name="search" size={19} /><span className="sr">Tìm món</span>
-                <input name="q" type="search" placeholder="Hoặc tìm món: nồi chiên, áo khoác…" autoComplete="off" enterKeyHint="search" required /></label>
-            </NextForm>
+            <p>Gõ tên món muốn mua, hoặc dán link để biết giá đã thấp chưa và được hoàn bao nhiêu.</p>
+            <SearchBar />
             {proof ? (
               <div className="proof">
                 <span><b>{proof.orders.toLocaleString("vi-VN")}</b> đơn đã ghi nhận</span>

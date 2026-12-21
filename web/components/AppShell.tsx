@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
-import { InstallItem } from "./Install";
 import { Sheet } from "./Sheet";
 import { SHOP_TABS } from "@/lib/site";
 
@@ -15,7 +14,7 @@ const SHOP_PATHS: string[] = SHOP_TABS.map((t) => t.href);
 export const TABS = [
   { href: "/", label: "Deal", icon: "home" },
   { href: "/ma-giam-gia", label: "Mã giảm", icon: "tag" },
-  { href: "/kiem-tra", label: "Kiểm tra", icon: "search" },
+  { href: "/tim-kiem", label: "Tìm món", icon: "search" },
   { href: "/vi", label: "Ví", icon: "wallet" },
 ] as const;
 
@@ -36,6 +35,7 @@ export function isDetail(path: string): boolean {
 
 function tabActive(href: string, path: string): boolean {
   if (href === "/") return SHOP_PATHS.includes(path) || path.startsWith("/danh-muc") || path.startsWith("/deal/");
+  if (href === "/tim-kiem" && path === "/kiem-tra") return true; // dán link vào ô tìm là sang đây
   return path === href || path.startsWith(`${href}/`);
 }
 
@@ -67,6 +67,13 @@ export function BackButton() {
   );
 }
 
+/** Kính lúp trên đầu: điện thoại đã có tab «Tìm món», trang chủ đã có ô tìm → chỉ hiện ở chỗ chưa có ô tìm nào. */
+export function HeaderSearch() {
+  const path = usePathname();
+  if (path === "/" || path === "/tim-kiem") return null;
+  return <Link href="/tim-kiem" className={isDetail(path) ? "app-search always" : "app-search"} aria-label="Tìm món"><Icon name="search" size={21} /></Link>;
+}
+
 export function MoreMenu() {
   const [open, setOpen] = useState(false);
   const path = usePathname();
@@ -83,7 +90,7 @@ export function MoreMenu() {
                   <span className="sheet-ic"><Icon name={m.icon} size={20} /></span>{m.label}</Link>
               ))}
             </nav>
-            <InstallItem />
+            <button type="button" className="sheet-set" data-settings onClick={() => setOpen(false)}><span className="sheet-ic"><Icon name="gear" size={20} /></span>Cài đặt<small>Thông báo, gu, cài app, tài khoản</small></button>
       </Sheet>
     </>
   );

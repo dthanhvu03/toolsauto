@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
-import NextForm from "next/form";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { shopeeLink } from "@/components/CashbackLink";
 import { FoundItem } from "@/components/FoundItem";
-import { Icon } from "@/components/Icon";
 import { NoResult } from "@/components/SearchNote";
 import { VoucherTop } from "@/components/VoucherCard";
-import { SubmitPending } from "@/components/SubmitPending";
+import { SearchBar } from "@/components/SearchBar";
+import { isLink } from "@/lib/link";
 import { channel } from "@/lib/account";
 import { shopeeThumb } from "@/lib/img";
 import { POPULAR } from "@/lib/needs";
@@ -29,8 +28,6 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const q = one((await searchParams).q);
   return { title: q ? `Tìm «${q.slice(0, 60)}»` : "Tìm món Shopee", alternates: { canonical: "/tim-kiem" }, robots: { index: false, follow: true } };
 }
-
-const isLink = (s: string) => /(https?:\/\/|shopee\.vn|shp\.ee|tiktok\.com)/i.test(s);
 
 async function search(q: string): Promise<Found> {
   const ip = (await headers()).get("cf-connecting-ip") ?? "";
@@ -114,12 +111,7 @@ export default async function SearchPage({ searchParams }: Props) {
   return (
     <main className="wrap page search-page">
       <h1 className="sr">{q ? `Tìm «${q.slice(0, 60)}»` : "Tìm món Shopee, TikTok Shop"}</h1>
-      <NextForm action="/tim-kiem" className="search-box" key={q}>
-        <label><Icon name="search" size={20} /><span className="sr">Tìm món</span>
-          <input name="q" type="search" defaultValue={q} placeholder="Tìm món, hoặc dán link Shopee / TikTok" autoComplete="off"
-            enterKeyHint="search" maxLength={200} autoFocus={!q} required /></label>
-        <SubmitPending label="Tìm" busy="Đang tìm…" note="Đang tìm món…" />
-      </NextForm>
+      <SearchBar key={q} q={q} focus={!q} light />
       {!q ? (
         <div className="search-hint"><p>Gõ tên món muốn mua, không cần dấu. Nhiều bạn đang tìm:</p>{chips("Từ khoá phổ biến")}
           <p className="fine">Có link món rồi? Dán vào ô trên, web đưa sang Kiểm tra hoàn tiền.</p></div>

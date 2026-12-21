@@ -4,6 +4,7 @@ import { Analytics } from "@/components/Analytics";
 import { TabBar } from "@/components/AppShell";
 import { CashbackSheet } from "@/components/CashbackSheet";
 import { InstallHint } from "@/components/Install";
+import { SettingsSheet } from "@/components/SettingsSheet";
 import { Footer, Header, SubTabs } from "@/components/Shell";
 import { loginConfig } from "@/lib/login-config";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -36,6 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <InstallHint />
         <TabBar />
         <CashbackSheet googleClientId={googleClientId} telegramBot={telegramBot} telegramBotId={telegramBotId} />
+        <SettingsSheet />
         <Analytics id={process.env.SITE_GA4_ID ?? ""} />
       </body>
     </html>

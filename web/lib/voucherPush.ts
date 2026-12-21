@@ -5,7 +5,7 @@ import { track } from "./track";
 export type PushState = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "on" | "busy";
 export const EVENT = "md:bao-ma";
 
-const b64ToBytes = (s: string) => {
+export const b64ToBytes = (s: string) => {
   const raw = atob((s + "=".repeat((4 - (s.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 };

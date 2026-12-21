@@ -3,7 +3,7 @@
 import { getGu, getHome, getTet, getTikTok, getTop, type ShelfItem } from "./api";
 import { SCANNED } from "./gu-list";
 import { tiktokLink, shopeeLink } from "@/components/CashbackLink";
-import { needOf, type Need } from "./needs";
+import { POPULAR, needOf, type Need } from "./needs";
 import { fold, hasMarks, tokens } from "./text";
 
 export type Hit = {
@@ -100,4 +100,27 @@ export async function searchLocal(q: string, limit = 12): Promise<Local> {
 /** Món bán chạy giá mềm, cho lúc không có gì khớp. */
 export async function popular(limit = 6): Promise<Hit[]> {
   return (await catalog()).filter((r) => r.price <= STUDENT_PRICE).sort((a, b) => worth(b) - worth(a)).slice(0, limit).map(strip);
+}
+
+export type Suggest = { words: string[]; items: Hit[] };
+
+/** Gợi ý khi khách đang gõ: chữ cuối chỉ cần khớp phần đầu («áo kho» → «áo khoác»). Chỉ đọc kho web. */
+export async function suggest(q: string, limit = 6): Promise<Suggest> {
+  const text = q.normalize("NFC").toLowerCase().trim(), want = tokens(text);
+  if (!want.length || text.length < 2) return { words: [], items: [] };
+  const rows = await catalog(), last = want.length - 1;
+  const kids = want.some((w) => w === "bé" || w === "be"); // không nhắc tới bé thì đồ trẻ em xuống dưới
+  const at = (list: string[], marked: string[]) => { // vị trí cụm liền nhau, -1 nếu không có
+    for (let i = 0; i + want.length <= list.length; i++)
+      if (want.every((w, j) => { const x = (hasMarks(w) ? marked : list)[i + j]; return j === last ? x.startsWith(w) : x === w; })) return i;
+    return -1;
+  };
+  const items = rows.map((r) => ({ r, at: at(r.plain, r.words) })).filter((x) => x.at >= 0)
+    .map(({ r, at: i }) => ({ r, s: worth(r) + (i < 3 ? 1 : 0) + (r.thumb ? 0 : -5) - (!kids && (r.cat === "be" || r.words.includes("bé")) ? 3 : 0) })).sort((a, b) => b.s - a.s).slice(0, limit).map((x) => strip(x.r));
+  const words = [...new Set([...POPULAR, ...rows.map((r) => r.kw)])].filter((k) => {
+    if (!k || k.toLowerCase() === text) return false;
+    const w = tokens(k.toLowerCase());
+    return at(w.map(fold), w) >= 0;
+  }).sort((a, b) => a.length - b.length).slice(0, 3);
+  return { words, items };
 }
