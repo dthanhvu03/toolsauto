@@ -4,7 +4,7 @@
 //  - LinkMaker: ô dán link → thẻ kết quả (link mua có hoàn) ngay dưới.
 //  - WalletActions: hàng nút Rút tiền · Đơn hàng · Hỗ trợ · Điều khoản → mở tờ trượt từ dưới, làm tiếp trong tờ.
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { Sheet } from "./Sheet";
 import { Icon } from "@/components/Icon";
 import { PasteButton } from "@/components/PasteButton";
 import type { Reply } from "@/lib/account";
@@ -90,19 +90,11 @@ const ACTIONS = [
 
 export function WalletActions({ canWithdraw }: { canWithdraw: boolean }) {
   const bot = useBot();
-  const [open, setOpen] = useState<(typeof ACTIONS)[number] | null>(null);
+  const [title, setTitle] = useState(""), [open, setOpen] = useState(false);
   const [text, setText] = useState("");
 
-  useEffect(() => {
-    if (!open) return;
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(null); };
-    document.body.style.overflow = "hidden";
-    addEventListener("keydown", esc);
-    return () => { document.body.style.overflow = ""; removeEventListener("keydown", esc); };
-  }, [open]);
-
   function start(a: (typeof ACTIONS)[number]) {
-    bot.clear(); setText(""); setOpen(a);
+    bot.clear(); setText(""); setTitle(a.title); setOpen(true);
     bot.act({ data: a.data });
   }
 
@@ -114,12 +106,7 @@ export function WalletActions({ canWithdraw }: { canWithdraw: boolean }) {
             <span className="act-ic"><Icon name={a.icon} size={22} /></span>{a.label}</button>
         ))}
       </nav>
-      {open ? createPortal(
-        <div className="sheet-wrap" onClick={() => setOpen(null)}>
-          <div className="sheet wallet-sheet" role="dialog" aria-modal="true" aria-label={open.title} onClick={(e) => e.stopPropagation()}>
-            <div className="sheet-grip" aria-hidden="true" />
-            <div className="sheet-head"><b>{open.title}</b>
-              <button type="button" onClick={() => setOpen(null)} aria-label="Đóng"><Icon name="close" size={20} /></button></div>
+      <Sheet open={open} onClose={() => setOpen(false)} title={title} className="wallet-sheet">
             <div aria-live="polite" className="sheet-body">
               {bot.reply ? <ReplyCard reply={bot.reply} busy={bot.busy} onPick={(data) => bot.act({ data })} />
                 : bot.busy ? <div className="sheet-loading"><i className="spin" aria-hidden="true" />Đang mở…</div> : null}
@@ -130,9 +117,7 @@ export function WalletActions({ canWithdraw }: { canWithdraw: boolean }) {
                 autoComplete="off" maxLength={2000} enterKeyHint="send" aria-label="Nhập trả lời" />
               <button type="submit" disabled={bot.busy || !text.trim()} aria-label="Gửi"><Icon name="send" size={18} /></button>
             </form>
-          </div>
-        </div>, document.body,
-      ) : null}
+      </Sheet>
     </>
   );
 }

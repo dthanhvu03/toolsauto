@@ -4,7 +4,7 @@
 // Threads (trình duyệt trong app không cài được) thì có nút mở thẳng Chrome (Android, intent://) hoặc Safari
 // (iOS 17+, x-safari-https://). Thẻ gợi ý hiện từ trang đầu sau vài giây; tắt thì im 30 ngày.
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import dynamic from "next/dynamic";
 import { campaign, track } from "@/lib/track";
 import { Icon } from "./Icon";
 
@@ -77,33 +77,7 @@ export function leaveApp(url: URL) {
   }
 }
 
-/** Hướng dẫn có hình cho iPhone: mũi tên nhấp nháy chỉ vào nút Chia sẻ, 3 bước. */
-function IosGuide({ onClose }: { onClose: () => void }) {
-  const ua = navigator.userAgent;
-  // Safari iPhone: nút Chia sẻ ở thanh dưới; iPad và Chrome iOS: ở góc trên bên phải.
-  const top = /iPad|Macintosh/i.test(ua) || /CriOS|EdgiOS|FxiOS/i.test(ua);
-  useEffect(() => { track("app_ios_guide_open"); }, []);
-  return createPortal(
-    <div className="ios-guide" role="dialog" aria-modal="true" aria-label="Cách cài app trên iPhone" onClick={onClose}>
-      <div className={`ios-arrow ${top ? "top" : "bottom"}`} aria-hidden="true">
-        <span>Nút Chia sẻ {top ? "ở trên" : "ở dưới"}</span><Icon name="back" size={40} /></div>
-      <div className="ios-card" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-head"><b>Cài app trên iPhone</b>
-          <button type="button" onClick={onClose} aria-label="Đóng"><Icon name="close" size={20} /></button></div>
-        <ol className="ios-steps">
-          <li><span className="ios-key"><Icon name="share" size={20} /></span>
-            <div><b>Bấm nút Chia sẻ</b><small>{top ? "Ở góc trên bên phải (mũi tên đang chỉ)." : "Ở thanh dưới cùng của Safari (mũi tên đang chỉ). Không thấy thì bấm ⋯ trước."}</small></div></li>
-          <li><span className="ios-key"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="4" /><path d="M12 8v8M8 12h8" /></svg></span>
-            <div><b>Chọn «Thêm vào MH chính»</b><small>Kéo danh sách lên một chút nếu chưa thấy.</small></div></li>
-          <li><span className="ios-key ok">Thêm</span>
-            <div><b>Bấm «Thêm» ở góc phải</b><small>Icon túi xanh hiện trên màn hình chính, mở như app.</small></div></li>
-        </ol>
-        <button type="button" className="btn main big" onClick={onClose}>Đã hiểu</button>
-      </div>
-    </div>,
-    document.body,
-  );
-}
+const IosGuide = dynamic(() => import("./IosGuide"), { ssr: false }); // chỉ iPhone cần, tải khi bấm
 
 /** Nút / chữ theo máy: Android cài, iPhone mở hướng dẫn có hình, trong app thì mở trình duyệt. */
 function Actions({ k, compact }: { k: Kind; compact?: boolean }) {

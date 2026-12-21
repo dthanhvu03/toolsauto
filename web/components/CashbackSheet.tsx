@@ -2,10 +2,10 @@
 // PLAN-242: tờ «Mua có hoàn» dùng chung cho mọi trang. Đã đăng nhập → tạo link riêng của khách ngay tại chỗ;
 // chưa đăng nhập → nút Google / Telegram, xong thì tự tạo tiếp link món đang chọn. Lõi vẫn là bot (PLAN-235).
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { marketIn, track } from "@/lib/track";
 import { Icon } from "./Icon";
 import { LoginButtons, type LoginConfig } from "./LoginButtons";
+import { Sheet } from "./Sheet";
 import { ReplyCard, useBot } from "./WalletBot";
 
 function Maker({ link, direct, amount, login }: { link: string; direct: string; amount: string; login: LoginConfig }) {
@@ -39,7 +39,9 @@ function Maker({ link, direct, amount, login }: { link: string; direct: string; 
 }
 
 export function CashbackSheet(login: LoginConfig) {
-  const [open, setOpen] = useState<{ link: string; direct: string; amount: string; n: number } | null>(null);
+  // `item` giữ nguyên lúc đang đóng để tờ trượt xuống còn nội dung.
+  const [item, setItem] = useState<{ link: string; direct: string; amount: string; n: number } | null>(null);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     const click = (e: MouseEvent) => {
@@ -49,29 +51,17 @@ export function CashbackSheet(login: LoginConfig) {
       if (!link) return;
       e.preventDefault();
       track("cashback_open", { marketplace: marketIn(link) || "unknown" });
-      setOpen((o) => ({ link, direct: a?.getAttribute("data-direct") ?? "", amount: a?.getAttribute("data-amount") ?? "", n: (o?.n ?? 0) + 1 }));
+      setItem((o) => ({ link, direct: a?.getAttribute("data-direct") ?? "", amount: a?.getAttribute("data-amount") ?? "", n: (o?.n ?? 0) + 1 }));
+      setOpen(true);
     };
     document.addEventListener("click", click);
     return () => document.removeEventListener("click", click);
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(null); };
-    document.body.classList.add("sheet-open");
-    addEventListener("keydown", esc);
-    return () => { document.body.classList.remove("sheet-open"); removeEventListener("keydown", esc); };
-  }, [open]);
-
-  if (!open) return null;
-  return createPortal(
-    <div className="sheet-wrap" onClick={() => setOpen(null)}>
-      <div className="sheet wallet-sheet" role="dialog" aria-modal="true" aria-label="Mua có hoàn" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-grip" aria-hidden="true" />
-        <div className="sheet-head"><b>Mua có hoàn</b>
-          <button type="button" onClick={() => setOpen(null)} aria-label="Đóng"><Icon name="close" size={20} /></button></div>
-        <div aria-live="polite" className="sheet-body"><Maker key={open.n} link={open.link} direct={open.direct} amount={open.amount} login={login} /></div>
-      </div>
-    </div>, document.body,
+  return (
+    <Sheet open={open && !!item} onClose={() => setOpen(false)} title="Mua có hoàn" className="wallet-sheet"
+      onFail={() => { if (item) location.href = `/vi?link=${encodeURIComponent(item.link)}`; }}>
+      {item ? <div aria-live="polite" className="sheet-body"><Maker key={item.n} link={item.link} direct={item.direct} amount={item.amount} login={login} /></div> : null}
+    </Sheet>
   );
 }

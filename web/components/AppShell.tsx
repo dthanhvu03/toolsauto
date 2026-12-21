@@ -5,9 +5,9 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { InstallItem } from "./Install";
+import { Sheet } from "./Sheet";
 import { SHOP_TABS } from "@/lib/site";
 
 const SHOP_PATHS: string[] = SHOP_TABS.map((t) => t.href);
@@ -71,24 +71,12 @@ export function MoreMenu() {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   useEffect(() => setOpen(false), [path]);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("keydown", onKey);
-    document.body.classList.add("sheet-open");
-    return () => { document.removeEventListener("keydown", onKey); document.body.classList.remove("sheet-open"); };
-  }, [open]);
   return (
     <>
-      <button type="button" className="app-more" aria-expanded={open} aria-controls="them" onClick={() => setOpen(true)}>
+      <button type="button" className="app-more" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <Icon name="menu" size={22} /><span className="sr">Thêm</span>
       </button>
-      {open ? createPortal(
-        <div className="sheet-wrap" onClick={() => setOpen(false)}>
-          <div id="them" className="sheet" role="dialog" aria-modal="true" aria-label="Thêm" onClick={(e) => e.stopPropagation()}>
-            <div className="sheet-grip" aria-hidden="true" />
-            <div className="sheet-head"><b>Thêm</b>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Đóng"><Icon name="close" size={20} /></button></div>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Thêm">
             <nav className="sheet-list" aria-label="Các trang khác">
               {MORE.map((m) => (
                 <Link key={m.href} href={m.href} aria-current={path === m.href ? "page" : undefined}>
@@ -96,9 +84,7 @@ export function MoreMenu() {
               ))}
             </nav>
             <InstallItem />
-          </div>
-        </div>, document.body,  // ra ngoài thanh trên để nằm trên tab đáy
-      ) : null}
+      </Sheet>
     </>
   );
 }
