@@ -40,3 +40,14 @@ export function pickItems(all: GuItem[], gus: string[], sex: Sex, maxK: number):
   const list = all.filter((i) => (!gus.length || score(i)) && (!sex || !i.sex || i.sex === sex) && (!maxK || i.price <= maxK * 1000));
   return gus.length > 1 ? list.sort((a, b) => score(b) - score(a)) : list;
 }
+
+export const PER_PAGE = 60; // chia hết cho 2, 3, 4, 5 cột nên hàng cuối không hở ô
+export type GuCard = { id: string; name: string; price: number; usual: number; rating: number; sold: number; thumb: string; cash: boolean; link: string; direct: string };
+export type GuPage = { page: number; pages: number; per: number; total: number; items: GuCard[] };
+
+export async function guPage(gus: string[], sex: Sex, maxK: number, want: number): Promise<GuPage> {
+  const list = pickItems(await guItems(), gus, sex, maxK);
+  const pages = Math.max(1, Math.ceil(list.length / PER_PAGE)), page = Math.min(want, pages);
+  return { page, pages, per: PER_PAGE, total: list.length, items: list.slice((page - 1) * PER_PAGE, page * PER_PAGE).map((i) => ({
+    id: i.id, name: i.name, price: i.price, usual: i.usual, rating: i.rating, sold: i.sold, thumb: i.thumb, cash: !!i.cash, link: i.link ?? "", direct: i.direct ?? "" })) };
+}

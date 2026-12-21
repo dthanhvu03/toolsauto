@@ -4,11 +4,12 @@ import Link from "next/link";
 import { More } from "@/components/More";
 import { Countdown } from "@/components/Countdown";
 import { Icon } from "@/components/Icon";
+import { Pager } from "@/components/Pager";
 import { getFlash, type FlashItem } from "@/lib/api";
 import { vnd } from "@/lib/format";
 
 export const revalidate = 60;
-const PER_PAGE = 48;
+const PER_PAGE = 60;
 type Props = { searchParams: Promise<{ slot?: string; trang?: string }> };
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
@@ -58,8 +59,6 @@ export default async function FlashPage({ searchParams }: Props) {
   const s = flash?.slot;
   const nowSec = Math.floor(Date.now() / 1000);
   const soon = !!s && !s.live;
-  const pages = flash ? Math.ceil(flash.total / PER_PAGE) : 0;
-  const q = (p: number) => `/flash-sale?${s ? `slot=${s.start}&` : ""}trang=${p}`;
   return (
     <main>
       <section className="band flash">
@@ -81,13 +80,7 @@ export default async function FlashPage({ searchParams }: Props) {
         {flash?.items.length ? (
           <More>{flash.items.map((it, i) => <FlashCard key={it.id} item={it} soon={soon} eager={i < 4} />)}</More>
         ) : <p className="hint">{flash?.slots.length ? "Khung này chưa có món." : "Chưa có món Flash Sale."}</p>}
-        {pages > 1 ? (
-          <nav className="pager" aria-label="Trang">
-            {page > 1 ? <Link href={q(page - 1)} className="btn ghost">Trang trước</Link> : <span />}
-            <span>Trang {page} / {pages}</span>
-            {page < pages ? <Link href={q(page + 1)} className="btn main">Xem thêm món</Link> : <span />}
-          </nav>
-        ) : null}
+        <Pager page={page} total={flash?.total ?? 0} per={PER_PAGE} path="/flash-sale" query={s ? { slot: String(s.start) } : {}} />
       </div>
     </main>
   );

@@ -1,13 +1,11 @@
 // PLAN-245: giao diện chọn gu, dùng chung cho /danh-muc/gu và /danh-muc/gu/<gu>. Mọi lựa chọn là link nên chia sẻ được.
 import Link from "next/link";
-import { compact, vnd } from "@/lib/format";
 import { GUS, MAX_GU, PRICES, guBySlug } from "@/lib/gu-list";
-import { guItems, pickItems, type GuItem, type Sex } from "@/lib/gu";
-import { BuyLink } from "./CashbackLink";
+import { guItems, guPage, type Sex } from "@/lib/gu";
+import { GuGrid } from "./GuGrid";
 import { GuRemember } from "./GuRow";
 import { Icon } from "./Icon";
 
-const PER_PAGE = 24;
 export type GuState = { gus: string[]; sex: Sex; max: number; page: number; all: boolean };
 type Query = { chon?: string | string[]; phai?: string | string[]; gia?: string | string[]; trang?: string | string[] };
 const one = (v?: string | string[]) => (Array.isArray(v) ? v[0] : v) ?? "";
@@ -29,28 +27,12 @@ export function guHref(s: GuState): string {
   return `/danh-muc/gu${s.gus.length === 1 ? `/${s.gus[0]}` : ""}${q.size ? `?${q}` : ""}`;
 }
 
-function Card({ i, eager }: { i: GuItem; eager: boolean }) {
-  const buy = { cash: !!i.cash, link: i.link ?? "", direct: i.direct ?? "" };
-  return (
-    <article className="card">
-      <div className="pic"><BuyLink {...buy} hidden>
-        {i.thumb ? <img src={i.thumb} alt="" loading={eager ? "eager" : "lazy"} width={300} height={300} referrerPolicy="no-referrer" /> : null}</BuyLink></div>
-      <div className="body">
-        <h3 title={i.name}>{i.name}</h3>
-        <div className="prices"><strong>{vnd(i.price)}</strong>{i.usual > i.price ? <s>{vnd(i.usual)}</s> : null}</div>
-        <p className="meta">{i.rating ? <><Icon name="star" size={13} className="star" />{i.rating.toFixed(1).replace(".", ",")} · </> : null}Bán {compact(i.sold)}</p>
-        <BuyLink {...buy} className="btn main">{buy.cash ? "Mua có hoàn tiền" : "Mua trên sàn"}</BuyLink>
-      </div>
-    </article>
-  );
-}
-
 export async function GuView({ s }: { s: GuState }) {
   const all = await guItems();
   const open = s.gus.length > 0 || s.all;
   const names = s.gus.map((g) => guBySlug(g)!.label);
-  const list = open ? pickItems(all, s.gus, s.sex, s.max) : [];
-  const pages = Math.max(1, Math.ceil(list.length / PER_PAGE)), page = Math.min(s.page, pages);
+  const first = open ? await guPage(s.gus, s.sex, s.max, s.page) : null;
+  const query = new URLSearchParams({ chon: s.gus.join(",") || "tat-ca", ...(s.sex ? { phai: s.sex } : {}), ...(s.max ? { gia: String(s.max) } : {}) }).toString();
   const at = (patch: Partial<GuState>) => guHref({ ...s, page: 1, ...patch });
   const toggle = (g: string) => at({ all: false, gus: s.gus.includes(g) ? s.gus.filter((x) => x !== g) : [...s.gus, g].slice(-MAX_GU) });
   const used = new Set<string>();
@@ -70,19 +52,15 @@ export async function GuView({ s }: { s: GuState }) {
       })}</ul></section>
   );
 
-  const results = open ? (
+  const results = first ? (
     <section id="mon" className="block gu-out" aria-labelledby="mon-h">
-      <div className="block-head"><h2 id="mon-h">{names.length ? `Món hợp gu ${names.join(" + ")}` : "Tất cả món"}</h2><span>{list.length} món</span></div>
+      <div className="block-head"><h2 id="mon-h">{names.length ? `Món hợp gu ${names.join(" + ")}` : "Tất cả món"}</h2><span>{first.total} món</span></div>
       <div className="chips gu-filter" aria-label="Lọc">
         {([["", "Nam & nữ"], ["nu", "Nữ"], ["nam", "Nam"]] as [Sex, string][]).map(([v, t]) => <Link key={t} href={at({ sex: v })} scroll={false} prefetch={false} aria-current={s.sex === v ? "true" : undefined}>{t}</Link>)}
         {PRICES.map((p) => <Link key={p} href={at({ max: s.max === p ? 0 : p })} scroll={false} prefetch={false} aria-current={s.max === p ? "true" : undefined}>Dưới {p}K</Link>)}
       </div>
-      {list.length ? <div className="grid">{list.slice((page - 1) * PER_PAGE, page * PER_PAGE).map((i, n) => <Card key={i.id} i={i} eager={n < 4} />)}</div>
+      {first.total ? <GuGrid first={first} query={query} more={guHref({ ...s, page: first.page + 1 })} />
         : <p className="hint">Chưa có món nào khớp. Bỏ bớt lọc giá hoặc chọn thêm một gu nữa nhé.</p>}
-      {pages > 1 ? <nav className="gu-pages" aria-label="Trang">
-        {page > 1 ? <Link className="btn ghost" href={`${at({ page: page - 1 })}#mon`} prefetch={false}>Trang trước</Link> : <span />}
-        <span>{page} / {pages}</span>
-        {page < pages ? <Link className="btn main" href={`${at({ page: page + 1 })}#mon`} prefetch={false}>Xem tiếp</Link> : <span />}</nav> : null}
     </section>
   ) : null;
 
