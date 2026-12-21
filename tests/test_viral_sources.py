@@ -1004,3 +1004,22 @@ def test_chon_page_sau_thi_video_cu_chua_dang_nhan_page(session_factory):
         assert ready.target_page == "yt_page" and new.target_page == "yt_page"
         assert posted.target_page is None and other.target_page is None
         assert manual.target_page == "page_tay"
+
+
+def test_facebook_scan_goes_past_reels_already_taken(session_factory, monkeypatch):
+    """PLAN-255: lấy xong 3 reels đầu thì lượt sau phải tới được 3 reels cũ hơn."""
+    page = [f"https://www.facebook.com/reel/{n}" for n in range(8)]
+    depths = []
+
+    def scan(_url, max_videos):
+        depths.append(max_videos)
+        return page[:max_videos]
+
+    monkeypatch.setattr("app.features.viral_intake.facebook_scraper.scan_facebook_reels", scan)
+    with session_factory() as db:
+        src = ViralSource(platform="facebook", url="https://www.facebook.com/shop/reels", handle="shop", enabled=True, max_videos=3)
+        db.add(src)
+        db.commit()
+        found = [SourceService.scan_source(db, src)[0] for _ in range(4)]
+        assert found == [3, 3, 2, 0] and depths == [3, 6, 9, 11]
+        assert db.query(ViralMaterial).count() == 8

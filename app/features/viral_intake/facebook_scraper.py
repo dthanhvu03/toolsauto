@@ -162,7 +162,7 @@ async def _async_scrape_reels(page_url: str, max_videos: int = 30) -> list[str]:
                     pass
 
                 # Dynamic scrolling loop
-                scroll_count = max(4, min(int(max_videos / 5) + 2, 10))
+                scroll_count = max(4, min(int(max_videos / 5) + 4, 30))
                 stagnant_count = 0
 
                 for _ in range(scroll_count):
@@ -197,8 +197,10 @@ async def _async_scrape_reels(page_url: str, max_videos: int = 30) -> list[str]:
                     else:
                         stagnant_count = 0
 
-                    await page.mouse.wheel(0, 1500)
-                    await page.wait_for_timeout(1500)
+                    # Con trỏ phải nằm trong lưới reels và cuộn đủ xa thì Facebook mới nạp thêm (mỗi lần 10 reels).
+                    await page.mouse.move(640, 600)
+                    await page.mouse.wheel(0, 2500)
+                    await page.wait_for_timeout(1800)
 
             finally:
                 if page:

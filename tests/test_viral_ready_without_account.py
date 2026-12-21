@@ -263,3 +263,48 @@ def test_missing_cached_source_keeps_tikwm_payload_fallback(
         assert db.get(ViralMaterial, mid).status == ViralStatus.READY
     assert len(preflights) == 1 and fallbacks == [(mid, "https://www.tiktok.com/@uncached/video/1")]
     assert fake_pipeline["download"] == 0 and fake_pipeline["reup"] == 1
+
+
+# --- PLAN-255: tải Facebook bằng phiên của tài khoản quét để có bản HD ---
+
+@pytest.fixture
+def scanner_profile(tmp_path, monkeypatch):
+    profile = tmp_path / "facebook_scanner"
+    (profile / "Default").mkdir(parents=True)
+    (profile / "Default" / "Cookies").write_bytes(b"x")
+    monkeypatch.setattr("app.features.viral_intake.facebook_scraper.PROFILE_DIR", str(profile))
+    return profile
+
+
+def _record_yt_dlp(monkeypatch, *, reject_session=False):
+    inner, seen = processor.subprocess.run, []
+
+    def run(cmd, *args, **kwargs):
+        argv = [str(c) for c in cmd]
+        if "--dump-single-json" in argv or "-o" in argv:
+            seen.append("--cookies-from-browser" in argv)
+            if reject_session and seen[-1]:
+                return subprocess.CompletedProcess(argv, 1, stdout="", stderr="login")
+        return inner(cmd, *args, **kwargs)
+
+    monkeypatch.setattr(processor.subprocess, "run", run)
+    return seen
+
+
+def test_facebook_uses_scanner_session_for_hd(session_factory, fake_pipeline, scanner_profile, monkeypatch):
+    seen = _record_yt_dlp(monkeypatch)
+    mid = _new_material(session_factory)
+    with session_factory() as db:
+        assert ViralService.process_material(db, mid)[0]
+    assert seen == [True, True], "cả lượt hỏi thông tin và lượt tải đều dùng phiên"
+    assert processor._facebook_session_args("tiktok") == ()
+
+
+def test_facebook_falls_back_without_session(session_factory, fake_pipeline, scanner_profile, monkeypatch):
+    seen = _record_yt_dlp(monkeypatch, reject_session=True)
+    mid = _new_material(session_factory)
+    with session_factory() as db:
+        assert ViralService.process_material(db, mid)[0]
+    assert seen == [True, False, False]
+    (scanner_profile / "Default" / "Cookies").unlink()
+    assert processor._facebook_session_args("facebook") == ()

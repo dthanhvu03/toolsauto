@@ -463,6 +463,18 @@ def _extend_yt_dlp_with_cookies(cmd: list[str], account) -> list[str]:
     ]
 
 
+def _facebook_session_args(platform: str | None) -> tuple[str, ...]:
+    """Phiên của tài khoản chuyên quét Facebook. Không đăng nhập thì Facebook chỉ đưa bản SD rộng 360px, cắt viền xong
+    dưới chuẩn TikTok; có phiên thì ra bản HD 720–1080 (PLAN-255). Chỉ đọc cookie, không mở trình duyệt."""
+    if platform != "facebook":
+        return ()
+    from app.features.viral_intake.facebook_scraper import PROFILE_DIR
+
+    if not any(os.path.isfile(os.path.join(PROFILE_DIR, "Default", *p)) for p in (("Cookies",), ("Network", "Cookies"))):
+        return ()
+    return ("--cookies-from-browser", f"chromium:{PROFILE_DIR}")
+
+
 def _humanize_yt_dlp_error(platform: str, stderr: str, source_account) -> str:
     stderr = (stderr or "Unknown error").strip()
     lowered = stderr.lower()
@@ -856,6 +868,7 @@ def _process_viral_materials(db: Session, only_material_id: int | None = None) -
             # ADR-041: phần con của một video đã chia — file gốc được NỐI CỨNG sang tên của con
             # lúc chia, nên KHÔNG tải, KHÔNG preflight (URL của con là `<url cha>#phanN`, yt-dlp
             # không biết), và bên dưới KHÔNG chống trùng với anh em (giống nhau là cố ý).
+            session_args: tuple[str, ...] = ()
             is_part = bool(getattr(mat, "parent_material_id", None))
             if is_part:
                 media_path = ViralService.find_source_path(mat.id, mat.platform)
@@ -874,6 +887,7 @@ def _process_viral_materials(db: Session, only_material_id: int | None = None) -
                     if expanded != mat.url:
                         logger.info("[VIRAL] Opened TikTok short link for #%s", mat.id)
                         download_url = expanded
+                session_args = _facebook_session_args(mat.platform)
                 preflight_cmd = _extend_yt_dlp_with_cookies(
                     _yt_dlp_argv(
                         "--no-playlist",
@@ -890,7 +904,11 @@ def _process_viral_materials(db: Session, only_material_id: int | None = None) -
                 logger.info("[VIRAL] Preflight metadata [%s]: %s", mat.platform, download_url)
                 cached_source = ViralService.find_source_path(mat.id, mat.platform)
                 try:
-                    preflight = subprocess.run(preflight_cmd, capture_output=True, text=True, timeout=60)
+                    preflight = subprocess.run([*preflight_cmd, *session_args], capture_output=True, text=True, timeout=60)
+                    if session_args and preflight.returncode != 0:
+                        logger.warning("[VIRAL] Phiên Facebook không tải được #%s, thử lại không đăng nhập (bản SD).", mat.id)
+                        session_args = ()
+                        preflight = subprocess.run(preflight_cmd, capture_output=True, text=True, timeout=60)
                 except (subprocess.TimeoutExpired, OSError) as exc:
                     if not cached_source:
                         raise
@@ -980,7 +998,7 @@ def _process_viral_materials(db: Session, only_material_id: int | None = None) -
                     source_account,
                 )
                 logger.info("[VIRAL] Downloading [%s]: %s", mat.platform, download_url)
-                result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+                result = subprocess.run([*cmd, *session_args], capture_output=True, text=True, timeout=120)
 
                 if result.returncode != 0:
                     reason = _humanize_yt_dlp_error(mat.platform or "", result.stderr or "", source_account)

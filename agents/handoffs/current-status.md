@@ -48,6 +48,8 @@
 - 21/12 PLAN-252 «Phối với món này» (dán link đồ mặc → 3 bộ ghép từ kho): nạp web 21/12. Cổng AI Xingchi lỗi xác thực, 9Router 403 (cần chủ bot xem).
 - 21/12 PLAN-253 link mã bài dài (từ link 31) lọt affiliate người khác: đã vá trên máy, chờ duyệt commit + restart cashback-bot.
 - 21/12 PLAN-254 trnvp89 hết suất Buffer do gửi lặp video < 360px: đã chặn trước khi gửi (code + test), chờ commit + restart Maintenance/Web_Dashboard. Kênh cần nguồn video mới.
+- 21/12 trnvp89: gắn nguồn #12 du_duong_tap_phoi_do + 51 video READY (chủ bot duyệt), viết lại lời 7 video (2397, 2400, 2421, 2425, 2428, 2448, 2449). Bản cũ: storage/db/config/backup-gan-trnvp89-20261221.json, backup-loi-trnvp89-20261221.json. #2392 Buffer đọc URL hỏng tạm thời, bot tự thử lại sau 24 giờ. PLAN-254 đã chạy thật (05555150).
+- 21/12 PLAN-255 tải Facebook HD + quét sâu: code + test xong, chờ commit + restart, rồi thêm nguồn chuyendonuhotnhathiennay cho trnvp89.
 - Next: theo dõi GA / Search Console vài ngày; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
 - Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
 

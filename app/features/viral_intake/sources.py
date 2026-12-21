@@ -50,6 +50,7 @@ EMPTY_SCANS_TO_REST = 3
 REST_HOURS = 24
 # PLAN-164: kênh còn dưới LOW_READY video chưa hẹn và không còn nguồn nào đang quét → tự bật lại một nguồn đang tắt.
 LOW_READY = 5
+FACEBOOK_SCAN_DEPTH = 250  # số reels tối đa cuộn qua mỗi lượt (khoảng 1 phút)
 REVIVE_MIN_OFF_SEC = 24 * 3600  # chủ bot vừa tắt (< 24 giờ) thì không bật lại
 REVIVE_COOLDOWN_SEC = 7 * 24 * 3600  # mỗi nguồn tự bật tối đa 1 lần / 7 ngày
 ACTIVE_PAGE_DAYS = 14  # chỉ lo cho kênh còn đăng Buffer gần đây (kênh đã bỏ thì không bật nguồn)
@@ -715,10 +716,14 @@ class SourceService:
             wait_min = int((tracker[source.url] - now) / 60)
             error = f"Đang bị rate limit, thử lại sau {wait_min} phút"
         elif source.platform == "facebook":
-            logger.info("[VIRAL_SOURCES] Scan Facebook %s (max=%d)", source.url, accept_cap)
+            # Nhìn qua cả phần đã lấy để tới được reels cũ hơn; chỉ xem đúng ``accept_cap`` reels đầu thì lấy xong là
+            # nguồn thành «cạn» dù trang còn hàng trăm video (PLAN-255).
+            known = db.query(ViralMaterial.id).filter(ViralMaterial.source_id == source.id).count()
+            depth = min(known + accept_cap, FACEBOOK_SCAN_DEPTH)
+            logger.info("[VIRAL_SOURCES] Scan Facebook %s (max=%d, depth=%d)", source.url, accept_cap, depth)
             try:
                 from app.features.viral_intake.facebook_scraper import scan_facebook_reels
-                reels = scan_facebook_reels(source.url, max_videos=accept_cap)
+                reels = scan_facebook_reels(source.url, max_videos=depth)
                 seen_this_run: set[str] = set()
                 for r_url in reels:
                     if found >= accept_cap:
