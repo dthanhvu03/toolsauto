@@ -397,6 +397,10 @@ def queue_reup(db, material_id: int, channel_id: str) -> tuple[bool, str]:
             return False, f"Đang xử lý xếp lịch vào {name} (job #{existing.id})."
         return True, f"Đã xếp vào {name} rồi (job #{existing.id})."
 
+    unfit = send_guard.misfit(db, mat, channel_id)
+    if unfit:
+        return False, unfit
+
     job = Job(
         platform="buffer",
         caption=text,
@@ -620,6 +624,10 @@ def schedule_reup(db, material_id: int, channel_id: str, when_ts: int) -> tuple[
     )
     if future_count >= 10:
         return False, f"Hàng chờ {name} đã kín ({future_count}/10 bài)."
+
+    unfit = send_guard.misfit(db, mat, channel_id)
+    if unfit:
+        return False, unfit
 
     block = _quota_block(channel_id, int(when_ts))
     if block:

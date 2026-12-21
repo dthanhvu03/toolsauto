@@ -151,3 +151,50 @@ def test_tran_moi_key_moi_ngay_hen_tay_van_duoc(world):
     assert ok
     world.now += 16 * HOUR
     assert send_guard.cap_block(world.db, "ch") is None
+
+
+@pytest.fixture
+def tiktok(world, monkeypatch, tmp_path):
+    """Kênh «ch» là TikTok; kích thước từng video lấy từ ``sizes`` (mặc định đạt chuẩn)."""
+    sizes, probes = {}, []
+
+    def path(material_id):
+        file = tmp_path / f"{material_id}.mp4"
+        file.touch()
+        return str(file)
+
+    def info(video):
+        probes.append(video)
+        width, fps = sizes.get(int(video.rsplit("/", 1)[1][:-4]), (720, 30.0))
+        return {"width": width, "fps": fps}
+
+    monkeypatch.setattr(send_guard.BufferClient, "infer_channel_service", lambda cid: "tiktok" if cid == "ch" else "facebook")
+    monkeypatch.setattr(send_guard.ViralService, "find_reup_path", path)
+    monkeypatch.setattr(send_guard.ReupProcessor, "_get_video_info", info)
+    send_guard._probe.cache_clear()
+    world.sizes, world.probes = sizes, probes
+    return world
+
+
+def test_video_duoi_chuan_tiktok_khong_gui_va_khong_chan_video_khac(tiktok):
+    small, slow, good, edge = tiktok.videos(4)
+    tiktok.sizes.update({small.id: (320, 30.0), slow.id: (720, 15.0), edge.id: (360, 23.976)})
+    tiktok.sweep(hours=24)
+    assert [job.viral_material_id for job in tiktok.sent] == [good.id, edge.id]
+    assert len(tiktok.messages) == 2 and "320px" in tiktok.messages[0] and "15 hình/giây" in tiktok.messages[1]
+    assert len(tiktok.probes) == 4, "mỗi file chỉ đo một lần"
+    assert tiktok.db.query(Job).count() == 2
+
+
+def test_hen_tay_cung_chan_facebook_thi_khong(tiktok):
+    [mine], [other] = tiktok.videos(1), tiktok.videos(1, channel="ch2")
+    tiktok.sizes.update({mine.id: (320, 30.0), other.id: (320, 30.0)})
+    assert "320px" in qj.queue_reup(tiktok.db, mine.id, "ch")[1]
+    assert qj.queue_reup(tiktok.db, other.id, "ch2")[0] and len(tiktok.sent) == 1
+
+
+def test_khong_do_duoc_thi_de_buffer_quyet(tiktok):
+    [video] = tiktok.videos(1)
+    tiktok.sizes[video.id] = (0, 30.0)
+    tiktok.sweep()
+    assert len(tiktok.sent) == 1

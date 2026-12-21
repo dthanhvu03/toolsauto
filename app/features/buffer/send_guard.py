@@ -6,14 +6,19 @@ restart không mất mốc. Chỉ chặn luồng tự xếp; chủ bot bấm h�
 from __future__ import annotations
 
 import logging
+import os
 from datetime import datetime
+from functools import lru_cache
 
 from sqlalchemy import func, or_
 
 from app.constants import JobStatus
 from app.core.database.models import Job
 from app.core.database.models.base import now_ts
+from app.features.buffer.client import BufferClient
 from app.features.buffer.when import ICT, format_ict
+from app.features.viral_intake.reup_processor import ReupProcessor
+from app.features.viral_intake.service import ViralService
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +30,9 @@ CHANNEL_STREAK = 3
 CHANNEL_REST_SEC = 3600
 CHANNEL_REST_MAX_SEC = 6 * 3600
 DAILY_CAP = 30
+# Điều kiện của TikTok, theo lời từ chối thật của Buffer (PLAN-254: 780 lệnh hỏng ở trnvp89 vì hai lỗi này).
+TIKTOK_MIN_WIDTH = 360
+TIKTOK_MIN_FPS = 23
 
 # Không phải lỗi của video: ngày đã đủ bài.
 _DAY_FULL = "%maximum number of posts%in a day%"
@@ -63,6 +71,36 @@ def video_block(db, material_id: int, channel_id: str) -> str | None:
     if last and now_ts() < last + VIDEO_REST_SEC:
         return f"Video vừa bị Buffer từ chối, thử lại sau {format_ict(last + VIDEO_REST_SEC)}."
     return None
+
+
+@lru_cache(maxsize=512)
+def _probe(path: str, _mtime: float) -> tuple[int, float]:
+    info = ReupProcessor._get_video_info(path)
+    return int(info.get("width") or 0), float(info.get("fps") or 0)
+
+
+def misfit(db, mat, channel_id: str) -> str | None:
+    """Video không đạt chuẩn TikTok: lý do, để khỏi gửi đi cho Buffer từ chối và trừ lượt. Báo chủ bot một lần mỗi video.
+    Không đo được thì cho qua, Buffer tự quyết."""
+    if BufferClient.infer_channel_service(channel_id) != "tiktok":
+        return None
+    path = ViralService.find_reup_path(int(mat.id))
+    try:
+        width, fps = _probe(path, os.path.getmtime(path)) if path else (0, 0.0)
+    except OSError:
+        return None
+    if 0 < width < TIKTOK_MIN_WIDTH:
+        reason = f"Video rộng {width}px, TikTok cần ít nhất {TIKTOK_MIN_WIDTH}px. Bot không gửi."
+    elif 0 < fps < TIKTOK_MIN_FPS:
+        reason = f"Video {fps:.0f} hình/giây, TikTok cần ít nhất {TIKTOK_MIN_FPS}. Bot không gửi."
+    else:
+        return None
+    if mat.last_error != reason:
+        mat.last_error = reason
+        db.commit()
+        logger.info("[Buffer] video #%s: %s", mat.id, reason)
+        _tell(f"⚠️ [Buffer] Video #{mat.id}: {reason}")
+    return reason
 
 
 def full_days(db, channel_id: str) -> set:
@@ -132,8 +170,6 @@ def notify_rejected(db, material_id: int, channel_id: str, name: str) -> None:
     """Gọi ngay sau một lệnh bị từ chối: báo đúng lúc trang bắt đầu nghỉ hoặc video bị bỏ, không nhắc lại."""
     import html
 
-    from app.core.notifier.service import NotifierService
-
     messages = []
     count, _last, reason = _streak(db, channel_id)
     if count == CHANNEL_STREAK:
@@ -144,7 +180,13 @@ def notify_rejected(db, material_id: int, channel_id: str, name: str) -> None:
             f"Lý do: {html.escape(reason)}"
         )
     for message in messages:
-        try:
-            NotifierService._broadcast(message)
-        except Exception as exc:
-            logger.warning("[Buffer] khong gui duoc tin tam ngung: %s", exc)
+        _tell(message)
+
+
+def _tell(message: str) -> None:
+    from app.core.notifier.service import NotifierService
+
+    try:
+        NotifierService._broadcast(message)
+    except Exception as exc:
+        logger.warning("[Buffer] khong gui duoc tin bao: %s", exc)
