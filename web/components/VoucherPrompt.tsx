@@ -4,10 +4,11 @@
 import { useEffect, useState } from "react";
 import { current, turnOn, type PushState } from "@/lib/voucherPush";
 import { Icon } from "./Icon";
+import { SAVED_EVENT } from "./VoucherCard";
 
 const KEY = "md_bao_ma_hoi";
 const QUIET_DAYS = 3;
-const DELAY_MS = 4000;
+const DELAY_MS = 25000; // PLAN-244: trước là 4 giây, popup che nút lưu mã ở màn hình đầu. Khách lưu một mã thì mời ngay.
 
 export function VoucherPrompt({ vapidKey }: { vapidKey: string }) {
   const [state, setState] = useState<PushState | "hidden">("hidden");
@@ -16,10 +17,15 @@ export function VoucherPrompt({ vapidKey }: { vapidKey: string }) {
     let last = 0;
     try { last = Number(localStorage.getItem(KEY) ?? 0); } catch { /* chế độ riêng tư */ }
     if (Date.now() - last < QUIET_DAYS * 86400000) return;
-    const timer = setTimeout(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const ask = () => {
+      removeEventListener(SAVED_EVENT, saved);
       current().then((s) => { if (s === "off" || s === "ios-install") setState(s); }, () => undefined);
-    }, DELAY_MS);
-    return () => clearTimeout(timer);
+    };
+    const saved = () => { clearTimeout(timer); timer = setTimeout(ask, 1500); };
+    timer = setTimeout(ask, DELAY_MS);
+    addEventListener(SAVED_EVENT, saved);
+    return () => { clearTimeout(timer); removeEventListener(SAVED_EVENT, saved); };
   }, []);
 
   function later() {

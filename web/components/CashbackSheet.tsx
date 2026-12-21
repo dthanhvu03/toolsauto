@@ -3,6 +3,7 @@
 // chưa đăng nhập → nút Google / Telegram, xong thì tự tạo tiếp link món đang chọn. Lõi vẫn là bot (PLAN-235).
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { marketIn, track } from "@/lib/track";
 import { Icon } from "./Icon";
 import { LoginButtons, type LoginConfig } from "./LoginButtons";
 import { ReplyCard, useBot } from "./WalletBot";
@@ -33,7 +34,7 @@ function Maker({ link, direct, amount, login }: { link: string; direct: string; 
     {!bot.busy && !usable ? <button type="button" className="btn ghost big" onClick={make}>Thử tạo link lại</button> : null}
     {!bot.busy && !usable ? skip : null}
     {usable ? <p className="check-warn" role="note"><Icon name="shield" size={20} />
-      <span>Món đã có trong giỏ thì <b>xoá đi</b>, mở link ở đây rồi mới thêm lại. Đơn mới được hoàn tiền.</span></p> : null}
+      <span>Món đã có trong giỏ thì <b>xoá đi</b>, mở link ở đây rồi mới thêm lại. Tiền hoàn về sau khi đơn hoàn thành, thường vài tuần, có đơn lâu hơn.</span></p> : null}
   </>);
 }
 
@@ -47,7 +48,7 @@ export function CashbackSheet(login: LoginConfig) {
       const link = a?.getAttribute("data-cashback");
       if (!link) return;
       e.preventDefault();
-      window.gtag?.("event", "buy_via_bot", { channel: "web" });
+      track("cashback_open", { marketplace: marketIn(link) || "unknown" });
       setOpen((o) => ({ link, direct: a?.getAttribute("data-direct") ?? "", amount: a?.getAttribute("data-amount") ?? "", n: (o?.n ?? 0) + 1 }));
     };
     document.addEventListener("click", click);

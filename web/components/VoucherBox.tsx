@@ -1,5 +1,6 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { track } from "@/lib/track";
 import { CashbackLink } from "./CashbackLink";
 import { Icon } from "./Icon";
 import { PasteButton } from "./PasteButton";
@@ -15,6 +16,8 @@ const MSG: Record<string, string> = {
   cf: "Bạn bấm hơi nhanh nên mạng tạm chặn. Đợi khoảng 1 phút rồi bấm lại, không cần tải lại trang.",
   slow: "Shopee phản hồi chậm quá, bạn bấm lại nha.",
 };
+const KEEP = "md_lay_ma";
+const RESULT_MS = 10 * 60000; // link gắn mã hết hạn nhanh
 type Result = { ok: boolean; code?: string; url?: string; voucher?: boolean; bot?: string };
 
 // `item`: link món có sẵn (trang /deal): không cần dán, chỉ bấm Facebook / Instagram.
@@ -24,6 +27,21 @@ export function VoucherBox({ offers, item }: { offers: { fb: string; ig: string 
   const [hint, setHint] = useState<{ text: string; bad?: boolean }>({ text: "" });
   const [result, setResult] = useState<(Result & { kenh: Kenh }) | null>(null);
   const hp = useRef<HTMLInputElement>(null);
+
+  // Mở Shopee rồi quay lại (trình duyệt trong app hay tải lại trang) vẫn còn link đã dán và mã vừa lấy.
+  useEffect(() => {
+    if (item) return;
+    try {
+      const old = JSON.parse(sessionStorage.getItem(KEEP) || "null") as { link: string; at: number; result: (Result & { kenh: Kenh }) | null } | null;
+      if (!old?.link) return;
+      setLink(old.link);
+      if (old.result && Date.now() - old.at < RESULT_MS) setResult(old.result);
+    } catch { /* chế độ riêng tư */ }
+  }, [item]);
+  const keep = (value: string, r: (Result & { kenh: Kenh }) | null) => {
+    if (item) return;
+    try { sessionStorage.setItem(KEEP, JSON.stringify({ link: value.slice(0, 2000), at: Date.now(), result: r })); } catch { /* bỏ qua */ }
+  };
 
   async function get(kenh: Kenh) {
     if (busy) return;
@@ -43,7 +61,12 @@ export function VoucherBox({ offers, item }: { offers: { fb: string; ig: string 
       data = { ok: false, code: e instanceof DOMException && e.name === "AbortError" ? "slow" : "fail" };
     }
     clearTimeout(timer); setBusy(null);
-    if (data.ok && /^https:\/\//.test(data.url ?? "")) { setHint({ text: "" }); setResult({ ...data, kenh }); }
+    if (data.ok && /^https:\/\//.test(data.url ?? "")) {
+      setHint({ text: "" }); setResult({ ...data, kenh }); keep(value, { ...data, kenh });
+      // Lấy được mã thật mới tính; link không gắn được mã thì không phải lượt lấy mã.
+      if (data.voucher) track("voucher_get", { voucher_id: `kenh-${kenh}`, voucher_type: NAME[kenh], marketplace: "shopee",
+        ...(parseInt(offers[kenh]) ? { discount_percent: parseInt(offers[kenh]) } : {}) });
+    }
     else { setHint({ text: MSG[data.code ?? "fail"] ?? MSG.fail, bad: true }); if (data.bot && ["full", "off"].includes(data.code ?? "")) setResult({ ...data, ok: false, kenh }); }
   }
 
@@ -53,9 +76,9 @@ export function VoucherBox({ offers, item }: { offers: { fb: string; ig: string 
         <div className="mg-item"><h2><Icon name="tag" size={19} />Lấy mã giảm cho món này</h2>
           <p className="fine">Chọn mã, web gắn sẵn vào link món, bạn chỉ việc mở Shopee. Mua bằng mã này <b>không được hoàn tiền</b>.</p></div>
       ) : (<>
-        <p className="mg-or"><Icon name="link" size={17} />Dán link món Shopee lấy mã giảm ngay, <b>không hoàn tiền</b>:</p>
+        <p className="mg-or"><Icon name="link" size={17} />Dán link món Shopee để lấy mã giảm ngay. Đơn này <b>không hoàn tiền</b>.</p>
         <label className="paste light"><Icon name="link" size={20} /><span className="sr">Link món Shopee để lấy mã giảm</span>
-          <input value={link} onChange={(e) => setLink(e.target.value)} type="url" inputMode="url" placeholder="Dán link món Shopee"
+          <input value={link} onChange={(e) => { setLink(e.target.value); keep(e.target.value, null); }} type="url" inputMode="url" placeholder="Dán link món Shopee"
             autoComplete="off" enterKeyHint="go" readOnly={!!busy} /><PasteButton /></label></>
       )}
       <input ref={hp} className="hp" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" />
@@ -65,6 +88,7 @@ export function VoucherBox({ offers, item }: { offers: { fb: string; ig: string 
             {NAME[k]} <b>{offers[k]}</b>{busy === k ? <i className="spin" aria-hidden="true" /> : null}</button>
         ))}
       </div>
+      <p className="fine">Mã giới hạn lượt, có thể hết hoặc món bị lọc.</p>
       <p className={`hint${hint.bad ? " bad" : ""}`} aria-live="polite">{hint.text}</p>
       {result ? (
         <div className={`mg-out${result.ok && !result.voucher ? " warn" : ""}`}>
@@ -73,7 +97,7 @@ export function VoucherBox({ offers, item }: { offers: { fb: string; ig: string 
               <h3>{result.voucher ? `Đã gắn mã giảm ${NAME[result.kenh]}` : `Chưa gắn được mã ${NAME[result.kenh]}`}</h3>
               {!result.voucher ? <p>Link vẫn mở đúng món, chỉ chưa có mã. Thử lại sau ít phút nha.</p> : null}
               <div className="mg-act">
-                <a className="btn main" href={result.url} target="_blank" rel="noopener nofollow">Mở Shopee{result.voucher ? ` với mã ${NAME[result.kenh]}` : ""}</a>
+                <a className="btn main" href={result.url} data-dest={result.voucher ? "voucher" : "product"} target="_blank" rel="noopener nofollow">Mở Shopee{result.voucher ? ` với mã ${NAME[result.kenh]}` : ""}</a>
                 <button type="button" className="btn ghost" onClick={() => navigator.clipboard?.writeText(result.url ?? "").then(
                   () => setHint({ text: "Đã chép link, dán vào trình duyệt hoặc app Shopee nha." }),
                   () => setHint({ text: "Chưa chép được, bấm giữ nút Mở Shopee để chép.", bad: true }))}>Chép link</button>

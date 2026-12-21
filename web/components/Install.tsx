@@ -5,6 +5,7 @@
 // (iOS 17+, x-safari-https://). Thẻ gợi ý hiện từ trang đầu sau vài giây; tắt thì im 30 ngày.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { campaign, track } from "@/lib/track";
 import { Icon } from "./Icon";
 
 type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -17,6 +18,7 @@ const subscribe = (f: () => void) => { listeners.add(f); return () => { listener
 const HIDE_KEY = "app_cai_an_den";
 const HIDE_DAYS = 30;
 const SHOW_AFTER_MS = 3500; // để khách nhìn trang trước, rồi mới nhắc
+const SHOW_AFTER_CODES_MS = 45000; // trang mã: để khách lưu mã xong đã, thẻ này che nút (PLAN-244)
 const FROM_INAPP = "cai"; // ?cai=1: vừa mở từ Zalo / Facebook sang trình duyệt để cài → nhắc ngay
 
 type Kind = "installed" | "prompt" | "ios" | "inapp" | "none";
@@ -37,10 +39,6 @@ function kind(): Kind {
 
 function useKind(): Kind {
   return useSyncExternalStore(subscribe, kind, () => "none");
-}
-
-function track(name: string, params: Record<string, string> = {}) {
-  (window as Window & { gtag?: (...a: unknown[]) => void }).gtag?.("event", name, params);
 }
 
 async function install() {
@@ -69,6 +67,8 @@ function openInBrowser() {
 
 /** Từ trình duyệt trong Zalo / Facebook sang Safari / Chrome, tới đúng địa chỉ `url` (cài app, đăng nhập). */
 export function leaveApp(url: URL) {
+  // Sang trình duyệt khác là phiên mới: mang theo nguồn khách (UTM) để GA không mất dấu.
+  for (const [k, v] of Object.entries(campaign())) if (!url.searchParams.has(k)) url.searchParams.set(k, v);
   if (isIOS(navigator.userAgent)) {
     location.href = `x-safari-${url.href}`;
   } else {
@@ -145,7 +145,7 @@ export function InstallHint() {
     try {
       const fromInApp = new URLSearchParams(location.search).has(FROM_INAPP);
       const until = Number(localStorage.getItem(HIDE_KEY) ?? "0");
-      if (fromInApp || Date.now() > until) timer = setTimeout(() => setShow(true), fromInApp ? 300 : SHOW_AFTER_MS);
+      if (fromInApp || Date.now() > until) timer = setTimeout(() => setShow(true), fromInApp ? 300 : location.pathname === "/ma-giam-gia" ? SHOW_AFTER_CODES_MS : SHOW_AFTER_MS);
     } catch { /* chế độ riêng tư: không nhắc */ }
     return () => {
       removeEventListener("beforeinstallprompt", onPrompt); removeEventListener("appinstalled", onInstalled);

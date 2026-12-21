@@ -1,0 +1,95 @@
+// PLAN-244: tìm trong kho web đã soát sẵn (deal hôm nay, đánh giá cao theo ngành, góc Tết, TikTok), khoảng 2.000 món.
+// Không gọi nguồn ngoài nên có ngay kết quả, kể cả lúc nguồn tìm Shopee lỗi hay hết lượt.
+import { getHome, getTet, getTikTok, getTop } from "./api";
+import { tiktokLink, shopeeLink } from "@/components/CashbackLink";
+import { needOf, type Need } from "./needs";
+import { fold, hasMarks, tokens } from "./text";
+
+export type Hit = {
+  id: string; name: string; price: number; usual: number; rating: number; sold: number; thumb: string; cashback: number;
+  href: string; market: "shopee" | "tiktok"; deal: boolean;
+};
+type Row = Hit & { cat: string; kw: string; words: string[]; plain: string[] };
+const STUDENT_PRICE = 200_000;
+const cap = /dưới\s*(\d+)\s*k|duoi\s*(\d+)\s*k/i;
+
+async function catalog(): Promise<Row[]> {
+  const home = await getHome();
+  const [tet, tiktok, ...tops] = await Promise.all([getTet(), getTikTok(),
+    ...(home?.categories ?? []).filter((c) => c.top).map((c) => getTop(c.key))]);
+  const rows = new Map<string, Row>();
+  const add = (h: Hit, cat: string, kw: string) => {
+    if (rows.has(h.id)) return;
+    const words = tokens(h.name.normalize("NFKC").toLowerCase());
+    rows.set(h.id, { ...h, cat, kw: kw.toLowerCase(), words, plain: words.map(fold) });
+  };
+  const check = (link: string) => `/kiem-tra?link=${encodeURIComponent(link)}`;
+  for (const d of home?.deals ?? []) add({ id: String(d.id), name: d.name, price: d.price, usual: d.usual, rating: d.rating, sold: d.sold_30d, thumb: d.thumb,
+    cashback: d.cashback, href: `/deal/${d.slug}`, market: "shopee", deal: true }, d.group, "");
+  for (const i of [...tops.flatMap((t) => t?.items ?? []), ...(tet?.items ?? [])]) add({ id: String(i.id), name: i.name, price: i.price, usual: i.change <= -5 ? i.usual : 0,
+    rating: i.rating, sold: i.sold_30d, thumb: i.thumb, cashback: 0, href: check(shopeeLink(i.shop_id, i.id)), market: "shopee", deal: false }, i.cat, i.kw);
+  for (const i of tiktok?.items ?? []) add({ id: `t${i.id}`, name: i.name, price: i.price, usual: 0, rating: i.reviews ? i.score : 0, sold: i.sold, thumb: i.image,
+    cashback: i.cashback, href: check(tiktokLink(i.id)), market: "tiktok", deal: false }, i.group, "");
+  return [...rows.values()];
+}
+
+/** Cả cụm từ nằm liền nhau trong tên. Cụm có dấu so đúng dấu («sạc» khác «sắc»), không dấu thì so chữ không dấu. */
+function phrase(row: Row, text: string): boolean {
+  const want = tokens(text.normalize("NFC").toLowerCase()), marked = hasMarks(text), words = marked ? row.words : row.plain;
+  for (let i = 0; i + want.length <= words.length; i++) if (want.every((w, j) => words[i + j] === w)) return true;
+  return false;
+}
+
+/** Điểm xếp hạng cho học sinh, sinh viên: bán chạy, sao cao, giá thấp; món đang giảm được cộng thêm. */
+const worth = (r: Row) => Math.log10(r.sold + 10) + (r.rating ? (r.rating - 4.5) * 2 : 0) - Math.max(0, Math.log10(r.price / STUDENT_PRICE)) * 2.5
+  + (r.price <= STUDENT_PRICE ? 0.4 : 0) + (r.deal ? 0.5 : 0);
+
+const strip = ({ cat: _c, kw: _k, words: _w, plain: _p, ...hit }: Row): Hit => hit;
+
+function pickNeed(rows: Row[], n: Need, any: string[]): Row[] {
+  return rows.filter((r) => (!n.cats || n.cats.includes(r.cat)) && any.some((t) => phrase(r, t)) && !n.not?.some((t) => phrase(r, t)))
+    .sort((a, b) => Number(n.kw?.includes(b.kw) ?? 0) - Number(n.kw?.includes(a.kw) ?? 0) || worth(b) - worth(a));
+}
+
+/** Nhu cầu gồm nhiều loại món: xen kẽ từng loại để không dồn toàn kệ hay toàn móc lên đầu. */
+function mix(rows: Row[], any: string[]): Row[] {
+  const piles = any.map((t) => [] as Row[]);
+  for (const r of rows) piles[any.findIndex((t) => phrase(r, t))]?.push(r);
+  const out: Row[] = [];
+  for (let i = 0; out.length < rows.length && i < rows.length; i++) for (const p of piles) if (p[i]) out.push(p[i]);
+  return out;
+}
+
+export type Local = { hits: Hit[]; near: Hit[]; need?: Need };
+
+export async function searchNeed(n: Need, limit: number, max = 0): Promise<Local> {
+  const rows = (await catalog()).filter((r) => !max || r.price <= max);
+  const found = pickNeed(rows, n, n.any);
+  const many = n.any.length > 3 && !n.kw ? mix(found, n.any) : found;
+  const near = found.length < 3 && n.near ? pickNeed(rows, { ...n, cats: undefined, kw: undefined }, n.near).filter((r) => !found.includes(r)) : [];
+  return { hits: many.slice(0, limit).map(strip), near: near.slice(0, limit).map(strip), need: n };
+}
+
+export async function searchLocal(q: string, limit = 12): Promise<Local> {
+  const m = cap.exec(q), max = m ? Number(m[1] ?? m[2]) * 1000 : 0;
+  const text = q.replace(cap, "").trim() || q;
+  const need = needOf(text) ?? needOf(q);
+  if (need) return searchNeed(need, limit, max);
+  const rows = (await catalog()).filter((r) => !max || r.price <= max);
+  const want = tokens(text.normalize("NFC").toLowerCase());
+  if (!want.length) return { hits: [], near: [] };
+  // Từ ngắn phải đúng cả từ («ao» không khớp «bao»); từ dài khớp phần đầu («nghe» khớp «nghemax»).
+  const has = (r: Row, w: string) => { const list = hasMarks(w) ? r.words : r.plain; return list.some((x) => x === w || (w.length >= 5 && x.startsWith(w))); };
+  const scored = rows.map((r) => ({ r, n: want.filter((w) => has(r, w)).length })).filter((x) => x.n);
+  const full = scored.filter((x) => x.n === want.length).map(({ r }) => ({ r, s: worth(r) + (phrase(r, text) ? 4 : 0) + (r.kw && fold(r.kw).includes(fold(text)) ? 2 : 0) }));
+  // Đủ mọi chữ nhưng rời rạc trong tên dài thường là món khác hẳn → chỉ coi là gần đúng.
+  const tight = want.length === 1 ? full : full.filter((x) => x.s - worth(x.r) >= 2);
+  const loose = full.filter((x) => !tight.includes(x)).sort((a, b) => b.s - a.s).map((x) => x.r);
+  const part = scored.filter((x) => x.n < want.length && x.n >= Math.ceil(want.length / 2)).sort((a, b) => b.n - a.n || worth(b.r) - worth(a.r)).map((x) => x.r);
+  return { hits: tight.sort((a, b) => b.s - a.s).slice(0, limit).map((x) => strip(x.r)), near: tight.length >= 3 ? [] : [...loose, ...part].slice(0, limit).map(strip) };
+}
+
+/** Món bán chạy giá mềm, cho lúc không có gì khớp. */
+export async function popular(limit = 6): Promise<Hit[]> {
+  return (await catalog()).filter((r) => r.price <= STUDENT_PRICE).sort((a, b) => worth(b) - worth(a)).slice(0, limit).map(strip);
+}

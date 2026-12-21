@@ -3,11 +3,12 @@
 // phía máy chủ) thành thẻ, nút chọn thành danh sách, không còn bong bóng chat.
 //  - LinkMaker: ô dán link → thẻ kết quả (link mua có hoàn) ngay dưới.
 //  - WalletActions: hàng nút Rút tiền · Đơn hàng · Hỗ trợ · Điều khoản → mở tờ trượt từ dưới, làm tiếp trong tờ.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/Icon";
 import { PasteButton } from "@/components/PasteButton";
 import type { Reply } from "@/lib/account";
+import { marketIn, marketOf, track } from "@/lib/track";
 
 type Body = { text?: string; data?: string };
 
@@ -15,10 +16,12 @@ export function useBot(onAuth?: () => void) {
   const [reply, setReply] = useState<Reply | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
+  const making = useRef(""); // sàn của link đang tạo; tạo xong thì xoá để mỗi link chỉ ghi GA một lần
 
   async function act(body: Body): Promise<boolean> {
     if (busy) return false;
     setBusy(true); setToast("");
+    if (body.text) making.current = marketIn(body.text);
     try {
       const res = await fetch("/api/tai-khoan/bot", { method: "POST", headers: { "content-type": "application/json" },
         credentials: "same-origin", body: JSON.stringify(body) });
@@ -28,6 +31,8 @@ export function useBot(onAuth?: () => void) {
       const data = (await res.json()) as Reply;
       if (data.toast) setToast(data.toast);
       if (data.html) setReply(data);
+      const url = making.current && data.buttons?.flat().find((b) => b.url && !/^https:\/\/(t\.me|zalo\.me)\//.test(b.url))?.url;
+      if (url) { track("cashback_link_create", { marketplace: marketOf(url) || making.current }); making.current = ""; }
       return true;
     } catch { setToast("Mạng chập chờn, bạn thử lại nhé."); return false; }
     finally { setBusy(false); }
@@ -43,7 +48,7 @@ export function ReplyCard({ reply, busy, onPick }: { reply: Reply; busy: boolean
     <div className={`reply-card${busy ? " is-busy" : ""}`}>
       <div className="bot-text" dangerouslySetInnerHTML={{ __html: reply.html }} />
       {links.length ? <div className="reply-links">{links.map((b, i) => (
-        <a key={i} className="btn main big" href={b.url} target="_blank" rel="noopener nofollow">{b.text}</a>))}</div> : null}
+        <a key={i} className="btn main big" href={b.url} data-dest="cashback_link" target="_blank" rel="noopener nofollow">{b.text}</a>))}</div> : null}
       {picks.length ? <div className="reply-picks">{picks.map((b, i) => (
         <button key={i} type="button" disabled={busy} onClick={() => onPick(b.data!)}>{b.text}<span aria-hidden="true">›</span></button>))}</div> : null}
     </div>

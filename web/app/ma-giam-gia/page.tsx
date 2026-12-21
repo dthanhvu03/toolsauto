@@ -1,32 +1,69 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Band, Rules } from "@/components/Info";
+import { FoundItem } from "@/components/FoundItem";
+import { Rules } from "@/components/Info";
 import { VoucherBox } from "@/components/VoucherBox";
 import { VoucherFeed } from "@/components/VoucherFeed";
 import { VoucherFinder } from "@/components/VoucherFinder";
+import { VoucherTop } from "@/components/VoucherCard";
 import { getInfo } from "@/lib/api";
-import { getVouchers } from "@/lib/vouchers";
+import { needBySlug, type Need } from "@/lib/needs";
+import { searchNeed } from "@/lib/search";
+import { getVouchers, nextDrop, pickTop, toTickets } from "@/lib/vouchers";
 
 export const dynamic = "force-dynamic"; // PLAN-240: khu «Mã mới» phải kịp thời (kênh web đệm 10 giây)
 const TITLE = "Mã giảm giá Shopee Facebook, Instagram";
+type Props = { searchParams: Promise<{ need?: string | string[] }> };
+// `?need=` lạ thì bỏ qua, trang vẫn là trang mã chung.
+const needIn = async (p: Props["searchParams"]) => { const { need } = await p; return needBySlug(Array.isArray(need) ? need[0] : need); };
 
-export async function generateMetadata(): Promise<Metadata> {
-  const info = await getInfo();
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const [info, need] = await Promise.all([getInfo(), needIn(searchParams)]);
   const lead = `Dán link món để lấy mã ${info?.offers.both ?? "Facebook / Instagram"}. Mã lấy trên web không kèm hoàn tiền.`;
-  return { title: TITLE, description: lead, alternates: { canonical: "/ma-giam-gia" } };
+  // Mọi `?need=` chung một canonical: không sinh trang trùng cho Google.
+  return { title: need ? `Mã giảm giá cho ${need.label}` : TITLE, description: lead, alternates: { canonical: "/ma-giam-gia" } };
 }
 
-export default async function VoucherPage() {
-  const [info, vouchers] = await Promise.all([getInfo(), getVouchers()]);
+async function NeedItems({ need }: { need: Need }) {
+  const { hits, near } = await searchNeed(need, 6);
+  const list = hits.length ? hits : near;
+  if (!list.length) return null;
+  return (
+    <section className="block need" aria-labelledby="need-h">
+      <div className="block-head"><h2 id="need-h">{hits.length ? `Món ${need.label} đánh giá tốt` : `Chưa có ${need.label}, xem món gần đúng`}</h2></div>
+      <ul className="found">{list.map((h) => <FoundItem key={h.id} hit={h} />)}</ul>
+      <Link className="more" href={`/tim-kiem?q=${encodeURIComponent(need.label)}`} data-search={need.label} prefetch={false}>Xem thêm {need.label} →</Link>
+    </section>
+  );
+}
+
+export default async function VoucherPage({ searchParams }: Props) {
+  const [info, vouchers, need] = await Promise.all([getInfo(), getVouchers(), needIn(searchParams)]);
   const both = info?.offers.both ?? "Facebook / Instagram";
   const caps = info?.offers.caps ?? [];
+  const now = Date.now();
+  const tickets = (vouchers?.items ?? []).flatMap(toTickets);
+  const top = pickTop(tickets, need ? need.groups ?? [] : undefined);
   return (
     <main>
-      <Band eyebrow="Mã giảm giá" title={TITLE} lead={`Mã Shopee mới cập nhật trực tiếp từ các nhóm săn sale. Dán link món để lấy thêm mã ${both}.`} />
-      <div className="wrap page narrow">
-        <VoucherFinder />
-        {vouchers ? <VoucherFeed items={vouchers.items} pushKey={vouchers.push_key} /> : null}
+      <div className="wrap page narrow vpage">
+        <header className="vhead">
+          <h1>{need ? `Mã giảm giá cho ${need.label}` : "Mã giảm giá Shopee hôm nay"}</h1>
+          <p>Mã giới hạn lượt, sàn thường thêm lượt khoảng <b>0h, 9h, 15h, 20h</b>.</p>
+        </header>
+        {top.length ? <VoucherTop tickets={top} now={now} /> : (
+          <div className="panel vempty">
+            <b>Lúc này chưa có mã nào đủ thông tin</b>
+            <p>Đợt sàn thường thêm lượt gần nhất: khoảng {nextDrop(now)}. Có món định mua rồi thì dán link để kiểm tra trước.</p>
+            <Link className="btn main big" href="/kiem-tra">Dán link kiểm tra món</Link>
+          </div>
+        )}
+        <p className="vtrust">Muốn được <b>hoàn tiền</b>? Lưu mã xong, mua bằng link vừa tạo ở <Link href="/vi" prefetch={false}>Mua có hoàn</Link>.
+          Món đã có trong giỏ thì xoá đi, mở lại bằng link đó.</p>
+        {need ? <NeedItems need={need} /> : null}
         <VoucherBox offers={{ fb: info?.offers.fb ?? "", ig: info?.offers.ig ?? "" }} />
+        {vouchers ? <VoucherFeed tickets={tickets} top={top.map((t) => t.key)} now={now} pushKey={vouchers.push_key} /> : null}
+        <VoucherFinder />
         <section className="how">
           <div><h2>Chọn cách nào?</h2></div>
           <ol>

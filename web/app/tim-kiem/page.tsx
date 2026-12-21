@@ -3,27 +3,33 @@ import NextForm from "next/form";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { shopeeLink } from "@/components/CashbackLink";
+import { FoundItem } from "@/components/FoundItem";
 import { Icon } from "@/components/Icon";
+import { NoResult } from "@/components/SearchNote";
+import { VoucherTop } from "@/components/VoucherCard";
 import { SubmitPending } from "@/components/SubmitPending";
 import { channel } from "@/lib/account";
-import { getHome, type Deal } from "@/lib/api";
-import { compact, short, vnd } from "@/lib/format";
 import { shopeeThumb } from "@/lib/img";
+import { POPULAR } from "@/lib/needs";
+import { popular, searchLocal } from "@/lib/search";
+import { getVouchers, pickTop, toTickets } from "@/lib/vouchers";
 
-// PLAN-238: ô tìm kiếm. Gõ chữ → món deal web đang có + tìm trên Shopee (AddLiveTag Market Search, qua cashback-web
+// PLAN-238 / 244: ô tìm kiếm. Gõ chữ (không cần dấu) → món trong kho web (có ngay) + tìm thêm trên Shopee (AddLiveTag Market Search, qua cashback-web
 // /search, có giới hạn lượt) + TikTok Shop (AccessTrade). Dán link → /kiem-tra. Bấm món → /kiem-tra báo giá + hoàn.
 export const dynamic = "force-dynamic";
-type Props = { searchParams: Promise<{ q?: string }> };
+type Props = { searchParams: Promise<{ q?: string | string[] }> };
+const one = (v?: string | string[]) => (Array.isArray(v) ? v[0] : v) ?? "";
 type Item = { item_id: number; shop_id: number; name: string; price: number; usual: number; rating: number; sold_30d: number; image: string; shop: string };
 type TikTokItem = { id: string; name: string; price: number; usual: number; sold: number; rating: number; shop: string; image: string; link: string };
 type Found = { items: Item[]; tiktok: TikTokItem[]; error?: string };
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const { q = "" } = await searchParams;
+  const q = one((await searchParams).q);
   return { title: q ? `Tìm «${q.slice(0, 60)}»` : "Tìm món Shopee", alternates: { canonical: "/tim-kiem" }, robots: { index: false, follow: true } };
 }
 
-const words = (s: string) => s.toLowerCase().normalize("NFC").split(/\s+/).filter(Boolean);
 const isLink = (s: string) => /(https?:\/\/|shopee\.vn|shp\.ee|tiktok\.com)/i.test(s);
 
 async function search(q: string): Promise<Found> {
@@ -33,15 +39,78 @@ async function search(q: string): Promise<Found> {
   return { items: [], tiktok: [], error: res.status === 429 ? "limit" : "source" };
 }
 
-export default async function SearchPage({ searchParams }: Props) {
-  const q = ((await searchParams).q ?? "").trim().slice(0, 200);
-  if (q && isLink(q)) redirect(`/kiem-tra?link=${encodeURIComponent(q)}`);
-  const want = words(q);
-  const [home, found] = q.length >= 2 ? await Promise.all([getHome(), search(q)]) : [null, null];
-  const ours: Deal[] = (home?.deals ?? []).filter((d) => want.every((w) => d.name.toLowerCase().normalize("NFC").includes(w))).slice(0, 8);
-  const seen = new Set(ours.map((d) => d.id));
-  const items = (found?.items ?? []).filter((i) => !seen.has(i.item_id));
+const chips = (label: string) => (
+  <ul className="kw-chips" aria-label={label}>{POPULAR.map((k) => (
+    <li key={k}><Link href={`/tim-kiem?q=${encodeURIComponent(k)}`} data-search={k} prefetch={false}>{k}</Link></li>))}</ul>
+);
 
+/** Món trên Shopee / TikTok Shop từ nguồn tìm ngoài: tải sau, không bắt khách chờ. Chữ không dấu được đổi sang chữ có dấu
+ * trước khi gửi («chuot» → «chuột không dây»). `local`: số món kho web đã khớp. */
+async function Outside({ q, ask, local, shown }: { q: string; ask: string; local: number; shown: string[] }) {
+  const found = await search(ask);
+  const seen = new Set(shown);
+  const items = found.items.filter((i) => !seen.has(String(i.item_id)));
+  const tiktok = found.tiktok.filter((i) => !seen.has(`t${i.id}`));
+  if (!items.length && !tiktok.length) return local ? null : (
+    <>
+      <NoResult q={q} reason={found.error === "limit" ? "limit" : found.error ? "source" : "empty"} />
+      <p className="hint">{found.error === "limit" ? "Bạn tìm hơi nhanh nên phần tìm trên Shopee tạm dừng vài phút."
+        : `Chưa thấy món khớp «${q.slice(0, 60)}».`} Có link món thì dán vào ô trên, web xem giá và tiền hoàn giúp bạn.</p>
+    </>
+  );
+  return (<>
+    {items.length ? (
+      <section className="block">
+        <div className="block-head"><h2>Thêm trên Shopee</h2><span>bấm món để xem số hoàn</span></div>
+        <ul className="found">{items.map((i) => <FoundItem key={i.item_id} hit={{ id: String(i.item_id), name: i.name, price: i.price, usual: i.usual, rating: i.rating,
+          sold: i.sold_30d, thumb: shopeeThumb(i.image), cashback: 0, market: "shopee", deal: false,
+          href: `/kiem-tra?link=${encodeURIComponent(shopeeLink(i.shop_id, i.item_id))}` }} />)}</ul>
+      </section>) : null}
+    {tiktok.length ? (
+      <section className="block">
+        <div className="block-head"><h2>Thêm trên TikTok Shop</h2><span>bấm món để xem số hoàn</span></div>
+        <ul className="found">{tiktok.map((i) => <FoundItem key={i.id} hit={{ id: i.id, name: i.name, price: i.price, usual: i.usual, rating: i.rating,
+          sold: i.sold, thumb: i.image, cashback: 0, market: "tiktok", deal: false, href: `/kiem-tra?link=${encodeURIComponent(i.link)}` }} />)}</ul>
+      </section>) : null}
+  </>);
+}
+
+async function Results({ q }: { q: string }) {
+  const { hits, near, need } = await searchLocal(q);
+  const ask = need ? need.market : q;
+  const [rest, vouchers] = await Promise.all([hits.length || near.length ? [] : popular(), hits.length ? null : getVouchers()]);
+  const top = vouchers ? pickTop(vouchers.items.flatMap(toTickets), need?.groups) : [];
+  const more = hits.length ? [] : near.length ? near : rest;
+  return (<>
+    {hits.length ? (
+      <section className="block">
+        <div className="block-head"><h2>{need ? `Món ${need.label}` : "Món khớp"} đánh giá tốt</h2><span>{hits.length} món web đã soát</span></div>
+        <ul className="found">{hits.map((h) => <FoundItem key={h.id} hit={h} />)}</ul>
+      </section>) : null}
+    {ask ? <Suspense fallback={<p className="hint" role="status">Đang tìm thêm trên Shopee, TikTok Shop…</p>}>
+      <Outside q={q} ask={ask} local={hits.length} shown={hits.map((h) => h.id)} /></Suspense>
+      : hits.length ? null : <NoResult q={q} reason="empty" />}
+    {more.length ? (
+      <section className="block">
+        <div className="block-head"><h2>{near.length ? "Món gần đúng" : "Món bán chạy giá mềm"}</h2></div>
+        <ul className="found">{more.map((h) => <FoundItem key={h.id} hit={h} />)}</ul>
+      </section>) : hits.length && near.length ? (
+      <section className="block">
+        <div className="block-head"><h2>Món gần đúng</h2></div>
+        <ul className="found">{near.slice(0, 6).map((h) => <FoundItem key={h.id} hit={h} />)}</ul>
+      </section>) : null}
+    {top.length ? (
+      <section className="block">
+        <div className="block-head"><h2>Mã giảm đang có</h2><Link className="more" href="/ma-giam-gia">Xem tất cả</Link></div>
+        <VoucherTop tickets={top} now={Date.now()} />
+      </section>) : null}
+    <section className="block"><div className="block-head"><h2>Tìm nhiều</h2></div>{chips("Từ khoá phổ biến")}</section>
+  </>);
+}
+
+export default async function SearchPage({ searchParams }: Props) {
+  const q = one((await searchParams).q).trim().slice(0, 200);
+  if (q && isLink(q)) redirect(`/kiem-tra?link=${encodeURIComponent(q)}`);
   return (
     <main className="wrap page search-page">
       <h1 className="sr">{q ? `Tìm «${q.slice(0, 60)}»` : "Tìm món Shopee, TikTok Shop"}</h1>
@@ -49,63 +118,13 @@ export default async function SearchPage({ searchParams }: Props) {
         <label><Icon name="search" size={20} /><span className="sr">Tìm món</span>
           <input name="q" type="search" defaultValue={q} placeholder="Tìm món, hoặc dán link Shopee / TikTok" autoComplete="off"
             enterKeyHint="search" maxLength={200} autoFocus={!q} required /></label>
-        <SubmitPending label="Tìm" busy="Đang tìm…" note="Đang tìm trên Shopee, thường vài giây…" />
+        <SubmitPending label="Tìm" busy="Đang tìm…" note="Đang tìm món…" />
       </NextForm>
-
       {!q ? (
-        <div className="search-hint">
-          <p>Gõ tên món muốn mua, ví dụ <Link href="/tim-kiem?q=nồi chiên không dầu">nồi chiên không dầu</Link>,{" "}
-            <Link href="/tim-kiem?q=máy hút bụi">máy hút bụi</Link>, <Link href="/tim-kiem?q=áo khoác nữ">áo khoác nữ</Link>.</p>
-          <p className="fine">Có link món rồi? Dán vào ô trên, web đưa sang Kiểm tra hoàn tiền.</p>
-        </div>
-      ) : q.length < 2 ? <p className="hint">Gõ ít nhất 2 chữ nhé.</p> : (
-        <>
-          {ours.length ? (
-            <section className="block">
-              <div className="block-head"><h2>Đang giảm trên web</h2><span>có sẵn số hoàn</span></div>
-              <ul className="found">{ours.map((d) => (
-                <li key={d.id}><Link href={`/deal/${d.slug}`} className="found-item">
-                  {d.thumb ? <img src={d.thumb} alt="" width={84} height={84} loading="lazy" /> : <span className="ph" />}
-                  <span className="found-body"><b>{d.name}</b>
-                    <span className="found-price"><strong>{vnd(d.price)}</strong>{d.usual > d.price ? <s>{vnd(d.usual)}</s> : null}</span>
-                    {d.cashback > 0 ? <em>Hoàn ≈{short(d.cashback)}</em> : null}</span></Link></li>
-              ))}</ul>
-            </section>
-          ) : null}
-          <section className="block">
-            <div className="block-head"><h2>Trên Shopee</h2><span>{items.length ? "bấm món để xem số hoàn" : ""}</span></div>
-            {items.length ? (
-              <ul className="found">{items.map((i) => (
-                <li key={i.item_id}><Link href={`/kiem-tra?link=${encodeURIComponent(`https://shopee.vn/product/${i.shop_id}/${i.item_id}`)}`} className="found-item" prefetch={false}>
-                  {i.image ? <img src={shopeeThumb(i.image)} alt="" width={84} height={84} loading="lazy" /> : <span className="ph" />}
-                  <span className="found-body"><b>{i.name}</b>
-                    <span className="found-price"><strong>{vnd(i.price)}</strong>{i.usual > i.price ? <s>{vnd(i.usual)}</s> : null}</span>
-                    <small>{i.rating ? <><Icon name="star" size={12} className="star" />{i.rating.toFixed(1).replace(".", ",")} · </> : null}
-                      Bán {compact(i.sold_30d)} / 30 ngày{i.shop ? ` · ${i.shop}` : ""}</small>
-                    <em className="found-go">Xem số hoàn ›</em></span></Link></li>
-              ))}</ul>
-            ) : (
-              <p className="hint">{found?.error === "limit" ? "Bạn tìm hơi nhanh, đợi vài phút rồi thử lại nhé."
-                : found?.error ? "Chưa tìm được lúc này. Bạn mở món trên Shopee, chép link rồi dán vào ô trên nhé."
-                : "Chưa thấy món bán chạy khớp. Thử từ khoá ngắn hơn, hoặc dán link món."}</p>
-            )}
-          </section>
-          {found?.tiktok.length ? (
-            <section className="block">
-              <div className="block-head"><h2>Trên TikTok Shop</h2><span>bấm món để xem số hoàn</span></div>
-              <ul className="found">{found.tiktok.map((i) => (
-                <li key={i.id}><Link href={`/kiem-tra?link=${encodeURIComponent(i.link)}`} className="found-item" prefetch={false}>
-                  {i.image ? <img src={i.image} alt="" width={84} height={84} loading="lazy" referrerPolicy="no-referrer" /> : <span className="ph" />}
-                  <span className="found-body"><b>{i.name}</b>
-                    <span className="found-price"><strong>{vnd(i.price)}</strong>{i.usual > i.price ? <s>{vnd(i.usual)}</s> : null}</span>
-                    <small>{i.rating ? <><Icon name="star" size={12} className="star" />{i.rating.toFixed(1).replace(".", ",")} · </> : null}
-                      Đã bán {compact(i.sold)}{i.shop ? ` · ${i.shop}` : ""}</small>
-                    <em className="found-go">Xem số hoàn ›</em></span></Link></li>
-              ))}</ul>
-            </section>
-          ) : null}
-        </>
-      )}
+        <div className="search-hint"><p>Gõ tên món muốn mua, không cần dấu. Nhiều bạn đang tìm:</p>{chips("Từ khoá phổ biến")}
+          <p className="fine">Có link món rồi? Dán vào ô trên, web đưa sang Kiểm tra hoàn tiền.</p></div>
+      ) : q.length < 2 ? <p className="hint">Gõ ít nhất 2 chữ nhé.</p>
+        : <Suspense key={q} fallback={<p className="hint" role="status">Đang tìm…</p>}><Results q={q} /></Suspense>}
     </main>
   );
 }

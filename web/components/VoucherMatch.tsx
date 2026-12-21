@@ -2,7 +2,7 @@
 // + mã toàn sàn / ngành hàng từ kênh ZT báo mã. Xếp theo số tiền giảm ước tính cho đúng giá món.
 import { getShopVouchers } from "@/lib/api";
 import { vnd } from "@/lib/format";
-import { BY_CATEGORY, SITEWIDE, getVouchers, savingOf, toTickets, type ShopCode, type Ticket } from "@/lib/vouchers";
+import { BY_CATEGORY, SITEWIDE, getVouchers, savingOf, tagOf, toTickets, type ShopCode, type Ticket } from "@/lib/vouchers";
 import { CopyCode } from "./CopyCode";
 import { Icon } from "./Icon";
 import { RememberSearch } from "./RememberSearch";
@@ -75,7 +75,7 @@ export async function VoucherMatch({ shop, price, link, name, image }: { shop: n
 function Platform({ t, s }: { t: Ticket; s: number }) {
   return (
     <Row name={t.stub} terms={[`${t.unit} ${t.value}`, t.cond].filter(Boolean).join(" · ")} saving={s}>
-      {t.cta ? <a className="vsave" href={t.cta.url} {...LINK}>Lưu mã</a> : null}
+      {t.cta ? <a className="vsave" href={t.cta.url} {...LINK} data-voucher={JSON.stringify(tagOf(t))}>Lưu mã</a> : null}
     </Row>
   );
 }

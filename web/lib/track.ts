@@ -1,0 +1,109 @@
+// PLAN-244: MỘT chỗ gửi sự kiện GA cho cả web. Mọi sự kiện kèm trang nguồn + UTM của phiên; không bao giờ kèm link món,
+// chuỗi tham số lạ hay dữ liệu cá nhân (page_location chỉ giữ tham số trong KEEP).
+import { fold } from "./text";
+
+declare global { interface Window { dataLayer?: unknown[]; gtag?: (...a: unknown[]) => void } }
+export type Params = Record<string, string | number | boolean | undefined>;
+
+const KEEP = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "need", "goc", "trang"];
+const UTM = ["utm_source", "utm_medium", "utm_campaign", "need"] as const;
+const UTM_KEY = "md_utm";
+const waiting: [string, Params][] = [];
+
+export function cleanUrl(raw: string): string {
+  try {
+    const u = new URL(raw, location.href);
+    if (u.origin !== location.origin) return u.origin + u.pathname;
+    const q = new URLSearchParams();
+    for (const k of KEEP) { const v = u.searchParams.get(k); if (v) q.set(k, v.slice(0, 80)); }
+    return u.origin + u.pathname + (q.size ? `?${q}` : "");
+  } catch { return location.origin; }
+}
+
+/** Nguồn khách của phiên này: đọc từ địa chỉ nếu có, không thì lấy bản đã nhớ (khách đã sang trang khác). */
+export function campaign(): Record<string, string> {
+  const out: Record<string, string> = {};
+  const q = new URLSearchParams(location.search);
+  for (const k of UTM) { const v = q.get(k); if (v && /^[\w.\-]{1,60}$/.test(v)) out[k] = v; }
+  try {
+    const old = JSON.parse(sessionStorage.getItem(UTM_KEY) || "{}") as Record<string, string>;
+    // Link chiến dịch mới thay hẳn nguồn cũ, không trộn hai chiến dịch.
+    const all = out.utm_source ? out : { ...old, ...out };
+    if (Object.keys(out).length) sessionStorage.setItem(UTM_KEY, JSON.stringify(all));
+    return all;
+  } catch { return out; }
+}
+
+/** Từ khoá gửi GA: không dấu, bỏ email và dãy số dài (khách lỡ dán số điện thoại, mã đơn). */
+export function searchTerm(q: string): string {
+  return fold(q).replace(/\S+@\S+/g, "").replace(/\+?\d(?:[\s.\-]?\d){6,}/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+}
+
+/** Tiêu đề trang tìm kiếm chứa nguyên chữ khách gõ (có thể có số điện thoại, email) → gửi tên chung. */
+export const pageTitle = () => location.pathname === "/tim-kiem" ? "Tìm món" : document.title;
+
+export function marketOf(href: string): "shopee" | "tiktok" | "" {
+  try {
+    const u = new URL(href, location.href), h = u.hostname.toLowerCase();
+    if (/(^|\.)(shopee\.vn|shp\.ee|shope\.ee)$/.test(h)) return "shopee";
+    if (/(^|\.)tiktok\.com$/.test(h) || (u.origin === location.origin && u.pathname.startsWith("/tiktok/mua/"))) return "tiktok";
+  } catch { /* không phải link */ }
+  return "";
+}
+
+/** Sàn của đoạn chữ khách dán (cả câu chia sẻ kèm link). */
+export const marketIn = (text: string) => /shopee\.vn|shp\.ee|shope\.ee/i.test(text) ? "shopee" : /tiktok\.com/i.test(text) ? "tiktok" : "";
+
+let ready = false;
+const pageInfo = () => ({ page_location: cleanUrl(location.href), page_title: pageTitle() });
+
+export function track(name: string, params: Params = {}): void {
+  const full = { source_page: location.pathname, ...campaign(), ...params, ...pageInfo() };
+  if (ready) window.gtag?.("event", name, full);
+  else if (waiting.length < 30) waiting.push([name, full]); // thẻ GA chưa tải xong
+}
+
+const offKey = (id: string) => `ga-disable-${id}`;
+
+/** Địa chỉ có thứ không được gửi GA (link món, chữ tìm kiếm, mã đăng nhập…). Tham số lạ tính là riêng tư. */
+const HARMLESS = new Set([...KEEP, "fbclid", "igshid", "zarsrc", "cai", "cat"]);
+function isPrivate(raw: string): boolean {
+  try { const u = new URL(raw); return u.origin === location.origin && [...u.searchParams.keys()].some((k) => !HARMLESS.has(k)); } catch { return false; }
+}
+
+/** gtag.js tự gửi page_view đầu tiên bằng địa chỉ thật, bỏ qua page_location và send_page_view trong config (thử 21/12).
+ * Địa chỉ sạch → để nó gửi, có ngay. Địa chỉ riêng tư → khoá GA tới khi thẻ xử lý xong, `gaReady` tự gửi bằng địa chỉ sạch. */
+export function startGa(id: string): void {
+  if (window.gtag) return;
+  const lock = isPrivate(location.href) || isPrivate(document.referrer);
+  window.dataLayer = window.dataLayer || [];
+  // gtag.js chỉ nhận đối tượng `arguments`, không nhận mảng.
+  window.gtag = function gtag() { window.dataLayer!.push(arguments); };
+  window.gtag("js", new Date());
+  if (lock) (window as unknown as Record<string, unknown>)[offKey(id)] = true;
+  window.gtag("config", id);
+  if (!lock) { ready = true; flush(); }
+}
+const flush = () => waiting.splice(0).forEach(([n, p]) => window.gtag?.("event", n, p));
+
+export function gaReady(id: string): void {
+  const open = () => {
+    if (ready) return;
+    ready = true;
+    (window as unknown as Record<string, unknown>)[offKey(id)] = false;
+    pageView(id, document.referrer ? cleanUrl(document.referrer) : "");
+    flush();
+  };
+  setTimeout(open, 400); // thẻ xử lý config ở các lượt ngay sau khi tải; khách rời trang sớm hơn thì gửi luôn
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") open(); }, { once: true });
+}
+
+/** «set» để cả sự kiện GA tự gửi (cuộn trang, thời gian xem) cũng dùng địa chỉ sạch của trang đang xem. */
+export function pageView(id: string, from: string): void {
+  if (!ready) return; // chưa tải xong thẻ: gaReady gửi trang hiện tại
+  window.gtag?.("set", { ...pageInfo(), page_referrer: from });
+  window.gtag?.("event", "page_view", { ...pageInfo(), page_referrer: from, send_to: id });
+}
+
+// Thuộc tính gắn lên nút mã giảm; bộ nghe chung ở Analytics đọc ra để gửi `voucher_view` / `voucher_get`.
+export type VoucherTag = { voucher_id: string; voucher_type: string; discount_percent?: number; discount_amount?: number };

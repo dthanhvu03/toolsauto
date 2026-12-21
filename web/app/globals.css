@@ -794,3 +794,28 @@ label.paste{flex-wrap:nowrap}
 .cb-hello b{font-size:18px}.cb-hello em{font-style:normal;color:var(--leaf)}
 .cb-hello>span:last-child{font-size:14px;color:var(--muted)}
 .cb-ic{width:52px;height:52px;border-radius:16px;background:var(--leafsoft);color:var(--leafdeep);display:grid;place-items:center;margin-bottom:4px}
+/* PLAN-244: màn hình đầu trang mã — tiêu đề gọn, 3 mã nổi bật, nút ≥48px; giải thích dài nằm dưới danh sách */
+.vpage{padding-top:20px;gap:18px}
+.vhead h1{font-size:28px;font-weight:800;line-height:1.25;letter-spacing:-.02em}
+.vhead p{margin:4px 0 0;color:var(--muted);font-size:14px;line-height:1.5}.vhead b{color:var(--ink)}
+.vtops{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.vtop{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.vtop.lead{flex-direction:column;align-items:stretch;gap:12px;background:var(--navy);border-color:var(--navy);color:#fff;padding:16px}
+.vtop-text{min-width:0;display:flex;flex-direction:column;gap:2px}
+.vtop .vt-val{font-size:18px;line-height:1.25}
+.vtop.lead .vt-val{font-size:26px}.vtop.lead .vt-val b{color:var(--mint)}
+.vtop.lead .vt-cond{font-size:16px;color:#fff}.vtop.lead .vt-time{color:#cfe6dc;font-size:13px}
+.vtop .vt-btn{padding:0 16px}
+.vtop.lead .vt-btn{width:100%;background:var(--mint);color:var(--navy);font-size:16px}
+.vt-btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;margin-top:6px;border-radius:14px;padding:0 18px;text-align:center}
+.vtop .vt-btn{margin-top:0}
+.vt-btn.done,.vt-btn.alt{background:var(--leafsoft);color:var(--leafdeep)}
+.vt-main .copy,.vtop .copy{min-height:48px;margin-top:6px}
+.vsave{min-height:44px;display:inline-flex;align-items:center}
+.vtrust{margin:0;font-size:14px;line-height:1.5;color:var(--muted)}.vtrust a{color:var(--leafdeep);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.vtrust b{color:var(--ink)}
+.vempty{display:flex;flex-direction:column;gap:8px}.vempty b{font-size:17px}.vempty p{margin:0;color:var(--muted)}
+.need .more{display:inline-flex;align-items:center;min-height:48px;font-weight:700;color:var(--leafdeep)}
+.kw-chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
+.kw-chips a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:99px;background:var(--leafsoft);color:var(--leafdeep);font-weight:700;font-size:14px;text-decoration:none}
+@media (max-width:760px){.vpage{padding-top:14px;gap:14px}.vhead h1{font-size:22px}.vhead p{font-size:13px}.vtop.lead .vt-val{font-size:24px}}

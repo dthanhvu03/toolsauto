@@ -87,6 +87,8 @@ export function toCard(p: VoucherPost): Card {
 export type Ticket = {
   key: string; at: string; group: string; stub: string; photo: string | null; value: string | null; unit: string;
   cond: string | null; note: string | null; list: string | null; cta: { url: string; label: string } | null; deal: boolean;
+  code: string | null; // mã nhập tay (khách chép rồi dán ở Shopee); null = mã lưu bằng nút
+  when: string | null; // «Khung 15h» khi bài ghi giờ mở mã
   pct: number; off: number; cap: number; min: number; // số để tính tiền giảm cho một món (0 = không rõ / không giới hạn)
 };
 
@@ -129,17 +131,35 @@ function groupOf(text: string): string {
   return TAGS.find(([re]) => re.test(text))?.[1] ?? "Toàn sàn";
 }
 
+const hourOf = (text: string) => { const m = /(?:^|\blúc\s+)(\d{1,2})\s?h(?=\b|:)/iu.exec(text.trim()); return m && Number(m[1]) < 24 ? `Khung ${Number(m[1])}h` : null; };
+
+/** Bài «Mã nhập tay»: mỗi dòng «AFFDWHY giảm 30% tối đa 60k cho đơn từ 159k» là một mã riêng. */
+function typedCodes(p: VoucherPost): Ticket[] {
+  const primary = p.buttons[0]?.url;
+  return p.lines.flatMap((l, i): Ticket[] => {
+    const text = clean(l.filter((x) => !x.href).map((x) => x.t).join("").replace(BULLET, ""));
+    const m = /^([A-Z][A-Z0-9]{4,19})\s+(giảm\s.+)$/u.exec(text);
+    if (!m) return [];
+    const t = terms(m[2]);
+    const url = l.find((x) => x.href)?.href ?? primary;
+    return [{ key: `${p.id}-ma-${i}`, at: p.at, photo: null, group: "Mã nhập tay", stub: "Mã nhập tay", code: m[1], when: null, value: t.value, unit: t.unit,
+      cond: t.cond, note: null, list: null, deal: false, pct: t.pct, off: t.off, cap: t.cap, min: t.min, cta: url ? { url, label: "Mở Shopee" } : null }];
+  });
+}
+
 export function toTickets(p: VoucherPost): Ticket[] {
+  const typed = typedCodes(p);
+  if (typed.length) return typed;
   const c = toCard(p);
-  const base = { at: c.at, photo: c.photo };
+  const base = { at: c.at, photo: c.photo, code: null };
   if (c.primary || !c.sections.length) {
     const t = terms(c.title);
     const group = c.badge?.big === "Deal" ? "Deal" : groupOf([c.title, ...c.intro].join(" "));
     const list = c.sections.find((s) => s.href)?.href ?? null;
-    return [{ ...base, key: c.id, group, stub: group, value: c.badge?.big === "Deal" ? null : t.value, unit: t.unit,
+    return [{ ...base, key: c.id, when: hourOf(c.title), group, stub: group, value: c.badge?.big === "Deal" ? null : t.value, unit: t.unit,
       pct: t.pct, off: t.off, cap: t.cap, min: t.min,
       cond: t.cond, note: c.title, list, deal: c.badge?.big === "Deal",
-      cta: c.primary ? { url: c.primary.url, label: c.badge?.big === "Deal" ? "Xem món" : "Lưu mã" } : null }];
+      cta: c.primary ? { url: c.primary.url, label: c.badge?.big === "Deal" ? "Xem món" : "Lưu mã trên Shopee" } : null }];
   }
   const out: Ticket[] = [];
   c.sections.forEach((s, i) => {
@@ -149,13 +169,48 @@ export function toTickets(p: VoucherPost): Ticket[] {
       const url = b.href ?? s.href;
       if (!url) return;
       const t = terms(b.t);
-      out.push({ ...base, key: `${c.id}-${i}-${j}`, group, stub: s.title, value: t.value, unit: t.unit, cond: t.cond,
+      // «15H: Deal 119K, 299K» là giá món, không phải mức giảm.
+      if (/^(?:\d{1,2}\s?h\s*:?\s*)?deal\b/i.test(b.t)) {
+        out.push({ ...base, key: `${c.id}-${i}-${j}`, when: hourOf(b.t), group: "Deal", stub: "Deal", value: null, unit: "", cond: null, pct: 0, off: 0, cap: 0, min: 0,
+          note: b.t.replace(/^\d{1,2}\s?h\s*:?\s*/i, ""), list: null, deal: true, cta: { url, label: "Xem trên Shopee" } });
+        return;
+      }
+      if (/áp list|list áp/i.test(b.t)) t.cond = [t.cond, "chỉ món trong danh sách"].filter(Boolean).join(" · ");
+      out.push({ ...base, key: `${c.id}-${i}-${j}`, when: hourOf(b.t), group, stub: s.title, value: t.value, unit: t.unit, cond: t.cond,
         pct: t.pct, off: t.off, cap: t.cap, min: t.min,
-        note: b.t === s.title ? null : b.t, list: null, deal: false, cta: { url, label: "Lưu mã" } });
+        note: b.t === s.title ? null : b.t, list: null, deal: false, cta: { url, label: "Lưu mã trên Shopee" } });
     });
   });
   return out;
 }
+
+/** Đơn mẫu để so các mã với nhau: mã «tối đa 2 triệu cho đơn từ 2 triệu» không hữu ích bằng mã dùng được cho đơn nhỏ. */
+export const SAMPLE_ORDER = 400_000;
+
+/** Mã nổi bật: dùng được ngay (có nút hoặc có mã chép), rõ mức giảm; xếp theo số tiền giảm cho đơn mẫu, rồi mã mới đăng.
+ * `groups`: ngành của nhu cầu khách đang tìm → mã đúng ngành lên đầu, mã của ngành khác bỏ. */
+export function pickTop(tickets: Ticket[], groups?: string[], limit = 3): Ticket[] {
+  const fits = (t: Ticket) => SITEWIDE.has(t.group) || (groups ? groups.includes(t.group) : BY_CATEGORY.has(t.group));
+  const seen = new Set<string>();
+  return tickets.filter((t) => !t.deal && t.value && (t.cta || t.code) && fits(t))
+    .map((t) => ({ t, own: Number(groups?.includes(t.group) ?? 0), 
+      // Mã cần gói VIP hoặc chỉ áp một số món thì ít người dùng được hơn: tính nửa điểm.
+      s: savingOf(t, SAMPLE_ORDER) * (t.group === "Shopee VIP" || t.cond?.includes("danh sách") ? 0.5 : 1) }))
+    .sort((a, b) => b.own - a.own || b.s - a.s || b.t.at.localeCompare(a.t.at))
+    .filter(({ t }) => { const k = `${t.group}|${t.value}|${t.cond}`; return !seen.has(k) && !!seen.add(k); })
+    .slice(0, limit).map((x) => x.t);
+}
+
+const DROPS = [0, 9, 15, 20];
+/** Đợt sàn thường thêm lượt gần nhất tới đây, giờ Việt Nam. */
+export function nextDrop(now: number): string {
+  const hour = new Date(now + 7 * 3600_000).getUTCHours();
+  const next = DROPS.find((h) => h > hour);
+  return next === undefined ? "0h đêm nay" : `${next}h hôm nay`;
+}
+
+/** Thông tin mã gửi GA (không có link). */
+export const tagOf = (t: Ticket) => ({ voucher_id: t.key, voucher_type: t.group, ...(t.pct ? { discount_percent: t.pct } : {}), ...(t.off ? { discount_amount: t.off } : {}) });
 
 /** Loại vé áp được cho món bất kỳ (toàn sàn) / chỉ món đúng ngành; còn lại (mã một shop, cận date, kênh video, deal) bỏ. */
 export const SITEWIDE = new Set(["Toàn sàn", "Xtra", "Shopee VIP", "FB / IG"]);

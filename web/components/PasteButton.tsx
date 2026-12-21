@@ -28,7 +28,6 @@ export function PasteButton({ submit, className = "" }: { submit?: boolean; clas
     // Ô do React giữ giá trị: đặt qua setter gốc rồi báo sự kiện input để React nhận.
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, text.slice(0, 2000));
     input.dispatchEvent(new Event("input", { bubbles: true }));
-    (window as Window & { gtag?: (...a: unknown[]) => void }).gtag?.("event", "link_paste_button");
     const form = input.form;
     if (submit && form) form.requestSubmit(); else input.focus();
   }

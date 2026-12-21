@@ -1,46 +1,92 @@
 "use client";
-// GA4 như web Python (PLAN-216 / PLAN-219): page_view mỗi lần đổi trang (Next chuyển trang không tải lại),
-// bấm sang sàn (chỉ tên sàn, không URL / tham số affiliate), phễu: dán link, kiểm tra, mua qua bot, lấy mã.
+// GA4 (PLAN-216 / 219, làm lại ở PLAN-244): page_view mỗi lần đổi trang + bộ nghe chung cho hành động của khách.
+//   voucher_get                 bấm nút có data-voucher (lưu mã)        marketplace_outbound_click  bấm ra Shopee / TikTok
+//   buy_via_bot                 bấm mở bot Telegram / Zalo              link_paste                  link món vào ô (dán, nút Dán, gợi ý bàn phím)
+//   check_click                 gửi ô Kiểm tra / Tìm voucher            search_submit               gửi ô tìm kiếm / bấm từ khoá gợi ý
+// Sự kiện khác (voucher_view, voucher_copy, cashback_*, search_no_result) gửi ở đúng component làm việc đó.
 import Script from "next/script";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
+import { campaign, cleanUrl, gaReady, marketIn, marketOf, pageView, searchTerm, startGa, track, type VoucherTag } from "@/lib/track";
 
-declare global { interface Window { dataLayer?: unknown[]; gtag?: (...a: unknown[]) => void } }
+function botOf(href: string): { channel: string; bot: string } | null {
+  try {
+    const u = new URL(href);
+    if (u.hostname === "t.me") return { channel: "telegram", bot: u.pathname.split("/")[1] ?? "" };
+    if (/(^|\.)zalo\.me$/.test(u.hostname)) return { channel: "zalo", bot: "zalo" };
+  } catch { /* không phải link */ }
+  return null;
+}
 
-const EVENTS = `(()=>{const market=a=>{let u;try{u=new URL(a.href,location.href)}catch(e){return''}const h=u.hostname.toLowerCase();
-if(h==='shopee.vn'||h.endsWith('.shopee.vn')||h==='shope.ee')return'shopee';
-if(h==='tiktok.com'||h.endsWith('.tiktok.com'))return'tiktok';
-return u.origin===location.origin&&u.pathname.startsWith('/tiktok/mua/')?'tiktok':''};
-const bot=a=>{try{const u=new URL(a.href,location.href);return u.hostname==='t.me'?'telegram':u.hostname.endsWith('zalo.me')?'zalo':''}catch(e){return''}};
-let pasted=false;const paste=()=>{if(!pasted){pasted=true;gtag('event','link_paste',{channel:'telegram'})}};
-const click=e=>{if(e.type==='auxclick'&&e.button!==1)return;const t=e.target;if(!t||!t.closest)return;
-const a=t.closest('a[href]');if(a){const m=market(a);if(m)gtag('event','marketplace_outbound_click',{marketplace:m});
-const b=bot(a);if(b)gtag('event','buy_via_bot',{channel:b});return}
-const q=t.closest('.mgq');if(q){gtag('event','voucher_get',{channel:q.classList.contains('ig')?'instagram':'facebook'});return}
-if(t.closest('form[action="/kiem-tra"] button[type=submit]'))gtag('event','check_click',{channel:'telegram'})};
-addEventListener('click',click,true);addEventListener('auxclick',click,true);
-addEventListener('paste',e=>{const t=e.target;if(t&&t.tagName==='INPUT')paste()},true)})();`;
+function onClick(e: MouseEvent) {
+  if (e.type === "auxclick" && e.button !== 1) return;
+  const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+  if (!a) return;
+  if (a.dataset.search) { track("search_submit", { search_term: searchTerm(a.dataset.search), method: "suggestion" }); return; }
+  if (a.dataset.cashback) return; // mở tờ «Mua có hoàn», CashbackSheet tự ghi
+  const bot = botOf(a.href);
+  if (bot) { track("buy_via_bot", { ...bot, destination_type: "bot" }); return; }
+  const dest = a.dataset.dest;
+  // Link có hoàn của TikTok có thể đi qua tên miền trung gian: vẫn là bấm ra sàn.
+  const market = marketOf(a.href) || (dest === "cashback_link" ? "tiktok" : "");
+  if (!market) return;
+  const tag = a.dataset.voucher ? JSON.parse(a.dataset.voucher) as VoucherTag : null;
+  if (tag) track("voucher_get", { ...tag, marketplace: market });
+  track("marketplace_outbound_click", { marketplace: market, destination_type: tag ? "voucher" : dest ?? "product",
+    ...(tag ? { voucher_id: tag.voucher_id } : {}) });
+}
+
+function onSubmit(e: SubmitEvent) {
+  const form = e.target as HTMLFormElement;
+  const path = new URL(form.action, location.href).pathname;
+  const text = (name: string) => String(new FormData(form).get(name) ?? "");
+  if (path === "/kiem-tra") track("check_click", { marketplace: marketIn(text("link")) || "unknown", intent: form.dataset.intent ?? "cashback" });
+  // Dán link vào ô tìm kiếm là đi kiểm tra món, không phải tìm theo chữ.
+  else if (path === "/tim-kiem" && !marketIn(text("q"))) track("search_submit", { search_term: searchTerm(text("q")), method: "form" });
+}
+
+// Ô nhận nguyên một link trong một lần nhập = dán (phím dán, nút «Dán», gợi ý bàn phím Android); gõ tay từng chữ không tính.
+const before = new WeakMap<HTMLInputElement, string>();
+function onInput(e: Event) {
+  const input = e.target;
+  if (!(input instanceof HTMLInputElement)) return;
+  const old = before.get(input) ?? "", now = input.value;
+  before.set(input, now);
+  const market = marketIn(now);
+  if (market && now !== old && now.length - old.length >= 10) track("link_paste", { marketplace: market });
+}
 
 function PageViews({ id }: { id: string }) {
   const path = usePathname();
   const query = useSearchParams().toString();
-  const first = useRef(true);
+  const last = useRef("");
   useEffect(() => {
-    // Lượt đầu do gtag('config') gửi; từ lượt chuyển trang sau mới gửi tay.
-    if (first.current) { first.current = false; return; }
-    window.gtag?.("event", "page_view", { page_location: location.href, page_title: document.title, send_to: id });
+    startGa(id);
+    campaign(); // nhớ nguồn khách của phiên ngay ở trang vào
+    const here = cleanUrl(location.href);
+    if (!last.current) { last.current = here; return; } // lượt đầu do gaReady gửi
+    if (last.current === here) return; // chỉ đổi tham số không gửi GA (link món): không đếm thêm lượt xem
+    const from = last.current;
+    last.current = here;
+    pageView(id, from);
   }, [path, query, id]);
   return null;
 }
 
 export function Analytics({ id }: { id: string }) {
-  if (!/^G-[A-Z0-9]{4,16}$/.test(id)) return null;
+  const on = /^G-[A-Z0-9]{4,16}$/.test(id);
+  useEffect(() => {
+    if (!on) return;
+    const list: [string, (e: never) => void][] = [["click", onClick], ["auxclick", onClick], ["submit", onSubmit], ["input", onInput]];
+    list.forEach(([n, f]) => addEventListener(n, f as EventListener, true));
+    return () => list.forEach(([n, f]) => removeEventListener(n, f as EventListener, true));
+  }, [on]);
+  if (!on) return null;
   return (
     <>
-      <Script id="ga-init" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}window.gtag=gtag;gtag('js',new Date());gtag('config','${id}');${EVENTS}`}</Script>
-      {/* Tải gtag.js lúc trình duyệt rảnh (sau khi trang hiện): sự kiện vẫn xếp hàng trong dataLayer, không mất. */}
-      <Script src={`https://www.googletagmanager.com/gtag/js?id=${id}`} strategy="lazyOnload" />
       <Suspense fallback={null}><PageViews id={id} /></Suspense>
+      {/* Tải gtag.js lúc trình duyệt rảnh (sau khi trang hiện): sự kiện vẫn xếp hàng trong dataLayer, không mất. */}
+      <Script src={`https://www.googletagmanager.com/gtag/js?id=${id}`} strategy="lazyOnload" onLoad={() => gaReady(id)} />
     </>
   );
 }

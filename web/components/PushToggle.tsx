@@ -2,6 +2,7 @@
 // PLAN-237: nút bật thông báo đẩy trên trang Ví (khách Google): đơn ghi nhận, tiền vào ví, rút tiền… hiện trên máy
 // như tin nhắn app. iPhone chỉ nhận khi đã cài app (iOS 16.4+), nên chỉ cách cài trước.
 import { useEffect, useState } from "react";
+import { track } from "@/lib/track";
 import { Icon } from "./Icon";
 
 type State = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "on" | "busy";
@@ -45,7 +46,7 @@ export function PushToggle({ vapidKey }: { vapidKey: string }) {
         ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(vapidKey) });
       if (await post({ action: "on", subscription: sub.toJSON() })) {
         setState("on"); setNote("Đã bật. Có đơn mới hay tiền vào ví, máy sẽ báo.");
-        (window as Window & { gtag?: (...a: unknown[]) => void }).gtag?.("event", "push_on");
+        track("push_on");
       } else { await sub.unsubscribe().catch(() => null); setState("off"); setNote("Chưa bật được, bạn thử lại sau nhé."); }
     } catch { setState("off"); setNote("Chưa bật được, bạn thử lại sau nhé."); }
   }

@@ -26,9 +26,9 @@ export function VoucherFinder() {
     <section className="vfind" aria-labelledby="vfind-h">
       <div className="vfind-top">
         <span className="vfind-ic"><Icon name="search" size={22} /></span>
-        <h2 id="vfind-h">Tìm voucher to, giảm sâu cho món cần mua</h2>
+        <h2 id="vfind-h">Tìm voucher cho món cần mua</h2>
       </div>
-      <NextForm className="paste light check-form vfind-form" action="/kiem-tra">
+      <NextForm className="paste light check-form vfind-form" action="/kiem-tra" data-intent="voucher">
         <label><Icon name="link" size={20} /><span className="sr">Link sản phẩm Shopee</span>
           <input name="link" type="text" inputMode="url" autoComplete="off" placeholder="Dán link sản phẩm để tìm voucher" required />
           <PasteButton submit /></label>

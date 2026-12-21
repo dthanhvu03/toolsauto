@@ -1,5 +1,7 @@
 // PLAN-240: bật / tắt / hỏi «báo mã mới» của trình duyệt này — dùng chung cho nút trong trang và popup mời bật.
 // Đổi trạng thái thì phát sự kiện EVENT để mọi chỗ đang hiện cập nhật theo.
+import { track } from "./track";
+
 export type PushState = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "on" | "busy";
 export const EVENT = "md:bao-ma";
 
@@ -36,7 +38,7 @@ export async function turnOn(vapidKey: string): Promise<PushState> {
     const sub = (await reg.pushManager.getSubscription())
       ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(vapidKey) });
     if (!(await post({ action: "on", subscription: sub.toJSON() }))?.on) return "off";
-    (window as Window & { gtag?: (...a: unknown[]) => void }).gtag?.("event", "voucher_alert_on");
+    track("voucher_alert_on");
     announce("on");
     return "on";
   } catch { return "off"; }
