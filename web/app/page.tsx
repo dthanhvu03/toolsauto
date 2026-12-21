@@ -6,6 +6,7 @@ import { PasteButton } from "@/components/PasteButton";
 import { SubmitPending } from "@/components/SubmitPending";
 import { CategoryChips } from "@/components/CategoryChips";
 import { DealCard } from "@/components/DealCard";
+import { GuRow } from "@/components/GuRow";
 import { Icon } from "@/components/Icon";
 import { AiCard } from "@/components/AiCard";
 import { getAiStore, getHome } from "@/lib/api";
@@ -88,6 +89,8 @@ export default async function Home() {
             </div>
           </section>
         ) : null}
+
+        <GuRow />
 
         <section className="block">
           <div className="block-head">

@@ -2,6 +2,7 @@
 // GA4 (PLAN-216 / 219, làm lại ở PLAN-244): page_view mỗi lần đổi trang + bộ nghe chung cho hành động của khách.
 //   voucher_get                 bấm nút có data-voucher (lưu mã)        marketplace_outbound_click  bấm ra Shopee / TikTok
 //   buy_via_bot                 bấm mở bot Telegram / Zalo              link_paste                  link món vào ô (dán, nút Dán, gợi ý bàn phím)
+//   gu_pick                     chọn một gu (PLAN-245)
 //   check_click                 gửi ô Kiểm tra / Tìm voucher            search_submit               gửi ô tìm kiếm / bấm từ khoá gợi ý
 // Sự kiện khác (voucher_view, voucher_copy, cashback_*, search_no_result) gửi ở đúng component làm việc đó.
 import Script from "next/script";
@@ -23,6 +24,7 @@ function onClick(e: MouseEvent) {
   const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
   if (!a) return;
   if (a.dataset.search) { track("search_submit", { search_term: searchTerm(a.dataset.search), method: "suggestion" }); return; }
+  if (a.dataset.gu) { track("gu_pick", { gu: a.dataset.gu }); return; }
   if (a.dataset.cashback) return; // mở tờ «Mua có hoàn», CashbackSheet tự ghi
   const bot = botOf(a.href);
   if (bot) { track("buy_via_bot", { ...bot, destination_type: "bot" }); return; }

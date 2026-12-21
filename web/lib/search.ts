@@ -8,12 +8,13 @@ import { fold, hasMarks, tokens } from "./text";
 export type Hit = {
   id: string; name: string; price: number; usual: number; rating: number; sold: number; thumb: string; cashback: number;
   href: string; market: "shopee" | "tiktok"; deal: boolean;
+  link?: string; direct?: string; cash?: boolean; // nút mua (trang gu)
 };
-type Row = Hit & { cat: string; kw: string; words: string[]; plain: string[] };
+export type Row = Hit & { cat: string; kw: string; words: string[]; plain: string[] };
 const STUDENT_PRICE = 200_000;
 const cap = /dưới\s*(\d+)\s*k|duoi\s*(\d+)\s*k/i;
 
-async function catalog(): Promise<Row[]> {
+export async function catalog(): Promise<Row[]> {
   const home = await getHome();
   const [tet, tiktok, ...tops] = await Promise.all([getTet(), getTikTok(),
     ...(home?.categories ?? []).filter((c) => c.top).map((c) => getTop(c.key))]);
@@ -25,11 +26,14 @@ async function catalog(): Promise<Row[]> {
   };
   const check = (link: string) => `/kiem-tra?link=${encodeURIComponent(link)}`;
   for (const d of home?.deals ?? []) add({ id: String(d.id), name: d.name, price: d.price, usual: d.usual, rating: d.rating, sold: d.sold_30d, thumb: d.thumb,
-    cashback: d.cashback, href: `/deal/${d.slug}`, market: "shopee", deal: true }, d.group, "");
+    cashback: d.cashback, href: `/deal/${d.slug}`, market: "shopee", deal: true,
+    link: shopeeLink(d.shop_id, d.id), direct: d.buy_url, cash: d.cashback > 0 }, d.group, "");
   for (const i of [...tops.flatMap((t) => t?.items ?? []), ...(tet?.items ?? [])]) add({ id: String(i.id), name: i.name, price: i.price, usual: i.change <= -5 ? i.usual : 0,
-    rating: i.rating, sold: i.sold_30d, thumb: i.thumb, cashback: 0, href: check(shopeeLink(i.shop_id, i.id)), market: "shopee", deal: false }, i.cat, i.kw);
+    rating: i.rating, sold: i.sold_30d, thumb: i.thumb, cashback: 0, href: check(shopeeLink(i.shop_id, i.id)), market: "shopee", deal: false,
+    link: shopeeLink(i.shop_id, i.id), direct: i.buy_url, cash: !!i.cashback_url }, i.cat, i.kw);
   for (const i of tiktok?.items ?? []) add({ id: `t${i.id}`, name: i.name, price: i.price, usual: 0, rating: i.reviews ? i.score : 0, sold: i.sold, thumb: i.image,
-    cashback: i.cashback, href: check(tiktokLink(i.id)), market: "tiktok", deal: false }, i.group, "");
+    cashback: i.cashback, href: check(tiktokLink(i.id)), market: "tiktok", deal: false,
+    link: tiktokLink(i.id), direct: i.buy_url, cash: !!i.cashback_url }, i.group, "");
   return [...rows.values()];
 }
 
@@ -41,7 +45,7 @@ function phrase(row: Row, text: string): boolean {
 }
 
 /** Điểm xếp hạng cho học sinh, sinh viên: bán chạy, sao cao, giá thấp; món đang giảm được cộng thêm. */
-const worth = (r: Row) => Math.log10(r.sold + 10) + (r.rating ? (r.rating - 4.5) * 2 : 0) - Math.max(0, Math.log10(r.price / STUDENT_PRICE)) * 2.5
+export const worth = (r: Row) => Math.log10(r.sold + 10) + (r.rating ? (r.rating - 4.5) * 2 : 0) - Math.max(0, Math.log10(r.price / STUDENT_PRICE)) * 2.5
   + (r.price <= STUDENT_PRICE ? 0.4 : 0) + (r.deal ? 0.5 : 0);
 
 const strip = ({ cat: _c, kw: _k, words: _w, plain: _p, ...hit }: Row): Hit => hit;
