@@ -27,7 +27,7 @@ GUS: dict[str, dict[str, tuple[str, ...]]] = {
     "banh-beo": {"nu": ("váy bánh bèo", "váy tiểu thư", "áo babydoll nữ", "váy công chúa nữ", "áo tiểu thư nữ",
                         "chân váy xòe", "áo bèo nữ", "váy ren nữ", "áo ren nữ", "áo tay phồng nữ")},
     "sexy": {"nu": ("đầm ôm body", "áo hai dây nữ", "váy hai dây", "áo hở lưng nữ", "váy hở lưng",
-                    "váy trễ vai", "áo trễ vai nữ", "chân váy xẻ tà", "áo croptop yếm", "áo ôm body nữ")},
+                    "váy trễ vai", "áo trễ vai nữ", "chân váy xẻ tà", "áo cúp ngực", "áo ôm body nữ")},
     "nang-tho": {"nu": ("váy nàng thơ", "váy hoa nhí", "áo hoa nhí nữ", "váy maxi", "chân váy midi",
                         "áo đũi nữ", "váy linen nữ", "chân váy voan", "đầm dáng dài", "áo nàng thơ")},
     "y2k": {"nu": ("áo y2k nữ", "áo baby tee", "chân váy cạp trễ", "quần cạp trễ nữ", "quần ống loe nữ",
@@ -58,12 +58,9 @@ GUS: dict[str, dict[str, tuple[str, ...]]] = {
 FASHION = {"nu", "nam"}
 # Chữ chỉ loại đồ / giới: không nói lên gu nên không tính khi xét món có đúng gu.
 PLAIN_WORDS = {"áo", "quần", "váy", "đầm", "chân", "nữ", "nam", "túi", "khoác", "thun", "sơ", "mi", "jean", "set"}
-# Trang gu là đồ người lớn mặc thường ngày: không đồ trẻ em, đồ lót, đồ ngủ, đồ bầu, quà tặng kèm.
-OFF = ("bé", "trẻ em", "em bé", "thiếu nhi", "sơ sinh", "mầm non", "tiểu học", "học sinh", "kid", "kids", "đồ lót", "quần lót",
-       "áo lót", "áo ngực", "nội y", "bra", "lọt khe", "đồ ngủ", "váy ngủ", "đầm ngủ", "bộ ngủ", "áo ngủ", "mẹ bầu",
-       "bà bầu", "đầm bầu", "váy bầu", "sau sinh", "dây chun",
-       # Áo lót không dây, miếng dán hay đội tên «áo cúp ngực», «váy hở lưng» (dữ liệu thật 21/12/2026).
-       "miếng dán", "nâng ngực", "nâng đỡ", "nâng đẩy", "chống tụt", "không gọng", "gọng ẩn", "đúc su", "chất su", "silicone", "dbra")
+# Đồ trẻ em không vào gu ăn mặc (đã có gu «Mẹ và bé»); dây chun là quà tặng kèm. Đồ lót, đồ ngủ, đồ bầu vẫn lấy
+# (chủ bot 21/12/2026: «shopee bán thì mình lấy»).
+OFF = ("bé", "trẻ em", "em bé", "thiếu nhi", "sơ sinh", "mầm non", "tiểu học", "học sinh", "kid", "kids", "dây chun")
 
 
 def _words(text: str) -> str:

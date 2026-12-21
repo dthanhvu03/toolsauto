@@ -9,8 +9,8 @@ const has = (text: string, list: string[]) => list.some((t) => text.includes(` $
 // Đồ trẻ em không vào bất kỳ gu thời trang nào.
 const KIDS = ["bé", "trẻ em", "trẻ", "em bé", "mầm non", "sơ sinh", "baby", "thiếu nhi", "học sinh tiểu học", "ăn dặm", "bé gái", "bé trai", "kid", "kids"];
 
-// Quà tặng kèm, đồ bầu: không đại diện cho gu ăn mặc nào.
-const OFF = ["dây chun", "mẹ bầu", "bà bầu", "sau sinh", "đồ lót", "quần lót", "nội y"];
+// Dây chun là quà tặng kèm, không đại diện cho gu ăn mặc nào.
+const OFF = ["dây chun"];
 
 let memo: { at: number; items: Promise<GuItem[]> } | null = null;
 

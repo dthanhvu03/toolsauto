@@ -8,7 +8,7 @@ const HER = ["nu", "tetnu"];
 export const GUS: Gu[] = [
   { slug: "basic", label: "Basic tối giản", zone: "mac", hint: "Trơn, dễ phối", cats: WEAR, any: ["basic", "trơn", "tối giản", "cổ tròn", "form suông"], not: ["lót", "chống trơn"] },
   { slug: "banh-beo", label: "Bánh bèo", zone: "mac", hint: "Nơ, ren, tiểu thư", cats: HER, any: ["bánh bèo", "tiểu thư", "nơ", "ren", "bèo", "công chúa", "babydoll", "dịu dàng", "xoè", "xòe", "phồng"], not: ["lót"] },
-  { slug: "sexy", label: "Sexy quyến rũ", zone: "mac", hint: "Ôm dáng, hai dây", cats: HER, any: ["sexy", "quyến rũ", "gợi cảm", "hở lưng", "hai dây", "2 dây", "ôm body", "body", "ôm dáng", "cúp ngực", "trễ vai", "xẻ tà", "ôm eo"], not: ["lót", "nội y", "ngủ", "sữa tắm", "nam", "công sở", "form rộng"] },
+  { slug: "sexy", label: "Sexy quyến rũ", zone: "mac", hint: "Ôm dáng, hai dây", cats: HER, any: ["sexy", "quyến rũ", "gợi cảm", "hở lưng", "hai dây", "2 dây", "ôm body", "body", "ôm dáng", "cúp ngực", "đồ ngủ", "váy ngủ", "nội y", "trễ vai", "xẻ tà", "ôm eo"], not: ["sữa tắm", "nam", "công sở", "form rộng"] },
   { slug: "nang-tho", label: "Nàng thơ", zone: "mac", hint: "Váy dài, hoa nhí", cats: HER, any: ["nàng thơ", "hoa nhí", "voan", "váy dài", "dáng dài", "đũi", "maxi", "midi", "linen"], not: ["lót"] },
   { slug: "y2k", label: "Y2K", zone: "mac", hint: "Croptop, cạp trễ", cats: HER, any: ["y2k", "croptop", "baby tee", "babytee", "cạp trễ", "cạp thấp", "ống loe", "crop"], not: ["lót"] },
   { slug: "han-quoc", label: "Hàn Quốc", zone: "mac", hint: "Ulzzang, cardigan", cats: WEAR, any: ["hàn quốc", "ulzzang", "korea", "cardigan", "kiểu hàn", "style hàn"] },
