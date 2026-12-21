@@ -526,11 +526,10 @@ label.paste{flex-wrap:nowrap}
 .vi-mini dd{margin:0;font-size:16px;font-weight:800}
 .vi-bank{margin:6px 0 0;display:flex;align-items:center;gap:6px;font-size:13px;color:#d6efe4}
 .vi-bank b{color:#fff}
-.wallet-acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.wallet-acts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 .wallet-acts button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 4px;border:0;border-radius:16px;background:transparent;color:#e6f4ee;font-weight:700;font-size:13px;cursor:pointer}
-.wallet-acts button:active,.wallet-acts button:hover{background:#ffffff14}
+.wallet-acts button:active{background:#ffffff14}
 .act-ic{width:54px;height:54px;border-radius:18px;background:var(--mint);color:var(--navy);display:grid;place-items:center}
-.wallet-acts button:first-child .act-ic{background:#fff;color:var(--leafdeep)}
 .maker{display:flex;flex-direction:column;gap:12px}
 .maker-head{display:flex;gap:12px;align-items:center}
 .maker-head h2{font-size:17px}
@@ -568,16 +567,12 @@ label.paste{flex-wrap:nowrap}
 @media (min-width:761px){
   .sheet-wrap{align-items:center;justify-content:center}
   .sheet{max-width:520px;border-radius:24px}.sheet-grab{visibility:hidden;padding:4px 0}
-  .wallet-acts{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-  .wallet-acts button{flex-direction:row;justify-content:flex-start;padding:12px 14px;background:#ffffff0f;font-size:15px}
 }
 @media (max-width:760px){
   .vi-top{grid-template-columns:1fr;gap:14px;padding-top:16px;padding-bottom:18px}
   .vi-card{padding:18px 18px 14px}
 }
 .vi-card .vi-amount{font-size:clamp(38px,10vw,54px);color:#fff;margin:2px 0 0}
-.wallet-acts{display:flex}
-.wallet-acts button{flex:1 1 0;min-width:0}
 .search-page .block-head h2{font-size:19px}
 .search-box.home label{background:#fff}
 
@@ -878,3 +873,29 @@ label.paste{flex-wrap:nowrap}
 .set-switch [data-focus-visible]{outline:2.5px solid var(--water);outline-offset:2px}
 .alert-on{display:flex;align-items:center;gap:6px;color:var(--leafdeep);font-weight:700}.alert-on button,.foot button{border:0;background:none;padding:0;cursor:pointer;font:inherit;color:inherit;text-align:left}.alert-on button{text-decoration:underline;min-height:44px}
 @media (max-width:760px){.app-search:not(.always){display:none}.app-search:not(.always) + .wallet-btn + .app-more{margin-left:auto}}
+.set-try{margin:2px 4px 0;font-size:13px;color:var(--muted);line-height:1.45}.set-try button{border:0;background:none;padding:6px 0;font:inherit;font-weight:700;color:var(--leafdeep);text-decoration:underline;cursor:pointer}
+/* PLAN-251: ví trên web. Máy tính: khối trên và khối dưới chung hai cột, thao tác là danh sách cao bằng thẻ ví. */
+body{min-height:100dvh;display:flex;flex-direction:column}#noi-dung{flex:1 0 auto;min-width:0}
+.act-go{display:none}
+.vi-bank{font-size:14px;line-height:1.4}.vi-bank svg{flex:none}
+.entries li{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}.entries li:last-child{border-bottom:0;padding-bottom:0}
+.entries .e-name{grid-column:1}.entries b{grid-column:2;grid-row:1;font-size:15px;text-align:right}.entries small{text-align:right}
+.set-open i{line-height:1}
+.login-card{width:100%;max-width:480px;margin-inline:auto}
+@media (hover:hover){.wallet-acts button:hover{background:#ffffff1f}}
+@media (min-width:901px){
+  .vi-top{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:stretch}
+  .vi-card{justify-content:center;box-shadow:none}
+  .wallet-acts{grid-auto-flow:row;grid-auto-columns:auto;grid-auto-rows:minmax(56px,1fr);gap:10px}
+  .wallet-acts button{flex-direction:row;gap:14px;padding:8px 16px;background:#ffffff12;font-size:15px;text-align:left}
+  .wallet-acts .act-ic{width:42px;height:42px;border-radius:13px;flex:none}
+  .act-go{display:block;margin-left:auto;font-size:22px;line-height:1;color:#9fd3bd}
+  .maker-form{flex-direction:row}.maker-form label{flex:1;min-width:0}.maker-form .btn{width:auto;min-width:130px;min-height:52px;flex:none}
+}
+@media (min-width:761px) and (max-width:900px){.vi-top{grid-template-columns:1fr}}
+.wallet-acts button{white-space:nowrap}
+@media (min-width:761px) and (max-width:920px){.head-row{flex-wrap:nowrap}.head-row .wallet-btn{font-size:0;gap:0;flex:none}}
+@media (max-width:420px){
+  .vi-mini{grid-template-columns:repeat(3,auto);justify-content:space-between}.vi-mini dd{font-size:14px;letter-spacing:-.02em}
+  .vi-bank{font-size:13px}.wallet-acts{gap:4px}.wallet-acts button{font-size:12.5px;padding-inline:0}
+}

@@ -103,7 +103,7 @@ export function WalletActions({ canWithdraw }: { canWithdraw: boolean }) {
       <nav className="wallet-acts" aria-label="Thao tác ví">
         {ACTIONS.filter((a) => canWithdraw || a.data !== "u:p:wallet").map((a) => (
           <button key={a.data} type="button" onClick={() => start(a)}>
-            <span className="act-ic"><Icon name={a.icon} size={22} /></span>{a.label}</button>
+            <span className="act-ic"><Icon name={a.icon} size={22} /></span><span>{a.label}</span><span className="act-go" aria-hidden="true">›</span></button>
         ))}
       </nav>
       <Sheet open={open} onClose={() => setOpen(false)} title={title} className="wallet-sheet">

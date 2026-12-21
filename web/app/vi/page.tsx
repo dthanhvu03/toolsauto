@@ -61,7 +61,7 @@ export default async function WalletPage({ searchParams }: Props) {
             <div><dt>Đang rút</dt><dd>{vnd(w.requested)}</dd></div>
             <div><dt>Đã nhận</dt><dd>{vnd(w.paid)}</dd></div>
           </dl>
-          <p className="vi-bank"><Icon name="wallet" size={15} />{me.bank ? <>Nhận tiền: <b>{me.bank.name} {me.bank.masked}</b></> : "Chưa có tài khoản nhận tiền"}</p>
+          <p className="vi-bank"><Icon name="wallet" size={15} /><span>{me.bank ? <>Nhận tiền: <b>{me.bank.name} {me.bank.masked}</b></> : "Chưa có tài khoản nhận tiền"}</span></p>
         </div>
         <WalletActions canWithdraw={w.enabled} />
       </div></section>

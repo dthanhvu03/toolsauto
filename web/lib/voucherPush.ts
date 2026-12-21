@@ -1,14 +1,10 @@
 // PLAN-240: bật / tắt / hỏi «báo mã mới» của trình duyệt này — dùng chung cho nút trong trang và popup mời bật.
 // Đổi trạng thái thì phát sự kiện EVENT để mọi chỗ đang hiện cập nhật theo.
+import { NO_SERVER, fail, sample, subscribe, type Say } from "./push";
 import { track } from "./track";
 
 export type PushState = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "on" | "busy";
 export const EVENT = "md:bao-ma";
-
-export const b64ToBytes = (s: string) => {
-  const raw = atob((s + "=".repeat((4 - (s.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
-  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
-};
 
 async function post(body: unknown): Promise<{ ok?: boolean; on?: boolean } | null> {
   const res = await fetch("/api/bao-ma", { method: "POST", headers: { "content-type": "application/json" },
@@ -30,18 +26,14 @@ export async function current(): Promise<PushState> {
   return sub && (await post({ action: "status", endpoint: sub.endpoint }))?.on ? "on" : "off";
 }
 
-export async function turnOn(vapidKey: string): Promise<PushState> {
-  try {
-    const perm = await Notification.requestPermission();
-    if (perm !== "granted") return perm === "denied" ? "denied" : "off";
-    const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" }).then(() => navigator.serviceWorker.ready);
-    const sub = (await reg.pushManager.getSubscription())
-      ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(vapidKey) });
-    if (!(await post({ action: "on", subscription: sub.toJSON() }))?.on) return "off";
-    track("voucher_alert_on");
-    announce("on");
-    return "on";
-  } catch { return "off"; }
+export async function turnOn(vapidKey: string, say: Say): Promise<PushState> {
+  const sub = await subscribe(vapidKey, say);
+  if (typeof sub === "string") return sub;
+  if (!(await post({ action: "on", subscription: sub.toJSON() }))?.on) return fail("server", NO_SERVER, say);
+  track("voucher_alert_on");
+  announce("on");
+  await sample("Đã bật báo mã", "Có mã mới, máy sẽ báo như thế này.", "/ma-giam-gia");
+  return "on";
 }
 
 // Chỉ báo máy chủ bỏ chủ đề mã, không huỷ đăng ký trình duyệt (ví có thể đang dùng chung).

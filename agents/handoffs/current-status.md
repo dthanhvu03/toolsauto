@@ -43,6 +43,8 @@
 - 21/12 PLAN-247 phân trang bằng thư viện (TanStack Query, Ark UI): nạp web 21/12.
 - 21/12 PLAN-248 tờ trượt (mua có hoàn, menu, ví) bằng Ark UI Drawer: nạp web 21/12.
 - 21/12 PLAN-249 một ô tìm có gợi ý (tên món hoặc link) + một tờ Cài đặt: nạp web 21/12, kiểm trên tên miền thật OK. Chờ chủ bot thử thông báo đẩy trên điện thoại thật. Quét gu tự động lượt đầu 16:09 chạy tốt (y2k 67, vintage 82, street 77).
+- 21/12 PLAN-250 bật thông báo nói rõ lý do hỏng + gửi thử: nạp web 21/12 (PC của chủ bot chưa từng đăng ký được).
+- 21/12 PLAN-251 sửa giao diện trang Ví (hàng nút, hai cột, điện thoại nhỏ, máy bảng): nạp web 21/12.
 - Next: theo dõi GA / Search Console vài ngày; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
 - Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
 

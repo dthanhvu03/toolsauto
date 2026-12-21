@@ -4,6 +4,7 @@ import { Switch } from "@ark-ui/react/switch";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { guBySlug } from "@/lib/gu-list";
+import { DENIED, sample, unseen } from "@/lib/push";
 import { EVENT, current as voucherNow, turnOff as voucherOff, turnOn as voucherOn, type PushState } from "@/lib/voucherPush";
 import { current as walletNow, turnOff as walletOff, turnOn as walletOn } from "@/lib/walletPush";
 import { Icon } from "./Icon";
@@ -17,7 +18,7 @@ function Row({ icon, title, note, children }: { icon: string; title: string; not
   return <li className="set-row"><span className="sheet-ic"><Icon name={icon} size={20} /></span><div><b>{title}</b><small>{note}</small></div>{children}</li>;
 }
 
-const why = (s: PushState, plain: string) => s === "denied" ? "Bạn đã chặn thông báo. Mở cài đặt trang → Thông báo → Cho phép."
+const why = (s: PushState, plain: string) => s === "denied" ? DENIED
   : s === "ios-install" ? "iPhone cần cài app trước, rồi mở app để bật." : s === "unsupported" ? "Trình duyệt này không nhận được thông báo." : plain;
 
 function Toggle({ state, label, onChange }: { state: PushState; label: string; onChange: (on: boolean) => void }) {
@@ -34,6 +35,9 @@ export default function Settings({ onLeave }: { onLeave: () => void }) {
   const [failed, setFailed] = useState(false);
   const [code, setCode] = useState<PushState>("loading");
   const [wallet, setWallet] = useState<PushState>("loading");
+  const [codeNote, setCodeNote] = useState("");
+  const [walletNote, setWalletNote] = useState("");
+  const [tried, setTried] = useState(false);
   const [gus, setGus] = useState<string[]>([]);
 
   useEffect(() => {
@@ -47,19 +51,21 @@ export default function Settings({ onLeave }: { onLeave: () => void }) {
 
   if (failed) return <p className="hint bad" role="alert">Chưa tải được cài đặt. Bạn đóng lại rồi mở lần nữa nhé.</p>;
   if (!info) return <div className="sheet-loading"><i className="spin" aria-hidden="true" />Đang mở…</div>;
-  const setCodes = async (on: boolean) => { setCode("busy"); setCode(on ? await voucherOn(info.voucherKey) : await voucherOff()); };
-  const setMoney = async (on: boolean) => { setWallet("busy"); setWallet(on ? await walletOn(info.walletKey) : await walletOff()); };
+  const setCodes = async (on: boolean) => { setCode("busy"); setCodeNote(""); const s = on ? await voucherOn(info.voucherKey, setCodeNote) : await voucherOff(); setCode(s); if (on && s === "on") setTried(true); };
+  const setMoney = async (on: boolean) => { setWallet("busy"); setWalletNote(""); const s = on ? await walletOn(info.walletKey, setWalletNote) : await walletOff(); setWallet(s); if (on && s === "on") setTried(true); };
   return (
     <div className="set">
       <h3>Thông báo</h3>
       <ul>
-        {info.voucherKey ? <Row icon="tag" title="Báo mã giảm giá mới" note={why(code, "Có mã là máy báo ngay, không cần đăng nhập.")}>
+        {info.voucherKey ? <Row icon="tag" title="Báo mã giảm giá mới" note={codeNote || why(code, "Có mã là máy báo ngay, không cần đăng nhập.")}>
           <Toggle state={code} label="Báo mã giảm giá mới" onChange={setCodes} /></Row> : null}
-        {info.walletKey ? <Row icon="wallet" title="Báo đơn và tiền hoàn" note={why(wallet, "Khi đơn được ghi nhận, tiền vào ví, rút xong.")}>
+        {info.walletKey ? <Row icon="wallet" title="Báo đơn và tiền hoàn" note={walletNote || why(wallet, "Khi đơn được ghi nhận, tiền vào ví, rút xong.")}>
           <Toggle state={wallet} label="Báo đơn và tiền hoàn" onChange={setMoney} /></Row>
           : info.channel === "telegram" || info.channel === "zalo" ? <Row icon="wallet" title="Báo đơn và tiền hoàn" note={`Bot ${CHANNEL[info.channel]} đang nhắn cho bạn.`} />
           : info.channel ? null : <Row icon="wallet" title="Báo đơn và tiền hoàn" note="Đăng nhập Google để nhận trên máy này." />}
       </ul>
+      {code === "on" || wallet === "on" ? <p className="set-try" role="status">{tried ? <>Vừa gửi một thông báo thử. {unseen()} </> : null}
+        <button type="button" onClick={() => { setTried(true); void sample("Thông báo thử", "Máy này nhận được thông báo của Mộc Deal.", "/ma-giam-gia"); }}>{tried ? "Gửi lại" : "Gửi thông báo thử"}</button></p> : null}
       <h3>Cá nhân</h3>
       <ul>
         <Row icon="star" title="Gu của bạn" note={gus.length ? gus.map((g) => guBySlug(g)!.label).join(", ") : "Chưa chọn. Chọn để web gợi ý món hợp gu."}>

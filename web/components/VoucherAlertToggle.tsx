@@ -1,6 +1,7 @@
 "use client";
 // PLAN-240: «Báo tôi khi có mã mới» không cần đăng nhập. Dùng chung sw.js và khoá VAPID với ví (PLAN-237).
 import { useEffect, useState } from "react";
+import { DENIED } from "@/lib/push";
 import { EVENT, current, turnOn, type PushState } from "@/lib/voucherPush";
 import { Icon } from "./Icon";
 
@@ -17,21 +18,19 @@ export function VoucherAlertToggle({ vapidKey }: { vapidKey: string }) {
 
   async function on() {
     setState("busy"); setNote("");
-    const s = await turnOn(vapidKey);
-    setState(s);
-    setNote(s === "off" ? "Chưa bật được, bạn thử lại sau nhé." : "");
+    setState(await turnOn(vapidKey, setNote));
   }
 
   if (state === "loading" || state === "unsupported") return null;
   // Đã bật thì chỉ còn một dòng, chỉnh ở tờ «Cài đặt».
-  if (state === "on") return <p className="alert-on"><Icon name="check" size={16} />Đang bật báo mã · <button type="button" data-settings>Cài đặt</button></p>;
+  if (state === "on") return <p className="alert-on"><Icon name="check" size={16} />Đang bật báo mã · <button type="button" data-settings>Gửi thử / Cài đặt</button></p>;
   return (
     <div className="alert-box">
       <span className="alert-ic"><Icon name="spark" size={20} /></span>
       <div className="alert-text">
         <strong>Báo mã mới về máy</strong>
         <span>{state === "ios-install" ? "iPhone: Chia sẻ → Thêm vào MH chính, mở app rồi bật."
-          : state === "denied" ? "Bạn đã chặn thông báo. Mở cài đặt trang → Thông báo → Cho phép."
+          : state === "denied" ? DENIED
           : note || "Có mã là máy báo ngay. Không cần đăng nhập."}</span>
       </div>
       {state === "off" || state === "busy" ? (

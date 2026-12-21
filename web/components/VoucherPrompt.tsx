@@ -12,6 +12,7 @@ const DELAY_MS = 25000; // PLAN-244: trước là 4 giây, popup che nút lưu m
 
 export function VoucherPrompt({ vapidKey }: { vapidKey: string }) {
   const [state, setState] = useState<PushState | "hidden">("hidden");
+  const [note, setNote] = useState("");
 
   useEffect(() => {
     let last = 0;
@@ -35,13 +36,12 @@ export function VoucherPrompt({ vapidKey }: { vapidKey: string }) {
 
   async function on() {
     setState("busy");
-    const s = await turnOn(vapidKey);
-    if (s === "on") { setState("on"); setTimeout(() => setState("hidden"), 2500); }
-    else if (s === "denied") later();
-    else setState("off");
+    const s = await turnOn(vapidKey, setNote);
+    if (s === "on") { setState("on"); setTimeout(() => setState("hidden"), 6000); }
+    else setState(s); // bị chặn hay hỏng: giữ popup để khách đọc lý do
   }
 
-  if (state === "hidden" || state === "loading" || state === "unsupported" || state === "denied") return null;
+  if (state === "hidden" || state === "loading" || state === "unsupported") return null;
   const ios = state === "ios-install";
   return (
     <div className="vprompt" role="dialog" aria-modal="false" aria-labelledby="vprompt-h">
@@ -49,16 +49,17 @@ export function VoucherPrompt({ vapidKey }: { vapidKey: string }) {
       <span className="vprompt-ic" aria-hidden>{state === "on" ? <Icon name="check" size={26} /> : "🎟"}</span>
       <div className="vprompt-body">
         <strong id="vprompt-h">{state === "on" ? "Đã bật báo mã" : "Nhận mã giảm giá ngay khi có?"}</strong>
-        <p>{state === "on" ? "Có mã mới, máy sẽ hiện thông báo như app."
+        <p>{state === "on" ? "Vừa gửi một thông báo thử. Không thấy thì mở menu → Cài đặt để xem cách sửa."
+          : note ? note
           : ios ? "iPhone: bấm Chia sẻ → Thêm vào MH chính, mở Mộc Deal từ màn hình chính rồi bật báo mã."
           : "Mã Shopee hết rất nhanh. Bật để máy hiện thông báo ngay khi có mã mới — không cần đăng nhập."}</p>
         {state === "on" ? null : (
           <div className="vprompt-act">
-            {ios ? null : (
+            {ios || state === "denied" ? null : (
               <button type="button" className="btn main" disabled={state === "busy"} onClick={on}>
                 {state === "busy" ? "Đang bật…" : "Bật thông báo"}</button>
             )}
-            <button type="button" className="btn ghost" onClick={later}>{ios ? "Đã hiểu" : "Để sau"}</button>
+            <button type="button" className="btn ghost" onClick={later}>{ios || state === "denied" ? "Đã hiểu" : "Để sau"}</button>
           </div>
         )}
       </div>
