@@ -160,7 +160,8 @@ def tiktok(world, monkeypatch, tmp_path):
 
     def path(material_id):
         file = tmp_path / f"{material_id}.mp4"
-        file.touch()
+        if not file.exists():  # chạm lại là đổi mtime, bộ nhớ đệm phải đo lại
+            file.touch()
         return str(file)
 
     def info(video):

@@ -5,6 +5,7 @@ import concurrent.futures
 import fcntl
 import logging
 import os
+import random
 import re
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -227,6 +228,78 @@ async def _async_scrape_reels(page_url: str, max_videos: int = 30) -> list[str]:
                 pass
 
     return reels
+
+
+_VIEWS = re.compile(r"^([\d.,]+)\s*(k|n|nghìn|tr|triệu|m)?$", re.IGNORECASE)
+
+
+def parse_views(text: str) -> int | None:
+    """«156» · «2,2K» · «1,3 triệu» → số. Không phải số view thì None."""
+    match = _VIEWS.match((text or "").strip())
+    if not match:
+        return None
+    number, unit = match.group(1), (match.group(2) or "").lower()
+    try:
+        if not unit:
+            return int(re.sub(r"[.,]", "", number))
+        return round(float(number.replace(",", ".")) * (1_000 if unit in ("k", "n", "nghìn") else 1_000_000))
+    except ValueError:
+        return None
+
+
+async def _async_reel_views(page_urls: list[str]) -> dict[str, list[tuple[str, int]]] | None:
+    os.makedirs(os.path.dirname(LOCK_FILE), exist_ok=True)
+    lock_fd = os.open(LOCK_FILE, os.O_CREAT | os.O_RDWR, 0o666)
+    try:
+        try:
+            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return None
+        _clean_stale_singleton_lock(PROFILE_DIR)
+        out: dict[str, list[tuple[str, int]]] = {}
+        async with async_playwright() as pw:
+            ctx = await pw.chromium.launch_persistent_context(
+                user_data_dir=PROFILE_DIR, headless=True, viewport={"width": 1280, "height": 900}, locale="vi-VN",
+                args=["--disable-blink-features=AutomationControlled", "--no-sandbox", "--disable-dev-shm-usage"],
+            )
+            try:
+                page = ctx.pages[0] if ctx.pages else await ctx.new_page()
+                for url in page_urls:
+                    try:
+                        await page.goto(url, wait_until="domcontentloaded", timeout=30000)
+                        await page.wait_for_timeout(random.randint(2000, 4000))
+                        home = page.url
+                        reels = f"{home.split('&')[0]}&sk=reels_tab" if "profile.php" in home else f"{home.split('?')[0].rstrip('/')}/reels/"
+                        await page.goto(reels, wait_until="domcontentloaded", timeout=30000)
+                        await page.wait_for_timeout(random.randint(4000, 6000))
+                        rows: dict[str, int] = {}
+                        for _ in range(3):
+                            for href, text in await page.eval_on_selector_all(
+                                'a[href*="/reel/"]', "els => els.map(a => [a.href, a.innerText])"
+                            ):
+                                found, views = re.search(r"/reel/(\d+)", href), parse_views(text)
+                                if found and views is not None:
+                                    rows.setdefault(found.group(1), views)
+                            await page.mouse.move(640, 600)
+                            await page.mouse.wheel(0, 2500)
+                            await page.wait_for_timeout(random.randint(1800, 2800))
+                        out[url] = list(rows.items())
+                    except Exception as exc:
+                        logger.warning("[FB_SCANNER] không đọc được view %s: %s", url, type(exc).__name__)
+            finally:
+                await ctx.close()
+        return out
+    finally:
+        os.close(lock_fd)
+
+
+def reel_views(page_urls: list[str]) -> dict[str, list[tuple[str, int]]] | None:
+    """Số view công khai của các reels mới nhất, mới trước. None khi phiên quét đang bận hoặc hỏng."""
+    try:
+        return asyncio.run(asyncio.wait_for(_async_reel_views(page_urls), timeout=60 + 45 * len(page_urls)))
+    except Exception as exc:
+        logger.warning("[FB_SCANNER] đọc view hỏng: %s", type(exc).__name__)
+        return None
 
 
 def scan_facebook_reels(page_url: str, max_videos: int = 30) -> list[str]:

@@ -662,9 +662,9 @@ def run_loop():
                         except Exception as exc:
                             logger.error("[Buffer] kiem tra tinh trang key failed: %s", exc)
 
-                        # Video TikTok lên view → báo Telegram (PLAN-256). Không gọi Buffer.
+                        # Video lên view → báo Telegram (PLAN-256). Không gọi Buffer.
                         try:
-                            view_watch.check()
+                            view_watch.check(db)
                         except Exception as exc:
                             logger.error("[View] kiem tra view failed: %s", exc)
 
