@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { CashbackLink, shopeeLink, tiktokLink } from "@/components/CashbackLink";
 import { CheckSkeleton } from "@/components/CheckSkeleton";
+import { Outfits } from "@/components/Outfits";
 import { VoucherMatch } from "@/components/VoucherMatch";
 import { Icon } from "@/components/Icon";
 import { PasteButton } from "@/components/PasteButton";
@@ -181,6 +182,8 @@ async function Result({ value }: { value: string }) {
 
   // PLAN-240: món Shopee → khu «Voucher dùng được cho món này» (mã shop đọc nền + mã sàn kênh ZT báo mã).
   const shopId = p.kind === "shopee" ? p.shop : live && "found" in live ? live.shop : 0;
+  const itemId = p.kind === "shopee" ? p.item : live && "found" in live ? live.item : 0;
+  const outfitKey = itemId ? `s${itemId}` : p.kind === "tiktok" ? `t${p.id}` : "";
   const isShopee = p.kind === "shopee" || shopeeShort;
   if (found) return (<>
     <section className="panel check-card" aria-label="Kết quả kiểm tra">
@@ -211,6 +214,11 @@ async function Result({ value }: { value: string }) {
     {isShopee ? (
       <Suspense fallback={<section className="panel vm"><p className="hint">Đang tìm voucher cho món…</p></section>}>
         <VoucherMatch shop={shopId} price={found.price} link={value} name={found.name} image={found.thumb} />
+      </Suspense>
+    ) : null}
+    {outfitKey ? (
+      <Suspense fallback={null}>
+        <Outfits item={{ key: outfitKey, name: found.name, price: found.price, image: found.thumb }} />
       </Suspense>
     ) : null}
   </>);

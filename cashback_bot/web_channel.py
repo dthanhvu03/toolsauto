@@ -40,6 +40,7 @@ from cashback_bot.config import load_settings
 from cashback_bot.db import TrackingRepository
 from cashback_bot.deals import MarketSearchClient, shopee_image
 from cashback_bot.messages import BotReply
+from cashback_bot.phoi_do import Stylist
 from cashback_bot.outfits import MIN_RATING as OUTFIT_MIN_RATING, MIN_SOLD as OUTFIT_MIN_SOLD
 from cashback_bot.price_watch import PriceWatchError
 from cashback_bot.poller import _default_dotenv, configure_logging
@@ -77,6 +78,7 @@ SEARCH_PER_MIN = 4
 SEARCH_CACHE_SEC = 6 * 3600
 VOUCHER_CACHE_SEC = 10  # PLAN-240: khu «Mã mới» phải kịp thời; đọc DB tối đa 10 giây một lần
 SEARCH_MAX = 20
+OUTFIT_KEY = re.compile(r"[st]\d{5,25}")  # s<mã món Shopee> | t<mã món TikTok>
 SEARCH_LIMIT = 30  # món lấy từ Market Search mỗi lượt (≤ 30 món lịch sử giá)
 SEARCH_FEW = 5
 SEARCH_FEW_CACHE_SEC = 600
@@ -145,6 +147,7 @@ class WebConfig:
     accesstrade_key: str = ""
     voucher_feed: bool = False  # PLAN-240: khu «Mã mới» trên /ma-giam-gia
     voucher_push: bool = False  # PLAN-240: báo mã qua thông báo đẩy (không cần đăng nhập)
+    outfit_enabled: bool = True  # PLAN-252: «Phối với món này»; WEB_OUTFIT=0 trong .env để tắt
 
     @property
     def push_on(self) -> bool:
@@ -162,7 +165,7 @@ class WebConfig:
                          _on(env.get("WEB_SEARCH_ENABLED")), int(env.get("WEB_SEARCH_PER_IP_HOUR") or 20),
                          int(env.get("WEB_SEARCH_PER_DAY") or 300), _on(env.get("WEB_SEARCH_TIKTOK_ENABLED")),
                          str(env.get("ACCESSTRADE_API_KEY") or ""), _on(env.get("WEB_VOUCHER_FEED_ENABLED")),
-                         _on(env.get("WEB_VOUCHER_PUSH_ENABLED")))
+                         _on(env.get("WEB_VOUCHER_PUSH_ENABLED")), str(env.get("WEB_OUTFIT") or "1") != "0")
 
     @property
     def voucher_push_on(self) -> bool:
@@ -462,7 +465,7 @@ class QuoteGate:
 
 def create_app(config: WebConfig, store: WebStore, service, wallet, google_verify: GoogleVerify = _google_verify,
                clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc), push: PushStore | None = None,
-               market=None, tiktok=None, topics: TopicStore | None = None) -> FastAPI:
+               market=None, tiktok=None, topics: TopicStore | None = None, stylist: Stylist | None = None) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     limit = RateLimit()
     # Việc nền của lõi chạy ngay trong lượt gọi (ở luồng riêng của lượt đó) để thẻ link TikTok về thẳng trang.
@@ -473,6 +476,7 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         tiktok = AccessTradeClient(config.accesstrade_key)
     finder = QuoteGate(config.search_per_ip_hour, config.search_per_day, SEARCH_PER_MIN, SEARCH_CACHE_SEC)
     vouchers_cache: dict = {}
+    styles_gate = QuoteGate(30, 1000)
 
     def guard(secret: str | None) -> None:
         if not config.secret or not secret or not hmac.compare_digest(config.secret, secret):
@@ -729,6 +733,33 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         logger.info("[Web] tìm kiếm ra %d món Shopee, %d món TikTok", len(items), len(tiktok_items))
         return result
 
+    @app.post("/outfit")
+    def outfit(body: dict, x_web_secret: str | None = Header(None), x_client_ip: str | None = Header(None)):
+        """PLAN-252 «Phối với món này»: {key, lan} hỏi lại món đã biết; máy chủ web gửi thêm {name, price, image} cho món
+        mới (trình duyệt của khách không gửi thẳng được). Không phải đồ mặc → sets rỗng, web ẩn mục."""
+        if not config.secret or not x_web_secret or not hmac.compare_digest(config.secret, x_web_secret):
+            raise HTTPException(status_code=403)
+        if stylist is None or not config.outfit_enabled:
+            return JSONResponse({"error": "closed"}, status_code=503)
+        key, name = str(body.get("key") or ""), " ".join(str(body.get("name") or "").split())[:200]
+        seed = body.get("lan") if isinstance(body.get("lan"), int) else 0
+        if not OUTFIT_KEY.fullmatch(key) or not 0 <= seed <= 50:
+            return JSONResponse({"error": "bad"}, status_code=400)
+        if name:
+            if stylist.known(key) is None and styles_gate.take((x_client_ip or "?")[:64], time.monotonic(),
+                                                               clock().strftime("%Y-%m-%d")):
+                return JSONResponse({"error": "limit"}, status_code=429)
+            item = {"item_id": int(key[1:]), "name": name, "price": _vnd(body.get("price")), "image": str(body.get("image") or "")[:500]}
+            tag = stylist.learn(key, item, clock())
+        else:
+            found = stylist.known(key)
+            if found is None:
+                return JSONResponse({"error": "not_found"}, status_code=404)
+            item, tag = found[0], found[1]
+        if tag is None:
+            return {"sets": []}
+        return {"sets": stylist.outfits(key, item, tag, seed), "kind": tag.kind, "gender": tag.gender}
+
     @app.post("/quote-tiktok")
     def quote_tiktok(body: dict, x_web_secret: str | None = Header(None), x_client_ip: str | None = Header(None)):
         """PLAN-238: báo giá món TikTok Shop cho /kiem-tra: RioHub `/products` (chỉ đọc, RioHub đệm 24 giờ) + cùng cách
@@ -915,7 +946,10 @@ def main() -> None:
         topics.migrate()
         start_push_loop(VoucherPusher(topics, config.push_private, config.push_subject),
                         every=VOUCHER_PUSH_EVERY_SEC)
-    app = create_app(config, store, service, service.wallet, push=push, topics=topics)
+    stylist = Stylist(repo)
+    stylist.migrate()
+    threading.Thread(target=stylist.stock, name="phoi-do", daemon=True).start()  # gắn nhãn kho sẵn cho khách đầu tiên
+    app = create_app(config, store, service, service.wallet, push=push, topics=topics, stylist=stylist)
     logger.info("[Web] kênh web bật=%s cổng=%s đẩy=%s báo mã=%s", config.enabled, config.port, push is not None,
                 topics is not None)
     uvicorn.run(app, host="127.0.0.1", port=config.port, log_level="warning")

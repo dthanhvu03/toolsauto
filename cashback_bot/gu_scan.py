@@ -54,6 +54,10 @@ GUS: dict[str, dict[str, tuple[str, ...]]] = {
                 "dien": ("lót chuột", "bàn phím cơ", "đèn led để bàn", "loa để bàn")},
     "de-thuong": {"nu": ("túi dễ thương nữ", "kẹp tóc dễ thương"), "nha": ("cốc dễ thương", "đèn ngủ dễ thương"),
                   "dien": ("ốp lưng dễ thương", "quạt mini dễ thương"), "dochoi": ("gấu bông capybara", "móc khóa dễ thương")},
+    # Không phải gu: giày dép, túi để ghép bộ ở «Phối với món này» (PLAN-252, `phoi_do`). Web không hiện thành gu riêng.
+    "giay-tui": {"nu": ("giày cao gót nữ", "giày búp bê nữ", "giày sneaker nữ", "giày loafer nữ", "sandal nữ", "boot nữ",
+                        "túi đeo vai nữ", "túi tote nữ"),
+                 "nam": ("giày sneaker nam", "giày tây nam", "giày lười nam", "túi đeo chéo nam")},
 }
 FASHION = {"nu", "nam"}
 # Chữ chỉ loại đồ / giới: không nói lên gu nên không tính khi xét món có đúng gu.

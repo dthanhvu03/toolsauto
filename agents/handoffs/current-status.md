@@ -45,6 +45,7 @@
 - 21/12 PLAN-249 một ô tìm có gợi ý (tên món hoặc link) + một tờ Cài đặt: nạp web 21/12, kiểm trên tên miền thật OK. Chờ chủ bot thử thông báo đẩy trên điện thoại thật. Quét gu tự động lượt đầu 16:09 chạy tốt (y2k 67, vintage 82, street 77).
 - 21/12 PLAN-250 bật thông báo nói rõ lý do hỏng + gửi thử: nạp web 21/12 (PC của chủ bot chưa từng đăng ký được).
 - 21/12 PLAN-251 sửa giao diện trang Ví (hàng nút, hai cột, điện thoại nhỏ, máy bảng): nạp web 21/12.
+- 21/12 PLAN-252 «Phối với món này» (dán link đồ mặc → 3 bộ ghép từ kho): nạp web 21/12. Cổng AI Xingchi lỗi xác thực, 9Router 403 (cần chủ bot xem).
 - Next: theo dõi GA / Search Console vài ngày; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
 - Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
 

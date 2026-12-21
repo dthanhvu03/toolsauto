@@ -248,9 +248,11 @@ async def call_native_gemini_async(prompt: str) -> Tuple[Optional[str], dict]:
 
 
 def call_native_gemini_vision(
-    prompt: str, image_path: str
+    prompt: str, image_path: str, models: Optional[list[str]] = None
 ) -> Tuple[Optional[str], dict]:
     """Send a multimodal prompt (text + image) to Google Gemini directly.
+
+    `models`: chỉ thử các model này (việc nhẹ dùng bản lite, chừa hạn mức 3.5-flash cho phần viết nội dung).
 
     Mirrors `call_native_gemini` for the vision path. Used by
     `AICaptionPipeline.generate_caption` as Tier 2 when 9Router fails.
@@ -312,7 +314,10 @@ def call_native_gemini_vision(
     last_error: Optional[Exception] = None
 
     # Filter to vision-capable models, then drop any in cooldown.
-    candidates = [m for m in NATIVE_VISION_MODELS if _is_available(m)]
+    candidates = [m for m in (models or NATIVE_VISION_MODELS) if _is_available(m)]
+    if not candidates and models:
+        meta["fail_reason"] = "cooldown"
+        return None, meta
     if not candidates:
         logger.warning(
             "[AI FALLBACK VISION] All vision models in cooldown; resetting"

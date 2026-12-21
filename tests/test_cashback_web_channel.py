@@ -280,3 +280,32 @@ def test_link_tiktok_ve_thang_trang_khong_gui_lai_qua_bot(tmp_path):
     assert store.take_deferred(-2, 0) is None, "không lấy thẻ của khách khác"
     wallet = client.post("/bot", json={"data": "u:p:wallet"}, headers=session).json()
     assert "Máy mài" not in wallet["html"], "thao tác sau không lặp lại thẻ cũ"
+
+
+def test_outfit_phoi_do(tmp_path):
+    """PLAN-252: món mới phải kèm tên; món đã biết đổi bộ bằng mã; sai khoá / tắt / mã lạ bị từ chối."""
+    from cashback_bot import deals
+    from cashback_bot.phoi_do import Stylist
+    from dataclasses import replace
+
+    bot = service(tmp_path, FakeClient(payload()), customer_access_enabled=True)
+    shelf = {str(i): {"item_id": i, "shop_id": 9, "name": n, "price": 200000, "cat": "nu", "image": "https://cf.shopee.vn/file/a",
+                      "sold_30d": 50, "rating": 4.8, "usual": 0} for i, n in ((1, "Quần jean nữ"), (2, "Giày búp bê nữ"), (3, "Túi xách nữ"))}
+    deals._save(bot.repo, deals.GU_KEY, {"basic": shelf})
+    store = WebStore(bot.repo)
+    store.migrate()
+    stylist = Stylist(bot.repo, lambda name, url: '{"wear": true, "kind": "ao", "gender": "nu", "colors": ["đen"], "styles": ["basic"]}')
+    stylist.migrate()
+    config = WebConfig(True, SECRET, "cid", "")
+    web = TestClient(create_app(config, store, bot, bot.wallet, clock=lambda: NOW, stylist=stylist))
+    head = {"x-web-secret": SECRET}
+    item = {"key": "s99999", "name": "Áo thun nữ", "price": 100000, "image": "https://cf.shopee.vn/file/b"}
+    assert web.post("/outfit", json=item).status_code == 403
+    assert web.post("/outfit", json={"key": "s99999"}, headers=head).status_code == 404
+    assert web.post("/outfit", json={**item, "key": "x"}, headers=head).status_code == 400
+    first = web.post("/outfit", json=item, headers=head).json()
+    assert first["kind"] == "ao" and {m["item_id"] for m in first["sets"][0]} == {1, 2, 3}
+    assert web.post("/outfit", json={"key": "s99999", "lan": 2}, headers=head).json()["sets"]
+    assert web.post("/outfit", json={**item, "key": "s88888", "name": "Tai nghe"}, headers=head).json() == {"sets": []}
+    off = TestClient(create_app(replace(config, outfit_enabled=False), store, bot, bot.wallet, clock=lambda: NOW, stylist=stylist))
+    assert off.post("/outfit", json=item, headers=head).status_code == 503
