@@ -258,7 +258,8 @@ def read_feed(db_path: str, now: datetime) -> DealFeed:
                  key=lambda i: -i.sold_30d)
     # Bot đã xét đúng gu lúc quét (`gu_scan.fits`), web chỉ xét dữ liệu đủ và còn mới.
     gus = {slug: tuple(sorted((i for i in (_shelf_item(r, topic=False) for r in rows.values() if isinstance(r, dict))
-                               if i and i.cat in CATEGORIES and i.seen >= keep and i.item_id not in removed),
+                               if i and i.cat in CATEGORIES and i.seen >= keep and i.item_id not in removed
+                               and (i.cat not in gu_scan.FASHION or gu_scan.wearable(i.name))),
                               key=lambda i: -i.sold_30d))
            for slug, rows in gu_rows.items() if slug in gu_scan.GUS and isinstance(rows, dict)}
     return DealFeed(tuple(deals), max((d.checked or d.seen for d in deals), default=None), tuple(pricey), tuple(shelf),

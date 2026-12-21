@@ -30,7 +30,8 @@ def test_ten_mon_phai_dung_gu(name, keyword, ok):
     assert gu_scan.fits(name, keyword) is ok
 
 
-@pytest.mark.parametrize("name", ["Váy công chúa cho bé gái", "Áo hai dây TRẺ EM", "Váy ngủ hai dây", "Áo lót ren", "Đầm mẹ bầu hoa nhí"])
+@pytest.mark.parametrize("name", ["Váy công chúa cho bé gái", "Áo hai dây TRẺ EM", "Váy ngủ hai dây", "Áo lót ren", "Đầm mẹ bầu hoa nhí",
+                                  "Áo Cúp Ngực Không Dây Chống Tụt Chất Su", "Miếng Dán Nâng Ngực diện Váy Hở Lưng", "Sét suông đầm bầu váy hai dây"])
 def test_loai_do_tre_em_do_lot_do_ngu(name):
     assert not gu_scan.wearable(name)
 
