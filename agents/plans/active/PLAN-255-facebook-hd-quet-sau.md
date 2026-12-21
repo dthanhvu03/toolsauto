@@ -1,6 +1,6 @@
 # PLAN-255 — Tải reels Facebook bản HD, quét được video cũ hơn
 
-Executor: Claude Code (chủ bot yêu cầu 21/12/2026) · Trạng thái: code + test, chờ commit + restart Maintenance/Web_Dashboard
+Executor: Claude Code (chủ bot yêu cầu 21/12/2026) · Trạng thái: đã chạy thật 21/12, đang theo dõi bài đầu tiên
 
 - Gốc lỗi trnvp89: yt-dlp tải Facebook không đăng nhập → chỉ có bản SD 360×640; cắt viền xong < 360px → TikTok từ chối.
 - `processor._facebook_session_args`: dùng cookie profile `facebook_scanner` cho cả lượt hỏi và lượt tải; hỏng thì tải lại không đăng nhập.

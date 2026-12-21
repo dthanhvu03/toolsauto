@@ -27,6 +27,7 @@ from app.bootstrap_hooks import register_feature_hooks
 import app.config as config
 from app.core import settings as runtime_settings
 from app.constants import JobStatus, ViralStatus
+from app.features.buffer import view_watch
 from app.features.buffer.muse_folder import sync_folder
 
 RUNNING = True
@@ -660,6 +661,12 @@ def run_loop():
                             refresh_buffer_health()
                         except Exception as exc:
                             logger.error("[Buffer] kiem tra tinh trang key failed: %s", exc)
+
+                        # Video TikTok lên view → báo Telegram (PLAN-256). Không gọi Buffer.
+                        try:
+                            view_watch.check()
+                        except Exception as exc:
+                            logger.error("[View] kiem tra view failed: %s", exc)
 
                         # Video READY đã có caption nhưng lần hỏi suất bị 429 nên chưa thành job.
                         # Chỉ xếp 1 bài/vòng, và chỉ khi còn key chưa cooldown.
