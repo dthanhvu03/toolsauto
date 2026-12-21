@@ -146,6 +146,9 @@ PRICEY_MAX_UP = 2.0  # cao hơn 200%: thường do đổi phân loại / giá �
 PRICEY_KEEP = 30  # giữ tối đa bấy nhiêu món, ưu tiên bán chạy
 REMOVED_KEY = "deals_removed"
 SCAN_KEY = "deals_scan"
+# Dự phòng khi AddLiveTag ngừng tìm kiếm (503 «search_unavailable», 21/12/2026): quét lại món đã biết, xem StoredMarket.
+MARKET_OK_KEY = "deals_market_ok"
+STORED_MAX = timedelta(hours=72)  # sao / lượt bán lấy từ lần tìm thật gần nhất: quá hạn này thì thôi, không trưng số cũ
 SCAN_HOURS = range(7, 22)  # 7:00 … 21:00 giờ VN, mỗi giờ một lượt
 SEND_FROM, SEND_UNTIL = time(8), time(22)
 DAILY_MAX = 4
@@ -970,11 +973,24 @@ def scan(repo: TrackingRepository, service, market: MarketSearchClient, history:
     top: list[dict] = []
     try:
         found = build(repo, service, market, history, now, pause, dear, shelf, top)
+        source = "market"
+        repo.set_state(MARKET_OK_KEY, _stamp(now))
     except PriceWatchError as exc:
         logger.warning("[Cashback] deal hời: AddLiveTag lỗi %s", exc)
-        result = {"hour": hour, "status": "error", "error": str(exc), "at": _stamp(now)}
-        _save(repo, SCAN_KEY, result)
-        return result
+        error, source = str(exc), "stored"
+        # Lỗi «http_…» là của lịch sử giá: không có giá thì kho dự phòng cũng không dùng được.
+        stored = None if error.startswith("http_") else _stored_market(repo, now)
+        try:
+            if stored is None:
+                raise
+            dear, shelf, top = ([], set()), [], []
+            found = build(repo, service, stored, history, now, pause, dear, shelf, top)
+            logger.info("[Cashback] deal hời: tìm kiếm hỏng, quét lại %d món đã biết", len(stored))
+        except PriceWatchError as again:
+            logger.warning("[Cashback] deal hời: không quét được lượt này (%s)", again)
+            result = {"hour": hour, "status": "error", "error": error, "at": _stamp(now)}
+            _save(repo, SCAN_KEY, result)
+            return result
     before = pool(repo)
     merged, _ = merge(before, found, now)
     merged, checked = verify_prices(merged, live, history, now)
@@ -990,9 +1006,45 @@ def scan(repo: TrackingRepository, service, market: MarketSearchClient, history:
         _save(repo, TOP_KEY, merge_showcase(_load(repo, TOP_KEY, {}), top, now, TOP_PER_CAT, TOP_KEEP))
     sent = send_round(repo, now)
     result = {"hour": hour, "status": "done", "at": _stamp(now), "found": sum(len(v) for v in found.values()),
-              "new": new, "sent": sent, "checked": checked}
+              "new": new, "sent": sent, "checked": checked, "source": source}
     _save(repo, SCAN_KEY, result)
     return result
+
+
+class StoredMarket:
+    """Thay MarketSearchClient khi nguồn tìm kiếm hỏng: `top(từ khoá)` trả món các kho đã lưu cho từ khoá đó, cùng dạng
+    phản hồi Market Search. Giá không lấy từ đây: `build` luôn đọc lịch sử giá hôm nay, món hết hàng / hết rẻ tự rơi."""
+
+    def __init__(self, repo: TrackingRepository):
+        self._by_keyword: dict[str, dict[int, dict]] = {}
+        shelves = [*_load(repo, TOP_KEY, {}).values(), *_load(repo, SHOWCASE_KEY, {}).values()]
+        for row in [*shelves, *pool(repo).values()]:
+            try:
+                item_id, name = int(row["item_id"]), str(row["name"])
+                words = CATEGORIES[row["cat"]][1]
+                # Kho deal không lưu từ khoá: lấy từ khoá đầu tiên của danh mục khớp tên món.
+                keyword = row.get("kw") or next(kw for kw in words if on_topic(name, kw))
+                product = {"itemId": item_id, "shopId": int(row["shop_id"]), "productName": name, "rating": row["rating"],
+                           "sold30d": row["sold_30d"], "imageUrl": row.get("image"), "shopName": row.get("shop")}
+            except (AttributeError, KeyError, StopIteration, TypeError, ValueError):
+                continue
+            self._by_keyword.setdefault(keyword, {}).setdefault(item_id, product)
+
+    def __len__(self) -> int:
+        return len({item for items in self._by_keyword.values() for item in items})
+
+    def top(self, keyword: str, limit: int | None = None) -> list[dict]:
+        return list(self._by_keyword.get(keyword, {}).values())[:limit]
+
+
+def _stored_market(repo: TrackingRepository, now: datetime) -> StoredMarket | None:
+    last = repo.get_state(MARKET_OK_KEY) or ""
+    if not last:  # lần đầu chạy bản này: lần tìm thật gần nhất = lúc thấy món mới nhất trong kho
+        last = max((str(row.get("seen") or "") for row in _load(repo, TOP_KEY, {}).values()), default="")
+        repo.set_state(MARKET_OK_KEY, last)
+    if last < _stamp(now - STORED_MAX):
+        return None
+    return StoredMarket(repo) or None
 
 
 def _start_scan(repo: TrackingRepository, service, market, history, now: datetime,

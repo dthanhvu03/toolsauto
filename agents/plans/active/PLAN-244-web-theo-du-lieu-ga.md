@@ -10,7 +10,7 @@ Executor: Claude Code. Nguồn: bản yêu cầu chủ bot gửi 21/12/2026 (P0 
 - P2 link cũ `/?cat=…` về đúng trang (301), kiểm canonical / robots / sitemap / PWA.
 
 ## Kết quả
-Trạng thái: code xong, đã kiểm trên bản thử tách riêng (:3100). CHƯA commit, CHƯA nạp.
+Trạng thái: ĐÃ NẠP 02:04Z 21/12 (commit 20ad78c4, chủ bot duyệt), kiểm trên tên miền thật đạt. Đã push.
 
 | Event | Trước | Sau |
 |---|---|---|

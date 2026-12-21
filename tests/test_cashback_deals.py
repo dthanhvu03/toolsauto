@@ -374,3 +374,50 @@ def test_anh_deal_chi_nhan_cdn_shopee():
     assert deals.shopee_image("http://cf.shopee.vn/file/x") == ""
     assert deals.shopee_image("https://evil.example/cf.shopee.vn") == ""
     assert deals.shopee_image(None) == ""
+
+
+class DownMarket:
+    """Dịch vụ tìm kiếm AddLiveTag ngừng (21/12/2026: 503 «search_unavailable»)."""
+
+    def top(self, keyword, limit=15):
+        raise deals.PriceWatchError("market_http_503")
+
+
+def test_nguon_tim_hong_thi_quet_lai_mon_da_biet(tmp_path):
+    bot, _admin = _ready(tmp_path)
+    bot.client.payload["productInfo"]["lastUpdate"] = "2026-10-21 06:30:00"
+    image = "https://cf.shopee.vn/file/abc"
+    kw = deals.CATEGORIES["dep"][1][0]
+    products = [{**_product(i, rating=4.9), "productName": f"{kw} số {i}", "imageUrl": image} for i in (1, 2, 3)]
+    calm = PriceStats(250_000, 250_000, 200_000, False, None, "x")
+    quiet = {"pause": lambda _s: None}
+    deals.scan(bot.repo, bot, FakeMarket(products), FakeHistory({i: calm for i in (1, 2, 3)}), SCAN, **quiet)
+    assert deals.pool(bot.repo) == {}, "lượt tìm thật: chưa món nào rẻ, chỉ vào kho đánh giá cao"
+
+    later = SCAN.replace(day=22)
+    bot.client.payload["productInfo"]["lastUpdate"] = "2026-10-22 06:30:00"
+    gone = PriceStats(100_000, 250_000, 100_000, True, False, "x")  # rẻ nhưng hết hàng
+    scan = deals.scan(bot.repo, bot, DownMarket(), FakeHistory({1: GOOD, 2: calm, 3: gone}), later, **quiet)
+    assert (scan["status"], scan["source"], scan["found"]) == ("done", "stored", 1)
+    (deal,) = deals.pool(bot.repo).values()
+    assert (deal["item_id"], deal["price"], deal["seen"]) == (1, 200_000, "2026-10-22T07:00:00Z"), "giá hôm nay, không phải giá cũ"
+    top = json.loads(bot.repo.get_state(deals.TOP_KEY))
+    assert top["1"]["seen"] == top["2"]["seen"] == "2026-10-22T07:00:00Z", "kho web không hết hạn khi nguồn tìm ngừng"
+    assert top["3"]["seen"] == "2026-10-21T07:00:00Z", "món hết hàng không được gia hạn"
+
+
+def test_nguon_tim_hong_qua_72_gio_hay_mat_gia_thi_bao_loi(tmp_path):
+    bot, _admin = _ready(tmp_path)
+    quiet = {"pause": lambda _s: None}
+    kw = deals.CATEGORIES["dep"][1][0]
+    products = [{**_product(1, rating=4.9), "productName": kw, "imageUrl": "https://cf.shopee.vn/file/abc"}]
+    deals.scan(bot.repo, bot, FakeMarket(products), FakeHistory({1: GOOD}), SCAN, **quiet)
+    late = deals.scan(bot.repo, bot, DownMarket(), FakeHistory({1: GOOD}), SCAN.replace(day=25), **quiet)
+    assert (late["status"], late["error"]) == ("error", "market_http_503"), "sao và lượt bán đã quá cũ"
+
+    class DownHistory(FakeHistory):
+        def stats(self, item_ids, days=30):
+            raise deals.PriceWatchError("http_503")
+
+    both = deals.scan(bot.repo, bot, DownMarket(), DownHistory({}), SCAN.replace(day=22), **quiet)
+    assert both["status"] == "error", "không soát được giá thì không đưa món lên"
