@@ -19,7 +19,7 @@ async function build(): Promise<GuItem[]> {
     const text = ` ${r.words.join(" ")} `;
     const kid = r.cat === "be" || has(text.replace(" baby tee ", " babytee "), KIDS);
     const off = has(text, OFF);
-    const gus = GUS.filter((g) => g.cats.includes(r.cat) && !(g.zone === "mac" && (kid || off)) && (!g.any || has(text, g.any)) && !(g.not && has(text, g.not))).map((g) => g.slug);
+    const gus = GUS.filter((g) => !(g.zone === "mac" && (kid || off)) && (r.gu.includes(g.slug) || (!g.any || has(text, g.any)) && !(g.not && has(text, g.not)) && g.cats.includes(r.cat))).map((g) => g.slug);
     const nu = r.cat === "nu" || r.cat === "tetnu" || text.includes(" nữ "), nam = r.cat === "nam" || r.cat === "tetnam" || text.includes(" nam ");
     return { ...r, gus, sex: (nu === nam ? "" : nu ? "nu" : "nam") as Sex };
   }).sort((a, b) => worth(b) - worth(a));

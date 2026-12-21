@@ -1,6 +1,7 @@
 // PLAN-244: tìm trong kho web đã soát sẵn (deal hôm nay, đánh giá cao theo ngành, góc Tết, TikTok), khoảng 2.000 món.
 // Không gọi nguồn ngoài nên có ngay kết quả, kể cả lúc nguồn tìm Shopee lỗi hay hết lượt.
-import { getHome, getTet, getTikTok, getTop } from "./api";
+import { getGu, getHome, getTet, getTikTok, getTop, type ShelfItem } from "./api";
+import { SCANNED } from "./gu-list";
 import { tiktokLink, shopeeLink } from "@/components/CashbackLink";
 import { needOf, type Need } from "./needs";
 import { fold, hasMarks, tokens } from "./text";
@@ -10,27 +11,30 @@ export type Hit = {
   href: string; market: "shopee" | "tiktok"; deal: boolean;
   link?: string; direct?: string; cash?: boolean; // nút mua (trang gu)
 };
-export type Row = Hit & { cat: string; kw: string; words: string[]; plain: string[] };
+export type Row = Hit & { gu: string[]; cat: string; kw: string; words: string[]; plain: string[] };
 const STUDENT_PRICE = 200_000;
 const cap = /dưới\s*(\d+)\s*k|duoi\s*(\d+)\s*k/i;
 
 export async function catalog(): Promise<Row[]> {
   const home = await getHome();
-  const [tet, tiktok, ...tops] = await Promise.all([getTet(), getTikTok(),
+  const [tet, tiktok, gus, ...tops] = await Promise.all([getTet(), getTikTok(), Promise.all(SCANNED.map(getGu)),
     ...(home?.categories ?? []).filter((c) => c.top).map((c) => getTop(c.key))]);
   const rows = new Map<string, Row>();
-  const add = (h: Hit, cat: string, kw: string) => {
-    if (rows.has(h.id)) return;
+  const add = (h: Hit, cat: string, kw: string, gu?: string) => {
+    const old = rows.get(h.id);
+    if (old) { if (gu && !old.gu.includes(gu)) old.gu.push(gu); return; }
     const words = tokens(h.name.normalize("NFKC").toLowerCase());
-    rows.set(h.id, { ...h, cat, kw: kw.toLowerCase(), words, plain: words.map(fold) });
+    rows.set(h.id, { ...h, gu: gu ? [gu] : [], cat, kw: kw.toLowerCase(), words, plain: words.map(fold) });
   };
   const check = (link: string) => `/kiem-tra?link=${encodeURIComponent(link)}`;
   for (const d of home?.deals ?? []) add({ id: String(d.id), name: d.name, price: d.price, usual: d.usual, rating: d.rating, sold: d.sold_30d, thumb: d.thumb,
     cashback: d.cashback, href: `/deal/${d.slug}`, market: "shopee", deal: true,
     link: shopeeLink(d.shop_id, d.id), direct: d.buy_url, cash: d.cashback > 0 }, d.group, "");
-  for (const i of [...tops.flatMap((t) => t?.items ?? []), ...(tet?.items ?? [])]) add({ id: String(i.id), name: i.name, price: i.price, usual: i.change <= -5 ? i.usual : 0,
+  const shelf = (i: ShelfItem, gu?: string) => add({ id: String(i.id), name: i.name, price: i.price, usual: i.change <= -5 ? i.usual : 0,
     rating: i.rating, sold: i.sold_30d, thumb: i.thumb, cashback: 0, href: check(shopeeLink(i.shop_id, i.id)), market: "shopee", deal: false,
-    link: shopeeLink(i.shop_id, i.id), direct: i.buy_url, cash: !!i.cashback_url }, i.cat, i.kw);
+    link: shopeeLink(i.shop_id, i.id), direct: i.buy_url, cash: !!i.cashback_url }, i.cat, i.kw, gu);
+  for (const i of [...tops.flatMap((t) => t?.items ?? []), ...(tet?.items ?? [])]) shelf(i);
+  for (const g of gus) for (const i of g?.items ?? []) shelf(i, g!.gu);
   for (const i of tiktok?.items ?? []) add({ id: `t${i.id}`, name: i.name, price: i.price, usual: 0, rating: i.reviews ? i.score : 0, sold: i.sold, thumb: i.image,
     cashback: i.cashback, href: check(tiktokLink(i.id)), market: "tiktok", deal: false,
     link: tiktokLink(i.id), direct: i.buy_url, cash: !!i.cashback_url }, i.group, "");
@@ -48,7 +52,7 @@ function phrase(row: Row, text: string): boolean {
 export const worth = (r: Row) => Math.log10(r.sold + 10) + (r.rating ? (r.rating - 4.5) * 2 : 0) - Math.max(0, Math.log10(r.price / STUDENT_PRICE)) * 2.5
   + (r.price <= STUDENT_PRICE ? 0.4 : 0) + (r.deal ? 0.5 : 0);
 
-const strip = ({ cat: _c, kw: _k, words: _w, plain: _p, ...hit }: Row): Hit => hit;
+const strip = ({ gu: _g, cat: _c, kw: _k, words: _w, plain: _p, ...hit }: Row): Hit => hit;
 
 function pickNeed(rows: Row[], n: Need, any: string[]): Row[] {
   return rows.filter((r) => (!n.cats || n.cats.includes(r.cat)) && any.some((t) => phrase(r, t)) && !n.not?.some((t) => phrase(r, t)))

@@ -17,12 +17,12 @@ import sqlite3
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
 from cashback_bot import deals as cashbot_deals
-from cashback_bot import upsell
+from cashback_bot import gu_scan, upsell
 from cashback_bot.deals import shopee_image
 from cashback_bot.messages import PROMO_TAG
 
@@ -133,6 +133,7 @@ class DealFeed:
     pricey: tuple[PriceyItem, ...] = ()
     shelf: tuple[ShelfItem, ...] = ()
     top: tuple[ShelfItem, ...] = ()  # PLAN-241: món đánh giá cao các ngành quanh năm (`bot_state.deals_top_rated`)
+    gus: dict[str, tuple[ShelfItem, ...]] = field(default_factory=dict)  # PLAN-246: món theo gu (`bot_state.deals_gu`)
 
 
 EMPTY = DealFeed((), None)
@@ -185,7 +186,7 @@ def _pricey(raw: dict) -> PriceyItem | None:
     return item if item.name and item.cat in CATEGORIES and item.price > item.usual > 0 else None
 
 
-def _shelf_item(raw: dict) -> ShelfItem | None:
+def _shelf_item(raw: dict, topic: bool = True) -> ShelfItem | None:
     """Một món trưng bày (Tết hoặc đánh giá cao): đủ tên, giá, ảnh, lúc thấy, đúng từ khoá tìm ra món."""
     try:
         item = ShelfItem(int(raw["item_id"]), int(raw["shop_id"]), clean_name(str(raw.get("name") or "")),
@@ -197,7 +198,7 @@ def _shelf_item(raw: dict) -> ShelfItem | None:
         return None
     ok = item.name and item.price > 0 and item.image and item.seen
     # Món lạc đề lưu từ trước khi bot lọc (on_topic) thì web bỏ luôn, không chờ hết hạn SHOWCASE_KEEP.
-    return item if ok and cashbot_deals.on_topic(item.name, item.kw) else None
+    return item if ok and (not topic or cashbot_deals.on_topic(item.name, item.kw)) else None
 
 
 def _shelf(raw: dict) -> ShelfItem | None:
@@ -236,6 +237,7 @@ def read_feed(db_path: str, now: datetime) -> DealFeed:
         dear = _state(conn, cashbot_deals.PRICEY_KEY, {})
         shelf_rows = _state(conn, cashbot_deals.SHOWCASE_KEY, {})
         top_rows = _state(conn, cashbot_deals.TOP_KEY, {})
+        gu_rows = _state(conn, cashbot_deals.GU_KEY, {})
     except sqlite3.Error as exc:
         logger.warning("[Site] không đọc được kho deal: %s", exc)
         return EMPTY
@@ -254,8 +256,13 @@ def read_feed(db_path: str, now: datetime) -> DealFeed:
     top_keep = now - cashbot_deals.TOP_KEEP
     top = sorted((i for i in (_top(r) for r in top_rows.values() if isinstance(r, dict)) if i and i.seen >= top_keep and i.item_id not in removed),
                  key=lambda i: -i.sold_30d)
+    # Bot đã xét đúng gu lúc quét (`gu_scan.fits`), web chỉ xét dữ liệu đủ và còn mới.
+    gus = {slug: tuple(sorted((i for i in (_shelf_item(r, topic=False) for r in rows.values() if isinstance(r, dict))
+                               if i and i.cat in CATEGORIES and i.seen >= keep and i.item_id not in removed),
+                              key=lambda i: -i.sold_30d))
+           for slug, rows in gu_rows.items() if slug in gu_scan.GUS and isinstance(rows, dict)}
     return DealFeed(tuple(deals), max((d.checked or d.seen for d in deals), default=None), tuple(pricey), tuple(shelf),
-                    tuple(top))
+                    tuple(top), gus)
 
 
 class DealSource:

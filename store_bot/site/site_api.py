@@ -273,6 +273,13 @@ def top_json(settings: Settings, feed: DealFeed, key: str) -> dict:
     }
 
 
+def gu_json(settings: Settings, feed: DealFeed, slug: str) -> dict:
+    """PLAN-246: món của một gu cho trang «Chọn gu», bán chạy trước."""
+    cashbot, items = telegram_url(settings.cashbot_username), feed.gus.get(slug, ())
+    return {"version": VERSION, "updated": _iso(max((i.seen for i in items), default=None)), "gu": slug,
+            "items": [_shelf_json(i, cashbot, _aff(i.product_url, settings.affiliate_id, TOP_SUB_ID)) for i in items]}
+
+
 def tet_json(settings: Settings, feed: DealFeed, now: datetime | None = None) -> dict:
     moment = (now or datetime.now(ICT)).astimezone(ICT)
     tet = tet_plan(moment.date())

@@ -129,3 +129,20 @@ def test_top_rated_category_page_data(tmp_path):
     assert client.get("/api/site/top?cat=be").json()["items"] == data["items"]
     assert client.get("/api/site/top?cat=tet").status_code == 404
     assert client.get("/api/site/top?cat=khong-co").status_code == 404
+
+
+def test_gu_items_for_style_page(tmp_path):
+    """PLAN-246: món bot quét theo gu; gu lạ 404; món cũ, món admin bỏ không hiện; không xét lại từ khoá."""
+    base = {"cat": "nu", "kw": "váy bánh bèo", "name": "Đầm bánh bèo cổ nơ", "rating": 4.6, "sold_30d": 40}
+    rows = {"banh-beo": {"1": _top_row(1, **base), "2": _top_row(2, **{**base, "seen": deals._stamp(NOW - timedelta(days=3))}),
+                         "8": _top_row(8, **base)}, "gu-la": {"5": _top_row(5, **base)}}
+    path = _db(tmp_path, {"9": _raw(9, cat="nha")}, removed=[8])
+    conn = sqlite3.connect(path)
+    conn.execute("INSERT INTO bot_state VALUES (?, ?)", (deals.GU_KEY, json.dumps(rows, ensure_ascii=False)))
+    conn.commit()
+    conn.close()
+    client = _client(tmp_path, path)
+    data = client.get("/api/site/gu?gu=banh-beo").json()
+    assert [i["id"] for i in data["items"]] == [1] and data["items"][0]["cashback_url"] is not None
+    assert client.get("/api/site/gu?gu=sexy").json()["items"] == []
+    assert client.get("/api/site/gu?gu=gu-la").status_code == 404

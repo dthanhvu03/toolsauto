@@ -30,6 +30,8 @@ export const GUS: Gu[] = [
   { slug: "me-va-be", label: "Mẹ và bé", zone: "song", hint: "Bỉm, sữa, đồ bé", cats: ["be"] },
   { slug: "do-choi", label: "Đồ chơi, mô hình", zone: "song", hint: "Lắp ráp, búp bê", cats: ["dochoi"] },
 ];
+// Gu có kho món riêng do bot quét (PLAN-246, `cashback_bot/gu_scan.py`); gu còn lại chia từ kho ngành.
+export const SCANNED = GUS.filter((g) => (g.zone === "mac" && g.slug !== "nang-dong") || g.slug === "goc-ban" || g.slug === "de-thuong").map((g) => g.slug);
 export const MAX_GU = 3;
 export const PRICES = [100, 200, 500] as const;
 export const guBySlug = (s: string) => GUS.find((g) => g.slug === s);

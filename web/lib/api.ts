@@ -104,3 +104,6 @@ export async function getShopVouchers(shop: number, price: number): Promise<Shop
     return null;
   }
 }
+
+/** PLAN-246: món bot quét riêng cho một gu. */
+export const getGu = (gu: string) => get<{ gu: string; items: ShelfItem[] }>(`/api/site/gu?gu=${encodeURIComponent(gu)}`);

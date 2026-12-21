@@ -30,6 +30,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+from cashback_bot.gu_scan import GUS
 from cashback_bot import metrics, order_lookup, start_links
 from cashback_bot.affipad import AffiPadClient
 from cashback_bot.deals import SEASONAL
@@ -51,8 +52,8 @@ from store_bot.site.flash import FlashSource
 from store_bot.site.flash_bridge import BridgeFlash, bridge_fetch
 from store_bot.site.flash_prices import FlashPrices, chocode_quote
 from store_bot.site.ai_store import ai_store_html
-from store_bot.site.site_api import (ai_store_json, deal_json, flash_json, home_json, info_json, tet_json, tiktok_json,
-                                     top_category, top_json)
+from store_bot.site.site_api import (ai_store_json, deal_json, flash_json, gu_json, home_json, info_json, tet_json,
+                                     tiktok_json, top_category, top_json)
 from store_bot.site.info import (cashback_html, lookup_html, lookup_json, robots_txt, sitemap_xml, trust_html,
                                  voucher_html)
 from store_bot.site.proof import ProofSource, read_trust
@@ -641,6 +642,15 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             return Response('{"error":"not_found"}', status_code=404, media_type="application/json")
         body = await run_in_threadpool(page_cache.get, f"api:/api/site/top?{key}", lambda: json.dumps(
             top_json(settings, deal_source.feed(), key), ensure_ascii=False))
+        return Response(body, media_type="application/json")
+
+    # PLAN-246: món của một gu (trang «Chọn gu»), bot quét sẵn.
+    @app.get("/api/site/gu")
+    async def site_gu(gu: str = "") -> Response:
+        if gu not in GUS:  # trước bộ đệm: tên lạ không tạo thêm khoá đệm
+            return Response('{"error":"not_found"}', status_code=404, media_type="application/json")
+        body = await run_in_threadpool(page_cache.get, f"api:/api/site/gu?{gu}", lambda: json.dumps(
+            gu_json(settings, deal_source.feed(), gu), ensure_ascii=False))
         return Response(body, media_type="application/json")
 
     @app.get("/api/site/info")

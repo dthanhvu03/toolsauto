@@ -264,8 +264,11 @@ def test_quet_moi_gio_co_mon_moi_la_gui(tmp_path):
     deals.tick(bot.repo, bot, admin, SCAN, market, history, pause=lambda _s: None)
     scan = _wait_scan(bot)
     assert scan["status"] == "done" and (scan["found"], scan["new"], scan["sent"]) == (2, 2, 1)
-    assert market.keywords == [k for key, (_label, words) in deals.CATEGORIES.items() if key not in deals.SEASONAL for k in words[:5]], \
+    wanted = [k for key, (_label, words) in deals.CATEGORIES.items() if key not in deals.SEASONAL for k in words[:5]]
+    assert market.keywords[:len(wanted)] == wanted, \
         "giờ chẵn: 5 từ khoá đầu, đủ 10 danh mục (ngoài mùa Tết: không quét «Sắm Tết»)"
+    of_gu = {k for slug, _half in deals.gu_scan.turn(SCAN) for words in deals.gu_scan.GUS[slug].values() for k in words}
+    assert set(market.keywords[len(wanted):]) <= of_gu, "sau deal chỉ quét từ khoá của các gu giờ này (PLAN-246)"
     assert {d["cat"] for d in deals.pool(bot.repo).values()} == {"dep"}
     (sent,) = _events(bot, "DEALS")
     assert sent["chat_id"] == USER and sent["category"] == "deal" and "Deal mới vừa lên" in sent["message_html"]

@@ -39,7 +39,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-from cashback_bot import engagement, sale_calendar, upsell
+from cashback_bot import engagement, gu_scan, sale_calendar, upsell
 from cashback_bot.affiliate import build_an_redir
 from cashback_bot.config import load_settings
 from cashback_bot.db import TrackingRepository, enqueue_event
@@ -140,6 +140,7 @@ TOP_MIN_RATING = 4.8
 TOP_MIN_SOLD = MIN_SOLD
 TOP_PER_CAT = 150
 TOP_KEEP = SHOWCASE_KEEP  # hai nửa từ khoá xen kẽ + nghỉ đêm như trưng bày Tết
+GU_KEY = "deals_gu"  # PLAN-246: món theo gu cho web, `gu_scan` ghi: {gu: {item_id: món}}
 PRICEY_KEY = "deals_pricey"
 PRICEY_MIN_UP = 0.10  # giá hôm nay cao hơn trung vị 30 ngày từ 10%
 PRICEY_MAX_UP = 2.0  # cao hơn 200%: thường do đổi phân loại / giá ảo trong dữ liệu, bỏ
@@ -1017,7 +1018,8 @@ class StoredMarket:
 
     def __init__(self, repo: TrackingRepository):
         self._by_keyword: dict[str, dict[int, dict]] = {}
-        shelves = [*_load(repo, TOP_KEY, {}).values(), *_load(repo, SHOWCASE_KEY, {}).values()]
+        shelves = [*_load(repo, TOP_KEY, {}).values(), *_load(repo, SHOWCASE_KEY, {}).values(),
+                   *(row for rows in _load(repo, GU_KEY, {}).values() for row in rows.values())]
         for row in [*shelves, *pool(repo).values()]:
             try:
                 item_id, name = int(row["item_id"]), str(row["name"])
@@ -1051,10 +1053,18 @@ def _start_scan(repo: TrackingRepository, service, market, history, now: datetim
                 pause: Callable[[float], None], live: ChoCodePrices | None = None) -> None:
     def work() -> None:
         try:
-            scan(repo, service, market, history, now, pause, live)
+            result = scan(repo, service, market, history, now, pause, live)
         except Exception:
             logger.exception("[Cashback] deal hời lỗi bất ngờ")
-            _save(repo, SCAN_KEY, {"hour": _hour_key(now), "status": "error", "error": "unexpected", "at": _stamp(now)})
+            result = {"hour": _hour_key(now), "status": "error", "error": "unexpected", "at": _stamp(now)}
+            _save(repo, SCAN_KEY, result)
+        try:
+            # Món theo gu (PLAN-246) chạy sau cùng: lỗi ở đây không ảnh hưởng deal đã lưu, tin đã gửi.
+            source = _stored_market(repo, now) if result.get("source") == "stored" else market
+            if result["status"] == "done" and source is not None:
+                gu_scan.scan(repo, source, history, now, pause)
+        except Exception:
+            logger.exception("[Cashback] món theo gu lỗi bất ngờ")
         finally:
             _running.release()
 
