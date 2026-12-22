@@ -1253,6 +1253,10 @@ class StoreRepository:
                 old = conn.execute(
                     "SELECT id, upstream_stock, upstream_available FROM products WHERE upstream_id = ?", (upstream_id,)
                 ).fetchone()
+                if item.get("stock_guess") and old is not None and old["upstream_available"] \
+                        and old["upstream_stock"] is not None:
+                    stock = int(old["upstream_stock"])  # nguồn không đọc được tồn lượt này: giữ số lần trước
+                    values = (*values[:4], stock, *values[5:])
                 if old is None:
                     conn.execute(
                         """INSERT INTO products(name, description, price, upstream_cost, upstream_stock, upstream_max,

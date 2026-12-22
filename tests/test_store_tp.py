@@ -134,7 +134,7 @@ def test_client_reads_products_and_wallet(monkeypatch):
     client = TPClient("https://z/api/v1/", "k")
     assert [(r["ref"], r["price_vnd"], r["stock"]) for r in client.products()] == [
         ("u1", 40_000, 3), ("u2", 25_000, 481)]  # hàng lấy từ nguồn khác: tồn thật đọc qua báo giá
-    assert all("unknown_stock" not in r for r in client.products())
+    assert all("stock_guess" not in r for r in client.products())
     assert client.snapshot() == (123_000, {}) and seen[0] == {"Authorization": "Bearer k"}
     answers["/products"] = {"products": []}
     with pytest.raises(UpstreamError):
@@ -156,6 +156,7 @@ def test_client_keeps_guess_when_quote_fails(monkeypatch):
     monkeypatch.setattr(tp.requests, "get", get)
     rows = TPClient("https://z/api/v1", "k", sleep=lambda _s: None).products()
     assert [r["stock"] for r in rows] == [tp.UNKNOWN_STOCK, 0, tp.UNKNOWN_STOCK, tp.UNKNOWN_STOCK]
+    assert [bool(r.get("stock_guess")) for r in rows] == [True, False, True, True]  # sync giữ số cũ cho món cờ True
     assert "/products/s3/quote?qty=1" not in asked  # TP báo hết lượt đọc: dừng hỏi, lượt sau hỏi tiếp
 
 
@@ -239,3 +240,20 @@ def test_client_skips_items_needing_buyer_email(monkeypatch):
     monkeypatch.setattr(tp.requests, "get", lambda url, headers, timeout: _Response(200, listing))
     rows = TPClient("https://z/api/v1", "k").products()
     assert [r["ref"] for r in rows] == ["e2"] and rows[0]["description"] == "Định dạng: Mail|Pass"
+
+
+def test_failed_stock_read_keeps_last_known_stock(selling):
+    """TP lỗi lúc hỏi tồn: món đã biết tồn giữ số lần trước, không nhảy về số tạm 5."""
+    bot, _, _, gpt = selling
+    assert _gpt(bot).stock == 9
+    ROWS[0].update(stock=tp.UNKNOWN_STOCK, stock_guess=True)
+    try:
+        bot.sync_extras()
+        assert _gpt(bot).stock == 9
+        ROWS[0].update(stock=2)
+        ROWS[0].pop("stock_guess")
+        bot.sync_extras()
+        assert _gpt(bot).stock == 2  # đọc lại được thì theo số thật
+    finally:
+        ROWS[0].update(stock=9)
+        ROWS[0].pop("stock_guess", None)

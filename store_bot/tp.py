@@ -30,7 +30,7 @@ POLL_SEC = 40  # đơn «processing» (TP đang lấy hàng ở nguồn của h�
 POLL_EVERY = 4
 RAW_MAX_CHARS = 500_000
 SKIP_FULFILLMENT = {"manual", "email"}  # bot không thu email; đơn làm tay khiến khách chờ lâu
-UNKNOWN_STOCK = 5  # stock null với hàng lấy từ nguồn khác và hỏi báo giá cũng lỗi; hết thật thì TP trả 409, ví không đổi
+UNKNOWN_STOCK = 5  # món mới chưa từng đọc được tồn (báo giá lỗi); món cũ thì giữ số lần trước. Hết thật thì TP trả 409
 QUOTE_MAX = 20  # mỗi lượt đồng bộ hỏi tồn thật tối đa ngần này món (TP cho 30 lần đọc / phút)
 QUOTE_GAP = 0.3
 DONE, WAITING, REFUNDED = "completed", ("processing",), "refunded"
@@ -78,11 +78,12 @@ class TPClient:
         rows = [row for row in map(_product_row, items) if row is not None]
         if not rows:
             raise UpstreamError("không đọc được món nào")
-        self._real_stock([row for row in rows if row.pop("unknown_stock", False)])
+        self._real_stock([row for row in rows if row.get("stock_guess")])
         return rows
 
     def _real_stock(self, rows: list[dict]) -> None:
-        """Món TP lấy từ nguồn khác: danh sách không có tồn, nhưng báo giá (`/quote`) có. Lỗi thì giữ UNKNOWN_STOCK."""
+        """Món TP lấy từ nguồn khác: danh sách không có tồn, nhưng báo giá (`/quote`) có.
+        Đọc được thì bỏ cờ `stock_guess`; lỗi thì để cờ, `sync_upstream` giữ số tồn lần trước."""
         for asked, row in enumerate(rows[:QUOTE_MAX]):
             if asked:
                 self._sleep(QUOTE_GAP)
@@ -94,6 +95,7 @@ class TPClient:
                 continue
             if stock is not None:
                 row["stock"] = max(stock, 0)
+                row.pop("stock_guess", None)
 
     def balance(self) -> int:
         payload = self._get("/me")
@@ -170,7 +172,7 @@ def _product_row(item) -> dict | None:
         stock = 0
     name = str(item.get("name") or ref).strip()
     return {"ref": ref, "name": name, "description": shop_description(item.get("description"), name),
-            "price_vnd": price, "stock": max(stock, 0), "unknown_stock": unknown}
+            "price_vnd": price, "stock": max(stock, 0), **({"stock_guess": True} if unknown else {})}
 
 
 def shop_description(raw, name: str) -> str:
