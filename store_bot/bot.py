@@ -950,6 +950,11 @@ class StoreBot:
         released += self.repo.rescue_waiting()  # món nhiều nguồn: nguồn khác đủ ví thì lấy ở đó (PLAN-258)
         for order_id in released:  # admin vừa nạp ví: lấy hàng ngay cho đơn đang chờ
             order, result, newly = self.fulfiller.attempt(order_id)
+            if newly and order.status == "pending" and order.waiting_funds:
+                # Nguồn vẫn báo thiếu ví (giá nguồn đã tăng so với lúc bán): đơn quay lại chờ. Khách và admin đã
+                # được báo lúc đơn vào chờ lần đầu — trước PLAN-261 chỗ này nhắn lại cả hai mỗi 10 giây.
+                logger.info("[Store] đơn %s mở ra rồi nguồn vẫn báo thiếu ví — chờ tiếp, không nhắn lại", order_id)
+                continue
             if newly:
                 self.report_resolved(order, result, order.user_id, None)
         pending = [i for i in self.repo.pending_upstream_orders(RETRY_AFTER_SEC) if i not in released]

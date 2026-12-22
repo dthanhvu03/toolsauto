@@ -1,7 +1,7 @@
 # PLAN-261 — Gia cố sau đợt rà soát toàn bộ mã nguồn
 
 - Executor: Claude Code (chủ bot giao 22/12/2026: «oke vậy em triển khai toàn bộ cho anh», sau khi được hỏi làm thẳng hay qua Anti / Codex)
-- Trạng thái: ĐANG LÀM — đợt 2 + 3A đã nạp (chủ bot restart pm2 22/12, ba tiến trình lên sạch); đợt 4 phần A xong trong code, CHƯA nạp
+- Trạng thái: ĐANG LÀM — đợt 2 + 3A đã nạp (chủ bot restart pm2 22/12, ba tiến trình lên sạch); đợt 4A đã nạp (restart systemd 22/12); đợt 4B xong trong code, CHƯA nạp
 
 ## Vì sao
 Rà soát 22/12 (6 lượt đọc song song, chỉ đọc) ra một danh sách lỗi có thể gây hậu quả thật. Làm theo đợt, mỗi đợt kiểm xong mới sang đợt sau.
@@ -70,9 +70,22 @@ Kiểm chứng:
 - `tests/test_cashback*.py`: 55 đỏ / 1389 qua, đúng cùng 55 test với HEAD (so tên từng test bằng worktree).
 - `tests/test_store*.py`: 3 đỏ, đúng cùng 3 test với HEAD.
 
-## Đợt 4 phần B — CHƯA làm
-- Cashback: dòng thu hồi ghi sai phần hoa hồng sau lần giảm thứ hai (người mời bị trừ thưởng thiếu); thay sao kê làm rớt đơn nhưng đơn vẫn SETTLED; web chặn vòng lặp sự kiện ở `/auth/google` và `/bot`; lệnh admin đi được qua kênh web; tin báo ví không cùng giao dịch với sổ.
-- Store: Stars giữ vốn FatCat vô thời hạn (chỉ khi bật Stars); khớp mã nạp khi nội dung có chữ «nap» đứng trước; vòng báo «chờ nhập hàng» lặp 10 giây; webhook SePay trả 500 khi số tiền không phải số.
+## Đợt 4 phần B — đã làm (22/12), CHƯA nạp
+Cashback:
+- `wallet.py` `_claw_partial`: dòng thu hồi ghi phần hoa hồng giảm THÊM ở lần đó (trước ghi mức giảm tính từ đơn gốc, nên 100 → 80 → 60 thành −20 rồi −40). Tiền của khách không đổi; chỉ phần thưởng người mời (`referral.py` cộng dòng gốc + các dòng thu hồi) hết bị trừ quá tay. Dòng thu hồi cũ trong DB không sửa lại.
+- `settlement.py` `import_document(replaces=…)`: đơn có trong bản sao kê cũ mà bản mới bỏ thì xét lại ngay → về `NOT_VERIFIED` (trước giữ `SETTLED`).
+- `web_channel.py`: `/auth/google`, `/auth/telegram`, `/auth/link`, `/bot` chạy ở luồng riêng (không còn chặn vòng lặp sự kiện khi gọi Google / SQLite); thân JSON hỏng trả 400.
+- `service.py` `handle_text(admin_ok=…)`: kênh web gọi với `admin_ok=False`, `/admin` và lệnh admin không chạy qua phiên web.
+- `db.py` `upsert_user`: đăng nhập web không gửi username không còn xoá username Telegram đã lưu.
+
+Store:
+- `db.py` `find_topup_in_text`: dò mã nạp chồng nhau (nội dung «NAPNAPAB12CD…» vẫn ra đúng mã).
+- `api_server.py`: số tiền SePay không đọc được → báo admin, trả 200 (trước 500 và SePay gửi lại mãi).
+- `bot.py` `retry_pending`: đơn vừa mở mà nguồn lại báo thiếu ví thì không nhắn lại khách mỗi 10 giây.
+
+Kiểm chứng: `tests/test_plan261_cashback.py` 10 qua, `tests/test_plan261_store.py` 14 qua; test thu hồi, thay sao kê, chống nhắn lặp đều đỏ khi tắt bản sửa. `tests/test_cashback*.py` 55 đỏ / 1399 qua, `tests/test_store*.py` 3 đỏ / 547 qua — cùng tên test đỏ với trước đợt.
+
+Còn lại của đợt 4 (chưa làm): tin báo ví không cùng giao dịch với sổ; Stars giữ vốn FatCat vô thời hạn (chỉ khi bật Stars).
 
 ## Cần chủ bot
-- Restart `cashback-bot` + `cashback-zalo` + `cashback-web`, và `store-bot` + `store-api` để nạp đợt 4A. Restart `store-bot` / `store-api` lần đầu sẽ tự thêm cột `topups.followed_up_at`.
+- Restart `cashback-bot` + `cashback-zalo` + `cashback-web`, và `store-bot` + `store-api` để nạp đợt 4B (đợt 4A đã nạp, cột `topups.followed_up_at` đã có).

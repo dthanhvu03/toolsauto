@@ -113,3 +113,65 @@ def test_new_column_backfills_old_topups_only_once(tmp_path):
 
 def test_windows_are_ordered():
     assert bot_module.LOST_TOPUP_WAIT_SEC < bot_module.LOST_TOPUP_AUTO_SEC < bot_module.LOST_TOPUP_STALE_SEC
+
+
+# ── Đợt 4B ────────────────────────────────────────────────────────────────────────────────────────────
+from fastapi.testclient import TestClient  # noqa: E402
+
+from store_bot.api_server import _whole_vnd, create_app  # noqa: E402
+from store_bot.upstream import REJECTED, BuyResult  # noqa: E402
+from tests.test_store_bot import FakeTelegram, InlineExecutor, _settings, fatcat  # noqa: E402,F401
+
+
+def test_topup_code_found_when_memo_has_nap_before_it(repo):
+    topup = repo.create_topup(BUYER, 50_000)
+    for memo in (f"nap tien {topup.code}", f"NAP {topup.code} ck", f"nap{topup.code.lower()}", f"napnap {topup.code}"):
+        found = repo.find_topup_in_text(memo)
+        assert found is not None and found.id == topup.id, memo
+    assert repo.find_topup_in_text("nap tien khong co ma") is None
+
+
+def test_whole_vnd_reads_what_sepay_may_send():
+    assert _whole_vnd(100000) == 100000 and _whole_vnd("100000") == 100000 and _whole_vnd("100000.00") == 100000
+    assert _whole_vnd(100000.0) == 100000 and _whole_vnd(None) == 0 and _whole_vnd("") == 0
+    for junk in ("abc", "100.000đ", "1e999", "nan", 100.5, "12,5", [], True and "x"):
+        assert _whole_vnd(junk) is None, junk
+
+
+def test_sepay_unreadable_amount_answers_ok_and_never_credits(repo):
+    telegram = FakeTelegram()
+    client = TestClient(create_app(_settings(), repo, telegram, executor=InlineExecutor()))
+    topup = repo.create_topup(BUYER, 50_000)
+    hook = {"id": 7, "transferType": "in", "transferAmount": "năm mươi nghìn", "content": topup.code}
+    reply = client.post("/webhooks/sepay", json=hook, headers={"Authorization": "Apikey sepay-secret"})
+    assert reply.status_code == 200 and reply.json() == {"success": True}, "500 thì SePay gửi lại mãi"
+    assert repo.get_user(BUYER).balance == 0
+    assert any("không đọc được" in text for text in telegram.texts_to(ADMIN))
+
+
+def test_sepay_decimal_string_amount_still_credits(repo):
+    telegram = FakeTelegram()
+    client = TestClient(create_app(_settings(), repo, telegram, executor=InlineExecutor()))
+    topup = repo.create_topup(BUYER, 50_000)
+    hook = {"id": 8, "transferType": "in", "transferAmount": "50000.00", "content": topup.code}
+    client.post("/webhooks/sepay", json=hook, headers={"Authorization": "Apikey sepay-secret"})
+    assert repo.get_user(BUYER).balance == 50_000
+
+
+def test_order_that_goes_back_to_waiting_is_not_announced_again(fatcat, repo):
+    store, telegram, fake, products = fatcat
+    fake.funds = 1_000
+    store.sync_upstream()
+    repo.adjust_balance(BUYER, 200_000, "test", "admin")
+    order = repo.buy(BUYER, products[34].id, 1)
+    assert order.waiting_funds
+    quiet = (len(telegram.sent), len(telegram.edits))
+
+    for _ in range(3):
+        # Sổ của bot tưởng ví nguồn đã đủ, nhưng nguồn vẫn từ chối vì thiếu tiền (giá nguồn tăng sau lúc bán).
+        repo.set_state("upstream_balance", "500000")
+        fake.results = [BuyResult(REJECTED, [], None, None, 402, "Insufficient balance")]
+        store.retry_pending()
+
+    assert repo.get_order(order.id).waiting_funds and len(fake.calls) >= 1
+    assert (len(telegram.sent), len(telegram.edits)) == quiet, "đơn quay lại chờ thì không nhắn khách / admin lần nữa"

@@ -13,6 +13,7 @@ Chạy: python -m store_bot.api_server
 from __future__ import annotations
 
 import hmac
+from decimal import Decimal, InvalidOperation
 import json
 import logging
 import re
@@ -106,6 +107,22 @@ class OrderRequest(BaseModel):
     quantity: int = Field(default=1, ge=1)
     # Bắt buộc: mạng chập đại lý gọi lại cùng request_id thì nhận lại đơn cũ, không bị trừ tiền 2 lần.
     request_id: str = Field(min_length=1, max_length=64)
+
+
+_MAX_TRANSFER_VND = 10**12  # lớn hơn mức này chắc chắn là dữ liệu hỏng (vd «1e999»)
+
+
+def _whole_vnd(raw) -> int | None:
+    """Số tiền SePay gửi: số nguyên, hoặc chuỗi kiểu «100000» / «100000.00». Không đọc được hoặc có phần lẻ → None."""
+    if raw is None or raw == "" or isinstance(raw, bool):
+        return 0
+    try:
+        value = Decimal(str(raw).strip())
+    except (InvalidOperation, ValueError):
+        return None
+    if not value.is_finite() or abs(value) > _MAX_TRANSFER_VND or value != value.to_integral_value():
+        return None
+    return int(value)
 
 
 def _order_json(order: Order) -> dict:
@@ -813,8 +830,15 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
     def _credit_transfer(payload: dict) -> dict:
         if not isinstance(payload, dict) or payload.get("transferType") != "in":
             return {"success": True}
-        amount = int(payload.get("transferAmount") or 0)
         content = str(payload.get("content") or payload.get("description") or "")
+        amount = _whole_vnd(payload.get("transferAmount"))
+        if amount is None:
+            # Số tiền không đọc được: trước PLAN-261 chỗ này văng lỗi 500 và SePay gửi lại mãi. Không tự cộng.
+            logger.warning("[Store] SePay: số tiền không đọc được (%r) — chuyển admin xử lý tay",
+                           payload.get("transferAmount"))
+            background.submit(notifier.notify_admins,
+                              msg.admin_unreadable_transfer(payload.get("transferAmount"), content))
+            return {"success": True}
         transfer_id = str(payload.get("id") or "").strip()
         if not transfer_id:
             # Without SePay's id every such transfer would share "sepay:None" and later ones would be dropped

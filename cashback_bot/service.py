@@ -747,7 +747,10 @@ class CashbackService:
         update_id: int | None = None,
         now: datetime | None = None,
         message_id: int | None = None,
+        admin_ok: bool = True,
     ) -> BotReply:
+        """``admin_ok=False`` (kênh web, PLAN-261): không mở trang admin và không coi chữ gõ là lệnh admin, kể cả
+        khi người gõ là admin — phiên web là mã giữ 30 ngày trong trình duyệt, yếu hơn phiên Telegram."""
         text, campaign = attribution.split_start(text)  # phần `__<nguồn>_<chiến dịch>` web nối vào mã (PLAN-223)
         is_new = self.repo.upsert_user(telegram_user_id, username if isinstance(username, str) else None)
         touch = campaign or start_source(text)
@@ -769,9 +772,9 @@ class CashbackService:
         stripped = (text or "").strip()
         command = _command_name(stripped)
         moment = now or datetime.now(timezone.utc)
-        if command == "/admin":
+        if command == "/admin" and admin_ok:
             return self.admin_panel.menu(telegram_user_id, moment)
-        if self.admin_panel.is_admin(telegram_user_id):
+        if admin_ok and self.admin_panel.is_admin(telegram_user_id):
             if (ask := tamly.TAMLY_COMMAND.fullmatch(stripped)) is not None:
                 return self._tamly(telegram_user_id, (ask.group(1) or "").strip(), moment)
             consumed = self.admin_panel.consume_text(telegram_user_id, stripped, moment, message_id=message_id)

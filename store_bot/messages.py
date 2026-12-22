@@ -1766,6 +1766,12 @@ def admin_unmatched_transfer(amount: int, content: str) -> str:
     return f"❓ Tiền vào {vnd(amount)} không khớp mã nạp nào.\nNội dung: <code>{esc(content)}</code>"
 
 
+def admin_unreadable_transfer(raw, content: str) -> str:
+    return ("❓ SePay báo tiền vào nhưng số tiền không đọc được: "
+            f"<code>{esc(str(raw)[:60])}</code>. Bot không tự cộng — anh xem sao kê rồi cộng tay.\n"
+            f"Nội dung: <code>{esc(content)}</code>")
+
+
 def admin_upstream_rejected(order: Order, status_code: int | None, message: str, supplier: str = FATCAT) -> str:
     hint = ""
     if supplier != FATCAT:

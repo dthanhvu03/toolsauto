@@ -245,6 +245,9 @@ FUNDS_MIN_DELTA = 1_000  # lệch dưới mức này cộng dồn, chưa ghi s�
 FUNDS_QUIET_SEC = 120
 AUTO_CAPITAL_BY = "auto"
 TOPUP_CODE_RE = re.compile(r"NAP[A-Z0-9]{6}")
+# Dò mọi vị trí bắt đầu bằng NAP, kể cả chồng nhau (PLAN-261). Nội dung «nap tien NAPABC234» sau khi bỏ dấu cách là
+# «NAPTIENNAPABC234»: dò không chồng thì «NAPTIENNA» ăn mất đầu mã thật và mã không bao giờ được thử.
+TOPUP_SCAN_RE = re.compile(r"(?=(NAP[A-Z0-9]{6}))")
 # PLAN-260: mã nguồn phiên web (UTM) đi theo link bot `buy_<id>_u<mã>`; tên chiến dịch dài, có «-», không vừa /start.
 CAMPAIGN_CODE_RE = re.compile(r"u[a-z0-9]{10}")
 CAMPAIGN_VALUE_RE = re.compile(r"[A-Za-z0-9_.\-]{1,60}")
@@ -1483,7 +1486,7 @@ class StoreRepository:
         """Tìm mã NAPxxxxxx trong nội dung chuyển khoản (ngân hàng hay chèn dấu, viết thường)."""
         squashed = re.sub(r"[^A-Z0-9]", "", (text or "").upper())
         with self._read() as conn:
-            for code in TOPUP_CODE_RE.findall(squashed):
+            for code in TOPUP_SCAN_RE.findall(squashed):
                 row = conn.execute("SELECT * FROM topups WHERE code = ?", (code,)).fetchone()
                 if row:
                     return _topup(row)

@@ -1234,7 +1234,8 @@ class TrackingRepository:
                 INSERT INTO telegram_users (telegram_user_id, username, created_at, last_seen_at)
                 VALUES (?, ?, ?, ?)
                 ON CONFLICT(telegram_user_id) DO UPDATE SET
-                    username = excluded.username,
+                    -- Kênh web / Zalo gọi với username rỗng: giữ @username Telegram đã biết (PLAN-261).
+                    username = COALESCE(excluded.username, username),
                     last_seen_at = excluded.last_seen_at
                 """,
                 (telegram_user_id, username, now, now),

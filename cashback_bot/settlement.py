@@ -271,7 +271,13 @@ class SettlementEngine:
                     raise EvidenceError("duplicate_evidence") from None
                 evidence_id = int(cursor.lastrowid)
             self._store(digest, bytes(raw))
+            dropped: list[str] = []
             if replaces is not None:
+                # Đơn có trong bản cũ: bản mới không còn đơn nào thì phải xét lại, không thì nó giữ SETTLED mãi
+                # (reconcile chỉ xét đơn CÒN nằm trong kỳ) và vẫn rút được (PLAN-261).
+                dropped = [row[0] for row in conn.execute(
+                    "SELECT DISTINCT conversion_id FROM settlement_items WHERE evidence_id = ? "
+                    "AND conversion_id IS NOT NULL", (replaces,))]
                 conn.execute(
                     "UPDATE settlement_evidence SET verification = 'SUPERSEDED', superseded_by = ? WHERE id = ?",
                     (evidence_id, replaces),
@@ -299,6 +305,8 @@ class SettlementEngine:
                 )
             for item in statement.items:
                 self._insert_item(conn, batch_id, evidence_id, item, now)
+            for conversion_id in dropped:
+                self._sync_one_conversion(conn, conversion_id)
             self._audit(conn, batch_id, "evidence_import", actor, {
                 "evidence_id": evidence_id, "kind": statement.kind, "document_ref": statement.document_ref,
                 "sha256": digest, "items": len(statement.items), "replaces": replaces, "totals": statement.totals,
@@ -527,19 +535,23 @@ class SettlementEngine:
             "SELECT DISTINCT conversion_id FROM settlement_items WHERE batch_id = ? AND conversion_id IS NOT NULL", (batch_id,)
         )]
         for conversion_id in ids:
-            settled = conn.execute(
-                """
-                SELECT 1 FROM settlement_items i JOIN settlement_batches b ON b.id = i.batch_id
-                WHERE i.conversion_id = ? AND i.match_status = 'MATCHED' AND i.settled_vnd IS NOT NULL
-                  AND b.status = 'MATCHED' AND i.evidence_id = b.statement_evidence_id
-                LIMIT 1
-                """,
-                (conversion_id,),
-            ).fetchone()
-            conn.execute(
-                "UPDATE shopee_conversions SET settlement_status = ? WHERE conversion_id = ?",
-                ("SETTLED" if settled else "NOT_VERIFIED", conversion_id),
-            )
+            self._sync_one_conversion(conn, conversion_id)
+
+    @staticmethod
+    def _sync_one_conversion(conn: sqlite3.Connection, conversion_id) -> None:
+        settled = conn.execute(
+            """
+            SELECT 1 FROM settlement_items i JOIN settlement_batches b ON b.id = i.batch_id
+            WHERE i.conversion_id = ? AND i.match_status = 'MATCHED' AND i.settled_vnd IS NOT NULL
+              AND b.status = 'MATCHED' AND i.evidence_id = b.statement_evidence_id
+            LIMIT 1
+            """,
+            (conversion_id,),
+        ).fetchone()
+        conn.execute(
+            "UPDATE shopee_conversions SET settlement_status = ? WHERE conversion_id = ?",
+            ("SETTLED" if settled else "NOT_VERIFIED", conversion_id),
+        )
 
     # --- Điều chỉnh -----------------------------------------------------------------------------
 

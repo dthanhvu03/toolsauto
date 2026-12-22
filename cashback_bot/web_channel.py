@@ -504,10 +504,9 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
     def health() -> dict:
         return {"ok": True, "enabled": config.enabled}
 
-    @app.post("/auth/google")
-    async def auth_google(request: Request, x_web_secret: str | None = Header(None)):
-        guard(x_web_secret)
-        body = await request.json()
+    # PLAN-261: phần gọi Google (tải chứng chỉ, có thể chậm) và ghi SQLite (chờ khoá tới 15 giây) chạy ở luồng
+    # riêng. Trước đây chạy thẳng trong vòng lặp sự kiện: một lần chậm là web ví đứng với mọi khách.
+    def login_google(body: dict) -> JSONResponse:
         found = google_login(str(body.get("credential") or ""), config.google_client_id, google_verify)
         if found is None:
             raise HTTPException(status_code=401)
@@ -517,11 +516,8 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
             welcome(user_id, None)
         return opened(user_id, GOOGLE)
 
-    @app.post("/auth/telegram")
-    async def auth_telegram(request: Request, x_web_secret: str | None = Header(None)):
-        guard(x_web_secret)
-        body = await request.json()
-        user_id = telegram_login(body if isinstance(body, dict) else {}, config.telegram_bot_token)
+    def login_telegram(body: dict) -> JSONResponse:
+        user_id = telegram_login(body, config.telegram_bot_token)
         if user_id is None:
             raise HTTPException(status_code=401)
         username = body.get("username") if isinstance(body.get("username"), str) else None
@@ -529,17 +525,29 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
             welcome(user_id, username)
         return opened(user_id, "telegram")
 
-    @app.post("/auth/link")
-    async def auth_link(request: Request, x_web_secret: str | None = Header(None)):
-        guard(x_web_secret)
-        body = await request.json()
+    def login_link(body: dict) -> JSONResponse:
         found = store.use_login_token(str(body.get("token") or ""), clock())
         if found is None:
             raise HTTPException(status_code=401)
         return opened(found.user_id, found.channel)
 
+    @app.post("/auth/google")
+    async def auth_google(request: Request, x_web_secret: str | None = Header(None)):
+        guard(x_web_secret)
+        return await run_in_threadpool(login_google, await _json_body(request))
+
+    @app.post("/auth/telegram")
+    async def auth_telegram(request: Request, x_web_secret: str | None = Header(None)):
+        guard(x_web_secret)
+        return await run_in_threadpool(login_telegram, await _json_body(request))
+
+    @app.post("/auth/link")
+    async def auth_link(request: Request, x_web_secret: str | None = Header(None)):
+        guard(x_web_secret)
+        return await run_in_threadpool(login_link, await _json_body(request))
+
     @app.post("/auth/logout")
-    async def auth_logout(x_web_secret: str | None = Header(None), x_session: str | None = Header(None)):
+    def auth_logout(x_web_secret: str | None = Header(None), x_session: str | None = Header(None)):
         guard(x_web_secret)
         if x_session:
             store.close_session(x_session, clock())
@@ -573,23 +581,28 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
     async def bot(request: Request, x_web_secret: str | None = Header(None), x_session: str | None = Header(None)):
         """Một thao tác như khách bấm / gõ trong bot: {"text": "..."} hoặc {"data": "u:..."}."""
         guard(x_web_secret)
+        body = await _json_body(request)
+        # Cả thao tác chạy ở luồng riêng: gọi nguồn giá / RioHub mất nhiều giây, và mọi lần ghi SQLite có thể chờ
+        # khoá tới 15 giây lúc bot Telegram đang cập nhật sổ (PLAN-261: trước đây vài lần ghi chạy thẳng trong
+        # vòng lặp sự kiện).
+        return await run_in_threadpool(act, x_session, body)
+
+    def act(x_session: str | None, body: dict):
         who = need(x_session)
         if not limit.ok(str(who.user_id)):
             raise HTTPException(status_code=429)
-        body = await request.json()
         text, data = body.get("text"), body.get("data")
         now = clock()
-        before = await run_in_threadpool(store.last_event_id)
-        # Gọi nguồn giá / RioHub có thể mất nhiều giây: chạy ở luồng riêng để khách khác không phải đợi.
+        before = store.last_event_id()
         if isinstance(data, str) and data.startswith("u:") and len(data.encode()) <= 64:
             update_id = store.next_update_id(who.user_id, "callback", now)
             update = {"update_id": update_id, "callback_query": {
                 "id": f"web{-update_id}", "data": data, "from": {"id": who.user_id},
                 "message": {"chat": {"id": who.user_id, "type": "private"}}}}
-            result = await run_in_threadpool(service.handle_update, update)
+            result = service.handle_update(update)
         elif isinstance(text, str) and text.strip():
             update_id = store.next_update_id(who.user_id, "text", now)
-            reply = await run_in_threadpool(service.handle_text, who.user_id, None, text.strip()[:MAX_TEXT], update_id, now=now)
+            reply = service.handle_text(who.user_id, None, text.strip()[:MAX_TEXT], update_id, now=now, admin_ok=False)
             result = (who.user_id, reply)
         else:
             raise HTTPException(status_code=400)
@@ -597,7 +610,7 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         service.repo.mark_delivered(update_id)
         if service.admin_notifier:
             service.admin_notifier.notify_link_sent(update_id)
-        deferred = await run_in_threadpool(store.take_deferred, who.user_id, before)
+        deferred = store.take_deferred(who.user_id, before)
         if deferred is not None:
             return deferred
         if result is None:

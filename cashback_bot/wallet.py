@@ -620,7 +620,8 @@ def _claw_partial(conn: sqlite3.Connection, prev: sqlite3.Row, commission: int, 
     conversion_id = str(prev["conversion_id"])
     target = int(prev["cashback_vnd"]) * max(0, commission) // old_commission
     rows = conn.execute(
-        "SELECT COUNT(*), COALESCE(SUM(cashback_vnd), 0) FROM cashback_entries WHERE instr(conversion_id, ?) = 1",
+        "SELECT COUNT(*), COALESCE(SUM(cashback_vnd), 0), COALESCE(SUM(commission_vnd), 0) FROM cashback_entries "
+        "WHERE instr(conversion_id, ?) = 1",
         (conversion_id + CLAWBACK_TAG,),
     ).fetchone()
     delta = int(prev["cashback_vnd"]) + int(rows[1]) - target
@@ -635,7 +636,10 @@ def _claw_partial(conn: sqlite3.Connection, prev: sqlite3.Row, commission: int, 
         ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?, 'available', ?, ?, ?, ?, ?)
         """,
         (claw_id, int(prev["telegram_user_id"]), prev["link_id"], prev["order_sn"], prev["item_name"],
-         commission - old_commission, -delta, prev["policy_label"], prev["purchase_time"], prev["completed_at"],
+         # Phần hoa hồng giảm THÊM ở lần này (PLAN-261). Trước đây ghi cả mức giảm tính từ đơn gốc, nên giảm hai
+         # lần (100 → 80 → 60) thành −20 rồi −40: cộng lại ra 40 thay vì 60 và thưởng người mời bị trừ quá tay.
+         commission - old_commission - int(rows[2]), -delta, prev["policy_label"], prev["purchase_time"],
+         prev["completed_at"],
          now_text, now_text, now_text),
     )
     return Transition(claw_id, int(prev["telegram_user_id"]), None, "clawback", prev["item_name"] or "-", -delta,
