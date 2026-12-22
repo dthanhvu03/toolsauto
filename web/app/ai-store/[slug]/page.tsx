@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { AI_ACTION, AI_STATE, AiCard } from "@/components/AiCard";
+import { AI_ACTION, AI_STATE, AiCard, aiTag } from "@/components/AiCard";
+import { AiView } from "@/components/AiView";
 import { Icon } from "@/components/Icon";
 import { findAiItem, getAiStore, type AiItem } from "@/lib/api";
 import { vnd } from "@/lib/format";
@@ -45,6 +46,7 @@ export default async function AiItemPage({ params }: Props) {
   if (slug !== item.slug) permanentRedirect(`/ai-store/${item.slug}`); // tên món đổi → về địa chỉ mới, giữ thứ hạng
 
   const others = group.items.filter((i) => i.id !== item.id).slice(0, 6);
+  const tag = JSON.stringify(aiTag(item));
   const url = `${SITE_URL}/ai-store/${item.slug}`;
   const jsonLd = [
     { "@context": "https://schema.org", "@type": "Product", name: item.name, description: summary(item), url,
@@ -60,6 +62,7 @@ export default async function AiItemPage({ params }: Props) {
 
   return (
     <main className="wrap item-page">
+      <AiView tag={aiTag(item)} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <nav aria-label="Đường dẫn" className="crumbs">
         <Link href="/">Trang chủ</Link> › <Link href="/ai-store">AI Store</Link> › <Link href={`/ai-store#nhom-${group.key}`}>{group.label}</Link>
@@ -76,7 +79,8 @@ export default async function AiItemPage({ params }: Props) {
               <li><Icon name="wallet" size={17} />Trả bằng QR ngân hàng hoặc số dư ví bot</li>
             </ul>
             {item.bot_url ? (
-              <a className={`btn big ${item.state === "out" ? "ghost" : "main"}`} href={item.bot_url} target="_blank" rel="noopener">
+              <a className={`btn big ${item.state === "out" ? "ghost" : "main"}`} href={item.bot_url} target="_blank" rel="noopener"
+                data-ai={tag}>
                 <Icon name="send" size={18} />{item.state === "out" ? "Hết hàng: xem trong bot" : `${AI_ACTION[item.state]} trong bot Telegram`}</a>
             ) : null}
           </div>
@@ -101,7 +105,7 @@ export default async function AiItemPage({ params }: Props) {
       </div>
       {item.bot_url && item.state !== "out" ? (
         <div className="buy-bar"><span><b>{vnd(item.price)}</b>{item.name}</span>
-          <a className="btn main" href={item.bot_url} target="_blank" rel="noopener">{AI_ACTION[item.state]}</a></div>
+          <a className="btn main" href={item.bot_url} target="_blank" rel="noopener" data-ai={tag}>{AI_ACTION[item.state]}</a></div>
       ) : null}
     </main>
   );

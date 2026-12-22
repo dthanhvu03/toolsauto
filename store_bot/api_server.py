@@ -343,6 +343,25 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             return JSONResponse({"ok": False}, status_code=503, headers=headers)
         return JSONResponse(lookup_json(found, settings), status_code=200 if found else 404, headers=headers)
 
+    campaign_limiter = RateLimiter(30, 600)
+
+    async def _save_campaign(request: Request, ip: str) -> JSONResponse:
+        """Web báo mã nguồn phiên → UTM (PLAN-260), gửi bằng sendBeacon lúc khách bấm sang bot. Không có dữ liệu cá nhân."""
+        headers = {**SECURITY_HEADERS, "Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
+        if (urlparse(request.headers.get("origin") or "").hostname or "") not in settings.site_hosts:
+            return JSONResponse({"ok": False}, status_code=403, headers=headers)
+        if not campaign_limiter.allow(ip):
+            return JSONResponse({"ok": False}, status_code=429, headers=headers)
+        body = await request.body()
+        try:
+            data = json.loads(body) if len(body) <= 512 else None
+        except ValueError:
+            data = None
+        if not isinstance(data, dict) or not isinstance(data.get("code"), str):
+            return JSONResponse({"ok": False}, status_code=400, headers=headers)
+        saved = await run_in_threadpool(repo.save_campaign, data["code"], data)
+        return JSONResponse({"ok": True, "saved": saved}, headers=headers)
+
     def _trust_page() -> str:
         try:
             trust = read_trust(settings.deals_db_path)
@@ -449,6 +468,8 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             return _site_page(await run_in_threadpool(page_cache.get, path, lambda: cashback_html(settings, _min_withdraw())))
         if path == "/tin-cay":
             return _site_page(await run_in_threadpool(page_cache.get, path, _trust_page))
+        if path == "/nguon" and request.method == "POST":
+            return await _save_campaign(request, ip)
         if path == "/tra-cuu":
             if request.method == "POST":
                 return await _lookup(request, ip)

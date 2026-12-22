@@ -237,6 +237,11 @@ FUNDS_MIN_DELTA = 1_000  # lệch dưới mức này cộng dồn, chưa ghi s�
 FUNDS_QUIET_SEC = 120
 AUTO_CAPITAL_BY = "auto"
 TOPUP_CODE_RE = re.compile(r"NAP[A-Z0-9]{6}")
+# PLAN-260: mã nguồn phiên web (UTM) đi theo link bot `buy_<id>_u<mã>`; tên chiến dịch dài, có «-», không vừa /start.
+CAMPAIGN_CODE_RE = re.compile(r"u[a-z0-9]{10}")
+CAMPAIGN_VALUE_RE = re.compile(r"[A-Za-z0-9_.\-]{1,60}")
+CAMPAIGN_FIELDS = ("utm_source", "utm_medium", "utm_campaign")
+CAMPAIGN_MAX = 20_000  # trần số mã lưu (chống làm đầy DB bằng mã rác)
 _CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # bỏ 0/O, 1/I dễ gõ nhầm
 KEY_PREFIX = "sk_"
 
@@ -496,6 +501,40 @@ class StoreRepository:
         with self._tx() as conn:
             cur = conn.execute("INSERT OR IGNORE INTO state(key, value) VALUES (?, ?)", (f"src:{user_id}", code))
             return cur.rowcount == 1
+
+    def save_campaign(self, code: str, fields: dict[str, str]) -> bool:
+        """Web báo mã phiên → UTM (PLAN-260). Bản đầu giữ nguyên: mã đã có thì không ghi đè. Sai dạng thì bỏ."""
+        if not CAMPAIGN_CODE_RE.fullmatch(code or ""):
+            return False
+        data = {k: fields[k] for k in CAMPAIGN_FIELDS if isinstance(fields.get(k), str) and CAMPAIGN_VALUE_RE.fullmatch(fields[k])}
+        if "utm_source" not in data:
+            return False
+        data["at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with self._tx() as conn:
+            count = conn.execute("SELECT COUNT(*) FROM state WHERE key >= 'utm:' AND key < 'utm;'").fetchone()[0]
+            if count >= CAMPAIGN_MAX:
+                return False
+            cur = conn.execute("INSERT OR IGNORE INTO state(key, value) VALUES (?, ?)", (f"utm:{code}", json.dumps(data)))
+            return cur.rowcount == 1
+
+    def campaign(self, code: str) -> dict[str, str] | None:
+        raw = self.get_state(f"utm:{code}") if CAMPAIGN_CODE_RE.fullmatch(code or "") else None
+        try:
+            return json.loads(raw) if raw else None
+        except ValueError:
+            return None
+
+    def record_campaign_open(self, user_id: int, code: str, product_id: int | None) -> None:
+        """Khách mở bot bằng link mang mã nguồn web (PLAN-260): lượt mở đầu tiên theo mã + lần chạm gần nhất của khách.
+        Đơn đối chiếu sau bằng user_id + thời gian (không thêm cột vào bảng đơn, không đụng luồng trả tiền)."""
+        if not CAMPAIGN_CODE_RE.fullmatch(code or ""):
+            return
+        value = json.dumps({"code": code, "product": product_id,
+                            "at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+        with self._tx() as conn:
+            conn.execute("INSERT OR IGNORE INTO state(key, value) VALUES (?, ?)", (f"utm_open:{code}:{int(user_id)}", value))
+            conn.execute("INSERT INTO state(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                         (f"utm_last:{int(user_id)}", value))
 
     def mark_step(self, user_id: int, step: str, value: str) -> None:
         """PLAN-172: lần đầu khách tới một bước (product = xem món, confirm = chọn số lượng) — đếm phễu, chỉ ghi lần đầu."""

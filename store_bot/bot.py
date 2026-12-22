@@ -24,7 +24,8 @@ from store_bot import cashbot_invite, chat_ai, hours
 from store_bot import messages as msg
 from store_bot import price_check, pricing, web_batch
 from store_bot.config import ConfigError, Settings, default_dotenv, load_settings
-from store_bot.db import ICT, Order, Product, StoreError, StoreRepository, Topup, User, ctv_price, for_ctv
+from store_bot.db import (CAMPAIGN_CODE_RE, ICT, Order, Product, StoreError, StoreRepository, Topup, User, ctv_price,
+                          for_ctv)
 from store_bot.pricing import Markup
 from store_bot.fulfill import Fulfiller
 from store_bot.telegram_api import TelegramApi
@@ -192,6 +193,13 @@ class StoreBot:
         elif "message" in update:
             self._on_message(update["message"])
 
+    def _source_label(self, source: str) -> str:
+        """Mã nguồn web (u…) → tên chiến dịch dễ đọc cho tin admin; nguồn thường giữ nguyên."""
+        found = self.repo.campaign(source) if CAMPAIGN_CODE_RE.fullmatch(source) else None
+        if not found:
+            return source
+        return " / ".join(found[k] for k in ("utm_source", "utm_medium", "utm_campaign") if found.get(k))
+
     def _on_message(self, message: dict) -> None:
         chat = message.get("chat") or {}
         sender = message.get("from") or {}
@@ -239,9 +247,11 @@ class StoreBot:
                         if 0 < candidate <= 2**63 - 1:  # SQLite INTEGER range; untrusted /start input.
                             product_id = candidate
                             source = match[2] or "kenh"
+                if CAMPAIGN_CODE_RE.fullmatch(source):  # PLAN-260: link web mang mã nguồn UTM của phiên
+                    self.repo.record_campaign_open(user.user_id, source, product_id)
                 if is_new and re.fullmatch(r"[a-z0-9_]{1,32}", source):
                     self.repo.record_source(user.user_id, source)
-                    announce(source)
+                    announce(self._source_label(source))
                 else:
                     announce()
                 if source == "ctv" and not self.is_admin(user.user_id):

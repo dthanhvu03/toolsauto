@@ -102,10 +102,10 @@ def _state(product: Product) -> str:
     return "in" if product.stock > 0 else "out"
 
 
-def _product(product: Product, bot: str) -> dict:
+def _product(product: Product, bot: str, group: str = "") -> dict:
     description = product.description.strip()
     return {
-        "id": product.id, "slug": f"{slugify(product.name)}-{product.id}", "name": product.name,
+        "id": product.id, "slug": f"{slugify(product.name)}-{product.id}", "name": product.name, "group": group,
         "price": product.price, "state": _state(product), "warranty": msg.warranty(product.name) or "",
         "description": description[:DESC_MAX],
         "bot_url": f"{bot}?start=buy_{product.id}" if bot else "",
@@ -117,7 +117,7 @@ def ai_store_json(settings: Settings, products: list[Product]) -> dict:
     bot = telegram_url(settings.bot_username)
     return {
         "version": VERSION,
-        "groups": [{"key": cat.key, "label": cat.label, "items": [_product(p, bot) for p in items]}
+        "groups": [{"key": cat.key, "label": cat.label, "items": [_product(p, bot, cat.key) for p in items]}
                    for cat, items in msg.by_category(products)],
         "bot_url": bot,
     }
