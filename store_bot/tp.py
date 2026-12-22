@@ -29,7 +29,9 @@ POLL_SEC = 40  # đơn «processing» (TP đang lấy hàng ở nguồn của h�
 POLL_EVERY = 4
 RAW_MAX_CHARS = 500_000
 SKIP_FULFILLMENT = {"manual", "email"}  # bot không thu email; đơn làm tay khiến khách chờ lâu
-UNKNOWN_STOCK = 5  # stock null với hàng lấy từ nguồn khác: TP chưa đọc tồn; hết thật thì TP trả 409, ví không đổi
+UNKNOWN_STOCK = 5  # stock null với hàng lấy từ nguồn khác và hỏi báo giá cũng lỗi; hết thật thì TP trả 409, ví không đổi
+QUOTE_MAX = 20  # mỗi lượt đồng bộ hỏi tồn thật tối đa ngần này món (TP cho 30 lần đọc / phút)
+QUOTE_GAP = 0.3
 DONE, WAITING, REFUNDED = "completed", ("processing",), "refunded"
 
 
@@ -70,7 +72,22 @@ class TPClient:
         rows = [row for row in map(_product_row, items) if row is not None]
         if not rows:
             raise UpstreamError("không đọc được món nào")
+        self._real_stock([row for row in rows if row.pop("unknown_stock", False)])
         return rows
+
+    def _real_stock(self, rows: list[dict]) -> None:
+        """Món TP lấy từ nguồn khác: danh sách không có tồn, nhưng báo giá (`/quote`) có. Lỗi thì giữ UNKNOWN_STOCK."""
+        for asked, row in enumerate(rows[:QUOTE_MAX]):
+            if asked:
+                self._sleep(QUOTE_GAP)
+            try:
+                stock = _money(self._get(f"/products/{row['ref']}/quote?qty=1").get("stock"))
+            except UpstreamError as exc:
+                if str(exc) == "http 429":
+                    return  # hết lượt đọc: để lượt sau
+                continue
+            if stock is not None:
+                row["stock"] = max(stock, 0)
 
     def balance(self) -> int:
         payload = self._get("/me")
@@ -140,12 +157,13 @@ def _product_row(item) -> dict | None:
     if not ref or not price or price <= 0 or fulfillment in SKIP_FULFILLMENT:
         return None
     stock = _money(item.get("stock"))
+    unknown = stock is None and fulfillment == "supplier" and item.get("active") is not False
     if stock is None:
         stock = UNKNOWN_STOCK if fulfillment == "supplier" else 0
     if item.get("active") is False:
         stock = 0
     return {"ref": ref, "name": str(item.get("name") or ref).strip(), "description": str(item.get("description") or "").strip(),
-            "price_vnd": price, "stock": max(stock, 0)}
+            "price_vnd": price, "stock": max(stock, 0), "unknown_stock": unknown}
 
 
 def _json(response):

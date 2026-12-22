@@ -54,7 +54,8 @@
 - 21/12 PLAN-256 báo view TikTok về Telegram: đang chạy thật.
 - 22/12 PLAN-257 nguồn TP (bot.zero4h.com) cho AI Store: commit 2be63f99, đã push. API TP đọc được (32 món, ví 0đ). Chạy thật: chủ bot nạp ví TP, khởi động lại store-bot store-api, bật Hàng hoá → TP. Không tự gọi POST /buy.
 - 22/12 PLAN-258 một món nhiều nguồn: commit 2d665935, 5787751f, ba8ecd67 (đã push, đang chạy). Đã ghép Veo3+TP, Gemini+TP, Muse 1B FatCat+tunoshop. TP mở bán 32 món giá vốn +10%; ví TP 20.000đ (chưa đủ Veo3/Gemini).
-- 22/12 PLAN-259 soát giá lệch (gói lớn rẻ hơn / gần bằng gói nhỏ, món trùng): code + test xong, CHƯA commit. Còn chờ chủ bot quyết sửa Muse (đề xuất: gỡ ghép Muse 1B, mở lại tunoshop 2.000đ, ẩn 3 món Muse TP).
+- 22/12 PLAN-259 soát giá lệch: đã commit 72d99a19 + đã sửa Muse (gỡ ghép #26←#54, mở tunoshop 1B 2.000đ, ẩn Muse TP). Giá lệch hiện 0.
+- 22/12 TP: bot đọc tồn kho thật qua /quote cho món TP lấy từ nguồn khác (store_bot/tp.py) — CHƯA commit; 32 món TP đã có mô tả (ghi thẳng DB, bản cũ backup-tp-desc-20261222.json). Cần chủ bot restart store-bot sau khi push.
 - Next: theo dõi GA / Search Console vài ngày; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
 - Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
 

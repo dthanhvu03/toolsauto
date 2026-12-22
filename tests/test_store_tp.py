@@ -126,17 +126,37 @@ def test_client_reads_products_and_wallet(monkeypatch):
         {"id": "u2", "name": "Gemini", "price": "25000", "stock": None, "fulfillment": "supplier"},
         {"id": "u3", "name": "Add mail", "price": 9000, "stock": None, "fulfillment": "email"},
         {"id": "u4", "name": "Tay", "price": 9000, "stock": None, "fulfillment": "manual"},
-        {"id": "u5", "name": "hỏng", "price": None}]}, "/me": {"balance": 123_000, "telegram_id": 1}}
+        {"id": "u5", "name": "hỏng", "price": None}]}, "/me": {"balance": 123_000, "telegram_id": 1},
+        "/products/u2/quote?qty=1": {"product_id": "u2", "qty": 1, "stock": 481, "unit_price": 25000}}
     seen = []
     monkeypatch.setattr(tp.requests, "get", lambda url, headers, timeout: seen.append(headers) or _Response(
         200, answers[url.removeprefix("https://z/api/v1")]))
     client = TPClient("https://z/api/v1/", "k")
     assert [(r["ref"], r["price_vnd"], r["stock"]) for r in client.products()] == [
-        ("u1", 40_000, 3), ("u2", 25_000, tp.UNKNOWN_STOCK)]
+        ("u1", 40_000, 3), ("u2", 25_000, 481)]  # hàng lấy từ nguồn khác: tồn thật đọc qua báo giá
+    assert all("unknown_stock" not in r for r in client.products())
     assert client.snapshot() == (123_000, {}) and seen[0] == {"Authorization": "Bearer k"}
     answers["/products"] = {"products": []}
     with pytest.raises(UpstreamError):
         client.products()  # danh sách rỗng không được ẩn hết món
+
+
+def test_client_keeps_guess_when_quote_fails(monkeypatch):
+    listing = {"products": [{"id": f"s{i}", "name": f"Món {i}", "price": 9000, "stock": None, "fulfillment": "supplier"}
+                            for i in range(4)]}
+    answers = {"/products/s0/quote?qty=1": (503, {}), "/products/s1/quote?qty=1": (200, {"stock": 0}),
+               "/products/s2/quote?qty=1": (429, {}), "/products/s3/quote?qty=1": (200, {"stock": 7})}
+    asked = []
+
+    def get(url, headers, timeout):
+        path = url.removeprefix("https://z/api/v1")
+        asked.append(path)
+        return _Response(200, listing) if path == "/products" else _Response(*answers[path])
+
+    monkeypatch.setattr(tp.requests, "get", get)
+    rows = TPClient("https://z/api/v1", "k", sleep=lambda _s: None).products()
+    assert [r["stock"] for r in rows] == [tp.UNKNOWN_STOCK, 0, tp.UNKNOWN_STOCK, tp.UNKNOWN_STOCK]
+    assert "/products/s3/quote?qty=1" not in asked  # TP báo hết lượt đọc: dừng hỏi, lượt sau hỏi tiếp
 
 
 @pytest.mark.parametrize("status, payload, kind", [

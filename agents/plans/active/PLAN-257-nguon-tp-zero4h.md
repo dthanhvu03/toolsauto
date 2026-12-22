@@ -34,3 +34,9 @@ admin với đơn chưa rõ kết quả chỉ lấy lại đơn cũ chứ không
 - `tests/test_store_suppliers.py` 45 passed; các test_store_* khác 293 passed; ruff sạch.
 - `tests/test_store_bot.py`: 3 lỗi không dính tới nguồn hàng (2 test trang web công khai, 1 test báo ví FatCat).
 - Chưa chạy thật: chờ chủ bot dán `TP_API_KEY` và tự khởi động lại store-bot / store-api.
+
+## Bổ sung 22/12 — tồn kho thật + mô tả món
+- TP không trả mô tả (chỉ id, name, price, price_tiers, stock, fulfillment). `/quote` có `stock` thật cho món `supplier`.
+- `TPClient.products()` hỏi `/products/ID/quote?qty=1` cho món supplier (tối đa `QUOTE_MAX=20`/lượt, cách 0,3s; 429 thì dừng, lỗi khác giữ `UNKNOWN_STOCK=5`). 16 món supplier, đồng bộ 180s → ~17 lần đọc / lượt, dưới mức 30/phút.
+- Mô tả 32 món TP viết tay, bảo hành theo mã trong tên của TP (FW = full, NW = không, W12H / W1D / W3D / W25D; không mã → «nguồn không ghi»). Không nhắc tên nguồn. Bản cũ: `storage/db/config/backup-tp-desc-20261222.json`. Đồng bộ không ghi đè mô tả nguồn thêm.
+- Proof: `tests/test_store_tp.py` 16 passed (+ test báo giá lỗi / 429); fill + suppliers + price_check 90 passed; `test_store_bot.py` chỉ còn 3 lỗi cũ.
