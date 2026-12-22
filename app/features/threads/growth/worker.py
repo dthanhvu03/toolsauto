@@ -1882,18 +1882,33 @@ class GrowthWorker:
                         storage.save_followup(c.thread_id, target["id"], c.author, c.content, c.post_url,
                                               "skipped", error="unapproved_followup_copy")
                         continue
+                    claimed: List[bool] = []
+
+                    def before_submit(c=c, text=text, claimed=claimed) -> None:
+                        # Ghi sổ NGAY TRƯỚC cú bấm: bấm xong mà tiến trình chết thì vòng sau không trả lời lần hai.
+                        if not storage.save_followup(c.thread_id, target["id"], c.author, c.content, c.post_url,
+                                                     "sending", reply_text=text):
+                            raise RuntimeError("followup already recorded")
+                        claimed.append(True)
+
                     try:
-                        url = browser.reply(c.post_url, text)
+                        url = browser.reply(c.post_url, text, before_submit=before_submit)
                     except ThreadsSessionInvalidError:
                         raise
                     except Exception as exc:
+                        if claimed:
+                            storage.finish_followup(c.thread_id, "failed", error=str(exc))
                         if browser_dead(exc):
                             return
-                        storage.save_followup(c.thread_id, target["id"], c.author, c.content, c.post_url, "failed",
-                                              reply_text=text, error=str(exc))
+                        if not claimed:
+                            storage.save_followup(c.thread_id, target["id"], c.author, c.content, c.post_url,
+                                                  "failed", reply_text=text, error=str(exc))
                         continue
-                    storage.save_followup(c.thread_id, target["id"], c.author, c.content, c.post_url, "answered",
-                                          reply_text=text, reply_url=url)
+                    if claimed:
+                        storage.finish_followup(c.thread_id, "answered", reply_url=url)
+                    else:
+                        storage.save_followup(c.thread_id, target["id"], c.author, c.content, c.post_url, "answered",
+                                              reply_text=text, reply_url=url)
                     left -= 1
                     report.followups.append({"author": c.author, "comment": c.content, "text": text,
                                              "url": url or c.post_url, "bot": target["target_bot"], "account": account})
@@ -1917,29 +1932,36 @@ class GrowthWorker:
         report.dm_checks += 1
         self._publish_agents("working", report, active_role="engagement")
         logger.info("Threads — @%s: đang kiểm tra hộp tin nhắn và tin nhắn chờ.", ACCOUNTS[account].handle)
-        with self.browser_factory(profile_path) as browser:
-            if not _browser_matches_account(browser, account):
-                report.errors.append("Threads profile identity mismatch")
-                return
-            try:
-                events = dm_agent.handle_inbox(
-                    DmBrowser(browser), self.runner.storage, account, now, _run_async,
-                    allowed_bots=role.bots,
-                )
-            except ThreadsSessionInvalidError:
-                raise
-            except Exception as exc:
-                if browser_dead(exc):
+        events: List[Dict] = []
+        try:
+            with self.browser_factory(profile_path) as browser:
+                if not _browser_matches_account(browser, account):
+                    report.errors.append("Threads profile identity mismatch")
                     return
-                logger.warning("growth: hộp tin @%s lỗi: %s", ACCOUNTS[account].handle, exc)
-                report.errors.append(f"inbox @{ACCOUNTS[account].handle}: {exc}")
-                return
-        for ev in events:
-            ev["account"] = account
-            logger.debug("growth.dm: @%s %s — %s", ev["handle"], ev["action"], (ev.get("note") or "")[:120])
-            if ev["action"] in ("handoff", "handoff_more", "failed"):
-                self.notify.send(self.notify.dm_handoff_text(ev))
-        report.dms.extend(events)
+                try:
+                    returned = dm_agent.handle_inbox(
+                        DmBrowser(browser), self.runner.storage, account, now, _run_async,
+                        allowed_bots=role.bots, events=events,
+                    )
+                    if returned is not None and returned is not events:
+                        events.extend(returned)
+                except ThreadsSessionInvalidError:
+                    raise
+                except Exception as exc:
+                    if browser_dead(exc):
+                        return
+                    logger.warning("growth: hộp tin @%s lỗi: %s", ACCOUNTS[account].handle, exc)
+                    report.errors.append(f"inbox @{ACCOUNTS[account].handle}: {exc}")
+                    return
+        finally:
+            # Cuộc đã xử lý được đánh dấu trong DB rồi: lượt đọc hỏng giữa chừng vẫn phải báo các việc đã có,
+            # không thì khách cần chủ shop bị bỏ quên.
+            for ev in events:
+                ev["account"] = account
+                logger.debug("growth.dm: @%s %s — %s", ev["handle"], ev["action"], (ev.get("note") or "")[:120])
+                if ev["action"] in ("handoff", "handoff_more", "failed"):
+                    self.notify.send(self.notify.dm_handoff_text(ev))
+            report.dms.extend(events)
         logger.info("Threads — @%s: đã kiểm tra hộp tin; gửi %d tin nhắn; %d lượt cần chủ shop xử lý.",
                     ACCOUNTS[account].handle, sum(ev.get("sent") is True for ev in events),
                     sum(ev.get("action") in ("handoff", "handoff_more", "failed") for ev in events))
@@ -2009,57 +2031,69 @@ class GrowthWorker:
         due = force_scan or self.last_scan is None or (
             self.now() - self.last_scan >= timedelta(minutes=cfg.scan_interval_min)
         )
-        current = next(iter(ready))
-        try:
-            # PLAN-171: khách nhắn riêng chờ trả lời → đọc hộp tin TRƯỚC vòng quét (quét + AI đọc bài có khi > 20 phút).
-            for current, profile in ready.items():
-                if roles[current].dm:
-                    self.dm_inbox(profile, report, account=current)
-            current = next(iter(ready))
-            # 16/11: đăng hàng chờ TRƯỚC khi quét — quét+AI đọc bài thường 10–20 phút; để approved ngồi thì mất khách.
-            for current, profile in ready.items():
-                self.post_queue(profile, report, account=current, role=roles[current])
-            if due:
-                self.last_scan = self.now()
-                # 14/11: mỗi tài khoản tự quét từ khoá bot của mình (trước: tài khoản đầu quét cho cả nhóm).
-                for current, profile in ready.items():
-                    self._publish_agents("working", report, active_role="acquisition")
-                    if current == "us28qt" and cfg.social_enabled and pilot_active(cfg, self.now()):
-                        self.scan_social(profile, cfg, report, roles[current], account=current)
-                    else:
-                        items = self.scan(
-                            profile, cfg, report, bots=set(roles[current].bots),
-                            after_keyword=partial(self._between_keywords, profile, cfg, report, current, roles[current]),
-                        )
-                        self.ingest(items, cfg, report)
-            self.rewrite_fallbacks(cfg, report)
-            for current, profile in ready.items():
-                role = roles[current]
-                self.post_queue(profile, report, account=current, role=role)  # bài vừa auto trong vòng quét
-                if role.own_posts and (role.serves(TargetBot.CASHBOT)
-                                       or current == "us28qt" and pilot_adopted(cfg)):
-                    self.post_own(profile, cfg, report, account=current)
-                self.followups(profile, cfg, report, account=current)
-                if role.dm:
-                    self.dm_inbox(profile, report, account=current)  # khách nhắn trong lúc quét (DM_EVERY chặn lặp)
-        except ThreadsBrowserUnavailableError as exc:
-            # Máy / mạng trục trặc, không phải checkpoint: giữ tài khoản bật, vòng sau thử lại.
-            misses = self.browser_misses[current] = self.browser_misses.get(current, 0) + 1
-            report.errors.append(f"@{ACCOUNTS[current].handle}: {exc} (lần {misses}, vòng sau thử lại)")
-            logger.warning("growth: @%s không mở được trình duyệt lần %d — không tắt tài khoản",
-                           ACCOUNTS[current].handle, misses)
-            if misses == BROWSER_MISS_ALERT:
-                self.notify.send(
-                    f"⚠️ Threads @{ACCOUNTS[current].handle}: {misses} vòng liền không mở được trình duyệt. "
-                    "Tài khoản vẫn bật, bot tự thử lại; nếu kéo dài thì xem máy / mạng."
-                )
-            return report
-        except ThreadsSessionInvalidError as exc:
-            self._disable(str(exc), current)
-            report.errors.append(f"@{ACCOUNTS[current].handle}: {exc}")
-            return report
+        out: set[str] = set()  # tài khoản đã lỗi trong vòng này: bỏ các bước còn lại của nó, tài khoản khác vẫn chạy
+
+        def step(key: str, fn: Callable, *args, **kwargs) -> None:
+            if key in out:
+                return
+            handle = ACCOUNTS[key].handle
+            try:
+                fn(*args, **kwargs)
+            except ThreadsBrowserUnavailableError as exc:
+                # Máy / mạng trục trặc, không phải checkpoint: giữ tài khoản bật, vòng sau thử lại.
+                out.add(key)
+                misses = self.browser_misses[key] = self.browser_misses.get(key, 0) + 1
+                report.errors.append(f"@{handle}: {exc} (lần {misses}, vòng sau thử lại)")
+                logger.warning("growth: @%s không mở được trình duyệt lần %d — không tắt tài khoản", handle, misses)
+                if misses == BROWSER_MISS_ALERT:
+                    self.notify.send(
+                        f"⚠️ Threads @{handle}: {misses} vòng liền không mở được trình duyệt. "
+                        "Tài khoản vẫn bật, bot tự thử lại; nếu kéo dài thì xem máy / mạng."
+                    )
+            except ThreadsSessionInvalidError as exc:
+                out.add(key)
+                self._disable(str(exc), key)
+                report.errors.append(f"@{handle}: {exc}")
+            except Exception as exc:
+                out.add(key)
+                report.errors.append(f"@{handle}: {type(exc).__name__}: {exc}")
+                logger.exception("growth: @%s lỗi giữa vòng — bỏ phần còn lại của tài khoản này, vòng sau thử lại", handle)
+
+        def scan_account(key: str, profile: str) -> None:
+            self._publish_agents("working", report, active_role="acquisition")
+            if key == "us28qt" and cfg.social_enabled and pilot_active(cfg, self.now()):
+                self.scan_social(profile, cfg, report, roles[key], account=key)
+                return
+            items = self.scan(
+                profile, cfg, report, bots=set(roles[key].bots),
+                after_keyword=partial(self._between_keywords, profile, cfg, report, key, roles[key]),
+            )
+            self.ingest(items, cfg, report)
+
+        # PLAN-171: khách nhắn riêng chờ trả lời → đọc hộp tin TRƯỚC vòng quét (quét + AI đọc bài có khi > 20 phút).
+        for key, profile in ready.items():
+            if roles[key].dm:
+                step(key, self.dm_inbox, profile, report, account=key)
+        # 16/11: đăng hàng chờ TRƯỚC khi quét — quét+AI đọc bài thường 10–20 phút; để approved ngồi thì mất khách.
+        for key, profile in ready.items():
+            step(key, self.post_queue, profile, report, account=key, role=roles[key])
+        if due:
+            self.last_scan = self.now()
+            # 14/11: mỗi tài khoản tự quét từ khoá bot của mình (trước: tài khoản đầu quét cho cả nhóm).
+            for key, profile in ready.items():
+                step(key, scan_account, key, profile)
+        self.rewrite_fallbacks(cfg, report)
+        for key, profile in ready.items():
+            role = roles[key]
+            step(key, self.post_queue, profile, report, account=key, role=role)  # bài vừa auto trong vòng quét
+            if role.own_posts and (role.serves(TargetBot.CASHBOT) or key == "us28qt" and pilot_adopted(cfg)):
+                step(key, self.post_own, profile, cfg, report, account=key)
+            step(key, self.followups, profile, cfg, report, account=key)
+            if role.dm:
+                step(key, self.dm_inbox, profile, report, account=key)  # khách nhắn trong lúc quét (DM_EVERY chặn lặp)
         for key in ready:
-            self.browser_misses.pop(key, None)
+            if key not in out:
+                self.browser_misses.pop(key, None)
         if due or report.acted:
             logger.info("Threads: xong lượt xử lý — %s.", report.log_text())
             if report.acted:

@@ -4832,3 +4832,87 @@ def test_real_browser_open_failure_is_not_a_checkpoint():
 
     with pytest.raises(worker.ThreadsBrowserUnavailableError):
         worker.GrowthBrowser("/profile", adapter_factory=DeadAdapter).__enter__()
+
+
+# ── PLAN-261 đợt 3B ─────────────────────────────────────────────────────────────────────────────────
+def _followup_setup(make_worker, runner, monkeypatch, fb):
+    pid = _save(runner.storage, "MINE261")
+    runner.storage.update_status(pid, "posted", actual_reply="t hay dùng @zt_shopee_bot", reply_url="https://r/MINE261")
+    fb.comments = {"https://r/MINE261": [ScannedPost("Q261", "https://www.threads.com/@lan/post/Q261", "lan", "bot gì vậy b", "")]}
+
+    async def _followup(bot, our, comment, account=None):
+        return "answer", f"trả lời: {comment}"
+
+    monkeypatch.setattr(content, "write_followup", _followup)
+    w, _n = make_worker(fb)
+    make_worker.cfg["value"] = WorkerConfig(enabled=True, own_posts_enabled=False, followup_max_per_day=5)
+    w.now = lambda: datetime.now(timezone.utc)
+    return w
+
+
+def test_followup_is_recorded_before_the_click_so_a_crash_never_answers_twice(make_worker, runner, monkeypatch):
+    class DiesAfterClick(FakeBrowser):
+        def reply(self, url, text, *, before_submit=None, proof=None):
+            super().reply(url, text, before_submit=before_submit, proof=proof)
+            raise SystemExit("tiến trình chết ngay sau cú bấm")
+
+    fb = DiesAfterClick()
+    w = _followup_setup(make_worker, runner, monkeypatch, fb)
+    with pytest.raises(SystemExit):
+        w.followups("/profile", make_worker.cfg["value"], worker.CycleReport(), account="us28qt")
+    assert {r["code"]: r["status"] for r in runner.storage.list_followups()} == {"Q261": "sending"}
+
+    w.last_followup = {}
+    w.followups("/profile", make_worker.cfg["value"], worker.CycleReport(), account="us28qt")
+    assert len(fb.replies) == 1, "vòng sau không được trả lời người hỏi lại lần hai"
+
+
+def test_followup_send_error_after_record_finishes_as_failed(make_worker, runner, monkeypatch):
+    class FailsAfterClick(FakeBrowser):
+        def reply(self, url, text, *, before_submit=None, proof=None):
+            super().reply(url, text, before_submit=before_submit, proof=proof)
+            raise RuntimeError("Threads báo lỗi")
+
+    fb = FailsAfterClick()
+    w = _followup_setup(make_worker, runner, monkeypatch, fb)
+    w.followups("/profile", make_worker.cfg["value"], worker.CycleReport(), account="us28qt")
+    row = runner.storage.list_followups()[0]
+    assert row["status"] == "failed" and "Threads báo lỗi" in row["error_message"]
+    assert row["reply_text"] == "trả lời: bot gì vậy b"
+
+
+def test_dm_handoff_found_before_an_inbox_error_is_still_sent_to_the_owner(make_worker, monkeypatch):
+    def inbox(*args, events=None, **kwargs):
+        events.append({"action": "handoff", "handle": "khach", "sent": False, "theirs": "cho mình hoàn tiền"})
+        raise RuntimeError("trang tin nhắn đổi giao diện")
+
+    monkeypatch.setattr(worker.dm_agent, "handle_inbox", inbox)
+    w, n = make_worker(FakeBrowser())
+    monkeypatch.setattr(w.notify, "dm_handoff_text", lambda event: "Cần chủ shop: " + event["handle"], raising=False)
+    monkeypatch.setattr(worker, "load_account_roles",
+                        lambda: {"us28qt": worker.AccountRole(enabled=True, bots=("cashbot",), dm=True)})
+    report = worker.CycleReport()
+    w.dm_inbox("/profile", report, account="us28qt")
+    assert "Cần chủ shop: khach" in n.sent
+    assert [ev["handle"] for ev in report.dms] == ["khach"] and report.errors
+
+
+def test_error_on_one_account_does_not_skip_the_other_account(make_worker, monkeypatch):
+    roles = {"us28qt": worker.AccountRole(enabled=True, bots=("cashbot",)),
+             "anlinh": worker.AccountRole(enabled=True, bots=("ai_store",))}
+    monkeypatch.setattr(worker, "load_account_roles", lambda: roles)
+    w, _n = make_worker(FakeBrowser())
+    calls = []
+
+    def post_queue(profile, report, account=None, role=None):
+        calls.append(account)
+        if account == "us28qt":
+            raise RuntimeError("lỗi lạ ở @us28qt")
+
+    monkeypatch.setattr(w, "post_queue", post_queue)
+    monkeypatch.setattr(w, "followups", lambda *a, account=None, **k: calls.append("followups:" + account))
+    report = w.tick()
+    assert calls.count("us28qt") == 1, "tài khoản đã lỗi bỏ các bước còn lại trong vòng"
+    assert calls.count("anlinh") == 2 and "followups:anlinh" in calls and "followups:us28qt" not in calls
+    assert any("lỗi lạ ở @us28qt" in e for e in report.errors)
+    assert worker.ACCOUNTS["anlinh"].handle

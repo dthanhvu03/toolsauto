@@ -1,7 +1,7 @@
 # PLAN-261 — Gia cố sau đợt rà soát toàn bộ mã nguồn
 
 - Executor: Claude Code (chủ bot giao 22/12/2026: «oke vậy em triển khai toàn bộ cho anh», sau khi được hỏi làm thẳng hay qua Anti / Codex)
-- Trạng thái: ĐANG LÀM — đợt 2 + 3A đã nạp (chủ bot restart pm2 22/12, ba tiến trình lên sạch); đợt 4A đã nạp (restart systemd 22/12); đợt 4B đã nạp (restart systemd 10:03Z 22/12); gỡ kẹt `unconfirmed` (3B) xong trong code, CHƯA nạp
+- Trạng thái: ĐANG LÀM — đợt 2 + 3A đã nạp (chủ bot restart pm2 22/12, ba tiến trình lên sạch); đợt 4A đã nạp (restart systemd 22/12); đợt 4B đã nạp (restart systemd 10:03Z 22/12); gỡ kẹt `unconfirmed` đã nạp; ba mục còn lại của 3B xong trong code, CHƯA nạp
 
 ## Vì sao
 Rà soát 22/12 (6 lượt đọc song song, chỉ đọc) ra một danh sách lỗi có thể gây hậu quả thật. Làm theo đợt, mỗi đợt kiểm xong mới sang đợt sau.
@@ -49,11 +49,12 @@ Bảng `jobs` ĐÃ có unique index theo (video, kênh): `idx_jobs_viral_materia
 
 Kiểm chứng: 6 test mới ở cuối `tests/test_threads_growth.py`. `tests/test_threads*.py`: 1154 qua; 8 test đỏ trùng khớp với HEAD (so bằng worktree).
 
-## Đợt 3 phần B — CHƯA làm
-- ĐÃ LÀM 22/12 (chủ bot chốt: tự hết hạn sau 30 phút) — dòng trả lời cũ `unconfirmed` / `unknown` không nằm trong sổ chỉ giữ tài khoản 30 phút (`PUBLIC_HOLD_LIMIT`), cả đường sổ (@us28qt, `SocialStorage.unsettled`) lẫn đường cũ (@anlinh_08_10, `GrowthStorage.unsettled_replies` / `begin_submission`). Mốc tính: cột mới `growth_posts.hold_at` (ghi lúc bấm gửi), dòng cũ chưa có thì lấy `created_at`. Dòng không bị ghi lại và không bao giờ gửi lại; `submitting` vẫn giữ tới khi lượt sau đối chiếu; khung giờ bài riêng vẫn khoá như cũ. Thực tế lúc sửa (đọc DB chỉ-đọc): @anlinh_08_10 bị 1 dòng từ 13/12 chặn, @us28qt 7 dòng từ 4–9/12. Test giữ quy tắc cũ (3 test, 12 ca) đã đổi theo quy tắc mới; `tests/test_threads*.py` 1154 qua / 8 đỏ, cùng 8 tên với HEAD. CHƯA nạp — cần `pm2 restart Threads_Growth Web_Dashboard`.
-- Trả lời người hỏi lại (đường cũ) ghi sổ sau khi gửi (`worker.py` `followups`).
-- Một lỗi thường ở tài khoản A làm hỏng cả vòng của tài khoản B.
-- Tin báo chuyển người thật của DM mất khi lượt đọc hộp tin hỏng giữa chừng (`dm_agent.py`).
+## Đợt 3 phần B — đã làm (22/12)
+- ĐÃ LÀM 22/12 (chủ bot chốt: tự hết hạn sau 30 phút) — dòng trả lời cũ `unconfirmed` / `unknown` không nằm trong sổ chỉ giữ tài khoản 30 phút (`PUBLIC_HOLD_LIMIT`), cả đường sổ (@us28qt, `SocialStorage.unsettled`) lẫn đường cũ (@anlinh_08_10, `GrowthStorage.unsettled_replies` / `begin_submission`). Mốc tính: cột mới `growth_posts.hold_at` (ghi lúc bấm gửi), dòng cũ chưa có thì lấy `created_at`. Dòng không bị ghi lại và không bao giờ gửi lại; `submitting` vẫn giữ tới khi lượt sau đối chiếu; khung giờ bài riêng vẫn khoá như cũ. Thực tế lúc sửa (đọc DB chỉ-đọc): @anlinh_08_10 bị 1 dòng từ 13/12 chặn, @us28qt 7 dòng từ 4–9/12. Test giữ quy tắc cũ (3 test, 12 ca) đã đổi theo quy tắc mới; `tests/test_threads*.py` 1154 qua / 8 đỏ, cùng 8 tên với HEAD. ĐÃ NẠP (chủ bot restart pm2 22/12).
+- Trả lời người hỏi lại (đường cũ, `worker.py` `followups`): ghi dòng `sending` NGAY TRƯỚC cú bấm (qua `before_submit` của `browser.reply`), bấm xong chốt `answered` / `failed` (`GrowthStorage.finish_followup`). Tiến trình chết sau cú bấm → vòng sau thấy dòng đã có, không trả lời lần hai. Dòng `sending` không tính vào hạn mức ngày (chỉ `answered`).
+- Lỗi theo từng tài khoản (`worker.py` `_tick`): mỗi bước của một tài khoản chạy qua `step()`; lỗi trình duyệt / checkpoint / lỗi thường chỉ loại tài khoản đó khỏi phần còn lại của vòng, tài khoản kia vẫn chạy. Trước đây lỗi thường ở @us28qt bỏ luôn vòng của @anlinh_08_10; checkpoint ở A cũng dừng B. Lỗi thường ghi `logger.exception` + `report.errors`.
+- DM (`dm_agent.handle_inbox(events=…)`, `worker.dm_inbox`): sự kiện ghi vào danh sách của worker ngay khi có; lượt đọc hộp tin hỏng giữa chừng vẫn báo Telegram các cuộc cần chủ shop đã thấy (cuộc đã đánh dấu trong DB nên vòng sau không báo lại).
+- Kiểm chứng: 4 test mới ở cuối `tests/test_threads_growth.py`; 3 test đỏ trên mã HEAD, xanh trên mã mới (test `failed` là test giữ hành vi). `tests/test_threads*.py`: 1158 qua / 8 đỏ, cùng 8 tên với trước. CHƯA nạp — cần `pm2 restart Threads_Growth`.
 
 ## Đợt 4 phần A — đã làm (cashback + store)
 **Cashback — sổ hoàn tiền chịu lỗi từng đơn, có báo admin**

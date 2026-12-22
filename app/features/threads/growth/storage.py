@@ -581,6 +581,16 @@ class GrowthStorage:
             )
             return cur.lastrowid if cur.rowcount else 0
 
+    def finish_followup(self, code: str, status: str, reply_url: Optional[str] = None,
+                        error: Optional[str] = None) -> bool:
+        """Chốt dòng ``sending`` (ghi ngay trước cú bấm gửi, PLAN-261) thành answered / failed."""
+        with self._connection() as conn:
+            cur = conn.execute(
+                "UPDATE followups SET status = ?, reply_url = ?, error_message = ? WHERE code = ? AND status = 'sending'",
+                (status, reply_url, error, code),
+            )
+            return cur.rowcount == 1
+
     def count_followups_since(self, since: datetime, account: Optional[str] = None) -> int:
         sql = "SELECT COUNT(*) FROM followups f WHERE f.status = 'answered' AND f.created_at >= ?"
         args: list = [since.astimezone(timezone.utc).isoformat()]

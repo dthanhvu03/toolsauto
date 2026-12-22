@@ -351,12 +351,16 @@ HOLD = timedelta(hours=24)
 
 def handle_inbox(dmb: DmBrowser, storage, account: str, now: datetime,
                  run: Callable[[Awaitable], Optional[Decision]], decide_fn=None,
-                 *, allowed_bots: Optional[Iterable[str | TargetBot]] = None) -> List[Dict]:
+                 *, allowed_bots: Optional[Iterable[str | TargetBot]] = None,
+                 events: Optional[List[Dict]] = None) -> List[Dict]:
     """Đọc Inbox + Requests của ``account``, trả lời / chuyển chủ bot / bỏ qua. Trả danh sách sự kiện để báo cáo.
 
     Chỉ mở cuộc có chữ hàng đổi so với lần trước. Tin cuối là của mình → không làm gì. AI lỗi → dừng gọi AI trong
-    nhịp này, tiếp tục tìm việc hỗ trợ và giữ câu thường cho lượt sau. Gửi lỗi → đánh dấu đã xử lý để tránh gửi trùng."""
-    events: List[Dict] = []
+    nhịp này, tiếp tục tìm việc hỗ trợ và giữ câu thường cho lượt sau. Gửi lỗi → đánh dấu đã xử lý để tránh gửi trùng.
+
+    ``events``: danh sách của người gọi. Cuộc đã xử lý được đánh dấu trong DB ngay nên không sinh lại sự kiện; nếu
+    lượt đọc hỏng giữa chừng, người gọi vẫn cầm các sự kiện đã có để báo chủ bot (PLAN-261)."""
+    events = [] if events is None else events
     scope = _scope(account, allowed_bots)
     if scope is None:
         return events
