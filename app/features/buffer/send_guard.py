@@ -15,6 +15,7 @@ from sqlalchemy import func, or_
 from app.constants import JobStatus
 from app.core.database.models import Job
 from app.core.database.models.base import now_ts
+from app.core.notifier import notices
 from app.features.buffer.client import BufferClient
 from app.features.buffer.when import ICT, format_ict
 from app.features.viral_intake.reup_processor import ReupProcessor
@@ -168,43 +169,25 @@ def block_reason(db, channel_id: str) -> str | None:
 
 def notify_rejected(db, material_id: int, channel_id: str, name: str) -> None:
     """Gọi ngay sau một lệnh bị từ chối: báo đúng lúc trang bắt đầu nghỉ hoặc video bị bỏ, không nhắc lại."""
-    import html
-
     messages = []
     count, _last, reason = _streak(db, channel_id)
     if count == CHANNEL_STREAK:
-        messages.append(
-            f"⏸ <b>[Buffer] Trang {html.escape(name)} tạm ngừng xếp bài</b>\n"
-            f"{html.escape(channel_block(db, channel_id) or '')}\n"
-            "👉 Anh mở Buffer xem trang này còn kết nối không. "
-            "Hết giờ nghỉ bot tự thử lại một bài."
-        )
+        messages.append(notices.page_paused(name, channel_block(db, channel_id) or ""))
     if _gave_up(db, material_id, channel_id) and _video_rejects(db, material_id, channel_id).count() == VIDEO_MAX_REJECTS:
-        messages.append(
-            f"⚠️ <b>[Buffer] Video #{material_id} không lên được trang {html.escape(name)}</b>\n"
-            f"{_video_title(db, material_id)}"
-            f"Buffer từ chối {VIDEO_MAX_REJECTS} lần nên bot không tự gửi video này lên trang đó nữa.\n"
-            f"Lý do Buffer báo: {html.escape(reason)}\n"
-            "👉 Đăng tay video này, hoặc xếp nó sang trang khác."
-        )
+        messages.append(notices.video_rejected(material_id, name, _video_title(db, material_id), VIDEO_MAX_REJECTS, reason))
     for message in messages:
         _tell(message)
 
 
 def _video_title(db, material_id: int) -> str:
-    """Dòng tiêu đề video để anh nhận ra bài nào; không đọc được thì bỏ qua."""
-    import html
-
+    """Lời đăng (hoặc tiêu đề) để anh nhận ra video; không đọc được thì rỗng."""
     from app.core.database.models import ViralMaterial
 
     try:
         mat = db.get(ViralMaterial, material_id)
     except Exception:
         return ""
-    title = " ".join(str(getattr(mat, "ai_caption", None) or getattr(mat, "title", None) or "").split())
-    if "###" in title:
-        title = title.split("###", 1)[0].strip()
-    return f"📝 <i>{html.escape(title[:100])}</i>\n" if title else ""
+    return str(getattr(mat, "ai_caption", None) or getattr(mat, "title", None) or "")
 
 
 def _tell(message: str) -> None:

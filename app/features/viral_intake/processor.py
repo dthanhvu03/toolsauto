@@ -18,6 +18,7 @@ import app.config as config
 from app.constants import AccountStatus, JobStatus, ViralStatus
 from app.core.media.content_hash import sha256_file
 from app.core.media.video_protector import VideoProtector
+from app.core.notifier import notices
 from app.core import feature_hooks
 from app.core import settings as runtime_settings
 from app.features.viral_intake.dedup import find_duplicate
@@ -168,21 +169,9 @@ def _mark_material_failed(db, mat, reason: str) -> None:
             error_vi = "Video này bị riêng tư (Private) hoặc cần follow mới xem được."
 
         try:
-            import html
-            error_escaped = html.escape(error_vi)
-            title = " ".join(str(getattr(mat, "title", None) or "").split())
-            if "###" in title:
-                title = title.split("###", 1)[0].strip()
-            url = str(mat.url or "")
-            link = (f'<a href="{html.escape(url, quote=True)}">mở video gốc</a>'
-                    if url.startswith(("https://", "http://")) else html.escape(url))
-            NotifierService._broadcast(
-                f"❌ <b>Không xử lý được video #{mat.id}</b>\n"
-                + (f"📝 <i>{html.escape(title[:100])}</i>\n" if title else "")
-                + f"🔗 {link}\n"
-                f"Lý do: {error_escaped}"
-                + ("" if error_vi != reason else "\n👉 Gửi lại link để thử lần nữa; vẫn hỏng thì chọn video khác.")
-            )
+            NotifierService._broadcast(notices.video_failed(
+                mat.id, str(getattr(mat, "title", None) or ""), str(mat.url or ""), error_vi,
+                may_retry=error_vi == reason))
         except Exception as e:
             logger.error("Failed to notify user about reup error: %s", e)
 

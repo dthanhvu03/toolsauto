@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from typing import Optional
 from app.config import MIN_DELAY_BETWEEN_POSTS
 from app.core.database.models import Job
+from app.core.notifier import notices
 from app.utils.logger import setup_shared_logger
 
 logger = setup_shared_logger(__name__)
@@ -318,16 +319,8 @@ class QueueService:
                     ids_preview.extend(stale_running_ids[:5])
                 if stale_ai_ids:
                     ids_preview.extend(stale_ai_ids[:5])
-                lines = ["🧯 <b>Bot tự gỡ việc bị kẹt</b>",
-                         f"Có việc chạy quá {max(1, threshold_seconds // 60)} phút không xong, bot đã đặt lại:"]
-                if stale_running_ids:
-                    lines.append(f"• <b>{len(stale_running_ids)}</b> lệnh đăng đang gửi dở → xếp lại để gửi lần nữa")
-                if stale_ai_ids:
-                    lines.append(f"• <b>{len(stale_ai_ids)}</b> bài AI viết dở → về chờ anh duyệt")
-                if ids_preview:
-                    lines.append("Mã việc: " + ", ".join(f"#{i}" for i in ids_preview))
-                lines.append("Anh không cần làm gì; lặp lại nhiều lần thì báo để kiểm tra.")
-                NotifierService._broadcast("\n".join(lines))
+                NotifierService._broadcast(notices.stuck_reset(
+                    threshold_seconds, len(stale_running_ids), len(stale_ai_ids), ids_preview))
             except Exception:
                 pass
 

@@ -1,8 +1,9 @@
 """HTML/Telegram message bodies for NotifierService (tách khỏi facade)."""
 import html as html_mod
 import os
-import re
 from typing import Optional
+
+from app.core.notifier.parts import clean_title, source_line, title_line
 
 
 def job_done_message(job, post_url: Optional[str]) -> str:
@@ -161,38 +162,6 @@ def daily_summary_message(
 # bốc từ TikTok/YouTube, caption AI sinh ra, thông báo lỗi — đều phải qua
 # ``html_mod.escape``; thiếu một chỗ là Telegram trả 400 và tin nhắn biến mất.
 
-# Bóc ``[AI_GENERATE]`` và mọi cụm ``### … ###`` (ORIGINAL_VIRAL_TITLE, BOOST_CONTEXT…).
-# Chép lại 3 dòng thay vì import ``_clean_title_for_context`` của
-# ``app.features.viral_intake.service``: contract ``core-isolated`` (import-linter) cấm
-# ``app.core`` biết tới ``app.features``.
-_MARKER_BLOCK_RE = re.compile(r"\s*###.*?###\s*", re.DOTALL)
-_AI_GENERATE_RE = re.compile(r"\[AI_GENERATE\]", re.IGNORECASE)
-
-
-def _clean_material_title(title: Optional[str]) -> str:
-    text = _AI_GENERATE_RE.sub(" ", title or "")
-    text = _MARKER_BLOCK_RE.sub(" ", text)
-    return re.sub(r"\s+", " ", text).strip()
-
-
-_PLATFORM_LABELS = {"tiktok": "TikTok", "youtube": "YouTube", "facebook": "Facebook", "douyin": "Douyin",
-                    "instagram": "Instagram", "threads": "Threads"}
-
-
-def _platform_label(platform) -> str:
-    raw = str(platform or "").strip()
-    return _PLATFORM_LABELS.get(raw.lower(), raw or "không rõ nguồn")
-
-
-def _source_line(mat) -> str:
-    """«🆔 Video #68 · nguồn TikTok» — nguồn bấm được để mở video gốc."""
-    label = html_mod.escape(_platform_label(getattr(mat, "platform", None)))
-    url = str(getattr(mat, "url", None) or "").strip()
-    if url.startswith(("https://", "http://")):
-        label = f'<a href="{html_mod.escape(url, quote=True)}">{label}</a>'
-    return f"🆔 Video #{getattr(mat, 'id', '?')} · nguồn {label}\n"
-
-
 def _mmss(seconds) -> str:
     """Giây → ``m:ss``. Dùng chung cho độ dài và mốc cắt (ADR-035)."""
     total = int(seconds or 0)
@@ -319,7 +288,7 @@ def material_ready_message(
     Desktop chỉ gắn ổ đĩa nên tool không biết link ``drive.google.com``. Nhãn trong tin phải
     nói đúng thứ nó là; hứa "link" rồi đưa ra chữ không bấm được là nhãn nói dối (ADR-023).
     """
-    title = _clean_material_title(getattr(mat, "title", None)) or "(không có tiêu đề)"
+    title = clean_title(getattr(mat, "title", None)) or "(không có tiêu đề)"
     views = int(getattr(mat, "views", 0) or 0)
     file_name = os.path.basename(str(media_path)) if media_path else ""
     file_line = f"📁 <code>{html_mod.escape(file_name)}</code>\n" if file_name else ""
@@ -358,7 +327,7 @@ def material_ready_message(
         f"{report_line}"
         f"{part_line}"
         f"📝 <i>{html_mod.escape(title)}</i>\n"
-        f"{_source_line(mat)}"
+        f"{source_line(mat)}"
         f"👁 {views:,} lượt xem\n"
         f"{length_line}"
         f"{file_line}"
@@ -387,21 +356,16 @@ def caption_ready_message(mat) -> str:
         reason = (getattr(mat, "ai_caption_error", None) or "Không rõ lý do").strip()
         return (
             f"⚠️ <b>Viết caption thất bại</b>\n"
-            f"{_title_line(mat)}"
-            f"{_source_line(mat)}"
+            f"{title_line(getattr(mat, "title", None))}"
+            f"{source_line(mat)}"
             f"❌ Lý do: {html_mod.escape(reason[:200])}\n"
             f"👉 Viết tay caption ở web ToolsAuto, mục <b>Viral</b> (/app/viral)."
         )
 
     return (
         f"✍️ <b>Caption đã viết xong</b>\n"
-        f"{_title_line(mat)}"
-        f"{_source_line(mat)}\n"
+        f"{title_line(getattr(mat, "title", None))}"
+        f"{source_line(mat)}\n"
         f"{material_caption_block(mat)}\n\n"
         f"🔖 Chạm vào khối trên để chép; trên web: mục <b>Viral</b> (/app/viral) → <b>Sao chép</b>."
     )
-
-
-def _title_line(mat) -> str:
-    title = _clean_material_title(getattr(mat, "title", None))
-    return f"📝 <i>{html_mod.escape(title[:120])}</i>\n" if title else ""

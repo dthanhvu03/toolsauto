@@ -14,6 +14,7 @@ from typing import Any, NamedTuple
 from sqlalchemy.orm import Session
 
 import app.config as config
+from app.core.notifier import notices
 from app.core.notifier.service import NotifierService
 from app.core.process_scan import ProcInfo, ProcessSnapshot, normalize_path_text, path_is_within
 from app.constants import JobStatus, ViralStatus
@@ -342,15 +343,9 @@ class SystemMonitorService:
 
             if pending >= th_pending or drafts >= th_drafts or viral_new >= th_viral:
                 if _should_alert("queue"):
-                    NotifierService._broadcast(
-                        "🚦 <b>Việc chờ đang dồn nhiều</b>\n"
-                        f"• Lệnh đăng chờ gửi: <b>{pending}</b> (báo khi từ {th_pending})\n"
-                        f"• Đang gửi: <b>{running}</b>\n"
-                        f"• Bài chờ anh duyệt: <b>{drafts}</b> (báo khi từ {th_drafts})\n"
-                        f"• Bài AI đang viết: <b>{ai}</b>\n"
-                        f"• Video mới bốc về chưa xử lý: <b>{viral_new}</b> (báo khi từ {th_viral})\n"
-                        "👉 Gõ /queue xem chi tiết. Bài chờ duyệt nhiều thì duyệt bớt; video mới dồn thì bot sẽ xử lý dần."
-                    )
+                    NotifierService._broadcast(notices.queue_high(
+                        pending=pending, running=running, drafts=drafts, ai=ai, viral_new=viral_new,
+                        th_pending=th_pending, th_drafts=th_drafts, th_viral=th_viral))
         except Exception:
             pass
 
@@ -362,12 +357,6 @@ class SystemMonitorService:
 
             if ram_pct >= ALERT_RAM_PCT_THRESHOLD or chrome_ta >= ALERT_CHROME_PROC_THRESHOLD:
                 if _should_alert("resources"):
-                    NotifierService._broadcast(
-                        "🧠 <b>Máy đang nặng</b>\n"
-                        f"• Bộ nhớ RAM đã dùng: <b>{ram_pct:.1f}%</b>\n"
-                        f"• Cửa sổ Chrome của ToolsAuto: <b>{chrome_ta}</b>\n"
-                        f"• Cửa sổ Chrome cả máy: <b>{chrome_total}</b>\n"
-                        "👉 Đóng bớt Chrome / ứng dụng không dùng. Kéo dài thì restart tiến trình đang mở nhiều Chrome."
-                    )
+                    NotifierService._broadcast(notices.resources_high(ram_pct, chrome_ta, chrome_total))
         except Exception:
             pass
