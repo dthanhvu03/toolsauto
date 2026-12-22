@@ -40,3 +40,11 @@ admin với đơn chưa rõ kết quả chỉ lấy lại đơn cũ chứ không
 - `TPClient.products()` hỏi `/products/ID/quote?qty=1` cho món supplier (tối đa `QUOTE_MAX=20`/lượt, cách 0,3s; 429 thì dừng, lỗi khác giữ `UNKNOWN_STOCK=5`). 16 món supplier, đồng bộ 180s → ~17 lần đọc / lượt, dưới mức 30/phút.
 - Mô tả 32 món TP viết tay, bảo hành theo mã trong tên của TP (FW = full, NW = không, W12H / W1D / W3D / W25D; không mã → «nguồn không ghi»). Không nhắc tên nguồn. Bản cũ: `storage/db/config/backup-tp-desc-20261222.json`. Đồng bộ không ghi đè mô tả nguồn thêm.
 - Proof: `tests/test_store_tp.py` 16 passed (+ test báo giá lỗi / 429); fill + suppliers + price_check 90 passed; `test_store_bot.py` chỉ còn 3 lỗi cũ.
+
+## Bổ sung 22/12 (chiều) — TP trả mô tả
+- TP thêm `description`, `require_email`, `category_*`, `icon`. 30/32 món có mô tả.
+- `tp.shop_description`: bỏ dòng mời nhắn riêng TP (ib / inbox / liên hệ / zalo / tele / @handle / t.me; email không tính); không nhắc bảo hành thì thêm dòng theo mã trong tên (FW / NW / W12H / W1D / W25D). Rỗng → giữ mô tả cũ.
+- `require_email = true` → bỏ qua món (bot không thu email).
+- `sync_upstream(refresh_description=True)` cho TP: cập nhật mô tả mỗi lượt, trừ món admin đã sửa ✏️ (state `desc_own:<id>`, ghi trong `update_product`).
+- Đã áp ngay 30 món (#74 ChatGPT Plus giờ ghi «BẢO HÀNH 25 NGÀY»); 2 món TP để trống giữ bản cũ. Bản trước: `storage/db/config/backup-tp-desc-before-source-20261222.json`.
+- Proof: test_store_tp 20 passed (+4); fill/suppliers/price_check 74 passed; test_store_bot chỉ còn lỗi cũ test_low_fatcat_wallet…

@@ -21,7 +21,7 @@ from store_bot import pricing
 from store_bot.db import Order, Product, StoreRepository
 from store_bot.pricing import Markup, PriceRow
 from store_bot.stars_ledger import observe_vendor_balance
-from store_bot.suppliers import EXTRA_ID_BASE, FATCAT, IDEMPOTENT, Supplier, funds_key, label, markup_key, on_key
+from store_bot.suppliers import EXTRA_ID_BASE, FATCAT, IDEMPOTENT, TP, Supplier, funds_key, label, markup_key, on_key
 from store_bot.tp import request_id
 from store_bot.tuno import NotSent, order_code
 from store_bot.upstream import DELIVERED, PENDING, REJECTED, BuyResult, FatCatClient, UpstreamError, retail_price
@@ -204,7 +204,7 @@ class Fulfiller:
         rows = self.extras[code].client.products()
         if not self.enabled(code):  # admin vừa tắt trong lúc đang đọc danh sách
             return [], None
-        restocked = self.repo.sync_upstream(rows, self._price_fn(code), code)
+        restocked = self.repo.sync_upstream(rows, self._price_fn(code), code, refresh_description=code == TP)
         return restocked, self.refresh_funds(code)
 
     # ---------- tăng giá bán (state `markup`, `markup:<upstream_id>`) ----------

@@ -194,3 +194,48 @@ def test_client_polls_processing_order(monkeypatch):
 def test_client_refuses_without_request_id():
     with pytest.raises(ValueError):
         TPClient("https://z", "k").buy("u1", 1)
+
+
+def test_tp_description_follows_source_unless_admin_wrote_one(selling):
+    """TP sửa mô tả thì bot cập nhật theo; admin đã tự sửa (✏️) thì giữ bản của admin."""
+    bot, _, _, gpt = selling
+    ROWS[0]["description"] = "Định dạng: Email|Pass"
+    try:
+        bot.sync_extras()
+        assert _gpt(bot).description == "Định dạng: Email|Pass"
+        bot.repo.update_product(gpt.id, description="Bản của shop")
+        ROWS[0]["description"] = "TP đổi lời"
+        bot.sync_extras()
+        assert _gpt(bot).description == "Bản của shop"
+        ROWS[0]["description"] = ""
+    finally:
+        ROWS[0]["description"] = ""
+
+
+def test_tp_empty_description_keeps_current(selling):
+    bot, _, _, gpt = selling
+    with bot.repo._tx() as conn:
+        conn.execute("UPDATE products SET description = 'viết sẵn' WHERE id = ?", (gpt.id,))
+    bot.sync_extras()  # TP trả mô tả rỗng
+    assert _gpt(bot).description == "viết sẵn"
+
+
+def test_shop_description_drops_contact_lines_and_adds_warranty():
+    raw = "Proxy tĩnh 30 ngày\n\nAnh em mua sll ib riêng cho em\nMail đọc ở generator.email/mail123@gmail.com"
+    out = tp.shop_description(raw, "Proxy (FW)")
+    assert "ib riêng" not in out and "mail123@gmail.com" in out  # email trong hướng dẫn không bị coi là liên hệ
+    assert out.endswith("🛡 Bảo hành: full trong thời hạn gói.")
+    assert tp.shop_description("⚠️ BẢO HÀNH 25 NGÀY KỂ TỪ LÚC MUA", "GPT (FW)") == "⚠️ BẢO HÀNH 25 NGÀY KỂ TỪ LÚC MUA"
+    assert tp.shop_description("", "GPT (FW)") == "" and tp.shop_description(None, "x") == ""
+    assert tp.warranty_line("Grok 1M(W1D)") == "🛡 Bảo hành: 1 ngày kể từ lúc nhận hàng."
+    assert tp.warranty_line("Proxy US") == ""
+
+
+def test_client_skips_items_needing_buyer_email(monkeypatch):
+    listing = {"products": [{"id": "e1", "name": "Cần mail", "price": 9000, "stock": 3, "fulfillment": "stock",
+                             "require_email": True},
+                            {"id": "e2", "name": "Thường", "price": 9000, "stock": 3, "fulfillment": "stock",
+                             "require_email": False, "description": "Định dạng: Mail|Pass"}]}
+    monkeypatch.setattr(tp.requests, "get", lambda url, headers, timeout: _Response(200, listing))
+    rows = TPClient("https://z/api/v1", "k").products()
+    assert [r["ref"] for r in rows] == ["e2"] and rows[0]["description"] == "Định dạng: Mail|Pass"

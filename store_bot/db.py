@@ -631,6 +631,9 @@ class StoreRepository:
                                   ("shop_cost", shop_cost), ("contact_note", contact_note)):
                 if value is not None:
                     conn.execute(f"UPDATE products SET {column} = ? WHERE id = ?", (value, product_id))
+            if description is not None:  # admin tự viết: đồng bộ nguồn không ghi đè nữa
+                conn.execute("INSERT INTO state(key, value) VALUES (?, '1') ON CONFLICT(key) DO NOTHING",
+                             (desc_own_key(product_id),))
             return _load_product(conn, product_id)
 
     def get_product(self, product_id: int) -> Product | None:
@@ -1228,11 +1231,13 @@ class StoreRepository:
             )
             return _load_order(conn, order_id), True
 
-    def sync_upstream(self, rows: list[dict], price_fn, supplier: str = FATCAT) -> list[tuple[Product, int]]:
+    def sync_upstream(self, rows: list[dict], price_fn, supplier: str = FATCAT,
+                      refresh_description: bool = False) -> list[tuple[Product, int]]:
         """Cập nhật sản phẩm theo danh sách của một nguồn (mặc định FatCat); giá bán = price_fn(giá vốn, upstream_id).
         Trả [(sản phẩm, số tăng)] cho món vừa có thêm hàng.
         Món nguồn đó không trả về nữa thì ẩn (upstream_available = 0), không xoá để giữ lịch sử đơn.
-        Nguồn khác FatCat: khớp theo `ref`; món mới để ẩn cho admin chọn mở; tên / mô tả chỉ ghi lần đầu để admin sửa được."""
+        Nguồn khác FatCat: khớp theo `ref`; món mới để ẩn cho admin chọn mở; tên / mô tả chỉ ghi lần đầu để admin sửa được.
+        `refresh_description` (TP): mô tả nguồn có chữ thì cập nhật mỗi lượt, trừ món admin đã tự sửa mô tả."""
         now = utcnow()
         restocked: list[tuple[Product, int]] = []
         with self._tx() as conn:
@@ -1266,6 +1271,9 @@ class StoreRepository:
                               upstream_max = ?, synced_at = ?, upstream_available = 1 WHERE id = ?""",
                     (*values[2:], product_id),
                 )
+                if ref is not None and refresh_description and values[1] and not conn.execute(
+                        "SELECT 1 FROM state WHERE key = ?", (desc_own_key(product_id),)).fetchone():
+                    conn.execute("UPDATE products SET description = ? WHERE id = ?", (values[1], product_id))
                 before = old["upstream_stock"] if old["upstream_available"] else 0
                 if before is not None and stock > before:
                     restocked.append((_load_product(conn, product_id), stock - before))
@@ -2048,6 +2056,11 @@ def _product(row: sqlite3.Row) -> Product:
                    ctv_rule=row["ctv_rule"] if "ctv_rule" in row.keys() else None,
                    contact_note=row["contact_note"] if "contact_note" in row.keys() else None,
                    fill_for=row["fill_for"] if "fill_for" in row.keys() else None)
+
+
+def desc_own_key(product_id: int) -> str:
+    """Cờ «admin đã tự sửa mô tả món này» (đồng bộ nguồn không ghi đè)."""
+    return f"desc_own:{int(product_id)}"
 
 
 def _load_product(conn: sqlite3.Connection, product_id: int) -> Product | None:

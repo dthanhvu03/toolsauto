@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 
 import requests
@@ -33,6 +34,11 @@ UNKNOWN_STOCK = 5  # stock null với hàng lấy từ nguồn khác và hỏi b
 QUOTE_MAX = 20  # mỗi lượt đồng bộ hỏi tồn thật tối đa ngần này món (TP cho 30 lần đọc / phút)
 QUOTE_GAP = 0.3
 DONE, WAITING, REFUNDED = "completed", ("processing",), "refunded"
+# Câu TP mời người mua nhắn riêng cho họ: khách của shop đọc không biết nhắn ai, nên bỏ cả dòng.
+_CONTACT_LINE = re.compile(r"\b(ib|inbox|nh[ắa]n\s+(ri[êe]ng|tin)|li[êe]n\s+h[ệe]|zalo|tele(gram)?)\b|t\.me/|(?<![\w.])@[A-Za-z]\w{3,}\b",
+                           re.IGNORECASE)
+_WARRANTY_CODE = re.compile(r"\((fw|nw|bhf|kbh|w\d+[hd])\)", re.IGNORECASE)
+_MENTIONS_WARRANTY = re.compile(r"b[ảa]o\s*h[àa]nh|\bkbh\b|\bbh\w*\b|warrant", re.IGNORECASE)
 
 
 def request_id(order_id: int, ref: str) -> str:
@@ -154,16 +160,43 @@ def _product_row(item) -> dict | None:
     ref = str(item.get("id") or item.get("product_id") or "").strip()
     price = _money(next((item[k] for k in ("price", "unit_price", "price_vnd") if item.get(k) is not None), None))
     fulfillment = str(item.get("fulfillment") or "").lower()
-    if not ref or not price or price <= 0 or fulfillment in SKIP_FULFILLMENT:
-        return None
+    if not ref or not price or price <= 0 or fulfillment in SKIP_FULFILLMENT or item.get("require_email") is True:
+        return None  # bot không thu email người mua
     stock = _money(item.get("stock"))
     unknown = stock is None and fulfillment == "supplier" and item.get("active") is not False
     if stock is None:
         stock = UNKNOWN_STOCK if fulfillment == "supplier" else 0
     if item.get("active") is False:
         stock = 0
-    return {"ref": ref, "name": str(item.get("name") or ref).strip(), "description": str(item.get("description") or "").strip(),
+    name = str(item.get("name") or ref).strip()
+    return {"ref": ref, "name": name, "description": shop_description(item.get("description"), name),
             "price_vnd": price, "stock": max(stock, 0), "unknown_stock": unknown}
+
+
+def shop_description(raw, name: str) -> str:
+    """Mô tả TP cho khách của shop: bỏ dòng mời nhắn riêng TP; TP không nhắc bảo hành thì thêm dòng đọc từ tên món.
+    TP để trống thì trả rỗng (bot giữ mô tả đang có)."""
+    lines = [line.rstrip() for line in str(raw or "").replace("\r\n", "\n").split("\n")]
+    kept = "\n".join(line for line in lines if not _CONTACT_LINE.search(line)).strip()
+    kept = re.sub(r"\n{3,}", "\n\n", kept)
+    if not kept:
+        return ""
+    line = warranty_line(name)
+    return kept if _MENTIONS_WARRANTY.search(kept) or not line else f"{kept}\n\n{line}"
+
+
+def warranty_line(name: str) -> str:
+    """Bảo hành theo mã TP trong tên: FW = full, NW = không, W12H / W1D / W25D = có hạn; không mã thì rỗng."""
+    found = _WARRANTY_CODE.findall(name or "")
+    code = found[-1].lower() if found else ""
+    if code in {"fw", "bhf", "full"}:
+        return "🛡 Bảo hành: full trong thời hạn gói."
+    if code in {"nw", "kbh"}:
+        return "🛡 Không bảo hành — kiểm tra ngay khi nhận."
+    match = re.fullmatch(r"w(\d+)([hd])", code)
+    if match:
+        return f"🛡 Bảo hành: {match[1]} {'giờ' if match[2] == 'h' else 'ngày'} kể từ lúc nhận hàng."
+    return ""
 
 
 def _json(response):
