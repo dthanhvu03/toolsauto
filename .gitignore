@@ -125,3 +125,10 @@ logs/
 *.sqlite-wal
 *.sqlite-shm
 *.sqlite.tmp
+
+# PLAN-261: bản sao «trước khi sửa» trong reports/ — commit SHA đã là bản «before»; trạng thái chạy không theo dõi
+reports/**/before*/
+reports/**/before-*
+reports/**/*.before.*
+reports/customer-agents/status.json
+experiments/**/*state.json
