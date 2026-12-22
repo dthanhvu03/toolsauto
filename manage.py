@@ -475,7 +475,8 @@ def _register_web_notifier() -> None:
 
 @app.command("serve")
 def serve(
-    host: str = typer.Option("0.0.0.0", "--host"),
+    # PLAN-261: chỉ nghe trên máy. Ra ngoài đi qua tunnel Cloudflare (127.0.0.1:8000); Windows vào bằng localhost.
+    host: str = typer.Option(os.getenv("DASHBOARD_HOST", "127.0.0.1"), "--host"),
     port: int = typer.Option(8000, "--port"),
     reload: bool = typer.Option(True, "--reload/--no-reload"),
 ) -> None:

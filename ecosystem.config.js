@@ -100,7 +100,8 @@ module.exports = {
       cwd: ROUTER_APP,
       env: {
         PORT: "20128",
-        HOSTNAME: "0.0.0.0",
+        // PLAN-261: chỉ nghe trên máy (app gọi localhost:20128; Windows vào bằng localhost). Cần mở LAN: ROUTER_HOSTNAME=0.0.0.0.
+        HOSTNAME: process.env.ROUTER_HOSTNAME || "127.0.0.1",
         NODE_PATH: ROUTER_NODE_PATH,
         // Bản 0.5 chặn mật khẩu mặc định khi vào từ xa → đặt mật khẩu ban đầu qua .env (đổi lại được trong Settings).
         ...(ROUTER_INITIAL_PASSWORD ? { INITIAL_PASSWORD: ROUTER_INITIAL_PASSWORD } : {}),

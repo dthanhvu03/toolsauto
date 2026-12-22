@@ -1,7 +1,7 @@
 # PLAN-261 — Gia cố sau đợt rà soát toàn bộ mã nguồn
 
 - Executor: Claude Code (chủ bot giao 22/12/2026: «oke vậy em triển khai toàn bộ cho anh», sau khi được hỏi làm thẳng hay qua Anti / Codex)
-- Trạng thái: ĐANG LÀM — đợt 2 + 3A đã nạp (chủ bot restart pm2 22/12, ba tiến trình lên sạch); đợt 4A đã nạp (restart systemd 22/12); đợt 4B đã nạp (restart systemd 10:03Z 22/12); gỡ kẹt `unconfirmed` đã nạp; đợt 3B đã nạp; hai mục cuối đợt 4 xong trong code, CHƯA nạp
+- Trạng thái: ĐANG LÀM — đợt 2 + 3A đã nạp (chủ bot restart pm2 22/12, ba tiến trình lên sạch); đợt 4A đã nạp (restart systemd 22/12); đợt 4B đã nạp (restart systemd 10:03Z 22/12); gỡ kẹt `unconfirmed` đã nạp; đợt 3B đã nạp; đợt 4 đã nạp; đợt 5 xong trong code, CHƯA nạp
 
 ## Vì sao
 Rà soát 22/12 (6 lượt đọc song song, chỉ đọc) ra một danh sách lỗi có thể gây hậu quả thật. Làm theo đợt, mỗi đợt kiểm xong mới sang đợt sau.
@@ -90,6 +90,16 @@ Hai mục cuối của đợt 4 (22/12):
 - Cashback — tin báo ví cùng giao dịch với sổ: `wallet.refresh(..., on_transition)` gọi trong savepoint của từng đơn; `service.refresh_wallet` xếp tin khách (`WALLET_ENTRY`) và tin admin (`WALLET_CLAWBACK`) qua `enqueue_admin_event(conn=…)`. Trước đây tin xếp hàng sau khi sổ commit: dừng giữa hai bước thì khách không bao giờ được báo. Tin không xếp được → riêng đơn đó lùi lại, lượt sau làm lại (ghi vào `refresh_failures` và báo admin như lỗi đơn).
 - Store — Stars: đơn `approved` (qua precheckout) mà không có tiền tự nhả sau 24 giờ (`UNPAID_AUTO_RELEASE`, theo mốc Telegram giữ update chưa giao 24 giờ) → `expired_unpaid`, ghi `stars_operator_reviews` kind `auto_expired_unpaid`, báo admin một lần. Trước đây chỉ nhả được bằng `release_verified_unpaid` mà không có nút / lệnh nào gọi, nên vốn FatCat bị giữ và mọi đơn FatCat khác báo «shop đang bận». Tiền về muộn vẫn ghi `quarantined` và báo admin, không tự mua. Đơn `unknown` (đã gọi FatCat, chưa rõ kết quả) vẫn giữ như cũ. Lúc sửa Stars đang TẮT trên hệ thật và chưa có đơn Stars nào.
 - Kiểm chứng: `test_plan261_cashback.py` 12 qua (2 test mới đỏ trên mã HEAD), `test_plan261_store.py` 17 qua (3 test mới). `tests/test_cashback*.py` 55 đỏ / 1401 qua, `tests/test_store*.py` 3 đỏ / 550 qua — cùng tên test đỏ với trước.
+
+## Đợt 5 — đã làm (22/12), CHƯA nạp
+- `/health*` (`app/main.py`): `/health/json`, `/health/ui` cần phiên (trước công khai: lộ tên tài khoản, trạng thái đăng nhập, số job, RAM/đĩa). `/health` chưa đăng nhập chỉ nhận `{"status":"ok"}` và không chạy truy vấn (scripts/ta.sh vẫn đo được); đã đăng nhập vẫn ra trang sức khoẻ. Báo «worker chết» vẫn chỉ chạy khi có người mở `/health/json` (chưa dời vào vòng Maintenance — để đợt sau).
+- Bind 127.0.0.1: `manage.py serve` mặc định `127.0.0.1` (đổi bằng `DASHBOARD_HOST`), `9Router_Gateway` `HOSTNAME` mặc định `127.0.0.1` (đổi bằng `ROUTER_HOSTNAME`), `xe_tet` chưa đặt `XE_TET_TOKEN` thì nghe `127.0.0.1`. Đã kiểm trước khi đổi: tunnel Cloudflare gọi `127.0.0.1:8000`; WSL chế độ NAT có `localhostForwarding=true` nên Windows vẫn vào bằng localhost; `netsh portproxy` chỉ có 9223, không ai trong LAN trỏ vào 8000 / 20128.
+- Web Next (`web/next.config.ts`): `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, HSTS 180 ngày, CSP chỉ gồm `frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action` (chưa khoá `script-src`: cần thử trên trình duyệt với đăng nhập Google / Telegram và GA). Trước khi sửa web thật không trả header nào (đã curl).
+- Robots: chặn `/kiem-tra?` và `/tim-kiem?`; link `/kiem-tra?link=` trong `FoundItem` / `OutfitList` có `rel="nofollow"`.
+- Ô chỉnh ví admin (`frontend/src/shared/lib/money.ts` `parseVnd`): «20,5k» = 20.500 (trước 205.000); có đơn vị k / tr / m thì cho một dấu thập phân; không đơn vị thì «.» «,» chỉ là dấu nghìn đúng nhóm 3 số; còn lại = 0 → form báo thiếu số tiền. Đã build lại `app/static/admin`.
+- Màn cài đặt (`dashboard_service.bulk_save_settings`): ô đang ghi đè chỉ so với giá trị ghi đè; không còn tự xoá ghi đè mỗi lần bấm Lưu («mặc định» đọc từ config đã bị ghi đè thay vào nên luôn bằng nhau). Về mặc định chỉ bằng nút Đặt lại riêng.
+- Kiểm chứng: 2 test mới (`tests/test_security_guards.py`, `tests/test_plan261_hardening.py`) đỏ trên mã HEAD, xanh trên mã mới; 13 file test dashboard / cài đặt / sức khoẻ / đăng nhập: 120 qua. `parseVnd`: 17 ca đúng. Web: `tsc` sạch, build bản sao ở scratchpad chạy cổng 3100 — đủ header trên `/`, `/vi`, `/kiem-tra`, `/ma-giam-gia`, robots mới, link có `nofollow`; đã tắt bản thử. Admin: `tsc` + `vite build` sạch.
+- Cần nạp: `pm2 restart Web_Dashboard` (sức khoẻ, cài đặt, admin) và `pm2 restart ecosystem.config.js --only Web_Dashboard,9Router_Gateway --update-env` để 9Router đọc HOSTNAME mới; web Next: `cd web && npm run build && systemctl restart store-web`.
 
 ## Cần chủ bot
 - Restart `cashback-bot` + `cashback-zalo` + `cashback-web`, và `store-bot` + `store-api` để nạp đợt 4B (đợt 4A đã nạp, cột `topups.followed_up_at` đã có).

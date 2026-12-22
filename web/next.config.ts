@@ -7,8 +7,23 @@ import type { NextConfig } from "next";
 const CATS = { nu: "thoi-trang-nu", nam: "thoi-trang-nam", dep: "lam-dep", be: "me-be", nha: "nha-cua", dien: "dien-tu", thethao: "the-thao",
   anvat: "bach-hoa", thucung: "thu-cung", dochoi: "do-choi" };
 
+// PLAN-261: web Python cũ đặt các header này (store_bot/site/guard.py), bản Next chưa có. CSP chỉ khoá phần không đụng
+// tới script (nhúng khung, plugin, thẻ base, nơi nhận form) — script-src cần thử trên trình duyệt với đăng nhập Google /
+// Telegram và GA trước khi bật.
+const SECURITY_HEADERS = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  { key: "Strict-Transport-Security", value: "max-age=15552000" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com https://oauth.telegram.org" },
+];
+
 const config: NextConfig = {
   poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+  },
   images: { unoptimized: true },
   turbopack: { root: path.resolve(".") },
   async redirects() {

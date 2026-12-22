@@ -19,7 +19,8 @@ cd xe_tet/overlay && npm install && npm run build && cd ../..   # chỉ cần kh
   cũng được (tự chờ, tự vào khi live bắt đầu); rớt mạng tự nối lại 5 → 60 s; live kết thúc thì dừng. Đang nối thì khoá giả lập.
   Khoá Euler (tuỳ chọn, khi gói miễn phí bị giới hạn): `SIGN_API_KEY=…` trước lệnh chạy.
 - **Mật khẩu (tuỳ chọn):** `XE_TET_TOKEN=…` → mở `/control?token=…`. Màn hình live (`/`) vẫn mở để LIVE Studio quay.
-  Muốn điều khiển từ điện thoại trong mạng: thêm IP máy vào `XE_TET_ALLOWED_HOSTS` **và** đặt `XE_TET_TOKEN`.
+  Muốn điều khiển từ điện thoại trong mạng: thêm IP máy vào `XE_TET_ALLOWED_HOSTS` **và** đặt `XE_TET_TOKEN`
+  (từ PLAN-261 chưa có `XE_TET_TOKEN` thì server chỉ nghe `127.0.0.1`; ép địa chỉ khác bằng `XE_TET_HOST`).
 
 - Màn hình live: http://127.0.0.1:8810/ (khung 1080×1920, tự co theo cửa sổ). **TikTok LIVE Studio → Thêm nguồn → Liên kết:**
   `http://127.0.0.1.nip.io:8810/` (ô này không nhận IP trần / localhost), bật âm thanh, độ phân giải tuỳ chỉnh 1080 × 1920. Khi thử có thể thêm `?view=inside|outside`

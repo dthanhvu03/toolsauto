@@ -12,8 +12,9 @@
 - Đợt 4 phần B ĐÃ NẠP (restart systemd 10:03Z 22/12, 5 dịch vụ lên sạch): cashback — dòng thu hồi ghi đúng phần hoa hồng giảm thêm, đơn rớt khỏi sao kê thay thế về NOT_VERIFIED, web đăng nhập / `/bot` chạy luồng riêng, lệnh admin không đi qua web, giữ username; store — dò mã nạp chồng nhau, SePay số tiền lạ báo admin, không nhắn lặp «chờ nhập hàng». 24 test PLAN-261 qua; cashback / store không đỏ thêm.
 - Threads: dòng `unconfirmed` cũ chỉ giữ tài khoản 30 phút (chủ bot chốt 22/12), cả hai đường gửi; cột mới `growth_posts.hold_at`. ĐÃ NẠP (restart pm2 22/12). Trước đó @anlinh_08_10 bị 1 dòng từ 13/12 chặn trả lời, @us28qt 7 dòng.
 - Threads 3B ĐÃ NẠP (restart pm2 22/12): trả lời người hỏi lại ghi sổ trước cú bấm (không trả lời lặp khi chết giữa chừng); lỗi một tài khoản không bỏ vòng tài khoản kia; tin DM cần chủ shop vẫn báo khi lượt đọc hộp tin hỏng. 4 test mới; Threads 1158 qua / 8 đỏ cũ.
-- Hai mục cuối đợt 4 XONG trong code, CHƯA nạp: tin báo ví xếp hàng cùng giao dịch với sổ; Stars đơn qua precheckout mà 24 giờ không có tiền tự nhả vốn FatCat (Stars đang tắt).
-- Next Action: chủ bot `systemctl restart cashback-bot cashback-zalo cashback-web store-bot store-api`; rồi đợt 5 (bảo mật).
+- Hai mục cuối đợt 4 ĐÃ NẠP (restart systemd 10:34Z 22/12): tin báo ví xếp hàng cùng giao dịch với sổ; Stars đơn qua precheckout mà 24 giờ không có tiền tự nhả vốn FatCat (Stars đang tắt).
+- Đợt 5 (bảo mật) XONG trong code, CHƯA nạp: /health chi tiết cần đăng nhập; bảng điều khiển, 9Router, xe_tet nghe 127.0.0.1; web Next có header bảo mật + robots chặn /kiem-tra? /tim-kiem?; ô chỉnh ví admin đọc đúng «20,5k»; màn cài đặt không tự xoá ghi đè. Chi tiết + lệnh nạp: PLAN-261 §Đợt 5.
+- Next Action: chủ bot nạp đợt 5 (lệnh trong PLAN-261); rồi đợt 6 (dọn mã chết, `git gc`, `reports/**/before`, test cashback đỏ, CI).
 
 ## Session 2026-12-18 — AccessTrade gọi thử (PLAN-232) · khung web Next.js (PLAN-234)
 - AccessTrade: key chạy được; tài khoản mới đăng ký chiến dịch Referral. Tạo link Shopee Smartlink trả «not registered» (mã 07). CHỜ chủ bot đăng ký Shopee Smartlink + TikTok Shop CPS trên pub2.accesstrade.vn.

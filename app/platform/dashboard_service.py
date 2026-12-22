@@ -372,10 +372,13 @@ class DashboardService:
             except Exception:
                 continue
 
-            if v == d:
-                if key in overrides:
-                    runtime_settings.reset_setting(db, key=key, updated_by=updated_by)
-                    reset += 1
+            # PLAN-261: «mặc định» đọc từ config, mà config của tiến trình này đã bị giá trị ghi đè thay vào —
+            # so với nó thì mọi ô đang ghi đè đều «bằng mặc định» và bị xoá mỗi lần bấm Lưu, worker khởi động lại là
+            # quay về giá trị cũ. Đang ghi đè thì chỉ so với giá trị ghi đè; về mặc định là việc của nút Đặt lại riêng.
+            if key in overrides:
+                if v == overrides[key]:
+                    continue
+            elif v == d:
                 continue
 
             runtime_settings.upsert_setting(db, key=key, raw_value=str(raw), updated_by=updated_by)

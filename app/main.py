@@ -110,10 +110,9 @@ async def cookie_auth_middleware(request: Request, call_next):
     path = request.url.path
     
     # Public paths (no session). Gemini login/ping require auth; cookie-sync uses X-Api-Secret.
+    # PLAN-261: /health/json và /health/ui lộ tên tài khoản, trạng thái đăng nhập, số job → cần phiên.
+    # Riêng /health: chưa đăng nhập chỉ nhận {"status": "ok"} (scripts/ta.sh, máy đo sống/chết).
     public_exact = {
-        "/health",
-        "/health/json",
-        "/health/ui",
         "/health/gemini/cookie-sync",
         "/logout",  # chỉ xoá cookie — phiên hết hạn vẫn đăng xuất được (trước bị 401, nút bấm không làm gì)
         "/manifest.json",
@@ -148,7 +147,10 @@ async def cookie_auth_middleware(request: Request, call_next):
             
     if is_authenticated:
         return await call_next(request)
-        
+
+    if path == "/health":
+        return JSONResponse(content={"status": "ok"})
+
     # Unauthenticated handling
     accept = request.headers.get("accept", "")
     if "text/html" in accept and request.method == "GET":
@@ -166,4 +168,4 @@ async def _inject_now_ts(request, call_next):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="127.0.0.1", port=8000)

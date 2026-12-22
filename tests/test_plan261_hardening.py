@@ -289,3 +289,34 @@ def test_second_job_for_same_video_and_channel_is_refused_quietly(db, monkeypatc
     second = queue_job._open_job(db, text="a", material_id=mat.id, channel_id=CHANNEL, schedule_ts=0)
     assert first is not None and second is None and calls == []
     assert db.query(Job).count() == 1
+
+
+# ── Đợt 5: màn cài đặt không tự xoá giá trị đã ghi đè ─────────────────────────────────────────────────
+def test_bulk_save_keeps_overrides_that_were_not_changed(monkeypatch):
+    from app.core import settings as runtime_settings
+    from app.platform.dashboard_service import DashboardService
+
+    key = next(k for k, s in runtime_settings.SETTINGS.items()
+               if s.type == "int" and not s.env_only and not s.is_secret and not s.keep_blank)
+    overrides = {key: 7}
+    config_now = {key: 7}  # tiến trình web đã nạp ghi đè vào config → «mặc định» đọc ra cũng là 7
+    calls = []
+    monkeypatch.setattr(runtime_settings, "get_overrides", lambda db, use_cache=True: dict(overrides))
+    monkeypatch.setattr(runtime_settings, "normalize_for_compare", lambda k, raw: int(raw))
+    monkeypatch.setattr(runtime_settings, "default_value", lambda k: config_now[k])
+    monkeypatch.setattr(runtime_settings, "reset_setting", lambda db, key, updated_by=None: calls.append(("reset", key)))
+    monkeypatch.setattr(runtime_settings, "upsert_setting",
+                        lambda db, key, raw_value, updated_by=None: calls.append(("set", key, raw_value)))
+    monkeypatch.setattr(runtime_settings, "load_runtime_settings_into_process", lambda db: calls.append(("load",)))
+
+    assert DashboardService.bulk_save_settings(None, {key: "7"}) == {"changed": 0, "reset": 0}
+    assert calls == [], "bấm Lưu mà không đổi ô này thì giá trị ghi đè phải giữ nguyên"
+
+    DashboardService.bulk_save_settings(None, {key: "9"})
+    assert calls[0] == ("set", key, "9")
+
+    overrides.clear()
+    config_now[key] = 5
+    calls.clear()
+    assert DashboardService.bulk_save_settings(None, {key: "5"}) == {"changed": 0, "reset": 0}
+    assert calls == []

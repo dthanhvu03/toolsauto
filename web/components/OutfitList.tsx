@@ -44,7 +44,7 @@ export function OutfitList({ id, price, image, start }: { id: string; price: num
               <small>Món của bạn</small>{price ? <strong>{vnd(price)}</strong> : null}</li> : null}
             {s.pieces.map((p) => (
             <li key={p.id}>
-              <Link href={p.href} prefetch={false} onClick={() => track("outfit_pick", { position: i + 1 })}>
+              <Link href={p.href} prefetch={false} rel="nofollow" onClick={() => track("outfit_pick", { position: i + 1 })}>
                 <img src={p.thumb} alt="" width={120} height={120} loading="lazy" referrerPolicy="no-referrer" />
                 <small>{p.kind}</small><span className="outfit-name">{p.name}</span></Link>
               <strong>{vnd(p.price)}</strong>

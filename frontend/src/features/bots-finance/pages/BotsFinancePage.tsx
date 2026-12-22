@@ -16,6 +16,7 @@ import {
   fetchWallets, reviewCommissions,
   type Batch, type BatchItem, type CashbotSummary, type CommissionList, type CommissionRow, type OpenPayout, type Policy, type PolicyChange, type Period, type SettlementChange, type SettlementPeriod, type StoreChange, type Engage, type EngageSwitch, type SaleSlot, type StoreCustomer, type StoreProduct, type StoreSummary,
 } from "../api/botsFinanceApi";
+import { parseVnd } from "@/shared/lib/money";
 
 /** Dashboard tiền hai bot (PLAN-211). Đợt 1 chỉ xem; đợt 2 đưa thao tác admin Telegram lên web, làm theo lô. */
 
@@ -1527,7 +1528,7 @@ function StoreMoney() {
   }, [watch.data, client]);
   const lookup = useMutation({ mutationFn: () => findStoreCustomer(ref.trim()), onSuccess: (u) => { setFound(u); setError(""); },
     onError: (e: Error) => { setFound(null); setError(e.message); } });
-  const value = Number(amount.replace(/[.\s,đ]/g, "").replace(/k$/i, "000"));
+  const value = parseVnd(amount);
   const addAdjust = () => {
     if (!found || !value || reason.trim().length < 3) { setError("Cần khách, số tiền và lý do (khách sẽ thấy lý do)."); return; }
     setAdjusts((a) => [...a, { user: found, delta: sign * value, note: reason.trim() }]);
