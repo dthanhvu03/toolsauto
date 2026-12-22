@@ -289,6 +289,9 @@ class Product:
     contact_note: str | None = None  # lời dặn khách riêng của món contact_only; None = câu mặc định
     list_price: int | None = None  # chỉ có khi `price` đang là giá CTV: giá lẻ để so
     fill_for: int | None = None  # PLAN-258: là nguồn dự phòng của món chính này
+    # PLAN-258, chỉ ở món chính có nguồn dự phòng: nguồn / giá vốn mà đơn 1 món sẽ lấy lúc này.
+    fill_supplier: str | None = None
+    fill_cost: int | None = None
 
     @property
     def on_sale(self) -> bool:
@@ -1156,10 +1159,11 @@ class StoreRepository:
             )
             return _load_order(conn, order_id), True
 
-    def switch_source(self, order_id: int, note: str) -> bool:
+    def switch_source(self, order_id: int, note: str, funded_only: bool = False) -> bool:
         """PLAN-258: nguồn vừa từ chối chắc chắn (không trừ tiền bên đó). Còn nguồn khác của cùng món thì chuyển đơn
         sang đó (khách giữ giá cũ, không hoàn tiền) và trả True; hết nguồn thì False để hoàn như cũ.
-        Không bao giờ gọi khi chưa chắc nguồn cũ đã không lấy tiền."""
+        Không bao giờ gọi khi chưa chắc nguồn cũ đã không lấy tiền.
+        `funded_only`: đơn đang chờ nạp ví — chỉ chuyển khi nguồn mới đủ ví ngay; nguồn cũ không bị loại vĩnh viễn."""
         with self._tx() as conn:
             row = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
             if row is None or row["status"] != "pending" or row["upstream_state"] not in (None, "calling"):
@@ -1168,9 +1172,12 @@ class StoreRepository:
             main = _load_product(conn, current.fill_for or current.id) if current else None
             if main is None or main.id not in _fill_mains(conn):
                 return False
-            tried = set(json.loads(row["fill_tried"] or "[]")) | {current.id}
-            src = _pick_source(conn, main, row["quantity"], tried)
+            before = set(json.loads(row["fill_tried"] or "[]"))
+            tried = before if funded_only else before | {current.id}
+            src = _pick_source(conn, main, row["quantity"], before | {current.id})
             if src is None:
+                return False
+            if funded_only and not _funded(conn, src, row["quantity"]):
                 return False
             held = int(row["funds_held"] or 0)
             if held:
@@ -1188,6 +1195,17 @@ class StoreRepository:
                  f"đổi nguồn: {note}"[:200], utcnow(), order_id))
         logger.info("[Store] đơn %s đổi nguồn: %s → món #%s (%s)", order_id, label(current.supplier), src.id, label(src.supplier))
         return True
+
+    def rescue_waiting(self) -> list[int]:
+        """Đơn chờ nạp ví của món có nhiều nguồn: nguồn khác đang đủ ví thì chuyển sang đó, khỏi bắt khách chờ."""
+        with self._read() as conn:
+            mains = _fill_mains(conn)
+            if not mains:
+                return []
+            ids = [row["id"] for row in conn.execute(
+                "SELECT o.id, COALESCE(p.fill_for, p.id) AS g FROM orders o JOIN products p ON p.id = o.product_id "
+                "WHERE o.status = 'pending' AND o.waiting_funds = 1 ORDER BY o.id") if row["g"] in mains]
+        return [i for i in ids if self.switch_source(i, "ví nguồn cũ thiếu", funded_only=True)]
 
     def fail_upstream(self, order_id: int, note: str, by_admin: bool = False) -> tuple[Order, bool]:
         """Nguồn từ chối chắc chắn (không trừ tiền bên đó): hoàn đủ cho khách. Chỉ chạy một lần mỗi đơn.
@@ -1960,7 +1978,10 @@ def _shown(conn: sqlite3.Connection, product: Product, mains: set[int] | None = 
         return product
     sources, margin, on = _sources(conn, product), _fill_margin(conn, product), _supplier_on(conn)
     stock = fill.shown_stock(sources, product.price, margin, on)
-    return replace(product, stock=stock, available=product.available or stock > 0)
+    funds = {s.supplier: _upstream_funds(conn, s.supplier) for s in sources}
+    best = fill.pick(sources, product.price, margin, 1, on, funds)
+    return replace(product, stock=stock, available=product.available or stock > 0,
+                   fill_supplier=best.supplier if best else None, fill_cost=best.cost if best else None)
 
 
 def _pick_source(conn: sqlite3.Connection, main: Product, quantity: int, skip: set[int] = frozenset()) -> Product | None:
@@ -1971,6 +1992,11 @@ def _pick_source(conn: sqlite3.Connection, main: Product, quantity: int, skip: s
     funds = {s.supplier: _upstream_funds(conn, s.supplier) for s in sources}
     chosen = fill.pick(sources, main.price, _fill_margin(conn, main), quantity, on, funds, skip)
     return None if chosen is None else _load_product(conn, chosen.product_id)
+
+
+def _funded(conn: sqlite3.Connection, src: Product, quantity: int) -> bool:
+    funds = _upstream_funds(conn, src.supplier)
+    return funds is None or not src.cost or funds >= src.cost * quantity
 
 
 def _most_one_source(conn: sqlite3.Connection, main: Product) -> int:

@@ -29,3 +29,16 @@
 - Test nguồn hàng 81 passed; test_store_* khác 293 passed; ruff sạch.
 - Lỗi có sẵn, không liên quan: 3 test trong test_store_bot.py (trang web công khai, báo ví FatCat), 5 test
   test_threads_growth.py (xếp hạng tìm kiếm Threads).
+
+## Rà soát ngoại lệ (22/12)
+Đã sửa:
+- Đơn chờ nạp ví nằm yên ở nguồn đã chọn dù nguồn khác đủ ví → `rescue_waiting` chuyển sang nguồn đủ ví (nguồn cũ
+  không bị loại vĩnh viễn); có đơn chờ thì đọc lại ví mọi nguồn, không chỉ nguồn đang chờ.
+- Dòng «⏳ giao sau ít phút» xét ví của món chính thay vì nguồn sẽ lấy → `Product.fill_supplier/fill_cost`.
+- Admin bấm mở bán món dự phòng → bị chặn, nhắc gỡ khỏi món chính trước.
+Đã xem, không cần sửa:
+- Stars: chỉ một món cấu hình riêng và đang tắt; Stars vẫn mua thẳng FatCat.
+- Ghi chú «đổi nguồn» chỉ nằm trong DB, khách không thấy.
+- Tắt nguồn → món dự phòng của nguồn đó hết dùng được, món chính tự dùng nguồn còn lại.
+- Thống kê «đã bán» tách theo món nguồn (đơn lấy ở dự phòng tính vào món dự phòng) — số tiền / vốn vẫn đúng.
+Proof: tests/test_store_fill.py 25 passed; nguồn hàng 60 passed; test_store_bot 138 passed (3 lỗi có sẵn).

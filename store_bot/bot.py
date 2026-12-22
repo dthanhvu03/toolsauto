@@ -829,8 +829,10 @@ class StoreBot:
         Xét nhiều món thì truyền `funds` = {nguồn: số dư} đọc một lần (khỏi mở 1 kết nối DB cho mỗi món)."""
         if product.stock <= 0 or product.upstream_id is None or not product.cost:
             return False
-        wallet = self.repo.upstream_funds(product.supplier) if funds is self._UNREAD else funds.get(product.supplier)
-        return wallet is not None and wallet < product.cost
+        supplier = product.fill_supplier or product.supplier  # món nhiều nguồn: xét ví của nguồn sẽ lấy (PLAN-258)
+        cost = product.fill_cost or product.cost
+        wallet = self.repo.upstream_funds(supplier) if funds is self._UNREAD else funds.get(supplier)
+        return wallet is not None and wallet < cost
 
     def _all_funds(self) -> dict[str, int | None]:
         return {code: self.repo.upstream_funds(code) for code in self.fulfiller.codes()}
@@ -919,8 +921,10 @@ class StoreBot:
         waiting = [code for code in codes if self.repo.waiting_summary(code)[0]]
         if waiting and time.monotonic() - self._funds_checked >= WAITING_FUNDS_CHECK_SEC:
             self._funds_checked = time.monotonic()
-            for code in waiting:
-                self.fulfiller.refresh_funds(code)  # có khách đang chờ: hỏi ví nguồn dày hơn để anh nạp xong là giao
+            # Có khách đang chờ: hỏi ví dày hơn để anh nạp xong là giao. Hỏi mọi nguồn, vì đơn của món nhiều nguồn
+            # chuyển được sang nguồn khác vừa nạp (PLAN-258).
+            for code in codes:
+                self.fulfiller.refresh_funds(code)
             self.notify_auto_capital()
         for order in self.repo.expire_waiting(WAITING_REFUND_SEC):
             if order.source == "bot":
@@ -928,6 +932,7 @@ class StoreBot:
             self.notify_admins(msg.admin_waiting_expired(order, label(self.repo.order_supplier(order.id))))
         self.alert_unclear()
         released = [order_id for code in codes for order_id in self.repo.release_waiting(code)]
+        released += self.repo.rescue_waiting()  # món nhiều nguồn: nguồn khác đủ ví thì lấy ở đó (PLAN-258)
         for order_id in released:  # admin vừa nạp ví: lấy hàng ngay cho đơn đang chờ
             order, result, newly = self.fulfiller.attempt(order_id)
             if newly:
@@ -1451,6 +1456,8 @@ class StoreBot:
             return f"Đã xoá khoản chi #{ident}."
         elif action == "tg":
             product = self.repo.get_product(ident)
+            if product and product.fill_for is not None:
+                return f"Món này đang là nguồn dự phòng của món #{product.fill_for}. Gỡ ra (🔁) trước rồi mới mở bán riêng."
             if product and product.supplier != FATCAT and not product.active and product.price <= (product.cost or 0):
                 return "Giá bán đang bằng giá vốn. Đặt giá trước (💲 món này, hoặc Giá bán của cả nguồn) rồi mở bán."
             if product:

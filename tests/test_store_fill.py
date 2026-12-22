@@ -217,3 +217,36 @@ def test_pairs_below_margin_are_not_suggested(shop):
     tp.rows[0]["price_vnd"] = 30_000  # giá về lại đủ lãi: tự hiện
     bot.sync_extras()
     assert len(bot.repo.fill_suggestions()) == 1
+
+
+def _wallets(bot, fat, tp, fatcat, tpv):
+    fat.funds, tp.funds = fatcat, tpv
+    bot.fulfiller.refresh_funds(FATCAT)
+    bot.fulfiller.refresh_funds(TP)
+
+
+def test_waiting_order_moves_to_source_that_gets_funds(linked, monkeypatch):
+    bot, _, fat, tp, main, _ = linked
+    monkeypatch.setattr("store_bot.bot.WAITING_FUNDS_CHECK_SEC", 0)
+    _wallets(bot, fat, tp, 0, 0)
+    assert bot.restocking(bot.repo.get_product(main.id))  # khách được báo «giao sau ít phút»
+    order = _buy(bot, main.id)
+    assert order.status == "pending" and order.waiting_funds and bot.repo.order_supplier(order.id) == TP
+    fat.funds = 500_000  # anh nạp FatCat, TP vẫn 0
+    bot.retry_pending()
+    done = bot.repo.get_order(order.id)
+    assert done.status == "done" and done.items == ["fc-7-0"] and done.unit_price == 33_000
+    assert tp.calls == [] and bot.repo.order_supplier(order.id) == FATCAT
+
+
+def test_shown_wait_note_follows_the_source_used(linked):
+    bot, _, fat, tp, main, _ = linked
+    _wallets(bot, fat, tp, 500_000, 0)  # TP rẻ hơn nhưng ví 0: đơn sẽ lấy FatCat, giao ngay
+    product = bot.repo.get_product(main.id)
+    assert product.fill_supplier == FATCAT and not bot.restocking(product)
+
+
+def test_backup_cannot_be_opened_separately(linked):
+    bot, _, _, _, _, backup = linked
+    bot.handle_update(_click(ADMIN, f"a:tg:{backup.id}", "boss"))
+    assert not bot.repo.get_product(backup.id).active
