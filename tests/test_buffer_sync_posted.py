@@ -288,3 +288,34 @@ def test_sync_multi_account_posted(monkeypatch):
     marked = mod.sync_sent_marks(db, force=True)
     assert set(marked) == {mat1.id, mat2.id}
 
+
+
+def test_tin_da_dang_ghi_ro_trang_gio_link(monkeypatch):
+    """Tin «đã đăng» phải nói video nào, trang nào, giờ nào, link bài — không chỉ mã số và đường dẫn file."""
+    import app.features.buffer.client as client_mod
+    import app.features.buffer.sync_posted as mod
+
+    db = _db()
+    mat = _ready(db, "https://t/ro", "pro")
+    monkeypatch.setattr(mod, "channel_name", lambda cid: {"ch": "Uyển <Nhi>"}.get(cid, cid))
+    monkeypatch.setattr(client_mod, "_sent", {})
+    client_mod._remember_sent("pro", "https://facebook.com/reel/1?a=1&b=2", "2026-12-22T02:00:00.000Z")
+    msg = mod.posted_message(db, mat.id, "✅ #1 đã đăng — file máy: da-dang/x.mp4", lambda _p: "sent")
+    assert f"#{mat.id}" in msg and "Uyển &lt;Nhi&gt;" in msg and "09:00 22/12" in msg
+    assert 'href="https://facebook.com/reel/1?a=1&amp;b=2"' in msg and "có chữ" in msg
+    assert "da-dang" not in msg  # đường dẫn file không lên tin
+    assert "Chưa dời được file" in mod.posted_message(db, mat.id, "CHƯA dời được file trên máy", lambda _p: "sent")
+    summary = mod.posted_summary(db, [(mat.id, "")], lambda _p: "sent")
+    assert "1 video đã đăng" in summary and "Uyển &lt;Nhi&gt;" in summary and ">xem</a>" in summary
+
+
+def test_tin_da_dang_khong_co_link_van_ro(monkeypatch):
+    import app.features.buffer.client as client_mod
+    import app.features.buffer.sync_posted as mod
+
+    db = _db()
+    mat = _ready(db, "https://t/nolink", "pnolink")
+    monkeypatch.setattr(mod, "channel_name", lambda cid: "Hoa Lệ Đây")
+    monkeypatch.setattr(client_mod, "_sent", {})
+    msg = mod.posted_message(db, mat.id, "", lambda _p: "sent")
+    assert "Hoa Lệ Đây" in msg and "href" not in msg

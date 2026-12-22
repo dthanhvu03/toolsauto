@@ -174,3 +174,19 @@ def test_hoi_bu_nhieu_bai_gui_mot_tin_moi_loai(db, monkeypatch):
     assert len(messages) == 2
     assert "5 video đã đăng" in messages[0]
     assert "5 video đăng hỏng" in messages[1] and "Hoa &lt;Lệ&gt;" in messages[1] and "OAuth 190" in messages[1]
+
+
+def test_client_nho_link_bai_da_gui(monkeypatch):
+    import app.features.buffer.client as client_mod
+
+    monkeypatch.setattr(client_mod, "_sent", {})
+    seen = {}
+
+    def fake(self, query, **kw):
+        seen["q"] = query
+        return {"p0": {"status": "sent", "externalLink": "https://fb.com/p/1", "sentAt": "2026-12-22T02:00:00Z"}}
+
+    monkeypatch.setattr(BufferClient, "execute", fake)
+    assert BufferClient("k").post_statuses(["a"]) == {"a": "sent"}
+    assert "externalLink" in seen["q"] and "sentAt" in seen["q"]
+    assert client_mod.sent_detail("a") == {"link": "https://fb.com/p/1", "sent_at": "2026-12-22T02:00:00Z"}

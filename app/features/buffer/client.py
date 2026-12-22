@@ -187,6 +187,22 @@ def asset_kind(url: str) -> str:
     return "video"
 
 
+_SENT_MAX = 500
+_sent: dict[str, dict[str, str]] = {}
+
+
+def _remember_sent(post_id: str, link, sent_at) -> None:
+    """Link bài trên trang và giờ gửi, đọc kèm lúc hỏi trạng thái (không tốn thêm request) để tin «đã đăng» rõ ràng."""
+    _sent.pop(post_id, None)
+    _sent[post_id] = {"link": str(link or "").strip(), "sent_at": str(sent_at or "").strip()}
+    while len(_sent) > _SENT_MAX:
+        _sent.pop(next(iter(_sent)))
+
+
+def sent_detail(post_id: str) -> dict[str, str]:
+    return dict(_sent.get(post_id) or {})
+
+
 class BufferClient:
     def __init__(self, api_key: str, *, endpoint: str = API_URL, timeout: float = 30):
         key = (api_key or "").strip()
@@ -757,7 +773,7 @@ class BufferClient:
         if not unique:
             return {}
         fields = [
-            f"p{index}: post(input: {{ id: {_gql_string(pid)} }}) {{ id status error {{ message rawError }} }}"
+            f"p{index}: post(input: {{ id: {_gql_string(pid)} }}) {{ id status sentAt externalLink error {{ message rawError }} }}"
             for index, pid in enumerate(unique)
         ]
         data = self.execute("query PostStatuses {\n" + "\n".join(fields) + "\n}", partial=True, purpose="status")
@@ -772,6 +788,8 @@ class BufferClient:
                 reason = " | ".join(dict.fromkeys(part for part in parts if part))
                 status = f"error: {reason}" if reason else "error"
             out[pid] = status
+            if status == "sent" and isinstance(node, dict):
+                _remember_sent(pid, node.get("externalLink"), node.get("sentAt"))
         return out
 
     def post_detail(self, post_id: str) -> dict:

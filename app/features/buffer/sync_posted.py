@@ -8,10 +8,11 @@ from __future__ import annotations
 import html
 import logging
 import time
+from datetime import datetime, timedelta, timezone
 
 from app.constants import JobStatus, ViralStatus
 from app.core.database.models import Job, ViralMaterial
-from app.features.buffer.client import BufferError
+from app.features.buffer.client import BufferError, sent_detail
 from app.features.buffer.queue_job import PUBLISH_ERROR_PREFIX, channel_failing, channel_name
 
 logger = logging.getLogger(__name__)
@@ -20,6 +21,8 @@ INTERVAL_SEC = 60 * 60  # 250 request/ngày mỗi key: hỏi trạng thái 24 l�
 _STATUS_BATCH = 25
 _FRESH_SEC = 24 * 60 * 60  # bài mới tới giờ: hỏi mỗi vòng; cũ hơn mà chưa rõ kết quả: mỗi ngày hỏi lại một lần
 _MAX_MESSAGES = 3
+_VN = timezone(timedelta(hours=7))
+_CAPTION_CHARS = 90
 _last_sync_ts = 0.0
 _status_offset = 0
 _answered_at: dict[str, float] = {}
@@ -71,6 +74,93 @@ def apply_sent(db, grouped: dict[int, list[str]], status_of, marker) -> list[tup
             logger.info("[Buffer][material_%s] tu danh dau da dang", material_id)
             done.append((material_id, msg))
     return done
+
+
+def _when(sent_at: str, schedule_ts) -> str:
+    """Giờ Việt Nam lúc bài lên trang: lấy giờ Buffer gửi, không có thì giờ hẹn."""
+    moment = None
+    try:
+        moment = datetime.fromisoformat(sent_at.replace("Z", "+00:00")) if sent_at else None
+    except ValueError:
+        moment = None
+    if moment is None and schedule_ts:
+        moment = datetime.fromtimestamp(int(schedule_ts), timezone.utc)
+    if moment is None:
+        return ""
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(_VN).strftime("%H:%M %d/%m")
+
+
+def _sent_pages(db, material_id: int, status_of) -> list[tuple[str, str, str]]:
+    """[(tên trang, giờ đăng, link bài)] của các kênh Buffer đã gửi video này. Chỉ đọc kết quả vừa hỏi, không gọi mạng."""
+    jobs = (
+        db.query(Job.external_post_id, Job.target_page, Job.schedule_ts)
+        .filter(Job.platform == "buffer", Job.viral_material_id == material_id, Job.status == JobStatus.DONE)
+        .order_by(Job.schedule_ts, Job.id)
+        .all()
+    )
+    pages = []
+    for post_id, page, schedule_ts in jobs:
+        try:
+            sent = str(status_of(post_id) or "").strip().lower() == "sent"
+        except Exception:
+            sent = False
+        if sent:
+            detail = sent_detail(post_id)
+            pages.append((channel_name(page or "") or "Buffer", _when(detail.get("sent_at", ""), schedule_ts),
+                          detail.get("link", "")))
+    return pages
+
+
+def _page_line(name: str, when: str, link: str) -> str:
+    line = f"📄 <b>{html.escape(name)}</b>" + (f" · {when}" if when else "")
+    if link.startswith(("https://", "http://")):
+        line += f' · <a href="{html.escape(link, quote=True)}">Xem bài</a>'
+    return line
+
+
+def _short_caption(mat) -> str:
+    text = " ".join(str(getattr(mat, "ai_caption", None) or "").split())
+    return text if len(text) <= _CAPTION_CHARS else text[: _CAPTION_CHARS - 1].rstrip() + "…"
+
+
+def _file_warning(mark_msg: str) -> str:
+    return "⚠️ Chưa dời được file trên máy (xem log)." if "CHƯA dời" in (mark_msg or "") else ""
+
+
+def posted_message(db, material_id: int, mark_msg: str, status_of) -> str:
+    """Tin báo một video vừa lên trang: video nào, trang nào, giờ nào, link bài, đầu lời đăng."""
+    mat = db.query(ViralMaterial).filter(ViralMaterial.id == material_id).first()
+    part = ""
+    if mat is not None and getattr(mat, "parent_material_id", None) and mat.part_index:
+        part = f" (phần {mat.part_index}/{mat.part_total})"
+    lines = [f"✅ <b>Đã đăng video #{material_id}</b>{part}"]
+    lines += [_page_line(*page) for page in _sent_pages(db, material_id, status_of)]
+    caption = _short_caption(mat) if mat is not None else ""
+    if caption:
+        lines.append(f"📝 {html.escape(caption)}")
+    warning = _file_warning(mark_msg)
+    if warning:
+        lines.append(warning)
+    return "\n".join(lines)
+
+
+def posted_summary(db, marked: list[tuple[int, str]], status_of) -> str:
+    """Nhiều video một lượt: một tin gộp, mỗi video một dòng có trang, giờ và link."""
+    lines = [f"✅ <b>[Buffer] {len(marked)} video đã đăng</b>"]
+    for material_id, mark_msg in marked:
+        pages = _sent_pages(db, material_id, status_of)
+        if not pages:
+            lines.append(f"• #{material_id}")
+        for name, when, link in pages:
+            line = f"• #{material_id} — {html.escape(name)}" + (f" · {when}" if when else "")
+            if link.startswith(("https://", "http://")):
+                line += f' · <a href="{html.escape(link, quote=True)}">xem</a>'
+            lines.append(line)
+        if _file_warning(mark_msg):
+            lines.append(f"  ⚠️ #{material_id} chưa dời được file trên máy")
+    return "\n".join(lines)
 
 
 def apply_errors(db, grouped: dict[int, list[str]], status_of, deleter=None) -> list[tuple[int, str]]:
@@ -245,10 +335,11 @@ def sync_sent_marks(db, *, now: float | None = None, force: bool = False) -> lis
         return found.get(post_id, "")
 
     marked = apply_sent(db, limited, status_of, ViralService.mark_posted)
-    _broadcast_all(
-        [msg for _mid, msg in marked],
-        f"✅ [Buffer] {len(marked)} video đã đăng: " + ", ".join(f"#{mid}" for mid, _msg in marked),
-    )
+    if marked:
+        _broadcast_all(
+            [posted_message(db, mid, msg, status_of) for mid, msg in marked],
+            posted_summary(db, marked, status_of),
+        )
 
     def delete_fn(pid: str):
         try:
