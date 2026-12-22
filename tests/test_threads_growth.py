@@ -4737,3 +4737,88 @@ def test_reply_voice_current_worker_still_enforces_shared_caps_and_unknown_hold(
     else:
         usage = store.budget("us28qt", w.now())
         assert usage["reply_24h" if hold == "shared_day" else "reply_1h"] == count
+
+
+# ── PLAN-261: bài riêng không đăng lặp, lỗi mở trình duyệt không tắt tài khoản ────────────────────────────
+class _OwnPostBrowser(FakeBrowser):
+    """``outcome``: lỗi ném ra; ``click`` = có tới được cú bấm Đăng hay không."""
+
+    def __init__(self, outcome, click):
+        super().__init__()
+        self.posts_made = []
+        self.outcome, self.click = outcome, click
+
+    def create_post(self, text):
+        self.posts_made.append(text)
+        if self.click:
+            self.on_submit()
+        raise self.outcome
+
+
+def _own_post_worker(make_worker, monkeypatch, browser):
+    monkeypatch.setattr(content, "load_deals", lambda now, path=None: [content.Deal(7, "Cây lau", 110000, 140000, 0, 1)])
+    w, n = make_worker(browser)
+    make_worker.cfg["value"] = WorkerConfig(enabled=True, own_post_times="20:00", followup_enabled=False)
+    w.now = lambda: datetime(2026, 11, 6, 13, 40, tzinfo=timezone.utc)
+    return w, n
+
+
+def test_own_post_unconfirmed_after_click_locks_the_slot(make_worker, monkeypatch):
+    fb = _OwnPostBrowser(RuntimeError("Submission is unconfirmed; do not retry"), click=True)
+    w, _ = _own_post_worker(make_worker, monkeypatch, fb)
+    report = w.tick()
+    assert any("chưa xác nhận được" in e for e in report.errors)
+    row = w.runner.storage.list_own_posts()[0]
+    assert row["status"] == "unverified" and w.runner.storage.own_post_slot_done(row["slot"])
+    w.tick()
+    w.tick()
+    assert len(fb.posts_made) == 1, "đã bấm Đăng thì không được viết bài khác vào cùng khung"
+    # Chỉ khoá khung giờ, không chặn các lượt gửi khác của tài khoản.
+    assert SocialStorage(w.runner.storage.db_path).unsettled("us28qt") == []
+
+
+def test_own_post_error_before_click_can_retry(make_worker, monkeypatch):
+    fb = _OwnPostBrowser(RuntimeError("Post button disabled before submit"), click=False)
+    w, _ = _own_post_worker(make_worker, monkeypatch, fb)
+    w.tick()
+    w.tick()
+    assert len(fb.posts_made) == 2 and w.runner.storage.list_own_posts()[0]["status"] == "failed"
+
+
+def test_own_post_rejected_by_threads_after_click_can_retry(make_worker, monkeypatch):
+    fb = _OwnPostBrowser(RuntimeError("Threads reported a publish error"), click=True)
+    w, _ = _own_post_worker(make_worker, monkeypatch, fb)
+    w.tick()
+    w.tick()
+    assert len(fb.posts_made) == 2 and w.runner.storage.list_own_posts()[0]["status"] == "failed"
+
+
+def test_own_post_slot_stays_locked_if_process_dies_after_click(storage):
+    storage.save_own_post("2026-11-06 20:00", "deal", "7", "bài", "clicked")
+    assert storage.own_post_slot_done("2026-11-06 20:00")
+    assert storage.save_own_post("2026-11-06 20:00", "deal", "7", "bài", "posted", post_url="https://t/p")
+    assert storage.list_own_posts()[0]["status"] == "posted"
+
+
+def test_browser_unavailable_does_not_disable_the_account(make_worker):
+    class Down(FakeBrowser):
+        def __enter__(self):
+            raise worker.ThreadsBrowserUnavailableError("Không mở được trình duyệt Threads")
+
+    w, n = make_worker(Down())
+    for _ in range(worker.BROWSER_MISS_ALERT):
+        report = w.tick(force_scan=True)
+        assert report.errors and "vòng sau thử lại" in report.errors[0]
+    assert make_worker.disabled == [], "lỗi máy / mạng không được tắt tài khoản như checkpoint"
+    assert len([t for t in n.sent if "không mở được trình duyệt" in t]) == 1
+    w.tick(force_scan=True)
+    assert len([t for t in n.sent if "không mở được trình duyệt" in t]) == 1  # chỉ báo một lần
+
+
+def test_real_browser_open_failure_is_not_a_checkpoint():
+    class DeadAdapter:
+        def open_session(self, profile_path):
+            return False
+
+    with pytest.raises(worker.ThreadsBrowserUnavailableError):
+        worker.GrowthBrowser("/profile", adapter_factory=DeadAdapter).__enter__()

@@ -5,7 +5,8 @@
 - CHỜ chủ bot: (1) thu hồi token ở BotFather + điền token mới; (2) quyết thứ tự làm các mục còn lại — mỗi mục sửa code cần PLAN từ Anti, phần backend giao Codex.
 - Chủ bot giao làm thẳng toàn bộ («oke vậy em triển khai toàn bộ cho anh») → PLAN-261. Đợt 2 (Maintenance tắt êm, nhận video nguyên tử, Buffer hỏi lại trước khi gửi lại bài chưa rõ kết quả) XONG trong code, CHƯA commit, CHƯA nạp. 20 test mới qua; test Buffer / processor không đỏ thêm so với HEAD. Đính chính: unique index job (video, kênh) đã có sẵn từ migration l0a7b8c9d0e1.
 - CHỜ chủ bot: restart pm2 `Maintenance` + `Web_Dashboard`; thu hồi token bot; chọn nơi chứa sao lưu rời máy; cho phép commit.
-- Next Action: đợt 3 của PLAN-261 (Threads: bài riêng qua sổ chống lặp, tách lỗi trình duyệt khỏi checkpoint).
+- Đợt 2 đã commit 0a2a153e (chủ bot duyệt commit 22/12). Đợt 3 phần A (Threads) XONG trong code: lỗi không mở được trình duyệt không còn tắt tài khoản như checkpoint; bài riêng đã bấm đăng mà chưa xác nhận được thì khoá khung giờ (trạng thái `clicked` / `unverified`). 6 test mới qua; `tests/test_threads*.py` không đỏ thêm so với HEAD. CHƯA nạp: cần restart `Threads_Growth`.
+- Next Action: đợt 3 phần B (cần chủ bot quyết cách gỡ dòng `unconfirmed` cũ), rồi đợt 4 (cashback: sổ hoàn tiền chịu lỗi từng dòng + báo admin; store: quét lại lượt nạp sót). Chi tiết PLAN-261.
 
 ## Session 2026-12-18 — AccessTrade gọi thử (PLAN-232) · khung web Next.js (PLAN-234)
 - AccessTrade: key chạy được; tài khoản mới đăng ký chiến dịch Referral. Tạo link Shopee Smartlink trả «not registered» (mã 07). CHỜ chủ bot đăng ký Shopee Smartlink + TikTok Shop CPS trên pub2.accesstrade.vn.

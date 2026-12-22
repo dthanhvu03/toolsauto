@@ -39,6 +39,7 @@ from app.features.threads.adapter import ThreadsSessionInvalidError
 from app.features.threads.growth import content, contextual, conversation, conversions, dm_agent, editorial, notify, social_policy, social_storage
 from app.features.threads.growth import session as growth_session
 from app.features.threads.growth.browser import (
+    ThreadsBrowserUnavailableError,
     SOCIAL_CONTEXT_BINDING_VERSION,
     GrowthBrowser,
     posts_from_payload,
@@ -82,6 +83,7 @@ from app.features.threads.growth.scanner import ScannedPost, ThreadsScanner, hig
 from app.features.threads.growth.search_strategy import plan_social_sources
 from app.features.threads.growth.search_strategy import plan_searches
 from app.features.threads.growth.social_storage import SocialStorage
+from app.features.threads.growth.storage import OWN_CLICKED, OWN_UNVERIFIED
 from app.features.threads.growth.voice import VoiceLoadError, load_voice
 from app.utils.logger import setup_shared_logger
 
@@ -123,6 +125,7 @@ FOLLOWUP_PAGES = 6                       # số reply của mình mở mỗi nh�
 DM_EVERY = timedelta(minutes=10)         # PLAN-171: nhịp đọc hộp tin nhắn riêng
 OWN_POST_WINDOW = timedelta(hours=2)     # khung giờ đăng bài riêng còn hiệu lực bao lâu
 OWN_POST_RETRY = timedelta(minutes=15)   # AI lỗi → thử lại trong khung
+BROWSER_MISS_ALERT = 5                   # số vòng liền không mở được trình duyệt thì báo chủ bot một lần
 REWRITE_EVERY = timedelta(minutes=30)    # thử cho AI viết lại bài đang dùng câu mẫu
 # 06/11: Playwright treo ngay sau khi mở trình duyệt (16 phút không một dòng log, mọi lệnh đều có timeout 60s) — PM2 không
 # biết để restart. Mọi vòng lặp của worker đều đi qua ``sleep`` → hẹn giờ lại ở đó; quá WATCHDOG_SEC không sleep = treo.
@@ -380,6 +383,7 @@ class GrowthWorker:
         self.last_dm: Dict[str, datetime] = {}         # theo tài khoản (PLAN-171)
         self.last_rewrite: Optional[datetime] = None
         self.own_retry_at: Dict[str, datetime] = {}    # theo tài khoản
+        self.browser_misses: Dict[str, int] = {}       # số vòng liền không mở được trình duyệt, theo tài khoản
         self.agent_status = agent_status
         self.queue_offsets: Dict[str, int] = {}
         self.search_rounds: Dict[str, int] = {}
@@ -1766,12 +1770,28 @@ class GrowthWorker:
             logger.info("growth: bài riêng khung %s chưa viết được — thử lại sau", slot)
             return
         poke_watchdog()
+        clicked = False
+
+        def about_to_click() -> None:
+            # Ghi trước cú bấm: tiến trình chết ngay sau đó thì khung vẫn bị khoá, không đăng bài thứ hai.
+            nonlocal clicked
+            storage.save_own_post(slot, draft.kind, draft.ref, draft.text, OWN_CLICKED, account=account)
+            clicked = True
+
         try:
             with self.browser_factory(profile_path) as browser:
+                browser.on_submit = about_to_click
                 url = browser.create_post(draft.text)
         except ThreadsSessionInvalidError:
             raise
         except Exception as exc:
+            if clicked and "publish error" not in str(exc).lower():
+                # Đã bấm Đăng mà không xác nhận được: bài có thể đã lên. Khoá khung, không viết bài khác thay.
+                storage.save_own_post(slot, draft.kind, draft.ref, draft.text, OWN_UNVERIFIED, error=str(exc),
+                                      account=account)
+                report.errors.append(f"bài riêng khung {slot}: đã bấm đăng nhưng chưa xác nhận được — không đăng lại")
+                logger.warning("growth: bài riêng khung %s chưa xác nhận được sau khi bấm đăng: %s", slot, exc)
+                return
             if browser_dead(exc):
                 self.own_retry_at[account] = self.now() + OWN_POST_RETRY
                 return
@@ -1982,6 +2002,8 @@ class GrowthWorker:
                     ready[key] = profile
         if not ready:
             return None
+        # Tài khoản vừa không mở được trình duyệt đi sau cùng, để không chặn các tài khoản khác vòng nào cũng vậy.
+        ready = dict(sorted(ready.items(), key=lambda item: self.browser_misses.get(item[0], 0) > 0))
         report = CycleReport()
         self._agent_report = report
         due = force_scan or self.last_scan is None or (
@@ -2020,10 +2042,24 @@ class GrowthWorker:
                 self.followups(profile, cfg, report, account=current)
                 if role.dm:
                     self.dm_inbox(profile, report, account=current)  # khách nhắn trong lúc quét (DM_EVERY chặn lặp)
+        except ThreadsBrowserUnavailableError as exc:
+            # Máy / mạng trục trặc, không phải checkpoint: giữ tài khoản bật, vòng sau thử lại.
+            misses = self.browser_misses[current] = self.browser_misses.get(current, 0) + 1
+            report.errors.append(f"@{ACCOUNTS[current].handle}: {exc} (lần {misses}, vòng sau thử lại)")
+            logger.warning("growth: @%s không mở được trình duyệt lần %d — không tắt tài khoản",
+                           ACCOUNTS[current].handle, misses)
+            if misses == BROWSER_MISS_ALERT:
+                self.notify.send(
+                    f"⚠️ Threads @{ACCOUNTS[current].handle}: {misses} vòng liền không mở được trình duyệt. "
+                    "Tài khoản vẫn bật, bot tự thử lại; nếu kéo dài thì xem máy / mạng."
+                )
+            return report
         except ThreadsSessionInvalidError as exc:
             self._disable(str(exc), current)
             report.errors.append(f"@{ACCOUNTS[current].handle}: {exc}")
             return report
+        for key in ready:
+            self.browser_misses.pop(key, None)
         if due or report.acted:
             logger.info("Threads: xong lượt xử lý — %s.", report.log_text())
             if report.acted:

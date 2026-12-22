@@ -723,6 +723,14 @@ def _publication_conflicts(nodes: list[dict]) -> set[str]:
     return conflicting
 
 
+class ThreadsBrowserUnavailableError(ThreadsSessionInvalidError):
+    """Chromium không mở được / trang chủ không tải được — KHÔNG phải mất đăng nhập (PLAN-261).
+
+    Kế thừa lỗi phiên để mọi chỗ đang «gặp lỗi phiên thì dừng vòng, không đánh hỏng từng bài» vẫn dừng đúng;
+    riêng vòng chính bắt lớp này trước và không tắt tài khoản.
+    """
+
+
 class GrowthBrowser:
     """Bọc ``ThreadsAdapter`` (Playwright sync). Dùng: ``with GrowthBrowser(profile) as b: ...``."""
 
@@ -730,11 +738,13 @@ class GrowthBrowser:
         self.profile_path = profile_path
         self.adapter = adapter_factory()
         self._payloads: list[Any] = []
+        # Gọi ngay trước cú bấm Đăng của ``create_post`` (PLAN-261) — nơi gọi biết chắc đã bấm hay chưa.
+        self.on_submit: Optional[Callable[[], None]] = None
 
     # ── vòng đời ───────────────────────────────────────────────
     def __enter__(self) -> "GrowthBrowser":
         if not self.adapter.open_session(self.profile_path):
-            raise ThreadsSessionInvalidError("Không mở được trình duyệt Threads")
+            raise ThreadsBrowserUnavailableError("Không mở được trình duyệt Threads")
         try:
             self._check_session()
             self.adapter.page.on("response", self._capture)
@@ -1292,6 +1302,8 @@ class GrowthBrowser:
             before_submit()
         submitted = _as_dt(state.get("submitted_at")) or datetime.now(timezone.utc)
         self._payloads.clear()
+        if self.on_submit is not None:
+            self.on_submit()
         state["submit_attempted"] = True
         button.click(timeout=10000)  # Never retry a possibly successful click.
         deadline, url, confirmed = time.time() + 45, None, False

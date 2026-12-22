@@ -1,7 +1,7 @@
 # PLAN-261 — Gia cố sau đợt rà soát toàn bộ mã nguồn
 
 - Executor: Claude Code (chủ bot giao 22/12/2026: «oke vậy em triển khai toàn bộ cho anh», sau khi được hỏi làm thẳng hay qua Anti / Codex)
-- Trạng thái: ĐANG LÀM — đợt 2 xong trong code, CHƯA nạp (chờ chủ bot restart)
+- Trạng thái: ĐANG LÀM — đợt 2 (commit 0a2a153e) và đợt 3 phần A xong trong code, CHƯA nạp (chờ chủ bot restart)
 
 ## Vì sao
 Rà soát 22/12 (6 lượt đọc song song, chỉ đọc) ra một danh sách lỗi có thể gây hậu quả thật. Làm theo đợt, mỗi đợt kiểm xong mới sang đợt sau.
@@ -39,5 +39,21 @@ Bảng `jobs` ĐÃ có unique index theo (video, kênh): `idx_jobs_viral_materia
 - ruff sạch trên các file đã sửa.
 - CHƯA kiểm trên máy thật: câu hỏi `find_created` gửi tới Buffer dùng đúng các trường đã có ở các câu hỏi khác trong `client.py` (`channelIds`, `status: [scheduled, sent]`, `id text dueAt status`) nhưng chưa gọi thật lần nào. Lần đầu gặp job «chưa rõ» cần xem log.
 
+## Đợt 3 phần A — đã làm (Threads)
+- `browser.py`: lớp lỗi mới `ThreadsBrowserUnavailableError` (kế thừa lỗi phiên) khi Chromium không mở được / trang chủ không tải được. Thêm `on_submit`, gọi ngay trước cú bấm Đăng của `create_post`.
+- `worker.py`:
+  - Vòng chính bắt lỗi «không mở được trình duyệt» trước lỗi phiên: KHÔNG tắt tài khoản, vòng sau thử lại, tài khoản vừa lỗi xếp sau cùng; 5 vòng liền thì báo Telegram một lần.
+  - Bài riêng (đường cũ): ghi `clicked` ngay trước cú bấm; bấm xong mà không xác nhận được → `unverified`, khoá khung giờ, không viết bài khác thay. Threads báo lỗi đăng rõ ràng, hoặc lỗi trước cú bấm → `failed` như cũ, được thử lại.
+- `storage.py`: `own_post_slot_done` tính cả `clicked` / `unverified`.
+- Cố ý không dùng tên `submitting` / `unconfirmed` cho bài riêng: hai tên đó khiến sổ gửi công khai chặn mọi lượt gửi của tài khoản vô thời hạn, và có test giữ quy tắc đó (`test_legacy_unknown_blocks_every_lane_without_mutating_row`).
+
+Kiểm chứng: 6 test mới ở cuối `tests/test_threads_growth.py`. `tests/test_threads*.py`: 1154 qua; 8 test đỏ trùng khớp với HEAD (so bằng worktree).
+
+## Đợt 3 phần B — CHƯA làm
+- Dòng trả lời cũ `unconfirmed` (không có `submitted_at`) chặn tài khoản vô thời hạn: đây là quy tắc đã chốt từ trước và có test giữ. Cần chủ bot quyết: cho hết hạn sau N phút, hay thêm nút «đã đăng / chưa đăng» để gỡ tay.
+- Trả lời người hỏi lại (đường cũ) ghi sổ sau khi gửi (`worker.py` `followups`).
+- Một lỗi thường ở tài khoản A làm hỏng cả vòng của tài khoản B.
+- Tin báo chuyển người thật của DM mất khi lượt đọc hộp tin hỏng giữa chừng (`dm_agent.py`).
+
 ## Cần chủ bot
-- Restart `Maintenance` và `Web_Dashboard` (pm2) để nạp đợt 2.
+- Restart `Maintenance`, `Web_Dashboard` và `Threads_Growth` (pm2) để nạp đợt 2 + 3A.

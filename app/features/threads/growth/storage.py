@@ -30,6 +30,12 @@ _EXTRA_COLUMNS = {
 STATUSES = ("pending", "approved", "rejected", "submitting", "unconfirmed", "posted", "failed")
 
 
+# Bài riêng: đã bấm Đăng (chưa có kết quả) / bấm xong không xác nhận được. Cả hai khoá khung giờ như ``posted``.
+OWN_CLICKED = "clicked"
+OWN_UNVERIFIED = "unverified"
+OWN_SLOT_TAKEN = ("posted", OWN_CLICKED, OWN_UNVERIFIED)
+
+
 class GrowthStorage:
     def __init__(self, db_path: Optional[Path] = None):
         self.db_path = db_path or DB_PATH
@@ -472,10 +478,16 @@ class GrowthStorage:
 
     # ── bài riêng (PLAN-159) ───────────────────────────────────
     def own_post_slot_done(self, slot: str) -> bool:
-        """Chỉ bài ``posted`` mới khóa khung — ``failed`` được thử lại trong OWN_POST_WINDOW (17/11)."""
+        """``failed`` được thử lại trong OWN_POST_WINDOW (17/11). ``clicked`` (đã bấm Đăng, chưa có kết quả) và
+        ``unverified`` (bấm xong không xác nhận được) khoá khung như ``posted`` để không đăng bài thứ hai (PLAN-261).
+
+        Cố ý KHÔNG dùng tên ``submitting`` / ``unconfirmed``: hai tên đó làm sổ gửi công khai chặn mọi lượt gửi của
+        tài khoản vô thời hạn (``LEGACY_UNSETTLED``). Ở đây chỉ cần khoá đúng một khung giờ.
+        """
         with self._connection() as conn:
             return conn.execute(
-                "SELECT 1 FROM own_posts WHERE slot = ? AND status = 'posted'", (slot,)
+                f"SELECT 1 FROM own_posts WHERE slot = ? AND status IN ({', '.join('?' * len(OWN_SLOT_TAKEN))})",
+                (slot, *OWN_SLOT_TAKEN),
             ).fetchone() is not None
 
     def own_post_refs(self, since: datetime) -> set[str]:
