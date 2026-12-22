@@ -21,7 +21,8 @@ from store_bot import pricing
 from store_bot.db import Order, Product, StoreRepository
 from store_bot.pricing import Markup, PriceRow
 from store_bot.stars_ledger import observe_vendor_balance
-from store_bot.suppliers import EXTRA_ID_BASE, FATCAT, Supplier, funds_key, label, markup_key, on_key
+from store_bot.suppliers import EXTRA_ID_BASE, FATCAT, IDEMPOTENT, Supplier, funds_key, label, markup_key, on_key
+from store_bot.tp import request_id
 from store_bot.tuno import NotSent, order_code
 from store_bot.upstream import DELIVERED, PENDING, REJECTED, BuyResult, FatCatClient, UpstreamError, retail_price
 
@@ -119,7 +120,9 @@ class Fulfiller:
             return order, BuyResult(REJECTED, status_code=402, message="ví nguồn không đủ"), newly
         repo.note_purchase(order_id, before=before)
         try:
-            result = client.buy(job.ref, job.quantity)
+            # Nguồn có mã chống trùng: cùng một mã cho mọi lần gửi của đơn này, gửi lại chỉ trả đơn cũ.
+            extra = {"request_id": request_id(order_id)} if supplier in IDEMPOTENT else {}
+            result = client.buy(job.ref, job.quantity, **extra)
         except NotSent as exc:
             repo.release_purchase(order_id)
             return repo.get_order(order_id), BuyResult(PENDING, message=str(exc)), False
@@ -137,7 +140,7 @@ class Fulfiller:
         code = order_code(next(iter(bought))) if len(bought) == 1 else None
 
         if result.kind == DELIVERED and len(result.items) == job.quantity:
-            charged = _charged(repo.purchase_call(order_id))
+            charged = result.price if result.price is not None else _charged(repo.purchase_call(order_id))
             order, newly = repo.complete_upstream(order_id, result.items, code or result.upstream_order_id, charged, 0)
         elif result.kind == REJECTED and untouched and result.status_code == 429:
             repo.release_purchase(order_id)

@@ -11,15 +11,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from store_bot.tp import TPClient
 from store_bot.tuno import TunoClient
 
 FATCAT = "fatcat"
 TUNO = "tuno"
-LABELS = {FATCAT: "FatCat", TUNO: "TunoShop"}
-ICONS = {FATCAT: "🐱", TUNO: "🐟"}
+TP = "tp"  # bot.zero4h.com (PLAN-257)
+LABELS = {FATCAT: "FatCat", TUNO: "TunoShop", TP: "TP"}
+ICONS = {FATCAT: "🐱", TUNO: "🐟", TP: "⚡"}
+# Nguồn có mã chống mua trùng: gửi lệnh mua kèm request_id cố định theo đơn.
+IDEMPOTENT = {TP}
 EXTRA_ID_BASE = 1_000_000_000
 # Đích «mức chung của nguồn» trong nút tăng giá (a:mkh:<đích>…). Số dương là id sản phẩm.
-MARKUP_TARGETS = {FATCAT: 0, TUNO: -1}
+MARKUP_TARGETS = {FATCAT: 0, TUNO: -1, TP: -2}
 
 
 def label(code: str) -> str:
@@ -64,4 +68,6 @@ def extra_suppliers(settings) -> tuple[Supplier, ...]:
     found = []
     if settings.tuno_api_key:
         found.append(Supplier(TUNO, TunoClient(settings.tuno_api_url, settings.tuno_api_key)))
+    if settings.tp_api_key:
+        found.append(Supplier(TP, TPClient(settings.tp_api_url, settings.tp_api_key)))
     return tuple(found)

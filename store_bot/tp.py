@@ -1,0 +1,169 @@
+"""Client API Connect của TP — bot.zero4h.com (nguồn hàng thứ ba, PLAN-257).
+
+Giống FatCat ở điểm quan trọng nhất: POST /buy có mã chống mua trùng (`request_id`). Gửi lại cùng mã và cùng nội dung
+thì TP trả lại đơn cũ, không trừ ví lần hai. Bot dùng một mã cố định cho mỗi đơn (`aistore-<mã đơn>`), nên kể cả khi
+admin bấm «mua lại» đơn chưa rõ kết quả thì cũng chỉ lấy lại đơn cũ.
+
+Vẫn chạy theo khung nguồn thêm (PLAN-230): đọc ví trước / sau, không chắc kết quả thì dừng chờ admin.
+Phản hồi mua chứa tài khoản khách: không ghi ra log.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import time
+
+import requests
+
+from store_bot.upstream import DELIVERED, PENDING, REJECTED, BuyResult, UpstreamError
+
+logger = logging.getLogger("store_bot")
+
+# 409: trùng mã khác nội dung, hết hàng, giá đổi. Theo tài liệu TP, các mã này không trừ ví.
+REJECT_STATUSES = {400, 401, 402, 403, 404, 409, 422, 429}
+READ_TIMEOUT = 20
+BUY_TIMEOUT = 60
+POLL_SEC = 40  # đơn «processing» (TP đang lấy hàng ở nguồn của họ): hỏi lại trong khoảng này rồi để admin xem
+POLL_EVERY = 4
+RAW_MAX_CHARS = 500_000
+SKIP_FULFILLMENT = {"manual", "email"}  # bot không thu email; đơn làm tay khiến khách chờ lâu
+UNKNOWN_STOCK = 5  # stock null với hàng lấy từ nguồn khác: TP chưa đọc tồn; hết thật thì TP trả 409, ví không đổi
+DONE, WAITING, REFUNDED = "completed", ("processing",), "refunded"
+
+
+def request_id(order_id: int) -> str:
+    return f"aistore-{int(order_id)}"
+
+
+class TPClient:
+    def __init__(self, base_url: str, api_key: str, sleep=time.sleep):
+        self._base = base_url.rstrip("/")
+        self._headers = {"Authorization": f"Bearer {api_key}"}
+        self._sleep = sleep
+
+    def _get(self, path: str) -> dict:
+        try:
+            response = requests.get(f"{self._base}{path}", headers=self._headers, timeout=READ_TIMEOUT)
+        except requests.RequestException as exc:
+            raise UpstreamError(type(exc).__name__) from exc
+        if response.status_code != 200:
+            raise UpstreamError(f"http {response.status_code}")
+        try:
+            payload = response.json()
+        except ValueError as exc:
+            raise UpstreamError("không phải JSON") from exc
+        if isinstance(payload, list):
+            payload = {"products": payload}
+        if not isinstance(payload, dict):
+            raise UpstreamError("phản hồi lạ")
+        return payload
+
+    def products(self) -> list[dict]:
+        """Danh sách món, đổi về đúng dạng `sync_upstream` đọc (thêm `ref` = id sản phẩm TP)."""
+        payload = self._get("/products")
+        items = next((payload[k] for k in ("products", "data", "items") if isinstance(payload.get(k), list)), None)
+        if not items:
+            raise UpstreamError("thiếu products")  # danh sách rỗng coi là lỗi, kẻo ẩn hết món đang bán
+        rows = [row for row in map(_product_row, items) if row is not None]
+        if not rows:
+            raise UpstreamError("không đọc được món nào")
+        return rows
+
+    def balance(self) -> int:
+        payload = self._get("/me")
+        for source in (payload, payload.get("wallet"), payload.get("data"), payload.get("user")):
+            if isinstance(source, dict):
+                for key in ("balance", "balance_vnd", "wallet_balance"):
+                    value = _money(source.get(key))
+                    if value is not None:
+                        return value
+        raise UpstreamError("thiếu số dư")
+
+    def snapshot(self) -> tuple[int, dict[str, int]]:
+        """(số dư, lịch sử mua). TP không trả lịch sử ví trong /me: tiền đã trừ tính theo chênh lệch số dư."""
+        return self.balance(), {}
+
+    def buy(self, ref: str, quantity: int, request_id: str | None = None) -> BuyResult:
+        if not request_id:
+            raise ValueError("TP cần request_id để không mua trùng")
+        body = {"request_id": request_id, "product_id": ref, "qty": quantity}
+        try:
+            response = requests.post(f"{self._base}/buy", json=body, timeout=BUY_TIMEOUT,
+                                     headers={**self._headers, "Idempotency-Key": request_id})
+        except requests.RequestException as exc:
+            logger.warning("[Store] TP mua %s lỗi mạng: %s", request_id, type(exc).__name__)
+            return BuyResult(PENDING, message=type(exc).__name__)
+        code, raw = response.status_code, response.text[:RAW_MAX_CHARS]
+        payload = _json(response)
+        if code in REJECT_STATUSES:
+            return BuyResult(REJECTED, status_code=code, message=_message(payload), raw=raw)
+        if not 200 <= code < 300 or not isinstance(payload, dict):
+            return BuyResult(PENDING, status_code=code, message=_message(payload) or f"http {code}", raw=raw)
+        order_code = str(payload.get("order_code") or "")[:60] or None
+        waited = 0
+        while payload.get("status") in WAITING and order_code and waited < POLL_SEC:
+            self._sleep(POLL_EVERY)
+            waited += POLL_EVERY
+            try:
+                again = requests.get(f"{self._base}/orders/{order_code}", headers=self._headers, timeout=READ_TIMEOUT)
+            except requests.RequestException:
+                continue
+            fresh = _json(again)
+            if again.status_code == 200 and isinstance(fresh, dict):
+                payload, raw = fresh, again.text[:RAW_MAX_CHARS]
+        return _result(payload, quantity, order_code, code, raw)
+
+
+def _result(payload: dict, quantity: int, order_code: str | None, code: int, raw: str) -> BuyResult:
+    status = str(payload.get("status") or "")
+    charged = _money(payload.get("charged"))
+    if status == REFUNDED:
+        return BuyResult(REJECTED, [], order_code, status_code=code, message="TP đã hoàn tiền đơn này", raw=raw)
+    accounts = payload.get("accounts")
+    items = [str(x).strip() for x in accounts if str(x).strip()] if isinstance(accounts, list) else []
+    if status == DONE and len(items) == quantity:
+        return BuyResult(DELIVERED, items, order_code, charged, code, raw=raw)
+    note = {"processing": "TP đang lấy hàng", "waiting_manual": "TP chờ shop xử lý tay",
+            "review": "TP cần shop kiểm tra"}.get(status) or f"TP trả {len(items)}/{quantity} món, trạng thái «{status}»"
+    return BuyResult(PENDING, items, order_code, charged, code, message=note, raw=raw)
+
+
+def _product_row(item) -> dict | None:
+    if not isinstance(item, dict):
+        return None
+    ref = str(item.get("id") or item.get("product_id") or "").strip()
+    price = _money(next((item[k] for k in ("price", "unit_price", "price_vnd") if item.get(k) is not None), None))
+    fulfillment = str(item.get("fulfillment") or "").lower()
+    if not ref or not price or price <= 0 or fulfillment in SKIP_FULFILLMENT:
+        return None
+    stock = _money(item.get("stock"))
+    if stock is None:
+        stock = UNKNOWN_STOCK if fulfillment == "supplier" else 0
+    if item.get("active") is False:
+        stock = 0
+    return {"ref": ref, "name": str(item.get("name") or ref).strip(), "description": str(item.get("description") or "").strip(),
+            "price_vnd": price, "stock": max(stock, 0)}
+
+
+def _json(response):
+    try:
+        return response.json()
+    except ValueError:
+        return None
+
+
+def _money(value) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return int(float(value))
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _message(payload) -> str:
+    if not isinstance(payload, dict):
+        return ""
+    value = payload.get("message") or payload.get("error") or payload.get("detail") or ""
+    return (value if isinstance(value, str) else json.dumps(value, ensure_ascii=False))[:200]

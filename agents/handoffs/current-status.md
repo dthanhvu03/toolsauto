@@ -50,7 +50,9 @@
 - 21/12 PLAN-254 trnvp89 hết suất Buffer do gửi lặp video < 360px: đã chặn trước khi gửi (code + test), chờ commit + restart Maintenance/Web_Dashboard. Kênh cần nguồn video mới.
 - 21/12 trnvp89: gắn nguồn #12 du_duong_tap_phoi_do + 51 video READY (chủ bot duyệt), viết lại lời 7 video (2397, 2400, 2421, 2425, 2428, 2448, 2449). Bản cũ: storage/db/config/backup-gan-trnvp89-20261221.json, backup-loi-trnvp89-20261221.json. #2392 Buffer đọc URL hỏng tạm thời, bot tự thử lại sau 24 giờ. PLAN-254 đã chạy thật (05555150).
 - 21/12 PLAN-255 đã chạy thật (d2a29130): tải Facebook HD, quét sâu; link video Buffer chuyển sang https://api.chondogiadung.id.vn/buffer-media (cloudflared, quay lui: config.yml.before-buffer-media-20261221 + backup-media-base-20261221.json; Funnel cũ vẫn giữ cho bài đã hẹn). trnvp89: gỡ nguồn TikTok #12, huỷ #2393, gắn nguồn #13 chuyendonuhotnhathiennay.
+- **Link video cho Buffer (21/12 tối):** Bot Fight Mode của Cloudflare chặn Buffer (HEAD, UA `node`, AWS) → #2473–2476 bị từ chối «could not be read». Chủ bot đã TẮT Bot Fight Mode; `BUFFER_MEDIA_BASE_URL` = `https://api.chondogiadung.id.vn`. Proof: job 6337 (#2479, trnvp89) được nhận 23:18, hẹn 22/12 9:00. Bật lại Bot Fight Mode là hỏng lại. Báo view: Uyển Nhi, Hoa Lệ Đây đã có mốc; Sống Nhẹ chờ lượt ~0:15 22/12.
 - 21/12 PLAN-256 báo view TikTok về Telegram: đang chạy thật.
+- 22/12 PLAN-257 nguồn TP (bot.zero4h.com) cho AI Store: code + test xong, CHƯA commit. Chạy thật cần `TP_API_KEY` trong .env và chủ bot khởi động lại store-bot store-api; nguồn mặc định tắt (Hàng hoá → TP → bật). Không tự gọi POST /buy.
 - Next: theo dõi GA / Search Console vài ngày; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
 - Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
 

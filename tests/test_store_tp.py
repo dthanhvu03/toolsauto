@@ -1,0 +1,176 @@
+"""PLAN-257: nguồn TP (bot.zero4h.com). Có mã chống mua trùng: mọi lần gửi của một đơn dùng cùng request_id."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from store_bot import tp
+from store_bot.bot import StoreBot
+from store_bot.config import load_settings
+from store_bot.fulfill import Fulfiller
+from store_bot.suppliers import TP, TUNO, Supplier, extra_suppliers
+from store_bot.tp import TPClient, request_id
+from store_bot.upstream import DELIVERED, PENDING, REJECTED, BuyResult, UpstreamError
+from tests.test_store_bot import (ADMIN, BUYER, FakeFatCat, FakeTelegram, InlineExecutor, _click, _settings,
+                                  repo)  # noqa: F401
+from tests.test_store_suppliers import FakeTuno
+
+ROWS = [{"ref": "5b0c-gpt", "name": "ChatGPT Plus 1 tháng", "description": "", "price_vnd": 40_000, "stock": 9}]
+
+
+class FakeTP:
+    """Giống TP thật: cùng request_id thì trả lại đơn cũ, không trừ ví lần hai."""
+
+    def __init__(self):
+        self.funds = 200_000
+        self.result: BuyResult | None = None
+        self.calls: list[tuple] = []
+        self.orders: dict[str, BuyResult] = {}
+
+    def products(self):
+        return [dict(r) for r in ROWS]
+
+    def balance(self):
+        return self.funds
+
+    def snapshot(self):
+        return self.funds, {}
+
+    def buy(self, ref, quantity, request_id=None):
+        self.calls.append((ref, quantity, request_id))
+        if request_id in self.orders:
+            return self.orders[request_id]
+        result = self.result or BuyResult(DELIVERED, [f"acc-{i}" for i in range(quantity)], "ORDR1", 40_000 * quantity, 200)
+        if result.kind != REJECTED:
+            self.funds -= 40_000 * quantity
+            self.orders[request_id] = result
+        return result
+
+
+@pytest.fixture
+def selling(repo):  # noqa: F811
+    telegram, fake = FakeTelegram(), FakeTP()
+    fulfiller = Fulfiller(repo, FakeFatCat(), 200, [Supplier(TUNO, FakeTuno()), Supplier(TP, fake)])
+    bot = StoreBot(_settings(), repo, telegram, "test_store_bot", fulfiller=fulfiller, executor=InlineExecutor())
+    bot.sync_upstream()
+    bot.handle_update(_click(ADMIN, "spl:tp:on", "boss"))
+    gpt = _gpt(bot)
+    assert not gpt.active and gpt.supplier == TP  # món mới để ẩn cho admin chọn mở
+    from store_bot.pricing import Markup
+    bot.fulfiller.set_markup(Markup("vnd", 5_000), gpt.id)
+    bot.handle_update(_click(ADMIN, f"a:tg:{gpt.id}", "boss"))
+    bot.repo.adjust_balance(BUYER, 200_000, "test", "admin")
+    return bot, telegram, fake, _gpt(bot)
+
+
+def _gpt(bot):
+    return next(p for p in bot.repo.list_products(include_inactive=True) if p.upstream_ref == "5b0c-gpt")
+
+
+def _buy(bot, product, quantity=1, nonce="n1"):
+    bot.handle_update(_click(BUYER, f"bc:{product.id}:{quantity}:{nonce}"))
+    return bot.repo.get_order(bot.repo.list_orders(BUYER, 1)[0].id)
+
+
+def test_off_by_default_and_needs_key():
+    assert [s.code for s in extra_suppliers(load_settings({"STORE_BOT_TOKEN": "x", "STORE_ADMIN_IDS": "1"}))] == []
+    found = extra_suppliers(load_settings({"STORE_BOT_TOKEN": "x", "STORE_ADMIN_IDS": "1", "TP_API_KEY": " k "}))
+    assert [s.code for s in found] == [TP] and isinstance(found[0].client, TPClient)
+
+
+def test_buy_sends_order_id_and_delivers(selling):
+    bot, telegram, fake, gpt = selling
+    order = _buy(bot, gpt, 2)
+    assert order.status == "done" and order.items == ["acc-0", "acc-1"]
+    assert fake.calls == [("5b0c-gpt", 2, request_id(order.id))]
+    assert bot.repo.order_cost(order.id) == 80_000
+    assert bot.repo.upstream_funds(TP) == 120_000
+
+
+def test_admin_rebuy_reuses_same_id_and_never_pays_twice(selling):
+    bot, _, fake, gpt = selling
+    fake.result = BuyResult(PENDING, message="ReadTimeout")
+    order = _buy(bot, gpt)
+    assert bot.repo.unclear_call(order.id) is not None
+    fake.orders[request_id(order.id)] = BuyResult(DELIVERED, ["acc-x"], "ORDR1", 40_000, 200)  # TP đã giao thật
+    bot.handle_update(_click(ADMIN, f"a:ur:{order.id}", "boss"))
+    bot.handle_update(_click(ADMIN, f"a:ury:{order.id}", "boss"))
+    assert [c[2] for c in fake.calls] == [request_id(order.id)] * 2
+    assert bot.repo.get_order(order.id).items == ["acc-x"] and fake.funds == 160_000
+
+
+def test_out_of_stock_refunds_customer(selling):
+    bot, _, fake, gpt = selling
+    fake.result = BuyResult(REJECTED, status_code=409, message="het hang")
+    order = _buy(bot, gpt)
+    assert order.status == "failed" and bot.repo.get_user(BUYER).balance == 200_000
+
+
+class _Response:
+    def __init__(self, status, payload):
+        self.status_code, self._payload = status, payload
+        self.text = payload if isinstance(payload, str) else json.dumps(payload)
+
+    def json(self):
+        if isinstance(self._payload, str):
+            raise ValueError
+        return self._payload
+
+
+def test_client_reads_products_and_wallet(monkeypatch):
+    answers = {"/products": {"products": [
+        {"id": "u1", "name": "GPT", "price": 40000, "price_tiers": [{"min_qty": 10, "price": 38000}], "stock": 3,
+         "fulfillment": "stock"},
+        {"id": "u2", "name": "Gemini", "price": "25000", "stock": None, "fulfillment": "supplier"},
+        {"id": "u3", "name": "Add mail", "price": 9000, "stock": None, "fulfillment": "email"},
+        {"id": "u4", "name": "Tay", "price": 9000, "stock": None, "fulfillment": "manual"},
+        {"id": "u5", "name": "hỏng", "price": None}]}, "/me": {"balance": 123_000, "telegram_id": 1}}
+    seen = []
+    monkeypatch.setattr(tp.requests, "get", lambda url, headers, timeout: seen.append(headers) or _Response(
+        200, answers[url.removeprefix("https://z/api/v1")]))
+    client = TPClient("https://z/api/v1/", "k")
+    assert [(r["ref"], r["price_vnd"], r["stock"]) for r in client.products()] == [
+        ("u1", 40_000, 3), ("u2", 25_000, tp.UNKNOWN_STOCK)]
+    assert client.snapshot() == (123_000, {}) and seen[0] == {"Authorization": "Bearer k"}
+    answers["/products"] = {"products": []}
+    with pytest.raises(UpstreamError):
+        client.products()  # danh sách rỗng không được ẩn hết món
+
+
+@pytest.mark.parametrize("status, payload, kind", [
+    (200, {"order_code": "O1", "status": "completed", "charged": 40000, "accounts": ["a|b"]}, DELIVERED),
+    (200, {"order_code": "O1", "status": "completed", "accounts": []}, PENDING),  # thiếu hàng: không đoán
+    (200, {"order_code": "O1", "status": "waiting_manual", "accounts": []}, PENDING),
+    (200, {"order_code": "O1", "status": "refunded"}, REJECTED),
+    (200, "<html>", PENDING),
+    (503, {"error": "busy"}, PENDING),
+    (402, {"error": "insufficient_balance"}, REJECTED),
+    (409, {"error": "out_of_stock"}, REJECTED),
+])
+def test_client_buy(monkeypatch, status, payload, kind):
+    sent = []
+    monkeypatch.setattr(tp.requests, "post", lambda url, json, headers, timeout: sent.append(
+        (json, headers["Idempotency-Key"])) or _Response(status, payload))
+    result = TPClient("https://z", "k").buy("u1", 1, "aistore-7")
+    assert result.kind == kind
+    assert sent == [({"request_id": "aistore-7", "product_id": "u1", "qty": 1}, "aistore-7")]
+    assert "a|b" not in repr(result) or kind == DELIVERED  # phản hồi gốc (raw) không lọt vào repr
+
+
+def test_client_polls_processing_order(monkeypatch):
+    monkeypatch.setattr(tp.requests, "post", lambda *a, **k: _Response(
+        200, {"order_code": "O9", "status": "processing", "charged": 40000, "accounts": []}))
+    later = iter([_Response(200, {"order_code": "O9", "status": "processing", "accounts": []}),
+                  _Response(200, {"order_code": "O9", "status": "completed", "charged": 40000, "accounts": ["x"]})])
+    asked = []
+    monkeypatch.setattr(tp.requests, "get", lambda url, headers, timeout: asked.append(url) or next(later))
+    result = TPClient("https://z", "k", sleep=lambda s: None).buy("u1", 1, "aistore-9")
+    assert (result.kind, result.items, result.price, result.upstream_order_id) == (DELIVERED, ["x"], 40_000, "O9")
+    assert asked == ["https://z/orders/O9"] * 2
+
+
+def test_client_refuses_without_request_id():
+    with pytest.raises(ValueError):
+        TPClient("https://z", "k").buy("u1", 1)

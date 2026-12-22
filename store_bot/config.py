@@ -87,6 +87,9 @@ class Settings:
     # Nguồn hàng thứ hai (PLAN-230). Có khoá vẫn tắt tới khi admin bật trong bot: Hàng hoá → TunoShop.
     tuno_api_key: str | None = None
     tuno_api_url: str = "https://tunoshop.site/api/v1"
+    # Nguồn hàng thứ ba TP — bot.zero4h.com (PLAN-257), cũng tắt tới khi admin bật: Hàng hoá → TP.
+    tp_api_key: str | None = None
+    tp_api_url: str = "https://bot.zero4h.com/api/v1"
     sync_seconds: int = 180
     # Đăng "HÀNG MỚI VỀ" khi một món FatCat tăng ít nhất chừng này (hoặc từ hết hàng có lại).
     restock_announce_min: int = 5
@@ -257,6 +260,8 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         fatcat_discount_bps=_bounded_int(env, "FATCAT_DISCOUNT_BPS", 200, 0, 5_000),
         tuno_api_key=(env.get("TUNO_API_KEY") or "").strip() or None,
         tuno_api_url=(env.get("TUNO_API_URL") or "https://tunoshop.site/api/v1").strip().rstrip("/"),
+        tp_api_key=(env.get("TP_API_KEY") or "").strip() or None,
+        tp_api_url=(env.get("TP_API_URL") or "https://bot.zero4h.com/api/v1").strip().rstrip("/"),
         sync_seconds=_bounded_int(env, "STORE_SYNC_SECONDS", 180, 60, 3600),
         restock_announce_min=_bounded_int(env, "STORE_RESTOCK_ANNOUNCE_MIN", 5, 1, 10_000),
         cashbot_username=_username(env.get("STORE_CASHBOT_USERNAME"), DEFAULT_CASHBOT_USERNAME),
