@@ -207,3 +207,13 @@ def test_customer_cannot_buy_backup_directly(linked):
     bot, _, _, tp, _, backup = linked
     bot.handle_update(_click(BUYER, f"bc:{backup.id}:1:n9"))
     assert tp.calls == [] and bot.repo.list_orders(BUYER, 1) == []
+
+
+def test_pairs_below_margin_are_not_suggested(shop):
+    bot, _, _, tp = shop
+    tp.rows[0]["price_vnd"] = 31_500  # bán 33.000: lãi 1.500đ < 2.000đ
+    bot.sync_extras()
+    assert bot.repo.fill_suggestions() == []
+    tp.rows[0]["price_vnd"] = 30_000  # giá về lại đủ lãi: tự hiện
+    bot.sync_extras()
+    assert len(bot.repo.fill_suggestions()) == 1

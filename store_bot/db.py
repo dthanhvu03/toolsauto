@@ -693,13 +693,15 @@ class StoreRepository:
 
     def fill_suggestions(self) -> list[tuple[Product, Product]]:
         """Cặp (món chính, món nên gắn làm dự phòng): khác nguồn, cùng tên hàng, cùng số lượng và thời hạn.
-        Món chính là món đang bán (ưu tiên FatCat). Cặp admin đã bỏ qua không gợi ý lại."""
+        Món chính là món đang bán (ưu tiên FatCat). Cặp admin đã bỏ qua không gợi ý lại. Cặp mà nguồn dự phòng không còn
+        đủ lãi tối thiểu thì không hiện (bot sẽ không bao giờ dùng); giá đổi đủ lãi thì tự hiện lại."""
         with self._read() as conn:
             rows = [_product(r) for r in conn.execute(
                 f"SELECT p.*, {STOCK_SQL} FROM products p WHERE p.upstream_id IS NOT NULL AND p.fill_for IS NULL "
                 "AND p.upstream_available = 1 ORDER BY p.id")]
             skipped = {k.removeprefix("fill_no:") for k in _state_prefix(conn, "fill_no:")}
             mains_with = _fill_mains(conn)
+            margins = {p.id: _fill_margin(conn, p) for p in rows if p.active}
         ordered = sorted(rows, key=lambda p: (not p.active, p.supplier != FATCAT, p.id))
         taken: set[int] = set()
         pairs: list[tuple[Product, Product]] = []
@@ -709,6 +711,7 @@ class StoreRepository:
             for other in ordered:
                 if (other.id in taken or other.id == main.id or other.supplier == main.supplier
                         or other.id in mains_with or f"{main.id}:{other.id}" in skipped
+                        or other.cost is None or other.cost + margins[main.id] > main.price
                         or not fill.same_goods(main.name, other.name)):
                     continue
                 pairs.append((main, other))
