@@ -2039,3 +2039,28 @@ def admin_fill_pairs(pairs: list[tuple[Product, Product]]) -> str:
             f" · còn {other.stock} · {fill.warranty(other.name)}")
     return ("🔁 <b>GỢI Ý GHÉP NGUỒN</b>\nMón dưới (⤷) làm nguồn dự phòng cho món trên: hết hàng hoặc rẻ hơn thì bot lấy ở đó, "
             "khách vẫn trả giá cũ.\n<i>Xem kỹ bảo hành và thời hạn trước khi duyệt.</i>\n\n" + "\n\n".join(blocks))
+
+
+# ---------- soát giá (PLAN-259) ----------
+
+_ISSUE_TEXT = {
+    "dao": "🔴 Gói lớn rẻ hơn gói nhỏ",
+    "trung": "🟠 Cùng một món, nhiều dòng giá",
+    "gan": "🟡 Gói lớn gần bằng giá gói nhỏ",
+}
+
+
+def admin_price_issues(issues) -> str:
+    if not issues:
+        return "✅ <b>SOÁT GIÁ</b>\n\nGiá các món đang bán hợp lý: gói lớn đắt hơn gói nhỏ, không món nào hiện trùng."
+    blocks = []
+    for n, issue in enumerate(issues, 1):
+        lines = "\n".join(f"   • #{x.id} {esc(x.name)} · <b>{vnd(x.price)}</b>" for x in issue.items)
+        blocks.append(f"<b>{n}.</b> {_ISSUE_TEXT[issue.kind]}\n{lines}")
+    return ("⚠️ <b>SOÁT GIÁ</b> · " + f"{len(issues)} chỗ lệch\n<i>Chỉ xét món đang bán, còn hàng. Bấm món để đổi giá, ẩn, "
+            "hoặc ghép nguồn.</i>\n\n" + "\n\n".join(blocks))
+
+
+def admin_price_alert(count: int) -> str:
+    return (f"⚠️ <b>Giá lệch</b>: {count} chỗ trong shop (gói lớn rẻ hơn gói nhỏ, hoặc một món hiện nhiều giá). "
+            "Bấm để xem và sửa.")

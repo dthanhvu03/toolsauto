@@ -22,7 +22,7 @@ import requests
 from cashback_bot import vietqr
 from store_bot import cashbot_invite, chat_ai, hours
 from store_bot import messages as msg
-from store_bot import pricing, web_batch
+from store_bot import price_check, pricing, web_batch
 from store_bot.config import ConfigError, Settings, default_dotenv, load_settings
 from store_bot.db import ICT, Order, Product, StoreError, StoreRepository, Topup, User, ctv_price, for_ctv
 from store_bot.pricing import Markup
@@ -36,6 +36,7 @@ from store_bot.upstream import BuyResult, FatCatClient, UpstreamError, retail_pr
 logger = logging.getLogger("store_bot")
 LOCK_PATH = "/tmp/store_bot.lock"
 QUICK_QUANTITIES = (1, 2, 3, 5, 10)
+PRICE_PAGE = 10  # số chỗ giá lệch mỗi màn
 FILL_PAGE = 8  # số cặp gợi ý ghép nguồn mỗi màn (giữ tin dưới 4096 ký tự)
 QUICK_TOPUPS = (50_000, 100_000, 200_000, 500_000, 1_000_000)
 RETRY_EVERY_SEC = 10  # FatCat khuyên gọi lại cùng request_id sau khoảng 10 giây
@@ -375,7 +376,7 @@ class StoreBot:
         alert = False
         try:
             if parts[0] in {"a", "spl", "ctvp"} or data in {"ctv", "ctvn", "ctvt", "ctvta", "adm", "agf", "agp", "agc", "ap", "apn", "ak", "akn", "at", "aa", "as", "acf", "acf1", "acf7", "acf30", "acf0", "axn", "axl", "avn", "avl", "al", "aso", "async", "abt", "aic", "amk", "amp",
-                                               "ahr", "ahc", "aho", "ahs", "ahx", "afg", "afy"}:
+                                               "ahr", "ahc", "aho", "ahs", "ahx", "afg", "afy", "apc"}:
                 if not self.is_admin(user.user_id):
                     answer = "Không có quyền."
                 else:
@@ -1084,6 +1085,10 @@ class StoreBot:
 
     def _after_sync(self, restocked: list[tuple[Product, int]]) -> None:
         self.notify_auto_capital()
+        try:
+            self.alert_price_issues()
+        except Exception:
+            logger.exception("[Store] soát giá lỗi")
         now = time.time()
         if self.shop_status().closed:
             restocked = []  # đang nghỉ: không báo «hàng mới về» (khách bấm vào cũng không mua được)
@@ -1286,6 +1291,8 @@ class StoreBot:
             self.show_customers_hub(chat_id, message_id)
         elif data == "afg":
             self.show_fill_pairs(chat_id, message_id)
+        elif data == "apc":
+            self.show_price_issues(chat_id, message_id)
         elif data == "afy":
             pairs = self.repo.fill_suggestions()[:FILL_PAGE]
             done = sum(self.repo.link_fill(m.id, b.id) is None for m, b in pairs)
@@ -1819,7 +1826,8 @@ class StoreBot:
             *[sources[i:i + 2] for i in range(0, len(sources), 2)],
             [button(f"🤝 Shop tự bán ({len(own)})", "spl:shop:l:s:0")],
             ([button("🔄 Đồng bộ tất cả", "async")] if suppliers else []) + [button("🎨 Logo hãng", "aic")],
-            [button(f"🔁 Ghép nguồn ({len(self.repo.fill_suggestions())} gợi ý)", "afg")],
+            [button(f"🔁 Ghép nguồn ({len(self.repo.fill_suggestions())} gợi ý)", "afg"),
+             button(f"⚠️ Giá lệch ({len(self.price_issues())})", "apc")],
             [button("⬅️ Quản lý", "adm")],
         ))
 
@@ -1840,6 +1848,29 @@ class StoreBot:
             [button("💵 Lãi tối thiểu", f"a:fm:{main_id}")],
             [button("⬅️ Món này", f"a:p:{main_id}"), button("🔁 Ghép nguồn", "afg")],
         ))
+
+    # ---------- soát giá (PLAN-259) ----------
+
+    def price_issues(self) -> list[price_check.Issue]:
+        items = [price_check.Item(p.id, p.name, p.price) for p in self.repo.list_products() if p.stock > 0]
+        return price_check.check(items)
+
+    def show_price_issues(self, chat_id: int, message_id: int | None) -> None:
+        issues = self.price_issues()[:PRICE_PAGE]
+        ids = list(dict.fromkeys(x.id for issue in issues for x in issue.items))
+        names = {x.id: x.name for issue in issues for x in issue.items}
+        rows = [[button(f"#{i} {names[i][:32]}", f"a:p:{i}")] for i in ids]
+        self._show(chat_id, message_id, msg.admin_price_issues(issues), keyboard(*rows, [button("⬅️ Hàng hoá", "agp")]))
+
+    def alert_price_issues(self) -> None:
+        """Sau mỗi lượt đồng bộ: có chỗ giá lệch mới thì báo admin một lần (đổi danh sách mới báo lại)."""
+        issues = self.price_issues()
+        sig = price_check.signature(issues)
+        if sig == self.repo.get_state("price_check_sig"):
+            return
+        self.repo.set_state("price_check_sig", sig)
+        if issues:
+            self.notify_admins(msg.admin_price_alert(len(issues)), keyboard([button("⚠️ Xem giá lệch", "apc")]))
 
     def show_fill_pairs(self, chat_id: int, message_id: int | None) -> None:
         pairs = self.repo.fill_suggestions()[:FILL_PAGE]

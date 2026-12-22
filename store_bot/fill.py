@@ -86,6 +86,7 @@ def _plain(name: str) -> str:
     text = re.sub(r"(\d+)\s*-\s*(\d+)(\s*[a-z])", r"\2\3", text)  # «28-30D», «14-28D»: lấy số sau
     text = "".join(c for c in text if unicodedata.category(c) != "Mn")
     text = re.sub(r"[()\[\]|,+·_/-]", " ", text)
+    text = re.sub(r"(\d+)\s*billion\b", r"\1b", text)  # «2 Billion Token» = 2B
     return re.sub(r"\bchat\s+gpt\b", "chatgpt", text)
 
 

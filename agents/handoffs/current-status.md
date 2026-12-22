@@ -53,7 +53,8 @@
 - **Link video cho Buffer (21/12 tối):** Bot Fight Mode của Cloudflare chặn Buffer (HEAD, UA `node`, AWS) → #2473–2476 bị từ chối «could not be read». Chủ bot đã TẮT Bot Fight Mode; `BUFFER_MEDIA_BASE_URL` = `https://api.chondogiadung.id.vn`. Proof: job 6337 (#2479, trnvp89) được nhận 23:18, hẹn 22/12 9:00. Bật lại Bot Fight Mode là hỏng lại. Báo view: Uyển Nhi, Hoa Lệ Đây đã có mốc; Sống Nhẹ chờ lượt ~0:15 22/12.
 - 21/12 PLAN-256 báo view TikTok về Telegram: đang chạy thật.
 - 22/12 PLAN-257 nguồn TP (bot.zero4h.com) cho AI Store: commit 2be63f99, đã push. API TP đọc được (32 món, ví 0đ). Chạy thật: chủ bot nạp ví TP, khởi động lại store-bot store-api, bật Hàng hoá → TP. Không tự gọi POST /buy.
-- 22/12 PLAN-258 một món nhiều nguồn (nguồn rẻ nhất, hết thì nguồn khác lên, giá bán giữ nguyên, lãi tối thiểu 2.000đ/5%): code + 21 test xong, CHƯA commit. Ghép cặp qua Hàng hoá → 🔁 Ghép nguồn (chủ bot duyệt).
+- 22/12 PLAN-258 một món nhiều nguồn: commit 2d665935, 5787751f, ba8ecd67 (đã push, đang chạy). Đã ghép Veo3+TP, Gemini+TP, Muse 1B FatCat+tunoshop. TP mở bán 32 món giá vốn +10%; ví TP 20.000đ (chưa đủ Veo3/Gemini).
+- 22/12 PLAN-259 soát giá lệch (gói lớn rẻ hơn / gần bằng gói nhỏ, món trùng): code + test xong, CHƯA commit. Còn chờ chủ bot quyết sửa Muse (đề xuất: gỡ ghép Muse 1B, mở lại tunoshop 2.000đ, ẩn 3 món Muse TP).
 - Next: theo dõi GA / Search Console vài ngày; www/tet, www/hoan-tien 403 (WAF luật www, chủ bot xem); sau đó gỡ HTML Python cũ.
 - Lưu ý: 3 test tests/test_store_bot.py lỗi có sẵn ở HEAD 17a39e35 (landing «/» host api).
 
