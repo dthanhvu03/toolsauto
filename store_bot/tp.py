@@ -4,6 +4,7 @@ Giống FatCat ở điểm quan trọng nhất: POST /buy có mã chống mua tr
 thì TP trả lại đơn cũ, không trừ ví lần hai. Bot dùng một mã cố định cho mỗi đơn (`aistore-<mã đơn>`), nên kể cả khi
 admin bấm «mua lại» đơn chưa rõ kết quả thì cũng chỉ lấy lại đơn cũ.
 
+Mã gồm cả mã món (`aistore-<mã đơn>-<mã món>`), để đơn đổi nguồn sang món TP khác không trùng mã.
 Vẫn chạy theo khung nguồn thêm (PLAN-230): đọc ví trước / sau, không chắc kết quả thì dừng chờ admin.
 Phản hồi mua chứa tài khoản khách: không ghi ra log.
 """
@@ -32,8 +33,9 @@ UNKNOWN_STOCK = 5  # stock null với hàng lấy từ nguồn khác: TP chưa �
 DONE, WAITING, REFUNDED = "completed", ("processing",), "refunded"
 
 
-def request_id(order_id: int) -> str:
-    return f"aistore-{int(order_id)}"
+def request_id(order_id: int, ref: str) -> str:
+    """Cố định theo đơn và món: gửi lại vẫn cùng mã; đơn đổi sang món TP khác (PLAN-258) thì mã khác, không bị 409."""
+    return f"aistore-{int(order_id)}-{''.join(c for c in str(ref) if c.isalnum())[:12]}"
 
 
 class TPClient:

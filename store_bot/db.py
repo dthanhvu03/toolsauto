@@ -18,6 +18,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from store_bot import fill
 from store_bot.pricing import decode as decode_rule
 from store_bot.stars_ledger import SCHEMA as STARS_SCHEMA
 from store_bot.stars_ledger import as_utc, finish_reconciliation, reconciliation_cost, vendor_hold
@@ -173,6 +174,8 @@ ADDED_COLUMNS = {
         # p0 = không giảm · NULL = theo mức từng người.
         "ctv_rule": "TEXT",
         "contact_note": "TEXT",  # lời dặn khách ở món shop làm trực tiếp; NULL = câu mặc định
+        # PLAN-258: món này là nguồn dự phòng của món chính có id này (ẩn khỏi shop). NULL = món bình thường.
+        "fill_for": "INTEGER",
     },
     "orders": {
         "status": "TEXT NOT NULL DEFAULT 'done'",  # done · pending (chờ FatCat) · shop (đã trả, chờ shop làm) · partial · failed
@@ -192,6 +195,8 @@ ADDED_COLUMNS = {
         "upstream_call": "TEXT",
         # PLAN-231: mức CTV của người mua lúc đặt đơn (bps); 0 = mua với tư cách khách lẻ. Đơn trước 17/12 đều là 0.
         "ctv_bps": "INTEGER NOT NULL DEFAULT 0",
+        # PLAN-258: JSON id các món (nguồn) đơn đã thử và bị từ chối chắc chắn; không chọn lại khi đổi nguồn.
+        "fill_tried": "TEXT",
     },
     "capital": {
         "supplier": "TEXT NOT NULL DEFAULT 'fatcat'",  # ví nguồn nào được nạp
@@ -225,6 +230,8 @@ STOCK_SQL = """CASE WHEN p.upstream_id IS NULL
 
 ICT = timezone(timedelta(hours=7))
 # Nguồn của đơn `o`. Món không đổi nguồn nên đọc từ bảng sản phẩm là đủ.
+# Món khách đã mua theo món chính (đơn lấy ở nguồn dự phòng vẫn hiện món chính).
+LISTING_SQL = "COALESCE((SELECT f.fill_for FROM products f WHERE f.id = o.product_id), o.product_id) AS listing_id"
 ORDER_SUPPLIER_SQL = "(SELECT p.supplier FROM products p WHERE p.id = o.product_id)"
 FUNDS_MIN_DELTA = 1_000  # lệch dưới mức này cộng dồn, chưa ghi sổ
 FUNDS_QUIET_SEC = 120
@@ -281,6 +288,7 @@ class Product:
     ctv_rule: str | None = None  # mức giảm CTV riêng của món (xem cột products.ctv_rule)
     contact_note: str | None = None  # lời dặn khách riêng của món contact_only; None = câu mặc định
     list_price: int | None = None  # chỉ có khi `price` đang là giá CTV: giá lẻ để so
+    fill_for: int | None = None  # PLAN-258: là nguồn dự phòng của món chính này
 
     @property
     def on_sale(self) -> bool:
@@ -623,14 +631,92 @@ class StoreRepository:
             return _load_product(conn, product_id)
 
     def get_product(self, product_id: int) -> Product | None:
+        """Món như khách thấy: món chính có nguồn dự phòng thì tồn kho / còn bán tính gộp mọi nguồn (PLAN-258)."""
         with self._read() as conn:
-            return _load_product(conn, product_id)
+            product = _load_product(conn, product_id)
+            return _shown(conn, product) if product else None
 
     def list_products(self, include_inactive: bool = False) -> list[Product]:
-        where = "" if include_inactive else "WHERE p.active = 1 AND p.upstream_available = 1"
+        """include_inactive=False: món khách mua được. Nguồn dự phòng không hiện; món chính còn bán nếu một nguồn còn."""
+        where = "" if include_inactive else "WHERE p.active = 1 AND p.fill_for IS NULL"
         with self._read() as conn:
             rows = conn.execute(f"SELECT p.*, {STOCK_SQL} FROM products p {where} ORDER BY p.id").fetchall()
-        return [_product(row) for row in rows]
+            mains = _fill_mains(conn)
+            products = [_shown(conn, p, mains) for p in map(_product, rows)]
+        return products if include_inactive else [p for p in products if p.available]
+
+    # ---------- một món, nhiều nguồn (PLAN-258) ----------
+
+    def fill_sources(self, main_id: int) -> list[tuple[Product, bool]]:
+        """Các nguồn của món chính (món chính trước), kèm nguồn đó bán được 1 món lúc này không."""
+        with self._read() as conn:
+            main = _load_product(conn, main_id)
+            if main is None:
+                return []
+            margin, on = _fill_margin(conn, main), _supplier_on(conn)
+            rows = [main, *_backups(conn, main_id)]
+            return [(p, fill.usable(_source(p, main_id), main.price, margin, 1, on)) for p in rows]
+
+    def fill_margin(self, main_id: int) -> tuple[int, bool]:
+        """(lãi tối thiểu khi lấy ở nguồn dự phòng, admin có đặt riêng không)."""
+        with self._read() as conn:
+            main = _load_product(conn, main_id)
+            return (_fill_margin(conn, main), _margin_override(conn, main_id) is not None) if main else (0, False)
+
+    def set_fill_margin(self, main_id: int, value: int | None) -> None:
+        if value is None:
+            self.delete_state(fill.MARGIN_KEY.format(main_id))
+        else:
+            self.set_state(fill.MARGIN_KEY.format(main_id), str(max(int(value), 0)))
+
+    def link_fill(self, main_id: int, backup_id: int) -> str | None:
+        """Gắn món `backup_id` làm nguồn dự phòng của `main_id`, ẩn nó khỏi shop. Trả lý do nếu không gắn được."""
+        with self._tx() as conn:
+            main, backup = _load_product(conn, main_id), _load_product(conn, backup_id)
+            if main is None or backup is None or main_id == backup_id:
+                return "Không tìm thấy món."
+            if main.upstream_id is None or backup.upstream_id is None:
+                return "Chỉ ghép được món lấy từ nguồn (FatCat, TunoShop, TP)."
+            if main.fill_for is not None:
+                return "Món chính đang là nguồn dự phòng của món khác."
+            if backup.fill_for is not None:
+                return "Món này đã là nguồn dự phòng của món khác."
+            if _backups(conn, backup_id):
+                return "Món này đang có nguồn dự phòng riêng, gỡ ra trước."
+            conn.execute("UPDATE products SET fill_for = ?, active = 0 WHERE id = ?", (main_id, backup_id))
+        return None
+
+    def unlink_fill(self, backup_id: int) -> None:
+        """Gỡ nguồn dự phòng. Món vẫn ẩn; admin tự mở bán riêng nếu muốn."""
+        with self._tx() as conn:
+            conn.execute("UPDATE products SET fill_for = NULL WHERE id = ?", (backup_id,))
+
+    def fill_suggestions(self) -> list[tuple[Product, Product]]:
+        """Cặp (món chính, món nên gắn làm dự phòng): khác nguồn, cùng tên hàng, cùng số lượng và thời hạn.
+        Món chính là món đang bán (ưu tiên FatCat). Cặp admin đã bỏ qua không gợi ý lại."""
+        with self._read() as conn:
+            rows = [_product(r) for r in conn.execute(
+                f"SELECT p.*, {STOCK_SQL} FROM products p WHERE p.upstream_id IS NOT NULL AND p.fill_for IS NULL "
+                "AND p.upstream_available = 1 ORDER BY p.id")]
+            skipped = {k.removeprefix("fill_no:") for k in _state_prefix(conn, "fill_no:")}
+            mains_with = _fill_mains(conn)
+        ordered = sorted(rows, key=lambda p: (not p.active, p.supplier != FATCAT, p.id))
+        taken: set[int] = set()
+        pairs: list[tuple[Product, Product]] = []
+        for main in ordered:
+            if main.id in taken or not main.active:  # món chính phải là món đang bán
+                continue
+            for other in ordered:
+                if (other.id in taken or other.id == main.id or other.supplier == main.supplier
+                        or other.id in mains_with or f"{main.id}:{other.id}" in skipped
+                        or not fill.same_goods(main.name, other.name)):
+                    continue
+                pairs.append((main, other))
+                taken.update({main.id, other.id})
+        return pairs
+
+    def skip_fill(self, main_id: int, backup_id: int) -> None:
+        self.set_state(f"fill_no:{main_id}:{backup_id}", "1")
 
     def add_stock(self, product_id: int, lines: Iterable[str]) -> tuple[int, int, int]:
         """Trả (số món thêm được, số món trùng bỏ qua, tồn kho sau khi thêm)."""
@@ -664,10 +750,11 @@ class StoreRepository:
                 ).fetchone()
                 if row:
                     return _load_order(conn, row["id"], replayed=True)
-            product = _load_product(conn, product_id)
-            if product is None:
+            raw = _load_product(conn, product_id)
+            if raw is None:
                 raise StoreError("product_not_found")
-            if not product.on_sale:
+            product = _shown(conn, raw)  # món chính có nguồn dự phòng: còn bán nếu một nguồn còn
+            if not product.on_sale or product.fill_for is not None:
                 raise StoreError("product_inactive")
             if product.contact_only and source != "bot":
                 raise StoreError("contact_only")
@@ -675,33 +762,37 @@ class StoreRepository:
                 "SELECT 1 FROM api_key_blocks WHERE key_id = ? AND product_id = ?", (api_key_id, product_id)
             ).fetchone():
                 raise StoreError("product_blocked")
-            if product.stock < quantity and not product.contact_only:
-                raise StoreError("out_of_stock", available=product.stock)
-            if product.upstream_id is not None and product.supplier == FATCAT and vendor_hold(conn):
+            # PLAN-258: hàng lấy ở nguồn rẻ nhất còn bán được (`src`); khách vẫn trả giá của món chính.
+            src = _pick_source(conn, raw, quantity)
+            if src is None:  # không nguồn nào một mình đủ số này: báo số nhiều nhất một nguồn còn giao được
+                raise StoreError("out_of_stock", available=_most_one_source(conn, raw))
+            if src.stock < quantity and not product.contact_only:
+                raise StoreError("out_of_stock", available=src.stock)
+            if src.upstream_id is not None and src.supplier == FATCAT and vendor_hold(conn):
                 raise StoreError("vendor_reserved")
-            funds = _upstream_funds(conn, product.supplier) if product.upstream_id is not None and product.cost else None
+            funds = _upstream_funds(conn, src.supplier) if src.upstream_id is not None and src.cost else None
             # Ví FatCat không đủ nhập: vẫn bán, nhưng giữ đơn chờ admin nạp ví — không gọi FatCat để khỏi bị 402
             # rồi hoàn tiền bắt khách mua lại (sự cố 04/11 đơn #2 #3).
-            waiting = funds is not None and funds < product.cost * quantity
-            held = product.cost * quantity if funds is not None and not waiting else 0
-            if product.max_quantity and quantity > product.max_quantity:
-                raise StoreError("bad_quantity", max=product.max_quantity)
+            waiting = funds is not None and funds < src.cost * quantity
+            held = src.cost * quantity if funds is not None and not waiting else 0
+            if src.max_quantity and quantity > src.max_quantity:
+                raise StoreError("bad_quantity", max=src.max_quantity)
             unit = unit_price(product.price, discount_bps)
             ctv = 0
             if source == "bot":  # đọc mức CTV ngay trong giao dịch: màn cũ hay QR cũ cũng ra đúng mức hiện tại
                 row = conn.execute("SELECT ctv_bps FROM users WHERE user_id = ?", (user_id,)).fetchone()
                 ctv = row["ctv_bps"] if row else 0
-                unit = min(unit, ctv_price(product, ctv))
+                unit = min(unit, ctv_price(replace(product, cost=src.cost), ctv))
             if locked_unit_price:
                 unit = min(unit, locked_unit_price)  # giá đã báo trên QR; giá giảm thì khách được giá mới
-            if product.cost:
-                unit = max(unit, product.cost)  # giảm cho đại lý cấp dưới không bao giờ bán dưới giá vốn
+            if src.cost:
+                unit = max(unit, src.cost)  # giảm cho đại lý cấp dưới không bao giờ bán dưới giá vốn
             total = unit * quantity
             balance = _balance(conn, user_id)
             if balance < total:
                 raise StoreError("insufficient_balance", need=total, balance=balance)
             now = utcnow()
-            upstream = product.upstream_id is not None
+            upstream = src.upstream_id is not None
             # request_id ngẫu nhiên: DB có bị làm lại thì id đơn lặp lại cũng không đụng đơn cũ bên FatCat.
             request_id = f"aps-{secrets.token_hex(8)}" if upstream else None
             order_id = int(conn.execute(
@@ -709,8 +800,8 @@ class StoreRepository:
                                       api_key_id, client_ref, created_at, status, upstream_request_id, updated_at,
                                       unit_cost, waiting_funds, funds_held, ctv_bps)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (user_id, product_id, product.name, quantity, unit, total, source, api_key_id, client_ref, now,
-                 "shop" if product.contact_only else "pending" if upstream else "done", request_id, now, product.cost, int(waiting), held, ctv),
+                (user_id, src.id, product.name, quantity, unit, total, source, api_key_id, client_ref, now,
+                 "shop" if product.contact_only else "pending" if upstream else "done", request_id, now, src.cost, int(waiting), held, ctv),
             ).lastrowid)
             if not upstream and not product.contact_only:
                 item_ids = [row["id"] for row in conn.execute(
@@ -729,7 +820,7 @@ class StoreRepository:
             if held:
                 # Giữ chỗ trong ví FatCat để hai đơn cùng lúc không vượt số dư; khi có giá thật thì chỉnh lại.
                 conn.execute("UPDATE state SET value = ? WHERE key = ?",
-                             (str(funds - held), funds_key(product.supplier)))
+                             (str(funds - held), funds_key(src.supplier)))
             return _load_order(conn, order_id)
 
     # ---------- đơn shop làm trực tiếp (PLAN-226) ----------
@@ -737,7 +828,8 @@ class StoreRepository:
     def shop_orders(self) -> list[Order]:
         """Đơn khách đã trả, chờ shop làm (cũ trước)."""
         with self._read() as conn:
-            return [_order(row) for row in conn.execute("SELECT * FROM orders WHERE status = 'shop' ORDER BY id")]
+            return [_order(row) for row in conn.execute(
+                f"SELECT o.*, {LISTING_SQL} FROM orders o WHERE o.status = 'shop' ORDER BY o.id")]
 
     def close_shop_order(self, order_id: int, done: bool, by: str) -> tuple[Order | None, bool]:
         """Admin chốt đơn: làm xong (ghi giá gốc vào khoản chi), hoặc huỷ và hoàn đủ vào số dư khách. Chỉ chạy một lần mỗi đơn."""
@@ -1061,6 +1153,39 @@ class StoreRepository:
             )
             return _load_order(conn, order_id), True
 
+    def switch_source(self, order_id: int, note: str) -> bool:
+        """PLAN-258: nguồn vừa từ chối chắc chắn (không trừ tiền bên đó). Còn nguồn khác của cùng món thì chuyển đơn
+        sang đó (khách giữ giá cũ, không hoàn tiền) và trả True; hết nguồn thì False để hoàn như cũ.
+        Không bao giờ gọi khi chưa chắc nguồn cũ đã không lấy tiền."""
+        with self._tx() as conn:
+            row = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
+            if row is None or row["status"] != "pending" or row["upstream_state"] not in (None, "calling"):
+                return False
+            current = _load_product(conn, row["product_id"])
+            main = _load_product(conn, current.fill_for or current.id) if current else None
+            if main is None or main.id not in _fill_mains(conn):
+                return False
+            tried = set(json.loads(row["fill_tried"] or "[]")) | {current.id}
+            src = _pick_source(conn, main, row["quantity"], tried)
+            if src is None:
+                return False
+            held = int(row["funds_held"] or 0)
+            if held:
+                _shift_upstream_cache(conn, held, current.supplier)  # nguồn cũ không trừ: trả phần đã giữ
+            funds = _upstream_funds(conn, src.supplier) if src.cost else None
+            waiting = funds is not None and funds < src.cost * row["quantity"]
+            hold = src.cost * row["quantity"] if funds is not None and not waiting else 0
+            if hold:
+                conn.execute("UPDATE state SET value = ? WHERE key = ?", (str(funds - hold), funds_key(src.supplier)))
+            conn.execute(
+                """UPDATE orders SET product_id = ?, unit_cost = ?, upstream_request_id = ?, waiting_funds = ?,
+                          funds_held = ?, upstream_state = NULL, upstream_call = NULL, upstream_order_id = NULL,
+                          fill_tried = ?, note = ?, updated_at = ? WHERE id = ?""",
+                (src.id, src.cost, f"aps-{secrets.token_hex(8)}", int(waiting), hold, json.dumps(sorted(tried)),
+                 f"đổi nguồn: {note}"[:200], utcnow(), order_id))
+        logger.info("[Store] đơn %s đổi nguồn: %s → món #%s (%s)", order_id, label(current.supplier), src.id, label(src.supplier))
+        return True
+
     def fail_upstream(self, order_id: int, note: str, by_admin: bool = False) -> tuple[Order, bool]:
         """Nguồn từ chối chắc chắn (không trừ tiền bên đó): hoàn đủ cho khách. Chỉ chạy một lần mỗi đơn.
         `by_admin`: admin bấm hoàn đơn nguồn thêm; không làm khi lệnh mua đang được gửi dở."""
@@ -1171,7 +1296,7 @@ class StoreRepository:
     def list_orders(self, user_id: int, limit: int = 10) -> list[Order]:
         with self._read() as conn:
             rows = conn.execute(
-                "SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT ?", (user_id, limit)
+                f"SELECT o.*, {LISTING_SQL} FROM orders o WHERE o.user_id = ? ORDER BY o.id DESC LIMIT ?", (user_id, limit)
             ).fetchall()
         return [_order(row) for row in rows]
 
@@ -1784,6 +1909,71 @@ def _extra_upstream_id(conn: sqlite3.Connection, supplier: str, ref: str) -> int
     return int(last) + 1 if last is not None else EXTRA_ID_BASE
 
 
+def _state_prefix(conn: sqlite3.Connection, prefix: str) -> dict[str, str]:
+    rows = conn.execute("SELECT key, value FROM state WHERE key >= ? AND key < ?", (prefix, prefix + "\U0010ffff"))
+    return {row["key"]: row["value"] for row in rows}
+
+
+def _supplier_on(conn: sqlite3.Connection) -> set[str]:
+    """Nguồn thêm admin đang bật (state supplier_on:<mã> = 1). FatCat luôn bật."""
+    return {k.removeprefix("supplier_on:") for k, v in _state_prefix(conn, "supplier_on:").items() if v == "1"}
+
+
+def _fill_mains(conn: sqlite3.Connection) -> set[int]:
+    try:
+        return {row[0] for row in conn.execute("SELECT DISTINCT fill_for FROM products WHERE fill_for IS NOT NULL")}
+    except sqlite3.OperationalError:  # web đọc DB trước khi bot chạy migrate
+        return set()
+
+
+def _backups(conn: sqlite3.Connection, main_id: int) -> list[Product]:
+    return [_product(row) for row in conn.execute(
+        f"SELECT p.*, {STOCK_SQL} FROM products p WHERE p.fill_for = ? ORDER BY p.id", (main_id,))]
+
+
+def _source(product: Product, main_id: int) -> fill.Source:
+    return fill.Source(product.id, product.supplier, product.cost, product.stock,
+                       product.available and product.upstream_id is not None, product.max_quantity, product.id != main_id)
+
+
+def _margin_override(conn: sqlite3.Connection, main_id: int) -> int | None:
+    row = conn.execute("SELECT value FROM state WHERE key = ?", (fill.MARGIN_KEY.format(main_id),)).fetchone()
+    return int(row["value"]) if row and str(row["value"]).isdigit() else None
+
+
+def _fill_margin(conn: sqlite3.Connection, main: Product) -> int:
+    return fill.floor(main.price, _margin_override(conn, main.id))
+
+
+def _sources(conn: sqlite3.Connection, main: Product) -> list[fill.Source]:
+    return [_source(p, main.id) for p in (main, *_backups(conn, main.id))]
+
+
+def _shown(conn: sqlite3.Connection, product: Product, mains: set[int] | None = None) -> Product:
+    """Món chính có nguồn dự phòng: tồn kho = nhiều nhất một nguồn giao được, còn bán nếu một nguồn còn bán."""
+    if product.upstream_id is None or product.fill_for is not None:
+        return product
+    if product.id not in (_fill_mains(conn) if mains is None else mains):
+        return product
+    sources, margin, on = _sources(conn, product), _fill_margin(conn, product), _supplier_on(conn)
+    stock = fill.shown_stock(sources, product.price, margin, on)
+    return replace(product, stock=stock, available=product.available or stock > 0)
+
+
+def _pick_source(conn: sqlite3.Connection, main: Product, quantity: int, skip: set[int] = frozenset()) -> Product | None:
+    """Món (nguồn) sẽ lấy hàng cho đơn. Món không có nguồn dự phòng: chính nó."""
+    if main.upstream_id is None or main.id not in _fill_mains(conn):
+        return None if main.id in skip else main
+    sources, on = _sources(conn, main), _supplier_on(conn)
+    funds = {s.supplier: _upstream_funds(conn, s.supplier) for s in sources}
+    chosen = fill.pick(sources, main.price, _fill_margin(conn, main), quantity, on, funds, skip)
+    return None if chosen is None else _load_product(conn, chosen.product_id)
+
+
+def _most_one_source(conn: sqlite3.Connection, main: Product) -> int:
+    return fill.shown_stock(_sources(conn, main), main.price, _fill_margin(conn, main), _supplier_on(conn))
+
+
 def _upstream_funds(conn: sqlite3.Connection, supplier: str = FATCAT) -> int | None:
     row = conn.execute("SELECT value FROM state WHERE key = ?", (funds_key(supplier),)).fetchone()
     return int(row["value"]) if row and str(row["value"]).lstrip("-").isdigit() else None
@@ -1827,7 +2017,8 @@ def _product(row: sqlite3.Row) -> Product:
                    supplier=row["supplier"] if "supplier" in row.keys() else FATCAT,
                    upstream_ref=row["upstream_ref"] if "upstream_ref" in row.keys() else None,
                    ctv_rule=row["ctv_rule"] if "ctv_rule" in row.keys() else None,
-                   contact_note=row["contact_note"] if "contact_note" in row.keys() else None)
+                   contact_note=row["contact_note"] if "contact_note" in row.keys() else None,
+                   fill_for=row["fill_for"] if "fill_for" in row.keys() else None)
 
 
 def _load_product(conn: sqlite3.Connection, product_id: int) -> Product | None:
@@ -1836,7 +2027,9 @@ def _load_product(conn: sqlite3.Connection, product_id: int) -> Product | None:
 
 
 def _order(row: sqlite3.Row, **extra) -> Order:
-    return Order(row["id"], row["user_id"], row["product_id"], row["product_name"], row["quantity"],
+    # Khách / đại lý thấy món chính; cột orders.product_id giữ món (nguồn) đã thật sự lấy hàng (PLAN-258).
+    listing = row["listing_id"] if "listing_id" in row.keys() and row["listing_id"] is not None else row["product_id"]
+    return Order(row["id"], row["user_id"], listing, row["product_name"], row["quantity"],
                  row["unit_price"], row["total"], row["source"], row["created_at"], status=row["status"],
                  refunded=row["refunded"], note=row["note"],
                  waiting_funds=bool(row["waiting_funds"]) if "waiting_funds" in row.keys() else False,
@@ -1846,7 +2039,7 @@ def _order(row: sqlite3.Row, **extra) -> Order:
 
 
 def _load_order(conn: sqlite3.Connection, order_id: int, replayed: bool = False) -> Order:
-    row = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
+    row = conn.execute(f"SELECT o.*, {LISTING_SQL} FROM orders o WHERE o.id = ?", (order_id,)).fetchone()
     items = [r["content"] for r in conn.execute("SELECT content FROM order_items WHERE order_id = ? ORDER BY id", (order_id,))]
     return _order(row, items=items, balance_after=_balance(conn, row["user_id"]), replayed=replayed)
 

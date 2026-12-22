@@ -36,6 +36,7 @@ from store_bot.upstream import BuyResult, FatCatClient, UpstreamError, retail_pr
 logger = logging.getLogger("store_bot")
 LOCK_PATH = "/tmp/store_bot.lock"
 QUICK_QUANTITIES = (1, 2, 3, 5, 10)
+FILL_PAGE = 8  # số cặp gợi ý ghép nguồn mỗi màn (giữ tin dưới 4096 ký tự)
 QUICK_TOPUPS = (50_000, 100_000, 200_000, 500_000, 1_000_000)
 RETRY_EVERY_SEC = 10  # FatCat khuyên gọi lại cùng request_id sau khoảng 10 giây
 RETRY_AFTER_SEC = 40  # đơn mới để luồng mua xử lý trước, quá mốc này luồng nền mới gọi lại
@@ -374,7 +375,7 @@ class StoreBot:
         alert = False
         try:
             if parts[0] in {"a", "spl", "ctvp"} or data in {"ctv", "ctvn", "ctvt", "ctvta", "adm", "agf", "agp", "agc", "ap", "apn", "ak", "akn", "at", "aa", "as", "acf", "acf1", "acf7", "acf30", "acf0", "axn", "axl", "avn", "avl", "al", "aso", "async", "abt", "aic", "amk", "amp",
-                                               "ahr", "ahc", "aho", "ahs", "ahx"}:
+                                               "ahr", "ahc", "aho", "ahs", "ahx", "afg", "afy"}:
                 if not self.is_admin(user.user_id):
                     answer = "Không có quyền."
                 else:
@@ -1278,6 +1279,14 @@ class StoreBot:
             self.show_goods_hub(chat_id, message_id)
         elif data == "agc":
             self.show_customers_hub(chat_id, message_id)
+        elif data == "afg":
+            self.show_fill_pairs(chat_id, message_id)
+        elif data == "afy":
+            pairs = self.repo.fill_suggestions()[:FILL_PAGE]
+            done = sum(self.repo.link_fill(m.id, b.id) is None for m, b in pairs)
+            logger.info("[Store] admin:%s ghép %d cặp nguồn", user.user_id, done)
+            self.show_fill_pairs(chat_id, message_id)
+            return f"Đã ghép {done} cặp."
         elif data == "ap":
             self.show_goods_hub(chat_id, message_id)  # nút trên tin cũ
         elif data == "apn":
@@ -1379,6 +1388,31 @@ class StoreBot:
         by = f"admin:{user.user_id}"
         if action == "p":
             self.show_admin_product(chat_id, message_id, ident)
+        elif action == "fl":
+            self.show_fill(chat_id, message_id, ident)
+        elif action in {"fa", "fn"}:
+            other = int(parts[3])
+            if action == "fn":
+                self.repo.skip_fill(ident, other)
+                self.show_fill_pairs(chat_id, message_id)
+                return "Đã bỏ qua cặp này."
+            error = self.repo.link_fill(ident, other)
+            if error:
+                return error
+            logger.info("[Store] %s gắn món #%s làm nguồn dự phòng cho #%s", by, other, ident)
+            self.show_fill(chat_id, message_id, ident)
+            return "Đã gắn nguồn dự phòng."
+        elif action == "fu":
+            product = self.repo.get_product(ident)
+            main_id = product.fill_for if product else None
+            self.repo.unlink_fill(ident)
+            logger.info("[Store] %s gỡ món #%s khỏi nguồn dự phòng", by, ident)
+            if main_id:
+                self.show_fill(chat_id, message_id, main_id)
+            return "Đã gỡ. Món này vẫn ẩn khỏi shop."
+        elif action == "fm":
+            self._set_await(user.user_id, "fill_margin", pid=ident)
+            self._show(chat_id, message_id, msg.ASK_FILL_MARGIN, keyboard([button("⬅️ Quay lại", f"a:fl:{ident}")]))
         elif action == "vx":
             row = self.repo.get_capital(ident)
             if row is None or row["amount"] >= 0:
@@ -1778,8 +1812,35 @@ class StoreBot:
             *[sources[i:i + 2] for i in range(0, len(sources), 2)],
             [button(f"🤝 Shop tự bán ({len(own)})", "spl:shop:l:s:0")],
             ([button("🔄 Đồng bộ tất cả", "async")] if suppliers else []) + [button("🎨 Logo hãng", "aic")],
+            [button(f"🔁 Ghép nguồn ({len(self.repo.fill_suggestions())} gợi ý)", "afg")],
             [button("⬅️ Quản lý", "adm")],
         ))
+
+    # ---------- một món, nhiều nguồn (PLAN-258) ----------
+
+    def show_fill(self, chat_id: int, message_id: int | None, main_id: int) -> None:
+        sources = self.repo.fill_sources(main_id)
+        if not sources:
+            self._show(chat_id, message_id, "Không tìm thấy sản phẩm.", keyboard([button("⬅️ Hàng hoá", "agp")]))
+            return
+        main = sources[0][0]
+        margin, own = self.repo.fill_margin(main_id)
+        suggested = [b for m, b in self.repo.fill_suggestions() if m.id == main_id]
+        rows = [[button(f"✖️ Gỡ {label(p.supplier)}: {p.name[:28]}", f"a:fu:{p.id}")] for p, _ in sources[1:]]
+        rows += [[button(f"➕ Gắn {label(b.supplier)}: {b.name[:28]}", f"a:fa:{main_id}:{b.id}")] for b in suggested]
+        self._show(chat_id, message_id, msg.admin_fill(main, sources, margin, own), keyboard(
+            *rows,
+            [button("💵 Lãi tối thiểu", f"a:fm:{main_id}")],
+            [button("⬅️ Món này", f"a:p:{main_id}"), button("🔁 Ghép nguồn", "afg")],
+        ))
+
+    def show_fill_pairs(self, chat_id: int, message_id: int | None) -> None:
+        pairs = self.repo.fill_suggestions()[:FILL_PAGE]
+        rows = [[button(f"✅ Duyệt {n}", f"a:fa:{m.id}:{b.id}"), button(f"🚫 Bỏ {n}", f"a:fn:{m.id}:{b.id}")]
+                for n, (m, b) in enumerate(pairs, 1)]
+        if len(pairs) > 1:
+            rows.append([button(f"✅ Duyệt cả {len(pairs)} cặp", "afy")])
+        self._show(chat_id, message_id, msg.admin_fill_pairs(pairs), keyboard(*rows, [button("⬅️ Hàng hoá", "agp")]))
 
     def show_capital_hub(self, chat_id: int, message_id: int | None) -> None:
         suppliers = self._supplier_stats()
@@ -2083,8 +2144,15 @@ class StoreBot:
             own = self.fulfiller.own_markup(product.upstream_id)
             rule = f"🔒 {msg.markup_label(own)} (giá riêng)" if own else msg.markup_label(
                 self.fulfiller.global_markup(product.supplier), product.supplier)
+        fill_row = []
+        if product.fill_for is not None:
+            fill_row = [button(f"🔁 Đang là nguồn dự phòng của món #{product.fill_for}", f"a:fl:{product.fill_for}")]
+        elif product.upstream_id is not None:
+            count = len(self.repo.fill_sources(pid)) - 1
+            fill_row = [button(f"🔁 Nguồn dự phòng ({count})", f"a:fl:{pid}")]
         self._show(chat_id, message_id, msg.admin_product(product, base, rule or ""), keyboard(
             *local_rows,
+            fill_row,
             [button("🤝 Giá CTV", f"a:cp:{pid}")],
             [button(toggle, f"a:tg:{pid}"), button("📢 Đăng kênh", f"a:an:{pid}")],
             [button("⬅️ Shop tự bán" if product.upstream_id is None else f"⬅️ Món {label(product.supplier)}",
@@ -2283,6 +2351,14 @@ class StoreBot:
                 self.repo.update_product(pending["pid"], price=price)
                 self._clear_await(user.user_id)
                 self.show_admin_product(chat_id, None, pending["pid"])
+            elif kind == "fill_margin":
+                value = None if text.strip().lower() in {"md", "mặc định", "mac dinh"} else msg.parse_amount(text)
+                if value is None and text.strip().lower() not in {"md", "mặc định", "mac dinh"}:
+                    self.tg.send_message(chat_id, msg.ASK_FILL_MARGIN)
+                    return
+                self.repo.set_fill_margin(pending["pid"], value)
+                self._clear_await(user.user_id)
+                self.show_fill(chat_id, None, pending["pid"])
             elif kind == "shop_cost":
                 cost = msg.parse_amount(text)
                 if cost is None:

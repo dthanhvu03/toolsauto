@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 
-from store_bot import pricing
+from store_bot import fill, pricing
 from store_bot.db import ICT, ApiKey, Order, Product, StoreError, Topup, User
 from store_bot.pricing import Markup, PriceRow, Projection
 from store_bot.suppliers import FATCAT
@@ -1999,3 +1999,43 @@ def admin_notice_confirm(body: str, channel_url: str | None, recipients: int) ->
 def admin_notice_done(sent: int, blocked: int) -> str:
     tail = f", {blocked} khách đã chặn bot" if blocked else ""
     return f"📢 Đã gửi thông báo cho {sent} khách{tail}."
+
+
+# ---------- một món, nhiều nguồn (PLAN-258) ----------
+
+ASK_FILL_MARGIN = ("💵 Gửi <b>lãi tối thiểu</b> mỗi món khi bot lấy hàng ở nguồn dự phòng (vd <code>3000</code>, "
+                   "<code>5k</code>).\nGửi <code>md</code> để về mặc định: 2.000đ hoặc 5% giá bán, lấy số lớn hơn.")
+
+
+def _fill_source_line(product: Product, usable: bool, main: Product) -> str:
+    cost = product.cost or 0
+    state = "✅" if usable else "⛔"
+    role = "chính" if product.id == main.id else "dự phòng"
+    return (f"{state} {supplier_icon(product.supplier)} <b>{supplier_label(product.supplier)}</b> ({role}) · vốn {vnd(cost)}"
+            f" · lãi {vnd(main.price - cost)} · còn {product.stock}\n   <i>{esc(product.name)}</i> · {fill.warranty(product.name)}")
+
+
+def admin_fill(main: Product, sources: list[tuple[Product, bool]], margin: int, own_margin: bool) -> str:
+    lines = [_fill_source_line(p, ok, main) for p, ok in sources]
+    rule = f"{vnd(margin)} (đặt riêng)" if own_margin else f"{vnd(margin)} (mặc định 2.000đ hoặc 5%)"
+    return (f"🔁 <b>NGUỒN CỦA MÓN</b>\n{icon(main.name)} <b>{esc(main.name)}</b> · giá bán {vnd(main.price)}\n\n"
+            + "\n".join(lines)
+            + f"\n\n💵 Lãi tối thiểu ở nguồn dự phòng: <b>{rule}</b>\n"
+            "<i>Khách mua: bot lấy ở nguồn ✅ rẻ nhất; nguồn đó hết thì nguồn khác lên thay. Giá bán giữ nguyên.\n"
+            "⛔ = đang hết hàng, nguồn tắt, hoặc lãi dưới mức tối thiểu.</i>")
+
+
+def admin_fill_pairs(pairs: list[tuple[Product, Product]]) -> str:
+    if not pairs:
+        return ("🔁 <b>GHÉP NGUỒN</b>\n\nChưa có gợi ý mới. Bot so tên, số lượng và thời hạn của món ở các nguồn; "
+                "món nào giống nhau sẽ hiện ở đây để anh duyệt.")
+    blocks = []
+    for n, (main, other) in enumerate(pairs, 1):
+        cost = other.cost or 0
+        blocks.append(
+            f"<b>{n}.</b> {supplier_icon(main.supplier)} {esc(main.name)} · bán {vnd(main.price)} · vốn {vnd(main.cost or 0)}"
+            f" · {fill.warranty(main.name)}\n"
+            f"   ⤷ {supplier_icon(other.supplier)} {supplier_label(other.supplier)}: {esc(other.name)} · vốn {vnd(cost)}"
+            f" · còn {other.stock} · {fill.warranty(other.name)}")
+    return ("🔁 <b>GỢI Ý GHÉP NGUỒN</b>\nMón dưới (⤷) làm nguồn dự phòng cho món trên: hết hàng hoặc rẻ hơn thì bot lấy ở đó, "
+            "khách vẫn trả giá cũ.\n<i>Xem kỹ bảo hành và thời hạn trước khi duyệt.</i>\n\n" + "\n\n".join(blocks))

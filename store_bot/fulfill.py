@@ -85,6 +85,8 @@ class Fulfiller:
             return self.repo.get_order(order_id), None, False
         upstream_id, quantity, request_id = job
         result = self.client.buy(upstream_id, quantity, request_id)
+        if result.kind == REJECTED and self.repo.switch_source(order_id, f"FatCat {result.status_code}: {result.message}"):
+            return self.attempt(order_id)  # FatCat từ chối chắc chắn, món còn nguồn khác: lấy ở đó (PLAN-258)
         if result.kind == DELIVERED:
             # Giá vốn báo cáo = số FatCat vừa trừ. Giá bán cho khách không đổi.
             order, newly = self.repo.complete_upstream(
@@ -116,12 +118,15 @@ class Fulfiller:
             return repo.get_order(order_id), BuyResult(PENDING, message=f"không đọc được ví: {exc}"), False
         if before < job.unit_cost * job.quantity:
             observe_vendor_balance(repo, before, started_at, funds_key(supplier))
+            repo.release_purchase(order_id)  # chưa gửi lệnh mua: đổi nguồn khác còn ví được (PLAN-258)
+            if repo.switch_source(order_id, f"ví {label(supplier)} không đủ"):
+                return self.attempt(order_id)
             order, newly = repo.wait_for_funds(order_id)
             return order, BuyResult(REJECTED, status_code=402, message="ví nguồn không đủ"), newly
         repo.note_purchase(order_id, before=before)
         try:
             # Nguồn có mã chống trùng: cùng một mã cho mọi lần gửi của đơn này, gửi lại chỉ trả đơn cũ.
-            extra = {"request_id": request_id(order_id)} if supplier in IDEMPOTENT else {}
+            extra = {"request_id": request_id(order_id, job.ref)} if supplier in IDEMPOTENT else {}
             result = client.buy(job.ref, job.quantity, **extra)
         except NotSent as exc:
             repo.release_purchase(order_id)
@@ -142,6 +147,9 @@ class Fulfiller:
         if result.kind == DELIVERED and len(result.items) == job.quantity:
             charged = result.price if result.price is not None else _charged(repo.purchase_call(order_id))
             order, newly = repo.complete_upstream(order_id, result.items, code or result.upstream_order_id, charged, 0)
+        elif (result.kind == REJECTED and untouched and result.status_code != 429
+              and repo.switch_source(order_id, f"{label(supplier)} {result.status_code}: {result.message}")):
+            return self.attempt(order_id)  # nguồn này từ chối, ví không đổi, món còn nguồn khác (PLAN-258)
         elif result.kind == REJECTED and untouched and result.status_code == 429:
             repo.release_purchase(order_id)
             return repo.get_order(order_id), result, False

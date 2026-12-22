@@ -84,7 +84,7 @@ def test_buy_sends_order_id_and_delivers(selling):
     bot, telegram, fake, gpt = selling
     order = _buy(bot, gpt, 2)
     assert order.status == "done" and order.items == ["acc-0", "acc-1"]
-    assert fake.calls == [("5b0c-gpt", 2, request_id(order.id))]
+    assert fake.calls == [("5b0c-gpt", 2, request_id(order.id, "5b0c-gpt"))]
     assert bot.repo.order_cost(order.id) == 80_000
     assert bot.repo.upstream_funds(TP) == 120_000
 
@@ -94,10 +94,10 @@ def test_admin_rebuy_reuses_same_id_and_never_pays_twice(selling):
     fake.result = BuyResult(PENDING, message="ReadTimeout")
     order = _buy(bot, gpt)
     assert bot.repo.unclear_call(order.id) is not None
-    fake.orders[request_id(order.id)] = BuyResult(DELIVERED, ["acc-x"], "ORDR1", 40_000, 200)  # TP đã giao thật
+    fake.orders[request_id(order.id, "5b0c-gpt")] = BuyResult(DELIVERED, ["acc-x"], "ORDR1", 40_000, 200)  # TP đã giao thật
     bot.handle_update(_click(ADMIN, f"a:ur:{order.id}", "boss"))
     bot.handle_update(_click(ADMIN, f"a:ury:{order.id}", "boss"))
-    assert [c[2] for c in fake.calls] == [request_id(order.id)] * 2
+    assert [c[2] for c in fake.calls] == [request_id(order.id, "5b0c-gpt")] * 2
     assert bot.repo.get_order(order.id).items == ["acc-x"] and fake.funds == 160_000
 
 

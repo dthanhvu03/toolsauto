@@ -1,0 +1,209 @@
+"""PLAN-258: một món, nhiều nguồn. Khách trả giá món chính; bot lấy ở nguồn rẻ nhất còn bán, nguồn hết thì nguồn khác lên."""
+
+from __future__ import annotations
+
+import pytest
+
+from store_bot import fill
+from store_bot.bot import StoreBot
+from store_bot.fulfill import Fulfiller
+from store_bot.suppliers import FATCAT, TP, Supplier
+from store_bot.upstream import DELIVERED, REJECTED, BuyResult
+from tests.test_store_bot import ADMIN, BUYER, FakeFatCat, FakeTelegram, InlineExecutor, _click, _settings, repo  # noqa: F401
+
+FC_ROWS = [{"id": 7, "name": "Capcut Pro 30D BHF acc cấp", "price_vnd": 32_340, "regular_price_vnd": 32_340,
+            "sale_qty": 0, "stock": 5, "max_quantity": 100, "description": ""}]
+
+
+class FakeTP:
+    def __init__(self):
+        self.rows = [{"ref": "cc1", "name": "Capcut Pro 1M (FW)", "description": "", "price_vnd": 30_000, "stock": 9}]
+        self.funds = 300_000
+        self.calls: list[tuple] = []
+        self.result: BuyResult | None = None
+
+    def products(self):
+        return [dict(r) for r in self.rows]
+
+    def balance(self):
+        return self.funds
+
+    def snapshot(self):
+        return self.funds, {}
+
+    def buy(self, ref, quantity, request_id=None):
+        self.calls.append((ref, quantity, request_id))
+        if self.result is not None:
+            return self.result
+        self.funds -= self.rows[0]["price_vnd"] * quantity
+        return BuyResult(DELIVERED, [f"tp-{i}" for i in range(quantity)], "ORDR1", self.rows[0]["price_vnd"] * quantity, 200)
+
+
+@pytest.fixture
+def shop(repo):  # noqa: F811
+    telegram, fat, tp = FakeTelegram(), FakeFatCat(FC_ROWS), FakeTP()
+    bot = StoreBot(_settings(), repo, telegram, "test_store_bot",
+                   fulfiller=Fulfiller(repo, fat, 200, [Supplier(TP, tp)]), executor=InlineExecutor())
+    bot.sync_upstream()
+    bot.handle_update(_click(ADMIN, "spl:tp:on", "boss"))
+    repo.adjust_balance(BUYER, 200_000, "test", "admin")
+    return bot, telegram, fat, tp
+
+
+def _items(bot):
+    products = bot.repo.list_products(include_inactive=True)
+    return (next(p for p in products if p.supplier == FATCAT), next(p for p in products if p.supplier == TP))
+
+
+@pytest.fixture
+def linked(shop):
+    bot, telegram, fat, tp = shop
+    main, backup = _items(bot)
+    assert [(m.id, b.id) for m, b in bot.repo.fill_suggestions()] == [(main.id, backup.id)]
+    bot.handle_update(_click(ADMIN, "afg", "boss"))
+    bot.handle_update(_click(ADMIN, f"a:fa:{main.id}:{backup.id}", "boss"))
+    assert bot.repo.get_product(backup.id).fill_for == main.id
+    return bot, telegram, fat, tp, main, backup
+
+
+def _buy(bot, product_id, quantity=1, nonce="n1"):
+    bot.handle_update(_click(BUYER, f"bc:{product_id}:{quantity}:{nonce}"))
+    return bot.repo.get_order(bot.repo.list_orders(BUYER, 1)[0].id)
+
+
+# ---------- phép tính ----------
+
+def test_floor_is_2000_or_5_percent():
+    assert fill.floor(10_000) == 2_000 and fill.floor(33_000) == 2_000 and fill.floor(100_000) == 5_000
+    assert fill.floor(100_000, 0) == 0 and fill.floor(100_000, 3_000) == 3_000
+
+
+def test_pick_cheapest_usable_source():
+    main = fill.Source(1, FATCAT, 32_000, 5, True, None, False)
+    cheap = fill.Source(2, TP, 30_000, 9, True, None, True)
+    thin = fill.Source(3, "tuno", 31_500, 9, True, None, True)  # lãi 1.500đ < 2.000đ
+    on = {TP, "tuno"}
+    assert fill.pick([main, cheap, thin], 33_000, 2_000, 1, on, {}).product_id == 2
+    assert fill.pick([main, cheap], 33_000, 2_000, 1, set(), {}).product_id == 1  # TP tắt
+    assert fill.pick([main, cheap], 33_000, 2_000, 1, on, {TP: 10_000}).product_id == 1  # ví TP thiếu
+    assert fill.pick([main, cheap], 33_000, 2_000, 6, on, {}).product_id == 2  # FatCat chỉ còn 5
+    assert fill.pick([main, cheap], 33_000, 2_000, 1, on, {}, skip={2}).product_id == 1
+
+
+@pytest.mark.parametrize("a, b, same", [
+    ("Capcut Pro 1M (FW)", "Capcut Pro 30D BHF acc cấp", True),
+    ("Veo3 45K Credits (W25D)", "Veo3 45K Credits (BH 20D)", True),
+    ("Chat GPT Plus 28-30D BHF", "CHATGPT PLUS 1M (FW)", True),
+    ("Link Gemini Plus 12M", "Link Gemini AI Plus 12 tháng (KBH)", True),
+    ("HMA VPN 30D (FW)", "HMA VPN (7 Days)", False),
+    ("MUSE AI 1B TOKEN (NW)", "MUSE AI 30B TOKENS ( BH 6H )", False),
+    ("Zoom Pro 14D (FW)", "Zoom Pro 28D (FW)", False),
+])
+def test_same_goods(a, b, same):
+    assert fill.same_goods(a, b) is same
+
+
+# ---------- trong bot ----------
+
+def test_backup_is_hidden_and_main_keeps_its_price(linked):
+    bot, _, _, _, main, backup = linked
+    shown = [p.id for p in bot.repo.list_products()]
+    assert main.id in shown and backup.id not in shown
+    assert bot.repo.get_product(main.id).price == main.price == 33_000
+
+
+def test_buys_at_cheaper_source_with_old_price(linked):
+    bot, _, fat, tp, main, backup = linked
+    order = _buy(bot, main.id)
+    assert order.status == "done" and order.items == ["tp-0"]
+    assert order.product_id == main.id and order.unit_price == 33_000  # khách thấy món chính, giá cũ
+    assert fat.calls == [] and tp.calls[0][0] == "cc1"
+    assert bot.repo.order_cost(order.id) == 30_000
+    assert bot.repo.order_supplier(order.id) == TP
+
+
+def test_thin_margin_source_is_not_used(linked):
+    bot, _, fat, tp, main, _ = linked
+    tp.rows[0]["price_vnd"] = 31_500  # lãi 1.500đ < 2.000đ
+    bot.sync_extras()
+    order = _buy(bot, main.id)
+    assert order.status == "done" and tp.calls == [] and len(fat.calls) == 1
+
+
+def test_margin_set_per_item(linked):
+    bot, _, fat, tp, main, _ = linked
+    bot.handle_update(_click(ADMIN, f"a:fm:{main.id}", "boss"))
+    from tests.test_store_bot import _private
+    bot.handle_update(_private(ADMIN, "5k", "boss"))
+    assert bot.repo.fill_margin(main.id) == (5_000, True)
+    _buy(bot, main.id)
+    assert tp.calls == [] and len(fat.calls) == 1  # 30.000 + 5.000 > 33.000
+
+
+def test_main_out_of_stock_fills_from_backup(linked):
+    bot, _, fat, tp, main, _ = linked
+    fat.rows[0]["stock"] = 0
+    tp.rows[0]["price_vnd"] = 31_000  # rẻ hơn ít vẫn đủ lãi
+    bot.sync_upstream()
+    bot.sync_extras()
+    shown = bot.repo.get_product(main.id)
+    assert shown.on_sale and shown.stock == 9
+    assert _buy(bot, main.id).items == ["tp-0"]
+
+
+def test_main_dropped_by_fatcat_still_sold_from_backup(linked):
+    bot, _, fat, _, main, _ = linked
+    fat.rows = []
+    bot.sync_upstream()
+    assert main.id in [p.id for p in bot.repo.list_products()]
+    assert _buy(bot, main.id).status == "done"
+
+
+def test_backup_rejects_then_main_delivers_without_refund(linked):
+    bot, _, fat, tp, main, _ = linked
+    tp.result = BuyResult(REJECTED, status_code=409, message="out_of_stock")  # ví TP không đổi
+    order = _buy(bot, main.id)
+    assert order.status == "done" and order.items == ["fc-7-0"]
+    assert order.unit_price == 33_000 and bot.repo.get_user(BUYER).balance == 200_000 - 33_000
+    assert bot.repo.order_supplier(order.id) == FATCAT and len(tp.calls) == 1
+
+
+def test_every_source_rejects_then_refund(linked):
+    bot, _, fat, tp, main, _ = linked
+    tp.result = BuyResult(REJECTED, status_code=409, message="out_of_stock")
+    fat.results = [BuyResult(REJECTED, status_code=409, message="het")]
+    order = _buy(bot, main.id)
+    assert order.status == "failed" and bot.repo.get_user(BUYER).balance == 200_000
+
+
+def test_supplier_off_uses_main_only(linked):
+    bot, _, fat, tp, main, _ = linked
+    bot.handle_update(_click(ADMIN, "spl:tp:off", "boss"))
+    assert bot.repo.get_product(main.id).stock == 5
+    _buy(bot, main.id)
+    assert tp.calls == [] and len(fat.calls) == 1
+
+
+def test_skip_and_unlink(shop):
+    bot, _, _, _ = shop
+    main, backup = _items(bot)
+    bot.handle_update(_click(ADMIN, f"a:fn:{main.id}:{backup.id}", "boss"))
+    assert bot.repo.fill_suggestions() == []
+    assert bot.repo.link_fill(main.id, backup.id) is None
+    bot.handle_update(_click(ADMIN, f"a:fu:{backup.id}", "boss"))
+    assert bot.repo.get_product(backup.id).fill_for is None and not bot.repo.get_product(backup.id).active
+
+
+def test_admin_screens_render(linked):
+    bot, telegram, _, _, main, backup = linked
+    for data in (f"a:p:{main.id}", f"a:fl:{main.id}", f"a:p:{backup.id}", "afg", "agp"):
+        bot.handle_update(_click(ADMIN, data, "boss"))
+        assert telegram.edits[-1][2]
+    bot.handle_update(_click(ADMIN, f"a:fl:{main.id}", "boss"))
+    assert "Capcut Pro 1M (FW)" in telegram.edits[-1][2] and "dự phòng" in telegram.edits[-1][2]
+
+
+def test_customer_cannot_buy_backup_directly(linked):
+    bot, _, _, tp, _, backup = linked
+    bot.handle_update(_click(BUYER, f"bc:{backup.id}:1:n9"))
+    assert tp.calls == [] and bot.repo.list_orders(BUYER, 1) == []
