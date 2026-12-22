@@ -103,6 +103,12 @@ class StarsError(Exception):
     pass
 
 
+# PLAN-261: đơn đã qua precheckout mà không có tiền giữ vốn FatCat, chặn mọi đơn FatCat khác. Telegram giữ update
+# chưa giao tối đa 24 giờ, nên quá mốc này mà chưa có successful_payment thì coi là bỏ dở và tự nhả. Tiền về muộn
+# hơn nữa vẫn được ghi «quarantined» và báo admin (payment()), không mất.
+UNPAID_AUTO_RELEASE = timedelta(hours=24)
+
+
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -435,6 +441,22 @@ class StarsLedger:
     def list_own(self, user_id: int) -> list[dict]:
         with self.repo._read() as conn:
             return [dict(row) for row in conn.execute("SELECT payload,product_name,amount_xtr,status FROM stars_checkouts WHERE user_id=? AND charge_id IS NOT NULL ORDER BY received_at DESC LIMIT 10",(user_id,))]
+
+    def expire_stale_unpaid(self, now: datetime | None = None) -> list[dict]:
+        """Nhả đơn ``approved`` chưa có tiền sau ``UNPAID_AUTO_RELEASE``. Trả các đơn vừa nhả để báo admin."""
+        at = as_utc(now) if now is not None else datetime.now(timezone.utc)
+        cutoff = (at - UNPAID_AUTO_RELEASE).isoformat()
+        with self.repo._tx() as conn:
+            rows = [dict(r) for r in conn.execute(
+                """SELECT * FROM stars_checkouts c WHERE status='approved' AND charge_id IS NULL
+                   AND approved_at IS NOT NULL AND julianday(approved_at)<=julianday(?)
+                   AND NOT EXISTS(SELECT 1 FROM stars_charges s WHERE s.payload=c.payload)""", (cutoff,))]
+            for row in rows:
+                conn.execute("INSERT OR IGNORE INTO stars_operator_reviews(payload,kind,proof_ref,recorded_at) VALUES (?,?,?,?)",
+                             (row['payload'],'auto_expired_unpaid','auto:no-payment-24h:'+row['payload'],at.isoformat()))
+                conn.execute("UPDATE stars_checkouts SET status='expired_unpaid',note='auto_no_payment_24h' WHERE payload=? AND status='approved'",
+                             (row['payload'],))
+        return rows
 
     def release_verified_unpaid(self, payload: str, proof_ref: str) -> None:
         """Owner review of Telegram transactions is required; a timeout alone is not proof."""

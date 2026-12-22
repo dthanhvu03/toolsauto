@@ -1542,12 +1542,21 @@ class TrackingRepository:
         chat_id: int,
         message_html: str,
         reply_markup_json: str | None = None,
+        conn: sqlite3.Connection | None = None,
     ) -> bool:
-        """Tin vào hàng đợi chung. Loại tin gửi khách có sẵn (ví, chi trả, hỗ trợ) được gắn audience=customer."""
+        """Tin vào hàng đợi chung. Loại tin gửi khách có sẵn (ví, chi trả, hỗ trợ) được gắn audience=customer.
+
+        ``conn``: ghi trong giao dịch đang mở của người gọi (PLAN-261), không mở kết nối riêng."""
         category = CUSTOMER_EVENT_TYPES.get(event_type)
-        with self.connect() as conn:
+        if conn is not None:
             return enqueue_event(
                 conn, event_key=event_key, event_type=event_type, chat_id=chat_id, message_html=message_html,
+                audience="customer" if category else "admin", category=category,
+                reply_markup_json=reply_markup_json,
+            )
+        with self.connect() as own:
+            return enqueue_event(
+                own, event_key=event_key, event_type=event_type, chat_id=chat_id, message_html=message_html,
                 audience="customer" if category else "admin", category=category,
                 reply_markup_json=reply_markup_json,
             )

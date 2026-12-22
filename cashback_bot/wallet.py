@@ -282,8 +282,13 @@ class Wallet:
 
     # --- Sổ ------------------------------------------------------------------
 
-    def refresh(self, now: datetime, cashback_for: CashbackFor) -> list[Transition]:
-        """Dựng lại trạng thái từng đơn khớp bot từ shopee_conversions. Trả các dòng đổi trạng thái."""
+    def refresh(self, now: datetime, cashback_for: CashbackFor,
+                on_transition: Callable[[sqlite3.Connection, Transition], None] | None = None) -> list[Transition]:
+        """Dựng lại trạng thái từng đơn khớp bot từ shopee_conversions. Trả các dòng đổi trạng thái.
+
+        ``on_transition(conn, item)`` chạy trong cùng savepoint với dòng sổ (PLAN-261): tin báo khách / admin ghi
+        cùng giao dịch, nên sổ đã đổi thì tin chắc có trong hàng đợi, và tin lỗi thì đơn đó được làm lại lượt sau.
+        Chỉ được ghi qua ``conn`` (kết nối khác sẽ chờ khoá ghi của lượt này)."""
         hold = timedelta(days=self.settings().hold_days)
         now_text = _stamp(now)
         transitions: list[Transition] = []
@@ -333,6 +338,8 @@ class Wallet:
                         claw = _claw_partial(conn, prev, int(commission), now_text)
                         if claw is not None:
                             transitions.append(claw)
+                            if on_transition is not None:
+                                on_transition(conn, claw)
                         continue
                     # Kỳ bị đảo: đi tiếp như khoản chưa vào ví (entry_payable cần SETTLED nên về holding), giữ số đã chốt.
                     if prev is not None and prev["status"] == "available":
@@ -411,6 +418,8 @@ class Wallet:
                                 estimated_vnd=row["estimated_cashback"],
                             )
                         )
+                        if on_transition is not None:
+                            on_transition(conn, transitions[-1])
                 except sqlite3.OperationalError:
                     raise  # DB bị khoá / hỏng: không phải lỗi của một đơn, dừng cả lượt
                 except Exception as exc:

@@ -588,7 +588,7 @@ class AdminNotifier:
             message_html=body,
         )
 
-    def notify_wallet_clawback(self, transition) -> None:
+    def notify_wallet_clawback(self, transition, conn=None) -> None:
         """Đơn đã vào ví nhưng Shopee huỷ hoặc giảm hoa hồng sau đó (status 'clawback', số âm): số dư khách bị trừ,
         có thể âm."""
         if not self._active():
@@ -607,6 +607,7 @@ class AdminNotifier:
             event_type="WALLET_CLAWBACK",
             chat_id=int(self.chat_id),
             message_html=body,
+            conn=conn,
         )
 
     def notify_wallet_refresh_failed(self, day: str, skipped: Sequence, fatal: str | None) -> None:

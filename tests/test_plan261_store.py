@@ -175,3 +175,55 @@ def test_order_that_goes_back_to_waiting_is_not_announced_again(fatcat, repo):
 
     assert repo.get_order(order.id).waiting_funds and len(fake.calls) >= 1
     assert (len(telegram.sent), len(telegram.edits)) == quiet, "đơn quay lại chờ thì không nhắn khách / admin lần nữa"
+
+
+# ── Đợt 4: Stars không giữ vốn FatCat vô thời hạn ────────────────────────────────────────────────────
+from store_bot.stars_ledger import UNPAID_AUTO_RELEASE, vendor_hold  # noqa: E402
+from tests.test_store_stars import approve, checkout, env, paid  # noqa: E402,F401
+
+
+def _age_approval(env, by):
+    with env.repo._tx() as conn:
+        conn.execute("UPDATE stars_checkouts SET approved_at=?", ((datetime.now(timezone.utc) - by).isoformat(),))
+
+
+def test_unpaid_stars_checkout_releases_the_vendor_hold_after_24_hours(env):  # noqa: F811
+    row = checkout(env)
+    approve(env, row)
+    _age_approval(env, UNPAID_AUTO_RELEASE - timedelta(minutes=5))
+    env.bot.stars.recover()
+    with env.repo._read() as conn:
+        assert vendor_hold(conn), "chưa tới 24 giờ thì vẫn giữ"
+    assert not env.tg.messages
+
+    _age_approval(env, UNPAID_AUTO_RELEASE + timedelta(minutes=1))
+    env.bot.stars.recover()
+    with env.repo._read() as conn:
+        assert not vendor_hold(conn)
+    assert env.ledger.get(row["payload"])["status"] == "expired_unpaid"
+    assert any("nhả vốn FatCat" in text for _chat, text, _markup in env.tg.messages)
+
+    sent = len(env.tg.messages)
+    env.bot.stars.recover()
+    assert len(env.tg.messages) == sent, "báo admin một lần"
+
+
+def test_late_payment_after_auto_release_is_kept_for_review_not_bought(env):  # noqa: F811
+    row = checkout(env)
+    approve(env, row)
+    _age_approval(env, UNPAID_AUTO_RELEASE + timedelta(minutes=1))
+    env.bot.stars.recover()
+    env.bot.handle_update(paid(row))
+    with env.repo._read() as conn:
+        assert conn.execute("SELECT disposition FROM stars_charges").fetchone()[0] == "quarantined"
+    env.queue.run()
+    assert not env.client.calls
+
+
+def test_paid_checkout_is_never_auto_released(env):  # noqa: F811
+    row = checkout(env)
+    approve(env, row)
+    env.ledger.payment(2, paid(row)["message"]["successful_payment"], datetime.now(timezone.utc).isoformat())
+    _age_approval(env, UNPAID_AUTO_RELEASE * 3)
+    assert env.ledger.expire_stale_unpaid() == []
+    assert env.ledger.get(row["payload"])["status"] == "paid"

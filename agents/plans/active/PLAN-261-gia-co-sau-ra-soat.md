@@ -1,7 +1,7 @@
 # PLAN-261 — Gia cố sau đợt rà soát toàn bộ mã nguồn
 
 - Executor: Claude Code (chủ bot giao 22/12/2026: «oke vậy em triển khai toàn bộ cho anh», sau khi được hỏi làm thẳng hay qua Anti / Codex)
-- Trạng thái: ĐANG LÀM — đợt 2 + 3A đã nạp (chủ bot restart pm2 22/12, ba tiến trình lên sạch); đợt 4A đã nạp (restart systemd 22/12); đợt 4B đã nạp (restart systemd 10:03Z 22/12); gỡ kẹt `unconfirmed` đã nạp; ba mục còn lại của 3B xong trong code, CHƯA nạp
+- Trạng thái: ĐANG LÀM — đợt 2 + 3A đã nạp (chủ bot restart pm2 22/12, ba tiến trình lên sạch); đợt 4A đã nạp (restart systemd 22/12); đợt 4B đã nạp (restart systemd 10:03Z 22/12); gỡ kẹt `unconfirmed` đã nạp; đợt 3B đã nạp; hai mục cuối đợt 4 xong trong code, CHƯA nạp
 
 ## Vì sao
 Rà soát 22/12 (6 lượt đọc song song, chỉ đọc) ra một danh sách lỗi có thể gây hậu quả thật. Làm theo đợt, mỗi đợt kiểm xong mới sang đợt sau.
@@ -86,7 +86,10 @@ Store:
 
 Kiểm chứng: `tests/test_plan261_cashback.py` 10 qua, `tests/test_plan261_store.py` 14 qua; test thu hồi, thay sao kê, chống nhắn lặp đều đỏ khi tắt bản sửa. `tests/test_cashback*.py` 55 đỏ / 1399 qua, `tests/test_store*.py` 3 đỏ / 547 qua — cùng tên test đỏ với trước đợt.
 
-Còn lại của đợt 4 (chưa làm): tin báo ví không cùng giao dịch với sổ; Stars giữ vốn FatCat vô thời hạn (chỉ khi bật Stars).
+Hai mục cuối của đợt 4 (22/12):
+- Cashback — tin báo ví cùng giao dịch với sổ: `wallet.refresh(..., on_transition)` gọi trong savepoint của từng đơn; `service.refresh_wallet` xếp tin khách (`WALLET_ENTRY`) và tin admin (`WALLET_CLAWBACK`) qua `enqueue_admin_event(conn=…)`. Trước đây tin xếp hàng sau khi sổ commit: dừng giữa hai bước thì khách không bao giờ được báo. Tin không xếp được → riêng đơn đó lùi lại, lượt sau làm lại (ghi vào `refresh_failures` và báo admin như lỗi đơn).
+- Store — Stars: đơn `approved` (qua precheckout) mà không có tiền tự nhả sau 24 giờ (`UNPAID_AUTO_RELEASE`, theo mốc Telegram giữ update chưa giao 24 giờ) → `expired_unpaid`, ghi `stars_operator_reviews` kind `auto_expired_unpaid`, báo admin một lần. Trước đây chỉ nhả được bằng `release_verified_unpaid` mà không có nút / lệnh nào gọi, nên vốn FatCat bị giữ và mọi đơn FatCat khác báo «shop đang bận». Tiền về muộn vẫn ghi `quarantined` và báo admin, không tự mua. Đơn `unknown` (đã gọi FatCat, chưa rõ kết quả) vẫn giữ như cũ. Lúc sửa Stars đang TẮT trên hệ thật và chưa có đơn Stars nào.
+- Kiểm chứng: `test_plan261_cashback.py` 12 qua (2 test mới đỏ trên mã HEAD), `test_plan261_store.py` 17 qua (3 test mới). `tests/test_cashback*.py` 55 đỏ / 1401 qua, `tests/test_store*.py` 3 đỏ / 550 qua — cùng tên test đỏ với trước.
 
 ## Cần chủ bot
 - Restart `cashback-bot` + `cashback-zalo` + `cashback-web`, và `store-bot` + `store-api` để nạp đợt 4B (đợt 4A đã nạp, cột `topups.followed_up_at` đã có).

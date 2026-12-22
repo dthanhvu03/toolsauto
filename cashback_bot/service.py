@@ -562,28 +562,21 @@ class CashbackService:
     def refresh_wallet(self, now: datetime | None = None) -> None:
         """Gọi sau mỗi lần đồng bộ Shopee: cập nhật sổ, ví bật thì báo khách đơn đổi trạng thái."""
         moment = now or datetime.now(timezone.utc)
-        try:
-            transitions = self.wallet.refresh(moment, self._real_cashback)
-        except Exception as exc:
-            # Cả lượt hỏng: sổ của mọi khách đứng lại. Trước PLAN-261 chỗ gọi chỉ ghi log nên không ai biết.
-            self._alert_refresh_failure(moment, [], f"{type(exc).__name__}: {exc}"[:200])
-            raise
-        if self.wallet.refresh_failures:
-            self._alert_refresh_failure(moment, self.wallet.refresh_failures, None)
-        self._referral_sync(moment)
-        self._promote(moment)
         settings = self.wallet.settings()
         recent = (moment - NEW_ORDER_NOTICE_WINDOW).strftime("%Y-%m-%dT%H:%M:%SZ")
-        for item in transitions:
+
+        def announce(conn, item) -> None:
+            # Cùng giao dịch với dòng sổ (PLAN-261): trước đây tin xếp hàng SAU khi sổ đã commit, tiến trình dừng
+            # giữa hai bước thì khách không bao giờ được báo (lượt sau không còn thấy đổi trạng thái).
             if (item.previous == "available" and item.status == "cancelled" or item.status == "clawback") \
                     and self.admin_notifier:
-                self.admin_notifier.notify_wallet_clawback(item)
+                self.admin_notifier.notify_wallet_clawback(item, conn=conn)
             if not settings.enabled:
-                continue
+                return
             if item.previous is None and (item.status == "cancelled" or (item.purchase_time or "") < recent):
-                continue
+                return
             if item.cashback_vnd <= 0 and item.status != "cancelled":
-                continue
+                return
             # PLAN-172 T5: tiền vừa vào ví → nút lấy link mời (trước chỉ có dòng chữ /moiban → 0 lượt gắn mã).
             invite_markup = None
             if item.status == "available" and self.settings.referral_enabled:
@@ -601,7 +594,19 @@ class CashbackService:
                     invite_pct=referral.SHARE_BPS // 100 if self.settings.referral_enabled else None,
                 ), item.conversion_id),
                 reply_markup_json=invite_markup,
+                conn=conn,
             )
+
+        try:
+            self.wallet.refresh(moment, self._real_cashback, announce)
+        except Exception as exc:
+            # Cả lượt hỏng: sổ của mọi khách đứng lại. Trước PLAN-261 chỗ gọi chỉ ghi log nên không ai biết.
+            self._alert_refresh_failure(moment, [], f"{type(exc).__name__}: {exc}"[:200])
+            raise
+        if self.wallet.refresh_failures:
+            self._alert_refresh_failure(moment, self.wallet.refresh_failures, None)
+        self._referral_sync(moment)
+        self._promote(moment)
 
     def _alert_refresh_failure(self, moment: datetime, skipped: list[tuple[str, str]], fatal: str | None) -> None:
         if not self.admin_notifier:

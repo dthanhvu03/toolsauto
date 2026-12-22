@@ -217,6 +217,9 @@ class StarsCheckout:
     def recover(self) -> None:
         # At most one durable vendor/delivery job per background tick.
         self.ledger.recover_stale_fences()
+        for row in self.ledger.expire_stale_unpaid():
+            self.bot.notify_admins(f'ℹ️ Đơn Stars {html.escape(row["payload"])} qua 24 giờ không có tiền: đã nhả vốn FatCat giữ cho đơn. '
+                                   'Nếu tiền về muộn, bot ghi «cần đối chiếu» và báo lại; không tự mua.')
         for payload in self.ledger.recoverable():
             self.work(payload)
 

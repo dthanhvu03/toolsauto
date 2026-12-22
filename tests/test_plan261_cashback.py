@@ -222,3 +222,48 @@ def test_order_dropped_by_a_replaced_statement_is_no_longer_settled(world):  # n
     engine.import_document(batch, _payment(items=only_nb, ref="PAY-2026-10-v2"), "test", replaces=first)
 
     assert _conv(bot, "o1")["settlement_status"] == "NOT_VERIFIED", "đơn không còn trong sao kê thì không được coi là đã đối soát"
+
+
+# ── Đợt 4: tin báo ví cùng giao dịch với sổ ──────────────────────────────────────────────────────────
+def _wallet_events(bot) -> list[str]:
+    with bot.repo.connect() as conn:
+        return [row[0] for row in conn.execute(
+            "SELECT event_key FROM admin_notifications WHERE event_type = 'WALLET_ENTRY' ORDER BY id")]
+
+
+def test_wallet_notice_is_queued_in_the_same_transaction_as_the_ledger(tmp_path, monkeypatch):
+    bot = _bot(tmp_path)
+    _financially_ready(bot)
+    bot.wallet.set_enabled(True)
+    bot.wallet.set_hold_days(0)
+    sub = _link(bot)
+    _order(bot, sub, status="COMPLETED", complete="2026-10-22T00:00:00Z", approved=True)
+    moment = datetime(2026, 10, 22, 1, tzinfo=timezone.utc)
+
+    # Tiến trình chết ngay sau khi sổ ghi xong, trước bước sau của lượt.
+    def dies(*_args, **_kwargs):
+        raise SystemExit("dừng giữa lượt")
+
+    monkeypatch.setattr(bot, "_referral_sync", dies)
+    with pytest.raises(SystemExit):
+        bot.refresh_wallet(moment)
+    assert _entries(bot) == {"o1": "available"}
+    assert _wallet_events(bot) == ["wallet:o1:available"], "sổ đã đổi thì tin báo khách phải có trong hàng đợi"
+
+
+def test_a_notice_that_cannot_be_queued_rolls_back_only_that_order(tmp_path, monkeypatch):
+    bot = _two_orders(tmp_path)
+    _financially_ready(bot)
+    bot.wallet.set_enabled(True)
+    original = bot.repo.enqueue_admin_event
+
+    def picky(*, event_key, **kwargs):
+        if event_key.startswith("wallet:o1:"):
+            raise ValueError("hàng đợi từ chối")
+        return original(event_key=event_key, **kwargs)
+
+    monkeypatch.setattr(bot.repo, "enqueue_admin_event", picky)
+    bot.refresh_wallet(NOW)
+    assert "o1" not in _entries(bot), "đơn chưa báo được thì sổ chưa đổi — lượt sau làm lại cả hai"
+    assert "o2" in _entries(bot)
+    assert [cid for cid, _err in bot.wallet.refresh_failures] == ["o1"]
