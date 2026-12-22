@@ -160,18 +160,26 @@ def test_client_keeps_guess_when_quote_fails(monkeypatch):
     assert "/products/s3/quote?qty=1" not in asked  # TP báo hết lượt đọc: dừng hỏi, lượt sau hỏi tiếp
 
 
-def test_source_unavailable_counts_as_out_of_stock(monkeypatch):
-    """TP báo nguồn của họ không lấy được hàng: hiện hết hàng, không để số tạm cho khách đặt rồi bị hoàn."""
+def test_source_unavailable_counts_as_out_of_stock_after_three_rounds(monkeypatch):
+    """TP báo nguồn của họ không lấy được hàng 3 lượt liền: hiện hết hàng. Báo lẻ (TP chập chờn) thì giữ số cũ,
+    để món không nhảy 0 ↔ có hàng rồi đăng kênh «hàng mới về»; đọc được số thật thì đếm lại từ đầu."""
     listing = {"products": [{"id": "p1", "name": "Proton", "price": 9000, "stock": None, "fulfillment": "supplier"}]}
+    quotes = []
 
     def get(url, headers, timeout):
         if url.endswith("/products"):
             return _Response(200, listing)
-        return _Response(503, {"error": "source_unavailable"})
+        return quotes.pop(0)
 
     monkeypatch.setattr(tp.requests, "get", get)
-    rows = TPClient("https://z/api/v1", "k", sleep=lambda _s: None).products()
-    assert rows[0]["stock"] == 0 and "stock_guess" not in rows[0]
+    client = TPClient("https://z/api/v1", "k", sleep=lambda _s: None)
+    down, up = _Response(503, {"error": "source_unavailable"}), _Response(200, {"stock": 4})
+    seen = []
+    for quote in (down, down, up, down, down, down):
+        quotes.append(quote)
+        row = client.products()[0]
+        seen.append(0 if "stock_guess" not in row and row["stock"] == 0 else row["stock"] if "stock_guess" not in row else "cũ")
+    assert seen == ["cũ", "cũ", 4, "cũ", "cũ", 0]
 
 
 @pytest.mark.parametrize("status, payload, kind", [
