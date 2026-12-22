@@ -160,6 +160,20 @@ def test_client_keeps_guess_when_quote_fails(monkeypatch):
     assert "/products/s3/quote?qty=1" not in asked  # TP báo hết lượt đọc: dừng hỏi, lượt sau hỏi tiếp
 
 
+def test_source_unavailable_counts_as_out_of_stock(monkeypatch):
+    """TP báo nguồn của họ không lấy được hàng: hiện hết hàng, không để số tạm cho khách đặt rồi bị hoàn."""
+    listing = {"products": [{"id": "p1", "name": "Proton", "price": 9000, "stock": None, "fulfillment": "supplier"}]}
+
+    def get(url, headers, timeout):
+        if url.endswith("/products"):
+            return _Response(200, listing)
+        return _Response(503, {"error": "source_unavailable"})
+
+    monkeypatch.setattr(tp.requests, "get", get)
+    rows = TPClient("https://z/api/v1", "k", sleep=lambda _s: None).products()
+    assert rows[0]["stock"] == 0 and "stock_guess" not in rows[0]
+
+
 @pytest.mark.parametrize("status, payload, kind", [
     (200, {"order_code": "O1", "status": "completed", "charged": 40000, "accounts": ["a|b"]}, DELIVERED),
     (200, {"order_code": "O1", "status": "completed", "accounts": []}, PENDING),  # thiếu hàng: không đoán

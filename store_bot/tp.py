@@ -33,6 +33,7 @@ SKIP_FULFILLMENT = {"manual", "email"}  # bot không thu email; đơn làm tay k
 UNKNOWN_STOCK = 5  # món mới chưa từng đọc được tồn (báo giá lỗi); món cũ thì giữ số lần trước. Hết thật thì TP trả 409
 QUOTE_MAX = 20  # mỗi lượt đồng bộ hỏi tồn thật tối đa ngần này món (TP cho 30 lần đọc / phút)
 QUOTE_GAP = 0.3
+SOURCE_UNAVAILABLE = "source_unavailable"  # lỗi báo giá: nguồn của TP cho món này đang không lấy được hàng
 DONE, WAITING, REFUNDED = "completed", ("processing",), "refunded"
 # Câu TP mời người mua nhắn riêng cho họ: khách của shop đọc không biết nhắn ai, nên bỏ cả dòng.
 _CONTACT_LINE = re.compile(r"\b(ib|inbox|nh[ắa]n\s+(ri[êe]ng|tin)|li[êe]n\s+h[ệe]|zalo|tele(gram)?)\b|t\.me/|(?<![\w.])@[A-Za-z]\w{3,}\b",
@@ -83,16 +84,26 @@ class TPClient:
 
     def _real_stock(self, rows: list[dict]) -> None:
         """Món TP lấy từ nguồn khác: danh sách không có tồn, nhưng báo giá (`/quote`) có.
-        Đọc được thì bỏ cờ `stock_guess`; lỗi thì để cờ, `sync_upstream` giữ số tồn lần trước."""
+        Đọc được thì bỏ cờ `stock_guess`; lỗi thì để cờ, `sync_upstream` giữ số tồn lần trước.
+        TP báo `source_unavailable` (nguồn của TP không lấy được hàng) thì coi như hết hàng tới khi có lại."""
         for asked, row in enumerate(rows[:QUOTE_MAX]):
             if asked:
                 self._sleep(QUOTE_GAP)
             try:
-                stock = _money(self._get(f"/products/{row['ref']}/quote?qty=1").get("stock"))
-            except UpstreamError as exc:
-                if str(exc) == "http 429":
-                    return  # hết lượt đọc: để lượt sau
+                response = requests.get(f"{self._base}/products/{row['ref']}/quote?qty=1", headers=self._headers,
+                                        timeout=READ_TIMEOUT)
+            except requests.RequestException:
                 continue
+            payload = _json(response)
+            if response.status_code == 429:
+                return  # hết lượt đọc: để lượt sau
+            if isinstance(payload, dict) and payload.get("error") == SOURCE_UNAVAILABLE:
+                row["stock"] = 0
+                row.pop("stock_guess", None)
+                continue
+            if response.status_code != 200 or not isinstance(payload, dict):
+                continue
+            stock = _money(payload.get("stock"))
             if stock is not None:
                 row["stock"] = max(stock, 0)
                 row.pop("stock_guess", None)
