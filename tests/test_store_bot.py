@@ -529,6 +529,21 @@ def test_large_order_delivered_as_file(bot, repo):
     assert telegram.documents and telegram.documents[0][1] == f"don_{order.id}.txt"
 
 
+
+def test_long_single_item_delivered_as_file(bot, repo):
+    """Token đăng nhập dài (Muse 4B ~1.600–4.700 ký tự) gửi file .txt dù cả tin chưa quá dài; hàng thường vẫn dán vào tin."""
+    store, telegram = bot
+    token = repo.add_product("MUSE AI 4B TOKENS", 1_000)
+    repo.add_stock(token, ["eyJ" + "a" * 1600])
+    short = repo.add_product("Canva", 1_000)
+    repo.add_stock(short, ["mail@example.com|matkhau"])
+    repo.adjust_balance(BUYER, 10_000, "test", "admin")
+    long_order, short_order = repo.buy(BUYER, token, 1), repo.buy(BUYER, short, 1)
+    store.send_items(BUYER, long_order)
+    store.send_items(BUYER, short_order)
+    assert [d[1] for d in telegram.documents] == [f"don_{long_order.id}.txt"]
+    assert any("mail@example.com|matkhau" in html for html in telegram.texts_to(BUYER))
+
 def test_topup_sends_qr_and_admin_confirms(bot, repo):
     store, telegram = bot
     store.handle_update(_click(BUYER, "tx"))

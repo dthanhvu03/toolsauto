@@ -34,6 +34,9 @@ ADMIN_COMMANDS = BOT_COMMANDS + [("admin", "Quản lý shop")]
 
 # Tin quá dài thì gửi hàng dạng file .txt (giới hạn tin Telegram 4096 ký tự).
 INLINE_ITEMS_MAX_CHARS = 3500
+# Một món dài (token / cookie đăng nhập, vd Muse 4B 1.590–4.747 ký tự) cũng gửi file: dán vào tin khó chép đủ.
+# Hàng thường (tài khoản|mật khẩu, link) dài tối đa ~150 ký tự.
+INLINE_ITEM_MAX_CHARS = 500
 
 
 # ---------- icon theo hãng ----------
@@ -535,7 +538,8 @@ def order_guide(order: Order, product: Product) -> str:
 
 
 def items_fit_inline(order: Order) -> bool:
-    return len(order_items(order)) <= INLINE_ITEMS_MAX_CHARS
+    return (len(order_items(order)) <= INLINE_ITEMS_MAX_CHARS
+            and all(len(item) <= INLINE_ITEM_MAX_CHARS for item in order.items))
 
 
 def orders_list(orders: list[Order]) -> str:
