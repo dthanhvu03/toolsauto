@@ -17,7 +17,7 @@ from cashback_bot.messages import DIEUKIEN, HOME, HUONGDAN, how_to_calc, order_n
 from cashback_bot.pricing import V11, V12, PolicyResolution, cashback_for, quote_displayed_vnd
 from cashback_bot.ranks import MEMBERSHIP_CUTOVER
 from cashback_bot.wallet import PayoutBlocked
-from tests.test_cashback_bot import FakeClient, payload, repo, service
+from tests.test_cashback_bot import FakeClient, choose, payload, repo, service
 from tests.test_cashback_reserve import ADMIN, LINK, NOW, _bot, _data, _rows, _wizard
 from tests.test_cashback_share import _share
 from tests.test_cashback_wallet import _order
@@ -33,8 +33,19 @@ def _snapshots(tmp_path) -> list[sqlite3.Row]:
     return conn.execute("SELECT * FROM link_policy_snapshots ORDER BY link_id").fetchall()
 
 
+CHOSEN = 90_000  # update_id của lượt bấm mã = update_id lượt gửi link + CHOSEN
+
+
+def _send(bot, update_id: int, now=NOW, user: int = BUYER):
+    """Gửi link rồi bấm mã FB. Từ fa8b94d8 tin đầu là thẻ chọn mã; link mua (sub_id) tạo khi bấm, mang
+    telegram_update_id của lượt bấm."""
+    card = bot.handle_text(user, "buyer", LINK, update_id=update_id, now=now)
+    choose(bot, card, user=user, update_id=update_id + CHOSEN)
+    return card
+
+
 def _sub(tmp_path, update_id: int) -> str:
-    return _rows(tmp_path, f"SELECT sub_id FROM link_requests WHERE telegram_update_id = {update_id}")[0][0]
+    return _rows(tmp_path, f"SELECT sub_id FROM link_requests WHERE telegram_update_id = {update_id + CHOSEN}")[0][0]
 
 
 def _entry(tmp_path, cid: str = "o1") -> tuple:
@@ -179,7 +190,7 @@ def test_11_link_moi_ghi_snapshot_cung_luc(tmp_path):
 
 def test_12_15_doi_ty_le_sau_khi_tao_link_khong_doi_tien_link_cu(tmp_path):
     bot = _bot(tmp_path)
-    bot.handle_text(BUYER, "buyer", LINK, update_id=1, now=NOW)
+    _send(bot, 1)
     _order(bot, _sub(tmp_path, 1), commission=10_000)
     bot.refresh_wallet(NOW + timedelta(hours=1))
     before = _entry(tmp_path)
@@ -194,7 +205,7 @@ def test_12_15_doi_ty_le_sau_khi_tao_link_khong_doi_tien_link_cu(tmp_path):
 
 def test_16_doi_phi_thue_sau_khi_tao_link_khong_doi_tien_link_cu(tmp_path):
     bot = _bot(tmp_path)
-    bot.handle_text(BUYER, "buyer", LINK, update_id=1, now=NOW)
+    _send(bot, 1)
     _order(bot, _sub(tmp_path, 1), commission=10_000)
     bot.refresh_wallet(NOW + timedelta(hours=1))
     before = _entry(tmp_path)
@@ -208,7 +219,7 @@ def test_16_doi_phi_thue_sau_khi_tao_link_khong_doi_tien_link_cu(tmp_path):
 
 def test_13_link_v11_khong_thanh_v12_khi_bat_v12(tmp_path):
     old = _bot(tmp_path, v12=False)
-    old.handle_text(BUYER, "buyer", LINK, update_id=1, now=NOW)
+    _send(old, 1)
     with old.repo.connect() as conn:
         conn.execute("ALTER TABLE link_requests ADD COLUMN estimate_policy TEXT")
     bot = _restart(tmp_path, v12=True)
@@ -218,7 +229,8 @@ def test_13_link_v11_khong_thanh_v12_khi_bat_v12(tmp_path):
     assert _snapshots(tmp_path)[0]["pricing_version"] == "v1.1"
     new = bot.handle_text(BUYER, "buyer", LINK, update_id=2, now=NOW)
     assert "<b>12.462đ</b>" in new.text
-    assert [row["pricing_version"] for row in _snapshots(tmp_path)] == ["v1.1", "v1.2"]
+    # Dòng thẻ chọn mã và dòng link mua của link cũ đều v1.1; thẻ mới v1.2.
+    assert [row["pricing_version"] for row in _snapshots(tmp_path)] == ["v1.1", "v1.1", "v1.2"]
 
 
 def test_14_link_v12_cu_doc_dung_r_id_khong_tra_theo_gio(tmp_path):
@@ -306,7 +318,7 @@ def test_19_telegram_gui_lai_cung_update_khong_tao_snapshot_khac(tmp_path):
 
 def test_20_don_ve_sau_nhieu_ngay_van_dung_chinh_sach_link_goc(tmp_path):
     bot = _bot(tmp_path)
-    bot.handle_text(BUYER, "buyer", LINK, update_id=1, now=NOW)
+    _send(bot, 1)
     preview = _share(bot, NOW + timedelta(minutes=1), typed="60")
     bot.admin_panel.handle_callback(ADMIN, _data(preview, ":ok"), "private", NOW + timedelta(minutes=1))
     _order(bot, _sub(tmp_path, 1), commission=10_000)
@@ -415,6 +427,7 @@ def test_25_26_link_sat_moc_chuyen_quote_va_snapshot_cung_mot_lan_chon(tmp_path)
     snap = _snapshots(tmp_path)[0]
     assert "<b>12.462đ</b>" in card.text
     assert (link[0], link[1], link[2]) == (snap["quote_cashback_vnd"], snap["policy_label"], snap["share_bps"] // 100)
+    choose(bot, card, user=BUYER, update_id=1 + CHOSEN)
     _order(bot, _sub(tmp_path, 1), commission=10_000)
     bot.refresh_wallet(NOW + timedelta(hours=1))
     assert _entry(tmp_path)[0] == 6_231, "không lấy 65% theo giờ ghi link"
@@ -611,7 +624,7 @@ def test_38_39_40_khong_hua_khong_goi_du_phong_la_thue_khong_goi_quote_la_so_du(
 
 def test_41_47_khong_mo_vi_khong_chi_khong_doi_trang_thai(tmp_path):
     bot = _bot(tmp_path)
-    bot.handle_text(BUYER, "buyer", LINK, update_id=1, now=NOW)
+    _send(bot, 1)
     _order(bot, _sub(tmp_path, 1), commission=10_000, status="COMPLETED", complete="2026-10-01T00:00:00Z")
     _legacy_link(tmp_path, label=None, rate=70, commission=1_663, cashback=1_164)
     statuses = _rows(tmp_path, "SELECT validation_status, settlement_status, net_commission_vnd FROM shopee_conversions")
@@ -859,9 +872,9 @@ def test_bao_admin_link_v12_co_bang_chia_dung_snapshot(tmp_path):
     bot.client.payload["productInfo"].update(
         price=339_000, commission=25_425, sellerComFinal=16_950, shopeeComFinal=8_475, totalRatePercent="7.5", isXtra=True
     )
-    card = bot.handle_text(BUYER, "buyer", LINK, update_id=1, now=NOW)
+    card = _send(bot, 1)
     assert "<b>15.842đ</b>" in card.text
-    html = _link_notice(tmp_path, bot, 1)
+    html = _link_notice(tmp_path, bot, 1 + CHOSEN)
     head, details = html.split("<blockquote expandable>")
     flat = " ".join(head.split())
     assert "💰 Giá 339.000đ · Hoàn <b>15.842đ</b>" in head
@@ -881,8 +894,8 @@ def test_bao_admin_link_v12_co_bang_chia_dung_snapshot(tmp_path):
 
 def test_bao_admin_link_v11_admin_chiu_du_phong(tmp_path):
     bot = _bot(tmp_path, v12=False)
-    bot.handle_text(BUYER, "buyer", LINK, update_id=1, now=NOW)
-    flat = " ".join(_link_notice(tmp_path, bot, 1).split())
+    _send(bot, 1)
+    flat = " ".join(_link_notice(tmp_path, bot, 1 + CHOSEN).split())
     assert "Hoa hồng" in flat and "Khách nhận 70% HH 14.000" in flat
     assert "Phí 0,98% -196" in flat and "Thuế 10% -2.000" in flat
     assert "Biên lãi 3.804" in flat
@@ -928,10 +941,10 @@ def test_xtra_va_shopee_2_5_giu_nguyen(tmp_path):
     bot.client.payload["productInfo"].update(
         price=330_000, commission=47_850, sellerComFinal=39_600, shopeeComFinal=8_250, totalRatePercent="14.5", isXtra=True
     )
-    card = bot.handle_text(BUYER, "buyer", LINK, update_id=1, now=NOW)
+    card = _send(bot, 1)
     assert "có thể cao hơn" not in card.text
     assert _rows(tmp_path, "SELECT estimated_commission FROM link_requests")[0] == (47_850,)
-    assert "AddLiveTag báo" not in _link_notice(tmp_path, bot, 1)
+    assert "AddLiveTag báo" not in _link_notice(tmp_path, bot, 1 + CHOSEN)
 
 
 def test_the_link_4_dong_dieu_kien_o_trang_luu_y(tmp_path):

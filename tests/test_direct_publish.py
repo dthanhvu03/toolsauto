@@ -11,7 +11,6 @@ Uses account: Nguyen Ngoc Vi (profile facebook_4)
 """
 import sys
 import os
-import time
 import logging
 import random
 from pathlib import Path

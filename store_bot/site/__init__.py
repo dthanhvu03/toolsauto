@@ -489,7 +489,7 @@ BUDGETS = (100, 200, 500)  # nghìn đồng: lọc «Dưới …» trên trang c
 def _budget_row(season: bool) -> str:
     """Lọc theo ngân sách; mùa Tết gọi là «Quà Tết» vì khách mua quà biếu thường tìm theo số tiền."""
     label = f'{_icon("gift")}Quà Tết' if season else f'{_icon("wallet")}Ngân sách'
-    buttons = [f'<button class="filter" type="button" data-max="0" aria-pressed="true">Mọi giá</button>'] + [
+    buttons = ['<button class="filter" type="button" data-max="0" aria-pressed="true">Mọi giá</button>'] + [
         f'<button class="filter" type="button" data-max="{k * 1000}" aria-pressed="false">Dưới {k}k</button>'
         for k in BUDGETS]
     return f'<div class="budget" role="group" aria-label="Lọc theo giá"><span>{label}</span>{"".join(buttons)}</div>'

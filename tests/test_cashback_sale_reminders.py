@@ -12,7 +12,7 @@ from cashback_bot.admin_notify import AdminNotifier
 from cashback_bot.admin_ui import SETTINGS_MENU_KEYBOARD
 from cashback_bot.messages import DORMANT_OPENER, SALE_REMINDER_FOOTER, SALE_REMINDERS, BotReply, link_nudge
 from cashback_bot.zalo_render import render
-from tests.test_cashback_bot import NOW
+from tests.test_cashback_bot import NOW, choose
 from tests.test_cashback_wallet import ADMIN, USER, _bot, _callback, _link, _order
 
 OTHER = 222
@@ -129,13 +129,17 @@ def test_cau_nhac_ngan_co_cach_tat_va_doi_sang_zalo():
 def _set_created(bot, user: int, stamp: str) -> int:
     with bot.repo.connect() as conn:
         conn.execute("UPDATE link_requests SET created_at = ? WHERE telegram_user_id = ?", (stamp, user))
-        return conn.execute("SELECT id FROM link_requests WHERE telegram_user_id = ?", (user,)).fetchone()[0]
+        # Từ fa8b94d8 mỗi lần gửi link có thêm dòng «choice» (thẻ chọn mã); link mua là dòng «created».
+        return conn.execute("SELECT id FROM link_requests WHERE telegram_user_id = ? AND link_status = 'created' "
+                            "ORDER BY id DESC", (user,)).fetchone()[0]
 
 
 def test_khach_ngu_nhan_cau_mo_dau_trong_tin_sale(tmp_path):
     bot, admin = _ready(tmp_path)
-    bot.handle_text(OTHER, "other", "https://shopee.vn/product/9/8", update_id=2, now=NOW)
+    card = bot.handle_text(OTHER, "other", "https://shopee.vn/product/9/8", update_id=2, now=NOW)
+    choose(bot, card, user=OTHER, update_id=9002)
     _set_created(bot, OTHER, "2026-12-05T00:00:00Z")
+    _set_created(bot, USER, NOW.strftime("%Y-%m-%dT%H:%M:%SZ"))  # created_at ghi theo đồng hồ thật, không theo now
     bot.repo.set_state(engagement.ENABLED_KEY, "1")
     slot = sale_calendar.find("2026-12-12:eve")
     engagement.save(bot.repo, slot.id, {"status": "approved"})

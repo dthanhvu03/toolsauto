@@ -3,9 +3,7 @@ Challenger M2.1 Adversarial Test Suite:
 Empirically stress-testing PWA assets, DOM contracts, edge cases, and client-side logic
 for Milestone 2 (Features F7, F8, F9, F10, F11).
 """
-import json
 import re
-import html
 from starlette.testclient import TestClient
 from app.main import app
 from tests.auth_helpers import login

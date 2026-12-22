@@ -50,7 +50,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+from typing import Any, List, Optional, Set
 
 import pytest
 
@@ -1484,7 +1484,7 @@ class TestTier4RealWorldScenarios:
         def trigger_memory_drain():
             state["draining"] = True
             while state["queue"]:
-                job = state["queue"].pop(0)
+                state["queue"].pop(0)
                 time.sleep(0.005)
             state["exited"] = True
 

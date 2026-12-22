@@ -1,4 +1,4 @@
-import sys, os
+import sys
 sys.path.insert(0, '/home/vu/toolsauto')
 from app.core.database.core import SessionLocal
 from app.core.database.models import Job, NewsArticle

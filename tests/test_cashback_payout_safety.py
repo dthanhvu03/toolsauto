@@ -210,7 +210,17 @@ def test_b7_backup_cu_khong_chan_ghi_da_tra(tmp_path):
 # --- B9: đổi tài khoản chờ 7 ngày, admin xác minh thì rút ngay -----------------------------------------
 
 
-def test_b9_doi_tai_khoan_cho_7_ngay_admin_xac_minh_thi_rut_ngay(tmp_path):
+def test_b9_doi_tai_khoan_cho_7_ngay_admin_xac_minh_thi_rut_ngay(tmp_path, monkeypatch):
+    from datetime import datetime as real_datetime
+
+    from cashback_bot.admin.handlers import wallet as wallet_screen
+
+    class _Clock(real_datetime):  # màn ví admin đọc giờ thật; đặt về giờ của test (6 ngày sau khi đổi tài khoản)
+        @classmethod
+        def now(cls, tz=None):
+            return (T + timedelta(days=6)).astimezone(tz) if tz else T + timedelta(days=6)
+
+    monkeypatch.setattr(wallet_screen, "datetime", _Clock)
     bot = _ready(tmp_path)
     _available(bot, 20_000, "a")
     bot.refresh_wallet(T)

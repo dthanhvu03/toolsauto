@@ -14,6 +14,7 @@ from cashback_bot.messages import order_update_notice
 from cashback_bot.notify_dispatch import Dispatcher
 from cashback_bot.telegram_api import TelegramDeliveryError
 from tests.test_cashback_bot import NOW as QUOTE_NOW
+from tests.test_cashback_bot import choose
 from tests.test_cashback_reserve import _bot as reserve_bot
 from tests.test_cashback_wallet import ADMIN, USER, _bot, _callback, _link, _order
 
@@ -54,7 +55,8 @@ def _flush(bot, telegram, now=None, enabled=True):
 
 
 def _link_for(bot, user):
-    bot.handle_text(user, "u", "https://shopee.vn/product/9/8", update_id=7000 + user, now=QUOTE_NOW)
+    card = bot.handle_text(user, "u", "https://shopee.vn/product/9/8", update_id=7000 + user, now=QUOTE_NOW)
+    choose(bot, card, user=user, update_id=97000 + user)  # link mua tạo khi bấm mã (từ 18/12)
     with bot.repo.connect() as conn:
         return conn.execute("SELECT sub_id FROM link_requests WHERE telegram_user_id = ? ORDER BY id DESC", (user,)).fetchone()[0]
 
@@ -265,9 +267,10 @@ def test_23_link_chia_se_van_thuoc_nguoi_tao(tmp_path):
 def test_25_snapshot_v12(tmp_path):
     bot = reserve_bot(tmp_path, customer_notifications_enabled=True, allowed_telegram_ids=frozenset({USER}))
     bot.repo.set_state(order_notify.BASELINE_KEY, BASE)
-    bot.handle_text(USER, "b", "https://shopee.vn/product/9/8", update_id=1, now=datetime(2026, 10, 23, 9, tzinfo=timezone.utc))
+    card = bot.handle_text(USER, "b", "https://shopee.vn/product/9/8", update_id=1, now=datetime(2026, 10, 23, 9, tzinfo=timezone.utc))
+    choose(bot, card, user=USER, update_id=97001)  # link mua tạo khi bấm mã (từ 18/12)
     with bot.repo.connect() as conn:
-        sub = conn.execute("SELECT sub_id FROM link_requests").fetchone()[0]
+        sub = conn.execute("SELECT sub_id FROM link_requests WHERE link_status = 'created'").fetchone()[0]
     _order(bot, sub, commission=100_000)
     assert "<b>62.314đ</b>" in _events(bot)[0]["message_html"]
 

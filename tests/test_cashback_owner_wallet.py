@@ -65,8 +65,9 @@ def test_ky_chua_khop_nam_o_sap_ve(tmp_path):
     assert (soon.period, soon.amount_vnd, soon.customer_vnd, soon.received_vnd) == ("2026-11", 16_392, 0, None)
     assert "Kỳ 2026-11 (chưa về): thuế chưa rõ = <b>16.392đ</b>" in _callback(bot, ADMIN, "c:wl:own").text
     money = _callback(bot, ADMIN, "c:menu:money").text
-    assert "Sắp về: ~16.392đ (kỳ 2026-11)" in money and "Kỳ 2026-11: tiền về 16.392đ thì xác nhận" in money
-    assert "Kỳ 2026-11: tiền về 16.392đ thì xác nhận" in _callback(bot, ADMIN, "c:menu:home").text
+    # Màn tiền ghi kèm số kỳ («kỳ #2 · 2026-11») để bấm đúng kỳ trong 💳 Kỳ thanh toán.
+    assert "Sắp về: ~16.392đ (kỳ #2 · 2026-11)" in money and "Kỳ #2 · 2026-11: tiền về 16.392đ thì xác nhận" in money
+    assert "Kỳ #2 · 2026-11: tiền về 16.392đ thì xác nhận" in _callback(bot, ADMIN, "c:menu:home").text
 
 
 def test_du_hoa_hong_phi_thue_va_thuc_nhan(tmp_path):

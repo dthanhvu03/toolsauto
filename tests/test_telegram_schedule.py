@@ -247,7 +247,7 @@ def test_gio_sai_khong_tao_va_gio_dung_sau_do_van_tao(db, monkeypatch):
 
 def test_gio_khong_doc_duoc_co_mau_va_khong_cong_nam(db, monkeypatch):
     _arm(monkeypatch)
-    mat = _mat(db)
+    _mat(db)
     ts, err = parse_when("chieu mai", now=FIXED)
     assert ts is None and SAMPLE in err
     ts, err = parse_when("31/02 10:00", now=FIXED)

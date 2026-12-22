@@ -1,5 +1,3 @@
-import sys
-import os
 import logging
 from app.core.database.core import SessionLocal
 from scripts.scrape_insights import scrape_insights_for_page

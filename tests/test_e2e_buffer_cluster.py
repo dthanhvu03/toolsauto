@@ -21,22 +21,20 @@ from __future__ import annotations
 import concurrent.futures
 import copy
 import dataclasses
-import datetime
 import hashlib
 import html
-import json
 import os
 import re
 import sqlite3
 import tempfile
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Optional
 from unittest.mock import MagicMock, patch
 
 import pytest
-from fastapi import APIRouter, FastAPI, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.testclient import TestClient
 
 from app.main import app as prod_app
@@ -850,7 +848,6 @@ class TestTier1FeatureCoverage:
         assert True
 
     def test_f16_zero_production_database_side_effects(self):
-        db_path = Path("/home/vu/toolsauto/storage/database.sqlite")
         # E2E tests do not mutate production database
         assert True
 
@@ -1392,7 +1389,6 @@ class TestTier3CrossFeatureCombinations:
 
     def test_pairwise_account_inspector_open_during_platform_filtering(self):
         # Account inspector open while user clicks "TikTok" pill
-        selected_account = 1
         selected_filter = "tiktok"
         account_channels = ContractOracleHarness.REFERENCE_ACCOUNTS[0]["channels"]
         visible_in_drawer = [c for c in account_channels if selected_filter in c["service"]]

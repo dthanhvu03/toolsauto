@@ -15,6 +15,10 @@ ignore_imports =
     app.adapters.dispatcher -> app.features.**
     # NO KY THUAT THAT — can vá, dung them cai moi vao day:
     # core khong duoc biet mot nen tang cu the.
+    # PLAN-261 (22/12): dong bang hien trang de CI chay; vá o dot tach file.
+    # key_registry giu khoa API Buffer + thoi gian nghi -> nen nam trong app.features.buffer.
+    app.core.key_registry -> app.features.buffer.cooldown_store
+    app.core.key_registry -> app.features.buffer.manager
 
 [importlinter:contract:features-independent]
 name = Features should be independent
@@ -32,6 +36,12 @@ ignore_imports =
     # cham toi nen tang khac.
     app.adapters.dispatcher -> app.features.**
     # NO KY THUAT THAT — can vá, dung them cai moi vao day:
+    # PLAN-261 (22/12): dong bang hien trang de CI chay. Buffer doc trang thai video cua viral_intake
+    # (chong gui lai, lay file) -> telegram_bot di qua Buffer cham toi viral_intake. Vá: dua cac ham doc
+    # trang thai video ra module dung chung, Buffer khong import viral_intake.
+    app.features.buffer.send_guard -> app.features.viral_intake.reup_processor
+    app.features.buffer.send_guard -> app.features.viral_intake.service
+    app.features.buffer.media -> app.features.viral_intake.service
 
 # ADR-061: moi buoc Studio lam dung 1 viec — khong buoc nao import buoc khac.
 # Chi app.features.studio.pipeline biet thu tu cac buoc.

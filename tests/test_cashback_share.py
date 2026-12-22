@@ -5,6 +5,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
+from tests.test_cashback_bot import choose
 from tests.test_cashback_reserve import ADMIN, LINK, NOW, _bot, _data, _rows, _wizard
 
 
@@ -22,6 +23,7 @@ def test_doi_ty_le_ngay_link_moi_dung_ty_le_moi(tmp_path):
     bot = _bot(tmp_path)
     old = bot.handle_text(111, "buyer", LINK, update_id=1, now=NOW)
     assert "<b>12.462đ</b>" in old.text
+    choose(bot, old, user=111, update_id=91001)  # link mua tạo khi bấm mã (từ 18/12)
 
     policy = bot.admin_panel.handle_callback(ADMIN, "c:menu:policy", "private", NOW)
     assert ("✏️ Đổi tỷ lệ chia", "c:sh:new") in policy.inline_keyboard[0]
@@ -40,7 +42,9 @@ def test_doi_ty_le_ngay_link_moi_dung_ty_le_moi(tmp_path):
 
     new = bot.handle_text(111, "buyer", LINK, update_id=2, now=NOW + timedelta(seconds=5))
     assert "<b>11.572đ</b>" in new.text
-    saved = _rows(tmp_path, "SELECT estimated_cashback, cashback_rate_percent, estimate_policy FROM link_requests ORDER BY id")
+    # Thẻ chọn mã giữ số đã báo theo update của tin gửi link; dòng link mua (update của nút) không xét ở đây.
+    saved = _rows(tmp_path, "SELECT estimated_cashback, cashback_rate_percent, estimate_policy FROM link_requests "
+                            "WHERE telegram_update_id IN (1, 2) ORDER BY id")
     assert saved[0] == (12_462, 70, "v1.2-reserve-2026-10-23")
     assert saved[1] == (11_572, 65, "v1.2-reserve-2026-10-23+s1")
     assert "<b>12.462đ</b>" in bot.handle_text(111, "buyer", LINK, update_id=1, now=NOW).text

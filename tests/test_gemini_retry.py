@@ -1,5 +1,4 @@
 import unittest
-import time
 from unittest.mock import patch, MagicMock
 from app.core.observability.gemini_rpa import GeminiRPAService, GeminiMaxRetriesExceeded
 

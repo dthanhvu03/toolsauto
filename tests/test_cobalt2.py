@@ -1,9 +1,7 @@
 import requests
-import json
 
 def test_cobalt_v7():
     url = "https://vt.tiktok.com/ZSurL13nb/"
-    api_url = "https://api.cobalt.tools/api/json"
     
     headers = {
         "Accept": "application/json",

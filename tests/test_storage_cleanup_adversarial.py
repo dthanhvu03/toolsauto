@@ -24,20 +24,16 @@ from __future__ import annotations
 import gzip
 import hashlib
 import os
-import shutil
-import sqlite3
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 from typer.testing import CliRunner
 
-from app.constants import JobStatus, ViralStatus
+from app.constants import JobStatus
 from app.features.maintenance.storage_cleanup_service import (
-    SessionIntegrityViolationError,
-    StorageCleanupResult,
     StorageCleanupService,
 )
 from manage import app as cli_app

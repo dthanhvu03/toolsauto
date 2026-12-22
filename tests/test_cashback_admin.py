@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import sqlite3
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 from cashback_bot.admin_policy import AdminPanel, customer_policy_due
 from cashback_bot.messages import BOT_COMMANDS

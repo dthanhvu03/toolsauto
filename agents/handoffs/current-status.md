@@ -14,7 +14,10 @@
 - Threads 3B ĐÃ NẠP (restart pm2 22/12): trả lời người hỏi lại ghi sổ trước cú bấm (không trả lời lặp khi chết giữa chừng); lỗi một tài khoản không bỏ vòng tài khoản kia; tin DM cần chủ shop vẫn báo khi lượt đọc hộp tin hỏng. 4 test mới; Threads 1158 qua / 8 đỏ cũ.
 - Hai mục cuối đợt 4 ĐÃ NẠP (restart systemd 10:34Z 22/12): tin báo ví xếp hàng cùng giao dịch với sổ; Stars đơn qua precheckout mà 24 giờ không có tiền tự nhả vốn FatCat (Stars đang tắt).
 - Đợt 5 (bảo mật) XONG trong code, CHƯA nạp: /health chi tiết cần đăng nhập; bảng điều khiển, 9Router, xe_tet nghe 127.0.0.1; web Next có header bảo mật + robots chặn /kiem-tra? /tim-kiem?; ô chỉnh ví admin đọc đúng «20,5k»; màn cài đặt không tự xoá ghi đè. Chi tiết + lệnh nạp: PLAN-261 §Đợt 5.
-- Next Action: chủ bot nạp đợt 5 (lệnh trong PLAN-261); rồi đợt 6 (dọn mã chết, `git gc`, `reports/**/before`, test cashback đỏ, CI).
+- Đợt 5 ĐÃ NẠP (chủ bot build web bằng Node 22 + restart, 22/12).
+- Đợt 6 XONG trong code: bỏ theo dõi 208 file `reports/**/before*` + file trạng thái (8c9ba9f8); `git gc` thường (2,4 → 2,3 GB); xoá `app/core/config_service.py` (router chết, có `shell=True`); CI `.github/workflows/ci.yml` (ruff, import-linter, pytest, node, tsc, vite); ruff toàn kho sạch, import-linter 4 kept. Test cashback 55 đỏ → 3 đỏ (1.452 qua). Sửa 3 lỗi thật lộ ra khi sửa test: mức hoàn tính theo giờ báo giá (không theo giờ bấm mã), link mua chép phần chia hoa hồng cho tin báo admin, dòng hạng thành viên trở lại thẻ Shopee. CHƯA nạp: cần restart cashback.
+- CHỜ chủ bot: (1) `git gc --prune=now` (xoá hẳn ~1,3 GB + 14 commit lạc tháng 3–5); (2) thẻ mua Shopee hai bước có đưa lại «có thể cao hơn», nhắc «xoá khỏi giỏ trước», nút 🛡️ không — 3 test đỏ còn lại chờ quyết định này.
+- Next Action: chủ bot restart `cashback-bot cashback-zalo cashback-web`; trả lời hai mục chờ; rồi đợt 7 (tách file lớn, gỡ hàm chết trong lõi, vá 5 cạnh import đã khoá trong `.importlinter`).
 
 ## Session 2026-12-18 — AccessTrade gọi thử (PLAN-232) · khung web Next.js (PLAN-234)
 - AccessTrade: key chạy được; tài khoản mới đăng ký chiến dịch Referral. Tạo link Shopee Smartlink trả «not registered» (mã 07). CHỜ chủ bot đăng ký Shopee Smartlink + TikTok Shop CPS trên pub2.accesstrade.vn.

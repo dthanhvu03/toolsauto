@@ -10,7 +10,7 @@ import pytest
 from cashback_bot import insights, membership, money_flow, referral
 from unittest.mock import MagicMock
 from cashback_bot.terms_content import DRAFT_SECTIONS, DRAFT_VERSION
-from tests.test_cashback_bot import NOW, FakeClient, payload, service
+from tests.test_cashback_bot import NOW, FakeClient, choose, payload, service
 from tests.test_cashback_wallet import _financially_ready, _order
 
 LINK = "https://shopee.vn/product/9/8"
@@ -30,10 +30,12 @@ def _code(bot, user=REFERRER):
 
 
 def _sub(bot, user, update_id):
-    bot.handle_text(user, "u", LINK, update_id=update_id, now=NOW)
+    # Từ fa8b94d8 tin đầu là thẻ chọn mã; link mua (có sub_id) tạo khi khách bấm mã.
+    card = bot.handle_text(user, "u", LINK, update_id=update_id, now=NOW)
+    choose(bot, card, user=user, update_id=update_id + 90_000)
     with bot.repo.connect() as conn:
-        return conn.execute("SELECT sub_id FROM link_requests WHERE telegram_user_id = ? ORDER BY id DESC LIMIT 1",
-                            (user,)).fetchone()[0]
+        return conn.execute("SELECT sub_id FROM link_requests WHERE telegram_user_id = ? AND link_status = 'created' "
+                            "ORDER BY id DESC LIMIT 1", (user,)).fetchone()[0]
 
 
 def _ref_rows(bot):
@@ -82,7 +84,7 @@ def test_luat_gan_ma(tmp_path, case, expected):
             assert referral.attach(conn, FRIEND, "ZZZZZZ", NOW) == expected
             return
     if case == "old_user":
-        bot.handle_text(FRIEND, "ban", LINK, update_id=5, now=NOW)
+        _sub(bot, FRIEND, 5)
     bot.repo.upsert_user(FRIEND, "ban")
     with bot.repo.connect() as conn:
         if case == "late":

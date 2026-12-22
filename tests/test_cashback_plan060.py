@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from datetime import datetime, timezone
 
@@ -396,7 +397,9 @@ def test_khach_khong_thay_so_noi_bo(tmp_path):
         texts.append(bot.handle_text(111, "buyer", command, update_id=index).text)
     texts.append(bot.handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=50).text)
     for text in texts:
-        assert "%" not in text, text
+        # «mã giảm Facebook 24% / Instagram 22%» là mức giảm công khai của Shopee (PLAN-223), không phải số nội bộ.
+        public = re.sub(r"(Facebook|Instagram|FB|IG) \d+%", "", text)
+        assert "%" not in public, text
 
 
 def test_nut_de_duoc_ghi_nhan_luon_mo_trang_meo(tmp_path):

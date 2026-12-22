@@ -1,6 +1,6 @@
 import unittest
 import time
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from app.core.database.core import Base

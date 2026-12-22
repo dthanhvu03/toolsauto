@@ -356,14 +356,15 @@ class TestBackup:
         bot = _live_like_db(tmp_path)
         folder = tmp_path / "backups"
         check = run_scheduled_backup(bot.repo.path, folder, keep=14, now=NOW)
-        assert check.link_requests == 1 and check.tables >= len(REQUIRED_TABLES)
+        # Link vừa gửi: một dòng thẻ chọn mã + một dòng link mua sau khi bấm mã (từ 18/12).
+        assert check.link_requests == 2 and check.tables >= len(REQUIRED_TABLES)
         assert stat.S_IMODE(os.stat(check.path).st_mode) == 0o600
         assert stat.S_IMODE(os.stat(folder).st_mode) == 0o700
         restored = tmp_path / "restore.sqlite"
         restore_database(check.path, restored, protected=bot.repo.path)
         conn = sqlite3.connect(restored)
         assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-        assert conn.execute("SELECT COUNT(*) FROM link_requests").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM link_requests").fetchone()[0] == check.link_requests
         conn.close()
         with pytest.raises(RuntimeError):
             restore_database(check.path, bot.repo.path, protected=bot.repo.path)

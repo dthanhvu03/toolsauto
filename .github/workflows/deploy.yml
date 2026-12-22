@@ -50,7 +50,7 @@ jobs:
           ADMIN_PASSWORD: ci
           SECRET_KEY: ci-test-secret-key-not-for-prod
           ALLOW_QUERY_LOGIN: "false"
-        run: pytest tests/ -q --tb=short --ignore=tests/test_threads_world_news.py
+        run: pytest tests/ -q --tb=short
 
       # Chan RANH GIOI MODULE khoi muc them. import-linter khai bao trong
       # requirements.txt va co .importlinter tu lau nhung CHUA TUNG chay o dau —

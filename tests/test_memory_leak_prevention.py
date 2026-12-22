@@ -13,9 +13,7 @@ import os
 import sys
 import time
 import subprocess
-import threading
-from unittest.mock import MagicMock, patch, ANY
-import pytest
+from unittest.mock import MagicMock, patch
 
 from app.core.orchestrator import (
     ContentOrchestrator,
@@ -28,8 +26,6 @@ from app.core.observability.metrics_checker import (
     _MetricsJobTarget,
 )
 import app.features.system_panel.workers.maintenance as maint
-from app.core.database.models import Job, Account
-from app.constants import JobStatus
 
 
 # ==============================================================================

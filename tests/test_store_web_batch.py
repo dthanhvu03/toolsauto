@@ -1,3 +1,4 @@
+# ruff: noqa: F811 — fixture của test khác được nhập rồi dùng làm tham số test
 """PLAN-211 đợt 2 nhóm 5: AI Store trên web. Mức tăng giá, bật/tắt món làm thẳng; nạp tay, huỷ nạp, cộng/trừ ví qua một
 nút Telegram (store_bot/web_batch.py). SQLite tạm, Telegram và FatCat giả, không gọi mạng."""
 

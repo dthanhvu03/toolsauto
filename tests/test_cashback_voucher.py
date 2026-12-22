@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 from cashback_bot import voucher
 from cashback_bot.admin_engagement import VOUCHER_HOME, EngagementAdmin, history_line
-from tests.test_cashback_bot import FakeClient, payload, service
+from tests.test_cashback_bot import FakeClient, choose, payload, service
 from tests.test_cashback_zalo import _channel, _update
 
 USER, OTHER = 111, 222
@@ -107,7 +107,10 @@ def test_mac_dinh_gui_moi_khach_da_tao_link_tru_khach_tat_hay_chan(tmp_path):
     _bind(bot)
     third = 333
     for update_id, user in enumerate((USER, OTHER, third), 100):
-        bot.handle_text(user, "u", "https://shopee.vn/product/9/8", update_id=update_id, now=NOW)
+        # Từ fa8b94d8 link mua chỉ tạo khi khách bấm mã trên thẻ chọn.
+        card = bot.handle_text(user, "u", "https://shopee.vn/product/9/8", update_id=update_id, now=NOW)
+        if card.inline_keyboard:  # 333 chưa được mở bot: không có thẻ chọn mã
+            choose(bot, card, user=user, update_id=update_id + 9000)
     bot.repo.set_state(f"{voucher.ON_PREFIX}{third}", "0")
     with bot.repo.connect() as conn:
         conn.execute("UPDATE telegram_users SET notify_blocked_at = ? WHERE telegram_user_id = ?", ("x", OTHER))
@@ -273,7 +276,8 @@ def test_link_luu_ma_gan_affiliate_sub_id_chung(tmp_path):
 
 def test_che_do_thu_mac_dinh_chi_gui_admin(tmp_path):
     bot = _bot(tmp_path)
-    bot.handle_text(USER, "u", "https://shopee.vn/product/9/8", update_id=next(_ids), now=NOW)
+    card = bot.handle_text(USER, "u", "https://shopee.vn/product/9/8", update_id=next(_ids), now=NOW)
+    choose(bot, card, user=USER, update_id=next(_ids))
     voucher.handle_post(bot.repo, _post("xin chào"), False, NOW)
     admin = EngagementAdmin(bot.repo)
     admin.route(1, f"c:eg:vc:bind:{CHANNEL}", NOW)

@@ -1586,10 +1586,17 @@ class CashbackService:
             "item_id": item_id,
             "shop_id": shop_id,
             "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            # PLAN-261: mốc chính sách lúc báo giá. Bấm mã phải tính đúng mức khách đã thấy, kể cả khi chính sách
+            # chia đổi giữa lúc báo và lúc bấm.
+            "quoted_at": moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "quoted": quoted,
+            # PLAN-261: dòng hạng thành viên (PLAN-154) — thẻ hai bước đã làm rơi mất, gửi lại thẻ vẫn phải hiện.
+            "rank_line": self._rank_line(telegram_user_id, commission_vnd, resolution, moment)
+            if quoted and commission_vnd else None,
         }
         self.repo.set_state(f"ch:{choice_id}", json.dumps(payload, ensure_ascii=False))
-        card = channel_choice_reply(name, choice_id, price_vnd if quoted else None, cashback_vnd if quoted else None)
+        card = channel_choice_reply(name, choice_id, price_vnd if quoted else None, cashback_vnd if quoted else None,
+                                    rank_line=payload["rank_line"])
         return self._with_similar(card, choice_id) if quoted and price_vnd else card
 
     def _channel_click(self, user_id: int, data: str, update_id: int | None) -> BotReply:
@@ -1634,7 +1641,11 @@ class CashbackService:
             return BotReply(GENERIC_FAIL)
         self.repo.set_state(sig_key, affiliate_url)
         try:
-            resolution = self._resolve_for(user_id, moment)
+            quoted_at = datetime.strptime(payload["quoted_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        except (ValueError, KeyError, TypeError):
+            quoted_at = started  # phiên chọn mã tạo trước PLAN-261
+        try:
+            resolution = self._resolve_for(user_id, quoted_at)
         except sqlite3.Error:
             logger.exception("[Cashback] đọc mức dự phòng khi bấm mã thất bại")
             return channel_buy_reply(name, channel, affiliate_url, voucher=is_meta_signed(affiliate_url))
@@ -1643,7 +1654,8 @@ class CashbackService:
         with self.repo.connect() as conn:
             row = conn.execute(
                 "SELECT estimated_commission, estimated_cashback, cashback_rate_percent, api_status, data_source, "
-                "original_url FROM link_requests WHERE id = ? AND telegram_user_id = ?",
+                "original_url, seller_commission_vnd, shopee_commission_vnd, commission_rate_bps, is_xtra "
+                "FROM link_requests WHERE id = ? AND telegram_user_id = ?",
                 (choice_id, user_id),
             ).fetchone()
         if row is not None and row["estimated_commission"] is not None:
@@ -1666,6 +1678,9 @@ class CashbackService:
                 "estimate_policy": resolution.label if resolution.pricing_version == "v1.2" else None,
                 "api_status": None if row is None else row["api_status"],
                 "data_source": None if row is None else row["data_source"],
+                # PLAN-261: phần chia hoa hồng của dòng báo giá — tin báo admin cần để hiện «từ shop / từ Shopee».
+                **({} if row is None else {key: row[key] for key in (
+                    "seller_commission_vnd", "shopee_commission_vnd", "commission_rate_bps", "is_xtra")}),
                 "link_status": "created",
                 "reject_reason": None,
                 "platform": "shopee",
@@ -1696,6 +1711,7 @@ class CashbackService:
                 row.id,
                 payload.get("price_vnd"),
                 payload.get("cashback_vnd"),
+                rank_line=payload.get("rank_line"),
             )
             return self._with_similar(card, row.id) if payload.get("price_vnd") else card
         if row.link_status == "created" and row.affiliate_url and row.product_name is not None:

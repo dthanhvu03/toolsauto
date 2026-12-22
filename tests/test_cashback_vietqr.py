@@ -11,7 +11,7 @@ import cashback_bot.vietqr as vietqr
 from cashback_bot.poller import process_updates
 from cashback_bot.vietqr import VietQRError, build_payload, clean_note, crc16_ccitt, parse_tlv, qr_png
 from cashback_bot.wallet import BANKS, BankAccount, parse_bank_text
-from tests.test_cashback_bot import NOW
+from tests.test_cashback_bot import NOW, choose
 from tests.test_cashback_wallet import (
     ADMIN,
     USER,
@@ -194,7 +194,8 @@ class TestBankInput:
     def test_shopee_link_while_waiting_creates_buy_link(self, tmp_path):
         bot = _ready(tmp_path, bank=False)
         _callback(bot, USER, "u:w:bk:MB")
-        reply = bot.handle_text(USER, "buyer", "https://shopee.vn/product/9/8", update_id=40, now=NOW)
+        card = bot.handle_text(USER, "buyer", "https://shopee.vn/product/9/8", update_id=40, now=NOW)
+        reply = choose(bot, card, user=USER, update_id=94040)  # link mua tạo khi bấm mã (từ 18/12)
         assert reply.button_url and "an_redir" in reply.button_url
         assert bot._bank_waiting(USER) is None
         assert bot.wallet.bank(USER) is None

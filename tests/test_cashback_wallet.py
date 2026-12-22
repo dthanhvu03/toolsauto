@@ -10,7 +10,6 @@ import time
 from datetime import datetime, timezone
 from unittest.mock import MagicMock
 
-import cashback_bot.poller as poller
 from cashback_bot import payouts
 from cashback_bot.admin_notify import AdminNotifier
 from cashback_bot.admin_stats import collect
@@ -259,7 +258,17 @@ class TestReconciliation:
         assert bot.refresh_wallet.call_count == 1, "một lần cho cả hai lượt đã xong"
         assert bot.repo.get_state(SYNC_REQUEST_KEY) == "0"
 
-    def test_csv_export_sent_as_document(self, tmp_path):
+    def test_csv_export_sent_as_document(self, tmp_path, monkeypatch):
+        from cashback_bot import service as service_module
+
+        at = datetime(2026, 10, 22, tzinfo=timezone.utc)
+
+        class _At(datetime):  # nút admin chạy theo giờ thật (khung 30 ngày) → đặt về giờ của test
+            @classmethod
+            def now(cls, tz=None):
+                return at.astimezone(tz) if tz else at
+
+        monkeypatch.setattr(service_module, "datetime", _At)
         bot = _bot(tmp_path)
         bot.repo.update_shopee_cookie_status(status="connected")
         _order(bot, "x")

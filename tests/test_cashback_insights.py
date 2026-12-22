@@ -426,7 +426,8 @@ def test_man_tim_telegram_lenh_va_nut(tmp_path):
 def test_web_tim_va_chi_tiet_link(tmp_path, monkeypatch):
     client, path = _web(tmp_path, monkeypatch)
     with insights.open_readonly(str(path)) as conn:
-        sub, link_id = conn.execute("SELECT sub_id, id FROM link_requests").fetchone()
+        # Từ 18/12 thẻ chọn mã cũng là một dòng link_requests (chưa có link mua); tìm theo link đã tạo.
+        sub, link_id = conn.execute("SELECT sub_id, id FROM link_requests WHERE link_status = 'created'").fetchone()
     page = client.get(f"/cashback/search?q={sub}")
     assert page.status_code == 200 and f"/cashback/links/{link_id}" in page.text
     detail = client.get(f"/cashback/links/{link_id}")

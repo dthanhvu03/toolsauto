@@ -14,7 +14,7 @@ from cashback_bot.backup import backup_database, integrity_ok, restore_database
 from cashback_bot.db import TrackingRepository
 from cashback_bot.poller import flush_outbound, process_updates
 from cashback_bot.telegram_api import TelegramDeliveryError
-from tests.test_cashback_bot import FakeClient, payload, repo, service
+from tests.test_cashback_bot import FakeClient, choose, payload, repo, service
 
 NOW = datetime(2026, 10, 22, 4, 0, tzinfo=timezone.utc)
 LIVE_DB = Path("/home/vu/toolsauto/data/cashback.sqlite")
@@ -90,7 +90,8 @@ def test_tin_dau_loi_khong_chan_nguoi_sau(tmp_path):
     assert [row[0] for row in rows] == [111, 222, 333]
     assert rows[0][2] != "sent"
     assert rows[1][2] == "sent"
-    assert len({row[1] for row in rows}) == 3
+    # Từ fa8b94d8 tin đầu là thẻ chọn mã: sub_id chỉ ký khi khách bấm mã, nên ba yêu cầu đều chưa có sub_id.
+    assert {row[1] for row in rows} == {None}
 
 
 def test_retry_khong_tao_sub_id_moi(tmp_path):
@@ -191,7 +192,7 @@ def test_user_vuot_limit_khong_anh_huong_user_khac(tmp_path):
     guide = bot.handle_text(111, "a", "/huongdan", update_id=4, now=NOW)
     assert "📖 <b>Cách dùng</b>" in guide.text
     other = bot.handle_text(222, "b", "https://shopee.vn/product/9/8", update_id=5, now=NOW)
-    assert other.button_url
+    assert choose(bot, other, user=222, update_id=9005).button_url
     assert client.calls == 3
     conn = sqlite3.connect(tmp_path / "cashback.sqlite")
     assert conn.execute("SELECT COUNT(*) FROM link_requests WHERE telegram_user_id=111").fetchone()[0] == 2
@@ -225,7 +226,8 @@ def test_restart_van_gui_lai_dung_link(tmp_path):
     flush_outbound(bot, telegram, restarted, _Admin(), now=NOW + timedelta(minutes=2))
     row = sqlite3.connect(path).execute("SELECT sub_id, delivery_status FROM link_requests").fetchone()
     assert row == (sub_id, "sent")
-    assert "sub_id=" + sub_id in telegram.markup["inline_keyboard"][0][0]["url"]
+    # Tin gửi lại là đúng thẻ chọn mã đã lưu (link mua ký khi khách bấm mã), không gọi lại Shopee.
+    assert telegram.markup["inline_keyboard"][0][0]["callback_data"].startswith("u:ch:fb:")
     assert client.calls == 1
 
 

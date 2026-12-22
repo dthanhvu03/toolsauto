@@ -1,3 +1,4 @@
+# ruff: noqa: F811 — fixture của test khác được nhập rồi dùng làm tham số test
 """Store chat AI: tin chữ → Xingchi/9Router; tắt / cooldown / SKIP → trang chủ."""
 
 from __future__ import annotations

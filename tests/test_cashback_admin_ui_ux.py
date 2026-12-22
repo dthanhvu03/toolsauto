@@ -135,7 +135,6 @@ def test_all_six_sub_screens_have_back_and_home_navigation(tmp_path):
         # Duyệt tất cả các nút để tìm nút Quay lại và Tổng quan
         buttons = [(btn[0], btn[1]) for row in reply.inline_keyboard for btn in row]
         button_labels = [label for label, _data in buttons]
-        button_targets = [data for _label, data in buttons]
 
         assert ("◀️ Tổng quan", "c:menu:home") in buttons, f"Màn hình {screen_data} thiếu nút ◀️ Tổng quan"
         assert button_labels.count("◀️ Tổng quan") == 1, f"Màn hình {screen_data} có nút trùng việc"

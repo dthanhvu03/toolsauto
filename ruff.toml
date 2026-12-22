@@ -28,6 +28,9 @@ exclude = [
     # Script đã cho vào kho lưu: không chạy nữa, và có file còn lỗi cú pháp từ lâu.
     # Bắt lỗi ở đây chỉ tạo tiếng ồn vì không ai sửa.
     "scripts/archive",
+    # PLAN-261: bản sao / bằng chứng của từng đợt làm (không phải mã đang chạy).
+    "reports",
+    "experiments",
 ]
 
 [lint]

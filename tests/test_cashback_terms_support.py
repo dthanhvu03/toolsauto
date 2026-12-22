@@ -15,7 +15,7 @@ from cashback_bot.admin_ui import wallet_member_text
 from cashback_bot.messages import how_to_calc
 from cashback_bot.terms_content import DRAFT_SECTIONS, DRAFT_VERSION
 from cashback_bot.wallet import Balance, BankAccount, PayoutBlocked
-from tests.test_cashback_bot import FakeClient, payload, service
+from tests.test_cashback_bot import FakeClient, choose, payload, service
 from tests.test_cashback_wallet import _financially_ready, _order
 
 ADMIN = 7
@@ -29,6 +29,15 @@ def _bot(tmp_path, **overrides):
     overrides.setdefault("admin_user_ids", frozenset({ADMIN}))
     overrides.setdefault("allowed_telegram_ids", frozenset({BUYER, OTHER}))
     return service(tmp_path, FakeClient(payload()), **overrides)
+
+
+def _buy(bot, user, update_id, name="b"):
+    """Gửi link rồi bấm mã FB (từ fa8b94d8 link mua chỉ tạo sau bước chọn mã). Trả (id, sub_id) của link mua."""
+    card = bot.handle_text(user, name, LINK, update_id=update_id, now=NOW)
+    choose(bot, card, user=user, update_id=update_id + 90_000)
+    with bot.repo.connect() as conn:
+        return tuple(conn.execute("SELECT id, sub_id FROM link_requests WHERE telegram_user_id = ? AND link_status = 'created' "
+                                  "ORDER BY id DESC", (user,)).fetchone())
 
 
 def _rows(tmp_path, sql, args=()):
@@ -180,7 +189,9 @@ def test_09_18_nguoi_dung_cu_khong_bi_ep_dong_y(tmp_path):
 
 def test_18_co_bat_buoc_chi_chan_tao_link_moi(tmp_path):
     bot = _bot(tmp_path, terms_required=True)
-    assert "Giá tham khảo" in bot.handle_text(BUYER, "b", LINK, update_id=1, now=NOW).text, "chưa có bản công bố thì không chặn"
+    card = bot.handle_text(BUYER, "b", LINK, update_id=1, now=NOW)
+    assert "Giá tham khảo" in card.text, "chưa có bản công bố thì không chặn"
+    choose(bot, card, user=BUYER, update_id=90_001)
     v1 = _publish_v1(bot)
     blocked = bot.handle_text(BUYER, "b", LINK, update_id=2, now=NOW)
     assert "Cần xác nhận điều khoản" in blocked.text
@@ -289,12 +300,11 @@ def test_20_21_24_mo_ticket_khong_can_don_va_khong_trung_khi_retry(tmp_path):
 
 def test_ticket_gan_link_cua_chinh_khach_khong_gan_cua_nguoi_khac(tmp_path):
     bot = _bot(tmp_path)
-    bot.handle_text(BUYER, "b", LINK, update_id=1, now=NOW)
-    bot.handle_text(OTHER, "o", LINK, update_id=2, now=NOW)
-    mine, theirs = [r[0] for r in _rows(tmp_path, "SELECT sub_id FROM link_requests ORDER BY id")]
+    mine_id, mine = _buy(bot, BUYER, 1)
+    _theirs_id, theirs = _buy(bot, OTHER, 2, "o")
     _open(bot, text=f"Link {mine} chưa thấy đơn", update_id=60)
     _open(bot, text=f"Link {theirs} của bạn tôi", update_id=61)
-    assert _rows(tmp_path, "SELECT link_id FROM support_tickets ORDER BY id") == [(1,), (None,)]
+    assert _rows(tmp_path, "SELECT link_id FROM support_tickets ORDER BY id") == [(mine_id,), (None,)]
 
 
 def test_22_admin_xem_tra_loi_va_doi_trang_thai(tmp_path):
@@ -415,8 +425,7 @@ def test_28_34_ticket_khong_cham_tien(tmp_path):
 
 def test_admin_chi_tiet_ticket_chi_hien_du_lieu_cua_khach_do(tmp_path):
     bot = _bot(tmp_path)
-    bot.handle_text(OTHER, "o", LINK, update_id=2, now=NOW)
-    theirs = _rows(tmp_path, "SELECT sub_id FROM link_requests")[0][0]
+    _id, theirs = _buy(bot, OTHER, 2, "o")
     _open(bot)
     detail = bot.admin_panel.handle_callback(ADMIN, "c:hp:t:1", "private", NOW)
     assert theirs not in detail.text and "Khách chưa tạo link nào" in detail.text
@@ -424,8 +433,7 @@ def test_admin_chi_tiet_ticket_chi_hien_du_lieu_cua_khach_do(tmp_path):
 
 def test_admin_chi_tiet_ticket_hien_so_click_cua_link(tmp_path):
     bot = _bot(tmp_path)
-    bot.handle_text(BUYER, "b", LINK, update_id=1, now=NOW)
-    sub = _rows(tmp_path, "SELECT sub_id FROM link_requests")[0][0]
+    _id, sub = _buy(bot, BUYER, 1)
     with bot.repo.connect() as conn:
         for click_id, click_sub in (("k1", sub), ("k2", sub), ("k3", "khac1234"), ("k4", None)):
             conn.execute(
@@ -490,8 +498,7 @@ def test_35_doi_chung_link_co_snapshot_van_vao_vi_khi_du_dieu_kien(tmp_path):
     bot = _bot(tmp_path)
     _financially_ready(bot)
     bot.wallet.set_hold_days(0)
-    bot.handle_text(BUYER, "b", LINK, update_id=1, now=NOW)
-    sub = _rows(tmp_path, "SELECT sub_id FROM link_requests")[0][0]
+    _id, sub = _buy(bot, BUYER, 1)
     _order(bot, sub, status="COMPLETED", complete="2026-10-22T00:00:00Z", approved=True)
     bot.refresh_wallet(datetime(2026, 10, 23, tzinfo=timezone.utc))
     assert _rows(tmp_path, "SELECT status FROM cashback_entries") == [("available",)]

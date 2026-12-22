@@ -701,13 +701,16 @@ def channel_choice_reply(
     choice_id: int,
     price_vnd: int | None = None,
     cashback_vnd: int | None = None,
+    rank_line: str | None = None,
 ) -> BotReply:
-    """Tin 1: tên, giá, hoàn dự kiến, hai nút mã. Chưa có link mua."""
+    """Tin 1: tên, giá, hoàn dự kiến (kèm dòng hạng thành viên nếu có), hai nút mã. Chưa có link mua."""
     lines = [f"🛍️ <b>{html.escape(buyer_name(name))}</b>"]
     if price_vnd is not None:
         lines.append(f"🏷️ Giá tham khảo: {format_vnd(price_vnd)}")
     if cashback_vnd is not None and cashback_vnd > 0:
         lines.append(f"💰 <b>Hoàn thêm dự kiến: khoảng</b> <b>{format_vnd(cashback_vnd)}</b>")
+        if rank_line:
+            lines.append(rank_line)
     elif cashback_vnd == 0:
         lines.append("💰 Món này hiện không có tiền hoàn.")
     lines += ["", CHOICE_LEAD]

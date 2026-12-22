@@ -18,6 +18,7 @@ from cashback_bot.payout_gate import REASON_SETTLEMENT, REASON_TAX
 from cashback_bot.vietqr import build_payload, parse_tlv
 from cashback_bot.wallet import BankAccount, parse_bank_text
 from tests.test_cashback_bot import NOW as QUOTE_NOW
+from tests.test_cashback_bot import choose
 from tests.test_cashback_wallet import (
     ADMIN,
     USER,
@@ -58,7 +59,8 @@ def _available(bot, commission: int, cid: str, user: int = USER, sub: str | None
 
 
 def _link_for(bot, user: int) -> str:
-    bot.handle_text(user, "u", "https://shopee.vn/product/9/8", update_id=5000 + user, now=QUOTE_NOW)
+    card = bot.handle_text(user, "u", "https://shopee.vn/product/9/8", update_id=5000 + user, now=QUOTE_NOW)
+    choose(bot, card, user=user, update_id=95000 + user)  # link mua tạo khi bấm mã (từ 18/12)
     return _rows(bot, "SELECT sub_id FROM link_requests WHERE telegram_user_id = ? ORDER BY id DESC", (user,))[0][0]
 
 

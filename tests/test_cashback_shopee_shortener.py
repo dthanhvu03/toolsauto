@@ -3,7 +3,6 @@ import json
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-import pytest
 
 from cashback_bot import shopee_shortener
 

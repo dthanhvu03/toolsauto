@@ -3,7 +3,6 @@ Quick check if the newly posted Reel exists.
 URL: https://www.facebook.com/reel/380840374853165/
 """
 import logging
-import os
 import time
 from playwright.sync_api import sync_playwright
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 from cashback_bot.messages import DEALS_ANNOUNCE, WALLET_ANNOUNCE, WATCH_ANNOUNCE
 from cashback_bot.zalo_render import render
 from cashback_bot.messages import BotReply, WATCH_ANNOUNCE_KEYBOARD
-from tests.test_cashback_bot import NOW
+from tests.test_cashback_bot import NOW, choose
 from tests.test_cashback_wallet import ADMIN, USER, _bot, _callback, _link
 
 OTHER = 222
@@ -32,7 +32,8 @@ def test_xem_truoc_roi_bam_gui_moi_khach_mot_lan(tmp_path):
     assert chat == USER and html == DEALS_ANNOUNCE and "u:dc:home" in markup
     again = _callback(bot, ADMIN, "c:an:ok:deals-v1")
     assert "Mọi khách đã nhận" in again.text and len(_announces(bot)) == 1, "bấm lại không gửi trùng"
-    bot.handle_text(OTHER, "other", "https://shopee.vn/product/9/8", update_id=2, now=NOW)
+    card = bot.handle_text(OTHER, "other", "https://shopee.vn/product/9/8", update_id=2, now=NOW)
+    choose(bot, card, user=OTHER, update_id=92002)  # link mua tạo khi bấm mã (từ 18/12)
     _callback(bot, ADMIN, "c:an:ok:deals-v1")
     assert [a[0] for a in _announces(bot)] == [USER, OTHER], "khách mới thì gửi thêm cho khách mới"
     history = _callback(bot, ADMIN, "c:menu:hist").text
@@ -70,11 +71,12 @@ def test_tin_gioi_thieu_theo_doi_gia_nut_mo_dung_man(tmp_path):
 
 def test_tin_moi_ban_gui_moi_khach_da_tao_link(tmp_path):
     from cashback_bot.admin.handlers.announce import ANNOUNCEMENTS, recipients
-    from tests.test_cashback_bot import NOW, FakeClient, payload, service
+    from tests.test_cashback_bot import NOW, FakeClient, choose, payload, service
 
     bot = service(tmp_path, FakeClient(payload()), customer_access_enabled=True, membership_enabled=True)
     for user, update in ((111, 1), (222, 2)):
-        bot.handle_text(user, "u", "https://shopee.vn/product/9/8", update_id=update, now=NOW)
+        card = bot.handle_text(user, "u", "https://shopee.vn/product/9/8", update_id=update, now=NOW)
+        choose(bot, card, user=user, update_id=93000 + update)  # link mua tạo khi bấm mã (từ 18/12)
     with bot.repo.connect() as conn:
         assert sorted(recipients(conn, NOW, "invite-v1")) == [111, 222]
     text = ANNOUNCEMENTS["invite-v1"][1]

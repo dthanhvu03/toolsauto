@@ -1,8 +1,5 @@
-import os
-import sys
 import logging
 from app.features.facebook.adapter import FacebookAdapter
-from app.core.observability.job import Job
 from playwright.sync_api import sync_playwright
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')

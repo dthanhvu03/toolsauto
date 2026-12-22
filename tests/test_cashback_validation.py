@@ -25,6 +25,7 @@ from cashback_bot.commission_validation import (
 )
 from cashback_bot.shopee_client import ShopeeApiError
 from cashback_bot.shopee_sync import PAGE_SIZE, ShopeeSyncEngine
+from tests.test_cashback_bot import choose
 from tests.test_cashback_shopee_sync import _status
 from tests.test_cashback_wallet import ADMIN, USER, _bot, _callback, _financially_ready, _link, _order
 
@@ -266,9 +267,11 @@ class TestAttribution:
         bot = _bot(tmp_path, customer_access_enabled=True)
         sub = _link(bot)
         _sync(bot, _checkout(sub=sub))
-        bot.handle_text(OTHER, "khac", "https://shopee.vn/product/9/8", update_id=50, now=datetime(2026, 10, 21, 8, 8, tzinfo=timezone.utc))
+        card = bot.handle_text(OTHER, "khac", "https://shopee.vn/product/9/8", update_id=50, now=datetime(2026, 10, 21, 8, 8, tzinfo=timezone.utc))
+        choose(bot, card, user=OTHER, update_id=95050)  # link mua tạo khi bấm mã (từ 18/12)
         with bot.repo.connect() as conn:
-            other_sub = conn.execute("SELECT sub_id FROM link_requests WHERE telegram_user_id = ?", (OTHER,)).fetchone()[0]
+            other_sub = conn.execute("SELECT sub_id FROM link_requests WHERE telegram_user_id = ? AND link_status = 'created'",
+                                     (OTHER,)).fetchone()[0]
         _sync(bot, _checkout(sub=other_sub))
         row = _row(bot)
         assert row["telegram_user_id"] == USER and row["review_status"] == "needs_review"

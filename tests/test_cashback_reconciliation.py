@@ -98,7 +98,21 @@ def test_21_khong_co_gio_mua(tmp_path):
 # --- Lượt đồng bộ: vắng mặt, PARTIAL, cùng lượt (13–15, 19, 24, 25) ----------------------------------
 
 
-def test_24_25_vang_trong_khung_hai_luot_thanh_cong_thi_can_doi_soat(tmp_path):
+def _sync_at_test_time(monkeypatch) -> None:
+    """Khung 30 ngày của lượt đồng bộ tính theo giờ thật (shopee_sync) → đặt về giờ của test."""
+    from cashback_bot import shopee_sync
+    from tests.test_cashback_auto_sync import T0
+
+    class _At(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return T0.astimezone(tz) if tz else T0
+
+    monkeypatch.setattr(shopee_sync, "datetime", _At)
+
+
+def test_24_25_vang_trong_khung_hai_luot_thanh_cong_thi_can_doi_soat(tmp_path, monkeypatch):
+    _sync_at_test_time(monkeypatch)
     bot = _ready_bot(tmp_path)
     sub = _link(bot)
     shopee = FakeShopee([_order("o1", sub)])  # mua gần đây, trong khung
@@ -134,7 +148,8 @@ def test_13_14_15_luot_partial_hoac_loi_khong_tinh_vang(tmp_path, monkeypatch):
     assert {cid: v[2] for cid, v in _tracking(bot.repo).items()} == {"a": 0, "b": 0}
 
 
-def test_19_danh_gia_lai_cung_luot_khong_dem_hai_lan(tmp_path):
+def test_19_danh_gia_lai_cung_luot_khong_dem_hai_lan(tmp_path, monkeypatch):
+    _sync_at_test_time(monkeypatch)
     bot = _ready_bot(tmp_path)
     sub = _link(bot)
     shopee = FakeShopee([_order("o1", sub)])

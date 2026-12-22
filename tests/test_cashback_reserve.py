@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
-from tests.test_cashback_bot import FakeClient, payload, repo, service
+from tests.test_cashback_bot import FakeClient, choose, payload, repo, service
 
 ADMIN = 7
 NOW = datetime(2026, 10, 23, 9, 0, tzinfo=timezone.utc)  # 16:00 giờ VN
@@ -46,6 +46,7 @@ def test_ap_dung_ngay_link_moi_dung_muc_moi(tmp_path):
     bot = _bot(tmp_path)
     old = bot.handle_text(111, "buyer", LINK, update_id=1, now=NOW)
     assert "<b>12.462đ</b>" in old.text
+    choose(bot, old, user=111, update_id=91001)  # link mua tạo khi bấm mã (từ 18/12)
 
     preview = _wizard(bot, NOW)
     assert "Thuế dự phòng: 10% → <b>1,5%</b>" in preview.text
@@ -62,7 +63,9 @@ def test_ap_dung_ngay_link_moi_dung_muc_moi(tmp_path):
 
     new = bot.handle_text(111, "buyer", LINK, update_id=2, now=NOW + timedelta(seconds=5))
     assert "<b>13.652đ</b>" in new.text
-    saved = _rows(tmp_path, "SELECT telegram_update_id, estimated_cashback, estimate_policy FROM link_requests ORDER BY id")
+    # Thẻ chọn mã giữ số đã báo theo update của tin gửi link; dòng link mua (update của nút) không xét ở đây.
+    saved = _rows(tmp_path, "SELECT telegram_update_id, estimated_cashback, estimate_policy FROM link_requests "
+                            "WHERE telegram_update_id IN (1, 2) ORDER BY id")
     assert saved[0] == (1, 12_462, "v1.2-reserve-2026-10-23")
     assert saved[1] == (2, 13_652, "v1.2-reserve-2026-10-23+r1")
     replay = bot.handle_text(111, "buyer", LINK, update_id=1, now=NOW)
