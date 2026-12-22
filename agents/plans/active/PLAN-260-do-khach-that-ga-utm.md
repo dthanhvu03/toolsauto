@@ -74,6 +74,11 @@ Luồng thanh toán, link Cashbot, bảng `orders`, chặn bot.
 4. **Đánh dấu key event:** `buy_via_bot` (đã có) và `ai_store_view_item` nếu muốn.
 5. Không chặn theo quốc gia, không captcha.
 
+## GA4 admin (22/12, bên làm GA4 cho chủ bot báo)
+- Đã tạo 5 custom dimension: item_id, item_category, stock_status, cta_type, source_page. Metric price_vnd dạng Currency.
+- Bộ lọc Internal Traffic để ở Testing, chưa Active.
+- Còn: rule IP nội bộ. Chủ bot tự đưa IP mạng nhà, không ghi IP vào repo. Dùng «equals», không lọc cả dải; nhà mạng đổi IP thì cập nhật lại. Kiểm bằng «Test data filter name» rồi mới chuyển Active.
+
 ## Proof (22/12)
 - `tests/test_store_utm.py` 5 passed: lưu mã giữ bản đầu và bỏ giá trị sai dạng; bot ghi lượt mở và tin admin có tên chiến dịch; API cần Origin của web, trả no-store, giới hạn lượt; báo cáo tính đơn trong khung 7 ngày; JSON có `group`.
 - Các test liên quan:
@@ -88,7 +93,18 @@ Luồng thanh toán, link Cashbot, bảng `orders`, chặn bot.
   - 0 lỗi trang.
 - `item_category` trống trên bản thử vì store-api thật chưa restart. Đã có test JSON cho trường này.
 
-## Nạp (chờ chủ bot)
+## Nạp
+- 22/12 07:23Z: chủ bot restart store-bot, store-api, store-web; web đã build. Trang thật gửi `item_category` (vd `gpt`).
+- Kiểm qua Next trên máy (127.0.0.1:3000, POST /api/nguon): 200 `saved: true`, DB có `utm:utest072409` (mã test, campaign `ctv-ga-test-2026-12-22`, để lại, vô hại).
+- **Chặn:** qua tên miền thật, Cloudflare WAF trả 403 cho POST `/api/nguon`; `/api/tra-cuu` và `/api/ma-giam` qua được. Luật WAF do chủ bot đặt, giống `/ma-giam` hồi PLAN-214. Chủ bot cần mở POST `/api/nguon` trong WAF. Chưa mở thì link bot vẫn mang mã, nhưng mã chưa ra tên chiến dịch, báo cáo hiện «?».
+
+- 22/12 07:27Z: chủ bot đã mở WAF. POST qua tên miền thật trả 200 và được lưu; không có Origin thì 403.
+- Chromium trên web thật (GA trả 204 tại chỗ, t.me chặn, beacon gửi thật):
+  - có UTM: `ai_store_view_item` 1 và `buy_via_bot` 1, đủ UTM, `item_category=gpt`; link `buy_22_useobacijs9`; DB có `utm:useobacijs9`;
+  - Direct: link `buy_22`, không có beacon.
+- Còn lại: lượt mở bot (`utm_open`) chỉ có khi một người thật bấm link trong Telegram; đã có test, sẽ thấy trong script báo cáo khi CTV có khách.
+
+### Các bước nạp (đã làm)
 1. Sao lưu `data/store.sqlite`. Restart `store-bot store-api`: bot nhận mã u, API có `/nguon` và `group`.
 2. `cd web && npm run build` rồi restart `store-web`.
 3. Sau khi nạp: mở một link UTM thật, bấm Mua ngay, kiểm `utm:` + `utm_open:` trong DB, rồi chạy script báo cáo.
