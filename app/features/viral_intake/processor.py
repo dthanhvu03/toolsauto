@@ -170,10 +170,18 @@ def _mark_material_failed(db, mat, reason: str) -> None:
         try:
             import html
             error_escaped = html.escape(error_vi)
+            title = " ".join(str(getattr(mat, "title", None) or "").split())
+            if "###" in title:
+                title = title.split("###", 1)[0].strip()
+            url = str(mat.url or "")
+            link = (f'<a href="{html.escape(url, quote=True)}">mở video gốc</a>'
+                    if url.startswith(("https://", "http://")) else html.escape(url))
             NotifierService._broadcast(
-                f"❌ <b>Reup Thất Bại!</b>\n"
-                f"🔗 Link: {mat.url}\n"
+                f"❌ <b>Không xử lý được video #{mat.id}</b>\n"
+                + (f"📝 <i>{html.escape(title[:100])}</i>\n" if title else "")
+                + f"🔗 {link}\n"
                 f"Lý do: {error_escaped}"
+                + ("" if error_vi != reason else "\n👉 Gửi lại link để thử lần nữa; vẫn hỏng thì chọn video khác.")
             )
         except Exception as e:
             logger.error("Failed to notify user about reup error: %s", e)

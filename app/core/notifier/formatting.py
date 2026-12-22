@@ -109,7 +109,11 @@ def account_invalid_message(account_name: str, reason: str) -> str:
 
 
 def worker_down_message() -> str:
-    return "⚠️ <b>Worker không phản hồi!</b>\nHeartbeat quá hạn. Kiểm tra hệ thống!"
+    return (
+        "⚠️ <b>Bộ chạy nền của ToolsAuto không báo sống</b>\n"
+        "Quá lâu không nhận tín hiệu từ tiến trình chạy việc nền.\n"
+        "👉 Anh xem pm2 (tiến trình Maintenance) có đang chạy không; dừng thì restart."
+    )
 
 
 def daily_summary_message(
@@ -121,23 +125,31 @@ def daily_summary_message(
     total: int,
     total_views: int,
     total_clicks: int,
+    posted: Optional[int] = None,
 ) -> str:
     msg = (
-        f"📊 <b>Báo cáo ngày</b>\n"
-        f"━━━━━━━━━━━━━━━━━━\n"
-        f"✅ Thành công: <b>{done}</b>\n"
-        f"❌ Thất bại: <b>{failed}</b>\n"
-        f"⏳ Đang chờ: <b>{pending}</b>\n"
-        f"📝 Draft: <b>{draft}</b>\n"
+        "📊 <b>Báo cáo 24 giờ qua</b>\n"
+        "━━━━━━━━━━━━━━━━━━\n"
     )
+    if posted is not None:
+        msg += f"📤 Video đã lên trang: <b>{posted}</b>\n"
+    msg += (
+        f"✅ Lệnh đăng đã nhận: <b>{done}</b>\n"
+        f"❌ Lệnh đăng hỏng: <b>{failed}</b>\n"
+        f"⏳ Đang chờ gửi: <b>{pending}</b>\n"
+    )
+    if draft:
+        msg += f"📝 Chờ anh duyệt: <b>{draft}</b>\n"
     if running:
-        msg += f"🔄 Đang chạy: <b>{running}</b>\n"
+        msg += f"🔄 Đang gửi: <b>{running}</b>\n"
     msg += "━━━━━━━━━━━━━━━━━━\n"
-    msg += f"📈 Tổng: <b>{total}</b> jobs"
+    msg += f"📈 Tổng: <b>{total}</b> lệnh đăng"
+    if failed:
+        msg += "\n👉 Lệnh hỏng: xem lý do trong tin báo lỗi hoặc trên web, mục Buffer."
 
     if total_views or total_clicks:
-        msg += f"\n👁 Views: <b>{total_views:,}</b>"
-        msg += f"\n🔗 Clicks: <b>{total_clicks:,}</b>"
+        msg += f"\n👁 Lượt xem: <b>{total_views:,}</b>"
+        msg += f"\n🔗 Lượt bấm link: <b>{total_clicks:,}</b>"
 
     return msg
 
@@ -161,6 +173,24 @@ def _clean_material_title(title: Optional[str]) -> str:
     text = _AI_GENERATE_RE.sub(" ", title or "")
     text = _MARKER_BLOCK_RE.sub(" ", text)
     return re.sub(r"\s+", " ", text).strip()
+
+
+_PLATFORM_LABELS = {"tiktok": "TikTok", "youtube": "YouTube", "facebook": "Facebook", "douyin": "Douyin",
+                    "instagram": "Instagram", "threads": "Threads"}
+
+
+def _platform_label(platform) -> str:
+    raw = str(platform or "").strip()
+    return _PLATFORM_LABELS.get(raw.lower(), raw or "không rõ nguồn")
+
+
+def _source_line(mat) -> str:
+    """«🆔 Video #68 · nguồn TikTok» — nguồn bấm được để mở video gốc."""
+    label = html_mod.escape(_platform_label(getattr(mat, "platform", None)))
+    url = str(getattr(mat, "url", None) or "").strip()
+    if url.startswith(("https://", "http://")):
+        label = f'<a href="{html_mod.escape(url, quote=True)}">{label}</a>'
+    return f"🆔 Video #{getattr(mat, 'id', '?')} · nguồn {label}\n"
 
 
 def _mmss(seconds) -> str:
@@ -290,7 +320,6 @@ def material_ready_message(
     nói đúng thứ nó là; hứa "link" rồi đưa ra chữ không bấm được là nhãn nói dối (ADR-023).
     """
     title = _clean_material_title(getattr(mat, "title", None)) or "(không có tiêu đề)"
-    platform = str(getattr(mat, "platform", "") or "—")
     views = int(getattr(mat, "views", 0) or 0)
     file_name = os.path.basename(str(media_path)) if media_path else ""
     file_line = f"📁 <code>{html_mod.escape(file_name)}</code>\n" if file_name else ""
@@ -328,8 +357,8 @@ def material_ready_message(
         f"🎬 <b>{headline}</b>\n"
         f"{report_line}"
         f"{part_line}"
-        f"📋 Material #{getattr(mat, 'id', '?')} | {html_mod.escape(platform)}\n"
         f"📝 <i>{html_mod.escape(title)}</i>\n"
+        f"{_source_line(mat)}"
         f"👁 {views:,} lượt xem\n"
         f"{length_line}"
         f"{file_line}"
@@ -347,7 +376,8 @@ def material_ready_message(
     reason = (getattr(mat, "ai_caption_error", None) or "").strip()
     if reason:
         return f"{head}⚠️ Chưa có caption: {html_mod.escape(reason[:200])}"
-    return f"{head}⬇️ Mở <b>/app/viral</b> rồi bấm <b>Tải file</b> để tải video về đăng."
+    return (f"{head}⬇️ Chưa có caption. Video tải ở web ToolsAuto, mục <b>Viral</b> → bấm <b>Tải file</b> "
+            f"(đường dẫn /app/viral).")
 
 
 def caption_ready_message(mat) -> str:
@@ -357,16 +387,21 @@ def caption_ready_message(mat) -> str:
         reason = (getattr(mat, "ai_caption_error", None) or "Không rõ lý do").strip()
         return (
             f"⚠️ <b>Viết caption thất bại</b>\n"
-            f"📋 Material #{getattr(mat, 'id', '?')}\n"
-            f"❌ {html_mod.escape(reason[:200])}"
+            f"{_title_line(mat)}"
+            f"{_source_line(mat)}"
+            f"❌ Lý do: {html_mod.escape(reason[:200])}\n"
+            f"👉 Viết tay caption ở web ToolsAuto, mục <b>Viral</b> (/app/viral)."
         )
-
-    hashtags = " ".join(getattr(mat, "ai_hashtags_list", None) or [])
-    hashtag_line = f"\n🏷 {html_mod.escape(hashtags)}" if hashtags else ""
 
     return (
         f"✍️ <b>Caption đã viết xong</b>\n"
-        f"📋 Material #{getattr(mat, 'id', '?')}\n\n"
-        f"<i>{html_mod.escape(caption)}</i>{hashtag_line}\n\n"
-        f"🔖 Mở <b>/app/viral</b> rồi bấm <b>Sao chép</b> để lấy caption."
+        f"{_title_line(mat)}"
+        f"{_source_line(mat)}\n"
+        f"{material_caption_block(mat)}\n\n"
+        f"🔖 Chạm vào khối trên để chép; trên web: mục <b>Viral</b> (/app/viral) → <b>Sao chép</b>."
     )
+
+
+def _title_line(mat) -> str:
+    title = _clean_material_title(getattr(mat, "title", None))
+    return f"📝 <i>{html_mod.escape(title[:120])}</i>\n" if title else ""

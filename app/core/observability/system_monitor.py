@@ -343,13 +343,13 @@ class SystemMonitorService:
             if pending >= th_pending or drafts >= th_drafts or viral_new >= th_viral:
                 if _should_alert("queue"):
                     NotifierService._broadcast(
-                        "🚦 <b>Queue đang cao</b>\n"
-                        f"• PENDING: <b>{pending}</b>\n"
-                        f"• RUNNING: <b>{running}</b>\n"
-                        f"• DRAFT: <b>{drafts}</b>\n"
-                        f"• AI_PROCESSING: <b>{ai}</b>\n"
-                        f"• Viral NEW: <b>{viral_new}</b>\n"
-                        "Gợi ý: /queue để xem tổng quan."
+                        "🚦 <b>Việc chờ đang dồn nhiều</b>\n"
+                        f"• Lệnh đăng chờ gửi: <b>{pending}</b> (báo khi từ {th_pending})\n"
+                        f"• Đang gửi: <b>{running}</b>\n"
+                        f"• Bài chờ anh duyệt: <b>{drafts}</b> (báo khi từ {th_drafts})\n"
+                        f"• Bài AI đang viết: <b>{ai}</b>\n"
+                        f"• Video mới bốc về chưa xử lý: <b>{viral_new}</b> (báo khi từ {th_viral})\n"
+                        "👉 Gõ /queue xem chi tiết. Bài chờ duyệt nhiều thì duyệt bớt; video mới dồn thì bot sẽ xử lý dần."
                     )
         except Exception:
             pass
@@ -363,11 +363,11 @@ class SystemMonitorService:
             if ram_pct >= ALERT_RAM_PCT_THRESHOLD or chrome_ta >= ALERT_CHROME_PROC_THRESHOLD:
                 if _should_alert("resources"):
                     NotifierService._broadcast(
-                        "🧠 <b>Áp lực tài nguyên cao</b>\n"
-                        f"• RAM: <b>{ram_pct:.1f}%</b>\n"
-                        f"• Chrome ToolsAuto: <b>{chrome_ta}</b>\n"
-                        f"• Chrome tổng (máy): <b>{chrome_total}</b>\n"
-                        "Gợi ý: giảm backlog, hoặc tắt idle engagement khi bận."
+                        "🧠 <b>Máy đang nặng</b>\n"
+                        f"• Bộ nhớ RAM đã dùng: <b>{ram_pct:.1f}%</b>\n"
+                        f"• Cửa sổ Chrome của ToolsAuto: <b>{chrome_ta}</b>\n"
+                        f"• Cửa sổ Chrome cả máy: <b>{chrome_total}</b>\n"
+                        "👉 Đóng bớt Chrome / ứng dụng không dùng. Kéo dài thì restart tiến trình đang mở nhiều Chrome."
                     )
         except Exception:
             pass

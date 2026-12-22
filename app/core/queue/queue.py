@@ -318,13 +318,16 @@ class QueueService:
                     ids_preview.extend(stale_running_ids[:5])
                 if stale_ai_ids:
                     ids_preview.extend(stale_ai_ids[:5])
-                suffix = f"\nIDs: {', '.join(str(i) for i in ids_preview)}" if ids_preview else ""
-                NotifierService._broadcast(
-                    "🧯 <b>Self-heal đã reset job kẹt</b>\n"
-                    f"• RUNNING→PENDING: <b>{len(stale_running_ids)}</b>\n"
-                    f"• AI_PROCESSING→DRAFT: <b>{len(stale_ai_ids)}</b>\n"
-                    f"threshold={threshold_seconds}s{suffix}"
-                )
+                lines = ["🧯 <b>Bot tự gỡ việc bị kẹt</b>",
+                         f"Có việc chạy quá {max(1, threshold_seconds // 60)} phút không xong, bot đã đặt lại:"]
+                if stale_running_ids:
+                    lines.append(f"• <b>{len(stale_running_ids)}</b> lệnh đăng đang gửi dở → xếp lại để gửi lần nữa")
+                if stale_ai_ids:
+                    lines.append(f"• <b>{len(stale_ai_ids)}</b> bài AI viết dở → về chờ anh duyệt")
+                if ids_preview:
+                    lines.append("Mã việc: " + ", ".join(f"#{i}" for i in ids_preview))
+                lines.append("Anh không cần làm gì; lặp lại nhiều lần thì báo để kiểm tra.")
+                NotifierService._broadcast("\n".join(lines))
             except Exception:
                 pass
 

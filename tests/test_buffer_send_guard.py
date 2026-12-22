@@ -116,6 +116,7 @@ def test_video_hong_nghi_mot_ngay_ba_lan_thi_bo_va_bao(world):
     assert len(tries) == 3
     assert min(b.created_at - a.created_at for a, b in zip(tries, tries[1:])) >= 24 * HOUR
     assert len([m for m in world.messages if f"Video #{bad.id}" in m]) == 1
+    assert "chữ" in [m for m in world.messages if f"Video #{bad.id}" in m][0]  # có tiêu đề / lời đăng để nhận ra video
     assert qj._done_job(world.db, good.id, "ch")
 
 

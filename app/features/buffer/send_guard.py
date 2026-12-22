@@ -173,14 +173,38 @@ def notify_rejected(db, material_id: int, channel_id: str, name: str) -> None:
     messages = []
     count, _last, reason = _streak(db, channel_id)
     if count == CHANNEL_STREAK:
-        messages.append(f"⏸ [Buffer] {html.escape(name)}: {html.escape(channel_block(db, channel_id) or '')}")
+        messages.append(
+            f"⏸ <b>[Buffer] Trang {html.escape(name)} tạm ngừng xếp bài</b>\n"
+            f"{html.escape(channel_block(db, channel_id) or '')}\n"
+            "👉 Anh mở Buffer xem trang này còn kết nối không. "
+            "Hết giờ nghỉ bot tự thử lại một bài."
+        )
     if _gave_up(db, material_id, channel_id) and _video_rejects(db, material_id, channel_id).count() == VIDEO_MAX_REJECTS:
         messages.append(
-            f"⚠️ [Buffer] Video #{material_id} ({html.escape(name)}) bị từ chối {VIDEO_MAX_REJECTS} lần, bot không tự gửi nữa.\n"
-            f"Lý do: {html.escape(reason)}"
+            f"⚠️ <b>[Buffer] Video #{material_id} không lên được trang {html.escape(name)}</b>\n"
+            f"{_video_title(db, material_id)}"
+            f"Buffer từ chối {VIDEO_MAX_REJECTS} lần nên bot không tự gửi video này lên trang đó nữa.\n"
+            f"Lý do Buffer báo: {html.escape(reason)}\n"
+            "👉 Đăng tay video này, hoặc xếp nó sang trang khác."
         )
     for message in messages:
         _tell(message)
+
+
+def _video_title(db, material_id: int) -> str:
+    """Dòng tiêu đề video để anh nhận ra bài nào; không đọc được thì bỏ qua."""
+    import html
+
+    from app.core.database.models import ViralMaterial
+
+    try:
+        mat = db.get(ViralMaterial, material_id)
+    except Exception:
+        return ""
+    title = " ".join(str(getattr(mat, "ai_caption", None) or getattr(mat, "title", None) or "").split())
+    if "###" in title:
+        title = title.split("###", 1)[0].strip()
+    return f"📝 <i>{html.escape(title[:100])}</i>\n" if title else ""
 
 
 def _tell(message: str) -> None:

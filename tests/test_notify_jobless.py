@@ -135,8 +135,8 @@ def test_a1_ready_co_du_nen_tang_tieu_de_luot_xem_ten_file():
     msg = nf.material_ready_message(mat, "/data/reup/tiktok/viral_68_abc_reup.mp4")
 
     assert "Video sẵn sàng đăng tay" in msg
-    assert "Material #68" in msg
-    assert "tiktok" in msg
+    assert "Video #68" in msg
+    assert "nguồn TikTok" in msg
     assert "Cua rang me sang chảnh" in msg
     assert "1,234,567" in msg  # có dấu phân cách nghìn
     assert "viral_68_abc_reup.mp4" in msg
@@ -207,7 +207,7 @@ def test_b1_co_caption_thi_gui_day_du_kem_hashtag_va_nhac_sao_chep():
     msg = nf.caption_ready_message(mat)
 
     assert "Caption đã viết xong" in msg
-    assert "Material #68" in msg
+    assert "Video #68" in msg
     assert "Món cua sang chảnh mà bị chê giống pate mèo 😹" in msg
     assert "#cua #anngon #xuhuong" in msg  # nối bằng dấu cách
     assert "Sao chép" in msg and "/app/viral" in msg
@@ -379,7 +379,7 @@ def test_e1_material_toi_READY_thi_stub_nhan_dung_1_thong_bao(session_factory, f
     assert kind == "video"  # file giả 4 KB, thừa sức dưới ngưỡng 50 MB
     assert path.endswith("_reup.mp4")
     assert "Video sẵn sàng đăng tay" in text
-    assert f"Material #{mid}" in text
+    assert f"Video #{mid}" in text
     assert "98,765 lượt xem" in text  # views lấy từ preflight yt-dlp
     assert "&lt;đỉnh&gt;" in text  # tiêu đề người lạ viết vẫn được escape
 
@@ -454,7 +454,7 @@ def test_f1_chua_co_key_van_phat_thong_bao_caption_loi(session_factory, reup_fil
     assert len(stub.calls) == 1
     text = stub.calls[0][-1]
     assert "Viết caption thất bại" in text
-    assert f"Material #{mid}" in text
+    assert f"Video #{mid}" in text
 
 
 def test_f2_viet_duoc_caption_thi_phat_thong_bao_day_du(session_factory, reup_file, monkeypatch, stub, tmp_path):
@@ -968,3 +968,29 @@ def test_dia_chi_rong_thi_None(monkeypatch):
     monkeypatch.setattr(rs, "get_str", lambda key, default="", db=None: "")
 
     assert NotifierService._phone_url(FakeMaterial(id=12)) is None
+
+
+# ───────────────── 22/12: tin dễ đọc — nguồn bấm được, báo cáo ngày, lời khuyên ─────────────────
+
+
+def test_nguon_video_bam_duoc_va_caption_chep_mot_cham():
+    mat = FakeMaterial(id=9, platform="douyin", title="Mèo <béo>", ai_caption="Chào", hashtags=["#meo"])
+    mat.url = "https://douyin.com/v/1?a=1&b=2"
+    msg = nf.caption_ready_message(mat)
+    assert 'nguồn <a href="https://douyin.com/v/1?a=1&amp;b=2">Douyin</a>' in msg
+    assert "Mèo &lt;béo&gt;" in msg and "<code>Chào\n\n#meo</code>" in msg
+    fail = nf.caption_ready_message(FakeMaterial(id=9, ai_caption=None, ai_caption_error="hết key"))
+    assert "Video #9" in fail and "Viết tay" in fail
+
+
+def test_bao_cao_ngay_noi_bang_loi_thuong():
+    msg = nf.daily_summary_message(3, 1, 2, 0, 0, 6, 0, 0, posted=4)
+    assert "Video đã lên trang: <b>4</b>" in msg and "6</b> lệnh đăng" in msg
+    assert "Draft" not in msg and "jobs" not in msg and "Chờ anh duyệt" not in msg
+    assert "Lệnh hỏng" in msg
+    assert "Video đã lên trang" not in nf.daily_summary_message(0, 0, 0, 0, 0, 0, 0, 0)
+
+
+def test_worker_down_noi_phai_lam_gi():
+    msg = nf.worker_down_message()
+    assert "Heartbeat" not in msg and "pm2" in msg

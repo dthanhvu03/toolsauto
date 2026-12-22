@@ -308,7 +308,13 @@ class NotifierService:
 
         total_views = sum(j.view_24h or 0 for j in recent if j.status == JobStatus.DONE)
         total_clicks = sum(j.click_count or 0 for j in recent if j.status == JobStatus.DONE)
+        try:
+            from app.core.database.models import ViralMaterial
+
+            posted = db.query(ViralMaterial).filter(ViralMaterial.posted_at >= since).count()
+        except Exception:
+            posted = None
 
         cls._broadcast(nf.daily_summary_message(
-            done, failed, pending, draft, running, total, total_views, total_clicks,
+            done, failed, pending, draft, running, total, total_views, total_clicks, posted,
         ))
