@@ -1,0 +1,115 @@
+"""PLAN-261: tiền nạp đã cộng mà tiến trình dừng trước khi báo khách / tự mua → luồng nền làm nốt, đúng một lần."""
+# ruff: noqa: F811 — fixture của test_store_bot được nhập rồi dùng làm tham số test
+from __future__ import annotations
+
+import sqlite3
+from datetime import datetime, timedelta, timezone
+
+from store_bot import bot as bot_module
+from store_bot.db import StoreRepository
+from tests.test_store_bot import ADMIN, BUYER, bot, product, repo  # noqa: F401 — fixture dùng lại
+
+
+def _paid(repo, product_id=None, amount=20_000, minutes_ago=5):
+    """Mã đã cộng tiền từ ``minutes_ago`` phút trước, bước sau đó chưa chạy (như store-api chết ngay sau commit)."""
+    topup = repo.create_topup(BUYER, amount, product_id, 1 if product_id else None, amount if product_id else None)
+    repo.confirm_topup(topup.id, "sepay", credited=amount, bank_ref=f"sepay:{topup.id}")
+    when = (datetime.now(timezone.utc) - timedelta(minutes=minutes_ago)).isoformat(timespec="seconds")
+    with sqlite3.connect(repo.path) as conn:
+        conn.execute("UPDATE topups SET resolved_at = ? WHERE id = ?", (when, topup.id))
+    return repo.get_topup(topup.id)
+
+
+def _orders(repo) -> list[tuple]:
+    with sqlite3.connect(repo.path) as conn:
+        return conn.execute("SELECT client_ref, status FROM orders ORDER BY id").fetchall()
+
+
+def test_lost_topup_is_finished_and_buys_once(bot, repo, product):
+    store, telegram = bot
+    topup = _paid(repo, product)
+
+    assert store.finish_lost_topups() == 1
+    assert _orders(repo) == [(f"topup:{topup.id}", "done")]
+    assert any("https://g.co/" in text for text in telegram.texts_to(BUYER)), "khách nhận hàng"
+    assert repo.get_user(BUYER).balance == 0
+
+    assert store.finish_lost_topups() == 0, "lần quét sau không làm lại"
+    assert len(_orders(repo)) == 1
+
+
+def test_topup_without_purchase_only_tells_the_customer(bot, repo):
+    store, telegram = bot
+    _paid(repo)
+    assert store.finish_lost_topups() == 1
+    assert _orders(repo) == [] and repo.get_user(BUYER).balance == 20_000
+    assert len(telegram.texts_to(BUYER)) == 1
+
+
+def test_fresh_topup_is_left_to_the_normal_path(bot, repo, product):
+    store, _ = bot
+    _paid(repo, product, minutes_ago=1)
+    assert store.finish_lost_topups() == 0 and _orders(repo) == []
+
+
+def test_old_lost_topup_alerts_admin_and_never_buys(bot, repo, product):
+    store, telegram = bot
+    topup = _paid(repo, product, minutes_ago=90)
+    assert store.finish_lost_topups() == 1
+    assert _orders(repo) == [] and repo.get_user(BUYER).balance == 20_000
+    assert telegram.texts_to(BUYER) == []
+    assert any(f"nạp #{topup.id}" in text for text in telegram.texts_to(ADMIN))
+    assert store.finish_lost_topups() == 0
+
+
+def test_normal_credit_marks_itself_done(bot, repo, product):
+    store, _ = bot
+    topup = repo.create_topup(BUYER, 20_000, product, 1, 20_000)
+    paid, balance, _ = repo.confirm_topup(topup.id, "sepay", credited=20_000, bank_ref="sepay:9")
+    store.on_topup_credited(paid, balance)
+    assert repo.unfollowed_topups(0, 10**9) == []
+    assert len(_orders(repo)) == 1
+
+
+def test_failed_customer_message_is_not_retried_by_the_background_step(bot, repo, product, monkeypatch):
+    store, telegram = bot
+    topup = _paid(repo, product)
+
+    def blocked(*args, **kwargs):
+        raise RuntimeError("bot was blocked by the user")
+
+    monkeypatch.setattr(telegram, "send_message", blocked)
+    try:
+        store.on_topup_credited(topup, 20_000)
+    except RuntimeError:
+        pass
+    assert repo.unfollowed_topups(0, 10**9) == []
+
+
+def test_two_processes_cannot_both_take_the_same_topup(repo):
+    topup = _paid(repo)
+    assert repo.mark_topup_followed(topup.id) is True
+    assert repo.mark_topup_followed(topup.id) is False
+
+
+def test_new_column_backfills_old_topups_only_once(tmp_path):
+    path = str(tmp_path / "old.sqlite")
+    first = StoreRepository(path)
+    first.migrate()
+    first.touch_user(BUYER, "khach", "khach")
+    old = first.create_topup(BUYER, 10_000)
+    first.confirm_topup(old.id, "admin:1")
+    with sqlite3.connect(path) as conn:
+        conn.execute("ALTER TABLE topups DROP COLUMN followed_up_at")  # DB từ trước PLAN-261
+
+    again = StoreRepository(path)
+    again.migrate()
+    assert again.unfollowed_topups(0, 10**9) == [], "mã cũ coi như đã xử lý"
+
+    lost = _paid(again, minutes_ago=5)
+    again.migrate()  # restart sau này không được xoá dấu «chưa xử lý» của mã mới
+    assert [t.id for t in again.unfollowed_topups(0, 10**9)] == [lost.id]
+
+
+def test_windows_are_ordered():
+    assert bot_module.LOST_TOPUP_WAIT_SEC < bot_module.LOST_TOPUP_AUTO_SEC < bot_module.LOST_TOPUP_STALE_SEC

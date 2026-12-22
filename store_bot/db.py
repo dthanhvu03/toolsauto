@@ -207,7 +207,15 @@ ADDED_COLUMNS = {
         "intent_quantity": "INTEGER",
         # Giá 1 món lúc tạo QR: tiền về (trong 5 phút mã còn hiệu lực) thì bán đúng giá này dù giá đã tăng.
         "intent_unit_price": "INTEGER",
+        # PLAN-261: lúc bước sau-khi-cộng-tiền (báo khách, tự mua) đã chạy xong hoặc đã được nhận làm lại.
+        # NULL ở mã đã trả = tiến trình chết giữa chừng; luồng nền của bot làm nốt.
+        "followed_up_at": "TEXT",
     },
+}
+# Chạy MỘT lần, đúng lúc cột vừa được thêm: mã đã xử lý từ trước coi như đã xong, không làm lại.
+ADDED_BACKFILL = {
+    ("topups", "followed_up_at"):
+        "UPDATE topups SET followed_up_at = COALESCE(resolved_at, created_at) WHERE status != 'pending'",
 }
 POST_MIGRATE = """
 UPDATE orders SET unit_cost = (SELECT p.upstream_cost FROM products p WHERE p.id = orders.product_id)
@@ -347,6 +355,7 @@ class Topup:
     intent_quantity: int | None = None
     intent_unit_price: int | None = None
     resolved_by: str | None = None  # sepay · admin:<id> · user · expired
+    resolved_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -450,6 +459,8 @@ class StoreRepository:
                 for column, ddl in columns.items():
                     if column not in have:
                         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+                        if (table, column) in ADDED_BACKFILL:
+                            conn.execute(ADDED_BACKFILL[(table, column)])
             conn.executescript(POST_MIGRATE)
 
     # ---------- state ----------
@@ -1441,6 +1452,28 @@ class StoreRepository:
             )
             return ids
 
+    def mark_topup_followed(self, topup_id: int) -> bool:
+        """Ghi «bước sau khi cộng tiền đã có người lo». True = lần gọi này là lần đầu (dùng để nhận việc làm lại)."""
+        with self._tx() as conn:
+            cur = conn.execute(
+                "UPDATE topups SET followed_up_at = ? WHERE id = ? AND status = 'paid' AND followed_up_at IS NULL",
+                (utcnow(), topup_id),
+            )
+            return cur.rowcount > 0
+
+    def unfollowed_topups(self, min_age_sec: int, max_age_sec: int) -> list[Topup]:
+        """Mã đã cộng tiền mà bước sau đó chưa chạy xong, tuổi (tính từ lúc cộng) trong khoảng cho trước."""
+        now = datetime.now(timezone.utc)
+        newest = (now - timedelta(seconds=min_age_sec)).isoformat(timespec="seconds")
+        oldest = (now - timedelta(seconds=max_age_sec)).isoformat(timespec="seconds")
+        with self._read() as conn:
+            rows = conn.execute(
+                "SELECT * FROM topups WHERE status = 'paid' AND followed_up_at IS NULL "
+                "AND resolved_at <= ? AND resolved_at > ? ORDER BY id",
+                (newest, oldest),
+            ).fetchall()
+        return [_topup(row) for row in rows]
+
     def get_topup(self, topup_id: int) -> Topup | None:
         with self._read() as conn:
             row = conn.execute("SELECT * FROM topups WHERE id = ?", (topup_id,)).fetchone()
@@ -2133,7 +2166,8 @@ def _topup(row: sqlite3.Row) -> Topup:
     return Topup(row["id"], row["user_id"], row["code"], row["amount"], row["credited"], row["status"], row["created_at"],
                  row["intent_product_id"], row["intent_quantity"],
                  row["intent_unit_price"] if "intent_unit_price" in row.keys() else None,
-                 row["resolved_by"] if "resolved_by" in row.keys() else None)
+                 row["resolved_by"] if "resolved_by" in row.keys() else None,
+                 row["resolved_at"] if "resolved_at" in row.keys() else None)
 
 
 def _load_key(conn: sqlite3.Connection, key_id: int) -> ApiKey | None:

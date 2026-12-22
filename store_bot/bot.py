@@ -59,6 +59,10 @@ MAX_TOPUP_VND = 50_000_000
 SEND_RETRY_SEC = 2
 RETRY_BUDGET_SEC = 60  # mỗi vòng nền gọi lại FatCat tối đa ~60 giây (mỗi lượt có thể chờ 40 giây)
 CLEANUP_EVERY_SEC = 3600
+# Mã nạp đã cộng tiền mà bước sau đó (báo khách, tự mua) chưa xong (PLAN-261):
+LOST_TOPUP_WAIT_SEC = 180       # chờ bấy lâu rồi mới coi là bị dừng giữa chừng (bước đó bình thường dưới 1 phút)
+LOST_TOPUP_AUTO_SEC = 30 * 60   # trong khoảng này thì tự làm nốt; lâu hơn chỉ báo admin
+LOST_TOPUP_STALE_SEC = 24 * 3600
 PRODUCT_PAGE = 10  # số món mỗi trang trong danh sách quản lý
 MARKUP_GONE = "Món này không phải hàng lấy từ nguồn đang bán."
 PURCHASE_STALE_SEC = 5 * 60  # lệnh mua nguồn thêm tối đa ~100 giây; quá 5 phút là tiến trình đã chết giữa chừng
@@ -1647,7 +1651,12 @@ class StoreBot:
 
     def on_topup_credited(self, topup: Topup, balance: int) -> None:
         """Tiền nạp vừa được cộng (admin bấm ✅ hoặc SePay). Nạp để mua một đơn thì tự mua luôn."""
-        self.tg.send_message(topup.user_id, msg.topup_credited(topup.credited or 0, balance))
+        try:
+            self.tg.send_message(topup.user_id, msg.topup_credited(topup.credited or 0, balance))
+        except Exception:
+            # Bước này đã chạy và hỏng (khách chặn bot…): nơi gọi báo admin; luồng nền không làm lại lần nữa.
+            self.repo.mark_topup_followed(topup.id)
+            raise
         buy_note = None
         try:
             if topup.intent_product_id is not None:
@@ -1661,8 +1670,36 @@ class StoreBot:
             raise
         finally:
             now = self.repo.get_user(topup.user_id)
-            self.close_topup_notice(topup, balance_after_credit=balance,
-                                    balance_now=now.balance if now else None, buy_note=buy_note)
+            try:
+                self.close_topup_notice(topup, balance_after_credit=balance,
+                                        balance_now=now.balance if now else None, buy_note=buy_note)
+            finally:
+                self.repo.mark_topup_followed(topup.id)
+
+    def finish_lost_topups(self) -> int:
+        """PLAN-261: tiền đã cộng nhưng tiến trình dừng trước khi báo khách / tự mua → làm nốt, mỗi mã đúng một lần.
+
+        Mới (dưới ``LOST_TOPUP_AUTO_SEC``): chạy lại bước sau khi cộng — tự mua theo ``topup:<id>`` nên đã có đơn
+        thì không mua lần hai. Cũ hơn: khách có thể đã tự xử lý, chỉ báo admin, không tự mua.
+        """
+        handled = 0
+        for topup in self.repo.unfollowed_topups(LOST_TOPUP_WAIT_SEC, LOST_TOPUP_STALE_SEC):
+            if not self.repo.mark_topup_followed(topup.id):
+                continue  # tiến trình khác vừa nhận
+            handled += 1
+            age = (datetime.now(timezone.utc) - datetime.fromisoformat(topup.resolved_at)).total_seconds()
+            if age > LOST_TOPUP_AUTO_SEC:
+                logger.warning("[Store] nạp #%s cộng tiền %s giây trước mà chưa báo khách — báo admin", topup.id, int(age))
+                self.notify_admins(msg.admin_after_credit_failed(topup))
+                continue
+            logger.warning("[Store] nạp #%s: làm nốt bước sau khi cộng tiền (bị dừng giữa chừng)", topup.id)
+            user = self.repo.get_user(topup.user_id)
+            try:
+                self.on_topup_credited(topup, user.balance if user else (topup.credited or 0))
+            except Exception:
+                logger.exception("[Store] làm nốt nạp #%s lỗi", topup.id)
+                self.notify_admins(msg.admin_after_credit_failed(topup))
+        return handled
 
     def _hours_button(self) -> str:
         status = self.shop_status()
@@ -2572,6 +2609,10 @@ def run_background(bot: StoreBot, stop: threading.Event) -> None:
                 logger.info("[Store] huỷ %s mã nạp quá %s phút", len(expired), msg.TOPUP_VALID_MIN)
         except Exception:
             logger.exception("[Store] huỷ mã nạp quá hạn lỗi")
+        try:
+            bot.finish_lost_topups()
+        except Exception:
+            logger.exception("[Store] làm nốt mã nạp bị dừng giữa chừng lỗi")
         try:
             bot.check_reopen()
         except Exception:

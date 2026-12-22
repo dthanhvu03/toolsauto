@@ -5,6 +5,7 @@ Queue in SQLite first, then deliver best-effort to avoid breaking customer flow.
 
 from __future__ import annotations
 
+import hashlib
 import html
 import logging
 import sqlite3
@@ -604,6 +605,40 @@ class AdminNotifier:
         self.repo.enqueue_admin_event(
             event_key=f"wallet_clawback:{transition.conversion_id}",
             event_type="WALLET_CLAWBACK",
+            chat_id=int(self.chat_id),
+            message_html=body,
+        )
+
+    def notify_wallet_refresh_failed(self, day: str, skipped: Sequence, fatal: str | None) -> None:
+        """PLAN-261: lượt cập nhật sổ hoàn tiền bỏ qua một số đơn, hoặc hỏng cả lượt. Một tin mỗi ngày cho mỗi bộ đơn
+        (hoặc mỗi loại lỗi), không nhắc lại mỗi giờ."""
+        if not self._active():
+            return
+        if fatal:
+            key = "all:" + hashlib.sha256(fatal.encode()).hexdigest()[:12]
+            detail = (
+                "Cả lượt cập nhật dừng, sổ của mọi khách chưa được cập nhật.\n"
+                f"Lỗi: <code>{html.escape(fatal)}</code>"
+            )
+        else:
+            ids = sorted(str(item[0]) for item in skipped)
+            key = hashlib.sha256("|".join(ids).encode()).hexdigest()[:12]
+            shown = "\n".join(
+                f"• <code>{html.escape(str(cid))}</code>: {html.escape(str(err))}" for cid, err in list(skipped)[:5]
+            )
+            more = f"\n… và {len(ids) - 5} đơn khác" if len(ids) > 5 else ""
+            detail = (
+                f"Bỏ qua <b>{len(ids)}</b> đơn, các đơn khác vẫn cập nhật bình thường.\n{shown}{more}"
+            )
+        body = (
+            "⚠️ <b>Cập nhật sổ hoàn tiền gặp lỗi</b>\n\n"
+            f"{detail}\n"
+            f"🕓 {_vn_now_text()}\n\n"
+            "ⓘ Đơn bị bỏ qua giữ nguyên trạng thái cũ (chưa vào ví / chưa trừ lại) cho tới khi sửa xong."
+        )
+        self.repo.enqueue_admin_event(
+            event_key=f"wallet_refresh_failed:{day}:{key}",
+            event_type="WALLET_REFRESH_FAILED",
             chat_id=int(self.chat_id),
             message_html=body,
         )

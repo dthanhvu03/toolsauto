@@ -562,7 +562,14 @@ class CashbackService:
     def refresh_wallet(self, now: datetime | None = None) -> None:
         """Gọi sau mỗi lần đồng bộ Shopee: cập nhật sổ, ví bật thì báo khách đơn đổi trạng thái."""
         moment = now or datetime.now(timezone.utc)
-        transitions = self.wallet.refresh(moment, self._real_cashback)
+        try:
+            transitions = self.wallet.refresh(moment, self._real_cashback)
+        except Exception as exc:
+            # Cả lượt hỏng: sổ của mọi khách đứng lại. Trước PLAN-261 chỗ gọi chỉ ghi log nên không ai biết.
+            self._alert_refresh_failure(moment, [], f"{type(exc).__name__}: {exc}"[:200])
+            raise
+        if self.wallet.refresh_failures:
+            self._alert_refresh_failure(moment, self.wallet.refresh_failures, None)
         self._referral_sync(moment)
         self._promote(moment)
         settings = self.wallet.settings()
@@ -595,6 +602,14 @@ class CashbackService:
                 ), item.conversion_id),
                 reply_markup_json=invite_markup,
             )
+
+    def _alert_refresh_failure(self, moment: datetime, skipped: list[tuple[str, str]], fatal: str | None) -> None:
+        if not self.admin_notifier:
+            return
+        try:
+            self.admin_notifier.notify_wallet_refresh_failed(moment.strftime("%Y-%m-%d"), skipped, fatal)
+        except Exception:
+            logger.exception("[Cashback] không báo được admin lỗi cập nhật sổ")
 
     def _referral_sync(self, moment: datetime) -> None:
         """PLAN-155: dòng thưởng mời bạn theo đơn của người được mời; báo người mời, báo admin khoản bị trừ."""

@@ -1,7 +1,7 @@
 # PLAN-261 — Gia cố sau đợt rà soát toàn bộ mã nguồn
 
 - Executor: Claude Code (chủ bot giao 22/12/2026: «oke vậy em triển khai toàn bộ cho anh», sau khi được hỏi làm thẳng hay qua Anti / Codex)
-- Trạng thái: ĐANG LÀM — đợt 2 (commit 0a2a153e) và đợt 3 phần A xong trong code, CHƯA nạp (chờ chủ bot restart)
+- Trạng thái: ĐANG LÀM — đợt 2 + 3A đã nạp (chủ bot restart pm2 22/12, ba tiến trình lên sạch); đợt 4 phần A xong trong code, CHƯA nạp
 
 ## Vì sao
 Rà soát 22/12 (6 lượt đọc song song, chỉ đọc) ra một danh sách lỗi có thể gây hậu quả thật. Làm theo đợt, mỗi đợt kiểm xong mới sang đợt sau.
@@ -55,5 +55,24 @@ Kiểm chứng: 6 test mới ở cuối `tests/test_threads_growth.py`. `tests/t
 - Một lỗi thường ở tài khoản A làm hỏng cả vòng của tài khoản B.
 - Tin báo chuyển người thật của DM mất khi lượt đọc hộp tin hỏng giữa chừng (`dm_agent.py`).
 
+## Đợt 4 phần A — đã làm (cashback + store)
+**Cashback — sổ hoàn tiền chịu lỗi từng đơn, có báo admin**
+- `wallet.py` `refresh`: mỗi đơn một SAVEPOINT. Đơn lỗi (trigger chặn, dữ liệu lạ) bị bỏ riêng, ghi vào `refresh_failures`; các đơn khác vẫn cập nhật. Lỗi cả DB (`OperationalError`: khoá, hỏng) vẫn dừng cả lượt và không ghi dở. Mở `BEGIN` trước savepoint đầu để cả lượt vẫn là một giao dịch.
+- `service.py` `refresh_wallet`: có đơn bị bỏ, hoặc cả lượt hỏng → `notify_wallet_refresh_failed`. Trước đây hai chỗ gọi trong `poller.py` chỉ ghi log.
+- `admin_notify.py`: tin «Cập nhật sổ hoàn tiền gặp lỗi», khoá theo ngày + bộ đơn nên không nhắc lại mỗi giờ.
+
+**Store — mã nạp đã cộng tiền mà bước sau bị dừng giữa chừng**
+- `db.py`: cột mới `topups.followed_up_at` (tự thêm lúc khởi động như các cột khác; mã cũ được điền một lần đúng lúc thêm cột). `mark_topup_followed` (nhận việc nguyên tử), `unfollowed_topups`.
+- `bot.py`: `on_topup_credited` ghi dấu khi chạy xong, kể cả khi gửi tin cho khách lỗi. Luồng nền gọi `finish_lost_topups`: mã cộng tiền 3–30 phút trước mà chưa có dấu → chạy lại bước báo khách + tự mua (theo `topup:<id>`, đã có đơn thì không mua lần hai); 30 phút–24 giờ → chỉ báo admin, không tự mua.
+
+Kiểm chứng:
+- `tests/test_plan261_cashback.py` 5 test, `tests/test_plan261_store.py` 9 test, đều qua.
+- `tests/test_cashback*.py`: 55 đỏ / 1389 qua, đúng cùng 55 test với HEAD (so tên từng test bằng worktree).
+- `tests/test_store*.py`: 3 đỏ, đúng cùng 3 test với HEAD.
+
+## Đợt 4 phần B — CHƯA làm
+- Cashback: dòng thu hồi ghi sai phần hoa hồng sau lần giảm thứ hai (người mời bị trừ thưởng thiếu); thay sao kê làm rớt đơn nhưng đơn vẫn SETTLED; web chặn vòng lặp sự kiện ở `/auth/google` và `/bot`; lệnh admin đi được qua kênh web; tin báo ví không cùng giao dịch với sổ.
+- Store: Stars giữ vốn FatCat vô thời hạn (chỉ khi bật Stars); khớp mã nạp khi nội dung có chữ «nap» đứng trước; vòng báo «chờ nhập hàng» lặp 10 giây; webhook SePay trả 500 khi số tiền không phải số.
+
 ## Cần chủ bot
-- Restart `Maintenance`, `Web_Dashboard` và `Threads_Growth` (pm2) để nạp đợt 2 + 3A.
+- Restart `cashback-bot` + `cashback-zalo` + `cashback-web`, và `store-bot` + `store-api` để nạp đợt 4A. Restart `store-bot` / `store-api` lần đầu sẽ tự thêm cột `topups.followed_up_at`.

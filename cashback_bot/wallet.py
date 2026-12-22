@@ -18,6 +18,7 @@ Thu hồi (ADR-059, PLAN-088): khoản đã vào ví không bị tính lại, nh
 
 from __future__ import annotations
 
+import logging
 import re
 import sqlite3
 import unicodedata
@@ -29,6 +30,8 @@ from cashback_bot import payout_readiness, payouts
 from cashback_bot.commission_validation import FRAUD, REJECTED, assess_raw
 from cashback_bot.db import TrackingRepository
 from cashback_bot.payout_gate import FinancialGate, PayoutBlocked
+
+logger = logging.getLogger(__name__)
 
 KEY_ENABLED = "wallet_enabled"
 KEY_HOLD_DAYS = "wallet_hold_days"
@@ -239,6 +242,8 @@ class Wallet:
     def __init__(self, repo: TrackingRepository):
         self.repo = repo
         self.gate = FinancialGate(repo)
+        # Đơn bị bỏ qua ở lượt cập nhật sổ gần nhất: (conversion_id, lỗi). Rỗng = lượt sạch.
+        self.refresh_failures: list[tuple[str, str]] = []
 
     # --- Cài đặt (bot_state) -------------------------------------------------
 
@@ -282,6 +287,8 @@ class Wallet:
         hold = timedelta(days=self.settings().hold_days)
         now_text = _stamp(now)
         transitions: list[Transition] = []
+        failures: list[tuple[str, str]] = []
+        self.refresh_failures = failures
         with self.repo.connect() as conn:
             existing = {row["conversion_id"]: row for row in conn.execute("SELECT * FROM cashback_entries")}
             link_columns = {row[1] for row in conn.execute("PRAGMA table_info(link_requests)")}
@@ -302,100 +309,117 @@ class Wallet:
                 WHERE c.telegram_user_id IS NOT NULL
                 """
             ).fetchall()
+            # Mở giao dịch trước savepoint đầu tiên: không thì RELEASE của savepoint ngoài cùng tự commit từng đơn.
+            if not conn.in_transaction:
+                conn.execute("BEGIN")
             for row in rows:
-                prev = existing.get(row["conversion_id"])
-                state = order_state(row["order_status"])
-                flagged = bool(row["raw_json"]) and assess_raw(row["raw_json"], None).fraud_flag == 1
-                if row["validation_status"] in (FRAUD, REJECTED) or flagged:
-                    # Shopee gắn gian lận / từ chối hoa hồng (PLAN-074): không phát sinh nghĩa vụ chi.
-                    # Lịch sử nằm ở shopee_conversion_changes; đơn đã vào ví thì đi nhánh trừ lại như huỷ.
-                    state = "cancelled"
-                commission = row["net_commission_vnd"]
-                if commission is None:
-                    commission = row["gross_commission_vnd"] or 0
-                reversed_batch = row["settlement_status"] not in (None, "SETTLED")
-                if prev is not None and prev["status"] == "available" and state != "cancelled" and not reversed_batch:
-                    claw = _claw_partial(conn, prev, int(commission), now_text)
-                    if claw is not None:
-                        transitions.append(claw)
-                    continue
-                # Kỳ bị đảo: đi tiếp như khoản chưa vào ví (entry_payable cần SETTLED nên về holding), giữ số đã chốt.
-                if prev is not None and prev["status"] == "available":
-                    # Shopee huỷ (hoặc kỳ bị đảo) sau khi đã vào ví: giữ số đã chốt để admin thấy khoản bị trừ.
-                    split = Split(
-                        int(prev["cashback_vnd"]), prev["policy_label"], int(prev["fee_vnd"]), int(prev["tax_vnd"])
-                    )
-                else:
-                    split = cashback_for(max(0, int(commission)), row)
-                cashback, label = split.cashback_vnd, split.label
-                completed_at = row["complete_time"] or (prev["completed_at"] if prev is not None else None)
-                available_at = None
-                if state == "cancelled":
-                    status = "cancelled"
-                elif state == "completed":
-                    # Hoàn thành + đủ ngày giữ KHÔNG đủ để vào ví (hardening V1): còn cần Shopee duyệt,
-                    # không gian lận, và kỳ đó Shopee đã trả tiền. Thiếu bằng chứng thì ở 'holding'.
-                    completed_at = completed_at or now_text
-                    done = _parse(completed_at) or now
-                    eligible_at = _stamp(done + hold)
-                    payable = eligible_at <= now_text and self.gate.entry_payable(
-                        conn, row["validation_month"], row["raw_json"], row["validation_status"],
-                        link_id=row["matched_link_id"], settlement_status=row["settlement_status"],
-                        conversion_id=row["conversion_id"],
-                    )
-                    status = "available" if payable else "holding"
-                    available_at = eligible_at if payable else None
-                else:
-                    status = "pending"
-                item_name = row["item_name"] or row["product_name"] or row["order_sn"] or "-"
-                conn.execute(
-                    """
-                    INSERT INTO cashback_entries (
-                        conversion_id, telegram_user_id, link_id, order_sn, item_name, commission_vnd,
-                        cashback_vnd, fee_vnd, tax_vnd, policy_label, status, purchase_time, completed_at,
-                        available_at, created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT(conversion_id) DO UPDATE SET
-                        item_name = excluded.item_name,
-                        commission_vnd = excluded.commission_vnd,
-                        cashback_vnd = excluded.cashback_vnd,
-                        fee_vnd = excluded.fee_vnd,
-                        tax_vnd = excluded.tax_vnd,
-                        policy_label = excluded.policy_label,
-                        status = excluded.status,
-                        purchase_time = excluded.purchase_time,
-                        completed_at = excluded.completed_at,
-                        available_at = excluded.available_at,
-                        updated_at = excluded.updated_at
-                    """,
-                    (
-                        row["conversion_id"], int(row["telegram_user_id"]), row["matched_link_id"], row["order_sn"],
-                        item_name, int(commission), int(cashback), int(split.fee_vnd), int(split.tax_vnd), label,
-                        status, row["purchase_time"],
-                        completed_at, available_at, now_text, now_text,
-                    ),
-                )
-                previous = None if prev is None else str(prev["status"])
-                if (previous == "available") != (status == "available"):
-                    # Dòng thu hồi đi theo khoản gốc: gốc rời ví (huỷ, kỳ bị đảo) thì không trừ thêm lần nữa.
-                    conn.execute(
-                        "UPDATE cashback_entries SET status = ?, updated_at = ? WHERE instr(conversion_id, ?) = 1",
-                        (status, now_text, str(row["conversion_id"]) + CLAWBACK_TAG),
-                    )
-                if previous != status:
-                    transitions.append(
-                        Transition(
-                            conversion_id=str(row["conversion_id"]),
-                            telegram_user_id=int(row["telegram_user_id"]),
-                            previous=previous,
-                            status=status,
-                            item_name=item_name,
-                            cashback_vnd=int(cashback),
-                            available_at=available_at,
-                            purchase_time=row["purchase_time"],
-                            estimated_vnd=row["estimated_cashback"],
+                # Mỗi đơn một savepoint (PLAN-261): một đơn lỗi (trigger chặn, dữ liệu lạ) chỉ bỏ riêng đơn đó.
+                # Trước đây cả lượt là một giao dịch nên một dòng hỏng làm sổ của MỌI khách đứng lại.
+                conn.execute("SAVEPOINT refresh_row")
+                mark = len(transitions)
+                try:
+                    prev = existing.get(row["conversion_id"])
+                    state = order_state(row["order_status"])
+                    flagged = bool(row["raw_json"]) and assess_raw(row["raw_json"], None).fraud_flag == 1
+                    if row["validation_status"] in (FRAUD, REJECTED) or flagged:
+                        # Shopee gắn gian lận / từ chối hoa hồng (PLAN-074): không phát sinh nghĩa vụ chi.
+                        # Lịch sử nằm ở shopee_conversion_changes; đơn đã vào ví thì đi nhánh trừ lại như huỷ.
+                        state = "cancelled"
+                    commission = row["net_commission_vnd"]
+                    if commission is None:
+                        commission = row["gross_commission_vnd"] or 0
+                    reversed_batch = row["settlement_status"] not in (None, "SETTLED")
+                    if prev is not None and prev["status"] == "available" and state != "cancelled" and not reversed_batch:
+                        claw = _claw_partial(conn, prev, int(commission), now_text)
+                        if claw is not None:
+                            transitions.append(claw)
+                        continue
+                    # Kỳ bị đảo: đi tiếp như khoản chưa vào ví (entry_payable cần SETTLED nên về holding), giữ số đã chốt.
+                    if prev is not None and prev["status"] == "available":
+                        # Shopee huỷ (hoặc kỳ bị đảo) sau khi đã vào ví: giữ số đã chốt để admin thấy khoản bị trừ.
+                        split = Split(
+                            int(prev["cashback_vnd"]), prev["policy_label"], int(prev["fee_vnd"]), int(prev["tax_vnd"])
                         )
+                    else:
+                        split = cashback_for(max(0, int(commission)), row)
+                    cashback, label = split.cashback_vnd, split.label
+                    completed_at = row["complete_time"] or (prev["completed_at"] if prev is not None else None)
+                    available_at = None
+                    if state == "cancelled":
+                        status = "cancelled"
+                    elif state == "completed":
+                        # Hoàn thành + đủ ngày giữ KHÔNG đủ để vào ví (hardening V1): còn cần Shopee duyệt,
+                        # không gian lận, và kỳ đó Shopee đã trả tiền. Thiếu bằng chứng thì ở 'holding'.
+                        completed_at = completed_at or now_text
+                        done = _parse(completed_at) or now
+                        eligible_at = _stamp(done + hold)
+                        payable = eligible_at <= now_text and self.gate.entry_payable(
+                            conn, row["validation_month"], row["raw_json"], row["validation_status"],
+                            link_id=row["matched_link_id"], settlement_status=row["settlement_status"],
+                            conversion_id=row["conversion_id"],
+                        )
+                        status = "available" if payable else "holding"
+                        available_at = eligible_at if payable else None
+                    else:
+                        status = "pending"
+                    item_name = row["item_name"] or row["product_name"] or row["order_sn"] or "-"
+                    conn.execute(
+                        """
+                        INSERT INTO cashback_entries (
+                            conversion_id, telegram_user_id, link_id, order_sn, item_name, commission_vnd,
+                            cashback_vnd, fee_vnd, tax_vnd, policy_label, status, purchase_time, completed_at,
+                            available_at, created_at, updated_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ON CONFLICT(conversion_id) DO UPDATE SET
+                            item_name = excluded.item_name,
+                            commission_vnd = excluded.commission_vnd,
+                            cashback_vnd = excluded.cashback_vnd,
+                            fee_vnd = excluded.fee_vnd,
+                            tax_vnd = excluded.tax_vnd,
+                            policy_label = excluded.policy_label,
+                            status = excluded.status,
+                            purchase_time = excluded.purchase_time,
+                            completed_at = excluded.completed_at,
+                            available_at = excluded.available_at,
+                            updated_at = excluded.updated_at
+                        """,
+                        (
+                            row["conversion_id"], int(row["telegram_user_id"]), row["matched_link_id"], row["order_sn"],
+                            item_name, int(commission), int(cashback), int(split.fee_vnd), int(split.tax_vnd), label,
+                            status, row["purchase_time"],
+                            completed_at, available_at, now_text, now_text,
+                        ),
                     )
+                    previous = None if prev is None else str(prev["status"])
+                    if (previous == "available") != (status == "available"):
+                        # Dòng thu hồi đi theo khoản gốc: gốc rời ví (huỷ, kỳ bị đảo) thì không trừ thêm lần nữa.
+                        conn.execute(
+                            "UPDATE cashback_entries SET status = ?, updated_at = ? WHERE instr(conversion_id, ?) = 1",
+                            (status, now_text, str(row["conversion_id"]) + CLAWBACK_TAG),
+                        )
+                    if previous != status:
+                        transitions.append(
+                            Transition(
+                                conversion_id=str(row["conversion_id"]),
+                                telegram_user_id=int(row["telegram_user_id"]),
+                                previous=previous,
+                                status=status,
+                                item_name=item_name,
+                                cashback_vnd=int(cashback),
+                                available_at=available_at,
+                                purchase_time=row["purchase_time"],
+                                estimated_vnd=row["estimated_cashback"],
+                            )
+                        )
+                except sqlite3.OperationalError:
+                    raise  # DB bị khoá / hỏng: không phải lỗi của một đơn, dừng cả lượt
+                except Exception as exc:
+                    conn.execute("ROLLBACK TO refresh_row")
+                    del transitions[mark:]
+                    failures.append((str(row["conversion_id"]), f"{type(exc).__name__}: {exc}"[:200]))
+                    logger.exception("[Wallet] bo qua don %s khi cap nhat so", row["conversion_id"])
+                finally:
+                    conn.execute("RELEASE refresh_row")
             # PLAN-078: khoản đang giữ cho yêu cầu rút mà không còn đủ điều kiện → yêu cầu sang cần kiểm tra.
             payouts.flag_cancelled_reservations(conn, now)
         return transitions
