@@ -60,6 +60,8 @@ module.exports = {
       min_uptime: 30000,
       restart_delay: 5000,
       autorestart: true,
+      // Tu restart rieng Maintenance truoc khi kernel OOM giet ca pm2 (17-19/12).
+      max_memory_restart: "1500M",
       env: { PYTHONUNBUFFERED: "1", PYTHONPATH: "." },
     },
     {
