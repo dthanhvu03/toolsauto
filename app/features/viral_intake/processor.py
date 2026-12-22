@@ -12,6 +12,7 @@ import re
 import subprocess
 import time
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 import app.config as config
@@ -20,6 +21,7 @@ from app.core.media.content_hash import sha256_file
 from app.core.media.video_protector import VideoProtector
 from app.core.notifier import notices
 from app.core import feature_hooks
+from app.core import shutdown
 from app.core import settings as runtime_settings
 from app.features.viral_intake.dedup import find_duplicate
 from app.features.viral_intake.service import ViralService, _clean_title_for_context
@@ -148,7 +150,24 @@ def _apply_material_metadata(mat, info_data: dict) -> None:
         mat.title = info_data.get("title")
 
 
+def _put_back_on_shutdown(db, mat) -> bool:
+    """Tiến trình đang dừng (PLAN-261): video đang làm dở trả về trạng thái trước đó, không tính một lần hỏng.
+
+    pm2 gửi tín hiệu dừng cho cả ffmpeg / yt-dlp con nên bước đang chạy báo lỗi — đó không phải lỗi của video.
+    """
+    prior = getattr(mat, "_prior_status", None)
+    if not shutdown.requested() or prior not in _CLAIMABLE or mat.status != ViralStatus.PROCESSING:
+        return False
+    mat.status = prior
+    mat.process_tries = max(0, int(mat.process_tries or 0) - 1)
+    db.commit()
+    logger.info("[VIRAL] Dang dung tien trinh: tra material #%s ve %s", mat.id, prior)
+    return True
+
+
 def _mark_material_failed(db, mat, reason: str) -> None:
+    if _put_back_on_shutdown(db, mat):
+        return
     was_manual_reup = bool(getattr(mat, "_was_manual_reup", False)) or False
     # Prefer flag set at begin; fallback if REUP somehow still set
     if mat.status == ViralStatus.REUP:
@@ -352,6 +371,8 @@ def _page_boost_context(db, account_id: int, page_url: str) -> str | None:
 
 VIRAL_PROCESS_MAX_TRIES = 3
 STALE_PROCESSING_SEC = 30 * 60
+STALE_NOTE = "Tiến trình dừng giữa chừng (stale PROCESSING recovered)"
+_CLAIMABLE = (ViralStatus.NEW, ViralStatus.REUP, ViralStatus.FAILED)
 
 _NON_RETRYABLE_MARKERS = (
     "slideshow",
@@ -375,7 +396,12 @@ def _is_retryable_error(reason: str | None) -> bool:
 
 
 def _recover_stale_processing(db) -> int:
-    """PROCESSING quá lâu (crash/timeout HTTP) → trả về NEW để vòng sau lấy lại."""
+    """PROCESSING quá lâu (tiến trình chết giữa chừng) → FAILED; còn lượt thử thì vòng sau tự lấy lại.
+
+    Trước PLAN-261 trả về NEW bất kể đã thử mấy lần: một video làm tràn bộ nhớ bị thử lại mãi, và video đã xong
+    đang cắt lại thì rơi vào NEW rồi bị bước dọn «NEW quá 48 giờ» xoá cả file. FAILED giữ nguyên số lần thử
+    (``VIRAL_PROCESS_MAX_TRIES``) và không nằm trong diện bị dọn đó.
+    """
     from app.core.database.models import ViralMaterial
     from app.core.database.models.base import now_ts
 
@@ -389,22 +415,46 @@ def _recover_stale_processing(db) -> int:
         .all()
     )
     for mat in rows:
-        mat.status = ViralStatus.NEW
-        mat.last_error = ((mat.last_error or "") + " | stale PROCESSING recovered")[:255]
+        mat.status = ViralStatus.FAILED
+        mat.last_error = STALE_NOTE
     if rows:
         db.commit()
-        logger.warning("[VIRAL] Recovered %d stale PROCESSING → NEW", len(rows))
+        logger.warning("[VIRAL] Recovered %d stale PROCESSING → FAILED", len(rows))
     return len(rows)
 
 
-def _begin_processing(db, mat) -> None:
-    """Claim material + bump tries before heavy download/reup."""
-    mat._was_manual_reup = mat.status == ViralStatus.REUP  # type: ignore[attr-defined]
-    tries = int(getattr(mat, "process_tries", 0) or 0) + 1
-    mat.process_tries = tries
-    mat.status = ViralStatus.PROCESSING
-    _clear_material_error(mat)
+def _begin_processing(db, mat) -> bool:
+    """Nhận video bằng một lệnh UPDATE có điều kiện rồi mới làm việc nặng. False = nơi khác đã nhận, bỏ qua.
+
+    Danh sách video được gom từ trước (có khi vài phút), và trang web cũng xử lý video ở tiến trình riêng. Ghi
+    thẳng PROCESSING như trước thì hai nơi cùng cắt một video vào cùng một file tạm.
+    """
+    from app.core.database.models import ViralMaterial
+    from app.core.database.models.base import now_ts
+
+    prior = mat.status
+    if prior not in _CLAIMABLE:
+        return False
+    claimed = (
+        db.query(ViralMaterial)
+        .filter(ViralMaterial.id == mat.id, ViralMaterial.status == prior)
+        .update(
+            {
+                ViralMaterial.status: ViralStatus.PROCESSING,
+                ViralMaterial.process_tries: func.coalesce(ViralMaterial.process_tries, 0) + 1,
+                ViralMaterial.last_error: None,
+                ViralMaterial.updated_at: int(now_ts()),
+            },
+            synchronize_session=False,
+        )
+    )
     db.commit()
+    db.refresh(mat)
+    if not claimed:
+        return False
+    mat._prior_status = prior  # type: ignore[attr-defined]
+    mat._was_manual_reup = prior == ViralStatus.REUP  # type: ignore[attr-defined]
+    return True
 
 
 def _get_download_source_account(db, mat, accounts_by_id=None, platform_fallback=None):
@@ -854,7 +904,12 @@ def _process_viral_materials(db: Session, only_material_id: int | None = None) -
                         reup_active_today.get(resolved_target, 0)
                     ) + 1
 
-            _begin_processing(db, mat)
+            if shutdown.requested():
+                logger.info("[VIRAL] Co lenh dung tien trinh, de cac video con lai cho vong sau")
+                break
+            if not _begin_processing(db, mat):
+                logger.info("[VIRAL] Material #%s da duoc noi khac nhan, bo qua", mat.id)
+                continue
 
             download_success = False
             media_path = None
@@ -1138,8 +1193,9 @@ def _process_viral_materials(db: Session, only_material_id: int | None = None) -
                 # ngay và báo THÀNH CÔNG. Xử lý lại để đổi mốc cắt thì file cũ luôn còn đó, nên
                 # thiếu `force` là tính năng chọn đoạn bị vô hiệu HOÀN TOÀN mà không ai biết.
                 # `reprocess_reup` vốn đã truyền `force=True`; đường chính thì quên.
+                # Lúc này status đã là PROCESSING, nên phải xét trạng thái TRƯỚC khi nhận video.
                 force=bool(
-                    mat.status in (ViralStatus.REUP, ViralStatus.FAILED)
+                    getattr(mat, "_prior_status", None) in (ViralStatus.REUP, ViralStatus.FAILED)
                     or getattr(mat, "clip_start_sec", None)
                     or getattr(mat, "clip_length_sec", None)
                 ),

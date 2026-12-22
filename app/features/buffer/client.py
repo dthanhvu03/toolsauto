@@ -97,10 +97,20 @@ def soonest_cooldown_seconds(keys: list[str]) -> int:
 class BufferError(Exception):
     """Lỗi Buffer. Không chứa API key."""
 
-    def __init__(self, message: str, *, status_code: int | None = None, retry_after: int | None = None):
+    def __init__(
+        self,
+        message: str,
+        *,
+        status_code: int | None = None,
+        retry_after: int | None = None,
+        uncertain: bool = False,
+    ):
         super().__init__(message)
         self.status_code = status_code
         self.retry_after = retry_after
+        # True = không biết Buffer đã nhận lệnh hay chưa (đứt giữa chừng, 5xx, trả về không đọc được).
+        # Lệnh tạo bài gặp lỗi này thì phải hỏi lại Buffer trước khi tạo lần nữa (PLAN-261).
+        self.uncertain = uncertain
 
 
 _RATELIMIT_ITEM = re.compile(r'"(\d+)-in-([^"]+)"\s*;\s*r=(\d+)(?:\s*;\s*t=(\d+))?')
@@ -359,7 +369,9 @@ class BufferClient:
                 timeout=self._timeout,
             )
         except requests.RequestException as exc:
-            raise BufferError(f"Khong goi duoc Buffer: {exc.__class__.__name__}") from exc
+            # Chưa nối được máy chủ thì chắc chắn chưa gửi; mọi lỗi khác có thể đã gửi xong mới đứt.
+            sent_maybe = not isinstance(exc, requests.exceptions.ConnectTimeout)
+            raise BufferError(f"Khong goi duoc Buffer: {exc.__class__.__name__}", uncertain=sent_maybe) from exc
 
         log_request(self._key, _op_name(query), purpose, response)
         self._note_budget(response, consumed=True)
@@ -384,12 +396,13 @@ class BufferClient:
             raise BufferError(
                 f"Buffer HTTP {response.status_code}.",
                 status_code=response.status_code,
+                uncertain=response.status_code >= 500,
             )
 
         try:
             body = response.json()
         except ValueError as exc:
-            raise BufferError("Buffer tra ve khong phai JSON.") from exc
+            raise BufferError("Buffer tra ve khong phai JSON.", uncertain=True) from exc
 
         errors = body.get("errors") or []
         data = body.get("data")
@@ -687,6 +700,38 @@ class BufferClient:
                 return node
             other = " ".join(str(node.get("text") or "").split())[:80]
             if text and other == text:
+                return node
+        return None
+
+    def find_created(self, channel_id: str, text: str) -> dict | None:
+        """Bài đang hẹn hoặc đã đăng trên kênh có cùng lời (80 ký tự đầu). Dùng khi lệnh tạo bài không rõ kết quả."""
+        want = " ".join(str(text or "").split())[:80]
+        if not want:
+            return None
+        orgs = self.organizations()
+        if not orgs or not orgs[0].get("id"):
+            raise BufferError("Khong thay to chuc Buffer.")
+        org = _gql_string(str(orgs[0]["id"]))
+        cid = _gql_string(channel_id)
+        data = self.execute(
+            f"""
+            query Created {{
+              posts(first: 20, input: {{
+                organizationId: {org}
+                filter: {{ channelIds: [{cid}], status: [scheduled, sent] }}
+              }}) {{
+                edges {{
+                  node {{ id text dueAt status }}
+                }}
+              }}
+            }}
+            """
+        )
+        for edge in (data.get("posts") or {}).get("edges") or []:
+            node = edge.get("node") if isinstance(edge, dict) else None
+            if not isinstance(node, dict) or not node.get("id"):
+                continue
+            if " ".join(str(node.get("text") or "").split())[:80] == want:
                 return node
         return None
 

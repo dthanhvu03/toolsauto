@@ -6,12 +6,15 @@ File reup không ghi vào media_path — dọn file job DONE sẽ xóa nhầm b�
 from __future__ import annotations
 
 import logging
+from datetime import datetime
+
+from sqlalchemy.exc import IntegrityError
 
 from app.constants import JobStatus, ViralStatus
 from app.core.database.models import Job, ViralMaterial
 from app.core.database.models.base import now_ts
 from app.features.buffer import send_guard
-from app.features.buffer.adapter import BufferAdapter
+from app.features.buffer.adapter import UNCERTAIN, BufferAdapter
 from app.features.buffer.client import BufferError
 from app.features.buffer.when import accept_ts, due_iso, format_due, format_ict
 
@@ -25,6 +28,10 @@ STUCK_RUNNING_SEC = 30 * 60
 PUBLISH_ERROR_PREFIX = "Buffer báo lỗi đăng bài"
 # Trang hỏng liên tiếp bấy nhiêu bài thì ngừng xếp thêm, chỉ giữ một bài thử.
 FAILING_STREAK = 3
+# Lệnh tạo bài đứt giữa chừng: Buffer có thể đã nhận. Lần xếp sau phải hỏi Buffer trước khi tạo lại (PLAN-261).
+UNSURE_PREFIX = "Chưa rõ Buffer đã nhận bài chưa"
+STUCK_PREFIX = "Kẹt RUNNING"
+_CHECKED = " [đã hỏi Buffer: chưa có bài]"
 PROBE_WAIT_SEC = 24 * 3600
 
 
@@ -168,8 +175,7 @@ def _expire_stuck_running(db, material_id: int, channel_id: str) -> None:
         job.status = JobStatus.FAILED
         job.finished_at = now_ts()
         job.last_error = (
-            "Kẹt RUNNING quá 30 phút (tiến trình dừng giữa chừng). Xếp lại tự động; "
-            "nếu web Buffer đã có bài này thì xoá bản trùng."
+            f"{STUCK_PREFIX} quá 30 phút (tiến trình dừng giữa chừng). Lần xếp sau bot hỏi Buffer trước khi gửi lại."
         )
         logger.warning("[Buffer][job_%s] Ket RUNNING qua 30 phut -> FAILED", job.id)
     if stuck:
@@ -397,26 +403,22 @@ def queue_reup(db, material_id: int, channel_id: str) -> tuple[bool, str]:
             return False, f"Đang xử lý xếp lịch vào {name} (job #{existing.id})."
         return True, f"Đã xếp vào {name} rồi (job #{existing.id})."
 
+    adopted = _adopt_unsure(db, material_id, channel_id, text, name)
+    if adopted:
+        return adopted
+
     unfit = send_guard.misfit(db, mat, channel_id)
     if unfit:
         return False, unfit
 
-    job = Job(
-        platform="buffer",
-        caption=text,
-        viral_material_id=material_id,
-        target_page=channel_id,
-        schedule_ts=0,
-        status=JobStatus.RUNNING,
-        is_approved=True,
-        media_path=None,
-    )
-    db.add(job)
-    db.commit()
-    db.refresh(job)
+    job = _open_job(db, text=text, material_id=material_id, channel_id=channel_id, schedule_ts=0)
+    if job is None:
+        return False, f"Đang xử lý xếp lịch vào {name}."
 
     result = BufferAdapter().publish(job)
     if not result.ok:
+        if result.error_code == UNCERTAIN:
+            return _fail_unsure(db, job, result.error)
         err_lower = (result.error or "").lower()
         is_429 = "429" in (result.error or "") or "rate limit" in err_lower
         if is_429:
@@ -465,6 +467,89 @@ def queue_reup(db, material_id: int, channel_id: str) -> tuple[bool, str]:
     if isinstance(result.details, dict) and result.details.get("dueAt"):
         due = f" · đăng lúc {format_due(result.details['dueAt'])}"
     return True, f"Đã xếp vào hàng chờ {name}{due}."
+
+
+def _unsure_job(db, material_id: int, channel_id: str):
+    """Lần gửi gần nhất của video vào kênh mà chưa rõ Buffer đã nhận hay chưa, và chưa hỏi lại."""
+    last = (
+        db.query(Job)
+        .filter(Job.platform == "buffer", Job.viral_material_id == material_id, Job.target_page == channel_id)
+        .order_by(Job.id.desc())
+        .first()
+    )
+    if not last or last.status != JobStatus.FAILED or last.external_post_id:
+        return None
+    err = last.last_error or ""
+    if _CHECKED.strip() in err or not err.startswith((UNSURE_PREFIX, STUCK_PREFIX)):
+        return None
+    return last
+
+
+def _adopt_unsure(db, material_id: int, channel_id: str, text: str, name: str) -> tuple[bool, str] | None:
+    """Trước khi tạo bài mới: lần trước chưa rõ kết quả thì hỏi Buffer.
+
+    Trả None = không vướng gì, cứ tạo. Trả (True, …) = Buffer đã có bài, nhận luôn bài đó. Trả (False, …) =
+    chưa hỏi được, không tạo lại lúc này để khỏi ra bài trùng.
+    """
+    job = _unsure_job(db, material_id, channel_id)
+    if not job:
+        return None
+    try:
+        post = _buffer_client(channel_id=channel_id).find_created(channel_id, job.caption or text)
+    except BufferError as exc:
+        return False, (
+            f"Lần gửi trước vào {name} chưa rõ kết quả và chưa hỏi lại được Buffer ({exc}). "
+            "Chưa gửi lại để tránh bài trùng — thử lại sau."
+        )
+    if not post:
+        job.last_error = (job.last_error or "")[: 300 - len(_CHECKED)] + _CHECKED
+        db.commit()
+        return None
+    job.status = JobStatus.DONE
+    job.external_post_id = str(post["id"])
+    job.last_error = None
+    job.finished_at = now_ts()
+    try:
+        job.schedule_ts = int(datetime.fromisoformat(str(post.get("dueAt")).replace("Z", "+00:00")).timestamp())
+    except (TypeError, ValueError):
+        pass
+    db.commit()
+    logger.info("[Buffer][job_%s] Buffer da co bai %s tu lan gui truoc, khong tao lai", job.id, job.external_post_id)
+    return True, f"Buffer đã nhận bài này vào {name} từ lần gửi trước — không gửi lại."
+
+
+def _open_job(db, *, text: str, material_id: int, channel_id: str, schedule_ts: int):
+    """Tạo job RUNNING. None = nơi khác vừa tạo job cho đúng video + kênh này (unique index chặn)."""
+    job = Job(
+        platform="buffer",
+        caption=text,
+        viral_material_id=material_id,
+        target_page=channel_id,
+        schedule_ts=schedule_ts,
+        status=JobStatus.RUNNING,
+        is_approved=True,
+        media_path=None,
+    )
+    db.add(job)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return None
+    db.refresh(job)
+    return job
+
+
+def _fail_unsure(db, job, error: str | None) -> tuple[bool, str]:
+    job.status = JobStatus.FAILED
+    job.last_error = f"{UNSURE_PREFIX}: {error or 'mất kết nối'}"[:300]
+    job.finished_at = now_ts()
+    db.commit()
+    logger.warning("[Buffer][job_%s] %s", job.id, job.last_error)
+    return False, (
+        "Mất kết nối giữa lúc gửi — chưa rõ Buffer đã nhận bài chưa. Lần xếp sau bot hỏi Buffer trước, "
+        "có bài rồi thì không gửi lại."
+    )
 
 
 def _done_job(db, material_id: int, channel_id: str):
@@ -609,6 +694,10 @@ def schedule_reup(db, material_id: int, channel_id: str, when_ts: int) -> tuple[
     if existing:
         return _apply_reschedule(db, existing, int(when_ts), name)
 
+    adopted = _adopt_unsure(db, material_id, channel_id, text, name)
+    if adopted:
+        return adopted
+
     # Đếm hàng chờ trong DB trước: kênh đã kín thì không tốn request hỏi suất (PLAN-086).
     # Bài vừa tới giờ hẹn vẫn tính thêm QUEUE_GRACE_SEC vì Buffer cần vài phút mới đăng xong (PLAN-160).
     now = now_ts()
@@ -633,22 +722,14 @@ def schedule_reup(db, material_id: int, channel_id: str, when_ts: int) -> tuple[
     if block:
         return False, block
 
-    job = Job(
-        platform="buffer",
-        caption=text,
-        viral_material_id=material_id,
-        target_page=channel_id,
-        schedule_ts=int(when_ts),
-        status=JobStatus.RUNNING,
-        is_approved=True,
-        media_path=None,
-    )
-    db.add(job)
-    db.commit()
-    db.refresh(job)
+    job = _open_job(db, text=text, material_id=material_id, channel_id=channel_id, schedule_ts=int(when_ts))
+    if job is None:
+        return False, f"Đang xử lý xếp lịch vào {name}."
 
     result = BufferAdapter().publish(job)
     if not result.ok:
+        if result.error_code == UNCERTAIN:
+            return _fail_unsure(db, job, result.error)
         is_429 = "429" in (result.error or "") or "rate limit" in (result.error or "").lower()
         if is_429:
             # Giữ schedule_ts = ô giờ đã chọn. FAILED không nằm trong unique index nên video xếp lại được.

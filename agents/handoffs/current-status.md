@@ -1,3 +1,12 @@
+## Session 2026-12-22 — Rà soát toàn bộ mã nguồn (chỉ đọc, không sửa code)
+- Chủ bot nhờ Claude Code rà soát cả kho mã để lấy góc nhìn. 6 lượt đọc song song: lõi app/, app/features, cashback_bot, store_bot, web/ + frontend/, vận hành / test / dọn kho + xe_tet. Không sửa file nguồn, không chạy test, không gọi mạng, không restart.
+- Đã tự kiểm lại: token bot Telegram trong `.env` trùng chuỗi ghi cứng ở `app/config.py` các commit 7fc35b2d → trước 3cbd450b, có trên cả 8 nhánh origin (chưa đổi token). `cashback-offsite.timer` chưa cài, máy chưa có rclone → chưa có bản sao lưu rời máy.
+- Phát hiện nặng khác (đã đối chiếu dòng mã): Maintenance `sys.exit(0)` trong hàm bắt SIGTERM (maintenance.py:61-71); `_recover_stale_processing` trả mọi PROCESSING về NEW không xét số lần thử (processor.py:377-397); bảng jobs không có unique (viral_material_id, target_page) cho Buffer; bài riêng Threads đường cũ ghi «failed» sau khi đã bấm đăng (worker.py:1769-1782); /health* không cần đăng nhập (main.py:113-117); lưu hàng loạt ở cài đặt xoá override trùng «mặc định» (dashboard_service.py:375); `refresh_wallet` lỗi chỉ ghi log (poller.py:480-483); web/ Next không đặt header bảo mật.
+- CHỜ chủ bot: (1) thu hồi token ở BotFather + điền token mới; (2) quyết thứ tự làm các mục còn lại — mỗi mục sửa code cần PLAN từ Anti, phần backend giao Codex.
+- Chủ bot giao làm thẳng toàn bộ («oke vậy em triển khai toàn bộ cho anh») → PLAN-261. Đợt 2 (Maintenance tắt êm, nhận video nguyên tử, Buffer hỏi lại trước khi gửi lại bài chưa rõ kết quả) XONG trong code, CHƯA commit, CHƯA nạp. 20 test mới qua; test Buffer / processor không đỏ thêm so với HEAD. Đính chính: unique index job (video, kênh) đã có sẵn từ migration l0a7b8c9d0e1.
+- CHỜ chủ bot: restart pm2 `Maintenance` + `Web_Dashboard`; thu hồi token bot; chọn nơi chứa sao lưu rời máy; cho phép commit.
+- Next Action: đợt 3 của PLAN-261 (Threads: bài riêng qua sổ chống lặp, tách lỗi trình duyệt khỏi checkpoint).
+
 ## Session 2026-12-18 — AccessTrade gọi thử (PLAN-232) · khung web Next.js (PLAN-234)
 - AccessTrade: key chạy được; tài khoản mới đăng ký chiến dịch Referral. Tạo link Shopee Smartlink trả «not registered» (mã 07). CHỜ chủ bot đăng ký Shopee Smartlink + TikTok Shop CPS trên pub2.accesstrade.vn.
 - PLAN-234 (DRAFT): làm lại web bằng Next.js. Khung giao diện + sơ đồ hệ thống trên canvas https://claude.ai/artifact/WLv9mHKgbtdQxTyi6twpFb. Chưa đụng code web.

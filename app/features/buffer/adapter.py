@@ -23,6 +23,8 @@ except ImportError:
 
 # Key gói Free bị từ chối bình luận đầu tiên: bấy lâu không thử lại (phòng Owner nâng gói).
 FIRST_COMMENT_RECHECK_SEC = 7 * 86400
+# Lệnh tạo bài không rõ kết quả: Buffer có thể đã nhận (PLAN-261).
+UNCERTAIN = "UNCERTAIN"
 _FIRST_COMMENT_OFF = "first_comment:"
 
 
@@ -226,11 +228,14 @@ class BufferAdapter(AdapterInterface):
                 except Exception:
                     pass
             fatal = "file local" in str(exc) or "channel" in str(exc).lower()
+            code = "VALIDATION" if fatal else None
+            if not fatal and getattr(exc, "uncertain", False):
+                code = UNCERTAIN
             return PublishResult(
                 ok=False,
                 is_fatal=fatal,
                 error=str(exc)[:300],
-                error_code="VALIDATION" if fatal else None,
+                error_code=code,
             )
 
         return PublishResult(

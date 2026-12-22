@@ -23,6 +23,7 @@ from app.core.observability import heartbeat
 from app.core.notifier.service import NotifierService, TelegramNotifier
 from app.core.observability.system_monitor import SystemMonitorService
 from app.core import feature_hooks
+from app.core import shutdown
 from app.bootstrap_hooks import register_feature_hooks
 import app.config as config
 from app.core import settings as runtime_settings
@@ -63,12 +64,13 @@ def handle_sigterm(signum, frame):
     global RUNNING, CURRENT_POLLER
     logger.warning("Received termination signal. Preparing to shut down Maintenance Worker...")
     RUNNING = False
-    
+    # Chỉ bật cờ (PLAN-261). `sys.exit` ở đây từng cắt ngang lúc đang cắt video / đang gọi Buffer;
+    # vòng lặp tự thoát ở chỗ an toàn, pm2 chờ tối đa kill_timeout (60 giây).
+    shutdown.request()
+
     if CURRENT_POLLER:
         logger.info("Stopping TelegramPoller gracefully...")
         CURRENT_POLLER.stop()
-        
-    sys.exit(0)
 
 def register_signals():
     signal.signal(signal.SIGINT, handle_sigterm)
@@ -520,7 +522,7 @@ def _run_competitor_discovery(db=None):
 
             if DISCOVERY_DELAY_BETWEEN_SEC > 0 and RUNNING:
                 logger.info("[DISCOVERY] Sleeping %ds before next keyword...", DISCOVERY_DELAY_BETWEEN_SEC)
-                time.sleep(DISCOVERY_DELAY_BETWEEN_SEC)
+                shutdown.wait(DISCOVERY_DELAY_BETWEEN_SEC)
 
     if total_found > 0:
         logger.info("[DISCOVERY] Nightly scan complete. %d new channels discovered.", total_found)
@@ -734,8 +736,10 @@ def run_loop():
             if should_exit:
                 break
             if is_paused:
-                time.sleep(config.MAINT_LOOP_SLEEP_SEC)
+                shutdown.wait(config.MAINT_LOOP_SLEEP_SEC)
                 continue
+            if not RUNNING:
+                break
 
             # 2. Kiểm view 24h bài FB (MetricsChecker) — TẮT (PLAN-166 đợt 4): chỉ chọn job FB có tài khoản +
             # post_url; job Buffer không có nên không bao giờ chạy. Đăng trực tiếp FB đã gỡ.
@@ -756,6 +760,9 @@ def run_loop():
                 except Exception as e:
                     logger.error("[MAINT] viral.process_all failed: %s", e)
 
+                if not RUNNING:
+                    break
+
                 # 5. Auto-discover TikTok competitor videos (hourly)
                 try:
                     with SessionLocal() as db:
@@ -763,6 +770,9 @@ def run_loop():
                         db.commit()
                 except Exception as e:
                     logger.error("[MAINT] _scrape_tiktok_competitors failed: %s", e)
+
+                if not RUNNING:
+                    break
 
                 # 5b. Nguồn tự động (ADR-019) — độc lập account; tự giãn 1 lần/giờ mỗi nguồn
                 try:
@@ -772,8 +782,14 @@ def run_loop():
                 except Exception as e:
                     logger.error("[VIRAL_SOURCES] scan_sources failed: %s", e)
 
+                if not RUNNING:
+                    break
+
                 # 7. Competitor Discovery (nightly, 24h interval)
                 _run_competitor_discovery()
+
+            if not RUNNING:
+                break
 
             # 6. Purge Zombie Chrome processes (hourly) — keep, but cheap.
             try:
@@ -796,11 +812,11 @@ def run_loop():
 
             if RUNNING:
                 # Sleep between maintenance sweeps
-                time.sleep(config.MAINT_LOOP_SLEEP_SEC)
+                shutdown.wait(config.MAINT_LOOP_SLEEP_SEC)
 
         except Exception:
             logger.exception("Maintenance Worker encountered a core loop error. Will retry.")
-            time.sleep(config.MAINT_LOOP_SLEEP_SEC)
+            shutdown.wait(config.MAINT_LOOP_SLEEP_SEC)
             
     logger.info("Maintenance Worker process completed gracefully.")
 
