@@ -2562,10 +2562,18 @@ def test_worker_crash_after_submission_hook_restart_never_resends(submission_wor
     assert fake.attempts == 1 and len(fake.replies) == 1
     assert report.posted == report.failed == 0 and report.quota_note
     opened = fake.opened
-    restarted.now = lambda: datetime.now(timezone.utc) + timedelta(days=60)
+    restarted.now = lambda: datetime.now(timezone.utc) + timedelta(minutes=29)
     restarted.post_queue("/profile", worker.CycleReport(), account="us28qt", role=role)
     assert runner.storage.get_post_by_id(pid)["status"] == "unconfirmed"
     assert fake.attempts == 1 and fake.opened == opened
+    # PLAN-261: sau 30 phút dòng chưa xác minh thôi giữ tài khoản — bài sau được gửi, bài cũ không bao giờ gửi lại.
+    fake.outcome = "posted"
+    restarted.now = lambda: datetime.now(timezone.utc) + timedelta(minutes=31)
+    report = worker.CycleReport()
+    restarted.post_queue("/profile", report, account="us28qt", role=role)
+    assert runner.storage.get_post_by_id(pid)["status"] == "unconfirmed"
+    assert runner.storage.get_post_by_id(later)["status"] == "posted" and report.posted == 1
+    assert fake.attempts == 2 and [url for url, _text in fake.replies].count(fake.replies[0][0]) == 1
 
 
 @pytest.mark.parametrize("outcome", ["after_error", "unknown", "unproven_permalink"])
@@ -4302,6 +4310,8 @@ def test_activation_editorial_rechecks_gates_after_generation(make_worker, monke
         elif gate == "unsettled":
             post_id = _save(w.runner.storage, "EDITORIAL_UNKNOWN")
             w.runner.storage.update_status(post_id, "unconfirmed", account="us28qt")
+            with sqlite3.connect(w.runner.storage.db_path) as conn:  # lượt gửi vừa xảy ra theo đồng hồ của worker
+                conn.execute("UPDATE growth_posts SET hold_at = ? WHERE id = ?", (w.now().isoformat(), post_id))
         else:
             changes = {"global_off": dict(enabled=False), "editorial_off": dict(editorial_enabled=False),
                        "own_posts_off": dict(own_posts_enabled=False),

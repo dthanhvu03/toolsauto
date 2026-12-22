@@ -1,7 +1,7 @@
 # PLAN-261 — Gia cố sau đợt rà soát toàn bộ mã nguồn
 
 - Executor: Claude Code (chủ bot giao 22/12/2026: «oke vậy em triển khai toàn bộ cho anh», sau khi được hỏi làm thẳng hay qua Anti / Codex)
-- Trạng thái: ĐANG LÀM — đợt 2 + 3A đã nạp (chủ bot restart pm2 22/12, ba tiến trình lên sạch); đợt 4A đã nạp (restart systemd 22/12); đợt 4B xong trong code, CHƯA nạp
+- Trạng thái: ĐANG LÀM — đợt 2 + 3A đã nạp (chủ bot restart pm2 22/12, ba tiến trình lên sạch); đợt 4A đã nạp (restart systemd 22/12); đợt 4B đã nạp (restart systemd 10:03Z 22/12); gỡ kẹt `unconfirmed` (3B) xong trong code, CHƯA nạp
 
 ## Vì sao
 Rà soát 22/12 (6 lượt đọc song song, chỉ đọc) ra một danh sách lỗi có thể gây hậu quả thật. Làm theo đợt, mỗi đợt kiểm xong mới sang đợt sau.
@@ -50,7 +50,7 @@ Bảng `jobs` ĐÃ có unique index theo (video, kênh): `idx_jobs_viral_materia
 Kiểm chứng: 6 test mới ở cuối `tests/test_threads_growth.py`. `tests/test_threads*.py`: 1154 qua; 8 test đỏ trùng khớp với HEAD (so bằng worktree).
 
 ## Đợt 3 phần B — CHƯA làm
-- Dòng trả lời cũ `unconfirmed` (không có `submitted_at`) chặn tài khoản vô thời hạn: đây là quy tắc đã chốt từ trước và có test giữ. Cần chủ bot quyết: cho hết hạn sau N phút, hay thêm nút «đã đăng / chưa đăng» để gỡ tay.
+- ĐÃ LÀM 22/12 (chủ bot chốt: tự hết hạn sau 30 phút) — dòng trả lời cũ `unconfirmed` / `unknown` không nằm trong sổ chỉ giữ tài khoản 30 phút (`PUBLIC_HOLD_LIMIT`), cả đường sổ (@us28qt, `SocialStorage.unsettled`) lẫn đường cũ (@anlinh_08_10, `GrowthStorage.unsettled_replies` / `begin_submission`). Mốc tính: cột mới `growth_posts.hold_at` (ghi lúc bấm gửi), dòng cũ chưa có thì lấy `created_at`. Dòng không bị ghi lại và không bao giờ gửi lại; `submitting` vẫn giữ tới khi lượt sau đối chiếu; khung giờ bài riêng vẫn khoá như cũ. Thực tế lúc sửa (đọc DB chỉ-đọc): @anlinh_08_10 bị 1 dòng từ 13/12 chặn, @us28qt 7 dòng từ 4–9/12. Test giữ quy tắc cũ (3 test, 12 ca) đã đổi theo quy tắc mới; `tests/test_threads*.py` 1154 qua / 8 đỏ, cùng 8 tên với HEAD. CHƯA nạp — cần `pm2 restart Threads_Growth Web_Dashboard`.
 - Trả lời người hỏi lại (đường cũ) ghi sổ sau khi gửi (`worker.py` `followups`).
 - Một lỗi thường ở tài khoản A làm hỏng cả vòng của tài khoản B.
 - Tin báo chuyển người thật của DM mất khi lượt đọc hộp tin hỏng giữa chừng (`dm_agent.py`).

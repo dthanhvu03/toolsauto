@@ -41,6 +41,15 @@ def _json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
+def native_hold_stamp(row: Mapping[str, Any]) -> str | None:
+    """Lúc một dòng cũ (không có trong sổ) bắt đầu giữ tài khoản: lúc bấm gửi nếu có ghi, không thì lúc tạo."""
+    return row.get("hold_at") or row.get("created_at")
+
+
+def hold_still_blocks(row: Mapping[str, Any], now: datetime) -> bool:
+    return _hold_still_blocks(dict(row), now)
+
+
 def _hold_still_blocks(row: dict, now: datetime) -> bool:
     stamp = row.get("submitted_at")
     if not stamp:
@@ -258,8 +267,9 @@ class SocialStorage:
 
         With ``now``, a submitting/unconfirmed ledger row older than the limit
         stops blocking. The row is not rewritten and cannot be claimed again.
-        Omitting ``now`` returns every hold. A legacy row with no submitted_at
-        keeps blocking.
+        Omitting ``now`` returns every hold. A legacy native row (not in the
+        ledger) expires the same way from ``native_hold_stamp`` (PLAN-261); one
+        with no readable stamp keeps blocking.
         """
         instant = _at(now) if now is not None else None
         with self._scope(conn) as db:
@@ -267,7 +277,8 @@ class SocialStorage:
             refs = {row["native_ref"] for row in result if row["native_ref"]}
             for row in self._native_rows(db, account):
                 if row["status"] in LEGACY_UNSETTLED and row["native_ref"] not in refs:
-                    result.append({"account": account, "state": row["status"], "native_ref": row["native_ref"], "action_key": None})
+                    result.append({"account": account, "state": row["status"], "native_ref": row["native_ref"], "action_key": None,
+                                   "submitted_at": native_hold_stamp(row)})
             if instant is None:
                 return result
             return [row for row in result if _hold_still_blocks(row, instant)]

@@ -344,14 +344,18 @@ def test_legacy_unknown_blocks_every_lane_without_mutating_row(store, native_kin
     add_native_growth(store, 2622, status=unknown_state if native_kind == "growth" else "pending", account=None)
     with sqlite3.connect(store.db_path) as conn:
         if native_kind == "own":
-            conn.execute("INSERT INTO own_posts VALUES(1,NULL,?,'old',?, ?,NULL,NULL)", (unknown_state, "2026-11-01 11:45", (NOW - timedelta(days=28)).isoformat()))
+            conn.execute("INSERT INTO own_posts VALUES(1,NULL,?,'old',?, ?,NULL,NULL)", (unknown_state, "2026-11-01 11:45", NOW.isoformat()))
         if native_kind == "followup":
-            conn.execute("INSERT INTO followups VALUES(1,2622,?,'old',?,NULL,NULL)", (unknown_state, (NOW - timedelta(days=28)).isoformat()))
+            conn.execute("INSERT INTO followups VALUES(1,2622,?,'old',?,NULL,NULL)", (unknown_state, NOW.isoformat()))
         before = conn.execute("SELECT * FROM growth_posts WHERE id=2622").fetchone()
     for lane in ["opener", "followup", "original"]:
         action = draft(store, lane, lane=lane, slot="2026-11-29 11:45" if lane == "original" else None)
         approve(store, action)
         assert claim(store, action).reason == "unsettled"
+        assert claim(store, action, now=NOW + PUBLIC_HOLD_LIMIT - timedelta(seconds=1)).reason == "unsettled"
+    # PLAN-261: dòng cũ cũng chỉ giữ tài khoản 30 phút; hết hạn thì thôi chặn, dòng không bị ghi lại.
+    assert store.unsettled("us28qt", now=NOW + PUBLIC_HOLD_LIMIT) == []
+    assert len(store.unsettled("us28qt")) == 1
     with sqlite3.connect(store.db_path) as conn:
         assert conn.execute("SELECT * FROM growth_posts WHERE id=2622").fetchone() == before
 

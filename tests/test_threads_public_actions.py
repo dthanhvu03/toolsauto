@@ -210,7 +210,7 @@ def test_legacy_unknown_2622_blocks_every_lane_even_flags_off(stores,native_kind
     social,native=stores
     with sqlite3.connect(native.db_path) as conn:
         conn.execute("INSERT INTO growth_posts(id,thread_id,post_url,author,content,target_bot,variant,suggested_reply,status,created_at,account) VALUES(2622,'OLD',?,'old','old','cashbot','A','old',?,?,NULL)",
-                     (PARENT_URL,status if native_kind=="growth" else "pending",(NOW-timedelta(days=30)).isoformat()))
+                     (PARENT_URL,status if native_kind=="growth" else "pending",NOW.isoformat()))
         if native_kind=="own":conn.execute("INSERT INTO own_posts(slot,kind,text,status,created_at) VALUES('2026-10-29 11:45','old','old',?,?)",(status,NOW.isoformat()))
         if native_kind=="followup":conn.execute("INSERT INTO followups(code,growth_post_id,author,comment,post_url,status,created_at) VALUES('OLD_REPLY',2622,'old','old',?,?,?)",(PARENT_URL,status,NOW.isoformat()))
         before=conn.execute("SELECT * FROM growth_posts WHERE id=2622").fetchone()

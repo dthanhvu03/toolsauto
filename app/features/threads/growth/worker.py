@@ -697,7 +697,7 @@ class GrowthWorker:
             return self.runner.posting_quota(self.now(), account=account,
                                              max_per_day=role.max_per_day, max_per_hour=role.max_per_hour)
 
-        unsettled = storage.unsettled_replies(account)
+        unsettled = storage.unsettled_replies(account, now=self.now())
         submitting = [post for post in unsettled if post["status"] == "submitting" and not post.get("safety_only")]
         if unsettled and not submitting:
             hold_unsettled()
@@ -737,7 +737,7 @@ class GrowthWorker:
                 report.errors.append("chưa đối chiếu được lần gửi trước")
                 logger.warning("growth: đối chiếu reply @%s lỗi: %s", ACCOUNTS[account].handle, exc)
                 return
-            if storage.unsettled_replies(account):
+            if storage.unsettled_replies(account, now=self.now()):
                 hold_unsettled()
                 return
             if submitting:
@@ -784,7 +784,7 @@ class GrowthWorker:
                         continue
                 def before_submit():
                     # Sau link_for: commit đúng text cuối cùng + account trước mọi thao tác gửi.
-                    if not storage.begin_submission(post["id"], text, account):
+                    if not storage.begin_submission(post["id"], text, account, now=self.now()):
                         raise RuntimeError("không lưu được trạng thái trước khi gửi — giữ hàng chờ")
 
                 try:
@@ -807,7 +807,7 @@ class GrowthWorker:
                     raise
                 except Exception as exc:
                     # DB là nguồn xác định fence, kể cả persist xong rồi callback bị ngắt.
-                    if storage.unsettled_replies(account):
+                    if storage.unsettled_replies(account, now=self.now()):
                         hold_unsettled()
                         report.errors.append("lượt gửi chưa xác minh; tạm giữ hàng trả lời mới")
                         logger.warning("growth: reply #%s chưa rõ kết quả: %s", post["id"], exc)
@@ -1398,7 +1398,7 @@ class GrowthWorker:
         if not posts:
             return
         storage = self.runner.storage
-        if storage.unsettled_replies(account):
+        if storage.unsettled_replies(account, now=self.now()):
             report.quota_note = f"@{ACCOUNTS[account].handle}: chờ xác minh lần gửi trước"
             return
         quota = self.runner.posting_quota(
@@ -1437,7 +1437,7 @@ class GrowthWorker:
                     continue
                 text = post.get("actual_reply") or post.get("suggested_reply") or ""
                 def before_submit(post_id: int = post["id"], body: str = text) -> None:
-                    if not storage.begin_submission(post_id, body, account):
+                    if not storage.begin_submission(post_id, body, account, now=self.now()):
                         raise RuntimeError("không lưu được trạng thái trước khi gửi — giữ hàng chờ")
 
                 try:
@@ -1458,7 +1458,7 @@ class GrowthWorker:
                 except ThreadsSessionInvalidError:
                     raise
                 except Exception as exc:
-                    if storage.unsettled_replies(account):
+                    if storage.unsettled_replies(account, now=self.now()):
                         report.quota_note = f"@{ACCOUNTS[account].handle}: chờ xác minh lần gửi trước"
                         logger.warning("growth: reply #%s chưa rõ kết quả: %s", post["id"], exc)
                         break

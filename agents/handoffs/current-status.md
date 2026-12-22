@@ -9,8 +9,9 @@
 - Đợt 2 + 3A ĐÃ NẠP: chủ bot restart pm2 `Maintenance` / `Web_Dashboard` / `Threads_Growth`, cả ba lên sạch (commit e03591bb).
 - Đợt 4 phần A ĐÃ NẠP (restart systemd 09:45Z 22/12, 5 dịch vụ lên sạch): cashback — mỗi đơn một savepoint khi cập nhật sổ, đơn lỗi bị bỏ riêng và báo admin; store — cột `topups.followed_up_at`, luồng nền làm nốt mã nạp bị dừng giữa chừng. 14 test mới qua; cashback / store không đỏ thêm so với HEAD.
 - CHỜ chủ bot: restart `cashback-bot` + `cashback-zalo` + `cashback-web` + `store-bot` + `store-api`; thu hồi token bot; chọn nơi chứa sao lưu rời máy; quyết cách gỡ dòng `unconfirmed` cũ của Threads.
-- Đợt 4 phần B XONG trong code, CHƯA nạp: cashback — dòng thu hồi ghi đúng phần hoa hồng giảm thêm, đơn rớt khỏi sao kê thay thế về NOT_VERIFIED, web đăng nhập / `/bot` chạy luồng riêng, lệnh admin không đi qua web, giữ username; store — dò mã nạp chồng nhau, SePay số tiền lạ báo admin, không nhắn lặp «chờ nhập hàng». 24 test PLAN-261 qua; cashback / store không đỏ thêm.
-- Next Action: chủ bot restart 5 dịch vụ cashback / store; rồi đợt 3B (chờ chủ bot chọn cách xử dòng `unconfirmed` cũ), hai mục còn lại của đợt 4 (PLAN-261), đợt 5 (bảo mật).
+- Đợt 4 phần B ĐÃ NẠP (restart systemd 10:03Z 22/12, 5 dịch vụ lên sạch): cashback — dòng thu hồi ghi đúng phần hoa hồng giảm thêm, đơn rớt khỏi sao kê thay thế về NOT_VERIFIED, web đăng nhập / `/bot` chạy luồng riêng, lệnh admin không đi qua web, giữ username; store — dò mã nạp chồng nhau, SePay số tiền lạ báo admin, không nhắn lặp «chờ nhập hàng». 24 test PLAN-261 qua; cashback / store không đỏ thêm.
+- Threads: dòng `unconfirmed` cũ chỉ giữ tài khoản 30 phút (chủ bot chốt 22/12), cả hai đường gửi; cột mới `growth_posts.hold_at`. XONG trong code, CHƯA nạp. Trước đó @anlinh_08_10 bị 1 dòng từ 13/12 chặn trả lời, @us28qt 7 dòng.
+- Next Action: chủ bot `pm2 restart Threads_Growth Web_Dashboard`; rồi ba mục còn lại của đợt 3B, hai mục còn lại của đợt 4 (PLAN-261), đợt 5 (bảo mật).
 
 ## Session 2026-12-18 — AccessTrade gọi thử (PLAN-232) · khung web Next.js (PLAN-234)
 - AccessTrade: key chạy được; tài khoản mới đăng ký chiến dịch Referral. Tạo link Shopee Smartlink trả «not registered» (mã 07). CHỜ chủ bot đăng ký Shopee Smartlink + TikTok Shop CPS trên pub2.accesstrade.vn.

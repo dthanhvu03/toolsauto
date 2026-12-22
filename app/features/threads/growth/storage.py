@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, Generator, List, Optional
 
 from app.features.threads.growth.config import ACCOUNTS, DEFAULT_ACCOUNT, ABVariant, DB_PATH, TargetBot
-from app.features.threads.growth.social_storage import SocialStorage
+from app.features.threads.growth.social_storage import SocialStorage, hold_still_blocks, native_hold_stamp
 
 
 _EXTRA_COLUMNS = {
@@ -25,6 +25,7 @@ _EXTRA_COLUMNS = {
     "reach": "INTEGER NOT NULL DEFAULT 0",
     "followup_checked_at": "TEXT",
     "account": "TEXT",  # PLAN-167: tài khoản Threads đã đăng reply (ghi lúc đăng)
+    "hold_at": "TEXT",  # PLAN-261: lúc bấm gửi — dòng chưa xác minh chỉ giữ tài khoản 30 phút kể từ đây
 }
 
 STATUSES = ("pending", "approved", "rejected", "submitting", "unconfirmed", "posted", "failed")
@@ -309,13 +310,23 @@ class GrowthStorage:
             ).fetchall()
         return [dict(r) for r in rows]
 
-    def unsettled_replies(self, account: str) -> List[Dict[str, Any]]:
+    @staticmethod
+    def _native_holds(conn: sqlite3.Connection, account: str, now: Optional[datetime]) -> list:
+        """Dòng reply còn giữ tài khoản. ``submitting`` luôn giữ (lượt sau đối chiếu lại); ``unconfirmed`` /
+        ``unknown`` chỉ giữ 30 phút khi có ``now`` — dòng không bao giờ được gửi lại, chỉ thôi chặn bài khác."""
+        rows = conn.execute(
+            "SELECT * FROM growth_posts WHERE status IN ('submitting','unconfirmed','unknown') "
+            "AND COALESCE(account, ?) = ? ORDER BY id", (DEFAULT_ACCOUNT, account),
+        ).fetchall()
+        if now is None:
+            return rows
+        return [row for row in rows if row["status"] == "submitting"
+                or hold_still_blocks({"submitted_at": native_hold_stamp(dict(row))}, now)]
+
+    def unsettled_replies(self, account: str, now: Optional[datetime] = None) -> List[Dict[str, Any]]:
         """Native recovery rows plus non-replayable cross-lane safety holds."""
         with self._connection() as conn:
-            rows = conn.execute(
-                "SELECT * FROM growth_posts WHERE status IN ('submitting','unconfirmed','unknown') "
-                "AND COALESCE(account, ?) = ? ORDER BY id", (DEFAULT_ACCOUNT, account),
-            ).fetchall()
+            rows = self._native_holds(conn, account, now)
             result = []
             for row in rows:
                 item = dict(row)
@@ -324,7 +335,7 @@ class GrowthStorage:
                                 native_ref=f"growth_posts:{row['id']}")
                 result.append(item)
             native = {f"growth_posts:{row['id']}" for row in rows}
-            for hold in SocialStorage(self.db_path).unsettled(account, conn=conn):
+            for hold in SocialStorage(self.db_path).unsettled(account, now=now, conn=conn):
                 if hold.get("native_ref") not in native:
                     result.append({"status": "unconfirmed", "account": account,
                                    "safety_only": True, "safety_source": "public_action_hold",
@@ -332,23 +343,22 @@ class GrowthStorage:
                                    "canonical_state": hold["state"]})
             return result
 
-    def begin_submission(self, post_id: int, actual_reply: str, account: str) -> bool:
+    def begin_submission(self, post_id: int, actual_reply: str, account: str,
+                         now: Optional[datetime] = None) -> bool:
         """Commit fence ngay trước UI submit; chỉ một approved và không còn lượt mơ hồ cùng account."""
         with self._connection() as conn, self._legacy_native_write(conn, f"growth_posts:{post_id}") as unmanaged:
             if not unmanaged:
                 return False
-            if SocialStorage(self.db_path).unsettled(account, conn=conn):
+            if SocialStorage(self.db_path).unsettled(account, now=now, conn=conn) or self._native_holds(conn, account, now):
                 return False
+            stamp = (now or datetime.now(timezone.utc)).isoformat()
             cur = conn.execute(
                 """
-                UPDATE growth_posts SET status = 'submitting', actual_reply = ?, account = ?, error_message = NULL
+                UPDATE growth_posts SET status = 'submitting', actual_reply = ?, account = ?, error_message = NULL,
+                    hold_at = ?
                 WHERE id = ? AND status = 'approved'
-                  AND NOT EXISTS (
-                    SELECT 1 FROM growth_posts WHERE status IN ('submitting', 'unconfirmed')
-                    AND COALESCE(account, ?) = ?
-                  )
                 """,
-                (actual_reply, account, post_id, DEFAULT_ACCOUNT, account),
+                (actual_reply, account, stamp, post_id),
             )
             return cur.rowcount == 1
 
