@@ -1,8 +1,8 @@
 # Logging & Debug
 
 ## Log destinations
-- logs/app.log (FastAPI)
-- logs/worker.log (Worker)
+- storage/logs/app.log (FastAPI)
+- storage/logs/worker.log (Worker)
 - logs/jobs/<job_id>/ (artifacts per job)
 
 ## What to log

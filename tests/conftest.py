@@ -41,7 +41,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{_TEST_DB_DIR}/app.db"
 #    storage/db/config từng lọt vào test và bị test ghi đè (PLAN-261). Máy CI không có storage/: nay hai bên giống nhau.
 os.environ["STORAGE_DIR"] = os.path.join(_TEST_DB_DIR, "storage")
 
-# Import sau khi đặt biến môi trường. Bộ test cashback / store chạy bằng .venv không có lõi app: bỏ qua.
+# Import sau khi đặt biến môi trường. Môi trường thiếu lõi app (venv riêng của bot trước PLAN-263): bỏ qua.
 try:
     import toolsauto.core.database.models  # noqa: E402,F401  (đăng ký mọi bảng)
     from toolsauto.core.database.core import Base as _AppBase, engine as _app_engine  # noqa: E402

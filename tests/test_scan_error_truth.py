@@ -154,7 +154,7 @@ def test_test_khong_ghi_vao_log_production():
     log_dir = os.environ.get("LOG_DIR")
 
     assert log_dir and os.path.abspath(log_dir) != os.path.abspath(str(config.LOGS_DIR)), \
-        "conftest phải trỏ LOG_DIR ra thư mục tạm — không thì `boom` của test lẫn vào logs/app.log"
+        "conftest phải trỏ LOG_DIR ra thư mục tạm — không thì `boom` của test lẫn vào storage/logs/app.log"
 
 
 # ── giờ theo múi giờ Việt Nam, không theo đồng hồ tiến trình ────────────────

@@ -90,7 +90,7 @@ def main() -> None:
     parser.add_argument("--send", action="store_true", help="xếp hàng đợi gửi thật")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    path = (os.environ.get("CASHBACK_DB_PATH") or "./data/cashback.sqlite").strip()
+    path = (os.environ.get("CASHBACK_DB_PATH") or "./storage/data/cashback.sqlite").strip()
     repo = TrackingRepository(path)
     users = targets(repo)
     print(f"Khách sẽ nhận: {len(users)}\n\n{TEXT}")

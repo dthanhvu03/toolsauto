@@ -1,6 +1,6 @@
 """Nội dung tự tạo cho Threads Growth (PLAN-159): bài riêng trên tài khoản và câu trả lời người hỏi lại.
 
-- Deal: CHỈ ĐỌC kho deal Cashbot (``bot_state.deals_pool`` trong data/cashback.sqlite, PLAN-100) — món đang ở giá thấp
+- Deal: CHỈ ĐỌC kho deal Cashbot (``bot_state.deals_pool`` trong storage/data/cashback.sqlite, PLAN-100) — món đang ở giá thấp
   nhất 30 ngày, bot đã kiểm lịch sử giá. Không gọi Shopee / AddLiveTag.
 - Dịp sale: ``cashback.sale_calendar`` (hàm thuần).
 - AI viết bằng ``AIPurpose.THREADS_REPLY``. AI lỗi → trả None: KHÔNG đăng câu mẫu lên tường / trả lời người ta.

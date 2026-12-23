@@ -35,11 +35,11 @@ def _path(env_key: str, default: str) -> Path:
 
 
 def cashback_db() -> Path:
-    return _path("CASHBACK_DB_PATH", "./data/cashback.sqlite")
+    return _path("CASHBACK_DB_PATH", "./storage/data/cashback.sqlite")
 
 
 def store_db() -> Path:
-    return _path("STORE_DB_PATH", "./data/store.sqlite")
+    return _path("STORE_DB_PATH", "./storage/data/store.sqlite")
 
 
 def _ro(path: Path) -> sqlite3.Connection:

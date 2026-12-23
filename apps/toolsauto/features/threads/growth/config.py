@@ -479,7 +479,7 @@ def load_worker_config() -> WorkerConfig:
         return d
 
 
-# Neo theo gốc project, không theo thư mục đang đứng. data/ đã gitignore (giống cashback.sqlite).
+# Neo theo gốc project, không theo thư mục đang đứng. storage/ ngoài git (cùng chỗ cashback.sqlite, PLAN-263).
 _ROOT = Path(__file__).resolve().parents[5]
-DB_PATH = Path(os.getenv("THREADS_GROWTH_DB_PATH") or _ROOT / "data" / "threads_growth.sqlite")
-DEMO_DB_PATH = _ROOT / "data" / "threads_growth_demo.sqlite"
+DB_PATH = Path(os.getenv("THREADS_GROWTH_DB_PATH") or _ROOT / "storage" / "data" / "threads_growth.sqlite")
+DEMO_DB_PATH = _ROOT / "storage" / "data" / "threads_growth_demo.sqlite"

@@ -16,7 +16,7 @@ Bot tự backup **mỗi 24 giờ** trong vòng lặp chính (`poller._check_back
 Chạy tay khi cần (ví dụ ngay trước khi triển khai):
 
 ```bash
-cd /home/vu/toolsauto && umask 077 && PYTHONPATH=apps .venv/bin/python -m cashback.backup
+cd /home/vu/toolsauto && umask 077 && PYTHONPATH=apps venv/bin/python -m cashback.backup
 ```
 
 Lệnh trả mã 1 nếu backup lỗi.
@@ -31,22 +31,22 @@ sang ổ ngoài hoặc dịch vụ lưu trữ. Không upload DB chưa mã hoá. 
 
 1. Dừng process `PYTHONPATH=apps python -m cashback`. Không xóa file hỏng trước khi có bản sao.
 2. Chọn bản `cashback-*.sqlite` mới nhất.
-3. Phục hồi ra một file mới, không ghi đè `data/cashback.sqlite` đang mở:
+3. Phục hồi ra một file mới, không ghi đè `storage/data/cashback.sqlite` đang mở:
 
 ```bash
 python - << 'PY'
 from pathlib import Path
 from cashback.backup import restore_database
 restore_database(
-    Path("data/backups/cashback-YYYYMMDDTHHMMSSZ.sqlite"),
-    Path("data/cashback.restore.sqlite"),
-    protected=Path("data/cashback.sqlite"),
+    Path("storage/data/backups/cashback-YYYYMMDDTHHMMSSZ.sqlite"),
+    Path("storage/data/cashback.restore.sqlite"),
+    protected=Path("storage/data/cashback.sqlite"),
 )
 PY
 ```
 
-4. Mở `data/cashback.restore.sqlite` bằng công cụ đọc và kiểm tra số dòng `link_requests`.
-5. Đổi tên file đang chạy sang `cashback.sqlite.broken`, rồi đổi tên bản restore thành `data/cashback.sqlite`.
+4. Mở `storage/data/cashback.restore.sqlite` bằng công cụ đọc và kiểm tra số dòng `link_requests`.
+5. Đổi tên file đang chạy sang `cashback.sqlite.broken`, rồi đổi tên bản restore thành `storage/data/cashback.sqlite`.
 6. Chạy lại bot. Offset và Sub ID nằm trong bản sao, không tạo lại link cũ.
 
 Nếu `integrity_check` không phải `ok`, đừng dùng bản đó. Lấy bản cũ hơn.

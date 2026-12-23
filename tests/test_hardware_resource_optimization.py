@@ -496,7 +496,7 @@ def mock_storage_env(tmp_path: Path):
     - storage/media/thumbs/ (video thumbnails)
     - storage/profiles/facebook_16/ (active profile with cookies and caches)
     - storage/profiles/gemini_bot/ (obsolete dead test profile)
-    - logs/fb/ (failure DOM dumps)
+    - storage/logs/fb/ (failure DOM dumps)
     - storage/db/backups/ (uncompressed SQL dumps)
     """
     storage_root = tmp_path / "storage"
@@ -1167,7 +1167,7 @@ class TestTier2BoundaryAndCornerCases:
         assert future_file.exists()
 
     def test_unreadable_file_in_logs_handled(self, mock_storage_env):
-        """Unreadable or broken file in logs/fb/ does not break remaining log pruning."""
+        """Unreadable or broken file in storage/logs/fb/ does not break remaining log pruning."""
         svc = mock_storage_env["service"]
         fb_logs = mock_storage_env["logs_root"] / "fb"
         good_file = fb_logs / "dump_good.html"

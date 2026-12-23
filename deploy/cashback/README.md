@@ -24,7 +24,7 @@ systemctl status cashback-bot cashback-zalo --no-pager
 | Restart cả hai bot sau khi đổi code (đã cài 2026-10-25) | `systemctl restart cashback-bot cashback-zalo` |
 | Xem trạng thái | `systemctl status cashback-bot cashback-zalo --no-pager` |
 | Dừng hẳn một bot | `systemctl stop cashback-zalo` (bot không tự chạy lại cho tới `start`) |
-| Xem log | `tail -f logs/cashback_bot.log` / `logs/cashback_zalo.log` (vẫn là file cũ) |
+| Xem log | `tail -f storage/logs/cashback_bot.log` / `storage/logs/cashback_zalo.log` (vẫn là file cũ) |
 
 Khi đã cài unit, tin báo admin (bot Zalo dừng, bot Telegram dừng, hai bot khác code) tự ghi lệnh `systemctl restart …` thay cho lệnh `nohup`.
 
@@ -43,8 +43,8 @@ Thử không ghi gì: `logrotate -d /etc/logrotate.d/cashback`.
 
 ## Backup
 
-- Bot tự backup mỗi ngày: `data/backups/cashback-YYYYMMDDTHHMMSSZ.sqlite`.
-- Backup chạy tay (`.venv/bin/python -m cashback.backup`) có tên `cashback-manual-…` và được dọn riêng, nên không đẩy mất bản tự động.
+- Bot tự backup mỗi ngày: `storage/data/backups/cashback-YYYYMMDDTHHMMSSZ.sqlite`.
+- Backup chạy tay (`venv/bin/python -m cashback.backup`) có tên `cashback-manual-…` và được dọn riêng, nên không đẩy mất bản tự động.
 - Mỗi nhóm giữ `CASHBACK_BACKUP_KEEP` bản (hiện 60).
 - Chép ra ngoài máy (D3, PLAN-094): Google Drive qua rclone, **mã hoá trước khi gửi**. Hướng dẫn cài ở mục dưới.
 
@@ -98,7 +98,7 @@ CASHBACK_OFFSITE_REMOTE=cashback-crypt:
 
 **6. Chạy thử một lần**
 ```bash
-cd /home/vu/toolsauto && .venv/bin/python -m cashback.offsite; echo "exit=$?"
+cd /home/vu/toolsauto && venv/bin/python -m cashback.offsite; echo "exit=$?"
 rclone lsf cashback-crypt:
 ```
 Kết quả đúng: `exit=0`, log có `backup ngoài máy ok file=…`, và `lsf` hiện tên file `cashback-…sqlite`.
@@ -115,6 +115,6 @@ systemctl list-timers cashback-offsite.timer --no-pager
 ```bash
 rclone lsf cashback-crypt:
 rclone copyto cashback-crypt:cashback-YYYYMMDDTHHMMSSZ.sqlite /tmp/restore.sqlite
-.venv/bin/python -c "from cashback.backup import restore_database; restore_database('/tmp/restore.sqlite', 'data/cashback-restored.sqlite')"
+venv/bin/python -c "from cashback.backup import restore_database; restore_database('/tmp/restore.sqlite', 'storage/data/cashback-restored.sqlite')"
 ```
-Kiểm tra `data/cashback-restored.sqlite`, dừng hai bot, rồi mới đổi tên file thành `data/cashback.sqlite`.
+Kiểm tra `storage/data/cashback-restored.sqlite`, dừng hai bot, rồi mới đổi tên file thành `storage/data/cashback.sqlite`.

@@ -236,7 +236,7 @@ def _screenshot_roots() -> list[Path]:
 def _get_screenshots():
     """
     Thu thập screenshot debug/bot.
-    Adapter ghi logs/<platform>/job_*.png và logs/debug_steps/ — cần scan đệ quy.
+    Adapter ghi logs/<platform>/job_*.png và storage/logs/debug_steps/ — cần scan đệ quy.
     Không quét CONTENT_DIR / APP_DIR (tránh ảnh content & file trong venv).
     """
     roots = [

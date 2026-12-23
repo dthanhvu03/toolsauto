@@ -14,7 +14,7 @@ Usage:
 
   # Migrate thật
   python scripts/migrate_sqlite_to_postgres.py \
-    --sqlite data/auto_publisher.db \
+    --sqlite storage/data/auto_publisher.db \
     --postgres postgresql+psycopg2://admin:admin@localhost/toolsauto_db
 
   # Với DB_PATH và DATABASE_URL đã set trong .env (tự đọc config)

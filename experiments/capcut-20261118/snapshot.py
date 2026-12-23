@@ -19,7 +19,7 @@ if not raw_admins:
 admins = tuple(int(part.strip()) for part in raw_admins.split(",") if part.strip())
 if not admins:
     raise RuntimeError("STORE_ADMIN_IDS must not be empty")
-raw_path = os.environ.get("STORE_DB_PATH") or config.get("STORE_DB_PATH") or "./data/store.sqlite"
+raw_path = os.environ.get("STORE_DB_PATH") or config.get("STORE_DB_PATH") or "./storage/data/store.sqlite"
 store_path = Path(raw_path)
 if not store_path.is_absolute():
     store_path = ROOT / store_path

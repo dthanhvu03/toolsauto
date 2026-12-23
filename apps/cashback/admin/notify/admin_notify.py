@@ -684,7 +684,7 @@ class AdminNotifier:
                 "🔴 <b>Bot Zalo không hoạt động</b>\n\n"
                 f"Lần cuối nhận tin được từ Zalo: {seen}.\n"
                 "Tin khách Zalo gửi lúc này sẽ mất (Zalo không giữ lại).\n"
-                "Kiểm tra <code>logs/cashback_zalo.log</code>, rồi khởi động lại:\n"
+                "Kiểm tra <code>storage/logs/cashback_zalo.log</code>, rồi khởi động lại:\n"
                 f"<code>{html.escape(ops_watch.restart_command('zalo'))}</code>"
             )
         else:

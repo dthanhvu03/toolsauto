@@ -25,7 +25,7 @@ from toolsauto.features.threads.growth.worker import in_quiet_hours
 
 FOLDER = Path(__file__).resolve().parent
 ROOT = FOLDER.parents[1]
-AGENT_STATUS = ROOT / "reports/customer-agents/status.json"
+AGENT_STATUS = ROOT / "storage/db/config/customer-agents/status.json"
 WORKER = "Threads_Growth"
 
 

@@ -74,7 +74,7 @@ Contract file: [`.importlinter`](../.importlinter).
 | `manage.py` | CLI / alembic helpers; pm2 `Web_Dashboard`, `DB_Backup` chạy qua nó |
 | `mcp_server.py` | MCP Inspector (path cố định) |
 | `ecosystem.config.js` | PM2 process list |
-| `run_shopee_mcp.sh` | pm2 `shopee-mcp` (cầu nối Shopee 9224) |
+| `scripts/shopee_bridge/run_shopee_mcp.sh` | pm2 `shopee-mcp` (cầu nối Shopee 9224) |
 | `start.sh` / `stop.sh` / `start.ps1` | Ops; `start.sh` được workflow deploy gọi |
 | `CLAUDE.md` / `ANTIGRAVITY.md` | hướng dẫn cho agent (công cụ đọc ở gốc) |
 | cấu hình công cụ | `pytest.ini`, `ruff.toml`, `.importlinter`, `alembic.ini`, `package.json`, `tailwind/postcss.config.js` |

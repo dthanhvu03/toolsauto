@@ -58,7 +58,7 @@ if proof["found"] and proof["price_visible"]:
                     verified_at=proof["observed_at"], publish_time_is_attempt_start=True)
     publication_path.write_text(json.dumps(publication, ensure_ascii=False, indent=2) + "\n")
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
-    with closing(sqlite3.connect((ROOT / "data/threads_growth.sqlite").as_uri() + "?mode=rw", uri=True)) as conn:
+    with closing(sqlite3.connect((ROOT / "storage/data/threads_growth.sqlite").as_uri() + "?mode=rw", uri=True)) as conn:
         conn.execute("UPDATE own_posts SET status='posted',post_url=?,error_message=NULL WHERE slot=? AND status='unknown'",
                      (proof["post_url"], "capcut-trial-" + CAPCUT_TRIAL_SOURCE))
         conn.commit()

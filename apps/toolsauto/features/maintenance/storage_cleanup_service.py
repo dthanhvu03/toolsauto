@@ -153,7 +153,7 @@ class StorageCleanupService:
             self.storage_root = Path(storage_root)
 
         if logs_root is None:
-            self.logs_root = Path(getattr(config, "LOGS_DIR", Path(__file__).resolve().parents[4] / "logs"))
+            self.logs_root = Path(getattr(config, "LOGS_DIR", Path(__file__).resolve().parents[4] / "storage" / "logs"))
         else:
             self.logs_root = Path(logs_root)
 
@@ -729,7 +729,7 @@ class StorageCleanupService:
         """Prunes DOM failure HTML/PNG captures and gzips SQL backups."""
         reclaimed = 0
 
-        # 1. Prune failure DOM dumps and screenshots in logs/fb/
+        # 1. Prune failure DOM dumps and screenshots in storage/logs/fb/
         if self.logs_root.exists():
             fb_logs = self.logs_root / "fb"
             if fb_logs.is_dir():

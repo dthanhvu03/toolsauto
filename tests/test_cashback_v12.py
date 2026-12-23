@@ -1,4 +1,4 @@
-"""Cashback V1.2 offline. Không mở data/cashback.sqlite và không có định danh khách."""
+"""Cashback V1.2 offline. Không mở storage/data/cashback.sqlite và không có định danh khách."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from cashback.service import CashbackService
 from tests.test_cashback_bot import NOW, FakeClient, payload, repo, service, settings
 
 POLICY = EstimatePolicy()
-PRODUCTION_DB = Path(__file__).resolve().parents[1] / "data" / "cashback.sqlite"
+PRODUCTION_DB = Path(__file__).resolve().parents[1] / "storage" / "data" / "cashback.sqlite"
 
 
 def _final(**overrides) -> FinalInput:

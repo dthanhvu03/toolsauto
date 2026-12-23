@@ -65,7 +65,7 @@ def _environment() -> tuple[Path, tuple[int, ...], dict]:
     admins = tuple(int(part.strip()) for part in raw_admins.replace(";", ",").split(",") if part.strip())
     if not admins:
         raise RuntimeError("STORE_ADMIN_IDS empty; refusing an unfiltered report")
-    raw_path = values.get("STORE_DB_PATH") or "./data/store.sqlite"
+    raw_path = values.get("STORE_DB_PATH") or "./storage/data/store.sqlite"
     store_path = Path(raw_path)
     if not store_path.is_absolute():
         store_path = ROOT / store_path
@@ -377,7 +377,7 @@ def write_status(state_path: Path, scan_status: str, error_type: str | None = No
               "chat_delivery_interval_minutes": 15}
     status["strategy_plan"] = "PLAN-179"
     status["strategy_review_interval_hours"] = 6
-    status["strategy_review_path"] = "reports/customer-agents/strategy/latest.json"
+    status["strategy_review_path"] = "storage/db/config/customer-agents/strategy/latest.json"
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     target = REPORT_DIR / "status.json"
     temporary = target.with_suffix(".tmp")

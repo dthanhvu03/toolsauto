@@ -4,7 +4,7 @@
 |---|---|
 | Giao | Chủ bot, 23/12/2026: «cây thư mục anh không ưng, rối quá» → duyệt cả 3 mức |
 | Executor | Claude Code |
-| Trạng thái | Mức 1 DONE · Mức 2 đang làm · Mức 3 chưa |
+| Trạng thái | Mức 1 DONE · Mức 2 + 3 xong trong nhánh, CHỜ chủ bot chạy script chuyển hệ |
 
 ## Đích
 
@@ -22,12 +22,20 @@ apps/  tests/  scripts/  deploy/  docs/  agents/  experiments/  storage/
 - `.vscode/settings.json`: ẩn cache, `node_modules`, `venv`, `.venv` khỏi cây.
 - Proof: `tests/test_overlap_cleanup.py`, `test_repo_paths.py`, `test_hardware_resource_optimization.py` 76 qua; ruff sạch; lint-imports 4 kept.
 
-## Mức 2 — cần dừng dịch vụ (nhánh `refactor/storage-layout`)
+## Mức 2 — dữ liệu chạy vào `storage/` (nhánh `refactor/storage-layout`, chuyển hệ bằng `deploy/cutover_plan263.sh`)
 
-- `data/`, `content/`, `logs/`, `reports/` → trong `storage/` / `docs/` (chi tiết ghi khi làm).
-- `mcp_server.py`, `run_shopee_mcp.sh` rời gốc.
-- Script chuyển hệ có sao lưu + rollback như PLAN-262.
+- `data/` → `storage/data/` và `logs/` → `storage/logs/`: dời NGUYÊN thư mục (đổi tên, cùng ổ đĩa). Không trộn vào `storage/db/` vì ở đó có sẵn `cashback.sqlite` / `cashback.db` cũ, rỗng (0 byte) — trộn dễ đè nhầm.
+- Mặc định trong code (`./data/…` → `./storage/data/…`), `LOGS_DIR`, unit systemd, logrotate, `ta.sh`, `backup_bot_dbs.py`; `.env` (`CASHBACK_DB_PATH`, `DB_PATH`) và crontab `ai_reporter` do script chuyển hệ sửa.
+- `reports/` → `docs/reports/`; trạng thái worker Threads đang ghi (`customer-agents/status.json`, thư mục `strategy/`) → `storage/db/config/customer-agents/`.
+- `content/` (chỉ còn `profiles/facebook_3`, `facebook_4`, code không dùng ở chế độ `STORAGE_LAYOUT_MODE=storage`) → `storage/archive_legacy/content-root-<ngày>/`.
+- `run_shopee_mcp.sh` → `scripts/shopee_bridge/`. `mcp_server.py` GIỮ ở gốc: `.cursor/mcp.json` của chủ bot trỏ thẳng tới file này.
+- Không sửa biên bản cũ (agents/, docs/cashback/, bằng chứng trong experiments/).
+- Bảo vệ: `tests/test_repo_paths.py::test_runtime_data_paths_live_under_storage` (code còn trỏ `data/…`, `logs/…` ở gốc thì đỏ); script chuyển hệ kiểm sau khi bật: `data/`, `logs/` có bị tạo lại ở gốc không.
+- Đã soát: dịch vụ dọn dẹp (`storage_cleanup_service`) chỉ đụng `media/`, `profiles/`, `db/*.png`, `db/backups/*.sql` và vài thư mục con của log — không quét `storage/data`.
 
-## Mức 3 — gộp `venv/` + `.venv/`
+## Mức 3 — một môi trường Python (`venv/`)
 
-- Làm sau mức 2, script chuyển hệ riêng.
+- `venv/` và `.venv/` cùng Python 3.12.3; `.venv/` chỉ hơn `pywebpush`, `py-vapid`, `http_ece` (đã cài vào `venv/` 23/12, đúng phiên bản, pip không đổi gói nào khác) và `opentelemetry-api` (không code nào dùng). 8 gói lệch bản nhỏ (pytest, psycopg2-binary, annotated-types…).
+- Unit Cashbot / AI Store đổi `.venv/bin/python` → `venv/bin/python` — cài cùng lượt chuyển hệ mức 2.
+- `.venv/` giữ nguyên cho rollback; xoá sau khi chủ bot xác nhận.
+- Proof: bộ test bot chạy bằng `venv/` 2197 qua / 2 đỏ không do môi trường (1 test đo thời gian khi máy chạy 2 bộ test song song — chạy riêng qua; 1 test ghi cứng `cashback_bot/backup.py` sót từ PLAN-262 — đã sửa).

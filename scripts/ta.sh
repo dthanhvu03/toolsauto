@@ -112,8 +112,8 @@ status() {
 try: print(json.load(sys.stdin).get("readyConnections",0))
 except Exception: print(0)')" '^[1-9]'
   backup_age "Sao lưu Postgres" /home/vu/toolsauto/storage/db/backups
-  backup_age "Sao lưu store_bot" /home/vu/toolsauto/data/backups/store
-  backup_age "Sao lưu Threads Growth" /home/vu/toolsauto/data/backups/threads_growth
+  backup_age "Sao lưu store_bot" /home/vu/toolsauto/storage/data/backups/store
+  backup_age "Sao lưu Threads Growth" /home/vu/toolsauto/storage/data/backups/threads_growth
   check "Postgres 5432" "$(pg_isready -h 127.0.0.1 -q 2>/dev/null && echo ok || echo lỗi)" '^ok$'
   local tsb; tsb=$(tailscale status --json 2>/dev/null | python3 -c 'import json,sys
 try: print(json.load(sys.stdin)["BackendState"])

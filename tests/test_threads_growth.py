@@ -2954,7 +2954,7 @@ def test_cashbot_financial_guard_keeps_locally_related_bank_aliases_blocked(repl
 
 
 # PLAN-200 phase 4: source keywords count posts only, never inferred customers/clicks/orders.
-KEYWORD_REPORT = Path(__file__).resolve().parents[1] / "reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/keyword-report.py"
+KEYWORD_REPORT = Path(__file__).resolve().parents[1] / "docs/reports/threads-growth-quality-20261128/phase4-20261129T004350-VN/keyword-report.py"
 
 
 @pytest.mark.parametrize("keyword", [None, "", "xin mã Shopee", "  nguồn gốc  "])

@@ -8,22 +8,22 @@ Lệnh quản lý chung: **`ta`** (`scripts/ta.sh`). Gõ `ta` để xem trạng 
 
 | Dự án | Code | Chạy bằng | Cổng / địa chỉ | Khởi động lại |
 |---|---|---|---|---|
-| **Cashbot**: bot hoàn tiền Shopee/TikTok trên Telegram và Zalo | `apps/cashback/` | systemd `cashback-bot`, `cashback-zalo` (`.venv`) | — | `ta restart cashback` |
-| **AI Store**: bot bán tài khoản AI và web deal chondogiadung.id.vn | `apps/store/` (web: `apps/store/site/`, Next.js: `apps/web/`) | systemd `store-bot`, `store-api` (`.venv`) | 8091, ra ngoài qua Cloudflare tunnel | `ta restart store` |
+| **Cashbot**: bot hoàn tiền Shopee/TikTok trên Telegram và Zalo | `apps/cashback/` | systemd `cashback-bot`, `cashback-zalo` (`venv`) | — | `ta restart cashback` |
+| **AI Store**: bot bán tài khoản AI và web deal chondogiadung.id.vn | `apps/store/` (web: `apps/store/site/`, Next.js: `apps/web/`) | systemd `store-bot`, `store-api` (`venv`) | 8091, ra ngoài qua Cloudflare tunnel | `ta restart store` |
 | **ToolsAuto**: đăng Buffer, quét video viral, Threads Growth, Studio, trang quản trị | `apps/toolsauto/` + `apps/admin/` (React admin) | pm2 `Web_Dashboard`, `Maintenance`, `Threads_Growth`, `Studio_*`, `VieNeu_TTS` (`venv`) | 8000 (web), 8790 (giọng đọc) | `ta restart web` · `maint` · `threads` · `studio` |
 | **Xe Tết**: game livestream TikTok | `apps/xe_tet/` | chạy tay (`venv-xetet`) | 8810 (thật), 8811 (thử) | xem `apps/xe_tet/README.md` |
-| **Cầu nối Shopee**: rút link `s.shopee.vn`, mã shop, giá Flash | `scripts/shopee_bridge/` + `run_shopee_mcp.sh` | pm2 `shopee-mcp` (Chrome trên Windows) | 9224 | `ta restart shopee` |
+| **Cầu nối Shopee**: rút link `s.shopee.vn`, mã shop, giá Flash | `scripts/shopee_bridge/` (pm2 gọi `run_shopee_mcp.sh` trong đó) | pm2 `shopee-mcp` (Chrome trên Windows) | 9224 | `ta restart shopee` |
 
 Dịch vụ dùng chung:
 
 | Dịch vụ | Ở đâu | Ghi chú |
 |---|---|---|
 | 9Router (cổng AI) | `/opt/9router`, pm2 `9Router_Gateway` | 20128; cấu hình chuỗi AI: `storage/db/config/9router_config.json` |
-| Postgres | systemd `postgresql@16-main` | DB của ToolsAuto (`DATABASE_URL`); Cashbot/Store dùng SQLite trong `data/` |
-| Sao lưu | pm2 `DB_Backup` (03:00), `Bot_DB_Backup` (03:15) | Postgres và SQLite của bot → `data/backups/` |
+| Postgres | systemd `postgresql@16-main` | DB của ToolsAuto (`DATABASE_URL`); Cashbot/Store dùng SQLite trong `storage/data/` |
+| Sao lưu | pm2 `DB_Backup` (03:00), `Bot_DB_Backup` (03:15) | Postgres và SQLite của bot → `storage/data/backups/` |
 | Cloudflare tunnel, Tailscale | systemd `cloudflared`, `tailscaled` | tunnel đưa web deal ra internet |
 
-Hai môi trường Python: `venv/` cho ToolsAuto (pm2), `.venv/` cho Cashbot và AI Store (systemd). Đừng cài nhầm.
+Một môi trường Python cho cả kho: `venv/` (PLAN-263 gộp `.venv/` cũ của Cashbot / AI Store vào). Xe Tết và VieNeu có môi trường riêng ngoài kho (`/home/vu/venv-xetet`, `/home/vu/venv-vieneu`).
 
 ## Thư mục
 
@@ -35,11 +35,9 @@ Hai môi trường Python: `venv/` cho ToolsAuto (pm2), `.venv/` cho Cashbot và
 | `deploy/` | file systemd của Cashbot và AI Store, `docker-compose.yml` cũ cho Postgres |
 | `alembic/` | migration Postgres của ToolsAuto |
 | `agents/` | quy trình làm việc: PLAN, TASK, ADR, handoff (`agents/handoffs/current-status.md`) |
-| `docs/` | tài liệu. `docs/cashback/`: thiết kế, điều khoản, nghiên cứu của Cashbot. `docs/research/`: nghiên cứu nội dung Threads. `docs/COMMANDS.md`: sổ tay lệnh. `docs/design/`: bản thiết kế giao diện. `docs/specs/`: đặc tả spec-kit |
+| `docs/` | tài liệu. `docs/cashback/`: thiết kế, điều khoản, nghiên cứu của Cashbot. `docs/research/`: nghiên cứu nội dung Threads. `docs/COMMANDS.md`: sổ tay lệnh. `docs/design/`: bản thiết kế giao diện. `docs/specs/`: đặc tả spec-kit. `docs/reports/`: báo cáo và bằng chứng các đợt làm |
 | `experiments/` | code các đợt thử nghiệm đã dừng (agent kéo khách, thử kênh), còn test chạy kèm. Xem `experiments/README.md` |
-| `reports/` | báo cáo và bằng chứng gần đây; `reports/customer-agents/` là trạng thái Threads Growth đang ghi, không dời |
-| `storage/` (ngoài git) | media, hồ sơ trình duyệt, cấu hình chạy (`storage/db/config/`) |
-| `data/` (ngoài git) | SQLite của Cashbot, AI Store, Threads Growth và các bản sao lưu |
+| `storage/` (ngoài git) | toàn bộ dữ liệu chạy (PLAN-263): `storage/data/` SQLite của Cashbot, AI Store, Threads Growth và các bản sao lưu; `storage/logs/` log; `storage/media/`, `storage/profiles/`; cấu hình chạy `storage/db/config/` |
 
 Cấu hình chạy (JSON, state) luôn để trong `storage/db/config/`, không để ở gốc repo: deploy `git reset --hard` sẽ xoá file lạ ở gốc.
 
@@ -56,8 +54,8 @@ Gốc repo không có `package.json`: CSS của giao diện HTMX build bằng `c
 ## Chạy test
 
 ```bash
-.venv/bin/python -m pytest tests/test_cashback_*.py -q    # Cashbot
-.venv/bin/python -m pytest tests/test_store_*.py -q       # AI Store + web deal
+venv/bin/python -m pytest tests/test_cashback_*.py -q    # Cashbot
+venv/bin/python -m pytest tests/test_store_*.py -q       # AI Store + web deal
 venv/bin/python -m pytest tests/test_threads_*.py -q      # Threads Growth
 ```
 

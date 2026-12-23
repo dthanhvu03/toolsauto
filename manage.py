@@ -10,7 +10,7 @@ Examples:
   python manage.py viral scan
   python manage.py serve
 
-DB path: env DB_PATH or data/auto_publisher.db. Backup before first Alembic run on production data.
+DB path: env DB_PATH or storage/data/auto_publisher.db. Backup before first Alembic run on production data.
 """
 from __future__ import annotations
 

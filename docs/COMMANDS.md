@@ -40,10 +40,10 @@ journalctl -u cashback-bot -u cashback-zalo -n 50 --no-pager
 cd /home/vu/toolsauto
 
 # Chạy toàn bộ test deal và Zalo
-.venv/bin/pytest tests/test_cashback_deals.py tests/test_cashback_deal_feed.py tests/test_cashback_zalo.py
+venv/bin/pytest tests/test_cashback_deals.py tests/test_cashback_deal_feed.py tests/test_cashback_zalo.py
 
 # Chạy test toàn bộ module cashback
-.venv/bin/pytest tests/test_cashback_*.py -q
+venv/bin/pytest tests/test_cashback_*.py -q
 ```
 
 ---
@@ -152,9 +152,9 @@ cd /home/vu/toolsauto
 | File / Thư mục | Mô tả |
 |----------------|-------|
 | `/home/vu/toolsauto/.env` | Chứa toàn bộ token bot, API key, Shopee Affiliate ID (`17315920094`) |
-| `/home/vu/toolsauto/data/cashback.sqlite` | Database SQLite lưu trữ ví tiền, đơn hàng, người dùng bot |
+| `/home/vu/toolsauto/storage/data/cashback.sqlite` | Database SQLite lưu trữ ví tiền, đơn hàng, người dùng bot |
 | `C:\Users\Admin\.shopee-mcp\chrome-profile` | Profile trình duyệt Chrome lưu phiên đăng nhập Shopee Affiliate |
-| `/home/vu/toolsauto/run_shopee_mcp.sh` | Script khởi chạy cầu nối shopee-mcp được PM2 gọi |
+| `/home/vu/toolsauto/scripts/shopee_bridge/run_shopee_mcp.sh` | Script khởi chạy cầu nối shopee-mcp được PM2 gọi |
 
 ---
 

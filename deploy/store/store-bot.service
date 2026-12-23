@@ -12,15 +12,15 @@ WorkingDirectory=/home/vu/toolsauto
 UMask=0077
 Environment=PYTHONUNBUFFERED=1
 Environment=PYTHONPATH=/home/vu/toolsauto/apps
-ExecStart=/home/vu/toolsauto/.venv/bin/python -m store
+ExecStart=/home/vu/toolsauto/venv/bin/python -m store
 Restart=always
 RestartSec=10
 # 2: thiếu cấu hình .env; 3: đã có một bot khác đang chạy (khoá file).
 RestartPreventExitStatus=2 3
 KillSignal=SIGTERM
 TimeoutStopSec=30
-StandardOutput=append:/home/vu/toolsauto/logs/store_bot.log
-StandardError=append:/home/vu/toolsauto/logs/store_bot.log
+StandardOutput=append:/home/vu/toolsauto/storage/logs/store_bot.log
+StandardError=append:/home/vu/toolsauto/storage/logs/store_bot.log
 
 [Install]
 WantedBy=multi-user.target

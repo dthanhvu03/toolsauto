@@ -72,7 +72,7 @@ assert not any(x.get('status') in {'active', 'complete', 'bound', 'blocked', 'ex
 job = next(x for x in state['agent_runs'] if x.get('run_id') == '10b72a5b01c74d6f8efe259046c1b4af')
 agents._validate_job(job, datetime.now(timezone.utc))
 assert job['status'] == 'posted_verified' and job['consumed'] is True
-with sqlite3.connect(f'file:{ROOT / "data/threads_growth.sqlite"}?mode=ro', uri=True) as db:
+with sqlite3.connect(f'file:{ROOT / "storage/data/threads_growth.sqlite"}?mode=ro', uri=True) as db:
     assert db.execute("SELECT COUNT(*) FROM own_posts WHERE status='unknown'").fetchone()[0] == 0
 assert not writers()
 assert not (OUT / 'launch.json').exists()

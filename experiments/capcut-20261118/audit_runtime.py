@@ -22,7 +22,7 @@ with SessionLocal() as db:
     proof['runtime_settings'] = {key: {'override_present': key in overrides,
         'override': overrides.get(key), 'code_default': settings.SETTINGS[key].default_getter()} for key in keys if key in settings.SETTINGS}
     db.rollback()
-with closing(sqlite3.connect((ROOT/'data/threads_growth.sqlite').as_uri()+'?mode=ro', uri=True)) as conn:
+with closing(sqlite3.connect((ROOT/'storage/data/threads_growth.sqlite').as_uri()+'?mode=ro', uri=True)) as conn:
     conn.row_factory = sqlite3.Row
     conn.execute('BEGIN')
     proof['posted_after_commit'] = [dict(row) for row in conn.execute('''SELECT account,target_bot,COUNT(*) AS posted,

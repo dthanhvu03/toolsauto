@@ -1,6 +1,6 @@
 """Kiểm tra chỉ đọc cho Gate B PLAN-079: chạy trước và sau buổi thử thông báo đơn với tài khoản test.
 
-    .venv/bin/python -m cashback.gate_b_check --test-ids 123,456 [--since 2026-10-25T02:00:00Z]
+    venv/bin/python -m cashback.gate_b_check --test-ids 123,456 [--since 2026-10-25T02:00:00Z]
 
 Mở DB ở chế độ mode=ro, không ghi gì. In trạng thái cờ / mốc, hàng đợi, kiểm tra nội dung tin khách, tiền và khoá
 tài chính; dòng «FAIL» nghĩa là dừng thử và tắt cờ. Mã thoát 1 khi có FAIL. Không in token, nội dung tin hay Sub ID.
@@ -16,7 +16,7 @@ from pathlib import Path
 
 from cashback.order_notify import BASELINE_KEY, HISTORY_KEY, STATE_KEY
 
-DEFAULT_DB = Path("data/cashback.sqlite")
+DEFAULT_DB = Path("storage/data/cashback.sqlite")
 FINANCIAL_TRIGGERS = (
     "financial_lock_entry_insert", "financial_lock_entry_update", "financial_lock_payout_insert",
     "financial_lock_payout_paid", "financial_lock_payout_progress", "payout_paid_needs_evidence",

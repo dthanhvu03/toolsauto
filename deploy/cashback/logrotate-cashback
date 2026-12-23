@@ -1,5 +1,5 @@
 # PLAN-087: xoay log hai bot cashback mỗi tuần, giữ 8 tuần. Cài: cp vào /etc/logrotate.d/cashback
-/home/vu/toolsauto/logs/cashback_bot.log /home/vu/toolsauto/logs/cashback_zalo.log {
+/home/vu/toolsauto/storage/logs/cashback_bot.log /home/vu/toolsauto/storage/logs/cashback_zalo.log {
     weekly
     rotate 8
     compress

@@ -15,7 +15,7 @@ if manifest["status"] != "posted":
     raise SystemExit("No verified published trial in manifest")
 env = {**dotenv_values(ROOT / ".env"), **os.environ}
 admins = tuple(int(x.strip()) for x in env["STORE_ADMIN_IDS"].replace(";", ",").split(",") if x.strip())
-store_path = Path(env.get("STORE_DB_PATH") or "./data/store.sqlite")
+store_path = Path(env.get("STORE_DB_PATH") or "./storage/data/store.sqlite")
 if not store_path.is_absolute():
     store_path = ROOT / store_path
 since = datetime.fromisoformat(manifest["published_at"].replace("Z", "+00:00"))

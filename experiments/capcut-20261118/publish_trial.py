@@ -52,7 +52,7 @@ def save_result(status, url=None, error=None):
     (FOLDER / "trial-publication.json").write_text(json.dumps(proof, ensure_ascii=False, indent=2) + "\n")
     manifest.update(status=status, post_url=url, published_at=stamp if status == "posted" else None)
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
-    with closing(sqlite3.connect((ROOT / "data/threads_growth.sqlite").as_uri() + "?mode=rw", uri=True)) as conn:
+    with closing(sqlite3.connect((ROOT / "storage/data/threads_growth.sqlite").as_uri() + "?mode=rw", uri=True)) as conn:
         conn.execute("UPDATE own_posts SET status=?,post_url=?,error_message=? WHERE slot=?", (status, url, error, slot))
         conn.commit()
 
@@ -61,7 +61,7 @@ with open("/tmp/toolsauto-capcut-trial.lock", "w") as lock:
     if profile_locked(profile):
         raise SystemExit("Profile busy; no browser opened and no post attempted")
     # Durable attempt fence before opening the browser. An interrupted run cannot silently replay.
-    with closing(sqlite3.connect((ROOT / "data/threads_growth.sqlite").as_uri() + "?mode=rw", uri=True)) as conn:
+    with closing(sqlite3.connect((ROOT / "storage/data/threads_growth.sqlite").as_uri() + "?mode=rw", uri=True)) as conn:
         conn.execute("BEGIN IMMEDIATE")
         existing = conn.execute("SELECT status FROM own_posts WHERE slot=?", (slot,)).fetchone()
         if existing:

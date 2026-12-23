@@ -23,7 +23,7 @@ manifest = json.loads((FOLDER / "trial-manifest.json").read_text())
 now = datetime.now(timezone.utc)
 env = {**dotenv_values(ROOT / ".env"), **os.environ}
 admins = tuple(int(x.strip()) for x in env["STORE_ADMIN_IDS"].replace(";", ",").split(",") if x.strip())
-store_path = Path(env.get("STORE_DB_PATH") or "./data/store.sqlite")
+store_path = Path(env.get("STORE_DB_PATH") or "./storage/data/store.sqlite")
 if not store_path.is_absolute():
     store_path = ROOT / store_path
 with closing(sqlite3.connect(store_path.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
@@ -38,7 +38,7 @@ with SessionLocal() as db:
     raw = dict(db.execute(text("SELECT key,value FROM runtime_settings WHERE key IN ('growth.enabled','growth.min_delay_sec')")).all())
     db.rollback()
 role = load_account_roles()["anlinh"]
-with closing(sqlite3.connect((ROOT / "data/threads_growth.sqlite").as_uri() + "?mode=ro", uri=True)) as conn:
+with closing(sqlite3.connect((ROOT / "storage/data/threads_growth.sqlite").as_uri() + "?mode=ro", uri=True)) as conn:
     conn.row_factory = sqlite3.Row
     conn.execute("BEGIN")
     hour = conn.execute("SELECT COUNT(*) FROM growth_posts WHERE account='anlinh' AND status='posted' AND julianday(posted_at)>=julianday(?)", ((now - timedelta(hours=1)).isoformat(),)).fetchone()[0]

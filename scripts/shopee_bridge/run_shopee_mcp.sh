@@ -3,7 +3,7 @@ set -euo pipefail
 # Shortlink bridge. PM2 kills WSL bash/node but Windows chrome.exe / node.exe often
 # survive, so the next start hits "open in the current browser session" and 500s.
 
-ROOT="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"  # gốc kho (script nằm trong scripts/shopee_bridge/, PLAN-263)
 cd "$ROOT"
 
 PROFILE_WSL="/mnt/c/Users/Admin/.shopee-mcp/chrome-profile"

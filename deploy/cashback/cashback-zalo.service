@@ -12,15 +12,15 @@ WorkingDirectory=/home/vu/toolsauto
 UMask=0077
 Environment=PYTHONUNBUFFERED=1
 Environment=PYTHONPATH=/home/vu/toolsauto/apps
-ExecStart=/home/vu/toolsauto/.venv/bin/python -m cashback.zalo_bot
+ExecStart=/home/vu/toolsauto/venv/bin/python -m cashback.zalo_bot
 Restart=always
 RestartSec=10
 # 2: thiếu cấu hình .env; 3: đã có một bot khác đang chạy (khoá file). Khởi động lại cũng không giải quyết được.
 RestartPreventExitStatus=2 3
 KillSignal=SIGTERM
 TimeoutStopSec=30
-StandardOutput=append:/home/vu/toolsauto/logs/cashback_zalo.log
-StandardError=append:/home/vu/toolsauto/logs/cashback_zalo.log
+StandardOutput=append:/home/vu/toolsauto/storage/logs/cashback_zalo.log
+StandardError=append:/home/vu/toolsauto/storage/logs/cashback_zalo.log
 
 [Install]
 WantedBy=multi-user.target

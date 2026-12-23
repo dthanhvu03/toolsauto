@@ -61,7 +61,7 @@ Lần đầu boot, `migrate_legacy_runtime_config_files()` copy từ vị trí c
 | `CONTENT_MEDIA_DIR` | `…/content/media/` | `content/media/` |
 | `OUTPUTS_DIR` (dọn temp) | `…/content/outputs/` | `outputs/` |
 | `THREADS_MEDIA_DIR` | `storage/media/threads/` | (luôn dưới `storage/media/`) |
-| `DEBUG_STEPS_DIR` | `logs/debug_steps/` | cùng |
+| `DEBUG_STEPS_DIR` | `storage/logs/debug_steps/` | cùng |
 | `RUNTIME_CONFIG_DIR` | `storage/db/config/` | cùng |
 
 **Inbox / legacy folders:** Các path sau là legacy — **không** watcher, **không** archive job vào đó; System panel không hiện stats:

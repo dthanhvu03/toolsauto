@@ -62,7 +62,7 @@ class Settings:
     user_cooldown_sec: int = 300
     delivery_max_attempts: int = 5
     delivery_backoff_sec: int = 30
-    backup_dir: str = "./data/backups"
+    backup_dir: str = "./storage/data/backups"
     backup_keep: int = 14
     estimate_policy: str = "v1.1"
     estimate_fee_bps: int = 98
@@ -174,14 +174,14 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
     if not 1 <= max_age <= 168:
         raise ConfigError(["PRODUCT_MAX_AGE_HOURS"])
 
-    db_path = (env.get("CASHBACK_DB_PATH") or "./data/cashback.sqlite").strip()
+    db_path = (env.get("CASHBACK_DB_PATH") or "./storage/data/cashback.sqlite").strip()
     user_rate_limit = _bounded_int(env, "CASHBACK_USER_RATE_LIMIT", 8, 0, 100)
     user_rate_window_sec = _bounded_int(env, "CASHBACK_USER_RATE_WINDOW_SEC", 600, 30, 86400)
     user_cooldown_sec = _bounded_int(env, "CASHBACK_USER_COOLDOWN_SEC", 300, 30, 86400)
     delivery_max_attempts = _bounded_int(env, "CASHBACK_DELIVERY_MAX_ATTEMPTS", 5, 1, 20)
     delivery_backoff_sec = _bounded_int(env, "CASHBACK_DELIVERY_BACKOFF_SEC", 30, 0, 3600)
     backup_keep = _bounded_int(env, "CASHBACK_BACKUP_KEEP", 14, 1, 100)
-    backup_dir = (env.get("CASHBACK_BACKUP_DIR") or "./data/backups").strip()
+    backup_dir = (env.get("CASHBACK_BACKUP_DIR") or "./storage/data/backups").strip()
     admin_enabled = _flag(env.get("CASHBACK_ADMIN_NOTIFICATIONS_ENABLED"))
     admin_chat_raw = (env.get("CASHBACK_ADMIN_CHAT_ID") or "").strip()
     admin_chat_id: int | None = None

@@ -67,7 +67,7 @@ def setup_shared_logger(name: str) -> logging.Logger:
         default_logs_dir = str(LOGS_DIR)
     except Exception:
         base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-        default_logs_dir = os.path.join(base_dir, "logs")
+        default_logs_dir = os.path.join(base_dir, "storage", "logs")
 
     logs_dir = os.environ.get("LOG_DIR", default_logs_dir)
     os.makedirs(logs_dir, exist_ok=True)

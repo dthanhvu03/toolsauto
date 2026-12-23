@@ -1,6 +1,6 @@
 """PLAN-260: phễu AI Store theo chiến dịch web (UTM) — chỉ đọc DB bot, không gọi mạng.
 
-    .venv/bin/python scripts/ai_store_campaign_report.py [--days 30] [--window 7] [--db data/store.sqlite]
+    venv/bin/python scripts/ai_store_campaign_report.py [--days 30] [--window 7] [--db storage/data/store.sqlite]
 
 Mỗi chiến dịch: số mã phiên web đã bấm sang bot, khách mở bot, khách có đơn đã giao trong `--window` ngày sau lần mở
 đầu, số đơn, doanh thu. Đơn tính cho chiến dịch khách mở GẦN NHẤT trước đơn đó (một đơn chỉ tính một lần).
@@ -59,7 +59,7 @@ def report(conn: sqlite3.Connection, days: int = 30, window: int = 7, now: datet
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--db", default="data/store.sqlite")
+    parser.add_argument("--db", default="storage/data/store.sqlite")
     parser.add_argument("--days", type=int, default=30)
     parser.add_argument("--window", type=int, default=7)
     args = parser.parse_args()

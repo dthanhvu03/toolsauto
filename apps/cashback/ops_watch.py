@@ -44,7 +44,7 @@ SHOPEE_LOGIN_KEY = "shopee_login_remind_day"
 SHOPEE_LOGIN_HOUR = 9
 UNIT_DIR = Path("/etc/systemd/system")
 UNITS = {"telegram": "cashback-bot", "zalo": "cashback-zalo"}
-MODULES = {"telegram": "cashback >> logs/cashback_bot.log", "zalo": "cashback.zalo_bot >> logs/cashback_zalo.log"}
+MODULES = {"telegram": "cashback >> storage/logs/cashback_bot.log", "zalo": "cashback.zalo_bot >> storage/logs/cashback_zalo.log"}
 
 
 def restart_command(channel: str, unit_dir: Path = UNIT_DIR) -> str:
@@ -52,7 +52,7 @@ def restart_command(channel: str, unit_dir: Path = UNIT_DIR) -> str:
     unit = UNITS[channel]
     if (unit_dir / f"{unit}.service").is_file():
         return f"systemctl restart {unit}"
-    return f"cd {ROOT} && umask 077 && PYTHONPATH=apps setsid nohup .venv/bin/python -m {MODULES[channel]} 2>&1 &"
+    return f"cd {ROOT} && umask 077 && PYTHONPATH=apps setsid nohup venv/bin/python -m {MODULES[channel]} 2>&1 &"
 
 
 def code_version(root: Path = ROOT) -> str:
@@ -131,7 +131,7 @@ def check_telegram_health(repo: TrackingRepository, telegram, admin_chat_id: int
             body = (
                 "🔴 <b>Bot Telegram không hoạt động</b>\n\n"
                 f"Nhịp sống cuối: {seen}. Khách Telegram không nhận được trả lời, tin admin không được gửi.\n"
-                "Kiểm tra <code>logs/cashback_bot.log</code>, rồi khởi động lại:\n"
+                "Kiểm tra <code>storage/logs/cashback_bot.log</code>, rồi khởi động lại:\n"
                 f"<code>{html.escape(restart_command('telegram'))}</code>\n\n"
                 "(Tin này do bot Zalo gửi.)"
             )

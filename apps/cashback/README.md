@@ -4,12 +4,12 @@ Bot hoàn tiền Shopee / TikTok Shop trên Telegram và Zalo. Khách dán link 
 
 | | |
 |---|---|
-| Chạy | systemd `cashback-bot` (`python -m cashback`), `cashback-zalo` (`python -m cashback.zalo_bot`), môi trường `.venv` |
+| Chạy | systemd `cashback-bot` (`python -m cashback`), `cashback-zalo` (`python -m cashback.zalo_bot`), môi trường `venv` |
 | Khởi động lại | `ta restart cashback` (hoặc `systemctl restart cashback-bot cashback-zalo`, luôn cả hai) |
-| Dữ liệu | `data/cashback.sqlite` (`CASHBACK_DB_PATH`); sao lưu tự động `data/backups/` (giữ `CASHBACK_BACKUP_KEEP` bản) |
-| Log | `logs/cashback_bot.log`, `logs/cashback_zalo.log` |
+| Dữ liệu | `storage/data/cashback.sqlite` (`CASHBACK_DB_PATH`); sao lưu tự động `storage/data/backups/` (giữ `CASHBACK_BACKUP_KEEP` bản) |
+| Log | `storage/logs/cashback_bot.log`, `storage/logs/cashback_zalo.log` |
 | Cài systemd | `deploy/cashback/README.md` |
-| Test | `.venv/bin/python -m pytest tests/test_cashback_*.py -q` |
+| Test | `venv/bin/python -m pytest tests/test_cashback_*.py -q` |
 
 ## Bắt đầu đọc ở đâu
 

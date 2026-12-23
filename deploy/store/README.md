@@ -1,6 +1,6 @@
 # Bot bán hàng (store_bot) — cài đặt
 
-Hai tiến trình dùng chung một file SQLite (`data/store.sqlite`):
+Hai tiến trình dùng chung một file SQLite (`storage/data/store.sqlite`):
 
 | Dịch vụ | Lệnh | Việc |
 |---|---|---|
@@ -58,7 +58,7 @@ STORE_SYNC_SECONDS=180
 STORE_RESTOCK_ANNOUNCE_MIN=5
 ```
 
-`STORE_DB_PATH` mặc định `./data/store.sqlite` (thư mục `data/` không bị git theo dõi).
+`STORE_DB_PATH` mặc định `./storage/data/store.sqlite` (thư mục `data/` không bị git theo dõi).
 
 ## 3. Chạy
 
@@ -66,7 +66,7 @@ STORE_RESTOCK_ANNOUNCE_MIN=5
 sudo cp deploy/store/store-bot.service deploy/store/store-api.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now store-bot store-api
-tail -f logs/store_bot.log logs/store_api.log
+tail -f storage/logs/store_bot.log storage/logs/store_api.log
 ```
 
 Sau khi sửa code hoặc `.env`: `sudo systemctl restart store-bot store-api`.

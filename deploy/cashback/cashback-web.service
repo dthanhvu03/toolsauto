@@ -14,15 +14,15 @@ WorkingDirectory=/home/vu/toolsauto
 UMask=0077
 Environment=PYTHONUNBUFFERED=1
 Environment=PYTHONPATH=/home/vu/toolsauto/apps
-ExecStart=/home/vu/toolsauto/.venv/bin/python -m cashback.web_channel
+ExecStart=/home/vu/toolsauto/venv/bin/python -m cashback.web_channel
 Restart=always
 RestartSec=10
 # 2: thiếu WEB_CHANNEL_SECRET trong .env
 RestartPreventExitStatus=2
 KillSignal=SIGTERM
 TimeoutStopSec=30
-StandardOutput=append:/home/vu/toolsauto/logs/cashback_web.log
-StandardError=append:/home/vu/toolsauto/logs/cashback_web.log
+StandardOutput=append:/home/vu/toolsauto/storage/logs/cashback_web.log
+StandardError=append:/home/vu/toolsauto/storage/logs/cashback_web.log
 
 [Install]
 WantedBy=multi-user.target

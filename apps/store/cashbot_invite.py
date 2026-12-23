@@ -86,7 +86,7 @@ def eligible(repo: StoreRepository, user_id: int) -> bool:
 
 def _already_on_cashbot() -> set[int]:
     """Telegram id đã tạo link Cashbot — backfill/nudge bỏ qua (chỉ đọc DB)."""
-    path = (os.environ.get("CASHBACK_DB_PATH") or "./data/cashback.sqlite").strip()
+    path = (os.environ.get("CASHBACK_DB_PATH") or "./storage/data/cashback.sqlite").strip()
     try:
         with sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5) as conn:
             rows = conn.execute(
@@ -100,7 +100,7 @@ def _already_on_cashbot() -> set[int]:
 
 def _used_store_xsell() -> set[int]:
     """Đã bấm link store_xsell (có src) — không nhắc lại."""
-    path = (os.environ.get("CASHBACK_DB_PATH") or "./data/cashback.sqlite").strip()
+    path = (os.environ.get("CASHBACK_DB_PATH") or "./storage/data/cashback.sqlite").strip()
     try:
         with sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5) as conn:
             rows = conn.execute(

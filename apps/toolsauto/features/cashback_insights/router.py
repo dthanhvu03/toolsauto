@@ -24,7 +24,7 @@ USERS_PER_PAGE = 50
 
 
 def _db_path() -> str:
-    raw = (os.getenv("CASHBACK_DB_PATH") or "./data/cashback.sqlite").strip()
+    raw = (os.getenv("CASHBACK_DB_PATH") or "./storage/data/cashback.sqlite").strip()
     path = Path(raw)
     return str(path if path.is_absolute() else ROOT / path)
 

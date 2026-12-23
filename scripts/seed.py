@@ -1,6 +1,6 @@
 import sqlite3, json, time
 
-conn = sqlite3.connect('data/auto_publisher.db')
+conn = sqlite3.connect('storage/data/auto_publisher.db')
 cursor = conn.cursor()
 now = int(time.time())
 

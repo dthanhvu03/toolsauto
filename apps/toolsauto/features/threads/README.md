@@ -16,4 +16,4 @@ Depends on: `toolsauto.core.queue`, `toolsauto.core.ai`, `toolsauto.adapters.dis
 `growth/`: quét Threads theo từ khóa → AI viết reply A/B → tự đăng bài đủ điểm / chờ duyệt.
 Web `/app/go/threads-growth` (API `growth/router.py`), Telegram `/keokhach` + nút `gr:*`, worker PM2 `Threads_Growth`
 (`growth/worker.py`, chạy tay một vòng: `python -m toolsauto.features.threads.growth.worker --once`). Cấu hình `growth.*` ở
-/app/settings. Dữ liệu: `data/threads_growth.sqlite`. Tài khoản `threads_growth` (profile `instagram_5`).
+/app/settings. Dữ liệu: `storage/data/threads_growth.sqlite`. Tài khoản `threads_growth` (profile `instagram_5`).

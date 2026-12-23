@@ -13,7 +13,7 @@ echo "─── Bước 1: Xem niche hiện tại của 2 accounts ───"
 cd /home/vu/toolsauto
 ./venv/bin/python -c "
 import sqlite3
-conn = sqlite3.connect('data/auto_publisher.db')
+conn = sqlite3.connect('storage/data/auto_publisher.db')
 cur = conn.cursor()
 cur.execute('SELECT id, name, niche_topics FROM accounts')
 for row in cur.fetchall():
@@ -32,7 +32,7 @@ echo ""
 echo "─── Bước 3: Kiểm tra lại giá trị sau khi Save ───"
 ./venv/bin/python -c "
 import sqlite3
-conn = sqlite3.connect('data/auto_publisher.db')
+conn = sqlite3.connect('storage/data/auto_publisher.db')
 cur = conn.cursor()
 cur.execute('SELECT id, name, niche_topics FROM accounts')
 for row in cur.fetchall():

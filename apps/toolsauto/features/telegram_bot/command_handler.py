@@ -668,7 +668,7 @@ class TelegramCommandHandler:
 
         # 4. Disk breakdown
         storage_root = Path(getattr(config, "STORAGE_DIR", Path(__file__).resolve().parents[4] / "storage"))
-        logs_root = Path(getattr(config, "LOGS_DIR", Path(__file__).resolve().parents[4] / "logs"))
+        logs_root = Path(getattr(config, "LOGS_DIR", Path(__file__).resolve().parents[4] / "storage" / "logs"))
 
         total, used, free = shutil.disk_usage("/")
         disk_total_gb = total / (1024 ** 3)
@@ -783,7 +783,7 @@ class TelegramCommandHandler:
                 f"📁 Chi tiết các mục sẽ dọn:\n"
                 f"   • Media cache & temp files (&gt; 7 ngày)\n"
                 f"   • Chromium GPU / Code / ServiceWorker cache\n"
-                f"   • DOM HTML/PNG dump thất bại trong logs/fb/\n"
+                f"   • DOM HTML/PNG dump thất bại trong storage/logs/fb/\n"
                 f"   • Nén gzip các bản SQL backup cũ\n\n"
                 f"🛡️ <b>Cam kết an toàn:</b> Tuyệt đối không xóa Cookies, Session đăng nhập Facebook/Threads.\n\n"
                 f"Bấm nút dưới đây hoặc gõ <code>/donrac don</code> để dọn ngay:"

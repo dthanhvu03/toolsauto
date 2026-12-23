@@ -12,14 +12,14 @@ WorkingDirectory=/home/vu/toolsauto
 UMask=0077
 Environment=PYTHONUNBUFFERED=1
 Environment=PYTHONPATH=/home/vu/toolsauto/apps
-ExecStart=/home/vu/toolsauto/.venv/bin/python -m store.api_server
+ExecStart=/home/vu/toolsauto/venv/bin/python -m store.api_server
 Restart=always
 RestartSec=10
 RestartPreventExitStatus=2
 KillSignal=SIGTERM
 TimeoutStopSec=30
-StandardOutput=append:/home/vu/toolsauto/logs/store_api.log
-StandardError=append:/home/vu/toolsauto/logs/store_api.log
+StandardOutput=append:/home/vu/toolsauto/storage/logs/store_api.log
+StandardError=append:/home/vu/toolsauto/storage/logs/store_api.log
 
 [Install]
 WantedBy=multi-user.target

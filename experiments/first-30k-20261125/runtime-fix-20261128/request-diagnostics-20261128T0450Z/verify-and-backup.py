@@ -82,7 +82,7 @@ for name in ['storage/db/config/morning_shift_state.json',
     json.loads(target.read_text(encoding='utf-8'))
     manifest['files'].append({'source': name, 'backup': str(target.relative_to(ROOT)),
                               'bytes': target.stat().st_size, 'sha256': sha(target)})
-source_db = ROOT / 'data/threads_growth.sqlite'
+source_db = ROOT / 'storage/data/threads_growth.sqlite'
 target_db = backup / source_db.name
 with sqlite3.connect(f'file:{source_db}?mode=ro', uri=True) as source:
     with sqlite3.connect(target_db) as target:

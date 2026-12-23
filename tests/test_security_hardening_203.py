@@ -51,7 +51,7 @@ def test_successful_login_resets_failures(client):
     assert auth_router._login_failures == {}
 
 
-@pytest.mark.parametrize("path", [".env", "apps/toolsauto/config.py", "gemini_cookies.json", "data/store.sqlite"])
+@pytest.mark.parametrize("path", [".env", "apps/toolsauto/config.py", "gemini_cookies.json", "storage/data/store.sqlite"])
 def test_screenshot_refuses_non_screenshot_files(path):
     assert syspanel.serve_screenshot(path).status_code in (403, 404)
 

@@ -10,9 +10,9 @@ Khoá API gửi trong header `X-Riohub-Api-Key`; log chỉ ghi đường dẫn, 
 Tiền là chuỗi decimal: đổi sang đồng nguyên bằng Decimal, làm tròn xuống, không qua float.
 
 Thử tay (chủ bot chạy, mỗi lần đã được duyệt; cần RIOHUB_API_KEY và RIOHUB_CREATOR_USERNAME trong .env):
-    .venv/bin/python -m cashback.riohub_client products <product_id>
-    .venv/bin/python -m cashback.riohub_client link <link sản phẩm> <sub_id thử>
-    .venv/bin/python -m cashback.riohub_client orders --days 7
+    venv/bin/python -m cashback.riohub_client products <product_id>
+    venv/bin/python -m cashback.riohub_client link <link sản phẩm> <sub_id thử>
+    venv/bin/python -m cashback.riohub_client orders --days 7
 """
 
 from __future__ import annotations

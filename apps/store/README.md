@@ -1,13 +1,13 @@
 # AI Store và web deal (`store_bot/`)
 
-Hai phần dùng chung `data/store.sqlite`:
+Hai phần dùng chung `storage/data/store.sqlite`:
 
 | Phần | Chạy | Việc |
 |---|---|---|
 | Bot Telegram `@aipass_shop_bot` | systemd `store-bot` (`python -m store`) | khách mua tài khoản AI, nạp tiền; admin `/admin`. Nguồn hàng FatCat (`upstream.py`, `fulfill.py`) |
 | API + web deal | systemd `store-api` (`python -m store.api_server`), cổng 8091 | API đại lý, webhook nạp SePay, và web chondogiadung.id.vn (qua Cloudflare tunnel) |
 
-Khởi động lại: `ta restart store`. Môi trường `.venv`. Cài systemd: `deploy/store/README.md`.
+Khởi động lại: `ta restart store`. Môi trường `venv`. Cài systemd: `deploy/store/README.md`.
 
 ## Web deal (`site/`)
 
@@ -22,4 +22,4 @@ Khởi động lại: `ta restart store`. Môi trường `.venv`. Cài systemd: 
 
 CSS và HTML trong `site/ui/` đọc lại mỗi lượt nên sửa xong là lên ngay; sửa Python thì phải khởi động lại `store-api`. Trang có bộ đệm 60 giây.
 
-Test: `.venv/bin/python -m pytest tests/test_store_*.py -q`
+Test: `venv/bin/python -m pytest tests/test_store_*.py -q`

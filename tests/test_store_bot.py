@@ -379,7 +379,7 @@ def test_site_settings_parse_and_keep_defaults_when_blank():
     blank = load_settings(environ={"STORE_BOT_TOKEN": "t", "STORE_ADMIN_IDS": "1"})
     assert blank.site_hosts == frozenset({"chondogiadung.id.vn", "www.chondogiadung.id.vn"})
     assert blank.bot_username == "aipass_shop_bot" and blank.cashbot_username == "zt_shopee_bot"
-    assert blank.deals_db_path == "./data/cashback.sqlite" and blank.site_name == "Mộc Deal"
+    assert blank.deals_db_path == "./storage/data/cashback.sqlite" and blank.site_name == "Mộc Deal"
 
 
 def test_api_lists_discounted_products_without_blocked(api, repo, product):

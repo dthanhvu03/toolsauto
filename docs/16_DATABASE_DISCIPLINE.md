@@ -18,7 +18,7 @@ Destructive operations include, but are not limited to:
 
 When writing scripts to test logic (e.g., race conditions, mutex locking, queue picking):
 
-1. **Never use the main database file.** Do not interact with `data/auto_publisher.db` or `data/automation.db` for destructive testing.
+1. **Never use the main database file.** Do not interact with `storage/data/auto_publisher.db` or `data/automation.db` for destructive testing.
 2. **Use In-Memory SQLite or Temporary Files.** All simulated tests must spin up a `sqlite:///:memory:` instance or create an isolated `.sqlite` file in `/tmp/`.
 3. **Never `DELETE` to "clean up".** If testing on a real table is absolutely necessary to observe an integration issue, you must ONLY `INSERT` new mock rows, and only modify those specific mock rows using their returned primary keys.
 

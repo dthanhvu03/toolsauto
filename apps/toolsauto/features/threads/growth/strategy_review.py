@@ -26,7 +26,7 @@ from cashback import growth_funnel
 
 ICT = ZoneInfo("Asia/Ho_Chi_Minh")
 REVIEW_HOURS = 6
-DEFAULT_OUTPUT_DIR = _ROOT / "reports/customer-agents/strategy"
+DEFAULT_OUTPUT_DIR = _ROOT / "storage/db/config/customer-agents/strategy"  # trạng thái chạy: storage/db/config (PLAN-263)
 DEFAULT_STATE_PATH = RUNTIME_CONFIG_DIR / "growth_strategy_review.json"
 GOALS = {"answered_two_way_conversations": 5, "new_customers_used": 2, "evaluation_hours": 48}
 JOBS = {

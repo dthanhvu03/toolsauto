@@ -225,7 +225,7 @@ def draft_comparison(*, used_pair_keys: set[str] | None = None, now: datetime | 
                      repo: TrackingRepository | None = None, fetcher=None) -> ComparisonDraft | None:
     """Tra ve bai so sanh khi co bat va co du hai shop. Co tat hoac thieu du lieu thi None."""
     if repo is None:
-        repo = TrackingRepository(os.environ.get("CASHBACK_DB_PATH") or "./data/cashback.sqlite")
+        repo = TrackingRepository(os.environ.get("CASHBACK_DB_PATH") or "./storage/data/cashback.sqlite")
     if not enabled(repo):
         return None
     moment = _now(now)

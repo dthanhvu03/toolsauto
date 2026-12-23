@@ -62,7 +62,7 @@ class BankAccount:
 class Settings:
     bot_token: str
     admin_ids: frozenset[int]
-    db_path: str = "./data/store.sqlite"
+    db_path: str = "./storage/data/store.sqlite"
     shop_name: str = "Store"
     # Kênh đăng "HÀNG MỚI VỀ": @tenkenh hoặc -100…; trống thì không đăng.
     channel_id: str | None = None
@@ -104,7 +104,7 @@ class Settings:
     # Username bot bán tài khoản, không có @. Trang chủ gắn link từ đây.
     bot_username: str = DEFAULT_STORE_BOT_USERNAME
     # PLAN-205: trang chủ săn deal đọc kho deal Cashbot (chỉ đọc) và hiện tên này.
-    deals_db_path: str = "./data/cashback.sqlite"
+    deals_db_path: str = "./storage/data/cashback.sqlite"
     site_name: str = "Mộc Deal"
     # PLAN-205 Đợt 3: affiliate gắn vào link Flash Sale. Trống thì đọc SHOPEE_AFFILIATE_ID (cùng ID Cashbot).
     affiliate_id: str = ""
@@ -242,7 +242,7 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         site_phone=(env.get("STORE_SITE_PHONE") or "").strip(),
         metrics_token=_metrics_token(env.get("STORE_METRICS_TOKEN")),
         admin_ids=admin_ids,
-        db_path=(env.get("STORE_DB_PATH") or "./data/store.sqlite").strip(),
+        db_path=(env.get("STORE_DB_PATH") or "./storage/data/store.sqlite").strip(),
         shop_name=(env.get("STORE_SHOP_NAME") or "Store").strip(),
         channel_id=(env.get("STORE_CHANNEL_ID") or "").strip() or None,
         bank=_bank(env),
@@ -269,7 +269,7 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         site_hosts=_site_hosts(env.get("STORE_SITE_HOSTS")),
         site_ga4_id=_ga4_id(env.get("STORE_SITE_GA4_ID")),
         bot_username=_username(env.get("STORE_BOT_USERNAME"), DEFAULT_STORE_BOT_USERNAME),
-        deals_db_path=(env.get("STORE_DEALS_DB_PATH") or "./data/cashback.sqlite").strip(),
+        deals_db_path=(env.get("STORE_DEALS_DB_PATH") or "./storage/data/cashback.sqlite").strip(),
         site_name=(env.get("STORE_SITE_NAME") or "Mộc Deal").strip(),
         affiliate_id=(env.get("STORE_AFFILIATE_ID") or env.get("SHOPEE_AFFILIATE_ID") or "").strip(),
         riohub_api_key=(env.get("RIOHUB_API_KEY") or "").strip(),

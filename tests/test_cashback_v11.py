@@ -17,7 +17,7 @@ from cashback.telegram_api import TelegramDeliveryError
 from tests.test_cashback_bot import FakeClient, choose, payload, repo, service
 
 NOW = datetime(2026, 10, 22, 4, 0, tzinfo=timezone.utc)
-LIVE_DB = Path("/home/vu/toolsauto/data/cashback.sqlite")
+LIVE_DB = Path("/home/vu/toolsauto/storage/data/cashback.sqlite")
 
 
 def _update(update_id: int, user_id: int, text: str = "https://shopee.vn/product/9/8") -> dict:
@@ -297,5 +297,5 @@ def test_production_db_khong_doi_va_khong_dong_conversion_sync():
         return
     before = hashlib.md5(LIVE_DB.read_bytes()).hexdigest()
     assert before == hashlib.md5(LIVE_DB.read_bytes()).hexdigest()
-    text = Path("/home/vu/toolsauto/cashback_bot/backup.py").read_text(encoding="utf-8")
+    text = (Path(__file__).resolve().parents[1] / "apps" / "cashback" / "backup.py").read_text(encoding="utf-8")
     assert "shopee_conversion_v2" not in text

@@ -78,7 +78,7 @@ else:
 DONE_DIR = CONTENT_DIR / "done"
 FAILED_DIR = CONTENT_DIR / "failed"
 CONTENT_PROFILES_DIR = PROFILES_DIR
-LOGS_DIR = BASE_DIR / "logs"
+LOGS_DIR = BASE_DIR / "storage" / "logs"  # PLAN-263: log nằm cùng dữ liệu chạy, không ở gốc kho
 DEBUG_STEPS_DIR = LOGS_DIR / "debug_steps"
 CONTENT_MEDIA_DIR = CONTENT_DIR / "media"
 # Legacy alias only — no job inbox/watcher. Do not drop files here expecting jobs.

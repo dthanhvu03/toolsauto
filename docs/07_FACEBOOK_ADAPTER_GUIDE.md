@@ -40,8 +40,8 @@ Preferred: launch_persistent_context(user_data_dir=profiles/<account>)
 - Each fallback has short timeout (2–3s), proceed to next.
 
 ## Failure artifacts
-- screenshot: logs/fb/job_<id>_error.png
-- html: logs/fb/job_<id>_error.html
+- screenshot: storage/logs/fb/job_<id>_error.png
+- html: storage/logs/fb/job_<id>_error.html
 - optional: trace.zip (Playwright tracing)
 
 ## Acceptance criteria

@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
-DEFAULT_STATUS_PATH = Path(__file__).resolve().parents[5] / "reports/customer-agents/status.json"
+DEFAULT_STATUS_PATH = Path(__file__).resolve().parents[5] / "storage/db/config/customer-agents/status.json"
 PHASES = {"working", "waiting", "quiet_hours", "disabled", "no_ready_account", "error"}
 ACCOUNT_LABELS = {"us28qt": "primary", "anlinh": "store"}
 
@@ -88,7 +88,7 @@ class CustomerAgentStatus:
             "schema_version": 1,
             "plan": "PLAN-178",
             "strategy_plan": "PLAN-179",
-            "strategy_review_path": "reports/customer-agents/strategy/latest.json",
+            "strategy_review_path": "storage/db/config/customer-agents/strategy/latest.json",
             "missions": {
                 "acquisition": "Tìm nhu cầu mua và câu hỏi CapCut cụ thể; trợ giúp không link.",
                 "engagement": "Trả lời inbound đúng nhu cầu; chuyển ca tiền/đơn/bảo hành cho chủ shop.",

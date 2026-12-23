@@ -54,7 +54,7 @@ Phân bổ phí, thuế và điều chỉnh theo tỷ lệ hoa hồng, phần d�
 ## Bật cho khách
 
 1. Duyệt bảng chênh lệch ở báo cáo phiên này. Số hiển thị thấp hơn 70% của hoa hồng gộp.
-2. Sao lưu `data/cashback.sqlite`.
+2. Sao lưu `storage/data/cashback.sqlite`.
 3. Chạy `cashback_bot/migrations/001_estimate_policy.sql` trên bản sao, kiểm tra, rồi mới tới file thật.
 4. Đặt `CASHBACK_ESTIMATE_POLICY=v1.2`.
 5. Restart bot sau bước trên, không làm trong lúc soạn chính sách.

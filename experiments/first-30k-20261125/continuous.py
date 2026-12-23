@@ -26,7 +26,7 @@ if str(ROOT) not in sys.path:
 FOLDER = Path(__file__).resolve().parent
 POLICY = FOLDER / "continuous-policy.json"
 STATE = FOLDER / "continuous-state.json"
-DB = ROOT / "data/threads_growth.sqlite"
+DB = ROOT / "storage/data/threads_growth.sqlite"
 TARGET = re.compile(r"https://www\.threads\.com/@([A-Za-z0-9_.]+)/post/([A-Za-z0-9_-]+)")
 HASH = re.compile(r"[0-9a-f]{64}")
 KINDS = {"original", "comment", "reply"}

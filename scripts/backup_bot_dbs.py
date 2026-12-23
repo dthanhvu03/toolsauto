@@ -19,12 +19,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEST_ROOT = ROOT / "data" / "backups"
+DEST_ROOT = ROOT / "storage" / "data" / "backups"
 
 # name -> (env var overriding the path, default path)
 DATABASES = {
-    "store": ("STORE_DB_PATH", "data/store.sqlite"),
-    "threads_growth": ("THREADS_GROWTH_DB_PATH", "data/threads_growth.sqlite"),
+    "store": ("STORE_DB_PATH", "storage/data/store.sqlite"),
+    "threads_growth": ("THREADS_GROWTH_DB_PATH", "storage/data/threads_growth.sqlite"),
 }
 MIN_KEEP = 3
 

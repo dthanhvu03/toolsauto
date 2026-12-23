@@ -1,8 +1,8 @@
 """Số liệu tiền của hai bot cho dashboard web (PLAN-211 đợt 1). Chỉ đọc.
 
-- Cashbot: `data/cashback.sqlite`, mở `mode=ro`, tính bằng đúng hàm bot đang dùng (`cashback.insights`,
+- Cashbot: `storage/data/cashback.sqlite`, mở `mode=ro`, tính bằng đúng hàm bot đang dùng (`cashback.insights`,
   `money_flow`, `admin.handlers.reserve.resolve_policy`, `admin.panel.stored_rates`): không có công thức tiền thứ hai.
-- AI Store: `data/store.sqlite`, `StoreRepository` với kết nối `mode=ro` (`cashflow`, `stats` của bot).
+- AI Store: `storage/data/store.sqlite`, `StoreRepository` với kết nối `mode=ro` (`cashflow`, `stats` của bot).
 - Không trả số tài khoản đầy đủ (chỉ 4 số cuối), khoá API, cookie. Không ghi gì vào hai DB.
 """
 
@@ -53,11 +53,11 @@ def _path(env_key: str, default: str) -> str:
 
 
 def cashbot_db() -> str:
-    return _path("CASHBACK_DB_PATH", "./data/cashback.sqlite")
+    return _path("CASHBACK_DB_PATH", "./storage/data/cashback.sqlite")
 
 
 def store_db() -> str:
-    return _path("STORE_DB_PATH", "./data/store.sqlite")
+    return _path("STORE_DB_PATH", "./storage/data/store.sqlite")
 
 
 @contextmanager

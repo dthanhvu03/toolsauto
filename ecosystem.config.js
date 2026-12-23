@@ -170,7 +170,7 @@ module.exports = {
     // Rút gọn s.shopee.vn qua CloakBrowser Windows (run_shopee_mcp.sh dọn chrome mồ côi khi PM2 restart).
     {
       name: "shopee-mcp",
-      script: "run_shopee_mcp.sh",
+      script: "scripts/shopee_bridge/run_shopee_mcp.sh",
       interpreter: "bash",
       cwd: PROJECT_ROOT,
       kill_timeout: 15000,

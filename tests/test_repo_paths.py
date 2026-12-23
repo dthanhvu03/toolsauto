@@ -51,3 +51,27 @@ def test_adapter_class_cu_trong_db_van_nap_duoc():
 
     assert _module_path("app.features.facebook.adapter.FacebookAdapter") == "toolsauto.features.facebook.adapter.FacebookAdapter"
     assert _module_path("toolsauto.adapters.generic.GenericAdapter") == "toolsauto.adapters.generic.GenericAdapter"
+
+
+def test_runtime_data_paths_live_under_storage():
+    """PLAN-263: DB bot, sao lưu và log nằm trong ``storage/`` — code còn trỏ ``data/…`` / ``logs/…`` ở gốc kho sẽ
+    tạo DB rỗng ở chỗ cũ (như mất dữ liệu khách) hoặc ghi log ra nơi không ai xoay."""
+    import re
+
+    old = re.compile(
+        r"(?<![\w/\-])(?:\./)?data/(?:cashback|store\.sqlite|threads_growth|backups|auto_publisher)"
+        r"|(?<![\w/\-.])(?:\./)?logs/[a-z_]+\.log"
+        r"|(?<!\"storage\" )/ \"data\"(?: /|\))|(?<!\"storage\" )(?<!\"\.pm2\" )/ \"logs\"(?: /|\)|$)"
+    )
+    bad = []
+    for base in (APPS, ROOT / "scripts", ROOT / "deploy"):
+        for path in base.rglob("*"):
+            rel = path.relative_to(ROOT).as_posix()
+            if (not path.is_file() or path.suffix not in {".py", ".sh", ".service", ".timer", ".js", ".mjs"}
+                    or "node_modules" in path.parts or "/archive/" in rel or "/legacy/" in rel or "/static/" in rel
+                    or rel.startswith(("apps/xe_tet/", "deploy/cutover_"))):  # xe_tet có data/ riêng trong package
+                continue
+            for number, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
+                if old.search(line) and "LEGACY_" not in line:
+                    bad.append(f"{rel}:{number}: {line.strip()[:120]}")
+    assert not bad, "đường dẫn dữ liệu chạy còn ở gốc kho:\n" + "\n".join(bad)

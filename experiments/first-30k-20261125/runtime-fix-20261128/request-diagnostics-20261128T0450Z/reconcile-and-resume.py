@@ -109,7 +109,7 @@ assert len(ledger['history']) == len(ledger_before['history'])
 for old, new in zip(ledger_before['history'], ledger['history']):
     if old['slot'] != item['claim_slot']:
         assert old == new
-with sqlite3.connect(f'file:{ROOT / "data/threads_growth.sqlite"}?mode=ro', uri=True) as db:
+with sqlite3.connect(f'file:{ROOT / "storage/data/threads_growth.sqlite"}?mode=ro', uri=True) as db:
     row = db.execute('SELECT status,post_url FROM own_posts WHERE slot=?', (item['claim_slot'],)).fetchone()
     unknown = db.execute("SELECT COUNT(*) FROM own_posts WHERE status='unknown'").fetchone()[0]
 assert row == ('posted', REPLY) and unknown == 0
