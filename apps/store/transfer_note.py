@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import secrets
+import unicodedata
 
 SUFFIXES = ("gui tien", "chuyen tien", "chuyen khoan", "ck", "nap tien", "thanh toan", "tra tien")
 MAX_LEN = 25
@@ -33,7 +34,7 @@ def random_note() -> str:
             middle, given = secrets.choice(MALE_MIDDLE), secrets.choice(MALE_GIVEN)
         else:
             middle, given = secrets.choice(FEMALE_MIDDLE), secrets.choice(FEMALE_GIVEN)
-        if given == middle:
+        if given in (middle, surname):  # «Ly Thi Ly», «Vu Van Vu» nghe không tự nhiên
             continue
         note = f"{surname} {middle} {given} {secrets.choice(SUFFIXES)}"
         if len(note) <= MAX_LEN:
@@ -41,5 +42,8 @@ def random_note() -> str:
 
 
 def squash(text: str) -> str:
-    """Chỉ giữ chữ + số, viết hoa: «PHAM.VAN NGHIA gui-tien» và «Pham Van Nghia gui tien» như nhau."""
-    return re.sub(r"[^A-Z0-9]", "", (text or "").upper())
+    """Bỏ dấu, chỉ giữ chữ + số, viết hoa: «PHAM.VAN NGHIA gui-tien», «Phạm Văn Nghĩa gửi tiền» và
+    «Pham Van Nghia gui tien» như nhau (khách gõ tay có dấu, ngân hàng giữ dấu vẫn khớp)."""
+    text = (text or "").replace("đ", "d").replace("Đ", "D")
+    plain = "".join(ch for ch in unicodedata.normalize("NFD", text) if unicodedata.category(ch) != "Mn")
+    return re.sub(r"[^A-Z0-9]", "", plain.upper())

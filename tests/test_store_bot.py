@@ -16,7 +16,7 @@ from store import pricing
 from store.api_server import create_app
 from store.bot import TOPUP_EXPIRE_SEC, StoreBot
 from store.config import BankAccount, ConfigError, Settings, load_settings
-from store.db import StoreError, StoreRepository, unit_price
+from store.db import TOPUP_SCAN_RE, StoreError, StoreRepository, unit_price
 from store.fulfill import Fulfiller
 from store.telegram_api import TelegramApi
 from store.upstream import DELIVERED, PENDING, REJECTED, BuyResult, FatCatClient, UpstreamError, retail_price
@@ -197,8 +197,45 @@ def test_name_codes_look_like_a_person_sending_money():
     assert len(notes) > 1_500  # đủ ngẫu nhiên, không lặp vài tên
     for note in notes:
         surname, middle, given, *rest = note.split()
-        assert " ".join(rest) in SUFFIXES and len(note) <= MAX_LEN and middle != given and note.isascii()
+        assert " ".join(rest) in SUFFIXES and len(note) <= MAX_LEN and given not in (middle, surname) and note.isascii()
     assert {next(s for s in SUFFIXES if n.endswith(" " + s)) for n in notes} == set(SUFFIXES)  # đủ mọi kiểu đuôi
+
+
+def test_every_possible_name_code_is_unambiguous():
+    """Liệt kê mọi câu có thể sinh: vừa QR, hai câu khác nhau không bị coi là một sau khi ngân hàng bỏ dấu cách,
+    không câu nào nằm lọt trong câu khác, và «…nap tien» + chữ ngân hàng thêm vào không thành mã NAP cũ hợp lệ
+    (mã cũ không dùng chữ I). Sửa danh sách tên / đuôi mà phá một điều này thì test đỏ."""
+    from itertools import product
+
+    from cashback import vietqr
+    from store import transfer_note as note
+
+    assert note.MAX_LEN <= vietqr.MAX_NOTE
+    texts = set()
+    for surname in note.SURNAMES:
+        for middles, givens in ((note.MALE_MIDDLE, note.MALE_GIVEN), (note.FEMALE_MIDDLE, note.FEMALE_GIVEN)):
+            for middle, given, suffix in product(middles, givens, note.SUFFIXES):
+                text = f"{surname} {middle} {given} {suffix}"
+                if given not in (middle, surname) and len(text) <= note.MAX_LEN:
+                    texts.add(text)
+                    assert vietqr.clean_note(text) == text  # QR chở nguyên câu, không cắt / đổi chữ
+    squashed = {note.squash(text) for text in texts}
+    assert len(texts) > 50_000 and len(squashed) == len(texts)
+    shortest = min(map(len, squashed))
+    old_alphabet = set("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")  # bảng chữ của mã NAPxxxxxx cũ
+    for code in squashed:
+        for start in range(len(code) - shortest + 1):
+            for end in range(start + shortest, len(code) + 1):
+                assert (start, end) == (0, len(code)) or code[start:end] not in squashed, (code, code[start:end])
+        for found in TOPUP_SCAN_RE.findall(code + "CTTU0123456789"):  # chữ ngân hàng hay nối sau nội dung
+            assert not set(found[3:]) <= old_alphabet, (code, found)
+
+
+def test_squash_ignores_diacritics_case_and_punctuation():
+    from store.transfer_note import squash
+
+    assert squash("Phạm Văn Nghĩa gửi tiền") == squash("PHAM.VAN-NGHIA  gui tien") == "PHAMVANNGHIAGUITIEN"
+    assert squash("Đỗ Mỹ Hà ck") == "DOMYHACK" and squash(None) == ""
 
 
 def test_name_code_matches_only_unpaid_recent_and_prefers_longest(repo):
@@ -210,6 +247,7 @@ def test_name_code_matches_only_unpaid_recent_and_prefers_longest(repo):
         conn.execute("UPDATE topups SET code = 'Nguyen Le Van An gui tien' WHERE id = ?", (long.id,))
     assert repo.find_topup_in_text("MBVCB.99.NGUYEN LE VAN AN GUI TIEN.CT tu 0123").id == long.id
     assert repo.find_topup_in_text("le van an gui tien").id == short.id
+    assert repo.find_topup_in_text("Lê Văn An gửi tiền").id == short.id  # khách gõ tay có dấu
 
     repo.confirm_topup(short.id, "sepay", bank_ref="sepay:1")  # đã cộng: không khớp nữa (tên dễ trùng người thật)
     assert repo.find_topup_in_text("LE VAN AN GUI TIEN") is None
