@@ -155,3 +155,19 @@ def _khong_ghi_cookie_shopee_that(monkeypatch, tmp_path):
     from cashback_bot import shopee_cookie
 
     monkeypatch.setattr(shopee_cookie, "DEFAULT_COOKIE_PATH", tmp_path / "shopee_affiliate_cookies.json")
+
+
+# PLAN-261: trên CI (máy sạch, không .env / dữ liệu thật) các test trong ci_known_failures.txt đang đỏ sẵn.
+# Đánh xfail không strict: vẫn chạy, đỏ không chặn CI, test MỚI đỏ vẫn chặn. Máy thật không đổi gì.
+_KNOWN_FAILURES_FILE = os.path.join(os.path.dirname(__file__), "ci_known_failures.txt")
+
+
+def pytest_collection_modifyitems(config, items):
+    if os.environ.get("CI", "").lower() != "true" or not os.path.isfile(_KNOWN_FAILURES_FILE):
+        return
+    with open(_KNOWN_FAILURES_FILE, encoding="utf-8") as handle:
+        known = {line.strip() for line in handle if line.strip() and not line.startswith("#")}
+    mark = pytest.mark.xfail(reason="đỏ sẵn trên CI sạch (tests/ci_known_failures.txt)", strict=False)
+    for item in items:
+        if item.nodeid.split("[", 1)[0] in known:
+            item.add_marker(mark)

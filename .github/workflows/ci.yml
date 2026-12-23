@@ -26,7 +26,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest ruff import-linter
+          pip install pytest ruff import-linter pytest-github-actions-annotate-failures
 
       - name: Lint (ruff — chỉ luật bắt lỗi thật, xem ruff.toml)
         run: ruff check .
