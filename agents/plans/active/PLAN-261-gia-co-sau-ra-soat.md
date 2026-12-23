@@ -13,7 +13,7 @@ Rà soát 22/12 (6 lượt đọc song song, chỉ đọc) ra một danh sách l
 4. Cashback + Store: sổ hoàn tiền chịu lỗi từng dòng và báo admin, quét lại lượt nạp bị sót.
 5. Bảo mật: `/health`, bind 127.0.0.1, header web Next, robots, ô chỉnh ví, màn cài đặt.
 6. Dọn: mã chết ở lõi `app/`, `git gc`, `reports/**/before`, 53 test cashback đỏ, CI.
-7. Tách file lớn (không gấp).
+7. Tách file lớn (không gấp). **Làm phần an toàn 23/12.**
 
 ## Đợt 2 — đã làm
 - `app/core/shutdown.py` (mới): cờ dừng dùng chung.
@@ -111,6 +111,16 @@ Hai mục cuối của đợt 4 (22/12):
   2. ĐÃ SỬA — link mua không chép phần chia hoa hồng (`seller_commission_vnd`, `shopee_commission_vnd`, `commission_rate_bps`, `is_xtra`) từ dòng báo giá → tin báo admin mất dòng «Hoa hồng x%», «từ shop», «từ Shopee Xtra».
   3. ĐÃ SỬA (chủ bot duyệt 22/12) — thẻ hai bước làm rơi dòng hạng thành viên («🏅 Hạng 🥇 Vàng: số hoàn đã gồm …» / «🏅 Lên 🥇 Vàng…», PLAN-154): chỉ TikTok còn. Nay dòng hạng nằm ở tin 1 (dưới số hoàn), lưu cùng phiên `ch:{id}` nên gửi lại thẻ vẫn hiện.
   4. ĐÃ SỬA (chủ bot duyệt 23/12) — đưa lại vào tin 1 của thẻ hai bước; trước đây — thẻ hai bước không còn: «· có thể cao hơn», nhắc «MÓN ĐÃ CÓ TRONG GIỎ: XOÁ KHỎI GIỎ TRƯỚC» (chủ bot yêu cầu 03/11), nút 🛡️ lưu ý (có dòng «Món giá cao»). `_render_card` còn đủ nhưng link Shopee không đi qua nữa. 3 test giữ các ý này đang đỏ có chủ ý.
+
+## Đợt 7 — tách file, vá tầng (23/12)
+- `app/core/key_registry.py` → `app/features/buffer/key_registry.py` (chỉ Buffer dùng; file dữ liệu `storage/db/config/key_registry.json` giữ nguyên). Bỏ 2 cạnh core → buffer khỏi `.importlinter`. Commit `5fa0019b`.
+- `app/core/settings.py` 2.401 → 455 dòng: bảng `SETTINGS` + `SettingSpec` sang `app/core/settings_catalog.py` (chỉ dữ liệu). Mọi chỗ vẫn import từ `app.core.settings`. Đã so với HEAD: 189 key, mọi trường + giá trị mặc định khớp.
+- `cashback_bot/db.py` 2.118 → 1.356 dòng: chuỗi `SCHEMA` sang `cashback_bot/schema.py`, giống hệt từng ký tự.
+- GIỮ, có lý do:
+  - `QueueService.claim_next_job`, `JobService.mark_done / mark_failed_or_retry`, `AccountService.start_login / confirm_login`: thuộc luồng đăng Facebook bằng trình duyệt (đang không chạy trong pm2) nhưng còn test race / chống ban canh — là tính năng đang nghỉ, không phải mã rác.
+  - 3 cạnh buffer → viral_intake: Buffer đăng video viral_intake làm ra; thêm 4 file Buffer khác cũng import viral_intake. Tách hẳn = vẽ lại ranh giới hai tính năng, rủi ro hơn lợi.
+  - `store_bot/db.py` (class `StoreRepository` 1.500 dòng), `store_bot/bot.py`, `cashback_bot/messages.py` (test đọc nguyên văn file), Threads `worker.py`, `xe_tet` engine: tách phải chia class / đổi chỗ test canh chữ → để khi có việc sửa đúng vùng đó.
+- Test đỏ có sẵn (ở HEAD cũng đỏ, không do đợt 7): 7 test `test_buffer_cluster.py` + 21 test `test_buffer_cluster_fuzz_probes.py` đọc sổ khoá / kênh Buffer thật; fuzz gọi ra mạng và bị conftest chặn → 500.
 
 ## Cần chủ bot
 - Restart `cashback-bot` + `cashback-zalo` + `cashback-web`, và `store-bot` + `store-api` để nạp đợt 4B (đợt 4A đã nạp, cột `topups.followed_up_at` đã có).
