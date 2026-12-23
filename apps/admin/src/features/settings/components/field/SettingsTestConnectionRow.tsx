@@ -19,7 +19,7 @@ export function SettingsTestConnectionRow({
         onClick={onTest}
         className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50"
       >
-        {state.status === "loading" ? "Testing…" : label}
+        {state.status === "loading" ? "Đang thử…" : label}
       </button>
       {state.status === "success" ? (
         <span className="text-xs font-medium text-emerald-700">
@@ -28,7 +28,7 @@ export function SettingsTestConnectionRow({
         </span>
       ) : null}
       {state.status === "error" ? (
-        <span className="text-xs font-medium text-red-600">{state.message ?? "Failed"}</span>
+        <span className="text-xs font-medium text-red-600">{state.message ?? "Không kết nối được"}</span>
       ) : null}
     </div>
   );

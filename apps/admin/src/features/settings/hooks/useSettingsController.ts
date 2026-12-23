@@ -180,13 +180,13 @@ export function useSettingsController(options?: { role?: UserRole }) {
       }
       const payload = buildSectionPayload(section);
       if (Object.keys(payload).length === 0) {
-        setToast("No changes in this section");
+        setToast("Mục này chưa có thay đổi nào");
         return true;
       }
       setSavingBySection((m) => ({ ...m, [section]: "saving" }));
       try {
         const res = await patchSettingsSection(section, payload);
-        setToast(`Saved (${res.updated.length} keys)`);
+        setToast(`Đã lưu ${res.updated.length} cài đặt`);
         setSnapshot((prev) => {
           const n = { ...prev };
           for (const k of res.updated) n[k] = res.values?.[k] ?? draft[k];
@@ -208,7 +208,7 @@ export function useSettingsController(options?: { role?: UserRole }) {
         return true;
       } catch {
         setSavingBySection((m) => ({ ...m, [section]: "error" }));
-        setToast("Save failed");
+        setToast("Lưu không thành công");
         return false;
       }
     },

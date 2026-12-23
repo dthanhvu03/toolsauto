@@ -21,7 +21,7 @@ export function SettingsBadgeGroup({
   return (
     <>
       {restartRequired ? (
-        <Badge className="border border-amber-200 bg-amber-50 text-amber-800">Restart</Badge>
+        <Badge className="border border-amber-200 bg-amber-50 text-amber-800">Cần khởi động lại</Badge>
       ) : null}
       {source ? (
         <Badge

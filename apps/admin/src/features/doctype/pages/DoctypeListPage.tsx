@@ -13,7 +13,7 @@ export function DoctypeListPage() {
   return (
     <div className="mx-auto max-w-5xl">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <PageHeader title="Dữ liệu (DocType)" subtitle="Tự định nghĩa loại dữ liệu — trường, kiểu, liên kết, bảng con — không cần sửa code" />
+        <PageHeader title="Loại dữ liệu" subtitle="Tự định nghĩa loại dữ liệu — trường, kiểu, liên kết, bảng con — không cần sửa code" />
         <Link to="/app/go/doctype/new" className={`${primaryBtnClass} inline-flex items-center`}>
           Tạo DocType
         </Link>

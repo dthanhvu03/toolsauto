@@ -75,7 +75,7 @@ export function BufferKeysPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <PageHeader title="Key Buffer" subtitle="Thêm key mới hoặc đổi key của một tài khoản. Số slot giữ nguyên." />
+      <PageHeader title="Kênh & key Buffer" subtitle="Key của từng tài khoản Buffer, và khung giờ đăng + ngôn ngữ caption của từng kênh." />
 
       {accounts.some((a) => a.health) ? (
         <Panel className="mt-4">

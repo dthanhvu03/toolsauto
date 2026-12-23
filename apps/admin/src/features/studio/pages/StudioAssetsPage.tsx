@@ -36,7 +36,7 @@ export function StudioAssetsPage() {
   const items = q.data?.assets ?? [];
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader title="Nguyên liệu" subtitle="Video nguồn, logo, intro / outro, nhạc, tiếng lồng — dùng lại cho mọi dự án" />
+      <PageHeader title="Nguyên liệu dựng" subtitle="Video nguồn, logo, intro / outro, nhạc, tiếng lồng — dùng lại cho mọi dự án" />
       <div className="mt-4">
         <UploadBox channels={[]} brand />
       </div>

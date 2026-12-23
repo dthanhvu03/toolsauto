@@ -6,7 +6,7 @@ export function PageHeader({
   title,
   subtitle,
   classicHref,
-  classicLabel = "Classic",
+  classicLabel = "Giao diện cũ",
   classicHover = "hover:underline",
   actions,
 }: {

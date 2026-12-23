@@ -16,7 +16,7 @@ export function SettingsSectionNav({
   return (
     <nav className="sticky top-[57px] hidden h-[calc(100vh-57px)] w-56 shrink-0 self-start overflow-y-auto border-r border-slate-100 bg-white/50 py-4 pr-3 lg:block">
       <div className="mb-2 px-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-        Sections
+        Các mục
       </div>
       <ul className="space-y-0.5">
         {sectionOrder.map((id) => (

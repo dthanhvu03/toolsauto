@@ -9,7 +9,7 @@ export function SettingsFieldMetaLine({ metaKey }: { metaKey: string }) {
         className="text-[10px] font-medium text-indigo-600 hover:underline"
         onClick={() => navigator.clipboard.writeText(metaKey)}
       >
-        Copy key
+        Chép mã cài đặt
       </button>
     </div>
   );

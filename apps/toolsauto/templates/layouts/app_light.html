@@ -16,7 +16,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="ToolsAuto" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>{% block title %}Auto Publisher{% endblock %}</title>
+  <title>{% block title %}ToolsAuto{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -80,20 +80,23 @@
   'x': 'M6 18L18 6M6 6l12 12',
   'logout': 'M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1',
 } %}
+{# PLAN-265: cùng nhóm, cùng tên, cùng đích với menu React (apps/admin/src/app/nav.ts). #}
 {% set nav_groups = [
   ('', [('Tổng quan', '/app', 'home')]),
-  ('Video', [('Studio', '/app/go/studio', 'clap'), ('Audio→Doc', '/app/go/studio-doc', 'film'),
-             ('Lấy từ TikTok', '/app/go/studio-tiktok', 'download'), ('Nguyên liệu', '/app/go/studio-assets', 'layers'),
-             ('Kênh & mẫu', '/app/go/studio-setup', 'sliders'), ('Kho video', '/app/go/viral', 'film'),
-             ('Nguồn video', '/app/go/viral-sources', 'link')]),
-  ('Buffer', [('Lịch đăng', '/app/go/jobs', 'list'), ('Key Buffer', '/app/go/buffer-keys', 'link')]),
-  ('Nội dung & AI', [('AI', '/app/go/ai-studio', 'spark'), ('Từ khoá cấm', '/app/go/compliance', 'shield'),
-                     ('Threads kéo khách', '/app/go/threads-growth', 'chat'), ('Khách các bot', '/app/go/bot-users', 'users'),
-                     ('Tiền hai bot', '/app/go/bots-finance', 'coin'),
-                     ('Cashback', '/cashback', 'coin')]),
-  ('Hệ thống', [('Nhật ký', '/app/go/logs', 'log'), ('Cài đặt vận hành', '/app/settings', 'gear'),
-                ('Panel hệ thống', '/app/go/syspanel', 'server'), ('Dữ liệu (DocType)', '/app/go/doctype', 'shapes'),
-                ('Database', '/app/go/database', 'db'), ('Telegram', '/app/go/telegram', 'send')]),
+  ('Nguồn & kho video', [('Nguồn video', '/app/go/viral-sources', 'link'), ('Kho video', '/app/go/viral', 'film')]),
+  ('Dựng video', [('Dự án dựng', '/app/go/studio', 'clap'), ('Phim tài liệu từ audio', '/app/go/studio-doc', 'film'),
+                  ('Lấy video từ TikTok', '/app/go/studio-tiktok', 'download'),
+                  ('Nguyên liệu dựng', '/app/go/studio-assets', 'layers'),
+                  ('Kênh & mẫu dựng', '/app/go/studio-setup', 'sliders')]),
+  ('Đăng bài', [('Lịch đăng', '/app/go/jobs', 'list'), ('Kênh & key Buffer', '/app/go/buffer-keys', 'link')]),
+  ('Nội dung & AI', [('Prompt AI', '/app/go/ai-studio', 'spark'), ('Từ khoá cấm', '/app/go/compliance', 'shield')]),
+  ('Khách & doanh thu', [('Threads kéo khách', '/app/go/threads-growth', 'chat'),
+                         ('Khách các bot', '/app/go/bot-users', 'users'),
+                         ('Tiền hai bot', '/app/go/bots-finance', 'coin'),
+                         ('Hoàn tiền Cashbot', '/cashback', 'coin')]),
+  ('Hệ thống', [('Nhật ký', '/app/go/logs', 'log'), ('Cài đặt', '/app/settings', 'gear'),
+                ('Panel hệ thống', '/app/go/syspanel', 'server'), ('Loại dữ liệu', '/app/go/doctype', 'shapes'),
+                ('Cơ sở dữ liệu', '/app/go/database', 'db'), ('Tin báo Telegram', '/app/go/telegram', 'send')]),
 ] %}
 {% macro svg(name, cls='size-5', width='2') -%}
 <svg class="{{ cls }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="{{ width }}"><path stroke-linecap="round" stroke-linejoin="round" d="{{ icons[name] }}" /></svg>
@@ -104,7 +107,7 @@
 
   <aside id="nav" class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col border-r border-slate-200 bg-white transition-transform lg:translate-x-0">
     <div class="flex h-14 items-center justify-between border-b border-slate-200 px-4">
-      <div class="font-semibold tracking-tight">Auto Publisher</div>
+      <div class="font-semibold tracking-tight">ToolsAuto</div>
       <button type="button" class="lg:hidden inline-flex size-11 items-center justify-center" onclick="closeNav()" aria-label="Đóng menu">{{ svg('x', 'size-5 text-slate-500') }}</button>
     </div>
     <nav class="flex-1 overflow-y-auto p-3 text-sm">

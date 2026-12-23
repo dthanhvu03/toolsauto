@@ -128,7 +128,7 @@ export function StudioSetupPage() {
   const d = q.data;
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader title="Kênh & mẫu" subtitle="Kênh Buffer nào đi qua Studio, dùng mẫu edit nào, logo / intro / outro" />
+      <PageHeader title="Kênh & mẫu dựng" subtitle="Kênh Buffer nào đi qua Studio, dùng mẫu edit nào, logo / intro / outro" />
       <QueryBody isLoading={q.isLoading} isError={q.isError} loadingText="Đang tải…" errorText="Không tải được thiết lập Studio">
         {d ? (
           <>

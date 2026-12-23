@@ -183,7 +183,7 @@ export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
             className="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-700"
             onClick={ctl.reload}
           >
-            Retry
+            Thử lại
           </button>
         </div>
       </div>
@@ -195,11 +195,11 @@ export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
       {embedded ? (
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h1 className="text-2xl font-semibold text-slate-900">Cài đặt vận hành</h1>
-            <p className="text-sm text-slate-500">Metadata-driven · lưu theo từng section</p>
+            <h1 className="text-2xl font-semibold text-slate-900">Cài đặt</h1>
+            <p className="text-sm text-slate-500">Chỉnh thông số vận hành của tool. Lưu theo từng mục.</p>
           </div>
           <a href="/app/settings/classic" className="text-xs font-medium text-slate-400 hover:underline">
-            Classic UI
+            Giao diện cũ
           </a>
         </div>
       ) : (
@@ -246,14 +246,14 @@ export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
                       disabled={saveDisabled}
                       className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-40"
                     >
-                      {ctl.savingBySection[sectionId] === "saving" ? "Saving…" : "Save section"}
+                      {ctl.savingBySection[sectionId] === "saving" ? "Đang lưu…" : "Lưu mục này"}
                     </button>
                     <button
                       type="button"
                       onClick={() => {
                         if (
                           ctl.dirtySections.has(sectionId) &&
-                          !window.confirm("Discard changes in this section?")
+                          !window.confirm("Bỏ các thay đổi chưa lưu của mục này?")
                         ) {
                           return;
                         }
@@ -261,7 +261,7 @@ export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
                       }}
                       className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
                     >
-                      Reset section
+                      Bỏ thay đổi
                     </button>
                   </div>
                 }
@@ -277,7 +277,7 @@ export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
         embedded={embedded}
         visible={ctl.isDirty}
         onDiscard={() => {
-          if (!window.confirm("Discard all unsaved changes?")) return;
+          if (!window.confirm("Bỏ toàn bộ thay đổi chưa lưu?")) return;
           ctl.discardAll();
         }}
       />

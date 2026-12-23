@@ -17,7 +17,7 @@ export function ViralPage() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         actions={<ScreenSettingsButton screen="viral" />}
-        title="Nội dung viral"
+        title="Kho video"
         subtitle={
           d
             ? `${d.total} materials · NEW ${d.new_count ?? 0} · READY ${d.ready_count ?? 0} · FAIL ${d.failed_count ?? 0}`

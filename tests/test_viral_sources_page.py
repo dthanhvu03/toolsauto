@@ -97,8 +97,8 @@ def test_no_dead_anchor_left_anywhere(name):
 
 
 def test_sidebar_highlights_only_the_sources_item_on_the_new_page(client):
-    assert _active_nav_hrefs(client.get("/app/viral/sources").text) == ["/app/viral/sources"]
+    assert _active_nav_hrefs(client.get("/app/viral/sources").text) == ["/app/go/viral-sources"]
 
 
 def test_sidebar_highlights_only_the_viral_item_on_the_viral_page(client):
-    assert _active_nav_hrefs(client.get("/app/viral").text) == ["/app/viral"]
+    assert _active_nav_hrefs(client.get("/app/viral").text) == ["/app/go/viral"]

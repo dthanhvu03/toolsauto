@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="ToolsAuto" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>{% block title %}Auto Publisher{% endblock %}</title>
+  <title>{% block title %}ToolsAuto{% endblock %}</title>
   <script src="{{ config.CDN_HTMX }}"></script>
   <link rel="stylesheet" href="/static/app.css" />
   <link href="{{ config.CDN_GOOGLE_FONTS }}" rel="stylesheet">
@@ -80,7 +80,7 @@
       </button>
 
       <div class="text-xs sm:text-sm font-bold truncate flex-1 min-w-0 text-center px-1 font-display">
-        {% if self.page_title %}{{ self.page_title() }}{% else %}Auto Publisher{% endif %}
+        {% if self.page_title %}{{ self.page_title() }}{% else %}ToolsAuto{% endif %}
       </div>
 
       <div class="flex items-center gap-1 sm:gap-2 shrink-0 max-w-[48%] min-w-0 overflow-x-auto">
@@ -115,7 +115,7 @@
       <div class="h-16 px-5 flex items-center justify-between border-b border-[var(--border)] shrink-0">
         {% set p = request.url.path %}
         {% set on_buffer = p.startswith('/app/buffer') or (p.startswith('/app/jobs') and request.query_params.get('platform') == 'buffer') %}
-        <div class="font-bold tracking-tight">{% if on_buffer %}Buffer{% else %}Auto Publisher{% endif %}</div>
+        <div class="font-bold tracking-tight">{% if on_buffer %}Buffer{% else %}ToolsAuto{% endif %}</div>
         <button type="button" onclick="closeSidebar()" aria-label="Đóng menu" class="lg:hidden h-11 w-11 text-xl">×</button>
       </div>
       <nav class="p-3 text-sm space-y-0.5 pb-4">
@@ -144,34 +144,41 @@
           'users': 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
           'coin': 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
         } %}
+        {# PLAN-265: cùng nhóm, cùng tên, cùng đích với menu React (apps/admin/src/app/nav.ts). Sửa một nơi thì sửa cả ba. #}
         {% set nav_sections = [
           ('', [('Tổng quan', '/app', 'home', p == '/app' or p == '/')]),
-          ('Video', [
-            ('Studio', '/app/go/studio', 'clap', False),
-            ('Audio→Doc', '/app/go/studio-doc', 'film', False),
-            ('Lấy từ TikTok', '/app/go/studio-tiktok', 'download', False),
-            ('Nguyên liệu', '/app/go/studio-assets', 'layers', False),
-            ('Kênh & mẫu', '/app/go/studio-setup', 'sliders', False),
-            ('Kho video', '/app/viral', 'video', p.startswith('/app/viral') and not p.startswith('/app/viral/sources')),
-            ('Nguồn video', '/app/viral/sources', 'link', p.startswith('/app/viral/sources')),
+          ('Nguồn & kho video', [
+            ('Nguồn video', '/app/go/viral-sources', 'link', p.startswith('/app/viral/sources')),
+            ('Kho video', '/app/go/viral', 'video', p.startswith('/app/viral') and not p.startswith('/app/viral/sources')),
           ]),
-          ('Buffer', [
-            ('Quản lý Buffer', '/app/go/jobs', 'send', p.startswith('/app/go/jobs')),
+          ('Dựng video', [
+            ('Dự án dựng', '/app/go/studio', 'clap', False),
+            ('Phim tài liệu từ audio', '/app/go/studio-doc', 'film', False),
+            ('Lấy video từ TikTok', '/app/go/studio-tiktok', 'download', False),
+            ('Nguyên liệu dựng', '/app/go/studio-assets', 'layers', False),
+            ('Kênh & mẫu dựng', '/app/go/studio-setup', 'sliders', False),
+          ]),
+          ('Đăng bài', [
+            ('Lịch đăng', '/app/go/jobs', 'list', p.startswith('/app/jobs')),
+            ('Kênh & key Buffer', '/app/go/buffer-keys', 'send', False),
           ]),
           ('Nội dung & AI', [
-            ('AI', '/app/go/ai-studio', 'spark', p.startswith('/app/ai-studio')),
+            ('Prompt AI', '/app/go/ai-studio', 'spark', p.startswith('/app/ai-studio')),
             ('Từ khoá cấm', '/app/go/compliance', 'shield', p.startswith('/compliance')),
+          ]),
+          ('Khách & doanh thu', [
             ('Threads kéo khách', '/app/go/threads-growth', 'chat', False),
             ('Khách các bot', '/app/go/bot-users', 'users', False),
             ('Tiền hai bot', '/app/go/bots-finance', 'coin', False),
-            ('Cashback', '/cashback', 'coin', p.startswith('/cashback')),
+            ('Hoàn tiền Cashbot', '/cashback', 'coin', p.startswith('/cashback')),
           ]),
           ('Hệ thống', [
-            ('Nhật ký', '/app/logs', 'log', p.startswith('/app/logs')),
-            ('Cài đặt vận hành', '/app/settings', 'gear', p.startswith('/app/settings')),
-            ('Panel hệ thống', '/syspanel', 'server', p.startswith('/syspanel')),
-            ('Dữ liệu (DocType)', '/app/go/doctype', 'layers', False),
-            ('Cơ sở dữ liệu', '/database', 'db', p.startswith('/database')),
+            ('Nhật ký', '/app/go/logs', 'log', p.startswith('/app/logs')),
+            ('Cài đặt', '/app/settings', 'gear', p.startswith('/app/settings')),
+            ('Panel hệ thống', '/app/go/syspanel', 'server', p.startswith('/syspanel')),
+            ('Loại dữ liệu', '/app/go/doctype', 'layers', False),
+            ('Cơ sở dữ liệu', '/app/go/database', 'db', p.startswith('/database')),
+            ('Tin báo Telegram', '/app/go/telegram', 'send', False),
           ]),
         ] %}
         {% if on_buffer %}

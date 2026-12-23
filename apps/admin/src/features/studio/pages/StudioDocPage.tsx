@@ -219,7 +219,7 @@ export function StudioDocPage() {
     <div className="mx-auto max-w-5xl">
       <PageHeader
         actions={<ScreenSettingsButton screen="studio-doc" />}
-        title="Audio → Documentary"
+        title="Phim tài liệu từ audio"
         subtitle="Tải audio · chép lời · chia cảnh theo lời · gắn ảnh (tải lên hoặc tìm trên internet) · dựng video"
       />
       <Toast text={toast.text} seq={toast.seq} />

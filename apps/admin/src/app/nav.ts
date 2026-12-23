@@ -38,8 +38,10 @@ export type NavGroup = {
 };
 
 /**
- * PLAN-108: chia theo module của luồng thật — video → Buffer.
- * Sidebar Jinja (`app/templates/layouts/app.html`) dùng cùng nhóm; sửa một bên thì sửa cả hai.
+ * PLAN-265: một menu cho cả bảng điều khiển, chia theo dòng việc thật:
+ * lấy video → dựng → đăng → nội dung AI → khách & doanh thu → hệ thống.
+ * Hai khung Jinja còn lại (`templates/layouts/app.html`, `app_light.html`) dùng đúng nhóm và tên này;
+ * sửa ở đây thì sửa cả hai nơi đó.
  */
 export const NAV_GROUPS: NavGroup[] = [
   {
@@ -47,44 +49,54 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [{ to: "/app", label: "Tổng quan", icon: Home, end: true }],
   },
   {
-    label: "Video",
+    label: "Nguồn & kho video",
     items: [
-      { to: "/app/go/studio", label: "Studio", icon: Clapperboard },
-      { to: "/app/go/studio-doc", label: "Audio→Doc", icon: Film },
-      { to: "/app/go/studio-tiktok", label: "Lấy từ TikTok", icon: Download },
-      { to: "/app/go/studio-assets", label: "Nguyên liệu", icon: Layers },
-      { to: "/app/go/studio-setup", label: "Kênh & mẫu", icon: SlidersHorizontal },
-      { to: "/app/go/viral", label: "Kho video", icon: Film },
       { to: "/app/go/viral-sources", label: "Nguồn video", icon: Link2 },
+      { to: "/app/go/viral", label: "Kho video", icon: Film },
     ],
   },
   {
-    label: "Buffer",
+    label: "Dựng video",
+    items: [
+      { to: "/app/go/studio", label: "Dự án dựng", icon: Clapperboard },
+      { to: "/app/go/studio-doc", label: "Phim tài liệu từ audio", icon: Film },
+      { to: "/app/go/studio-tiktok", label: "Lấy video từ TikTok", icon: Download },
+      { to: "/app/go/studio-assets", label: "Nguyên liệu dựng", icon: Layers },
+      { to: "/app/go/studio-setup", label: "Kênh & mẫu dựng", icon: SlidersHorizontal },
+    ],
+  },
+  {
+    label: "Đăng bài",
     items: [
       { to: "/app/go/jobs", label: "Lịch đăng", icon: ListTodo },
-      { to: "/app/go/buffer-keys", label: "Key Buffer", icon: KeyRound },
+      { to: "/app/go/buffer-keys", label: "Kênh & key Buffer", icon: KeyRound },
     ],
   },
   {
     label: "Nội dung & AI",
     items: [
-      { to: "/app/go/ai-studio", label: "AI", icon: Sparkles },
+      { to: "/app/go/ai-studio", label: "Prompt AI", icon: Sparkles },
       { to: "/app/go/compliance", label: "Từ khoá cấm", icon: ShieldAlert },
+    ],
+  },
+  {
+    label: "Khách & doanh thu",
+    items: [
       { to: "/app/go/threads-growth", label: "Threads kéo khách", icon: MessageCircle },
       { to: "/app/go/bot-users", label: "Khách các bot", icon: Users },
       { to: "/app/go/bots-finance", label: "Tiền hai bot", icon: Wallet },
-      { to: "/cashback", label: "Cashback", icon: Coins, external: true },
+      { to: "/cashback", label: "Hoàn tiền Cashbot", icon: Coins, external: true },
     ],
   },
   {
     label: "Hệ thống",
     items: [
       { to: "/app/go/logs", label: "Nhật ký", icon: ScrollText },
-      { to: "/app/settings", label: "Cài đặt vận hành", icon: Settings },
+      { to: "/app/settings", label: "Cài đặt", icon: Settings },
       { to: "/app/go/syspanel", label: "Panel hệ thống", icon: Server },
-      { to: "/app/go/doctype", label: "Dữ liệu (DocType)", icon: Shapes },
-      { to: "/app/go/database", label: "Database", icon: Database },
-      { to: "/app/go/telegram", label: "Telegram", icon: Send },
+      { to: "/app/go/doctype", label: "Loại dữ liệu", icon: Shapes },
+      { to: "/app/go/database", label: "Cơ sở dữ liệu", icon: Database },
+      { to: "/app/go/telegram", label: "Tin báo Telegram", icon: Send },
     ],
   },
 ];

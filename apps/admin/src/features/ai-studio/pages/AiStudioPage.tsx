@@ -49,7 +49,7 @@ export function AiStudioPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
-        actions={<ScreenSettingsButton screen="ai-studio" />} title="AI Studio" subtitle="Sửa prompt ngay trên SPA" classicHref="/app/ai-studio" />
+        actions={<ScreenSettingsButton screen="ai-studio" />} title="Prompt AI" subtitle="Lời dặn AI dùng khi viết caption và bài đăng. Sửa xong bấm lưu là áp dụng." classicHref="/app/ai-studio" />
       <ActionMsg text={msg} />
       <QueryBody
         isLoading={query.isLoading}
@@ -78,7 +78,7 @@ export function AiStudioPage() {
                 <button type="button" className={`${primaryBtnClass} mt-3`} disabled={!selected || saving} onClick={save}>
                   Lưu
                 </button>
-                <p className="mt-2 text-xs text-slate-400">Sandbox test-run vẫn ở Classic.</p>
+                <p className="mt-2 text-xs text-slate-400">Chạy thử prompt hiện còn ở giao diện cũ.</p>
               </div>
             </Panel>
           </div>

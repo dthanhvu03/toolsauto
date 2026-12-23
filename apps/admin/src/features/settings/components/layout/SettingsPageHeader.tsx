@@ -10,8 +10,8 @@ export function SettingsPageHeader({ envLabel }: { envLabel?: string }) {
             ← Dashboard
           </a>
           <div>
-            <h1 className="font-display text-lg font-semibold text-slate-900">Settings</h1>
-            <p className="text-xs text-slate-500">Automation runtime & integrations</p>
+            <h1 className="font-display text-lg font-semibold text-slate-900">Cài đặt</h1>
+            <p className="text-xs text-slate-500">Thông số vận hành và kết nối</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -19,7 +19,7 @@ export function SettingsPageHeader({ envLabel }: { envLabel?: string }) {
             href="/app/settings/classic"
             className="text-xs font-medium text-slate-400 hover:text-slate-700 hover:underline"
           >
-            Classic UI
+            Giao diện cũ
           </a>
           {envLabel ? (
             <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-slate-600">

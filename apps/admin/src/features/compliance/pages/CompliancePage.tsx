@@ -17,7 +17,7 @@ export function CompliancePage() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Từ khoá cấm"
-        subtitle="AI được dặn tránh các từ này khi viết caption (cả caption Studio). Allowlist / import CSV ở bản cũ."
+        subtitle="AI được dặn tránh các từ này khi viết caption (cả caption Studio). Danh sách cho phép và nhập CSV hiện còn ở giao diện cũ."
         classicHref="/compliance/"
       />
       <ActionMsg text={ctl.msg} />
@@ -31,7 +31,7 @@ export function CompliancePage() {
 
       {stats && stats.total_keywords === 0 ? (
         <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Blacklist đang trống. Thêm từ khóa / Import CSV ở Classic.
+          Chưa có từ khoá cấm nào. Thêm ở ô phía trên; nhập CSV hiện còn ở giao diện cũ.
         </div>
       ) : null}
 

@@ -40,7 +40,7 @@ export function StudioBoardPage() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         actions={<ScreenSettingsButton screen="studio" />}
-        title="Studio"
+        title="Dự án dựng"
         subtitle={d ? `${count(["REVIEW"])} video chờ duyệt${d.tasks_pending ? ` · ${d.tasks_pending} việc đang chạy` : ""}` : "—"}
       />
       <div className="mt-4 flex flex-col gap-2">

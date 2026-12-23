@@ -161,7 +161,7 @@ export function StudioTiktokPage() {
 
   return (
     <div className="mx-auto max-w-6xl sm:pb-40">
-      <PageHeader title="Lấy từ TikTok" subtitle="Dán link kênh hoặc video → chọn video → Studio tải về và dựng" />
+      <PageHeader title="Lấy video từ TikTok" subtitle="Dán link kênh hoặc video → chọn video → Studio tải về và dựng" />
       <Panel className="mt-4 p-4">
         <form
           className="flex flex-wrap items-end gap-2"

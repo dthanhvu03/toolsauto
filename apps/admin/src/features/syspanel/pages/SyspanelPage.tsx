@@ -52,7 +52,7 @@ export function SyspanelPage() {
       <PageHeader
         actions={<ScreenSettingsButton screen="syspanel" />}
         title="Panel hệ thống"
-        subtitle="Sức khoẻ máy Windows + WSL, tiến trình (bật / tắt), hàng đợi job — cookie Gemini vẫn ở Classic"
+        subtitle="Sức khoẻ máy Windows + WSL, tiến trình (bật / tắt), hàng đợi job. Cookie Gemini và 9Router hiện còn ở giao diện cũ."
         classicHref="/syspanel"
       />
       <HealthOverview />

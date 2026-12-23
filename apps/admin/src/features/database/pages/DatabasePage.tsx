@@ -13,7 +13,7 @@ export function DatabasePage() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
-        title="Database"
+        title="Cơ sở dữ liệu"
         subtitle={ctl.query.data ? `${ctl.total} bảng` : "—"}
         classicHref="/database"
       />

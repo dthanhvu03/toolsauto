@@ -14,7 +14,7 @@ export function SecretFieldRow({
   const [show, setShow] = useState(false);
   const display = pendingValue ?? "";
   const placeholder =
-    hasValue && pendingValue === undefined ? "•••••••• (unchanged)" : "Enter new value";
+    hasValue && pendingValue === undefined ? "•••••••• (giữ nguyên)" : "Nhập giá trị mới";
 
   return (
     <div className="flex max-w-lg flex-col gap-2">
@@ -34,7 +34,7 @@ export function SecretFieldRow({
           onClick={() => setShow((s) => !s)}
           className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
         >
-          {show ? "Hide" : "Show"}
+          {show ? "Ẩn" : "Hiện"}
         </button>
       </div>
       {hasValue && pendingValue === undefined ? (
