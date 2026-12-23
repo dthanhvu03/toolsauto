@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select
 
 from app.core.database.models import Job, Account
-from app.config import TIMEZONE, CONTENT_PROFILES_DIR
+from app.config import TIMEZONE, CONTENT_PROFILES_DIR, FACEBOOK_HOST
 from app.constants import JobStatus
 
 
@@ -35,6 +35,16 @@ def today_start_ts() -> int:
     now = datetime.now(tz)
     midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
     return int(midnight.timestamp())
+
+
+def _reels_tab_url(target_page_url: Optional[str] = None) -> str:
+    """Tab Reels của fanpage (bài đăng của page không có ở /me/reels).
+
+    Trước đây gọi ``FacebookReelsPage.reels_tab_url`` — module đó đã gỡ cùng luồng đăng Facebook (PLAN-166),
+    import lỗi làm mọi lần đọc lượt xem trả 0 (PLAN-261)."""
+    if target_page_url:
+        return f"{target_page_url.split('?')[0].rstrip('/')}/reels/"
+    return f"{FACEBOOK_HOST}/me/reels/"
 
 
 @dataclasses.dataclass
@@ -215,10 +225,7 @@ class MetricsChecker:
                 
                 try:
                     # Prefer fanpage Reels tab (target_page); /me/reels misses page posts.
-                    from app.features.facebook.pages.reels import FacebookReelsPage
-                    reels_url = FacebookReelsPage.reels_tab_url(
-                        getattr(job, "target_page", None)
-                    )
+                    reels_url = _reels_tab_url(getattr(job, "target_page", None))
                     logger.info(
                         "[MetricsChecker] Job %s open reels tab: %s (reel_id=%s)",
                         job.id,
