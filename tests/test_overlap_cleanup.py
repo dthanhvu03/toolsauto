@@ -25,7 +25,7 @@ def test_pm2_safe_names_match_ecosystem():
 
 
 def test_start_sh_uses_ecosystem_not_legacy_workers_path():
-    start = (ROOT / "start.sh").read_text(encoding="utf-8")
+    start = (ROOT / "scripts" / "start.sh").read_text(encoding="utf-8")
     assert "ecosystem.config.js" in start
     assert "pm2 start ecosystem.config.js" in start
     # Legacy root path (pre feature move) must not be started

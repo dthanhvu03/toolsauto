@@ -1,11 +1,11 @@
 #!/bin/bash
 #
 # start.sh — Start / stop ToolsAuto via ecosystem.config.js (source of truth).
-#   ./start.sh       — pm2 start ecosystem (or direct fallback)
-#   ./start.sh stop  — stop all known apps
+#   scripts/start.sh       — pm2 start ecosystem (or direct fallback)
+#   scripts/start.sh stop  — stop all known apps
 #
 set -e
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."  # script nằm trong scripts/, chạy từ gốc kho (PLAN-263)
 APP_DIR="$(pwd)"
 
 RED='\033[0;31m'
@@ -25,9 +25,9 @@ PM2_APPS=(
 
 usage() {
     echo -e "${CYAN}Usage:${NC}"
-    echo "  ./start.sh         Start via PM2 ecosystem.config.js"
-    echo "  ./start.sh stop    Stop all ToolsAuto PM2 apps"
-    echo "  ./start.sh -h      Help"
+    echo "  scripts/start.sh         Start via PM2 ecosystem.config.js"
+    echo "  scripts/start.sh stop    Stop all ToolsAuto PM2 apps"
+    echo "  scripts/start.sh -h      Help"
     echo ""
     echo "Web: http://localhost:8000"
 }
@@ -43,7 +43,7 @@ if [ "${1:-}" = "stop" ]; then
         pm2 delete "${PM2_APPS[@]}" 2>/dev/null || true
         pm2 save 2>/dev/null || true
     fi
-    [ -f "./stop.sh" ] && bash ./stop.sh || true
+    [ -f "scripts/stop.sh" ] && bash scripts/stop.sh || true
     echo -e "${GREEN}Stopped.${NC}"
     exit 0
 fi
@@ -69,7 +69,7 @@ python manage.py db upgrade
 
 if command -v ss &>/dev/null; then
     if ss -tlnp 2>/dev/null | grep -q ':8000 '; then
-        echo -e "${YELLOW}Warning: port 8000 in use. Consider ./start.sh stop first.${NC}"
+        echo -e "${YELLOW}Warning: port 8000 in use. Consider scripts/start.sh stop first.${NC}"
     fi
 elif command -v lsof &>/dev/null; then
     if lsof -i :8000 &>/dev/null; then
@@ -97,7 +97,7 @@ if command -v pm2 &>/dev/null; then
     pm2 save
     echo ""
     echo -e "${GREEN}Started (PM2 + ecosystem.config.js).${NC}"
-    echo "  pm2 status | pm2 logs | ./start.sh stop"
+    echo "  pm2 status | pm2 logs | scripts/start.sh stop"
     echo -e "  ${CYAN}Web: http://localhost:8000${NC}"
     exit 0
 fi
@@ -122,5 +122,5 @@ else
 fi
 
 echo ""
-echo -e "${GREEN}Started (background PIDs). Prefer: sudo npm i -g pm2 && ./start.sh${NC}"
+echo -e "${GREEN}Started (background PIDs). Prefer: sudo npm i -g pm2 && scripts/start.sh${NC}"
 echo -e "  ${CYAN}Web: http://localhost:8000${NC}"

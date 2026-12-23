@@ -1,7 +1,7 @@
 #!/bin/bash
 # stop.sh — Stop ToolsAuto background / leftover processes
 
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "$0")/.." || exit 1  # chạy từ gốc kho (PLAN-263)
 
 RED='\033[0;31m'
 YELLOW='\033[1;33m'

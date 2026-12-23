@@ -16,7 +16,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url)); // .design-sync/
-const SRC = resolve(HERE, '..'); // design/toolsauto-cave/
+const SRC = resolve(HERE, '..'); // docs/design/toolsauto-cave/
 const argv = process.argv.slice(2);
 const outIdx = argv.indexOf('--out');
 const OUT = resolve(SRC, outIdx >= 0 ? argv[outIdx + 1] : 'ds-bundle');

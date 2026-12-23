@@ -11,7 +11,6 @@ on:
       - 'scripts/**'
       - 'templates/**'
       - 'requirements.txt'
-      - 'start.sh'
       - 'manage.py'
       - '.github/workflows/**'
       - 'alembic/**'
@@ -167,8 +166,8 @@ jobs:
             fi
 
             # Khởi động lại Server sử dụng chuẩn start.sh (Wrap an toàn Xvfb)
-            chmod +x start.sh
-            bash ./start.sh
+            chmod +x scripts/start.sh
+            bash scripts/start.sh
 
             echo "=== Deploy complete ==="
             pm2 list

@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:css": "tailwindcss -c ../toolsauto/tailwind.config.js -i ../toolsauto/static/src/app.css -o ../toolsauto/static/app.css --minify",
+    "watch:css": "tailwindcss -c ../toolsauto/tailwind.config.js -i ../toolsauto/static/src/app.css -o ../toolsauto/static/app.css --watch"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",

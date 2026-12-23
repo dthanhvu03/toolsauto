@@ -1,8 +1,8 @@
 # ToolsAuto local start (Windows)
 # Usage:
-#   .\start.ps1                  # web only (legacy)
-#   .\start.ps1 -Stack           # web + maintenance + FB publisher (PLAN-048)
-#   .\start.ps1 -Port 8001 -Stack
+#   .\scripts\start.ps1                  # web only (legacy)
+#   .\scripts\start.ps1 -Stack           # web + maintenance + FB publisher (PLAN-048)
+#   .\scripts\start.ps1 -Port 8001 -Stack
 param(
     [int]$Port = 0,
     [switch]$SkipMigrate,
@@ -11,7 +11,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-Set-Location $PSScriptRoot
+$Root = Split-Path $PSScriptRoot -Parent  # script nam trong scripts\, chay tu goc kho (PLAN-263)
+Set-Location $Root
 
 # Refresh PATH from Machine+User so winget tools (ffmpeg) work without closing Cursor
 $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" +
@@ -24,7 +25,7 @@ if ($Port -le 0) {
         # Load default from app.config if PYTHONPATH works; else 8002
         $Port = 8002
         if (Test-Path "venv\Scripts\python.exe") {
-            $env:PYTHONPATH = "$PSScriptRoot\apps;$PSScriptRoot"
+            $env:PYTHONPATH = "$Root\apps;$Root"
             $p = & .\venv\Scripts\python.exe -c 'import toolsauto.config as c; print(c.WEB_PORT)' 2>$null
             if ($p) { $Port = [int]$p }
         }
@@ -39,8 +40,8 @@ if (-not (Test-Path "venv\Scripts\python.exe")) {
     Write-Error "Missing venv. Run: py -3 -m venv venv; .\venv\Scripts\pip install -r requirements.txt"
 }
 
-$env:PYTHONPATH = "$PSScriptRoot\apps;$PSScriptRoot"
-$py = Join-Path $PSScriptRoot "venv\Scripts\python.exe"
+$env:PYTHONPATH = "$Root\apps;$Root"
+$py = Join-Path $Root "venv\Scripts\python.exe"
 
 Write-Host "=== ToolsAuto - local start (port $Port) ===" -ForegroundColor Cyan
 

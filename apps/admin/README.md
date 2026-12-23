@@ -31,9 +31,8 @@ Quy ước: **1 feature = 1 thư mục** (`api` / `hooks` / `components` / `page
 ## Production
 
 ```bash
-npm run build:admin   # từ root repo
-# hoặc: cd apps/admin && npm run build
-# → apps/toolsauto/static/admin/
+cd apps/admin && npm run build      # → apps/toolsauto/static/admin/
+cd apps/admin && npm run build:css  # CSS giao diện HTMX → apps/toolsauto/static/app.css (PLAN-263)
 ```
 
 Open **`/app`** (logged in). Assets: `/static/admin/`.

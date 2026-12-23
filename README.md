@@ -30,18 +30,20 @@ Hai môi trường Python: `venv/` cho ToolsAuto (pm2), `.venv/` cho Cashbot và
 | Thư mục | Chứa gì |
 |---|---|
 | `apps/` | code các dự án (bảng trên); package Python `toolsauto`, `cashback`, `store`, `xe_tet` — chạy với `PYTHONPATH=apps` (PLAN-262) |
-| `scripts/` | công cụ vận hành (`ta.sh`, sao lưu, cầu nối Shopee); `scripts/archive/` là script cũ còn được gọi; `scripts/legacy/` là script khởi động kiểu cũ (tmux, setup pm2) giữ để tham khảo |
+| `scripts/` | công cụ vận hành (`ta.sh`, `start.sh` / `stop.sh` / `start.ps1`, sao lưu, cầu nối Shopee); `scripts/archive/` là script cũ còn được gọi; `scripts/legacy/` là script khởi động kiểu cũ (tmux, setup pm2) giữ để tham khảo |
 | `tests/` | pytest cho mọi dự án (`pytest tests/test_cashback_*.py`, `tests/test_store_*.py`…) |
 | `deploy/` | file systemd của Cashbot và AI Store, `docker-compose.yml` cũ cho Postgres |
 | `alembic/` | migration Postgres của ToolsAuto |
 | `agents/` | quy trình làm việc: PLAN, TASK, ADR, handoff (`agents/handoffs/current-status.md`) |
-| `docs/` | tài liệu. `docs/cashback/`: thiết kế, điều khoản, nghiên cứu của Cashbot. `docs/research/`: nghiên cứu nội dung Threads. `docs/COMMANDS.md`: sổ tay lệnh |
+| `docs/` | tài liệu. `docs/cashback/`: thiết kế, điều khoản, nghiên cứu của Cashbot. `docs/research/`: nghiên cứu nội dung Threads. `docs/COMMANDS.md`: sổ tay lệnh. `docs/design/`: bản thiết kế giao diện. `docs/specs/`: đặc tả spec-kit |
 | `experiments/` | code các đợt thử nghiệm đã dừng (agent kéo khách, thử kênh), còn test chạy kèm. Xem `experiments/README.md` |
 | `reports/` | báo cáo và bằng chứng gần đây; `reports/customer-agents/` là trạng thái Threads Growth đang ghi, không dời |
 | `storage/` (ngoài git) | media, hồ sơ trình duyệt, cấu hình chạy (`storage/db/config/`) |
 | `data/` (ngoài git) | SQLite của Cashbot, AI Store, Threads Growth và các bản sao lưu |
 
 Cấu hình chạy (JSON, state) luôn để trong `storage/db/config/`, không để ở gốc repo: deploy `git reset --hard` sẽ xoá file lạ ở gốc.
+
+Gốc repo không có `package.json`: CSS của giao diện HTMX build bằng `cd apps/admin && npm run build:css` (cấu hình ở `apps/toolsauto/tailwind.config.js`); soi MCP bằng `npx @modelcontextprotocol/inspector venv/bin/python mcp_server.py` (PLAN-263).
 
 ## Đọc tiếp
 

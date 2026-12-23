@@ -590,8 +590,8 @@ def cmd_pm2_action(request: Request, action: str = Form(...), name: str = Form(.
 
 
 def cmd_pm2_start():
-    out = run_cmd("bash start.sh")
-    return _html_output(f"$ bash start.sh\n\n{out}")
+    out = run_cmd("bash scripts/start.sh")
+    return _html_output(f"$ bash scripts/start.sh\n\n{out}")
 
 
 def cmd_pm2_stop():

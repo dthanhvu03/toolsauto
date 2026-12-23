@@ -1,3 +1,19 @@
 {
-  "chatgpt.openOnStartup": false
+  "chatgpt.openOnStartup": false,
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/node_modules": true,
+    "**/.pytest_cache": true,
+    "**/.ruff_cache": true,
+    "**/.import_linter_cache": true,
+    "**/*.egg-info": true,
+    "venv": true,
+    ".venv": true
+  },
+  "search.exclude": {
+    "storage": true,
+    "data": true,
+    "logs": true,
+    "content": true
+  }
 }
