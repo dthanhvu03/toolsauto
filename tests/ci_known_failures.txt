@@ -73,6 +73,7 @@ tests/test_split_parts.py::test_caption_phan_con_duoc_bao_la_phan_may
 tests/test_store_bot.py::test_low_fatcat_wallet_still_sells_and_order_waits
 tests/test_store_bot.py::test_public_site_is_landing_and_hides_api
 tests/test_store_bot.py::test_public_site_reads_hosts_and_bots_from_settings
+tests/test_studio_audio_doc.py::test_many_image_clips_render_segment_by_segment
 tests/test_studio_dub_long.py::test_tach_theo_khuc_ghep_lien_mach_dung_do_dai
 tests/test_switch.py::test
 tests/test_switch_and_post.py::test
