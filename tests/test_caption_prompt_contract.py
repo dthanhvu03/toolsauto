@@ -6,7 +6,7 @@ from toolsauto.core.ai.use_cases import AIUseCases
 from toolsauto.core.orchestrator import ContentOrchestrator, config
 
 
-def _capture_prompt(monkeypatch, tmp_path, context, style="short"):
+def _capture_prompt(monkeypatch, tmp_path, context, style="short", **extra):
     image = tmp_path / "sample.jpg"
     image.write_bytes(b"fake image bytes")
     captured = {}
@@ -38,7 +38,7 @@ def _capture_prompt(monkeypatch, tmp_path, context, style="short"):
     )
 
     result = ContentOrchestrator().generate_caption(
-        str(image), style=style, context=context
+        str(image), style=style, context=context, **extra
     )
     assert result["caption"] == "caption"
     return captured["prompt"]
@@ -166,3 +166,19 @@ def test_factual_prompt_distinguishes_source_advice_from_crowd_and_causal_claims
     assert "nêu thẳng chi tiết trong video thay vì dựng tiền đề đám đông" in prompt
     assert "Không tự thêm so sánh hơn/kém" in prompt
     assert "ghi rõ đó là ý được nêu; không biến thành cam kết nhân quả" in prompt
+
+
+def test_english_channel_gets_english_output_rule_and_vietnamese_stays_default(monkeypatch, tmp_path):
+    from toolsauto.features.viral_intake.service import caption_language
+
+    assert caption_language("Trump Dump") == "en" and caption_language("trump dump daily") == "en"
+    assert caption_language("Sống Nhẹ Tuổi 40") == "vi" and caption_language("") == "vi" and caption_language(None) == "vi"
+
+    english = _capture_prompt(monkeypatch, tmp_path, "context", language="en")
+    rule = english.index("[OUTPUT LANGUAGE")
+    assert "American English" in english and "Do NOT write Vietnamese" in english
+    assert english.index("Schema bắt buộc") < rule < english.index("Hãy bắt đầu viết JSON")  # chốt ở cuối prompt
+
+    vietnamese = _capture_prompt(monkeypatch, tmp_path, "context")
+    assert "[OUTPUT LANGUAGE" not in vietnamese
+    assert english.replace(english[rule:english.index("Hãy bắt đầu viết JSON")], "") == vietnamese  # phần còn lại y nguyên

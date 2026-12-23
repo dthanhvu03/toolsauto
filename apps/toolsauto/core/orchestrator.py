@@ -92,6 +92,16 @@ class WhisperContext:
         release_whisper_model()
 
 
+# Kênh không phải tiếng Việt: câu chốt ngôn ngữ đặt cuối prompt (các hướng dẫn phía trên vẫn viết bằng tiếng Việt).
+CAPTION_LANGUAGE_RULES = {
+    "en": """
+[OUTPUT LANGUAGE — OVERRIDES EVERYTHING ABOVE]
+This page's audience reads English. Write "caption", "hashtags" and "keywords" in natural, native American English.
+Do NOT write Vietnamese in those fields, even though the instructions above are in Vietnamese and even if the
+transcript or on-screen text is in another language. Keep names and direct quotes as they appear in the source.
+""",
+}
+
 class ContentOrchestrator:
     """Điều phối pipeline: Video → Thumbnail → Gemini → Caption."""
 
@@ -401,8 +411,11 @@ class ContentOrchestrator:
     def generate_caption(self, video_path: str, style: str = "general", context: str = "",
                           page_name: str = "", page_niches: list | None = None,
                           affiliate_keywords: list = None,
-                          recent_captions: list[str] | None = None) -> dict:
-        """Pipeline Multimodal Decomposition: (Collage + Transcript) → Gemini → Caption."""
+                          recent_captions: list[str] | None = None,
+                          language: str = "vi") -> dict:
+        """Pipeline Multimodal Decomposition: (Collage + Transcript) → Gemini → Caption.
+
+        language: ngôn ngữ của caption / hashtag / keyword. "vi" (mặc định) giữ nguyên như cũ; "en" cho kênh tiếng Anh."""
         result = {"caption": "", "hashtags": [], "keywords": [], "affiliate_keyword": ""}
 
         if not video_path or not os.path.exists(video_path):
@@ -658,7 +671,7 @@ Schema bắt buộc:
   "affiliate_keyword": "một từ khóa khớp chính xác hoặc chuỗi rỗng",
   "reasoning": "giải thích ngắn gọn về cách bám nội dung"
 }}
-
+{CAPTION_LANGUAGE_RULES.get(language, "")}
 Hãy bắt đầu viết JSON:"""
 
         prompt = mega_prompt + "\n\n" + context_block + "\n\n" + output_rules
@@ -1057,7 +1070,7 @@ YÊU CẦU BẮT BUỘC:
 - CHỈ TRẢ VỀ DUY NHẤT JSON, KHÔNG markdown, KHÔNG giải thích, KHÔNG hỏi lại.
 - Không được trả Option 1/2/3.
 - JSON phải có đúng 4 keys: caption, hashtags, keywords, affiliate_keyword.
-- caption: string tiếng Việt, ngắn gọn, không vượt quá {max_len} ký tự.
+- caption: string, giữ nguyên ngôn ngữ của nội dung đầu vào (không dịch), ngắn gọn, không vượt quá {max_len} ký tự.
 - hashtags: array string (mỗi phần tử bắt đầu bằng #).
 - keywords: array string.
 - affiliate_keyword: string (chuỗi rỗng "" nếu không có).

@@ -1059,6 +1059,9 @@ class ViralService:
                 ),
                 page_niches=page_niches,
                 recent_captions=recent_captions,
+                language=caption_language(
+                    page_name_for_caption(getattr(mat, "target_page", None), _buffer_channels(db))
+                ),
             ) or {}
             caption = str(result.get("caption", "") or "").strip()
             if not caption:
@@ -1153,6 +1156,21 @@ def _fold_channel_key(text: str) -> str:
 def _is_foreign_channel_token(token: str) -> bool:
     key = _fold_channel_key(token)
     return any(brand in key for brand in _FOREIGN_CHANNEL_KEYS)
+
+
+# Kênh viết caption bằng ngôn ngữ khác tiếng Việt: (một đoạn tên kênh, không phân biệt hoa thường) → mã ngôn ngữ.
+# Kênh không có trong bảng viết tiếng Việt. Thêm kênh tiếng Anh mới thì thêm một dòng ở đây.
+CHANNEL_CAPTION_LANGUAGE: tuple[tuple[str, str], ...] = (
+    ("trump dump", "en"),
+)
+
+
+def caption_language(page_name: str | None) -> str:
+    key = (page_name or "").casefold()
+    for fragment, language in CHANNEL_CAPTION_LANGUAGE:
+        if fragment in key:
+            return language
+    return "vi"
 
 
 def page_name_for_caption(target_page: str | None, channels: list | None = None) -> str:
