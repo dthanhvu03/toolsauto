@@ -23,6 +23,7 @@ from store.pricing import decode as decode_rule
 from store.stars_ledger import SCHEMA as STARS_SCHEMA
 from store.stars_ledger import as_utc, finish_reconciliation, reconciliation_cost, vendor_hold
 from store.suppliers import EXTRA_ID_BASE, FATCAT, funds_base_key, funds_key, label
+from store.transfer_note import random_note, squash
 
 logger = logging.getLogger("store")
 
@@ -248,12 +249,14 @@ TOPUP_CODE_RE = re.compile(r"NAP[A-Z0-9]{6}")
 # Dò mọi vị trí bắt đầu bằng NAP, kể cả chồng nhau (PLAN-261). Nội dung «nap tien NAPABC234» sau khi bỏ dấu cách là
 # «NAPTIENNAPABC234»: dò không chồng thì «NAPTIENNA» ăn mất đầu mã thật và mã không bao giờ được thử.
 TOPUP_SCAN_RE = re.compile(r"(?=(NAP[A-Z0-9]{6}))")
+# Mã dạng tên người «Pham Van Nghia gui tien» (23/12): chỉ khớp mã chưa cộng tiền trong chừng này ngày — tên thật của
+# một người chuyển nhầm dễ trùng tên ngẫu nhiên hơn nhiều so với mã NAP, nên không dò cả lịch sử.
+NAME_CODE_MATCH_DAYS = 7
 # PLAN-260: mã nguồn phiên web (UTM) đi theo link bot `buy_<id>_u<mã>`; tên chiến dịch dài, có «-», không vừa /start.
 CAMPAIGN_CODE_RE = re.compile(r"u[a-z0-9]{10}")
 CAMPAIGN_VALUE_RE = re.compile(r"[A-Za-z0-9_.\-]{1,60}")
 CAMPAIGN_FIELDS = ("utm_source", "utm_medium", "utm_campaign")
 CAMPAIGN_MAX = 20_000  # trần số mã lưu (chống làm đầy DB bằng mã rác)
-_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # bỏ 0/O, 1/I dễ gõ nhầm
 KEY_PREFIX = "sk_"
 
 
@@ -1405,8 +1408,11 @@ class StoreRepository:
                 if (product and product['upstream_id'] is not None and product['supplier'] == FATCAT
                         and vendor_hold(conn)):
                     raise StoreError("vendor_reserved")
-            for _ in range(10):
-                code = "NAP" + "".join(secrets.choice(_CODE_ALPHABET) for _ in range(6))
+            taken = {squash(row["code"]) for row in conn.execute("SELECT code FROM topups WHERE code NOT LIKE 'NAP%'")}
+            for _ in range(30):
+                code = random_note()
+                if squash(code) in taken:
+                    continue
                 try:
                     cur = conn.execute(
                         """INSERT INTO topups(user_id, code, amount, created_at, intent_product_id, intent_quantity,
@@ -1483,14 +1489,24 @@ class StoreRepository:
         return _topup(row) if row else None
 
     def find_topup_in_text(self, text: str) -> Topup | None:
-        """Tìm mã NAPxxxxxx trong nội dung chuyển khoản (ngân hàng hay chèn dấu, viết thường)."""
-        squashed = re.sub(r"[^A-Z0-9]", "", (text or "").upper())
+        """Tìm mã trong nội dung chuyển khoản (ngân hàng hay chèn dấu, viết thường, thêm tiền tố).
+
+        Mã NAPxxxxxx cũ: dò cả lịch sử như trước. Mã tên người: chỉ mã chưa cộng (chờ / hết hạn / khách huỷ) trong
+        ``NAME_CODE_MATCH_DAYS`` ngày; nhiều mã cùng nằm trong nội dung (tên này là đuôi tên kia) thì lấy mã dài nhất."""
+        squashed = squash(text)
         with self._read() as conn:
             for code in TOPUP_SCAN_RE.findall(squashed):
                 row = conn.execute("SELECT * FROM topups WHERE code = ?", (code,)).fetchone()
                 if row:
                     return _topup(row)
-        return None
+            cutoff = (datetime.now(timezone.utc) - timedelta(days=NAME_CODE_MATCH_DAYS)).isoformat(timespec="seconds")
+            rows = conn.execute(
+                """SELECT * FROM topups WHERE code NOT LIKE 'NAP%' AND created_at >= ?
+                   AND (status = 'pending' OR (status = 'cancelled' AND resolved_by IN ('user', 'expired')))""",
+                (cutoff,),
+            ).fetchall()
+        hits = [row for row in rows if squash(row["code"]) in squashed]
+        return _topup(max(hits, key=lambda row: len(squash(row["code"])))) if hits else None
 
     def bank_ref_seen(self, bank_ref: str) -> bool:
         with self._read() as conn:

@@ -176,7 +176,7 @@ def test_add_stock_skips_duplicates_and_blank_lines(repo, product):
 
 def test_topup_credits_once(repo):
     topup = repo.create_topup(BUYER, 100_000)
-    assert topup.code.startswith("NAP") and len(topup.code) == 9
+    assert len(topup.code.split()) >= 4 and len(topup.code) <= 25
     _, balance, newly = repo.confirm_topup(topup.id, "admin:1")
     _, balance_again, newly_again = repo.confirm_topup(topup.id, "admin:1")
     assert (balance, newly, balance_again, newly_again) == (100_000, True, 100_000, False)
@@ -188,6 +188,42 @@ def test_find_topup_in_mangled_bank_content(repo):
     mangled = f"MBVCB.123 {topup.code[:4].lower()}-{topup.code[4:]} chuyen tien"
     assert repo.find_topup_in_text(mangled).id == topup.id
     assert repo.find_topup_in_text("chuyen tien an trua") is None
+
+
+def test_name_codes_look_like_a_person_sending_money():
+    from store.transfer_note import MAX_LEN, SUFFIXES, random_note
+
+    notes = {random_note() for _ in range(2_000)}
+    assert len(notes) > 1_500  # đủ ngẫu nhiên, không lặp vài tên
+    for note in notes:
+        surname, middle, given, *rest = note.split()
+        assert " ".join(rest) in SUFFIXES and len(note) <= MAX_LEN and middle != given and note.isascii()
+    assert {next(s for s in SUFFIXES if n.endswith(" " + s)) for n in notes} == set(SUFFIXES)  # đủ mọi kiểu đuôi
+
+
+def test_name_code_matches_only_unpaid_recent_and_prefers_longest(repo):
+    short = repo.create_topup(BUYER, 20_000)
+    with repo._tx() as conn:  # hai mã mà mã này là đuôi mã kia: lấy mã dài nhất có trong nội dung
+        conn.execute("UPDATE topups SET code = 'Le Van An gui tien' WHERE id = ?", (short.id,))
+    long = repo.create_topup(BUYER, 30_000)
+    with repo._tx() as conn:
+        conn.execute("UPDATE topups SET code = 'Nguyen Le Van An gui tien' WHERE id = ?", (long.id,))
+    assert repo.find_topup_in_text("MBVCB.99.NGUYEN LE VAN AN GUI TIEN.CT tu 0123").id == long.id
+    assert repo.find_topup_in_text("le van an gui tien").id == short.id
+
+    repo.confirm_topup(short.id, "sepay", bank_ref="sepay:1")  # đã cộng: không khớp nữa (tên dễ trùng người thật)
+    assert repo.find_topup_in_text("LE VAN AN GUI TIEN") is None
+    old = datetime.now(timezone.utc) - timedelta(days=8)
+    with repo._tx() as conn:
+        conn.execute("UPDATE topups SET created_at = ? WHERE id = ?", (old.isoformat(timespec="seconds"), long.id))
+    assert repo.find_topup_in_text("NGUYEN LE VAN AN GUI TIEN") is None
+
+
+def test_legacy_nap_code_still_matches(repo):
+    topup = repo.create_topup(BUYER, 40_000)
+    with repo._tx() as conn:
+        conn.execute("UPDATE topups SET code = 'NAPK7Q2MX' WHERE id = ?", (topup.id,))
+    assert repo.find_topup_in_text("nap tien napk7q2mx").id == topup.id
 
 
 def test_negative_adjust_cannot_go_below_zero(repo):
@@ -551,8 +587,8 @@ def test_topup_sends_qr_and_admin_confirms(bot, repo):
     store, telegram = bot
     store.handle_update(_click(BUYER, "tx"))
     store.handle_update(_private(BUYER, "150k"))
-    assert telegram.photos and "Nội dung: <code>NAP" in telegram.photos[0][1]
     topup = repo.pending_topups()[0]
+    assert telegram.photos and f"Nội dung: <code>{topup.code}</code>" in telegram.photos[0][1]
     assert topup.amount == 150_000
     store.handle_update(_click(ADMIN, f"a:tc:{topup.id}", "boss"))
     store.handle_update(_click(ADMIN, f"a:tc:{topup.id}", "boss"))
