@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from cashback_bot import money_flow
+from cashback import money_flow
 from tests.test_cashback_payout_lifecycle import T, _available, _ready, _rows
 from tests.test_cashback_wallet import ADMIN, _callback, _order
 

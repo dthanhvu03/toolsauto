@@ -11,12 +11,12 @@ from datetime import timedelta
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from cashback_bot import admin_stats, admin_tiktok, insights, reconciliation, tiktok_sync
-from cashback_bot.admin_notify import AdminNotifier
-from cashback_bot.messages import TIKTOK_BUY_BUTTON, TIKTOK_OPEN_PHRASES, TIKTOK_WORKING, BotReply, tip_reply
-from cashback_bot.riohub_client import ProductLink, RioHubError
-from cashback_bot.tiktok_url import parse_tiktok_target
-from cashback_bot.zalo_render import TIKTOK_BUY_LEAD, render
+from cashback import admin_stats, admin_tiktok, insights, reconciliation, tiktok_sync
+from cashback.admin_notify import AdminNotifier
+from cashback.messages import TIKTOK_BUY_BUTTON, TIKTOK_OPEN_PHRASES, TIKTOK_WORKING, BotReply, tip_reply
+from cashback.riohub_client import ProductLink, RioHubError
+from cashback.tiktok_url import parse_tiktok_target
+from cashback.zalo_render import TIKTOK_BUY_LEAD, render
 from tests.test_cashback_bot import NOW, FakeClient, payload, service
 
 ADMIN = 7
@@ -415,8 +415,8 @@ def _press(bot, user: int, data: str) -> BotReply:
 
 
 def test_mo_tiktok_cho_khach_thi_trang_chung_nhac_ca_hai_san(tmp_path):
-    source = (Path(__file__).resolve().parents[1] / "cashback_bot" / "messages.py").read_text(encoding="utf-8") + \
-        (Path(__file__).resolve().parents[1] / "cashback_bot" / "zalo_render.py").read_text(encoding="utf-8")
+    source = (Path(__file__).resolve().parents[1] / "apps" / "cashback" / "messages.py").read_text(encoding="utf-8") + \
+        (Path(__file__).resolve().parents[1] / "apps" / "cashback" / "zalo_render.py").read_text(encoding="utf-8")
     for old, _new in TIKTOK_OPEN_PHRASES:
         assert old in re.sub(r'"\s*\n\s*(?:\+\s*)?"', "", source), f"câu gốc đã đổi, cập nhật TIKTOK_OPEN_PHRASES: {old}"
     bot = _bot(tmp_path)

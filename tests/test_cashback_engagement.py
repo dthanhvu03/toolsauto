@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from cashback_bot import insights
-from cashback_bot.messages import COME_BACK, FIRST_ORDER, order_new_notice, order_update_notice
+from cashback import insights
+from cashback.messages import COME_BACK, FIRST_ORDER, order_new_notice, order_update_notice
 from tests.test_cashback_order_notifications import _events, _ready
 from tests.test_cashback_wallet import _link, _order
 

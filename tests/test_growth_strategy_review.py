@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app.features.threads.growth import strategy_review as review
+from toolsauto.features.threads.growth import strategy_review as review
 
 NOW = datetime(2026, 11, 19, 15, tzinfo=timezone.utc)
 JOINED = (NOW - timedelta(hours=30)).isoformat()

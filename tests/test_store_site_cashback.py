@@ -5,13 +5,13 @@ from __future__ import annotations
 import json
 from datetime import timedelta
 
-from cashback_bot import web_policy
-from cashback_bot.pricing import cashback_for
-from store_bot.config import Settings
-from store_bot.site import _kk, flash_html, tiktok_html
-from store_bot.site.cashback import FlashCommission, cash_percent, cash_vnd, read_policy
-from store_bot.site.flash import build_feed
-from store_bot.site.tiktok import TikTokFeed, pick
+from cashback import web_policy
+from cashback.pricing import cashback_for
+from store.config import Settings
+from store.site import _kk, flash_html, tiktok_html
+from store.site.cashback import FlashCommission, cash_percent, cash_vnd, read_policy
+from store.site.flash import build_feed
+from store.site.tiktok import TikTokFeed, pick
 from tests.test_cashback_bot import NOW, FakeClient, payload, service
 from tests.test_store_site_flash import LIVE, SOON, _row
 from tests.test_store_site_flash import NOW as FLASH_NOW

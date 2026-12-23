@@ -7,11 +7,11 @@ import re
 from datetime import date, datetime, timedelta, timezone
 from unittest.mock import MagicMock
 
-from cashback_bot import engagement, sale_calendar
-from cashback_bot.admin_notify import AdminNotifier
-from cashback_bot.admin_ui import SETTINGS_MENU_KEYBOARD
-from cashback_bot.messages import DORMANT_OPENER, SALE_REMINDER_FOOTER, SALE_REMINDERS, BotReply, link_nudge
-from cashback_bot.zalo_render import render
+from cashback import engagement, sale_calendar
+from cashback.admin_notify import AdminNotifier
+from cashback.admin_ui import SETTINGS_MENU_KEYBOARD
+from cashback.messages import DORMANT_OPENER, SALE_REMINDER_FOOTER, SALE_REMINDERS, BotReply, link_nudge
+from cashback.zalo_render import render
 from tests.test_cashback_bot import NOW, choose
 from tests.test_cashback_wallet import ADMIN, USER, _bot, _callback, _link, _order
 

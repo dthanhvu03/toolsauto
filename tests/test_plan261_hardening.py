@@ -8,14 +8,14 @@ import requests
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
-from app.adapters.contracts import PublishResult
-from app.constants import JobStatus, ViralStatus
-from app.core import shutdown
-from app.core.database.models import Base, Job, ViralMaterial
-from app.features.buffer import queue_job
-from app.features.buffer.adapter import UNCERTAIN, BufferAdapter
-from app.features.buffer.client import BufferClient, BufferError
-from app.features.viral_intake import processor
+from toolsauto.adapters.contracts import PublishResult
+from toolsauto.constants import JobStatus, ViralStatus
+from toolsauto.core import shutdown
+from toolsauto.core.database.models import Base, Job, ViralMaterial
+from toolsauto.features.buffer import queue_job
+from toolsauto.features.buffer.adapter import UNCERTAIN, BufferAdapter
+from toolsauto.features.buffer.client import BufferClient, BufferError
+from toolsauto.features.viral_intake import processor
 
 CHANNEL = "6ab38f18ea19ca0bdec2d72d"
 CHANNELS = [{"id": CHANNEL, "name": "Sống Nhẹ Tuổi 40"}]
@@ -103,7 +103,7 @@ def test_failure_during_shutdown_puts_the_video_back(db):
 
 
 def test_failure_without_shutdown_still_counts(db, monkeypatch):
-    monkeypatch.setattr("app.core.notifier.service.NotifierService._broadcast", lambda *a, **k: None)
+    monkeypatch.setattr("toolsauto.core.notifier.service.NotifierService._broadcast", lambda *a, **k: None)
     mat = _material(db, status=ViralStatus.NEW)
     assert processor._begin_processing(db, mat)
     processor._mark_material_failed(db, mat, "hỏng thật")
@@ -152,8 +152,8 @@ def test_client_marks_which_failures_may_have_been_accepted(monkeypatch, outcome
             raise outcome
         return outcome
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
-    monkeypatch.setattr("app.features.buffer.client.log_request", lambda *a, **k: None)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.log_request", lambda *a, **k: None)
     with pytest.raises(BufferError) as err:
         BufferClient("key-test").execute("query X { a }", purpose="publish")
     assert err.value.uncertain is uncertain
@@ -293,8 +293,8 @@ def test_second_job_for_same_video_and_channel_is_refused_quietly(db, monkeypatc
 
 # ── Đợt 5: màn cài đặt không tự xoá giá trị đã ghi đè ─────────────────────────────────────────────────
 def test_bulk_save_keeps_overrides_that_were_not_changed(monkeypatch):
-    from app.core import settings as runtime_settings
-    from app.platform.dashboard_service import DashboardService
+    from toolsauto.core import settings as runtime_settings
+    from toolsauto.platform.dashboard_service import DashboardService
 
     key = next(k for k, s in runtime_settings.SETTINGS.items()
                if s.type == "int" and not s.env_only and not s.is_secret and not s.keep_blank)

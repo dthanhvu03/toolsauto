@@ -12,8 +12,8 @@ import unicodedata
 import pytest
 import pysubs2
 
-from app.features.viral_intake import subtitle_layer
-from app.features.viral_intake.reup_processor import ReupProcessor
+from toolsauto.features.viral_intake import subtitle_layer
+from toolsauto.features.viral_intake.reup_processor import ReupProcessor
 
 
 
@@ -137,7 +137,7 @@ def test_burn_returns_false_on_nonzero_exit(tmp_path, monkeypatch):
 
 
 def test_post_layers_disabled_keeps_path_and_skips_layer(tmp_path, monkeypatch):
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
 
     monkeypatch.setattr(runtime_settings, "get_bool", lambda key, default=False, db=None: False)
 
@@ -159,7 +159,7 @@ def test_post_layers_disabled_keeps_path_and_skips_layer(tmp_path, monkeypatch):
 
 
 def test_post_layers_enabled_but_layer_fails_keeps_previous(tmp_path, monkeypatch):
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
 
     monkeypatch.setattr(runtime_settings, "get_bool", lambda key, default=False, db=None: key == "reup.subtitle_enabled")
     monkeypatch.setattr(runtime_settings, "get_int", lambda key, default=0, db=None: default)
@@ -176,7 +176,7 @@ def test_post_layers_enabled_but_layer_fails_keeps_previous(tmp_path, monkeypatc
 
 
 def test_post_layers_enabled_success_promotes_tmp(tmp_path, monkeypatch):
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
 
     monkeypatch.setattr(runtime_settings, "get_bool", lambda key, default=False, db=None: key == "reup.subtitle_enabled")
     monkeypatch.setattr(runtime_settings, "get_int", lambda key, default=0, db=None: default)
@@ -206,8 +206,8 @@ def test_post_layers_enabled_success_promotes_tmp(tmp_path, monkeypatch):
 
 
 def test_post_layers_audio_reads_hook_text_and_promotes(tmp_path, monkeypatch):
-    from app.core import settings as runtime_settings
-    from app.features.viral_intake import audio_layer
+    from toolsauto.core import settings as runtime_settings
+    from toolsauto.features.viral_intake import audio_layer
 
     monkeypatch.setattr(runtime_settings, "get_bool", lambda key, default=False, db=None: key == "reup.audio_voice_enabled")
     monkeypatch.setattr(runtime_settings, "get_str", lambda key, default="", db=None: default)
@@ -275,8 +275,8 @@ def test_loi_noi_duoc_giu_khi_canh_nhac():
 
 
 def test_post_layers_audio_fail_keeps_previous(tmp_path, monkeypatch):
-    from app.core import settings as runtime_settings
-    from app.features.viral_intake import audio_layer
+    from toolsauto.core import settings as runtime_settings
+    from toolsauto.features.viral_intake import audio_layer
 
     monkeypatch.setattr(runtime_settings, "get_bool", lambda key, default=False, db=None: key == "reup.audio_music_enabled")
     monkeypatch.setattr(runtime_settings, "get_str", lambda key, default="", db=None: default)
@@ -503,7 +503,7 @@ def test_apply_mixed_segments_burns_only_clean_subtitles(tmp_path, monkeypatch):
 
 # Group F: ReupProcessor post-layers test with pure BGM: verify original video is preserved
 def test_reup_processor_post_layers_pure_bgm_keeps_original_video(tmp_path, monkeypatch):
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
 
     monkeypatch.setattr(
         runtime_settings,

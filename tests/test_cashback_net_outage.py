@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-from cashback_bot.admin_notify import AdminNotifier
-from cashback_bot.db import TrackingRepository
-from cashback_bot.poller import NET_ALERT_AFTER_SEC, NET_STILL_DOWN_SEC, _net_failed, _net_recovered
+from cashback.admin_notify import AdminNotifier
+from cashback.db import TrackingRepository
+from cashback.poller import NET_ALERT_AFTER_SEC, NET_STILL_DOWN_SEC, _net_failed, _net_recovered
 
 ADMIN = 999
 T0 = 1_792_890_705.0  # 2026-10-25 01:11:45Z = 08:11 giờ VN

@@ -16,11 +16,11 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.constants import JobStatus
-from app.core.database.models.accounts import Account
-from app.core.database.models.jobs import Job, JobEvent
-from app.core.database.models.viral import ViralMaterial
-from app.core.queue.job import JobService
+from toolsauto.constants import JobStatus
+from toolsauto.core.database.models.accounts import Account
+from toolsauto.core.database.models.jobs import Job, JobEvent
+from toolsauto.core.database.models.viral import ViralMaterial
+from toolsauto.core.queue.job import JobService
 
 
 @pytest.fixture
@@ -134,7 +134,7 @@ def test_caption_only_manual_job_is_still_created(db):
 
 def test_manual_job_with_video_is_created(db, tmp_path, monkeypatch):
     account = _account(db)
-    monkeypatch.setattr("app.config.CONTENT_DIR", tmp_path)
+    monkeypatch.setattr("toolsauto.config.CONTENT_DIR", tmp_path)
     job = JobService.create_manual_job_with_file(
         db, account.id, "https://fb.com/page", "caption", _Upload("clip.mp4")
     )
@@ -143,7 +143,7 @@ def test_manual_job_with_video_is_created(db, tmp_path, monkeypatch):
 
 def test_rejected_manual_upload_leaves_no_orphan_file(db, tmp_path, monkeypatch):
     account = _account(db)
-    monkeypatch.setattr("app.config.CONTENT_DIR", tmp_path)
+    monkeypatch.setattr("toolsauto.config.CONTENT_DIR", tmp_path)
     manual_dir = tmp_path / "manual"
 
     with pytest.raises(ValueError, match="chỉ nhận video"):
@@ -161,7 +161,7 @@ def test_rejected_manual_upload_leaves_no_orphan_file(db, tmp_path, monkeypatch)
 def test_bulk_upload_with_one_image_leaves_no_orphan_files(db, tmp_path, monkeypatch):
     account = _account(db)
     media_dir = tmp_path / "media"
-    monkeypatch.setattr("app.core.queue.job.CONTENT_MEDIA_DIR", media_dir)
+    monkeypatch.setattr("toolsauto.core.queue.job.CONTENT_MEDIA_DIR", media_dir)
 
     with pytest.raises(ValueError, match="chỉ nhận video"):
         JobService.bulk_create_jobs_from_uploads(
@@ -181,7 +181,7 @@ def test_bulk_upload_with_one_image_leaves_no_orphan_files(db, tmp_path, monkeyp
 def test_bulk_upload_rejects_unsupported_extension_before_writing(db, tmp_path, monkeypatch):
     account = _account(db, platform="threads")
     media_dir = tmp_path / "media"
-    monkeypatch.setattr("app.core.queue.job.CONTENT_MEDIA_DIR", media_dir)
+    monkeypatch.setattr("toolsauto.core.queue.job.CONTENT_MEDIA_DIR", media_dir)
 
     with pytest.raises(ValueError, match="không được hỗ trợ"):
         JobService.bulk_create_jobs_from_uploads(
@@ -203,7 +203,7 @@ def test_failed_bulk_never_deletes_pre_existing_files(db, tmp_path, monkeypatch)
     media_dir.mkdir(parents=True)
     survivor = media_dir / "someone_elses_upload.mp4"
     survivor.write_bytes(b"do-not-touch")
-    monkeypatch.setattr("app.core.queue.job.CONTENT_MEDIA_DIR", media_dir)
+    monkeypatch.setattr("toolsauto.core.queue.job.CONTENT_MEDIA_DIR", media_dir)
 
     with pytest.raises(ValueError):
         JobService.bulk_create_jobs_from_uploads(
@@ -230,7 +230,7 @@ def test_discard_files_ignores_missing_and_none(tmp_path):
 def test_bulk_upload_all_videos_succeeds(db, tmp_path, monkeypatch):
     account = _account(db)
     media_dir = tmp_path / "media"
-    monkeypatch.setattr("app.core.queue.job.CONTENT_MEDIA_DIR", media_dir)
+    monkeypatch.setattr("toolsauto.core.queue.job.CONTENT_MEDIA_DIR", media_dir)
 
     batch_id = JobService.bulk_create_jobs_from_uploads(
         db,

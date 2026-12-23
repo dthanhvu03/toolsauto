@@ -22,7 +22,7 @@ from unittest.mock import patch
 
 import pytest
 
-from app.features.maintenance.storage_cleanup_service import (
+from toolsauto.features.maintenance.storage_cleanup_service import (
     SessionIntegrityViolationError,
     StorageCleanupService,
 )

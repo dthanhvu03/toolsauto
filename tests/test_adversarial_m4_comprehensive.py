@@ -31,12 +31,12 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.core.database.core import Base
-from app.core.database.models import Job
-from app.core.queue.cleanup import CleanupService
-from app.features.buffer.adapter import BufferAdapter
-from app.features.buffer.client import BufferClient, BufferError
-from app.features.buffer.first_comment import (
+from toolsauto.core.database.core import Base
+from toolsauto.core.database.models import Job
+from toolsauto.core.queue.cleanup import CleanupService
+from toolsauto.features.buffer.adapter import BufferAdapter
+from toolsauto.features.buffer.client import BufferClient, BufferError
+from toolsauto.features.buffer.first_comment import (
     FALLBACK_STARTER_COMMENTS,
     get_or_create_first_comment,
     sanitize_comment,
@@ -140,7 +140,7 @@ class TestR1FirstCommentAdversarial:
             assert len(comment) > 10
             assert not comment.startswith(("First comment", "Bình luận"))
 
-    @patch("app.core.ai.use_cases.AIUseCases.generate_first_comment")
+    @patch("toolsauto.core.ai.use_cases.AIUseCases.generate_first_comment")
     def test_get_or_create_first_comment_catastrophic_failures(self, mock_gen):
         """On any AI exception (timeout, 429 rate limit, 500, ValueError), fallback is returned."""
         exceptions_to_test = [
@@ -156,7 +156,7 @@ class TestR1FirstCommentAdversarial:
             assert comment in FALLBACK_STARTER_COMMENTS
             assert len(comment) <= 150
 
-    @patch("app.core.ai.use_cases.AIUseCases.generate_first_comment")
+    @patch("toolsauto.core.ai.use_cases.AIUseCases.generate_first_comment")
     def test_get_or_create_first_comment_empty_or_stripped_to_empty(self, mock_gen):
         """If AI returns empty string or text that sanitizes to empty, fallback must be used."""
         empty_responses = [

@@ -13,12 +13,12 @@ from unittest.mock import MagicMock
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.features.cashback_insights.router import router as cashback_router
-from cashback_bot import insights, ops_watch
-from cashback_bot.admin_insights import parse_cost, parse_goal
-from cashback_bot.admin_notify import AdminNotifier
-from cashback_bot.admin_ui import MENU_KEYBOARD, MONEY_MENU_KEYBOARD, MORE_MENU_KEYBOARD
-from cashback_bot.db import TrackingRepository
+from toolsauto.features.cashback_insights.router import router as cashback_router
+from cashback import insights, ops_watch
+from cashback.admin_insights import parse_cost, parse_goal
+from cashback.admin_notify import AdminNotifier
+from cashback.admin_ui import MENU_KEYBOARD, MONEY_MENU_KEYBOARD, MORE_MENU_KEYBOARD
+from cashback.db import TrackingRepository
 from tests.test_cashback_payout_lifecycle import T as PAY_T
 from tests.test_cashback_payout_lifecycle import _available, _b3, _ready
 from tests.test_cashback_reserve import LINK as RESERVE_LINK

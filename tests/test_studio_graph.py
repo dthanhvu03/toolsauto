@@ -6,11 +6,11 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from app.features.studio.compose.templates import ComposeInput, basic, own_footage, reup_dub, speech_ranges
-from app.features.studio.render import encoder
-from app.features.studio.render.graph import Media, SpecError, build, clip_ranges
-from app.features.studio.render.subtitles import apply_edits, build_ass, shift_lines
-from app.features.studio.spec import ProjectSpec
+from toolsauto.features.studio.compose.templates import ComposeInput, basic, own_footage, reup_dub, speech_ranges
+from toolsauto.features.studio.render import encoder
+from toolsauto.features.studio.render.graph import Media, SpecError, build, clip_ranges
+from toolsauto.features.studio.render.subtitles import apply_edits, build_ass, shift_lines
+from toolsauto.features.studio.spec import ProjectSpec
 
 MEDIA = {
     1: Media(path="/v/a.mp4", kind="video", duration=60.0, has_audio=True),

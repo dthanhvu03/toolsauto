@@ -4,9 +4,9 @@ from __future__ import annotations
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.constants import JobStatus, ViralStatus
-from app.core.database.models import Base, Job, ViralMaterial
-from app.features.buffer.sync_posted import apply_sent, ready_post_ids
+from toolsauto.constants import JobStatus, ViralStatus
+from toolsauto.core.database.models import Base, Job, ViralMaterial
+from toolsauto.features.buffer.sync_posted import apply_sent, ready_post_ids
 
 
 def _db():
@@ -136,9 +136,9 @@ def test_da_danh_dau_tay_thi_khong_nam_trong_hang():
 
 
 def test_sync_gap_429_thi_dung_khong_hoi_tiep(monkeypatch):
-    import app.config as config
-    import app.features.buffer.sync_posted as mod
-    from app.features.buffer.client import BufferError
+    import toolsauto.config as config
+    import toolsauto.features.buffer.sync_posted as mod
+    from toolsauto.features.buffer.client import BufferError
 
     db = _db()
     _ready(db, "https://t/429a", "p429a")
@@ -146,7 +146,7 @@ def test_sync_gap_429_thi_dung_khong_hoi_tiep(monkeypatch):
     mod._last_sync_ts = 0
     mod._status_offset = 0
     monkeypatch.setattr(config, "BUFFER_API_KEY", "k")
-    monkeypatch.setattr("app.features.buffer.key_registry.buffer_secrets", lambda: None)
+    monkeypatch.setattr("toolsauto.features.buffer.key_registry.buffer_secrets", lambda: None)
     calls = []
 
     class Fake:
@@ -157,10 +157,10 @@ def test_sync_gap_429_thi_dung_khong_hoi_tiep(monkeypatch):
             calls.append(tuple(ids))
             raise BufferError("Buffer HTTP 429.", status_code=429)
 
-    monkeypatch.setattr("app.features.buffer.client.BufferClient", Fake)
+    monkeypatch.setattr("toolsauto.features.buffer.client.BufferClient", Fake)
     marked = []
     monkeypatch.setattr(
-        "app.features.viral_intake.service.ViralService.mark_posted",
+        "toolsauto.features.viral_intake.service.ViralService.mark_posted",
         lambda *args, **kwargs: marked.append(args) or (True, "x"),
     )
     assert mod.sync_sent_marks(db, now=1_000_000, force=True) == []
@@ -171,8 +171,8 @@ def test_sync_gap_429_thi_dung_khong_hoi_tiep(monkeypatch):
 
 
 def test_sync_mot_request_danh_dau_bai_da_gui(monkeypatch):
-    import app.config as config
-    import app.features.buffer.sync_posted as mod
+    import toolsauto.config as config
+    import toolsauto.features.buffer.sync_posted as mod
 
     db = _db()
     mat = _ready(db, "https://t/sent", "psent")
@@ -189,14 +189,14 @@ def test_sync_mot_request_danh_dau_bai_da_gui(monkeypatch):
             return {"psent": "sent", "pwait": "scheduled"}
 
     monkeypatch.setattr(config, "BUFFER_API_KEY", "k")
-    monkeypatch.setattr("app.features.buffer.key_registry.buffer_secrets", lambda: None)
-    monkeypatch.setattr("app.features.buffer.client.BufferClient", Fake)
+    monkeypatch.setattr("toolsauto.features.buffer.key_registry.buffer_secrets", lambda: None)
+    monkeypatch.setattr("toolsauto.features.buffer.client.BufferClient", Fake)
     monkeypatch.setattr(
-        "app.features.viral_intake.service.ViralService.mark_posted",
+        "toolsauto.features.viral_intake.service.ViralService.mark_posted",
         lambda session, material_id: (True, f"#{material_id}"),
     )
     monkeypatch.setattr(
-        "app.core.notifier.service.NotifierService._broadcast",
+        "toolsauto.core.notifier.service.NotifierService._broadcast",
         lambda msg: None,
     )
     marked = mod.sync_sent_marks(db, now=2_000_000, force=True)
@@ -206,7 +206,7 @@ def test_sync_mot_request_danh_dau_bai_da_gui(monkeypatch):
 
 
 def test_status_slice_xoay_tung_cum():
-    import app.features.buffer.sync_posted as mod
+    import toolsauto.features.buffer.sync_posted as mod
 
     old = mod._STATUS_BATCH
     mod._STATUS_BATCH = 2
@@ -222,7 +222,7 @@ def test_status_slice_xoay_tung_cum():
 
 
 def test_apply_errors_marks_job_failed_and_calls_deleter():
-    from app.features.buffer.sync_posted import apply_errors
+    from toolsauto.features.buffer.sync_posted import apply_errors
 
     db = _db()
     mat = _ready(db, "https://t/err", "post_err")
@@ -243,8 +243,8 @@ def test_apply_errors_marks_job_failed_and_calls_deleter():
 
 def test_sync_multi_account_posted(monkeypatch):
     import time
-    import app.features.buffer.sync_posted as mod
-    from app.features.buffer.manager import BufferManager
+    import toolsauto.features.buffer.sync_posted as mod
+    from toolsauto.features.buffer.manager import BufferManager
 
     db = _db()
     mat1 = _ready(db, "https://t/multi1", "post_m1")
@@ -279,12 +279,12 @@ def test_sync_multi_account_posted(monkeypatch):
     mgr._channel_to_client = {"ch1": c1, "ch2": c2}
     mgr._channel_cache_ts = time.time() + 1000
 
-    monkeypatch.setattr("app.features.buffer.manager.get_buffer_manager", lambda: mgr)
+    monkeypatch.setattr("toolsauto.features.buffer.manager.get_buffer_manager", lambda: mgr)
     monkeypatch.setattr(
-        "app.features.viral_intake.service.ViralService.mark_posted",
+        "toolsauto.features.viral_intake.service.ViralService.mark_posted",
         lambda session, material_id: (True, f"#{material_id}"),
     )
-    monkeypatch.setattr("app.core.notifier.service.NotifierService._broadcast", lambda msg: None)
+    monkeypatch.setattr("toolsauto.core.notifier.service.NotifierService._broadcast", lambda msg: None)
 
     marked = mod.sync_sent_marks(db, force=True)
     assert set(marked) == {mat1.id, mat2.id}
@@ -293,8 +293,8 @@ def test_sync_multi_account_posted(monkeypatch):
 
 def test_tin_da_dang_ghi_ro_trang_gio_link(monkeypatch):
     """Tin «đã đăng» phải nói video nào, trang nào, giờ nào, link bài — không chỉ mã số và đường dẫn file."""
-    import app.features.buffer.client as client_mod
-    import app.features.buffer.sync_posted as mod
+    import toolsauto.features.buffer.client as client_mod
+    import toolsauto.features.buffer.sync_posted as mod
 
     db = _db()
     mat = _ready(db, "https://t/ro", "pro")
@@ -311,8 +311,8 @@ def test_tin_da_dang_ghi_ro_trang_gio_link(monkeypatch):
 
 
 def test_tin_da_dang_khong_co_link_van_ro(monkeypatch):
-    import app.features.buffer.client as client_mod
-    import app.features.buffer.sync_posted as mod
+    import toolsauto.features.buffer.client as client_mod
+    import toolsauto.features.buffer.sync_posted as mod
 
     db = _db()
     mat = _ready(db, "https://t/nolink", "pnolink")

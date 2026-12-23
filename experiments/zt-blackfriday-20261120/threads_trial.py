@@ -17,11 +17,11 @@ from urllib.parse import urlsplit
 
 from sqlalchemy import text
 
-from app.core.database.core import SessionLocal
-from app.features.threads.growth.browser import GrowthBrowser, _DOM_EXTRACT_JS, posts_from_dom_rows, posts_from_payload
-from app.features.threads.growth.config import DB_PATH, load_account_roles, load_limits, load_worker_config
-from app.features.threads.growth.session import profile_dir, profile_locked
-from app.features.threads.growth.worker import in_quiet_hours
+from toolsauto.core.database.core import SessionLocal
+from toolsauto.features.threads.growth.browser import GrowthBrowser, _DOM_EXTRACT_JS, posts_from_dom_rows, posts_from_payload
+from toolsauto.features.threads.growth.config import DB_PATH, load_account_roles, load_limits, load_worker_config
+from toolsauto.features.threads.growth.session import profile_dir, profile_locked
+from toolsauto.features.threads.growth.worker import in_quiet_hours
 
 FOLDER = Path(__file__).resolve().parent
 ROOT = FOLDER.parents[1]

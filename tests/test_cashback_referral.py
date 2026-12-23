@@ -7,9 +7,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from cashback_bot import insights, membership, money_flow, referral
+from cashback import insights, membership, money_flow, referral
 from unittest.mock import MagicMock
-from cashback_bot.terms_content import DRAFT_SECTIONS, DRAFT_VERSION
+from cashback.terms_content import DRAFT_SECTIONS, DRAFT_VERSION
 from tests.test_cashback_bot import NOW, FakeClient, choose, payload, service
 from tests.test_cashback_wallet import _financially_ready, _order
 

@@ -7,11 +7,11 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.constants import JobStatus
-from app.core.database.models import Base, Job, ViralMaterial
-from app.features.buffer.queue_job import auto_schedule_ready
-from app.features.buffer.slots import channel_hours, daily_limit, next_free_slot, slots_label
-from app.features.buffer.when import ICT, format_due
+from toolsauto.constants import JobStatus
+from toolsauto.core.database.models import Base, Job, ViralMaterial
+from toolsauto.features.buffer.queue_job import auto_schedule_ready
+from toolsauto.features.buffer.slots import channel_hours, daily_limit, next_free_slot, slots_label
+from toolsauto.features.buffer.when import ICT, format_due
 
 NOW = datetime(2026, 9, 24, 9, 0, tzinfo=ICT)
 UYEN = "chan-uyen"
@@ -88,7 +88,7 @@ def _mat(db, page=UYEN, caption="Áo dài này nhìn là mê"):
 def test_tin_tele_noi_lich_de_quyet():
     from types import SimpleNamespace
 
-    from app.core.notifier import formatting as nf
+    from toolsauto.core.notifier import formatting as nf
 
     mat = SimpleNamespace(
         id=12,
@@ -118,7 +118,7 @@ def test_khong_page_thi_khong_hen(db, monkeypatch):
     mat = _mat(db, page=None)
     called = []
     monkeypatch.setattr(
-        "app.features.buffer.queue_job.schedule_reup",
+        "toolsauto.features.buffer.queue_job.schedule_reup",
         lambda *a, **k: called.append(1) or (True, "no"),
     )
     ok, msg = auto_schedule_ready(db, mat.id)
@@ -140,10 +140,10 @@ def test_da_co_lich_thi_khong_goi_lai(db, monkeypatch):
         )
     )
     db.commit()
-    monkeypatch.setattr("app.features.buffer.queue_job._channels", lambda: CHANNELS)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channels", lambda: CHANNELS)
     called = []
     monkeypatch.setattr(
-        "app.features.buffer.queue_job.schedule_reup",
+        "toolsauto.features.buffer.queue_job.schedule_reup",
         lambda *a, **k: called.append(a),
     )
     ok, msg = auto_schedule_ready(db, mat.id)
@@ -154,16 +154,16 @@ def test_da_co_lich_thi_khong_goi_lai(db, monkeypatch):
 
 def test_tu_hen_dung_o_ke(db, monkeypatch):
     mat = _mat(db)
-    monkeypatch.setattr("app.features.buffer.queue_job._channels", lambda: CHANNELS)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channels", lambda: CHANNELS)
     seen = {}
 
     def fake_schedule(_db, material_id, channel_id, when_ts):
         seen.update(material_id=material_id, channel_id=channel_id, when_ts=when_ts)
         return True, "đã hẹn"
 
-    monkeypatch.setattr("app.features.buffer.queue_job.schedule_reup", fake_schedule)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job.schedule_reup", fake_schedule)
     monkeypatch.setattr(
-        "app.features.buffer.slots.next_free_slot",
+        "toolsauto.features.buffer.slots.next_free_slot",
         lambda name, taken, now=None, skip_days=None: (1_800_000_000, None),
     )
     ok, msg = auto_schedule_ready(db, mat.id)
@@ -174,7 +174,7 @@ def test_tu_hen_dung_o_ke(db, monkeypatch):
 
 def test_het_suat_hom_nay_thi_lay_ngay_mai(db, monkeypatch):
     mat = _mat(db)
-    monkeypatch.setattr("app.features.buffer.queue_job._channels", lambda: CHANNELS)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channels", lambda: CHANNELS)
     calls = []
 
     def fake_schedule(_db, material_id, channel_id, when_ts):
@@ -183,7 +183,7 @@ def test_het_suat_hom_nay_thi_lay_ngay_mai(db, monkeypatch):
             return False, "Hết suất hôm nay."
         return True, "đã hẹn ngày mai"
 
-    monkeypatch.setattr("app.features.buffer.queue_job.schedule_reup", fake_schedule)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job.schedule_reup", fake_schedule)
     ok, msg = auto_schedule_ready(db, mat.id)
     assert ok is True
     assert msg == "đã hẹn ngày mai"
@@ -195,14 +195,14 @@ def test_het_suat_hom_nay_thi_lay_ngay_mai(db, monkeypatch):
 
 def test_buffer_429_thi_dung(db, monkeypatch):
     mat = _mat(db)
-    monkeypatch.setattr("app.features.buffer.queue_job._channels", lambda: CHANNELS)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channels", lambda: CHANNELS)
     calls = []
 
     def fake_schedule(_db, material_id, channel_id, when_ts):
         calls.append(when_ts)
         return False, "Buffer HTTP 429."
 
-    monkeypatch.setattr("app.features.buffer.queue_job.schedule_reup", fake_schedule)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job.schedule_reup", fake_schedule)
     ok, msg = auto_schedule_ready(db, mat.id)
     assert ok is False
     assert "429" in msg
@@ -226,7 +226,7 @@ def test_gio_buffer_doi_sang_gio_viet_nam():
 def test_youtube_bao_du_bai_trong_ngay_thi_sang_ngay_sau(db, monkeypatch):
     """Buffer từ chối vì YouTube đã đủ 2 bài hẹn trong ngày: không thử lại cùng ô, lùi sang ngày sau (13/12)."""
     mat = _mat(db)
-    monkeypatch.setattr("app.features.buffer.queue_job._channels", lambda: CHANNELS)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channels", lambda: CHANNELS)
     calls = []
 
     def fake_schedule(_db, material_id, channel_id, when_ts):
@@ -236,7 +236,7 @@ def test_youtube_bao_du_bai_trong_ngay_thi_sang_ngay_sau(db, monkeypatch):
                            "Please consider scheduling this post for another day.")
         return True, "đã hẹn ngày sau"
 
-    monkeypatch.setattr("app.features.buffer.queue_job.schedule_reup", fake_schedule)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job.schedule_reup", fake_schedule)
     ok, msg = auto_schedule_ready(db, mat.id)
     assert ok is True and msg == "đã hẹn ngày sau"
     assert len(calls) == 2

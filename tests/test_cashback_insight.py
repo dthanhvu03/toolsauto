@@ -5,8 +5,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timezone
 
-from cashback_bot.admin_stats import _insight, collect
-from cashback_bot.product_data import quote_from_payload
+from cashback.admin_stats import _insight, collect
+from cashback.product_data import quote_from_payload
 from tests.test_cashback_bot import FakeClient, payload, repo, service
 
 NOW = datetime(2026, 10, 21, 8, 8, tzinfo=timezone.utc)
@@ -94,7 +94,7 @@ def test_thong_ke_hoa_hong_theo_nguon(tmp_path):
     assert insight.top_categories == [("Quần dài", 2), ("Mực in", 1)]
     assert insight.top_shops == [("Mộc", 2), ("HP", 1)]
 
-    from cashback_bot.admin_policy import AdminPanel
+    from cashback.admin_policy import AdminPanel
 
     panel = AdminPanel(str(tmp_path / "cashback.sqlite"), frozenset({7}), 70)
     text = panel.handle_callback(7, "c:st:today:more", "private", NOW).text
@@ -107,7 +107,7 @@ def test_thong_ke_hoa_hong_theo_nguon(tmp_path):
 
 def test_chua_co_link_co_du_lieu(tmp_path):
     repo(tmp_path)
-    from cashback_bot.admin_policy import AdminPanel
+    from cashback.admin_policy import AdminPanel
 
     panel = AdminPanel(str(tmp_path / "cashback.sqlite"), frozenset({7}), 70)
     text = panel.handle_callback(7, "c:st:7d:more", "private", NOW).text

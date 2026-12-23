@@ -2,7 +2,7 @@
 
 import pytest
 
-from store_bot.bot import ASK_GAP_SEC, ASK_OK_SEC
+from store.bot import ASK_GAP_SEC, ASK_OK_SEC
 from tests.test_store_bot import ADMIN, BUYER, RESELLER, _click, bot, repo  # noqa: F401
 
 

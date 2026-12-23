@@ -15,10 +15,10 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from app.core.ai.use_cases import AIPurpose, AIUseCases
-from app.features.buffer.adapter import BufferAdapter
-from app.features.buffer.client import BufferClient
-from app.features.buffer.first_comment import (
+from toolsauto.core.ai.use_cases import AIPurpose, AIUseCases
+from toolsauto.features.buffer.adapter import BufferAdapter
+from toolsauto.features.buffer.client import BufferClient
+from toolsauto.features.buffer.first_comment import (
     FALLBACK_STARTER_COMMENTS,
     get_or_create_first_comment,
     sanitize_comment,
@@ -185,7 +185,7 @@ def test_create_post_facebook_payload_with_first_comment(monkeypatch):
             {"data": {"createPost": {"post": {"id": "fb_post_1", "text": "test", "dueAt": None}}}}
         )
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     client = BufferClient("mock-buffer-token")
     post = client.create_post(
         text="Caption bài đăng Facebook",
@@ -209,7 +209,7 @@ def test_create_post_facebook_payload_without_first_comment(monkeypatch):
             {"data": {"createPost": {"post": {"id": "fb_post_2", "text": "test", "dueAt": None}}}}
         )
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     client = BufferClient("mock-buffer-token")
     client.create_post(
         text="Caption bài đăng Facebook",
@@ -232,7 +232,7 @@ def test_create_post_instagram_payload_with_first_comment(monkeypatch):
             {"data": {"createPost": {"post": {"id": "ig_post_1", "text": "test", "dueAt": None}}}}
         )
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     client = BufferClient("mock-buffer-token")
     client.create_post(
         text="Reels Instagram",
@@ -257,7 +257,7 @@ def test_create_post_instagram_payload_without_first_comment(monkeypatch):
             {"data": {"createPost": {"post": {"id": "ig_post_2", "text": "test", "dueAt": None}}}}
         )
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     client = BufferClient("mock-buffer-token")
     client.create_post(
         text="Reels Instagram",
@@ -279,7 +279,7 @@ def test_create_post_tiktok_strictly_omits_first_comment_and_metadata(monkeypatc
             {"data": {"createPost": {"post": {"id": "tt_post_1", "text": "test", "dueAt": None}}}}
         )
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     client = BufferClient("mock-buffer-token")
     # Even if first_comment is passed explicitly, TikTok MUST strictly omit it to prevent 422
     client.create_post(
@@ -305,7 +305,7 @@ def test_create_post_escapes_special_characters_in_first_comment(monkeypatch):
             {"data": {"createPost": {"post": {"id": "esc_post_1", "text": "test", "dueAt": None}}}}
         )
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     client = BufferClient("mock-buffer-token")
 
     complex_comment = 'Bình luận có "ngoặc kép", emoji 🔥 và dấu \\ gạch chéo!'
@@ -341,9 +341,9 @@ def test_adapter_publish_facebook_flow(monkeypatch):
         account=None,
         ai_style="meo_vat",
     )
-    monkeypatch.setattr("app.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
     monkeypatch.setattr(
-        "app.features.buffer.first_comment.AIUseCases.generate_first_comment",
+        "toolsauto.features.buffer.first_comment.AIUseCases.generate_first_comment",
         lambda caption, topic="": ("Có ai đã thử mẹo này chưa? Cho mình xin review nhé! 👇", {"ok": True}),
     )
 
@@ -376,10 +376,10 @@ def test_adapter_publish_facebook_uses_existing_auto_comment_text(monkeypatch):
         account=None,
         auto_comment_text="Bình luận đã được định sẵn bởi người dùng",
     )
-    monkeypatch.setattr("app.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
 
     generator_mock = MagicMock()
-    monkeypatch.setattr("app.features.buffer.first_comment.AIUseCases.generate_first_comment", generator_mock)
+    monkeypatch.setattr("toolsauto.features.buffer.first_comment.AIUseCases.generate_first_comment", generator_mock)
 
     result = adapter.publish(job)
 
@@ -408,7 +408,7 @@ def test_adapter_publish_tiktok_omits_first_comment(monkeypatch):
         account=None,
         auto_comment_text="Bình luận này không được gửi sang TikTok",
     )
-    monkeypatch.setattr("app.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
 
     result = adapter.publish(job)
 
@@ -500,7 +500,7 @@ def _fb_job(job_id: int):
 
 
 def _free_client(key: str):
-    from app.features.buffer.client import BufferError
+    from toolsauto.features.buffer.client import BufferError
 
     client = MagicMock()
     client._key = key
@@ -516,9 +516,9 @@ def _free_client(key: str):
 
 
 def test_paid_plan_error_is_remembered_per_key(monkeypatch):
-    monkeypatch.setattr("app.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
     ai = MagicMock(return_value=("Bình luận AI", {"ok": True}))
-    monkeypatch.setattr("app.features.buffer.first_comment.AIUseCases.generate_first_comment", ai)
+    monkeypatch.setattr("toolsauto.features.buffer.first_comment.AIUseCases.generate_first_comment", ai)
     client = _free_client("key_free_A")
     adapter = BufferAdapter(client)
 
@@ -538,9 +538,9 @@ def test_paid_plan_error_is_remembered_per_key(monkeypatch):
 
 
 def test_other_key_still_tries_first_comment(monkeypatch):
-    monkeypatch.setattr("app.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
     monkeypatch.setattr(
-        "app.features.buffer.first_comment.AIUseCases.generate_first_comment",
+        "toolsauto.features.buffer.first_comment.AIUseCases.generate_first_comment",
         lambda caption, topic="": ("Bình luận AI", {"ok": True}),
     )
     BufferAdapter(_free_client("key_free_A")).publish(_fb_job(1))
@@ -556,11 +556,11 @@ def test_other_key_still_tries_first_comment(monkeypatch):
 
 
 def test_first_comment_retried_after_recheck_window(monkeypatch):
-    from app.features.buffer import adapter as adapter_mod
+    from toolsauto.features.buffer import adapter as adapter_mod
 
-    monkeypatch.setattr("app.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
     monkeypatch.setattr(
-        "app.features.buffer.first_comment.AIUseCases.generate_first_comment",
+        "toolsauto.features.buffer.first_comment.AIUseCases.generate_first_comment",
         lambda caption, topic="": ("Bình luận AI", {"ok": True}),
     )
     client = _free_client("key_free_A")
@@ -572,7 +572,7 @@ def test_first_comment_retried_after_recheck_window(monkeypatch):
 
 
 def test_client_without_string_key_keeps_old_behaviour(monkeypatch):
-    from app.features.buffer import adapter as adapter_mod
+    from toolsauto.features.buffer import adapter as adapter_mod
 
     client = MagicMock()  # _key là MagicMock, không phải chuỗi
     assert adapter_mod.first_comment_off(client) is False

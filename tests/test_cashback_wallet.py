@@ -10,18 +10,18 @@ import time
 from datetime import datetime, timezone
 from unittest.mock import MagicMock
 
-from cashback_bot import payouts
-from cashback_bot.admin_notify import AdminNotifier
-from cashback_bot.admin_stats import collect
-from cashback_bot.admin_ui import stats_detail_text, stats_text
-from cashback_bot.messages import entry_notice, tip_reply
-from cashback_bot.money import format_vnd
-from cashback_bot.config import AutoSyncConfig
-from cashback_bot.poller import _check_wallet_refresh, drain_sync_results, process_updates
-from cashback_bot.shopee_client import ShopeeStatusResult
-from cashback_bot.shopee_sync import SYNC_REQUEST_KEY, BotOrder, ShopeeSyncEngine, SyncResult
-from cashback_bot.sync_scheduler import SyncCoordinator
-from cashback_bot.wallet import BankAccount, parse_bank_text
+from cashback import payouts
+from cashback.admin_notify import AdminNotifier
+from cashback.admin_stats import collect
+from cashback.admin_ui import stats_detail_text, stats_text
+from cashback.messages import entry_notice, tip_reply
+from cashback.money import format_vnd
+from cashback.config import AutoSyncConfig
+from cashback.poller import _check_wallet_refresh, drain_sync_results, process_updates
+from cashback.shopee_client import ShopeeStatusResult
+from cashback.shopee_sync import SYNC_REQUEST_KEY, BotOrder, ShopeeSyncEngine, SyncResult
+from cashback.sync_scheduler import SyncCoordinator
+from cashback.wallet import BankAccount, parse_bank_text
 from tests.test_cashback_bot import NOW, FakeClient, choose, payload, service
 
 USER = 111
@@ -259,7 +259,7 @@ class TestReconciliation:
         assert bot.repo.get_state(SYNC_REQUEST_KEY) == "0"
 
     def test_csv_export_sent_as_document(self, tmp_path, monkeypatch):
-        from cashback_bot import service as service_module
+        from cashback import service as service_module
 
         at = datetime(2026, 10, 22, tzinfo=timezone.utc)
 
@@ -607,7 +607,7 @@ class TestHistory:
     def test_shopee_cookie_connect_in_history_without_cookie(self, tmp_path, monkeypatch):
         bot = _bot(tmp_path)
         monkeypatch.setattr(
-            "cashback_bot.shopee_client.ShopeeAffiliateClient.check_status",
+            "cashback.shopee_client.ShopeeAffiliateClient.check_status",
             lambda self: ShopeeStatusResult(ok=True, status_code=200, username="ID 17315920094"),
         )
         _callback(bot, ADMIN, "c:shopee:auth")

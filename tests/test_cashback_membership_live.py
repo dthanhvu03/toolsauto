@@ -6,11 +6,11 @@ import json
 import sqlite3
 from datetime import datetime, timezone
 
-from cashback_bot import membership
-from cashback_bot.admin.handlers.membership import MembershipAdmin
-from cashback_bot.db import TrackingRepository
-from cashback_bot.messages import hang_message, rank_down_notice, rank_keep_notice, rank_up_notice
-from cashback_bot.terms_content import DRAFT_SECTIONS, DRAFT_VERSION
+from cashback import membership
+from cashback.admin.handlers.membership import MembershipAdmin
+from cashback.db import TrackingRepository
+from cashback.messages import hang_message, rank_down_notice, rank_keep_notice, rank_up_notice
+from cashback.terms_content import DRAFT_SECTIONS, DRAFT_VERSION
 from tests.test_cashback_bot import NOW, FakeClient, payload, service
 
 LINK = "https://shopee.vn/product/9/8"

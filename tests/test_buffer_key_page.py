@@ -7,11 +7,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.features.buffer import key_registry
-from app.core.database.core import get_db
-from app.features.buffer import channel_sync
-from app.features.buffer import keys_ui
-from app.features.buffer.manager import get_configured_api_keys
+from toolsauto.features.buffer import key_registry
+from toolsauto.core.database.core import get_db
+from toolsauto.features.buffer import channel_sync
+from toolsauto.features.buffer import keys_ui
+from toolsauto.features.buffer.manager import get_configured_api_keys
 
 
 @pytest.fixture
@@ -69,7 +69,7 @@ def test_so_co_thi_khong_tron_env(registry, monkeypatch):
 
 def test_so_hong_thi_giu_env(registry, monkeypatch):
     registry.write_text("{", encoding="utf-8")
-    monkeypatch.setattr("app.config.BUFFER_API_KEY", "env-key-still-used")
+    monkeypatch.setattr("toolsauto.config.BUFFER_API_KEY", "env-key-still-used")
     monkeypatch.setenv("BUFFER_API_KEY", "")
     monkeypatch.setenv("BUFFER_API_KEYS", "")
 
@@ -188,7 +188,7 @@ def test_dong_bo_kenh_chi_them_kenh_ho_tro(registry, monkeypatch, tmp_path):
         ]},
         "k3": {"ts": 1, "channels": [{"id": "off3", "name": "Tắt", "service": "facebook"}]},
     }
-    monkeypatch.setattr("app.features.buffer.manager._read_channels_file", lambda: channels)
+    monkeypatch.setattr("toolsauto.features.buffer.manager._read_channels_file", lambda: channels)
     current = [{"id": "fb1", "name": "Tên anh sửa tay", "service": "facebook"}]
     saved = {}
     monkeypatch.setattr(channel_sync.runtime_settings, "get_json", lambda key, default=None, db=None: current)
@@ -211,7 +211,7 @@ def test_dong_bo_kenh_chi_them_kenh_ho_tro(registry, monkeypatch, tmp_path):
 def test_dong_bo_khong_ghi_khi_khong_thieu(registry, monkeypatch):
     registry.write_text(json.dumps({"version": 1, "keys": [
         {"service": "buffer", "slot": 1, "enabled": True, "key_id": "k1", "secret": "s1-aaaaaaaa"}]}), encoding="utf-8")
-    monkeypatch.setattr("app.features.buffer.manager._read_channels_file",
+    monkeypatch.setattr("toolsauto.features.buffer.manager._read_channels_file",
                         lambda: {"k1": {"channels": [{"id": "fb1", "name": "A", "service": "facebook"}]}})
     monkeypatch.setattr(channel_sync.runtime_settings, "get_json",
                         lambda key, default=None, db=None: [{"id": "fb1", "name": "A"}])

@@ -8,10 +8,10 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.constants import JobStatus
-from app.core.database.models import Base, Job
-from app.features.buffer import view_watch as vw
-from app.features.viral_intake.facebook_scraper import parse_views
+from toolsauto.constants import JobStatus
+from toolsauto.core.database.models import Base, Job
+from toolsauto.features.buffer import view_watch as vw
+from toolsauto.features.viral_intake.facebook_scraper import parse_views
 
 NOW = 1_800_000_000
 FB = "https://facebook.com/1"

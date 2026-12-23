@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from cashback_bot.poller import process_updates
+from cashback.poller import process_updates
 from tests.test_cashback_bot import FakeClient, payload, service
 
 NOW = datetime(2026, 10, 23, 7, 0, tzinfo=timezone.utc)

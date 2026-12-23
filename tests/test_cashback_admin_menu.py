@@ -6,10 +6,10 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from cashback_bot import support
-from cashback_bot.admin_notify import AdminNotifier
-from cashback_bot.admin_ui import MENU_KEYBOARD
-from cashback_bot.messages import fit_html, visible_len
+from cashback import support
+from cashback.admin_notify import AdminNotifier
+from cashback.admin_ui import MENU_KEYBOARD
+from cashback.messages import fit_html, visible_len
 from tests.test_cashback_wallet import ADMIN, _bot, _callback
 
 # Mọi màn có trước đợt 4 phải còn đường vào từ trang chủ. 2026-11-03: trang chủ chỉ còn việc hằng ngày, cài đặt

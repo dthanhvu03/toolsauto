@@ -4,7 +4,7 @@ import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from app.features.threads.growth.content import Deal
+from toolsauto.features.threads.growth.content import Deal
 
 SPEC = importlib.util.spec_from_file_location(
     "morning_shift",
@@ -145,7 +145,7 @@ def test_buyer_link_is_not_treated_as_an_advertisement():
 
 
 def test_product_fit_rejects_shared_token_and_wrong_duration():
-    from app.features.threads.growth.content import Deal
+    from toolsauto.features.threads.growth.content import Deal
 
     case = Deal(1, "Ốp điện thoại iPhone", 1, 2, 0, 0, "https://s.shopee.vn/op")
     phone = Deal(2, "Điện thoại Samsung Galaxy", 1, 2, 0, 0, "https://s.shopee.vn/ss")

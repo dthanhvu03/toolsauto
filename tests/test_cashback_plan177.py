@@ -6,12 +6,12 @@ import sqlite3
 from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlparse
 
-from cashback_bot.affiliate import is_valid_sub_id
-from cashback_bot.config import load_settings
-from cashback_bot.db import TrackingRepository
-from cashback_bot.messages import STALE
-from cashback_bot.product_data import ProductDataError
-from cashback_bot.service import CashbackService
+from cashback.affiliate import is_valid_sub_id
+from cashback.config import load_settings
+from cashback.db import TrackingRepository
+from cashback.messages import STALE
+from cashback.product_data import ProductDataError
+from cashback.service import CashbackService
 from tests.test_cashback_bot import FakeClient, choose, payload, settings
 
 
@@ -93,10 +93,10 @@ def test_deadline_skips_short_when_expired(tmp_path, monkeypatch):
         calls.append("shorten")
         return "https://s.shopee.vn/SHORT"
 
-    monkeypatch.setattr("cashback_bot.service.shorten_shopee_url", fake_shorten)
+    monkeypatch.setattr("cashback.service.shorten_shopee_url", fake_shorten)
     # Deadline đã hết trước khi build URL phụ.
     clock = {"t": 1000.0}
-    monkeypatch.setattr("cashback_bot.service.time.monotonic", lambda: clock["t"])
+    monkeypatch.setattr("cashback.service.time.monotonic", lambda: clock["t"])
 
     bot = CashbackService(
         settings(tmp_path, product_quote_allow_degraded=True, product_quote_deadline_sec=20.0),
@@ -138,7 +138,7 @@ def test_deadline_budget_is_forwarded_and_expiry_skips_remaining_calls(tmp_path,
         FakeClient(error=ProductDataError("timeout")),
     )
     clock = {"t": 1000.0}
-    monkeypatch.setattr("cashback_bot.service.time.monotonic", lambda: clock["t"])
+    monkeypatch.setattr("cashback.service.time.monotonic", lambda: clock["t"])
     calls = []
 
     def slow_shorten(url, sub_id="AUTOSALE", timeout=6.0, *, deadline=None):
@@ -156,7 +156,7 @@ def test_deadline_budget_is_forwarded_and_expiry_skips_remaining_calls(tmp_path,
             raise AssertionError("AffiPad must not run after the shared deadline")
 
     bot.alt_shopee_link = bot.affipad = Unexpected()
-    monkeypatch.setattr("cashback_bot.service.shorten_shopee_url", slow_shorten)
+    monkeypatch.setattr("cashback.service.shorten_shopee_url", slow_shorten)
     reply = bot.handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=17704, now=NOW)
     bought = choose(bot, reply, update_id=17754)
     assert bought.button_url and "an_redir" in bought.button_url

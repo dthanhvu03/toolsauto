@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from store_bot.site import _example, deals_html, tiktok_html
-from store_bot.site.deals import DealFeed, SiteDeal
-from store_bot.site.tiktok import TikTokFeed
+from store.site import _example, deals_html, tiktok_html
+from store.site.deals import DealFeed, SiteDeal
+from store.site.tiktok import TikTokFeed
 from tests.test_store_site_ui import _settings
 
 NOW = datetime(2026, 12, 12, 2, 0, tzinfo=timezone.utc)

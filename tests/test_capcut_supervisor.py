@@ -3,8 +3,8 @@ import json
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
-from app.features.threads.growth import capcut_supervisor as supervisor
-from app.features.threads.growth.config import CAPCUT_TRIAL_SOURCE
+from toolsauto.features.threads.growth import capcut_supervisor as supervisor
+from toolsauto.features.threads.growth.config import CAPCUT_TRIAL_SOURCE
 
 BASE = datetime(2026, 11, 18, 9, tzinfo=timezone.utc)
 

@@ -11,7 +11,7 @@ import subprocess
 
 import pytest
 
-from app.features.viral_intake.service import ViralService
+from toolsauto.features.viral_intake.service import ViralService
 
 
 # ── mốc giây của 12 khung ────────────────────────────────────────────────────
@@ -38,7 +38,7 @@ def test_do_dai_vo_ly_thi_khong_co_khung_nao(duration):
 
 @pytest.fixture
 def reup_dir(tmp_path, monkeypatch):
-    import app.config as config
+    import toolsauto.config as config
 
     monkeypatch.setattr(config, "REUP_DIR", tmp_path)
     (tmp_path / "tiktok").mkdir()
@@ -145,8 +145,8 @@ def test_khong_suy_duong_dan_ffprobe_bang_replace():
     """
     import pathlib
 
-    from app.core.media import thumbnail
-    from app.features.viral_intake import service
+    from toolsauto.core.media import thumbnail
+    from toolsauto.features.viral_intake import service
 
     # ADR-035 dời việc đo sang `core.media.thumbnail.media_info`; `service` nay gọi lại nó.
     # Ý định của test giữ nguyên: KHÔNG chỗ nào được suy đường dẫn ffprobe bằng replace.
@@ -184,7 +184,7 @@ def test_probe_duration_file_hong_thi_tra_0_khong_nem():
 def _processor_code() -> str:
     import pathlib
 
-    from app.features.viral_intake import processor
+    from toolsauto.features.viral_intake import processor
 
     return pathlib.Path(processor.__file__).read_text(encoding="utf-8")
 
@@ -217,7 +217,7 @@ def test_doc_o_cai_dat_hong_thi_XOA_chu_khong_giu():
 
 
 def _fake_keep_days(monkeypatch, days):
-    from app.features.system_panel.workers import maintenance
+    from toolsauto.features.system_panel.workers import maintenance
 
     monkeypatch.setattr(maintenance.runtime_settings, "get_int", lambda key, default=0, db=None: days)
 
@@ -225,7 +225,7 @@ def _fake_keep_days(monkeypatch, days):
 def test_don_file_goc_qua_han_khong_dung_ban_da_cat(reup_dir, monkeypatch):
     import time
 
-    from app.features.system_panel.workers import maintenance
+    from toolsauto.features.system_panel.workers import maintenance
 
     _fake_keep_days(monkeypatch, 7)
     d = reup_dir / "tiktok"
@@ -247,7 +247,7 @@ def test_don_file_goc_qua_han_khong_dung_ban_da_cat(reup_dir, monkeypatch):
 def test_dat_0_ngay_thi_khong_don_gi_o_day(reup_dir, monkeypatch):
     import time
 
-    from app.features.system_panel.workers import maintenance
+    from toolsauto.features.system_panel.workers import maintenance
 
     _fake_keep_days(monkeypatch, 0)
     f = reup_dir / "tiktok" / "viral_1_old.mp4"
@@ -263,7 +263,7 @@ def test_mat_ban_da_cat_thi_khong_xoa_not_file_goc(reup_dir, monkeypatch):
     """Bản gốc là bản cuối để cắt lại. Xóa nó khi bản đã cắt đã mất thì hết đường đăng."""
     import time
 
-    from app.features.system_panel.workers import maintenance
+    from toolsauto.features.system_panel.workers import maintenance
 
     _fake_keep_days(monkeypatch, 7)
     goc = reup_dir / "tiktok" / "viral_3_cu.mp4"
@@ -279,9 +279,9 @@ def test_ready_mat_ca_hai_file_thi_ra_khoi_hang_dang(reup_dir):
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
 
-    from app.constants import ViralStatus
-    from app.core.database.models import Base, ViralMaterial
-    from app.features.system_panel.workers import maintenance
+    from toolsauto.constants import ViralStatus
+    from toolsauto.core.database.models import Base, ViralMaterial
+    from toolsauto.features.system_panel.workers import maintenance
 
     d = reup_dir / "tiktok"
     (d / "viral_2_con_reup.mp4").write_bytes(b"y" * 100)
@@ -309,7 +309,7 @@ def test_ready_mat_ca_hai_file_thi_ra_khoi_hang_dang(reup_dir):
 
 
 def test_don_file_hong_thi_khong_nem(monkeypatch):
-    from app.features.system_panel.workers import maintenance
+    from toolsauto.features.system_panel.workers import maintenance
 
     def boom(*a, **k):
         raise RuntimeError("settings chết")

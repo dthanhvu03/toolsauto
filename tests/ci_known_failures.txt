@@ -1,8 +1,3 @@
 # Test đỏ đã biết khi chạy trên máy CI sạch (không .env, không dữ liệu thật) — PLAN-261, 23/12.
 # Chỉ áp dụng khi CI=true: test vẫn chạy, đỏ thì ghi xfail, không làm CI đỏ. Máy thật vẫn thấy đỏ như cũ.
 # Sửa xong một test thì xoá dòng của nó. Mỗi dòng: file::tên_test (mọi tham số của test đó).
-tests/test_e2e_buffer_cluster.py::TestTier1FeatureCoverage::test_f16_subagent_dispatch_contract_conformance
-tests/test_hardware_resource_optimization.py::TestTier1FeatureCoverage::test_ecosystem_config_is_parseable
-tests/test_hardware_resource_optimization.py::TestTier2BoundaryAndCornerCases::test_singleton_lock_active_parent_pid_skipped
-tests/test_studio_audio_doc.py::test_many_image_clips_render_segment_by_segment
-tests/test_studio_dub_long.py::test_tach_theo_khuc_ghep_lien_mach_dung_do_dai

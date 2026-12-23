@@ -52,7 +52,7 @@ module.exports = {
   apps: [
     {
       name: "Maintenance",
-      script: "app/features/system_panel/workers/maintenance.py",
+      script: "apps/toolsauto/features/system_panel/workers/maintenance.py",
       interpreter: VENV_PYTHON,
       cwd: PROJECT_ROOT,
       kill_timeout: 60000,        // 1 minute
@@ -62,7 +62,7 @@ module.exports = {
       autorestart: true,
       // Tu restart rieng Maintenance truoc khi kernel OOM giet ca pm2 (17-19/12).
       max_memory_restart: "1500M",
-      env: { PYTHONUNBUFFERED: "1", PYTHONPATH: "." },
+      env: { PYTHONUNBUFFERED: "1", PYTHONPATH: "apps:." },
     },
     {
       // CHI CHAY TREN VPS - may local khong dung PM2 (start.ps1 -Stack ->
@@ -79,7 +79,7 @@ module.exports = {
       cwd: PROJECT_ROOT,
       autorestart: false,
       cron_restart: "0 3 * * *",
-      env: { PYTHONUNBUFFERED: "1", PYTHONPATH: "." },
+      env: { PYTHONUNBUFFERED: "1", PYTHONPATH: "apps:." },
     },
     {
       // Ban sao luu SQLite cua store_bot va Threads Growth (cashback tu backup trong bot).
@@ -90,7 +90,7 @@ module.exports = {
       cwd: PROJECT_ROOT,
       autorestart: false,
       cron_restart: "15 3 * * *",
-      env: { PYTHONUNBUFFERED: "1", PYTHONPATH: "." },
+      env: { PYTHONUNBUFFERED: "1", PYTHONPATH: "apps:." },
     },
     {
       name: "9Router_Gateway",
@@ -122,12 +122,12 @@ module.exports = {
       min_uptime: 30000,
       restart_delay: 3000,
       autorestart: true,
-      env: { PYTHONUNBUFFERED: "1", PYTHONPATH: "." },
+      env: { PYTHONUNBUFFERED: "1", PYTHONPATH: "apps:." },
     },
     {
       // PLAN-158: quét Threads theo từ khóa + tự reply kéo khách về bot (bật/tắt trên web: growth.enabled)
       name: "Threads_Growth",
-      script: "app/features/threads/growth/worker.py",
+      script: "apps/toolsauto/features/threads/growth/worker.py",
       interpreter: VENV_PYTHON,
       cwd: PROJECT_ROOT,
       kill_timeout: 60000,
@@ -136,12 +136,12 @@ module.exports = {
       restart_delay: 10000,
       autorestart: true,
       max_memory_restart: "1G",
-      env: { PYTHONUNBUFFERED: "1", PYTHONPATH: "." },
+      env: { PYTHONUNBUFFERED: "1", PYTHONPATH: "apps:." },
     },
     // ADR-061 Studio — chưa bật. Bật: pm2 start ecosystem.config.js --only Studio_Heavy,Studio_Light
     {
       name: "Studio_Heavy",
-      script: "app/features/studio/worker.py",
+      script: "apps/toolsauto/features/studio/worker.py",
       args: "--lanes heavy",         // analyze + render: ffmpeg / Whisper, 1 việc mỗi lần
       interpreter: VENV_PYTHON,
       cwd: PROJECT_ROOT,
@@ -151,11 +151,11 @@ module.exports = {
       restart_delay: 5000,
       autorestart: true,
       max_memory_restart: "3G",
-      env: { PYTHONUNBUFFERED: "1", PYTHONPATH: "." },
+      env: { PYTHONUNBUFFERED: "1", PYTHONPATH: "apps:." },
     },
     {
       name: "Studio_Light",
-      script: "app/features/studio/worker.py",
+      script: "apps/toolsauto/features/studio/worker.py",
       args: "--lanes light",
       interpreter: VENV_PYTHON,
       cwd: PROJECT_ROOT,
@@ -165,7 +165,7 @@ module.exports = {
       restart_delay: 5000,
       autorestart: true,
       max_memory_restart: "512M",
-      env: { PYTHONUNBUFFERED: "1", PYTHONPATH: "." },
+      env: { PYTHONUNBUFFERED: "1", PYTHONPATH: "apps:." },
     },
     // Rút gọn s.shopee.vn qua CloakBrowser Windows (run_shopee_mcp.sh dọn chrome mồ côi khi PM2 restart).
     {
@@ -194,7 +194,7 @@ module.exports = {
     // PLAN-111 — giọng đọc VieNeu trên GPU cho bước dub. Venv riêng (torch CUDA); tắt thì dub tự về edge-tts.
     {
       name: "VieNeu_TTS",
-      script: "app/features/studio/dub/vieneu_server.py",
+      script: "apps/toolsauto/features/studio/dub/vieneu_server.py",
       args: "--port 8790",
       interpreter: "/home/vu/venv-vieneu/bin/python",
       cwd: PROJECT_ROOT,

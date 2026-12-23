@@ -6,8 +6,8 @@ from datetime import date
 
 import pytest
 
-from cashback_bot.calculator import ReconciliationRequired, allocate_period, PeriodLine
-from cashback_bot.tax_profile import (
+from cashback.calculator import ReconciliationRequired, allocate_period, PeriodLine
+from cashback.tax_profile import (
     AccountKind,
     PolicyHistory,
     RuleStatus,
@@ -183,7 +183,7 @@ def test_07_mot_ky_nhieu_conversion():
 
 
 def test_08_khau_tru_roi_dieu_chinh():
-    from cashback_bot.calculator import unaccounted_withheld
+    from cashback.calculator import unaccounted_withheld
 
     assert unaccounted_withheld(100, 30, 0) == 130
     assert unaccounted_withheld(100, 30, 100) == 30

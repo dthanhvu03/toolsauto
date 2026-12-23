@@ -13,10 +13,10 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from cashback_bot import admin_wallet, payout_readiness, payouts
-from cashback_bot.payout_gate import REASON_SETTLEMENT, REASON_TAX
-from cashback_bot.vietqr import build_payload, parse_tlv
-from cashback_bot.wallet import BankAccount, parse_bank_text
+from cashback import admin_wallet, payout_readiness, payouts
+from cashback.payout_gate import REASON_SETTLEMENT, REASON_TAX
+from cashback.vietqr import build_payload, parse_tlv
+from cashback.wallet import BankAccount, parse_bank_text
 from tests.test_cashback_bot import NOW as QUOTE_NOW
 from tests.test_cashback_bot import choose
 from tests.test_cashback_wallet import (

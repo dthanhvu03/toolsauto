@@ -6,9 +6,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.features.buffer import client as buffer_client
-from app.features.buffer.adapter import BufferAdapter, public_media_url, schedule_mode
-from app.features.buffer.client import BufferClient, BufferError, asset_kind
+from toolsauto.features.buffer import client as buffer_client
+from toolsauto.features.buffer.adapter import BufferAdapter, public_media_url, schedule_mode
+from toolsauto.features.buffer.client import BufferClient, BufferError, asset_kind
 
 
 @pytest.fixture(autouse=True)
@@ -41,7 +41,7 @@ def test_create_post_success_and_does_not_send_key_in_body(monkeypatch):
             {"data": {"createPost": {"post": {"id": "post_1", "text": "hi", "dueAt": None}}}}
         )
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     post = BufferClient("secret-key").create_post(
         text='hello "world"',
         channel_id="chan_1",
@@ -62,7 +62,7 @@ def test_dang_ngay_gui_lai_chu_video_va_type(monkeypatch):
         seen["body"] = json
         return _response({"data": {"editPost": {"post": {"id": "p1", "dueAt": None, "status": "sent"}}}})
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     monkeypatch.setattr(
         BufferClient,
         "post_snapshot",
@@ -133,7 +133,7 @@ def test_khong_dang_them_khi_video_da_len(monkeypatch):
 
 def test_create_post_mutation_error(monkeypatch):
     monkeypatch.setattr(
-        "app.features.buffer.client.requests.post",
+        "toolsauto.features.buffer.client.requests.post",
         lambda *a, **k: _response(
             {"data": {"createPost": {"message": "Failed to fetch image dimensions: Not Found"}}}
         ),
@@ -144,7 +144,7 @@ def test_create_post_mutation_error(monkeypatch):
 
 def test_http_401(monkeypatch):
     monkeypatch.setattr(
-        "app.features.buffer.client.requests.post",
+        "toolsauto.features.buffer.client.requests.post",
         lambda *a, **k: _response({}, status=401),
     )
     with pytest.raises(BufferError, match="401") as caught:
@@ -154,7 +154,7 @@ def test_http_401(monkeypatch):
 
 def test_http_429_giu_ma(monkeypatch):
     monkeypatch.setattr(
-        "app.features.buffer.client.requests.post",
+        "toolsauto.features.buffer.client.requests.post",
         lambda *a, **k: _response({}, status=429),
     )
     with pytest.raises(BufferError, match="429") as caught:
@@ -177,7 +177,7 @@ def test_doc_trang_thai_nhieu_bai_mot_request(monkeypatch):
             }
         )
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     out = BufferClient("k").post_statuses(["a", "b", "a", ""])
     assert out == {"a": "sent", "b": ""}
     assert seen["query"].count("post(input:") == 2
@@ -208,7 +208,7 @@ def test_adapter_queues_text_post(monkeypatch):
         schedule_ts=0,
         account=None,
     )
-    monkeypatch.setattr("app.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
     result = adapter.publish(job)
     assert result.ok is True
     assert result.external_post_id == "p9"
@@ -220,7 +220,7 @@ def test_adapter_queues_text_post(monkeypatch):
 
 
 def test_chi_tiet_phan_biet_anh_chu_va_video():
-    from app.features.buffer.client import describe_post
+    from toolsauto.features.buffer.client import describe_post
 
     video = describe_post(
         {
@@ -259,7 +259,7 @@ def _ban(text, sent, channel="ch"):
 
 
 def test_nam_ban_cung_ngay_thanh_mot_nhom():
-    from app.features.buffer.client import group_sent_posts
+    from toolsauto.features.buffer.client import group_sent_posts
 
     ban = [
         _ban("Câu cá", f"2026-09-23T10:{phut}:00.000Z")
@@ -272,7 +272,7 @@ def test_nam_ban_cung_ngay_thanh_mot_nhom():
 
 
 def test_hai_chu_va_hai_ngay_khong_gop():
-    from app.features.buffer.client import group_sent_posts
+    from toolsauto.features.buffer.client import group_sent_posts
 
     hai_chu = [
         _ban("Câu cá", "2026-09-23T10:39:00.000Z"),
@@ -287,7 +287,7 @@ def test_hai_chu_va_hai_ngay_khong_gop():
 
 
 def test_tom_tat_mot_noi_dung_nam_ban():
-    from app.features.buffer.client import BufferClient, content_count_line
+    from toolsauto.features.buffer.client import BufferClient, content_count_line
 
     assert content_count_line(1, 5) == "1 nội dung · 5 bản lịch sử"
     assert "5 nội dung" not in content_count_line(1, 5)
@@ -322,7 +322,7 @@ def test_youtube_gui_tieu_de_va_danh_muc_khong_kem_facebook(monkeypatch):
         seen["body"] = json
         return _response({"data": {"createPost": {"post": {"id": "yt_1", "text": "x", "dueAt": None}}}})
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     BufferClient("k").create_post(
         text="Chuyện <thật> buồn #confession #fyp\nDòng hai",
         channel_id="yt_chan",
@@ -337,7 +337,7 @@ def test_youtube_gui_tieu_de_va_danh_muc_khong_kem_facebook(monkeypatch):
 
 
 def test_youtube_title_cat_100_va_mac_dinh():
-    from app.features.buffer.client import youtube_title
+    from toolsauto.features.buffer.client import youtube_title
 
     assert youtube_title("#a #b\n\n  Hai  ") == "Hai"
     assert youtube_title("#only") == "Video mới"

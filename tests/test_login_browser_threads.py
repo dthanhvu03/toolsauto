@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.scripts.login_browser import threads_checkpoint, threads_login_ok
+from toolsauto.scripts.login_browser import threads_checkpoint, threads_login_ok
 
 CHALLENGE = "https://www.threads.com/auth_platform/challengepicker/?apc=abc"
 
@@ -35,7 +35,7 @@ def test_checkpoint_detection():
 def test_parse_cookie_export_keeps_only_threads_instagram():
     import json
 
-    from app.scripts.import_threads_cookies import parse_cookie_export
+    from toolsauto.scripts.import_threads_cookies import parse_cookie_export
 
     raw = json.dumps([
         {"name": "sessionid", "value": "s", "domain": ".threads.com", "path": "/", "secure": True,

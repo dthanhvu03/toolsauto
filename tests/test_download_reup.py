@@ -5,12 +5,12 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-import app.config as config
-from app.core.database.models import ViralMaterial
-from app.features.viral_intake.download_reup import adopt_download
-from app.features.viral_intake import download_reup
-from app.features.viral_intake.intake import normalize_source_url
-from app.features.viral_intake.service import ViralService
+import toolsauto.config as config
+from toolsauto.core.database.models import ViralMaterial
+from toolsauto.features.viral_intake.download_reup import adopt_download
+from toolsauto.features.viral_intake import download_reup
+from toolsauto.features.viral_intake.intake import normalize_source_url
+from toolsauto.features.viral_intake.service import ViralService
 
 
 @pytest.fixture
@@ -270,9 +270,9 @@ def test_post_commit_marker_failure_recovers_without_losing_material(db, roots, 
 def test_telegram_callback_adopts_token_and_starts_existing_processor(monkeypatch):
     import time
 
-    import app.core.database.core as dbcore
-    from app.core import feature_hooks
-    from app.features.telegram_bot.event_router import TelegramEventRouter
+    import toolsauto.core.database.core as dbcore
+    from toolsauto.core import feature_hooks
+    from toolsauto.features.telegram_bot.event_router import TelegramEventRouter
 
     class Session:
         def __enter__(self):
@@ -326,9 +326,9 @@ def test_replayed_download_dispatches_only_when_material_is_still_new(
 ):
     import time
 
-    import app.core.database.core as dbcore
-    from app.core import feature_hooks
-    from app.features.telegram_bot.event_router import TelegramEventRouter
+    import toolsauto.core.database.core as dbcore
+    from toolsauto.core import feature_hooks
+    from toolsauto.features.telegram_bot.event_router import TelegramEventRouter
 
     class Session:
         def __enter__(self):
@@ -376,9 +376,9 @@ def test_replayed_download_dispatches_only_when_material_is_still_new(
 def test_failed_download_reup_keeps_retry_action(monkeypatch):
     import time
 
-    import app.core.database.core as dbcore
-    from app.core import feature_hooks
-    from app.features.telegram_bot.event_router import TelegramEventRouter
+    import toolsauto.core.database.core as dbcore
+    from toolsauto.core import feature_hooks
+    from toolsauto.features.telegram_bot.event_router import TelegramEventRouter
 
     class Session:
         def __enter__(self):
@@ -416,8 +416,8 @@ def test_failed_download_reup_keeps_retry_action(monkeypatch):
 
 
 def test_web_fetch_completion_offers_explicit_action(monkeypatch):
-    from app.core.notifier.service import NotifierService
-    from app.features.viral_intake import fetch, router
+    from toolsauto.core.notifier.service import NotifierService
+    from toolsauto.features.viral_intake import fetch, router
 
     class Session:
         def __enter__(self):

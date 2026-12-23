@@ -7,16 +7,16 @@ import json
 import re
 from datetime import datetime, timedelta, timezone
 
-from cashback_bot import deals, messages, terms, zalo_api
-from cashback_bot.admin_notify import _update_line, _user_line, _who
-from cashback_bot.db import enqueue_event
-from cashback_bot.messages import BotReply
-from cashback_bot.notify_dispatch import Dispatcher
-from cashback_bot.poller import ZALO_DOWN_AFTER_SEC, ZALO_HEARTBEAT_KEY, _check_zalo_health
-from cashback_bot.telegram_api import TelegramDeliveryError
-from cashback_bot.terms_content import DRAFT_SECTIONS, DRAFT_TITLE
-from cashback_bot.zalo_bot import ZaloChannel, ZaloSender, ZaloStore
-from cashback_bot.zalo_render import (
+from cashback import deals, messages, terms, zalo_api
+from cashback.admin_notify import _update_line, _user_line, _who
+from cashback.db import enqueue_event
+from cashback.messages import BotReply
+from cashback.notify_dispatch import Dispatcher
+from cashback.poller import ZALO_DOWN_AFTER_SEC, ZALO_HEARTBEAT_KEY, _check_zalo_health
+from cashback.telegram_api import TelegramDeliveryError
+from cashback.terms_content import DRAFT_SECTIONS, DRAFT_TITLE
+from cashback.zalo_bot import ZaloChannel, ZaloSender, ZaloStore
+from cashback.zalo_render import (
     BUY_LEAD, ERROR_REPLY, FOOD_LEAD, LINK_CARD, MAX_LEN, PHRASES, flatten, render, zalo_wording,
 )
 from tests.test_cashback_bot import NOW, FakeClient, payload, service

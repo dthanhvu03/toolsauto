@@ -4,8 +4,8 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.core import settings as runtime_settings
-from app.core.database.models import RuntimeSetting, RuntimeSettingAudit
+from toolsauto.core import settings as runtime_settings
+from toolsauto.core.database.models import RuntimeSetting, RuntimeSettingAudit
 
 
 @pytest.fixture

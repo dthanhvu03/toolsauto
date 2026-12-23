@@ -7,11 +7,11 @@ import time as clock
 from datetime import datetime, timezone
 from unittest.mock import MagicMock
 
-from cashback_bot import deals, engagement
-from cashback_bot.admin_notify import AdminNotifier
-from cashback_bot.db import enqueue_event
-from cashback_bot.messages import DEAL_PROMPT
-from cashback_bot.price_watch import PriceStats
+from cashback import deals, engagement
+from cashback.admin_notify import AdminNotifier
+from cashback.db import enqueue_event
+from cashback.messages import DEAL_PROMPT
+from cashback.price_watch import PriceStats
 from tests.test_cashback_wallet import ADMIN, USER, _bot, _callback
 from tests.test_cashback_zalo import _channel, _update
 

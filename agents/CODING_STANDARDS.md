@@ -9,17 +9,17 @@ Tài liệu này quy định các tiêu chuẩn code bắt buộc, được đú
 
 ## 1. Quy tắc Tổ chức Thư mục (Directory Conventions)
 
-### `app/routers/` — Tầng Controller (Thin Controller Rule)
+### `apps/toolsauto/routers/` — Tầng Controller (Thin Controller Rule)
 | Được phép | CẤM |
 |---|---|
 | Nhận request, validate input | Viết câu lệnh SQL thô (`db.execute(text(...))`) |
 | Gọi Service layer | Gọi subprocess / bash |
 | Trả response (JSON / Template) | Chứa logic nghiệp vụ > 10 dòng |
-| Import Schema từ `app/schemas/` | Định nghĩa Pydantic BaseModel ngay trong file router |
+| Import Schema từ `apps/toolsauto/schemas/` | Định nghĩa Pydantic BaseModel ngay trong file router |
 
 **Mẫu chuẩn:**
 ```python
-# app/routers/compliance.py — ĐÚNG
+# apps/toolsauto/routers/compliance.py — ĐÚNG
 from app.schemas.compliance import KeywordCreateBody
 from app.services.compliance_service import ComplianceService
 
@@ -30,7 +30,7 @@ def add_keyword(payload: KeywordCreateBody, db: Session = Depends(get_db)):
 ```
 
 ```python
-# app/routers/compliance.py — SAI (Fat Controller)
+# apps/toolsauto/routers/compliance.py — SAI (Fat Controller)
 @router.post("/keywords")
 def add_keyword(payload: dict, db: Session = Depends(get_db)):
     keyword = payload.get("keyword", "").strip().lower()
@@ -42,14 +42,14 @@ def add_keyword(payload: dict, db: Session = Depends(get_db)):
 
 ---
 
-### `app/schemas/` — Tầng Validation (Schema Centralization Rule)
+### `apps/toolsauto/schemas/` — Tầng Validation (Schema Centralization Rule)
 - Mọi Pydantic BaseModel PHẢI nằm trong thư mục này.
 - Tổ chức theo domain: `compliance.py`, `jobs.py`, `accounts.py`, `threads.py`...
 - Các file router và service chỉ được `import` schema, không được tự định nghĩa.
 
 **Cấu trúc mục tiêu:**
 ```
-app/schemas/
+apps/toolsauto/schemas/
 ├── __init__.py
 ├── compliance.py      # KeywordCreateBody, KeywordUpdateBody, TestCheckBody
 ├── jobs.py            # JobCreateSchema, JobFilterSchema
@@ -61,7 +61,7 @@ app/schemas/
 
 ---
 
-### `app/services/` — Tầng Business Logic (No God Service Rule)
+### `apps/toolsauto/services/` — Tầng Business Logic (No God Service Rule)
 | Quy tắc | Chi tiết |
 |---|---|
 | **Giới hạn LOC** | Không để 1 file service vượt quá 1000 dòng code. Nếu phát hiện — tách nhỏ theo domain. |
@@ -78,7 +78,7 @@ app/schemas/
 
 ---
 
-### `app/adapters/` — Tầng Giao Tiếp External (Adapter Blind Rule)
+### `apps/toolsauto/adapters/` — Tầng Giao Tiếp External (Adapter Blind Rule)
 | Quy tắc | Chi tiết |
 |---|---|
 | **Dispatcher Must Be Blind** | File `dispatcher.py` cấm hardcode rẽ nhánh theo tên platform (`if platform == "facebook"`). Phải gọi `WorkflowRegistry` để lấy Adapter. |
@@ -87,7 +87,7 @@ app/schemas/
 
 **Mẫu Decorator bắt lỗi chuẩn (mục tiêu):**
 ```python
-# app/adapters/common/decorators.py
+# apps/toolsauto/adapters/common/decorators.py
 import functools
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
@@ -156,7 +156,7 @@ if job.status == JobStatus.DONE:
 ## 3. Quy tắc Database
 
 ### Models
-- Tất cả model SQLAlchemy nằm trong `app/database/models.py` (hoặc package `models/` sau khi tách).
+- Tất cả model SQLAlchemy nằm trong `apps/toolsauto/database/models.py` (hoặc package `models/` sau khi tách).
 - Relationship dùng string: `relationship("Job")`, không import class trực tiếp.
 - ForeignKey dùng string: `ForeignKey("accounts.id")`.
 

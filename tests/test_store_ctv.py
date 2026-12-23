@@ -3,8 +3,8 @@ from dataclasses import replace
 
 import pytest
 
-from store_bot import messages as msg
-from store_bot.db import Product, ctv_price, for_ctv
+from store import messages as msg
+from store.db import Product, ctv_price, for_ctv
 from tests.test_store_bot import ADMIN, BUYER, RESELLER, _click, _private, bot, repo  # noqa: F401
 
 

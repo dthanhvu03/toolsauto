@@ -30,12 +30,12 @@ kill_from_pid ".run_9router.pid" "9Router"
 kill_from_pid ".run_w1.pid" "Legacy worker"
 
 echo "pkill fallback..."
-pkill -f "python app/features/facebook/workers/publisher.py" 2>/dev/null || true
-pkill -f "python app/features/viral_intake/workers/ai_generator.py" 2>/dev/null || true
-pkill -f "python app/features/system_panel/workers/maintenance.py" 2>/dev/null || true
-pkill -f "python app/features/threads/workers/" 2>/dev/null || true
+pkill -f "python apps/toolsauto/features/facebook/workers/publisher.py" 2>/dev/null || true
+pkill -f "python apps/toolsauto/features/viral_intake/workers/ai_generator.py" 2>/dev/null || true
+pkill -f "python apps/toolsauto/features/system_panel/workers/maintenance.py" 2>/dev/null || true
+pkill -f "python apps/toolsauto/features/threads/workers/" 2>/dev/null || true
 pkill -f "python workers/" 2>/dev/null || true
-pkill -f "uvicorn app.main:app" 2>/dev/null || true
+pkill -f "uvicorn toolsauto.main:app" 2>/dev/null || true
 pkill -f "manage.py serve" 2>/dev/null || true
 
 echo -e "${RED}Done.${NC}"

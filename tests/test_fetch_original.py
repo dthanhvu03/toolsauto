@@ -16,11 +16,11 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-import app.config as config
-from app.core.database.models import Account, ViralMaterial
-from app.core.storage import offsite
-from app.features.viral_intake import fetch as fmod
-from app.features.viral_intake.fetch import fetch_original, humanize_fetch_error
+import toolsauto.config as config
+from toolsauto.core.database.models import Account, ViralMaterial
+from toolsauto.core.storage import offsite
+from toolsauto.features.viral_intake import fetch as fmod
+from toolsauto.features.viral_intake.fetch import fetch_original, humanize_fetch_error
 
 VIDEO = "https://www.tiktok.com/@thacaukechuyen/video/7679052117176372487"
 FB = "https://www.facebook.com/reel/123"
@@ -213,9 +213,9 @@ def _wait():
 
 @pytest.fixture
 def tai(monkeypatch):
-    import app.core.database.core as dbcore
-    from app.core import feature_hooks
-    from app.features.telegram_bot.command_handler import TelegramCommandHandler
+    import toolsauto.core.database.core as dbcore
+    from toolsauto.core import feature_hooks
+    from toolsauto.features.telegram_bot.command_handler import TelegramCommandHandler
 
     class _S:
         def __enter__(self):
@@ -274,7 +274,7 @@ def test_tai_hong_thi_bao_ly_do(tai):
 
 
 def test_help_nhac_tai():
-    from app.features.telegram_bot.command_handler import TelegramCommandHandler
+    from toolsauto.features.telegram_bot.command_handler import TelegramCommandHandler
 
     c = _Client()
     TelegramCommandHandler(c).handle_command("help")

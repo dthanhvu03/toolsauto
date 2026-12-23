@@ -5,7 +5,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.features.threads.growth import capcut_supervisor as supervisor
+from toolsauto.features.threads.growth import capcut_supervisor as supervisor
 
 folder = Path(__file__).resolve().parent
 apps = json.loads(subprocess.check_output(["pm2", "jlist"], text=True))

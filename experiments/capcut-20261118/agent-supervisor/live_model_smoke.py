@@ -5,7 +5,7 @@ import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from app.features.threads.growth import capcut_supervisor as supervisor
+from toolsauto.features.threads.growth import capcut_supervisor as supervisor
 
 root = Path(__file__).resolve().parents[3]
 folder = root / "experiments/capcut-20261118/agent-supervisor/smoke"

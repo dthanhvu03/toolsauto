@@ -9,9 +9,9 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 from pywebpush import WebPushException
 
-from cashback_bot.db import enqueue_event
-from cashback_bot.web_channel import WebConfig, WebStore, create_app
-from cashback_bot.web_push import PushSender, PushStore, endpoint_ok, to_text
+from cashback.db import enqueue_event
+from cashback.web_channel import WebConfig, WebStore, create_app
+from cashback.web_push import PushSender, PushStore, endpoint_ok, to_text
 from tests.test_cashback_bot import NOW, FakeClient, payload, service
 from tests.test_cashback_web_channel import BOT_TOKEN, H, SECRET, _google, _signed
 

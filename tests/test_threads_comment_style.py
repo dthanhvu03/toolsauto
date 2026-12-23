@@ -1,7 +1,7 @@
 """Comment khi bài nói về AI, và xin phép quảng cáo khi bài đông người tương tác."""
 
-from app.features.threads.growth.acquisition import mentions_ai, qualify_engagement_reply
-from app.features.threads.growth.scanner import high_engagement
+from toolsauto.features.threads.growth.acquisition import mentions_ai, qualify_engagement_reply
+from toolsauto.features.threads.growth.scanner import high_engagement
 
 
 def test_ai_topic_does_not_match_the_vietnamese_pronoun():

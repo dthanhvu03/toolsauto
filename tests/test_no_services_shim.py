@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-APP = ROOT / "app"
+APP = ROOT / "apps" / "toolsauto"
 
 IMPORT_RE = re.compile(r"(from|import)\s+app\.services\b")
 
@@ -25,5 +25,5 @@ def test_no_app_services_imports_in_runtime_code():
 
 def test_services_package_removed():
     assert not (APP / "services").exists(), (
-        "app/services/ must be removed (ADR-007). Import from app.core / app.features / app.platform."
+        "apps/toolsauto/services/ must be removed (ADR-007). Import from toolsauto.core / toolsauto.features / toolsauto.platform."
     )

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 
-from cashback_bot import flash_remind
+from cashback import flash_remind
 from tests.test_cashback_bot import NOW, FakeClient, payload, service
 
 SLOT = int((NOW + timedelta(hours=2)).replace(minute=0, second=0).timestamp())  # giờ tròn sắp tới

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from cashback_bot.messages import DEALS_ANNOUNCE, WALLET_ANNOUNCE, WATCH_ANNOUNCE
-from cashback_bot.zalo_render import render
-from cashback_bot.messages import BotReply, WATCH_ANNOUNCE_KEYBOARD
+from cashback.messages import DEALS_ANNOUNCE, WALLET_ANNOUNCE, WATCH_ANNOUNCE
+from cashback.zalo_render import render
+from cashback.messages import BotReply, WATCH_ANNOUNCE_KEYBOARD
 from tests.test_cashback_bot import NOW, choose
 from tests.test_cashback_wallet import ADMIN, USER, _bot, _callback, _link
 
@@ -70,7 +70,7 @@ def test_tin_gioi_thieu_theo_doi_gia_nut_mo_dung_man(tmp_path):
 
 
 def test_tin_moi_ban_gui_moi_khach_da_tao_link(tmp_path):
-    from cashback_bot.admin.handlers.announce import ANNOUNCEMENTS, recipients
+    from cashback.admin.handlers.announce import ANNOUNCEMENTS, recipients
     from tests.test_cashback_bot import NOW, FakeClient, choose, payload, service
 
     bot = service(tmp_path, FakeClient(payload()), customer_access_enabled=True, membership_enabled=True)
@@ -87,7 +87,7 @@ def test_tin_ru_thu_mot_mon_chi_gui_khach_chua_tao_link(tmp_path):
     """12/11: khách đã vào bot (quá 1 giờ) mà chưa tạo link nào; khách đã tạo link không nhận."""
     from datetime import datetime, timedelta, timezone
 
-    from cashback_bot.messages import START_ANNOUNCE
+    from cashback.messages import START_ANNOUNCE
 
     real = datetime.now(timezone.utc)  # _callback bấm theo giờ thật
 
@@ -110,7 +110,7 @@ def test_tin_gioi_thieu_web_gui_moi_khach_nut_mo_web(tmp_path):
     import json
     from datetime import datetime, timedelta, timezone
 
-    from cashback_bot.messages import WEB_ANNOUNCE, WEB_URL
+    from cashback.messages import WEB_ANNOUNCE, WEB_URL
 
     real = datetime.now(timezone.utc)
     bot = _bot(tmp_path, allowed_telegram_ids=frozenset({USER, OTHER}))

@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import pytest
 
-from app.features.telegram_bot.command_handler import TelegramCommandHandler
-from app.features.telegram_bot.event_router import TelegramEventRouter
+from toolsauto.features.telegram_bot.command_handler import TelegramCommandHandler
+from toolsauto.features.telegram_bot.event_router import TelegramEventRouter
 
 
 class StubClient:
@@ -28,7 +28,7 @@ class StubClient:
 
 @pytest.fixture
 def fake_db(monkeypatch):
-    import app.core.database.core as dbcore
+    import toolsauto.core.database.core as dbcore
 
     class _S:
         def __enter__(self):
@@ -41,7 +41,7 @@ def fake_db(monkeypatch):
 
 
 def _hooks(monkeypatch, mapping):
-    from app.core import feature_hooks
+    from toolsauto.core import feature_hooks
 
     seen = []
 

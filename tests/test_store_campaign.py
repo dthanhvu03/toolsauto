@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from cashback_bot import store_campaign
+from cashback import store_campaign
 
 SINCE = datetime(2026, 11, 18, 2, tzinfo=timezone.utc)
 UNTIL = SINCE + timedelta(days=2)

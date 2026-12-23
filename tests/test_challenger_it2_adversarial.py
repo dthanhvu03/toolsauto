@@ -22,7 +22,7 @@ import tracemalloc
 import pytest
 import pysubs2
 
-from app.features.viral_intake import subtitle_layer
+from toolsauto.features.viral_intake import subtitle_layer
 
 
 # ─── 1. PURE BGM ADVERSARIAL MATRIX (1 to 50 SEGMENTS) ───

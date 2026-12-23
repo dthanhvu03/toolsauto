@@ -1,4 +1,4 @@
-"""Daily backup of the store and Threads Growth SQLite databases (cashback has its own: cashback_bot/backup.py).
+"""Daily backup of the store and Threads Growth SQLite databases (cashback has its own: apps/cashback/backup.py).
 
 Uses the SQLite backup API, so it is safe while the bots are writing (WAL). Each copy is written to a temp file,
 checked with `PRAGMA integrity_check`, then renamed into place with mode 0600. Keeps the newest KEEP copies per DB.

@@ -34,14 +34,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "apps"))
 
 from sqlalchemy import create_engine, inspect, text
 
 # ── Defaults from app config ───────────────────────────────────────────────────
-from app.config import DATABASE_URL as DEFAULT_PG_URL, DB_PATH as DEFAULT_SQLITE_PATH
-import app.core.database.models  # noqa: F401 — register all models
-from app.core.database.core import Base
+from toolsauto.config import DATABASE_URL as DEFAULT_PG_URL, DB_PATH as DEFAULT_SQLITE_PATH
+import toolsauto.core.database.models  # noqa: F401 — register all models
+from toolsauto.core.database.core import Base
 
 # Tables ordered so FK parents come before children
 TABLE_ORDER = [

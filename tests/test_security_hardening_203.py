@@ -4,11 +4,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-import app.config as cfg
-from app.features.system_panel import service as syspanel
-from app.main import app
-from app.platform.auth import router as auth_router
-from app.platform.settings_api.router import _public_http_url_error
+import toolsauto.config as cfg
+from toolsauto.features.system_panel import service as syspanel
+from toolsauto.main import app
+from toolsauto.platform.auth import router as auth_router
+from toolsauto.platform.settings_api.router import _public_http_url_error
 
 
 @pytest.fixture
@@ -51,7 +51,7 @@ def test_successful_login_resets_failures(client):
     assert auth_router._login_failures == {}
 
 
-@pytest.mark.parametrize("path", [".env", "app/config.py", "gemini_cookies.json", "data/store.sqlite"])
+@pytest.mark.parametrize("path", [".env", "apps/toolsauto/config.py", "gemini_cookies.json", "data/store.sqlite"])
 def test_screenshot_refuses_non_screenshot_files(path):
     assert syspanel.serve_screenshot(path).status_code in (403, 404)
 

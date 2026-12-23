@@ -6,9 +6,9 @@ Hai bức tường, cùng một lý do: **test không được chạm vào thế
 1. ``LOG_DIR`` ra thư mục tạm — 2026-09-11 sáng, lần log tìm lỗi quét TikTok thì gặp toàn dòng
    ``@a: ERROR: boom`` do test sinh ra.
 2. Telegram bị cắt hẳn — 2026-09-11 chiều, Owner nhận liên tiếp "Video sẵn sàng đăng tay
-   #1 · 1,234 lượt xem · 4 KB" kèm nút Đã đăng: test import ``app.main`` ⇒ đăng ký kênh
+   #1 · 1,234 lượt xem · 4 KB" kèm nút Đã đăng: test import ``toolsauto.main`` ⇒ đăng ký kênh
    Telegram THẬT từ ``.env`` ⇒ mọi ``notify_*`` sau đó bắn thẳng vào chat Owner, kể cả file
-   giả 4096 byte. Chặn ở HAI tầng: token rỗng trước khi ``app.config`` đọc ``.env``, và autouse
+   giả 4096 byte. Chặn ở HAI tầng: token rỗng trước khi ``toolsauto.config`` đọc ``.env``, và autouse
    fixture xoá kênh + chặn ``httpx`` trong ``telegram_client`` — phòng test nào đó tự
    ``register`` hay DB test có token.
 3. File cookie Shopee ra thư mục tạm — 2026-10-23, test dán cookie của PLAN-065 gọi
@@ -43,8 +43,8 @@ os.environ["STORAGE_DIR"] = os.path.join(_TEST_DB_DIR, "storage")
 
 # Import sau khi đặt biến môi trường. Bộ test cashback / store chạy bằng .venv không có lõi app: bỏ qua.
 try:
-    import app.core.database.models  # noqa: E402,F401  (đăng ký mọi bảng)
-    from app.core.database.core import Base as _AppBase, engine as _app_engine  # noqa: E402
+    import toolsauto.core.database.models  # noqa: E402,F401  (đăng ký mọi bảng)
+    from toolsauto.core.database.core import Base as _AppBase, engine as _app_engine  # noqa: E402
 except ImportError:
     _AppBase = _app_engine = None
 
@@ -116,11 +116,11 @@ socket.socket.connect_ex = _guarded_connect_ex
 
 @pytest.fixture(autouse=True)
 def _app_logs_reach_caplog(monkeypatch):
-    """Import worker (maintenance, ai_reporter…) gọi ``setup_shared_logger("app")`` ⇒ ``propagate = False``:
-    đúng khi chạy thật (log thẳng ra stdout PM2), nhưng trong test thì từ lúc đó ``caplog`` mất mọi log ``app.*``
+    """Import worker (maintenance, ai_reporter…) gọi ``setup_shared_logger("toolsauto")`` ⇒ ``propagate = False``:
+    đúng khi chạy thật (log thẳng ra stdout PM2), nhưng trong test thì từ lúc đó ``caplog`` mất mọi log ``toolsauto.*``
     và test kiểm log đỏ tuỳ thứ tự chạy (PLAN-261). Bật lại propagate trong từng test; hết test tự trả về."""
     for name, item in list(logging.root.manager.loggerDict.items()):
-        if (name == "app" or name.startswith("app.")) and isinstance(item, logging.Logger) and not item.propagate:
+        if (name == "toolsauto" or name.startswith("toolsauto.")) and isinstance(item, logging.Logger) and not item.propagate:
             monkeypatch.setattr(item, "propagate", True)
     yield
 
@@ -142,8 +142,8 @@ def _chan_mang_that(request):
 
 @pytest.fixture(autouse=True)
 def _khong_gui_telegram_that(monkeypatch):
-    from app.core.notifier import telegram_client
-    from app.core.notifier.service import NotifierService
+    from toolsauto.core.notifier import telegram_client
+    from toolsauto.core.notifier.service import NotifierService
 
     monkeypatch.setattr(NotifierService, "_channels", [])
 
@@ -157,7 +157,7 @@ def _khong_gui_telegram_that(monkeypatch):
 @pytest.fixture(autouse=True)
 def _viral_source_rest_file_tam(monkeypatch, tmp_path):
     """PLAN-161: trạng thái nghỉ của nguồn ghi vào file tạm, không đụng storage/db/config thật."""
-    import app.config as app_config
+    import toolsauto.config as app_config
 
     monkeypatch.setattr(app_config, "VIRAL_SOURCE_REST_FILE", tmp_path / "viral_source_rest.json")
 
@@ -165,9 +165,9 @@ def _viral_source_rest_file_tam(monkeypatch, tmp_path):
 @pytest.fixture(autouse=True)
 def _buffer_cooldown_file_tam(monkeypatch, tmp_path):
     """Mốc 429 ghi vào file tạm; không để test khóa key thật trong storage/db/config."""
-    from app.features.buffer import client as buffer_client
-    from app.features.buffer import cooldown_store
-    from app.features.buffer import manager as buffer_manager
+    from toolsauto.features.buffer import client as buffer_client
+    from toolsauto.features.buffer import cooldown_store
+    from toolsauto.features.buffer import manager as buffer_manager
 
     monkeypatch.setattr(cooldown_store, "PATH", tmp_path / "buffer_cooldown.json")
     monkeypatch.setattr(buffer_manager, "CHANNELS_FILE", tmp_path / "buffer_channels.json")
@@ -186,8 +186,8 @@ def _clean_buffer_cluster_state():
     orig_post = requests.post
     orig_get = requests.get
     try:
-        from app.features.buffer.cluster_router import reset_cluster_cache
-        from app.features.buffer.manager import reset_buffer_manager
+        from toolsauto.features.buffer.cluster_router import reset_cluster_cache
+        from toolsauto.features.buffer.manager import reset_buffer_manager
         reset_cluster_cache()
         reset_buffer_manager()
     except (ImportError, AttributeError):
@@ -198,8 +198,8 @@ def _clean_buffer_cluster_state():
         requests.post = orig_post
         requests.get = orig_get
         try:
-            from app.features.buffer.cluster_router import reset_cluster_cache
-            from app.features.buffer.manager import reset_buffer_manager
+            from toolsauto.features.buffer.cluster_router import reset_cluster_cache
+            from toolsauto.features.buffer.manager import reset_buffer_manager
             reset_cluster_cache()
             reset_buffer_manager()
         except (ImportError, AttributeError):
@@ -208,7 +208,7 @@ def _clean_buffer_cluster_state():
 
 @pytest.fixture(autouse=True)
 def _khong_ghi_cookie_shopee_that(monkeypatch, tmp_path):
-    from cashback_bot import shopee_cookie
+    from cashback import shopee_cookie
 
     monkeypatch.setattr(shopee_cookie, "DEFAULT_COOKIE_PATH", tmp_path / "shopee_affiliate_cookies.json")
 

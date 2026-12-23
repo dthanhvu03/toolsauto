@@ -5,13 +5,13 @@ import time
 
 from sqlalchemy.exc import IntegrityError
 
-from app.core.database.core import SessionLocal
-from app.core.database.models import (
+from toolsauto.core.database.core import SessionLocal
+from toolsauto.core.database.models import (
     ComplianceAllowlist,
     ComplianceRegexRule,
     KeywordBlacklist,
 )
-from app.core.compliance.facebook_compliance import invalidate_keyword_cache
+from toolsauto.core.compliance.facebook_compliance import invalidate_keyword_cache
 
 NOW = int(time.time())
 

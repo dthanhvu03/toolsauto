@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from cashback_bot.calculator import EstimatePolicy, FinalInput, estimate_cashback as raw_estimate
-from cashback_bot.money import estimated_cashback
-from cashback_bot.pricing import (
+from cashback.calculator import EstimatePolicy, FinalInput, estimate_cashback as raw_estimate
+from cashback.money import estimated_cashback
+from cashback.pricing import (
     calculate_final_cashback,
     explain_displayed,
     explain_estimate,

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from cashback_bot.calculator import (
+from cashback.calculator import (
     POLICY_ID,
     CalculationError,
     DryRunLedger,
@@ -21,9 +21,9 @@ from cashback_bot.calculator import (
     resolve_gross,
     sub_id_matches,
 )
-from cashback_bot.messages import tip_reply
-from cashback_bot.money import estimated_cashback
-from cashback_bot.service import CashbackService
+from cashback.messages import tip_reply
+from cashback.money import estimated_cashback
+from cashback.service import CashbackService
 from tests.test_cashback_bot import NOW, FakeClient, payload, repo, service, settings
 
 POLICY = EstimatePolicy()

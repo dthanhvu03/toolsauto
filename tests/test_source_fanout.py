@@ -22,14 +22,14 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-import app.config as config
-from app.constants import JobStatus, ViralStatus
-from app.core.database.models import Account, Job, RuntimeSetting, ViralMaterial, ViralSource
-from app.core.media.content_hash import assert_media_not_blocked
-from app.features.viral_intake import processor, reup_processor, reup_variants, sources
-from app.features.viral_intake.reup_processor import ReupResult
-from app.features.viral_intake.service import ViralService
-from app.features.viral_intake.sources import SourceService
+import toolsauto.config as config
+from toolsauto.constants import JobStatus, ViralStatus
+from toolsauto.core.database.models import Account, Job, RuntimeSetting, ViralMaterial, ViralSource
+from toolsauto.core.media.content_hash import assert_media_not_blocked
+from toolsauto.features.viral_intake import processor, reup_processor, reup_variants, sources
+from toolsauto.features.viral_intake.reup_processor import ReupResult
+from toolsauto.features.viral_intake.service import ViralService
+from toolsauto.features.viral_intake.sources import SourceService
 
 PAGE_A = "https://www.facebook.com/page_a"
 PAGE_B = "https://www.facebook.com/page_b"
@@ -63,7 +63,7 @@ def fake_pipeline(tmp_path, monkeypatch):
     monkeypatch.setattr(ViralService, "ensure_reup_thumbnail", staticmethod(lambda *a, **k: None))
     monkeypatch.setattr(reup_variants, "record_reup_variant", lambda **k: None)
 
-    from app.core.notifier.service import NotifierService
+    from toolsauto.core.notifier.service import NotifierService
 
     notified: list[int] = []
     monkeypatch.setattr(

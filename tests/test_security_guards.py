@@ -1,9 +1,9 @@
 """Guards for health/auth hardening."""
 from pathlib import Path
 
-MAIN_PY = Path(__file__).resolve().parents[1] / "app" / "main.py"
-HEALTH_PY = Path(__file__).resolve().parents[1] / "app" / "platform" / "health" / "router.py"
-STRATEGIC_PY = Path(__file__).resolve().parents[1] / "app" / "core" / "strategic.py"
+MAIN_PY = Path(__file__).resolve().parents[1] / "apps" / "toolsauto" / "main.py"
+HEALTH_PY = Path(__file__).resolve().parents[1] / "apps" / "toolsauto" / "platform" / "health" / "router.py"
+STRATEGIC_PY = Path(__file__).resolve().parents[1] / "apps" / "toolsauto" / "core" / "strategic.py"
 
 
 def test_health_prefix_not_fully_public():
@@ -30,8 +30,8 @@ def test_health_details_need_a_session_but_liveness_stays_public(monkeypatch):
     /health chưa đăng nhập chỉ trả {"status": "ok"} (scripts/ta.sh dùng để đo sống)."""
     from fastapi.testclient import TestClient
 
-    from app.core.observability.health import HealthService
-    from app.main import app
+    from toolsauto.core.observability.health import HealthService
+    from toolsauto.main import app
     from tests.auth_helpers import login
 
     calls = []
@@ -45,6 +45,6 @@ def test_health_details_need_a_session_but_liveness_stays_public(monkeypatch):
 
     login(client)
     assert client.get("/health/json").json()["accounts"] == ["secret"]
-    monkeypatch.setattr("app.platform.health.router.templates.TemplateResponse",
+    monkeypatch.setattr("toolsauto.platform.health.router.templates.TemplateResponse",
                         lambda name, ctx: __import__("fastapi").responses.HTMLResponse("<p>trang sức khoẻ</p>"))
     assert client.get("/health").text == "<p>trang sức khoẻ</p>"

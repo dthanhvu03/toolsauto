@@ -6,8 +6,8 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation, ROUND_FLOOR
 from pathlib import Path
 from dotenv import load_dotenv
-from cashback_bot.product_data import ProductDataClient, ProductDataError, ProductQuote, quote_from_payload
-from cashback_bot.shopee_url import ShopeeTarget
+from cashback.product_data import ProductDataClient, ProductDataError, ProductQuote, quote_from_payload
+from cashback.shopee_url import ShopeeTarget
 
 ROOT = Path(__file__).resolve().parents[2]
 REPORT = Path(__file__).resolve().parent

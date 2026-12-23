@@ -6,9 +6,9 @@ import json
 from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock
 
-from cashback_bot import engagement, price_watch
-from cashback_bot.db import enqueue_event
-from cashback_bot.price_watch import PriceHistoryClient, PricePoint
+from cashback import engagement, price_watch
+from cashback.db import enqueue_event
+from cashback.price_watch import PriceHistoryClient, PricePoint
 from tests.test_cashback_wallet import ADMIN, USER, _bot, _callback, _link, _order
 
 EVENING = datetime(2026, 10, 23, 13, 0, tzinfo=timezone.utc)  # 20:00 giờ VN; link tạo 21/10, giá 250.000đ

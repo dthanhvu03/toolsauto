@@ -6,13 +6,13 @@ import json
 import re
 from datetime import datetime, timezone
 
-from cashback_bot import start_links
-from cashback_bot.service import start_source, web_deal_url
-from store_bot.config import DEFAULT_CASHBOT_ZALO_URL, Settings, load_settings
-from store_bot.site import _DIR, deals_html, flash_html, tiktok_html
-from store_bot.site.deals import EMPTY as DEALS_EMPTY
-from store_bot.site.flash import build_feed
-from store_bot.site.tiktok import TikTokFeed, pick
+from cashback import start_links
+from cashback.service import start_source, web_deal_url
+from store.config import DEFAULT_CASHBOT_ZALO_URL, Settings, load_settings
+from store.site import _DIR, deals_html, flash_html, tiktok_html
+from store.site.deals import EMPTY as DEALS_EMPTY
+from store.site.flash import build_feed
+from store.site.tiktok import TikTokFeed, pick
 from tests.test_store_site_tiktok import FOUND
 
 NOW = datetime(2026, 12, 8, 4, 30, tzinfo=timezone.utc)

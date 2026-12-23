@@ -9,12 +9,12 @@ from datetime import datetime, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from cashback_bot import attribution, metrics, offers, order_lookup, start_links
-from cashback_bot.db import TrackingRepository
-from cashback_bot.service import start_source, web_deal_url
-from store_bot.api_server import create_app
-from store_bot.db import StoreRepository
-from store_bot.site import apply_offers
+from cashback import attribution, metrics, offers, order_lookup, start_links
+from cashback.db import TrackingRepository
+from cashback.service import start_source, web_deal_url
+from store.api_server import create_app
+from store.db import StoreRepository
+from store.site import apply_offers
 from tests.test_store_site_ui import _settings
 
 NOW = "2026-12-10T03:00:00Z"
@@ -191,8 +191,8 @@ def test_pages_warn_and_do_not_promise(tmp_path, db):
 
 
 def test_trust_page_shows_customers_not_the_paid_total(tmp_path, db, monkeypatch):
-    from store_bot import api_server
-    from store_bot.site.proof import Trust
+    from store import api_server
+    from store.site.proof import Trust
     paid = Trust(2, 2, datetime(2026, 12, 5, tzinfo=timezone.utc), 300, 420)
     monkeypatch.setattr(api_server, "read_trust", lambda path: paid)
     facts = _client(tmp_path, db).get("/tin-cay").text.split("Số liệu chi trả")[1].split("Tiền hoàn từ đâu")[0]

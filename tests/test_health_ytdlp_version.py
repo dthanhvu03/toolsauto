@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-import app.core.observability.health as health
+import toolsauto.core.observability.health as health
 
 
 @pytest.fixture(autouse=True)

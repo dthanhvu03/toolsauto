@@ -6,10 +6,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.constants import JobStatus
-from app.core.database.core import get_db
-from app.core.database.models import Account, Base, Job, ViralMaterial, ViralSource
-from app.platform.admin_api.router import router
+from toolsauto.constants import JobStatus
+from toolsauto.core.database.core import get_db
+from toolsauto.core.database.models import Account, Base, Job, ViralMaterial, ViralSource
+from toolsauto.platform.admin_api.router import router
 
 
 def _client(tmp_path):
@@ -121,7 +121,7 @@ def test_admin_viral_add_link(tmp_path):
 def test_admin_sql_select(tmp_path, monkeypatch):
     engine, factory, c = _client(tmp_path)
     try:
-        from app.core.db_admin import database_service as dbs
+        from toolsauto.core.db_admin import database_service as dbs
 
         monkeypatch.setattr(dbs, "engine", engine)
         r = c.post("/api/admin/database/sql", json={"sql": "SELECT 1 AS n", "confirmed": False})
@@ -136,7 +136,7 @@ def test_admin_overview_theo_kenh_buffer(tmp_path, monkeypatch):
     """PLAN-108: tổng quan đếm theo kênh Buffer, chỉ đọc DB."""
     import time
 
-    from app.features.buffer import queue_job
+    from toolsauto.features.buffer import queue_job
 
     monkeypatch.setattr(queue_job, "_channels", lambda: [{"id": "ch1", "name": "Uyển Nhi"}, {"id": "ch2", "name": "Sống Nhẹ"}])
     now = int(time.time())

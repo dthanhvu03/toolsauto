@@ -22,13 +22,13 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import NullPool
 
-from app.constants import JobStatus
-from app.core.database.models import Base, Job
-from app.main import app
-import app.features.buffer.cluster_router as cluster_router_mod
-from app.features.buffer.manager import reset_buffer_manager
+from toolsauto.constants import JobStatus
+from toolsauto.core.database.models import Base, Job
+from toolsauto.main import app
+import toolsauto.features.buffer.cluster_router as cluster_router_mod
+from toolsauto.features.buffer.manager import reset_buffer_manager
 from tests.auth_helpers import login
-from app.features.buffer.client import MIN_429_COOLDOWN_SEC
+from toolsauto.features.buffer.client import MIN_429_COOLDOWN_SEC
 from tests.buffer_fakes import use_fake_buffer_accounts
 
 @pytest.fixture(autouse=True)
@@ -370,8 +370,8 @@ def test_cooldown_monotonic_countdown_progression(client_with_wal):
     observed_statuses = []
     observed_reset_ts = []
 
-    with patch("app.features.buffer.client.BufferClient.organizations", return_value=[{"id": "org1"}]), \
-         patch("app.features.buffer.client.BufferClient.channels", return_value=[{"id": "6ad724e7778b240e2f66d1f9", "name": "Chan 1", "service": "facebook"}]):
+    with patch("toolsauto.features.buffer.client.BufferClient.organizations", return_value=[{"id": "org1"}]), \
+         patch("toolsauto.features.buffer.client.BufferClient.channels", return_value=[{"id": "6ad724e7778b240e2f66d1f9", "name": "Chan 1", "service": "facebook"}]):
         for offset in time_offsets:
             simulated_now = now_ts + offset
             with patch("time.time", return_value=simulated_now):
@@ -459,12 +459,12 @@ def test_cooldown_reentry_when_buffer_still_returns_429(client_with_wal):
     }
 
     # Live call gets 429 with 'thử lại sau 180s'
-    from app.features.buffer.client import BufferError
+    from toolsauto.features.buffer.client import BufferError
     err_429 = BufferError("Buffer HTTP 429: Vui lòng thử lại sau 180s.", status_code=429, retry_after=180)
 
     with patch("time.time", return_value=now_ts):
         login(client)  # session token must be signed in the same (patched) clock, or it reads as "from the future"
-        with patch("app.features.buffer.client.BufferClient.organizations", side_effect=err_429):
+        with patch("toolsauto.features.buffer.client.BufferClient.organizations", side_effect=err_429):
             resp = client.get("/api/buffer/cluster-status")
             assert resp.status_code == 200
             data = resp.json()
@@ -547,7 +547,7 @@ def test_fallback_with_empty_or_malformed_buffer_channels_env(client_with_wal):
     """If BUFFER_CHANNELS is corrupt or empty, cluster-status returns 200 with 0 channels without 500 error."""
     client, *_ = client_with_wal
 
-    with patch("app.core.settings.get_json", return_value=None):
+    with patch("toolsauto.core.settings.get_json", return_value=None):
         resp = client.get("/api/buffer/cluster-status")
         assert resp.status_code == 200
         data = resp.json()

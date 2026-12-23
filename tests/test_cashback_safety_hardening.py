@@ -16,9 +16,9 @@ from unittest.mock import MagicMock, patch
 import pytest
 import requests
 
-import cashback_bot.poller as poller
-from cashback_bot.admin_notify import AdminNotifier
-from cashback_bot.backup import (
+import cashback.poller as poller
+from cashback.admin_notify import AdminNotifier
+from cashback.backup import (
     REQUIRED_TABLES,
     backup_database,
     latest_backup,
@@ -26,12 +26,12 @@ from cashback_bot.backup import (
     run_scheduled_backup,
     verify_backup,
 )
-from cashback_bot.calculator import CalculationError
-from cashback_bot.payout_gate import REASON_SETTLEMENT, REASON_TAX, PayoutBlocked, is_fraud
-from cashback_bot.poller import _check_backup, classify_update_error, process_updates
-from cashback_bot.redact import RedactingFormatter, error_brief, redact
-from cashback_bot.telegram_api import TelegramApi, TelegramDeliveryError
-from cashback_bot.wallet import BankAccount
+from cashback.calculator import CalculationError
+from cashback.payout_gate import REASON_SETTLEMENT, REASON_TAX, PayoutBlocked, is_fraud
+from cashback.poller import _check_backup, classify_update_error, process_updates
+from cashback.redact import RedactingFormatter, error_brief, redact
+from cashback.telegram_api import TelegramApi, TelegramDeliveryError
+from cashback.wallet import BankAccount
 from tests.test_cashback_bot import NOW as QUOTE_NOW
 from tests.test_cashback_bot import FakeClient, payload, service
 from tests.test_cashback_wallet import (
@@ -240,7 +240,7 @@ class TestUpdateIsolation:
     def test_admin_alert_for_loop_errors_not_once_forever(self, tmp_path):
         bot, _tg, _admin = _setup(tmp_path)
         notifier = AdminNotifier(bot.repo, MagicMock(), enabled=True, chat_id=ADMIN, fail_cooldown_sec=0)
-        with patch("cashback_bot.admin_notify.datetime") as fake:
+        with patch("cashback.admin_notify.datetime") as fake:
             for second in (1000, 2000):
                 fake.now.return_value = datetime.fromtimestamp(second, timezone.utc)
                 notifier.notify_request_failed(error_type="poll_loop_failed", status="POLL_ERROR")
@@ -267,8 +267,8 @@ class TestSecretSafeLogging:
             response.raise_for_status.return_value = None
             return response
 
-        with patch("cashback_bot.telegram_api.requests.post", side_effect=post), patch(
-            "cashback_bot.telegram_api.requests.get", side_effect=get
+        with patch("cashback.telegram_api.requests.post", side_effect=post), patch(
+            "cashback.telegram_api.requests.get", side_effect=get
         ):
             assert api.edit_message_text(1, 2, "x") is False
             api.get_updates(0, 30)
@@ -280,7 +280,7 @@ class TestSecretSafeLogging:
         err = requests.ConnectionError(
             f"HTTPSConnectionPool(host='api.telegram.org'): Max retries exceeded with url: /bot{TOKEN}/editMessageText"
         )
-        with patch("cashback_bot.telegram_api.requests.post", side_effect=err), caplog.at_level(logging.INFO):
+        with patch("cashback.telegram_api.requests.post", side_effect=err), caplog.at_level(logging.INFO):
             assert api.edit_message_text(1, 2, "x") is False
             assert api.delete_message(1, 2) is False
         text = caplog.text
@@ -291,7 +291,7 @@ class TestSecretSafeLogging:
     def test_http_error_body_is_redacted(self, caplog):
         api = TelegramApi(TOKEN)
         response = MagicMock(status_code=500, text=f"oops {TOKEN}")
-        with patch("cashback_bot.telegram_api.requests.post", return_value=response), caplog.at_level(logging.INFO):
+        with patch("cashback.telegram_api.requests.post", return_value=response), caplog.at_level(logging.INFO):
             api.edit_message_text(1, 2, "x")
         assert TOKEN not in caplog.text and "http=500" in caplog.text
 
@@ -300,7 +300,7 @@ class TestSecretSafeLogging:
         try:
             raise RuntimeError(f"url /bot{TOKEN}/getUpdates Cookie: SPC_EC=abc; api_key=KEY123")
         except RuntimeError:
-            record = logging.LogRecord("cashback_bot", logging.ERROR, __file__, 1, "fail %s", ("x",), None)
+            record = logging.LogRecord("cashback", logging.ERROR, __file__, 1, "fail %s", ("x",), None)
             record.exc_info = sys.exc_info()
         line = formatter.format(record)
         assert TOKEN not in line and "SPC_EC=abc" not in line and "KEY123" not in line
@@ -310,7 +310,7 @@ class TestSecretSafeLogging:
             def __str__(self):
                 raise ValueError("no")
 
-        bad = logging.LogRecord("cashback_bot", logging.INFO, __file__, 1, "%s", (Bad(),), None)
+        bad = logging.LogRecord("cashback", logging.INFO, __file__, 1, "%s", (Bad(),), None)
         assert formatter.format(bad)  # không ném lỗi thứ cấp
 
     @pytest.mark.parametrize(
@@ -399,7 +399,7 @@ class TestBackup:
         first = latest_backup(folder)
         _check_backup(bot, bot.repo, admin, now=start + 3600)  # chưa đủ 24h: không chạy
         assert latest_backup(folder) == first
-        with patch("cashback_bot.poller.run_scheduled_backup", side_effect=OSError("disk full")):
+        with patch("cashback.poller.run_scheduled_backup", side_effect=OSError("disk full")):
             _check_backup(bot, bot.repo, admin, now=start + 86_400 + 1)
             admin.notify_request_failed.assert_called_once_with(error_type="backup_failed", status="BACKUP_FAILED")
             _check_backup(bot, bot.repo, admin, now=start + 86_400 + 60)  # thử lại sau 1 giờ, không spam

@@ -128,8 +128,8 @@ def main():
     logger.info("  Output:  %s", OUT)
     logger.info("=" * 60)
 
-    from app.features.facebook.adapter import FacebookAdapter
-    from app.features.facebook.pages.reels import FacebookReelsPage
+    from toolsauto.features.facebook.adapter import FacebookAdapter
+    from toolsauto.features.facebook.pages.reels import FacebookReelsPage
 
     adapter = FacebookAdapter()
 

@@ -66,11 +66,11 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def _runtime_config_dir() -> Path:
-    """RUNTIME_CONFIG_DIR từ app.config nếu import được; fallback storage/db/config."""
+    """RUNTIME_CONFIG_DIR từ toolsauto.config nếu import được; fallback storage/db/config."""
     try:
         if str(_REPO_ROOT) not in sys.path:
-            sys.path.insert(0, str(_REPO_ROOT))
-        from app.config import RUNTIME_CONFIG_DIR  # type: ignore
+            sys.path.insert(0, str(_REPO_ROOT / "apps"))
+        from toolsauto.config import RUNTIME_CONFIG_DIR  # type: ignore
 
         return Path(RUNTIME_CONFIG_DIR)
     except Exception:

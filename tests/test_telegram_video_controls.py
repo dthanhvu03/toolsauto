@@ -14,8 +14,8 @@ import time
 
 import pytest
 
-from app.features.telegram_bot.command_handler import TelegramCommandHandler
-from app.features.telegram_bot.event_router import TelegramEventRouter
+from toolsauto.features.telegram_bot.command_handler import TelegramCommandHandler
+from toolsauto.features.telegram_bot.event_router import TelegramEventRouter
 
 
 class StubClient:
@@ -50,7 +50,7 @@ class StubClient:
 
 @pytest.fixture
 def fake_db(monkeypatch):
-    import app.core.database.core as dbcore
+    import toolsauto.core.database.core as dbcore
 
     class _S:
         def __enter__(self):
@@ -63,7 +63,7 @@ def fake_db(monkeypatch):
 
 
 def _hooks(monkeypatch, mapping):
-    from app.core import feature_hooks
+    from toolsauto.core import feature_hooks
 
     seen: list[tuple] = []
 
@@ -249,7 +249,7 @@ def test_sansang_hien_ten_page_da_gan(bot, monkeypatch):
         MAT, target_page="6ab38f18ea19ca0bdec2d731",
     )]})
     monkeypatch.setattr(
-        "app.core.settings.get_json",
+        "toolsauto.core.settings.get_json",
         lambda key, default=None, db=None: [{"id": "6ab38f18ea19ca0bdec2d731", "name": "Tết Đã Về"}]
         if key == "BUFFER_CHANNELS" else default,
     )
@@ -277,9 +277,9 @@ def test_rong_thi_noi_ro(bot, monkeypatch, cmd, needle):
 
 def test_lenh_so_tra_chi_so(bot, monkeypatch):
     handler, client = bot
-    monkeypatch.setattr("app.config.BUFFER_API_KEY", "k")
+    monkeypatch.setattr("toolsauto.config.BUFFER_API_KEY", "k")
     monkeypatch.setattr(
-        "app.features.buffer.client.BufferClient.insights_menu",
+        "toolsauto.features.buffer.client.BufferClient.insights_menu",
         lambda self: ("Mê Câu Cá · hiện 1,726 · cảm xúc 5", [("ch1", "Mê Câu Cá")]),
     )
 
@@ -291,9 +291,9 @@ def test_lenh_so_tra_chi_so(bot, monkeypatch):
 
 def test_lenh_han_ke_bai_dang_xep(bot, monkeypatch):
     handler, client = bot
-    monkeypatch.setattr("app.config.BUFFER_API_KEY", "k")
+    monkeypatch.setattr("toolsauto.config.BUFFER_API_KEY", "k")
     monkeypatch.setattr(
-        "app.features.buffer.client.BufferClient.quota_overview",
+        "toolsauto.features.buffer.client.BufferClient.quota_overview",
         lambda self: (
             "Mê Câu Cá: còn 2 suất trong mục tiêu tuần.",
             [{"id": "6ab3a5d103dfec2f33d52805", "label": "08:05 24/09 · Mê Câu Cá"}],
@@ -312,9 +312,9 @@ def test_lenh_han_ke_bai_dang_xep(bot, monkeypatch):
 
 def test_bai_loi_co_nut_dang_lai(bot, monkeypatch):
     handler, client = bot
-    monkeypatch.setattr("app.config.BUFFER_API_KEY", "k")
+    monkeypatch.setattr("toolsauto.config.BUFFER_API_KEY", "k")
     monkeypatch.setattr(
-        "app.features.buffer.client.BufferClient.quota_overview",
+        "toolsauto.features.buffer.client.BufferClient.quota_overview",
         lambda self: ("hạn", [{"id": "6ab3a5d103dfec2f33d52805", "label": "Lỗi", "retry": True}]),
     )
 
@@ -331,7 +331,7 @@ def test_xoa_bai_buffer_phai_xac_nhan(router, monkeypatch):
     def _boom(self, post_id):
         called["id"] = post_id
 
-    monkeypatch.setattr("app.features.buffer.client.BufferClient.delete_post", _boom)
+    monkeypatch.setattr("toolsauto.features.buffer.client.BufferClient.delete_post", _boom)
     r.dispatch({
         "callback_query": {
             "id": "c",
@@ -348,7 +348,7 @@ def test_chon_page_xong_co_nut_xep_hang(router, monkeypatch):
     r, client = router
 
     monkeypatch.setattr(
-        "app.features.buffer.queue_job.assign_page",
+        "toolsauto.features.buffer.queue_job.assign_page",
         lambda db, material_id, channel_id: (True, "#976 thuộc Tết Đã Về."),
     )
 

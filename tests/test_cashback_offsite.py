@@ -7,9 +7,9 @@ import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from cashback_bot import insights, offsite
-from cashback_bot.backup import run_scheduled_backup
-from cashback_bot.db import TrackingRepository
+from cashback import insights, offsite
+from cashback.backup import run_scheduled_backup
+from cashback.db import TrackingRepository
 
 NOW = datetime(2026, 10, 26, 3, 30, tzinfo=timezone.utc)
 REMOTE = "fake:"

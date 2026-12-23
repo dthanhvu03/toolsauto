@@ -7,11 +7,11 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-import app.features.buffer.queue_job as qj
-from app.constants import JobStatus, ViralStatus
-from app.core.database.models import Base, Job, ViralMaterial
-from app.features.buffer.client import BufferClient
-from app.features.buffer.sync_posted import apply_errors
+import toolsauto.features.buffer.queue_job as qj
+from toolsauto.constants import JobStatus, ViralStatus
+from toolsauto.core.database.models import Base, Job, ViralMaterial
+from toolsauto.features.buffer.client import BufferClient
+from toolsauto.features.buffer.sync_posted import apply_errors
 
 NOW = int(time.time())
 HOUR = 3600
@@ -117,7 +117,7 @@ def test_loi_luc_gui_khong_tinh_la_trang_hong(db):
 
 
 def test_hoi_ket_qua_duoc_dung_qua_muc_giu_dang_bai():
-    from app.features.buffer import client as mod
+    from toolsauto.features.buffer import client as mod
 
     c = BufferClient("k-status-reserve")
     row = mod._guard_row("k-status-reserve")
@@ -130,7 +130,7 @@ def test_hoi_ket_qua_duoc_dung_qua_muc_giu_dang_bai():
 
 
 def test_chi_hoi_bai_da_toi_gio_bai_moi_truoc_bai_cu_moi_ngay_mot_lan(db, monkeypatch):
-    import app.features.buffer.sync_posted as mod
+    import toolsauto.features.buffer.sync_posted as mod
 
     monkeypatch.setattr(mod, "_STATUS_BATCH", 2)
     monkeypatch.setattr(mod, "_status_offset", 0)
@@ -146,7 +146,7 @@ def test_chi_hoi_bai_da_toi_gio_bai_moi_truoc_bai_cu_moi_ngay_mot_lan(db, monkey
 
 
 def test_hoi_bu_nhieu_bai_gui_mot_tin_moi_loai(db, monkeypatch):
-    import app.features.buffer.sync_posted as mod
+    import toolsauto.features.buffer.sync_posted as mod
 
     for n in range(1, 11):
         _post(db, n, -n)
@@ -167,9 +167,9 @@ def test_hoi_bu_nhieu_bai_gui_mot_tin_moi_loai(db, monkeypatch):
 
     messages = []
     monkeypatch.setattr(mod, "_answered_at", {})
-    monkeypatch.setattr("app.features.buffer.manager.get_buffer_manager", lambda: Manager())
-    monkeypatch.setattr("app.core.notifier.service.NotifierService._broadcast", messages.append)
-    monkeypatch.setattr("app.features.viral_intake.service.ViralService.mark_posted", lambda _db, mid: (True, f"#{mid}"))
+    monkeypatch.setattr("toolsauto.features.buffer.manager.get_buffer_manager", lambda: Manager())
+    monkeypatch.setattr("toolsauto.core.notifier.service.NotifierService._broadcast", messages.append)
+    monkeypatch.setattr("toolsauto.features.viral_intake.service.ViralService.mark_posted", lambda _db, mid: (True, f"#{mid}"))
     assert len(mod.sync_sent_marks(db, now=NOW, force=True)) == 5
     assert len(messages) == 2
     assert "5 video đã đăng" in messages[0]
@@ -177,7 +177,7 @@ def test_hoi_bu_nhieu_bai_gui_mot_tin_moi_loai(db, monkeypatch):
 
 
 def test_client_nho_link_bai_da_gui(monkeypatch):
-    import app.features.buffer.client as client_mod
+    import toolsauto.features.buffer.client as client_mod
 
     monkeypatch.setattr(client_mod, "_sent", {})
     seen = {}

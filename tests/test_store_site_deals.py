@@ -10,14 +10,14 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
 
-from cashback_bot import deals as cashbot_deals
-from cashback_bot import upsell
-from cashback_bot.deals import CATEGORIES as CASHBOT_CATEGORIES
-from store_bot.api_server import create_app
-from store_bot.config import Settings
-from store_bot.db import StoreRepository
-from store_bot.site import deals_html
-from store_bot.site.deals import CATEGORIES, FRESH, DealSource, read_feed
+from cashback import deals as cashbot_deals
+from cashback import upsell
+from cashback.deals import CATEGORIES as CASHBOT_CATEGORIES
+from store.api_server import create_app
+from store.config import Settings
+from store.db import StoreRepository
+from store.site import deals_html
+from store.site.deals import CATEGORIES, FRESH, DealSource, read_feed
 
 NOW = datetime(2026, 12, 8, 5, 0, tzinfo=timezone.utc)
 HOST = {"Host": "chondogiadung.id.vn"}

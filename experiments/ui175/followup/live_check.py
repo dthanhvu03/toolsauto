@@ -14,7 +14,7 @@ from urllib.request import ProxyHandler, Request, build_opener
 
 from playwright.sync_api import sync_playwright
 
-from app import config
+from toolsauto import config
 
 BASE = "http://127.0.0.1:8000"
 OUT = Path("experiments/ui175/followup/live-proof.json")

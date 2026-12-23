@@ -6,12 +6,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.core.ai.use_cases import AIPurpose, AIUseCases
+from toolsauto.core.ai.use_cases import AIPurpose, AIUseCases
 
 
 @pytest.fixture
 def mock_pipeline():
-    with patch("app.core.ai.use_cases.pipeline") as pipe:
+    with patch("toolsauto.core.ai.use_cases.pipeline") as pipe:
         pipe.enabled = True
         pipe.generate_text.return_value = ("ok-text", {"ok": True, "provider": "9router"})
         pipe.generate_text_async = AsyncMock(

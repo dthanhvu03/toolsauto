@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 BUILD = Path('/tmp/toolsauto-executive-analytics-dist').resolve()
-TARGET = (ROOT / 'app/static/admin').resolve()
+TARGET = (ROOT / 'apps/toolsauto/static/admin').resolve()
 assert ROOT == Path('/home/vu/toolsauto') and TARGET.is_relative_to(ROOT)
 assert BUILD.is_dir() and (BUILD / 'index.html').is_file()
 BACKUP = Path('/tmp') / ('toolsauto-executive-backup-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ'))

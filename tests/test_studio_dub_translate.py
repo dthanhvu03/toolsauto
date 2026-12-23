@@ -9,8 +9,8 @@ import subprocess
 
 import pytest
 
-from app.core.media import ffmpeg_path
-from app.features.studio.dub import engine
+from toolsauto.core.media import ffmpeg_path
+from toolsauto.features.studio.dub import engine
 
 # 5 đoạn đầu dự án #12 (Whisper thật, 31/10)
 GOLF = [

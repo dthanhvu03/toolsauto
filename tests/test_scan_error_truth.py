@@ -13,8 +13,8 @@ import subprocess
 
 import pytest
 
-from app.features.viral_intake import sources as srcmod
-from app.features.viral_intake.sources import humanize_scan_error
+from toolsauto.features.viral_intake import sources as srcmod
+from toolsauto.features.viral_intake.sources import humanize_scan_error
 
 OWNER_STDERR = (
     "ERROR: MS4wLjABAAAAMgUbPA6oIGGcX7yl0__2kSP_0aeeresNEOf8RsraKcdygGfYqJn5GMSrYFQZDC8Z: "
@@ -57,7 +57,7 @@ def test_scan_source_luu_loi_da_dich_chu_khong_luu_stderr_tho(tmp_path, monkeypa
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
 
-    from app.core.database.models import Base, ViralSource
+    from toolsauto.core.database.models import Base, ViralSource
 
     engine = create_engine(f"sqlite:///{tmp_path / 's.sqlite'}")
     Base.metadata.create_all(engine)
@@ -94,9 +94,9 @@ class _Client:
 
 @pytest.fixture
 def nguon(monkeypatch):
-    import app.core.database.core as dbcore
-    from app.core import feature_hooks
-    from app.features.telegram_bot.command_handler import TelegramCommandHandler
+    import toolsauto.core.database.core as dbcore
+    from toolsauto.core import feature_hooks
+    from toolsauto.features.telegram_bot.command_handler import TelegramCommandHandler
 
     class _S:
         def __enter__(self):
@@ -149,7 +149,7 @@ def test_quet_hong_thi_ghi_gio_va_ly_do(nguon):
 
 
 def test_test_khong_ghi_vao_log_production():
-    import app.config as config
+    import toolsauto.config as config
 
     log_dir = os.environ.get("LOG_DIR")
 
@@ -188,7 +188,7 @@ def _status(**over):
 
 
 def test_yt_dlp_cu_thi_tin_loi_noi_thang_kem_lenh_cap_nhat(monkeypatch):
-    from app.core.observability import health
+    from toolsauto.core.observability import health
 
     monkeypatch.setattr(health, "_ytdlp_version_status", lambda: _status(installed="2025.03.31", outdated=True))
 
@@ -198,7 +198,7 @@ def test_yt_dlp_cu_thi_tin_loi_noi_thang_kem_lenh_cap_nhat(monkeypatch):
 
 
 def test_yt_dlp_dung_ban_thi_ket_luan_bi_chan_tam(monkeypatch):
-    from app.core.observability import health
+    from toolsauto.core.observability import health
 
     monkeypatch.setattr(health, "_ytdlp_version_status", lambda: _status())
 
@@ -208,7 +208,7 @@ def test_yt_dlp_dung_ban_thi_ket_luan_bi_chan_tam(monkeypatch):
 
 
 def test_co_ban_la_chen_vao_PATH_thi_noi(monkeypatch):
-    from app.core.observability import health
+    from toolsauto.core.observability import health
 
     monkeypatch.setattr(health, "_ytdlp_version_status", lambda: _status(installed="2024.01.01", package="2026.08.19", mismatch=True, outdated=True))
 
@@ -216,7 +216,7 @@ def test_co_ban_la_chen_vao_PATH_thi_noi(monkeypatch):
 
 
 def test_do_phien_ban_hong_thi_tin_loi_van_co(monkeypatch):
-    from app.core.observability import health
+    from toolsauto.core.observability import health
 
     def boom():
         raise RuntimeError("x")
@@ -236,8 +236,8 @@ def test_duong_tai_tiktok_co_co_gia_chrome_khi_co_curl_cffi(monkeypatch):
     16:59 11/09: quét kênh ra #1001–#1006 (đã có cờ), bấm Xử lý #1001 ⇒ FAILED "Unexpected
     response" vì đường tải chưa có cờ. Cùng một chặn của TikTok, hai đường phải cùng cách qua.
     """
-    from app.features.viral_intake import processor as pm
-    from app.core import yt_dlp_path
+    from toolsauto.features.viral_intake import processor as pm
+    from toolsauto.core import yt_dlp_path
 
     monkeypatch.setattr(yt_dlp_path, "impersonate_args", lambda: ("--impersonate", "chrome"))
     assert pm._platform_args("tiktok") == ("--impersonate", "chrome")
@@ -248,7 +248,7 @@ def test_duong_tai_tiktok_co_co_gia_chrome_khi_co_curl_cffi(monkeypatch):
 
 
 def test_loi_tai_tiktok_duoc_dich_nhu_nguon():
-    from app.features.viral_intake.processor import _humanize_yt_dlp_error
+    from toolsauto.features.viral_intake.processor import _humanize_yt_dlp_error
 
     msg = _humanize_yt_dlp_error(
         "tiktok", "ERROR: [TikTok] 7680183551786110229: Unexpected response from webpage request; please report", None,
@@ -261,8 +261,8 @@ def test_processor_argv_tiktok_mang_co(monkeypatch):
     """Đọc argv thật mà processor dựng — không đọc mã nguồn."""
     import subprocess
 
-    from app.features.viral_intake import processor as pm
-    from app.core import yt_dlp_path
+    from toolsauto.features.viral_intake import processor as pm
+    from toolsauto.core import yt_dlp_path
 
     monkeypatch.setattr(yt_dlp_path, "impersonate_args", lambda: ("--impersonate", "chrome"))
     seen = []
@@ -275,8 +275,8 @@ def test_processor_argv_tiktok_mang_co(monkeypatch):
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
 
-    from app.constants import ViralStatus
-    from app.core.database.models import Account, Job, ViralMaterial
+    from toolsauto.constants import ViralStatus
+    from toolsauto.core.database.models import Account, Job, ViralMaterial
 
     engine = create_engine("sqlite://")
     for t in (Account.__table__, ViralMaterial.__table__, Job.__table__):
@@ -301,7 +301,7 @@ def test_tikwm_timeout_khong_thanh_slideshow(tmp_path, monkeypatch):
     """CDN đứt giữa chừng phải là hết giờ, còn được thử lại, không phải ảnh trượt."""
     import requests
 
-    from app.features.viral_intake import processor as pm
+    from toolsauto.features.viral_intake import processor as pm
 
     out = tmp_path / "viral_1_tikwm.mp4"
     out.write_bytes(b"partial")
@@ -330,7 +330,7 @@ def test_tikwm_timeout_khong_thanh_slideshow(tmp_path, monkeypatch):
 def test_tikwm_anh_truot_khong_thu_lai(monkeypatch):
     import requests
 
-    from app.features.viral_intake import processor as pm
+    from toolsauto.features.viral_intake import processor as pm
 
     class ApiResp:
         status_code = 200
@@ -349,7 +349,7 @@ def test_tikwm_anh_truot_khong_thu_lai(monkeypatch):
 def test_mo_link_rut_gon_tiktok(monkeypatch):
     import requests
 
-    from app.features.viral_intake import processor as pm
+    from toolsauto.features.viral_intake import processor as pm
 
     class Resp:
         url = "https://www.tiktok.com/@thacaukechuyen/video/99?_r=1"

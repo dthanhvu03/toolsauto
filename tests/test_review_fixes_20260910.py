@@ -22,7 +22,7 @@ def _code(module_path: str) -> str:
 
 
 def test_duong_chay_chinh_phai_truyen_force_khi_xu_ly_lai():
-    code = _code("app.features.viral_intake.processor")
+    code = _code("toolsauto.features.viral_intake.processor")
     goi = code.index("reup_result = ReupProcessor.process(")
     khoi = code[goi:goi + 1400]
 
@@ -32,7 +32,7 @@ def test_duong_chay_chinh_phai_truyen_force_khi_xu_ly_lai():
 
 def test_chot_skip_existing_van_con_de_luot_quet_thuong_khong_lam_lai():
     """Không xoá chốt — nó vẫn đúng cho lượt quét thường; chỉ lượt CỐ Ý làm lại mới bỏ qua."""
-    code = _code("app.features.viral_intake.reup_processor")
+    code = _code("toolsauto.features.viral_intake.reup_processor")
 
     assert "if not force and os.path.exists(output_path)" in code
 
@@ -41,7 +41,7 @@ def test_chot_skip_existing_van_con_de_luot_quet_thuong_khong_lam_lai():
 
 
 def test_xu_ly_nen_phai_bao_khi_bi_TU_CHOI_chu_khong_chi_khi_nem_loi():
-    code = _code("app.features.telegram_bot.event_router")
+    code = _code("toolsauto.features.telegram_bot.event_router")
     khoi = code.split("def _process_material_async", 1)[1].split("threading.Thread", 1)[0]
 
     assert "if not ok:" in khoi, "process_material từ chối bằng giá trị trả về, không bằng ngoại lệ"
@@ -58,7 +58,7 @@ def test_ffprobe_thieu_duration_thi_KHONG_lay_chieu_cao_lam_thoi_luong(monkeypat
     """
     import subprocess
 
-    from app.core.media import thumbnail
+    from toolsauto.core.media import thumbnail
 
     monkeypatch.setattr(thumbnail.os.path, "isfile", lambda p: True)
     monkeypatch.setattr(
@@ -75,7 +75,7 @@ def test_ffprobe_thieu_duration_thi_KHONG_lay_chieu_cao_lam_thoi_luong(monkeypat
 def test_du_ba_so_thi_doc_dung(monkeypatch):
     import subprocess
 
-    from app.core.media import thumbnail
+    from toolsauto.core.media import thumbnail
 
     monkeypatch.setattr(thumbnail.os.path, "isfile", lambda p: True)
     monkeypatch.setattr(
@@ -94,7 +94,7 @@ def session_factory(tmp_path):
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
 
-    from app.core.database.models import Base
+    from toolsauto.core.database.models import Base
 
     engine = create_engine(f"sqlite:///{tmp_path / 'r.sqlite'}")
     Base.metadata.create_all(engine)
@@ -106,8 +106,8 @@ def session_factory(tmp_path):
 
 
 def _material(session_factory, **over):
-    from app.constants import ViralStatus
-    from app.core.database.models import ViralMaterial
+    from toolsauto.constants import ViralStatus
+    from toolsauto.core.database.models import ViralMaterial
 
     with session_factory() as db:
         base = dict(platform="tiktok", url="https://t/1", title="x", views=1, status=ViralStatus.READY)
@@ -120,8 +120,8 @@ def _material(session_factory, **over):
 
 def test_khong_truyen_do_dai_thi_GIU_NGUYEN(session_factory):
     """Nút khung hình trong Telegram chỉ gửi mốc — không được vì thế mà xoá độ dài đã đặt."""
-    from app.core.database.models import ViralMaterial
-    from app.features.viral_intake.service import ViralService
+    from toolsauto.core.database.models import ViralMaterial
+    from toolsauto.features.viral_intake.service import ViralService
 
     mid = _material(session_factory, clip_start_sec=100, clip_length_sec=50)
     with session_factory() as db:
@@ -134,8 +134,8 @@ def test_khong_truyen_do_dai_thi_GIU_NGUYEN(session_factory):
 
 def test_truyen_chuoi_rong_thi_XOA(session_factory):
     """Owner xoá trắng ô trên web ⇒ về dùng số chung. Phải phân biệt với "không truyền"."""
-    from app.core.database.models import ViralMaterial
-    from app.features.viral_intake.service import ViralService
+    from toolsauto.core.database.models import ViralMaterial
+    from toolsauto.features.viral_intake.service import ViralService
 
     mid = _material(session_factory, clip_start_sec=100, clip_length_sec=50)
     with session_factory() as db:
@@ -146,7 +146,7 @@ def test_truyen_chuoi_rong_thi_XOA(session_factory):
 
 
 def test_route_truyen_chuoi_rong_nguyen_ven():
-    code = _code("app.features.viral_intake.router")
+    code = _code("toolsauto.features.viral_intake.router")
 
     assert "clip_length_sec or None" not in code
 
@@ -165,9 +165,9 @@ def test_file_tam_va_ban_da_cat_khong_duoc_coi_la_goc(tmp_path, monkeypatch, ten
     Sau một lần crash, file tạm còn nằm đó với mtime mới nhất nên THẮNG ở bước sort — bản
     "gốc" đem đi cắt lại hoá ra là bản đã cắt, mà không có lỗi nào báo.
     """
-    import app.config as config
+    import toolsauto.config as config
 
-    from app.features.viral_intake.service import ViralService
+    from toolsauto.features.viral_intake.service import ViralService
 
     monkeypatch.setattr(config, "REUP_DIR", tmp_path)
     d = tmp_path / "tiktok"
@@ -178,9 +178,9 @@ def test_file_tam_va_ban_da_cat_khong_duoc_coi_la_goc(tmp_path, monkeypatch, ten
 
 
 def test_ban_goc_that_van_tim_duoc(tmp_path, monkeypatch):
-    import app.config as config
+    import toolsauto.config as config
 
-    from app.features.viral_intake.service import ViralService
+    from toolsauto.features.viral_intake.service import ViralService
 
     monkeypatch.setattr(config, "REUP_DIR", tmp_path)
     d = tmp_path / "tiktok"
@@ -198,7 +198,7 @@ def test_ban_goc_that_van_tim_duoc(tmp_path, monkeypatch):
 
 def test_gui_lai_chay_nen_giong_quet():
     """Gửi lại phải TẢI LÊN cả video — chạy thẳng thì callback hết hạn, bot đứng im."""
-    code = _code("app.features.telegram_bot.event_router")
+    code = _code("toolsauto.features.telegram_bot.event_router")
 
     assert 'if action in ("scan", "gui"):' in code
     assert "tg-{action}-{target_id}" in code
@@ -212,7 +212,7 @@ def test_tieu_de_dai_khong_caption_cung_phai_tach_tin():
     Chốt cũ chỉ bật khi CÓ caption AI. Riêng tiêu đề TikTok dài cũng đủ vượt 1024 ⇒
     `send_video` cắt giữa thẻ <i> ⇒ Telegram trả 400 ⇒ mất luôn cả tin lẫn video.
     """
-    code = _code("app.core.notifier.service")
+    code = _code("toolsauto.core.notifier.service")
 
     assert "if len(msg) > cls.TELEGRAM_MEDIA_CAPTION_LIMIT:" in code
     assert "if block and len(msg) >" not in code
@@ -221,7 +221,7 @@ def test_tieu_de_dai_khong_caption_cung_phai_tach_tin():
 def test_tin_dai_khong_caption_that_su_vuot_nguong():
     from types import SimpleNamespace
 
-    from app.core.notifier import formatting as nf
+    from toolsauto.core.notifier import formatting as nf
 
     mat = SimpleNamespace(
         id=9, platform="tiktok", title="X" * 1200, views=1,

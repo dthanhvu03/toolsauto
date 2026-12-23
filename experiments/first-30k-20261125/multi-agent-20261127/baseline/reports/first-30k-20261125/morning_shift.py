@@ -26,11 +26,11 @@ if str(Path(__file__).resolve().parent) not in sys.path:
 
 from morning_analysis import analysis_instructions, build_observation, parse_analysis, valid_clarification
 
-from app.features.threads.growth.acquisition import is_seller_offer
-from app.features.threads.growth.browser import GrowthBrowser, posts_from_payload, relation_parent
-from app.features.threads.growth.content import load_deals
-from app.features.threads.growth.scanner import ThreadsScanner
-from app.features.threads.growth.floor_agent import (
+from toolsauto.features.threads.growth.acquisition import is_seller_offer
+from toolsauto.features.threads.growth.browser import GrowthBrowser, posts_from_payload, relation_parent
+from toolsauto.features.threads.growth.content import load_deals
+from toolsauto.features.threads.growth.scanner import ThreadsScanner
+from toolsauto.features.threads.growth.floor_agent import (
     LINK as STORE_LINK,
     PROFILE as STORE_PROFILE,
     load_offers,
@@ -699,7 +699,7 @@ def _catalog_names(lane, deals, offers):
 
 def support_facts_for(lane, names=()):
     if lane == "shopee":
-        # Grounded in cashback_bot/messages.py:23-24; never promises settled money.
+        # Grounded in apps/cashback/messages.py:23-24; never promises settled money.
         return "Bạn có thể gửi link sản phẩm Shopee vào Cashbot để kiểm tra thông tin hoàn tiền."
     return "\n".join(f"Danh mục đang đối chiếu có gói {name}." for name in names)
 

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from datetime import date, datetime, timezone
 
-from store_bot.config import Settings
-from store_bot.site import deals_html
-from store_bot.site.deals import EMPTY
-from store_bot.site.tet import plan, year_name
+from store.config import Settings
+from store.site import deals_html
+from store.site.deals import EMPTY
+from store.site.tet import plan, year_name
 
 
 def _settings(cashbot: str = "san_hoan_bot") -> Settings:

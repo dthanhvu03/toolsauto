@@ -22,11 +22,11 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.features.threads.growth.acquisition import is_seller_offer
-from app.features.threads.growth.browser import GrowthBrowser
-from app.features.threads.growth.content import load_deals
-from app.features.threads.growth.scanner import ThreadsScanner
-from app.features.threads.growth.floor_agent import (
+from toolsauto.features.threads.growth.acquisition import is_seller_offer
+from toolsauto.features.threads.growth.browser import GrowthBrowser
+from toolsauto.features.threads.growth.content import load_deals
+from toolsauto.features.threads.growth.scanner import ThreadsScanner
+from toolsauto.features.threads.growth.floor_agent import (
     LINK as STORE_LINK,
     PROFILE as STORE_PROFILE,
     load_offers,

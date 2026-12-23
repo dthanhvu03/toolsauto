@@ -350,8 +350,8 @@ def source_metrics(cashback_path, store_path, source, *, cashbot_exclusions=(), 
 def metrics(policy_path=POLICY):
     policy = read(policy_path)
     policy_ok(policy)
-    cb = importlib.import_module("cashback_bot.config").load_settings(dotenv_path=ROOT / ".env")
-    store = importlib.import_module("store_bot.config").load_settings(dotenv_path=ROOT / ".env")
+    cb = importlib.import_module("cashback.config").load_settings(dotenv_path=ROOT / ".env")
+    store = importlib.import_module("store.config").load_settings(dotenv_path=ROOT / ".env")
     admins = set(cb.admin_user_ids)
     if cb.admin_chat_id is not None:
         admins.add(cb.admin_chat_id)

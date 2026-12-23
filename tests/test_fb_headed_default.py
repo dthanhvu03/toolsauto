@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG_PY = ROOT / "app" / "config.py"
+CONFIG_PY = ROOT / "apps" / "toolsauto" / "config.py"
 _GETENV = re.compile(
     r"os\.getenv\(\s*['\"]FACEBOOK_PLAYWRIGHT_HEADLESS['\"]\s*,\s*['\"]([^'\"]+)['\"]\s*\)"
 )
@@ -21,7 +21,7 @@ if mode != "unset":
     os.environ["FACEBOOK_PLAYWRIGHT_HEADLESS"] = mode
 import dotenv
 dotenv.load_dotenv = lambda *a, **k: False
-from app.config import FACEBOOK_PLAYWRIGHT_HEADLESS
+from toolsauto.config import FACEBOOK_PLAYWRIGHT_HEADLESS
 print("1" if FACEBOOK_PLAYWRIGHT_HEADLESS else "0", end="")
 """
 
@@ -40,7 +40,7 @@ def _headless_in_clean_process(mode: str) -> bool:
     env.setdefault("ADMIN_USERNAME", "test")
     env.setdefault("ADMIN_PASSWORD", "test")
     env.setdefault("SECRET_KEY", "test-secret-key")
-    env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = str(ROOT / "apps") + os.pathsep + str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
     proc = subprocess.run(
         [sys.executable, "-c", _SUBPROCESS, mode],
         cwd=str(ROOT),

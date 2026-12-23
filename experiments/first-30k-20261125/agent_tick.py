@@ -256,7 +256,7 @@ def load_route(path=CONFIG):
 
 def post_responses(base_url, api_key, payload, timeout=(5, 45)):
     import requests
-    from app.core.ai.pipeline import _router_headers
+    from toolsauto.core.ai.pipeline import _router_headers
 
     headers = _router_headers(api_key, base_url)
     try:

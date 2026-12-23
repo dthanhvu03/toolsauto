@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from store_bot.db import StoreError
+from store.db import StoreError
 from tests.test_store_bot import ADMIN, BUYER, RESELLER, _click, _private, api, bot, product, repo  # noqa: F401
 
 

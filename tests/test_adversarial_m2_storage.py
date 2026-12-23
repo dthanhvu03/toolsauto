@@ -37,8 +37,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 from sqlalchemy.orm import Session
 
-from app.core.media.ffmpeg_path import ffmpeg_bin
-from app.core.queue.cleanup import CleanupService
+from toolsauto.core.media.ffmpeg_path import ffmpeg_bin
+from toolsauto.core.queue.cleanup import CleanupService
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -291,7 +291,7 @@ def test_adv_cleanup_stale_stories_permission_error_tolerance(tmp_path: Path):
 def test_adv_cleanup_stale_stories_session_arg_support():
     """Verify passing SQLAlchemy Session object to ttl_hours defaults safely to CLEANUP_STORY_TTL_HOURS."""
     mock_session = MagicMock(spec=Session)
-    with patch("app.core.queue.cleanup.Path.exists", return_value=False):
+    with patch("toolsauto.core.queue.cleanup.Path.exists", return_value=False):
         # Should not raise TypeError: unsupported operand type(s) for -: 'float' and 'MagicMock'
         result = CleanupService._cleanup_stale_story_files(mock_session)
         assert result == 0

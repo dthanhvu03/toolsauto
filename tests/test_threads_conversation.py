@@ -8,10 +8,10 @@ from dataclasses import replace
 
 import pytest
 
-from app.features.threads.growth import conversation as conv
-from app.features.threads.growth import contextual
-from app.features.threads.growth.catalog import LiveOffer
-from app.features.threads.growth.voice import VoiceLoadError, VoiceSnapshot
+from toolsauto.features.threads.growth import conversation as conv
+from toolsauto.features.threads.growth import contextual
+from toolsauto.features.threads.growth.catalog import LiveOffer
+from toolsauto.features.threads.growth.voice import VoiceLoadError, VoiceSnapshot
 
 ROOT = "Chọn quà hay chọn cái hộp đựng quà khó hơn?"
 META = {"root_thread": "ROOT", "parent_thread": "ROOT"}

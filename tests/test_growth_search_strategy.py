@@ -1,7 +1,7 @@
 from dataclasses import replace
 
-from app.features.threads.growth.config import ABVariant, BotGrowthProfile, TargetBot, VariantConfig
-from app.features.threads.growth.search_strategy import HELP_QUERIES, plan_searches
+from toolsauto.features.threads.growth.config import ABVariant, BotGrowthProfile, TargetBot, VariantConfig
+from toolsauto.features.threads.growth.search_strategy import HELP_QUERIES, plan_searches
 
 
 def profile(bot, keywords):

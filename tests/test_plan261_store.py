@@ -5,8 +5,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
-from store_bot import bot as bot_module
-from store_bot.db import StoreRepository
+from store import bot as bot_module
+from store.db import StoreRepository
 from tests.test_store_bot import ADMIN, BUYER, bot, product, repo  # noqa: F401 — fixture dùng lại
 
 
@@ -118,8 +118,8 @@ def test_windows_are_ordered():
 # ── Đợt 4B ────────────────────────────────────────────────────────────────────────────────────────────
 from fastapi.testclient import TestClient  # noqa: E402
 
-from store_bot.api_server import _whole_vnd, create_app  # noqa: E402
-from store_bot.upstream import REJECTED, BuyResult  # noqa: E402
+from store.api_server import _whole_vnd, create_app  # noqa: E402
+from store.upstream import REJECTED, BuyResult  # noqa: E402
 from tests.test_store_bot import FakeTelegram, InlineExecutor, _settings, fatcat  # noqa: E402,F401
 
 
@@ -178,7 +178,7 @@ def test_order_that_goes_back_to_waiting_is_not_announced_again(fatcat, repo):
 
 
 # ── Đợt 4: Stars không giữ vốn FatCat vô thời hạn ────────────────────────────────────────────────────
-from store_bot.stars_ledger import UNPAID_AUTO_RELEASE, vendor_hold  # noqa: E402
+from store.stars_ledger import UNPAID_AUTO_RELEASE, vendor_hold  # noqa: E402
 from tests.test_store_stars import approve, checkout, env, paid  # noqa: E402,F401
 
 

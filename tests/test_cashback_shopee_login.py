@@ -6,8 +6,8 @@ import json
 from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock
 
-from cashback_bot import ops_watch
-from cashback_bot.admin_notify import AdminNotifier
+from cashback import ops_watch
+from cashback.admin_notify import AdminNotifier
 from tests.test_cashback_order_notifications import _ready
 
 ICT = timezone(timedelta(hours=7))

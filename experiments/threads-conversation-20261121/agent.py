@@ -16,7 +16,7 @@ from urllib.parse import quote
 
 from playwright.sync_api import sync_playwright
 
-from app.features.threads.growth import browser as module_import
+from toolsauto.features.threads.growth import browser as module_import
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = Path(__file__).resolve().parent

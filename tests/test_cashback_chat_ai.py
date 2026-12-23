@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from cashback_bot import chat_ai
-from cashback_bot.messages import CHAT_TEXT
+from cashback import chat_ai
+from cashback.messages import CHAT_TEXT
 from tests.test_cashback_bot import NOW, FakeClient, payload, service
 
 BUYER = 111

@@ -11,13 +11,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from store_bot.bot import StoreBot, run_forever
-from store_bot.config import ConfigError, Settings, load_settings
-from store_bot.db import StoreError, StoreRepository
-from store_bot.fulfill import Fulfiller
-from store_bot.stars_ledger import StarsError, now_iso, observe_vendor_balance, vendor_hold
-from store_bot.telegram_api import TelegramApi
-from store_bot.upstream import BuyResult, DELIVERED, PENDING, REJECTED
+from store.bot import StoreBot, run_forever
+from store.config import ConfigError, Settings, load_settings
+from store.db import StoreError, StoreRepository
+from store.fulfill import Fulfiller
+from store.stars_ledger import StarsError, now_iso, observe_vendor_balance, vendor_hold
+from store.telegram_api import TelegramApi
+from store.upstream import BuyResult, DELIVERED, PENDING, REJECTED
 
 
 class Queue:
@@ -579,7 +579,7 @@ def test_payment_persistence_failure_keeps_offset_and_stops_batch(env,monkeypatc
         handled.append(update['update_id'])
         raise sqlite3.OperationalError('disk full')
     monkeypatch.setattr(env.bot,'handle_update',broken)
-    monkeypatch.setattr('store_bot.bot.time.sleep',lambda _:None)
+    monkeypatch.setattr('store.bot.time.sleep',lambda _:None)
     with pytest.raises(StopPolling):run_forever(env.bot,env.repo,Polling())
     assert seen==[0,0] and handled==[40] and env.repo.get_state('tg_offset') is None
 

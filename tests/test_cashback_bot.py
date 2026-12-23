@@ -12,15 +12,15 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 import requests
 
-from cashback_bot.admin_notify import AdminNotifier
-from cashback_bot.affiliate import build_an_redir, build_food_redir, is_valid_sub_id
-from cashback_bot.config import ConfigError, load_settings
-from cashback_bot.db import TrackingRepository
-from cashback_bot.messages import CART_HINT, FOOD_BUTTON, STALE, tip_reply
-from cashback_bot.money import estimated_cashback
-from cashback_bot.product_data import ProductDataClient, ProductDataError, quote_from_payload
-from cashback_bot.service import CashbackService
-from cashback_bot.shopee_url import food_url, is_shopee_food_link, parse_shopee_target
+from cashback.admin_notify import AdminNotifier
+from cashback.affiliate import build_an_redir, build_food_redir, is_valid_sub_id
+from cashback.config import ConfigError, load_settings
+from cashback.db import TrackingRepository
+from cashback.messages import CART_HINT, FOOD_BUTTON, STALE, tip_reply
+from cashback.money import estimated_cashback
+from cashback.product_data import ProductDataClient, ProductDataError, quote_from_payload
+from cashback.service import CashbackService
+from cashback.shopee_url import food_url, is_shopee_food_link, parse_shopee_target
 
 NOW = datetime(2026, 10, 21, 8, 8, tzinfo=timezone.utc)
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,7 +55,7 @@ def settings(tmp_path, **overrides):
         admin_chat_id=None,
     )
     base.update(overrides)
-    from cashback_bot.config import Settings
+    from cashback.config import Settings
 
     return Settings(**base)
 
@@ -225,7 +225,7 @@ def test_ac02_trung_sub_id_thi_sinh_lai(tmp_path, monkeypatch):
         }
     )
     issued = iter(["takenid1", "freenew1"])
-    monkeypatch.setattr("cashback_bot.service.new_sub_id", lambda: next(issued))
+    monkeypatch.setattr("cashback.service.new_sub_id", lambda: next(issued))
     bot = CashbackService(settings(tmp_path), store, FakeClient(payload()))
     reply = bot.handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=3, now=NOW)
     bought = choose(bot, reply, update_id=4)
@@ -504,7 +504,7 @@ def test_nam_lenh_tach_noi_dung(tmp_path):
 
 
 def test_set_my_commands_co_lenh_thong_tin(monkeypatch):
-    from cashback_bot.telegram_api import TelegramApi
+    from cashback.telegram_api import TelegramApi
 
     captured = {}
 
@@ -521,7 +521,7 @@ def test_set_my_commands_co_lenh_thong_tin(monkeypatch):
         captured["timeout"] = timeout
         return Response()
 
-    monkeypatch.setattr("cashback_bot.telegram_api.requests.post", fake_post)
+    monkeypatch.setattr("cashback.telegram_api.requests.post", fake_post)
     api = TelegramApi("123:abc")
     assert api.set_my_commands() is True
     commands = captured["json"]["commands"]
@@ -532,7 +532,7 @@ def test_set_my_commands_co_lenh_thong_tin(monkeypatch):
 
 
 def test_ten_dai_cat_o_dau_phay():
-    from cashback_bot.messages import buyer_name
+    from cashback.messages import buyer_name
 
     raw = "Mực in cho máy in phun màu HP tank 115, 315, 319, 400, 415, 510 mã Gt52"
     assert buyer_name(raw) == "Mực in cho máy in phun màu HP tank 115"
@@ -584,7 +584,7 @@ def test_client_http_va_timeout(monkeypatch):
     def timeout(*_args, **_kwargs):
         raise requests.Timeout()
 
-    monkeypatch.setattr("cashback_bot.product_data.requests.get", timeout)
+    monkeypatch.setattr("cashback.product_data.requests.get", timeout)
     client = ProductDataClient("k", "https://example.test")
     target = parse_shopee_target("https://shopee.vn/product/9/8")
     with pytest.raises(ProductDataError) as caught:
@@ -597,7 +597,7 @@ def test_client_http_va_timeout(monkeypatch):
         def json(self):
             return {"status": "error"}
 
-    monkeypatch.setattr("cashback_bot.product_data.requests.get", lambda *_a, **_k: Response())
+    monkeypatch.setattr("cashback.product_data.requests.get", lambda *_a, **_k: Response())
     with pytest.raises(ProductDataError) as caught:
         client.fetch(target)
     assert caught.value.code == "http_error"
@@ -607,8 +607,8 @@ def test_product_data_rate_limit_sleep(monkeypatch):
     stamps = iter([10.0, 10.05, 10.05, 10.40])
     slept = []
 
-    monkeypatch.setattr("cashback_bot.product_data.time.monotonic", lambda: next(stamps))
-    monkeypatch.setattr("cashback_bot.product_data.time.sleep", lambda sec: slept.append(sec))
+    monkeypatch.setattr("cashback.product_data.time.monotonic", lambda: next(stamps))
+    monkeypatch.setattr("cashback.product_data.time.sleep", lambda sec: slept.append(sec))
 
     class Response:
         status_code = 200
@@ -617,7 +617,7 @@ def test_product_data_rate_limit_sleep(monkeypatch):
         def json():
             return {"status": "success", "productInfo": {"itemId": 1, "shopId": 2, "productName": "A", "price": 1, "commission": 0, "dataSource": "db", "lastUpdate": "2026-10-21 07:00:00"}}
 
-    monkeypatch.setattr("cashback_bot.product_data.requests.get", lambda *_a, **_k: Response())
+    monkeypatch.setattr("cashback.product_data.requests.get", lambda *_a, **_k: Response())
     client = ProductDataClient("k", "https://example.test", min_interval_sec=0.3)
     target = parse_shopee_target("https://shopee.vn/product/2/1")
     client.fetch(target)
@@ -678,7 +678,7 @@ def test_allowlist_khoa_theo_user_id(tmp_path):
 
 
 def test_gui_tin_that_bai_khong_danh_dau_da_giao(tmp_path, caplog):
-    from cashback_bot.poller import process_updates
+    from cashback.poller import process_updates
 
     current = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     client = FakeClient(payload(last_update=current))
@@ -733,7 +733,7 @@ def test_gui_tin_that_bai_khong_danh_dau_da_giao(tmp_path, caplog):
 
 
 def test_single_process_lock():
-    from cashback_bot.poller import _acquire_single_process_lock
+    from cashback.poller import _acquire_single_process_lock
 
     lock_file = tempfile.NamedTemporaryFile(prefix="cashback-lock-", delete=False)
     lock_file.close()
@@ -745,17 +745,17 @@ def test_single_process_lock():
 
 
 def test_khong_import_bot_dang_bai():
-    text = "\n".join(path.read_text(encoding="utf-8") for path in (ROOT / "cashback_bot").rglob("*.py"))
-    assert "app.features.telegram_bot" not in text
+    text = "\n".join(path.read_text(encoding="utf-8") for path in (ROOT / "apps" / "cashback").rglob("*.py"))
+    assert "toolsauto.features.telegram_bot" not in text
     assert "TELEGRAM_BOT_TOKEN" not in text
     assert "auto_publisher" not in text
     assert "zca-js" not in text
-    publisher = (ROOT / "app/features/telegram_bot/poller.py").read_text(encoding="utf-8")
-    assert "cashback_bot" not in publisher
+    publisher = (ROOT / "apps/toolsauto/features/telegram_bot/poller.py").read_text(encoding="utf-8")
+    assert "cashback" not in publisher
 
 
 def test_link_sent_notify_khong_trung_khi_retry_cung_update(tmp_path):
-    from cashback_bot.poller import process_updates
+    from cashback.poller import process_updates
 
     store = repo(tmp_path)
     admin_tg = _DummyAdminTelegram()
@@ -790,7 +790,7 @@ def test_link_sent_notify_khong_trung_khi_retry_cung_update(tmp_path):
 
 
 def test_admin_send_loi_khong_anh_huong_khach(tmp_path):
-    from cashback_bot.poller import process_updates
+    from cashback.poller import process_updates
 
     store = repo(tmp_path)
     admin = AdminNotifier(store, _DummyAdminTelegram(should_fail=True), enabled=True, chat_id=999)
@@ -861,7 +861,7 @@ def test_escape_html_trong_admin_notify(tmp_path):
         FakeClient(payload(last_update=current, productName="<script>abc</script>, test")),
         admin_notifier=admin,
     )
-    from cashback_bot.poller import process_updates
+    from cashback.poller import process_updates
 
     customer = _DummyCustomerTelegram()
     update = {
@@ -891,7 +891,7 @@ def test_escape_html_trong_admin_notify(tmp_path):
 
 def test_khuon_chu_khach_plan_060(tmp_path):
     """PLAN-060 P2: một dòng ⓘ, không chữ cashback, thẻ kết quả không nhắc hoa hồng."""
-    from cashback_bot.messages import (
+    from cashback.messages import (
         CLOSED,
         DIEUKIEN,
         GENERIC_FAIL,

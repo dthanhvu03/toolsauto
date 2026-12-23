@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-import app.config as config
-from app.core.process_scan import ProcInfo, ProcessSnapshot
-from app.platform import local_supervisor as ls
+import toolsauto.config as config
+from toolsauto.core.process_scan import ProcInfo, ProcessSnapshot
+from toolsauto.platform import local_supervisor as ls
 
 
 def _proc(pid, cmdline, name="python.exe"):
@@ -166,15 +166,15 @@ def test_release_lock_only_removes_own_lock(temp_lock):
 
 def test_running_pm2_publisher_is_detected_not_respawned(monkeypatch):
     snapshot = ProcessSnapshot(
-        [_proc(10, ["python", "app/features/facebook/workers/publisher.py"])]
+        [_proc(10, ["python", "apps/toolsauto/features/facebook/workers/publisher.py"])]
     )
     spawned: list[str] = []
     monkeypatch.setattr(ls, "_spawn", lambda app: spawned.append(app.name))
 
     app = ls.AppSpec(
         name="fb_publisher",
-        match_spec="app.features.facebook.workers.publisher",
-        argv=["python", "-m", "app.features.facebook.workers.publisher"],
+        match_spec="toolsauto.features.facebook.workers.publisher",
+        argv=["python", "-m", "toolsauto.features.facebook.workers.publisher"],
     )
     status = ls._ensure_app(app, set(), snapshot)
 
@@ -200,8 +200,8 @@ def test_missing_worker_is_spawned(monkeypatch):
 
     app = ls.AppSpec(
         name="fb_publisher",
-        match_spec="app.features.facebook.workers.publisher",
-        argv=["python", "-m", "app.features.facebook.workers.publisher"],
+        match_spec="toolsauto.features.facebook.workers.publisher",
+        argv=["python", "-m", "toolsauto.features.facebook.workers.publisher"],
     )
     assert ls._ensure_app(app, set(), snapshot) == "started"
     assert spawned == ["fb_publisher"]
@@ -215,7 +215,7 @@ def test_supervisor_itself_is_not_mistaken_for_the_web_app():
 
 def test_build_apps_uses_module_specs():
     apps = {a.name: a for a in ls.build_apps(ls.StackConfig(port=8002))}
-    assert apps["maintenance"].match_spec == "app.features.system_panel.workers.maintenance"
+    assert apps["maintenance"].match_spec == "toolsauto.features.system_panel.workers.maintenance"
     assert tuple(apps["web"].match_spec) == ("manage.py", "serve")
 
 

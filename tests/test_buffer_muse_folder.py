@@ -7,10 +7,10 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
-import app.config as config
-from app.features.buffer import muse_folder
-from app.features.buffer.media import media_sig
-from app.features.buffer.muse_feed import done_sig
+import toolsauto.config as config
+from toolsauto.features.buffer import muse_folder
+from toolsauto.features.buffer.media import media_sig
+from toolsauto.features.buffer.muse_feed import done_sig
 
 
 @pytest.fixture
@@ -79,7 +79,7 @@ def test_so_ghi_hong_thi_dung_khong_dua_video(box):
 
 
 def test_link_da_dang_chi_ghi_khi_bam_nut(box, monkeypatch):
-    from app.main import app
+    from toolsauto.main import app
 
     monkeypatch.setattr(config, "SECRET_KEY", "test-secret")
     folder, items = box
@@ -103,7 +103,7 @@ def test_link_da_dang_chi_ghi_khi_bam_nut(box, monkeypatch):
 
 
 def test_link_da_dang_sai_chu_ky_thi_404(box, monkeypatch):
-    from app.main import app
+    from toolsauto.main import app
 
     monkeypatch.setattr(config, "SECRET_KEY", "test-secret")
     client = TestClient(app)

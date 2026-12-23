@@ -11,7 +11,7 @@ import sys
 
 import pytest
 
-from app.core import yt_dlp_path
+from toolsauto.core import yt_dlp_path
 
 
 @pytest.fixture

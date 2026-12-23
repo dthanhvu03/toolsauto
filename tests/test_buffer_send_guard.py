@@ -5,12 +5,12 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-import app.features.buffer.queue_job as qj
-from app.adapters.contracts import PublishResult
-from app.constants import JobStatus, ViralStatus
-from app.core.database.models import Base, Job, ViralMaterial
-from app.features.buffer import send_guard
-from app.features.buffer.when import ICT
+import toolsauto.features.buffer.queue_job as qj
+from toolsauto.adapters.contracts import PublishResult
+from toolsauto.constants import JobStatus, ViralStatus
+from toolsauto.core.database.models import Base, Job, ViralMaterial
+from toolsauto.features.buffer import send_guard
+from toolsauto.features.buffer.when import ICT
 
 HOUR = 3600
 START = send_guard.GUARD_SINCE + 5 * 24 * HOUR + 2 * HOUR  # 09:00 VN
@@ -34,7 +34,7 @@ class World:
         monkeypatch.setattr(qj, "BufferAdapter", Adapter)
         for mod in (qj, send_guard):
             monkeypatch.setattr(mod, "now_ts", lambda: world.now)
-        monkeypatch.setattr("app.core.notifier.service.NotifierService._broadcast", self.messages.append)
+        monkeypatch.setattr("toolsauto.core.notifier.service.NotifierService._broadcast", self.messages.append)
 
     def videos(self, count, channel="ch"):
         rows = [ViralMaterial(platform="tiktok", url=f"https://t/{channel}/{n}", status=ViralStatus.READY, ai_caption="chữ",
@@ -79,7 +79,7 @@ def world(monkeypatch):
                 return ts, None
         return None, "Không có ô giờ."
 
-    monkeypatch.setattr("app.features.buffer.slots.next_free_slot", slot)
+    monkeypatch.setattr("toolsauto.features.buffer.slots.next_free_slot", slot)
     yield w
     event.remove(Job, "before_insert", stamp)
 

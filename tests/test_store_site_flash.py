@@ -11,16 +11,16 @@ from urllib.parse import parse_qs, urlsplit
 import requests
 from fastapi.testclient import TestClient
 
-from cashback_bot import flash_remind, start_links
-from cashback_bot.service import start_source, web_deal_url
-from store_bot.api_server import create_app
-from store_bot.config import Settings, load_settings
-from store_bot.db import StoreRepository
-from store_bot import site
-from store_bot.site import deals_html, flash_html
-from store_bot.site.deals import EMPTY as DEALS_EMPTY
-from store_bot.site.deals import ICT
-from store_bot.site.flash import REFRESH, FlashSource, build_feed
+from cashback import flash_remind, start_links
+from cashback.service import start_source, web_deal_url
+from store.api_server import create_app
+from store.config import Settings, load_settings
+from store.db import StoreRepository
+from store import site
+from store.site import deals_html, flash_html
+from store.site.deals import EMPTY as DEALS_EMPTY
+from store.site.deals import ICT
+from store.site.flash import REFRESH, FlashSource, build_feed
 
 NOW = datetime(2026, 12, 8, 4, 30, tzinfo=timezone.utc)  # 11:30 giờ VN
 T = int(NOW.timestamp())
@@ -139,7 +139,7 @@ def test_affiliate_setting_falls_back_to_cashbot_id():
 
 
 def test_cap_keeps_lowest_original_price(monkeypatch):
-    monkeypatch.setattr("store_bot.site.flash.MAX_PER_SLOT", 2)
+    monkeypatch.setattr("store.site.flash.MAX_PER_SLOT", 2)
     rows = [_row(10, LIVE, price=200_000, original=4_000_000, percent=95), _row(11, LIVE, price=20_000, percent=10),
             _row(12, LIVE, price=150_000, original=300_000, percent=50)]
     assert [i.item_id for i in build_feed(rows, NOW).slots[0].items] == [11, 12]
@@ -155,7 +155,7 @@ def test_remind_button_only_for_upcoming_slot():
 
 
 def test_page_cache_rate_limit_and_headers(tmp_path):
-    from store_bot.site.guard import PageCache, RateLimiter
+    from store.site.guard import PageCache, RateLimiter
     builds = []
     source = FlashSource(lambda: builds.append(1) or ROWS, now=lambda: NOW, background=False)
     repo = StoreRepository(str(tmp_path / "store.sqlite"))

@@ -1,8 +1,8 @@
 import json
 
-from app.core.ai.pipeline import CaptionPayload
-from app.core.ai.service import AIService
-from app.core.ai.use_cases import AIPurpose, AIUseCases
+from toolsauto.core.ai.pipeline import CaptionPayload
+from toolsauto.core.ai.service import AIService
+from toolsauto.core.ai.use_cases import AIPurpose, AIUseCases
 
 
 def test_generate_caption_simple_keeps_draft_as_data_and_response_contract(monkeypatch):

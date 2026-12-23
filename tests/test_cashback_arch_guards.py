@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from cashback_bot import poller
-from cashback_bot.backup import REQUIRED_TABLES, run_scheduled_backup
-from cashback_bot.db import TrackingRepository
+from cashback import poller
+from cashback.backup import REQUIRED_TABLES, run_scheduled_backup
+from cashback.db import TrackingRepository
 
 
 def _repo(tmp_path) -> TrackingRepository:

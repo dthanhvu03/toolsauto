@@ -6,10 +6,7 @@ on:
       - main
       - develop
     paths:
-      - 'app/**'
-      - 'cashback_bot/**'
-      - 'store_bot/**'
-      - 'xe_tet/**'
+      - 'apps/**'
       - 'tests/**'
       - 'workers/**'
       - 'scripts/**'

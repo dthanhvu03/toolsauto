@@ -12,8 +12,8 @@ from dataclasses import FrozenInstanceError, replace
 
 import pytest
 
-from app.features.threads.growth import social_policy as policy
-from app.features.threads.growth import voice
+from toolsauto.features.threads.growth import social_policy as policy
+from toolsauto.features.threads.growth import voice
 
 
 @pytest.fixture(autouse=True)

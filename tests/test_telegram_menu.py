@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from app.features.telegram_bot.command_handler import TelegramCommandHandler
+from toolsauto.features.telegram_bot.command_handler import TelegramCommandHandler
 
 
 class _Client:
@@ -52,7 +52,7 @@ def test_lenh_hang_ngay_dung_dau():
 
 
 def test_poller_dang_ky_menu_luc_khoi_dong(monkeypatch):
-    from app.features.telegram_bot import poller as pm
+    from toolsauto.features.telegram_bot import poller as pm
 
     client = _Client()
     monkeypatch.setattr(pm, "TelegramClient", lambda token, chat: client, raising=False)
@@ -66,7 +66,7 @@ def test_poller_dang_ky_menu_luc_khoi_dong(monkeypatch):
 
 
 def test_dang_ky_menu_hong_khong_lam_chet_poller():
-    from app.features.telegram_bot import poller as pm
+    from toolsauto.features.telegram_bot import poller as pm
 
     class _Broken(_Client):
         def set_my_commands(self, commands):

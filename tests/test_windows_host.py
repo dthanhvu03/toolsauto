@@ -9,8 +9,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.core import windows_host as wh
-from app.platform.admin_api.processes import router
+from toolsauto.core import windows_host as wh
+from toolsauto.platform.admin_api.processes import router
 
 NOW = 1_800_000_000.0
 RAW = {

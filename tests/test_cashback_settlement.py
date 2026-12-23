@@ -14,8 +14,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from cashback_bot.commission_validation import PENDING
-from cashback_bot.settlement import (
+from cashback.commission_validation import PENDING
+from cashback.settlement import (
     DISPUTED,
     EVIDENCE_PENDING,
     MATCHED,
@@ -25,8 +25,8 @@ from cashback_bot.settlement import (
     SettlementEngine,
     parse_statement,
 )
-from cashback_bot.settlement_import import read_evidence_file, run
-from cashback_bot.wallet import BankAccount
+from cashback.settlement_import import read_evidence_file, run
+from cashback.wallet import BankAccount
 from tests.test_cashback_wallet import ADMIN, USER, _bot, _callback, _link, _order
 
 NOW = datetime(2026, 11, 20, 3, 0, tzinfo=timezone.utc)

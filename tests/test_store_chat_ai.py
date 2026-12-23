@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from store_bot import chat_ai
-from store_bot.bot import StoreBot
+from store import chat_ai
+from store.bot import StoreBot
 from tests.test_store_bot import BUYER, FakeTelegram, _private, _settings, product, repo  # noqa: F401
 
 

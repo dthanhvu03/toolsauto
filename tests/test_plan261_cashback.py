@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from cashback_bot.admin_notify import AdminNotifier
+from cashback.admin_notify import AdminNotifier
 from tests.test_cashback_wallet import ADMIN, _bot, _link, _order
 
 MOMENT = datetime(2026, 10, 21, 10, tzinfo=timezone.utc)
@@ -115,7 +115,7 @@ import time  # noqa: E402
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from cashback_bot.web_channel import WebConfig, WebStore, create_app  # noqa: E402
+from cashback.web_channel import WebConfig, WebStore, create_app  # noqa: E402
 from tests.test_cashback_bot import NOW, FakeClient, payload, service  # noqa: E402
 from tests.test_cashback_web_channel import BOT_TOKEN, SECRET, H, _google, _signed  # noqa: E402
 

@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.features.viral_intake.facebook_scraper import (
+from toolsauto.features.viral_intake.facebook_scraper import (
     _async_scrape_reels,
     _clean_stale_singleton_lock,
     normalize_facebook_reels_url,
@@ -41,8 +41,8 @@ def test_clean_stale_singleton_lock(tmp_path):
 
 @pytest.mark.anyio
 async def test_async_scrape_reels_success(tmp_path, monkeypatch):
-    monkeypatch.setattr("app.features.viral_intake.facebook_scraper.PROFILE_DIR", str(tmp_path / "profile"))
-    monkeypatch.setattr("app.features.viral_intake.facebook_scraper.LOCK_FILE", str(tmp_path / "test.lock"))
+    monkeypatch.setattr("toolsauto.features.viral_intake.facebook_scraper.PROFILE_DIR", str(tmp_path / "profile"))
+    monkeypatch.setattr("toolsauto.features.viral_intake.facebook_scraper.LOCK_FILE", str(tmp_path / "test.lock"))
 
     mock_page = AsyncMock()
     mock_page.goto = AsyncMock()
@@ -77,7 +77,7 @@ async def test_async_scrape_reels_success(tmp_path, monkeypatch):
     mock_pw_context_manager.__aenter__ = AsyncMock(return_value=mock_pw)
     mock_pw_context_manager.__aexit__ = AsyncMock(return_value=None)
 
-    with patch("app.features.viral_intake.facebook_scraper.async_playwright", return_value=mock_pw_context_manager):
+    with patch("toolsauto.features.viral_intake.facebook_scraper.async_playwright", return_value=mock_pw_context_manager):
         results = await _async_scrape_reels("https://www.facebook.com/somepage/reels", max_videos=10)
 
     assert len(results) == 2
@@ -89,8 +89,8 @@ async def test_async_scrape_reels_success(tmp_path, monkeypatch):
 
 @pytest.mark.anyio
 async def test_async_scrape_reels_navigation_timeout(tmp_path, monkeypatch):
-    monkeypatch.setattr("app.features.viral_intake.facebook_scraper.PROFILE_DIR", str(tmp_path / "profile"))
-    monkeypatch.setattr("app.features.viral_intake.facebook_scraper.LOCK_FILE", str(tmp_path / "test.lock"))
+    monkeypatch.setattr("toolsauto.features.viral_intake.facebook_scraper.PROFILE_DIR", str(tmp_path / "profile"))
+    monkeypatch.setattr("toolsauto.features.viral_intake.facebook_scraper.LOCK_FILE", str(tmp_path / "test.lock"))
 
     mock_page = AsyncMock()
     mock_page.goto = AsyncMock(side_effect=TimeoutError("Navigation timed out"))
@@ -115,7 +115,7 @@ async def test_async_scrape_reels_navigation_timeout(tmp_path, monkeypatch):
     mock_pw_cm.__aenter__ = AsyncMock(return_value=mock_pw)
     mock_pw_cm.__aexit__ = AsyncMock(return_value=None)
 
-    with patch("app.features.viral_intake.facebook_scraper.async_playwright", return_value=mock_pw_cm):
+    with patch("toolsauto.features.viral_intake.facebook_scraper.async_playwright", return_value=mock_pw_cm):
         results = await _async_scrape_reels("https://www.facebook.com/slowpage/reels", max_videos=5)
 
     assert results == []
@@ -124,7 +124,7 @@ async def test_async_scrape_reels_navigation_timeout(tmp_path, monkeypatch):
 
 
 def test_scan_facebook_reels_sync():
-    with patch("app.features.viral_intake.facebook_scraper._async_scrape_reels", new_callable=AsyncMock) as mock_scrape:
+    with patch("toolsauto.features.viral_intake.facebook_scraper._async_scrape_reels", new_callable=AsyncMock) as mock_scrape:
         mock_scrape.return_value = ["https://www.facebook.com/reel/12345"]
         res = scan_facebook_reels("https://www.facebook.com/test/reels", max_videos=5)
         assert res == ["https://www.facebook.com/reel/12345"]
@@ -133,14 +133,14 @@ def test_scan_facebook_reels_sync():
 @pytest.mark.anyio
 async def test_scan_facebook_reels_inside_running_event_loop():
     # When called inside an already running event loop, it should use ThreadPoolExecutor
-    with patch("app.features.viral_intake.facebook_scraper._async_scrape_reels", new_callable=AsyncMock) as mock_scrape:
+    with patch("toolsauto.features.viral_intake.facebook_scraper._async_scrape_reels", new_callable=AsyncMock) as mock_scrape:
         mock_scrape.return_value = ["https://www.facebook.com/reel/88888"]
         res = scan_facebook_reels("https://www.facebook.com/test/reels", max_videos=5)
         assert res == ["https://www.facebook.com/reel/88888"]
 
 
 def test_scan_facebook_reels_handles_exception():
-    with patch("app.features.viral_intake.facebook_scraper._async_scrape_reels", side_effect=RuntimeError("Playwright crashed")):
+    with patch("toolsauto.features.viral_intake.facebook_scraper._async_scrape_reels", side_effect=RuntimeError("Playwright crashed")):
         res = scan_facebook_reels("https://www.facebook.com/error/reels")
         assert res == []
 
@@ -148,8 +148,8 @@ def test_scan_facebook_reels_handles_exception():
 @pytest.mark.anyio
 async def test_active_lock_aborts_scrape(tmp_path, monkeypatch):
     lock_file = str(tmp_path / ".fb_scraper.lock")
-    monkeypatch.setattr("app.features.viral_intake.facebook_scraper.LOCK_FILE", lock_file)
-    monkeypatch.setattr("app.features.viral_intake.facebook_scraper.PROFILE_DIR", str(tmp_path / "profile"))
+    monkeypatch.setattr("toolsauto.features.viral_intake.facebook_scraper.LOCK_FILE", lock_file)
+    monkeypatch.setattr("toolsauto.features.viral_intake.facebook_scraper.PROFILE_DIR", str(tmp_path / "profile"))
 
     # Acquire an exclusive lock on .fb_scraper.lock in a separate file descriptor
     held_fd = os.open(lock_file, os.O_CREAT | os.O_RDWR, 0o666)
@@ -163,7 +163,7 @@ async def test_active_lock_aborts_scrape(tmp_path, monkeypatch):
     mock_pw_cm.__aexit__ = AsyncMock(return_value=None)
 
     try:
-        with patch("app.features.viral_intake.facebook_scraper.async_playwright", return_value=mock_pw_cm) as mock_pw_init:
+        with patch("toolsauto.features.viral_intake.facebook_scraper.async_playwright", return_value=mock_pw_cm) as mock_pw_init:
             # 1. Direct async invocation: must abort and return empty list without launching browser
             res_async = await _async_scrape_reels("https://www.facebook.com/activepage/reels", max_videos=10)
             assert res_async == []
@@ -182,8 +182,8 @@ async def test_active_lock_aborts_scrape(tmp_path, monkeypatch):
 
 def test_active_lock_aborts_scan_reels_no_loop(tmp_path, monkeypatch):
     lock_file = str(tmp_path / ".fb_scraper.lock")
-    monkeypatch.setattr("app.features.viral_intake.facebook_scraper.LOCK_FILE", lock_file)
-    monkeypatch.setattr("app.features.viral_intake.facebook_scraper.PROFILE_DIR", str(tmp_path / "profile"))
+    monkeypatch.setattr("toolsauto.features.viral_intake.facebook_scraper.LOCK_FILE", lock_file)
+    monkeypatch.setattr("toolsauto.features.viral_intake.facebook_scraper.PROFILE_DIR", str(tmp_path / "profile"))
 
     held_fd = os.open(lock_file, os.O_CREAT | os.O_RDWR, 0o666)
     fcntl.flock(held_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -196,7 +196,7 @@ def test_active_lock_aborts_scan_reels_no_loop(tmp_path, monkeypatch):
     mock_pw_cm.__aexit__ = AsyncMock(return_value=None)
 
     try:
-        with patch("app.features.viral_intake.facebook_scraper.async_playwright", return_value=mock_pw_cm) as mock_pw_init:
+        with patch("toolsauto.features.viral_intake.facebook_scraper.async_playwright", return_value=mock_pw_cm) as mock_pw_init:
             res = scan_facebook_reels("https://www.facebook.com/activepage/reels", max_videos=10)
             assert res == []
             mock_pw_init.assert_not_called()

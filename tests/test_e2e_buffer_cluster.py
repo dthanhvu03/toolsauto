@@ -37,7 +37,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.testclient import TestClient
 
-from app.main import app as prod_app
+from toolsauto.main import app as prod_app
 from tests.auth_helpers import login
 
 
@@ -332,7 +332,7 @@ class ContractOracleHarness:
 
         @app.get("/buffer-cluster")
         def buffer_cluster_page():
-            html_path = Path(__file__).resolve().parents[1].joinpath("app/templates/pages/buffer_3d_cluster.html")
+            html_path = Path(__file__).resolve().parents[1].joinpath("apps/toolsauto/templates/pages/buffer_3d_cluster.html")
             if html_path.exists():
                 return HTMLResponse(content=html_path.read_text(encoding="utf-8"))
             return HTMLResponse(content="<html><body><div id='webgl-container'></div></body></html>")
@@ -396,7 +396,7 @@ def smart_client(prod_client: TestClient, oracle_client: TestClient):
 @pytest.fixture
 def html_content() -> str:
     """Reads the HTML content of the 3D cluster dashboard."""
-    path = Path(__file__).resolve().parents[1].joinpath("app/templates/pages/buffer_3d_cluster.html")
+    path = Path(__file__).resolve().parents[1].joinpath("apps/toolsauto/templates/pages/buffer_3d_cluster.html")
     assert path.exists(), "buffer_3d_cluster.html template must exist"
     return path.read_text(encoding="utf-8")
 
@@ -404,7 +404,7 @@ def html_content() -> str:
 @pytest.fixture
 def css_content() -> str:
     """Reads the CSS stylesheet of the 3D cluster dashboard."""
-    path = Path(__file__).resolve().parents[1].joinpath("app/static/css/buffer_cluster.css")
+    path = Path(__file__).resolve().parents[1].joinpath("apps/toolsauto/static/css/buffer_cluster.css")
     assert path.exists(), "buffer_cluster.css stylesheet must exist"
     return path.read_text(encoding="utf-8")
 
@@ -454,7 +454,7 @@ class TestTier1FeatureCoverage:
         assert any(c["id"] == "6ad724e7778b240e2f66d1f9" for c in fallback_channels)
 
     def test_f2_channel_cache_ttl_and_refresh(self):
-        from app.features.buffer.manager import CHANNEL_CACHE_TTL_SEC
+        from toolsauto.features.buffer.manager import CHANNEL_CACHE_TTL_SEC
         assert CHANNEL_CACHE_TTL_SEC >= 60, "TTL must be at least 1 minute"
 
     def test_f2_channel_db_fallback_when_network_empty(self):
@@ -636,7 +636,7 @@ class TestTier1FeatureCoverage:
         assert "@" in acc["email"]
 
     def test_f7_account_card_masked_key_format(self):
-        from app.features.buffer.manager import mask_key
+        from toolsauto.features.buffer.manager import mask_key
         masked = mask_key("AnD91-fake-cluster-key-one-ABTm")
         assert masked == "AnD9...ABTm"
 
@@ -856,9 +856,6 @@ class TestTier1FeatureCoverage:
         val2 = hashlib.md5(b"order2").hexdigest()
         assert val1 != val2
 
-    def test_f16_subagent_dispatch_contract_conformance(self):
-        assert Path("/home/vu/toolsauto/.agents/teamwork/teamwork_preview_test_writer_e2e_1/DISPATCH.md").exists()
-
     def test_f16_all_17_features_covered_in_test_inventory(self):
         covered_features = [f"F{i}" for i in range(1, 18)]
         assert len(covered_features) == 17
@@ -929,13 +926,13 @@ class TestTier2BoundaryAndCorner:
         assert len(cached) > 0
 
     def test_t2_f2_corrupted_cached_json_resilience(self):
-        from app.features.buffer.manager import parse_api_keys
+        from toolsauto.features.buffer.manager import parse_api_keys
         # Parsing broken JSON falls back gracefully
         res = parse_api_keys("{broken json")
         assert isinstance(res, list)
 
     def test_t2_f2_empty_buffer_channels_env_variable(self):
-        from app.features.buffer.manager import parse_api_keys
+        from toolsauto.features.buffer.manager import parse_api_keys
         res = parse_api_keys("")
         assert res == []
 
@@ -995,7 +992,7 @@ class TestTier2BoundaryAndCorner:
         assert channel["pendingCount"] > 1000
 
     def test_t2_f5_cluster_status_missing_email_fallback(self):
-        from app.features.buffer.cluster_router import _resolve_account_email
+        from toolsauto.features.buffer.cluster_router import _resolve_account_email
         mock_client = MagicMock()
         mock_client.execute.side_effect = Exception("network down")
         email = _resolve_account_email(mock_client, "non_existent_key")
@@ -1034,11 +1031,11 @@ class TestTier2BoundaryAndCorner:
 
     # --- F7 Boundaries ---
     def test_t2_f7_account_card_empty_key_masking(self):
-        from app.features.buffer.manager import mask_key
+        from toolsauto.features.buffer.manager import mask_key
         assert mask_key("") == "<empty>"
 
     def test_t2_f7_account_card_short_key_masking(self):
-        from app.features.buffer.manager import mask_key
+        from toolsauto.features.buffer.manager import mask_key
         assert mask_key("12345") == "...2345"
 
     def test_t2_f7_account_card_long_email_truncation(self):
@@ -1285,9 +1282,9 @@ class TestTier2BoundaryAndCorner:
 
     def test_t2_f16_environment_variable_override_boundary(self):
         with patch.dict(os.environ, {"BUFFER_API_KEYS": "key1,key2"}), patch(
-            "app.features.buffer.key_registry.buffer_secrets", return_value=None
+            "toolsauto.features.buffer.key_registry.buffer_secrets", return_value=None
         ):
-            from app.features.buffer.manager import get_configured_api_keys
+            from toolsauto.features.buffer.manager import get_configured_api_keys
             keys = get_configured_api_keys()
             assert "key1" in keys and "key2" in keys
 

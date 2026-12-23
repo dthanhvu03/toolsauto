@@ -10,9 +10,9 @@ from pathlib import Path
 
 import requests
 
-from app.features.threads.growth.conversions import cashback_db
-from app.features.threads.growth.strategy_review import get_exclusions
-from cashback_bot.config import load_settings
+from toolsauto.features.threads.growth.conversions import cashback_db
+from toolsauto.features.threads.growth.strategy_review import get_exclusions
+from cashback.config import load_settings
 
 FOLDER = Path(__file__).resolve().parent
 ROOT = FOLDER.parents[1]

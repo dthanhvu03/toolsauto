@@ -9,10 +9,10 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 
-from cashback_bot import gate_b_check, order_notify
-from cashback_bot.notify_dispatch import Dispatcher, NotifyConfig
-from cashback_bot.order_notify import BASELINE_KEY, HISTORY_KEY, STATE_KEY, significant_change
-from cashback_bot.telegram_api import TelegramDeliveryError
+from cashback import gate_b_check, order_notify
+from cashback.notify_dispatch import Dispatcher, NotifyConfig
+from cashback.order_notify import BASELINE_KEY, HISTORY_KEY, STATE_KEY, significant_change
+from cashback.telegram_api import TelegramDeliveryError
 from tests.test_cashback_bot import NOW as QUOTE_NOW
 from tests.test_cashback_order_notifications import OTHER, FakeTelegram, _events, _link_for
 from tests.test_cashback_wallet import ADMIN, USER, _bot, _callback, _link

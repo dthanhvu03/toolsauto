@@ -8,8 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.features.threads.growth import content, editorial
-from app.features.threads.growth.social_policy import parse_policy
+from toolsauto.features.threads.growth import content, editorial
+from toolsauto.features.threads.growth.social_policy import parse_policy
 
 
 @pytest.fixture(autouse=True)

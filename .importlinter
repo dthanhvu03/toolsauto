@@ -1,81 +1,81 @@
 [importlinter]
-root_package = app
+root_package = toolsauto
 
 [importlinter:contract:core-isolated]
 name = Core should not import features or platform
 type = forbidden
 source_modules =
-    app.core
+    toolsauto.core
 forbidden_modules =
-    app.features
+    toolsauto.features
 ignore_imports =
-    # HUP HOP LE (ADR-008): app.adapters.dispatcher la dich vu dispatch chinh thuc,
+    # HUP HOP LE (ADR-008): toolsauto.adapters.dispatcher la dich vu dispatch chinh thuc,
     # no BUOC phai biet ca 4 adapter nen tang. Moi thu import dispatcher deu keo theo
     # toan bo features — do la thiet ke, khong phai ro ri.
-    app.adapters.dispatcher -> app.features.**
+    toolsauto.adapters.dispatcher -> toolsauto.features.**
     # NO KY THUAT THAT — can vá, dung them cai moi vao day:
     # core khong duoc biet mot nen tang cu the.
-    # (PLAN-261 dot 7: key_registry da chuyen vao app.features.buffer — khong con cho nao.)
+    # (PLAN-261 dot 7: key_registry da chuyen vao toolsauto.features.buffer — khong con cho nao.)
 
 [importlinter:contract:features-independent]
 name = Features should be independent
 type = independence
 modules =
-    app.features.threads
-    app.features.viral_intake
-    app.features.affiliates
-    app.features.telegram_bot
-    app.features.system_panel
-    app.features.jobs
-    app.features.studio
+    toolsauto.features.threads
+    toolsauto.features.viral_intake
+    toolsauto.features.affiliates
+    toolsauto.features.telegram_bot
+    toolsauto.features.system_panel
+    toolsauto.features.jobs
+    toolsauto.features.studio
 ignore_imports =
     # HUP HOP LE (ADR-008): di qua dispatcher la cach chinh thuc de mot feature
     # cham toi nen tang khac.
-    app.adapters.dispatcher -> app.features.**
+    toolsauto.adapters.dispatcher -> toolsauto.features.**
     # NO KY THUAT THAT — can vá, dung them cai moi vao day:
     # PLAN-261 (22/12): dong bang hien trang de CI chay. Buffer doc trang thai video cua viral_intake
     # (chong gui lai, lay file) -> telegram_bot di qua Buffer cham toi viral_intake. Vá: dua cac ham doc
     # trang thai video ra module dung chung, Buffer khong import viral_intake.
-    app.features.buffer.send_guard -> app.features.viral_intake.reup_processor
-    app.features.buffer.send_guard -> app.features.viral_intake.service
-    app.features.buffer.media -> app.features.viral_intake.service
+    toolsauto.features.buffer.send_guard -> toolsauto.features.viral_intake.reup_processor
+    toolsauto.features.buffer.send_guard -> toolsauto.features.viral_intake.service
+    toolsauto.features.buffer.media -> toolsauto.features.viral_intake.service
 
 # ADR-061: moi buoc Studio lam dung 1 viec — khong buoc nao import buoc khac.
-# Chi app.features.studio.pipeline biet thu tu cac buoc.
+# Chi toolsauto.features.studio.pipeline biet thu tu cac buoc.
 [importlinter:contract:studio-stages-independent]
 name = Studio stages are independent
 type = independence
 modules =
-    app.features.studio.fetch
-    app.features.studio.intake
-    app.features.studio.analyze
-    app.features.studio.doc
-    app.features.studio.dub
-    app.features.studio.compose
-    app.features.studio.render
-    app.features.studio.caption
-    app.features.studio.review
-    app.features.studio.publish
+    toolsauto.features.studio.fetch
+    toolsauto.features.studio.intake
+    toolsauto.features.studio.analyze
+    toolsauto.features.studio.doc
+    toolsauto.features.studio.dub
+    toolsauto.features.studio.compose
+    toolsauto.features.studio.render
+    toolsauto.features.studio.caption
+    toolsauto.features.studio.review
+    toolsauto.features.studio.publish
 
 [importlinter:contract:studio-stages-below-pipeline]
 name = Studio stages do not reach up to pipeline / taskqueue / worker
 type = forbidden
 source_modules =
-    app.features.studio.fetch
-    app.features.studio.intake
-    app.features.studio.analyze
-    app.features.studio.doc
-    app.features.studio.dub
-    app.features.studio.compose
-    app.features.studio.render
-    app.features.studio.caption
-    app.features.studio.review
-    app.features.studio.publish
+    toolsauto.features.studio.fetch
+    toolsauto.features.studio.intake
+    toolsauto.features.studio.analyze
+    toolsauto.features.studio.doc
+    toolsauto.features.studio.dub
+    toolsauto.features.studio.compose
+    toolsauto.features.studio.render
+    toolsauto.features.studio.caption
+    toolsauto.features.studio.review
+    toolsauto.features.studio.publish
 forbidden_modules =
-    app.features.studio.pipeline
-    app.features.studio.taskqueue
-    app.features.studio.worker
-    app.features.studio.entry
-    app.features.studio.editor
-    app.features.studio.setup
-    app.features.studio.router
+    toolsauto.features.studio.pipeline
+    toolsauto.features.studio.taskqueue
+    toolsauto.features.studio.worker
+    toolsauto.features.studio.entry
+    toolsauto.features.studio.editor
+    toolsauto.features.studio.setup
+    toolsauto.features.studio.router

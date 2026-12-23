@@ -2,7 +2,7 @@
 
 from unittest.mock import MagicMock, patch
 
-from cashback_bot import sale_relay
+from cashback import sale_relay
 
 
 def test_clean_shopee_url():
@@ -40,7 +40,7 @@ def test_process_post_content():
         "photo_url": None,
         "shopee_links": ["https://s.shopee.vn/4fxOJfjyWC"],
     }
-    with patch("cashback_bot.sale_relay.resolve_shopee_link", return_value="https://s.shopee.vn/an_redir?origin_link=clean&affiliate_id=123"):
+    with patch("cashback.sale_relay.resolve_shopee_link", return_value="https://s.shopee.vn/an_redir?origin_link=clean&affiliate_id=123"):
         text, first_link, buttons = sale_relay.process_post_content(post, "123")
         assert "an_redir" in text
         assert first_link == "https://s.shopee.vn/an_redir?origin_link=clean&affiliate_id=123"
@@ -148,7 +148,7 @@ def test_process_post_content_prefix_sorting():
         "photo_url": None,
         "shopee_links": ["https://shp.ee/abc", "https://shp.ee/abcdef"],
     }
-    with patch("cashback_bot.sale_relay.resolve_shopee_link") as mock_resolve:
+    with patch("cashback.sale_relay.resolve_shopee_link") as mock_resolve:
         mock_resolve.side_effect = lambda u, aff: f"https://s.shopee.vn/an_redir?aff={aff}&u={u}"
         text, first_link, buttons = sale_relay.process_post_content(post, "777")
         # Ensure the longer URL was replaced without prefix mangling
@@ -160,7 +160,7 @@ def test_process_post_content_prefix_sorting():
 
 def test_download_safe_photo_checks_size_limits():
     # 1. Content-Length too big (> 10MB)
-    with patch("cashback_bot.sale_relay.is_safe_photo_url", return_value=True):
+    with patch("cashback.sale_relay.is_safe_photo_url", return_value=True):
         with patch("requests.get") as mock_get:
             mock_resp = MagicMock()
             mock_resp.status_code = 200
@@ -171,7 +171,7 @@ def test_download_safe_photo_checks_size_limits():
             assert result is None
 
     # 2. Chunk streaming exceeds 10MB
-    with patch("cashback_bot.sale_relay.is_safe_photo_url", return_value=True):
+    with patch("cashback.sale_relay.is_safe_photo_url", return_value=True):
         with patch("requests.get") as mock_get:
             mock_resp = MagicMock()
             mock_resp.status_code = 200
@@ -183,7 +183,7 @@ def test_download_safe_photo_checks_size_limits():
             assert result is None
 
     # 3. Valid photo within limit
-    with patch("cashback_bot.sale_relay.is_safe_photo_url", return_value=True):
+    with patch("cashback.sale_relay.is_safe_photo_url", return_value=True):
         with patch("requests.get") as mock_get:
             mock_resp = MagicMock()
             mock_resp.status_code = 200
@@ -213,7 +213,7 @@ def test_enqueue_for_subscribers_no_br_tags():
     repo.connect.return_value.__enter__.return_value = conn
 
     multiline_text = "Dòng 1\nDòng 2\nDòng 3 <tag>"
-    with patch("cashback_bot.sale_relay.enqueue_event", return_value=True) as mock_enqueue:
+    with patch("cashback.sale_relay.enqueue_event", return_value=True) as mock_enqueue:
         queued = sale_relay.enqueue_for_subscribers(repo, 999, multiline_text, [], [111, 222])
         assert queued == 2
         calls = mock_enqueue.call_args_list
@@ -233,8 +233,8 @@ def test_resolve_shopee_link_blocks_redirect_to_private_ip():
     mock_resp.status_code = 302
     mock_resp.headers = {"Location": "http://127.0.0.1:9224/api/shop_vouchers"}
 
-    with patch("cashback_bot.sale_relay.is_safe_shopee_url", side_effect=[True, False]):
-        with patch("cashback_bot.sale_relay._head", return_value=mock_resp):
+    with patch("cashback.sale_relay.is_safe_shopee_url", side_effect=[True, False]):
+        with patch("cashback.sale_relay._head", return_value=mock_resp):
             result = sale_relay.resolve_shopee_link("https://s.shopee.vn/short123", "12345")
             # Should not wrap the private redirect
             assert "127.0.0.1" not in result
@@ -242,7 +242,7 @@ def test_resolve_shopee_link_blocks_redirect_to_private_ip():
 
 
 def test_sqlite_wal_pragmas(tmp_path):
-    from cashback_bot.db import TrackingRepository
+    from cashback.db import TrackingRepository
     db_file = str(tmp_path / "test_wal.sqlite")
     repo = TrackingRepository(db_file)
     with repo.connect() as conn:
@@ -308,7 +308,7 @@ def test_tick_quet_trong_luong_nen_khong_chay_chong():
         gate.wait(5)
 
     sale_relay._LAST_TICK = 0.0
-    with patch("cashback_bot.sale_relay.run_once", side_effect=slow_run) as run:
+    with patch("cashback.sale_relay.run_once", side_effect=slow_run) as run:
         thread = sale_relay.tick(MagicMock(), MagicMock(), "17315920094")
         assert thread is not None and started.wait(5), "tick trả ngay, lượt quét chạy ở luồng nền"
         sale_relay._LAST_TICK = 0.0
@@ -324,8 +324,8 @@ def test_tick_quet_trong_luong_nen_khong_chay_chong():
 
 def test_resolve_chi_head_link_rut_gon():
     redirect = MagicMock(status_code=302, headers={"Location": "https://shopee.vn/product/1/2?sp_atk=x"})
-    with patch("cashback_bot.sale_relay.is_safe_shopee_url", return_value=True), \
-         patch("cashback_bot.sale_relay._head", return_value=redirect) as head:
+    with patch("cashback.sale_relay.is_safe_shopee_url", return_value=True), \
+         patch("cashback.sale_relay._head", return_value=redirect) as head:
         wrapped = sale_relay.resolve_shopee_link("https://s.shopee.vn/abc123", "17315920094")
         assert head.call_count == 1, "tới trang shopee.vn thì dừng, không HEAD thêm"
         assert "origin_link=https%3A%2F%2Fshopee.vn%2Fproduct%2F1%2F2&" in wrapped
@@ -343,7 +343,7 @@ def test_cache_dns_va_link_chi_trong_mot_luot_quet():
             assert sale_relay.is_safe_shopee_url("https://shopee.vn/a")
             assert sale_relay.is_safe_shopee_url("https://shopee.vn/b")
             assert dns.call_count == 1, "cùng host trong một lượt: phân giải một lần"
-            with patch("cashback_bot.sale_relay.resolve_shopee_link", return_value="W") as resolve:
+            with patch("cashback.sale_relay.resolve_shopee_link", return_value="W") as resolve:
                 assert sale_relay._resolve("https://s.shopee.vn/x", "1") == sale_relay._resolve("https://s.shopee.vn/x", "1")
                 assert resolve.call_count == 1, "link gặp lại trong lượt: dùng kết quả cũ"
         finally:
@@ -356,7 +356,7 @@ def test_thay_link_mot_luot_khong_thay_chong():
     short, page = "https://s.shopee.vn/abcdef", "https://shopee.vn/p"
     post = {"id": 1, "text": f"A {short} B {page}", "photo_url": None, "shopee_links": [short, page]}
     mapping = {short: f"NEW1({page})", page: "NEW2"}
-    with patch("cashback_bot.sale_relay._resolve", side_effect=lambda link, _aff: mapping[link]):
+    with patch("cashback.sale_relay._resolve", side_effect=lambda link, _aff: mapping[link]):
         text, first, _buttons = sale_relay.process_post_content(post, "1")
     assert text == f"A NEW1({page}) B NEW2" and first == f"NEW1({page})"
 
@@ -364,8 +364,8 @@ def test_thay_link_mot_luot_khong_thay_chong():
 def test_luu_ma_boc_duoc_vao_voucher_posts_de_magiam_hien(tmp_path):
     from datetime import datetime, timedelta, timezone
 
-    from cashback_bot import voucher
-    from cashback_bot.db import TrackingRepository
+    from cashback import voucher
+    from cashback.db import TrackingRepository
 
     repo = TrackingRepository(str(tmp_path / "cashback.sqlite"))
     repo.migrate()
@@ -396,7 +396,7 @@ def test_scan_channel_luu_ma_ca_bai_khong_co_link():
     <div class="tgme_widget_message_wrap"><div data-post="nhomsansale/100">
       <div class="tgme_widget_message_text">Mã ABCD99 giảm 10% đơn từ 0đ</div></div></div>
     """
-    with patch("requests.get") as mock_get, patch("cashback_bot.sale_relay.store_codes") as store:
+    with patch("requests.get") as mock_get, patch("cashback.sale_relay.store_codes") as store:
         mock_get.return_value.status_code = 200
         mock_get.return_value.text = sample_html
         sale_relay._scan_channel("nhomsansale", repo, MagicMock(), "17315920094", -1004496405998)
@@ -441,7 +441,7 @@ def test_post_html_chi_giu_link_shopee_bo_cum_chi_co_link_ngoai():
 
 
 def test_gui_kenh_va_khach_dung_html_gon(tmp_path):
-    from cashback_bot.db import TrackingRepository
+    from cashback.db import TrackingRepository
 
     wrapped = "https://s.shopee.vn/an_redir?origin_link=x&affiliate_id=1&sub_id=AUTOSALE"
     buttons = [[{"text": "🎟 Lưu mã trên Shopee ↗", "url": wrapped}]]
@@ -456,7 +456,7 @@ def test_gui_kenh_va_khach_dung_html_gon(tmp_path):
 
 
 def test_zalo_tin_ma_dan_link_bang_nhan_nut_mot_tin():
-    from cashback_bot.zalo_bot import ZaloSender
+    from cashback.zalo_bot import ZaloSender
 
     api, store = MagicMock(), MagicMock()
     store.external_id.return_value = "zalo-1"
@@ -477,7 +477,7 @@ def test_default_channels_chua_ca_hai_kenh():
 
 def test_check_trung_giua_hai_kenh(tmp_path):
     from datetime import datetime, timedelta, timezone
-    from cashback_bot.db import TrackingRepository
+    from cashback.db import TrackingRepository
     repo = TrackingRepository(str(tmp_path / "dedup.sqlite"))
     repo.migrate()
 
@@ -550,7 +550,7 @@ def test_zalo_digest_khong_muc_nao_dat_van_lay_muc_tot_nhat():
 
 def test_enqueue_bo_qua_zalo_chi_gui_telegram(tmp_path):
     """2026-11-20: deal/mã không blast DM Zalo — chỉ Telegram (+ kênh ZT riêng)."""
-    from cashback_bot.db import TrackingRepository
+    from cashback.db import TrackingRepository
 
     repo = TrackingRepository(str(tmp_path / "c.sqlite"))
     repo.migrate()
@@ -573,7 +573,7 @@ def _post(links, extra=""):
 
 def test_bai_40_link_deu_thanh_link_cua_minh():
     links = [f"https://s.shopee.vn/other{i:03d}" for i in range(40)]
-    with patch("cashback_bot.sale_relay._resolve", side_effect=lambda lnk, _a: lnk.replace("other", "mine")):
+    with patch("cashback.sale_relay._resolve", side_effect=lambda lnk, _a: lnk.replace("other", "mine")):
         text, first, _ = sale_relay.process_post_content(_post(links), AFF)
     assert "other" not in text and text.count("mine") == 40 and "mine" in first
 
@@ -582,23 +582,23 @@ def test_link_chua_doi_duoc_hay_vuot_tran_bi_bo(monkeypatch):
     monkeypatch.setattr(sale_relay, "MAX_LINKS_PER_POST", 2)
     links = ["https://s.shopee.vn/otherA", "https://s.shopee.vn/otherB", "https://s.shopee.vn/otherC"]
     done = {links[0]: "", links[1]: "https://s.shopee.vn/mineB"}
-    with patch("cashback_bot.sale_relay._resolve", side_effect=lambda lnk, _a: done[lnk]):
+    with patch("cashback.sale_relay._resolve", side_effect=lambda lnk, _a: done[lnk]):
         text, first, buttons = sale_relay.process_post_content(_post(links, "\nshopee.vn/m/ma-x\nHTTPS://S.SHOPEE.VN/otherD\nAFFDTAY giảm 70k"), AFF)
     assert "other" not in text and "ma-x" not in text and "mineB" in text and "AFFDTAY" in text
     assert first == buttons[0][0]["url"] == "https://s.shopee.vn/mineB"
 
 
 def test_link_rut_gon_khong_mo_duoc_thi_khong_boc():
-    down = patch("cashback_bot.sale_relay._head", side_effect=OSError("mạng"))
-    dead = patch("cashback_bot.sale_relay._head", return_value=MagicMock(status_code=404, headers={}))
+    down = patch("cashback.sale_relay._head", side_effect=OSError("mạng"))
+    dead = patch("cashback.sale_relay._head", return_value=MagicMock(status_code=404, headers={}))
     for broken in (down, dead):
-        with patch("cashback_bot.sale_relay.is_safe_shopee_url", return_value=True), broken as head:
+        with patch("cashback.sale_relay.is_safe_shopee_url", return_value=True), broken as head:
             assert sale_relay.resolve_shopee_link("https://s.shopee.vn/other1", AFF) == ""
             assert 1 <= head.call_count <= 2
 
 
 def test_hong_het_link_thi_giu_bai_thu_lai(tmp_path, monkeypatch):
-    from cashback_bot.db import TrackingRepository
+    from cashback.db import TrackingRepository
 
     repo = TrackingRepository(str(tmp_path / "r.sqlite"))
     repo.migrate()
@@ -607,7 +607,7 @@ def test_hong_het_link_thi_giu_bai_thu_lai(tmp_path, monkeypatch):
     monkeypatch.setattr(sale_relay, "parse_channel_html", lambda _h: [post])
     monkeypatch.setattr(sale_relay.requests, "get", lambda *a, **k: MagicMock(status_code=200, text=""))
     sale_relay._failed.clear()
-    with patch("cashback_bot.sale_relay._resolve", return_value=""), patch("cashback_bot.sale_relay.send_to_channel") as send:
+    with patch("cashback.sale_relay._resolve", return_value=""), patch("cashback.sale_relay.send_to_channel") as send:
         for _ in range(sale_relay.RETRY_SCANS - 1):
             sale_relay._scan_channel("nguon", repo, MagicMock(), AFF, -100)
             assert repo.get_state("relay_seen:nguon") == "6"

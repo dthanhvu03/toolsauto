@@ -7,13 +7,13 @@ from urllib.parse import parse_qs, urlparse
 
 from fastapi.testclient import TestClient
 
-from store_bot.api_server import create_app
-from store_bot.config import Settings
-from store_bot.db import StoreRepository
-from store_bot.site import deals_html
-from store_bot.site import meta_links as ml
-from store_bot.site.deals import DealFeed
-from store_bot.site.meta_links import MetaLinks
+from store.api_server import create_app
+from store.config import Settings
+from store.db import StoreRepository
+from store.site import deals_html
+from store.site import meta_links as ml
+from store.site.deals import DealFeed
+from store.site.meta_links import MetaLinks
 from tests.test_store_site_proof import NOW
 from tests.test_store_site_ui import _settings
 
@@ -210,8 +210,8 @@ def test_home_has_form_and_no_cashback_note():
 
 
 def test_tet_and_flash_pages_have_their_own_voucher_box():
-    from store_bot.site import flash_html, tet_html
-    from store_bot.site.flash import EMPTY
+    from store.site import flash_html, tet_html
+    from store.site.flash import EMPTY
 
     for page in (tet_html(_settings(), DealFeed((), NOW), now=NOW), flash_html(_settings(), EMPTY, now=NOW)):
         assert page.count('id="mg"') == 1 and 'class="mg-link"' in page and 'class="pastebtn mg-pastebtn"' in page
@@ -221,8 +221,8 @@ def test_tet_and_flash_pages_have_their_own_voucher_box():
 
 def test_floating_voucher_button_on_every_page():
     """PLAN-215: mọi trang có nút nổi; trang chưa có ô lấy mã thì có bảng chứa đúng một ô."""
-    from store_bot.site import flash_html, outfits_html, tet_html, tiktok_html
-    from store_bot.site.flash import EMPTY
+    from store.site import flash_html, outfits_html, tet_html, tiktok_html
+    from store.site.flash import EMPTY
     from tests.test_store_site_ui import TIKTOK
 
     inline = {"home": deals_html(_settings(), DealFeed((), NOW), now=NOW),

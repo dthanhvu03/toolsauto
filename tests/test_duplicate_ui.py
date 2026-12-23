@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from types import SimpleNamespace
 
-from app.main_templates import templates
+from toolsauto.main_templates import templates
 
 
 DUP_ERROR = "Trùng nội dung với #12 (pHash cách 3)"

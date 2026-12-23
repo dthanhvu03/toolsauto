@@ -8,14 +8,14 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from cashback_bot.deals import CATEGORIES as KEYWORDS
-from cashback_bot.riohub_client import RioHubError
-from cashback_bot.service import start_source, web_deal_url
-from store_bot.api_server import create_app
-from store_bot.config import Settings, load_settings
-from store_bot.db import StoreRepository
-from store_bot.site import tiktok_html
-from store_bot.site.tiktok import (KEYWORDS_PER_CAT, LINK_TTL, SUB_ID, RioHubSearch, TikTokFeed, TikTokLinks,
+from cashback.deals import CATEGORIES as KEYWORDS
+from cashback.riohub_client import RioHubError
+from cashback.service import start_source, web_deal_url
+from store.api_server import create_app
+from store.config import Settings, load_settings
+from store.db import StoreRepository
+from store.site import tiktok_html
+from store.site.tiktok import (KEYWORDS_PER_CAT, LINK_TTL, SUB_ID, RioHubSearch, TikTokFeed, TikTokLinks,
                                     TikTokSource, pick)
 
 HOST = {"Host": "chondogiadung.id.vn"}
@@ -116,7 +116,7 @@ def test_search_goes_through_bot_riohub_client():
         calls.append((method, url, params))
         return mock.Mock(status_code=200, json=lambda: {"products": [{"id": "1"}, "lạ"]})
 
-    with mock.patch("cashback_bot.riohub_client.requests.request", side_effect=fake_request):
+    with mock.patch("cashback.riohub_client.requests.request", side_effect=fake_request):
         found = RioHubSearch("key", "creator", sleep=lambda _s: None)()
     assert set(found) == set(KEYWORDS) and found["nu"] == [{"id": "1"}] * KEYWORDS_PER_CAT
     method, url, params = calls[0]
@@ -180,7 +180,7 @@ def test_links_fall_back_to_plain_product_page():
 
 
 def test_from_keys_uses_web_sub_id():
-    with mock.patch("store_bot.site.tiktok.RioHubClient") as client:
+    with mock.patch("store.site.tiktok.RioHubClient") as client:
         client.return_value.create_link.return_value = AFF
         assert TikTokLinks.from_keys("k", "c", cache_path=None).get("1006") == AFF
     client.return_value.create_link.assert_called_with("1006", SUB_ID)

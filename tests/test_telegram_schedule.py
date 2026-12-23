@@ -8,19 +8,19 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.adapters.contracts import PublishResult
-from app.constants import JobStatus
-from app.core.database.models import Base, Job, ViralMaterial
-from app.core.notifier import formatting as nf
-from app.features.buffer.adapter import schedule_mode
-from app.features.buffer.client import BufferClient
-from app.features.buffer.queue_job import (
+from toolsauto.adapters.contracts import PublishResult
+from toolsauto.constants import JobStatus
+from toolsauto.core.database.models import Base, Job, ViralMaterial
+from toolsauto.core.notifier import formatting as nf
+from toolsauto.features.buffer.adapter import schedule_mode
+from toolsauto.features.buffer.client import BufferClient
+from toolsauto.features.buffer.queue_job import (
     cancel_schedule,
     queue_reup,
     reschedule_by_post,
     schedule_reup,
 )
-from app.features.buffer.when import (
+from toolsauto.features.buffer.when import (
     ICT,
     PRESETS,
     SAMPLE,
@@ -29,8 +29,8 @@ from app.features.buffer.when import (
     preset_ts,
     quota_block_reason,
 )
-from app.features.telegram_bot.command_handler import TelegramCommandHandler
-from app.features.telegram_bot.event_router import TelegramEventRouter
+from toolsauto.features.telegram_bot.command_handler import TelegramCommandHandler
+from toolsauto.features.telegram_bot.event_router import TelegramEventRouter
 
 CHANNELS = [
     {"id": "6ab38f18ea19ca0bdec2d72d", "name": "Sống Nhẹ Tuổi 40"},
@@ -82,9 +82,9 @@ def _mat(db, caption="Câu hay", url="https://t/hen"):
 
 def _arm(monkeypatch, publisher=None):
     pub = publisher or _Publish()
-    monkeypatch.setattr("app.features.buffer.queue_job._channels", lambda: CHANNELS)
-    monkeypatch.setattr("app.features.buffer.queue_job.BufferAdapter", lambda: pub)
-    monkeypatch.setattr("app.features.buffer.queue_job._quota_block", lambda channel, ts: None)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channels", lambda: CHANNELS)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job.BufferAdapter", lambda: pub)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._quota_block", lambda channel, ts: None)
     return pub
 
 
@@ -126,9 +126,9 @@ def test_thieu_loi_bai_va_kenh_la_khong_tao(db, monkeypatch):
 def test_lan_hai_sua_dung_bai_khong_them_job(db, monkeypatch):
     pub = _arm(monkeypatch)
     edited = {}
-    monkeypatch.setattr("app.features.buffer.queue_job._post_status", lambda pid: "scheduled")
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._post_status", lambda pid: "scheduled")
     monkeypatch.setattr(
-        "app.features.buffer.queue_job._edit_due",
+        "toolsauto.features.buffer.queue_job._edit_due",
         lambda pid, due: edited.update(pid=pid, due=due),
     )
     quota = {"n": 0}
@@ -138,7 +138,7 @@ def test_lan_hai_sua_dung_bai_khong_them_job(db, monkeypatch):
         quota["n"] += 1
         return None
 
-    monkeypatch.setattr("app.features.buffer.queue_job._quota_block", _count)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._quota_block", _count)
     mat = _mat(db)
     first, second = _future(7200), _future(10800)
     assert schedule_reup(db, mat.id, CHANNELS[0]["id"], first)[0] is True
@@ -164,10 +164,10 @@ def test_hai_kenh_hai_lich(db, monkeypatch):
 def test_het_suat_khong_tao(db, monkeypatch):
     pub = _arm(monkeypatch)
     mat = _mat(db)
-    monkeypatch.setattr("app.features.buffer.queue_job._quota_block", lambda c, t: "Hết suất hôm nay.")
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._quota_block", lambda c, t: "Hết suất hôm nay.")
     ok, msg = schedule_reup(db, mat.id, CHANNELS[0]["id"], _future())
     assert ok is False and "Hết suất hôm nay" in msg
-    monkeypatch.setattr("app.features.buffer.queue_job._quota_block", lambda c, t: "Hết suất tuần.")
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._quota_block", lambda c, t: "Hết suất tuần.")
     ok, msg = schedule_reup(db, mat.id, CHANNELS[0]["id"], _future())
     assert ok is False and "Hết suất tuần" in msg
     assert pub.modes == []
@@ -177,9 +177,9 @@ def test_het_suat_khong_tao(db, monkeypatch):
 def test_huy_bai_chua_dang_va_tu_choi_bai_da_dang(db, monkeypatch):
     _arm(monkeypatch)
     deleted = []
-    monkeypatch.setattr("app.features.buffer.queue_job._post_status", lambda pid: "scheduled")
-    monkeypatch.setattr("app.features.buffer.queue_job._edit_due", lambda pid, due: None)
-    monkeypatch.setattr("app.features.buffer.queue_job._delete_post", lambda pid: deleted.append(pid))
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._post_status", lambda pid: "scheduled")
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._edit_due", lambda pid, due: None)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._delete_post", lambda pid: deleted.append(pid))
     mat = _mat(db)
     when = _future()
     schedule_reup(db, mat.id, CHANNELS[0]["id"], when)
@@ -194,7 +194,7 @@ def test_huy_bai_chua_dang_va_tu_choi_bai_da_dang(db, monkeypatch):
     other = _mat(db, url="https://t/hen-2")
     schedule_reup(db, other.id, CHANNELS[0]["id"], when)
     sent = db.query(Job).filter(Job.status == JobStatus.DONE).one()
-    monkeypatch.setattr("app.features.buffer.queue_job._post_status", lambda pid: "sent")
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._post_status", lambda pid: "sent")
     deleted.clear()
     ok, msg = reschedule_by_post(db, sent.external_post_id, _future(9000))
     assert ok is False and "đã đăng" in msg.lower()
@@ -206,15 +206,15 @@ def test_huy_bai_chua_dang_va_tu_choi_bai_da_dang(db, monkeypatch):
 
 
 def test_huy_khi_dang_dua_di_khong_bao_thanh_cong(db, monkeypatch):
-    from app.features.buffer.client import BufferError
+    from toolsauto.features.buffer.client import BufferError
 
     _arm(monkeypatch)
-    monkeypatch.setattr("app.features.buffer.queue_job._post_status", lambda pid: "sending")
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._post_status", lambda pid: "sending")
 
     def _boom(pid):
         raise BufferError("đang đưa đi đăng")
 
-    monkeypatch.setattr("app.features.buffer.queue_job._delete_post", _boom)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._delete_post", _boom)
     mat = _mat(db)
     schedule_reup(db, mat.id, CHANNELS[0]["id"], _future())
     job = db.query(Job).one()
@@ -259,7 +259,7 @@ def test_gio_khong_doc_duoc_co_mau_va_khong_cong_nam(db, monkeypatch):
     assert SAMPLE in client.msgs[-1]
     called = {"n": 0}
     monkeypatch.setattr(
-        "app.features.buffer.queue_job.reschedule_by_post",
+        "toolsauto.features.buffer.queue_job.reschedule_by_post",
         lambda *a, **k: called.__setitem__("n", called["n"] + 1),
     )
     TelegramCommandHandler(client).handle_command("hen", ["buf_1", "khong-phai-gio"])
@@ -279,7 +279,7 @@ def test_xep_hang_va_dang_ngay_khong_hoi_gio(db, monkeypatch):
     assert "Chọn giờ" not in msg
     assert pub.modes == ["addToQueue"]
 
-    monkeypatch.setattr("app.config.BUFFER_API_KEY", "k")
+    monkeypatch.setattr("toolsauto.config.BUFFER_API_KEY", "k")
 
     class _Now:
         def __init__(self, key):
@@ -288,7 +288,7 @@ def test_xep_hang_va_dang_ngay_khong_hoi_gio(db, monkeypatch):
         def publish_now(self, pid):
             return {"sentAt": "x"}
 
-    monkeypatch.setattr("app.features.buffer.client.BufferClient", _Now)
+    monkeypatch.setattr("toolsauto.features.buffer.client.BufferClient", _Now)
     tg = _Tg()
     TelegramEventRouter(tg, None)._handle_buffer_post("cb", "bnow", "post-1")
     assert any("Facebook" in m or "đăng" in m.lower() for m in tg.msgs)
@@ -298,13 +298,13 @@ def test_xep_hang_va_dang_ngay_khong_hoi_gio(db, monkeypatch):
 def test_nut_goi_y_ngoai_cua_so_khong_goi_hen(monkeypatch):
     called = {"n": 0}
     monkeypatch.setattr(
-        "app.features.buffer.queue_job.schedule_reup",
+        "toolsauto.features.buffer.queue_job.schedule_reup",
         lambda *a, **k: called.__setitem__("n", 1) or (True, "không được gọi"),
     )
     err = "Giờ phải cách hiện tại ít nhất 10 phút."
     tg = _Tg()
     router = TelegramEventRouter(tg, None)
-    monkeypatch.setattr("app.features.buffer.when.preset_ts", lambda code, now=None: (None, err))
+    monkeypatch.setattr("toolsauto.features.buffer.when.preset_ts", lambda code, now=None: (None, err))
     router._handle_schedule_pick("cb", f"1:{CHANNELS[0]['id']}:t20")
     assert called["n"] == 0
     assert err in "".join(tg.msgs)

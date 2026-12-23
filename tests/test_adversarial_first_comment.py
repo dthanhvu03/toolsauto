@@ -1,7 +1,7 @@
 """Adversarial stress testing for Gemini AI FirstComment, fallback guarantees, and length clamping.
 
 Author: Challenger M1-2 (critic & specialist)
-Target: app.features.buffer.first_comment & BufferAdapter integration.
+Target: toolsauto.features.buffer.first_comment & BufferAdapter integration.
 
 Test dimensions:
 1. Failure resilience: TimeoutError, ConnectionResetError, HTTP 429 RateLimit, empty string, None,
@@ -29,10 +29,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.core.ai.use_cases import AIUseCases
-from app.features.buffer.adapter import BufferAdapter
-from app.features.buffer.client import BufferClient
-from app.features.buffer.first_comment import (
+from toolsauto.core.ai.use_cases import AIUseCases
+from toolsauto.features.buffer.adapter import BufferAdapter
+from toolsauto.features.buffer.client import BufferClient
+from toolsauto.features.buffer.first_comment import (
     FALLBACK_STARTER_COMMENTS,
     get_or_create_first_comment,
     sanitize_comment,
@@ -337,9 +337,9 @@ def test_adversarial_adapter_publish_resilience_facebook_failing_ai(monkeypatch)
     client.infer_channel_service.return_value = "facebook"
     client.create_post.return_value = {"id": "fb_p_resilient_01", "dueAt": None}
 
-    monkeypatch.setattr("app.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
     monkeypatch.setattr(
-        "app.features.buffer.first_comment.AIUseCases.generate_first_comment",
+        "toolsauto.features.buffer.first_comment.AIUseCases.generate_first_comment",
         MagicMock(side_effect=MockHttpRateLimitError("Quota limit hit")),
     )
 
@@ -373,9 +373,9 @@ def test_adversarial_adapter_publish_resilience_facebook_2000char_ai(monkeypatch
     client.create_post.return_value = {"id": "fb_p_long_01", "dueAt": None}
 
     super_long_comment = "Một câu bình luận cực kỳ dài dòng nhằm thử thách hệ thống Buffer API. " * 50
-    monkeypatch.setattr("app.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
     monkeypatch.setattr(
-        "app.features.buffer.first_comment.AIUseCases.generate_first_comment",
+        "toolsauto.features.buffer.first_comment.AIUseCases.generate_first_comment",
         lambda c, t="": (super_long_comment, {"ok": True}),
     )
 
@@ -405,7 +405,7 @@ def test_adversarial_adapter_publish_tiktok_strict_omission_under_pressure(monke
     client.infer_channel_service.return_value = "tiktok"
     client.create_post.return_value = {"id": "tt_p_strict_01", "dueAt": None}
 
-    monkeypatch.setattr("app.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
 
     adapter = BufferAdapter(client)
     job = SimpleNamespace(
@@ -444,7 +444,7 @@ def test_adversarial_graphql_injection_in_first_comment(monkeypatch):
         }
         return resp
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     client = BufferClient("mock-buffer-token")
 
     injection_strings = [

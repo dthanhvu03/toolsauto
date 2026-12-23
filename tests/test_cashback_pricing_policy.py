@@ -10,13 +10,13 @@ from datetime import timedelta
 
 import pytest
 
-from cashback_bot import admin_policy, order_notify, service as service_module
-from cashback_bot.admin_reserve import effective_from, resolve_policy, stamp
-from cashback_bot.calculator import CalculationError
-from cashback_bot.messages import CHOICE_LEAD, DIEUKIEN, HOME, HUONGDAN, how_to_calc, order_new_notice, tip_reply
-from cashback_bot.pricing import V11, V12, PolicyResolution, cashback_for, quote_displayed_vnd
-from cashback_bot.ranks import MEMBERSHIP_CUTOVER
-from cashback_bot.wallet import PayoutBlocked
+from cashback import admin_policy, order_notify, service as service_module
+from cashback.admin_reserve import effective_from, resolve_policy, stamp
+from cashback.calculator import CalculationError
+from cashback.messages import CHOICE_LEAD, DIEUKIEN, HOME, HUONGDAN, how_to_calc, order_new_notice, tip_reply
+from cashback.pricing import V11, V12, PolicyResolution, cashback_for, quote_displayed_vnd
+from cashback.ranks import MEMBERSHIP_CUTOVER
+from cashback.wallet import PayoutBlocked
 from tests.test_cashback_bot import FakeClient, choose, payload, repo, service
 from tests.test_cashback_reserve import ADMIN, LINK, NOW, _bot, _data, _rows, _wizard
 from tests.test_cashback_share import _share
@@ -859,7 +859,7 @@ def test_backfill_khong_dung_chinh_sach_da_huy(tmp_path):
 
 
 def _link_notice(tmp_path, bot, update_id: int) -> str:
-    from cashback_bot.admin_notify import AdminNotifier
+    from cashback.admin_notify import AdminNotifier
 
     notifier = AdminNotifier(repo=bot.repo, telegram=None, enabled=True, chat_id=999)
     notifier.notify_link_sent(update_id)

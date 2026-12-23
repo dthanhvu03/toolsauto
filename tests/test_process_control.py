@@ -13,9 +13,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.core import process_control as pc
-from app.core.pm2_apps import APP_INFO, PM2_SAFE_NAMES
-from app.platform.admin_api.processes import router
+from toolsauto.core import process_control as pc
+from toolsauto.core.pm2_apps import APP_INFO, PM2_SAFE_NAMES
+from toolsauto.platform.admin_api.processes import router
 
 NOW = 1_800_000_000
 JLIST = [

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from app.features.viral_intake import audio_layer
+from toolsauto.features.viral_intake import audio_layer
 
 
 def _fake_run_writes_output(record: list):

@@ -5,7 +5,7 @@ for Milestone 2 (Features F7, F8, F9, F10, F11).
 """
 import re
 from starlette.testclient import TestClient
-from app.main import app
+from toolsauto.main import app
 from tests.auth_helpers import login
 
 client = login(TestClient(app))

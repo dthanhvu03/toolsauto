@@ -1,7 +1,7 @@
 """Unit tests for SQL console risk analysis (deny-by-default, Postgres dialect)."""
 import pytest
 
-from app.core.db_admin.sql_validator import SQLRiskLevel, analyze_sql
+from toolsauto.core.db_admin.sql_validator import SQLRiskLevel, analyze_sql
 
 
 def test_select_is_safe():

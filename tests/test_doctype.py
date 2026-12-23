@@ -10,11 +10,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.core.database.core import get_db
-from app.core.database.models import Base, DocRecord, DocType
-from app.core.doctype import service
-from app.core.doctype.schema import DocTypeError, DocValidationError, coerce, normalize_fields, validate_data
-from app.platform.doctype_api.router import router
+from toolsauto.core.database.core import get_db
+from toolsauto.core.database.models import Base, DocRecord, DocType
+from toolsauto.core.doctype import service
+from toolsauto.core.doctype.schema import DocTypeError, DocValidationError, coerce, normalize_fields, validate_data
+from toolsauto.platform.doctype_api.router import router
 
 
 @pytest.fixture

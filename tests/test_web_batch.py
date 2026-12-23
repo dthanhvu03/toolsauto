@@ -12,13 +12,13 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.features.bots_finance import data, router
-from cashback_bot import membership
-from cashback_bot.admin.common import stored_rates
-from cashback_bot.admin.handlers import web_batch
-from cashback_bot.admin.handlers.reserve import active_reserve, active_share
-from cashback_bot.settlement import PARTIALLY_MATCHED, SettlementEngine
-from cashback_bot.wallet import BankAccount
+from toolsauto.features.bots_finance import data, router
+from cashback import membership
+from cashback.admin.common import stored_rates
+from cashback.admin.handlers import web_batch
+from cashback.admin.handlers.reserve import active_reserve, active_share
+from cashback.settlement import PARTIALLY_MATCHED, SettlementEngine
+from cashback.wallet import BankAccount
 from tests.test_cashback_bot import NOW
 from tests import test_cashback_wallet as wallet_tests
 from tests.test_cashback_wallet import ADMIN, USER, _callback, _customer_events

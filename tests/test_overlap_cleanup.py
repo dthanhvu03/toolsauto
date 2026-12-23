@@ -5,7 +5,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_pm2_safe_names_match_ecosystem():
-    from app.core.pm2_apps import PM2_SAFE_NAMES, PM2_LOG_MAP
+    from toolsauto.core.pm2_apps import PM2_SAFE_NAMES, PM2_LOG_MAP
 
     eco = (ROOT / "ecosystem.config.js").read_text(encoding="utf-8")
     for name in (
@@ -34,8 +34,8 @@ def test_start_sh_uses_ecosystem_not_legacy_workers_path():
 
 
 def test_no_core_import_of_features_facebook_media():
-    notifier = (ROOT / "app/core/notifier/service.py").read_text(encoding="utf-8")
-    assert "app.features.facebook" not in notifier
-    assert "app.core.media" in notifier
+    notifier = (ROOT / "apps/toolsauto/core/notifier/service.py").read_text(encoding="utf-8")
+    assert "toolsauto.features.facebook" not in notifier
+    assert "toolsauto.core.media" in notifier
 
 

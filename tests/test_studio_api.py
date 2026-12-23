@@ -8,14 +8,14 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.core import feature_hooks
-from app.core.database.core import get_db
-from app.core.database.models import StudioAsset, StudioProject, StudioTask, StudioTemplate
-from app.core.notifier.service import NotifierService
-from app.features.studio import entry, notify, pipeline, setup
-from app.features.studio.contracts import ProjectStatus
-from app.features.studio.router import router
-from app.features.telegram_bot.event_router import TelegramEventRouter
+from toolsauto.core import feature_hooks
+from toolsauto.core.database.core import get_db
+from toolsauto.core.database.models import StudioAsset, StudioProject, StudioTask, StudioTemplate
+from toolsauto.core.notifier.service import NotifierService
+from toolsauto.features.studio import entry, notify, pipeline, setup
+from toolsauto.features.studio.contracts import ProjectStatus
+from toolsauto.features.studio.router import router
+from toolsauto.features.telegram_bot.event_router import TelegramEventRouter
 from tests.test_studio_pipeline import _channel, _drain, _probe_duration, db, media  # noqa: F401 — fixture
 
 
@@ -202,7 +202,7 @@ class _FakeClient:
 
 @pytest.fixture
 def hooks(db, monkeypatch):  # noqa: F811
-    monkeypatch.setattr("app.core.database.core.SessionLocal", db.factory)
+    monkeypatch.setattr("toolsauto.core.database.core.SessionLocal", db.factory)
     for name, fn in {
         "studio.approve": lambda s, pid: (lambda: (entry.approve(s, pid), (True, "đã duyệt"))[1])(),
         "studio.reject": lambda s, pid: (entry.reject(s, pid), (True, "đã bỏ"))[1],

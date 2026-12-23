@@ -13,13 +13,13 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-import app.config as config
-from app.constants import JobStatus, ViralStatus
-from app.core.database.models import Account, Job, RuntimeSetting, ViralMaterial, ViralSource
-from app.features.viral_intake import processor, reup_processor, reup_variants, sources
-from app.features.viral_intake.reup_processor import ReupResult
-from app.features.viral_intake.service import ViralService
-from app.features.viral_intake.sources import MSG_FB_IG, MSG_VIDEO_LINK, SourceService
+import toolsauto.config as config
+from toolsauto.constants import JobStatus, ViralStatus
+from toolsauto.core.database.models import Account, Job, RuntimeSetting, ViralMaterial, ViralSource
+from toolsauto.features.viral_intake import processor, reup_processor, reup_variants, sources
+from toolsauto.features.viral_intake.reup_processor import ReupResult
+from toolsauto.features.viral_intake.service import ViralService
+from toolsauto.features.viral_intake.sources import MSG_FB_IG, MSG_VIDEO_LINK, SourceService
 
 
 @pytest.fixture
@@ -163,7 +163,7 @@ def test_scan_source_tiktok_creates_new_materials_and_dedups(session_factory, fa
         assert "--flat-playlist" in argv and "--dump-json" in argv and "--no-warnings" in argv
         # Cờ giả Chrome CHỈ khi có curl_cffi (impersonate_args) — không được bật cứng, thiếu gói
         # là yt-dlp dừng ngay. Khoá cả hai nhánh ở test_impersonate_* bên dưới.
-        from app.core.yt_dlp_path import impersonate_args
+        from toolsauto.core.yt_dlp_path import impersonate_args
         assert ("--impersonate" in argv) == bool(impersonate_args())
         shared = int(getattr(config, "VIRAL_MAX_VIDEOS_PER_CHANNEL", 50) or 50)
         assert argv[argv.index("--playlist-end") + 1] == str(min(max(5, shared), sources.MAX_VIDEOS_CAP))
@@ -516,7 +516,7 @@ def test_scan_all_manual_or_threshold_zero_always_scans(session_factory, fake_yt
 
 
 def test_skip_ready_setting_registered():
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
 
     spec = runtime_settings.SETTINGS["viral.source_skip_ready_per_page"]
     assert spec.type == "int" and spec.default_getter() == 15 and spec.min == 0
@@ -820,7 +820,7 @@ def test_quet_gap_loi_secondary_user_id_thi_ghi_huong_dan_tieng_viet(session_fac
 
 def test_impersonate_chi_bat_khi_co_curl_cffi(session_factory, fake_yt_dlp, monkeypatch):
     """Có gói ⇒ giả Chrome (TikTok chặn IP lạ); không gói ⇒ chạy như cũ, KHÔNG được chết."""
-    from app.features.viral_intake import sources as srcmod
+    from toolsauto.features.viral_intake import sources as srcmod
 
     monkeypatch.setattr(srcmod, "impersonate_args", lambda: ("--impersonate", "chrome"))
     with session_factory() as db:
@@ -836,7 +836,7 @@ def test_impersonate_chi_bat_khi_co_curl_cffi(session_factory, fake_yt_dlp, monk
 
 
 def test_youtube_khong_gia_chrome(session_factory, fake_yt_dlp, monkeypatch):
-    from app.features.viral_intake import sources as srcmod
+    from toolsauto.features.viral_intake import sources as srcmod
 
     monkeypatch.setattr(srcmod, "impersonate_args", lambda: ("--impersonate", "chrome"))
     with session_factory() as db:
@@ -866,8 +866,8 @@ def test_dem_video_cho_theo_dung_nguon(session_factory):
 
 
 def test_nguon_tat_khong_quet_va_khong_xoa(session_factory, fake_yt_dlp):
-    from app.bootstrap_hooks import register_feature_hooks
-    from app.core import feature_hooks
+    from toolsauto.bootstrap_hooks import register_feature_hooks
+    from toolsauto.core import feature_hooks
 
     with session_factory() as db:
         _, _, sid = SourceService.add_source(db, "https://www.tiktok.com/@a", min_views=1, max_videos=5)
@@ -924,7 +924,7 @@ def test_quet_dung_khi_du_so_toi_da(session_factory, fake_yt_dlp):
 
 
 def test_dat_nguong_rieng_khong_dung_nguon_khac(session_factory, fake_yt_dlp, monkeypatch):
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
 
     with session_factory() as db:
         muc_xem = runtime_settings.get_int("viral.min_views", db=db)
@@ -1015,7 +1015,7 @@ def test_facebook_scan_goes_past_reels_already_taken(session_factory, monkeypatc
         depths.append(max_videos)
         return page[:max_videos]
 
-    monkeypatch.setattr("app.features.viral_intake.facebook_scraper.scan_facebook_reels", scan)
+    monkeypatch.setattr("toolsauto.features.viral_intake.facebook_scraper.scan_facebook_reels", scan)
     with session_factory() as db:
         src = ViralSource(platform="facebook", url="https://www.facebook.com/shop/reels", handle="shop", enabled=True, max_videos=3)
         db.add(src)

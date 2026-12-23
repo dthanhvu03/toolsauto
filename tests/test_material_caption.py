@@ -23,17 +23,17 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-import app.config as config
-from app.constants import ViralStatus
-from app.core.database.models import Account, Job, RuntimeSetting, ViralMaterial, ViralSource
-from app.features.viral_intake.service import (
+import toolsauto.config as config
+from toolsauto.constants import ViralStatus
+from toolsauto.core.database.models import Account, Job, RuntimeSetting, ViralMaterial, ViralSource
+from toolsauto.features.viral_intake.service import (
     ViralService,
     ai_provider_ready,
     drop_foreign_channel_names,
     page_name_for_caption,
 )
-from app.core.ai.use_cases import AIUseCases
-from app.core.orchestrator import ContentOrchestrator, ONSCREEN_TEXT_RULE, OutputContractViolation
+from toolsauto.core.ai.use_cases import AIUseCases
+from toolsauto.core.orchestrator import ContentOrchestrator, ONSCREEN_TEXT_RULE, OutputContractViolation
 
 
 @pytest.fixture
@@ -115,7 +115,7 @@ def _make_material(
 
 def _patch_orchestrator(monkeypatch, fn):
     """Thay ``ContentOrchestrator.generate_caption`` — import trong hàm nên phải vá tận module gốc."""
-    from app.core import orchestrator as orch_mod
+    from toolsauto.core import orchestrator as orch_mod
 
     monkeypatch.setattr(orch_mod.ContentOrchestrator, "generate_caption", fn)
 
@@ -125,19 +125,19 @@ def _patch_orchestrator(monkeypatch, fn):
 
 def _mock_prompt_components(monkeypatch):
     monkeypatch.setattr(
-        "app.core.ai.brain_factory.BrainFactory.get_persona_prompt",
+        "toolsauto.core.ai.brain_factory.BrainFactory.get_persona_prompt",
         lambda *args, **kwargs: "test persona",
     )
     monkeypatch.setattr(
-        "app.core.ai.brain_factory.BrainFactory.get_visual_hook_instruction",
+        "toolsauto.core.ai.brain_factory.BrainFactory.get_visual_hook_instruction",
         lambda *args, **kwargs: "test visual hook",
     )
     monkeypatch.setattr(
-        "app.core.ai.brain_factory.BrainFactory.get_engagement_secrets",
+        "toolsauto.core.ai.brain_factory.BrainFactory.get_engagement_secrets",
         lambda *args, **kwargs: "test engagement rules",
     )
     monkeypatch.setattr(
-        "app.core.compliance.facebook_compliance._get_keywords",
+        "toolsauto.core.compliance.facebook_compliance._get_keywords",
         lambda: ([], []),
     )
 
@@ -508,7 +508,7 @@ def test_viet_caption_truyen_ten_page(session_factory, reup_file, monkeypatch, w
             return [{"id": "chan-1", "name": "Uyển Nhi"}]
         return default
 
-    monkeypatch.setattr("app.core.settings.get_json", fake_channels)
+    monkeypatch.setattr("toolsauto.core.settings.get_json", fake_channels)
     with session_factory() as db:
         ok, _ = ViralService.generate_caption_for_material(db, mid)
 
@@ -565,7 +565,7 @@ def test_d4_niche_only_comes_from_exact_source_account_page(
         return {"caption": "ok", "hashtags": []}
 
     _patch_orchestrator(monkeypatch, fake_caption)
-    monkeypatch.setattr("app.features.buffer.queue_job.auto_schedule_ready", lambda *a, **k: (False, "test skipped"))
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job.auto_schedule_ready", lambda *a, **k: (False, "test skipped"))
     mid = _make_material(
         session_factory,
         scraped_by_account_id=account_id,
@@ -589,7 +589,7 @@ def test_d5_wrong_target_or_missing_source_account_keeps_niche_unknown(
         return {"caption": "ok", "hashtags": []}
 
     _patch_orchestrator(monkeypatch, fake_caption)
-    monkeypatch.setattr("app.features.buffer.queue_job.auto_schedule_ready", lambda *a, **k: (False, "test skipped"))
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job.auto_schedule_ready", lambda *a, **k: (False, "test skipped"))
     monkeypatch.setattr(ViralService, "find_reup_path", staticmethod(lambda *a, **k: reup_file))
     mapped_page = "https://facebook.com/page-a"
     wrong_target = "https://facebook.com/page-b"
@@ -669,7 +669,7 @@ def test_d6_recent_history_is_limited_to_same_page_and_excludes_current(
 
     _patch_orchestrator(monkeypatch, fake_caption)
     monkeypatch.setattr(
-        "app.features.buffer.queue_job.auto_schedule_ready",
+        "toolsauto.features.buffer.queue_job.auto_schedule_ready",
         lambda *a, **k: (False, "test skipped"),
     )
     with session_factory() as db:
@@ -752,7 +752,7 @@ def test_material_quality_failure_keeps_old_caption_and_skips_schedule(
 
     _patch_orchestrator(monkeypatch, fail_quality_gate)
     monkeypatch.setattr(
-        "app.features.buffer.queue_job.auto_schedule_ready",
+        "toolsauto.features.buffer.queue_job.auto_schedule_ready",
         lambda *a, **k: pytest.fail("failed caption must not schedule"),
     )
 

@@ -1,7 +1,7 @@
 """Đăng xuất: nút giao diện mới (GET /logout) và nút Classic (POST), kể cả khi phiên đã hết hạn."""
 from fastapi.testclient import TestClient
 
-from app.main import app
+from toolsauto.main import app
 
 client = TestClient(app)
 

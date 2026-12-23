@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from cashback_bot import messages
-from cashback_bot.messages import (
+from cashback import messages
+from cashback.messages import (
     HUONGDAN,
     ORDERS_EMPTY,
     _render_card,
@@ -14,7 +14,7 @@ from cashback_bot.messages import (
     tip_reply,
     with_tiktok,
 )
-from cashback_bot.zalo_render import render
+from cashback.zalo_render import render
 
 
 def _row(order_status="PENDING", validation="UNKNOWN", entry=None, **extra) -> dict:

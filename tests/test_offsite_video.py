@@ -11,7 +11,7 @@ import time
 
 import pytest
 
-from app.core.storage import offsite
+from toolsauto.core.storage import offsite
 
 
 class _FakeSettings:
@@ -115,7 +115,7 @@ def test_processor_goi_copy_video_mot_diem_chung_cho_ca_hai_nhanh():
     video có job đều được chép — video đăng tay còn cần Drive hơn vì Owner tải bằng
     điện thoại."""
     src = (
-        __import__("pathlib").Path("app/features/viral_intake/processor.py")
+        __import__("pathlib").Path("apps/toolsauto/features/viral_intake/processor.py")
         .read_text(encoding="utf-8")
     )
     assert "copy_video_if_enabled(" in src

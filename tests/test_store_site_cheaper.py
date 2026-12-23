@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from store_bot.site import deals_html
-from store_bot.site.cheaper import COOLDOWN, REFRESH, RETRY, Alt, Cheaper, Want, pick, same_amount, same_kind
-from store_bot.site.deals import DealFeed
+from store.site import deals_html
+from store.site.cheaper import COOLDOWN, REFRESH, RETRY, Alt, Cheaper, Want, pick, same_amount, same_kind
+from store.site.deals import DealFeed
 from tests.test_store_site_proof import NOW, _deal
 from tests.test_store_site_ui import _settings
 

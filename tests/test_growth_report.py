@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timezone
 
-from cashback_bot import growth_report
+from cashback import growth_report
 
 NOW = datetime(2026, 11, 17, 1, 30, tzinfo=timezone.utc)  # 08:30 VN 17/11
 

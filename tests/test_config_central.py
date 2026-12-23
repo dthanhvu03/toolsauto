@@ -5,7 +5,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_runtime_config_dir_under_storage():
-    from app import config
+    from toolsauto import config
 
     assert config.RUNTIME_CONFIG_DIR == config.STORAGE_DB_DIR / "config"
     assert config.GEMINI_COOKIES_FILE.parent == config.RUNTIME_CONFIG_DIR
@@ -13,7 +13,7 @@ def test_runtime_config_dir_under_storage():
 
 
 def test_no_hardcoded_root_gemini_paths_in_app():
-    app_dir = ROOT / "app"
+    app_dir = ROOT / "apps" / "toolsauto"
     offenders = []
     for path in app_dir.rglob("*.py"):
         if path.name == "config.py":

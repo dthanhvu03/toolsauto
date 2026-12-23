@@ -4,8 +4,8 @@ import time
 
 import pytest
 
-from store_bot import messages as msg
-from store_bot.bot import StoreBot
+from store import messages as msg
+from store.bot import StoreBot
 from tests.test_store_bot import ADMIN, BUYER, FakeTelegram, _click, _private, _settings, repo  # noqa: F401
 
 NAME, DESC = "Hotmail <Graph> | Live 3-6T", "Định dạng: mail|pass\n\nBước 1: mở <web>\nBảo hành 6H"

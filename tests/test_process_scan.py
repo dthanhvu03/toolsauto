@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import os
 
-import app.config as config
-from app.core import process_scan
-from app.core.process_scan import (
+import toolsauto.config as config
+from toolsauto.core import process_scan
+from toolsauto.core.process_scan import (
     ProcInfo,
     ProcessSnapshot,
     cmdline_matches_spec,
@@ -21,7 +21,7 @@ from app.core.process_scan import (
     path_is_within,
 )
 
-PUBLISHER = "app.features.system_panel.workers.maintenance"
+PUBLISHER = "toolsauto.features.system_panel.workers.maintenance"
 PROFILES = str(config.PROFILES_DIR)
 
 
@@ -43,13 +43,13 @@ def test_dotted_module_and_script_path_match_same_worker():
     """PM2 runs the script path; the supervisor runs `-m`. Both are the worker."""
     assert cmdline_matches_spec(["python", "-m", PUBLISHER], PUBLISHER)
     assert cmdline_matches_spec(
-        ["python", "app/features/system_panel/workers/maintenance.py"], PUBLISHER
+        ["python", "apps/toolsauto/features/system_panel/workers/maintenance.py"], PUBLISHER
     )
     assert cmdline_matches_spec(
-        [r"C:\proj\venv\python.exe", r"app\features\system_panel\workers\maintenance.py"], PUBLISHER
+        [r"C:\proj\venv\python.exe", r"apps\toolsauto\features\system_panel\workers\maintenance.py"], PUBLISHER
     )
     assert cmdline_matches_spec(
-        ["/srv/toolsauto/venv/bin/python", "/srv/toolsauto/app/features/system_panel/workers/maintenance.py"],
+        ["/srv/toolsauto/venv/bin/python", "/srv/toolsauto/apps/toolsauto/features/system_panel/workers/maintenance.py"],
         PUBLISHER,
     )
 
@@ -64,12 +64,12 @@ def test_command_that_only_mentions_the_worker_is_not_the_worker():
     mistaken for a running worker — that would stop the supervisor spawning it.
     """
     mentions = [
-        ["python", "-m", "compileall", "-q", "app/features/system_panel/workers/maintenance.py"],
-        ["python", "-m", "pytest", "tests/", "app/features/system_panel/workers/maintenance.py"],
-        ["git", "diff", "--", "app/features/system_panel/workers/maintenance.py"],
-        ["python", "-c", "import app.features.system_panel.workers.maintenance"],
-        ["code", "app/features/system_panel/workers/maintenance.py"],
-        ["rg", "publisher", "app/features/system_panel/workers/maintenance.py"],
+        ["python", "-m", "compileall", "-q", "apps/toolsauto/features/system_panel/workers/maintenance.py"],
+        ["python", "-m", "pytest", "tests/", "apps/toolsauto/features/system_panel/workers/maintenance.py"],
+        ["git", "diff", "--", "apps/toolsauto/features/system_panel/workers/maintenance.py"],
+        ["python", "-c", "import toolsauto.features.system_panel.workers.maintenance"],
+        ["code", "apps/toolsauto/features/system_panel/workers/maintenance.py"],
+        ["rg", "publisher", "apps/toolsauto/features/system_panel/workers/maintenance.py"],
     ]
     for cmdline in mentions:
         assert not cmdline_matches_spec(cmdline, PUBLISHER), cmdline
@@ -78,12 +78,12 @@ def test_command_that_only_mentions_the_worker_is_not_the_worker():
 
 def test_live_workers_are_known_entrypoints():
     for cmdline in (
-        ["python", "app/features/threads/growth/worker.py"],
-        ["python", "-m", "app.features.system_panel.workers.ai_reporter"],
-        ["python", "app/features/system_panel/workers/ai_reporter.py"],
-        ["python", "app/features/threads/growth/worker.py"],
+        ["python", "apps/toolsauto/features/threads/growth/worker.py"],
+        ["python", "-m", "toolsauto.features.system_panel.workers.ai_reporter"],
+        ["python", "apps/toolsauto/features/system_panel/workers/ai_reporter.py"],
+        ["python", "apps/toolsauto/features/threads/growth/worker.py"],
         ["python", "manage.py", "serve", "--no-reload"],
-        ["python", "-m", "uvicorn", "app.main:app", "--port", "8002"],
+        ["python", "-m", "uvicorn", "toolsauto.main:app", "--port", "8002"],
     ):
         assert is_toolsauto_entrypoint(cmdline), cmdline
 
@@ -102,7 +102,7 @@ def test_parse_entrypoint_skips_interpreter_flags():
 
 def test_argv0_is_not_trusted_alone():
     """A launcher may rewrite argv[0]; the OS process name is a second signal."""
-    renamed = ["Maintenance", "app/features/system_panel/workers/maintenance.py"]
+    renamed = ["Maintenance", "apps/toolsauto/features/system_panel/workers/maintenance.py"]
     assert not cmdline_matches_spec(renamed, PUBLISHER)
     assert cmdline_matches_spec(renamed, PUBLISHER, exe_name="python.exe")
     assert is_toolsauto_entrypoint(renamed, exe_name="python3.11")
@@ -116,7 +116,7 @@ def test_snapshot_uses_process_name_for_matching():
     def loader(info):
         return ProcInfo.build(
             pid=10, ppid=1, name="python.exe",
-            cmdline=["Maintenance", "app/features/system_panel/workers/maintenance.py"],
+            cmdline=["Maintenance", "apps/toolsauto/features/system_panel/workers/maintenance.py"],
         )
 
     snap = ProcessSnapshot([thin], hydrator=loader)
@@ -152,7 +152,7 @@ def test_two_independent_workers_are_still_two():
     snap = ProcessSnapshot(
         [
             _proc(10, ["python", "-m", PUBLISHER], ppid=1),
-            _proc(20, ["python", "app/features/system_panel/workers/maintenance.py"], ppid=1),
+            _proc(20, ["python", "apps/toolsauto/features/system_panel/workers/maintenance.py"], ppid=1),
         ]
     )
     assert snap.find_pids(PUBLISHER) == [10, 20]
@@ -162,8 +162,8 @@ def test_find_pids_matches_both_spellings():
     snap = ProcessSnapshot(
         [
             _proc(10, ["python", "-m", PUBLISHER]),
-            _proc(11, ["python", "app/features/system_panel/workers/maintenance.py"]),
-            _proc(12, ["python", "-m", "app.features.threads.growth.worker"]),
+            _proc(11, ["python", "apps/toolsauto/features/system_panel/workers/maintenance.py"]),
+            _proc(12, ["python", "-m", "toolsauto.features.threads.growth.worker"]),
         ]
     )
     assert snap.find_pids(PUBLISHER) == [10, 11]
@@ -210,7 +210,7 @@ def test_browser_with_relative_profile_path_is_attributed(monkeypatch, tmp_path)
 def test_browser_under_live_worker_is_attributed():
     snap = ProcessSnapshot(
         [
-            _proc(10, ["python", "app/features/system_panel/workers/maintenance.py"]),
+            _proc(10, ["python", "apps/toolsauto/features/system_panel/workers/maintenance.py"]),
             _chrome(50, 10, "C:/somewhere/else"),
         ]
     )
@@ -220,7 +220,7 @@ def test_browser_under_live_worker_is_attributed():
 def test_threads_worker_browser_is_attributed():
     snap = ProcessSnapshot(
         [
-            _proc(10, ["python", "app/features/threads/growth/worker.py"]),
+            _proc(10, ["python", "apps/toolsauto/features/threads/growth/worker.py"]),
             _chrome(50, 10, "C:/tmp/pw-profile"),
         ]
     )

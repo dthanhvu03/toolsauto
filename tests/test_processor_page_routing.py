@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.features.viral_intake.processor import _caption_metadata_for, _resolve_target_page
+from toolsauto.features.viral_intake.processor import _caption_metadata_for, _resolve_target_page
 
 
 def _mat(**over):

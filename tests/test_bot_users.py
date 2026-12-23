@@ -1,4 +1,4 @@
-"""PLAN-168: tổng khách mọi bot (cashback_bot.all_users), API web /bot-users và lệnh admin /users."""
+"""PLAN-168: tổng khách mọi bot (cashback.all_users), API web /bot-users và lệnh admin /users."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.features.bot_users.router import router as bot_users_router
-from cashback_bot import all_users
-from store_bot.db import StoreRepository
+from toolsauto.features.bot_users.router import router as bot_users_router
+from cashback import all_users
+from store.db import StoreRepository
 from tests.test_cashback_wallet import ADMIN, NOW as WALLET_NOW, USER, _bot, _link, _order
 
 STORE_BUYER, STORE_NEW = 501, 502

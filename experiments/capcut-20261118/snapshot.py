@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from dotenv import dotenv_values
-from cashback_bot import store_campaign
+from cashback import store_campaign
 
 ROOT = Path(__file__).resolve().parents[2]
 START = datetime(2026, 11, 18, 2, 1, 59, tzinfo=timezone.utc)

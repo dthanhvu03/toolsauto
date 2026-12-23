@@ -6,18 +6,18 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.features.threads.growth import acquisition, content, evaluator
-from app.features.threads.growth.acquisition import (
+from toolsauto.features.threads.growth import acquisition, content, evaluator
+from toolsauto.features.threads.growth.acquisition import (
     OpportunityDecision,
     is_seller_offer,
     qualify_opportunity,
     qualify_reply,
 )
-from app.features.threads.growth.config import ABVariant, TargetBot
-from app.features.threads.growth.config import GrowthLimits
-from app.features.threads.growth.runner import GrowthRunner
-from app.features.threads.growth.scanner import ScannedPost
-from app.features.threads.growth.storage import GrowthStorage
+from toolsauto.features.threads.growth.config import ABVariant, TargetBot
+from toolsauto.features.threads.growth.config import GrowthLimits
+from toolsauto.features.threads.growth.runner import GrowthRunner
+from toolsauto.features.threads.growth.scanner import ScannedPost
+from toolsauto.features.threads.growth.storage import GrowthStorage
 
 
 @pytest.mark.parametrize("text", [
@@ -423,7 +423,7 @@ def test_engagement_reply_stays_a_comment():
 
 def test_reply_names_only_the_matching_live_offer(monkeypatch):
     monkeypatch.setattr(
-        "app.features.threads.growth.catalog.price_of",
+        "toolsauto.features.threads.growth.catalog.price_of",
         lambda key: {"capcut": 5300, "muse": 6300, "gemini": 15000}[key],
     )
     assert qualify_reply(
@@ -447,7 +447,7 @@ def test_reply_names_only_the_matching_live_offer(monkeypatch):
 def test_catalog_sells_only_the_three_in_stock_skus(tmp_path):
     import sqlite3
 
-    from app.features.threads.growth.catalog import find_offer
+    from toolsauto.features.threads.growth.catalog import find_offer
 
     path = tmp_path / "store.sqlite"
     conn = sqlite3.connect(path)

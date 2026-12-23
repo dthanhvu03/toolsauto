@@ -1,5 +1,5 @@
 """
-ADR-040 — test cho `app/core/account.py` (936 dòng, trước bản này KHÔNG có test nào).
+ADR-040 — test cho `apps/toolsauto/core/account.py` (936 dòng, trước bản này KHÔNG có test nào).
 
 Đây là file quyết định: video đi vào Page nào, link TikTok dán vào được hiểu ra sao, và
 tài khoản nào còn sống. Nó ngồi giữa mọi luồng mà không ai canh.
@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.core.account import AccountService, get_discovery_keywords
+from toolsauto.core.account import AccountService, get_discovery_keywords
 
 
 # ── chuẩn hoá link nguồn TikTok ─────────────────────────────────────────────
@@ -192,7 +192,7 @@ def db(tmp_path, monkeypatch):
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
 
-    from app.core.database.models import Base
+    from toolsauto.core.database.models import Base
 
     monkeypatch.setattr(AccountService, "BASE_PROFILE_DIR", str(tmp_path / "profiles"))
     engine = create_engine(f"sqlite:///{tmp_path / 'a.sqlite'}")
@@ -241,7 +241,7 @@ def test_doi_ten_bang_chuoi_rong_thi_GIU_NGUYEN(db):
 
 
 def test_go_cuu_ho_xoa_sach_dau_vet_loi(db):
-    from app.constants import AccountStatus
+    from toolsauto.constants import AccountStatus
 
     acc = AccountService.create_account(db, "facebook", "a")
     acc.consecutive_fatal_failures = 5

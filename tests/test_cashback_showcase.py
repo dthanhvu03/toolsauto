@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 
 from PIL import Image
 
-from cashback_bot import showcase
+from cashback import showcase
 from tests.test_cashback_wallet import ADMIN, USER, _bot, _callback, _financially_ready, _link
 
 NOW = datetime(2026, 10, 28, 6, 0, tzinfo=timezone.utc)  # 13:00 28/10 giờ VN

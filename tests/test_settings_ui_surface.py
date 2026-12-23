@@ -1,6 +1,6 @@
 """PLAN-038: Settings vs AI Studio UI surface guards."""
 
-from app.core import settings as runtime_settings
+from toolsauto.core import settings as runtime_settings
 
 
 STUDIO_KEYS = frozenset(runtime_settings.AI_STUDIO_TEMPLATE_KEYS)

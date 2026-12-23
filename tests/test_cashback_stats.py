@@ -5,8 +5,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timezone
 
-from cashback_bot.admin_policy import AdminPanel
-from cashback_bot.admin_stats import TopUser, collect, period_start
+from cashback.admin_policy import AdminPanel
+from cashback.admin_stats import TopUser, collect, period_start
 from tests.test_cashback_bot import FakeClient, payload, repo, service
 
 ADMIN = 7

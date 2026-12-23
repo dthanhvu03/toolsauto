@@ -4,8 +4,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app.core import settings
-from app.features.threads.growth.config import (
+from toolsauto.core import settings
+from toolsauto.features.threads.growth.config import (
     GrowthLimits, SOCIAL_LIMITS, SOCIAL_POST_SLOTS, WorkerConfig, load_worker_config,
     pilot_active, pilot_adopted, social_post_slots,
 )

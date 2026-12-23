@@ -8,11 +8,11 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app.features.threads.growth import dm_agent
-from app.features.threads.growth.config import AccountRole, TargetBot, channel_url
-from app.features.threads.growth.dm import INBOX, REQUESTS, DmMessage, DmRow
-from app.features.threads.growth.dm_agent import Decision
-from app.features.threads.growth.storage import GrowthStorage
+from toolsauto.features.threads.growth import dm_agent
+from toolsauto.features.threads.growth.config import AccountRole, TargetBot, channel_url
+from toolsauto.features.threads.growth.dm import INBOX, REQUESTS, DmMessage, DmRow
+from toolsauto.features.threads.growth.dm_agent import Decision
+from toolsauto.features.threads.growth.storage import GrowthStorage
 
 NOW = datetime.now(timezone.utc)
 

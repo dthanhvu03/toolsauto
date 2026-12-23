@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from app.core.queue.job import JobService
+from toolsauto.core.queue.job import JobService
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = "https://www.facebook.com/kids0810"
@@ -38,7 +38,7 @@ def test_tu_choi_video_va_file_la():
 
 def test_anh_sai_dinh_dang_khong_de_lai_file_rac(tmp_path, monkeypatch):
     """Lô bị từ chối thì không được ghi byte nào xuống đĩa."""
-    import app.config as config
+    import toolsauto.config as config
 
     monkeypatch.setattr(config, "CONTENT_DIR", tmp_path, raising=False)
 
@@ -69,7 +69,7 @@ def test_moi_adapter_deu_nhan_image_path():
     """Dispatcher gọi chung một chữ ký — adapter nào thiếu là vỡ lúc chạy thật."""
     import inspect
 
-    from app.adapters.generic.adapter import GenericAdapter
+    from toolsauto.adapters.generic.adapter import GenericAdapter
 
     for cls in (GenericAdapter,):  # PLAN-166: FB / Instagram / TikTok upload đã gỡ
         params = inspect.signature(cls.post_comment).parameters
@@ -82,7 +82,7 @@ def test_moi_adapter_deu_nhan_image_path():
 
 
 def test_bulk_form_co_o_upload_anh_comment():
-    src = (ROOT / "app" / "templates" / "fragments" / "create_job_form.html").read_text(encoding="utf-8")
+    src = (ROOT / "apps" / "toolsauto" / "templates" / "fragments" / "create_job_form.html").read_text(encoding="utf-8")
     assert 'id="bulk-comment-image"' in src
     assert "formData.append('comment_image', commentImage)" in src
 
@@ -102,7 +102,7 @@ def db():
     try:
         from sqlalchemy import text
 
-        from app.core.database.core import SessionLocal
+        from toolsauto.core.database.core import SessionLocal
 
         session = SessionLocal()
         session.execute(text("SELECT 1"))

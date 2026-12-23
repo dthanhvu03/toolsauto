@@ -15,8 +15,8 @@ from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
 from sqlalchemy import text
 
-from app.core import settings
-from app.core.database.core import SessionLocal
+from toolsauto.core import settings
+from toolsauto.core.database.core import SessionLocal
 
 FOLDER = Path(__file__).resolve().parent
 STATE_PATH = FOLDER / "monitor-state.json"

@@ -7,8 +7,8 @@ from __future__ import annotations
 import pysubs2
 import pytest
 
-from app.features.studio import paths
-from app.features.studio.render.subtitles import _Measure, _timed, build_ass, split_caption
+from toolsauto.features.studio import paths
+from toolsauto.features.studio.render.subtitles import _Measure, _timed, build_ass, split_caption
 
 FONT = str(paths.fonts_dir() / "BeVietnamPro-Bold.ttf")
 

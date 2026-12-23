@@ -2,8 +2,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.core.ai.use_cases import AIUseCases
-from app.core.orchestrator import ContentOrchestrator, config
+from toolsauto.core.ai.use_cases import AIUseCases
+from toolsauto.core.orchestrator import ContentOrchestrator, config
 
 
 def _capture_prompt(monkeypatch, tmp_path, context, style="short"):
@@ -21,19 +21,19 @@ def _capture_prompt(monkeypatch, tmp_path, context, style="short"):
 
     monkeypatch.setattr(AIUseCases, "generate_caption", fake_generate_caption)
     monkeypatch.setattr(
-        "app.core.ai.brain_factory.BrainFactory.get_persona_prompt",
+        "toolsauto.core.ai.brain_factory.BrainFactory.get_persona_prompt",
         lambda *args, **kwargs: "test persona",
     )
     monkeypatch.setattr(
-        "app.core.ai.brain_factory.BrainFactory.get_visual_hook_instruction",
+        "toolsauto.core.ai.brain_factory.BrainFactory.get_visual_hook_instruction",
         lambda *args, **kwargs: "test visual hook",
     )
     monkeypatch.setattr(
-        "app.core.ai.brain_factory.BrainFactory.get_engagement_secrets",
+        "toolsauto.core.ai.brain_factory.BrainFactory.get_engagement_secrets",
         lambda *args, **kwargs: "test engagement rules",
     )
     monkeypatch.setattr(
-        "app.core.compliance.facebook_compliance._get_keywords",
+        "toolsauto.core.compliance.facebook_compliance._get_keywords",
         lambda: ([], []),
     )
 

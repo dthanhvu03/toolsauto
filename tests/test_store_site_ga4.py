@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from store_bot.config import _ga4_id
-from store_bot.site import deals_html, flash_html, landing_html, outfits_html, tet_html, tiktok_html
-from store_bot.site.deals import DealFeed
-from store_bot.site.flash import EMPTY
-from store_bot.site.guard import SECURITY_HEADERS
+from store.config import _ga4_id
+from store.site import deals_html, flash_html, landing_html, outfits_html, tet_html, tiktok_html
+from store.site.deals import DealFeed
+from store.site.flash import EMPTY
+from store.site.guard import SECURITY_HEADERS
 from tests.test_store_site_proof import NOW
 from tests.test_store_site_ui import TIKTOK, _settings
 

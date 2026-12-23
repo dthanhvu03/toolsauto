@@ -8,15 +8,15 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from store_bot import tuno
-from store_bot.bot import StoreBot
-from store_bot.config import load_settings
-from store_bot.db import StoreRepository
-from store_bot.fulfill import Fulfiller
-from store_bot.pricing import Markup
-from store_bot.suppliers import EXTRA_ID_BASE, TUNO, Supplier, extra_suppliers
-from store_bot.tuno import TunoClient, find_items
-from store_bot.upstream import DELIVERED, PENDING, REJECTED, BuyResult, UpstreamError
+from store import tuno
+from store.bot import StoreBot
+from store.config import load_settings
+from store.db import StoreRepository
+from store.fulfill import Fulfiller
+from store.pricing import Markup
+from store.suppliers import EXTRA_ID_BASE, TUNO, Supplier, extra_suppliers
+from store.tuno import TunoClient, find_items
+from store.upstream import DELIVERED, PENDING, REJECTED, BuyResult, UpstreamError
 from tests.test_store_bot import (ADMIN, BUYER, FakeFatCat, FakeTelegram, InlineExecutor, _click, _private, _settings,
                                   repo)  # noqa: F401
 

@@ -7,10 +7,10 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.features.threads.growth.browser import GrowthBrowser, posts_from_dom_rows, posts_from_payload, _DOM_EXTRACT_JS
-from app.features.threads.growth.config import CAPCUT_TRIAL_SOURCE
-from app.features.threads.growth.scanner import THREADS_HOST
-from app.features.threads.growth.session import profile_dir, profile_locked
+from toolsauto.features.threads.growth.browser import GrowthBrowser, posts_from_dom_rows, posts_from_payload, _DOM_EXTRACT_JS
+from toolsauto.features.threads.growth.config import CAPCUT_TRIAL_SOURCE
+from toolsauto.features.threads.growth.scanner import THREADS_HOST
+from toolsauto.features.threads.growth.session import profile_dir, profile_locked
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = Path(__file__).resolve().parent

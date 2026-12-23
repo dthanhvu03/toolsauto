@@ -5,11 +5,11 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timezone
 
-from store_bot import cashbot_invite
-from store_bot.bot import StoreBot
-from store_bot.config import BankAccount, Settings
-from store_bot.db import StoreRepository
-from store_bot.fulfill import Fulfiller
+from store import cashbot_invite
+from store.bot import StoreBot
+from store.config import BankAccount, Settings
+from store.db import StoreRepository
+from store.fulfill import Fulfiller
 
 ADMIN = 1
 BUYER = 2

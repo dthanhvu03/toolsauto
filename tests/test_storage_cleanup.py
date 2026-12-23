@@ -24,7 +24,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from typer.testing import CliRunner
 
-from app.features.maintenance.storage_cleanup_service import (
+from toolsauto.features.maintenance.storage_cleanup_service import (
     SessionIntegrityViolationError,
     StorageCleanupResult,
     StorageCleanupService,
@@ -321,13 +321,13 @@ class TestStorageCleanupMediaPruning:
         """PLAN-162: lỗi DB phải phân biệt được với «không có video nào» — trả None, không trả set()."""
         svc: StorageCleanupService = cleanup_env["service"]
 
-        with patch("app.core.database.core.SessionLocal", side_effect=RuntimeError("db down")):
+        with patch("toolsauto.core.database.core.SessionLocal", side_effect=RuntimeError("db down")):
             assert svc._get_ready_material_ids() is None
 
     def test_buffer_scheduled_material_ids_db_error_returns_none(self, cleanup_env):
         svc: StorageCleanupService = cleanup_env["service"]
 
-        with patch("app.core.database.core.SessionLocal", side_effect=RuntimeError("db down")):
+        with patch("toolsauto.core.database.core.SessionLocal", side_effect=RuntimeError("db down")):
             assert svc._get_buffer_scheduled_material_ids() is None
 
     def test_prune_media_keeps_every_video_when_db_unreachable(self, cleanup_env):
@@ -342,7 +342,7 @@ class TestStorageCleanupMediaPruning:
             f.write_bytes(b"x" * 10)
             os.utime(f, (old_ts, old_ts))
 
-        with patch("app.core.database.core.SessionLocal", side_effect=RuntimeError("db down")):
+        with patch("toolsauto.core.database.core.SessionLocal", side_effect=RuntimeError("db down")):
             svc.prune_media(retention_days=7)
 
         assert all(f.exists() for f in files)
@@ -372,7 +372,7 @@ class TestStorageCleanupMediaPruning:
         db = MagicMock()
         db.query.return_value = query
 
-        with patch("app.core.database.core.SessionLocal") as mock_session:
+        with patch("toolsauto.core.database.core.SessionLocal") as mock_session:
             mock_session.return_value.__enter__.return_value = db
             assert svc._get_buffer_scheduled_material_ids() == {1326, 1334}
         assert query.filter.call_count == 4
@@ -554,7 +554,7 @@ class TestStorageCleanupObsoleteProfiles:
             (None, 105, None),  # platform is None, should default to facebook
         ]
 
-        with patch("app.core.database.core.SessionLocal") as mock_session:
+        with patch("toolsauto.core.database.core.SessionLocal") as mock_session:
             mock_session.return_value.__enter__.return_value = mock_db
             names = svc._get_active_profile_names()
 
@@ -770,7 +770,7 @@ class TestStorageCLICommands:
 
     def test_cli_storage_cleanup_purge_obsolete_flag(self):
         runner = CliRunner()
-        with patch("app.features.maintenance.storage_cleanup_service.StorageCleanupService.run_all") as mock_run:
+        with patch("toolsauto.features.maintenance.storage_cleanup_service.StorageCleanupService.run_all") as mock_run:
             mock_run.return_value = StorageCleanupResult(reclaimed_bytes=2048, profiles_cleaned=1)
             result = runner.invoke(cli_app, ["storage", "cleanup", "--purge-obsolete", "--retention-days", "5"])
             assert result.exit_code == 0
@@ -804,14 +804,14 @@ class TestMaintenanceWorkerStorageIntegration:
     def preserve_logging_state(self):
         yield
         import logging
-        logging.getLogger("app").propagate = True
+        logging.getLogger("toolsauto").propagate = True
 
     def test_run_storage_cleanup_invoked_and_throttled(self):
-        import app.features.system_panel.workers.maintenance as maint
+        import toolsauto.features.system_panel.workers.maintenance as maint
 
         maint._last_storage_cleanup_ts = 0
 
-        with patch("app.features.maintenance.storage_cleanup_service.StorageCleanupService.run_all") as mock_run:
+        with patch("toolsauto.features.maintenance.storage_cleanup_service.StorageCleanupService.run_all") as mock_run:
             mock_run.return_value = StorageCleanupResult(reclaimed_bytes=1024, media_files_deleted=2)
             maint._run_storage_cleanup()
             mock_run.assert_called_once_with(dry_run=False, retention_days=7)
@@ -822,10 +822,10 @@ class TestMaintenanceWorkerStorageIntegration:
             mock_run.assert_not_called()
 
     def test_run_storage_cleanup_exception_isolated(self):
-        import app.features.system_panel.workers.maintenance as maint
+        import toolsauto.features.system_panel.workers.maintenance as maint
 
         maint._last_storage_cleanup_ts = 0
 
-        with patch("app.features.maintenance.storage_cleanup_service.StorageCleanupService.run_all", side_effect=Exception("Database lock error")):
+        with patch("toolsauto.features.maintenance.storage_cleanup_service.StorageCleanupService.run_all", side_effect=Exception("Database lock error")):
             # Must not raise exception
             maint._run_storage_cleanup()

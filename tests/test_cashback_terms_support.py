@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from cashback_bot import admin_support, customer_desk, retention, support, terms
-from cashback_bot.admin_notify import AdminNotifier
-from cashback_bot.admin_ui import wallet_member_text
-from cashback_bot.messages import how_to_calc
-from cashback_bot.terms_content import DRAFT_SECTIONS, DRAFT_VERSION
-from cashback_bot.wallet import Balance, BankAccount, PayoutBlocked
+from cashback import admin_support, customer_desk, retention, support, terms
+from cashback.admin_notify import AdminNotifier
+from cashback.admin_ui import wallet_member_text
+from cashback.messages import how_to_calc
+from cashback.terms_content import DRAFT_SECTIONS, DRAFT_VERSION
+from cashback.wallet import Balance, BankAccount, PayoutBlocked
 from tests.test_cashback_bot import FakeClient, choose, payload, service
 from tests.test_cashback_wallet import _financially_ready, _order
 

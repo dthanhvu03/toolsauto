@@ -32,8 +32,8 @@ from unittest.mock import patch
 import pytest
 from typer.testing import CliRunner
 
-from app.constants import JobStatus
-from app.features.maintenance.storage_cleanup_service import (
+from toolsauto.constants import JobStatus
+from toolsauto.features.maintenance.storage_cleanup_service import (
     StorageCleanupService,
 )
 from manage import app as cli_app
@@ -530,7 +530,7 @@ class TestAdversarialStorageCLI:
             "logs_count": 0,
             "errors": ["Simulated disk read permission error"],
         }
-        with patch("app.features.maintenance.storage_cleanup_service.StorageCleanupService.audit", return_value=mock_audit_data):
+        with patch("toolsauto.features.maintenance.storage_cleanup_service.StorageCleanupService.audit", return_value=mock_audit_data):
             result = runner.invoke(cli_app, ["storage", "audit"])
             assert result.exit_code == 0
             assert "Warnings/Errors encountered: 1" in result.output

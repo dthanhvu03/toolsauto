@@ -7,11 +7,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.features.threads.growth import browser as driver
-from app.features.threads.growth.config import ABVariant
-from app.features.threads.growth.public_actions import PublicationGate, PublicActionPublisher, strict_public_proof
-from app.features.threads.growth.social_storage import SocialStorage, text_sha256
-from app.features.threads.growth.storage import GrowthStorage
+from toolsauto.features.threads.growth import browser as driver
+from toolsauto.features.threads.growth.config import ABVariant
+from toolsauto.features.threads.growth.public_actions import PublicationGate, PublicActionPublisher, strict_public_proof
+from toolsauto.features.threads.growth.social_storage import SocialStorage, text_sha256
+from toolsauto.features.threads.growth.storage import GrowthStorage
 
 
 NOW = datetime(2026, 11, 29, 12, 20, tzinfo=timezone(timedelta(hours=7)))

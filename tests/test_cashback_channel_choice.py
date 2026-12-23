@@ -3,8 +3,8 @@
 import json
 from datetime import datetime, timedelta, timezone
 
-from cashback_bot.affipad import is_meta_signed
-from cashback_bot.messages import CHOICE_EXPIRED
+from cashback.affipad import is_meta_signed
+from cashback.messages import CHOICE_EXPIRED
 from tests.test_cashback_bot import NOW, FakeClient, choose, payload, service
 
 
@@ -31,7 +31,7 @@ class Pad:
 
 
 def test_hai_kenh_moi_kenh_mot_chu_ky(tmp_path, monkeypatch):
-    monkeypatch.setattr("cashback_bot.service.shorten_shopee_url", lambda *a, **k: None)
+    monkeypatch.setattr("cashback.service.shorten_shopee_url", lambda *a, **k: None)
     pad = Pad()
     bot = _bot(tmp_path, pad)
     reply = bot.handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=1, now=NOW)
@@ -47,7 +47,7 @@ def test_hai_kenh_moi_kenh_mot_chu_ky(tmp_path, monkeypatch):
 
 
 def test_ky_that_bai_van_co_link_va_khong_ky_lai_trong_ngay(tmp_path, monkeypatch):
-    monkeypatch.setattr("cashback_bot.service.shorten_shopee_url", lambda *a, **k: None)
+    monkeypatch.setattr("cashback.service.shorten_shopee_url", lambda *a, **k: None)
     pad = Pad(signed=False)
     bot = _bot(tmp_path, pad)
     reply = bot.handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=1, now=NOW)
@@ -60,7 +60,7 @@ def test_ky_that_bai_van_co_link_va_khong_ky_lai_trong_ngay(tmp_path, monkeypatc
 
 
 def test_nut_cua_nguoi_khac_va_nut_cu_khong_tao_link(tmp_path, monkeypatch):
-    monkeypatch.setattr("cashback_bot.service.shorten_shopee_url", lambda *a, **k: None)
+    monkeypatch.setattr("cashback.service.shorten_shopee_url", lambda *a, **k: None)
     pad = Pad()
     bot = service(
         tmp_path, FakeClient(payload()), affipad_fb_voucher_enabled=True,

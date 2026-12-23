@@ -6,15 +6,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-import app.config as config
-from app.constants import ViralStatus
-from app.core.database.models import Base, ViralMaterial
+import toolsauto.config as config
+from toolsauto.constants import ViralStatus
+from toolsauto.core.database.models import Base, ViralMaterial
 
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    from app.core.database.core import get_db
-    from app.main import app
+    from toolsauto.core.database.core import get_db
+    from toolsauto.main import app
 
     engine = create_engine(f"sqlite:///{tmp_path / 'p.sqlite'}")
     Base.metadata.create_all(engine)
@@ -49,7 +49,7 @@ def client(tmp_path, monkeypatch):
 
 def _login(c: TestClient):
     # Route nằm sau màn đăng nhập như mọi route khác — không mở toang khi nghe trên LAN.
-    import app.config as cfg
+    import toolsauto.config as cfg
 
     if cfg.ADMIN_USERNAME:
         c.post("/login", data={"username": cfg.ADMIN_USERNAME, "password": cfg.ADMIN_PASSWORD})

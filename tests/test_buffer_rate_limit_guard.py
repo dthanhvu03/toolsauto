@@ -7,9 +7,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.features.buffer.adapter import BufferAdapter
-from app.features.buffer import client as buffer_client
-from app.features.buffer.client import (
+from toolsauto.features.buffer.adapter import BufferAdapter
+from toolsauto.features.buffer import client as buffer_client
+from toolsauto.features.buffer.client import (
     MAX_429_COOLDOWN_SEC,
     MIN_429_COOLDOWN_SEC,
     BufferClient,
@@ -41,8 +41,8 @@ def test_execute_blocks_during_local_cooldown_without_http(monkeypatch):
         calls["n"] += 1
         return _response({"data": {"account": {"id": "1"}}})
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
-    monkeypatch.setattr("app.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0)
     client = BufferClient("k-test")
     client.mark_rate_limited(1200)
     with pytest.raises(BufferError) as exc:
@@ -56,8 +56,8 @@ def test_429_retry_after_kept_up_to_18h(monkeypatch):
     def fake_post(*args, **kwargs):
         return _response({}, status=429, headers={"Retry-After": str(15 * 3600)})
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
-    monkeypatch.setattr("app.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0)
     client = BufferClient("k-keep")
     with pytest.raises(BufferError) as exc:
         client.execute("query { account { id } }")
@@ -70,8 +70,8 @@ def test_429_retry_after_40h_is_kept(monkeypatch):
     def fake_post(*args, **kwargs):
         return _response({}, status=429, headers={"Retry-After": "142824"})
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
-    monkeypatch.setattr("app.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0)
     client = BufferClient("k-40h")
     with pytest.raises(BufferError) as exc:
         client.execute("query { account { id } }")
@@ -85,8 +85,8 @@ def test_429_retry_after_nhieu_ngay_giu_nguyen(monkeypatch):
     def fake_post(*args, **kwargs):
         return _response({}, status=429, headers={"Retry-After": "957073"})
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
-    monkeypatch.setattr("app.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0)
     client = BufferClient("k-11d")
     with pytest.raises(BufferError) as exc:
         client.execute("query { account { id } }")
@@ -98,8 +98,8 @@ def test_429_retry_after_caps_at_30_days(monkeypatch):
     def fake_post(*args, **kwargs):
         return _response({}, status=429, headers={"Retry-After": "9999999"})
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
-    monkeypatch.setattr("app.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0)
     client = BufferClient("k-cap")
     with pytest.raises(BufferError) as exc:
         client.execute("query { account { id } }")
@@ -112,8 +112,8 @@ def test_429_response_sets_cooldown_floor(monkeypatch):
     def fake_post(*args, **kwargs):
         return _response({}, status=429, headers={"Retry-After": "30"})
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
-    monkeypatch.setattr("app.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0)
     client = BufferClient("k-test")
     with pytest.raises(BufferError) as exc:
         client.execute("query { account { id } }")
@@ -140,9 +140,9 @@ def test_min_interval_between_calls(monkeypatch):
         times.append(time.time())
         return _response({"data": {"account": {"id": "1"}}})
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     # Giữ interval thật nhỏ để test nhanh nhưng > 0
-    monkeypatch.setattr("app.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0.15)
+    monkeypatch.setattr("toolsauto.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0.15)
     client = BufferClient("k-test")
     client.execute("query { account { id } }")
     client.execute("query { account { id } }")
@@ -160,8 +160,8 @@ def test_background_stops_when_post_reserve_reached(monkeypatch):
             headers={"x-ratelimit-limit": "100", "x-ratelimit-remaining": "70"},
         )
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
-    monkeypatch.setattr("app.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0)
     client = BufferClient("k-reserve")
     client.execute("mutation CreatePost { createPost { id } }", purpose="publish")
     with pytest.raises(BufferError) as exc:
@@ -179,8 +179,8 @@ def test_cooldown_is_shared_across_clients(monkeypatch):
         calls["n"] += 1
         return _response({"data": {"account": {"id": "1"}}})
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
-    monkeypatch.setattr("app.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0)
     BufferClient("k-shared").mark_rate_limited(1200)
     with pytest.raises(BufferError):
         BufferClient("k-shared").execute("query { account { id } }")
@@ -205,14 +205,14 @@ def test_adapter_retries_without_first_comment_on_paid_plan(monkeypatch):
             return {"id": "post_ok", "dueAt": None}
 
     monkeypatch.setattr(
-        "app.features.buffer.first_comment.get_or_create_first_comment",
+        "toolsauto.features.buffer.first_comment.get_or_create_first_comment",
         lambda caption, topic="": "comment demo",
     )
     monkeypatch.setattr(
-        "app.features.buffer.adapter.public_media_url",
+        "toolsauto.features.buffer.adapter.public_media_url",
         lambda job: "https://cdn.example/a.mp4",
     )
-    monkeypatch.setattr("app.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
 
     job = SimpleNamespace(
         id=1080,
@@ -241,7 +241,7 @@ _THREE_WINDOWS = (
 def test_ratelimit_header_uses_tightest_window(monkeypatch):
     """x-ratelimit 2500/3000 là cửa sổ 30 ngày; cửa sổ ngày còn 60/250 mới là chỗ sắp cạn."""
     monkeypatch.setattr(
-        "app.features.buffer.client.requests.post",
+        "toolsauto.features.buffer.client.requests.post",
         lambda *a, **k: _response(
             {"data": {"account": {"id": "1"}}},
             headers={"RateLimit": _THREE_WINDOWS, "x-ratelimit-limit": "3000", "x-ratelimit-remaining": "2500"},
@@ -269,7 +269,7 @@ def test_exhausted_window_on_success_rests_key_without_429(monkeypatch):
             headers={"RateLimit": '"100-in-15min";r=40;t=425, "250-in-1day";r=0;t=20282'},
         )
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     client = BufferClient("k-empty-day")
     client.execute("query { account { id } }")  # request này thành công
     assert client.cooldown_remaining() >= 20282 - 2
@@ -282,7 +282,7 @@ def test_exhausted_window_on_success_rests_key_without_429(monkeypatch):
 
 def test_without_ratelimit_header_falls_back_to_x_ratelimit(monkeypatch):
     monkeypatch.setattr(
-        "app.features.buffer.client.requests.post",
+        "toolsauto.features.buffer.client.requests.post",
         lambda *a, **k: _response(
             {"data": {"account": {"id": "1"}}},
             headers={"x-ratelimit-limit": "250", "x-ratelimit-remaining": "200"},
@@ -296,7 +296,7 @@ def test_without_ratelimit_header_falls_back_to_x_ratelimit(monkeypatch):
 
 
 def test_status_sync_runs_at_most_hourly():
-    from app.features.buffer import sync_posted
+    from toolsauto.features.buffer import sync_posted
 
     assert sync_posted.INTERVAL_SEC == 60 * 60
 
@@ -305,7 +305,7 @@ def test_every_sent_request_logs_one_req_line_without_raw_key(monkeypatch, caplo
     """PLAN-072: mỗi request một dòng [Buffer][req], có cửa sổ còn lại, không có key thô."""
     import logging
 
-    from app.features.buffer import client as client_mod
+    from toolsauto.features.buffer import client as client_mod
 
     resp = MagicMock()
     resp.status_code = 200
@@ -315,7 +315,7 @@ def test_every_sent_request_logs_one_req_line_without_raw_key(monkeypatch, caplo
     key = "secretkey_ABCDEFGH_1234"
     c = client_mod.BufferClient(key)
 
-    with caplog.at_level(logging.INFO, logger="app.features.buffer.client"):
+    with caplog.at_level(logging.INFO, logger="toolsauto.features.buffer.client"):
         c.execute("query GetOrganizations { account { id } }")
         c.execute("{ account { id } }", purpose="publish")
 
@@ -330,7 +330,7 @@ def test_every_sent_request_logs_one_req_line_without_raw_key(monkeypatch, caplo
 def test_held_request_is_not_logged_as_sent(monkeypatch, caplog):
     import logging
 
-    from app.features.buffer import client as client_mod
+    from toolsauto.features.buffer import client as client_mod
 
     sent = []
     monkeypatch.setattr(client_mod.requests, "post", lambda *a, **k: sent.append(1))
@@ -338,7 +338,7 @@ def test_held_request_is_not_logged_as_sent(monkeypatch, caplog):
     with client_mod._GUARD_LOCK:
         row = client_mod._guard_row("key_held_12345678")
         row["limit"], row["remaining"] = 250, 10
-    with caplog.at_level(logging.INFO, logger="app.features.buffer.client"):
+    with caplog.at_level(logging.INFO, logger="toolsauto.features.buffer.client"):
         with pytest.raises(client_mod.BufferError):
             c.execute("query X { account { id } }")
     assert not sent

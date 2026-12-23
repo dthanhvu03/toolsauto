@@ -17,9 +17,9 @@ from urllib.parse import parse_qs, urlsplit
 
 from PIL import Image
 
-from app.features.threads.growth.browser import GrowthBrowser
-from app.features.threads.growth.config import DB_PATH
-from app.features.threads.growth.session import profile_dir, profile_locked
+from toolsauto.features.threads.growth.browser import GrowthBrowser
+from toolsauto.features.threads.growth.config import DB_PATH
+from toolsauto.features.threads.growth.session import profile_dir, profile_locked
 
 FOLDER = Path(__file__).resolve().parent
 SPEC = importlib.util.spec_from_file_location("zt_bf182_base", FOLDER / "threads_trial.py")

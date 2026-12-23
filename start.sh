@@ -62,7 +62,7 @@ if [ ! -x "$VENV_PYTHON" ]; then
 fi
 
 source venv/bin/activate
-export PYTHONPATH="$APP_DIR"
+export PYTHONPATH="$APP_DIR/apps:$APP_DIR"
 
 echo -e "${YELLOW}DB schema upgrade...${NC}"
 python manage.py db upgrade
@@ -81,12 +81,12 @@ echo "Cleaning previous ToolsAuto processes..."
 if command -v pm2 &>/dev/null; then
     pm2 delete "${PM2_APPS[@]}" 2>/dev/null || true
 fi
-pkill -f "python app/features/facebook/workers/publisher.py" 2>/dev/null || true
-pkill -f "python app/features/viral_intake/workers/ai_generator.py" 2>/dev/null || true
-pkill -f "python app/features/system_panel/workers/maintenance.py" 2>/dev/null || true
-pkill -f "python app/features/threads/workers/" 2>/dev/null || true
+pkill -f "python apps/toolsauto/features/facebook/workers/publisher.py" 2>/dev/null || true
+pkill -f "python apps/toolsauto/features/viral_intake/workers/ai_generator.py" 2>/dev/null || true
+pkill -f "python apps/toolsauto/features/system_panel/workers/maintenance.py" 2>/dev/null || true
+pkill -f "python apps/toolsauto/features/threads/workers/" 2>/dev/null || true
 pkill -f "python workers/" 2>/dev/null || true
-pkill -f "uvicorn app.main:app" 2>/dev/null || true
+pkill -f "uvicorn toolsauto.main:app" 2>/dev/null || true
 pkill -f "manage.py serve" 2>/dev/null || true
 pkill -f "9router" 2>/dev/null || true
 sleep 1
@@ -111,7 +111,7 @@ $VENV_PYTHON manage.py serve --no-reload > web.log 2>&1 &
 echo $! > .run_web.pid
 sleep 2
 # PLAN-166: FB publisher / AI_Generator / Threads cũ đã bỏ — đăng bài qua Buffer (Maintenance).
-$VENV_PYTHON app/features/system_panel/workers/maintenance.py > maint_worker.log 2>&1 &
+$VENV_PYTHON apps/toolsauto/features/system_panel/workers/maintenance.py > maint_worker.log 2>&1 &
 echo $! > .run_maint.pid
 
 if command -v 9router &>/dev/null; then

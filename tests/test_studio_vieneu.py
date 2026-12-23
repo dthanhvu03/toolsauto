@@ -11,9 +11,9 @@ import wave
 import numpy as np
 import pytest
 
-from app.core.media import tts
-from app.features.studio import dub, setup
-from app.features.studio.dub import vieneu_server
+from toolsauto.core.media import tts
+from toolsauto.features.studio import dub, setup
+from toolsauto.features.studio.dub import vieneu_server
 from tests.test_studio_api import api  # noqa: F401 — fixture
 from tests.test_studio_pipeline import _channel, db  # noqa: F401 — fixture
 

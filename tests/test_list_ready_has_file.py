@@ -2,11 +2,11 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.bootstrap_hooks import register_feature_hooks
-from app.constants import JobStatus, ViralStatus
-from app.core import feature_hooks
-from app.core.database.models import Base, Job, ViralMaterial
-from app.features.viral_intake.service import ViralService
+from toolsauto.bootstrap_hooks import register_feature_hooks
+from toolsauto.constants import JobStatus, ViralStatus
+from toolsauto.core import feature_hooks
+from toolsauto.core.database.models import Base, Job, ViralMaterial
+from toolsauto.features.viral_intake.service import ViralService
 
 
 def test_sansang_bo_video_het_file(monkeypatch):

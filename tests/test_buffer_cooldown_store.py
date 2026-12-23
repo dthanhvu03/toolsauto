@@ -7,10 +7,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.features.buffer import client as buffer_client
-from app.features.buffer import cluster_router
-from app.features.buffer import cooldown_store
-from app.features.buffer.client import BufferClient, BufferError, any_key_can_publish
+from toolsauto.features.buffer import client as buffer_client
+from toolsauto.features.buffer import cluster_router
+from toolsauto.features.buffer import cooldown_store
+from toolsauto.features.buffer.client import BufferClient, BufferError, any_key_can_publish
 
 KEY = "real-secret-key-abc123"
 

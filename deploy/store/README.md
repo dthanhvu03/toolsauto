@@ -4,8 +4,8 @@ Hai tiến trình dùng chung một file SQLite (`data/store.sqlite`):
 
 | Dịch vụ | Lệnh | Việc |
 |---|---|---|
-| `store-bot` | `python -m store_bot` | Bot Telegram: khách mua, nạp tiền; admin quản lý (`/admin`) |
-| `store-api` | `python -m store_bot.api_server` | API cho đại lý + webhook SePay tự cộng tiền nạp |
+| `store-bot` | `python -m store` | Bot Telegram: khách mua, nạp tiền; admin quản lý (`/admin`) |
+| `store-api` | `python -m store.api_server` | API cho đại lý + webhook SePay tự cộng tiền nạp |
 
 Không dính gì tới `cashback_bot` (chỉ dùng chung hàm tạo mã VietQR).
 

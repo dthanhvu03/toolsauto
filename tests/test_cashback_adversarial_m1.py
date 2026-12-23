@@ -17,8 +17,8 @@ Covers:
 from unittest.mock import MagicMock, patch
 import pytest
 
-from cashback_bot import messages, sale_relay, shop_voucher
-from cashback_bot.messages import BotReply, _is_safe_button_url
+from cashback import messages, sale_relay, shop_voucher
+from cashback.messages import BotReply, _is_safe_button_url
 
 
 # ==============================================================================
@@ -99,7 +99,7 @@ def test_is_safe_shopee_url_accepts_valid_shopee_urls():
 @pytest.mark.parametrize("url", ADVERSARIAL_URLS_FROM_PROMPT)
 def test_resolve_shopee_link_rejects_adversarial_input_urls(url):
     """Verify resolve_shopee_link returns safe fallback without fetching adversarial URLs."""
-    with patch("cashback_bot.sale_relay._head") as mock_head:
+    with patch("cashback.sale_relay._head") as mock_head:
         resolved = sale_relay.resolve_shopee_link(url, affiliate_id="12345678")
         # For adversarial URLs, it must return nothing (PLAN-253: never the original link) without making any network call
         assert resolved == ""
@@ -112,7 +112,7 @@ def test_resolve_shopee_link_rejects_redirect_to_private_ip():
     mock_resp.status_code = 302
     mock_resp.headers = {"Location": "http://169.254.169.254/latest/meta-data/"}
 
-    with patch("cashback_bot.sale_relay._head", return_value=mock_resp):
+    with patch("cashback.sale_relay._head", return_value=mock_resp):
         resolved = sale_relay.resolve_shopee_link("https://s.shopee.vn/short_deal", affiliate_id="12345678")
         assert "169.254.169.254" not in resolved
         assert resolved == ""
@@ -124,7 +124,7 @@ def test_resolve_shopee_link_rejects_redirect_to_open_redirect_external():
     mock_resp.status_code = 302
     mock_resp.headers = {"Location": "https://attacker.com/malicious_payload"}
 
-    with patch("cashback_bot.sale_relay._head", return_value=mock_resp):
+    with patch("cashback.sale_relay._head", return_value=mock_resp):
         resolved = sale_relay.resolve_shopee_link("https://s.shopee.vn/short_deal", affiliate_id="12345678")
         assert "attacker.com" not in resolved
         assert resolved == ""
@@ -136,14 +136,14 @@ def test_resolve_shopee_link_bounds_redirect_hops():
     mock_resp.status_code = 302
     mock_resp.headers = {"Location": "https://s.shopee.vn/loop_next"}
 
-    with patch("cashback_bot.sale_relay._head", return_value=mock_resp) as mock_head:
+    with patch("cashback.sale_relay._head", return_value=mock_resp) as mock_head:
         sale_relay.resolve_shopee_link("https://s.shopee.vn/loop_start", affiliate_id="12345678")
         assert mock_head.call_count == 3
 
 
 def test_resolve_shopee_link_with_invalid_affiliate_id():
     """Verify non-numeric affiliate IDs return nothing without network calls."""
-    with patch("cashback_bot.sale_relay._head") as mock_head:
+    with patch("cashback.sale_relay._head") as mock_head:
         assert sale_relay.resolve_shopee_link("https://s.shopee.vn/test", affiliate_id="") == ""
         assert sale_relay.resolve_shopee_link("https://s.shopee.vn/test", affiliate_id="abc") == ""
         assert sale_relay.resolve_shopee_link("https://s.shopee.vn/test", affiliate_id=None) == ""
@@ -197,7 +197,7 @@ def test_download_safe_photo_rejects_non_whitelisted_domain_without_request():
 
 def test_download_safe_photo_rejects_oversized_content_length():
     """Verify declared Content-Length > 10MB is immediately rejected without streaming."""
-    with patch("cashback_bot.sale_relay.is_safe_photo_url", return_value=True):
+    with patch("cashback.sale_relay.is_safe_photo_url", return_value=True):
         with patch("requests.get") as mock_get:
             mock_resp = MagicMock()
             mock_resp.status_code = 200
@@ -211,7 +211,7 @@ def test_download_safe_photo_rejects_oversized_content_length():
 
 def test_download_safe_photo_spoofed_content_length_stops_at_10mb():
     """Verify Content-Length spoofing (declares 100 bytes but delivers 20MB) is caught."""
-    with patch("cashback_bot.sale_relay.is_safe_photo_url", return_value=True):
+    with patch("cashback.sale_relay.is_safe_photo_url", return_value=True):
         with patch("requests.get") as mock_get:
             mock_resp = MagicMock()
             mock_resp.status_code = 200
@@ -238,7 +238,7 @@ def test_download_safe_photo_spoofed_content_length_stops_at_10mb():
 
 def test_download_safe_photo_chunked_streaming_without_content_length():
     """Verify chunked streaming (no Content-Length header) exceeding 10MB is truncated and rejected."""
-    with patch("cashback_bot.sale_relay.is_safe_photo_url", return_value=True):
+    with patch("cashback.sale_relay.is_safe_photo_url", return_value=True):
         with patch("requests.get") as mock_get:
             mock_resp = MagicMock()
             mock_resp.status_code = 200
@@ -254,7 +254,7 @@ def test_download_safe_photo_chunked_streaming_without_content_length():
 
 def test_download_safe_photo_valid_stream_succeeds():
     """Verify valid image data under 10MB is correctly received."""
-    with patch("cashback_bot.sale_relay.is_safe_photo_url", return_value=True):
+    with patch("cashback.sale_relay.is_safe_photo_url", return_value=True):
         with patch("requests.get") as mock_get:
             mock_resp = MagicMock()
             mock_resp.status_code = 200
@@ -268,7 +268,7 @@ def test_download_safe_photo_valid_stream_succeeds():
 
 def test_download_safe_photo_http_errors_return_none():
     """Verify non-200 HTTP statuses return None."""
-    with patch("cashback_bot.sale_relay.is_safe_photo_url", return_value=True):
+    with patch("cashback.sale_relay.is_safe_photo_url", return_value=True):
         with patch("requests.get") as mock_get:
             for status in (403, 404, 500, 502):
                 mock_resp = MagicMock()
@@ -506,7 +506,7 @@ def test_telegram_html_escaping_sale_relay():
     repo = MagicMock()
     conn = MagicMock()
     repo.connect.return_value.__enter__.return_value = conn
-    with patch("cashback_bot.sale_relay.enqueue_event") as mock_enqueue:
+    with patch("cashback.sale_relay.enqueue_event") as mock_enqueue:
         sale_relay.enqueue_for_subscribers(repo, 888, dirty_text, [], [111])
         mock_enqueue.assert_called_once()
         html_msg = mock_enqueue.call_args.kwargs["message_html"]

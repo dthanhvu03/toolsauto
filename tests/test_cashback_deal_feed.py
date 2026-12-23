@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from cashback_bot import deals
+from cashback import deals
 from tests.test_cashback_deals import _ready, _stock
 from tests.test_cashback_wallet import USER, _callback
 

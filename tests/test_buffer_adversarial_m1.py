@@ -16,10 +16,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.core.ai.use_cases import AIUseCases
-from app.features.buffer.adapter import BufferAdapter
-from app.features.buffer.client import BufferClient
-from app.features.buffer.first_comment import (
+from toolsauto.core.ai.use_cases import AIUseCases
+from toolsauto.features.buffer.adapter import BufferAdapter
+from toolsauto.features.buffer.client import BufferClient
+from toolsauto.features.buffer.first_comment import (
     FALLBACK_STARTER_COMMENTS,
     get_or_create_first_comment,
     sanitize_comment,
@@ -161,7 +161,7 @@ def test_tiktok_client_create_post_strictly_omits_first_comment_and_metadata(mon
         captured_payloads.append(json)
         return _mock_success_response("tt_post_001")
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     client = BufferClient("mock-token")
 
     # Pass explicit first_comment and fb_type to test resistance against injection
@@ -207,7 +207,7 @@ def test_tiktok_inferred_channel_strictly_omits_metadata(monkeypatch, channel_id
         captured_payloads.append(json)
         return _mock_success_response("tt_inferred_002")
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     client = BufferClient("mock-token")
 
     client.create_post(
@@ -233,7 +233,7 @@ def test_tiktok_inferred_from_buffer_channels_setting(monkeypatch):
         captured_payloads.append(json)
         return _mock_success_response("tt_runtime_003")
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
 
     # Mock runtime_settings.get_json
     fake_channels = [
@@ -241,7 +241,7 @@ def test_tiktok_inferred_from_buffer_channels_setting(monkeypatch):
         {"id": "mongo_id_tiktok_2", "service": "", "name": "TikTok Giải Trí 24h"},
     ]
     monkeypatch.setattr(
-        "app.core.settings.get_json",
+        "toolsauto.core.settings.get_json",
         lambda key: fake_channels if key == "BUFFER_CHANNELS" else [],
     )
 
@@ -288,10 +288,10 @@ def test_tiktok_buffer_adapter_publish_never_sends_comment(monkeypatch, job_setu
 
     ai_called = []
     monkeypatch.setattr(
-        "app.features.buffer.first_comment.AIUseCases.generate_first_comment",
+        "toolsauto.features.buffer.first_comment.AIUseCases.generate_first_comment",
         lambda *args, **kwargs: ai_called.append(True) or ("AI comment", {}),
     )
-    monkeypatch.setattr("app.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
 
     adapter = BufferAdapter(client)
     job = SimpleNamespace(
@@ -337,7 +337,7 @@ def test_facebook_metadata_with_and_without_comment(monkeypatch):
         captured.append(json)
         return _mock_success_response("fb_meta_01")
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     client = BufferClient("mock-token")
 
     # 1. Facebook with comment
@@ -388,7 +388,7 @@ def test_instagram_metadata_with_and_without_comment(monkeypatch):
         captured.append(json)
         return _mock_success_response("ig_meta_01")
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     client = BufferClient("mock-token")
 
     # 1. Instagram with comment
@@ -508,7 +508,7 @@ def test_adversarial_payloads_in_facebook_first_comment(monkeypatch, payload):
         captured.append(json)
         return _mock_success_response("adv_fb_res")
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     client = BufferClient("mock-token")
 
     client.create_post(
@@ -536,7 +536,7 @@ def test_adversarial_payloads_in_instagram_first_comment(monkeypatch, payload):
         captured.append(json)
         return _mock_success_response("adv_ig_res")
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     client = BufferClient("mock-token")
 
     client.create_post(
@@ -566,7 +566,7 @@ def test_adversarial_payloads_in_post_text(monkeypatch, payload):
         captured.append(json)
         return _mock_success_response("adv_text_res")
 
-    monkeypatch.setattr("app.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
     client = BufferClient("mock-token")
 
     client.create_post(
@@ -604,7 +604,7 @@ def test_adapter_publish_handles_extreme_auto_comment_text(monkeypatch):
         schedule_ts=0,
         account=None,
     )
-    monkeypatch.setattr("app.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
 
     result = adapter.publish(job)
 

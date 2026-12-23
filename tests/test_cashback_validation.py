@@ -12,9 +12,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from cashback_bot.admin_notify import AdminNotifier
-from cashback_bot.admin_validation import NO_APPROVAL_NOTE
-from cashback_bot.commission_validation import (
+from cashback.admin_notify import AdminNotifier
+from cashback.admin_validation import NO_APPROVAL_NOTE
+from cashback.commission_validation import (
     APPROVED,
     FRAUD,
     NEEDS_REVIEW,
@@ -23,8 +23,8 @@ from cashback_bot.commission_validation import (
     UNKNOWN,
     assess,
 )
-from cashback_bot.shopee_client import ShopeeApiError
-from cashback_bot.shopee_sync import PAGE_SIZE, ShopeeSyncEngine
+from cashback.shopee_client import ShopeeApiError
+from cashback.shopee_sync import PAGE_SIZE, ShopeeSyncEngine
 from tests.test_cashback_bot import choose
 from tests.test_cashback_shopee_sync import _status
 from tests.test_cashback_wallet import ADMIN, USER, _bot, _callback, _financially_ready, _link, _order

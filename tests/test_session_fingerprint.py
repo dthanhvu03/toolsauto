@@ -3,8 +3,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from app.adapters.common import session as session_mod
-from app.adapters.common.session import PlatformSessionManager
+from toolsauto.adapters.common import session as session_mod
+from toolsauto.adapters.common.session import PlatformSessionManager
 
 REDUCED_UA = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"

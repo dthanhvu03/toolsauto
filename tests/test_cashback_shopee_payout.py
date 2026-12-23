@@ -12,12 +12,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from cashback_bot import shopee_payout
-from cashback_bot.poller import _check_wallet_refresh
-from cashback_bot.settlement import EVIDENCE_PENDING, MATCHED, SettlementEngine
-from cashback_bot.wallet import KEY_LAST_REFRESH
-from cashback_bot.shopee_client import ShopeeApiError, ShopeeStatusResult
-from cashback_bot.shopee_sync import ShopeeSyncEngine
+from cashback import shopee_payout
+from cashback.poller import _check_wallet_refresh
+from cashback.settlement import EVIDENCE_PENDING, MATCHED, SettlementEngine
+from cashback.wallet import KEY_LAST_REFRESH
+from cashback.shopee_client import ShopeeApiError, ShopeeStatusResult
+from cashback.shopee_sync import ShopeeSyncEngine
 from tests.test_cashback_wallet import ADMIN, USER, _bot, _callback, _link, _order
 
 PAYOUT = "17315920094261029"

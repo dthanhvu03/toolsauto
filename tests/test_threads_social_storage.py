@@ -7,8 +7,8 @@ import sqlite3
 
 import pytest
 
-from app.features.threads.growth import worker
-from app.features.threads.growth.social_storage import PUBLIC_HOLD_LIMIT, SocialStorage, text_sha256
+from toolsauto.features.threads.growth import worker
+from toolsauto.features.threads.growth.social_storage import PUBLIC_HOLD_LIMIT, SocialStorage, text_sha256
 
 NOW = datetime(2026, 11, 29, 14, 0, tzinfo=timezone(timedelta(hours=7)))
 
@@ -50,7 +50,7 @@ def claim(store, action, **changes):
 
 
 def proof(action, *, when=NOW + timedelta(seconds=1)):
-    from app.features.threads.growth.config import ACCOUNTS
+    from toolsauto.features.threads.growth.config import ACCOUNTS
     code = "posted_" + action["action_key"]
     author = ACCOUNTS[action["account"]].handle
     evidence = dict(verified=True, action_key=action["action_key"], account=action["account"],

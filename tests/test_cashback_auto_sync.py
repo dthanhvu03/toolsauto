@@ -13,12 +13,12 @@ from unittest.mock import MagicMock
 
 import requests
 
-from cashback_bot import shopee_sync
-from cashback_bot.admin_notify import AdminNotifier
-from cashback_bot.config import AutoSyncConfig
-from cashback_bot.order_notify import BASELINE_KEY
-from cashback_bot.poller import _acquire_single_process_lock
-from cashback_bot.shopee_client import (
+from cashback import shopee_sync
+from cashback.admin_notify import AdminNotifier
+from cashback.config import AutoSyncConfig
+from cashback.order_notify import BASELINE_KEY
+from cashback.poller import _acquire_single_process_lock
+from cashback.shopee_client import (
     ACCESS_DENIED,
     AUTH_EXPIRED,
     CHALLENGE,
@@ -31,8 +31,8 @@ from cashback_bot.shopee_client import (
     ShopeeApiError,
     ShopeeStatusResult,
 )
-from cashback_bot.shopee_sync import SYNC_REQUEST_KEY, ShopeeSyncEngine, SyncResult
-from cashback_bot.sync_scheduler import FIRST_RUN_DELAY, SyncCoordinator, busy, derived_status, request_manual, snapshot
+from cashback.shopee_sync import SYNC_REQUEST_KEY, ShopeeSyncEngine, SyncResult
+from cashback.sync_scheduler import FIRST_RUN_DELAY, SyncCoordinator, busy, derived_status, request_manual, snapshot
 from tests.test_cashback_bot import NOW as QUOTE_NOW
 from tests.test_cashback_order_notifications import OTHER, _events, _link_for
 from tests.test_cashback_wallet import ADMIN, USER, _bot, _buttons, _callback, _link
@@ -597,7 +597,7 @@ def test_49_khong_lo_cookie(tmp_path, monkeypatch, caplog):
 
 
 def test_phan_loai_loi_http():
-    from cashback_bot.shopee_client import classify_exception, classify_http
+    from cashback.shopee_client import classify_exception, classify_http
 
     def resp(code, text="", headers=None):
         return MagicMock(status_code=code, text=text, headers=headers or {})

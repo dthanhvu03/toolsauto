@@ -13,7 +13,7 @@ import time
 
 import pytest
 
-from app.features.telegram_bot.event_router import TelegramEventRouter
+from toolsauto.features.telegram_bot.event_router import TelegramEventRouter
 
 
 class StubClient:
@@ -45,7 +45,7 @@ class StubCommands:
 @pytest.fixture
 def bot(monkeypatch):
     """Router thật + hook giả; DB không cần vì hook bị thay."""
-    import app.core.database.core as dbcore
+    import toolsauto.core.database.core as dbcore
 
     class _FakeSession:
         def __enter__(self):
@@ -60,7 +60,7 @@ def bot(monkeypatch):
 
 
 def _fake_hooks(monkeypatch, mapping):
-    from app.core import feature_hooks
+    from toolsauto.core import feature_hooks
 
     seen: list[tuple] = []
 
@@ -269,7 +269,7 @@ class _StubPoller:
     """Dựng lại đúng logic lọc của TelegramPoller mà không cần token."""
 
     def __init__(self, chat_id, router):
-        from app.features.telegram_bot.poller import TelegramPoller
+        from toolsauto.features.telegram_bot.poller import TelegramPoller
 
         self.authorized_chat_id = str(chat_id)
         self.event_router = router
@@ -304,7 +304,7 @@ def test_nut_bam_tu_chat_la_cung_bi_bo_qua():
 
 
 def test_bao_bot_san_sang_khong_nem_khi_khong_co_kenh():
-    from app.core.notifier.service import NotifierService
+    from toolsauto.core.notifier.service import NotifierService
 
     NotifierService.notify_bot_ready()  # không có kênh nào đăng ký ⇒ không được nổ
 
@@ -313,7 +313,7 @@ def test_maintenance_chao_sau_khi_poller_chay():
     """Chào trước khi poller sống thì lời chào nói dối."""
     import pathlib
 
-    from app.features.system_panel.workers import maintenance
+    from toolsauto.features.system_panel.workers import maintenance
 
     code = pathlib.Path(maintenance.__file__).read_text(encoding="utf-8")
 

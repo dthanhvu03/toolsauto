@@ -7,12 +7,12 @@ import os
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
-from cashback_bot import deals, outfits
-from cashback_bot.price_watch import PriceStats
-from store_bot.config import Settings
-from store_bot.site import outfits_html, tet_html
-from store_bot.site.deals import DealFeed
-from store_bot.site.outfits import read_outfits
+from cashback import deals, outfits
+from cashback.price_watch import PriceStats
+from store.config import Settings
+from store.site import outfits_html, tet_html
+from store.site.deals import DealFeed
+from store.site.outfits import read_outfits
 
 NOW = datetime(2026, 12, 10, 3, 0, tzinfo=timezone.utc)  # 10:00 giờ VN
 BOARD = {"rss": "https://www.pinterest.com/shop/tet-nu.rss", "gender": "nu", "label": "Tết nữ áo dài"}
@@ -216,8 +216,8 @@ def test_site_survives_broken_db(tmp_path):
 def test_route_serves_outfit_page(tmp_path):
     from fastapi.testclient import TestClient
 
-    from store_bot.api_server import create_app
-    from store_bot.db import StoreRepository
+    from store.api_server import create_app
+    from store.db import StoreRepository
 
     db = _db(tmp_path, _pins())
     repo = StoreRepository(str(tmp_path / "store.sqlite"))

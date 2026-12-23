@@ -6,9 +6,9 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 
-from cashback_bot import price_watch, watchlist
-from cashback_bot.admin_engagement import EngagementAdmin
-from cashback_bot.price_watch import PricePoint, PriceWatchError
+from cashback import price_watch, watchlist
+from cashback.admin_engagement import EngagementAdmin
+from cashback.price_watch import PricePoint, PriceWatchError
 from tests.test_cashback_bot import FakeClient, payload, service
 from tests.test_cashback_zalo import _channel, _update
 

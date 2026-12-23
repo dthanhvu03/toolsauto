@@ -8,9 +8,9 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.core.database.core import SessionLocal
-from app.core.database.models import IncidentGroup, IncidentLog
-from app.core.observability.incident_logger import (
+from toolsauto.core.database.core import SessionLocal
+from toolsauto.core.database.models import IncidentGroup, IncidentLog
+from toolsauto.core.observability.incident_logger import (
     IncidentLogger,
     build_error_signature,
     normalize_message,

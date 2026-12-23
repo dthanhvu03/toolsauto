@@ -13,11 +13,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from cashback_bot import db, payout_readiness, payouts, support
-from cashback_bot.admin_stats import _csv_cell
-from cashback_bot.admin_ui import PAYOUT_TEXT_MAX, payout_text
-from cashback_bot.poller import process_updates
-from cashback_bot.zalo_bot import ZaloChannel
+from cashback import db, payout_readiness, payouts, support
+from cashback.admin_stats import _csv_cell
+from cashback.admin_ui import PAYOUT_TEXT_MAX, payout_text
+from cashback.poller import process_updates
+from cashback.zalo_bot import ZaloChannel
 from tests.test_cashback_payout_lifecycle import ACCOUNT, T, _advance, _available, _ready, _rows, _status, _to
 from tests.test_cashback_wallet import ADMIN, USER, _callback, _customer_events, _order, _pay, _verify_bank
 
@@ -213,7 +213,7 @@ def test_b7_backup_cu_khong_chan_ghi_da_tra(tmp_path):
 def test_b9_doi_tai_khoan_cho_7_ngay_admin_xac_minh_thi_rut_ngay(tmp_path, monkeypatch):
     from datetime import datetime as real_datetime
 
-    from cashback_bot.admin.handlers import wallet as wallet_screen
+    from cashback.admin.handlers import wallet as wallet_screen
 
     class _Clock(real_datetime):  # màn ví admin đọc giờ thật; đặt về giờ của test (6 ngày sau khi đổi tài khoản)
         @classmethod

@@ -9,7 +9,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.features.threads.growth.conversions import cashback_db
+from toolsauto.features.threads.growth.conversions import cashback_db
 
 FOLDER = Path(__file__).resolve().parent
 

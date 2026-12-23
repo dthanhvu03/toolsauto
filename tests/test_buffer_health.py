@@ -11,14 +11,14 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-import app.features.buffer.manager as manager
-from app.constants import JobStatus, ViralStatus
-from app.features.buffer import key_registry
-from app.core.database.core import get_db
-from app.core.database.models import Base, Job, ViralMaterial
-from app.features.buffer import cooldown_store, health, keys_ui
-from app.features.buffer.client import BufferClient, BufferError
-from app.features.buffer.queue_job import PUBLISH_ERROR_PREFIX
+import toolsauto.features.buffer.manager as manager
+from toolsauto.constants import JobStatus, ViralStatus
+from toolsauto.features.buffer import key_registry
+from toolsauto.core.database.core import get_db
+from toolsauto.core.database.models import Base, Job, ViralMaterial
+from toolsauto.features.buffer import cooldown_store, health, keys_ui
+from toolsauto.features.buffer.client import BufferClient, BufferError
+from toolsauto.features.buffer.queue_job import PUBLISH_ERROR_PREFIX
 
 NOW = int(time.time())
 SECRET = "f8pL-health-secret-Y1DI"

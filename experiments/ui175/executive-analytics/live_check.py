@@ -11,7 +11,7 @@ from urllib.parse import urlencode, urlparse
 from urllib.request import ProxyHandler, Request, build_opener
 
 from playwright.sync_api import sync_playwright
-from app import config
+from toolsauto import config
 
 ROOT = Path(__file__).resolve().parents[3]
 BASE = 'http://127.0.0.1:8000'

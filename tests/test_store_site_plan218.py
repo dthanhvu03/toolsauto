@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from datetime import date, datetime, timezone
 
-from store_bot.site import _countdown, _mixed, _tet_calendar
-from store_bot.site.deals import ShelfItem
-from store_bot.site.tet import plan as tet_plan
+from store.site import _countdown, _mixed, _tet_calendar
+from store.site.deals import ShelfItem
+from store.site.tet import plan as tet_plan
 
 SEEN = datetime(2026, 12, 12, 2, 0, tzinfo=timezone.utc)
 

@@ -21,11 +21,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.database.core import get_db
-from app.core.database.models import ViralMaterial
-from app.features.viral_intake import router as viral_router
-from app.features.viral_intake.service import ViralService
-from app.main_templates import templates
+from toolsauto.core.database.core import get_db
+from toolsauto.core.database.models import ViralMaterial
+from toolsauto.features.viral_intake import router as viral_router
+from toolsauto.features.viral_intake.service import ViralService
+from toolsauto.main_templates import templates
 
 
 # ── Khuôn app + service giả ──────────────────────────────────────────────────

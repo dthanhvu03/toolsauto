@@ -14,13 +14,13 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.constants import JobStatus
-from app.core.database.models import Base, Job
-from app.main import app
-import app.features.buffer.cluster_router as cluster_router_mod
-from app.features.buffer.client import BufferClient
-from app.features.buffer.manager import reset_buffer_manager
-from app.features.buffer import key_registry
+from toolsauto.constants import JobStatus
+from toolsauto.core.database.models import Base, Job
+from toolsauto.main import app
+import toolsauto.features.buffer.cluster_router as cluster_router_mod
+from toolsauto.features.buffer.client import BufferClient
+from toolsauto.features.buffer.manager import reset_buffer_manager
+from toolsauto.features.buffer import key_registry
 from tests.auth_helpers import login
 from tests.buffer_fakes import use_fake_buffer_accounts
 
@@ -844,7 +844,7 @@ def test_ping_key_extreme_timestamp_clamping(test_client, monkeypatch):
 
 def test_cluster_status_resilience_to_malformed_buffer_channels_setting(test_client, monkeypatch):
     """Verify non-list BUFFER_CHANNELS setting defaults cleanly to empty list without slice crash."""
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
     monkeypatch.setattr(runtime_settings, "get_json", lambda k: {"corrupt": "dict"} if k == "BUFFER_CHANNELS" else [])
     res = test_client.get("/api/buffer/cluster-status")
     assert res.status_code == 200
@@ -866,7 +866,7 @@ def test_cluster_status_live_channel_fetch_60s_cache_ttl(test_client, monkeypatc
     2. Lần gọi 2 (sau < 60s): Sử dụng dữ liệu kênh đã cache, KHÔNG gọi lại API organizations()/channels().
     3. Lần gọi 3 (sau > 60s): Cache hết hạn, gọi lại Buffer API để làm mới danh sách kênh.
     """
-    from app.features.buffer.client import BufferClient
+    from toolsauto.features.buffer.client import BufferClient
     org_calls = 0
     chan_calls = 0
 

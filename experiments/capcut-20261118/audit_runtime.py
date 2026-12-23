@@ -6,8 +6,8 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from sqlalchemy import text
-from app.core.database.core import SessionLocal
-from app.core import settings
+from toolsauto.core.database.core import SessionLocal
+from toolsauto.core import settings
 
 ROOT = Path('/home/vu/toolsauto')
 SINCE = '2026-11-18T02:01:59+00:00'

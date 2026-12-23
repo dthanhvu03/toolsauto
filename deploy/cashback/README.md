@@ -12,7 +12,7 @@ cd /home/vu/toolsauto
 cp deploy/cashback/cashback-bot.service deploy/cashback/cashback-zalo.service /etc/systemd/system/
 cp deploy/cashback/logrotate-cashback /etc/logrotate.d/cashback
 systemctl daemon-reload
-pkill -TERM -f 'python -m cashback_bot.zalo_bot'; pkill -TERM -f 'python -m cashback_bot$'; sleep 3
+pkill -TERM -f 'python -m cashback.zalo_bot'; pkill -TERM -f 'python -m cashback$'; sleep 3
 systemctl enable --now cashback-bot cashback-zalo
 systemctl status cashback-bot cashback-zalo --no-pager
 ```
@@ -44,7 +44,7 @@ Thử không ghi gì: `logrotate -d /etc/logrotate.d/cashback`.
 ## Backup
 
 - Bot tự backup mỗi ngày: `data/backups/cashback-YYYYMMDDTHHMMSSZ.sqlite`.
-- Backup chạy tay (`.venv/bin/python -m cashback_bot.backup`) có tên `cashback-manual-…` và được dọn riêng, nên không đẩy mất bản tự động.
+- Backup chạy tay (`.venv/bin/python -m cashback.backup`) có tên `cashback-manual-…` và được dọn riêng, nên không đẩy mất bản tự động.
 - Mỗi nhóm giữ `CASHBACK_BACKUP_KEEP` bản (hiện 60).
 - Chép ra ngoài máy (D3, PLAN-094): Google Drive qua rclone, **mã hoá trước khi gửi**. Hướng dẫn cài ở mục dưới.
 
@@ -98,7 +98,7 @@ CASHBACK_OFFSITE_REMOTE=cashback-crypt:
 
 **6. Chạy thử một lần**
 ```bash
-cd /home/vu/toolsauto && .venv/bin/python -m cashback_bot.offsite; echo "exit=$?"
+cd /home/vu/toolsauto && .venv/bin/python -m cashback.offsite; echo "exit=$?"
 rclone lsf cashback-crypt:
 ```
 Kết quả đúng: `exit=0`, log có `backup ngoài máy ok file=…`, và `lsf` hiện tên file `cashback-…sqlite`.
@@ -115,6 +115,6 @@ systemctl list-timers cashback-offsite.timer --no-pager
 ```bash
 rclone lsf cashback-crypt:
 rclone copyto cashback-crypt:cashback-YYYYMMDDTHHMMSSZ.sqlite /tmp/restore.sqlite
-.venv/bin/python -c "from cashback_bot.backup import restore_database; restore_database('/tmp/restore.sqlite', 'data/cashback-restored.sqlite')"
+.venv/bin/python -c "from cashback.backup import restore_database; restore_database('/tmp/restore.sqlite', 'data/cashback-restored.sqlite')"
 ```
 Kiểm tra `data/cashback-restored.sqlite`, dừng hai bot, rồi mới đổi tên file thành `data/cashback.sqlite`.

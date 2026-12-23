@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from store_bot import messages as msg
-from store_bot.bot import StoreBot
-from store_bot.telegram_api import TelegramApi
+from store import messages as msg
+from store.bot import StoreBot
+from store.telegram_api import TelegramApi
 from tests.test_store_bot import BUYER, RESELLER, FakeTelegram, _click, _settings, repo  # noqa: F401
 
 

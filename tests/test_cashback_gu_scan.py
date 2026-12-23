@@ -4,9 +4,9 @@ from datetime import timedelta
 
 import pytest
 
-from cashback_bot import deals, gu_scan
+from cashback import deals, gu_scan
 from tests.test_cashback_deals import SCAN, DownMarket, FakeHistory, _ready
-from cashback_bot.price_watch import PriceStats
+from cashback.price_watch import PriceStats
 
 CALM = PriceStats(250_000, 250_000, 200_000, False, None, "x")
 QUIET = {"pause": lambda _s: None}

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from cashback_bot import deals, upsell
-from cashback_bot.admin.handlers.deals import DealsAdmin, history_line
-from cashback_bot.messages import XTRA_HINT, render_success
+from cashback import deals, upsell
+from cashback.admin.handlers.deals import DealsAdmin, history_line
+from cashback.messages import XTRA_HINT, render_success
 from tests.test_cashback_bot import FakeClient, payload, service
 from tests.test_cashback_insight import EXTRA, NOW
 
@@ -24,7 +24,7 @@ def test_the_mon_xtra_co_dong_nhac_dung_mon(tmp_path):
 
 def test_dong_hang_sat_so_hoan_va_noi_ro_da_gom():
     """Chủ bot 12/11: dòng hạng phải sát số hoàn, ghi «đã gồm» để khách không cộng hai số."""
-    from cashback_bot.messages import rank_card_line
+    from cashback.messages import rank_card_line
     rank = rank_card_line("GOLD", 2_151, 0)
     assert "đã gồm" in rank and "cộng thêm" not in rank
     lines = render_success("Áo", 179_000, 15_057, "https://shopee.vn/x", rank_line=rank, xtra=True).text.split("\n")

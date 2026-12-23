@@ -24,8 +24,8 @@ if ($Port -le 0) {
         # Load default from app.config if PYTHONPATH works; else 8002
         $Port = 8002
         if (Test-Path "venv\Scripts\python.exe") {
-            $env:PYTHONPATH = $PSScriptRoot
-            $p = & .\venv\Scripts\python.exe -c 'import app.config as c; print(c.WEB_PORT)' 2>$null
+            $env:PYTHONPATH = "$PSScriptRoot\apps;$PSScriptRoot"
+            $p = & .\venv\Scripts\python.exe -c 'import toolsauto.config as c; print(c.WEB_PORT)' 2>$null
             if ($p) { $Port = [int]$p }
         }
     }
@@ -39,7 +39,7 @@ if (-not (Test-Path "venv\Scripts\python.exe")) {
     Write-Error "Missing venv. Run: py -3 -m venv venv; .\venv\Scripts\pip install -r requirements.txt"
 }
 
-$env:PYTHONPATH = $PSScriptRoot
+$env:PYTHONPATH = "$PSScriptRoot\apps;$PSScriptRoot"
 $py = Join-Path $PSScriptRoot "venv\Scripts\python.exe"
 
 Write-Host "=== ToolsAuto - local start (port $Port) ===" -ForegroundColor Cyan

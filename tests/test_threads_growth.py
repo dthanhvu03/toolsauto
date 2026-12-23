@@ -18,16 +18,16 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.features.threads.adapter import ThreadsSessionInvalidError
-from app.features.threads.growth import actions, browser, cli, content, contextual, evaluator, worker
-from app.features.threads.growth.acquisition import OpportunityDecision, qualify_reply, qualify_reply_copy
-from app.features.threads.growth.config import ABVariant, GrowthLimits, TargetBot, WorkerConfig, load_profiles
-from app.features.threads.growth.evaluator import GrowthEvaluator
-from app.features.threads.growth.runner import GrowthRunner
-from app.features.threads.growth.scanner import ScannedPost, ThreadsScanner, is_vietnamese
-from app.features.threads.growth.search_strategy import plan_social_sources
-from app.features.threads.growth.social_storage import SocialStorage, text_sha256
-from app.features.threads.growth.storage import GrowthStorage
+from toolsauto.features.threads.adapter import ThreadsSessionInvalidError
+from toolsauto.features.threads.growth import actions, browser, cli, content, contextual, evaluator, worker
+from toolsauto.features.threads.growth.acquisition import OpportunityDecision, qualify_reply, qualify_reply_copy
+from toolsauto.features.threads.growth.config import ABVariant, GrowthLimits, TargetBot, WorkerConfig, load_profiles
+from toolsauto.features.threads.growth.evaluator import GrowthEvaluator
+from toolsauto.features.threads.growth.runner import GrowthRunner
+from toolsauto.features.threads.growth.scanner import ScannedPost, ThreadsScanner, is_vietnamese
+from toolsauto.features.threads.growth.search_strategy import plan_social_sources
+from toolsauto.features.threads.growth.social_storage import SocialStorage, text_sha256
+from toolsauto.features.threads.growth.storage import GrowthStorage
 
 REAL_EXAMPLE = evaluator.real_example  # bản thật, trước khi fixture autouse thay bằng hàm rỗng
 
@@ -85,7 +85,7 @@ def telegram_only(monkeypatch):
 @pytest.fixture(autouse=True)
 def roles_file(tmp_path, monkeypatch):
     """Vai tài khoản (PLAN-167) ghi vào thư mục tạm — không đụng storage/db/config thật."""
-    from app.features.threads.growth import config as growth_config
+    from toolsauto.features.threads.growth import config as growth_config
 
     path = tmp_path / "roles.json"
     monkeypatch.setattr(growth_config, "ROLES_FILE", path)
@@ -175,7 +175,7 @@ def test_ai_failure_falls_back_with_reason(runner, monkeypatch):
     async def _empty(prompt, *, purpose="generic"):
         return None, {"primary_fail_reason": "router_disabled"}
 
-    monkeypatch.setattr("app.features.threads.growth.runner.random.random", lambda: 1.0)
+    monkeypatch.setattr("toolsauto.features.threads.growth.runner.random.random", lambda: 1.0)
     monkeypatch.setattr(evaluator.AIUseCases, "generate_text_async", staticmethod(_empty))
     pid = asyncio.run(runner.ingest_scanned_post(ScannedPost("t1", "u", "a", "Săn sale Shopee nhận mã giảm giá", "k")))
     post = runner.storage.get_post_by_id(pid)
@@ -390,7 +390,7 @@ def test_is_vietnamese():
 
 
 def test_load_profiles_reads_web_settings(monkeypatch):
-    from app.features.threads.growth import config as gconf
+    from toolsauto.features.threads.growth import config as gconf
 
     over = {"growth.keywords_cashbot": " Mã Shopee ,mã shopee,\nhoàn tiền ", "growth.cashbot_a_hook": "Câu mới"}
     monkeypatch.setattr(gconf, "_setting", lambda k: over.get(k, gconf.settings.SETTINGS[k].default_getter()))
@@ -848,11 +848,11 @@ def test_worker_readable_info_and_raw_report_debug(make_worker, caplog):
 
 
 @pytest.mark.parametrize("name,message", [
-    ("app.features.threads.adapter", "ThreadsAdapter: Opening persistent context at profile: %s"),
-    ("app.features.threads.adapter", "ThreadsAdapter: Loaded cached authenticated handle %s for profile %s."),
-    ("app.adapters.common.session", "%s: launch_persistent headless=%s profile=%s"),
-    ("app.features.threads.growth.browser", "growth.search %r%s → %d bài"),
-    ("app.features.threads.growth.runner", "AI read thread %s: skip (%s)"),
+    ("toolsauto.features.threads.adapter", "ThreadsAdapter: Opening persistent context at profile: %s"),
+    ("toolsauto.features.threads.adapter", "ThreadsAdapter: Loaded cached authenticated handle %s for profile %s."),
+    ("toolsauto.adapters.common.session", "%s: launch_persistent headless=%s profile=%s"),
+    ("toolsauto.features.threads.growth.browser", "growth.search %r%s → %d bài"),
+    ("toolsauto.features.threads.growth.runner", "AI read thread %s: skip (%s)"),
 ])
 def test_growth_detail_filter_keeps_details_at_debug(name, message):
     record = logging.LogRecord(name, logging.INFO, __file__, 1, message, (), None)
@@ -862,14 +862,14 @@ def test_growth_detail_filter_keeps_details_at_debug(name, message):
 
 @pytest.mark.parametrize("level", [logging.WARNING, logging.ERROR, logging.CRITICAL])
 def test_growth_detail_filter_preserves_errors(level):
-    record = logging.LogRecord("app.features.threads.adapter", level, __file__, 1,
+    record = logging.LogRecord("toolsauto.features.threads.adapter", level, __file__, 1,
                                "ThreadsAdapter: Opening persistent context failed", (), None)
     assert worker._GrowthDetailFilter().filter(record)
     assert record.levelno == level
 
 
 def test_growth_detail_filter_preserves_other_info_and_setup_is_idempotent(monkeypatch):
-    record = logging.LogRecord("app.features.threads.adapter", logging.INFO, __file__, 1,
+    record = logging.LogRecord("toolsauto.features.threads.adapter", logging.INFO, __file__, 1,
                                "Đã đăng bài thành công", (), None)
     assert worker._GrowthDetailFilter().filter(record)
     assert record.levelno == logging.INFO
@@ -881,7 +881,7 @@ def test_growth_detail_filter_preserves_other_info_and_setup_is_idempotent(monke
 
 
 def test_cycle_text_lists_posted_replies():
-    from app.features.threads.growth import notify
+    from toolsauto.features.threads.growth import notify
 
     text = notify.cycle_text({"posted": 1, "scanned": 9, "ingested": 2, "posted_items": [
         {"id": 1, "bot": "cashbot", "variant": "A", "author": "lan", "post_url": "https://p",
@@ -975,8 +975,8 @@ def test_worker_skips_queued_duplicate_author(make_worker, runner):
 
 
 def test_reach_score_and_payload_engagement():
-    from app.features.threads.growth.browser import posts_from_payload
-    from app.features.threads.growth.scanner import reach_score
+    from toolsauto.features.threads.growth.browser import posts_from_payload
+    from toolsauto.features.threads.growth.scanner import reach_score
 
     assert reach_score(0, 0, 0) == 0
     assert reach_score(0, 0, 99) == 20 and reach_score(0, 0, 9999) == 40
@@ -1026,10 +1026,10 @@ def test_worker_drops_stale_queued_post(make_worker, runner):
 
 def test_growth_worker_browser_is_protected_from_orphan_purge():
     """Maintenance diệt Chromium «mồ côi»; worker kéo khách phải nằm trong danh sách chủ sở hữu hợp lệ."""
-    from app.core.process_scan import is_toolsauto_entrypoint
+    from toolsauto.core.process_scan import is_toolsauto_entrypoint
 
     assert is_toolsauto_entrypoint(
-        ["/home/vu/toolsauto/venv/bin/python", "/home/vu/toolsauto/app/features/threads/growth/worker.py"], "python"
+        ["/home/vu/toolsauto/venv/bin/python", "/home/vu/toolsauto/apps/toolsauto/features/threads/growth/worker.py"], "python"
     )
 
 
@@ -1070,7 +1070,7 @@ def test_toggle_requires_login(monkeypatch):
 
 
 def test_telegram_command_registered():
-    from app.features.telegram_bot.command_handler import TelegramCommandHandler
+    from toolsauto.features.telegram_bot.command_handler import TelegramCommandHandler
 
     assert "keokhach" in TelegramCommandHandler(None).handler_map()
     assert "keokhach" in [c for c, _ in TelegramCommandHandler.MENU]
@@ -1137,7 +1137,7 @@ def _bot_dbs(tmp_path):
 
 
 def test_conversions_report_reads_both_bots(tmp_path):
-    from app.features.threads.growth import conversions
+    from toolsauto.features.threads.growth import conversions
 
     cb, st = _bot_dbs(tmp_path)
     rep = conversions.report(now=NOW, cashback_path=cb, store_path=st)
@@ -1151,7 +1151,7 @@ def test_conversions_report_reads_both_bots(tmp_path):
 
 
 def test_conversions_missing_db_does_not_break(tmp_path):
-    from app.features.threads.growth import conversions
+    from toolsauto.features.threads.growth import conversions
 
     cb, _ = _bot_dbs(tmp_path)
     rep = conversions.report(now=NOW, cashback_path=cb, store_path=tmp_path / "nope.sqlite")
@@ -1159,7 +1159,7 @@ def test_conversions_missing_db_does_not_break(tmp_path):
 
 
 def test_vn_time():
-    from app.features.threads.growth.notify import vn_time
+    from toolsauto.features.threads.growth.notify import vn_time
 
     assert vn_time("2026-11-06T01:03:18Z") == "06/11 08:03"
     assert vn_time(None) == ""
@@ -1329,7 +1329,7 @@ def test_worker_rewrites_fallback_when_ai_back(make_worker, runner, monkeypatch)
 def test_channel_codes_and_conversions_by_channel(tmp_path):
     import sqlite3
 
-    from app.features.threads.growth import config, conversions
+    from toolsauto.features.threads.growth import config, conversions
 
     assert config.channel_url(TargetBot.CASHBOT, "post") == "https://t.me/zt_shopee_bot?start=threads_cb_post"
     assert config.code_channel("threads_cb_tier") == "reply B" and config.code_channel("threads_ai_conv") == "trả lời lại"
@@ -1345,7 +1345,7 @@ def test_channel_codes_and_conversions_by_channel(tmp_path):
 
 
 def test_cycle_text_own_posts_followups_and_channels():
-    from app.features.threads.growth import notify
+    from toolsauto.features.threads.growth import notify
 
     text = notify.cycle_text({
         "posted": 0, "own_posts": [{"kind": "sale", "url": "https://p/1", "text": "còn 3 ngày là 11.11 <3"}],
@@ -1426,7 +1426,7 @@ def test_reply_prompt_carries_reading(runner, monkeypatch):
 
 
 def test_parse_reading_rejects_garbage():
-    from app.features.threads.growth.evaluator import parse_reading
+    from toolsauto.features.threads.growth.evaluator import parse_reading
 
     assert parse_reading("không phải json") is None
     assert parse_reading('{"buy_score": "abc"}') is None
@@ -1458,7 +1458,7 @@ def test_no_auto_post_when_ai_reading_fails(runner, monkeypatch):
 
 # ── PLAN-167: số liệu theo tài khoản Threads ───────────────────────────────
 def test_bio_codes_per_account_map_to_account(tmp_path):
-    from app.features.threads.growth import config
+    from toolsauto.features.threads.growth import config
 
     assert config.bio_code(TargetBot.AI_STORE, "anlinh") == "threads_ai_bio_anlinh"
     assert config.bio_url(TargetBot.CASHBOT, "us28qt") == "https://t.me/zt_shopee_bot?start=threads_cb_bio_us28qt"
@@ -1474,7 +1474,7 @@ def test_bio_codes_per_account_map_to_account(tmp_path):
 def test_conversions_by_account(tmp_path):
     import sqlite3
 
-    from app.features.threads.growth import conversions
+    from toolsauto.features.threads.growth import conversions
 
     cb, st = _bot_dbs(tmp_path)
     with sqlite3.connect(st) as c:
@@ -1602,7 +1602,7 @@ def test_own_post_slot_prefixed_for_other_accounts(make_worker, runner, monkeypa
 
 
 def test_account_roles_file_roundtrip(roles_file):
-    from app.features.threads.growth import config as cfgmod
+    from toolsauto.features.threads.growth import config as cfgmod
 
     roles = cfgmod.load_account_roles()
     assert roles["us28qt"].enabled and roles["us28qt"].serves("cashbot") and not roles["anlinh"].enabled
@@ -1670,7 +1670,7 @@ def test_run_async_chay_duoc_trong_loop_dang_chay():
 
 def test_reply_cashbot_dan_ve_zalo(fake_ai):
     """12/11: nửa reply Cashbot dẫn về bot Zalo (khách Shopee nhiều người không dùng Telegram). AI Store luôn Telegram."""
-    from app.features.threads.growth.config import CASHBOT_ZALO_URL
+    from toolsauto.features.threads.growth.config import CASHBOT_ZALO_URL
 
     reply, analysis = asyncio.run(GrowthEvaluator.generate_reply("Săn sale Shopee", TargetBot.CASHBOT, ABVariant.VARIANT_A,
                                                                  channel="zalo"))
@@ -1725,7 +1725,7 @@ def test_vi_du_hoan_that_tu_db_cashbot(tmp_path):
 
 def test_own_post_found_although_profile_says_can_reply_false():
     """12/11: bài riêng đã lên trang nhưng JSON trang cá nhân ghi ``can_reply: False`` → trước bị bỏ, báo lỗi oan."""
-    from app.features.threads.growth.browser import GrowthBrowser, posts_from_payload
+    from toolsauto.features.threads.growth.browser import GrowthBrowser, posts_from_payload
 
     text = "Mình check giá 30 ngày thấy 2 món này đang rẻ nhất nè mn\n- Đèn"
     payload = {"thread_items": [{"post": {"code": "OWN1", "user": {"username": "us28qt"}, "caption": {"text": text},
@@ -1739,7 +1739,7 @@ def test_own_post_found_although_profile_says_can_reply_false():
 
 def test_own_post_match_tolerates_newline_and_url_rewrite():
     """17/11: Threads đổi xuống dòng / rút link → khớp theo dòng đầu, không cần nguyên văn 30 ký tự đầu."""
-    from app.features.threads.growth.browser import GrowthBrowser
+    from toolsauto.features.threads.growth.browser import GrowthBrowser
 
     drafted = (
         "2 món này bot check chạm đáy 30 ngày nè\n"
@@ -1754,7 +1754,7 @@ def test_own_post_match_tolerates_newline_and_url_rewrite():
 
 def test_failed_own_post_slot_can_retry(tmp_path):
     """17/11: slot failed không khóa khung; save lại ghi đè → posted."""
-    from app.features.threads.growth.storage import GrowthStorage
+    from toolsauto.features.threads.growth.storage import GrowthStorage
     from datetime import datetime, timezone
 
     s = GrowthStorage(db_path=tmp_path / "own.sqlite")
@@ -1770,7 +1770,7 @@ def test_failed_own_post_slot_can_retry(tmp_path):
 
 def test_reply_clicks_unlabeled_round_send_button():
     """24/11: nút gửi là vòng tròn mũi tên, không chữ Đăng. Bấm nút vuông sát mép phải."""
-    from app.features.threads.growth.browser import GrowthBrowser
+    from toolsauto.features.threads.growth.browser import GrowthBrowser
 
     clicked = {}
 
@@ -1794,7 +1794,7 @@ def test_reply_clicks_unlabeled_round_send_button():
 
 def test_reply_inserts_text_when_keyboard_type_is_swallowed():
     """24/11 #2550 @us28qt: keyboard.type không vào ô Lexical → nút Đăng khoá. insert_text thì nút sáng."""
-    from app.features.threads.growth.browser import GrowthBrowser
+    from toolsauto.features.threads.growth.browser import GrowthBrowser
 
     state = {"text": "", "clicked": False, "inserted": False}
 
@@ -1981,7 +1981,7 @@ def test_reply_uses_post_button_only_when_no_inline_click_occurred(monkeypatch):
 
 
 def test_parent_code_comes_from_the_reply_relation():
-    from app.features.threads.growth.browser import parent_code_from_relation, relation_parent
+    from toolsauto.features.threads.growth.browser import parent_code_from_relation, relation_parent
 
     node = {
         "code": "REPLY1",
@@ -1995,7 +1995,7 @@ def test_parent_code_comes_from_the_reply_relation():
 
 
 def test_reply_refuses_a_composer_on_the_wrong_post():
-    from app.features.threads.growth.browser import GrowthBrowser
+    from toolsauto.features.threads.growth.browser import GrowthBrowser
 
     called = {"submit": False}
 
@@ -2055,8 +2055,8 @@ def test_reply_missing_composer_stops_before_submit(page_url):
 
 def test_write_followup_prompt_handles_fear_of_links(monkeypatch):
     """Khách sợ bấm link lạ (12/11): prompt dặn không đưa link, tự tìm bot trên Telegram, bot không hỏi mật khẩu / OTP."""
-    from app.features.threads.growth import content
-    from app.features.threads.growth.config import TargetBot
+    from toolsauto.features.threads.growth import content
+    from toolsauto.features.threads.growth.config import TargetBot
 
     seen = {}
 
@@ -2075,7 +2075,7 @@ def test_write_followup_prompt_handles_fear_of_links(monkeypatch):
 
 def test_own_post_found_from_dom_when_json_misses():
     """12/11 20:15: bài riêng đã lên trang nhưng JSON trang đăng nhập không có → đọc chữ bài trên trang (DOM)."""
-    from app.features.threads.growth.browser import GrowthBrowser
+    from toolsauto.features.threads.growth.browser import GrowthBrowser
 
     text = "Nay t check đc 2 món giá thấp nhất 30 ngày nè mấy bà\n- Khăn tắm"
 
@@ -2148,7 +2148,7 @@ def test_checkpoint_safeguards_1411(monkeypatch, tmp_path):
     3. ~1/3 reply chỉ trò chuyện (no_link), worker không cưỡng ép link.
     4. Chia việc: @anlinh gánh AI Store, @us28qt chỉ Cashbot.
     """
-    from app.features.threads.growth import config, dm_agent
+    from toolsauto.features.threads.growth import config, dm_agent
 
     # 1. DM limit giảm xuống 15
     assert dm_agent.MAX_PER_DAY == 15
@@ -2282,7 +2282,7 @@ def test_self_check_rewrite_spammy_reply(monkeypatch):
 
 # 15/11: mỗi tài khoản một mã nguồn — trước đó reply @anlinh dùng chung mã @us28qt, khách @anlinh bị tính cho @us28qt.
 def test_account_codes_keep_us28qt_and_suffix_other_accounts():
-    from app.features.threads.growth import config as gc
+    from toolsauto.features.threads.growth import config as gc
 
     assert gc.account_code("threads_ai_auto", "us28qt") == "threads_ai_auto"
     assert gc.account_code("threads_ai_auto", "anlinh") == "threads_ai_auto_anlinh"
@@ -2308,7 +2308,7 @@ def test_link_for_rewrites_scan_time_link_to_posting_account():
 
 def test_conversions_count_anlinh_customers_for_anlinh(tmp_path):
     import sqlite3
-    from app.features.threads.growth import conversions
+    from toolsauto.features.threads.growth import conversions
 
     db = tmp_path / "store.sqlite"
     with sqlite3.connect(db) as c:
@@ -2327,9 +2327,9 @@ def test_conversions_count_anlinh_customers_for_anlinh(tmp_path):
 
 
 def test_every_start_code_passes_bot_filter():
-    """Hai bot chỉ ghi nguồn khi mã khớp [a-z0-9_]{1,32} (cashback_bot.service.start_source, store_bot)."""
+    """Hai bot chỉ ghi nguồn khi mã khớp [a-z0-9_]{1,32} (cashback.service.start_source, store_bot)."""
     import re
-    from app.features.threads.growth import config as gc
+    from toolsauto.features.threads.growth import config as gc
 
     bad = [c for c in gc.code_map() if not re.fullmatch(r"[a-z0-9_]{1,32}", c)]
     assert bad == []
@@ -2338,7 +2338,7 @@ def test_every_start_code_passes_bot_filter():
 def test_capcut_trial_source_maps_to_anlinh_without_changing_automatic_urls(tmp_path):
     import sqlite3
 
-    from app.features.threads.growth import config, conversions
+    from toolsauto.features.threads.growth import config, conversions
 
     source = config.CAPCUT_TRIAL_SOURCE
     assert source == "threads_ai_cc18_anlinh_p1"
@@ -3215,7 +3215,7 @@ def _context_payload(body, *, bot=TargetBot.CASHBOT, decision="buyer", product=N
 
 def _context_model(monkeypatch, body, payload, *, reply=None, provider_error=False):
     calls = []
-    monkeypatch.setattr("app.features.threads.growth.runner.random.random", lambda: 1.0)
+    monkeypatch.setattr("toolsauto.features.threads.growth.runner.random.random", lambda: 1.0)
     reply = reply or "Bạn có thể dán link món vào bot để xem số hoàn dự kiến và điều kiện áp dụng nhé."
 
     async def generate(prompt, *, purpose="generic"):

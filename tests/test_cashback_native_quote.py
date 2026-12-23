@@ -12,17 +12,17 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from cashback_bot import shopee_shortener, terms
-from cashback_bot.affipad import AffiPadClient, is_meta_signed, meta_channel
-from cashback_bot.alt_shopee_link import HttpAltShopeeLinkClient
-from cashback_bot.config import ConfigError, load_settings
-from cashback_bot.deadline_http import DeadlineHttpError, request_bytes
-from cashback_bot.messages import DEGRADED_UNQUOTED
-from cashback_bot.native_shopee_quote import NativeQuoteError, native_quote_from_payload
-from cashback_bot.product_data import ProductDataClient, ProductDataError
-from cashback_bot.service import CashbackService
-from cashback_bot.shopee_resolve import ResolveError, ResolvedProduct
-from cashback_bot.shopee_url import ShopeeTarget
+from cashback import shopee_shortener, terms
+from cashback.affipad import AffiPadClient, is_meta_signed, meta_channel
+from cashback.alt_shopee_link import HttpAltShopeeLinkClient
+from cashback.config import ConfigError, load_settings
+from cashback.deadline_http import DeadlineHttpError, request_bytes
+from cashback.messages import DEGRADED_UNQUOTED
+from cashback.native_shopee_quote import NativeQuoteError, native_quote_from_payload
+from cashback.product_data import ProductDataClient, ProductDataError
+from cashback.service import CashbackService
+from cashback.shopee_resolve import ResolveError, ResolvedProduct
+from cashback.shopee_url import ShopeeTarget
 from tests.test_cashback_bot import NOW, FakeClient, choose, payload, repo, settings
 
 URL = "https://shopee.vn/product/9/8"
@@ -163,7 +163,7 @@ def test_short_resolved_once_and_both_providers_receive_exact_target(tmp_path, m
     def resolve(url, *, deadline):
         calls.append(url)
         return ResolvedProduct(9, 8, URL, 1)
-    monkeypatch.setattr("cashback_bot.service.resolve_to_product", resolve)
+    monkeypatch.setattr("cashback.service.resolve_to_product", resolve)
     pd = FakeClient(payload())
     native = NativeClient(error=NativeQuoteError("timeout"))
     service = bot(tmp_path, pd=pd, native=native)
@@ -177,7 +177,7 @@ def test_short_resolved_once_and_both_providers_receive_exact_target(tmp_path, m
 def test_unsafe_resolution_never_hits_providers_or_creates_link(tmp_path, monkeypatch):
     def reject(*args, **kwargs):
         raise ResolveError("ssrf")
-    monkeypatch.setattr("cashback_bot.service.resolve_to_product", reject)
+    monkeypatch.setattr("cashback.service.resolve_to_product", reject)
     pd, native = FakeClient(payload()), NativeClient()
     service = bot(tmp_path, pd=pd, native=native)
     reply = service.handle_text(111, "buyer", "https://s.shopee.vn/testing", 19008, now=NOW)
@@ -208,7 +208,7 @@ def test_native_respects_existing_terms_gate(tmp_path):
 
 
 def test_affipad_signed_link_and_sub_id_preserved(tmp_path, monkeypatch):
-    monkeypatch.setattr("cashback_bot.service.shorten_shopee_url", lambda *a, **k: "https://s.shopee.vn/opaque")
+    monkeypatch.setattr("cashback.service.shorten_shopee_url", lambda *a, **k: "https://s.shopee.vn/opaque")
     seen = []
     class Pad:
         def sign_tracking_only(self, url, *, preset, deadline):
@@ -302,7 +302,7 @@ def test_full_native_pd_timeout_returns_canonical_unquoted_inside_budget(tmp_pat
                 self.external_finished = time.monotonic()
     def unexpected(*args, **kwargs):
         raise AssertionError("No external shortlink call after provider deadline")
-    monkeypatch.setattr("cashback_bot.service.shorten_shopee_url", unexpected)
+    monkeypatch.setattr("cashback.service.shorten_shopee_url", unexpected)
     with http_server("trickle") as (base, calls):
         pd = RecordedPD("key", base + "/pd", min_interval_sec=0)
         native = NativeClient(error=NativeQuoteError("transport"), delay=0.05)
@@ -345,7 +345,7 @@ def test_affipad_deadline_payload_and_valid_meta_result():
 
 @pytest.mark.parametrize("payload_value", [{"data": []}, {"results": [None]}, {"results": "wrong"}, {"results": [{"link": 1}]}])
 def test_affipad_malformed_results_fail_safely(monkeypatch, payload_value):
-    monkeypatch.setattr("cashback_bot.affipad.request_bytes", lambda *a, **k: (200, json.dumps(payload_value).encode()))
+    monkeypatch.setattr("cashback.affipad.request_bytes", lambda *a, **k: (200, json.dumps(payload_value).encode()))
     assert AffiPadClient("key", "tool").sign_tracking_only(URL, deadline=time.monotonic() + 1) is None
 
 
@@ -380,7 +380,7 @@ def test_alt_optional_deadline_preserves_query_and_auth(monkeypatch):
     def request(method, url, **kwargs):
         seen.append((method, url, kwargs))
         return 200, b'{"short_link":"https://s.shopee.vn/test"}'
-    monkeypatch.setattr("cashback_bot.alt_shopee_link.request_bytes", request)
+    monkeypatch.setattr("cashback.alt_shopee_link.request_bytes", request)
     client = HttpAltShopeeLinkClient("key")
     assert client.create_short(URL, "sub1", timeout=1, deadline=time.monotonic() + 1) == "https://s.shopee.vn/test"
     assert parse_qs(urlparse(seen[0][1]).query) == {"url": [URL], "sub_id": ["sub1"]}

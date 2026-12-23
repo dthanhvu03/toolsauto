@@ -13,7 +13,8 @@ User=root
 WorkingDirectory=/home/vu/toolsauto
 UMask=0077
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/home/vu/toolsauto/.venv/bin/python -m cashback_bot.web_channel
+Environment=PYTHONPATH=/home/vu/toolsauto/apps
+ExecStart=/home/vu/toolsauto/.venv/bin/python -m cashback.web_channel
 Restart=always
 RestartSec=10
 # 2: thiếu WEB_CHANNEL_SECRET trong .env

@@ -21,10 +21,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.database.core import get_db
-from app.features.viral_intake import router as viral_router
+from toolsauto.core.database.core import get_db
+from toolsauto.features.viral_intake import router as viral_router
 
-SOURCES_MODULE = "app.features.viral_intake.sources"
+SOURCES_MODULE = "toolsauto.features.viral_intake.sources"
 
 PAGE_1 = "https://www.facebook.com/melua.page"
 PAGE_2 = "https://www.facebook.com/changnongdan"

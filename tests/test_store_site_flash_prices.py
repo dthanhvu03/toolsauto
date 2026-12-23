@@ -7,12 +7,12 @@ import re
 from datetime import datetime, timezone
 from unittest import mock
 
-from cashback_bot.chocode import strike
-from cashback_bot.price_watch import PriceWatchError
-from store_bot.config import Settings, load_settings
-from store_bot.site import flash_html
-from store_bot.site.flash import build_feed
-from store_bot.site.flash_prices import RETRY, FlashPrice, FlashPrices, chocode_quote
+from cashback.chocode import strike
+from cashback.price_watch import PriceWatchError
+from store.config import Settings, load_settings
+from store.site import flash_html
+from store.site.flash import build_feed
+from store.site.flash_prices import RETRY, FlashPrice, FlashPrices, chocode_quote
 
 NOW = datetime(2026, 12, 8, 8, 5, tzinfo=timezone.utc)  # 15:05 giờ VN
 T = int(NOW.timestamp())
@@ -52,7 +52,7 @@ class Quote:
 
 
 def test_parse_flash_row_price_and_strike():
-    with mock.patch("store_bot.site.flash_prices.ChoCodePrices") as client:
+    with mock.patch("store.site.flash_prices.ChoCodePrices") as client:
         client.return_value.batches.return_value = iter([[CHOCODE_ROW, {"junk": 1}]])
         found = list(chocode_quote("k")([(1211828597, 27425601991)]))
     assert found == [{27425601991: (20_000, 24_000, True)}]
@@ -124,6 +124,6 @@ def test_batches_are_spaced_for_chocode_rate_limit():
             stamps.append(pair)
             yield {pair[1]: (1_000, 0, True)}
 
-    with mock.patch("store_bot.site.flash_prices.time.sleep") as sleep:
+    with mock.patch("store.site.flash_prices.time.sleep") as sleep:
         FlashPrices(quote, cache_path=None, clock=lambda: float(T), background=False).want(FEED)
     assert len(stamps) == 3 and sleep.call_count == 3 and sleep.call_args.args == (6.5,)

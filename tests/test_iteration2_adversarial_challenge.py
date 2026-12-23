@@ -27,9 +27,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from app.core.database.core import Base, engine, SessionLocal
-from app.core.database.models import Account
-from app.features.maintenance.storage_cleanup_service import (
+from toolsauto.core.database.core import Base, engine, SessionLocal
+from toolsauto.core.database.models import Account
+from toolsauto.features.maintenance.storage_cleanup_service import (
     StorageCleanupResult,
     StorageCleanupService,
 )
@@ -396,7 +396,7 @@ class TestDynamicDBAccountsProtectionAdversarial:
         mock_db = MagicMock()
         mock_db.query.return_value.all.return_value = mock_accounts
 
-        with patch("app.core.database.core.SessionLocal") as mock_session:
+        with patch("toolsauto.core.database.core.SessionLocal") as mock_session:
             mock_session.return_value.__enter__.return_value = mock_db
             names = service._get_active_profile_names()
 
@@ -475,7 +475,7 @@ class TestDynamicDBAccountsProtectionAdversarial:
         mock_db = MagicMock()
         mock_db.query.return_value.all.return_value = mock_accounts
 
-        with patch("app.core.database.core.SessionLocal") as mock_session:
+        with patch("toolsauto.core.database.core.SessionLocal") as mock_session:
             mock_session.return_value.__enter__.return_value = mock_db
             service.prune_obsolete_profiles(quarantine=False, dry_run=False)
 
@@ -513,7 +513,7 @@ class TestDynamicDBAccountsProtectionAdversarial:
         mock_db = MagicMock()
         mock_db.query.return_value.all.return_value = mock_accounts
 
-        with patch("app.core.database.core.SessionLocal") as mock_session:
+        with patch("toolsauto.core.database.core.SessionLocal") as mock_session:
             mock_session.return_value.__enter__.return_value = mock_db
             service.prune_obsolete_profiles(quarantine=False, dry_run=False)
 
@@ -594,7 +594,7 @@ class TestDynamicDBAccountsProtectionAdversarial:
         mock_db = MagicMock()
         mock_db.query.return_value.all.return_value = mock_accounts
 
-        with patch("app.core.database.core.SessionLocal") as mock_session:
+        with patch("toolsauto.core.database.core.SessionLocal") as mock_session:
             mock_session.return_value.__enter__.return_value = mock_db
 
             # 1. audit()
@@ -685,7 +685,7 @@ class TestMassiveScaleStressHarness:
         mock_db = MagicMock()
         mock_db.query.return_value.all.return_value = mock_accounts
 
-        with patch("app.core.database.core.SessionLocal") as mock_session:
+        with patch("toolsauto.core.database.core.SessionLocal") as mock_session:
             mock_session.return_value.__enter__.return_value = mock_db
             reclaimed = service.prune_obsolete_profiles(quarantine=False, dry_run=False)
 

@@ -1,6 +1,6 @@
 """
 Open a visible Chrome window for Gemini/Google login, then save cookies
-to storage/db/config/gemini_cookies.json (via app.config).
+to storage/db/config/gemini_cookies.json (via toolsauto.config).
 
 Only saves when real Google auth cookies are present (__Secure-1PSID).
 """
@@ -17,10 +17,10 @@ from pathlib import Path
 
 # Allow `python scripts/login_gemini_bypass.py` from repo root.
 _ROOT = Path(__file__).resolve().parents[1]
-if str(_ROOT) not in sys.path:
-    sys.path.insert(0, str(_ROOT))
+if str(_ROOT / "apps") not in sys.path:
+    sys.path.insert(0, str(_ROOT / "apps"))
 
-import app.config as config
+import toolsauto.config as config
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - [%(levelname)s] - %(message)s")
 logger = logging.getLogger(__name__)

@@ -14,7 +14,7 @@ import sqlite3
 
 import pytest
 
-from cashback_bot import db
+from cashback import db
 from tests.test_cashback_payout_lifecycle import ACCOUNT, T, _ready, _rows
 from tests.test_cashback_wallet import USER, _bot, _financially_ready, _link, _order
 

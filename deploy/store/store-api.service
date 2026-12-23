@@ -11,7 +11,8 @@ User=root
 WorkingDirectory=/home/vu/toolsauto
 UMask=0077
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/home/vu/toolsauto/.venv/bin/python -m store_bot.api_server
+Environment=PYTHONPATH=/home/vu/toolsauto/apps
+ExecStart=/home/vu/toolsauto/.venv/bin/python -m store.api_server
 Restart=always
 RestartSec=10
 RestartPreventExitStatus=2

@@ -2,7 +2,7 @@
 Nút bấm tay ở /viral (process / retry / process-new) phải trả toast NGAY và đẩy pipeline
 nặng (yt-dlp + ffmpeg) xuống BackgroundTasks — không treo request tới khi tải xong.
 
-Dựng app FastAPI tối thiểu chỉ gồm viral router (bỏ auth middleware của app.main),
+Dựng app FastAPI tối thiểu chỉ gồm viral router (bỏ auth middleware của toolsauto.main),
 DB SQLite tạm, và monkeypatch ViralService.process_material / process_new_batch để
 khẳng định hàm nặng được gọi qua task nền với đúng tham số + session riêng.
 """
@@ -17,11 +17,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.constants import ViralStatus
-from app.core.database.core import get_db
-from app.core.database.models import Account, Job, ViralMaterial
-from app.features.viral_intake import router as viral_router
-from app.features.viral_intake.service import ViralService
+from toolsauto.constants import ViralStatus
+from toolsauto.core.database.core import get_db
+from toolsauto.core.database.models import Account, Job, ViralMaterial
+from toolsauto.features.viral_intake import router as viral_router
+from toolsauto.features.viral_intake.service import ViralService
 
 
 @pytest.fixture

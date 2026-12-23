@@ -4,7 +4,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from cashback_bot import shopee_shortener
+from cashback import shopee_shortener
 
 
 def test_shorten_shopee_url_mocked_success():
@@ -65,7 +65,7 @@ def test_shorten_cache_max_size_eviction():
 def test_shorten_if_an_redir():
     shopee_shortener._CACHE.clear()
     shopee_shortener._LAST_BRIDGE_FAIL = 0.0
-    with patch("cashback_bot.shopee_shortener.shorten_shopee_url", return_value="https://s.shopee.vn/short1") as m:
+    with patch("cashback.shopee_shortener.shorten_shopee_url", return_value="https://s.shopee.vn/short1") as m:
         # Link AUTOSALE -> rút gọn
         url_auto = "https://s.shopee.vn/an_redir?origin_link=https%3A%2F%2Fshopee.vn%2Fm%2Ftest&sub_id=AUTOSALE"
         assert shopee_shortener.shorten_if_an_redir(url_auto) == "https://s.shopee.vn/short1"

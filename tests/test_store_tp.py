@@ -6,13 +6,13 @@ import json
 
 import pytest
 
-from store_bot import tp
-from store_bot.bot import StoreBot
-from store_bot.config import load_settings
-from store_bot.fulfill import Fulfiller
-from store_bot.suppliers import TP, TUNO, Supplier, extra_suppliers
-from store_bot.tp import TPClient, request_id
-from store_bot.upstream import DELIVERED, PENDING, REJECTED, BuyResult, UpstreamError
+from store import tp
+from store.bot import StoreBot
+from store.config import load_settings
+from store.fulfill import Fulfiller
+from store.suppliers import TP, TUNO, Supplier, extra_suppliers
+from store.tp import TPClient, request_id
+from store.upstream import DELIVERED, PENDING, REJECTED, BuyResult, UpstreamError
 from tests.test_store_bot import (ADMIN, BUYER, FakeFatCat, FakeTelegram, InlineExecutor, _click, _settings,
                                   repo)  # noqa: F401
 from tests.test_store_suppliers import FakeTuno
@@ -58,7 +58,7 @@ def selling(repo):  # noqa: F811
     bot.handle_update(_click(ADMIN, "spl:tp:on", "boss"))
     gpt = _gpt(bot)
     assert not gpt.active and gpt.supplier == TP  # món mới để ẩn cho admin chọn mở
-    from store_bot.pricing import Markup
+    from store.pricing import Markup
     bot.fulfiller.set_markup(Markup("vnd", 5_000), gpt.id)
     bot.handle_update(_click(ADMIN, f"a:tg:{gpt.id}", "boss"))
     bot.repo.adjust_balance(BUYER, 200_000, "test", "admin")

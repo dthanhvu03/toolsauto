@@ -11,7 +11,8 @@ User=root
 WorkingDirectory=/home/vu/toolsauto
 UMask=0077
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/home/vu/toolsauto/.venv/bin/python -m cashback_bot
+Environment=PYTHONPATH=/home/vu/toolsauto/apps
+ExecStart=/home/vu/toolsauto/.venv/bin/python -m cashback
 Restart=always
 RestartSec=10
 # 2: thiếu cấu hình .env; 3: đã có một bot khác đang chạy (khoá file). Khởi động lại cũng không giải quyết được.

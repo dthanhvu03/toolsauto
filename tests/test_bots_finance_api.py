@@ -9,10 +9,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.features.bots_finance import data, router
-from cashback_bot.admin.panel import SCHEMA_PATH as ADMIN_SCHEMA
-from cashback_bot.db import TrackingRepository
-from store_bot.db import StoreRepository
+from toolsauto.features.bots_finance import data, router
+from cashback.admin.panel import SCHEMA_PATH as ADMIN_SCHEMA
+from cashback.db import TrackingRepository
+from store.db import StoreRepository
 
 
 @pytest.fixture()

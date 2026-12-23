@@ -11,8 +11,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.features.bots_finance import data, router
-from store_bot import web_batch
+from toolsauto.features.bots_finance import data, router
+from store import web_batch
 from tests.test_store_bot import ADMIN, BUYER, _click, _private, fatcat, repo  # noqa: F401 (fixture)
 from tests import test_store_bot as store_tests
 

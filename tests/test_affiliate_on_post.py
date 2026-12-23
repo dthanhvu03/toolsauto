@@ -7,11 +7,11 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.constants import JobStatus, JobType
-from app.core.database.core import get_db
-from app.core.database.models import Account, Base, Job
-from app.core.notifier.formatting import job_done_message, job_failed_message
-from app.platform.admin_api.router import router
+from toolsauto.constants import JobStatus, JobType
+from toolsauto.core.database.core import get_db
+from toolsauto.core.database.models import Account, Base, Job
+from toolsauto.core.notifier.formatting import job_done_message, job_failed_message
+from toolsauto.platform.admin_api.router import router
 
 
 def _memory_session():

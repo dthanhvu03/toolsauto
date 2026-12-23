@@ -6,10 +6,10 @@ import json
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
-from cashback_bot.admin_policy import AdminPanel, customer_policy_due
-from cashback_bot.messages import BOT_COMMANDS
-from cashback_bot.pricing import cashback_for, quote_displayed_vnd
-from cashback_bot.poller import process_updates
+from cashback.admin_policy import AdminPanel, customer_policy_due
+from cashback.messages import BOT_COMMANDS
+from cashback.pricing import cashback_for, quote_displayed_vnd
+from cashback.poller import process_updates
 from tests.test_cashback_bot import FakeClient, payload, service
 
 NOW = datetime(2026, 10, 23, 6, 0, tzinfo=timezone.utc)

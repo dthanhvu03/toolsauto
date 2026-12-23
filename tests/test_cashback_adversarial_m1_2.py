@@ -30,15 +30,15 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 import requests
 
-from cashback_bot.db import TrackingRepository
-from cashback_bot.poller import _check_sale_relay
-from cashback_bot.sale_relay import (
+from cashback.db import TrackingRepository
+from cashback.poller import _check_sale_relay
+from cashback.sale_relay import (
     _clean_shopee_url,
     _unwrap,
     enqueue_for_subscribers,
     resolve_shopee_link,
 )
-from cashback_bot import shop_voucher as sv
+from cashback import shop_voucher as sv
 
 
 # ==============================================================================
@@ -281,7 +281,7 @@ class TestCacheLruAndBridgeResilience:
         mock_repo = MagicMock()
         mock_telegram = MagicMock()
 
-        with patch("cashback_bot.sale_relay.tick", side_effect=RuntimeError("Bridge crashed / network down")):
+        with patch("cashback.sale_relay.tick", side_effect=RuntimeError("Bridge crashed / network down")):
             # Must not raise RuntimeError
             try:
                 _check_sale_relay(mock_repo, mock_telegram, "12345")
@@ -373,8 +373,8 @@ class TestSubscriberQueueAndAffiliateUnwrap:
         mock_resp.status_code = 200
         mock_resp.headers = {}
 
-        with patch("cashback_bot.sale_relay.is_safe_shopee_url", return_value=True), \
-             patch("cashback_bot.sale_relay._head", return_value=mock_resp):
+        with patch("cashback.sale_relay.is_safe_shopee_url", return_value=True), \
+             patch("cashback.sale_relay._head", return_value=mock_resp):
             resolved = resolve_shopee_link(initial_wrapped, affiliate_id="999888")
 
         parsed = urlparse(resolved)

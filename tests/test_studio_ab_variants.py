@@ -12,14 +12,14 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from app.core.database.core import get_db
-from app.core.database.models import StudioAsset, StudioProject, StudioTask
-from app.core.notifier.service import NotifierService
-from app.features.studio import editor, notify, paths, pipeline, store, taskqueue
-from app.features.studio.compose.templates import ComposeInput, ab_montage, basic, scene_segments
-from app.features.studio.render.graph import Media, build
-from app.features.studio.router import router
-from app.features.studio.spec import Canvas, ProjectSpec
+from toolsauto.core.database.core import get_db
+from toolsauto.core.database.models import StudioAsset, StudioProject, StudioTask
+from toolsauto.core.notifier.service import NotifierService
+from toolsauto.features.studio import editor, notify, paths, pipeline, store, taskqueue
+from toolsauto.features.studio.compose.templates import ComposeInput, ab_montage, basic, scene_segments
+from toolsauto.features.studio.render.graph import Media, build
+from toolsauto.features.studio.router import router
+from toolsauto.features.studio.spec import Canvas, ProjectSpec
 from tests.test_studio_pipeline import _FakeCaptioner, _channel, _drain, _ff, db, media  # noqa: F401 — fixture
 
 MEDIA = {1: Media(path="/v/a.mp4", kind="video", duration=30.0, has_audio=True)}

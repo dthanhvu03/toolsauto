@@ -20,7 +20,7 @@ FAKE_CHANNELS = [
 
 def use_fake_buffer_accounts(monkeypatch) -> None:
     """3 khoá giả qua BUFFER_API_KEYS, 8 kênh giả qua runtime setting BUFFER_CHANNELS."""
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
 
     monkeypatch.setenv("BUFFER_API_KEYS", ",".join(FAKE_KEYS))
     real_get_json = runtime_settings.get_json

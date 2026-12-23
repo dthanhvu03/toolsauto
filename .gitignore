@@ -80,7 +80,7 @@ content/reup/tiktok/*.part
 content/reup/tiktok/test_vid.mp4
 content/thumbnails/*_collage.jpg
 node_modules/
-frontend/dist/
+apps/admin/dist/
 content/thumbnails/*.mp3
 
 content/reup/
@@ -89,10 +89,10 @@ content/reup/
 # Unified logs
 # log files
 logs/
-!frontend/src/features/logs/
-!frontend/src/features/logs/**
+!apps/admin/src/features/logs/
+!apps/admin/src/features/logs/**
 # Neo goc: chi bo qua thu muc du lieu o goc du an. Khong neo thi mau nay chan
-# MOI thu muc ten storage o moi do sau — da tung nuot ca app/core/storage/.
+# MOI thu muc ten storage o moi do sau — da tung nuot ca apps/toolsauto/core/storage/.
 /storage/
 
 
@@ -116,9 +116,9 @@ logs/
 /design/toolsauto-cave/.design-sync/.cache/
 /design/toolsauto-cave/.design-sync/learnings/
 /design/toolsauto-cave/.design-sync/node_modules/
-/xe_tet/tools/osrm_cache.json.gz
+/apps/xe_tet/tools/osrm_cache.json.gz
 # Xe Tết: bảng tuyến thật (routes.json, dựng từ OSRM) là dữ liệu game cần để chạy — luật «data/» ở trên không áp
-!/xe_tet/server/game/data/
+!/apps/xe_tet/server/game/data/
 
 # SQLite snapshots/backups anywhere (reports/ evidence copies contain customer and inbox data)
 *.sqlite

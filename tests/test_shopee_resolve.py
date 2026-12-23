@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from cashback_bot.shopee_resolve import (
+from cashback.shopee_resolve import (
     MAX_HOPS,
     ResolveError,
     from_target,
@@ -15,7 +15,7 @@ from cashback_bot.shopee_resolve import (
     parse_product_ids,
     resolve_to_product,
 )
-from cashback_bot.shopee_url import ShopeeTarget, parse_shopee_target
+from cashback.shopee_url import ShopeeTarget, parse_shopee_target
 
 
 def test_max_hops_matches_project_ssrf():
@@ -44,7 +44,7 @@ def test_from_target_short_needs_http():
 
 def test_resolve_follows_redirect(monkeypatch):
     monkeypatch.setattr(
-        "cashback_bot.shopee_resolve._public_host",
+        "cashback.shopee_resolve._public_host",
         lambda host: True,
     )
     hops = {"https://s.shopee.vn/AbCd": "https://shopee.vn/product/9/8"}
@@ -62,7 +62,7 @@ def test_resolve_follows_redirect(monkeypatch):
 
 
 def test_resolve_stops_at_3_hops(monkeypatch):
-    monkeypatch.setattr("cashback_bot.shopee_resolve._public_host", lambda host: True)
+    monkeypatch.setattr("cashback.shopee_resolve._public_host", lambda host: True)
     chain = {
         "https://s.shopee.vn/a": "https://s.shopee.vn/b",
         "https://s.shopee.vn/b": "https://s.shopee.vn/c",
@@ -82,7 +82,7 @@ def test_ssrf_blocks_private(monkeypatch):
     def fake_getaddrinfo(host, _port):
         return [(0, 0, 0, 0, ("127.0.0.1", 0))]
 
-    monkeypatch.setattr("cashback_bot.shopee_resolve.socket.getaddrinfo", fake_getaddrinfo)
+    monkeypatch.setattr("cashback.shopee_resolve.socket.getaddrinfo", fake_getaddrinfo)
     assert is_safe_hop_url("https://s.shopee.vn/x", allow_short=True) is False
 
 
@@ -90,7 +90,7 @@ def test_ssrf_blocks_ipv4_mapped(monkeypatch):
     def fake_getaddrinfo(host, _port):
         return [(0, 0, 0, 0, ("::ffff:10.0.0.1", 0))]
 
-    monkeypatch.setattr("cashback_bot.shopee_resolve.socket.getaddrinfo", fake_getaddrinfo)
+    monkeypatch.setattr("cashback.shopee_resolve.socket.getaddrinfo", fake_getaddrinfo)
     assert is_safe_hop_url("https://shopee.vn/product/1/2", allow_short=False) is False
     # sanity: mapped helper recognises private
     assert ipaddress.ip_address("::ffff:10.0.0.1").ipv4_mapped.is_private

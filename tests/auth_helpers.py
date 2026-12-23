@@ -1,7 +1,7 @@
 """Đăng nhập cho TestClient: từ PLAN-203 các route /api/buffer* và /buffer-cluster cần phiên admin."""
 from itsdangerous import URLSafeTimedSerializer
 
-import app.config as config
+import toolsauto.config as config
 
 
 def login(client):

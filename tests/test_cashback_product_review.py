@@ -4,9 +4,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from cashback_bot import product_review
-from cashback_bot.db import TrackingRepository
-from cashback_bot.product_review import CatalogShop
+from cashback import product_review
+from cashback.db import TrackingRepository
+from cashback.product_review import CatalogShop
 
 NOW = datetime(2026, 12, 2, 4, 0, tzinfo=timezone.utc)
 

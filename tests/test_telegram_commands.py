@@ -14,9 +14,9 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-import app.core.database.core as dbcore
-from app.core.database.models import Base
-from app.features.telegram_bot.command_handler import TelegramCommandHandler
+import toolsauto.core.database.core as dbcore
+from toolsauto.core.database.models import Base
+from toolsauto.features.telegram_bot.command_handler import TelegramCommandHandler
 
 ALL_COMMANDS = ["status", "pause", "resume", "health", "jobs", "drafts", "help", "start"]
 
@@ -48,7 +48,7 @@ def _clear_settings_cache():
     test này rò sang test kia — chính nó làm 3 test dưới đỏ khi chạy cả file mà xanh khi chạy
     riêng.
     """
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
 
     runtime_settings._cache_values = {}
     runtime_settings._cache_ts = 0.0
@@ -117,7 +117,7 @@ def test_pause_roi_status_phai_bao_PAUSED(bot, db_factory):
     assert "tạm dừng" in client.msgs[0]
     assert "PAUSED" in client.msgs[1]
 
-    from app.core.queue.worker import WorkerService
+    from toolsauto.core.queue.worker import WorkerService
 
     with db_factory() as db:
         assert WorkerService.get_or_create_state(db).worker_status == "PAUSED"
@@ -132,7 +132,7 @@ def test_resume_dua_ve_RUNNING(bot, db_factory):
 
     assert "RUNNING" in client.msgs[-1]
 
-    from app.core.queue.worker import WorkerService
+    from toolsauto.core.queue.worker import WorkerService
 
     with db_factory() as db:
         assert WorkerService.get_or_create_state(db).worker_status == "RUNNING"
@@ -142,8 +142,8 @@ def test_resume_dua_ve_RUNNING(bot, db_factory):
 
 
 def test_retry_goi_that_JobService(bot, db_factory, monkeypatch):
-    from app.core.database.models import Job
-    from app.core.queue.job import JobService
+    from toolsauto.core.database.models import Job
+    from toolsauto.core.queue.job import JobService
 
     goi = {"ids": []}
     monkeypatch.setattr(JobService, "retry_job", staticmethod(lambda db, job_id: goi["ids"].append(job_id)))
@@ -173,7 +173,7 @@ def test_retry_job_khong_phai_FAILED_thi_noi_ro_bang_tieng_viet(bot, db_factory,
 
     Test cũ mock `retry_job` nên không bao giờ chạm tới điều kiện thật.
     """
-    from app.core.database.models import Job
+    from toolsauto.core.database.models import Job
 
     with db_factory() as db:
         job = Job(status=status, caption="x")
@@ -189,7 +189,7 @@ def test_retry_job_khong_phai_FAILED_thi_noi_ro_bang_tieng_viet(bot, db_factory,
 
 
 def test_retry_job_mat_file_thi_bao_ro(bot, db_factory):
-    from app.core.database.models import Job
+    from toolsauto.core.database.models import Job
 
     with db_factory() as db:
         job = Job(status="FAILED", caption="x", media_path=None)
@@ -238,8 +238,8 @@ def test_viral_ghi_ca_RuntimeSetting_lan_WorkerState(bot, db_factory):
     `viral.min_views` từ **RuntimeSetting**. Nên nó báo "✅ Đã cập nhật" cho một việc không
     tác dụng gì với nguồn đang chạy.
     """
-    from app.core import settings as runtime_settings
-    from app.core.queue.worker import WorkerService
+    from toolsauto.core import settings as runtime_settings
+    from toolsauto.core.queue.worker import WorkerService
 
     handler, client = bot
     handler.handle_command("viral", ["5000", "30"])
@@ -262,7 +262,7 @@ def test_viral_tham_so_sai_thi_nhac_khong_ghi(bot, db_factory, args):
     chạy nhận ngay). Nên `get_int` vẫn thấy giá trị test trước để lại dù DB này hoàn toàn mới
     — đo `get_int` là đo nhầm thứ.
     """
-    from app.core.database.models import RuntimeSetting
+    from toolsauto.core.database.models import RuntimeSetting
 
     handler, client = bot
     handler.handle_command("viral", args)
@@ -277,7 +277,7 @@ def test_viral_tham_so_sai_thi_nhac_khong_ghi(bot, db_factory, args):
 
 def test_discovery_goi_hook_that_va_bao_so_kenh(bot, monkeypatch):
     """Hồi quy: bản cũ in "Đang quét…" rồi ngay "✅ hoàn tất", hai câu liền nhau."""
-    from app.core import feature_hooks
+    from toolsauto.core import feature_hooks
 
     monkeypatch.setattr(feature_hooks, "call", lambda name, db: ([], ["ca", "muc"], 7))
 
@@ -301,7 +301,7 @@ def test_discovery_goi_hook_that_va_bao_so_kenh(bot, monkeypatch):
 
 
 def test_discovery_hook_no_thi_bao_loi_khong_bao_hoan_tat(bot, monkeypatch):
-    from app.core import feature_hooks
+    from toolsauto.core import feature_hooks
 
     def boom(name, db):
         raise RuntimeError("scraper chết")
@@ -355,8 +355,8 @@ def test_help_khong_quang_cao_lenh_khong_ton_tai(bot):
 
 
 def test_drafts_co_nut_duyet_va_huy(bot, db_factory):
-    from app.constants import JobStatus
-    from app.core.database.models import Job
+    from toolsauto.constants import JobStatus
+    from toolsauto.core.database.models import Job
 
     with db_factory() as db:
         db.add(Job(status=JobStatus.DRAFT, caption="Cá to lắm anh em"))
@@ -396,8 +396,8 @@ def test_thong_bao_khong_nhac_toi_lenh_khong_ton_tai():
     import pathlib
     import re
 
-    from app.core.notifier import formatting, service
-    from app.features.system_panel.workers import maintenance
+    from toolsauto.core.notifier import formatting, service
+    from toolsauto.features.system_panel.workers import maintenance
 
     bad: list[str] = []
     for mod in (maintenance, formatting, service):
@@ -418,9 +418,9 @@ def test_khong_quet_kenh_nao_thi_khong_nhan_gi(monkeypatch):
     Owner có 0 account ⇒ đường quét cũ luôn "Quét 0 kênh đối thủ" ⇒ trước đây nhắn mỗi giờ
     một tin vô nghĩa. Tin rác làm người ta bỏ qua cả những tin thật.
     """
-    from app.core import feature_hooks
-    from app.core.notifier.service import NotifierService
-    from app.features.system_panel.workers import maintenance
+    from toolsauto.core import feature_hooks
+    from toolsauto.core.notifier.service import NotifierService
+    from toolsauto.features.system_panel.workers import maintenance
 
     sent: list[str] = []
     monkeypatch.setattr(NotifierService, "_broadcast", staticmethod(lambda msg, *a, **k: sent.append(msg)))
@@ -433,9 +433,9 @@ def test_khong_quet_kenh_nao_thi_khong_nhan_gi(monkeypatch):
 
 
 def test_co_quet_ma_khong_ra_video_thi_van_bao_kem_cu_phap_dung(monkeypatch):
-    from app.core import feature_hooks
-    from app.core.notifier.service import NotifierService
-    from app.features.system_panel.workers import maintenance
+    from toolsauto.core import feature_hooks
+    from toolsauto.core.notifier.service import NotifierService
+    from toolsauto.features.system_panel.workers import maintenance
 
     sent: list[str] = []
     monkeypatch.setattr(NotifierService, "_broadcast", staticmethod(lambda msg, *a, **k: sent.append(msg)))

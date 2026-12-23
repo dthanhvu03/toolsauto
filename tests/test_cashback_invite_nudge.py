@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from cashback_bot import invite_nudge
+from cashback import invite_nudge
 from tests.test_cashback_bot import FakeClient, payload, service
 
 USER = 111

@@ -11,9 +11,9 @@ import wave
 
 import pytest
 
-from app.core.media import speech
-from app.core.media.ffmpeg_path import ffmpeg_available
-from app.features.studio.dub import engine
+from toolsauto.core.media import speech
+from toolsauto.core.media.ffmpeg_path import ffmpeg_available
+from toolsauto.features.studio.dub import engine
 
 pytestmark = pytest.mark.skipif(not ffmpeg_available(), reason="cần ffmpeg")
 

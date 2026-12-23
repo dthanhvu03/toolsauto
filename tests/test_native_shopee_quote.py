@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from cashback_bot.native_shopee_quote import (
+from cashback.native_shopee_quote import (
     MAX_RESPONSE_BYTES,
     NativeProductQuote,
     NativeQuoteError,
@@ -23,8 +23,8 @@ from cashback_bot.native_shopee_quote import (
     native_quote_from_payload,
     parse_percent,
 )
-from cashback_bot.product_data import ProductQuote
-from cashback_bot.shopee_url import ShopeeTarget
+from cashback.product_data import ProductQuote
+from cashback.shopee_url import ShopeeTarget
 
 NOW = datetime(2026, 11, 19, 10, tzinfo=timezone.utc)
 FIXTURES = json.loads((Path(__file__).parent / "fixtures/native_shopee_quote_poc.json").read_text())["samples"]
@@ -180,7 +180,7 @@ def test_variant_minimum_is_explicit_and_keeps_range_metadata():
 
 def test_client_uses_resolved_bridge_host_and_remaining_budget(monkeypatch):
     calls = []
-    monkeypatch.setattr("cashback_bot.native_shopee_quote.get_bridge_url", lambda: "http://192.168.112.1:9224")
+    monkeypatch.setattr("cashback.native_shopee_quote.get_bridge_url", lambda: "http://192.168.112.1:9224")
 
     def transport(url, deadline, limit):
         calls.append((url, deadline, limit))
@@ -381,7 +381,7 @@ def test_real_http_redirect_is_not_followed_and_oversize_is_rejected(local_bridg
 
 def test_client_parses_actual_local_http_response(monkeypatch, local_bridge):
     base, _ = local_bridge
-    monkeypatch.setattr("cashback_bot.native_shopee_quote.get_bridge_url", lambda: base)
+    monkeypatch.setattr("cashback.native_shopee_quote.get_bridge_url", lambda: base)
     client = NativeShopeeQuoteClient(transport=_http_get)
     assert client.fetch_quote(target(), now=NOW, deadline=time.monotonic() + 1).sure_commission_vnd == 128_630
 

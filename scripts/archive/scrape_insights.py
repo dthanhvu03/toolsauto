@@ -8,8 +8,8 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
-import app.config as config
-from app.utils.url_utils import canonical_fb_url
+import toolsauto.config as config
+from toolsauto.utils.url_utils import canonical_fb_url
 from zoneinfo import ZoneInfo
 
 logging.basicConfig(
@@ -379,7 +379,7 @@ def _save_competitor_reels(db_session, competitor_reels: list, account_id: int):
     Upsert competitor reels harvested from GQL[5] suggested stream.
     Dedup: one row per (reel_url, scrape_date).  If seen again same day → update metrics.
     """
-    from app.core.database.models import CompetitorReel
+    from toolsauto.core.database.models import CompetitorReel
     from sqlalchemy import text as _sql_text
 
     today = datetime.date.today().isoformat()
@@ -434,7 +434,7 @@ def _save_competitor_reels(db_session, competitor_reels: list, account_id: int):
 
 
 def scrape_insights_for_page(page, db_session, account_id, target_url, platform="facebook"):
-    from app.core.database.models import PageInsight, now_ts
+    from toolsauto.core.database.models import PageInsight, now_ts
 
     logger.info(f"  -> Scraping {platform.upper()}: {target_url}")
     try:
@@ -640,8 +640,8 @@ def scrape_insights_for_page(page, db_session, account_id, target_url, platform=
 
 
 def main():
-    from app.core.database.core import SessionLocal
-    from app.core.database.models import Account
+    from toolsauto.core.database.core import SessionLocal
+    from toolsauto.core.database.models import Account
 
     logger.info("Initializing Multi-Platform Insights Scraper...")
     with SessionLocal() as db:

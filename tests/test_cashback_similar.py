@@ -1,11 +1,11 @@
-"""🔎 Mẫu giống rẻ hơn trên thẻ món Shopee của Cashbot (cùng luật lọc với web, cashback_bot/similar.py)."""
+"""🔎 Mẫu giống rẻ hơn trên thẻ món Shopee của Cashbot (cùng luật lọc với web, apps/cashback/similar.py)."""
 
 from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
 
-from cashback_bot import similar
+from cashback import similar
 from tests.test_cashback_bot import FakeClient, payload, service
 
 USER = 111

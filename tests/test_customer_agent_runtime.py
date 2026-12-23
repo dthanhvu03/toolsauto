@@ -7,12 +7,12 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.features.threads.growth import worker
-from app.features.threads.growth.config import ABVariant, AccountRole, GrowthLimits, TargetBot, WorkerConfig
-from app.features.threads.growth.customer_agents import CustomerAgentStatus
-from app.features.threads.growth.runner import GrowthRunner
-from app.features.threads.growth.scanner import ScannedPost, ThreadsScanner
-from app.features.threads.growth.storage import GrowthStorage
+from toolsauto.features.threads.growth import worker
+from toolsauto.features.threads.growth.config import ABVariant, AccountRole, GrowthLimits, TargetBot, WorkerConfig
+from toolsauto.features.threads.growth.customer_agents import CustomerAgentStatus
+from toolsauto.features.threads.growth.runner import GrowthRunner
+from toolsauto.features.threads.growth.scanner import ScannedPost, ThreadsScanner
+from toolsauto.features.threads.growth.storage import GrowthStorage
 
 NOW = datetime(2026, 11, 19, 3, tzinfo=timezone.utc)
 NEED = "Mình cần mua CapCut Pro 30 ngày để dựng video"

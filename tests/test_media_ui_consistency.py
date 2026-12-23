@@ -6,11 +6,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from app.core.queue.job import JobService
+from toolsauto.core.queue.job import JobService
 
-FRAGMENTS = Path(__file__).resolve().parents[1] / "app" / "templates" / "fragments"
+FRAGMENTS = Path(__file__).resolve().parents[1] / "apps" / "toolsauto" / "templates" / "fragments"
 CREATE_FORM = FRAGMENTS / "create_job_form.html"
-DISPATCHER = Path(__file__).resolve().parents[1] / "app" / "adapters" / "dispatcher.py"
+DISPATCHER = Path(__file__).resolve().parents[1] / "apps" / "toolsauto" / "adapters" / "dispatcher.py"
 
 
 def _read(path: Path) -> str:
@@ -67,7 +67,7 @@ def test_label_does_not_promise_formats_the_backend_rejects():
 
     Nhãn nói dối không làm test nào đỏ, nên phải có test riêng canh nó.
     """
-    from app.core.queue.job import JobService
+    from toolsauto.core.queue.job import JobService
 
     for name in ("create_job_form.html",):
         src = (FRAGMENTS / name).read_text(encoding="utf-8")

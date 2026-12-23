@@ -2,7 +2,7 @@
 
 import re
 
-from store_bot.site.info import lookup_html
+from store.site.info import lookup_html
 from tests.test_store_site_ui import _pages, _settings
 
 MENU = ["/", "/ma-giam-gia", "/hoan-tien", "/ai-store", "/tra-cuu"]

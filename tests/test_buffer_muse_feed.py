@@ -6,9 +6,9 @@ import xml.etree.ElementTree as ET
 import pytest
 from fastapi.testclient import TestClient
 
-import app.config as config
-from app.features.buffer import muse_feed
-from app.features.buffer.muse_feed import feed_sig, feed_url, render_rss
+import toolsauto.config as config
+from toolsauto.features.buffer import muse_feed
+from toolsauto.features.buffer.muse_feed import feed_sig, feed_url, render_rss
 
 ITEMS = [
     {
@@ -49,16 +49,16 @@ def test_feed_url_can_https(secret, monkeypatch):
 
 
 def test_chu_ky_sai_thi_404(secret):
-    from app.main import app
+    from toolsauto.main import app
 
     assert TestClient(app).get("/buffer-media/feed/sai.xml").status_code == 404
 
 
 def test_chu_ky_dung_tra_rss_khong_can_dang_nhap(secret, monkeypatch):
-    from app.main import app
+    from toolsauto.main import app
 
-    monkeypatch.setattr("app.features.buffer.router.ready_items", lambda db, exclude=None: ITEMS)
-    monkeypatch.setattr("app.features.buffer.router.taken_ids", set)
+    monkeypatch.setattr("toolsauto.features.buffer.router.ready_items", lambda db, exclude=None: ITEMS)
+    monkeypatch.setattr("toolsauto.features.buffer.router.taken_ids", set)
     r = TestClient(app).get(f"/buffer-media/feed/{feed_sig()}.xml")
     assert r.status_code == 200, r.text[:200]
     assert r.headers["content-type"].startswith("application/rss+xml")
@@ -76,7 +76,7 @@ def test_khong_co_secret_thi_khong_ky():
 
 
 def test_ten_file_doc_duoc_khong_co_reup():
-    from app.features.buffer.muse_feed import file_name
+    from toolsauto.features.buffer.muse_feed import file_name
 
     assert file_name(2441, "Kỳ này lấp lánh nhất đêm! Gợi ý\n#viral") == "ky-nay-lap-lanh-nhat-dem-goi-y-2441.mp4"
     assert file_name(9, "Đồ đẹp") == "do-dep-9.mp4"
@@ -84,8 +84,8 @@ def test_ten_file_doc_duoc_khong_co_reup():
 
 
 def test_link_ten_moi_tra_file_va_ten_tai_ve(tmp_path, monkeypatch):
-    from app.features.buffer.media import media_sig
-    from app.main import app
+    from toolsauto.features.buffer.media import media_sig
+    from toolsauto.main import app
 
     monkeypatch.setattr(config, "REUP_DIR", tmp_path / "reup")
     monkeypatch.setattr(config, "SECRET_KEY", "test-secret")

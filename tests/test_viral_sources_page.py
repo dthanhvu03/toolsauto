@@ -16,8 +16,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.main_templates import templates
-from app.platform.dashboard_shell import router as shell
+from toolsauto.main_templates import templates
+from toolsauto.platform.dashboard_shell import router as shell
 
 
 @pytest.fixture(scope="module")

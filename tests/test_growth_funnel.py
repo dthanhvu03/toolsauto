@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from cashback_bot import growth_funnel, growth_report
+from cashback import growth_funnel, growth_report
 
 NOW = datetime(2026, 11, 17, 1, tzinfo=timezone.utc)
 

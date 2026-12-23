@@ -15,17 +15,17 @@ import time
 import subprocess
 from unittest.mock import MagicMock, patch
 
-from app.core.orchestrator import (
+from toolsauto.core.orchestrator import (
     ContentOrchestrator,
     release_whisper_model,
     WhisperContext,
 )
-from app.adapters.common.session import PlatformSessionManager, SessionManager
-from app.core.observability.metrics_checker import (
+from toolsauto.adapters.common.session import PlatformSessionManager, SessionManager
+from toolsauto.core.observability.metrics_checker import (
     MetricsChecker,
     _MetricsJobTarget,
 )
-import app.features.system_panel.workers.maintenance as maint
+import toolsauto.features.system_panel.workers.maintenance as maint
 
 
 # ==============================================================================
@@ -140,7 +140,7 @@ class TestWhisperLifecycleAndMallocTrim:
 
     def test_viral_processor_calls_release_whisper_model_on_caption(self):
         """Verifies processor calls release_whisper_model() after generating caption for material."""
-        from app.features.viral_intake import processor
+        from toolsauto.features.viral_intake import processor
 
         mock_db = MagicMock()
         mock_mat = MagicMock()
@@ -148,10 +148,10 @@ class TestWhisperLifecycleAndMallocTrim:
         mock_mat.status = "PENDING"
         mock_mat.platform = "facebook"
 
-        with patch("app.features.viral_intake.processor.runtime_settings.get_bool", return_value=True), \
-             patch("app.features.viral_intake.processor.ViralService.generate_caption_for_material", return_value=(True, "caption")), \
-             patch("app.core.orchestrator.release_whisper_model") as mock_release, \
-             patch("app.core.notifier.service.NotifierService.notify_material_ready"):
+        with patch("toolsauto.features.viral_intake.processor.runtime_settings.get_bool", return_value=True), \
+             patch("toolsauto.features.viral_intake.processor.ViralService.generate_caption_for_material", return_value=(True, "caption")), \
+             patch("toolsauto.core.orchestrator.release_whisper_model") as mock_release, \
+             patch("toolsauto.core.notifier.service.NotifierService.notify_material_ready"):
             
             processor._finish_ready_material(
                 mock_db,
@@ -164,7 +164,7 @@ class TestWhisperLifecycleAndMallocTrim:
 
     def test_viral_processor_calls_release_whisper_model_even_on_exception(self):
         """Verifies release_whisper_model() is called in finally block even if caption fails."""
-        from app.features.viral_intake import processor
+        from toolsauto.features.viral_intake import processor
 
         mock_db = MagicMock()
         mock_mat = MagicMock()
@@ -172,10 +172,10 @@ class TestWhisperLifecycleAndMallocTrim:
         mock_mat.status = "PENDING"
         mock_mat.platform = "facebook"
 
-        with patch("app.features.viral_intake.processor.runtime_settings.get_bool", return_value=True), \
-             patch("app.features.viral_intake.processor.ViralService.generate_caption_for_material", side_effect=RuntimeError("AI failed")), \
-             patch("app.core.orchestrator.release_whisper_model") as mock_release, \
-             patch("app.core.notifier.service.NotifierService.notify_material_ready"):
+        with patch("toolsauto.features.viral_intake.processor.runtime_settings.get_bool", return_value=True), \
+             patch("toolsauto.features.viral_intake.processor.ViralService.generate_caption_for_material", side_effect=RuntimeError("AI failed")), \
+             patch("toolsauto.core.orchestrator.release_whisper_model") as mock_release, \
+             patch("toolsauto.core.notifier.service.NotifierService.notify_material_ready"):
             
             processor._finish_ready_material(
                 mock_db,
@@ -248,7 +248,7 @@ class TestPlaywrightDriverCleanup:
         mock_pw = MagicMock()
         mock_pw.chromium.launch_persistent_context.side_effect = RuntimeError("Chromium launch failed")
 
-        with patch("app.adapters.common.session.sync_playwright") as mock_sync_pw:
+        with patch("toolsauto.adapters.common.session.sync_playwright") as mock_sync_pw:
             mock_sync_pw.return_value.start.return_value = mock_pw
 
             result = PlatformSessionManager.launch(profile_path="/fake/profile/path")
@@ -262,7 +262,7 @@ class TestPlaywrightDriverCleanup:
         mock_pw = MagicMock()
         mock_pw.chromium.launch_persistent_context.side_effect = RuntimeError("Chromium launch failed")
 
-        with patch("app.adapters.common.session.sync_playwright") as mock_sync_pw:
+        with patch("toolsauto.adapters.common.session.sync_playwright") as mock_sync_pw:
             mock_sync_pw.return_value.start.return_value = mock_pw
 
             result = SessionManager.launch_persistent(profile_path="/fake/profile/path")
@@ -349,7 +349,7 @@ class TestSQLiteTransactionDurationOptimization:
             events.append("scrape_views_finished")
             return 3200
 
-        with patch("app.core.database.core.SessionLocal", side_effect=[MockSession(), MockSession()]), \
+        with patch("toolsauto.core.database.core.SessionLocal", side_effect=[MockSession(), MockSession()]), \
              patch.object(MetricsChecker, "_scrape_views", side_effect=fake_scrape):
 
             MetricsChecker.check_pending()

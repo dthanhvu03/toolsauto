@@ -8,11 +8,11 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.adapters.contracts import PublishResult
-from app.constants import JobStatus
-from app.core.database.models import Base, Job, ViralMaterial
-from app.core.notifier import formatting as nf
-from app.features.buffer.queue_job import queue_reup, schedule_reup, sweep_unscheduled_ready, taken_slots
+from toolsauto.adapters.contracts import PublishResult
+from toolsauto.constants import JobStatus
+from toolsauto.core.database.models import Base, Job, ViralMaterial
+from toolsauto.core.notifier import formatting as nf
+from toolsauto.features.buffer.queue_job import queue_reup, schedule_reup, sweep_unscheduled_ready, taken_slots
 
 
 CHANNELS = [
@@ -51,8 +51,8 @@ def test_khong_co_caption_thi_khong_goi_buffer(db, monkeypatch):
             called["n"] += 1
             return PublishResult(ok=True, external_post_id="x")
 
-    monkeypatch.setattr("app.features.buffer.queue_job._channels", lambda: CHANNELS)
-    monkeypatch.setattr("app.features.buffer.queue_job.BufferAdapter", Fake)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channels", lambda: CHANNELS)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job.BufferAdapter", Fake)
     mat = ViralMaterial(platform="tiktok", url="https://t/1", ai_caption=None)
     db.add(mat)
     db.commit()
@@ -74,8 +74,8 @@ def test_xep_hang_mot_lan(db, monkeypatch):
             assert job.schedule_ts == 0
             return PublishResult(ok=True, external_post_id="buf_1", details={"dueAt": "2026-09-24T10:00:00.000Z"})
 
-    monkeypatch.setattr("app.features.buffer.queue_job._channels", lambda: CHANNELS)
-    monkeypatch.setattr("app.features.buffer.queue_job.BufferAdapter", Fake)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channels", lambda: CHANNELS)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job.BufferAdapter", Fake)
     mat = ViralMaterial(
         platform="tiktok",
         url="https://t/2",
@@ -107,8 +107,8 @@ def test_double_tap_running_job_blocks_duplicate(db, monkeypatch):
             calls.append(job.id)
             return PublishResult(ok=True, external_post_id="buf_2")
 
-    monkeypatch.setattr("app.features.buffer.queue_job._channels", lambda: CHANNELS)
-    monkeypatch.setattr("app.features.buffer.queue_job.BufferAdapter", Fake)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channels", lambda: CHANNELS)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job.BufferAdapter", Fake)
     mat = ViralMaterial(platform="tiktok", url="https://t/double", ai_caption="Demo")
     db.add(mat)
     db.commit()
@@ -135,8 +135,8 @@ def test_http_429_fails_job_and_frees_video(db, monkeypatch):
         def publish(self, job):
             return PublishResult(ok=False, error="Buffer HTTP 429. Rate limit exceeded.")
 
-    monkeypatch.setattr("app.features.buffer.queue_job._channels", lambda: CHANNELS)
-    monkeypatch.setattr("app.features.buffer.queue_job.BufferAdapter", Fake429)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channels", lambda: CHANNELS)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job.BufferAdapter", Fake429)
     mat = ViralMaterial(platform="tiktok", url="https://t/429", ai_caption="Demo 429")
     db.add(mat)
     db.commit()
@@ -157,9 +157,9 @@ def test_http_429_schedule_keeps_slot_and_allows_retry(db, monkeypatch):
         def publish(self, job):
             return PublishResult(ok=False, error="Buffer HTTP 429. Vui lòng thử lại sau 54000s.")
 
-    monkeypatch.setattr("app.features.buffer.queue_job._channels", lambda: CHANNELS)
-    monkeypatch.setattr("app.features.buffer.queue_job.BufferAdapter", Fake429)
-    monkeypatch.setattr("app.features.buffer.queue_job._quota_block", lambda *a, **k: None)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channels", lambda: CHANNELS)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job.BufferAdapter", Fake429)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._quota_block", lambda *a, **k: None)
     mat = ViralMaterial(platform="tiktok", url="https://t/429s", ai_caption="Demo 429 slot")
     db.add(mat)
     db.commit()
@@ -184,8 +184,8 @@ def test_sweep_stops_whole_pass_on_429(db, monkeypatch):
         calls.append(material_id)
         return False, "Buffer HTTP 429. Vui lòng thử lại sau 54000s."
 
-    monkeypatch.setattr("app.features.buffer.queue_job._channel_blocked_quietly", lambda _cid: None)
-    monkeypatch.setattr("app.features.buffer.queue_job.auto_schedule_ready", fake_auto)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channel_blocked_quietly", lambda _cid: None)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job.auto_schedule_ready", fake_auto)
     for idx, channel in enumerate(CHANNELS):
         db.add(
             ViralMaterial(
@@ -214,8 +214,8 @@ def test_sweep_skips_locked_channel_and_schedules_next(db, monkeypatch):
         calls.append(material_id)
         return True, "đã hẹn"
 
-    monkeypatch.setattr("app.features.buffer.queue_job._channel_blocked_quietly", fake_block)
-    monkeypatch.setattr("app.features.buffer.queue_job.auto_schedule_ready", fake_auto)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channel_blocked_quietly", fake_block)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job.auto_schedule_ready", fake_auto)
     for idx, channel in enumerate(CHANNELS):
         db.add(
             ViralMaterial(
@@ -241,8 +241,8 @@ def test_queue_full_skips_quota_request(db, monkeypatch):
         calls["n"] += 1
         return None
 
-    monkeypatch.setattr("app.features.buffer.queue_job._channels", lambda: CHANNELS)
-    monkeypatch.setattr("app.features.buffer.queue_job._quota_block", _count)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channels", lambda: CHANNELS)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._quota_block", _count)
     channel_id = CHANNELS[0]["id"]
     base = int(time.time()) + 3600
     for i in range(10):
@@ -274,8 +274,8 @@ def test_post_just_due_still_counts_in_queue(db, monkeypatch):
         calls["n"] += 1
         return "Chặn ở bước hỏi suất (test không gọi Buffer)."
 
-    monkeypatch.setattr("app.features.buffer.queue_job._channels", lambda: CHANNELS)
-    monkeypatch.setattr("app.features.buffer.queue_job._quota_block", _count)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channels", lambda: CHANNELS)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._quota_block", _count)
     channel_id = CHANNELS[0]["id"]
     now = int(time.time())
     for i in range(9):
@@ -310,8 +310,8 @@ def test_queue_full_on_buffer_marks_failed_not_pending(db, monkeypatch):
         def publish(self, job):
             return replies.pop(0)
 
-    monkeypatch.setattr("app.features.buffer.queue_job._channels", lambda: CHANNELS)
-    monkeypatch.setattr("app.features.buffer.queue_job.BufferAdapter", Fake)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channels", lambda: CHANNELS)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job.BufferAdapter", Fake)
     mat = ViralMaterial(platform="tiktok", url="https://t/full10", ai_caption="Câu")
     db.add(mat)
     db.commit()
@@ -328,9 +328,9 @@ def test_queue_full_on_buffer_marks_failed_not_pending(db, monkeypatch):
 
 def test_stuck_running_job_expires_and_does_not_block_sweep(db, monkeypatch):
     """PLAN-162: job RUNNING kẹt (tiến trình chết) quá 30 phút → FAILED; RUNNING mới thì không bị gỡ."""
-    from app.features.buffer import queue_job
+    from toolsauto.features.buffer import queue_job
 
-    monkeypatch.setattr("app.features.buffer.queue_job._channels", lambda: CHANNELS)
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channels", lambda: CHANNELS)
     channel_id = CHANNELS[0]["id"]
     now = int(time.time())
     stuck_mat = ViralMaterial(platform="tiktok", url="https://t/stuck", ai_caption="Câu", target_page=channel_id,

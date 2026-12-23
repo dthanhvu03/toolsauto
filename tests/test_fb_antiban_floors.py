@@ -6,13 +6,13 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.config import (
+from toolsauto.config import (
     MAX_CONCURRENT_ACCOUNTS_MAX,
     POST_DELAY_MIN_FLOOR,
 )
-from app.core import settings as runtime_settings
-from app.core.account import AccountService
-from app.core.database.models import Account, Base
+from toolsauto.core import settings as runtime_settings
+from toolsauto.core.account import AccountService
+from toolsauto.core.database.models import Account, Base
 
 
 @pytest.fixture()

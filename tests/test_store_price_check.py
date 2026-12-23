@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from store_bot.bot import StoreBot
-from store_bot.price_check import Item, check, size
+from store.bot import StoreBot
+from store.price_check import Item, check, size
 from tests.test_store_bot import ADMIN, FakeTelegram, InlineExecutor, _click, _settings, repo  # noqa: F401
 
 

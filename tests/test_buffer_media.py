@@ -6,10 +6,10 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-import app.config as config
-from app.features.buffer.adapter import public_media_url
-from app.features.buffer.client import BufferError
-from app.features.buffer.media import media_sig, public_reup_url
+import toolsauto.config as config
+from toolsauto.features.buffer.adapter import public_media_url
+from toolsauto.features.buffer.client import BufferError
+from toolsauto.features.buffer.media import media_sig, public_reup_url
 
 
 @pytest.fixture
@@ -23,14 +23,14 @@ def reup_file(tmp_path, monkeypatch):
 
 
 def test_khong_co_chu_ky_thi_404(reup_file):
-    from app.main import app
+    from toolsauto.main import app
 
     r = TestClient(app).get(f"/buffer-media/{reup_file}/sai.mp4")
     assert r.status_code == 404
 
 
 def test_chu_ky_dung_tra_file_khong_can_dang_nhap(reup_file):
-    from app.main import app
+    from toolsauto.main import app
 
     sig = media_sig(reup_file)
     r = TestClient(app).get(f"/buffer-media/{reup_file}/{sig}.mp4")
@@ -41,7 +41,7 @@ def test_chu_ky_dung_tra_file_khong_can_dang_nhap(reup_file):
 
 def test_head_tra_header_video_khong_can_dang_nhap(reup_file):
     """Buffer đọc video bằng HEAD. 405 thì họ báo không đọc được URL."""
-    from app.main import app
+    from toolsauto.main import app
 
     sig = media_sig(reup_file)
     r = TestClient(app).head(f"/buffer-media/{reup_file}/{sig}.mp4")
@@ -53,7 +53,7 @@ def test_head_tra_header_video_khong_can_dang_nhap(reup_file):
 
 def test_base_http_khong_tao_url(reup_file, monkeypatch):
     monkeypatch.setattr(
-        "app.features.buffer.media.media_base",
+        "toolsauto.features.buffer.media.media_base",
         lambda: "http://192.168.1.10:8002",
     )
     assert public_reup_url(reup_file) is None
@@ -61,7 +61,7 @@ def test_base_http_khong_tao_url(reup_file, monkeypatch):
 
 def test_base_https_tao_url_on_dinh(reup_file, monkeypatch):
     monkeypatch.setattr(
-        "app.features.buffer.media.media_base",
+        "toolsauto.features.buffer.media.media_base",
         lambda: "https://media.example.com",
     )
     url = public_reup_url(reup_file)
@@ -71,7 +71,7 @@ def test_base_https_tao_url_on_dinh(reup_file, monkeypatch):
 
 def test_job_local_dung_url_reup_khi_co_base(reup_file, monkeypatch):
     monkeypatch.setattr(
-        "app.features.buffer.media.media_base",
+        "toolsauto.features.buffer.media.media_base",
         lambda: "https://media.example.com",
     )
     job = SimpleNamespace(
@@ -83,7 +83,7 @@ def test_job_local_dung_url_reup_khi_co_base(reup_file, monkeypatch):
 
 
 def test_job_local_khong_co_material_van_loi(monkeypatch):
-    monkeypatch.setattr("app.features.buffer.media.media_base", lambda: "https://media.example.com")
+    monkeypatch.setattr("toolsauto.features.buffer.media.media_base", lambda: "https://media.example.com")
     job = SimpleNamespace(media_path="/tmp/clip.mp4", processed_media_path=None, viral_material_id=None)
     with pytest.raises(BufferError, match="file local"):
         public_media_url(job)
@@ -91,7 +91,7 @@ def test_job_local_khong_co_material_van_loi(monkeypatch):
 
 def test_bai_tu_video_ma_mat_file_thi_khong_goi_buffer(monkeypatch):
     """PLAN-162: material có nhưng không ra link video → lỗi fatal, client.create_post không được gọi (không bài chỉ chữ)."""
-    from app.features.buffer.adapter import BufferAdapter
+    from toolsauto.features.buffer.adapter import BufferAdapter
 
     class Client:
         calls = 0
@@ -100,8 +100,8 @@ def test_bai_tu_video_ma_mat_file_thi_khong_goi_buffer(monkeypatch):
             Client.calls += 1
             raise AssertionError("không được gửi bài chỉ có chữ")
 
-    monkeypatch.setattr("app.features.buffer.media.media_base", lambda: "https://media.example.com")
-    monkeypatch.setattr("app.features.viral_intake.service.ViralService.find_reup_path", staticmethod(lambda mid: None))
+    monkeypatch.setattr("toolsauto.features.buffer.media.media_base", lambda: "https://media.example.com")
+    monkeypatch.setattr("toolsauto.features.viral_intake.service.ViralService.find_reup_path", staticmethod(lambda mid: None))
     job = SimpleNamespace(
         id=1, media_path=None, processed_media_path=None, viral_material_id=999_001,
         target_page="6ab38f18ea19ca0bdec2d72d", caption="Câu", schedule_ts=0,

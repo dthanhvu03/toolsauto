@@ -11,17 +11,17 @@ import pytest
 import requests
 from urllib3.exceptions import MaxRetryError, NewConnectionError, ProtocolError
 
-from cashback_bot import ops_watch, telegram_api, zalo_api
-from cashback_bot.admin_notify import AdminNotifier
-from cashback_bot.backup import MANUAL, backup_database, latest_backup
-from cashback_bot.db import TrackingRepository
-from cashback_bot.notify_dispatch import Dispatcher
-from cashback_bot.poller import process_updates
-from cashback_bot.sync_scheduler import RETRY_BASE, SyncWorker, busy
-from cashback_bot.telegram_api import TelegramApi, TelegramDeliveryError, classify_delivery_error, never_sent
-from cashback_bot.zalo_api import ZaloApi
-from cashback_bot.zalo_bot import ZaloSender
-from cashback_bot.zalo_render import ERROR_REPLY, MAX_LEN, flatten
+from cashback import ops_watch, telegram_api, zalo_api
+from cashback.admin_notify import AdminNotifier
+from cashback.backup import MANUAL, backup_database, latest_backup
+from cashback.db import TrackingRepository
+from cashback.notify_dispatch import Dispatcher
+from cashback.poller import process_updates
+from cashback.sync_scheduler import RETRY_BASE, SyncWorker, busy
+from cashback.telegram_api import TelegramApi, TelegramDeliveryError, classify_delivery_error, never_sent
+from cashback.zalo_api import ZaloApi
+from cashback.zalo_bot import ZaloSender
+from cashback.zalo_render import ERROR_REPLY, MAX_LEN, flatten
 from tests.test_cashback_auto_sync import Clock, _coord, _ready_bot
 from tests.test_cashback_bot import FakeClient, payload, service
 from tests.test_cashback_order_notifications import FakeTelegram, _events, _flush, _link, _order, _ready

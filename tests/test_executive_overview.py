@@ -5,11 +5,11 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app.core.database.models import StudioProject, StudioTask
-from app.platform.admin_api import executive
+from toolsauto.core.database.models import StudioProject, StudioTask
+from toolsauto.platform.admin_api import executive
 from tests.test_admin_api_lists import _client
 from tests.test_bot_users import STORE_BUYER, _cashback, _store
-from store_bot.db import StoreRepository
+from store.db import StoreRepository
 
 
 def test_executive_aggregates_and_read_only_store(tmp_path, monkeypatch):

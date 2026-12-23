@@ -9,10 +9,10 @@ from unittest.mock import MagicMock
 import pytest
 import requests
 
-from cashback_bot import addlivetag_orders as alt
-from cashback_bot import order_notify
-from cashback_bot.admin_ui import shopee_text
-from cashback_bot.notify_dispatch import NotifyConfig
+from cashback import addlivetag_orders as alt
+from cashback import order_notify
+from cashback.admin_ui import shopee_text
+from cashback.notify_dispatch import NotifyConfig
 from tests.test_cashback_wallet import _bot, _link, _order
 
 NOW = datetime(2026, 10, 28, 3, 0, tzinfo=timezone.utc)  # 10:00 28/10 giờ VN

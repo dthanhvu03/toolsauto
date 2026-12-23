@@ -1,7 +1,7 @@
 """Storage path resolution (PLAN-003 / output unification)."""
 
-import app.config as config
-from app.core.storage_paths import resolve_media_path
+import toolsauto.config as config
+from toolsauto.core.storage_paths import resolve_media_path
 
 
 def test_threads_media_under_storage_media():

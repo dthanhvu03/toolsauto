@@ -11,10 +11,10 @@ from pathlib import Path
 
 import pytest
 
-from cashback_bot import reconciliation
-from cashback_bot.config import AutoSyncConfig
-from cashback_bot.shopee_client import ShopeeApiError
-from cashback_bot.sync_scheduler import snapshot
+from cashback import reconciliation
+from cashback.config import AutoSyncConfig
+from cashback.shopee_client import ShopeeApiError
+from cashback.sync_scheduler import snapshot
 from tests.test_cashback_auto_sync import ON, Clock, FakeShopee, _admin, _coord, _order, _ready_bot
 from tests.test_cashback_wallet import ADMIN, USER, _callback, _link
 
@@ -100,7 +100,7 @@ def test_21_khong_co_gio_mua(tmp_path):
 
 def _sync_at_test_time(monkeypatch) -> None:
     """Khung 30 ngày của lượt đồng bộ tính theo giờ thật (shopee_sync) → đặt về giờ của test."""
-    from cashback_bot import shopee_sync
+    from cashback import shopee_sync
     from tests.test_cashback_auto_sync import T0
 
     class _At(datetime):
@@ -132,7 +132,7 @@ def test_24_25_vang_trong_khung_hai_luot_thanh_cong_thi_can_doi_soat(tmp_path, m
 
 
 def test_13_14_15_luot_partial_hoac_loi_khong_tinh_vang(tmp_path, monkeypatch):
-    from cashback_bot import shopee_sync
+    from cashback import shopee_sync
 
     monkeypatch.setattr(shopee_sync, "PAGE_SIZE", 1)
     bot = _ready_bot(tmp_path)
@@ -142,7 +142,7 @@ def test_13_14_15_luot_partial_hoac_loi_khong_tinh_vang(tmp_path, monkeypatch):
     coordinator.run("manual")
     shopee.errors[("conv", 2)] = ShopeeApiError("HTTP 400", 400)  # trang 2 lỗi: đơn b không đọc được
     assert coordinator.run("manual").status == "partial"
-    shopee.check_status = lambda: __import__("cashback_bot.shopee_client", fromlist=["x"]).ShopeeStatusResult(
+    shopee.check_status = lambda: __import__("cashback.shopee_client", fromlist=["x"]).ShopeeStatusResult(
         ok=False, status_code=502, error_message="502", category="TRANSIENT_SERVER_ERROR")
     coordinator.run("manual")
     assert {cid: v[2] for cid, v in _tracking(bot.repo).items()} == {"a": 0, "b": 0}
@@ -220,7 +220,7 @@ def test_27_31_chi_doi_nhan_khong_doi_tien_khong_tin_khach_khong_doi_lich(tmp_pa
 
 
 def test_vi_va_payout_khong_doc_bang_theo_doi():
-    root = Path(__file__).resolve().parents[1] / "cashback_bot"
+    root = Path(__file__).resolve().parents[1] / "apps" / "cashback"
     for name in ("wallet.py", "payouts.py", "payout_gate.py", "payout_readiness.py", "settlement.py"):
         path = root / name
         if path.exists():

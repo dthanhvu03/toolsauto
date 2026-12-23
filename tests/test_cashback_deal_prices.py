@@ -8,9 +8,9 @@ from unittest import mock
 
 import pytest
 
-from cashback_bot import deals
-from cashback_bot.chocode import ChoCodePrices, parse
-from cashback_bot.price_watch import PricePoint, PriceWatchError
+from cashback import deals
+from cashback.chocode import ChoCodePrices, parse
+from cashback.price_watch import PricePoint, PriceWatchError
 from tests.test_cashback_deals import GOOD, SCAN, FakeHistory, FakeMarket, _product, _ready
 
 NOW = datetime(2026, 12, 8, 7, 0, tzinfo=timezone.utc)
@@ -50,10 +50,10 @@ def test_chocode_reads_selling_price_not_voucher_price():
 def test_chocode_batches_and_raises_on_throttle():
     ok = mock.Mock(status_code=200, json=lambda: [CURTAIN])
     throttled = mock.Mock(status_code=429, json=lambda: {"detail": {"error": 90309999, "throttled": True}})
-    with mock.patch("cashback_bot.chocode.requests.post", return_value=ok) as post:
+    with mock.patch("cashback.chocode.requests.post", return_value=ok) as post:
         assert ChoCodePrices("k").latest([(274361717, 7545794832)]) == {7545794832: PricePoint(149_999, False, True)}
         assert post.call_args.kwargs["json"] == {"items": [[274361717, 7545794832]]}
-    with mock.patch("cashback_bot.chocode.requests.post", return_value=throttled):
+    with mock.patch("cashback.chocode.requests.post", return_value=throttled):
         with pytest.raises(PriceWatchError):
             ChoCodePrices("k").latest([(1, 2)])
 

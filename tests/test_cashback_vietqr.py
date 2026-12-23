@@ -7,10 +7,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-import cashback_bot.vietqr as vietqr
-from cashback_bot.poller import process_updates
-from cashback_bot.vietqr import VietQRError, build_payload, clean_note, crc16_ccitt, parse_tlv, qr_png
-from cashback_bot.wallet import BANKS, BankAccount, parse_bank_text
+import cashback.vietqr as vietqr
+from cashback.poller import process_updates
+from cashback.vietqr import VietQRError, build_payload, clean_note, crc16_ccitt, parse_tlv, qr_png
+from cashback.wallet import BANKS, BankAccount, parse_bank_text
 from tests.test_cashback_bot import NOW, choose
 from tests.test_cashback_wallet import (
     ADMIN,

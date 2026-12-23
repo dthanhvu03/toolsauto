@@ -8,11 +8,11 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 
-from cashback_bot import customer_orders, order_notify
-from cashback_bot.admin_notify import RECEIPT_PENDING, AdminNotifier
-from cashback_bot.messages import order_update_notice
-from cashback_bot.notify_dispatch import Dispatcher
-from cashback_bot.telegram_api import TelegramDeliveryError
+from cashback import customer_orders, order_notify
+from cashback.admin_notify import RECEIPT_PENDING, AdminNotifier
+from cashback.messages import order_update_notice
+from cashback.notify_dispatch import Dispatcher
+from cashback.telegram_api import TelegramDeliveryError
 from tests.test_cashback_bot import NOW as QUOTE_NOW
 from tests.test_cashback_bot import choose
 from tests.test_cashback_reserve import _bot as reserve_bot
@@ -595,8 +595,8 @@ def test_tin_admin_ghi_ro_khi_khong_co_tin_cho_khach(tmp_path):
 
 def test_dispatcher_has_due_chi_khi_con_tin_flush_se_lay(tmp_path):
     """Rà soát 2026-11-05: vòng lặp chờ getUpdates ngắn lại khi còn tin; tin chưa tới hạn / hết lượt thử thì không."""
-    from cashback_bot.db import TrackingRepository, enqueue_event
-    from cashback_bot.notify_dispatch import MAX_ATTEMPTS, Dispatcher
+    from cashback.db import TrackingRepository, enqueue_event
+    from cashback.notify_dispatch import MAX_ATTEMPTS, Dispatcher
 
     repo = TrackingRepository(str(tmp_path / "c.sqlite"))
     repo.migrate()

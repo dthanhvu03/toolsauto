@@ -11,10 +11,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.core.database.models import Base
-from app.main import app
-import app.features.buffer.cluster_router as cluster_router_mod
-from app.features.buffer.manager import get_buffer_manager, reset_buffer_manager
+from toolsauto.core.database.models import Base
+from toolsauto.main import app
+import toolsauto.features.buffer.cluster_router as cluster_router_mod
+from toolsauto.features.buffer.manager import get_buffer_manager, reset_buffer_manager
 from tests.auth_helpers import login
 
 

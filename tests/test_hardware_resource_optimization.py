@@ -70,7 +70,7 @@ class StorageCleanupResultContract:
 
 # Check if the production StorageCleanupService has been created by M1 Worker
 try:
-    from app.features.maintenance.storage_cleanup_service import (  # type: ignore
+    from toolsauto.features.maintenance.storage_cleanup_service import (  # type: ignore
         StorageCleanupResult as ProdStorageCleanupResult,
         StorageCleanupService as ProdStorageCleanupService,
     )
@@ -942,11 +942,11 @@ class TestTier1FeatureCoverage:
     # ── Feature Area 7: PM2 max_memory_restart & Graceful Shutdown Signal Verification ──
     def test_ecosystem_config_is_parseable(self):
         """Verify ecosystem.config.js exists and is valid JavaScript/JSON."""
-        eco_path = Path("/home/vu/toolsauto/ecosystem.config.js")
+        eco_path = Path(__file__).resolve().parents[1] / "ecosystem.config.js"  # gốc kho, không cứng /home/vu
         assert eco_path.exists()
         res = subprocess.run(
             ["node", "-e", "console.log(JSON.stringify(require('./ecosystem.config.js')))", ],
-            cwd="/home/vu/toolsauto",
+            cwd=str(eco_path.parent),
             capture_output=True,
             text=True,
         )

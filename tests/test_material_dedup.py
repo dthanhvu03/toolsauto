@@ -16,13 +16,13 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-import app.config as config
-from app.constants import ViralStatus
-from app.core.database.models import Account, Job, ViralMaterial
-from app.features.viral_intake import dedup, processor, reup_processor, reup_variants
-from app.features.viral_intake.dedup import find_duplicate, hamming, phash_distance
-from app.features.viral_intake.reup_processor import ReupResult
-from app.features.viral_intake.service import ViralService
+import toolsauto.config as config
+from toolsauto.constants import ViralStatus
+from toolsauto.core.database.models import Account, Job, ViralMaterial
+from toolsauto.features.viral_intake import dedup, processor, reup_processor, reup_variants
+from toolsauto.features.viral_intake.dedup import find_duplicate, hamming, phash_distance
+from toolsauto.features.viral_intake.reup_processor import ReupResult
+from toolsauto.features.viral_intake.service import ViralService
 
 ZERO = "0000000000000000"  # pHash 64-bit toàn 0
 ONES = "ffffffffffffffff"  # toàn 1 — cách ZERO đúng 64 bit
@@ -281,7 +281,7 @@ def test_duplicate_status_exists_and_is_distinct():
 
 
 def test_setting_spec_phash_max_distance():
-    from app.core.settings import SETTINGS
+    from toolsauto.core.settings import SETTINGS
 
     spec = SETTINGS["viral.phash_max_distance"]
     assert spec.type == "int" and spec.default_getter() == 8

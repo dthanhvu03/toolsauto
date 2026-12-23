@@ -8,8 +8,8 @@ from datetime import datetime, timezone
 
 import requests
 
-from cashback_bot.admin_notify import AdminNotifier
-from cashback_bot.messages import (
+from cashback.admin_notify import AdminNotifier
+from cashback.messages import (
     ADMIN_COMMANDS,
     BOT_COMMANDS,
     DESCRIPTION,
@@ -17,8 +17,8 @@ from cashback_bot.messages import (
     SHORT_DESCRIPTION,
     tip_reply,
 )
-from cashback_bot.poller import _register_profile, flush_outbound, process_updates
-from cashback_bot.telegram_api import TelegramDeliveryError
+from cashback.poller import _register_profile, flush_outbound, process_updates
+from cashback.telegram_api import TelegramDeliveryError
 from tests.test_cashback_bot import FakeClient, payload, repo, service
 
 ADMIN = 7
@@ -159,7 +159,7 @@ def test_gui_lai_giu_du_nut(tmp_path):
 def test_dong_cu_chua_co_markup_van_dung_nut_mua(tmp_path):
     store = repo(tmp_path)
     store.enqueue_outbound(50, 111, "cũ", "https://s.shopee.vn/an_redir?x=1")
-    from cashback_bot.poller import _row_markup
+    from cashback.poller import _row_markup
 
     row = store.get_outbound(50)
     assert _row_markup(row) == {
@@ -391,7 +391,7 @@ def test_bat_v12_thieu_cot_admin_van_bao_v11(tmp_path):
 
 def test_khach_khong_thay_so_noi_bo(tmp_path):
     """User 2026-10-23: không lộ tỷ lệ chia, phí, thuế ở bất kỳ trang nào khách mở được."""
-    from cashback_bot.messages import DESCRIPTION, SHORT_DESCRIPTION
+    from cashback.messages import DESCRIPTION, SHORT_DESCRIPTION
 
     bot = service(tmp_path, _fresh_client())
     texts = [DESCRIPTION, SHORT_DESCRIPTION]

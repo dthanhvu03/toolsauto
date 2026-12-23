@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from store_bot.site import deals_html, flash_html, review_fragment
-from store_bot.site.buyer_reviews import (COOLDOWN, ON_DEMAND_GAP, REFRESH, RETRY, BuyerReviews, Review, Source,
+from store.site import deals_html, flash_html, review_fragment
+from store.site.buyer_reviews import (COOLDOWN, ON_DEMAND_GAP, REFRESH, RETRY, BuyerReviews, Review, Source,
                                           _snippet, build, pick)
-from store_bot.site.deals import DealFeed
-from store_bot.site.flash import FlashFeed, FlashItem, FlashSlot
+from store.site.deals import DealFeed
+from store.site.flash import FlashFeed, FlashItem, FlashSlot
 from tests.test_store_site_proof import NOW, _deal
 from tests.test_store_site_ui import _settings
 
@@ -109,7 +109,7 @@ def test_card_rating_opens_sheet_and_escapes():
 
 
 def test_lookup_on_click_reads_once_with_daily_cap(tmp_path, monkeypatch):
-    monkeypatch.setattr("store_bot.site.buyer_reviews.ON_DEMAND_DAILY", 2)
+    monkeypatch.setattr("store.site.buyer_reviews.ON_DEMAND_DAILY", 2)
     clock, sleeps, chocode, bridge = [T], [], Fetch(), Fetch()
     source = BuyerReviews([Source("bridge", bridge, (90, 180)), Source("chocode", chocode, (20, 40))],
                           cache_path=tmp_path / "r.json", clock=lambda: clock[0], sleep=sleeps.append,

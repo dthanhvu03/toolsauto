@@ -7,9 +7,9 @@ import logging
 import pytest
 import requests
 
-from cashback_bot import riohub_client
-from cashback_bot.config import load_settings
-from cashback_bot.riohub_client import (
+from cashback import riohub_client
+from cashback.config import load_settings
+from cashback.riohub_client import (
     BASE_URLS,
     RioHubClient,
     RioHubError,
@@ -167,7 +167,7 @@ def test_doc_loi_dang_long_cua_riohub(monkeypatch):
 
 def test_log_khong_ghi_khoa(monkeypatch, caplog):
     client, _http, _ = _client(monkeypatch, FakeResponse(401, {"error": "unauthorized"}))
-    with caplog.at_level(logging.INFO, logger="cashback_bot"), pytest.raises(RioHubError):
+    with caplog.at_level(logging.INFO, logger="cashback"), pytest.raises(RioHubError):
         client.create_link("1729", "abc123")
     assert caplog.records and KEY not in caplog.text
 

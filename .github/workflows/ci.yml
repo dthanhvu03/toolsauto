@@ -14,6 +14,8 @@ jobs:
   python:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      PYTHONPATH: apps  # PLAN-262: package Python nằm trong apps/
     steps:
       - uses: actions/checkout@v4
 
@@ -90,7 +92,7 @@ jobs:
           PY
 
       - name: xe_tet tests
-        run: pytest xe_tet/tests -q --tb=short -p no:cacheprovider
+        run: pytest apps/xe_tet/tests -q --tb=short -p no:cacheprovider
 
   node:
     runs-on: ubuntu-latest
@@ -103,20 +105,20 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: |
-            web/package-lock.json
-            frontend/package-lock.json
+            apps/web/package-lock.json
+            apps/admin/package-lock.json
 
       - name: Shopee bridge tests (server giả trên 127.0.0.1, không gọi Shopee)
         run: node --test scripts/shopee_bridge/*.test.mjs
 
       - name: web — typecheck
-        working-directory: web
+        working-directory: apps/web
         run: |
           npm ci
           npx tsc --noEmit
 
-      - name: frontend (admin) — typecheck + build
-        working-directory: frontend
+      - name: admin (apps/admin) — typecheck + build
+        working-directory: apps/admin
         run: |
           npm ci
           npm run build

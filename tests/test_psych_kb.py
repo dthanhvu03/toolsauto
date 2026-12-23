@@ -6,10 +6,10 @@ import asyncio
 
 import pytest
 
-from app.features.psych_kb import prompting, search
-from app.features.psych_kb.store import BASE_DIR, KnowledgeBase, parse
-from cashback_bot.admin.handlers import tamly
-from cashback_bot.messages import ADMIN_COMMANDS
+from toolsauto.features.psych_kb import prompting, search
+from toolsauto.features.psych_kb.store import BASE_DIR, KnowledgeBase, parse
+from cashback.admin.handlers import tamly
+from cashback.messages import ADMIN_COMMANDS
 from tests.test_cashback_bot import NOW, FakeClient, payload, service
 
 ADMIN = 7001
@@ -89,8 +89,8 @@ def test_doc_truong_nhieu_dong_va_mac_dinh_kenh():
 
 
 def test_followup_prompt_co_khoi_kho_khi_khop(monkeypatch):
-    from app.features.threads.growth import content
-    from app.features.threads.growth.config import TargetBot
+    from toolsauto.features.threads.growth import content
+    from toolsauto.features.threads.growth.config import TargetBot
 
     seen = []
 
@@ -106,8 +106,8 @@ def test_followup_prompt_co_khoi_kho_khi_khop(monkeypatch):
 
 
 def test_generate_reply_ghi_muc_kho_vao_phan_tich(monkeypatch):
-    from app.features.threads.growth import evaluator
-    from app.features.threads.growth.config import ABVariant, TargetBot
+    from toolsauto.features.threads.growth import evaluator
+    from toolsauto.features.threads.growth.config import ABVariant, TargetBot
 
     prompts = []
 

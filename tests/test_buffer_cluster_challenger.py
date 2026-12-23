@@ -14,10 +14,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.core.database.models import Base
-from app.main import app
-import app.features.buffer.cluster_router as cluster_router_mod
-from app.features.buffer.manager import reset_buffer_manager
+from toolsauto.core.database.models import Base
+from toolsauto.main import app
+import toolsauto.features.buffer.cluster_router as cluster_router_mod
+from toolsauto.features.buffer.manager import reset_buffer_manager
 from tests.auth_helpers import login
 from tests.buffer_fakes import use_fake_buffer_accounts
 
@@ -188,7 +188,7 @@ def test_cluster_status_resilience_to_non_list_buffer_channels(client, monkeypat
     """CRASH REPRODUCTION: If BUFFER_CHANNELS setting is a dict or non-list,
     _get_fallback_channels_for_account must not raise TypeError (unhashable type: 'slice').
     """
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
     monkeypatch.setattr(runtime_settings, "get_json", lambda k: {"corrupt": "dict"} if k == "BUFFER_CHANNELS" else [])
 
     res = client.get("/api/buffer/cluster-status")
@@ -201,7 +201,7 @@ def test_dispatch_feed_resilience_to_non_list_buffer_channels(client, monkeypatc
     """CRASH REPRODUCTION: If BUFFER_CHANNELS setting is a dict,
     dispatch-feed channel name resolution must not crash.
     """
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
     monkeypatch.setattr(runtime_settings, "get_json", lambda k: {"corrupt": "dict"} if k == "BUFFER_CHANNELS" else [])
 
     res = client.get("/api/buffer/dispatch-feed")

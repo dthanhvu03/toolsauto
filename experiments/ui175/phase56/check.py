@@ -5,7 +5,7 @@ from urllib.parse import urlparse
 from jinja2 import Environment,FileSystemLoader,select_autoescape
 from playwright.sync_api import sync_playwright
 out=Path('/tmp/toolsauto-ui175-proof56');out.mkdir(exist_ok=True)
-env=Environment(loader=FileSystemLoader('app/templates'),autoescape=select_autoescape(['html']))
+env=Environment(loader=FileSystemLoader('apps/toolsauto/templates'),autoescape=select_autoescape(['html']))
 config=NS(CDN_TAILWIND='/mock-tailwind.js',CDN_HTMX='/mock-htmx.js',CDN_GOOGLE_FONTS='/fonts.css')
 long='KhachHangTenRatDaiKhongKhoangCach'*3
 person=dict(user_id=123,label=long,segment='active',channel='telegram',joined='2026-11-17',last_active='2026-11-17',links=12,clicks=40,orders=3,cancelled=1,gmv=1500000,net=120000,cashback=60000,margin=50000,wallet=20000,requested=10000,flags=['Cần kiểm tra'])
@@ -23,7 +23,7 @@ with sync_playwright() as p:
   elif path=='/mock-htmx.js':r.fulfill(body='window.htmx={trigger:()=>{}};',content_type='application/javascript')
   elif path.endswith('.css'):
    body=Path('/tmp/ui175-jinja.css').read_text()
-   if path=='/static/cave-tokens.css':body=Path('app/static/cave-tokens.css').read_text()
+   if path=='/static/cave-tokens.css':body=Path('apps/toolsauto/static/cave-tokens.css').read_text()
    r.fulfill(body=body,content_type='text/css')
   else:r.fulfill(body='',content_type='text/plain')
  page.route('**/*',route)

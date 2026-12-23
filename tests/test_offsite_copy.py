@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from app.core.storage import offsite
+from toolsauto.core.storage import offsite
 
 
 @pytest.fixture()

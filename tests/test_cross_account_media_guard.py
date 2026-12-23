@@ -12,11 +12,11 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.constants import JobStatus
-from app.core.database.models.accounts import Account
-from app.core.database.models.jobs import Job
-from app.core.database.models.viral import ViralMaterial
-from app.core.media.content_hash import (
+from toolsauto.constants import JobStatus
+from toolsauto.core.database.models.accounts import Account
+from toolsauto.core.database.models.jobs import Job
+from toolsauto.core.database.models.viral import ViralMaterial
+from toolsauto.core.media.content_hash import (
     assert_media_not_blocked,
     sha256_file,
 )
@@ -108,7 +108,7 @@ def test_failed_job_does_not_block(session_factory, tmp_path):
 
 
 def test_manual_high_priority_blocked_by_existing_hash(session_factory, tmp_path, monkeypatch):
-    from app.core.queue.job import JobService
+    from toolsauto.core.queue.job import JobService
 
     media = tmp_path / "manual.mp4"
     media.write_bytes(b"manual-shared")

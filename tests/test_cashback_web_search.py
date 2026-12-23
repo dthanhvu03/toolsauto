@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from cashback_bot.accesstrade_client import AccessTradeError, parse_tiktok
-from cashback_bot.price_watch import PriceStats, PriceWatchError
-from cashback_bot.web_channel import WebConfig, WebStore, create_app
+from cashback.accesstrade_client import AccessTradeError, parse_tiktok
+from cashback.price_watch import PriceStats, PriceWatchError
+from cashback.web_channel import WebConfig, WebStore, create_app
 from tests.test_cashback_bot import NOW, FakeClient, payload, service
 from tests.test_cashback_web_channel import BOT_TOKEN, SECRET, _google
 

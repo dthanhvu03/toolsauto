@@ -13,12 +13,12 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-import app.config as config
-from app.constants import ViralStatus
-from app.core.database.models import Account, Job, ViralMaterial
-from app.core.storage import offsite
-from app.features.viral_intake.dedup import DEDUP_STATUSES, find_duplicate
-from app.features.viral_intake.service import ViralService
+import toolsauto.config as config
+from toolsauto.constants import ViralStatus
+from toolsauto.core.database.models import Account, Job, ViralMaterial
+from toolsauto.core.storage import offsite
+from toolsauto.features.viral_intake.dedup import DEDUP_STATUSES, find_duplicate
+from toolsauto.features.viral_intake.service import ViralService
 
 
 @pytest.fixture
@@ -228,7 +228,7 @@ def test_list_posted_moi_nhat_len_dau(session_factory, disks):
 def test_tin_video_san_sang_mang_nut_da_dang(monkeypatch):
     from types import SimpleNamespace
 
-    from app.core.notifier import formatting as nf
+    from toolsauto.core.notifier import formatting as nf
 
     monkeypatch.setattr(nf, "_buffer_channels", lambda: [])
     buttons = nf.material_ready_buttons(SimpleNamespace(id=12))
@@ -239,15 +239,15 @@ def test_tin_video_san_sang_mang_nut_da_dang(monkeypatch):
 def test_notify_material_ready_truyen_nut_xuong_kenh(monkeypatch):
     from types import SimpleNamespace
 
-    from app.core.notifier import service as ns
+    from toolsauto.core.notifier import service as ns
 
     seen = {}
     monkeypatch.setattr(ns.NotifierService, "_broadcast_video", classmethod(lambda cls, p, c, b=None: seen.update(video=(c, b))))
     monkeypatch.setattr(ns.NotifierService, "_broadcast_with_buttons", classmethod(lambda cls, m, b: seen.update(text=(m, b))))
     monkeypatch.setattr(ns.os.path, "exists", lambda p: True)
     monkeypatch.setattr(ns.media_thumb, "telegram_video_within_size_limit", lambda p: True)
-    monkeypatch.setattr("app.core.media.thumbnail.media_info", lambda p: {"duration": 10})
-    monkeypatch.setattr("app.core.notifier.formatting._buffer_channels", lambda: [])
+    monkeypatch.setattr("toolsauto.core.media.thumbnail.media_info", lambda p: {"duration": 10})
+    monkeypatch.setattr("toolsauto.core.notifier.formatting._buffer_channels", lambda: [])
     mat = SimpleNamespace(id=7, platform="tiktok", title="x", views=1, ai_caption=None, ai_hashtags_list=[],
                           ai_caption_error=None, clip_start_sec=None)
 

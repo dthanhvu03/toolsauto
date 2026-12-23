@@ -15,9 +15,9 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-import app.config as app_config
-from app.core import settings as runtime_settings
-from app.core.database.models import (
+import toolsauto.config as app_config
+from toolsauto.core import settings as runtime_settings
+from toolsauto.core.database.models import (
     Base,
     RuntimeSetting,
     RuntimeSettingAudit,
@@ -26,18 +26,18 @@ from app.core.database.models import (
     StudioProject,
     StudioTask,
 )
-from app.core.media.ffmpeg_path import ffmpeg_available
-from app.features.studio import analyze, entry, paths, pipeline, store, taskqueue
-from app.features.studio import doc as doc_stage
-from app.features.studio.contracts import Lane, ProjectStatus
-from app.features.studio.doc import config as doc_config
-from app.features.studio.doc import keywords, rights, seed, service
-from app.features.studio.doc.config import DocConfig
-from app.features.studio.doc.images import licenses, providers
-from app.features.studio.doc.images import search as image_search
-from app.features.studio.doc.schema import ImageRef, RightsStatus
-from app.features.studio.render.graph import Media, _ken_burns, build
-from app.features.studio.spec import Audio, AudioTrack, Canvas, Clip, ProjectSpec
+from toolsauto.core.media.ffmpeg_path import ffmpeg_available
+from toolsauto.features.studio import analyze, entry, paths, pipeline, store, taskqueue
+from toolsauto.features.studio import doc as doc_stage
+from toolsauto.features.studio.contracts import Lane, ProjectStatus
+from toolsauto.features.studio.doc import config as doc_config
+from toolsauto.features.studio.doc import keywords, rights, seed, service
+from toolsauto.features.studio.doc.config import DocConfig
+from toolsauto.features.studio.doc.images import licenses, providers
+from toolsauto.features.studio.doc.images import search as image_search
+from toolsauto.features.studio.doc.schema import ImageRef, RightsStatus
+from toolsauto.features.studio.render.graph import Media, _ken_burns, build
+from toolsauto.features.studio.spec import Audio, AudioTrack, Canvas, Clip, ProjectSpec
 
 pytestmark = pytest.mark.skipif(not ffmpeg_available(), reason="cần ffmpeg")
 
@@ -309,7 +309,7 @@ def test_search_and_pick_image_fills_rights(db, monkeypatch):
 
 def test_rights_gate_follows_config():
     _, shots = seed.plan(10_000, [], DocConfig(shot_sec=10.0))
-    from app.features.studio.doc.schema import DocState
+    from toolsauto.features.studio.doc.schema import DocState
 
     state = DocState(audio_asset_id=1, duration_ms=10_000, shots=shots)
     shots[0].selected = ImageRef(asset_id=9, rights_status=RightsStatus.RIGHTS_VERIFIED)
@@ -435,7 +435,7 @@ def test_audio_doc_flow_and_rights_lock(db, monkeypatch):
     project = db.query(StudioProject).order_by(StudioProject.id.desc()).first()
     assert project is not None and project.status == ProjectStatus.DRAFT
     # Web tìm dự án theo chuỗi việc từ việc gốc (progress.jobs) — doc_plan phải ghi project_id.
-    from app.features.studio import progress
+    from toolsauto.features.studio import progress
     assert progress.jobs(db, ids=[root.id])["jobs"][0]["project_id"] == project.id
     detail = service.detail(db, project.id)
     assert detail["doc"]["transcript"][0]["raw_text"] == "Bruno Fernandes penalty"
@@ -468,7 +468,7 @@ def test_audio_doc_flow_and_rights_lock(db, monkeypatch):
 
 def test_many_image_clips_render_segment_by_segment(db):
     """Quá ``studio.segment_render_over`` cảnh ảnh → dựng từng cảnh rồi ghép; video ra đủ dài, có tiếng."""
-    from app.features.studio import render
+    from toolsauto.features.studio import render
 
     img = paths.ROOT / "fixtures" / FIXTURE_IMG.name
     pic, _ = store.add_asset(db, img, kind="image", origin="brand", move=False)
@@ -491,11 +491,12 @@ def test_many_image_clips_render_segment_by_segment(db):
         ["ffprobe", "-v", "error", "-count_frames", "-show_entries", "stream=codec_type,nb_read_frames",
          "-of", "csv=p=0", project.output_path], capture_output=True, text=True, check=True,
     ).stdout
-    assert "video,75" in out and "audio" in out  # 3s × 25fps
+    frames = int(next(line for line in out.splitlines() if line.startswith("video,")).split(",")[1])
+    assert 74 <= frames <= 76 and "audio" in out  # 3s × 25fps; bản ffmpeg khác nhau lệch 1 khung (CI ra 74)
 
 
 def test_user_agent_has_contact_for_wikimedia():
     """Wikimedia trả 403 nếu User-Agent không có URL / email liên hệ (gặp thật 06/11)."""
-    from app.features.studio.doc.images import search as image_search
+    from toolsauto.features.studio.doc.images import search as image_search
 
     assert "https://" in image_search.USER_AGENT

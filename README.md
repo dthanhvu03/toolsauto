@@ -8,10 +8,10 @@ Lệnh quản lý chung: **`ta`** (`scripts/ta.sh`). Gõ `ta` để xem trạng 
 
 | Dự án | Code | Chạy bằng | Cổng / địa chỉ | Khởi động lại |
 |---|---|---|---|---|
-| **Cashbot**: bot hoàn tiền Shopee/TikTok trên Telegram và Zalo | `cashback_bot/` | systemd `cashback-bot`, `cashback-zalo` (`.venv`) | — | `ta restart cashback` |
-| **AI Store**: bot bán tài khoản AI và web deal chondogiadung.id.vn | `store_bot/` (web: `store_bot/site/`) | systemd `store-bot`, `store-api` (`.venv`) | 8091, ra ngoài qua Cloudflare tunnel | `ta restart store` |
-| **ToolsAuto**: đăng Buffer, quét video viral, Threads Growth, Studio, trang quản trị | `app/` + `frontend/` (React admin) | pm2 `Web_Dashboard`, `Maintenance`, `Threads_Growth`, `Studio_*`, `VieNeu_TTS` (`venv`) | 8000 (web), 8790 (giọng đọc) | `ta restart web` · `maint` · `threads` · `studio` |
-| **Xe Tết**: game livestream TikTok | `xe_tet/` | chạy tay (`venv-xetet`) | 8810 (thật), 8811 (thử) | xem `xe_tet/README.md` |
+| **Cashbot**: bot hoàn tiền Shopee/TikTok trên Telegram và Zalo | `apps/cashback/` | systemd `cashback-bot`, `cashback-zalo` (`.venv`) | — | `ta restart cashback` |
+| **AI Store**: bot bán tài khoản AI và web deal chondogiadung.id.vn | `apps/store/` (web: `apps/store/site/`, Next.js: `apps/web/`) | systemd `store-bot`, `store-api` (`.venv`) | 8091, ra ngoài qua Cloudflare tunnel | `ta restart store` |
+| **ToolsAuto**: đăng Buffer, quét video viral, Threads Growth, Studio, trang quản trị | `apps/toolsauto/` + `apps/admin/` (React admin) | pm2 `Web_Dashboard`, `Maintenance`, `Threads_Growth`, `Studio_*`, `VieNeu_TTS` (`venv`) | 8000 (web), 8790 (giọng đọc) | `ta restart web` · `maint` · `threads` · `studio` |
+| **Xe Tết**: game livestream TikTok | `apps/xe_tet/` | chạy tay (`venv-xetet`) | 8810 (thật), 8811 (thử) | xem `apps/xe_tet/README.md` |
 | **Cầu nối Shopee**: rút link `s.shopee.vn`, mã shop, giá Flash | `scripts/shopee_bridge/` + `run_shopee_mcp.sh` | pm2 `shopee-mcp` (Chrome trên Windows) | 9224 | `ta restart shopee` |
 
 Dịch vụ dùng chung:
@@ -29,7 +29,7 @@ Hai môi trường Python: `venv/` cho ToolsAuto (pm2), `.venv/` cho Cashbot và
 
 | Thư mục | Chứa gì |
 |---|---|
-| `cashback_bot/` · `store_bot/` · `app/` · `frontend/` · `xe_tet/` | code các dự án (bảng trên) |
+| `apps/` | code các dự án (bảng trên); package Python `toolsauto`, `cashback`, `store`, `xe_tet` — chạy với `PYTHONPATH=apps` (PLAN-262) |
 | `scripts/` | công cụ vận hành (`ta.sh`, sao lưu, cầu nối Shopee); `scripts/archive/` là script cũ còn được gọi; `scripts/legacy/` là script khởi động kiểu cũ (tmux, setup pm2) giữ để tham khảo |
 | `tests/` | pytest cho mọi dự án (`pytest tests/test_cashback_*.py`, `tests/test_store_*.py`…) |
 | `deploy/` | file systemd của Cashbot và AI Store, `docker-compose.yml` cũ cho Postgres |
@@ -46,9 +46,9 @@ Cấu hình chạy (JSON, state) luôn để trong `storage/db/config/`, không 
 ## Đọc tiếp
 
 1. Sổ tay lệnh: [docs/COMMANDS.md](docs/COMMANDS.md)
-2. Cấu trúc bên trong `app/`: [docs/TREE.md](docs/TREE.md)
+2. Cấu trúc bên trong `apps/toolsauto/`: [docs/TREE.md](docs/TREE.md)
 3. Ranh giới module: [agents/decisions/ADR-007-module-boundary.md](agents/decisions/ADR-007-module-boundary.md)
-4. Từng dự án: `cashback_bot/README.md`, `store_bot/README.md`, `xe_tet/README.md`, `app/features/<tên>/README.md`
+4. Từng dự án: `apps/cashback/README.md`, `apps/store/README.md`, `apps/xe_tet/README.md`, `apps/toolsauto/features/<tên>/README.md`
 5. Cấu hình: [docs/CONFIG.md](docs/CONFIG.md)
 
 ## Chạy test

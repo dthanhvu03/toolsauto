@@ -1,7 +1,7 @@
 """Unit tests for messages.py hardening: button URLs and HTML escaping."""
 
-from cashback_bot import messages
-from cashback_bot.messages import BotReply, _is_safe_button_url
+from cashback import messages
+from cashback.messages import BotReply, _is_safe_button_url
 
 
 def test_is_safe_button_url_valid_schemes():

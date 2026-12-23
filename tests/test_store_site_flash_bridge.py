@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from store_bot.config import load_settings
-from store_bot.site.flash import build_feed
-from store_bot.site.flash_bridge import COOLDOWN, BridgeFlash, BridgeFlashError, delay_for, prices_for
+from store.config import load_settings
+from store.site.flash import build_feed
+from store.site.flash_bridge import COOLDOWN, BridgeFlash, BridgeFlashError, delay_for, prices_for
 from tests.test_store_site_flash_prices import LIVE, T, _row
 
 FEED = build_feed([_row(1, LIVE), _row(2, LIVE)], datetime.fromtimestamp(T, timezone.utc))

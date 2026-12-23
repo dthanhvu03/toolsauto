@@ -7,8 +7,8 @@ import os
 import numpy as np
 import pytest
 
-from app.features.viral_intake import dub_layer, subtitle_layer
-from app.features.viral_intake.reup_processor import ReupProcessor
+from toolsauto.features.viral_intake import dub_layer, subtitle_layer
+from toolsauto.features.viral_intake.reup_processor import ReupProcessor
 
 SR = dub_layer.SAMPLE_RATE
 SEGMENTS = [
@@ -241,7 +241,7 @@ def test_subtitle_apply_uses_given_segments_without_whisper(tmp_path, monkeypatc
 
 
 def test_post_layers_dub_then_subtitle_with_translated_segments(tmp_path, monkeypatch):
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
 
     on = {"reup.dub_enabled", "reup.subtitle_enabled"}
     monkeypatch.setattr(runtime_settings, "get_bool", lambda key, default=False, db=None: key in on)
@@ -281,7 +281,7 @@ def test_post_layers_dub_then_subtitle_with_translated_segments(tmp_path, monkey
 
 
 def test_post_layers_dub_skipped_subtitle_falls_back_to_whisper(tmp_path, monkeypatch):
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
 
     on = {"reup.dub_enabled", "reup.subtitle_enabled"}
     monkeypatch.setattr(runtime_settings, "get_bool", lambda key, default=False, db=None: key in on)

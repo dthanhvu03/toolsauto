@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.core.queue.job import JobService
-from app.constants import ViralStatus
+from toolsauto.core.queue.job import JobService
+from toolsauto.constants import ViralStatus
 
 
 def _job():
@@ -47,8 +47,8 @@ def test_attach_affiliate_khong_con_sinh_link_rut_gon():
 
 def test_app_khong_con_route_redirect_r_code():
     """ADR-015: route GET /r/{code} và DashboardService.track_redirect_click đã gỡ."""
-    from app.platform.dashboard_service import DashboardService
-    from app.platform.dashboard_shell.router import router
+    from toolsauto.platform.dashboard_service import DashboardService
+    from toolsauto.platform.dashboard_shell.router import router
 
     paths = {getattr(r, "path", "") for r in router.routes}
     assert "/r/{code}" not in paths

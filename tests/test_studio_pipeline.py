@@ -16,9 +16,9 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-import app.config as app_config
-from app.constants import JobStatus, ViralStatus
-from app.core.database.models import (
+import toolsauto.config as app_config
+from toolsauto.constants import JobStatus, ViralStatus
+from toolsauto.core.database.models import (
     Base,
     Job,
     RuntimeSetting,
@@ -31,15 +31,15 @@ from app.core.database.models import (
     StudioTemplate,
     ViralMaterial,
 )
-from app.core import settings as runtime_settings
-from app.core.media.ffmpeg_path import ffmpeg_available
-from app.core.notifier.service import NotifierService
-from app.features.studio import analyze, caption, dub, entry, paths, pipeline, taskqueue, worker
-from app.features.studio.contracts import Lane, ProjectStatus, StageError, TaskStatus
-from app.features.studio.dub.engine import DubTracks
-from app.features.studio.render import encoder
-from app.features.studio.publish import status as publish_status
-from app.features.viral_intake.service import ViralService
+from toolsauto.core import settings as runtime_settings
+from toolsauto.core.media.ffmpeg_path import ffmpeg_available
+from toolsauto.core.notifier.service import NotifierService
+from toolsauto.features.studio import analyze, caption, dub, entry, paths, pipeline, taskqueue, worker
+from toolsauto.features.studio.contracts import Lane, ProjectStatus, StageError, TaskStatus
+from toolsauto.features.studio.dub.engine import DubTracks
+from toolsauto.features.studio.render import encoder
+from toolsauto.features.studio.publish import status as publish_status
+from toolsauto.features.viral_intake.service import ViralService
 
 pytestmark = pytest.mark.skipif(not ffmpeg_available(), reason="cần ffmpeg")
 
@@ -89,7 +89,7 @@ def db(tmp_path, monkeypatch):
     monkeypatch.setattr(runtime_settings, "_cache_values", {})
     monkeypatch.setattr(paths, "ROOT", tmp_path / "studio")
     monkeypatch.setattr(app_config, "REUP_DIR", tmp_path / "reup")
-    # import app.main ở test khác có thể đã đăng ký Telegram thật — không bao giờ gửi tin từ test
+    # import toolsauto.main ở test khác có thể đã đăng ký Telegram thật — không bao giờ gửi tin từ test
     monkeypatch.setattr(NotifierService, "_channels", [])
     monkeypatch.setattr(
         analyze.speech, "transcribe",
@@ -610,17 +610,17 @@ def test_render_lai_thay_file_cu_nhung_khong_dong_vao_bai_da_hen(db, media):
 
 def test_worker_chay_duoc_nhu_pm2_bang_duong_dan_script():
     """
-    PM2 chạy ``app/features/studio/worker.py`` như script → thư mục studio đứng đầu sys.path. Module nào trong
+    PM2 chạy ``apps/toolsauto/features/studio/worker.py`` như script → thư mục studio đứng đầu sys.path. Module nào trong
     studio trùng tên module chuẩn (``queue`` từng trùng) sẽ che nó và worker sập ngay khi import (31/10).
     """
     root = Path(__file__).resolve().parents[1]
     proc = subprocess.run(
-        [sys.executable, "app/features/studio/worker.py", "--help"], cwd=root, capture_output=True, text=True,
-        timeout=120, env={**os.environ, "PYTHONPATH": str(root)},
+        [sys.executable, "apps/toolsauto/features/studio/worker.py", "--help"], cwd=root, capture_output=True, text=True,
+        timeout=120, env={**os.environ, "PYTHONPATH": f"{root / 'apps'}{os.pathsep}{root}"},
     )
     assert proc.returncode == 0, proc.stderr[-800:]
     assert "--lanes" in proc.stdout
-    studio = root / "app" / "features" / "studio"
+    studio = root / "apps" / "toolsauto" / "features" / "studio"
     clash = {p.stem for p in studio.glob("*.py")} & set(sys.stdlib_module_names)
     assert not clash, f"module studio trùng tên module chuẩn: {clash}"
 
@@ -639,7 +639,7 @@ def test_ep_nvenc_ma_gpu_khong_dung_duoc_thi_render_lai_bang_cpu(db, media, monk
                 return subprocess.CompletedProcess(cmd, 1, "", "nvenc: OpenEncodeSessionEx failed")
         return real_run(cmd, *a, **kw)
 
-    monkeypatch.setattr("app.features.studio.render.subprocess.run", spy)
+    monkeypatch.setattr("toolsauto.features.studio.render.subprocess.run", spy)
     pipeline.start(db, "upload", payload={"path": str(media["mute"])})
     _drain(db)
     project = db.query(StudioProject).one()
@@ -660,7 +660,7 @@ def test_loi_khong_phai_gpu_thi_khong_tat_nvenc(db, media, monkeypatch):
             return subprocess.CompletedProcess(cmd, 234, "", "[aac @ 0x1] Input contains (near) NaN/+-Inf")
         return real_run(cmd, *a, **kw)
 
-    monkeypatch.setattr("app.features.studio.render.subprocess.run", spy)
+    monkeypatch.setattr("toolsauto.features.studio.render.subprocess.run", spy)
     pipeline.start(db, "upload", payload={"path": str(media["clip"])})
     _drain(db)
     render = db.query(StudioTask).filter_by(stage="render").one()

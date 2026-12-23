@@ -7,7 +7,7 @@ phá lúc ai đó chỉnh một bên. Test này là cái chốt: hạ ngưỡng 
 """
 from __future__ import annotations
 
-import app.config as config
+import toolsauto.config as config
 
 
 def test_recovery_threshold_must_exceed_publish_deadline():

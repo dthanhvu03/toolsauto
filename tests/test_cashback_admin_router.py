@@ -5,12 +5,12 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from cashback_bot import admin_policy, admin_ui
-from cashback_bot.admin import panel as panel_module
-from cashback_bot.admin.base import BaseAdminHandler
-from cashback_bot.admin.router import AdminRouter
-from cashback_bot.admin_policy import AdminPanel
-from cashback_bot.messages import BotReply
+from cashback import admin_policy, admin_ui
+from cashback.admin import panel as panel_module
+from cashback.admin.base import BaseAdminHandler
+from cashback.admin.router import AdminRouter
+from cashback.admin_policy import AdminPanel
+from cashback.messages import BotReply
 
 ADMIN = 7
 NOW = datetime(2026, 10, 31, 3, 0, tzinfo=timezone.utc)

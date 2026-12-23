@@ -9,8 +9,8 @@ import wave
 import numpy as np
 import pytest
 
-from app.features.studio.dub import engine, separate as sep
-from app.features.studio.dub.engine import DubTracks
+from toolsauto.features.studio.dub import engine, separate as sep
+from toolsauto.features.studio.dub.engine import DubTracks
 from tests.test_studio_pipeline import db, media  # noqa: F401 — fixture
 
 SR = sep.SAMPLE_RATE
@@ -49,6 +49,7 @@ def _fake_apply(model, mix, device, **kw):
 
 @pytest.mark.parametrize("seconds", [0.3, 2.35])  # ngắn hơn 1 khúc / nhiều khúc + khúc cuối lẻ
 def test_tach_theo_khuc_ghep_lien_mach_dung_do_dai(tmp_path, monkeypatch, seconds):
+    pytest.importorskip("torch", reason="torch/demucs là phụ thuộc tuỳ chọn (ADR-060), CI không cài")
     monkeypatch.setattr(sep, "get_model", lambda name: _Model())
     monkeypatch.setattr(sep, "apply_model", _fake_apply)
     monkeypatch.setattr(sep, "CHUNK_SEC", 0.5)
@@ -117,15 +118,15 @@ def test_khong_co_goi_y_van_nghe_lai_nhu_cu(tmp_path, monkeypatch):
 
 @pytest.fixture
 def zh(monkeypatch):
-    from app.features.studio import analyze
+    from toolsauto.features.studio import analyze
 
     monkeypatch.setattr(analyze.speech, "transcribe", lambda path, **kw: ([{"start": 1, "end": 3, "text": "你好"}], "zh"))
 
 
 def test_dub_hong_hien_canh_bao_long_lai_giu_ky_thuat(db, media, zh, monkeypatch):  # noqa: F811
-    from app.core.database.models import StudioAnalysis, StudioProject
-    from app.features.studio import dub, editor, pipeline, progress
-    from app.features.studio.contracts import ProjectStatus
+    from toolsauto.core.database.models import StudioAnalysis, StudioProject
+    from toolsauto.features.studio import dub, editor, pipeline, progress
+    from toolsauto.features.studio.contracts import ProjectStatus
     from tests.test_studio_pipeline import _drain, _fake_tracks
 
     calls: list = []
@@ -162,8 +163,8 @@ def test_dub_hong_hien_canh_bao_long_lai_giu_ky_thuat(db, media, zh, monkeypatch
     ({"ok": False, "reason": "không có tiếng", "retry": False}, False),
 ])
 def test_quy_tac_chay_lai_dub(db, media, zh, monkeypatch, cached, rerun):  # noqa: F811
-    from app.core.database.models import StudioAnalysis
-    from app.features.studio import dub, pipeline, store
+    from toolsauto.core.database.models import StudioAnalysis
+    from toolsauto.features.studio import dub, pipeline, store
     from tests.test_studio_pipeline import _drain, _fake_tracks
 
     asset, _ = store.add_asset(db, media["clip"], kind="video", origin="reup", has_audio=True, duration=6.0)
@@ -177,8 +178,8 @@ def test_quy_tac_chay_lai_dub(db, media, zh, monkeypatch, cached, rerun):  # noq
 
 
 def test_lam_lai_bi_chan_khi_video_tieng_viet(db, media, monkeypatch):  # noqa: F811
-    from app.core.database.models import StudioProject
-    from app.features.studio import editor, pipeline
+    from toolsauto.core.database.models import StudioProject
+    from toolsauto.features.studio import editor, pipeline
     from tests.test_studio_pipeline import _drain
 
     pipeline.start(db, "upload", payload={"path": str(media["clip"])})  # transcript giả của fixture: tiếng Việt
@@ -190,8 +191,8 @@ def test_lam_lai_bi_chan_khi_video_tieng_viet(db, media, monkeypatch):  # noqa: 
 
 
 def test_long_lai_dich_moi_du_da_long_thanh_cong(db, media, zh, monkeypatch):  # noqa: F811
-    from app.core.database.models import StudioProject
-    from app.features.studio import dub, editor, pipeline
+    from toolsauto.core.database.models import StudioProject
+    from toolsauto.features.studio import dub, editor, pipeline
     from tests.test_studio_pipeline import _drain, _fake_tracks
 
     calls: list = []

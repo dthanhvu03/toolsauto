@@ -9,9 +9,9 @@ from datetime import timedelta
 
 import pytest
 
-from cashback_bot import tiktok_payout, tiktok_sync
-from cashback_bot.riohub_client import parse_order
-from cashback_bot.settlement import MATCHED, SettlementEngine
+from cashback import tiktok_payout, tiktok_sync
+from cashback.riohub_client import parse_order
+from cashback.settlement import MATCHED, SettlementEngine
 from tests.test_cashback_tiktok import ADMIN, NOW, FakeOrders, _bot, _conversion, _entry, _links, _order, _tiktok_link
 from tests.test_cashback_wallet import _financially_ready
 
@@ -187,7 +187,7 @@ def test_mua_mon_khac_noi_dung_ly_do_va_the_bao_gia_ghi_uoc_tinh(tmp_path):
 
 def test_man_rieng_cua_don_tiktok_khong_ghi_shopee(tmp_path):
     """Chủ bot 17/12: chứng từ kỳ TikTok ghi «Báo cáo thanh toán Shopee»."""
-    from app.features.bots_finance import settlement as web
+    from toolsauto.features.bots_finance import settlement as web
 
     bot = _bot(tmp_path)
     tiktok_sync.run(bot.repo, FakeOrders([_order(_tiktok_link(bot), **PAID)]), NOW)

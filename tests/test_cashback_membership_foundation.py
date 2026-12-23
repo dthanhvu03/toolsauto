@@ -8,13 +8,13 @@ from pathlib import Path
 
 import pytest
 
-from cashback_bot.pricing import (
+from cashback.pricing import (
     CalculationError,
     net_of_charges,
     quote_displayed_vnd,
     share_cashback,
 )
-from cashback_bot.ranks import (
+from cashback.ranks import (
     MEMBERSHIP_CUTOVER,
     THRESHOLD_SETS,
     IssuedLinkSnapshot,
@@ -32,7 +32,7 @@ from cashback_bot.ranks import (
     tier_share_bps,
     v1_policy,
 )
-from cashback_bot.service import CashbackService
+from cashback.service import CashbackService
 from tests.test_cashback_bot import NOW, FakeClient, payload, repo, service
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,7 +54,7 @@ def test_ty_le_hang_va_tran_70():
         MembershipPolicy("rank-v1", 1, None, "draft", gold_bps=7_500)
     with pytest.raises(RankInputError):
         MembershipPolicy("rank-v1", 1, None, "active")
-    text = (ROOT / "cashback_bot" / "ranks.py").read_text(encoding="utf-8")
+    text = (ROOT / "apps" / "cashback" / "ranks.py").read_text(encoding="utf-8")
     assert "// 10_000" not in text
     assert "share_cashback" not in text
 
@@ -174,8 +174,8 @@ def test_phi_vat_va_thue_khong_tru_hai_lan_thieu_du_lieu_khong_payable():
     missing, reasons = net_of_charges(4_510, None, None, None)
     assert missing is None
     assert "missing_fee" in reasons
-    from cashback_bot.pricing import explain_final
-    from cashback_bot.calculator import FinalInput
+    from cashback.pricing import explain_final
+    from cashback.calculator import FinalInput
 
     explained = explain_final(
         FinalInput(
@@ -223,8 +223,8 @@ def test_migration_chay_lai_khong_sua_so_cu(tmp_path):
     assert first == ["membership_policy_id", "membership_rank", "share_bps", "benefit_review"]
     assert second == []
     assert row == (3_157, 70, None)
-    assert "UPDATE" not in (ROOT / "cashback_bot" / "ranks.py").read_text(encoding="utf-8").split("def apply_snapshot_columns")[1]
-    assert "apply_snapshot_columns" not in (ROOT / "cashback_bot" / "db.py").read_text(encoding="utf-8")
+    assert "UPDATE" not in (ROOT / "apps" / "cashback" / "ranks.py").read_text(encoding="utf-8").split("def apply_snapshot_columns")[1]
+    assert "apply_snapshot_columns" not in (ROOT / "apps" / "cashback" / "db.py").read_text(encoding="utf-8")
 
 
 def test_v12_bat_nhung_thieu_cot_van_70(tmp_path):

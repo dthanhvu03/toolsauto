@@ -7,11 +7,11 @@ import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
-from cashback_bot import deals
-from cashback_bot.price_watch import PriceStats
-from store_bot.config import Settings
-from store_bot.site import deals_html
-from store_bot.site.deals import read_feed
+from cashback import deals
+from cashback.price_watch import PriceStats
+from store.config import Settings
+from store.site import deals_html
+from store.site.deals import read_feed
 
 IN_SEASON = datetime(2026, 12, 10, 3, 0, tzinfo=timezone.utc)
 OFF_SEASON = datetime(2026, 10, 1, 3, 0, tzinfo=timezone.utc)
@@ -166,7 +166,7 @@ def _shelf_row(item: int, **extra) -> dict:
 
 
 def test_tet_page_shows_shelf_without_discount(tmp_path):
-    from store_bot.site import tet_html
+    from store.site import tet_html
     rows = {"1": _shelf_row(1), "2": _shelf_row(2, price=200_000, lowest_30d=True, sold_30d=900),
             "3": _shelf_row(3, price=300_000, cat="tetnam", kw="áo dài nam", name="Áo dài nam gấm 3"),
             "4": _shelf_row(4, seen=deals._stamp(IN_SEASON - timedelta(hours=30))), "5": _shelf_row(5)}
@@ -190,7 +190,7 @@ def test_tet_page_shows_shelf_without_discount(tmp_path):
 
 
 def test_tet_page_off_season_is_empty_and_hidden_from_nav(tmp_path):
-    from store_bot.site import tet_html
+    from store.site import tet_html
     feed = read_feed(_shelf_db(tmp_path, {"1": _shelf_row(1, seen=deals._stamp(OFF_SEASON))}), OFF_SEASON)
     settings = Settings(bot_token="t", admin_ids=frozenset({1}))
     page = tet_html(settings, feed, now=OFF_SEASON)
@@ -211,7 +211,7 @@ def test_merge_showcase_shares_slots_between_corners(monkeypatch):
 
 
 def test_tet_page_mixes_corners_first(tmp_path):
-    from store_bot.site import tet_html
+    from store.site import tet_html
     rows = {str(i): _shelf_row(i, kw="nước lau sàn", name=f"Nước lau sàn {i}", sold_30d=9000 - i) for i in range(1, 4)}
     rows["9"] = _shelf_row(9, kw="mứt tết", name="Mứt Tết hạt sen", sold_30d=40)
     page = tet_html(Settings(bot_token="t", admin_ids=frozenset({1})), read_feed(_shelf_db(tmp_path, rows), IN_SEASON),

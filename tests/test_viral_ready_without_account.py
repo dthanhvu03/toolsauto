@@ -17,14 +17,14 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-import app.config as config
-from app.constants import JobStatus, ViralStatus
-from app.core.database.models import Account, Job, RuntimeSetting, ViralMaterial
-from app.core.notifier.service import NotifierService
-from app.features.viral_intake import processor
-from app.features.viral_intake import reup_processor, reup_variants
-from app.features.viral_intake.reup_processor import ReupResult
-from app.features.viral_intake.service import ViralService
+import toolsauto.config as config
+from toolsauto.constants import JobStatus, ViralStatus
+from toolsauto.core.database.models import Account, Job, RuntimeSetting, ViralMaterial
+from toolsauto.core.notifier.service import NotifierService
+from toolsauto.features.viral_intake import processor
+from toolsauto.features.viral_intake import reup_processor, reup_variants
+from toolsauto.features.viral_intake.reup_processor import ReupResult
+from toolsauto.features.viral_intake.service import ViralService
 
 
 @pytest.fixture
@@ -115,7 +115,7 @@ def test_no_account_ends_in_ready_without_job(session_factory, fake_pipeline):
 
 
 def test_active_facebook_account_keeps_old_path_job_plus_drafted(session_factory, fake_pipeline, monkeypatch):
-    from app.core.notifier.service import NotifierService
+    from toolsauto.core.notifier.service import NotifierService
 
     monkeypatch.setattr(NotifierService, "notify_style_selection", staticmethod(lambda job: None))
     with session_factory() as db:
@@ -274,7 +274,7 @@ def scanner_profile(tmp_path, monkeypatch):
     profile = tmp_path / "facebook_scanner"
     (profile / "Default").mkdir(parents=True)
     (profile / "Default" / "Cookies").write_bytes(b"x")
-    monkeypatch.setattr("app.features.viral_intake.facebook_scraper.PROFILE_DIR", str(profile))
+    monkeypatch.setattr("toolsauto.features.viral_intake.facebook_scraper.PROFILE_DIR", str(profile))
     return profile
 
 

@@ -6,8 +6,8 @@ from datetime import timedelta
 
 from fastapi.testclient import TestClient
 
-from cashback_bot import deals
-from store_bot.site.site_api import slugify
+from cashback import deals
+from store.site.site_api import slugify
 from tests.test_store_site_ai_store import _client as _store_client
 from tests.test_store_site_deals import NOW, _client, _db, _raw
 
@@ -71,7 +71,7 @@ def test_info_json_has_statuses_and_no_secrets(tmp_path):
 
 def test_flash_json_hides_addlivetag_numbers_and_pages(tmp_path):
     from tests.test_store_site_flash import NOW, ROWS, SOON, _client as _flash_client
-    from store_bot.site.flash import FlashSource
+    from store.site.flash import FlashSource
 
     client = _flash_client(tmp_path, FlashSource(lambda: ROWS, now=lambda: NOW, background=False))
     data = client.get("/api/site/flash").json()

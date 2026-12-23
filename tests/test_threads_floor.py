@@ -1,6 +1,6 @@
 """Khớp món và câu reply của agent Threads chạy liên tục."""
 
-from app.features.threads.growth.floor_agent import Offer, match_offer, reply_text, vnd
+from toolsauto.features.threads.growth.floor_agent import Offer, match_offer, reply_text, vnd
 
 
 def _offer(product_id, name, price, cost, key):
@@ -39,7 +39,7 @@ def test_ignores_post_without_a_known_product():
 
 
 def test_ai_must_clear_the_buyer_bar_before_a_reply_is_kept():
-    from app.features.threads.growth.floor_agent import parse_judgment
+    from toolsauto.features.threads.growth.floor_agent import parse_judgment
 
     offers = [_offer(27, "Capcut Pro 7D (BHF)", 5300, 4900, "capcut")]
     assert parse_judgment('{"reply": false, "buy_score": 10, "reason": "người mẫu"}', offers) is None

@@ -9,9 +9,9 @@ import sys
 
 import pytest
 
-from app.core.database.models import StudioAsset, StudioProject, StudioTask
-from app.features.studio import entry, fetch, pipeline, source
-from app.features.studio.contracts import ProjectStatus
+from toolsauto.core.database.models import StudioAsset, StudioProject, StudioTask
+from toolsauto.features.studio import entry, fetch, pipeline, source
+from toolsauto.features.studio.contracts import ProjectStatus
 from tests.test_studio_api import _project, api  # noqa: F401 — fixture
 from tests.test_studio_pipeline import _channel, _drain, db, media  # noqa: F401 — fixture
 
@@ -82,7 +82,7 @@ def test_scan_chi_nhan_tiktok_gioi_han_so_va_bao_429(monkeypatch):
 
 
 def test_fetch_loi_video_rieng_tu_khong_thu_lai_mang_loi_thi_thu_lai(db, fake_download):  # noqa: F811
-    from app.features.studio import paths
+    from toolsauto.features.studio import paths
 
     fake_download["fail"] = "ERROR: [TikTok] 7400: This video is private"
     pipeline.start(db, "link", payload={"url": LINK})
@@ -194,7 +194,7 @@ def test_api_quet_lay_tai_ve_va_da_dang(api, db, media, monkeypatch):  # noqa: F
 
 
 def test_technique_params_nhan_dung_kieu_va_chan_lat_lut_cho_video_suu_tam(db, media, monkeypatch):  # noqa: F811
-    from app.features.studio import paths, store
+    from toolsauto.features.studio import paths, store
 
     music, _ = store.add_asset(db, media["music"], kind="audio", origin="brand", has_audio=True)
     raw, _ = store.add_asset(db, media["mute"], kind="audio", origin="brand")  # chưa phân tích: has_audio trống
@@ -217,7 +217,7 @@ def test_technique_params_nhan_dung_kieu_va_chan_lat_lut_cho_video_suu_tam(db, m
 
 
 def test_lo_tiktok_tick_long_tieng_mau_basic_van_long(db, fake_download, monkeypatch):  # noqa: F811
-    from app.features.studio import analyze, dub
+    from toolsauto.features.studio import analyze, dub
     from tests.test_studio_pipeline import _fake_tracks
 
     monkeypatch.setattr(analyze.speech, "transcribe", lambda path, **kw: ([{"start": 1, "end": 3, "text": "你好"}], "zh"))

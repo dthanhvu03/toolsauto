@@ -12,22 +12,22 @@ from unittest.mock import MagicMock, patch
 import pytest
 import requests
 
-from cashback_bot.admin_notify import AdminNotifier
-from cashback_bot.admin_policy import AdminPanel
-from cashback_bot.admin_stats import collect
-from cashback_bot.db import TrackingRepository
-from cashback_bot.shopee_client import (
+from cashback.admin_notify import AdminNotifier
+from cashback.admin_policy import AdminPanel
+from cashback.admin_stats import collect
+from cashback.db import TrackingRepository
+from cashback.shopee_client import (
     ShopeeAffiliateClient,
     ShopeeApiError,
     ShopeeStatusResult,
 )
-from cashback_bot.shopee_cookie import (
+from cashback.shopee_cookie import (
     cookies_to_header,
     load_cookies,
     parse_cookies,
     save_cookies,
 )
-from cashback_bot.shopee_sync import BotOrder, ShopeeSyncEngine, parse_shopee_money_vnd
+from cashback.shopee_sync import BotOrder, ShopeeSyncEngine, parse_shopee_money_vnd
 
 ADMIN_ID = 9999
 USER_ID = 1234
@@ -302,7 +302,7 @@ class TestShopeeAdminUIAndCookieWorkflow:
         assert "shopee_vip" in reply_connected.text
         assert "🔄 Đồng bộ ngay" in [label for row in reply_connected.inline_keyboard for label, _data in row]
 
-    @patch("cashback_bot.shopee_client.ShopeeAffiliateClient.check_status")
+    @patch("cashback.shopee_client.ShopeeAffiliateClient.check_status")
     def test_admin_paste_cookie_workflow_with_delete_message(self, mock_check, tmp_path):
         repo = _setup_repo(tmp_path)
         mock_check.return_value = MagicMock(ok=True, username="test_account", error_message="")
@@ -388,7 +388,7 @@ class TestShopeeReviewFixes:
         assert repo.get_shopee_cookie_status()["status"] == "expired"
         notifier.notify_shopee_cookie_expired.assert_called_once()
 
-    @patch("cashback_bot.shopee_client.requests.get")
+    @patch("cashback.shopee_client.requests.get")
     def test_network_error_is_not_auth_failure(self, mock_get):
         mock_get.side_effect = requests.ConnectionError()
         result = ShopeeAffiliateClient({"SPC_EC": "x"}).check_status()
@@ -414,8 +414,8 @@ class TestShopeeReviewFixes:
         reply = panel.consume_text(ADMIN_ID, "SPC_EC=abc", NOW, message_id=5)
         assert reply is None or reply.delete_message_id is None
 
-    @patch("cashback_bot.admin.handlers.shopee.save_cookies")
-    @patch("cashback_bot.shopee_client.ShopeeAffiliateClient.check_status")
+    @patch("cashback.admin.handlers.shopee.save_cookies")
+    @patch("cashback.shopee_client.ShopeeAffiliateClient.check_status")
     def test_split_json_cookie_is_joined_and_every_part_deleted(self, mock_check, mock_save, tmp_path):
         repo = _setup_repo(tmp_path)
         mock_check.return_value = _status(True)
@@ -612,7 +612,7 @@ class TestShopeeReviewFixes:
         assert "click" in result.message
         assert repo.get_last_sync_run()["status"] == "partial"
 
-    @patch("cashback_bot.shopee_client.requests.get")
+    @patch("cashback.shopee_client.requests.get")
     def test_client_sends_param_names_shopee_accepts(self, mock_get):
         mock_get.return_value = MagicMock(status_code=200, json=lambda: {"code": 0, "data": {"list": []}})
         client = ShopeeAffiliateClient({"SPC_EC": "x"})

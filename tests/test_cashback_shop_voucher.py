@@ -2,7 +2,7 @@
 
 from unittest.mock import MagicMock, patch
 
-from cashback_bot import shop_voucher
+from cashback import shop_voucher
 
 
 def test_format_amount():
@@ -35,7 +35,7 @@ def test_format_vouchers_detail_escapes_html():
 
 
 def test_markup_renders_url_buttons():
-    from cashback_bot.messages import BotReply
+    from cashback.messages import BotReply
 
     reply = BotReply(
         "test",
@@ -87,7 +87,7 @@ def test_enabled_default_off():
 
 def test_action_bridge_failure_does_not_say_no_vouchers():
     repo = MagicMock()
-    with patch("cashback_bot.shop_voucher.fetch_shop_vouchers", return_value=(False, [])):
+    with patch("cashback.shop_voucher.fetch_shop_vouchers", return_value=(False, [])):
         reply = shop_voucher.action(repo, 123456, "u:sv:562665255")
         assert reply.toast == "Tạm thời chưa kiểm tra được mã shop, bạn xem trực tiếp trên app Shopee nhé!"
         assert not reply.text
@@ -95,7 +95,7 @@ def test_action_bridge_failure_does_not_say_no_vouchers():
 
 def test_action_shop_has_no_vouchers():
     repo = MagicMock()
-    with patch("cashback_bot.shop_voucher.fetch_shop_vouchers", return_value=(True, [])):
+    with patch("cashback.shop_voucher.fetch_shop_vouchers", return_value=(True, [])):
         reply = shop_voucher.action(repo, 123456, "u:sv:562665255")
         assert reply.toast == "Shop này hiện chưa có mã giảm giá riêng."
         assert not reply.text
@@ -106,7 +106,7 @@ def test_action_has_vouchers_and_one_click_button():
     fake_vouchers = [
         {"code": "SVIP10", "discount_percentage": 10, "min_spend": 10_000_000_000}
     ]
-    with patch("cashback_bot.shop_voucher.fetch_shop_vouchers", return_value=(True, fake_vouchers)):
+    with patch("cashback.shop_voucher.fetch_shop_vouchers", return_value=(True, fake_vouchers)):
         reply = shop_voucher.action(repo, 123456, "u:sv:562665255", affiliate_id="23456789")
         assert "Tìm thấy 1 mã từ Shop!" in (reply.toast or "")
         assert "SVIP10" in (reply.text or "")

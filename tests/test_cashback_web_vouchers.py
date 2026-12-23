@@ -7,9 +7,9 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
 
-from cashback_bot.db import enqueue_event
-from cashback_bot.web_channel import WebConfig, WebStore, create_app
-from cashback_bot.web_vouchers import DAY_KEY, LAST_KEY, TopicStore, VoucherPusher, feed, push_text, to_lines
+from cashback.db import enqueue_event
+from cashback.web_channel import WebConfig, WebStore, create_app
+from cashback.web_vouchers import DAY_KEY, LAST_KEY, TopicStore, VoucherPusher, feed, push_text, to_lines
 from tests.test_cashback_bot import FakeClient, payload, service
 from tests.test_cashback_web_channel import BOT_TOKEN, H, SECRET, _google
 from tests.test_cashback_web_push import FCM, KEYS, FakeSend
@@ -122,7 +122,7 @@ def test_bao_ma_ngay_moi_bai_moi_gio(tmp_path):
 
 
 def test_tran_an_toan_moi_ngay(tmp_path, monkeypatch):
-    import cashback_bot.web_vouchers as wv
+    import cashback.web_vouchers as wv
     monkeypatch.setattr(wv, "DAILY_MAX", 2)
     bot, _topics, send, pusher = _pusher(tmp_path)
     pusher.run_once(DAY)
@@ -136,7 +136,7 @@ def test_tran_an_toan_moi_ngay(tmp_path, monkeypatch):
 def test_luu_anh_bai_ma_va_tra_cho_web(tmp_path, monkeypatch):
     import io
     from PIL import Image
-    import cashback_bot.voucher_photos as vp
+    import cashback.voucher_photos as vp
     monkeypatch.setattr(vp, "PHOTO_DIR", tmp_path / "img")
     raw = io.BytesIO()
     Image.new("RGB", (1600, 900), (10, 120, 80)).save(raw, "JPEG")
@@ -150,12 +150,12 @@ def test_luu_anh_bai_ma_va_tra_cho_web(tmp_path, monkeypatch):
     os.utime(old, (time.time() - 3 * 86400,) * 2)
     assert vp.cleanup(tmp_path / "img") == 1 and not old.exists()
 
-    bot, _topics, client = _app(tmp_path / "app")
+    bot, _topics, client = _app(tmp_path / "apps" / "toolsauto")
     with bot.repo.connect() as conn:
         _relay(conn, 77, DAY - timedelta(minutes=3))
         _relay(conn, 79, DAY - timedelta(minutes=2))
         assert [i["photo"] for i in feed(conn, DAY, photos=tmp_path / "img")] == [False, True]
-    import cashback_bot.web_channel as wc
+    import cashback.web_channel as wc
     monkeypatch.setattr(wc.voucher_photos, "PHOTO_DIR", tmp_path / "img")
     res = client.get("/voucher-photo/77", headers=H)
     assert res.status_code == 200 and res.headers["content-type"] == "image/webp"
@@ -165,7 +165,7 @@ def test_luu_anh_bai_ma_va_tra_cho_web(tmp_path, monkeypatch):
 
 
 def test_relay_giu_anh_bai_ma(monkeypatch):
-    import cashback_bot.sale_relay as sr
+    import cashback.sale_relay as sr
     kept = []
     monkeypatch.setattr(sr, "_download_safe_photo", lambda url: b"IMG")
     class Tele:

@@ -6,14 +6,14 @@ from __future__ import annotations
 
 import time
 import pytest
-from app.features.telegram_bot.command_handler import TelegramCommandHandler
-from app.features.telegram_bot.event_router import TelegramEventRouter
+from toolsauto.features.telegram_bot.command_handler import TelegramCommandHandler
+from toolsauto.features.telegram_bot.event_router import TelegramEventRouter
 
 
 @pytest.fixture(autouse=True)
 def _khong_don_storage_that(monkeypatch):
     """PLAN-162: run_all thật dọn storage/ thật (video reup đang chờ đăng). Test chỉ kiểm luồng tin nhắn."""
-    from app.features.maintenance.storage_cleanup_service import StorageCleanupResult, StorageCleanupService
+    from toolsauto.features.maintenance.storage_cleanup_service import StorageCleanupResult, StorageCleanupService
 
     calls: list[dict] = []
 

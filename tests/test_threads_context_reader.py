@@ -6,9 +6,9 @@ from datetime import timezone
 
 import pytest
 
-from app.features.threads.adapter import ThreadsSessionInvalidError
-from app.features.threads.growth import browser
-from app.features.threads.growth.scanner import ScannedPost
+from toolsauto.features.threads.adapter import ThreadsSessionInvalidError
+from toolsauto.features.threads.growth import browser
+from toolsauto.features.threads.growth.scanner import ScannedPost
 
 
 BASE = 1764374400

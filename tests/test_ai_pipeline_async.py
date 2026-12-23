@@ -7,15 +7,15 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.core.ai import native_fallback as ai_native_fallback
-from app.core.ai.pipeline import AICaptionPipeline, CircuitState, FailReason
+from toolsauto.core.ai import native_fallback as ai_native_fallback
+from toolsauto.core.ai.pipeline import AICaptionPipeline, CircuitState, FailReason
 
 
 def _pipeline(monkeypatch) -> AICaptionPipeline:
     # Keep these contract tests independent of the operator's gateway settings.
     monkeypatch.setattr(AICaptionPipeline, "reload_config", lambda self: False)
     monkeypatch.setattr(
-        "app.core.ai.openrouter_fallback.call_openrouter",
+        "toolsauto.core.ai.openrouter_fallback.call_openrouter",
         lambda *args, **kwargs: (None, {"ok": False, "fail_reason": "no_api_key"}),
     )
     pipeline = AICaptionPipeline()
@@ -39,7 +39,7 @@ def test_generate_text_async_9router_success_skips_native(monkeypatch):
 
     monkeypatch.setattr(pipeline, "_call_9router_async", fake_9router)
     monkeypatch.setattr(
-        "app.core.ai.native_fallback.call_native_gemini_async",
+        "toolsauto.core.ai.native_fallback.call_native_gemini_async",
         fail_native,
     )
 
@@ -71,7 +71,7 @@ def test_generate_text_async_9router_fail_native_success(monkeypatch):
 
     monkeypatch.setattr(pipeline, "_call_9router_async", fake_9router)
     monkeypatch.setattr(
-        "app.core.ai.native_fallback.call_native_gemini_async",
+        "toolsauto.core.ai.native_fallback.call_native_gemini_async",
         fake_native,
     )
 
@@ -106,7 +106,7 @@ def test_generate_text_async_circuit_open_skips_9router_and_tries_native(monkeyp
 
     monkeypatch.setattr(pipeline, "_call_9router_async", fail_9router)
     monkeypatch.setattr(
-        "app.core.ai.native_fallback.call_native_gemini_async",
+        "toolsauto.core.ai.native_fallback.call_native_gemini_async",
         fake_native,
     )
 
@@ -132,7 +132,7 @@ def test_generate_text_async_both_tiers_fail_returns_error_meta(monkeypatch):
         }
 
     monkeypatch.setattr(
-        "app.core.ai.native_fallback.call_native_gemini_async",
+        "toolsauto.core.ai.native_fallback.call_native_gemini_async",
         fake_native,
     )
 

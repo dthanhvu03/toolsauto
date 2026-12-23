@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.core.observability import heartbeat
+from toolsauto.core.observability import heartbeat
 
 
 class _FakeResponse:

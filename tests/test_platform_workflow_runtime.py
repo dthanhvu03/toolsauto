@@ -11,13 +11,13 @@ import pathlib
 from unittest.mock import MagicMock, patch
 
 
-from app.adapters.dispatcher import DummyAdapter, get_adapter
+from toolsauto.adapters.dispatcher import DummyAdapter, get_adapter
 
 
 # --- A. Adapter resolution (dispatcher.get_adapter) ---
 
 
-@patch("app.adapters.dispatcher.WorkflowRegistry.get_adapter")
+@patch("toolsauto.adapters.dispatcher.WorkflowRegistry.get_adapter")
 def test_dispatcher_uses_registry_instance_for_non_facebook(mock_ga):
     """Valid registry adapter for a non-facebook platform must be returned as-is."""
     custom = DummyAdapter()
@@ -31,7 +31,7 @@ def test_dispatcher_uses_registry_instance_for_non_facebook(mock_ga):
 
 
 
-@patch("app.adapters.dispatcher.WorkflowRegistry.get_adapter")
+@patch("toolsauto.adapters.dispatcher.WorkflowRegistry.get_adapter")
 def test_dispatcher_unknown_platform_stays_dummy_when_registry_returns_dummy(mock_ga):
     mock_ga.return_value = DummyAdapter()
     a = get_adapter("no_such_platform")
@@ -54,7 +54,7 @@ def test_dispatcher_unknown_platform_stays_dummy_when_registry_returns_dummy(moc
 
 def test_invalidate_forces_reload_and_cta_templates_update(monkeypatch):
     """Simulate admin CRUD + invalidate(): next read must hit _load_all again (TTL bypass via ts=0)."""
-    import app.core.workflow_registry as wr
+    import toolsauto.core.workflow_registry as wr
 
     payloads = [
         {
@@ -109,21 +109,21 @@ def test_no_app_code_calls_selectors_timing_workflow_registry_apis():
         "WorkflowRegistry.get_timing",
         "WorkflowRegistry.get_workflow",
     )
-    for py in (root / "app").rglob("*.py"):
+    for py in (root / "apps" / "toolsauto").rglob("*.py"):
         if py.name == "workflow_registry.py":
             continue
         # locator + generic adapter đọc selector / workflow cho MCP server của Cursor (mcp_server.py, .cursor/mcp.json).
-        if py.relative_to(root).as_posix() in ("app/adapters/common/locator.py", "app/adapters/generic/adapter.py"):
+        if py.relative_to(root).as_posix() in ("apps/toolsauto/adapters/common/locator.py", "apps/toolsauto/adapters/generic/adapter.py"):
             continue
         text = py.read_text(encoding="utf-8", errors="replace")
         for n in needles:
             assert n not in text, f"{n} referenced in {py.relative_to(root)} — expected not runtime-wired"
 
 
-@patch("app.adapters.dispatcher.WorkflowRegistry.get_adapter")
+@patch("toolsauto.adapters.dispatcher.WorkflowRegistry.get_adapter")
 def test_dispatcher_buffer_and_removed_platforms(mock_ga):
     """PLAN-166: buffer vẫn có adapter riêng; facebook (đã gỡ đăng trực tiếp) rơi về DummyAdapter."""
-    from app.features.buffer.adapter import BufferAdapter
+    from toolsauto.features.buffer.adapter import BufferAdapter
 
     mock_ga.return_value = DummyAdapter()
     assert isinstance(get_adapter("buffer"), BufferAdapter)

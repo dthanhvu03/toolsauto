@@ -2,9 +2,9 @@ import asyncio
 
 import pytest
 
-from app.core.ai.brain_factory import BrainFactory
-from app.core.ai.use_cases import AIUseCases
-from app.features.system_panel.ai_studio_service import AIStudioService
+from toolsauto.core.ai.brain_factory import BrainFactory
+from toolsauto.core.ai.use_cases import AIUseCases
+from toolsauto.features.system_panel.ai_studio_service import AIStudioService
 
 
 def test_clean_json_blocks_accepts_plain_and_fenced_json():

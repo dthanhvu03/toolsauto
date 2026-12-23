@@ -11,11 +11,11 @@ from pathlib import Path
 from dotenv import dotenv_values
 from sqlalchemy import text
 
-from app.core.database.core import SessionLocal
-from app.features.threads.growth.config import CAPCUT_TRIAL_SOURCE, TargetBot, code_channel, code_map, load_account_roles
-from app.features.threads.growth.session import profile_dir, profile_locked
-from cashback_bot import store_campaign
-from store_bot import hours
+from toolsauto.core.database.core import SessionLocal
+from toolsauto.features.threads.growth.config import CAPCUT_TRIAL_SOURCE, TargetBot, code_channel, code_map, load_account_roles
+from toolsauto.features.threads.growth.session import profile_dir, profile_locked
+from cashback import store_campaign
+from store import hours
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = Path(__file__).resolve().parent
@@ -51,7 +51,7 @@ queue_review = [{"id": r["id"], "mentions_capcut": "capcut" in (r["actual_reply"
 service = dict(line.split("=", 1) for line in subprocess.check_output(["systemctl", "show", "store-bot", "--property=ActiveState,SubState,MainPID,ExecMainStartTimestamp"], text=True).splitlines() if "=" in line)
 started_raw = service.get("ExecMainStartTimestamp", "")
 started = datetime.strptime(started_raw, "%a %Y-%m-%d %H:%M:%S %Z").replace(tzinfo=timezone.utc) if started_raw else None
-handler = ROOT / "store_bot/bot.py"
+handler = ROOT / "apps/store/bot.py"
 handler_updated = datetime.fromtimestamp(handler.stat().st_mtime, timezone.utc)
 pid = service.get("MainPID", "0")
 try:

@@ -13,8 +13,8 @@ from pathlib import Path
 
 import requests
 
-from cashback_bot.config import load_settings
-from cashback_bot.voucher import parse as parse_voucher
+from cashback.config import load_settings
+from cashback.voucher import parse as parse_voucher
 
 FOLDER = Path(__file__).resolve().parent
 ROOT = FOLDER.parents[1]

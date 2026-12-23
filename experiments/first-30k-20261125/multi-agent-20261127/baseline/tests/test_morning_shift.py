@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app.features.threads.growth.content import Deal
+from toolsauto.features.threads.growth.content import Deal
 
 SPEC = importlib.util.spec_from_file_location(
     "morning_shift",

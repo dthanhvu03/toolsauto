@@ -1,7 +1,7 @@
 """
 ADR-019 — router + template "Nguồn tự động" (/viral/sources…).
 
-Backend (``app/features/viral_intake/sources.py``) làm song song theo hợp đồng ADR-019 mục 2,
+Backend (``apps/toolsauto/features/viral_intake/sources.py``) làm song song theo hợp đồng ADR-019 mục 2,
 nên test này KHÔNG phụ thuộc nó: gắn ``SourceService`` giả vào ``sys.modules`` (router import
 lười trong hàm) và ghi lại mọi lời gọi. App FastAPI tối thiểu + SQLite tạm như
 tests/test_viral_router_background.py.
@@ -21,10 +21,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.database.core import get_db
-from app.features.viral_intake import router as viral_router
+from toolsauto.core.database.core import get_db
+from toolsauto.features.viral_intake import router as viral_router
 
-SOURCES_MODULE = "app.features.viral_intake.sources"
+SOURCES_MODULE = "toolsauto.features.viral_intake.sources"
 
 
 def _source(**over) -> SimpleNamespace:

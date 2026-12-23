@@ -10,14 +10,14 @@ from datetime import timedelta
 
 from fastapi.testclient import TestClient
 
-from cashback_bot import admin_tiktok
-from cashback_bot.admin_notify import AdminNotifier
-from cashback_bot.db import enqueue_event
-from cashback_bot.product_data import ProductDataError
-from cashback_bot.web_channel import (
+from cashback import admin_tiktok
+from cashback.admin_notify import AdminNotifier
+from cashback.db import enqueue_event
+from cashback.product_data import ProductDataError
+from cashback.web_channel import (
     GOOGLE, UPDATE_BASE, WebConfig, WebStore, clean_html, create_app, google_login, telegram_login,
 )
-from cashback_bot.zalo_bot import ZaloChannel, ZaloStore
+from cashback.zalo_bot import ZaloChannel, ZaloStore
 from tests.test_cashback_bot import NOW, FakeClient, payload, service
 from tests.test_cashback_tiktok import FakeRioHub
 from tests.test_cashback_zalo import FakeZalo, _update
@@ -284,8 +284,8 @@ def test_link_tiktok_ve_thang_trang_khong_gui_lai_qua_bot(tmp_path):
 
 def test_outfit_phoi_do(tmp_path):
     """PLAN-252: món mới phải kèm tên; món đã biết đổi bộ bằng mã; sai khoá / tắt / mã lạ bị từ chối."""
-    from cashback_bot import deals
-    from cashback_bot.phoi_do import Stylist
+    from cashback import deals
+    from cashback.phoi_do import Stylist
     from dataclasses import replace
 
     bot = service(tmp_path, FakeClient(payload()), customer_access_enabled=True)

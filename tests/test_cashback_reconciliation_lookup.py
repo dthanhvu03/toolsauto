@@ -7,10 +7,10 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from cashback_bot import reconciliation
-from cashback_bot.config import AutoSyncConfig
-from cashback_bot.shopee_client import ACCESS_DENIED, ShopeeApiError
-from cashback_bot.sync_scheduler import snapshot
+from cashback import reconciliation
+from cashback.config import AutoSyncConfig
+from cashback.shopee_client import ACCESS_DENIED, ShopeeApiError
+from cashback.sync_scheduler import snapshot
 from tests.test_cashback_auto_sync import Clock, FakeShopee, _admin, _coord, _order, _ready_bot
 from tests.test_cashback_wallet import ADMIN, _callback, _link
 

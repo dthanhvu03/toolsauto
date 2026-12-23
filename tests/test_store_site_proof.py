@@ -5,10 +5,10 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timezone
 
-from store_bot.site import _example, _sale_banner, deals_html
-from store_bot.site.deals import DealFeed, SiteDeal
-from store_bot.site.deals import EMPTY as DEALS_EMPTY
-from store_bot.site.proof import Proof, ProofSource, read
+from store.site import _example, _sale_banner, deals_html
+from store.site.deals import DealFeed, SiteDeal
+from store.site.deals import EMPTY as DEALS_EMPTY
+from store.site.proof import Proof, ProofSource, read
 from tests.test_store_site_ui import _settings
 
 NOW = datetime(2026, 12, 9, 1, 0, tzinfo=timezone.utc)

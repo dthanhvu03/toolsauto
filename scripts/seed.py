@@ -13,7 +13,7 @@ cursor.execute('''
     VALUES (?,?,?,?,1,?,?,?,?,?)
 ''', (
     'facebook',
-    'app.adapters.facebook.adapter.FacebookAdapter',
+    'toolsauto.adapters.facebook.adapter.FacebookAdapter',
     'Facebook',
     '',
     json.dumps({

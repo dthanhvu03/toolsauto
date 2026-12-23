@@ -9,14 +9,14 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app.features.threads.growth import dm_agent
-from app.features.threads.growth.config import _role_from, AccountRole, channel_code, TargetBot
-from app.features.threads.growth.dm import (
+from toolsauto.features.threads.growth import dm_agent
+from toolsauto.features.threads.growth.config import _role_from, AccountRole, channel_code, TargetBot
+from toolsauto.features.threads.growth.dm import (
     INBOX, REQUESTS, DmMessage, DmRow, messages_from, parse_age, rows_from, signature, unanswered,
 )
-from app.features.threads.growth.dm_agent import Decision, handle_inbox, parse_decision
-from app.features.threads.growth.notify import cycle_text, dm_handoff_text
-from app.features.threads.growth.storage import GrowthStorage
+from toolsauto.features.threads.growth.dm_agent import Decision, handle_inbox, parse_decision
+from toolsauto.features.threads.growth.notify import cycle_text, dm_handoff_text
+from toolsauto.features.threads.growth.storage import GrowthStorage
 
 NOW = datetime(2026, 11, 13, 12, 0, tzinfo=timezone.utc)
 ACC = "us28qt"
@@ -219,8 +219,8 @@ def test_bao_cao_vong_co_tin_nhan_rieng():
 
 def test_mo_trinh_duyet_gap_checkpoint_thi_van_dong():
     """14/11: checkpoint lúc mở → __exit__ không chạy → Playwright kẹt → mọi tài khoản sau đó mở lỗi."""
-    from app.features.threads.adapter import ThreadsSessionInvalidError
-    from app.features.threads.growth.browser import GrowthBrowser
+    from toolsauto.features.threads.adapter import ThreadsSessionInvalidError
+    from toolsauto.features.threads.growth.browser import GrowthBrowser
 
     class Adapter:
         closed = 0

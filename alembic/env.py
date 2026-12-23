@@ -8,11 +8,11 @@ import sys
 from alembic import context
 
 # Project root on sys.path (alembic.ini has prepend_sys_path = .)
-sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "apps"))  # PLAN-262
 
-from app.config import DATABASE_URL
-from app.core.database.core import Base, engine
-import app.core.database.models  # noqa: F401 — register all models on Base.metadata
+from toolsauto.config import DATABASE_URL
+from toolsauto.core.database.core import Base, engine
+import toolsauto.core.database.models  # noqa: F401 — register all models on Base.metadata
 
 config = context.config
 target_metadata = Base.metadata

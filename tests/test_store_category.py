@@ -1,5 +1,5 @@
 """Shop chia danh mục: khách chọn nhóm rồi mới chọn món; shop ít món thì vẫn hiện thẳng danh sách."""
-from store_bot import messages as msg
+from store import messages as msg
 from tests.test_store_bot import BUYER, _click, bot, repo  # noqa: F401
 
 NAMES = ["Chat GPT Plus", "Số Verify Chat GPT Codex", "100$ API Claude 30D (FW)", "Claude Pro chính chủ", "CDK Gemini Pro 3M",

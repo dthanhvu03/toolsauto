@@ -25,15 +25,15 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-import app.config as config
-from app.constants import JobStatus, ViralStatus
-from app.core.database.models import Account, Job, RuntimeSetting, ViralMaterial, ViralSource
-from app.core.media import thumbnail as media_thumb
-from app.core.notifier import formatting as nf
-from app.core.notifier.service import BaseNotifier, NotifierService
-from app.features.viral_intake import processor, reup_processor, reup_variants
-from app.features.viral_intake.reup_processor import ReupResult
-from app.features.viral_intake.service import ViralService
+import toolsauto.config as config
+from toolsauto.constants import JobStatus, ViralStatus
+from toolsauto.core.database.models import Account, Job, RuntimeSetting, ViralMaterial, ViralSource
+from toolsauto.core.media import thumbnail as media_thumb
+from toolsauto.core.notifier import formatting as nf
+from toolsauto.core.notifier.service import BaseNotifier, NotifierService
+from toolsauto.features.viral_intake import processor, reup_processor, reup_variants
+from toolsauto.features.viral_intake.reup_processor import ReupResult
+from toolsauto.features.viral_intake.service import ViralService
 
 
 # ─────────────────────────────── hạ tầng test ───────────────────────────────
@@ -188,7 +188,7 @@ def test_a6_parse_mode_that_su_la_html():
     """Chốt cứng giả định của mọi test escape ở trên: client mặc định gửi HTML."""
     import inspect
 
-    from app.core.notifier.telegram_client import TelegramClient
+    from toolsauto.core.notifier.telegram_client import TelegramClient
 
     for name in ("send_message", "send_video"):
         sig = inspect.signature(getattr(TelegramClient, name))
@@ -463,7 +463,7 @@ def test_f2_viet_duoc_caption_thi_phat_thong_bao_day_du(session_factory, reup_fi
     monkeypatch.setattr(config, "GOOGLE_API_KEY", "AIzaSyFAKE-key-for-test-only")
     monkeypatch.setattr(config, "OPENROUTER_API_KEY", "")
 
-    from app.core.orchestrator import ContentOrchestrator
+    from toolsauto.core.orchestrator import ContentOrchestrator
 
     monkeypatch.setattr(
         ContentOrchestrator,
@@ -489,7 +489,7 @@ def test_f3_ai_no_thi_van_phat_thong_bao_loi(session_factory, reup_file, monkeyp
     monkeypatch.setattr(config, "GOOGLE_API_KEY", "AIzaSyFAKE-key-for-test-only")
     monkeypatch.setattr(config, "OPENROUTER_API_KEY", "")
 
-    from app.core.orchestrator import ContentOrchestrator
+    from toolsauto.core.orchestrator import ContentOrchestrator
 
     def boom(self, *a, **k):
         raise RuntimeError("Whisper chết")
@@ -552,7 +552,7 @@ def fake_ai(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "GOOGLE_API_KEY", "AIzaSyFAKE-key-for-test-only")
     monkeypatch.setattr(config, "OPENROUTER_API_KEY", "")
 
-    from app.core.orchestrator import ContentOrchestrator
+    from toolsauto.core.orchestrator import ContentOrchestrator
 
     state = {"calls": 0, "caption": "Xem tới cuối <mới> tin được!", "hashtags": ["#cauca", "#fish"]}
 
@@ -673,7 +673,7 @@ def test_h9_bat_o_thi_tu_viet_caption_va_ban_DUNG_MOT_tin_gop(session_factory, f
 
 
 def test_h10_tat_o_thi_khong_goi_AI_va_tin_nhu_cu(session_factory, fake_pipeline, fake_ai, stub, monkeypatch):
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
 
     monkeypatch.setattr(runtime_settings, "get_bool", lambda key, default=False, db=None: False)
     mid = _new_material(session_factory, url="https://www.facebook.com/reel/28")
@@ -690,7 +690,7 @@ def test_h10_tat_o_thi_khong_goi_AI_va_tin_nhu_cu(session_factory, fake_pipeline
 
 def test_h11_AI_no_thi_van_ban_tin_video_kem_ly_do(session_factory, fake_pipeline, fake_ai, stub, monkeypatch):
     """Caption là việc phụ: material đã READY và file đã có, thông báo không được mất."""
-    from app.core.orchestrator import ContentOrchestrator
+    from toolsauto.core.orchestrator import ContentOrchestrator
 
     def boom(self, *a, **k):
         raise RuntimeError("Whisper chết")
@@ -729,7 +729,7 @@ def test_h13_doc_o_cai_dat_hong_thi_video_van_READY_va_van_co_thong_bao(
     Đọc `runtime_settings` cũng đụng DB — hỏng ở đó là ngoại lệ thoát ra và đánh FAILED
     một video đã xử lý xong, đã commit READY. Suite bắt được ca này ở 3 test khác.
     """
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
 
     def no_table(*a, **k):
         raise RuntimeError("no such table: runtime_settings")
@@ -889,7 +889,7 @@ def test_k6_notify_do_do_dai_va_truyen_vao_tin(stub, tmp_path, monkeypatch):
     video = tmp_path / "viral_9_reup.mp4"
     video.write_bytes(b"\x00" * 1024)
     monkeypatch.setattr(
-        "app.core.media.thumbnail.media_info",
+        "toolsauto.core.media.thumbnail.media_info",
         lambda p: {"duration": 90.0, "width": 576, "height": 1024},
     )
 
@@ -905,7 +905,7 @@ def test_k7_do_do_dai_hong_thi_van_gui_tin(stub, tmp_path, monkeypatch):
     def boom(_p):
         raise RuntimeError("ffprobe chết")
 
-    monkeypatch.setattr("app.core.media.thumbnail.media_info", boom)
+    monkeypatch.setattr("toolsauto.core.media.thumbnail.media_info", boom)
 
     NotifierService.notify_material_ready(FakeMaterial(id=9), str(video))
 
@@ -955,7 +955,7 @@ def test_chua_dat_dia_chi_thi_KHONG_in_link_gia():
 
 
 def test_notifier_dung_dia_chi_tu_cai_dat(monkeypatch):
-    from app.core import settings as rs
+    from toolsauto.core import settings as rs
 
     monkeypatch.setattr(rs, "get_str", lambda key, default="", db=None: "http://10.0.0.5:8002/" if key == "PUBLIC_BASE_URL" else default)
 
@@ -963,7 +963,7 @@ def test_notifier_dung_dia_chi_tu_cai_dat(monkeypatch):
 
 
 def test_dia_chi_rong_thi_None(monkeypatch):
-    from app.core import settings as rs
+    from toolsauto.core import settings as rs
 
     monkeypatch.setattr(rs, "get_str", lambda key, default="", db=None: "")
 

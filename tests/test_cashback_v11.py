@@ -10,10 +10,10 @@ from pathlib import Path
 import pytest
 import requests
 
-from cashback_bot.backup import backup_database, integrity_ok, restore_database
-from cashback_bot.db import TrackingRepository
-from cashback_bot.poller import flush_outbound, process_updates
-from cashback_bot.telegram_api import TelegramDeliveryError
+from cashback.backup import backup_database, integrity_ok, restore_database
+from cashback.db import TrackingRepository
+from cashback.poller import flush_outbound, process_updates
+from cashback.telegram_api import TelegramDeliveryError
 from tests.test_cashback_bot import FakeClient, choose, payload, repo, service
 
 NOW = datetime(2026, 10, 22, 4, 0, tzinfo=timezone.utc)

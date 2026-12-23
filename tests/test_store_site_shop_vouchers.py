@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from store_bot.site import deals_html
-from store_bot.site.deals import DealFeed
-from store_bot.site.shop_vouchers import COOLDOWN, REFRESH, ShopVoucher, ShopVouchers, best, parse
+from store.site import deals_html
+from store.site.deals import DealFeed
+from store.site.shop_vouchers import COOLDOWN, REFRESH, ShopVoucher, ShopVouchers, best, parse
 from tests.test_store_site_proof import NOW, _deal
 from tests.test_store_site_ui import _settings
 
@@ -96,9 +96,9 @@ def test_ask_puts_pasted_shop_first_and_reports_status(tmp_path):
 
 def test_site_api_shop_vouchers_sorted_by_saving(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
-    from store_bot.api_server import create_app
-    from store_bot.db import StoreRepository
-    import store_bot.api_server as api
+    from store.api_server import create_app
+    from store.db import StoreRepository
+    import store.api_server as api
     repo = StoreRepository(str(tmp_path / "store.sqlite"))
     repo.migrate()
     source = ShopVouchers(Fetch(), cache_path=None, clock=lambda: T, sleep=lambda s: None, background=False)

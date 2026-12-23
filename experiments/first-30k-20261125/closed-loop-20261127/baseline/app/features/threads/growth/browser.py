@@ -16,8 +16,8 @@ import time
 from datetime import datetime, timezone
 from typing import Any, Callable, Iterable, List, Optional
 
-from app.features.threads.adapter import ThreadsAdapter, ThreadsSessionInvalidError
-from app.features.threads.growth.scanner import THREADS_HOST, ScannedPost, ThreadsScanner
+from toolsauto.features.threads.adapter import ThreadsAdapter, ThreadsSessionInvalidError
+from toolsauto.features.threads.growth.scanner import THREADS_HOST, ScannedPost, ThreadsScanner
 
 logger = logging.getLogger(__name__)
 

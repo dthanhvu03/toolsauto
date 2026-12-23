@@ -4,9 +4,9 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 import pytest
 
-from app.features.buffer.adapter import BufferAdapter
-from app.features.buffer.client import BufferError
-from app.features.buffer.manager import (
+from toolsauto.features.buffer.adapter import BufferAdapter
+from toolsauto.features.buffer.client import BufferError
+from toolsauto.features.buffer.manager import (
     BufferManager,
     mask_key,
     parse_api_keys,
@@ -152,7 +152,7 @@ def test_buffer_adapter_routes_with_manager(monkeypatch):
     client_target.create_post.return_value = {"id": "new_post_999", "dueAt": "2026-10-17T08:00:00Z"}
 
     mgr = BufferManager(clients=[client_target])
-    monkeypatch.setattr("app.features.buffer.manager.get_buffer_manager", lambda: mgr)
+    monkeypatch.setattr("toolsauto.features.buffer.manager.get_buffer_manager", lambda: mgr)
 
     adapter = BufferAdapter()  # no explicit client injected
     job = MagicMock()
@@ -164,7 +164,7 @@ def test_buffer_adapter_routes_with_manager(monkeypatch):
     job.processed_media_path = None
     job.viral_material_id = None  # bài chữ thuần, không từ video (PLAN-162 chặn bài video thiếu file)
 
-    monkeypatch.setattr("app.features.buffer.adapter.public_media_url", lambda j: None)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.public_media_url", lambda j: None)
 
     res = adapter.publish(job)
     assert res.ok is True
@@ -174,7 +174,7 @@ def test_buffer_adapter_routes_with_manager(monkeypatch):
 
 # --- PLAN-067: bảng kênh lưu file, post_statuses gom theo key ---------------------------
 
-from app.features.buffer import manager as manager_mod  # noqa: E402
+from toolsauto.features.buffer import manager as manager_mod  # noqa: E402
 
 
 def _fake_client(key: str, channels: list[str], *, held: bool = False, cooldown: float = 0):

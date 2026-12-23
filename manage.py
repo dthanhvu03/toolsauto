@@ -35,8 +35,8 @@ for _stream in (sys.stdout, sys.stderr):
         pass
 
 ROOT = Path(__file__).resolve().parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+if str(ROOT / "apps") not in sys.path:  # PLAN-262: package nằm trong apps/
+    sys.path.insert(0, str(ROOT / "apps"))
 
 app = typer.Typer(help="Auto Publisher — manage.py")
 db_app = typer.Typer(help="Alembic database migrations")
@@ -59,7 +59,7 @@ app.add_typer(storage_app, name="storage")
 
 
 def _env() -> dict:
-    return {**os.environ, "PYTHONPATH": str(ROOT)}
+    return {**os.environ, "PYTHONPATH": os.pathsep.join([str(ROOT / "apps"), str(ROOT)])}
 
 
 def _alembic(args: list[str]) -> None:
@@ -73,7 +73,7 @@ def db_upgrade(revision: str = typer.Argument("head", help="Target revision (def
     If the DB already has all tables from a pre-Alembic install, run `db stamp head` once instead of upgrade.
     """
     import sqlite3
-    from app.config import DB_PATH
+    from toolsauto.config import DB_PATH
     
     try:
         conn = sqlite3.connect(DB_PATH)
@@ -123,7 +123,7 @@ def db_stamp(revision: str = typer.Argument("head", help="Revision id to stamp")
 def stamp_if_needed() -> None:
     """Stamp head if DB has tables but no alembic_version."""
     import sqlite3
-    from app.config import DB_PATH
+    from toolsauto.config import DB_PATH
     
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
@@ -182,8 +182,8 @@ def db_backup(
     Thất bại thì thoát khác 0. Trước đây lệnh này copy2(DB_PATH) — tức là backup
     file SQLite legacy chứ không phải Postgres đang chạy — mà vẫn in thành công.
     """
-    from app.config import DATABASE_URL, DB_PATH
-    from app.core.observability import heartbeat  # ADR-014: ping / hoac /fail
+    from toolsauto.config import DATABASE_URL, DB_PATH
+    from toolsauto.core.observability import heartbeat  # ADR-014: ping / hoac /fail
 
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
 
@@ -244,8 +244,8 @@ def db_backup(
 
     # Ban sao ngoai vi (ADR-012). Loi o day KHONG duoc lam backup that bai —
     # ban local da co roi, Drive chi la ban thu hai.
-    from app.core import settings as runtime_settings
-    from app.core.storage import offsite
+    from toolsauto.core import settings as runtime_settings
+    from toolsauto.core.storage import offsite
 
     if runtime_settings.get_bool("DRIVE_COPY_BACKUPS", True):
         copied = offsite.copy_out(dest, "backup")
@@ -268,7 +268,7 @@ def db_backup(
 @db_app.command("drive-check")
 def db_drive_check() -> None:
     """Kiem tra thu muc Google Drive co dung duoc khong (ADR-012)."""
-    from app.core.storage import offsite
+    from toolsauto.core.storage import offsite
 
     root = offsite.get_root()
     ok, message = offsite.check_root(root)
@@ -289,15 +289,15 @@ def ai_check() -> None:
     # trinh web ap override luc khoi dong nen thay, CLI thi khong. Ap trươc khi kiem, neu
     # khong lenh nay bao "chua co key" trong khi web van goi AI duoc (ADR-021).
     try:
-        from app.core.database.core import SessionLocal
-        from app.core import settings as _rs
+        from toolsauto.core.database.core import SessionLocal
+        from toolsauto.core import settings as _rs
 
         with SessionLocal() as _db:
             _rs.apply_runtime_overrides_to_config(_db)
     except Exception:
         pass
 
-    import app.config as config
+    import toolsauto.config as config
 
     prompt = "Tra loi dung mot tu: OK"
     gemini_key = (getattr(config, "GEMINI_API_KEY", "") or "").strip()
@@ -317,7 +317,7 @@ def ai_check() -> None:
     if gemini_key:
         if not gemini_key.startswith("AIza"):
             typer.echo("[WARN] gemini: khong phai API key Gemini — key that dang AIza... (aistudio.google.com/apikey)")
-        from app.core.ai import native_fallback
+        from toolsauto.core.ai import native_fallback
 
         text, meta = native_fallback.call_native_gemini(prompt)
         if meta.get("ok"):
@@ -327,7 +327,7 @@ def ai_check() -> None:
             typer.echo(f"[FAIL] gemini: {_short(str(meta.get('fail_reason')), 200)}")
 
     if or_key:
-        from app.core.ai import openrouter_fallback
+        from toolsauto.core.ai import openrouter_fallback
 
         label = f"{config.OPENROUTER_BASE_URL} / {config.OPENROUTER_MODEL}"
         text, meta = openrouter_fallback.call_openrouter(prompt)
@@ -346,8 +346,8 @@ def worker_status() -> None:
     """Print worker row from system_state (heartbeat, job, safe mode)."""
     import time
 
-    from app.core.database.core import SessionLocal
-    from app.core.queue.worker import WorkerService
+    from toolsauto.core.database.core import SessionLocal
+    from toolsauto.core.queue.worker import WorkerService
 
     with SessionLocal() as db:
         state = WorkerService.get_or_create_state(db)
@@ -383,8 +383,8 @@ def worker_restart(
 @viral_app.command("scan")
 def viral_scan() -> None:
     """TikTok competitor channel scan → new ViralMaterial rows."""
-    from app.core.database.core import SessionLocal
-    from app.features.viral_intake.scan import run_tiktok_competitor_scan
+    from toolsauto.core.database.core import SessionLocal
+    from toolsauto.features.viral_intake.scan import run_tiktok_competitor_scan
 
     with SessionLocal() as db:
         n, ch, sq, sm = run_tiktok_competitor_scan(db)
@@ -394,8 +394,8 @@ def viral_scan() -> None:
 @viral_app.command("process")
 def viral_process() -> None:
     """Download / queue viral materials (yt-dlp pipeline)."""
-    from app.core.database.core import SessionLocal
-    from app.features.viral_intake.processor import ViralProcessorService
+    from toolsauto.core.database.core import SessionLocal
+    from toolsauto.features.viral_intake.processor import ViralProcessorService
 
     svc = ViralProcessorService()
     with SessionLocal() as db:
@@ -408,7 +408,7 @@ def viral_clean(
     force: bool = typer.Option(False, "--force", "-f", help="Bypass maintenance hourly throttle"),
 ) -> None:
     """Orphan target cleanup + stale NEW virals (same as maintenance helper)."""
-    from app.core.database.core import SessionLocal
+    from toolsauto.core.database.core import SessionLocal
     from workers import maintenance as maint
 
     if force:
@@ -452,12 +452,12 @@ def _register_web_notifier() -> None:
     dung bai hoc ADR-021. Khong co token thi chi ghi log roi chay tiep; moi loi o day deu
     bi nuot vi thong bao hong KHONG duoc chan server khoi dong.
     """
-    log = logging.getLogger("app")
+    log = logging.getLogger("toolsauto")
     try:
-        import app.config as _config
-        from app.core import settings as _runtime_settings
-        from app.core.database.core import SessionLocal
-        from app.core.notifier.service import NotifierService, TelegramNotifier
+        import toolsauto.config as _config
+        from toolsauto.core import settings as _runtime_settings
+        from toolsauto.core.database.core import SessionLocal
+        from toolsauto.core.notifier.service import NotifierService, TelegramNotifier
 
         with SessionLocal() as _db:
             _runtime_settings.apply_runtime_overrides_to_config(_db)
@@ -487,12 +487,12 @@ def serve(
     # truoc day KHONG cau hinh logger nao -> moi loi trong background task bien mat
     # khong dau vet, ca app.log lan stdout deu trong. Cac worker deu goi dong nay.
     # Luu y: voi --reload, uvicorn tao tien trinh con nen setup o day khong ap dung.
-    from app.utils.logger import setup_shared_logger
+    from toolsauto.utils.logger import setup_shared_logger
 
-    setup_shared_logger("app")
+    setup_shared_logger("toolsauto")
     _register_web_notifier()
 
-    uvicorn.run("app.main:app", host=host, port=port, reload=reload)
+    uvicorn.run("toolsauto.main:app", host=host, port=port, reload=reload)
 
 
 @app.command("stack")
@@ -507,8 +507,8 @@ def stack(
     ),
 ) -> None:
     """Local supervisor: keep 1 web + 1 maintenance + 1 FB publisher + 1 AI generator (PLAN-048)."""
-    import app.config as config
-    from app.platform.local_supervisor import StackConfig, run_stack
+    import toolsauto.config as config
+    from toolsauto.platform.local_supervisor import StackConfig, run_stack
 
     resolved = port if port > 0 else int(getattr(config, "WEB_PORT", 8002) or 8002)
     raise SystemExit(
@@ -519,8 +519,8 @@ def stack(
 
 
 def _buffer_client():
-    import app.config as config
-    from app.features.buffer.client import BufferClient, BufferError
+    import toolsauto.config as config
+    from toolsauto.features.buffer.client import BufferClient, BufferError
 
     key = (getattr(config, "BUFFER_API_KEY", "") or "").strip()
     if not key:
@@ -568,7 +568,7 @@ def buffer_post(
     mode: str = typer.Option("addToQueue", "--mode", help="addToQueue | shareNow | shareNext"),
 ) -> None:
     """Xep 1 bai vao Buffer. Mac dinh vao queue, khong dang ngay."""
-    from app.features.buffer.adapter import normalize_mode
+    from toolsauto.features.buffer.adapter import normalize_mode
 
     client, BufferError = _buffer_client()
     try:
@@ -590,7 +590,7 @@ def buffer_post(
 @storage_app.command("audit")
 def storage_audit() -> None:
     """Calculates reclaimable bytes without deleting anything (dry-run)."""
-    from app.features.maintenance.storage_cleanup_service import StorageCleanupService
+    from toolsauto.features.maintenance.storage_cleanup_service import StorageCleanupService
 
     typer.echo("Auditing storage for reclaimable disk space (dry-run)...")
     data = StorageCleanupService.audit()
@@ -613,7 +613,7 @@ def storage_cleanup(
     purge_obsolete: bool = typer.Option(False, "--purge-obsolete", help="Permanently delete obsolete test profiles instead of quarantining"),
 ) -> None:
     """Executes storage cleanup across media, browser profile caches, and logs/backups."""
-    from app.features.maintenance.storage_cleanup_service import StorageCleanupService
+    from toolsauto.features.maintenance.storage_cleanup_service import StorageCleanupService
 
     mode = "DRY-RUN" if dry_run else "EXECUTE"
     typer.echo(f"Starting storage cleanup [{mode}] (retention_days={retention_days}, purge_obsolete={purge_obsolete})...")

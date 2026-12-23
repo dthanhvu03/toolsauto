@@ -2,9 +2,9 @@
 
 from fastapi.testclient import TestClient
 
-from store_bot.api_server import create_app
-from store_bot.config import Settings
-from store_bot.db import StoreRepository
+from store.api_server import create_app
+from store.config import Settings
+from store.db import StoreRepository
 from tests.test_store_site_deals import HOST
 
 

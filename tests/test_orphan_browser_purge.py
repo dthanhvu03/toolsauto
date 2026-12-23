@@ -4,13 +4,13 @@ project's Chromium, or a process it cannot attribute (PLAN-048 hardening).
 """
 from __future__ import annotations
 
-import app.config as config
-from app.core.observability.system_monitor import (
+import toolsauto.config as config
+from toolsauto.core.observability.system_monitor import (
     ORPHAN_MIN_AGE_SEC,
     SystemMonitorService,
     count_chrome_processes,
 )
-from app.core.process_scan import ProcInfo, ProcessSnapshot
+from toolsauto.core.process_scan import ProcInfo, ProcessSnapshot
 
 PROFILES = str(config.PROFILES_DIR)
 NOW = 10_000.0
@@ -36,7 +36,7 @@ def _orphans(procs):
 def test_live_publisher_browser_is_protected():
     """PM2 spells the worker as a script path — it must still be recognised."""
     procs = [
-        _worker(10, ["python", "app/features/system_panel/workers/maintenance.py"]),
+        _worker(10, ["python", "apps/toolsauto/features/system_panel/workers/maintenance.py"]),
         _chrome(50, 10, f"{PROFILES}/acc_1"),
     ]
     assert _orphans(procs) == set()
@@ -44,7 +44,7 @@ def test_live_publisher_browser_is_protected():
 
 def test_live_publisher_started_with_dash_m_is_protected():
     procs = [
-        _worker(10, ["python", "-m", "app.features.system_panel.workers.maintenance"]),
+        _worker(10, ["python", "-m", "toolsauto.features.system_panel.workers.maintenance"]),
         _chrome(50, 10, f"{PROFILES}/acc_1"),
     ]
     assert _orphans(procs) == set()
@@ -52,9 +52,9 @@ def test_live_publisher_started_with_dash_m_is_protected():
 
 def test_live_worker_browsers_are_protected():
     procs = [
-        _worker(10, ["python", "app/features/threads/growth/worker.py"]),
+        _worker(10, ["python", "apps/toolsauto/features/threads/growth/worker.py"]),
         _chrome(50, 10, f"{PROFILES}/threads_1"),
-        _worker(20, ["python", "app/features/threads/growth/worker.py"]),
+        _worker(20, ["python", "apps/toolsauto/features/threads/growth/worker.py"]),
         _chrome(60, 20, f"{PROFILES}/ai_1"),
     ]
     assert _orphans(procs) == set()
@@ -119,8 +119,8 @@ def test_browser_tree_shared_by_two_live_workers_is_protected():
     that tree may be purged — killing the root would take the other job with it.
     """
     procs = [
-        _worker(10, ["python", "app/features/system_panel/workers/maintenance.py"]),
-        _worker(11, ["python", "-m", "app.features.threads.growth.worker"], ppid=10),
+        _worker(10, ["python", "apps/toolsauto/features/system_panel/workers/maintenance.py"]),
+        _worker(11, ["python", "-m", "toolsauto.features.threads.growth.worker"], ppid=10),
         _chrome(50, 11, f"{PROFILES}/acc_shared"),
         _chrome(51, 50, f"{PROFILES}/acc_shared"),
     ]
@@ -208,7 +208,7 @@ def test_db_failure_disables_the_purge_instead_of_guessing():
 
 def test_counts_expose_named_fields_and_stay_tuple_compatible():
     procs = [
-        _worker(10, ["python", "-m", "app.features.system_panel.workers.maintenance"]),
+        _worker(10, ["python", "-m", "toolsauto.features.system_panel.workers.maintenance"]),
         _chrome(50, 10, f"{PROFILES}/acc_1"),
         _chrome(51, 50, f"{PROFILES}/acc_1"),
     ]
@@ -222,7 +222,7 @@ def test_counts_expose_named_fields_and_stay_tuple_compatible():
 
 def test_counts_are_cached_between_polls(monkeypatch):
     """Claim gate + supervisor poll continuously; the scan must not run per call."""
-    from app.core.observability import system_monitor
+    from toolsauto.core.observability import system_monitor
 
     system_monitor.reset_chrome_count_cache()
     captures = {"n": 0}
@@ -243,7 +243,7 @@ def test_counts_are_cached_between_polls(monkeypatch):
 
 
 def test_explicit_snapshot_bypasses_cache(monkeypatch):
-    from app.core.observability import system_monitor
+    from toolsauto.core.observability import system_monitor
 
     system_monitor.reset_chrome_count_cache()
     count_chrome_processes(ProcessSnapshot([_chrome(50, 1, f"{PROFILES}/acc_1")]))
@@ -252,7 +252,7 @@ def test_explicit_snapshot_bypasses_cache(monkeypatch):
 
 def test_counts_separate_instances_from_helper_processes():
     procs = [
-        _worker(10, ["python", "-m", "app.features.system_panel.workers.maintenance"]),
+        _worker(10, ["python", "-m", "toolsauto.features.system_panel.workers.maintenance"]),
         _chrome(50, 10, f"{PROFILES}/acc_1"),
         _chrome(51, 50, f"{PROFILES}/acc_1"),
         # Someone else's browser: counted in the machine total only.

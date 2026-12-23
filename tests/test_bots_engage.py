@@ -10,8 +10,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.features.bots_finance import data, router
-from cashback_bot import deals, engagement, sale_calendar, support
+from toolsauto.features.bots_finance import data, router
+from cashback import deals, engagement, sale_calendar, support
 from tests import test_cashback_wallet as wallet_tests
 from tests.test_cashback_wallet import ADMIN, USER
 

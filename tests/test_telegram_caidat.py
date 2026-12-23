@@ -11,8 +11,8 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.core import settings as rs
-from app.features.telegram_bot.command_handler import TelegramCommandHandler
+from toolsauto.core import settings as rs
+from toolsauto.features.telegram_bot.command_handler import TelegramCommandHandler
 
 
 class _Client:
@@ -29,8 +29,8 @@ class _Client:
 
 @pytest.fixture
 def bot(tmp_path, monkeypatch):
-    import app.core.database.core as dbcore
-    from app.core.database.models import Base
+    import toolsauto.core.database.core as dbcore
+    from toolsauto.core.database.models import Base
 
     engine = create_engine(f"sqlite:///{tmp_path / 'c.sqlite'}")
     Base.metadata.create_all(engine)

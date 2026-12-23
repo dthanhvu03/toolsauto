@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from urllib.parse import parse_qs, urlparse
 
-from cashback_bot.affiliate import build_an_redir
-from cashback_bot.affipad import AffiPadClient, is_meta_signed, pick_tracking_preset
-from cashback_bot.messages import (
+from cashback.affiliate import build_an_redir
+from cashback.affipad import AffiPadClient, is_meta_signed, pick_tracking_preset
+from cashback.messages import (
     FB_VOUCHER_HINT,
     FB_VOUCHER_LEAD,
     FB_VOUCHER_RULE,
@@ -15,8 +15,8 @@ from cashback_bot.messages import (
     render_success,
     tip_reply,
 )
-from cashback_bot.shopee_shortener import shorten_if_an_redir, zalo_buy_url
-from cashback_bot.zalo_render import META_BUY_LEAD, render
+from cashback.shopee_shortener import shorten_if_an_redir, zalo_buy_url
+from cashback.zalo_render import META_BUY_LEAD, render
 from tests.test_cashback_bot import NOW, FakeClient, choose, payload, service
 
 
@@ -72,7 +72,7 @@ def test_sign_tracking_only_http_error_returns_none():
 def test_shortener_keeps_meta_signed_url(monkeypatch):
     an = build_an_redir("https://shopee.vn/product/9/8", "17300001", "Ab12Cd34")
     signed = an + "&fb_content_id=x&sm_sig_id=z"
-    monkeypatch.setattr("cashback_bot.shopee_shortener.shorten_shopee_url", lambda *a, **k: "https://s.shopee.vn/STRIPPED")
+    monkeypatch.setattr("cashback.shopee_shortener.shorten_shopee_url", lambda *a, **k: "https://s.shopee.vn/STRIPPED")
     assert shorten_if_an_redir(signed, any_sub=True) == signed
 
 
@@ -94,7 +94,7 @@ def test_card_shows_fb_voucher_notes_when_meta_signed():
 def test_service_uses_bridge_short_then_affipad(tmp_path, monkeypatch):
     """Owner-confirm path: s.shopee.vn/XXXX → AffiPad → s.shopee.vn/XXXX?Meta."""
     monkeypatch.setattr(
-        "cashback_bot.service.shorten_shopee_url",
+        "cashback.service.shorten_shopee_url",
         lambda *a, **k: "https://s.shopee.vn/AAInOGcctN",
     )
     seen = []
@@ -130,7 +130,7 @@ def test_service_uses_bridge_short_then_affipad(tmp_path, monkeypatch):
 
 def test_service_locks_ig_preset(tmp_path, monkeypatch):
     monkeypatch.setattr(
-        "cashback_bot.service.shorten_shopee_url",
+        "cashback.service.shorten_shopee_url",
         lambda *a, **k: "https://s.shopee.vn/AAInOGcctN",
     )
 
@@ -150,7 +150,7 @@ def test_service_locks_ig_preset(tmp_path, monkeypatch):
 
 def test_service_blocks_consecutive_same_item_when_affipad_on(tmp_path, monkeypatch):
     monkeypatch.setattr(
-        "cashback_bot.service.shorten_shopee_url",
+        "cashback.service.shorten_shopee_url",
         lambda *a, **k: "https://s.shopee.vn/AAInOGcctN",
     )
     calls = {"n": 0}
@@ -177,7 +177,7 @@ def test_service_blocks_consecutive_same_item_when_affipad_on(tmp_path, monkeypa
 
 def test_service_allows_same_item_after_other_item(tmp_path, monkeypatch):
     monkeypatch.setattr(
-        "cashback_bot.service.shorten_shopee_url",
+        "cashback.service.shorten_shopee_url",
         lambda *a, **k: "https://s.shopee.vn/AAInOGcctN",
     )
 
@@ -203,7 +203,7 @@ def test_service_allows_same_item_after_other_item(tmp_path, monkeypatch):
 
 
 def test_service_falls_back_to_an_redir_sign_when_bridge_offline(tmp_path, monkeypatch):
-    monkeypatch.setattr("cashback_bot.service.shorten_shopee_url", lambda *a, **k: None)
+    monkeypatch.setattr("cashback.service.shorten_shopee_url", lambda *a, **k: None)
 
     class FakePad:
         def sign_tracking_only(self, url, *, preset="fb_reels"):
@@ -222,7 +222,7 @@ def test_service_falls_back_to_an_redir_sign_when_bridge_offline(tmp_path, monke
 
 def test_service_falls_back_to_an_redir_when_affipad_fails(tmp_path, monkeypatch):
     monkeypatch.setattr(
-        "cashback_bot.service.shorten_shopee_url",
+        "cashback.service.shorten_shopee_url",
         lambda *a, **k: "https://s.shopee.vn/AAInOGcctN",
     )
 
@@ -261,7 +261,7 @@ def test_zalo_buy_url_keeps_meta_no_third_party(monkeypatch):
     assert zalo_buy_url(meta) == meta
     plain = "https://s.shopee.vn/an_redir?origin_link=https%3A%2F%2Fshopee.vn%2Fp&affiliate_id=1&sub_id=Ab12Cd34"
     monkeypatch.setattr(
-        "cashback_bot.shopee_shortener.shorten_if_an_redir",
+        "cashback.shopee_shortener.shorten_if_an_redir",
         lambda url, timeout=6.0, any_sub=False: "https://s.shopee.vn/shortPlain",
     )
     assert zalo_buy_url(plain) == "https://s.shopee.vn/shortPlain"

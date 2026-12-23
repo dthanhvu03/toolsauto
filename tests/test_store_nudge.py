@@ -1,12 +1,12 @@
-"""store_bot.nudge (12/11): nhắn một lần khách AI Pass Store chưa nạp / chưa mua. Không gọi mạng."""
+"""store.nudge (12/11): nhắn một lần khách AI Pass Store chưa nạp / chưa mua. Không gọi mạng."""
 
 from __future__ import annotations
 
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
-from store_bot import nudge
-from store_bot.db import StoreRepository
+from store import nudge
+from store.db import StoreRepository
 
 NOW = datetime(2026, 11, 12, 9, 0, tzinfo=timezone.utc)
 

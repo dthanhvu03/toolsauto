@@ -14,7 +14,7 @@ import subprocess
 
 import pytest
 
-from app.features.viral_intake.reup_processor import ReupProcessor
+from toolsauto.features.viral_intake.reup_processor import ReupProcessor
 
 
 @pytest.fixture
@@ -42,7 +42,7 @@ def _t_of(argv: list[str]) -> float | None:
 
 
 def test_max_duration_lay_tu_o_cai_dat(monkeypatch):
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
 
     monkeypatch.setattr(runtime_settings, "get_int", lambda key, default=0, db=None: 60)
 
@@ -51,7 +51,7 @@ def test_max_duration_lay_tu_o_cai_dat(monkeypatch):
 
 def test_o_cai_dat_hong_thi_lui_ve_hang_so_trong_code(monkeypatch):
     """Đọc cài đặt đụng DB — hỏng ở đó không được làm chết cả lượt xử lý video."""
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
 
     def boom(*a, **k):
         raise RuntimeError("DB chết")
@@ -66,7 +66,7 @@ def test_so_0_nay_la_KHONG_CAT_chu_khong_phai_gia_tri_vo_ly(monkeypatch):
     ADR-031 coi 0 là vô lý và lùi về 90. ADR-036 đổi có chủ ý: Meta bỏ giới hạn độ dài Reels
     từ 6/2025 nên 0 là một lựa chọn hợp lệ — không cắt.
     """
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
 
     monkeypatch.setattr(runtime_settings, "get_int", lambda key, default=0, db=None: 0)
 
@@ -119,7 +119,7 @@ def session_factory(tmp_path):
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
 
-    from app.core.database.models import Account, Job, RuntimeSetting, ViralMaterial, ViralSource
+    from toolsauto.core.database.models import Account, Job, RuntimeSetting, ViralMaterial, ViralSource
 
     engine = create_engine(f"sqlite:///{tmp_path / 'clip.sqlite'}")
     for model in (Account, ViralMaterial, ViralSource, Job, RuntimeSetting):
@@ -132,8 +132,8 @@ def session_factory(tmp_path):
 
 
 def _material(session_factory, **over):
-    from app.constants import ViralStatus
-    from app.core.database.models import ViralMaterial
+    from toolsauto.constants import ViralStatus
+    from toolsauto.core.database.models import ViralMaterial
 
     with session_factory() as db:
         base = dict(platform="tiktok", url="https://t/1", title="x", views=1,
@@ -150,9 +150,9 @@ def test_dat_moc_thi_ve_REUP_de_duong_xu_ly_tai_lai(session_factory):
     Không cắt lại tại chỗ được: file gốc đã xoá, bản _reup chỉ còn 90 giây đầu. REUP là status
     duy nhất được xử lý lại bất kể views.
     """
-    from app.constants import ViralStatus
-    from app.core.database.models import ViralMaterial
-    from app.features.viral_intake.service import ViralService
+    from toolsauto.constants import ViralStatus
+    from toolsauto.core.database.models import ViralMaterial
+    from toolsauto.features.viral_intake.service import ViralService
 
     mid = _material(session_factory)
     with session_factory() as db:
@@ -167,8 +167,8 @@ def test_dat_moc_thi_ve_REUP_de_duong_xu_ly_tai_lai(session_factory):
 
 
 def test_bo_trong_thi_ve_None_tuc_cat_tu_dau(session_factory):
-    from app.core.database.models import ViralMaterial
-    from app.features.viral_intake.service import ViralService
+    from toolsauto.core.database.models import ViralMaterial
+    from toolsauto.features.viral_intake.service import ViralService
 
     mid = _material(session_factory, clip_start_sec=300)
     with session_factory() as db:
@@ -180,9 +180,9 @@ def test_bo_trong_thi_ve_None_tuc_cat_tu_dau(session_factory):
 
 @pytest.mark.parametrize("value,needle", [("abc", "số giây"), (-5, "không được âm")])
 def test_gia_tri_sai_thi_tu_choi_khong_ghi_gi(session_factory, value, needle):
-    from app.constants import ViralStatus
-    from app.core.database.models import ViralMaterial
-    from app.features.viral_intake.service import ViralService
+    from toolsauto.constants import ViralStatus
+    from toolsauto.core.database.models import ViralMaterial
+    from toolsauto.features.viral_intake.service import ViralService
 
     mid = _material(session_factory)
     with session_factory() as db:
@@ -195,7 +195,7 @@ def test_gia_tri_sai_thi_tu_choi_khong_ghi_gi(session_factory, value, needle):
 
 
 def test_id_la_thi_tra_False_khong_nem(session_factory):
-    from app.features.viral_intake.service import ViralService
+    from toolsauto.features.viral_intake.service import ViralService
 
     with session_factory() as db:
         ok, msg = ViralService.set_clip_start(db, 9999, 100)
@@ -207,7 +207,7 @@ def test_processor_truyen_moc_xuong_reup():
     import importlib
     import pathlib
 
-    from app.features.viral_intake import processor
+    from toolsauto.features.viral_intake import processor
 
     code = pathlib.Path(importlib.import_module(processor.__name__).__file__).read_text(encoding="utf-8")
 
@@ -258,7 +258,7 @@ def test_do_dai_rieng_cua_video_thang_moi_thu_khac():
     import importlib
     import pathlib
 
-    mod = importlib.import_module("app.features.viral_intake.reup_processor")
+    mod = importlib.import_module("toolsauto.features.viral_intake.reup_processor")
     code = pathlib.Path(mod.__file__).read_text(encoding="utf-8")
 
     assert "if clip_length and clip_length > 0:" in code
@@ -278,7 +278,7 @@ def test_dat_0_thi_KHONG_truyen_0_xuong_ma_doi_thanh_so_rat_lon(monkeypatch):
     (`in_duration > max_duration and out_duration > max_duration + 1` ⇒ loại bản xuất) và là
     điều kiện nhánh dự phòng. Truyền 0 vào đó thì mọi bản xuất đều bị loại.
     """
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
 
     monkeypatch.setattr(runtime_settings, "get_int", lambda key, default=0, db=None: 0)
 
@@ -287,7 +287,7 @@ def test_dat_0_thi_KHONG_truyen_0_xuong_ma_doi_thanh_so_rat_lon(monkeypatch):
 
 
 def test_so_duong_van_duoc_ton_trong(monkeypatch):
-    from app.core import settings as runtime_settings
+    from toolsauto.core import settings as runtime_settings
 
     monkeypatch.setattr(runtime_settings, "get_int", lambda key, default=0, db=None: 45)
 
@@ -310,8 +310,8 @@ def test_khong_cat_thi_khong_cong_nao_loai_ban_xuat(duration):
 
 
 def test_dat_ca_moc_lan_do_dai(session_factory):
-    from app.core.database.models import ViralMaterial
-    from app.features.viral_intake.service import ViralService
+    from toolsauto.core.database.models import ViralMaterial
+    from toolsauto.features.viral_intake.service import ViralService
 
     mid = _material(session_factory)
     with session_factory() as db:
@@ -329,8 +329,8 @@ def test_xoa_trang_o_do_dai_thi_dung_so_chung(session_factory):
     Truyền `None` = không gửi trường đó (nút khung hình Telegram) ⇒ GIỮ NGUYÊN — phân biệt
     hai thứ này là bản vá sau review 2026-09-10, xem tests/test_review_fixes_20260910.py.
     """
-    from app.core.database.models import ViralMaterial
-    from app.features.viral_intake.service import ViralService
+    from toolsauto.core.database.models import ViralMaterial
+    from toolsauto.features.viral_intake.service import ViralService
 
     mid = _material(session_factory, clip_length_sec=50)
     with session_factory() as db:
@@ -342,9 +342,9 @@ def test_xoa_trang_o_do_dai_thi_dung_so_chung(session_factory):
 
 @pytest.mark.parametrize("value,needle", [("abc", "số giây"), (-5, "không được âm"), (3, "dưới 5 giây")])
 def test_do_dai_sai_thi_tu_choi_khong_ghi_gi(session_factory, value, needle):
-    from app.constants import ViralStatus
-    from app.core.database.models import ViralMaterial
-    from app.features.viral_intake.service import ViralService
+    from toolsauto.constants import ViralStatus
+    from toolsauto.core.database.models import ViralMaterial
+    from toolsauto.features.viral_intake.service import ViralService
 
     mid = _material(session_factory)
     with session_factory() as db:
@@ -360,7 +360,7 @@ def test_processor_truyen_ca_do_dai_rieng():
     import importlib
     import pathlib
 
-    from app.features.viral_intake import processor
+    from toolsauto.features.viral_intake import processor
 
     code = pathlib.Path(importlib.import_module(processor.__name__).__file__).read_text(encoding="utf-8")
 
@@ -377,7 +377,7 @@ def test_du_phong_chay_duoc_ca_khi_KHONG_cat():
     import importlib
     import pathlib
 
-    mod = importlib.import_module("app.features.viral_intake.reup_processor")
+    mod = importlib.import_module("toolsauto.features.viral_intake.reup_processor")
     code = pathlib.Path(mod.__file__).read_text(encoding="utf-8")
     block = code.split("def _fast_trim_fallback", 1)[1].split("subprocess.run(trim_cmd", 1)[0]
 
@@ -391,7 +391,7 @@ def test_du_phong_hong_thi_giu_LOI_GOC():
     import importlib
     import pathlib
 
-    mod = importlib.import_module("app.features.viral_intake.reup_processor")
+    mod = importlib.import_module("toolsauto.features.viral_intake.reup_processor")
     code = pathlib.Path(mod.__file__).read_text(encoding="utf-8")
 
     assert "_fast_trim_fallback() or " not in code

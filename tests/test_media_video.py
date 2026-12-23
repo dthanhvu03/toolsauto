@@ -5,7 +5,7 @@ import subprocess
 
 import pytest
 
-from app.core.media import video
+from toolsauto.core.media import video
 
 
 def _probe_result(payload: dict, *, returncode: int = 0, stderr: str = ""):
@@ -100,8 +100,8 @@ def test_promote_video_output_keeps_previous_file_when_gate_fails(tmp_path, monk
 
 
 def test_reup_fallback_marks_skipped_transform_stages(tmp_path, monkeypatch):
-    from app.features.viral_intake import reup_processor
-    from app.features.viral_intake.reup_processor import ReupProcessor
+    from toolsauto.features.viral_intake import reup_processor
+    from toolsauto.features.viral_intake.reup_processor import ReupProcessor
 
     source = tmp_path / "source.mp4"
     source.write_bytes(b"source")

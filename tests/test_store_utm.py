@@ -7,9 +7,9 @@ from datetime import datetime, timedelta, timezone
 from fastapi.testclient import TestClient
 
 from scripts.ai_store_campaign_report import report
-from store_bot.api_server import create_app
-from store_bot.db import StoreRepository
-from store_bot.site.site_api import ai_store_json
+from store.api_server import create_app
+from store.db import StoreRepository
+from store.site.site_api import ai_store_json
 from tests.test_store_bot import ADMIN, BUYER, _private, bot, product, repo  # noqa: F401
 from tests.test_store_site_ui import _settings
 

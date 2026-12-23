@@ -10,16 +10,16 @@ import pytest
 import requests as requests_lib
 from fastapi.testclient import TestClient
 
-from cashback_bot import store_campaign
-from store_bot import messages as msg
-from store_bot import pricing
-from store_bot.api_server import create_app
-from store_bot.bot import TOPUP_EXPIRE_SEC, StoreBot
-from store_bot.config import BankAccount, ConfigError, Settings, load_settings
-from store_bot.db import StoreError, StoreRepository, unit_price
-from store_bot.fulfill import Fulfiller
-from store_bot.telegram_api import TelegramApi
-from store_bot.upstream import DELIVERED, PENDING, REJECTED, BuyResult, FatCatClient, UpstreamError, retail_price
+from cashback import store_campaign
+from store import messages as msg
+from store import pricing
+from store.api_server import create_app
+from store.bot import TOPUP_EXPIRE_SEC, StoreBot
+from store.config import BankAccount, ConfigError, Settings, load_settings
+from store.db import StoreError, StoreRepository, unit_price
+from store.fulfill import Fulfiller
+from store.telegram_api import TelegramApi
+from store.upstream import DELIVERED, PENDING, REJECTED, BuyResult, FatCatClient, UpstreamError, retail_price
 
 ADMIN = 1
 BUYER = 2
@@ -437,7 +437,7 @@ class _StopLoop(Exception):
 
 
 def test_failing_payment_update_is_parked_and_loop_moves_on(repo, monkeypatch):
-    import store_bot.bot as store_bot_module
+    import store.bot as store_bot_module
 
     monkeypatch.setattr(store_bot_module.time, "sleep", lambda _s: None)
     paid = {"update_id": 500, "message": {"chat": {"id": BUYER}, "from": {"id": BUYER},
@@ -693,7 +693,7 @@ def test_bot_buy_from_fatcat_delivers_items(fatcat, repo):
 
 
 def test_net_charge_keeps_exact_dong():
-    from store_bot.db import _net_charge
+    from store.db import _net_charge
     assert _net_charge(298_000, None, 0, 2) == 298_000
     assert _net_charge(149_000, None, 0, 1) == 149_000
     assert _net_charge(36_000, 18_000, 1, 1) == 18_000
@@ -763,7 +763,7 @@ def test_partial_delivery_refunds_missing(fatcat, repo):
 
 def test_fatcat_402_keeps_order_waiting_then_delivers_after_admin_tops_up(fatcat, repo, monkeypatch):
     store, telegram, fake, products = fatcat
-    monkeypatch.setattr("store_bot.bot.WAITING_FUNDS_CHECK_SEC", 0)
+    monkeypatch.setattr("store.bot.WAITING_FUNDS_CHECK_SEC", 0)
     repo.adjust_balance(BUYER, 200_000, "test", "admin")
     fake.results = [BuyResult(REJECTED, status_code=402, message="Số dư không đủ.")]
     fake.funds = 1_000
@@ -789,7 +789,7 @@ def test_fatcat_402_keeps_order_waiting_then_delivers_after_admin_tops_up(fatcat
 
 def test_slow_source_retried_with_same_request_id(fatcat, repo, monkeypatch):
     store, telegram, fake, products = fatcat
-    monkeypatch.setattr("store_bot.bot.RETRY_AFTER_SEC", 0)
+    monkeypatch.setattr("store.bot.RETRY_AFTER_SEC", 0)
     repo.adjust_balance(BUYER, 200_000, "test", "admin")
     fake.results = [BuyResult(PENDING, status_code=202), BuyResult(PENDING, message="ReadTimeout")]
     order = repo.buy(BUYER, products[34].id, 1)
@@ -831,7 +831,7 @@ def test_fatcat_client_maps_http_codes(monkeypatch):
             return self._payload
 
     replies = []
-    monkeypatch.setattr("store_bot.upstream.requests.post", lambda *a, **k: replies.pop(0)())
+    monkeypatch.setattr("store.upstream.requests.post", lambda *a, **k: replies.pop(0)())
     client = FatCatClient("https://x", "mb_test")
     order = {"id": "DH9", "items": ["a"], "price": 1, "fulfillment": "complete"}
     replies += [
@@ -1099,7 +1099,7 @@ def test_sepay_payment_with_intent_buys_automatically(fatcat, repo):
 
 def test_admin_notice_reaches_customers_with_channel_card(bot, repo, monkeypatch):
     store, telegram = bot
-    monkeypatch.setattr("store_bot.bot.BROADCAST_DELAY_SEC", 0)
+    monkeypatch.setattr("store.bot.BROADCAST_DELAY_SEC", 0)
     store.handle_update(_click(ADMIN, "a:nt", "boss"))
     store.handle_update(_private(ADMIN, "Mở lại nâng Gemini, done chậm 5-7 tiếng", "boss"))
     preview = telegram.texts_to(ADMIN)[-1]
@@ -1119,7 +1119,7 @@ def test_admin_notice_reaches_customers_with_channel_card(bot, repo, monkeypatch
 
 def test_restock_is_sent_to_every_bot_user_like_fatcat(fatcat, repo, monkeypatch):
     store, telegram, fake, products = fatcat
-    monkeypatch.setattr("store_bot.bot.BROADCAST_DELAY_SEC", 0)
+    monkeypatch.setattr("store.bot.BROADCAST_DELAY_SEC", 0)
     fake.rows[0]["stock"] = 80
     store.sync_upstream()
     receivers = sorted(cid for cid, _, _ in telegram.broadcasts)
@@ -1132,7 +1132,7 @@ def test_restock_is_sent_to_every_bot_user_like_fatcat(fatcat, repo, monkeypatch
 
 def test_opt_out_blocked_and_admin_switch(fatcat, repo, monkeypatch):
     store, telegram, fake, products = fatcat
-    monkeypatch.setattr("store_bot.bot.BROADCAST_DELAY_SEC", 0)
+    monkeypatch.setattr("store.bot.BROADCAST_DELAY_SEC", 0)
     store.handle_update(_click(BUYER, "noff"))
     assert telegram.answers[-1] == (msg.NOTIFY_OFF_DONE, True)
     telegram.blocked_ids = {RESELLER}
@@ -1218,7 +1218,7 @@ def test_rejected_custom_emoji_is_resent_plain(monkeypatch):
         calls.append(json)
         return Response(json)
 
-    monkeypatch.setattr("store_bot.telegram_api.requests.Session.post", fake_post)
+    monkeypatch.setattr("store.telegram_api.requests.Session.post", fake_post)
     api = TelegramApi("t")
     markup = {"inline_keyboard": [[{"text": "Capcut", "callback_data": "p:1", "icon_custom_emoji_id": "1"}]]}
     assert api.send_message(1, '<tg-emoji emoji-id="1">🎬</tg-emoji> Capcut', markup) == 7
@@ -1318,7 +1318,7 @@ def test_new_customer_notifies_admins_once(bot, repo):
 
 def test_low_fatcat_wallet_still_sells_and_order_waits(fatcat, repo, monkeypatch):
     store, telegram, fake, products = fatcat
-    monkeypatch.setattr("store_bot.bot.WAITING_FUNDS_CHECK_SEC", 0)
+    monkeypatch.setattr("store.bot.WAITING_FUNDS_CHECK_SEC", 0)
     fake.funds = 100_000  # đủ nhập Gemini (18.620đ), không đủ GPT (151.900đ)
     store.sync_upstream()
     store.sync_upstream()  # danh sách món thiếu ví không đổi → không báo lại
@@ -1569,7 +1569,7 @@ def test_warranty_decoded_from_product_name(name, expected):
 
 
 def test_product_card_adds_fatcat_buy_note():
-    from store_bot.db import Product
+    from store.db import Product
     claude = Product(16, "100$ API Claude 30D (FW)", "Redeem tại https://www.fableaiapi.com/docs", 48_265, True, 38)
     card = msg.product_detail(claude, 0)
     confirm = msg.confirm_buy(claude, 1, 0)
@@ -1692,7 +1692,7 @@ def test_sepay_error_after_credit_alerts_admin_and_returns_ok(fatcat, repo, monk
 
 def test_delivery_message_retried_then_admin_alerted(fatcat, repo, monkeypatch):
     store, telegram, fake, products = fatcat
-    monkeypatch.setattr("store_bot.bot.SEND_RETRY_SEC", 0)
+    monkeypatch.setattr("store.bot.SEND_RETRY_SEC", 0)
     repo.adjust_balance(BUYER, 400_000, "test", "admin")
     order = repo.buy(BUYER, products[49].id, 1)
     calls = []
@@ -1741,7 +1741,7 @@ def test_waiting_order_auto_refunded_after_6_hours(fatcat, repo, monkeypatch):
     order = repo.buy(BUYER, products[34].id, 1)
     store.retry_pending()
     assert repo.get_order(order.id).status == "pending"  # chưa tới 6 giờ
-    monkeypatch.setattr("store_bot.bot.WAITING_REFUND_SEC", -1)
+    monkeypatch.setattr("store.bot.WAITING_REFUND_SEC", -1)
     store.retry_pending()
     done = repo.get_order(order.id)
     assert (done.status, done.refunded) == ("failed", 155_000) and repo.get_user(BUYER).balance == 200_000
@@ -1801,7 +1801,7 @@ def test_admin_topup_notice_shows_prior_wallet_and_product_price(fatcat, repo):
 def test_admin_topup_notice_resent_when_edit_fails(fatcat, repo, monkeypatch):
     """Telegram treo lúc sửa tin «Yêu cầu nạp» (đơn #15, 10/11): thử lại, vẫn lỗi thì gửi tin mới; tin SePay có chuông."""
     store, telegram, fake, products = fatcat
-    monkeypatch.setattr("store_bot.bot.SEND_RETRY_SEC", 0)
+    monkeypatch.setattr("store.bot.SEND_RETRY_SEC", 0)
     quiet: list[bool] = []
     send = telegram.send_message
 
@@ -1883,7 +1883,7 @@ def test_waiting_summary_and_batched_prices(fatcat, repo):
 def test_hours_window_parse_and_status():
     from datetime import datetime as dt
 
-    from store_bot import hours
+    from store import hours
     w = hours.parse_window("23h30-7h30")
     assert w.code == "23:30-07:30" and w.label == "23:30–07:30"
     at = lambda h, m: dt(2026, 11, 7, h, m, tzinfo=hours.ICT)  # noqa: E731
@@ -1959,7 +1959,7 @@ def test_api_closed_returns_503_but_replays_existing_order(api, repo, product):
 
 def test_retry_round_stops_when_fatcat_offline_and_rotates(fatcat, repo, monkeypatch):
     store, telegram, fake, products = fatcat
-    monkeypatch.setattr("store_bot.bot.RETRY_AFTER_SEC", -1)
+    monkeypatch.setattr("store.bot.RETRY_AFTER_SEC", -1)
     repo.adjust_balance(BUYER, 500_000, "test", "admin")
     ids = [repo.buy(BUYER, products[49].id, 1, client_ref=f"r{i}").id for i in range(5)]
     fake.results = [BuyResult(PENDING, message="ConnectionError") for _ in range(20)]

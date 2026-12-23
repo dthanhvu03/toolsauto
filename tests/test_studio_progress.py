@@ -4,9 +4,9 @@ SQLite tạm; chuỗi bước dựng tay (không chạy ffmpeg) để kiểm đ�
 """
 from __future__ import annotations
 
-from app.core.database.models import StudioTask
-from app.features.studio import pipeline, progress
-from app.features.studio.contracts import ProjectStatus
+from toolsauto.core.database.models import StudioTask
+from toolsauto.features.studio import pipeline, progress
+from toolsauto.features.studio.contracts import ProjectStatus
 from tests.test_studio_api import api  # noqa: F401 — fixture
 from tests.test_studio_pipeline import _drain, db, media  # noqa: F401 — fixture
 
@@ -76,7 +76,7 @@ def test_xong_cho_duyet_buoc_dang_la_cho(db, media):  # noqa: F811
 
 
 def test_ten_viec_gui_dang_la_du_an_va_dang_tay(db, media):  # noqa: F811
-    from app.core.database.models import StudioProject
+    from toolsauto.core.database.models import StudioProject
 
     pipeline.start(db, "upload", payload={"path": str(media["clip"])})
     _drain(db)
@@ -113,7 +113,7 @@ def test_api_jobs(api, db):  # noqa: F811
 
 
 def test_du_an_da_bo_buoc_duyet_la_da_bo(db, media):  # noqa: F811
-    from app.features.studio import entry
+    from toolsauto.features.studio import entry
 
     pipeline.start(db, "upload", payload={"path": str(media["clip"])})
     _drain(db)

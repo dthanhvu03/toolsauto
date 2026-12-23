@@ -3,8 +3,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from cashback_bot import deals, phoi_do as p
-from cashback_bot.db import TrackingRepository
+from cashback import deals, phoi_do as p
+from cashback.db import TrackingRepository
 
 NOW = datetime(2026, 12, 21, 12, tzinfo=timezone.utc)
 IMG = "https://cf.shopee.vn/file/a"

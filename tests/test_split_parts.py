@@ -15,14 +15,14 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-import app.config as config
-from app.constants import ViralStatus
-from app.core.database.models import Account, Job, RuntimeSetting, ViralMaterial
-from app.core.media.segments import Line, Silence, snap_to_boundary
-from app.features.viral_intake import processor, reup_processor, reup_variants, split
-from app.features.viral_intake.reup_processor import ReupResult
-from app.features.viral_intake.service import ViralService
-from app.features.viral_intake.split import MIN_PART_SEC, Plan, parse_ai_plan, plan_cuts
+import toolsauto.config as config
+from toolsauto.constants import ViralStatus
+from toolsauto.core.database.models import Account, Job, RuntimeSetting, ViralMaterial
+from toolsauto.core.media.segments import Line, Silence, snap_to_boundary
+from toolsauto.features.viral_intake import processor, reup_processor, reup_variants, split
+from toolsauto.features.viral_intake.reup_processor import ReupResult
+from toolsauto.features.viral_intake.service import ViralService
+from toolsauto.features.viral_intake.split import MIN_PART_SEC, Plan, parse_ai_plan, plan_cuts
 
 
 # ── plan_cuts: hàm thuần, ba tầng ───────────────────────────────────────────
@@ -236,7 +236,7 @@ def test_video_ngan_khong_du_chia(session_factory, reup_dir, quiet_signals, monk
 
 
 def test_AI_san_sang_thi_duoc_hoi_va_ke_hoach_ghi_by_ai(session_factory, reup_dir, quiet_signals, monkeypatch):
-    from app.core.ai import use_cases
+    from toolsauto.core.ai import use_cases
 
     monkeypatch.setattr(split, "transcript_segments", lambda p: _lines(30))
     monkeypatch.setattr(ViralService, "probe_duration", staticmethod(lambda p: 330.0))
@@ -411,7 +411,7 @@ def test_phan_con_mat_file_goc_thi_FAILED_voi_ly_do(session_factory, reup_dir, f
 def test_tin_san_sang_co_dong_phan():
     from types import SimpleNamespace
 
-    from app.core.notifier import formatting as nf
+    from toolsauto.core.notifier import formatting as nf
 
     mat = SimpleNamespace(id=12, platform="tiktok", title="x", views=1, ai_caption=None, ai_hashtags_list=[],
                           ai_caption_error=None, clip_start_sec=100, parent_material_id=7, part_index=2, part_total=3)
@@ -424,7 +424,7 @@ def test_tin_san_sang_co_dong_phan():
 def test_tin_thuong_khong_co_dong_phan():
     from types import SimpleNamespace
 
-    from app.core.notifier import formatting as nf
+    from toolsauto.core.notifier import formatting as nf
 
     mat = SimpleNamespace(id=12, platform="tiktok", title="x", views=1, ai_caption=None, ai_hashtags_list=[],
                           ai_caption_error=None, clip_start_sec=None)
@@ -434,8 +434,8 @@ def test_tin_thuong_khong_co_dong_phan():
 
 def test_caption_phan_con_duoc_bao_la_phan_may(session_factory, reup_dir, quiet_signals, monkeypatch):
     """Ngữ cảnh đưa cho AI phải nói rõ phần mấy và (chưa cuối) mời xem tiếp."""
-    from app.core import orchestrator
-    from app.features.viral_intake import service as svc
+    from toolsauto.core import orchestrator
+    from toolsauto.features.viral_intake import service as svc
 
     seen = {}
 
@@ -447,7 +447,7 @@ def test_caption_phan_con_duoc_bao_la_phan_may(session_factory, reup_dir, quiet_
     monkeypatch.setattr(orchestrator, "ContentOrchestrator", _Orch)
     monkeypatch.setattr(svc, "ai_provider_ready", lambda db=None: (True, ""))
     monkeypatch.setattr(ViralService, "find_reup_path", staticmethod(lambda *a, **k: "/x/reup.mp4"))
-    from app.core import settings as rs
+    from toolsauto.core import settings as rs
     monkeypatch.setattr(rs, "get_str", lambda *a, **k: "short")
 
     mid = _parent_with_source(session_factory, reup_dir)
