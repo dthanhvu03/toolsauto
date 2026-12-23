@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Bridge } from "@/pages/Bridge";
 import { BotUsers } from "@/pages/BotUsers";
 import { BufferKeys } from "@/pages/BufferKeys";
+import { CashbotOrders } from "@/pages/CashbotOrders";
 import { CashbotRevenue } from "@/pages/CashbotRevenue";
 import { CashbotWallets } from "@/pages/CashbotWallets";
 import { Logs } from "@/pages/Logs";
@@ -35,6 +36,7 @@ export function App() {
             <Route path="khach-bot" element={<BotUsers />} />
             <Route path="cashbot-doanh-thu" element={<CashbotRevenue />} />
             <Route path="cashbot-vi" element={<CashbotWallets />} />
+            <Route path="cashbot-don" element={<CashbotOrders />} />
             {ALL_ITEMS.filter((i) => i.old).map((i) => (
               <Route key={i.to} path={i.to.slice(1)} element={<Bridge item={i} />} />
             ))}

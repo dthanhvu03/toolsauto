@@ -22,6 +22,7 @@ import {
   Users,
   Wallet,
   Mic,
+  ReceiptText,
   HandCoins,
   TrendingUp,
 } from "lucide-react";
@@ -79,6 +80,7 @@ export const NAV: NavGroup[] = [
       { to: "/threads", label: "Threads kéo khách", icon: MessageCircle, about: "Bài và tin nhắn Threads tìm khách cho bot." },
       { to: "/khach-bot", label: "Khách các bot", icon: Users, about: "Khách của Cashbot và AI Store." },
       { to: "/cashbot-doanh-thu", label: "Doanh thu hoa hồng Cashbot", icon: TrendingUp, about: "Hoa hồng sàn tính, chia khách bao nhiêu, mình giữ bao nhiêu." },
+      { to: "/cashbot-don", label: "Hoa hồng từng đơn", icon: ReceiptText, about: "Hoa hồng sàn báo cho từng đơn và các đơn có cảnh báo." },
       { to: "/cashbot-vi", label: "Ví khách & rút tiền", icon: HandCoins, about: "Ví từng khách Cashbot và yêu cầu rút đang chờ chuyển." },
       { to: "/tien-bot", label: "Tiền hai bot (bản cũ)", icon: Wallet, about: "Thu, chi, lãi của hai bot.", old: "/app/go/bots-finance" },
       { to: "/hoan-tien", label: "Hoàn tiền Cashbot", icon: Coins, about: "Đơn và khoản hoàn tiền Shopee.", old: "/cashback" },

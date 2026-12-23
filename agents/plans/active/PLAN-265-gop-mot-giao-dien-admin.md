@@ -168,6 +168,16 @@ Mục «Tiền hai bot (bản cũ)» còn trong menu cho các phần chưa tách
 Proof: build sạch; ví và lịch sử rút chụp với số thật; phần yêu cầu chờ + lô dùng **dữ liệu mẫu** (hiện không có yêu cầu nào đang mở, và `payouts/open` dựng `TrackingRepository` nên không gọi trong bản xem thử). Lượt thử gửi lô ra đúng thân `{"kind":"pay","items":[{id,version,ref,verify}]}`. 0 lỗi console, 0 tràn ngang ở 1440px và 390px.
 Chưa thử: một lô thật đi hết vòng web → Telegram → ghi sổ.
 
+### Đợt 4c (xong 23/12): Hoa hồng từng đơn (tab «Duyệt hoa hồng» cũ)
+
+`/console/cashbot-don`. Đổi tên vì tab cũ không duyệt gì: nút chỉ ghi «đã xem cảnh báo», không đổi hoa hồng hay ví.
+- 6 nhóm đặt tên theo việc và gọi «sàn» chung (đơn có cả Shopee lẫn TikTok): Cần anh xem / Chờ sàn duyệt / Đã xem, chờ sàn / Hoa hồng bị đổi / Sàn đã trả / Bị từ chối, huỷ.
+- Mỗi đơn: sàn báo (kèm số ban đầu nếu bị đổi), khách nhận, anh giữ, tình trạng + lý do. Tick nhiều đơn → «Đánh dấu đã xem» (`POST /bots/api/commissions/review`). Bấm đơn mở tờ chi tiết + lịch sử sàn đổi.
+- Sửa ở tầng hiển thị: nhãn máy chủ ghi «Shopee» cho đơn TikTok → đổi thành «TikTok»; mã thô (PENDING, NEEDS_REVIEW…) trong lịch sử → chữ.
+
+Proof: build sạch; chụp với dữ liệu thật (2 đơn cần xem / 38 đơn), 0 lỗi console, 0 tràn ngang ở 1440px và 390px; tick, mở tờ chi tiết, đổi nhóm chạy; không có lệnh ghi nào được gửi. Chưa bấm «đã xem» thật.
+Dữ kiện backend đã báo chủ bot (chưa sửa): `LIST_LABELS` / `validation_label` ghi cứng «Shopee» cho cả đơn TikTok; có đơn TikTok nằm nhóm «đã trả» (`settled=true`) nhưng lý do vẫn «chưa có nguồn đối soát tiền thật».
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).
