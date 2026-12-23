@@ -121,6 +121,8 @@ Hai mục cuối của đợt 4 (22/12):
   - 3 cạnh buffer → viral_intake: Buffer đăng video viral_intake làm ra; thêm 4 file Buffer khác cũng import viral_intake. Tách hẳn = vẽ lại ranh giới hai tính năng, rủi ro hơn lợi.
   - `store_bot/db.py` (class `StoreRepository` 1.500 dòng), `store_bot/bot.py`, `cashback_bot/messages.py` (test đọc nguyên văn file), Threads `worker.py`, `xe_tet` engine: tách phải chia class / đổi chỗ test canh chữ → để khi có việc sửa đúng vùng đó.
 - CI lượt đầu (run 51223162737, sau push 23/12): node + ruff + import-linter qua; pytest thoát mã 2 vì 12 file test import module đã gỡ (`workers/`, `app.features.facebook` — PLAN-166, `app.services`, `app.database`, `scripts.scrape_insights` đã lưu trữ…). Đã xoá 12 file: không file nào chạy được (sửa đường import xong vẫn đỏ hết vì API đã viết lại); 2 trong số đó là script thủ công ghi DB thật / gửi Telegram thật lúc import (`test_insert.py`, `test_video_notify.py`).
+- CI lượt 2 (aea63aef) vẫn thoát mã 2: `tests/test_db.py` là script đọc Postgres lúc import, máy CI không có Postgres → xoá.
+- Tách DB cho test (chủ bot duyệt 23/12): `tests/conftest.py` bức tường 5 — `DATABASE_URL` luôn là SQLite tạm (gán cứng, đè cả shell / .env), tạo bảng đầu phiên, dừng nếu engine không phải SQLite, xoá file cuối phiên. Trước đó test dùng thẳng `SessionLocal` là đọc / ghi Postgres PRODUCTION. Chạy trên máy sạch giống CI: 6.502 qua / 113 đỏ (trước 124), danh sách đã biết còn 93 tên test.
 - Test đỏ có sẵn (ở HEAD cũng đỏ, không do đợt 7): 7 test `test_buffer_cluster.py` + 21 test `test_buffer_cluster_fuzz_probes.py` đọc sổ khoá / kênh Buffer thật; fuzz gọi ra mạng và bị conftest chặn → 500.
 
 ## Cần chủ bot

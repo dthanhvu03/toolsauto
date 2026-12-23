@@ -22,6 +22,7 @@
 - Đợt 7 ĐÃ NẠP (chủ bot restart pm2 + cashback 23/12 01:53Z, lên sạch).
 - `git gc --prune=now` (chủ bot duyệt 23/12): .git 2,3 GB → 1,1 GB; stash@{0..} còn nguyên, `git fsck --connectivity-only` sạch.
 - Đã push nhánh (23/12). CI lượt đầu đỏ ở pytest (12 file test import module đã gỡ) → xoá 12 file; gỡ hàm chết luồng Facebook (claim_next_job, mark_done, mark_failed_or_retry, start/confirm_login…; PLAN-166 đã gỡ luồng này); `tests/ci_known_failures.txt` (89 test đỏ sẵn trên máy sạch, chỉ xfail khi CI=true); CI in test đỏ thành annotation công khai.
+- Test giờ chạy trên SQLite tạm (conftest bức tường 5), không còn đụng Postgres production.
 - Next Action: theo dõi CI xanh; PLAN-261 chỉ còn đợt 1 do chủ bot làm (thu hồi token bot Telegram ở BotFather, chọn nơi sao lưu rời máy); xong thì archive PLAN-261. Chưa push nhánh nào.
 
 ## Session 2026-12-18 — AccessTrade gọi thử (PLAN-232) · khung web Next.js (PLAN-234)

@@ -17,6 +17,7 @@ Hai bức tường, cùng một lý do: **test không được chạm vào thế
 """
 import ipaddress
 import os
+import shutil
 import socket
 import tempfile
 
@@ -26,6 +27,29 @@ os.environ.setdefault("LOG_DIR", tempfile.mkdtemp(prefix="toolsauto-test-logs-")
 # `load_dotenv(override=False)` ⇒ đặt trước là .env không đè được.
 os.environ["TELEGRAM_BOT_TOKEN"] = ""
 os.environ["TELEGRAM_CHAT_ID"] = ""
+# 5. DB ra file SQLite tạm — trước 23/12 (PLAN-261) test nào dùng thẳng `SessionLocal` là đọc / ghi Postgres
+#    PRODUCTION trong .env. Gán cứng (không setdefault): shell có DATABASE_URL thật cũng không lọt vào test.
+_TEST_DB_DIR = tempfile.mkdtemp(prefix="toolsauto-test-db-")
+os.environ["DATABASE_URL"] = f"sqlite:///{_TEST_DB_DIR}/app.db"
+
+# Import sau khi đặt biến môi trường. Bộ test cashback / store chạy bằng .venv không có lõi app: bỏ qua.
+try:
+    import app.core.database.models  # noqa: E402,F401  (đăng ký mọi bảng)
+    from app.core.database.core import Base as _AppBase, engine as _app_engine  # noqa: E402
+except ImportError:
+    _AppBase = _app_engine = None
+
+
+def pytest_sessionstart(session):
+    """Tạo bảng trong DB tạm (bức tường 5)."""
+    if _app_engine is None:
+        return
+    assert str(_app_engine.url).startswith("sqlite"), f"test không được chạy trên DB thật: {_app_engine.url!r}"
+    _AppBase.metadata.create_all(_app_engine)
+
+
+def pytest_sessionfinish(session, exitstatus):
+    shutil.rmtree(_TEST_DB_DIR, ignore_errors=True)
 
 
 # 4. Mạng ra ngoài bị chặn ở tầng socket — test Buffer từng gọi API thật bằng key trong .env, đốt suất
