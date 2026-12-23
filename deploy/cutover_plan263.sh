@@ -84,7 +84,10 @@ done
 (cd "$WT" && PYTHONPATH=apps ADMIN_USERNAME=x ADMIN_PASSWORD=x SECRET_KEY=x "$ROOT/venv/bin/python" -c "import toolsauto.main") \
   || { echo "import thử toolsauto lỗi"; exit 1; }
 "$ROOT/venv/bin/python" -c "import pywebpush, py_vapid, http_ece" || { echo "venv/ thiếu gói web push — bot chưa chạy được bằng venv/"; exit 1; }
-for a in $PM2_DELETE; do pm2 describe "$a" >/dev/null 2>&1 || { echo "pm2 không có $a"; exit 1; }; done
+for a in ${PM2_START//,/ }; do pm2 describe "$a" >/dev/null 2>&1 || { echo "pm2 không có $a"; exit 1; }; done
+present=""  # Studio_* / VieNeu_TTS có thể đã gỡ khỏi pm2 từ lần chuyển hệ trước: chỉ gỡ app đang có
+for a in $PM2_DELETE; do if pm2 describe "$a" >/dev/null 2>&1; then present="$present $a"; fi; done
+PM2_DELETE="${present# }"
 echo "== 0. Kiểm trước: OK"
 
 echo "== 1. Sao lưu → $BACKUP"
