@@ -19,7 +19,9 @@
 - CHỜ chủ bot: (1) `git gc --prune=now` (xoá hẳn ~1,3 GB + 14 commit lạc tháng 3–5); (2) ĐÃ LÀM 23/12: tin 1 thẻ Shopee có lại «có thể cao hơn», nhắc «xoá khỏi giỏ trước», nút 🛡️ (có «Món giá cao» khi Shopee chặn trần); test cashback liên quan 588 qua, 0 đỏ. CHƯA nạp: restart cashback.
 - Đợt 6 + thẻ Shopee ĐÃ NẠP (chủ bot restart cashback 23/12 01:20Z, lên sạch).
 - Đợt 7 XONG trong code (23/12): `key_registry` sang `app/features/buffer/` (5fa0019b); bảng `SETTINGS` sang `app/core/settings_catalog.py` (settings.py 2.401 → 455 dòng, 189 key khớp HEAD); `SCHEMA` cashback sang `cashback_bot/schema.py` (db.py 2.118 → 1.356). Test liên quan không đỏ thêm so với HEAD. Giữ có lý do: hàm luồng đăng Facebook đang nghỉ, 3 cạnh buffer → viral_intake, các file lớn còn lại — xem PLAN-261 §Đợt 7. CHƯA nạp.
-- Next Action: chủ bot restart pm2 `Maintenance Web_Dashboard Threads_Growth` + systemd `cashback-bot cashback-zalo cashback-web`; còn chờ quyết `git gc --prune=now`; PLAN-261 còn đợt 1 (thu hồi token Telegram, sao lưu rời máy) do chủ bot làm.
+- Đợt 7 ĐÃ NẠP (chủ bot restart pm2 + cashback 23/12 01:53Z, lên sạch).
+- `git gc --prune=now` (chủ bot duyệt 23/12): .git 2,3 GB → 1,1 GB; stash@{0..} còn nguyên, `git fsck --connectivity-only` sạch.
+- Next Action: PLAN-261 chỉ còn đợt 1 do chủ bot làm (thu hồi token bot Telegram ở BotFather, chọn nơi sao lưu rời máy); xong thì archive PLAN-261. Chưa push nhánh nào.
 
 ## Session 2026-12-18 — AccessTrade gọi thử (PLAN-232) · khung web Next.js (PLAN-234)
 - AccessTrade: key chạy được; tài khoản mới đăng ký chiến dịch Referral. Tạo link Shopee Smartlink trả «not registered» (mã 07). CHỜ chủ bot đăng ký Shopee Smartlink + TikTok Shop CPS trên pub2.accesstrade.vn.
