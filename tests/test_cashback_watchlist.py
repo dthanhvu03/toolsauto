@@ -92,7 +92,9 @@ def _alerts(bot) -> list:
 def test_the_link_co_nut_bat_theo_doi_va_khong_sua_de_the(tmp_path):
     bot, _client = _bot(tmp_path)
     card, _bought, sub_id = _buy(bot)
-    assert _buttons(card) == [f"u:ch:fb:{_buttons(card)[0].rsplit(':', 1)[-1]}", f"u:ch:ig:{_buttons(card)[1].rsplit(':', 1)[-1]}"]
+    choice_id = _buttons(card)[0].rsplit(':', 1)[-1]
+    assert _buttons(card)[:2] == [f"u:ch:fb:{choice_id}", f"u:ch:ig:{choice_id}"]
+    assert _buttons(card)[2].startswith("u:tip")
     assert card.button_url is None and not any(d.startswith("u:pw:") for d in _buttons(card))
     update = {"callback_query": {"id": "q-add", "from": {"id": USER}, "data": f"u:pw:a:{sub_id}",
                                  "message": {"message_id": 5, "chat": {"id": USER, "type": "private"}}}}

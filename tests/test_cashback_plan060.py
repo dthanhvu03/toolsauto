@@ -132,7 +132,8 @@ def test_the_ket_qua_co_nut_mua_va_nut_luu_y_popup(tmp_path):
     tg = Telegram()
     process_updates(bot, tg, bot.repo, [_message(30, "https://shopee.vn/product/9/8")], Admin())
     rows = tg.sent[0]["markup"]["inline_keyboard"]
-    assert [row[0]["callback_data"].split(":")[2] for row in rows] == ["fb", "ig"]
+    assert [row[0]["callback_data"].split(":")[1:3] for row in rows][:2] == [["ch", "fb"], ["ch", "ig"]]
+    assert rows[-1][0]["text"] == "🛡️ Lưu ý trước khi mua" and rows[-1][0]["callback_data"].startswith("u:tip")
     assert "url" not in rows[0][0]
     choice = rows[0][0]["callback_data"]
     process_updates(bot, tg, bot.repo, [_callback(31, choice)], Admin())
@@ -151,7 +152,8 @@ def test_gui_lai_giu_du_nut(tmp_path):
     assert tg.sent == []
     flush_outbound(bot, tg, bot.repo, Admin(), now=datetime.now(timezone.utc))
     markup = tg.sent[0]["markup"]
-    assert [d.split(":")[2] for d in _callbacks(markup)] == ["fb", "ig"]
+    assert [d.split(":")[2] for d in _callbacks(markup) if d.startswith("u:ch:")] == ["fb", "ig"]
+    assert _callbacks(markup)[-1].startswith("u:tip"), "gửi lại vẫn giữ nút 🛡️"
 
 
 def test_dong_cu_chua_co_markup_van_dung_nut_mua(tmp_path):

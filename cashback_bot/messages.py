@@ -702,22 +702,30 @@ def channel_choice_reply(
     price_vnd: int | None = None,
     cashback_vnd: int | None = None,
     rank_line: str | None = None,
+    *,
+    extra_vnd: int = 0,
+    capped: bool = False,
+    v12: bool = False,
 ) -> BotReply:
-    """Tin 1: tên, giá, hoàn dự kiến (kèm dòng hạng thành viên nếu có), hai nút mã. Chưa có link mua."""
+    """Tin 1: tên, giá, hoàn dự kiến (kèm «có thể cao hơn», dòng hạng), nhắc xoá giỏ, hai nút mã, nút 🛡️ lưu ý.
+    Chưa có link mua. PLAN-261: thẻ hai bước giữ lại các dòng của thẻ cũ (chủ bot 2026-11-03, duyệt lại 23/12)."""
+    has_cashback = cashback_vnd is not None and cashback_vnd > 0
     lines = [f"🛍️ <b>{html.escape(buyer_name(name))}</b>"]
     if price_vnd is not None:
         lines.append(f"🏷️ Giá tham khảo: {format_vnd(price_vnd)}")
-    if cashback_vnd is not None and cashback_vnd > 0:
-        lines.append(f"💰 <b>Hoàn thêm dự kiến: khoảng</b> <b>{format_vnd(cashback_vnd)}</b>")
+    if has_cashback:
+        lines.append(f"💰 <b>Hoàn thêm dự kiến: khoảng</b> <b>{format_vnd(cashback_vnd)}</b>"
+                     + (EXTRA_NOTE if extra_vnd > 0 else ""))
         if rank_line:
             lines.append(rank_line)
+        lines.append(CART_HINT)
     elif cashback_vnd == 0:
         lines.append("💰 Món này hiện không có tiền hoàn.")
     lines += ["", CHOICE_LEAD]
     keyboard = (
         ((CHOICE_FB, f"u:ch:fb:{choice_id}"),),
         ((CHOICE_IG, f"u:ch:ig:{choice_id}"),),
-    )
+    ) + ((((TIP_LABEL, _tip_data(v12, False, capped)),),) if has_cashback else ())
     return BotReply("\n".join(lines), inline_keyboard=keyboard)
 
 

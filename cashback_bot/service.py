@@ -924,7 +924,11 @@ class CashbackService:
         priced = cashback_for(quote.sure_commission_vnd, resolution)
         cashback = priced.cashback_vnd
         v12 = resolution.pricing_version == "v1.2"
+        # Phần hoa hồng chưa chắc (vượt mức bot tính) → «có thể cao hơn» trên thẻ.
+        extra = cashback_for(quote.commission_vnd, resolution).cashback_vnd - cashback
         return self._offer_channel_choice(
+            extra_vnd=extra,
+            capped=bool(quote.is_capped),
             update_id=update_id,
             telegram_user_id=telegram_user_id,
             original_url=target.original_url[:500],
@@ -1548,6 +1552,7 @@ class CashbackService:
         self, *, update_id, telegram_user_id, original_url, product_url, name, price_vnd, cashback_vnd,
         commission_vnd, resolution, moment, item_id, shop_id, api_status, data_source, v12, priced,
         quote_source, quoted: bool, extra_fields: dict | None = None, quote_note: str | None = None,
+        extra_vnd: int = 0, capped: bool = False,
     ) -> BotReply:
         """Lưu phiên chọn mã và gửi tin 1. Chưa tạo sub_id, chưa ký FB/IG."""
         fields = {
@@ -1593,10 +1598,14 @@ class CashbackService:
             # PLAN-261: dòng hạng thành viên (PLAN-154) — thẻ hai bước đã làm rơi mất, gửi lại thẻ vẫn phải hiện.
             "rank_line": self._rank_line(telegram_user_id, commission_vnd, resolution, moment)
             if quoted and commission_vnd else None,
+            # PLAN-261: «có thể cao hơn» và dòng «Món giá cao» ở trang 🛡️ — gửi lại thẻ vẫn giữ.
+            "extra_vnd": extra_vnd,
+            "capped": capped,
+            "v12": v12,
         }
         self.repo.set_state(f"ch:{choice_id}", json.dumps(payload, ensure_ascii=False))
         card = channel_choice_reply(name, choice_id, price_vnd if quoted else None, cashback_vnd if quoted else None,
-                                    rank_line=payload["rank_line"])
+                                    rank_line=payload["rank_line"], extra_vnd=extra_vnd, capped=capped, v12=v12)
         return self._with_similar(card, choice_id) if quoted and price_vnd else card
 
     def _channel_click(self, user_id: int, data: str, update_id: int | None) -> BotReply:
@@ -1712,6 +1721,9 @@ class CashbackService:
                 payload.get("price_vnd"),
                 payload.get("cashback_vnd"),
                 rank_line=payload.get("rank_line"),
+                extra_vnd=int(payload.get("extra_vnd") or 0),
+                capped=bool(payload.get("capped")),
+                v12=bool(payload.get("v12")),
             )
             return self._with_similar(card, row.id) if payload.get("price_vnd") else card
         if row.link_status == "created" and row.affiliate_url and row.product_name is not None:

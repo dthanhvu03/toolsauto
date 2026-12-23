@@ -13,7 +13,7 @@ import pytest
 from cashback_bot import admin_policy, order_notify, service as service_module
 from cashback_bot.admin_reserve import effective_from, resolve_policy, stamp
 from cashback_bot.calculator import CalculationError
-from cashback_bot.messages import DIEUKIEN, HOME, HUONGDAN, how_to_calc, order_new_notice, tip_reply
+from cashback_bot.messages import CHOICE_LEAD, DIEUKIEN, HOME, HUONGDAN, how_to_calc, order_new_notice, tip_reply
 from cashback_bot.pricing import V11, V12, PolicyResolution, cashback_for, quote_displayed_vnd
 from cashback_bot.ranks import MEMBERSHIP_CUTOVER
 from cashback_bot.wallet import PayoutBlocked
@@ -926,11 +926,12 @@ def test_shopee_comm_tren_2_5_chi_ghi_co_the_duoc_them(tmp_path):
     expected = cashback_for(11_875, policy).cashback_vnd
     assert f"<b>{expected:,}đ</b> · <i>có thể cao hơn</i>".replace(",", ".") in card.text
     assert _rows(tmp_path, "SELECT estimated_commission, shopee_commission_vnd FROM link_requests")[0] == (11_875, 38_000)
-    # Thẻ 4 dòng (chủ bot 2026-10-31): tên → giá → số hoàn «có thể cao hơn» → lời bấm nút cuối, sát nút.
-    order = ["🛍️", "Giá tham khảo", "Hoàn dự kiến", "có thể cao hơn", "👉 Bấm"]
+    # Thẻ hai bước (PLAN-261, chủ bot 23/12): tên → giá → số hoàn «có thể cao hơn» → nhắc giỏ → lời chọn mã, sát nút.
+    order = ["🛍️", "Giá tham khảo", "Hoàn thêm dự kiến", "có thể cao hơn", "XOÁ KHỎI GIỎ TRƯỚC", "👉 Chọn mã"]
     positions = [card.text.index(part) for part in order]
-    assert positions == sorted(positions) and card.text.endswith("rồi đặt hàng.")
-    flat = " ".join(_link_notice(tmp_path, bot, 1).split())
+    assert positions == sorted(positions) and card.text.endswith(CHOICE_LEAD)
+    choose(bot, card, user=BUYER, update_id=1 + CHOSEN)
+    flat = " ".join(_link_notice(tmp_path, bot, 1 + CHOSEN).split())
     assert "Hoa hồng 2,5% 11.875" in flat and "· từ Shopee 11.875" in flat
     assert "AddLiveTag báo Shopee Comm 38.000đ; bot chỉ tính tối đa 2,5%" in flat
 
@@ -956,7 +957,9 @@ def test_the_link_4_dong_dieu_kien_o_trang_luu_y(tmp_path):
     card = reply.text
     assert "có thể cao hơn" in card and "thêm tới" not in card and "chắc chắn" not in card
     assert "voucher" not in card and "livestream" not in card and "ⓘ" not in card, "lưu ý ở trang 🛡️"
-    assert len(card.split("\n")) == 5 and "XOÁ KHỎI GIỎ TRƯỚC" in card, "4 dòng + nhắc giỏ (chủ bot 2026-11-03)"
+    # Tên, giá, số hoàn, nhắc giỏ (chủ bot 2026-11-03), dòng trống, lời chọn mã.
+    assert len(card.split("\n")) == 6 and "XOÁ KHỎI GIỎ TRƯỚC" in card, "thẻ hai bước giữ nhắc giỏ"
+    assert reply.inline_keyboard[-1][0][0] == "🛡️ Lưu ý trước khi mua"
     tip = tip_reply(reply.inline_keyboard[-1][0][1]).text
     assert "• Dùng voucher, xu hoặc mua lúc giảm giá thì số hoàn giảm theo." in tip and tip.count("voucher") == 1
     assert "livestream" in tip and "khoảng 1 ngày" in tip and "bot không thu tiền gì" in tip

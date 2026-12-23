@@ -159,7 +159,7 @@ def test_ac01_link_hop_le_va_cashback_70(tmp_path):
     assert "an_redir" not in reply.text
     assert reply.button_url is None
     labels = [label for row in reply.inline_keyboard for label, _cb in row]
-    assert labels == ["🎟 Mã giảm Facebook 24%", "🎟 Mã giảm Instagram 22%"]
+    assert labels == ["🎟 Mã giảm Facebook 24%", "🎟 Mã giảm Instagram 22%", "🛡️ Lưu ý trước khi mua"]
     bought = choose(bot, reply, update_id=2)
     assert "Hoàn thêm dự kiến" not in bought.text
     assert "14.000đ" not in bought.text

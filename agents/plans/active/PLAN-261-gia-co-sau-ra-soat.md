@@ -110,7 +110,7 @@ Hai mục cuối của đợt 4 (22/12):
   1. ĐÃ SỬA — bấm mã tính lại mức hoàn theo GIỜ BẤM (`service._channel_click` gọi `_resolve_for(user_id, moment)`): chính sách chia đổi giữa lúc báo và lúc bấm thì link mua dùng mức mới, khác số khách đã thấy. Nay phiên chọn mã lưu `quoted_at`, bấm thì tính theo mốc đó.
   2. ĐÃ SỬA — link mua không chép phần chia hoa hồng (`seller_commission_vnd`, `shopee_commission_vnd`, `commission_rate_bps`, `is_xtra`) từ dòng báo giá → tin báo admin mất dòng «Hoa hồng x%», «từ shop», «từ Shopee Xtra».
   3. ĐÃ SỬA (chủ bot duyệt 22/12) — thẻ hai bước làm rơi dòng hạng thành viên («🏅 Hạng 🥇 Vàng: số hoàn đã gồm …» / «🏅 Lên 🥇 Vàng…», PLAN-154): chỉ TikTok còn. Nay dòng hạng nằm ở tin 1 (dưới số hoàn), lưu cùng phiên `ch:{id}` nên gửi lại thẻ vẫn hiện.
-  4. CHỜ CHỦ BOT — thẻ hai bước không còn: «· có thể cao hơn», nhắc «MÓN ĐÃ CÓ TRONG GIỎ: XOÁ KHỎI GIỎ TRƯỚC» (chủ bot yêu cầu 03/11), nút 🛡️ lưu ý (có dòng «Món giá cao»). `_render_card` còn đủ nhưng link Shopee không đi qua nữa. 3 test giữ các ý này đang đỏ có chủ ý.
+  4. ĐÃ SỬA (chủ bot duyệt 23/12) — đưa lại vào tin 1 của thẻ hai bước; trước đây — thẻ hai bước không còn: «· có thể cao hơn», nhắc «MÓN ĐÃ CÓ TRONG GIỎ: XOÁ KHỎI GIỎ TRƯỚC» (chủ bot yêu cầu 03/11), nút 🛡️ lưu ý (có dòng «Món giá cao»). `_render_card` còn đủ nhưng link Shopee không đi qua nữa. 3 test giữ các ý này đang đỏ có chủ ý.
 
 ## Cần chủ bot
 - Restart `cashback-bot` + `cashback-zalo` + `cashback-web`, và `store-bot` + `store-api` để nạp đợt 4B (đợt 4A đã nạp, cột `topups.followed_up_at` đã có).
