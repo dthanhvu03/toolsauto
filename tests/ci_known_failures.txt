@@ -4,9 +4,5 @@
 tests/test_e2e_buffer_cluster.py::TestTier1FeatureCoverage::test_f16_subagent_dispatch_contract_conformance
 tests/test_hardware_resource_optimization.py::TestTier1FeatureCoverage::test_ecosystem_config_is_parseable
 tests/test_hardware_resource_optimization.py::TestTier2BoundaryAndCornerCases::test_singleton_lock_active_parent_pid_skipped
-tests/test_real_fb_urls.py::test
 tests/test_studio_audio_doc.py::test_many_image_clips_render_segment_by_segment
 tests/test_studio_dub_long.py::test_tach_theo_khuc_ghep_lien_mach_dung_do_dai
-tests/test_switch.py::test
-tests/test_switch_and_post.py::test
-tests/test_verify_reel.py::test

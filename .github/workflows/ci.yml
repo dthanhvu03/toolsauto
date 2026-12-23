@@ -58,6 +58,37 @@ jobs:
           tail -1 pytest.log | sed 's/^/::notice title=pytest::/'
           exit $status
 
+      - name: Known failures — vì sao đỏ (không chặn CI)
+        if: always()
+        continue-on-error: true
+        env:
+          ADMIN_USERNAME: ci
+          ADMIN_PASSWORD: ci
+          SECRET_KEY: ci-test-secret-key-not-for-prod
+          ALLOW_QUERY_LOGIN: "false"
+        shell: bash
+        run: |
+          set +e
+          known=$(grep -vE '^\s*(#|$)' tests/ci_known_failures.txt)
+          [ -z "$known" ] && exit 0
+          # --runxfail: chạy như test thường để thấy lỗi thật; mỗi test một dòng «tên :: dòng E đầu tiên».
+          pytest $known -q --tb=short -p no:cacheprovider --runxfail 2>&1 | tee known.log
+          python - <<'PY'
+          import re
+          text = open("known.log", encoding="utf-8", errors="replace").read()
+          out = []
+          for block in re.split(r"\n_{5,} (.+?) _{5,}\n", text)[1:]:
+              out.append(block)
+          pairs = zip(out[0::2], out[1::2])
+          lines = []
+          for name, body in pairs:
+              err = next((l.strip() for l in body.splitlines() if l.startswith("E ")), "")
+              loc = next((l.strip() for l in body.splitlines() if re.match(r"^\S+\.py:\d+:", l)), "")
+              lines.append(f"{name} @ {loc} {err}"[:400])
+          if lines:
+              print("::warning title=known failures::" + " ;; ".join(lines))
+          PY
+
       - name: xe_tet tests
         run: pytest xe_tet/tests -q --tb=short -p no:cacheprovider
 
