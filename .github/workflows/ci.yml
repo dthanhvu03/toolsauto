@@ -44,10 +44,17 @@ jobs:
         shell: bash
         run: |
           set +e
-          pytest tests/ -q --tb=short -p no:cacheprovider -rfE 2>&1 | tee pytest.log
+          pytest tests/ -q --tb=short -p no:cacheprovider -rfExX 2>&1 | tee pytest.log
           status=${PIPESTATUS[0]}
           # Log job chỉ xem được khi đăng nhập; in dòng FAILED / ERROR thành annotation để đọc công khai.
-          grep -E '^(FAILED|ERROR) ' pytest.log | head -50 | sed 's/^/::error title=pytest::/'
+          # GitHub chỉ hiện 10 annotation mỗi loại / bước: gộp thành một dòng, tên test cách nhau bằng " ; ".
+          failed=$(grep -E '^(FAILED|ERROR) ' pytest.log | sed -E 's/ - .*//' | tr '\n' ';')
+          [ -n "$failed" ] && echo "::error title=pytest failed::$failed"
+          # Test trong ci_known_failures.txt mà đã qua: gỡ khỏi danh sách.
+          xpass=$(grep -E '^XPASS ' pytest.log | sed -E 's/^XPASS //; s/\[.*//; s/ - .*//' | sort -u | tr '\n' ';')
+          [ -n "$xpass" ] && echo "::notice title=xpass::$xpass"
+          xfail=$(grep -E '^XFAIL ' pytest.log | sed -E 's/^XFAIL //; s/\[.*//; s/ - .*//' | sort -u | tr '\n' ';')
+          [ -n "$xfail" ] && echo "::notice title=xfail::$xfail"
           tail -1 pytest.log | sed 's/^/::notice title=pytest::/'
           exit $status
 
