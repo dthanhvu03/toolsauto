@@ -175,11 +175,14 @@ ADDED_COLUMNS = {
         # p0 = không giảm · NULL = theo mức từng người.
         "ctv_rule": "TEXT",
         "contact_note": "TEXT",  # lời dặn khách ở món shop làm trực tiếp; NULL = câu mặc định
+        # PLAN-264: món shop làm trực tiếp, 1 = làm trước trả sau (đơn mở khi chưa có tiền); 0 = trả trước rồi mới làm.
+        "pay_later": "INTEGER NOT NULL DEFAULT 0",
         # PLAN-258: món này là nguồn dự phòng của món chính có id này (ẩn khỏi shop). NULL = món bình thường.
         "fill_for": "INTEGER",
     },
     "orders": {
         "status": "TEXT NOT NULL DEFAULT 'done'",  # done · pending (chờ FatCat) · shop (đã trả, chờ shop làm) · partial · failed
+        # PLAN-264, món trả sau: unpaid (shop nhận làm, khách chưa trả) · made (làm xong, chờ khách trả).
         "refunded": "INTEGER NOT NULL DEFAULT 0",
         "upstream_request_id": "TEXT",
         "upstream_order_id": "TEXT",
@@ -263,6 +266,11 @@ KEY_PREFIX = "sk_"
 AUTO_REFUND_NOTE = "tự hoàn sau 6 giờ chờ nhập hàng"
 SHOP_DONE_ITEM = "Shop đã làm xong đơn này"
 SHOP_REFUND_NOTE = "shop huỷ đơn"
+# PLAN-264: đơn làm trước trả sau. Hai trạng thái này KHÔNG vào doanh thu (thống kê chỉ đếm done / partial).
+UNPAID, MADE = "unpaid", "made"
+SHOP_OPEN_STATUSES = ("shop", UNPAID, MADE)  # đơn shop còn việc: chờ làm hoặc chờ thu tiền
+PAID_OUTSIDE_NOTE = "thu tiền ngoài bot"
+WRITE_OFF_NOTE = "khách không trả"
 
 
 class StoreError(Exception):
@@ -306,6 +314,7 @@ class Product:
     upstream_ref: str | None = None  # mã món bên nguồn khác FatCat
     ctv_rule: str | None = None  # mức giảm CTV riêng của món (xem cột products.ctv_rule)
     contact_note: str | None = None  # lời dặn khách riêng của món contact_only; None = câu mặc định
+    pay_later: bool = False  # món contact_only: shop làm trước, khách trả sau (PLAN-264)
     list_price: int | None = None  # chỉ có khi `price` đang là giá CTV: giá lẻ để so
     fill_for: int | None = None  # PLAN-258: là nguồn dự phòng của món chính này
     # PLAN-258, chỉ ở món chính có nguồn dự phòng: nguồn / giá vốn mà đơn 1 món sẽ lấy lúc này.
@@ -675,7 +684,7 @@ class StoreRepository:
     def update_product(self, product_id: int, *, price: int | None = None, active: bool | None = None,
                        name: str | None = None, description: str | None = None,
                        contact_only: bool | None = None, shop_cost: int | None = None,
-                       contact_note: str | None = None) -> Product:
+                       contact_note: str | None = None, pay_later: bool | None = None) -> Product:
         if price is not None and price <= 0:
             raise StoreError("bad_price")
         with self._tx() as conn:
@@ -684,7 +693,8 @@ class StoreRepository:
             for column, value in (("price", price), ("active", None if active is None else int(active)),
                                   ("name", name), ("description", description),
                                   ("contact_only", None if contact_only is None else int(contact_only)),
-                                  ("shop_cost", shop_cost), ("contact_note", contact_note)):
+                                  ("shop_cost", shop_cost), ("contact_note", contact_note),
+                                  ("pay_later", None if pay_later is None else int(pay_later))):
                 if value is not None:
                     conn.execute(f"UPDATE products SET {column} = ? WHERE id = ?", (value, product_id))
             if description is not None:  # admin tự viết: đồng bộ nguồn không ghi đè nữa
@@ -891,32 +901,94 @@ class StoreRepository:
     # ---------- đơn shop làm trực tiếp (PLAN-226) ----------
 
     def shop_orders(self) -> list[Order]:
-        """Đơn khách đã trả, chờ shop làm (cũ trước)."""
+        """Đơn shop còn việc (cũ trước): đã trả chờ làm, nhận làm chưa trả, làm xong chờ khách trả."""
         with self._read() as conn:
+            marks = ",".join("?" * len(SHOP_OPEN_STATUSES))
             return [_order(row) for row in conn.execute(
-                f"SELECT o.*, {LISTING_SQL} FROM orders o WHERE o.status = 'shop' ORDER BY o.id")]
+                f"SELECT o.*, {LISTING_SQL} FROM orders o WHERE o.status IN ({marks}) ORDER BY o.id", SHOP_OPEN_STATUSES)]
+
+    def open_unpaid_order(self, user_id: int, product_id: int) -> Order:
+        """PLAN-264: mở đơn món «làm trước trả sau». Không trừ ví. Khách đang có đơn chưa trả của món này thì trả lại
+        đơn đó (bấm hai lần không ra hai đơn)."""
+        with self._tx() as conn:
+            product = _load_product(conn, product_id)
+            if product is None:
+                raise StoreError("product_not_found")
+            if not product.on_sale or not product.contact_only or not product.pay_later:
+                raise StoreError("product_inactive")
+            row = conn.execute(
+                "SELECT id FROM orders WHERE user_id = ? AND product_id = ? AND status IN (?, ?) ORDER BY id LIMIT 1",
+                (user_id, product_id, UNPAID, MADE)).fetchone()
+            if row:
+                return _load_order(conn, row["id"], replayed=True)
+            user = conn.execute("SELECT ctv_bps FROM users WHERE user_id = ?", (user_id,)).fetchone()
+            ctv = user["ctv_bps"] if user else 0
+            unit = ctv_price(product, ctv)
+            now = utcnow()
+            order_id = int(conn.execute(
+                """INSERT INTO orders(user_id, product_id, product_name, quantity, unit_price, total, source,
+                                      created_at, status, updated_at, ctv_bps)
+                   VALUES (?, ?, ?, 1, ?, ?, 'bot', ?, ?, ?, ?)""",
+                (user_id, product_id, product.name, unit, unit, now, UNPAID, now, ctv)).lastrowid)
+            return _load_order(conn, order_id)
 
     def close_shop_order(self, order_id: int, done: bool, by: str) -> tuple[Order | None, bool]:
-        """Admin chốt đơn: làm xong (ghi giá gốc vào khoản chi), hoặc huỷ và hoàn đủ vào số dư khách. Chỉ chạy một lần mỗi đơn."""
+        """Admin chốt việc làm đơn, mỗi đơn một lần. Đơn đã trả (shop): làm xong → done, huỷ → hoàn đủ vào số dư.
+        Đơn trả sau (unpaid): làm xong → made (chờ khách trả), huỷ → failed, không có tiền nào để hoàn.
+        Làm xong thì ghi giá gốc vào khoản chi, kể cả khi khách chưa trả: tiền vốn đã bỏ ra."""
         with self._tx() as conn:
             row = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
             if row is None:
                 return None, False
-            if row["status"] != "shop":
+            if row["status"] not in ("shop", UNPAID):
                 return _load_order(conn, order_id), False
-            if done:  # ghi một dòng hàng để thống kê và 🧾 Đơn hàng đọc như đơn đã giao
-                conn.executemany("INSERT INTO order_items(order_id, content) VALUES (?, ?)",
-                                 [(order_id, SHOP_DONE_ITEM)] * row["quantity"])
+            paid = row["status"] == "shop"
+            if done:
+                if paid:  # ghi một dòng hàng để thống kê và 🧾 Đơn hàng đọc như đơn đã giao
+                    _mark_shop_delivered(conn, row)
                 cost = conn.execute("SELECT shop_cost FROM products WHERE id = ?", (row["product_id"],)).fetchone()[0]
                 if cost:
                     conn.execute(
                         "INSERT INTO expenses(amount, note, order_id, created_by, created_at) VALUES (?, ?, ?, ?, ?)",
                         (cost * row["quantity"], f"giá gốc đơn #{order_id} {row['product_name']}"[:200], order_id, by, utcnow()))
-            else:
+            elif paid:
                 _move_money(conn, row["user_id"], row["total"], "refund", f"order:{order_id}", SHOP_REFUND_NOTE)
+            status = ("done" if paid else MADE) if done else "failed"
             conn.execute("UPDATE orders SET status = ?, refunded = ?, note = ?, updated_at = ? WHERE id = ?",
-                         ("done" if done else "failed", 0 if done else row["total"],
+                         (status, row["total"] if paid and not done else 0,
                           None if done else SHOP_REFUND_NOTE, utcnow(), order_id))
+            return _load_order(conn, order_id), True
+
+    def pay_shop_debt(self, order_id: int, user_id: int) -> tuple[Order | None, bool]:
+        """Khách trả đơn trả sau bằng ví, mỗi đơn một lần. Trả khi shop chưa làm xong → «shop» (đã trả, chờ làm);
+        trả khi đã làm xong → done. Ví thiếu thì StoreError insufficient_balance, không trừ gì."""
+        with self._tx() as conn:
+            row = conn.execute("SELECT * FROM orders WHERE id = ? AND user_id = ?", (order_id, user_id)).fetchone()
+            if row is None:
+                return None, False
+            if row["status"] not in (UNPAID, MADE):
+                return _load_order(conn, order_id), False
+            _move_money(conn, user_id, -row["total"], "order", f"order:{order_id}", row["product_name"])
+            if row["status"] == MADE:
+                _mark_shop_delivered(conn, row)
+            conn.execute("UPDATE orders SET status = ?, updated_at = ? WHERE id = ?",
+                         ("done" if row["status"] == MADE else "shop", utcnow(), order_id))
+            return _load_order(conn, order_id), True
+
+    def close_shop_debt(self, order_id: int, paid: bool, by: str) -> tuple[Order | None, bool]:
+        """Admin chốt đơn đã làm xong mà chưa thu qua bot, mỗi đơn một lần. paid: khách đã trả ngoài bot → done (tính
+        doanh thu, không đụng ví). Không: xoá nợ → failed; khoản giá gốc đã ghi giữ nguyên, thành lỗ."""
+        with self._tx() as conn:
+            row = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
+            if row is None:
+                return None, False
+            if row["status"] != MADE:
+                return _load_order(conn, order_id), False
+            if paid:
+                _mark_shop_delivered(conn, row)
+            conn.execute("UPDATE orders SET status = ?, note = ?, updated_at = ? WHERE id = ?",
+                         ("done" if paid else "failed", f"{PAID_OUTSIDE_NOTE if paid else WRITE_OFF_NOTE} ({by})"[:200],
+                          utcnow(), order_id))
             return _load_order(conn, order_id), True
 
     # ---------- đơn lấy từ FatCat ----------
@@ -2130,6 +2202,11 @@ def _move_money(conn: sqlite3.Connection, user_id: int, delta: int, kind: str, r
     return balance
 
 
+def _mark_shop_delivered(conn: sqlite3.Connection, row: sqlite3.Row) -> None:
+    conn.executemany("INSERT INTO order_items(order_id, content) VALUES (?, ?)",
+                     [(row["id"], SHOP_DONE_ITEM)] * row["quantity"])
+
+
 def _stock(conn: sqlite3.Connection, product_id: int) -> int:
     return int(conn.execute(
         "SELECT COUNT(*) FROM stock_items WHERE product_id = ? AND status = 'available'", (product_id,)
@@ -2150,6 +2227,7 @@ def _product(row: sqlite3.Row) -> Product:
                    upstream_ref=row["upstream_ref"] if "upstream_ref" in row.keys() else None,
                    ctv_rule=row["ctv_rule"] if "ctv_rule" in row.keys() else None,
                    contact_note=row["contact_note"] if "contact_note" in row.keys() else None,
+                   pay_later=bool(row["pay_later"]) if "pay_later" in row.keys() else False,
                    fill_for=row["fill_for"] if "fill_for" in row.keys() else None)
 
 

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from store import fill, pricing
-from store.db import ICT, ApiKey, Order, Product, StoreError, Topup, User
+from store.db import ICT, MADE, UNPAID, ApiKey, Order, Product, StoreError, Topup, User
 from store.pricing import Markup, PriceRow, Projection
 from store.suppliers import FATCAT
 from store.suppliers import icon as supplier_icon
@@ -327,9 +327,16 @@ CONTACT_NOTE = ("🤝 Món này shop làm trực tiếp cho bạn. <b>Thanh toá
                 "rồi bạn nhắn shop kèm mã đơn để được làm.")
 
 
+CONTACT_NOTE_LATER = ("🤝 Món này shop làm trực tiếp cho bạn. <b>Chưa cần thanh toán</b>: bạn đặt làm, bot gửi "
+                      "<b>mã đơn</b>, shop làm xong bạn mới trả tiền.")
+PLACE_LATER_BUTTON = "🤝 Đặt làm, trả sau"
+
+
 def contact_note(product: Product) -> str:
-    """Lời dặn khách ở món shop làm trực tiếp: câu admin tự viết, chưa viết thì câu mặc định."""
-    return esc(product.contact_note) if product.contact_note else CONTACT_NOTE
+    """Lời dặn khách ở món shop làm trực tiếp: câu admin tự viết, chưa viết thì câu mặc định theo cách thu tiền."""
+    if product.contact_note:
+        return esc(product.contact_note)
+    return CONTACT_NOTE_LATER if product.pay_later else CONTACT_NOTE
 
 
 ASK_STOCK_BUTTON = "🙋 Hỏi shop còn hàng"
@@ -340,6 +347,7 @@ _ASK_LINES = {
     "ok": "✅ <b>Shop đã xác nhận còn hàng.</b> Bạn bấm mua được rồi.",
     "no": "😔 Shop vừa báo món này đang hết hàng. Bạn hỏi lại sau nhé.",
 }
+ASK_OK_LATER = "✅ <b>Shop đã xác nhận còn hàng.</b> Bạn bấm đặt làm được rồi, shop làm xong bạn mới thanh toán."
 
 
 def ask_stock_admin(product: Product, user: User, state: str) -> str:
@@ -354,7 +362,9 @@ def ask_stock_admin(product: Product, user: User, state: str) -> str:
 def ask_stock_answer(product: Product, state: str) -> str:
     name = f"{icon(product.name)} <b>{esc(product.name)}</b>"
     if state == "ok":
-        return f"✅ <b>Shop xác nhận còn hàng</b>\n\n{name}\n{buyer_price(product)}\n\nNút mua có hiệu lực trong 24 giờ."
+        tail = ("Bấm «Đặt làm» trong 24 giờ. Shop làm xong bạn mới thanh toán." if product.pay_later
+                else "Nút mua có hiệu lực trong 24 giờ.")
+        return f"✅ <b>Shop xác nhận còn hàng</b>\n\n{name}\n{buyer_price(product)}\n\n{tail}"
     return f"😔 <b>Món này đang hết hàng</b>\n\n{name}\n\nBạn chưa bị trừ tiền. Bạn xem món khác hoặc hỏi lại sau nhé."
 
 
@@ -367,13 +377,51 @@ def contact_detail(product: Product, balance: int, asked: str | None = None) -> 
     guarantee = warranty(product.name)
     if guarantee:
         lines.append(f"🛡️ Bảo hành: <b>{guarantee}</b>")
-    return "\n".join([*lines, f"💼 Số dư của bạn: {vnd(balance)}", "", _ASK_LINES[asked], "",
-                      contact_note(product)])
+    ask = ASK_OK_LATER if asked == "ok" and product.pay_later else _ASK_LINES[asked]
+    return "\n".join([*lines, f"💼 Số dư của bạn: {vnd(balance)}", "", ask, "", contact_note(product)])
 
 
 def contact_text(order: Order) -> str:
     """Tin soạn sẵn trong ô chat với shop khi khách bấm nút liên hệ."""
-    return f"Chào shop, mình đã thanh toán đơn #{order.id}: {order.product_name} ({vnd(order.total)})."
+    paid = "đặt" if order.status in (UNPAID, MADE) else "thanh toán"
+    return f"Chào shop, mình đã {paid} đơn #{order.id}: {order.product_name} ({vnd(order.total)})."
+
+
+def order_unpaid(order: Order, telegram: str, zalo: str, balance: int) -> str:
+    """PLAN-264, đơn trả sau: shop đã nhận làm (unpaid) hoặc đã làm xong (made), khách chưa trả."""
+    made = order.status == MADE
+    lines = [f"✅ <b>Đơn #{order.id} đã làm xong</b>" if made else f"🤝 <b>Shop đã nhận đơn #{order.id}</b>", "",
+             f"🧾 Mã đơn: <code>#{order.id}</code> · {local_time(order.created_at)}",
+             f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity}",
+             f"💳 {'Còn phải trả' if made else 'Trả sau khi shop làm xong'}: <b>{vnd(order.total)}</b>",
+             f"💼 Số dư của bạn: {vnd(balance)}", ""]
+    if made:
+        lines.append("👉 Bấm <b>Thanh toán</b> bên dưới để trả đơn này.")
+    else:
+        lines.append(f"👉 Nhắn shop kèm mã đơn <b>#{order.id}</b> để shop làm cho bạn. Chưa cần chuyển tiền; "
+                     "muốn trả trước cũng được.")
+    if telegram:
+        lines.append(f"Telegram: {esc(telegram)}")
+    if zalo:
+        lines.append(f"Zalo: {esc(zalo)}")
+    return "\n".join([*lines, "", "Xem lại ở 🧾 Đơn hàng."])
+
+
+def pay_debt_button(order: Order, balance: int) -> str:
+    missing = order.total - balance
+    return f"✅ Trả {vnd(order.total)} từ ví" if missing <= 0 else f"📱 Thanh toán QR {vnd(missing)}"
+
+
+def order_debt_paid(order: Order) -> str:
+    what = f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity} · {vnd(order.total)}"
+    tail = "Cảm ơn bạn đã mua hàng." if order.status == "done" else "Shop đang làm, xong bot sẽ báo bạn."
+    return (f"✅ <b>Đã thanh toán đơn #{order.id}</b>\n\n{what}\n💼 Số dư: {vnd(order.balance_after or 0)}\n\n{tail}")
+
+
+def admin_debt_paid(order: Order, user: User | None) -> str:
+    who = user_link(user) if user else "khách"
+    tail = "Đơn đã xong." if order.status == "done" else "Khách trả trước khi anh làm xong: đơn vẫn chờ anh làm."
+    return f"💳 {who} đã trả đơn <b>#{order.id}</b> · {esc(order.product_name)} · {vnd(order.total)}\n{tail}"
 
 
 def order_shop(order: Order, telegram: str, zalo: str) -> str:
@@ -393,14 +441,19 @@ def order_shop_closed(order: Order) -> str:
     what = f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity}"
     if order.status == "done":
         return f"✅ <b>Đơn #{order.id} đã xong</b>\n\n{what}\nCảm ơn bạn đã mua hàng."
+    if not order.refunded:  # đơn trả sau: khách chưa trả đồng nào
+        return f"↩️ <b>Shop đã huỷ đơn #{order.id}</b>\n\n{what}\nBạn chưa bị trừ tiền."
     return (f"↩️ <b>Shop đã huỷ đơn #{order.id}</b>\n\n{what}\nĐã hoàn {vnd(order.refunded)} vào số dư.\n"
             f"💼 Số dư: {vnd(order.balance_after or 0)}\n\n"
             "Tiền dùng mua món khác được, hoặc bấm ☎️ Hỗ trợ nếu muốn hoàn về ngân hàng.")
 
 
 def admin_shop_order(order: Order, user: User | None, cost: int = 0) -> str:
-    state = {"shop": "🤝 <b>Khách đã trả, chờ anh làm</b>", "done": "✅ <b>Đã làm xong</b>"}.get(
-        order.status, f"↩️ <b>Đã huỷ, hoàn {vnd(order.refunded)} vào ví khách</b>")
+    state = {"shop": "🤝 <b>Khách đã trả, chờ anh làm</b>", "done": "✅ <b>Đã làm xong, đã thu tiền</b>",
+             UNPAID: "🤝 <b>Khách đặt làm, TRẢ SAU: chờ anh làm</b>",
+             MADE: "💳 <b>Đã làm xong, CHỜ KHÁCH TRẢ</b>"}.get(
+        order.status, f"↩️ <b>Đã huỷ, hoàn {vnd(order.refunded)} vào ví khách</b>" if order.refunded
+        else f"↩️ <b>Đã đóng, không thu tiền</b> ({esc(order.note or 'huỷ')})")
     who = (user_link(user) if user else "khách") + ctv_tag(order.ctv_bps)
     return (f"{state}\n\n🧾 Đơn <b>#{order.id}</b> · {local_time(order.created_at)}\n"
             f"👤 {who} (<code>{order.user_id}</code>)\n"
@@ -416,7 +469,17 @@ def admin_shop_refund_confirm(order: Order) -> str:
 
 def admin_shop_orders(orders: list[Order]) -> str:
     return ("🤝 <b>Đơn chờ anh làm</b>\n\n"
-            + ("Khách đã trả tiền. Bấm một đơn để xem khách và chốt:" if orders else "Không có đơn nào đang chờ."))
+            + ("Đơn đã trả chờ làm, đơn trả sau chờ làm, và đơn làm xong chờ khách trả. Bấm một đơn để xem và chốt:"
+               if orders else "Không có đơn nào đang chờ."))
+
+
+def admin_debt_write_off_confirm(order: Order) -> str:
+    return (f"🚫 Đóng đơn <b>#{order.id}</b> ({esc(order.product_name)}) vì khách không trả <b>{vnd(order.total)}</b>?\n"
+            "Đơn không tính doanh thu; giá gốc đã ghi vẫn giữ trong khoản chi (thành lỗ).")
+
+
+def admin_unpaid_cancel_confirm(order: Order) -> str:
+    return f"↩️ Huỷ đơn trả sau <b>#{order.id}</b> ({esc(order.product_name)})? Khách chưa trả tiền nên không có gì để hoàn."
 
 
 RESTOCKING_NOTE = ("⏳ Shop đang nhập thêm hàng món này. Bạn vẫn đặt bình thường: bot giữ đơn và gửi hàng ngay khi "
@@ -549,7 +612,9 @@ def orders_list(orders: list[Order]) -> str:
 
 
 def order_button(order: Order) -> str:
-    code = f" · {order.upstream_order_id}" if order.upstream_order_id else " · ⏳ chờ shop làm" if order.status == "shop" else ""
+    code = (f" · {order.upstream_order_id}" if order.upstream_order_id
+            else {"shop": " · ⏳ chờ shop làm", UNPAID: " · ⏳ chờ shop làm · chưa trả",
+                  MADE: " · 💳 chờ thanh toán"}.get(order.status, ""))
     return f"{button_icon(order.product_name)}#{order.id}{code} · {order.product_name} × {order.quantity} · {vnd(order.total)}"
 
 
@@ -585,8 +650,14 @@ TOPUP_VALID_MIN = 5  # mã nạp tự huỷ sau bấy nhiêu phút (bot.TOPUP_EX
 
 
 def topup_instructions(topup: Topup, bank_name: str, account_no: str, owner: str, auto: bool,
-                       product_name: str | None = None, contact_only: bool = False) -> str:
-    if product_name:
+                       product_name: str | None = None, contact_only: bool = False,
+                       debt_order: Order | None = None) -> str:
+    if debt_order is not None:
+        head = (f"📱 <b>Thanh toán {vnd(topup.amount)}</b>\n"
+                f"🧾 Đơn #{debt_order.id} · {esc(debt_order.product_name)}")
+        when = ("Tiền vào khoảng 1 phút là bot tự ghi đơn đã thanh toán." if auto
+                else "Shop xác nhận tiền xong là bot tự ghi đơn đã thanh toán.")
+    elif product_name:
         head = f"📱 <b>Thanh toán {vnd(topup.amount)}</b>\n📦 {esc(product_name)} × {topup.intent_quantity}"
         when = ("Tiền vào là bot tự gửi hàng trong khoảng 1 phút." if auto
                 else "Shop xác nhận tiền (thường vài phút, ban đêm có thể lâu hơn) xong là bot tự gửi hàng, "
@@ -1177,7 +1248,8 @@ def admin_product(product: Product, base: int | None = None, rule: str = "") -> 
     return (
         f"{icon(product.name)} <b>{esc(product.name)}</b> (#{product.id})\n{desc}\n"
         f"💰 Giá bán: {vnd(product.price)}\n"
-        + (f"🤝 Shop làm trực tiếp. Khách thấy:\n<i>{contact_note(product)}</i>\n"
+        + (f"🤝 Shop làm trực tiếp · {'🕓 làm trước, khách trả sau' if product.pay_later else '💳 khách trả trước rồi mới làm'}"
+           f". Khách thấy:\n<i>{contact_note(product)}</i>\n"
            + (f"🏷 Giá gốc: {vnd(product.shop_cost)} · lãi {vnd(product.price - product.shop_cost)}/món\n"
               if product.shop_cost else "🏷 Giá gốc: chưa ghi\n") if product.contact_only
            else f"🗄️ Tồn kho: {product.stock}\n") +

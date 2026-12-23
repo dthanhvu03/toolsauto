@@ -24,7 +24,7 @@ from store import cashbot_invite, chat_ai, hours
 from store import messages as msg
 from store import price_check, pricing, web_batch
 from store.config import ConfigError, Settings, default_dotenv, load_settings
-from store.db import (CAMPAIGN_CODE_RE, ICT, Order, Product, StoreError, StoreRepository, Topup, User, ctv_price,
+from store.db import (CAMPAIGN_CODE_RE, ICT, MADE, UNPAID, Order, Product, StoreError, StoreRepository, Topup, User, ctv_price,
                           for_ctv)
 from store.pricing import Markup
 from store.fulfill import Fulfiller
@@ -415,6 +415,10 @@ class StoreBot:
             self.show_product(chat_id, message_id, user, int(parts[1]))
         elif parts[0] == "ask":
             return self.ask_stock(chat_id, message_id, user, int(parts[1]))
+        elif parts[0] == "pl":
+            return self.place_pay_later(chat_id, message_id, user, int(parts[1]))
+        elif parts[0] in {"pd", "pdc", "pdq"}:
+            return self.pay_debt(chat_id, message_id, user, int(parts[1]), parts[0])
         elif parts[0] in {"xbuy", "xagree"}:
             if chat_id != user.user_id:
                 return "Vui lòng thanh toán trong chat riêng với bot.", True
@@ -499,10 +503,15 @@ class StoreBot:
             if order.status == "shop":
                 self.show_shop_order(chat_id, None, order)
                 return None, False
+            if order.status in (UNPAID, MADE):
+                self.show_unpaid_order(chat_id, None, user, order)
+                return None, False
             if order.status == "pending" and order.waiting_funds:
                 return "Đơn đang chờ shop nhập hàng, có hàng bot gửi ngay.", True
             if order.status == "pending":
                 return "Đơn đang lấy hàng, có hàng bot gửi ngay.", True
+            if not order.items and not order.refunded:
+                return f"Đơn #{order.id} đã đóng, bạn không bị trừ tiền.", True
             if not order.items:
                 return f"Đơn #{order.id} không có hàng, đã hoàn {msg.vnd(order.refunded)}.", True
             self.send_items(chat_id, order)
@@ -546,12 +555,24 @@ class StoreBot:
         self._show(chat_id, message_id, msg.order_shop(order, telegram, zalo),
                    keyboard(chat, [button("🧾 Đơn hàng", "ord"), button("🏠 Trang chủ", "home")]))
 
+    def _shop_order_rows(self, order: Order) -> list[list[dict]]:
+        """Nút admin theo trạng thái đơn shop. Tin báo đơn mới và màn xem đơn dùng chung."""
+        if order.status == "shop":
+            return [[button("✅ Đã làm xong", f"a:od:{order.id}")],
+                    [button("↩️ Huỷ, hoàn tiền vào ví", f"a:oq:{order.id}")]]
+        if order.status == UNPAID:
+            return [[button("✅ Đã làm xong, báo khách trả", f"a:od:{order.id}")],
+                    [button("↩️ Huỷ đơn", f"a:oq:{order.id}")]]
+        if order.status == MADE:
+            return [[button("✅ Đã nhận tiền ngoài bot", f"a:op:{order.id}")],
+                    [button("🔔 Nhắc khách trả", f"a:on:{order.id}")],
+                    [button("🚫 Khách không trả, đóng đơn", f"a:ox:{order.id}")]]
+        return []
+
     def show_admin_shop_order(self, chat_id: int, message_id: int | None, order: Order) -> None:
-        rows = [[button("✅ Đã làm xong", f"a:od:{order.id}")],
-                [button("↩️ Huỷ, hoàn tiền vào ví", f"a:oq:{order.id}")]] if order.status == "shop" else []
         self._show(chat_id, message_id, msg.admin_shop_order(
             order, self.repo.get_user(order.user_id), self.repo.order_expense(order.id)),
-                   keyboard(*rows, [button("⬅️ Đơn chờ shop", "aso")]))
+                   keyboard(*self._shop_order_rows(order), [button("⬅️ Đơn chờ shop", "aso")]))
 
     def _close_shop_order(self, chat_id: int, message_id: int, order_id: int, done: bool,
                           by: str) -> str:
@@ -561,8 +582,85 @@ class StoreBot:
         self.show_admin_shop_order(chat_id, message_id, order)
         if not newly:
             return "Đơn này đã chốt trước đó."
+        if order.status == MADE:  # đơn trả sau vừa làm xong: gửi khách số phải trả kèm nút thanh toán
+            sent = self.send_debt_notice(order)
+            return "Đã báo khách thanh toán." if sent else "Đã lưu, nhưng không nhắn được cho khách (có thể khách đã chặn bot)."
         self.tg.send_message(order.user_id, msg.order_shop_closed(order), keyboard([button("🏠 Trang chủ", "home")]))
+        if not done and not order.refunded:
+            return "Đã huỷ đơn, bot đã báo khách."
         return "Đã chốt đơn, bot đã báo khách." if done else "Đã hoàn tiền vào ví khách."
+
+    # ---------- đơn làm trước trả sau (PLAN-264) ----------
+
+    def _unpaid_markup(self, order: Order, balance: int) -> dict:
+        telegram, _ = self.support_contacts()
+        name = telegram.removeprefix("https://t.me/").removeprefix("@").strip()
+        chat = [{"text": msg.CONTACT_BUTTON, "url": f"https://t.me/{name}?text={quote(msg.contact_text(order))}"}] if name else []
+        pay = button(f"💳 Thanh toán đơn #{order.id}" if order.status == MADE else "💳 Trả trước cũng được", f"pd:{order.id}")
+        rows = [[pay], chat] if order.status == MADE else [chat, [pay]]
+        return keyboard(*rows, [button("🧾 Đơn hàng", "ord"), button("🏠 Trang chủ", "home")])
+
+    def show_unpaid_order(self, chat_id: int, message_id: int | None, user: User, order: Order) -> None:
+        self._show(chat_id, message_id, msg.order_unpaid(order, *self.support_contacts(), user.balance),
+                   self._unpaid_markup(order, user.balance))
+
+    def send_debt_notice(self, order: Order) -> bool:
+        """Nhắn khách đơn trả sau đang chờ thanh toán (lúc shop làm xong, hoặc admin bấm nhắc)."""
+        user = self.repo.get_user(order.user_id)
+        balance = user.balance if user else 0
+        return bool(self.tg.send_message(order.user_id, msg.order_unpaid(order, *self.support_contacts(), balance),
+                                         self._unpaid_markup(order, balance)))
+
+    def place_pay_later(self, chat_id: int, message_id: int, user: User, product_id: int) -> tuple[str | None, bool]:
+        """Khách đặt làm món trả sau. Chỉ sau khi shop xác nhận còn hàng; không trừ ví."""
+        product = self.product_for(user, product_id)
+        if (product is None or not product.on_sale or not product.pay_later or self.closed_note()
+                or self._needs_ask(product, user)):
+            self.show_product(chat_id, message_id, user, product_id)
+            return None, False
+        try:
+            order = self.repo.open_unpaid_order(user.user_id, product_id)
+        except StoreError as exc:
+            self.show_product(chat_id, message_id, user, product_id)
+            return msg.error_text(exc), True
+        self.show_unpaid_order(chat_id, message_id, user, order)
+        if order.replayed:
+            return "Bạn đang có đơn này rồi.", False
+        self.repo.delete_state(f"ask:{product_id}:{user.user_id}")  # mỗi lần xác nhận dùng cho một đơn
+        self.notify_admins(msg.admin_shop_order(order, user), keyboard(*self._shop_order_rows(order)))
+        return f"Shop đã nhận đơn #{order.id}.", False
+
+    def pay_debt(self, chat_id: int, message_id: int | None, user: User, order_id: int,
+                 step: str) -> tuple[str | None, bool]:
+        """pd: màn thanh toán · pdc: trừ ví · pdq: QR đúng số còn thiếu (tiền về là bot tự trả đơn)."""
+        order = self.repo.get_order(order_id, user.user_id)
+        if order is None:
+            return "Không tìm thấy đơn.", True
+        if order.status not in (UNPAID, MADE):
+            return "Đơn này đã thanh toán hoặc đã đóng.", True
+        missing = order.total - user.balance
+        if step == "pdc" and missing <= 0:
+            return self._settle_debt(chat_id, message_id, user, order_id)
+        if step == "pdq" and missing > 0 and self.settings.bank is not None:
+            self.create_topup(chat_id, user, missing, debt_order=order)
+            return None, False
+        first = ([button(msg.pay_debt_button(order, user.balance), f"pdc:{order.id}")] if missing <= 0
+                 else [button(msg.pay_debt_button(order, user.balance), f"pdq:{order.id}")] if self.settings.bank is not None
+                 else [button("💰 Nạp tiền", "top")])
+        self._show(chat_id, message_id, msg.order_unpaid(order, *self.support_contacts(), user.balance),
+                   keyboard(first, [button("🧾 Đơn hàng", "ord"), button("🏠 Trang chủ", "home")]))
+        return None, False
+
+    def _settle_debt(self, chat_id: int, message_id: int | None, user: User, order_id: int) -> tuple[str | None, bool]:
+        try:
+            order, newly = self.repo.pay_shop_debt(order_id, user.user_id)
+        except StoreError as exc:
+            return msg.error_text(exc), True
+        if order is None or not newly:
+            return "Đơn này đã thanh toán hoặc đã đóng.", True
+        self._show(chat_id, message_id, msg.order_debt_paid(order), keyboard([button("🏠 Trang chủ", "home")]))
+        self.notify_admins(msg.admin_debt_paid(order, user), keyboard(*self._shop_order_rows(order)))
+        return f"Đã thanh toán đơn #{order.id}.", False
 
     def request_callback(self, chat_id: int, user: User, product_id: int | None = None) -> None:
         last = float(self.repo.get_state(f"callme:{user.user_id}") or 0)
@@ -663,7 +761,7 @@ class StoreBot:
         self.repo.mark_step(user.user_id, "product", f"{product.id}@{_now_iso()}")
         if product.contact_only:
             asked = self.asked(product.id, user.user_id)
-            first = ([button("🛒 Mua ngay", f"q:{product.id}:1")] if asked == "ok"
+            first = ([self._contact_buy_button(product)] if asked == "ok"
                      else [button(msg.ASK_STOCK_BUTTON, f"ask:{product.id}")] if asked is None else [])
             self._show(chat_id, message_id, msg.contact_detail(product, user.balance, asked),
                        keyboard(first, [self._back_to_list(product)]))
@@ -682,6 +780,12 @@ class StoreBot:
 
     # ---------- hỏi còn hàng ở món shop làm trực tiếp ----------
     # state `ask:<món>:<khách>` = "<thời điểm>:<wait|ok|no>". Shop chưa xác nhận thì không có đường trả tiền nào.
+
+    @staticmethod
+    def _contact_buy_button(product: Product) -> dict:
+        if product.pay_later:
+            return button(msg.PLACE_LATER_BUTTON, f"pl:{product.id}")
+        return button("🛒 Mua ngay", f"q:{product.id}:1")
 
     def asked(self, product_id: int, user_id: int) -> str | None:
         """wait / ok / no còn hiệu lực; None = chưa hỏi, hoặc đã tới lúc hỏi lại được."""
@@ -724,9 +828,32 @@ class StoreBot:
         self.repo.set_state(key, f"{time.time()}:{state}")
         self._show(chat_id, message_id, msg.ask_stock_admin(product, target, state), keyboard([other]))
         sent = self.tg.send_message(user_id, msg.ask_stock_answer(product, state), keyboard(
-            [button("🛒 Mua ngay", f"q:{product_id}:1")] if state == "ok" else [],
+            [self._contact_buy_button(product)] if state == "ok" else [],
             [button("🛒 Sản phẩm khác", "shop"), button("☎️ Hỗ trợ", "sup")]))
         return "Đã báo khách." if sent else "Đã lưu, nhưng không nhắn được cho khách (có thể khách đã chặn bot)."
+
+    def _on_shop_debt(self, chat_id: int, message_id: int, order_id: int, action: str, by: str) -> str:
+        """Admin xử lý đơn đã làm xong chưa thu: op đã nhận tiền ngoài bot · on nhắc khách · ox / oxy đóng đơn không thu."""
+        order = self.repo.get_order(order_id)
+        if order is None:
+            return "Không tìm thấy đơn."
+        if order.status != MADE:
+            self.show_admin_shop_order(chat_id, message_id, order)
+            return "Đơn này không còn chờ khách trả."
+        if action == "on":
+            return "Đã nhắc khách." if self.send_debt_notice(order) else "Không nhắn được cho khách (có thể khách đã chặn bot)."
+        if action == "ox":
+            self._show(chat_id, message_id, msg.admin_debt_write_off_confirm(order), keyboard(
+                [button("🚫 Đúng, đóng đơn", f"a:oxy:{order_id}")], [button("⬅️ Không, quay lại", f"a:oi:{order_id}")]))
+            return ""
+        order, newly = self.repo.close_shop_debt(order_id, paid=action == "op", by=by)
+        self.show_admin_shop_order(chat_id, message_id, order)
+        if not newly:
+            return "Đơn này đã chốt trước đó."
+        if action == "op":
+            self.tg.send_message(order.user_id, msg.order_shop_closed(order), keyboard([button("🏠 Trang chủ", "home")]))
+            return "Đã ghi đơn đã thu tiền, bot đã báo khách."
+        return "Đã đóng đơn, không tính doanh thu."
 
     def show_confirm(self, chat_id: int, message_id: int | None, user: User, product_id: int, quantity: int) -> None:
         if self.stars.selected(product_id):
@@ -736,8 +863,8 @@ class StoreBot:
         if product is None or not product.on_sale:
             self._show(chat_id, message_id, "Sản phẩm này hiện không bán.", keyboard([button("🛒 Sản phẩm", "shop")]))
             return
-        if self.closed_note() or self._needs_ask(product, user):
-            self.show_product(chat_id, message_id, user, product_id)
+        if self.closed_note() or self._needs_ask(product, user) or product.pay_later:
+            self.show_product(chat_id, message_id, user, product_id)  # món trả sau: không có màn trả trước
             return
         limit = self._max_quantity(product)
         if not 1 <= quantity <= limit:
@@ -767,7 +894,7 @@ class StoreBot:
             self._show(chat_id, message_id, msg.error_text(StoreError("vendor_reserved")))
             return
         if (product is None or not product.on_sale or self.closed_note() or self._needs_ask(product, user)
-                or not 1 <= quantity <= self._max_quantity(product)):
+                or product.pay_later or not 1 <= quantity <= self._max_quantity(product)):
             self.show_product(chat_id, message_id, user, product_id)
             return
         missing = product.price * quantity - user.balance
@@ -1181,13 +1308,14 @@ class StoreBot:
         self._show(chat_id, message_id, msg.topup_menu(self.settings.min_topup_vnd), keyboard(*rows))
 
     def create_topup(self, chat_id: int, user: User, amount: int, product: Product | None = None,
-                     quantity: int | None = None) -> None:
+                     quantity: int | None = None, debt_order: Order | None = None) -> None:
+        """debt_order (PLAN-264): mã này để trả một đơn trả sau; tiền về thì bot tự trả đơn đó (state `duepay:<mã>`)."""
         bank = self.settings.bank
         if bank is None:
             self.tg.send_message(chat_id, msg.TOPUP_UNAVAILABLE)
             return
         # Thanh toán cho một đơn thì trả đúng số còn thiếu, không áp mức nạp tối thiểu.
-        if product is None and amount < self.settings.min_topup_vnd:
+        if product is None and debt_order is None and amount < self.settings.min_topup_vnd:
             self.tg.send_message(chat_id, f"Tối thiểu {msg.vnd(self.settings.min_topup_vnd)}.")
             return
         if amount > MAX_TOPUP_VND:
@@ -1196,6 +1324,8 @@ class StoreBot:
         product_id = product.id if product else None
         reused = self.repo.find_pending_topup(user.user_id, amount, product_id, quantity, TOPUP_REUSE_SEC)
         if reused is not None:
+            if debt_order is not None:
+                self.repo.set_state(f"duepay:{reused.id}", str(debt_order.id))
             self.send_topup(chat_id, reused)  # bấm lại đúng món / số tiền: gửi lại mã cũ, admin đã có tin
             return
         # Mỗi khách 1 mã đang chờ: trả / được xác nhận / huỷ xong mới tạo mã khác — không lẫn mã, không spam admin.
@@ -1209,6 +1339,8 @@ class StoreBot:
         except StoreError as exc:
             self.tg.send_message(chat_id, msg.error_text(exc))
             return
+        if debt_order is not None:
+            self.repo.set_state(f"duepay:{topup.id}", str(debt_order.id))
         self.send_topup(chat_id, topup)
         auto = self.settings.sepay_webhook_key is not None
         product_name = product.name if product else None
@@ -1228,8 +1360,10 @@ class StoreBot:
             return
         auto = self.settings.sepay_webhook_key is not None
         product = self.repo.get_product(topup.intent_product_id) if topup.intent_product_id else None
+        debt = self.repo.get_state(f"duepay:{topup.id}")
         text = msg.topup_instructions(topup, bank.bank_name, bank.account_no, bank.owner, auto,
-                                      product.name if product else None, bool(product and product.contact_only))
+                                      product.name if product else None, bool(product and product.contact_only),
+                                      debt_order=self.repo.get_order(int(debt)) if debt else None)
         markup = keyboard([button("🏠 Trang chủ", "home")])
         png = None
         try:
@@ -1500,13 +1634,23 @@ class StoreBot:
             order = self.repo.get_order(ident)
             if order is None:
                 return "Không tìm thấy đơn."
-            if action == "oi" or order.status != "shop":
+            if action == "oi" or order.status not in ("shop", UNPAID):
                 self.show_admin_shop_order(chat_id, message_id, order)
+            elif order.status == UNPAID:
+                self._show(chat_id, message_id, msg.admin_unpaid_cancel_confirm(order), keyboard(
+                    [button("↩️ Đúng, huỷ đơn", f"a:or:{ident}")], [button("⬅️ Không, quay lại", f"a:oi:{ident}")]))
             else:
                 self._show(chat_id, message_id, msg.admin_shop_refund_confirm(order), keyboard(
                     [button("↩️ Đúng, hoàn tiền", f"a:or:{ident}")], [button("⬅️ Không, quay lại", f"a:oi:{ident}")]))
         elif action in {"od", "or"}:
             return self._close_shop_order(chat_id, message_id, ident, done=action == "od", by=by)
+        elif action in {"op", "ox", "oxy", "on"}:
+            return self._on_shop_debt(chat_id, message_id, ident, action, by)
+        elif action == "pl":
+            product = self.repo.get_product(ident)
+            if product and product.contact_only:
+                self.repo.update_product(ident, pay_later=not product.pay_later)
+            self.show_admin_product(chat_id, message_id, ident)
         elif action == "cg":
             self._set_await(user.user_id, "shop_cost", pid=ident)
             self._show(chat_id, message_id, msg.ASK_SHOP_COST, keyboard([button("⬅️ Quay lại", f"a:p:{ident}")]))
@@ -1670,6 +1814,15 @@ class StoreBot:
                     buy_note, _done = self.buy_and_deliver(
                         topup.user_id, None, user, topup.intent_product_id, topup.intent_quantity or 1,
                         f"topup:{topup.id}", locked_unit_price=topup.intent_unit_price)
+            debt = self.repo.get_state(f"duepay:{topup.id}")
+            if debt:  # mã tạo để trả một đơn trả sau: tiền vừa vào ví, trả đơn đó luôn
+                self.repo.delete_state(f"duepay:{topup.id}")
+                user = self.repo.get_user(topup.user_id)
+                if user is not None:
+                    buy_note, failed = self._settle_debt(topup.user_id, None, user, int(debt))
+                    if failed:  # chuyển thiếu / ví đã tiêu chỗ khác: tiền vẫn ở ví, đơn còn nút thanh toán
+                        self.tg.send_message(topup.user_id, f"Chưa trả được đơn #{debt}: {buy_note}",
+                                             keyboard([button(f"💳 Thanh toán đơn #{debt}", f"pd:{debt}")]))
         except Exception:
             buy_note = "bước tự mua lỗi"
             raise
@@ -2227,6 +2380,8 @@ class StoreBot:
             [button("💰 Đổi giá", f"a:pr:{pid}")],
             [button("✏️ Sửa tên", f"a:en:{pid}"), button("📝 Sửa mô tả", f"a:ed:{pid}")],
             [button("💬 Sửa lời dặn khách", f"a:ew:{pid}")] if product.contact_only else [],
+            [button("💳 Đổi sang: khách trả trước" if product.pay_later else "🕓 Đổi sang: làm trước, trả sau",
+                    f"a:pl:{pid}")] if product.contact_only else [],
         ]
         base = rule = None
         if product.upstream_id is not None and product.cost is not None:

@@ -39,6 +39,7 @@
   - Sau chuyển: 5 unit bot + store-web active, NRestarts=0, bot chạy `venv/bin/python`; pm2 Maintenance / Web_Dashboard / Threads_Growth / shopee-mcp online; /health 200, web 200; log mới ghi vào `storage/logs/`, 0 lỗi; `data/`, `logs/`, `content/`, `reports/` không bị tạo lại ở gốc. CI nhánh xanh (run 27). Test cục bộ: app 4419, bot 2199, Xe Tết 280 qua.
   - Sao lưu + rollback: `storage/db/config/cutover-plan263-20261223-102734/rollback.sh`. Lưu ý: `rollback.sh` trả unit về `.venv/` — thư mục này đã xoá, muốn quay lui phải dựng lại `.venv/` hoặc giữ unit trỏ `venv/`. Worktree `/home/vu/toolsauto-storage` + nhánh `refactor/storage-layout` (máy + GitHub) ĐÃ GỠ; PLAN-263 đã archive.
   - Ghi chú: script được chạy hai lần gần như cùng lúc (chủ bot chạy ở terminal, Claude chạy theo lời «em chạy cho anh»); lượt của Claude dừng ở bước kiểm trước, không đụng gì.
+- PLAN-264 (chủ bot giao 23/12): món shop tự bán của AI Store có công tắc «trả trước / làm trước trả sau» từng món (`products.pay_later`; đơn `unpaid` → `made` → `done`; doanh thu chỉ tính khi đã thu). Code + 10 test xong, đã push. CHƯA NẠP: chờ chủ bot `systemctl restart store-bot store-api`, rồi bật thử ở một món và đi một đơn. Chi tiết: `agents/plans/active/PLAN-264-store-tra-sau.md`.
 - Next Action: PLAN-261 còn đợt 1 do chủ bot làm (thu hồi token bot Telegram ở BotFather, chọn nơi sao lưu rời máy — DB_Backup vẫn báo không thấy ổ Google Drive).
 
 ## Session 2026-12-18 — AccessTrade gọi thử (PLAN-232) · khung web Next.js (PLAN-234)
