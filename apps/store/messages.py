@@ -348,8 +348,8 @@ _ASK_LINES = {
     "no": "😔 Shop vừa báo món này đang hết hàng. Bạn hỏi lại sau nhé.",
 }
 ASK_OK_LATER = "✅ <b>Shop đã xác nhận còn hàng.</b> Bạn bấm đặt làm được rồi, shop làm xong bạn mới thanh toán."
-ASK_CONTACT_BUTTON = "💬 Nhắn admin để trao đổi"
-ASK_CONTACT_LINE = "👉 Bấm <b>Nhắn admin để trao đổi</b> để nói chuyện trực tiếp với shop về món này."
+ASK_CONTACT_BUTTON = "💬 Nhắn admin"
+ASK_CONTACT_LINE = "👉 Bấm <b>Nhắn admin</b> để nói chuyện trực tiếp với shop về món này."
 
 
 def ask_contact_text(product: Product) -> str:

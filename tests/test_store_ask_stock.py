@@ -94,9 +94,9 @@ def test_confirmed_stock_offers_chat_with_admin(bot, repo, claude):  # noqa: F81
     store.handle_update(_click(BUYER, f"p:{claude}"))
     assert not any("url" in b for row in telegram.edits[-1][3]["inline_keyboard"] for b in row)  # chưa xác nhận: chưa có
     store.handle_update(_click(ADMIN, f"a:hy:{claude}:{BUYER}", "boss"))
-    assert "Nhắn admin để trao đổi" in telegram.texts_to(BUYER)[-1]
+    assert "Nhắn admin" in telegram.texts_to(BUYER)[-1]
     store.handle_update(_click(BUYER, f"p:{claude}"))
     text, rows = telegram.edits[-1][2], telegram.edits[-1][3]["inline_keyboard"]
     url = rows[0][0]["url"]
-    assert "Nhắn admin để trao đổi" in text and url.startswith("https://t.me/boss?text=") and "Claude" in url
+    assert "Nhắn admin" in text and url.startswith("https://t.me/boss?text=") and "Claude" in url
     assert f"q:{claude}:1" in _buttons(telegram)
