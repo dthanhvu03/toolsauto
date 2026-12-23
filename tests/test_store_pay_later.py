@@ -58,7 +58,7 @@ def test_khach_chi_co_nut_nhan_admin_don_do_admin_mo(bot, repo, later):  # noqa:
     rows = telegram.edits[-1][3]["inline_keyboard"]
     assert [b["text"] for b in rows[0]] == ["💬 Nhắn admin"] and "url" in rows[0][0]
     assert not any(c and c.startswith(("pl:", "q:", "bc:", "bq:")) for c in _buttons(telegram))
-    assert "Chưa cần thanh toán" in telegram.edits[-1][2]
+    assert "Liên hệ admin để đặt" in telegram.edits[-1][2] and "Chưa cần thanh toán" not in telegram.edits[-1][2]
     # khách không tự mở đơn được bằng bất cứ nút nào, kể cả nút admin
     for path in (f"pl:{later}", f"q:{later}:1", f"bq:{later}:1", f"bc:{later}:1:abc", f"a:ho:{later}:{BUYER}"):
         store.handle_update(_click(BUYER, path))

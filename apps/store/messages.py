@@ -327,8 +327,7 @@ CONTACT_NOTE = ("🤝 Món này shop làm trực tiếp cho bạn. <b>Thanh toá
                 "rồi bạn nhắn shop kèm mã đơn để được làm.")
 
 
-CONTACT_NOTE_LATER = ("🤝 Món này shop làm trực tiếp cho bạn. <b>Chưa cần thanh toán</b>: bạn nhắn admin để đặt, "
-                      "bot gửi <b>mã đơn</b>, shop làm xong bạn mới trả tiền.")
+CONTACT_NOTE_LATER = "🤝 Món này shop làm trực tiếp cho bạn. Liên hệ admin để đặt."
 OPEN_LATER_BUTTON = "🤝 Mở đơn trả sau cho khách"
 
 
