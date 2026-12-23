@@ -383,7 +383,7 @@ class TestStorageCleanupMediaPruning:
 
         with patch.object(svc, "_update_material_failed_if_stale") as mock_update:
             svc.prune_media(retention_days=7, dry_run=False)
-            mock_update.assert_called_with(stale_reup, 7)
+            mock_update.assert_any_call(stale_reup, 7)  # gọi cho mọi file cũ; thứ tự duyệt thư mục không cố định
 
     def test_prune_media_negative_retention_days_raises_value_error(self, cleanup_env):
         svc: StorageCleanupService = cleanup_env["service"]
