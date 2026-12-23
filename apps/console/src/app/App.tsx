@@ -1,0 +1,36 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { Bridge } from "@/pages/Bridge";
+import { Logs } from "@/pages/Logs";
+import { Overview } from "@/pages/Overview";
+import { Schedule } from "@/pages/Schedule";
+import { Sources } from "@/pages/Sources";
+import { Videos } from "@/pages/Videos";
+import { ALL_ITEMS } from "@/shell/nav";
+import { Shell } from "@/shell/Shell";
+import { Toasts } from "@/ui/toast";
+
+const client = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, retry: 1, refetchOnWindowFocus: true } } });
+
+export function App() {
+  return (
+    <QueryClientProvider client={client}>
+      <BrowserRouter basename="/console">
+        <Routes>
+          <Route element={<Shell />}>
+            <Route index element={<Overview />} />
+            <Route path="nguon-video" element={<Sources />} />
+            <Route path="kho-video" element={<Videos />} />
+            <Route path="lich-dang" element={<Schedule />} />
+            <Route path="nhat-ky" element={<Logs />} />
+            {ALL_ITEMS.filter((i) => i.old).map((i) => (
+              <Route key={i.to} path={i.to.slice(1)} element={<Bridge item={i} />} />
+            ))}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+      <Toasts />
+    </QueryClientProvider>
+  );
+}

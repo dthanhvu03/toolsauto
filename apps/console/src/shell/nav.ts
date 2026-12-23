@@ -1,0 +1,96 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  CalendarClock,
+  Clapperboard,
+  Coins,
+  Database,
+  Download,
+  Film,
+  Home,
+  KeyRound,
+  Layers,
+  Link2,
+  MessageCircle,
+  ScrollText,
+  Send,
+  Server,
+  Settings,
+  Shapes,
+  ShieldAlert,
+  SlidersHorizontal,
+  Sparkles,
+  Users,
+  Wallet,
+  Mic,
+} from "lucide-react";
+
+export type NavItem = {
+  /** Đường dẫn trong trang mới (sau /console). */
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  /** Một câu nói màn này để làm gì. */
+  about: string;
+  /** Màn chưa dựng lại ở trang mới: đường dẫn bản đang dùng. */
+  old?: string;
+};
+
+export type NavGroup = { label: string; items: NavItem[] };
+
+/** Menu theo dòng việc: lấy video → dựng → đăng → nội dung → khách & tiền → hệ thống. */
+export const NAV: NavGroup[] = [
+  { label: "", items: [{ to: "/", label: "Tổng quan", icon: Home, about: "Việc cần xem hôm nay và tình hình từng kênh." }] },
+  {
+    label: "Nguồn & kho video",
+    items: [
+      { to: "/nguon-video", label: "Nguồn video", icon: Link2, about: "Các kênh TikTok, YouTube… mà tool tự quét video về." },
+      { to: "/kho-video", label: "Kho video", icon: Film, about: "Mọi video đã lấy về và đang ở bước nào." },
+    ],
+  },
+  {
+    label: "Dựng video",
+    items: [
+      { to: "/du-an-dung", label: "Dự án dựng", icon: Clapperboard, about: "Video tự dựng từ kịch bản.", old: "/app/go/studio" },
+      { to: "/phim-tai-lieu", label: "Phim tài liệu từ audio", icon: Mic, about: "Dựng phim từ file tiếng có sẵn.", old: "/app/go/studio-doc" },
+      { to: "/lay-tiktok", label: "Lấy video từ TikTok", icon: Download, about: "Tải video TikTok về làm nguyên liệu.", old: "/app/go/studio-tiktok" },
+      { to: "/nguyen-lieu", label: "Nguyên liệu dựng", icon: Layers, about: "Hình, nhạc, cảnh quay dùng khi dựng.", old: "/app/go/studio-assets" },
+      { to: "/mau-dung", label: "Kênh & mẫu dựng", icon: SlidersHorizontal, about: "Kiểu dựng riêng của từng kênh.", old: "/app/go/studio-setup" },
+    ],
+  },
+  {
+    label: "Đăng bài",
+    items: [
+      { to: "/lich-dang", label: "Lịch đăng", icon: CalendarClock, about: "Bài đã xếp lịch, đã đăng và bài lỗi." },
+      { to: "/kenh-buffer", label: "Kênh & key Buffer", icon: KeyRound, about: "Key Buffer, giờ đăng và ngôn ngữ từng kênh.", old: "/app/go/buffer-keys" },
+    ],
+  },
+  {
+    label: "Nội dung & AI",
+    items: [
+      { to: "/prompt-ai", label: "Prompt AI", icon: Sparkles, about: "Lời dặn AI khi viết caption.", old: "/app/go/ai-studio" },
+      { to: "/tu-khoa-cam", label: "Từ khoá cấm", icon: ShieldAlert, about: "Từ không được xuất hiện trong bài đăng.", old: "/app/go/compliance" },
+    ],
+  },
+  {
+    label: "Khách & doanh thu",
+    items: [
+      { to: "/threads", label: "Threads kéo khách", icon: MessageCircle, about: "Bài và tin nhắn Threads tìm khách cho bot.", old: "/app/go/threads-growth" },
+      { to: "/khach-bot", label: "Khách các bot", icon: Users, about: "Khách của Cashbot và AI Store.", old: "/app/go/bot-users" },
+      { to: "/tien-bot", label: "Tiền hai bot", icon: Wallet, about: "Thu, chi, lãi của hai bot.", old: "/app/go/bots-finance" },
+      { to: "/hoan-tien", label: "Hoàn tiền Cashbot", icon: Coins, about: "Đơn và khoản hoàn tiền Shopee.", old: "/cashback" },
+    ],
+  },
+  {
+    label: "Hệ thống",
+    items: [
+      { to: "/nhat-ky", label: "Nhật ký", icon: ScrollText, about: "Việc tool đã làm và lỗi gặp phải." },
+      { to: "/cai-dat", label: "Cài đặt", icon: Settings, about: "Các thông số vận hành.", old: "/app/settings" },
+      { to: "/may-chu", label: "Máy chủ", icon: Server, about: "Dịch vụ đang chạy, ổ đĩa, lệnh bảo trì.", old: "/app/go/syspanel" },
+      { to: "/loai-du-lieu", label: "Loại dữ liệu", icon: Shapes, about: "Khai báo các loại bản ghi.", old: "/app/go/doctype" },
+      { to: "/co-so-du-lieu", label: "Cơ sở dữ liệu", icon: Database, about: "Xem bảng dữ liệu gốc.", old: "/app/go/database" },
+      { to: "/tin-bao", label: "Tin báo Telegram", icon: Send, about: "Tin tool gửi cho chủ bot.", old: "/app/go/telegram" },
+    ],
+  },
+];
+
+export const ALL_ITEMS: NavItem[] = NAV.flatMap((g) => g.items);

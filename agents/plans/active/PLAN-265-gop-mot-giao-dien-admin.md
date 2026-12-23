@@ -73,3 +73,44 @@ Sửa câu Telegram còn nhắc nút «Tải file» / «Sao chép» của Classi
 ## Proof bước 1
 
 - `npm run build` (apps/admin) sạch. Test dựng trang / menu: xem current-status.
+
+
+---
+
+## Đổi hướng 23/12 (chủ bot): dựng trang web mới, không vá khung cũ
+
+Chủ bot: «tái cấu trúc làm mới hết UI UX, không phải sửa cái khung có sẵn, bỏ cái đó làm lại một trang web mới».
+Từ đây các bước 2–5 ở trên (chuyển từng trang Jinja sang khung React `apps/admin`) **không làm nữa**.
+Bước 1 (một menu, đổi tên) giữ nguyên cho bản cũ trong lúc chờ.
+
+### Trang mới: `apps/console/` → `/console`
+
+- Vite + React 18 + TypeScript + Tailwind 3, **Ark UI** (ô chọn, hộp hỏi lại, tờ trượt menu, phân trang, công tắc, tin báo), TanStack Query, react-router. Không dùng lại file nào của `apps/admin` hay Jinja.
+- Bảng màu Mộc lấy từ web khách (`apps/web/app/globals.css`): xanh lá chủ đạo, navy / xanh dương; chữ Manrope có dấu tiếng Việt.
+- Build ra `apps/toolsauto/static/console/` (commit vào git như `static/admin`); FastAPI phục vụ ở `/console` và `/console/*` (`platform/dashboard_shell/router.py`), sau cùng lớp đăng nhập với `/app`.
+- Chỉ gọi API JSON sẵn có (`/api/admin/*`); không thêm, không sửa API.
+- Bộ lọc và số trang nằm trên thanh địa chỉ (`?loc=…&tim=…&trang=…`).
+
+### Đợt 1 (xong 23/12)
+
+| Màn | Đường dẫn | Làm được |
+|---|---|---|
+| Tổng quan | `/console` | việc cần để mắt, 4 con số, bảng từng kênh, bài lỗi gần đây |
+| Nguồn video | `/console/nguon-video` | thêm, đổi kênh đăng, bật / tắt, quét ngay, xoá (có hỏi lại) |
+| Kho video | `/console/kho-video` | lọc trạng thái, tìm, thêm link lẻ, xử lý, đánh dấu đã đăng, xoá |
+| Lịch đăng | `/console/lich-dang` | đang chờ / đã đăng / lỗi, tìm (chỉ xem, như bản cũ) |
+| Nhật ký | `/console/nhat-ky` | lọc mức, tìm |
+
+17 màn còn lại có mặt trong menu (chấm nhỏ bên phải) và mở ra thẻ «chưa dựng lại ở trang mới» kèm nút sang bản cũ.
+
+Proof: `npm run build` sạch; `tests/test_console_page.py` 3 qua; chụp Chromium 1440px và 390px trên 6 màn với dữ liệu thật: 0 lỗi console, 0 tràn ngang; bấm thử ô chọn kênh, hộp hỏi xoá, lọc, phân trang (không gửi lệnh ghi nào).
+Chưa thử: các nút ghi dữ liệu (thêm nguồn, quét, xử lý, xoá…) trên máy chủ thật; chưa mở sau lớp đăng nhập thật (cần `pm2 restart Web_Dashboard`).
+
+### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
+
+1. Kênh & key Buffer (kèm giờ đăng, ngôn ngữ từng kênh), Cài đặt.
+2. Khách & doanh thu: Tiền hai bot, Khách các bot, Hoàn tiền Cashbot (5 trang Jinja), Threads.
+3. Dựng video (5 màn Studio).
+4. Prompt AI, Từ khoá cấm, Máy chủ, Cơ sở dữ liệu, Loại dữ liệu, Tin báo Telegram.
+5. Bổ sung phần Classic có mà API JSON chưa có (caption AI, lý do lỗi, cắt lại… ở Kho video): cần backend thêm API → giao Codex.
+6. Đủ màn thì `/` và `/app` trỏ sang `/console`, gỡ `apps/admin` và các template Jinja (chủ bot duyệt trước khi gỡ).

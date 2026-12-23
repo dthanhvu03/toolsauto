@@ -15,6 +15,8 @@ router = APIRouter()
 _SPA_INDEX = config.BASE_DIR / "apps" / "toolsauto" / "static" / "admin" / "index.html"
 # Legacy path from Settings-only deploy
 _SETTINGS_UI_INDEX = config.BASE_DIR / "apps" / "toolsauto" / "static" / "settings-ui" / "index.html"
+# PLAN-265: trang quản trị mới (apps/console), dựng lại từ đầu, chạy cạnh /app cho tới khi đủ màn.
+_CONSOLE_INDEX = config.BASE_DIR / "apps" / "toolsauto" / "static" / "console" / "index.html"
 
 
 def _spa_index() -> Path | None:
@@ -48,6 +50,18 @@ def _spa_missing() -> HTMLResponse:
         "<p>Giao diện chưa được build. Chạy <code>npm run build:admin</code> ở thư mục gốc.</p>",
         status_code=503,
     )
+
+
+@router.get("/console", response_class=HTMLResponse)
+@router.get("/console/{rest:path}", response_class=HTMLResponse)
+def console_spa(request: Request, rest: str = ""):
+    """Trang quản trị mới (PLAN-265). Mọi đường con đều trả cùng một trang; React Router lo phần còn lại."""
+    if not _CONSOLE_INDEX.is_file():
+        return HTMLResponse(
+            "<p>Trang mới chưa được build. Chạy <code>npm run build</code> trong <code>apps/console</code>.</p>",
+            status_code=503,
+        )
+    return FileResponse(_CONSOLE_INDEX, media_type="text/html", headers={"Cache-Control": "no-cache"})
 
 
 @router.get("/app/go/{rest:path}", response_class=HTMLResponse)

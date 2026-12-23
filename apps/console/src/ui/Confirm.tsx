@@ -1,0 +1,40 @@
+import type { ReactNode } from "react";
+import { Dialog } from "@ark-ui/react/dialog";
+import { Portal } from "@ark-ui/react/portal";
+import { Button } from "./Button";
+
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+  /** Chữ trên nút làm: nói rõ việc sẽ xảy ra, ví dụ «Xoá nguồn». */
+  action: string;
+  onConfirm: () => void;
+  busy?: boolean;
+};
+
+/** Hộp hỏi lại trước việc không hoàn tác được. */
+export function Confirm({ open, onClose, title, children, action, onConfirm, busy }: Props) {
+  return (
+    <Dialog.Root open={open} onOpenChange={(d) => !d.open && onClose()} role="alertdialog" lazyMount unmountOnExit>
+      <Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-40 bg-navy/55" />
+        <Dialog.Positioner className="fixed inset-0 z-50 grid place-items-end p-3 sm:place-items-center">
+          <Dialog.Content className="w-full max-w-md rounded-2xl bg-card p-5 shadow-pop">
+            <Dialog.Title className="text-[18px] font-extrabold">{title}</Dialog.Title>
+            <Dialog.Description className="mt-2 text-[14.5px] text-muted">{children}</Dialog.Description>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <Button tone="ghost" onClick={onClose}>
+                Thôi, giữ lại
+              </Button>
+              <Button tone="danger" onClick={onConfirm} busy={busy}>
+                {action}
+              </Button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Portal>
+    </Dialog.Root>
+  );
+}

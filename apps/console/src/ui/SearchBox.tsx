@@ -1,0 +1,14 @@
+import { useEffect, useState } from "react";
+import { Field } from "./Field";
+
+/** Ô tìm: gõ xong khoảng 0,4 giây mới tìm, đỡ gọi máy chủ từng chữ. */
+export function SearchBox({ label, value, onSearch, placeholder }: { label: string; value: string; onSearch: (v: string) => void; placeholder: string }) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  useEffect(() => {
+    if (text === value) return;
+    const t = setTimeout(() => onSearch(text.trim()), 400);
+    return () => clearTimeout(t);
+  }, [text, value, onSearch]);
+  return <Field label={label} hideLabel search type="search" placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} wrapClass="w-full sm:w-72" />;
+}
