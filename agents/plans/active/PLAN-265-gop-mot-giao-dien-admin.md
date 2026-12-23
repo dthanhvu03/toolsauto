@@ -116,10 +116,41 @@ Chưa thử: các nút ghi dữ liệu (thêm nguồn, quét, xử lý, xoá…)
 Proof: build sạch; chụp 1440px và 390px với dữ liệu thật, 0 tràn ngang; thử sửa 2 ô → thanh «2 thay đổi chưa lưu» → bỏ thay đổi → tìm «hashtag». Bản xem thử chặn mọi lệnh ghi nên **chưa có lần lưu thật nào** (lưu cài đặt, lưu giờ kênh, thêm key, đổi tên).
 So với bản cũ, Cài đặt mới chưa có: cảnh báo mềm `warnAbove` / `warnBelow`, kiểm cặp min–max trước khi gửi (máy chủ vẫn kiểm).
 
+### Đợt 3 (xong 23/12)
+
+| Màn | Đường dẫn | Làm được |
+|---|---|---|
+| Khách các bot | `/console/khach-bot` | số khách từng bot, khách tới từ đâu, danh sách khách (lọc bot, tìm, phân trang) |
+| Threads kéo khách | `/console/threads` | bật / tắt, đăng nhập lại, hạn mức, từng tài khoản (cho chạy / tạm nghỉ), duyệt / sửa / bỏ / AI viết lại câu trả lời, bài tự đăng, bình luận lại |
+
+Proof: build sạch; Khách các bot chụp với dữ liệu thật; Threads chụp với **dữ liệu mẫu** (API Threads dựng phiên trình duyệt nên không gọi trong bản xem thử). 0 lỗi console, 0 tràn ngang ở 1440px và 390px. Chưa có lần bấm ghi thật nào.
+
+### «Tiền hai bot»: KHÔNG bê nguyên (chủ bot 23/12)
+
+Chủ bot: «tách ra, từng phần; Tiền hai bot anh thấy sai sai logic và nghiệp vụ».
+→ Không dựng lại trang 10 tab cũ. Tách thành các màn riêng theo nghiệp vụ, mỗi màn soát lại logic với chủ bot trước khi dựng.
+Đề xuất tách (chờ chủ bot chốt và nói rõ chỗ đang sai):
+
+| Bot | Màn | Lấy từ tab cũ |
+|---|---|---|
+| Cashbot | Doanh thu hoa hồng | Tổng quan (phần Cashbot) |
+| Cashbot | Duyệt hoa hồng | Duyệt hoa hồng |
+| Cashbot | Ví khách & rút tiền | Ví khách, Rút tiền |
+| Cashbot | Đối soát kỳ Shopee trả | Kỳ thanh toán |
+| Cashbot | Tỉ lệ chia hoa hồng | Tỉ lệ hoa hồng |
+| Cashbot | Nhắc khách & deal | Nhắc & deal |
+| AI Store | Doanh thu & lãi | Tổng quan (phần Store), AI Store |
+| AI Store | Giá bán & hàng | AI Store → giá |
+| AI Store | Nạp ví & chỉnh ví | AI Store → tiền |
+| Chung | Hỗ trợ khách | Hỗ trợ |
+| Chung | Sổ tiền ra vào | Giao dịch ra vào |
+
+«Hoàn tiền Cashbot» (5 trang Jinja `/cashback`) chỉ có HTML, chưa có API JSON → cần backend, gộp vào nhóm Cashbot ở trên khi làm.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).
-2. Khách & doanh thu: Tiền hai bot, Khách các bot, Hoàn tiền Cashbot (5 trang Jinja), Threads.
+2. ~~Khách các bot, Threads~~ (xong đợt 3). Tiền hai bot + Hoàn tiền Cashbot: tách theo bảng ở trên, từng màn một, sau khi chủ bot chốt nghiệp vụ.
 3. Dựng video (5 màn Studio).
 4. Prompt AI, Từ khoá cấm, Máy chủ, Cơ sở dữ liệu, Loại dữ liệu, Tin báo Telegram.
 5. Bổ sung phần Classic có mà API JSON chưa có (caption AI, lý do lỗi, cắt lại… ở Kho video): cần backend thêm API → giao Codex.

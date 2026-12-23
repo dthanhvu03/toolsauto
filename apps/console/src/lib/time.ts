@@ -26,3 +26,19 @@ export function ago(ts?: number | null): string {
 }
 
 export const num = (n: number) => new Intl.NumberFormat("vi-VN").format(n);
+
+/** Chuỗi ngày giờ ISO từ máy chủ → cùng kiểu chữ với `when`. */
+export function whenIso(iso?: string | null): string {
+  if (!iso) return "—";
+  const ms = Date.parse(iso.includes("T") || iso.includes("Z") ? iso : iso.replace(" ", "T"));
+  return Number.isFinite(ms) ? when(Math.floor(ms / 1000)) : iso;
+}
+
+export function agoIso(iso?: string | null): string {
+  if (!iso) return "chưa có";
+  const ms = Date.parse(iso.includes("T") || iso.includes("Z") ? iso : iso.replace(" ", "T"));
+  return Number.isFinite(ms) ? ago(Math.floor(ms / 1000)) : iso;
+}
+
+/** Tiền Việt: «1.250.000đ». Không có số thì gạch. */
+export const vnd = (n?: number | null) => (n == null ? "—" : `${num(Math.round(n))}đ`);

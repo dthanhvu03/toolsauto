@@ -74,8 +74,8 @@ export const NAV: NavGroup[] = [
   {
     label: "Khách & doanh thu",
     items: [
-      { to: "/threads", label: "Threads kéo khách", icon: MessageCircle, about: "Bài và tin nhắn Threads tìm khách cho bot.", old: "/app/go/threads-growth" },
-      { to: "/khach-bot", label: "Khách các bot", icon: Users, about: "Khách của Cashbot và AI Store.", old: "/app/go/bot-users" },
+      { to: "/threads", label: "Threads kéo khách", icon: MessageCircle, about: "Bài và tin nhắn Threads tìm khách cho bot." },
+      { to: "/khach-bot", label: "Khách các bot", icon: Users, about: "Khách của Cashbot và AI Store." },
       { to: "/tien-bot", label: "Tiền hai bot", icon: Wallet, about: "Thu, chi, lãi của hai bot.", old: "/app/go/bots-finance" },
       { to: "/hoan-tien", label: "Hoàn tiền Cashbot", icon: Coins, about: "Đơn và khoản hoàn tiền Shopee.", old: "/cashback" },
     ],
