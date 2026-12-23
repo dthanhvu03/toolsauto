@@ -63,3 +63,8 @@ Sau khi chuyển, thư mục cũ chỉ còn `__pycache__` → xoá.
 ### Kết quả test cục bộ (23/12, worktree)
 - venv (trừ file bot): 4404 qua; 9 đỏ của lượt đầu đã sửa và chạy lại xanh (34 + 75 qua).
 - .venv (cashback/store/bot): 2194 qua. Xe Tết: 280 qua. ruff sạch; lint-imports 4 kept.
+
+### Chuyển hệ (23/12 08:36Z, chủ bot chạy script)
+- CI run 51285933708 (67e33397) xanh: 6611 qua.
+- Sau chuyển: 6 unit systemd active, NRestarts=0; pm2 Maintenance/Web_Dashboard/Threads_Growth/shopee-mcp online, sao lưu DB chạy OK; /health 200, web :3000 200; crontab đúng đường dẫn mới; log không có ModuleNotFoundError; không thư mục cũ nào còn ở gốc kho.
+- Trạng thái: DONE.
