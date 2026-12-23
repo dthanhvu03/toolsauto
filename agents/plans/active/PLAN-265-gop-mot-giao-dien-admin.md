@@ -159,6 +159,15 @@ Proof: build sạch; chụp 1440px và 390px với số thật (30 ngày: 340.32
 Dữ kiện đã báo chủ bot (chưa sửa, thuộc backend): `cancelled_commission` luôn 0; chi phí vận hành 1.000.000đ/tháng lớn hơn phần giữ lại mọi kỳ; «đã đối soát» chỉ là phần sàn đã trả trong số hoa hồng của kỳ.
 Mục «Tiền hai bot (bản cũ)» còn trong menu cho các phần chưa tách.
 
+### Đợt 4b (xong 23/12): Ví khách & rút tiền (Cashbot)
+
+`/console/cashbot-vi`, hai phần chọn ở đầu trang (`?xem=vi`):
+- **Yêu cầu rút**: yêu cầu đang chờ (điều kiện đạt / chưa đạt, mã QR + chép số tài khoản / số tiền / nội dung, mã giao dịch, xác nhận tên), chọn nhiều → một lô «đã chuyển» hoặc «từ chối» gửi duyệt qua Telegram (`POST /bots/api/batches`, cùng khoá an toàn như bản cũ), theo dõi lô 3 giây một lần, các lô gần đây, lịch sử rút lọc theo tình trạng.
+- **Ví từng khách**: 4 tổng, sắp xếp, tìm, bấm một khách mở tờ trượt (tiền hoàn từng đơn, các lần rút, diễn biến).
+
+Proof: build sạch; ví và lịch sử rút chụp với số thật; phần yêu cầu chờ + lô dùng **dữ liệu mẫu** (hiện không có yêu cầu nào đang mở, và `payouts/open` dựng `TrackingRepository` nên không gọi trong bản xem thử). Lượt thử gửi lô ra đúng thân `{"kind":"pay","items":[{id,version,ref,verify}]}`. 0 lỗi console, 0 tràn ngang ở 1440px và 390px.
+Chưa thử: một lô thật đi hết vòng web → Telegram → ghi sổ.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).
