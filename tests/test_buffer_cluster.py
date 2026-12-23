@@ -19,7 +19,7 @@ from app.main import app
 import app.features.buffer.cluster_router as cluster_router_mod
 from app.features.buffer.client import BufferClient
 from app.features.buffer.manager import reset_buffer_manager
-from app.core import key_registry
+from app.features.buffer import key_registry
 from tests.auth_helpers import login
 
 

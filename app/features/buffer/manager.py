@@ -133,7 +133,7 @@ def get_configured_api_keys() -> list[str]:
     Có sổ ``key_registry.json`` thì sổ là nguồn duy nhất (đúng slot, không trộn .env).
     Chưa có sổ thì đọc runtime settings rồi tới biến môi trường như trước.
     """
-    from app.core.key_registry import buffer_secrets
+    from app.features.buffer.key_registry import buffer_secrets
 
     owned = buffer_secrets()
     if owned is not None:

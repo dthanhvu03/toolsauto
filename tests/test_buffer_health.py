@@ -13,7 +13,7 @@ from sqlalchemy.pool import StaticPool
 
 import app.features.buffer.manager as manager
 from app.constants import JobStatus, ViralStatus
-from app.core import key_registry
+from app.features.buffer import key_registry
 from app.core.database.core import get_db
 from app.core.database.models import Base, Job, ViralMaterial
 from app.features.buffer import cooldown_store, health, keys_ui

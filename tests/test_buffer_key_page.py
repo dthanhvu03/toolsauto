@@ -7,7 +7,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.core import key_registry
+from app.features.buffer import key_registry
 from app.core.database.core import get_db
 from app.features.buffer import channel_sync
 from app.features.buffer import keys_ui

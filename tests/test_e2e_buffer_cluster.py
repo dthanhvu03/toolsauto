@@ -1285,7 +1285,7 @@ class TestTier2BoundaryAndCorner:
 
     def test_t2_f16_environment_variable_override_boundary(self):
         with patch.dict(os.environ, {"BUFFER_API_KEYS": "key1,key2"}), patch(
-            "app.core.key_registry.buffer_secrets", return_value=None
+            "app.features.buffer.key_registry.buffer_secrets", return_value=None
         ):
             from app.features.buffer.manager import get_configured_api_keys
             keys = get_configured_api_keys()

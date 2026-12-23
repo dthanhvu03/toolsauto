@@ -15,10 +15,7 @@ ignore_imports =
     app.adapters.dispatcher -> app.features.**
     # NO KY THUAT THAT — can vá, dung them cai moi vao day:
     # core khong duoc biet mot nen tang cu the.
-    # PLAN-261 (22/12): dong bang hien trang de CI chay; vá o dot tach file.
-    # key_registry giu khoa API Buffer + thoi gian nghi -> nen nam trong app.features.buffer.
-    app.core.key_registry -> app.features.buffer.cooldown_store
-    app.core.key_registry -> app.features.buffer.manager
+    # (PLAN-261 dot 7: key_registry da chuyen vao app.features.buffer — khong con cho nao.)
 
 [importlinter:contract:features-independent]
 name = Features should be independent

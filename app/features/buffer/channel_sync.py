@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import logging
 
-from app.core import key_registry
+from app.features.buffer import key_registry
 from app.core import settings as runtime_settings
 
 logger = logging.getLogger(__name__)

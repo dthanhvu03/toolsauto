@@ -10,7 +10,7 @@ from fastapi import APIRouter, Body, Depends
 from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from app.core import key_registry
+from app.features.buffer import key_registry
 from app.core.database.core import get_db
 from app.features.buffer import health
 from app.features.buffer.channel_sync import sync_channel_setting

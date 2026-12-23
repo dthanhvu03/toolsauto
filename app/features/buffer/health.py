@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from app.config import RUNTIME_CONFIG_DIR
-from app.core import key_registry
+from app.features.buffer import key_registry
 from app.core.database.models import Job
 from app.features.buffer import cooldown_store, send_guard
 from app.features.buffer.channel_sync import scanned_channels

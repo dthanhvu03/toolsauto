@@ -146,7 +146,7 @@ def test_sync_gap_429_thi_dung_khong_hoi_tiep(monkeypatch):
     mod._last_sync_ts = 0
     mod._status_offset = 0
     monkeypatch.setattr(config, "BUFFER_API_KEY", "k")
-    monkeypatch.setattr("app.core.key_registry.buffer_secrets", lambda: None)
+    monkeypatch.setattr("app.features.buffer.key_registry.buffer_secrets", lambda: None)
     calls = []
 
     class Fake:
@@ -189,7 +189,7 @@ def test_sync_mot_request_danh_dau_bai_da_gui(monkeypatch):
             return {"psent": "sent", "pwait": "scheduled"}
 
     monkeypatch.setattr(config, "BUFFER_API_KEY", "k")
-    monkeypatch.setattr("app.core.key_registry.buffer_secrets", lambda: None)
+    monkeypatch.setattr("app.features.buffer.key_registry.buffer_secrets", lambda: None)
     monkeypatch.setattr("app.features.buffer.client.BufferClient", Fake)
     monkeypatch.setattr(
         "app.features.viral_intake.service.ViralService.mark_posted",
