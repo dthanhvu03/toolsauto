@@ -4,7 +4,7 @@
 |---|---|
 | Giao | Chủ bot, 23/12/2026: «cây thư mục anh không ưng, rối quá» → duyệt cả 3 mức |
 | Executor | Claude Code |
-| Trạng thái | Mức 1 DONE · Mức 2 + 3 xong trong nhánh, CHỜ chủ bot chạy script chuyển hệ |
+| Trạng thái | Mức 1, 2, 3 ĐÃ CHUYỂN HỆ 23/12 10:30Z · còn: xoá `.venv/` sau khi chủ bot xác nhận |
 
 ## Đích
 
@@ -39,3 +39,11 @@ apps/  tests/  scripts/  deploy/  docs/  agents/  experiments/  storage/
 - Unit Cashbot / AI Store đổi `.venv/bin/python` → `venv/bin/python` — cài cùng lượt chuyển hệ mức 2.
 - `.venv/` giữ nguyên cho rollback; xoá sau khi chủ bot xác nhận.
 - Proof: bộ test bot chạy bằng `venv/` 2197 qua / 2 đỏ không do môi trường (1 test đo thời gian khi máy chạy 2 bộ test song song — chạy riêng qua; 1 test ghi cứng `cashback_bot/backup.py` sót từ PLAN-262 — đã sửa).
+
+## Chuyển hệ (23/12 10:27–10:30Z)
+
+- CI nhánh `refactor/storage-layout` xanh (run 27, 364d1a60). Test cục bộ: app 4419, bot 2199, Xe Tết 280 qua; ruff sạch; lint-imports 4 kept.
+- Sau chuyển: 5 unit bot + store-web active, NRestarts=0, tiến trình bot là `venv/bin/python -m cashback|store…`; pm2 Maintenance / Web_Dashboard / Threads_Growth / shopee-mcp online; /health 200, web :3000 200.
+- Log mới ở `storage/logs/` (cashback_bot, cashback_zalo, cashback_web, store_bot, store_api, app): 0 dòng lỗi từ 10:28Z. Cashbot ghi `start db=./storage/data/cashback.sqlite`. `storage/db/config/customer-agents/status.json` được worker ghi lại lúc 10:31Z.
+- `data/`, `logs/`, `content/`, `reports/` không còn và không bị tạo lại ở gốc kho.
+- Rollback: `storage/db/config/cutover-plan263-20261223-102734/rollback.sh`.
