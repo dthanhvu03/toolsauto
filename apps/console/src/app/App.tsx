@@ -5,6 +5,7 @@ import { BotUsers } from "@/pages/BotUsers";
 import { BufferKeys } from "@/pages/BufferKeys";
 import { CashbotOrders } from "@/pages/CashbotOrders";
 import { CashbotRevenue } from "@/pages/CashbotRevenue";
+import { CashbotSettlement } from "@/pages/CashbotSettlement";
 import { CashbotWallets } from "@/pages/CashbotWallets";
 import { Logs } from "@/pages/Logs";
 import { Overview } from "@/pages/Overview";
@@ -37,6 +38,7 @@ export function App() {
             <Route path="cashbot-doanh-thu" element={<CashbotRevenue />} />
             <Route path="cashbot-vi" element={<CashbotWallets />} />
             <Route path="cashbot-don" element={<CashbotOrders />} />
+            <Route path="cashbot-doi-soat" element={<CashbotSettlement />} />
             {ALL_ITEMS.filter((i) => i.old).map((i) => (
               <Route key={i.to} path={i.to.slice(1)} element={<Bridge item={i} />} />
             ))}

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, CircleCheck, Clock, Lock, QrCode, Send, X } from "lucide-react";
+import { CircleCheck, Lock, QrCode, Send, X } from "lucide-react";
 import { get, send } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { agoIso, num, vnd, whenIso } from "@/lib/time";
 import { useFilters } from "@/lib/useFilters";
 import { Page } from "@/shell/Page";
 import { Badge } from "@/ui/Badge";
+import { BATCH_LIVE, BatchCard, type Batch } from "@/ui/BatchCard";
 import { Button } from "@/ui/Button";
 import { Card, CardHead } from "@/ui/Card";
 import { Copy } from "@/ui/Copy";
@@ -29,11 +30,6 @@ type OpenPayout = {
 };
 type OpenPayouts = { locked: string[]; rows: OpenPayout[]; total: number };
 type Transfer = { bank_name: string; account_no: string; account_name: string; amount: number; note: string | null; qr: boolean };
-type Batch = {
-  id: number; kind: string; kind_label: string; status: string; status_label: string; total: number; expires_at: string;
-  items: { id: number; amount: number; label?: string }[];
-  results: { id: number; amount: number; ok: boolean; note: string; label?: string }[];
-};
 type Payout = { id: number; name: string; amount: number; status: string; status_label: string; open: boolean; bank: string; created_at: string | null; decided_at: string | null };
 type History = { rows: Payout[]; groups: { status: string; label: string; count: number; amount: number; open: boolean }[] };
 type Wallet = {
@@ -52,7 +48,7 @@ type WalletDetail = {
 const ENTRY: Record<string, string> = { pending: "Chờ sàn xác nhận đơn", holding: "Sàn đã trả, đang trong thời gian giữ", available: "Đã vào ví, rút được", cancelled: "Đã huỷ", canceled: "Đã huỷ" };
 const BANK: Record<string, string> = { VERIFIED: "đã xác nhận đúng tên", UNVERIFIED: "chưa xác nhận tên", REJECTED: "bị từ chối" };
 
-const LIVE = ["queued", "pending", "running"];
+const LIVE = BATCH_LIVE;
 const MONEY_BATCH = ["pay", "reject"];
 
 /* ───────────────────────── Yêu cầu rút ───────────────────────── */
@@ -86,31 +82,6 @@ function TransferBox({ p }: { p: OpenPayout }) {
         </dl>
         <p className="mt-2 text-[13.5px] text-muted">Quét mã bằng app ngân hàng, số tiền và nội dung đã điền sẵn. Xem tên người nhận app hiện ra có khớp không, chuyển xong thì nhập mã giao dịch ở ô bên dưới.</p>
       </div>
-    </div>
-  );
-}
-
-function BatchCard({ b }: { b: Batch }) {
-  const live = LIVE.includes(b.status);
-  return (
-    <div className={cn("rounded-2xl border px-5 py-3.5", live ? "border-[#ecd58b] bg-warn-soft" : "border-line bg-card")} role="status">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        {live ? <Clock size={18} className="text-warn" aria-hidden /> : null}
-        <b>Lô #{b.id}</b>
-        <span className="text-[14.5px]">{b.kind_label} · {b.items.length} yêu cầu · <b className="tnum">{vnd(b.total)}</b></span>
-        <Badge tone={live ? "warn" : b.status === "done" ? "leaf" : "quiet"} className="ml-auto">{b.status_label}</Badge>
-      </div>
-      {b.status === "pending" ? <p className="mt-1.5 text-[14.5px] text-warn">Cashbot đã nhắn anh trên Telegram. Mở chat riêng với Cashbot và bấm <b>Duyệt cả lô</b> thì bot mới ghi sổ và báo khách. Hết hạn lúc {whenIso(b.expires_at)}.</p> : null}
-      {b.results.length ? (
-        <ul className="mt-2 space-y-0.5 text-[14px]">
-          {b.results.map((r) => (
-            <li key={r.id} className={cn("flex items-start gap-1.5", r.ok ? "text-leaf-deep" : "text-danger")}>
-              {r.ok ? <CircleCheck size={15} className="mt-0.5 shrink-0" aria-hidden /> : <CircleAlert size={15} className="mt-0.5 shrink-0" aria-hidden />}
-              <span className="wrap-anywhere">{r.ok ? "Xong" : "Chưa được"} · yêu cầu #{r.id} · {vnd(r.amount)} · {r.note}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
     </div>
   );
 }

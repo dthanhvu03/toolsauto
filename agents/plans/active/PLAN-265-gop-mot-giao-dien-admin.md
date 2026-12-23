@@ -178,6 +178,17 @@ Chưa thử: một lô thật đi hết vòng web → Telegram → ghi sổ.
 Proof: build sạch; chụp với dữ liệu thật (2 đơn cần xem / 38 đơn), 0 lỗi console, 0 tràn ngang ở 1440px và 390px; tick, mở tờ chi tiết, đổi nhóm chạy; không có lệnh ghi nào được gửi. Chưa bấm «đã xem» thật.
 Dữ kiện backend đã báo chủ bot (chưa sửa): `LIST_LABELS` / `validation_label` ghi cứng «Shopee» cho cả đơn TikTok; có đơn TikTok nằm nhóm «đã trả» (`settled=true`) nhưng lý do vẫn «chưa có nguồn đối soát tiền thật».
 
+### Đợt 4d (xong 23/12): Đối soát tiền sàn trả (tab «Kỳ thanh toán» cũ)
+
+`/console/cashbot-doi-soat`. Gọi mỗi dòng là một **đợt** sàn chuyển (bản cũ gọi «kỳ» nhưng một tháng có nhiều dòng cùng tên «2026-12»), ghi rõ sàn (Shopee / TikTok theo mã thanh toán).
+- 4 ô: chờ anh xác nhận tiền về, đã về và khớp, trong đó của khách, trong đó phần anh.
+- Thẻ «Việc cần làm»: chỉ các đợt có `confirm_amount`, tick «Tiền đã về tài khoản, đúng X» → một lô gửi duyệt qua Telegram (`POST /bots/api/settlement/batch`). Khoản điều chỉnh mở cũng tick ở đây.
+- Danh sách mọi đợt (hoa hồng − phí thuế → sàn chuyển → về tài khoản → của khách / phần anh); bấm mở tờ chi tiết: số sàn báo, chia theo loại đơn, chỗ chưa khớp, «So lại sổ với chứng từ», chứng từ + «Đã xem», đơn trong đợt.
+- Nhật ký đối soát.
+- `BatchCard` gom về `ui/BatchCard.tsx`, dùng chung với màn Ví khách & rút tiền.
+
+Proof: build sạch; danh sách đợt chụp với số thật (12 đợt: 10 khớp = 444.656đ về tài khoản, 2 đợt chờ = 21.408đ); tờ chi tiết + lô duyệt dùng **dữ liệu mẫu**. Lượt gửi thử ra đúng thân `{"changes":[{"type":"bank","batch_id","amount"}]}`. 0 lỗi console, 0 tràn ngang ở 1440px và 390px. Chưa có lô đối soát thật nào đi qua màn mới.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).
