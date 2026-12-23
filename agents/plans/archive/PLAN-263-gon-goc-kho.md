@@ -4,7 +4,7 @@
 |---|---|
 | Giao | Chủ bot, 23/12/2026: «cây thư mục anh không ưng, rối quá» → duyệt cả 3 mức |
 | Executor | Claude Code |
-| Trạng thái | Mức 1, 2, 3 ĐÃ CHUYỂN HỆ 23/12 10:30Z · còn: xoá `.venv/` sau khi chủ bot xác nhận |
+| Trạng thái | DONE 23/12 — mức 1, 2, 3 đã chuyển hệ; `.venv/`, worktree và nhánh `refactor/storage-layout` đã gỡ |
 
 ## Đích
 
@@ -47,3 +47,4 @@ apps/  tests/  scripts/  deploy/  docs/  agents/  experiments/  storage/
 - Log mới ở `storage/logs/` (cashback_bot, cashback_zalo, cashback_web, store_bot, store_api, app): 0 dòng lỗi từ 10:28Z. Cashbot ghi `start db=./storage/data/cashback.sqlite`. `storage/db/config/customer-agents/status.json` được worker ghi lại lúc 10:31Z.
 - `data/`, `logs/`, `content/`, `reports/` không còn và không bị tạo lại ở gốc kho.
 - Rollback: `storage/db/config/cutover-plan263-20261223-102734/rollback.sh`.
+- Dọn sau chuyển hệ (chủ bot duyệt): xoá `.venv/` (1,4 GB; không tiến trình, unit, crontab, pm2 nào còn dùng), gỡ worktree `/home/vu/toolsauto-storage`, xoá nhánh `refactor/storage-layout` ở máy và GitHub. 6 unit vẫn active sau khi xoá.
