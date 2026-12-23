@@ -22,6 +22,7 @@ def test_gio_kenh_khop_ten():
     assert channel_hours("Uyển Nhi") == [(8, 0), (15, 30), (19, 30)]
     assert channel_hours("Sống Nhẹ Tuổi 40") == [(7, 30), (11, 30), (14, 30), (17, 30), (20, 30)]
     assert channel_hours("Mê Câu Cá") == [(11, 0), (16, 30), (20, 0)]
+    assert channel_hours("Trump Dump") == [(7, 0), (11, 45), (18, 30), (20, 30)] and daily_limit("Trump Dump") == 4
     assert channel_hours("Kênh lạ") == [(9, 0), (14, 0), (19, 0)]
 
 
