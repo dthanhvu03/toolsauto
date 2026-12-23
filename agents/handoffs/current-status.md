@@ -35,9 +35,9 @@
 - PLAN-263 gọn gốc kho (chủ bot duyệt cả 3 mức 23/12) — ĐÃ CHUYỂN HỆ 10:27–10:30Z bằng `deploy/cutover_plan263.sh` (commit 364d1a60):
   - Mức 1 (3ae5f97a): `design/`, `specs/` → `docs/`; bỏ `package.json` + bộ build CSS ở gốc (build: `cd apps/admin && npm run build:css`); `start.sh` / `stop.sh` / `start.ps1` → `scripts/`; VS Code ẩn cache + venv.
   - Mức 2: `data/` → `storage/data/` (DB ví Cashbot, AI Store, Threads Growth, sao lưu), `logs/` → `storage/logs/`, `reports/` → `docs/reports/`, trạng thái worker Threads → `storage/db/config/customer-agents/`, `content/` → `storage/archive_legacy/content-root-20261223-102734/`, `run_shopee_mcp.sh` → `scripts/shopee_bridge/`. `.env`, crontab ai_reporter, `/etc/logrotate.d/cashback` đã theo đường dẫn mới. `mcp_server.py` giữ ở gốc (`.cursor/mcp.json` trỏ tới).
-  - Mức 3: Cashbot / AI Store chạy bằng `venv/` (đã cài pywebpush, py-vapid, http_ece). `.venv/` CÒN NGUYÊN cho rollback — CHỜ chủ bot xác nhận bot ổn rồi mới xoá (1,4 GB).
+  - Mức 3: Cashbot / AI Store chạy bằng `venv/` (đã cài pywebpush, py-vapid, http_ece). `.venv/` ĐÃ XOÁ 23/12 theo lời chủ bot (1,4 GB).
   - Sau chuyển: 5 unit bot + store-web active, NRestarts=0, bot chạy `venv/bin/python`; pm2 Maintenance / Web_Dashboard / Threads_Growth / shopee-mcp online; /health 200, web 200; log mới ghi vào `storage/logs/`, 0 lỗi; `data/`, `logs/`, `content/`, `reports/` không bị tạo lại ở gốc. CI nhánh xanh (run 27). Test cục bộ: app 4419, bot 2199, Xe Tết 280 qua.
-  - Sao lưu + rollback: `storage/db/config/cutover-plan263-20261223-102734/rollback.sh`. Worktree `/home/vu/toolsauto-storage` + nhánh `refactor/storage-layout` còn giữ.
+  - Sao lưu + rollback: `storage/db/config/cutover-plan263-20261223-102734/rollback.sh`. Lưu ý: `rollback.sh` trả unit về `.venv/` — thư mục này đã xoá, muốn quay lui phải dựng lại `.venv/` hoặc giữ unit trỏ `venv/`. Worktree `/home/vu/toolsauto-storage` + nhánh `refactor/storage-layout` (máy + GitHub) ĐÃ GỠ; PLAN-263 đã archive.
   - Ghi chú: script được chạy hai lần gần như cùng lúc (chủ bot chạy ở terminal, Claude chạy theo lời «em chạy cho anh»); lượt của Claude dừng ở bước kiểm trước, không đụng gì.
 - Next Action: PLAN-261 còn đợt 1 do chủ bot làm (thu hồi token bot Telegram ở BotFather, chọn nơi sao lưu rời máy — DB_Backup vẫn báo không thấy ổ Google Drive).
 
