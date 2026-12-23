@@ -44,3 +44,6 @@ khi khách trả. Admin cấu hình từng món: trả trước rồi làm (như
   kèm dòng nhắc khách liên hệ; áp dụng cho cả món trả trước lẫn trả sau. Test: `tests/test_store_ask_stock.py`
   (`test_confirmed_stock_offers_chat_with_admin`). Bộ test store 552 qua.
 - Đã nạp lần đầu 10:47Z (cột `pay_later` có trong DB; đơn #80 `unpaid` ở món #37). Phần bổ sung này CHỜ restart lần nữa.
+- Chủ bot đổi ý sau khi thử: món trả sau KHÔNG có nút «Đặt làm, trả sau» cho khách. Shop báo còn hàng → khách chỉ có nút
+  «💬 Nhắn admin»; chốt qua chat xong admin bấm «🤝 Mở đơn trả sau cho khách» ở tin hỏi hàng (`a:ho`) → đơn `unpaid`, bot báo
+  khách mã đơn. Phần «Cách làm» ở trên đọc theo ý này. Bộ test store qua lại sau khi đổi.

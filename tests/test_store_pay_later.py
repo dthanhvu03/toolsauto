@@ -25,7 +25,7 @@ def _buttons(telegram):
 
 def _place(store, pid):
     store.repo.set_state(f"ask:{pid}:{BUYER}", f"{time.time()}:ok")
-    store.handle_update(_click(BUYER, f"pl:{pid}"))
+    store.handle_update(_click(ADMIN, f"a:ho:{pid}:{BUYER}", "boss"))
     return store.repo.list_orders(BUYER)[0]
 
 
@@ -46,31 +46,38 @@ def test_admin_doi_cach_thu_tien_tung_mon(bot, repo, later):  # noqa: F811
     assert repo.get_product(auto).pay_later is False
 
 
-def test_phai_hoi_shop_truoc_roi_moi_dat_duoc(bot, repo, later):  # noqa: F811
+def test_khach_chi_co_nut_nhan_admin_don_do_admin_mo(bot, repo, later):  # noqa: F811
     store, telegram = bot
-    store.handle_update(_click(BUYER, f"pl:{later}"))
+    store.handle_update(_click(ADMIN, f"a:ho:{later}:{BUYER}", "boss"))  # khách chưa hỏi, shop chưa báo còn
     assert repo.list_orders(BUYER) == []
     store.handle_update(_click(BUYER, f"ask:{later}"))
     store.handle_update(_click(ADMIN, f"a:hy:{later}:{BUYER}", "boss"))
+    assert f"a:ho:{later}:{BUYER}" in _buttons(telegram)  # nút mở đơn nằm ở tin của admin
     assert "Shop làm xong bạn mới thanh toán" in telegram.texts_to(BUYER)[-1]
     store.handle_update(_click(BUYER, f"p:{later}"))
-    assert f"pl:{later}" in _buttons(telegram) and f"q:{later}:1" not in _buttons(telegram)
+    rows = telegram.edits[-1][3]["inline_keyboard"]
+    assert [b["text"] for b in rows[0]] == ["💬 Nhắn admin"] and "url" in rows[0][0]
+    assert not any(c and c.startswith(("pl:", "q:", "bc:", "bq:")) for c in _buttons(telegram))
     assert "Chưa cần thanh toán" in telegram.edits[-1][2]
-    for path in (f"q:{later}:1", f"bq:{later}:1", f"bc:{later}:1:abc"):  # nút trả trước cũ không mở được đơn
+    # khách không tự mở đơn được bằng bất cứ nút nào, kể cả nút admin
+    for path in (f"pl:{later}", f"q:{later}:1", f"bq:{later}:1", f"bc:{later}:1:abc", f"a:ho:{later}:{BUYER}"):
         store.handle_update(_click(BUYER, path))
     assert repo.list_orders(BUYER) == [] and repo.latest_pending_topup(BUYER) is None
+    store.handle_update(_click(ADMIN, f"a:ho:{later}:{BUYER}", "boss"))
+    order = repo.list_orders(BUYER)[0]
+    assert order.status == UNPAID and f"Shop đã nhận đơn #{order.id}" in telegram.texts_to(BUYER)[-1]
 
 
 def test_dat_lam_khong_tru_vi_va_khong_ra_hai_don(bot, repo, later):  # noqa: F811
     store, telegram = bot
     order = _place(store, later)
     assert order.status == UNPAID and order.total == PRICE and repo.get_user(BUYER).balance == 0
-    assert "TRẢ SAU" in telegram.texts_to(ADMIN)[-1] and f"#{order.id}" in telegram.texts_to(ADMIN)[-1]
+    assert "TRẢ SAU" in telegram.edits[-1][2] and f"#{order.id}" in telegram.edits[-1][2]
     assert store.asked(later, BUYER) is None
-    notices = len(telegram.texts_to(ADMIN))
+    notices = len(telegram.texts_to(BUYER))
     store.repo.set_state(f"ask:{later}:{BUYER}", f"{time.time()}:ok")
-    store.handle_update(_click(BUYER, f"pl:{later}"))  # đang có đơn chưa trả của món này
-    assert len(repo.list_orders(BUYER)) == 1 and len(telegram.texts_to(ADMIN)) == notices
+    store.handle_update(_click(ADMIN, f"a:ho:{later}:{BUYER}", "boss"))  # đang có đơn chưa trả của món này
+    assert len(repo.list_orders(BUYER)) == 1 and len(telegram.texts_to(BUYER)) == notices
     assert _revenue(repo) == 0 and [o.id for o in repo.shop_orders()] == [order.id]
 
 

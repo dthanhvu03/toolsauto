@@ -327,9 +327,9 @@ CONTACT_NOTE = ("🤝 Món này shop làm trực tiếp cho bạn. <b>Thanh toá
                 "rồi bạn nhắn shop kèm mã đơn để được làm.")
 
 
-CONTACT_NOTE_LATER = ("🤝 Món này shop làm trực tiếp cho bạn. <b>Chưa cần thanh toán</b>: bạn đặt làm, bot gửi "
-                      "<b>mã đơn</b>, shop làm xong bạn mới trả tiền.")
-PLACE_LATER_BUTTON = "🤝 Đặt làm, trả sau"
+CONTACT_NOTE_LATER = ("🤝 Món này shop làm trực tiếp cho bạn. <b>Chưa cần thanh toán</b>: bạn nhắn admin để đặt, "
+                      "bot gửi <b>mã đơn</b>, shop làm xong bạn mới trả tiền.")
+OPEN_LATER_BUTTON = "🤝 Mở đơn trả sau cho khách"
 
 
 def contact_note(product: Product) -> str:
@@ -347,7 +347,7 @@ _ASK_LINES = {
     "ok": "✅ <b>Shop đã xác nhận còn hàng.</b> Bạn bấm mua được rồi.",
     "no": "😔 Shop vừa báo món này đang hết hàng. Bạn hỏi lại sau nhé.",
 }
-ASK_OK_LATER = "✅ <b>Shop đã xác nhận còn hàng.</b> Bạn bấm đặt làm được rồi, shop làm xong bạn mới thanh toán."
+ASK_OK_LATER = "✅ <b>Shop đã xác nhận còn hàng.</b> Bạn nhắn admin để đặt, shop làm xong bạn mới thanh toán."
 ASK_CONTACT_BUTTON = "💬 Nhắn admin"
 ASK_CONTACT_LINE = "👉 Bấm <b>Nhắn admin</b> để nói chuyện trực tiếp với shop về món này."
 
@@ -362,6 +362,9 @@ def ask_stock_admin(product: Product, user: User, state: str) -> str:
         state, "🙋 <b>Khách hỏi còn hàng không</b>")
     tail = {"ok": "Khách có nút mua trong 24 giờ.", "no": "Khách chưa mua được."}.get(
         state, "Bấm «Còn hàng» thì khách mới thấy nút mua.")
+    if product.pay_later:  # món trả sau: khách chỉ có nút nhắn admin, đơn do admin mở
+        tail = {"ok": "Khách có nút nhắn anh. Chốt với khách xong bấm «Mở đơn trả sau» (trong 24 giờ).",
+                "no": "Khách chưa đặt được."}.get(state, "Bấm «Còn hàng» thì khách mới thấy nút nhắn anh.")
     return (f"{head}\n\n📦 {esc(product.name)} · {vnd(product.price)}\n"
             f"👤 {user_link(user)} (<code>{user.user_id}</code>)\n\n{tail}")
 
@@ -369,7 +372,7 @@ def ask_stock_admin(product: Product, user: User, state: str) -> str:
 def ask_stock_answer(product: Product, state: str) -> str:
     name = f"{icon(product.name)} <b>{esc(product.name)}</b>"
     if state == "ok":
-        tail = ("Bấm «Đặt làm» trong 24 giờ. Shop làm xong bạn mới thanh toán." if product.pay_later
+        tail = ("Shop làm xong bạn mới thanh toán." if product.pay_later
                 else "Nút mua có hiệu lực trong 24 giờ.")
         return f"✅ <b>Shop xác nhận còn hàng</b>\n\n{name}\n{buyer_price(product)}\n\n{ASK_CONTACT_LINE}\n{tail}"
     return f"😔 <b>Món này đang hết hàng</b>\n\n{name}\n\nBạn chưa bị trừ tiền. Bạn xem món khác hoặc hỏi lại sau nhé."

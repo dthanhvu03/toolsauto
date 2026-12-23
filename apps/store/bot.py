@@ -415,8 +415,6 @@ class StoreBot:
             self.show_product(chat_id, message_id, user, int(parts[1]))
         elif parts[0] == "ask":
             return self.ask_stock(chat_id, message_id, user, int(parts[1]))
-        elif parts[0] == "pl":
-            return self.place_pay_later(chat_id, message_id, user, int(parts[1]))
         elif parts[0] in {"pd", "pdc", "pdq"}:
             return self.pay_debt(chat_id, message_id, user, int(parts[1]), parts[0])
         elif parts[0] in {"xbuy", "xagree"}:
@@ -611,24 +609,23 @@ class StoreBot:
         return bool(self.tg.send_message(order.user_id, msg.order_unpaid(order, *self.support_contacts(), balance),
                                          self._unpaid_markup(order, balance)))
 
-    def place_pay_later(self, chat_id: int, message_id: int, user: User, product_id: int) -> tuple[str | None, bool]:
-        """Khách đặt làm món trả sau. Chỉ sau khi shop xác nhận còn hàng; không trừ ví."""
-        product = self.product_for(user, product_id)
-        if (product is None or not product.on_sale or not product.pay_later or self.closed_note()
-                or self._needs_ask(product, user)):
-            self.show_product(chat_id, message_id, user, product_id)
-            return None, False
+    def open_pay_later(self, chat_id: int, message_id: int, product_id: int, user_id: int) -> str:
+        """Admin mở đơn trả sau cho khách vừa hỏi hàng (đã chốt với khách qua chat). Không trừ ví khách."""
+        target = self.repo.get_user(user_id)
+        product = self.product_for(target, product_id) if target else None
+        if product is None or not product.pay_later or self.asked(product_id, user_id) != "ok":
+            return "Không mở được: món không còn ở chế độ trả sau, hoặc lần xác nhận còn hàng đã quá 24 giờ / đã mở đơn rồi."
         try:
-            order = self.repo.open_unpaid_order(user.user_id, product_id)
+            order = self.repo.open_unpaid_order(user_id, product_id)
         except StoreError as exc:
-            self.show_product(chat_id, message_id, user, product_id)
-            return msg.error_text(exc), True
-        self.show_unpaid_order(chat_id, message_id, user, order)
+            return msg.error_text(exc)
+        self.repo.delete_state(f"ask:{product_id}:{user_id}")  # mỗi lần xác nhận dùng cho một đơn
+        self.show_admin_shop_order(chat_id, message_id, order)
         if order.replayed:
-            return "Bạn đang có đơn này rồi.", False
-        self.repo.delete_state(f"ask:{product_id}:{user.user_id}")  # mỗi lần xác nhận dùng cho một đơn
-        self.notify_admins(msg.admin_shop_order(order, user), keyboard(*self._shop_order_rows(order)))
-        return f"Shop đã nhận đơn #{order.id}.", False
+            return f"Khách đang có đơn #{order.id} chưa trả của món này."
+        sent = self.send_debt_notice(order)
+        return (f"Đã mở đơn #{order.id}, bot đã báo khách." if sent
+                else f"Đã mở đơn #{order.id}, nhưng không nhắn được cho khách (có thể khách đã chặn bot).")
 
     def pay_debt(self, chat_id: int, message_id: int | None, user: User, order_id: int,
                  step: str) -> tuple[str | None, bool]:
@@ -761,7 +758,7 @@ class StoreBot:
         self.repo.mark_step(user.user_id, "product", f"{product.id}@{_now_iso()}")
         if product.contact_only:
             asked = self.asked(product.id, user.user_id)
-            first = ([self._contact_buy_button(product)] if asked == "ok"
+            first = (self._contact_buy_row(product) if asked == "ok"
                      else [button(msg.ASK_STOCK_BUTTON, f"ask:{product.id}")] if asked is None else [])
             self._show(chat_id, message_id, msg.contact_detail(product, user.balance, asked),
                        keyboard(self._ask_contact_row(product) if asked == "ok" else [], first,
@@ -783,10 +780,9 @@ class StoreBot:
     # state `ask:<món>:<khách>` = "<thời điểm>:<wait|ok|no>". Shop chưa xác nhận thì không có đường trả tiền nào.
 
     @staticmethod
-    def _contact_buy_button(product: Product) -> dict:
-        if product.pay_later:
-            return button(msg.PLACE_LATER_BUTTON, f"pl:{product.id}")
-        return button("🛒 Mua ngay", f"q:{product.id}:1")
+    def _contact_buy_row(product: Product) -> list[dict]:
+        """Món trả sau không có nút mua: khách nhắn admin, admin mở đơn (PLAN-264)."""
+        return [] if product.pay_later else [button("🛒 Mua ngay", f"q:{product.id}:1")]
 
     def _ask_contact_row(self, product: Product) -> list[dict]:
         """Nút mở chat với admin (đã soạn sẵn tên món) sau khi shop báo còn hàng. Chưa cấu hình liên hệ thì không có."""
@@ -829,16 +825,18 @@ class StoreBot:
             return "Câu hỏi này đã quá 24 giờ, hoặc khách đã mua rồi."
         other = button("❌ Đổi: hết hàng", f"a:hn:{product_id}:{user_id}") if state == "ok" else button(
             "✅ Đổi: còn hàng", f"a:hy:{product_id}:{user_id}")
+        open_later = ([button(msg.OPEN_LATER_BUTTON, f"a:ho:{product_id}:{user_id}")]
+                      if state == "ok" and product.pay_later else [])
         if old.partition(":")[2] == state:
-            self._show(chat_id, message_id, msg.ask_stock_admin(product, target, state), keyboard([other]))
+            self._show(chat_id, message_id, msg.ask_stock_admin(product, target, state), keyboard(open_later, [other]))
             return "Đã báo khách trước đó rồi."
         if state == "ok" and not product.on_sale:
             return "Món này đang ẩn. Mở bán trước rồi bấm lại."
         self.repo.set_state(key, f"{time.time()}:{state}")
-        self._show(chat_id, message_id, msg.ask_stock_admin(product, target, state), keyboard([other]))
+        self._show(chat_id, message_id, msg.ask_stock_admin(product, target, state), keyboard(open_later, [other]))
         sent = self.tg.send_message(user_id, msg.ask_stock_answer(product, state), keyboard(
             self._ask_contact_row(product) if state == "ok" else [],
-            [self._contact_buy_button(product)] if state == "ok" else [],
+            self._contact_buy_row(product) if state == "ok" else [],
             [button("🛒 Sản phẩm khác", "shop"), button("☎️ Hỗ trợ", "sup")]))
         return "Đã báo khách." if sent else "Đã lưu, nhưng không nhắn được cho khách (có thể khách đã chặn bot)."
 
@@ -1667,6 +1665,8 @@ class StoreBot:
         elif action == "pr":
             self._set_await(user.user_id, "price", pid=ident)
             self._show(chat_id, message_id, msg.ASK_PRICE, keyboard([button("⬅️ Quay lại", f"a:p:{ident}")]))
+        elif action == "ho":
+            return self.open_pay_later(chat_id, message_id, ident, int(parts[3]))
         elif action in {"hy", "hn"}:
             return self._answer_stock(chat_id, message_id, ident, int(parts[3]), "ok" if action == "hy" else "no")
         elif action in {"en", "ed", "ew"}:
