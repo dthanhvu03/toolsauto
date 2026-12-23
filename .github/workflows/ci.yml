@@ -41,7 +41,15 @@ jobs:
           ADMIN_PASSWORD: ci
           SECRET_KEY: ci-test-secret-key-not-for-prod
           ALLOW_QUERY_LOGIN: "false"
-        run: pytest tests/ -q --tb=short -p no:cacheprovider
+        shell: bash
+        run: |
+          set +e
+          pytest tests/ -q --tb=short -p no:cacheprovider -rfE 2>&1 | tee pytest.log
+          status=${PIPESTATUS[0]}
+          # Log job chỉ xem được khi đăng nhập; in dòng FAILED / ERROR thành annotation để đọc công khai.
+          grep -E '^(FAILED|ERROR) ' pytest.log | head -50 | sed 's/^/::error title=pytest::/'
+          tail -1 pytest.log | sed 's/^/::notice title=pytest::/'
+          exit $status
 
       - name: xe_tet tests
         run: pytest xe_tet/tests -q --tb=short -p no:cacheprovider
