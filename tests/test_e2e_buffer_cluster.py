@@ -332,7 +332,7 @@ class ContractOracleHarness:
 
         @app.get("/buffer-cluster")
         def buffer_cluster_page():
-            html_path = Path("/home/vu/toolsauto/app/templates/pages/buffer_3d_cluster.html")
+            html_path = Path(__file__).resolve().parents[1].joinpath("app/templates/pages/buffer_3d_cluster.html")
             if html_path.exists():
                 return HTMLResponse(content=html_path.read_text(encoding="utf-8"))
             return HTMLResponse(content="<html><body><div id='webgl-container'></div></body></html>")
@@ -396,7 +396,7 @@ def smart_client(prod_client: TestClient, oracle_client: TestClient):
 @pytest.fixture
 def html_content() -> str:
     """Reads the HTML content of the 3D cluster dashboard."""
-    path = Path("/home/vu/toolsauto/app/templates/pages/buffer_3d_cluster.html")
+    path = Path(__file__).resolve().parents[1].joinpath("app/templates/pages/buffer_3d_cluster.html")
     assert path.exists(), "buffer_3d_cluster.html template must exist"
     return path.read_text(encoding="utf-8")
 
@@ -404,7 +404,7 @@ def html_content() -> str:
 @pytest.fixture
 def css_content() -> str:
     """Reads the CSS stylesheet of the 3D cluster dashboard."""
-    path = Path("/home/vu/toolsauto/app/static/css/buffer_cluster.css")
+    path = Path(__file__).resolve().parents[1].joinpath("app/static/css/buffer_cluster.css")
     assert path.exists(), "buffer_cluster.css stylesheet must exist"
     return path.read_text(encoding="utf-8")
 
