@@ -19,6 +19,11 @@ from app.main import app
 import app.features.buffer.cluster_router as cluster_router_mod
 from app.features.buffer.manager import reset_buffer_manager
 from tests.auth_helpers import login
+from tests.buffer_fakes import use_fake_buffer_accounts
+
+@pytest.fixture(autouse=True)
+def _fake_buffer_accounts(monkeypatch):
+    use_fake_buffer_accounts(monkeypatch)  # PLAN-261: không dựa vào khoá / kênh Buffer thật
 
 
 @pytest.fixture
@@ -163,7 +168,7 @@ def test_cluster_status_resilience_to_corrupt_telemetry_cooldown(client):
     """CRASH REPRODUCTION: If _KEY_TELEMETRY contains an extreme or corrupt cooldown_until timestamp,
     /api/buffer/cluster-status must not crash with 500.
     """
-    cluster_router_mod._KEY_TELEMETRY["AnD91BQ36HvaKzLUkQA3RS1j2NS_5GLd_VgJ85lABTm"] = {
+    cluster_router_mod._KEY_TELEMETRY["AnD91-fake-cluster-key-one-ABTm"] = {
         "status": "COOLDOWN",
         "cooldown_until": 9999999999999,
         "last_ping": 123456,

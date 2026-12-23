@@ -20,10 +20,15 @@ def store(tmp_path):
     return result
 
 
+def draft_bindings(key):
+    text = "Góp một chi tiết đúng ngữ cảnh " + key
+    return dict(context_sha256=text_sha256("context " + key), voice_sha256=text_sha256("voice"),
+                policy_sha256=text_sha256("policy"), draft_sha256=text_sha256(text))
+
+
 def draft(store, key="a", *, lane="opener", account="us28qt", native_ref=None, slot=None, now=NOW):
     text = "Góp một chi tiết đúng ngữ cảnh " + key
-    bindings = dict(context_sha256=text_sha256("context " + key), voice_sha256=text_sha256("voice"),
-                    policy_sha256=text_sha256("policy"), draft_sha256=text_sha256(text))
+    bindings = draft_bindings(key)
     return store.create_action(key, account=account, lane=lane, text=text, bindings=bindings,
                                root_thread="root" if lane != "original" else None,
                                parent_thread="parent" if lane != "original" else None,
@@ -620,8 +625,16 @@ def test_worker_opener_preflight_uses_shared_budget_and_preserves_disabled_lane(
         store, monkeypatch, configured_openers, expected_calls):
     for index in range(3):
         historical(store, f"worker_previous_opener_{index}", NOW - timedelta(hours=2, minutes=index), lane="opener")
-    action = draft(store, "worker_fourth_opener")
+    # Opener giờ chỉ được đăng khi receipt mang reply_style đúng thế hệ hiện tại (đánh giá giọng trả lời);
+    # test này kiểm hạn mức chung, nên giả một receipt hợp lệ và coi giọng là đạt (PLAN-261).
+    receipt = {"reply_style": {"version": worker.conversation.REPLY_STYLE_VERSION},
+               "conversation_draft": "nháp", "root": "bài gốc", "context": {}}
+    action = store.create_action("worker_fourth_opener", account="us28qt", lane="opener",
+                                 text="Góp một chi tiết đúng ngữ cảnh worker_fourth_opener",
+                                 bindings=draft_bindings("worker_fourth_opener"), root_thread="root",
+                                 parent_thread="parent", receipt=receipt, now=NOW)
     approve(store, action)
+    monkeypatch.setattr(worker.conversation, "reply_style_valid", lambda *_args, **_kwargs: True)
     cfg = SimpleNamespace(enabled=True, social_enabled=True, quiet_hours=(),
                           social_openers_per_day=configured_openers)
     role = SimpleNamespace(enabled=True, max_per_day=20, max_per_hour=3)
@@ -666,6 +679,8 @@ def test_worker_opener_preflight_uses_shared_budget_and_preserves_disabled_lane(
         _visible_social_context=lambda *_args: snapshot,
         _social_receipt_valid=lambda *_args: True,
         _log_social_gate_hold=lambda *_args, **_kwargs: None,
+        _publishable_social_actions=worker.GrowthWorker._publishable_social_actions,
+        _reply_history=lambda *_args, **_kwargs: (),
     )
     report = worker.CycleReport()
 

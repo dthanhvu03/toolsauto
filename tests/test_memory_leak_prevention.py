@@ -270,15 +270,17 @@ class TestPlaywrightDriverCleanup:
             assert result is None
             mock_pw.stop.assert_called_once()
 
-    def test_metrics_checker_scrape_views_cleanup_no_unbound_local(self):
+    def test_metrics_checker_scrape_views_cleanup_no_unbound_local(self, tmp_path):
         """Verifies MetricsChecker._scrape_views handles cleanup without UnboundLocalError when browser is None."""
+        # Hồ sơ phải tồn tại thì mới đi nhánh launch_persistent_context (browser = None) mà test này kiểm;
+        # trước đây ăn may nhờ storage/profiles/facebook_1 thật trên máy (PLAN-261).
         mock_target = _MetricsJobTarget(
             id=101,
             post_url="https://facebook.com/reel/123456789012345",
             target_page="test_page",
             account_id=1,
             account_name="test_acc",
-            profile_path=None,
+            profile_path=str(tmp_path),
         )
 
         mock_page = MagicMock()

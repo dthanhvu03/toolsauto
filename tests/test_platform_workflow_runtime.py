@@ -54,7 +54,7 @@ def test_dispatcher_unknown_platform_stays_dummy_when_registry_returns_dummy(moc
 
 def test_invalidate_forces_reload_and_cta_templates_update(monkeypatch):
     """Simulate admin CRUD + invalidate(): next read must hit _load_all again (TTL bypass via ts=0)."""
-    import app.core.observability.workflow_registry as wr
+    import app.core.workflow_registry as wr
 
     payloads = [
         {
@@ -111,6 +111,9 @@ def test_no_app_code_calls_selectors_timing_workflow_registry_apis():
     )
     for py in (root / "app").rglob("*.py"):
         if py.name == "workflow_registry.py":
+            continue
+        # locator + generic adapter đọc selector / workflow cho MCP server của Cursor (mcp_server.py, .cursor/mcp.json).
+        if py.relative_to(root).as_posix() in ("app/adapters/common/locator.py", "app/adapters/generic/adapter.py"):
             continue
         text = py.read_text(encoding="utf-8", errors="replace")
         for n in needles:

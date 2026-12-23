@@ -18,6 +18,11 @@ from app.main import app
 import app.features.buffer.cluster_router as cluster_router_mod
 from app.features.buffer.manager import get_buffer_manager, reset_buffer_manager
 from tests.auth_helpers import login
+from tests.buffer_fakes import use_fake_buffer_accounts
+
+@pytest.fixture(autouse=True)
+def _fake_buffer_accounts(monkeypatch):
+    use_fake_buffer_accounts(monkeypatch)  # PLAN-261: không dựa vào khoá / kênh Buffer thật
 
 
 @pytest.fixture

@@ -327,7 +327,7 @@ def test_edit_post_gui_kem_gio_va_chu(monkeypatch):
     seen = {}
     client = BufferClient.__new__(BufferClient)
 
-    def execute(query):
+    def execute(query, purpose=None):  # client giờ ghi rõ mục đích request (publish / background)
         seen["q"] = query
         return {"editPost": {"post": {"id": "p1", "dueAt": "2026-09-25T13:00:00.000Z", "status": "scheduled"}}}
 

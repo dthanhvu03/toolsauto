@@ -4,6 +4,7 @@ Bao gồm 29 test cases kiểm định độc lập các endpoint F1, F2, F3, F4
 from __future__ import annotations
 
 import time
+from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock
 
 import pytest
@@ -21,6 +22,7 @@ from app.features.buffer.client import BufferClient
 from app.features.buffer.manager import reset_buffer_manager
 from app.features.buffer import key_registry
 from tests.auth_helpers import login
+from tests.buffer_fakes import use_fake_buffer_accounts
 
 
 # ============================================================================
@@ -52,6 +54,11 @@ def sqlite_db():
 def no_live_key_registry(tmp_path, monkeypatch):
     """Không đọc sổ key thật trên máy: test chỉ dùng key mẫu của file này."""
     monkeypatch.setattr(key_registry, "PATH", tmp_path / "key_registry.json")
+
+
+@pytest.fixture(autouse=True)
+def fake_buffer_account_data(monkeypatch):
+    use_fake_buffer_accounts(monkeypatch)
 
 
 @pytest.fixture(autouse=True)
@@ -97,13 +104,17 @@ MOCK_200_PING_BODY = {
     }
 }
 
+# Mốc reset phải ở tương lai: mốc đã qua thì cluster_router thay bằng «bây giờ + 24 giờ» (mốc cũ 1792513107 = 20/10/2026).
+RESET_TS = int(time.time()) + 3 * 86400
+RESET_DAY_ICT = datetime.fromtimestamp(RESET_TS, timezone(timedelta(hours=7))).strftime("%d/%m")
+
 MOCK_200_HEADERS = {
     "Content-Type": "application/json",
     "ratelimit": '"100-in-15min"; r=85; t=425, "250-in-1day"; r=142; t=20282',
     "ratelimit-policy": '"100-in-15min"; q=100; w=900, "250-in-1day"; q=250; w=86400',
     "x-ratelimit-limit": "250",
     "x-ratelimit-remaining": "142",
-    "x-ratelimit-reset": "1792513107",
+    "x-ratelimit-reset": str(RESET_TS),
 }
 
 MOCK_429_PING_BODY = {
@@ -122,7 +133,7 @@ MOCK_429_HEADERS = {
     "ratelimit-policy": '"100-in-15min"; q=100; w=900, "250-in-1day"; q=250; w=86400',
     "x-ratelimit-limit": "250",
     "x-ratelimit-remaining": "0",
-    "x-ratelimit-reset": "1792513107",
+    "x-ratelimit-reset": str(RESET_TS),
 }
 
 MOCK_401_PING_BODY = {
@@ -225,7 +236,7 @@ def test_ping_key_200_active_key_contract(test_client, monkeypatch):
     assert data["quota"]["burstRemaining"] == 85
     assert data["quota"]["burstLimit"] == 100
     assert data["quota"]["cooldownSeconds"] == 0
-    assert data["quota"]["resetTs"] == 1792513107
+    assert data["quota"]["resetTs"] == RESET_TS
     assert data["errorMessage"] is None
 
 
@@ -261,7 +272,7 @@ def test_ping_key_429_cooldown_detection(test_client, monkeypatch):
     assert data["httpStatus"] == 429
     assert data["quota"]["dailyRemaining"] == 0
     assert data["quota"]["cooldownSeconds"] == 20282
-    assert "20/10" in data["quota"]["resetTimeIct"]
+    assert RESET_DAY_ICT in data["quota"]["resetTimeIct"]
     assert "429" in data["errorMessage"]
 
 
@@ -875,7 +886,7 @@ def test_cluster_status_live_channel_fetch_60s_cache_ttl(test_client, monkeypatc
     monkeypatch.setattr(BufferClient, "organizations", mock_orgs)
     monkeypatch.setattr(BufferClient, "channels", mock_channels)
 
-    current_simulated_time = 1792492800.0
+    current_simulated_time = time.time()  # giờ thật: phiên đăng nhập ký bằng giờ thật, lùi giờ là 401
 
     def mock_time():
         return current_simulated_time
@@ -897,9 +908,9 @@ def test_cluster_status_live_channel_fetch_60s_cache_ttl(test_client, monkeypatc
     assert org_calls == initial_org_calls, "organizations() should NOT be called within 60s TTL window"
     assert chan_calls == initial_chan_calls, "channels() should NOT be called within 60s TTL window"
 
-    # Lần 3: 65s sau (> 60s TTL) -> Cache hết hạn, phải gọi lại Buffer API
-    current_simulated_time += 35.0  # Tổng cộng 65s > 60s
+    # Lần 3: quá TTL (CHANNEL_CACHE_TTL_SEC, nay 5 phút) -> Cache hết hạn, phải gọi lại Buffer API
+    current_simulated_time += cluster_router_mod.CHANNEL_CACHE_TTL_SEC
     res3 = test_client.get("/api/buffer/cluster-status")
     assert res3.status_code == 200
-    assert org_calls > initial_org_calls, "organizations() MUST be called after 60s TTL expires"
-    assert chan_calls > initial_chan_calls, "channels() MUST be called after 60s TTL expires"
+    assert org_calls > initial_org_calls, "organizations() MUST be called after the cache TTL expires"
+    assert chan_calls > initial_chan_calls, "channels() MUST be called after the cache TTL expires"

@@ -259,12 +259,15 @@ def test_public_site_is_landing_and_hides_api(api):
     assert "sepay-secret" not in deals.text and "/webhooks/sepay" not in deals.text
     home = client.get("/ai-store", headers={"Host": "chondogiadung.id.vn"})
     assert home.status_code == 200 and "text/html" in home.headers["content-type"]
-    assert "Test Shop" in home.text and "https://t.me/aipass_shop_bot" in home.text
+    # PLAN-233: /ai-store là danh mục món thật (mua trong bot), không còn trang giới thiệu shop + link API.
+    assert "https://t.me/aipass_shop_bot" in home.text and "Mua trong bot" in home.text
     assert "https://t.me/zt_shopee_bot" in home.text and "store_xsell" not in home.text
-    assert "https://api.example.com/huong-dan" in home.text
-    assert "Không nạp ví" in home.text and "%" not in home.text
+    assert "/api/buy" not in home.text and "X-Api-Key" not in home.text
     assert "sepay-secret" not in home.text and "0123456789" not in home.text and "/webhooks/sepay" not in home.text
-    moved = client.get("/huong-dan", headers={"Host": "www.chondogiadung.id.vn"}, follow_redirects=False)
+    # Một địa chỉ cho mỗi trang: www về tên miền gốc (301), rồi /huong-dan mới chuyển sang hướng dẫn API (302).
+    bare = client.get("/huong-dan", headers={"Host": "www.chondogiadung.id.vn"}, follow_redirects=False)
+    assert bare.status_code == 301 and bare.headers["location"] == "https://chondogiadung.id.vn/huong-dan"
+    moved = client.get("/huong-dan", headers={"Host": "chondogiadung.id.vn"}, follow_redirects=False)
     assert moved.status_code == 302
     assert moved.headers["location"] == "https://api.example.com/huong-dan"
     hidden = client.get("/api/products", headers={"Host": "chondogiadung.id.vn"})
@@ -273,7 +276,7 @@ def test_public_site_is_landing_and_hides_api(api):
     assert "https://api.example.com" in guide.text and "/api/buy" in guide.text
 
 
-def test_public_site_reads_hosts_and_bots_from_settings(repo):
+def test_public_site_reads_hosts_and_bots_from_settings(repo, product):  # có món thì thẻ mới mang link bot
     settings = _settings(
         site_hosts=frozenset({"shop.example"}),
         bot_username="@ai_bot",
@@ -286,7 +289,7 @@ def test_public_site_reads_hosts_and_bots_from_settings(repo):
     assert "https://t.me/ai_bot" in home.text and "https://t.me/cash_bot" in home.text
     assert "store_xsell" not in home.text
     other = client.get("/", headers={"Host": "chondogiadung.id.vn"})
-    assert "https://api.example.com/api/buy" in other.text
+    assert "https://api.example.com" in other.text and "/api/buy" in other.text
 
 
 def test_site_settings_parse_and_keep_defaults_when_blank():
@@ -1319,8 +1322,8 @@ def test_low_fatcat_wallet_still_sells_and_order_waits(fatcat, repo, monkeypatch
     fake.funds = 100_000  # đủ nhập Gemini (18.620đ), không đủ GPT (151.900đ)
     store.sync_upstream()
     store.sync_upstream()  # danh sách món thiếu ví không đổi → không báo lại
-    alerts = [h for h in telegram.texts_to(ADMIN) if "Ví FatCat còn" in h]
-    assert len(alerts) == 1 and "Chat GPT Plus" in alerts[0] and "Gemini" not in alerts[0]
+    # Chủ bot 30/11: không nhắn admin khi ví thiếu (trang Quản lý vẫn hiện); đơn chờ ví vẫn báo riêng.
+    assert not [h for h in telegram.texts_to(ADMIN) if "Ví FatCat còn" in h]
 
     gpt = products[34]
     store.handle_update(_click(BUYER, "shop"))

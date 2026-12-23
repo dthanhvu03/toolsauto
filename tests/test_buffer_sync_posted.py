@@ -274,7 +274,8 @@ def test_sync_multi_account_posted(monkeypatch):
 
     c1 = FakeClient1()
     c2 = FakeClient2()
-    mgr = BufferManager(clients=[c1, c2])
+    # Khoá giả khớp hai client: trước đây test dựa vào khoá Buffer thật trong .env (PLAN-261).
+    mgr = BufferManager(keys=[c1._key, c2._key], clients=[c1, c2])
     mgr._channel_to_client = {"ch1": c1, "ch2": c2}
     mgr._channel_cache_ts = time.time() + 1000
 

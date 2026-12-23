@@ -17,7 +17,7 @@ from sqlalchemy.orm import sessionmaker
 
 import app.config as config
 from app.constants import ViralStatus
-from app.core.database.models import Account, Job, ViralMaterial
+from app.core.database.models import Account, Job, RuntimeSetting, ViralMaterial
 from app.core.media.segments import Line, Silence, snap_to_boundary
 from app.features.viral_intake import processor, reup_processor, reup_variants, split
 from app.features.viral_intake.reup_processor import ReupResult
@@ -165,6 +165,7 @@ def session_factory(tmp_path):
     Account.__table__.create(engine)
     ViralMaterial.__table__.create(engine)
     Job.__table__.create(engine)
+    RuntimeSetting.__table__.create(engine)  # caption đọc BUFFER_CHANNELS để biết tên trang (PLAN-261)
     factory = sessionmaker(autocommit=False, autoflush=False, bind=engine)
     try:
         yield factory

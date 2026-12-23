@@ -16,9 +16,24 @@ SPEC.loader.exec_module(trial)
 PERMALINK = "https://www.threads.com/@us28qt/post/trial181"
 
 
+# Đợt Black Friday đã qua (hết 30/11): giữ giờ ở giữa đợt, 10:00 VN ngoài giờ nghỉ (PLAN-261).
+FROZEN_NOW = datetime(2026, 11, 25, 3, 0, tzinfo=timezone.utc)
+
+
+class _FrozenDatetime(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return FROZEN_NOW.astimezone(tz) if tz else FROZEN_NOW.replace(tzinfo=None)
+
+
+@pytest.fixture(autouse=True)
+def _freeze_campaign_clock(monkeypatch):
+    monkeypatch.setattr(trial, "datetime", _FrozenDatetime)
+
+
 @pytest.fixture
 def setup(tmp_path, monkeypatch):
-    now = datetime.now(timezone.utc)
+    now = FROZEN_NOW
     link = "https://t.me/+BlackFridayTest"
     body = "Chuẩn bị săn Black Friday 27/11: theo dõi mã và món trong ZT báo mã.\n" + link + "\nCó link tiếp thị liên kết."
     m = {"plan": "PLAN-181", "account": "us28qt", "account_handle": "us28qt",

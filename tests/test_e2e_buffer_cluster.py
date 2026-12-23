@@ -136,7 +136,7 @@ class ContractOracleHarness:
             "index": 1,
             "name": "Tài khoản #1",
             "email": "lamtruong0978@gmail.com",
-            "key": "AnD91BQ36HvaKzLUkQA3RS1j2NS_5GLd_VgJ85lABTm",
+            "key": "AnD91-fake-cluster-key-one-ABTm",
             "maskedKey": "AnD9...ABTm",
             "channels": [
                 {"id": "6ad724e7778b240e2f66d1f9", "name": "Uyển Nhi", "service": "facebook", "pendingCount": 5, "lastPostTime": "08:00 20/10"},
@@ -148,7 +148,7 @@ class ContractOracleHarness:
             "index": 2,
             "name": "Tài khoản #2",
             "email": "thanhvu08103@gmail.com",
-            "key": "RZX2FwqWTNrsayj3HzLj5EfCbqTaaUCJJDmf9pZPVmg",
+            "key": "fake-cluster-key-two-0002",
             "maskedKey": "RZX2...PVmg",
             "channels": [
                 {"id": "6bd112a3778b240e2f11a456", "name": "TikTok Daily Style", "service": "tiktok", "pendingCount": 4, "lastPostTime": "07:45 20/10"},
@@ -160,7 +160,7 @@ class ContractOracleHarness:
             "index": 3,
             "name": "Tài khoản #3",
             "email": "dthanhvu08103@gmail.com",
-            "key": "ZVsPJXyHKDoOmJ0LTLr-CA-izBv_2qcwTDRGkMh1QO5",
+            "key": "fake-cluster-key-three-0003",
             "maskedKey": "ZVsP...1QO5",
             "channels": [
                 {"id": "6cd445d6778b240e2f44d345", "name": "Instagram Story Hub", "service": "instagram", "pendingCount": 0, "lastPostTime": "06:30 20/10"},
@@ -637,7 +637,7 @@ class TestTier1FeatureCoverage:
 
     def test_f7_account_card_masked_key_format(self):
         from app.features.buffer.manager import mask_key
-        masked = mask_key("AnD91BQ36HvaKzLUkQA3RS1j2NS_5GLd_VgJ85lABTm")
+        masked = mask_key("AnD91-fake-cluster-key-one-ABTm")
         assert masked == "AnD9...ABTm"
 
     def test_f7_account_card_quick_copy_chip_hook(self, html_content):

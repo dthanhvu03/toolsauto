@@ -19,7 +19,7 @@ from sqlalchemy.orm import sessionmaker
 
 import app.config as config
 from app.constants import JobStatus, ViralStatus
-from app.core.database.models import Account, Job, ViralMaterial
+from app.core.database.models import Account, Job, RuntimeSetting, ViralMaterial
 from app.core.notifier.service import NotifierService
 from app.features.viral_intake import processor
 from app.features.viral_intake import reup_processor, reup_variants
@@ -33,6 +33,8 @@ def session_factory(tmp_path):
     Account.__table__.create(engine)
     ViralMaterial.__table__.create(engine)
     Job.__table__.create(engine)
+    # Đọc viral.keep_source_days: thiếu bảng ⇒ coi như 0 ⇒ xoá bản gốc đã tải (PLAN-261).
+    RuntimeSetting.__table__.create(engine)
     factory = sessionmaker(autocommit=False, autoflush=False, bind=engine)
     try:
         yield factory

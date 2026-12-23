@@ -642,7 +642,8 @@ def scan_gaps(make_worker, monkeypatch):
     return w, fb, state, roles
 
 
-def test_worker_scan_services_due_dm_after_keyword_two(scan_gaps):
+def test_worker_scan_services_due_dm_after_keyword_two(scan_gaps, monkeypatch):
+    monkeypatch.setattr(worker.GrowthWorker, "_collect_hot_feed", lambda *a, **k: None)  # bảng tin bài đông có test riêng (PLAN-261)
     w, fb, state, _ = scan_gaps
     report = w.tick()
     assert state.searches == 6 and report.dm_checks == 4
@@ -986,10 +987,13 @@ def test_reach_score_and_payload_engagement():
     assert (p.likes, p.replies, p.author_followers, p.reach) == (4, 2, 9999, 40 + 6 + 4)
 
 
-def test_worker_scans_top_tab_and_queues_by_reach(make_worker, runner):
+def test_worker_scans_top_tab_and_queues_by_reach(make_worker, runner, monkeypatch):
+    monkeypatch.setattr(worker.GrowthWorker, "_collect_hot_feed", lambda *a, **k: None)  # bảng tin bài đông có test riêng (PLAN-261)
     small = _post("SMALL", "nho")
     big = _post("BIG", "lon")
-    big.author_followers, big.replies = 50_000, 20
+    # reach 71: trên bài nhỏ nhưng dưới HIGH_ENGAGEMENT_REACH (80) — từ ngưỡng đó bài đi luồng xin phép bình luận,
+    # không vào hàng chờ chào hàng mà test này kiểm (PLAN-261).
+    big.author_followers, big.replies = 50_000, 8
     # Test chạy theo giờ thật (hạn mức so với posted_at thật) → bài cũng phải «mới» theo giờ thật,
     # không thì quá max_post_age_hours (48h) kể từ NOW và bị loại (hỏng từ 08/11).
     small.created_at = big.created_at = datetime.now(timezone.utc) - timedelta(hours=1)
@@ -3175,6 +3179,7 @@ def test_keyword_report_legacy_schema_is_unknown_and_requires_existing_explicit_
 
 @pytest.mark.parametrize("outcome", ["empty", "failed", "unqueried"])
 def test_keyword_successful_empty_search_is_zero_not_unknown(make_worker, monkeypatch, outcome):
+    monkeypatch.setattr(worker.GrowthWorker, "_collect_hot_feed", lambda *a, **k: None)  # bảng tin bài đông có test riêng (PLAN-261)
     keyword = "từ khóa không có bài"
     jobs = [] if outcome == "unqueried" else [(TargetBot.CASHBOT, keyword, False)]
     monkeypatch.setattr(worker, "plan_searches", lambda *args, **kwargs: jobs)

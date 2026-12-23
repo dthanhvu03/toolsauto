@@ -16,21 +16,30 @@ Hai bức tường, cùng một lý do: **test không được chạm vào thế
    của Owner, bot báo ``30001 no login``.
 """
 import ipaddress
+import logging
 import os
 import shutil
 import socket
 import tempfile
 
 import pytest
+from sqlalchemy import BigInteger
+from sqlalchemy.ext.compiler import compiles
 
 os.environ.setdefault("LOG_DIR", tempfile.mkdtemp(prefix="toolsauto-test-logs-"))
 # `load_dotenv(override=False)` ⇒ đặt trước là .env không đè được.
 os.environ["TELEGRAM_BOT_TOKEN"] = ""
 os.environ["TELEGRAM_CHAT_ID"] = ""
+# Khoá Buffer thật cũng không vào test (PLAN-261): test cần khoá thì tự đặt khoá giả.
+os.environ["BUFFER_API_KEY"] = ""
+os.environ["BUFFER_API_KEYS"] = ""
 # 5. DB ra file SQLite tạm — trước 23/12 (PLAN-261) test nào dùng thẳng `SessionLocal` là đọc / ghi Postgres
 #    PRODUCTION trong .env. Gán cứng (không setdefault): shell có DATABASE_URL thật cũng không lọt vào test.
 _TEST_DB_DIR = tempfile.mkdtemp(prefix="toolsauto-test-db-")
 os.environ["DATABASE_URL"] = f"sqlite:///{_TEST_DB_DIR}/app.db"
+# 6. storage/ ra thư mục tạm — file trạng thái thật (khoá / giờ nghỉ Buffer, cookie, cấu hình 9Router…) trong
+#    storage/db/config từng lọt vào test và bị test ghi đè (PLAN-261). Máy CI không có storage/: nay hai bên giống nhau.
+os.environ["STORAGE_DIR"] = os.path.join(_TEST_DB_DIR, "storage")
 
 # Import sau khi đặt biến môi trường. Bộ test cashback / store chạy bằng .venv không có lõi app: bỏ qua.
 try:
@@ -38,6 +47,13 @@ try:
     from app.core.database.core import Base as _AppBase, engine as _app_engine  # noqa: E402
 except ImportError:
     _AppBase = _app_engine = None
+
+
+# Khoá chính BigInteger: Postgres tự tăng (BIGSERIAL), SQLite chỉ tự tăng khi cột là đúng «INTEGER PRIMARY KEY».
+# DB test là SQLite nên dịch BigInteger thành INTEGER — chỉ trong tiến trình test, không đổi model (PLAN-261).
+@compiles(BigInteger, "sqlite")
+def _sqlite_bigint_as_integer(type_, compiler, **kw):
+    return "INTEGER"
 
 
 def pytest_sessionstart(session):
@@ -72,9 +88,14 @@ def _is_local(address) -> bool:
         return False
 
 
+class BlockedNetworkError(ConnectionRefusedError):
+    """Lỗi kết nối như mất mạng thật (OSError): requests / httpx gói thành lỗi mạng, mã chạy thật xử lý như ngoài đời
+    thay vì vỡ 500 vì RuntimeError lạ (PLAN-261)."""
+
+
 def _check(address) -> None:
     if not _NETWORK_ALLOWED and not _is_local(address):
-        raise RuntimeError(
+        raise BlockedNetworkError(
             f"Test đang gọi mạng THẬT tới {address!r} — mock lại, hoặc đánh dấu @pytest.mark.live."
         )
 
@@ -91,6 +112,17 @@ def _guarded_connect_ex(self, address):
 
 socket.socket.connect = _guarded_connect
 socket.socket.connect_ex = _guarded_connect_ex
+
+
+@pytest.fixture(autouse=True)
+def _app_logs_reach_caplog(monkeypatch):
+    """Import worker (maintenance, ai_reporter…) gọi ``setup_shared_logger("app")`` ⇒ ``propagate = False``:
+    đúng khi chạy thật (log thẳng ra stdout PM2), nhưng trong test thì từ lúc đó ``caplog`` mất mọi log ``app.*``
+    và test kiểm log đỏ tuỳ thứ tự chạy (PLAN-261). Bật lại propagate trong từng test; hết test tự trả về."""
+    for name, item in list(logging.root.manager.loggerDict.items()):
+        if (name == "app" or name.startswith("app.")) and isinstance(item, logging.Logger) and not item.propagate:
+            monkeypatch.setattr(item, "propagate", True)
+    yield
 
 
 @pytest.fixture(autouse=True)

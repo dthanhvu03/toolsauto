@@ -11,7 +11,7 @@ from app.features.threads.growth import worker
 from app.features.threads.growth.config import ABVariant, AccountRole, GrowthLimits, TargetBot, WorkerConfig
 from app.features.threads.growth.customer_agents import CustomerAgentStatus
 from app.features.threads.growth.runner import GrowthRunner
-from app.features.threads.growth.scanner import ScannedPost
+from app.features.threads.growth.scanner import ScannedPost, ThreadsScanner
 from app.features.threads.growth.storage import GrowthStorage
 
 NOW = datetime(2026, 11, 19, 3, tzinfo=timezone.utc)
@@ -40,9 +40,20 @@ class Browser:
     def replies_to_me(self, _url):
         return self.comments
 
-    def reply(self, url, text):
+    def reply(self, url, text, *, before_submit=None, proof=None):
+        # Worker lưu trạng thái trước khi gửi (before_submit) và cần bằng chứng sau khi gửi (proof) — PLAN-261.
+        if before_submit:
+            proof["submit_attempted"] = False
+            before_submit()
+            proof["submit_attempted"] = True
         self.sent.append((url, text))
-        return url + "/sent"
+        code = f"SENT{len(self.sent)}"
+        reply_url = f"https://www.threads.com/@{self.handle}/post/{code}"
+        if proof is not None:
+            proof.update(thread_id=code, post_url=reply_url, author=self.handle, content=text,
+                         parent_code=ThreadsScanner.parse_post_url(url)[1], parent_source="reply_relation",
+                         is_original=False, observed_at=NOW.isoformat())
+        return reply_url
 
 
 class Notifier:
@@ -99,12 +110,14 @@ def test_scan_stops_after_two_consecutive_page_errors_and_closes_browser(setup, 
 
     browser.search_recent = search
     w.browser_factory = open_browser
+    monkeypatch.setattr(w, "_collect_hot_feed", lambda *_a, **_k: None)  # bảng tin bài đông có test riêng (PLAN-261)
     monkeypatch.setattr(worker, "plan_searches", lambda *_a, **_k: [
         (TargetBot.AI_STORE, query, False) for query in ("one", "two", "three")])
     report = worker.CycleReport()
     w.scan("/profile", WorkerConfig(), report, {"ai_store"})
     assert searches == ["one", "two"]
-    assert len(report.errors) == 2 and closed == [True]
+    # Mỗi lượt tìm mở và đóng trình duyệt riêng: 2 lượt lỗi = 2 lần đóng, không lượt thứ ba (PLAN-261).
+    assert len(report.errors) == 2 and closed == [True, True]
 
 
 def test_queue_reaches_eligible_row_after_hold_and_does_not_mutate_held_rows(setup):
@@ -112,6 +125,7 @@ def test_queue_reaches_eligible_row_after_hold_and_does_not_mutate_held_rows(set
     ids = [save(db, f"bad{i}", "Tuyển editor biết dùng CapCut Pro", score=99) for i in range(22)]
     ids.append(save(db, "wrong_link", copy=DRAFT + " https://t.me/zt_shopee_bot", score=99))
     good = save(db, "valid")
+    browser.handle = worker.ACCOUNTS["anlinh"].handle  # post_queue kiểm đúng tài khoản trước khi gửi (PLAN-261)
     report = worker.CycleReport()
     w.post_queue("/profile", report, account="anlinh", role=STORE)
     assert report.queue_replies_blocked == len(ids)
@@ -230,6 +244,7 @@ def test_help_reply_without_legacy_metadata_never_gets_sales_link(setup):
     w, db, browser, _, _ = setup
     pid = save(db, "help", content="CapCut không xuất được video, làm sao kiểm tra?",
                copy="Bạn thử kiểm tra tài nguyên Pro trong timeline rồi xem lại thông báo khi xuất nhé.")
+    browser.handle = worker.ACCOUNTS["anlinh"].handle  # post_queue kiểm đúng tài khoản trước khi gửi (PLAN-261)
     report = worker.CycleReport()
     w.post_queue("/profile", report, "anlinh", STORE)
     assert report.posted == report.help_replies_sent == 1

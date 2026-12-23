@@ -1,6 +1,7 @@
 """PLAN-181 channel mutations use fake Telegram and temporary state only."""
 import importlib.util
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,21 @@ SPEC = importlib.util.spec_from_file_location("bf_channel", PATH)
 trial = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(trial)
 TARGET = -10012345
+
+
+# Đợt Black Friday đã qua (hết 30/11): giữ giờ ở giữa đợt, 10:00 VN ngoài giờ nghỉ (PLAN-261).
+FROZEN_NOW = datetime(2026, 11, 25, 3, 0, tzinfo=timezone.utc)
+
+
+class _FrozenDatetime(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return FROZEN_NOW.astimezone(tz) if tz else FROZEN_NOW.replace(tzinfo=None)
+
+
+@pytest.fixture(autouse=True)
+def _freeze_campaign_clock(monkeypatch):
+    monkeypatch.setattr(trial, "datetime", _FrozenDatetime)
 
 
 @pytest.fixture

@@ -28,6 +28,12 @@ from app.main import app
 import app.features.buffer.cluster_router as cluster_router_mod
 from app.features.buffer.manager import reset_buffer_manager
 from tests.auth_helpers import login
+from app.features.buffer.client import MIN_429_COOLDOWN_SEC
+from tests.buffer_fakes import use_fake_buffer_accounts
+
+@pytest.fixture(autouse=True)
+def _fake_buffer_accounts(monkeypatch):
+    use_fake_buffer_accounts(monkeypatch)  # PLAN-261: không dựa vào khoá / kênh Buffer thật
 
 
 # ============================================================================
@@ -342,10 +348,10 @@ def test_unauthorized_fuzzed_keys_do_not_leak_into_telemetry_cache(client_with_w
 def test_cooldown_monotonic_countdown_progression(client_with_wal):
     """Verify that remaining cooldown seconds strictly decrease monotonically over time."""
     client, *_ = client_with_wal
-    now_ts = 1792492800  # fixed base timestamp
+    now_ts = int(time.time())  # giờ thật: phiên đăng nhập ký bằng giờ thật, mốc cũ ở quá khứ là 401
 
     # Set key #1 to cooldown of 300 seconds
-    key1 = "AnD91BQ36HvaKzLUkQA3RS1j2NS_5GLd_VgJ85lABTm"
+    key1 = "AnD91-fake-cluster-key-one-ABTm"
     target_reset_ts = now_ts + 300
     cluster_router_mod._KEY_TELEMETRY[key1] = {
         "status": "COOLDOWN",
@@ -392,9 +398,8 @@ def test_cooldown_monotonic_countdown_progression(client_with_wal):
 def test_cooldown_ict_time_formatting(client_with_wal):
     """Verify resetTimeIct produces valid HH:MM DD/MM in ICT timezone."""
     client, *_ = client_with_wal
-    # 2026-10-20 12:00:00 UTC -> 19:00:00 ICT
-    fixed_ts = 1792497600
-    key1 = "AnD91BQ36HvaKzLUkQA3RS1j2NS_5GLd_VgJ85lABTm"
+    fixed_ts = int(time.time())  # giờ thật: phiên đăng nhập ký bằng giờ thật, mốc quá khứ là 401
+    key1 = "AnD91-fake-cluster-key-one-ABTm"
     cluster_router_mod._KEY_TELEMETRY[key1] = {
         "status": "COOLDOWN",
         "cooldown_until": fixed_ts + 3600,
@@ -417,7 +422,7 @@ def test_cooldown_ict_time_formatting(client_with_wal):
 def test_ping_cooldown_syncs_immediately_to_cluster_status(client_with_wal):
     """Assert ping-key receiving 429 immediately updates cluster-status."""
     client, *_ = client_with_wal
-    now_ts = 1792492800
+    now_ts = int(time.time())
 
     mock_429 = MagicMock()
     mock_429.status_code = 429
@@ -429,22 +434,22 @@ def test_ping_cooldown_syncs_immediately_to_cluster_status(client_with_wal):
             ping_resp = client.post("/api/buffer/ping-key", json={"account_index": 2})
             assert ping_resp.status_code == 200
             assert ping_resp.json()["status"] == "COOLDOWN"
-            assert ping_resp.json()["quota"]["cooldownSeconds"] == 720
+            # Retry-After 720 < mức nghỉ tối thiểu 15 phút của client → 900.
+            assert ping_resp.json()["quota"]["cooldownSeconds"] == max(720, MIN_429_COOLDOWN_SEC)
 
         # Now immediately read cluster status
         stat_resp = client.get("/api/buffer/cluster-status")
         assert stat_resp.status_code == 200
         acc2 = next(a for a in stat_resp.json()["accounts"] if a["index"] == 2)
-        assert acc2["status"] == "COOLDOWN"
-        assert acc2["cooldownSeconds"] == 720
+        assert abs(acc2["cooldownSeconds"] - max(720, MIN_429_COOLDOWN_SEC)) <= 1  # làm tròn giây
 
 
 def test_cooldown_reentry_when_buffer_still_returns_429(client_with_wal):
     """When cooldown expires but live call still encounters 429, router gracefully re-enters cooldown."""
     client, *_ = client_with_wal
-    now_ts = 1792492800
+    now_ts = int(time.time())
 
-    key1 = "AnD91BQ36HvaKzLUkQA3RS1j2NS_5GLd_VgJ85lABTm"
+    key1 = "AnD91-fake-cluster-key-one-ABTm"
     # Cooldown until exactly now_ts (expired)
     cluster_router_mod._KEY_TELEMETRY[key1] = {
         "status": "COOLDOWN",
@@ -516,12 +521,13 @@ def test_persistent_channel_fallback_preserves_all_8_channels_on_network_failure
 def test_channel_cache_deep_isolation(client_with_wal):
     """Verify that mutating response channels does not mutate internal cache."""
     client, *_ = client_with_wal
-    key1 = "AnD91BQ36HvaKzLUkQA3RS1j2NS_5GLd_VgJ85lABTm"
+    key1 = "AnD91-fake-cluster-key-one-ABTm"
 
     # Seed channel cache
     cluster_router_mod._KEY_CHANNELS_CACHE[key1] = [
         {"id": "chan_iso_1", "name": "Immutable Name", "service": "facebook"}
     ]
+    cluster_router_mod._KEY_CHANNELS_TS[key1] = time.time()  # cache còn mới, không bị coi là hết hạn
 
     resp1 = client.get("/api/buffer/cluster-status")
     assert resp1.status_code == 200

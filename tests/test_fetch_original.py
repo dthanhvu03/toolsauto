@@ -24,6 +24,7 @@ from app.features.viral_intake.fetch import fetch_original, humanize_fetch_error
 
 VIDEO = "https://www.tiktok.com/@thacaukechuyen/video/7679052117176372487"
 FB = "https://www.facebook.com/reel/123"
+IG = "https://www.instagram.com/reel/ABC123/"
 
 
 @pytest.fixture
@@ -108,12 +109,13 @@ def test_luot_dau_KHONG_dung_cookie(db, disks, fake_ytdlp):
     assert all("--cookies-from-browser" not in c for c in fake_ytdlp["calls"]), "video công khai không cần cookie; Chrome mở profile là cookie hỏng"
 
 
-def test_facebook_doi_dang_nhap_thi_thu_lai_bang_cookie_tai_khoan(db, disks, fake_ytdlp):
-    db.add(Account(name="fb", platform="facebook", is_active=True, login_status="ACTIVE", profile_path="/p"))
+# Chỉ Instagram còn mượn cookie tài khoản; Facebook tải ẩn danh để không lộ cookie / dính checkpoint (a77c7fcd).
+def test_instagram_doi_dang_nhap_thi_thu_lai_bang_cookie_tai_khoan(db, disks, fake_ytdlp):
+    db.add(Account(name="ig", platform="instagram", is_active=True, login_status="ACTIVE", profile_path="/p"))
     db.commit()
-    fake_ytdlp["probe_fail_without_cookies"] = "ERROR: [facebook] 123: You must log in to continue"
+    fake_ytdlp["probe_fail_without_cookies"] = "ERROR: [instagram] ABC123: You must log in to continue"
 
-    res = fetch_original(db, FB)
+    res = fetch_original(db, IG)
 
     assert res["ok"], res
     probes = [c for c in fake_ytdlp["calls"] if "--dump-single-json" in c]
@@ -129,11 +131,11 @@ def test_facebook_doi_dang_nhap_ma_khong_co_tai_khoan_thi_noi_ro(db, disks, fake
 
 
 def test_co_cookie_van_bi_tu_choi_thi_noi_ca_ly_do_Chrome(db, disks, fake_ytdlp):
-    db.add(Account(name="fb", platform="facebook", is_active=True, login_status="ACTIVE", profile_path="/p"))
+    db.add(Account(name="ig", platform="instagram", is_active=True, login_status="ACTIVE", profile_path="/p"))
     db.commit()
-    fake_ytdlp["probe_fail"] = "ERROR: [facebook] 123: This video is private"
+    fake_ytdlp["probe_fail"] = "ERROR: [instagram] ABC123: This video is private"
 
-    res = fetch_original(db, FB)
+    res = fetch_original(db, IG)
 
     assert not res["ok"] and "Chrome" in res["msg"]
 
