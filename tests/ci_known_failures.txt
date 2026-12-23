@@ -1,30 +1,10 @@
 # Test đỏ đã biết khi chạy trên máy CI sạch (không .env, không dữ liệu thật) — PLAN-261, 23/12.
 # Chỉ áp dụng khi CI=true: test vẫn chạy, đỏ thì ghi xfail, không làm CI đỏ. Máy thật vẫn thấy đỏ như cũ.
 # Sửa xong một test thì xoá dòng của nó. Mỗi dòng: file::tên_test (mọi tham số của test đó).
-tests/test_cashback_sale_relay.py::test_zalo_tin_ma_dan_link_bang_nhan_nut_mot_tin
 tests/test_e2e_buffer_cluster.py::TestTier1FeatureCoverage::test_f16_subagent_dispatch_contract_conformance
 tests/test_hardware_resource_optimization.py::TestTier1FeatureCoverage::test_ecosystem_config_is_parseable
 tests/test_hardware_resource_optimization.py::TestTier2BoundaryAndCornerCases::test_singleton_lock_active_parent_pid_skipped
-tests/test_material_caption.py::test_c_chua_co_key_thi_chan_som_va_ghi_loi
-tests/test_material_caption.py::test_d2_style_truyen_tay_duoc_ton_trong
-tests/test_material_caption.py::test_d3_viet_lai_thi_xoa_loi_cu
-tests/test_material_caption.py::test_d4_niche_only_comes_from_exact_source_account_page
-tests/test_material_caption.py::test_d5_wrong_target_or_missing_source_account_keeps_niche_unknown
-tests/test_material_caption.py::test_d6_recent_history_is_limited_to_same_page_and_excludes_current
-tests/test_material_caption.py::test_d_co_key_va_ai_tra_caption_thi_luu_du
-tests/test_material_caption.py::test_e_caption_rong_thi_ghi_loi
-tests/test_material_caption.py::test_f2_loi_dai_bi_cat_300_ky_tu
-tests/test_material_caption.py::test_f_ai_nem_loi_thi_khong_raise_va_ghi_loi
-tests/test_material_caption.py::test_h2_title_thuong_giu_nguyen
-tests/test_material_caption.py::test_h3_status_khong_chan_caption
-tests/test_material_caption.py::test_h_context_boc_sach_marker
-tests/test_material_caption.py::test_material_quality_failure_keeps_old_caption_and_skips_schedule
-tests/test_material_caption.py::test_viet_caption_truyen_ten_page
 tests/test_memory_leak_prevention.py::TestPlaywrightDriverCleanup::test_metrics_checker_scrape_views_cleanup_no_unbound_local
-tests/test_notify_jobless.py::test_f2_viet_duoc_caption_thi_phat_thong_bao_day_du
-tests/test_notify_jobless.py::test_f3_ai_no_thi_van_phat_thong_bao_loi
-tests/test_notify_jobless.py::test_h12_bam_tay_tren_web_van_ban_tin_caption_rieng_nhu_cu
-tests/test_notify_jobless.py::test_h9_bat_o_thi_tu_viet_caption_va_ban_DUNG_MOT_tin_gop
 tests/test_real_fb_urls.py::test
 tests/test_studio_audio_doc.py::test_many_image_clips_render_segment_by_segment
 tests/test_studio_dub_long.py::test_tach_theo_khuc_ghep_lien_mach_dung_do_dai

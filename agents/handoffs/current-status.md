@@ -24,7 +24,9 @@
 - Đã push nhánh (23/12). CI lượt đầu đỏ ở pytest (12 file test import module đã gỡ) → xoá 12 file; gỡ hàm chết luồng Facebook (claim_next_job, mark_done, mark_failed_or_retry, start/confirm_login…; PLAN-166 đã gỡ luồng này); `tests/ci_known_failures.txt` (89 test đỏ sẵn trên máy sạch, chỉ xfail khi CI=true); CI in test đỏ thành annotation công khai.
 - Test giờ chạy trên SQLite tạm (conftest bức tường 5), không còn đụng Postgres production.
 - CI XANH lần đầu 23/12 04:4xZ (run 51247103884, commit c86ed679): ruff, import-linter, pytest tests/ (6.4k qua, 97 tên test đỏ sẵn ở `tests/ci_known_failures.txt` chạy dạng xfail), xe_tet, test cầu nối Shopee, tsc web, build admin.
-- Next Action: sửa dần test trong `tests/ci_known_failures.txt` (sửa xong xoá dòng); PLAN-261 chỉ còn đợt 1 do chủ bot làm (thu hồi token bot Telegram ở BotFather, chọn nơi sao lưu rời máy); xong thì archive PLAN-261. Chưa push nhánh nào.
+- Sửa danh sách test đỏ đã biết (23/12, 4a0b733b, đã push): 97 → 30 tên; chỉ sửa test + conftest (khoá Buffer rỗng, STORAGE_DIR tạm, BlockedNetworkError, BigInteger→INTEGER trên SQLite, logger app.* propagate trong test). Chi tiết PLAN-261. Lỗi code thật lộ ra: `metrics_checker._scrape_views` import module Facebook đã gỡ (PLAN-166) → lượt xem luôn 0 — chưa sửa, cần Anti/chủ bot quyết.
+- CI XANH 4a0b733b (run 51270520341): 6584 qua, 0 đỏ, 11 xfail, 20 xpass → gỡ 20 xpass, danh sách còn 10 tên (metrics_checker = lỗi code thật; studio ×2 lệch ffmpeg; real_fb_urls/switch/switch_and_post/verify_reel là script cũ cần trình duyệt/tài khoản; hardware ×2; e2e f16). Bộ lọc annotation CI chỉ bắt `FAILED|ERROR tests/` (trước bắt nhầm dòng log ERROR).
+- Next Action: sửa tiếp 10 tên còn lại trong `tests/ci_known_failures.txt`; PLAN-261 còn đợt 1 do chủ bot làm (thu hồi token bot Telegram ở BotFather, chọn nơi sao lưu rời máy).
 
 ## Session 2026-12-18 — AccessTrade gọi thử (PLAN-232) · khung web Next.js (PLAN-234)
 - AccessTrade: key chạy được; tài khoản mới đăng ký chiến dịch Referral. Tạo link Shopee Smartlink trả «not registered» (mã 07). CHỜ chủ bot đăng ký Shopee Smartlink + TikTok Shop CPS trên pub2.accesstrade.vn.
