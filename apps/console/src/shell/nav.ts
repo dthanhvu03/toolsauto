@@ -25,7 +25,7 @@ import {
   Scale,
   ReceiptText,
   HandCoins,
-  TrendingUp,
+  TrendingUp, Percent
 } from "lucide-react";
 
 export type NavItem = {
@@ -84,6 +84,7 @@ export const NAV: NavGroup[] = [
       { to: "/cashbot-don", label: "Hoa hồng từng đơn", icon: ReceiptText, about: "Hoa hồng sàn báo cho từng đơn và các đơn có cảnh báo." },
       { to: "/cashbot-vi", label: "Ví khách & rút tiền", icon: HandCoins, about: "Ví từng khách Cashbot và yêu cầu rút đang chờ chuyển." },
       { to: "/cashbot-doi-soat", label: "Đối soát tiền sàn trả", icon: Scale, about: "Từng đợt Shopee, TikTok chuyển hoa hồng và tiền thật về tài khoản." },
+      { to: "/cashbot-ti-le", label: "Tỉ lệ chia hoa hồng", icon: Percent, about: "Khách nhận bao nhiêu phần trăm hoa hồng, để dành bao nhiêu cho phí và thuế." },
       { to: "/tien-bot", label: "Tiền hai bot (bản cũ)", icon: Wallet, about: "Thu, chi, lãi của hai bot.", old: "/app/go/bots-finance" },
       { to: "/hoan-tien", label: "Hoàn tiền Cashbot", icon: Coins, about: "Đơn và khoản hoàn tiền Shopee.", old: "/cashback" },
     ],

@@ -189,6 +189,18 @@ Dữ kiện backend đã báo chủ bot (chưa sửa): `LIST_LABELS` / `validati
 
 Proof: build sạch; danh sách đợt chụp với số thật (12 đợt: 10 khớp = 444.656đ về tài khoản, 2 đợt chờ = 21.408đ); tờ chi tiết + lô duyệt dùng **dữ liệu mẫu**. Lượt gửi thử ra đúng thân `{"changes":[{"type":"bank","batch_id","amount"}]}`. 0 lỗi console, 0 tràn ngang ở 1440px và 390px. Chưa có lô đối soát thật nào đi qua màn mới.
 
+### Đợt 4e (xong 23/12): Tỉ lệ chia hoa hồng (tab «Tỷ lệ hoàn» cũ)
+
+`/console/cashbot-ti-le`. Một màn cho mọi mức chia: tỉ lệ chia chung (trần 70%), % từng hạng, để dành phí sàn / thuế, điều kiện lên hạng, lịch đã hẹn, các lần đã đổi.
+- Thẻ đầu «100.000đ hoa hồng đi đâu»: trừ phí, trừ thuế, khách nhận, anh giữ (số khách nhận lấy từ `POST /bots/api/policy/preview`, cùng công thức bot báo giá).
+- Gõ số là bảng «trước và sau khi đổi» tính lại (đơn mẫu + 200 link gần nhất), hạng nào vượt trần chung thì gắn nhãn.
+- Mọi thay đổi gom vào một lô `POST /bots/api/policy/batch`, anh bấm duyệt trên Telegram thì bot mới đổi. Chọn «ngay khi duyệt» hoặc «từ 0 giờ ngày mai» cho tỉ lệ chung và mức để dành.
+- Kiểm ở client trước khi gửi (số nguyên 0–70, thứ tự hạng, Vàng ≥ Bạc, khoảng điều kiện); máy chủ vẫn kiểm lại.
+
+Proof: build sạch; `tests/test_console_page.py` 3 qua; chụp với số thật (chia chung 70%, Đồng 60 / Bạc 65 / Vàng 70, phí 0,98%, thuế 10%); bảng xem trước tính bằng hàm thật `policy_preview`. Lượt gửi dùng **lô mẫu**, thân gửi `{"changes":[{"type":"share","bps":6500,"when":"tomorrow"},{"type":"tier","tier":"BRONZE","bps":5500}]}`. 0 lỗi console, 0 tràn ngang ở 1440px và 390px. Chưa có lô đổi mức thật nào đi qua màn mới.
+
+Dữ kiện backend (chưa sửa): `policy().ranks[].per_100k` không trừ phí / thuế (60.000đ) trong khi bot báo khách 53.412đ, màn mới không dùng số này; `members` của hạng Đồng luôn 0 vì khách Đồng không có dòng trong `member_ranks`.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).
