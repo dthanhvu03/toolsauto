@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn("rounded-2xl border border-line bg-card shadow-card", className)}>{children}</section>;
+  return <section className={cn("overflow-hidden rounded-2xl border border-line bg-card shadow-card", className)}>{children}</section>;
 }
 
 /** Đầu thẻ: tên phần, một dòng giải thích, và chỗ cho nút bên phải. */

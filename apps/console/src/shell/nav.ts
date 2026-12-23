@@ -22,6 +22,7 @@ import {
   Users,
   Wallet,
   Mic,
+  TrendingUp,
 } from "lucide-react";
 
 export type NavItem = {
@@ -76,7 +77,8 @@ export const NAV: NavGroup[] = [
     items: [
       { to: "/threads", label: "Threads kéo khách", icon: MessageCircle, about: "Bài và tin nhắn Threads tìm khách cho bot." },
       { to: "/khach-bot", label: "Khách các bot", icon: Users, about: "Khách của Cashbot và AI Store." },
-      { to: "/tien-bot", label: "Tiền hai bot", icon: Wallet, about: "Thu, chi, lãi của hai bot.", old: "/app/go/bots-finance" },
+      { to: "/cashbot-doanh-thu", label: "Doanh thu hoa hồng Cashbot", icon: TrendingUp, about: "Hoa hồng sàn tính, chia khách bao nhiêu, mình giữ bao nhiêu." },
+      { to: "/tien-bot", label: "Tiền hai bot (bản cũ)", icon: Wallet, about: "Thu, chi, lãi của hai bot.", old: "/app/go/bots-finance" },
       { to: "/hoan-tien", label: "Hoàn tiền Cashbot", icon: Coins, about: "Đơn và khoản hoàn tiền Shopee.", old: "/cashback" },
     ],
   },

@@ -147,6 +147,18 @@ Chủ bot: «tách ra, từng phần; Tiền hai bot anh thấy sai sai logic v�
 
 «Hoàn tiền Cashbot» (5 trang Jinja `/cashback`) chỉ có HTML, chưa có API JSON → cần backend, gộp vào nhóm Cashbot ở trên khi làm.
 
+### Đợt 4a (xong 23/12): Doanh thu hoa hồng Cashbot
+
+`/console/cashbot-doanh-thu`, dùng `GET /bots/api/summary` (không đổi backend). Thay 8 ô số rời của tab «Tổng quan» cũ bằng:
+- 4 ô đầu: hoa hồng sàn tính (so kỳ trước), phần giữ lại, đơn thành công, giá trị khách mua.
+- Bảng tính «Hoa hồng đi đâu»: hoa hồng (đã trả / còn chờ sàn) − chia khách − để dành phí thuế = phần giữ lại − chi phí vận hành = lãi / lỗ.
+- Thẻ riêng «Tiền hoàn của khách, tính tới lúc này» (không theo kỳ), kèm dòng quỹ được phép chi có đủ trả khách không (= `fund.allocatable − owed.paid − owed.reserved`, cùng công thức `FundPosition` ở `cashback/payouts.py`).
+- Cột hoa hồng theo ngày đặt đơn, có bảng số.
+
+Proof: build sạch; chụp 1440px và 390px với số thật (30 ngày: 340.325đ hoa hồng, giữ 91.587đ), 0 lỗi console, 0 tràn ngang; rê cột, mở bảng, đổi kỳ chạy.
+Dữ kiện đã báo chủ bot (chưa sửa, thuộc backend): `cancelled_commission` luôn 0; chi phí vận hành 1.000.000đ/tháng lớn hơn phần giữ lại mọi kỳ; «đã đối soát» chỉ là phần sàn đã trả trong số hoa hồng của kỳ.
+Mục «Tiền hai bot (bản cũ)» còn trong menu cho các phần chưa tách.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).
