@@ -1,7 +1,7 @@
 import { Toast, Toaster, createToaster } from "@ark-ui/react/toast";
 import { CircleAlert, CircleCheck, X } from "lucide-react";
 
-export const toaster = createToaster({ placement: "bottom-end", overlap: false, gap: 10, max: 4 });
+export const toaster = createToaster({ placement: "top-end", overlap: false, gap: 10, max: 4 });
 
 export const say = {
   ok: (text: string) => toaster.create({ title: text, type: "success", duration: 5000 }),

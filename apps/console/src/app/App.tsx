@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Bridge } from "@/pages/Bridge";
+import { BufferKeys } from "@/pages/BufferKeys";
 import { Logs } from "@/pages/Logs";
 import { Overview } from "@/pages/Overview";
 import { Schedule } from "@/pages/Schedule";
+import { Settings } from "@/pages/Settings";
 import { Sources } from "@/pages/Sources";
 import { Videos } from "@/pages/Videos";
 import { ALL_ITEMS } from "@/shell/nav";
@@ -23,6 +25,8 @@ export function App() {
             <Route path="kho-video" element={<Videos />} />
             <Route path="lich-dang" element={<Schedule />} />
             <Route path="nhat-ky" element={<Logs />} />
+            <Route path="kenh-buffer" element={<BufferKeys />} />
+            <Route path="cai-dat" element={<Settings />} />
             {ALL_ITEMS.filter((i) => i.old).map((i) => (
               <Route key={i.to} path={i.to.slice(1)} element={<Bridge item={i} />} />
             ))}

@@ -101,14 +101,24 @@ Bước 1 (một menu, đổi tên) giữ nguyên cho bản cũ trong lúc chờ
 | Lịch đăng | `/console/lich-dang` | đang chờ / đã đăng / lỗi, tìm (chỉ xem, như bản cũ) |
 | Nhật ký | `/console/nhat-ky` | lọc mức, tìm |
 
-17 màn còn lại có mặt trong menu (chấm nhỏ bên phải) và mở ra thẻ «chưa dựng lại ở trang mới» kèm nút sang bản cũ.
+17 màn còn lại (sau đợt 2 còn 15) có mặt trong menu (chấm nhỏ bên phải) và mở ra thẻ «chưa dựng lại ở trang mới» kèm nút sang bản cũ.
 
 Proof: `npm run build` sạch; `tests/test_console_page.py` 3 qua; chụp Chromium 1440px và 390px trên 6 màn với dữ liệu thật: 0 lỗi console, 0 tràn ngang; bấm thử ô chọn kênh, hộp hỏi xoá, lọc, phân trang (không gửi lệnh ghi nào).
 Chưa thử: các nút ghi dữ liệu (thêm nguồn, quét, xử lý, xoá…) trên máy chủ thật; chưa mở sau lớp đăng nhập thật (cần `pm2 restart Web_Dashboard`).
 
+### Đợt 2 (xong 23/12)
+
+| Màn | Đường dẫn | Làm được |
+|---|---|---|
+| Kênh & key Buffer | `/console/kenh-buffer` | tình trạng từng key (lỗi, lượt gọi còn lại), đổi tên, thêm / thay key, hỏi Buffer ngay, giờ đăng + ngôn ngữ caption từng kênh |
+| Cài đặt | `/console/cai-dat` | 178 thông số theo 20 nhóm, tìm xuyên nhóm, sửa nhiều ô rồi lưu một lần, dùng lại mặc định, nhập secret mới, thử kết nối |
+
+Proof: build sạch; chụp 1440px và 390px với dữ liệu thật, 0 tràn ngang; thử sửa 2 ô → thanh «2 thay đổi chưa lưu» → bỏ thay đổi → tìm «hashtag». Bản xem thử chặn mọi lệnh ghi nên **chưa có lần lưu thật nào** (lưu cài đặt, lưu giờ kênh, thêm key, đổi tên).
+So với bản cũ, Cài đặt mới chưa có: cảnh báo mềm `warnAbove` / `warnBelow`, kiểm cặp min–max trước khi gửi (máy chủ vẫn kiểm).
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
-1. Kênh & key Buffer (kèm giờ đăng, ngôn ngữ từng kênh), Cài đặt.
+1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).
 2. Khách & doanh thu: Tiền hai bot, Khách các bot, Hoàn tiền Cashbot (5 trang Jinja), Threads.
 3. Dựng video (5 màn Studio).
 4. Prompt AI, Từ khoá cấm, Máy chủ, Cơ sở dữ liệu, Loại dữ liệu, Tin báo Telegram.

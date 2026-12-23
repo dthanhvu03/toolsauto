@@ -61,7 +61,7 @@ export const NAV: NavGroup[] = [
     label: "Đăng bài",
     items: [
       { to: "/lich-dang", label: "Lịch đăng", icon: CalendarClock, about: "Bài đã xếp lịch, đã đăng và bài lỗi." },
-      { to: "/kenh-buffer", label: "Kênh & key Buffer", icon: KeyRound, about: "Key Buffer, giờ đăng và ngôn ngữ từng kênh.", old: "/app/go/buffer-keys" },
+      { to: "/kenh-buffer", label: "Kênh & key Buffer", icon: KeyRound, about: "Key Buffer, giờ đăng và ngôn ngữ từng kênh." },
     ],
   },
   {
@@ -84,7 +84,7 @@ export const NAV: NavGroup[] = [
     label: "Hệ thống",
     items: [
       { to: "/nhat-ky", label: "Nhật ký", icon: ScrollText, about: "Việc tool đã làm và lỗi gặp phải." },
-      { to: "/cai-dat", label: "Cài đặt", icon: Settings, about: "Các thông số vận hành.", old: "/app/settings" },
+      { to: "/cai-dat", label: "Cài đặt", icon: Settings, about: "Các thông số vận hành." },
       { to: "/may-chu", label: "Máy chủ", icon: Server, about: "Dịch vụ đang chạy, ổ đĩa, lệnh bảo trì.", old: "/app/go/syspanel" },
       { to: "/loai-du-lieu", label: "Loại dữ liệu", icon: Shapes, about: "Khai báo các loại bản ghi.", old: "/app/go/doctype" },
       { to: "/co-so-du-lieu", label: "Cơ sở dữ liệu", icon: Database, about: "Xem bảng dữ liệu gốc.", old: "/app/go/database" },
