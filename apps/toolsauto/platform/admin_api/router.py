@@ -323,7 +323,7 @@ def _buffer_page_choices() -> list[dict[str, str]]:
             {
                 "id": item["id"],
                 "name": item["name"],
-                "slots": slots_label(item["name"]),
+                "slots": slots_label(item["name"], item["id"]),
             }
         )
     return rows

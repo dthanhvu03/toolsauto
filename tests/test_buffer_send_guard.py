@@ -70,7 +70,7 @@ def world(monkeypatch):
     monkeypatch.setattr(send_guard, "_key_channels", lambda _cid: ["ch", "ch2"])
     slots = iter(range(10_000))
 
-    def slot(_name, _taken, skip_days=()):
+    def slot(_name, _taken, skip_days=(), channel_id=None):
         from datetime import datetime
 
         for day in range(1, 60):

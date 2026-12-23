@@ -6,6 +6,7 @@ import { PageHeader } from "@/shared/ui/PageHeader";
 import { Panel } from "@/shared/ui/Panel";
 import { QueryBody } from "@/shared/ui/QueryBody";
 import { inputClass, primaryBtnClass, selectClass } from "@/shared/ui/controls";
+import { ChannelPrefs } from "../components/ChannelPrefs";
 import { checkBufferKeys, fetchBufferKeys, renameBufferKey, saveBufferKey, type BufferAccount } from "../api/bufferKeysApi";
 
 /** Sổ key Buffer: thêm key mới (slot kế tiếp) hoặc đổi key của một tài khoản (giữ số slot). */
@@ -208,6 +209,8 @@ export function BufferKeysPage() {
           )}
         </QueryBody>
       </Panel>
+
+      <ChannelPrefs />
     </div>
   );
 }

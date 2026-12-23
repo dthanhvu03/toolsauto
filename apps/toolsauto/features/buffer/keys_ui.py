@@ -10,7 +10,7 @@ from fastapi import APIRouter, Body, Depends
 from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from toolsauto.features.buffer import key_registry
+from toolsauto.features.buffer import channel_prefs, key_registry, slots
 from toolsauto.core.database.core import get_db
 from toolsauto.features.buffer import health
 from toolsauto.features.buffer.channel_sync import sync_channel_setting
@@ -101,3 +101,55 @@ def rename_buffer_key(slot: int, payload: dict = Body(...)):
     except ValueError as exc:
         return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
     return {"ok": True, "message": f"Đã đổi tên slot {account['slot']} thành {account['label']}.", "account": account}
+
+
+# ---------- cài đặt từng kênh: khung giờ đăng + ngôn ngữ caption ----------
+
+def _channel_pref_row(item: dict) -> dict:
+    channel_id, name = item["id"], item["name"]
+    default = slots.default_hours(name)
+    hours = slots.channel_hours(name, channel_id)
+    language = channel_prefs.language_for(channel_id) or channel_prefs.default_language(name)
+    return {
+        "id": channel_id,
+        "name": name,
+        "hours": channel_prefs.format_hours(hours),
+        "default_hours": channel_prefs.format_hours(default),
+        "custom_hours": hours != default,
+        "language": language,
+        "custom_language": language != channel_prefs.default_language(name),
+    }
+
+
+@router.get("/api/buffer/channels/prefs")
+def list_channel_prefs():
+    """Mọi kênh trong danh sách dùng chung, kèm giờ và ngôn ngữ đang áp dụng. Không gọi Buffer."""
+    from toolsauto.features.buffer.queue_job import _channels
+
+    return {
+        "channels": [_channel_pref_row(item) for item in _channels()],
+        "languages": [{"code": code, "label": label} for code, label in channel_prefs.LANGUAGES.items()],
+    }
+
+
+@router.put("/api/buffer/channels/{channel_id}/prefs")
+def save_channel_prefs(channel_id: str, payload: dict = Body(...), db: Session = Depends(get_db)):
+    """Lưu giờ đăng và ngôn ngữ caption của một kênh. Ô giờ để trống = về giờ mặc định. Bài đã hẹn không bị dời."""
+    from toolsauto.features.buffer.queue_job import _channels
+
+    item = next((row for row in _channels() if row["id"] == channel_id), None)
+    if item is None:
+        return JSONResponse({"ok": False, "message": "Không thấy kênh này trong danh sách Buffer."}, status_code=404)
+    try:
+        channel_prefs.save(
+            db, channel_id, item["name"],
+            hours_text=str(payload.get("hours") or ""),
+            language=str(payload.get("language") or "vi"),
+            default_hours=slots.default_hours(item["name"]),
+            updated_by="admin-web",
+        )
+    except ValueError as exc:
+        return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
+    row = _channel_pref_row(item)
+    label = channel_prefs.LANGUAGES[row["language"]]
+    return {"ok": True, "message": f"Đã lưu {item['name']}: {row['hours']} · caption {label}.", "channel": row}

@@ -233,7 +233,7 @@ def auto_schedule_ready(db, material_id: int) -> tuple[bool, str]:
     skip_days: set = send_guard.full_days(db, channel_id)
     last = "Không có ô giờ."
     for _ in range(3):
-        when_ts, err = next_free_slot(name, taken_slots(db, channel_id), skip_days=skip_days)
+        when_ts, err = next_free_slot(name, taken_slots(db, channel_id), skip_days=skip_days, channel_id=channel_id)
         if err or not when_ts:
             return False, err or last
         seen = send_guard.last_rejected_id(db, channel_id)

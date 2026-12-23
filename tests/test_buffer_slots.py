@@ -165,7 +165,7 @@ def test_tu_hen_dung_o_ke(db, monkeypatch):
     monkeypatch.setattr("toolsauto.features.buffer.queue_job.schedule_reup", fake_schedule)
     monkeypatch.setattr(
         "toolsauto.features.buffer.slots.next_free_slot",
-        lambda name, taken, now=None, skip_days=None: (1_800_000_000, None),
+        lambda name, taken, now=None, skip_days=None, channel_id=None: (1_800_000_000, None),
     )
     ok, msg = auto_schedule_ready(db, mat.id)
     assert ok is True

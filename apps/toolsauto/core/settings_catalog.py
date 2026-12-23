@@ -1012,6 +1012,17 @@ SETTINGS: dict[str, SettingSpec] = {
             "bấm là xếp video reup và caption AI vào hàng chờ page đó. Để trống = không hiện nút."
         ),
     ),
+    "BUFFER_CHANNEL_PREFS": SettingSpec(
+        key="BUFFER_CHANNEL_PREFS",
+        type="text",
+        default_getter=lambda: "",
+        title="Cài đặt riêng từng kênh Buffer",
+        section="Tích hợp",
+        description=(
+            "JSON {\"<id kênh>\": {\"hours\": [\"07:00\"], \"language\": \"en\"}}: khung giờ đăng và ngôn ngữ caption. "
+            "Nên chỉnh ở trang Key Buffer, mục «Cài đặt từng kênh», thay vì sửa JSON ở đây."
+        ),
+    ),
     "BUFFER_MEDIA_BASE_URL": SettingSpec(
         key="BUFFER_MEDIA_BASE_URL",
         type="str",

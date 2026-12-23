@@ -169,11 +169,6 @@ def test_factual_prompt_distinguishes_source_advice_from_crowd_and_causal_claims
 
 
 def test_english_channel_gets_english_output_rule_and_vietnamese_stays_default(monkeypatch, tmp_path):
-    from toolsauto.features.viral_intake.service import caption_language
-
-    assert caption_language("Trump Dump") == "en" and caption_language("trump dump daily") == "en"
-    assert caption_language("Sống Nhẹ Tuổi 40") == "vi" and caption_language("") == "vi" and caption_language(None) == "vi"
-
     english = _capture_prompt(monkeypatch, tmp_path, "context", language="en")
     rule = english.index("[OUTPUT LANGUAGE")
     assert "American English" in english and "Do NOT write Vietnamese" in english

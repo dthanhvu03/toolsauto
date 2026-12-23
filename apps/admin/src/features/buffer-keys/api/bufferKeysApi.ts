@@ -50,3 +50,30 @@ export function fetchBufferAlerts() {
 export function checkBufferKeys() {
   return sendJson<SaveResult>("/api/buffer/keys/check", "POST");
 }
+
+/** Cài đặt riêng một kênh: khung giờ đăng mỗi ngày và ngôn ngữ caption. */
+export type ChannelPref = {
+  id: string;
+  name: string;
+  /** Giờ đang áp dụng, vd «07:00, 11:45, 18:30». */
+  hours: string;
+  default_hours: string;
+  custom_hours: boolean;
+  language: string;
+  custom_language: boolean;
+};
+
+export type ChannelPrefsData = { channels: ChannelPref[]; languages: { code: string; label: string }[] };
+
+export function fetchChannelPrefs() {
+  return getJson<ChannelPrefsData>("/api/buffer/channels/prefs");
+}
+
+/** Ô giờ để trống = về giờ mặc định. Bài đã hẹn không bị dời. */
+export function saveChannelPrefs(id: string, body: { hours: string; language: string }) {
+  return sendJson<{ ok: boolean; message: string; channel: ChannelPref }>(
+    `/api/buffer/channels/${encodeURIComponent(id)}/prefs`,
+    "PUT",
+    body
+  );
+}

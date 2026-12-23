@@ -1060,7 +1060,8 @@ class ViralService:
                 page_niches=page_niches,
                 recent_captions=recent_captions,
                 language=caption_language(
-                    page_name_for_caption(getattr(mat, "target_page", None), _buffer_channels(db))
+                    page_name_for_caption(getattr(mat, "target_page", None), _buffer_channels(db)),
+                    getattr(mat, "target_page", None),
                 ),
             ) or {}
             caption = str(result.get("caption", "") or "").strip()
@@ -1158,19 +1159,11 @@ def _is_foreign_channel_token(token: str) -> bool:
     return any(brand in key for brand in _FOREIGN_CHANNEL_KEYS)
 
 
-# Kênh viết caption bằng ngôn ngữ khác tiếng Việt: (một đoạn tên kênh, không phân biệt hoa thường) → mã ngôn ngữ.
-# Kênh không có trong bảng viết tiếng Việt. Thêm kênh tiếng Anh mới thì thêm một dòng ở đây.
-CHANNEL_CAPTION_LANGUAGE: tuple[tuple[str, str], ...] = (
-    ("trump dump", "en"),
-)
+def caption_language(page_name: str | None, channel_id: str | None = None) -> str:
+    """Ngôn ngữ caption của kênh: admin đặt ở trang Key Buffer thì theo đó, chưa đặt thì mặc định theo tên kênh."""
+    from toolsauto.features.buffer import channel_prefs
 
-
-def caption_language(page_name: str | None) -> str:
-    key = (page_name or "").casefold()
-    for fragment, language in CHANNEL_CAPTION_LANGUAGE:
-        if fragment in key:
-            return language
-    return "vi"
+    return channel_prefs.language_for(channel_id) or channel_prefs.default_language(page_name)
 
 
 def page_name_for_caption(target_page: str | None, channels: list | None = None) -> str:
