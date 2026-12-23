@@ -1,8 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import text
-from sqlalchemy.exc import IntegrityError
 from typing import Optional
-from app.config import MIN_DELAY_BETWEEN_POSTS
 from app.core.database.models import Job
 from app.core.notifier import notices
 from app.utils.logger import setup_shared_logger
@@ -21,109 +19,6 @@ class QueueService:
         except Exception:
             return int(row[0])
 
-    @staticmethod
-    def claim_next_job(db: Session, platform: Optional[str] = None) -> Optional[Job]: # pylint: disable=unused-argument
-        """
-        Atomically claims the next PENDING job that is ready to run.
-
-        Gates in SQL:
-          - schedule_ts / scheduled_at due
-          - account is_active + login_status=ACTIVE
-          - per-platform cooldown: now - MAX(DONE.finished_at) >= GREATEST(cooldown, MIN_DELAY_BETWEEN_POSTS)
-          - no other RUNNING job for same account+platform (mutex)
-          - fair-share ORDER BY oldest last post first
-
-        Daily publish caps are NOT in this query — enforced after claim via
-        publisher_runtime.postpone_if_daily_limit (FB + Threads).
-        """
-        sql = """
-            UPDATE jobs
-            SET 
-                status = 'RUNNING',
-                locked_at = :now_ts,
-                last_heartbeat_at = :now_ts,
-                started_at = :now_ts
-            -- `status='PENDING'` ở qual NGOÀI là bắt buộc, không thừa: khi hai worker
-            -- tranh cùng một dòng, worker thua chờ khoá rồi chạy lại EvalPlanQual trên
-            -- bản ghi MỚI. Nếu qual ngoài chỉ có `id = $0` thì nó vẫn đúng và worker
-            -- thua ghi đè job đang RUNNING -> bài bị đăng hai lần.
-            WHERE status = 'PENDING'
-              AND id = (
-                WITH last_platform_post AS (
-                    SELECT account_id, platform, MAX(finished_at) AS last_ts
-                    FROM jobs
-                    WHERE status = 'DONE'
-                    GROUP BY account_id, platform
-                )
-                SELECT j.id
-                FROM jobs j
-                JOIN accounts a ON j.account_id = a.id
-                LEFT JOIN last_platform_post lpp 
-                  ON lpp.account_id = j.account_id AND lpp.platform = j.platform
-                WHERE j.status = 'PENDING'
-                  -- Due-check không liệt kê cứng job_type: mọi mốc thời gian có mặt
-                  -- trên job đều phải tới hạn. POST đặt schedule_ts, COMMENT đặt cả hai,
-                  -- FEED/STORY chỉ đặt schedule_ts — cả ba loại đều được nhặt đúng hạn.
-                  AND COALESCE(j.schedule_ts, j.scheduled_at, 0) <= :now_ts
-                  AND COALESCE(j.scheduled_at, j.schedule_ts, 0) <= :now_ts
-                  AND ( :platform IS NULL OR j.platform = :platform )
-                  AND a.is_active = true
-                  AND a.login_status = 'ACTIVE'
-                  AND (lpp.last_ts IS NULL OR (:now_ts - lpp.last_ts) >= (CASE WHEN a.cooldown_seconds > :min_cooldown THEN a.cooldown_seconds ELSE :min_cooldown END))
-                  -- Per-platform mutex: shared facebook+threads accounts can run one job per platform.
-                  AND NOT EXISTS (
-                      SELECT 1 FROM jobs j2
-                      WHERE j2.account_id = j.account_id
-                        AND j2.platform = j.platform
-                        AND j2.status = 'RUNNING'
-                  )
-                -- Fair-share: account lâu chưa post nhất lên trước, tránh 1 account dồn nhiều job chiếm hết queue.
-                ORDER BY COALESCE(lpp.last_ts, 0) ASC, j.schedule_ts ASC
-                LIMIT 1
-            )
-            RETURNING *;
-        """
-        
-        # [DB-LOCK-FIX] Retry with backoff if SQLite is locked by another process
-        import time as _time
-        for _attempt in range(3):
-            try:
-                now_ts = int(_time.time())
-                result = db.execute(
-                    text(sql),
-                    {
-                        "platform": platform,
-                        "min_cooldown": MIN_DELAY_BETWEEN_POSTS,
-                        "now_ts": now_ts,
-                    },
-                )
-                row = result.fetchone()
-                db.commit()
-
-                job_id = QueueService._extract_returning_id(row)
-                if job_id is not None:
-                    logger.debug("[claim_next_job] claimed job_id=%s", job_id)
-                    job = db.query(Job).filter(Job.id == job_id).first()
-                    return job
-
-                return None
-            except IntegrityError:
-                # Partial unique index `(account_id, platform) WHERE status='RUNNING'`
-                # (ADR-011). Worker khác đã giành được account+platform này trong cùng
-                # cửa sổ; ta thua một cách hợp lệ. Không phải lỗi — trả None để worker
-                # thử lại ở nhịp sau. KHÔNG retry tại chỗ: hàng đợi không đổi trong
-                # vài giây tới nên chỉ tốn thêm một vòng tranh chấp.
-                db.rollback()
-                logger.debug("[claim_next_job] thua mutex account+platform, bỏ qua nhịp này")
-                return None
-            except Exception as _e:
-                db.rollback()
-                if "locked" in str(_e).lower() and _attempt < 2:
-                    _time.sleep(2 ** _attempt)  # 1s, 2s backoff
-                    continue
-                raise
-        return None
-        
     @staticmethod
     def claim_draft_job(db: Session) -> Optional[Job]:
         """
@@ -217,7 +112,7 @@ class QueueService:
             if stale_running_ids:
                 logger.debug("[recover.update_running] ids=%s", stale_running_ids[:10])
                 placeholders = ', '.join(f':id_{i}' for i in range(len(stale_running_ids)))
-                # Cap tries: PENDING if under max_tries, else FAILED (matches mark_failed_or_retry).
+                # Cap tries: PENDING if under max_tries, else FAILED (cùng luật «tries < max_tries» của JobService).
                 sql_running = f"""
                     UPDATE jobs
                     SET

@@ -1,7 +1,6 @@
 """P0-3: Owner/UI cannot save cooldown=0 or max_concurrent=10."""
 from __future__ import annotations
 
-import inspect
 
 import pytest
 from sqlalchemy import create_engine
@@ -9,13 +8,11 @@ from sqlalchemy.orm import sessionmaker
 
 from app.config import (
     MAX_CONCURRENT_ACCOUNTS_MAX,
-    MIN_DELAY_BETWEEN_POSTS,
     POST_DELAY_MIN_FLOOR,
 )
 from app.core import settings as runtime_settings
 from app.core.account import AccountService
 from app.core.database.models import Account, Base
-from app.core.queue.queue import QueueService
 
 
 @pytest.fixture()
@@ -78,9 +75,3 @@ def test_assert_cooldown_accepts_1800():
     assert AccountService.assert_cooldown_seconds(1800) == 1800
     assert AccountService.assert_cooldown_seconds(14400) == 14400
 
-
-def test_claim_sql_uses_cooldown_floor():
-    src = inspect.getsource(QueueService.claim_next_job)
-    assert "GREATEST(a.cooldown_seconds, :min_cooldown)" in src
-    assert "MIN_DELAY_BETWEEN_POSTS" in src or "min_cooldown" in src
-    assert MIN_DELAY_BETWEEN_POSTS == 1800

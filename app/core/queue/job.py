@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.database.core import SessionLocal
 from app.core.database.models import Job, JobEvent, Account
-from app.config import COMMENT_JOB_DELAY_MAX_SEC, COMMENT_JOB_DELAY_MIN_SEC, CONTENT_MEDIA_DIR, MIN_DELAY_BETWEEN_POSTS
+from app.config import CONTENT_MEDIA_DIR, MIN_DELAY_BETWEEN_POSTS
 from app.constants import AccountStatus, JobStatus, JobType
 from app.utils.logger import setup_shared_logger
 
@@ -565,90 +565,6 @@ class JobService:
         
         return JobService.create_job(db, account_id, saved_path, caption, schedule_ts, randomize_caption, dedupe_key, affiliate_url, target_page.strip())
     
-    @staticmethod
-    def mark_done(db: Session, job: Job, details: str = None, external_post_id: str = None, post_url: str = None):
-        """Transitions RUNNING -> DONE."""
-        job.status = JobStatus.DONE
-        job.finished_at = now_ts()
-        job.last_error = None
-        if external_post_id:
-            job.external_post_id = external_post_id
-        if post_url:
-            job.post_url = post_url
-        
-        if job.account:
-            job.account.last_post_ts = now_ts()
-            job.account.consecutive_fatal_failures = 0  # Reset circuit breaker
-            
-        JobService._log_event(db, job.id, "INFO", "Job marked DONE", details)
-        
-        # Auto-create COMMENT job — cả Reels lẫn bài feed (ảnh / video dài).
-        # Không có post_url thì không tạo, vì COMMENT job cần link để điều hướng tới.
-        commentable = str(job.job_type or "").strip().upper() in JobService.COMMENTABLE_JOB_TYPES
-        if commentable and job.auto_comment_text and (post_url or job.post_url):
-            import random
-            delay = random.randint(COMMENT_JOB_DELAY_MIN_SEC, COMMENT_JOB_DELAY_MAX_SEC)
-            comment_job = Job(
-                job_type=JobType.COMMENT,
-                platform=job.platform,
-                account_id=job.account_id,
-                parent_job_id=job.id,
-                post_url=post_url or job.post_url,
-                auto_comment_text=job.auto_comment_text,
-                affiliate_url=job.affiliate_url,
-                comment_image_path=job.comment_image_path,
-                status=JobStatus.PENDING,
-                scheduled_at=now_ts() + delay,
-                schedule_ts=now_ts() + delay,  # Also set for compatibility
-                media_path=job.media_path,
-                caption="",
-                tries=0,
-                max_tries=1,  # comment fail = money leak, không retry-spam Reel
-            )
-            db.add(comment_job)
-            JobService._log_event(db, job.id, "INFO", 
-                f"Auto COMMENT job created (delay={delay}s)")
-        
-        try:
-            db.commit()
-        except Exception:
-            db.rollback()
-            raise
-
-    @staticmethod
-    def mark_failed_or_retry(db: Session, job: Job, error_msg: str, is_fatal: bool, error_type: Optional[str] = None):
-        """
-        Transitions RUNNING -> FAILED or RUNNING -> PENDING explicitly based on errors.
-        """
-        job.tries += 1
-        job.last_error = error_msg
-        job.error_type = error_type or ("FATAL" if is_fatal else "RETRYABLE")
-        
-        JobService._log_event(db, job.id, "ERROR", error_msg, f"is_fatal={is_fatal}, tries={job.tries}/{job.max_tries}")
-        
-        # Circuit Breaker logic — operator input errors (bad media, blocked
-        # content) say nothing about account health, so they never trip it.
-        if is_fatal and job.account and job.error_type not in JobService.NON_ACCOUNT_ERROR_TYPES:
-            job.account.consecutive_fatal_failures += 1
-            if job.account.consecutive_fatal_failures >= 3:
-                job.account.is_active = False
-                JobService._log_event(db, job.id, "WARN", f"Circuit breaker activated for account {job.account.name}")
-        
-        if is_fatal or job.tries >= job.max_tries:
-            job.status = JobStatus.FAILED
-            job.finished_at = now_ts()
-        else:
-            job.status = JobStatus.PENDING
-            # Exponential backoff
-            backoff_mins = 5 if job.tries == 1 else 15
-            job.schedule_ts = now_ts() + (backoff_mins * 60)
-            
-        try:
-            db.commit()
-        except Exception:
-            db.rollback()
-            raise
-        
     @staticmethod
     def update_heartbeat(db: Session, job_id: int):
         """Updates the heartbeat of a RUNNING job with silent retries for locking."""

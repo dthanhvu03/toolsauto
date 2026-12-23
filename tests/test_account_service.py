@@ -5,7 +5,7 @@ ADR-040 — test cho `app/core/account.py` (936 dòng, trước bản này KHÔN
 tài khoản nào còn sống. Nó ngồi giữa mọi luồng mà không ai canh.
 
 Ưu tiên phần thuần logic (chuẩn hoá URL, bóc handle, gom đối thủ) và phần đụng DB nhưng
-không đụng trình duyệt. Phần `start_login` / `confirm_login` cần Playwright thật — để ngoài.
+không đụng trình duyệt.
 """
 from __future__ import annotations
 

@@ -120,39 +120,6 @@ def _failing_job(db, account):
     return job
 
 
-def test_media_validation_failure_does_not_trip_circuit_breaker(db):
-    account = _account(db)
-    for _ in range(3):
-        job = _failing_job(db, account)
-        JobService.mark_failed_or_retry(
-            db, job, "ảnh không hợp lệ", is_fatal=True,
-            error_type=JobService.ERROR_TYPE_VALIDATION,
-        )
-    db.refresh(account)
-    assert account.consecutive_fatal_failures == 0
-    assert account.is_active is True
-
-
-def test_real_fatal_failures_still_trip_circuit_breaker(db):
-    account = _account(db)
-    for _ in range(3):
-        job = _failing_job(db, account)
-        JobService.mark_failed_or_retry(db, job, "browser dead", is_fatal=True)
-    db.refresh(account)
-    assert account.consecutive_fatal_failures == 3
-    assert account.is_active is False
-
-
-def test_validation_failure_is_terminal_not_retried(db):
-    account = _account(db)
-    job = _failing_job(db, account)
-    JobService.mark_failed_or_retry(
-        db, job, "ảnh không hợp lệ", is_fatal=True,
-        error_type=JobService.ERROR_TYPE_VALIDATION,
-    )
-    assert job.status == JobStatus.FAILED
-
-
 # ── manual jobs: caption-only kept, no orphan uploads ─────────────────────────
 
 

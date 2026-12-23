@@ -6,8 +6,6 @@ Test khoá đúng kỷ luật đó, cộng với việc COMMENT job con phải k
 """
 from __future__ import annotations
 
-import time
-import uuid
 from pathlib import Path
 
 import pytest
@@ -128,37 +126,3 @@ def db():
             session.commit()
         session.close()
 
-
-@pytest.mark.integration
-def test_comment_job_ke_thua_anh_tu_job_cha(db):
-    from app.core.database.models import Account, Job
-
-    session, created = db
-    tag = f"__pytest_ci_{uuid.uuid4().hex[:8]}"
-    account = Account(name=f"{tag}_acc", platform="facebook", is_active=True, login_status="ACTIVE")
-    session.add(account)
-    session.flush()
-    created.append(account.id)
-
-    job = Job(
-        platform=tag,
-        account_id=account.id,
-        job_type="POST",
-        status="RUNNING",
-        caption="pytest",
-        schedule_ts=int(time.time()),
-        auto_comment_text="link aff",
-        comment_image_path="content/comment_images/cmt_abc.jpg",
-        post_url=f"{PAGE}/videos/1",
-    )
-    session.add(job)
-    session.commit()
-
-    JobService.mark_done(session, job, post_url=f"{PAGE}/videos/1")
-
-    comment = (
-        session.query(Job)
-        .filter(Job.account_id == account.id, Job.job_type == "COMMENT")
-        .one()
-    )
-    assert comment.comment_image_path == "content/comment_images/cmt_abc.jpg"
