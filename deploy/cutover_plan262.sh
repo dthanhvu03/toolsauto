@@ -48,7 +48,7 @@ git merge-base --is-ancestor HEAD "$BRANCH" || { echo "$BRANCH không nối ti�
 collide=$(git diff --name-only --diff-filter=A HEAD "$BRANCH" | while read -r f; do [ -e "$f" ] && echo "$f"; done || true)
 [ -z "$collide" ] || { echo "file chưa theo git trùng chỗ file mới: $collide"; exit 1; }
 [ -z "$(git -C "$WT" status --porcelain --untracked-files=no)" ] || { echo "worktree còn thay đổi chưa commit"; exit 1; }
-(cd "$WT" && PYTHONPATH=apps "$ROOT/.venv/bin/python" -c "import cashback, cashback.web_channel, cashback.zalo_bot, store, store.api_server") \
+(cd "$WT" && PYTHONPATH=apps ADMIN_USERNAME=x ADMIN_PASSWORD=x SECRET_KEY=x "$ROOT/.venv/bin/python" -c "import cashback, cashback.web_channel, cashback.zalo_bot, store, store.api_server") \
   || { echo "import thử cashback/store lỗi"; exit 1; }
 (cd "$WT" && PYTHONPATH=apps ADMIN_USERNAME=x ADMIN_PASSWORD=x SECRET_KEY=x "$ROOT/venv/bin/python" -c "import toolsauto.main") \
   || { echo "import thử toolsauto lỗi"; exit 1; }
