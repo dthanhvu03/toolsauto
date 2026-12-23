@@ -348,6 +348,13 @@ _ASK_LINES = {
     "no": "😔 Shop vừa báo món này đang hết hàng. Bạn hỏi lại sau nhé.",
 }
 ASK_OK_LATER = "✅ <b>Shop đã xác nhận còn hàng.</b> Bạn bấm đặt làm được rồi, shop làm xong bạn mới thanh toán."
+ASK_CONTACT_BUTTON = "💬 Nhắn admin để trao đổi"
+ASK_CONTACT_LINE = "👉 Bấm <b>Nhắn admin để trao đổi</b> để nói chuyện trực tiếp với shop về món này."
+
+
+def ask_contact_text(product: Product) -> str:
+    """Tin soạn sẵn trong ô chat với admin sau khi shop báo còn hàng."""
+    return f"Chào shop, mình vừa hỏi món {product.name} ({vnd(product.price)}), shop báo còn hàng. Mình muốn trao đổi thêm."
 
 
 def ask_stock_admin(product: Product, user: User, state: str) -> str:
@@ -364,7 +371,7 @@ def ask_stock_answer(product: Product, state: str) -> str:
     if state == "ok":
         tail = ("Bấm «Đặt làm» trong 24 giờ. Shop làm xong bạn mới thanh toán." if product.pay_later
                 else "Nút mua có hiệu lực trong 24 giờ.")
-        return f"✅ <b>Shop xác nhận còn hàng</b>\n\n{name}\n{buyer_price(product)}\n\n{tail}"
+        return f"✅ <b>Shop xác nhận còn hàng</b>\n\n{name}\n{buyer_price(product)}\n\n{ASK_CONTACT_LINE}\n{tail}"
     return f"😔 <b>Món này đang hết hàng</b>\n\n{name}\n\nBạn chưa bị trừ tiền. Bạn xem món khác hoặc hỏi lại sau nhé."
 
 
@@ -378,6 +385,8 @@ def contact_detail(product: Product, balance: int, asked: str | None = None) -> 
     if guarantee:
         lines.append(f"🛡️ Bảo hành: <b>{guarantee}</b>")
     ask = ASK_OK_LATER if asked == "ok" and product.pay_later else _ASK_LINES[asked]
+    if asked == "ok":
+        ask += "\n" + ASK_CONTACT_LINE
     return "\n".join([*lines, f"💼 Số dư của bạn: {vnd(balance)}", "", ask, "", contact_note(product)])
 
 

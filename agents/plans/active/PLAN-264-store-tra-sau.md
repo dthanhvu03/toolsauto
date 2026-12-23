@@ -37,3 +37,10 @@ khi khách trả. Admin cấu hình từng món: trả trước rồi làm (như
 - Chưa chạy trên bot thật: cột `pay_later` được thêm lúc bot khởi động lại. 4 món shop tự bán hiện vẫn là trả trước.
 - Tiền thu ngoài bot vào doanh thu / lãi nhưng không vào «tiền nạp» của báo cáo dòng tiền (không đi qua ví).
 - Chưa làm: nút gán một khoản «tiền vào không khớp mã» cho đơn đang chờ trả; ảnh QR gửi cho admin để dán vào khung chat.
+
+## Bổ sung 23/12 (chủ bot yêu cầu sau khi thử đơn #80)
+
+- Shop bấm ✅ Còn hàng → tin báo khách và màn món có nút «💬 Nhắn admin để trao đổi» (mở chat admin, soạn sẵn tên món + giá)
+  kèm dòng nhắc khách liên hệ; áp dụng cho cả món trả trước lẫn trả sau. Test: `tests/test_store_ask_stock.py`
+  (`test_confirmed_stock_offers_chat_with_admin`). Bộ test store 552 qua.
+- Đã nạp lần đầu 10:47Z (cột `pay_later` có trong DB; đơn #80 `unpaid` ở món #37). Phần bổ sung này CHỜ restart lần nữa.

@@ -764,7 +764,8 @@ class StoreBot:
             first = ([self._contact_buy_button(product)] if asked == "ok"
                      else [button(msg.ASK_STOCK_BUTTON, f"ask:{product.id}")] if asked is None else [])
             self._show(chat_id, message_id, msg.contact_detail(product, user.balance, asked),
-                       keyboard(first, [self._back_to_list(product)]))
+                       keyboard(self._ask_contact_row(product) if asked == "ok" else [], first,
+                                [self._back_to_list(product)]))
             return
         limit = self._max_quantity(product)
         quick = [button(str(q), f"q:{product.id}:{q}") for q in QUICK_QUANTITIES if q <= limit]
@@ -786,6 +787,14 @@ class StoreBot:
         if product.pay_later:
             return button(msg.PLACE_LATER_BUTTON, f"pl:{product.id}")
         return button("🛒 Mua ngay", f"q:{product.id}:1")
+
+    def _ask_contact_row(self, product: Product) -> list[dict]:
+        """Nút mở chat với admin (đã soạn sẵn tên món) sau khi shop báo còn hàng. Chưa cấu hình liên hệ thì không có."""
+        telegram, _ = self.support_contacts()
+        name = telegram.removeprefix("https://t.me/").removeprefix("@").strip()
+        if not name:
+            return []
+        return [{"text": msg.ASK_CONTACT_BUTTON, "url": f"https://t.me/{name}?text={quote(msg.ask_contact_text(product))}"}]
 
     def asked(self, product_id: int, user_id: int) -> str | None:
         """wait / ok / no còn hiệu lực; None = chưa hỏi, hoặc đã tới lúc hỏi lại được."""
@@ -828,6 +837,7 @@ class StoreBot:
         self.repo.set_state(key, f"{time.time()}:{state}")
         self._show(chat_id, message_id, msg.ask_stock_admin(product, target, state), keyboard([other]))
         sent = self.tg.send_message(user_id, msg.ask_stock_answer(product, state), keyboard(
+            self._ask_contact_row(product) if state == "ok" else [],
             [self._contact_buy_button(product)] if state == "ok" else [],
             [button("🛒 Sản phẩm khác", "shop"), button("☎️ Hỗ trợ", "sup")]))
         return "Đã báo khách." if sent else "Đã lưu, nhưng không nhắn được cho khách (có thể khách đã chặn bot)."
