@@ -1,3 +1,8 @@
+## Session 2026-12-24 — TunoShop Sniper (PLAN-266, xong)
+- Chủ bot giao: đưa app Windows TunoShop Sniper vào `apps/tuno_sniper/`, mở bằng `run.sh`. Đã mở, giao diện lên. File `.exe` ngoài git.
+- Chưa đăng nhập, chưa mua thử. Dùng chung tài khoản TunoShop với AI Store thì chung ví và có thể làm lệch đối chiếu đơn, xem README của app.
+- Next: chủ bot lấy `/apikey` trong bot TunoShop rồi đăng nhập.
+
 ## Session 2026-12-22 — Rà soát toàn bộ mã nguồn (chỉ đọc, không sửa code)
 - Chủ bot nhờ Claude Code rà soát cả kho mã để lấy góc nhìn. 6 lượt đọc song song: lõi app/, app/features, cashback_bot, store_bot, web/ + frontend/, vận hành / test / dọn kho + xe_tet. Không sửa file nguồn, không chạy test, không gọi mạng, không restart.
 - Đã tự kiểm lại: token bot Telegram trong `.env` trùng chuỗi ghi cứng ở `app/config.py` các commit 7fc35b2d → trước 3cbd450b, có trên cả 8 nhánh origin (chưa đổi token). `cashback-offsite.timer` chưa cài, máy chưa có rclone → chưa có bản sao lưu rời máy.
