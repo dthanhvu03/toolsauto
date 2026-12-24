@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from store import fill
+from store import fill, pricing
 from store.bot import StoreBot
+from store.db import _state_prefix
 from store.fulfill import Fulfiller
 from store.suppliers import FATCAT, TP, Supplier
 from store.upstream import DELIVERED, REJECTED, BuyResult
@@ -250,3 +251,102 @@ def test_backup_cannot_be_opened_separately(linked):
     bot, _, _, _, _, backup = linked
     bot.handle_update(_click(ADMIN, f"a:tg:{backup.id}", "boss"))
     assert not bot.repo.get_product(backup.id).active
+
+
+# ---------- bảo hành của nguồn dự phòng, món đang ẩn (24/12) ----------
+
+@pytest.mark.parametrize("main, backup, ok", [
+    ("Chat GPT Plus 28-30D BHF", "CHATGPT GGPAY 1M (W12H)", False),
+    ("CHATGPT PLUS 1M (FW)", "Chat GPT Plus UPI 30D (BH6H)", False),
+    ("Surfshark VPN One 7D (FW)", "Surfshark VPN (7 Days)", False),  # không ghi bảo hành = không hứa
+    ("Veo3 45K Credits (BH 20D)", "Veo3 45K Credits (W25D)", True),
+    ("Capcut Pro 1M (FW)", "Capcut Pro 30D BHF acc cấp", True),
+    ("Link Gemini AI Plus 12 tháng (KBH)", "Link Gemini Plus 12M", True),
+])
+def test_backup_warranty_never_shorter(main, backup, ok):
+    assert fill.covers(main, backup) is ok
+
+
+def test_shorter_warranty_is_not_suggested_linked_or_used(shop):
+    bot, _tg, fat, tp = shop
+    main, backup = _items(bot)
+    assert bot.repo.link_fill(main.id, backup.id) is None
+    bot.repo.update_product(backup.id, name="Capcut Pro 1M (W12H)")  # cặp ghép từ trước, bảo hành ngắn
+    fat.rows = [{**FC_ROWS[0], "stock": 0}]
+    bot.sync_upstream()
+    assert bot.repo.get_product(main.id).stock == 0 and not bot.repo.fill_sources(main.id)[1][1]
+    bot.repo.unlink_fill(backup.id)
+    assert bot.repo.fill_suggestions() == []
+    assert "Không ghép" in bot.repo.link_fill(main.id, backup.id)
+
+
+def _offers(telegram):
+    return [s for s in telegram.sent if "MÓN ĐANG ẨN" in s[1]]
+
+
+def _price_up(bot):
+    """Món nguồn thêm có lãi thì mới được mời mở bán."""
+    bot.fulfiller.set_markup(pricing.decode("v5000"), None, TP)
+    bot.sync_extras()
+
+
+def test_hidden_goods_offered_once_and_opened_in_one_tap(shop):
+    bot, telegram, _fat, tp = shop
+    tp.rows.append({"ref": "w1", "name": "Wink VIP+ 1M (FW)", "description": "", "price_vnd": 90_000, "stock": 7})
+    _price_up(bot)
+    offers = _offers(telegram)
+    assert len(offers) == 1 and "Wink VIP+" in offers[0][1] and "ghép dự phòng" in offers[0][1]
+    bot.sync_extras()
+    assert len(_offers(telegram)) == 1  # mỗi món báo một lần
+    key = next(k for k in _batches(bot))
+    bot.handle_update(_click(BUYER, f"uno:{key}:y"))  # khách không bấm được
+    assert _batches(bot) == [key]
+
+    bot.handle_update(_click(ADMIN, f"uno:{key}:y", "boss"))
+
+    goods = {p.name: p for p in bot.repo.list_products(include_inactive=True)}
+    assert goods["Wink VIP+ 1M (FW)"].active
+    assert goods["Capcut Pro 1M (FW)"].fill_for == goods["Capcut Pro 30D BHF acc cấp"].id
+    assert _batches(bot) == []
+
+
+def _batches(bot):
+    with bot.repo._read() as conn:
+        return [k.removeprefix("unopened:") for k in _state_prefix(conn, "unopened:")]
+
+
+def test_keep_hidden_is_remembered_with_reason(shop):
+    bot, telegram, _fat, _tp = shop
+    _price_up(bot)
+    bot.handle_update(_click(ADMIN, f"uno:{_batches(bot)[0]}:n", "boss"))
+    _main, item = _items(bot)
+    assert not item.active and bot.repo.hidden_why()[item.id] == "admin chọn để ẩn"
+    assert bot.repo.unopened(told=True) == []
+    bot.handle_update(_click(ADMIN, f"a:tg:{item.id}", "boss"))
+    bot.handle_update(_click(ADMIN, f"a:tg:{item.id}", "boss"))
+    assert bot.repo.hidden_why()[item.id].startswith("admin ẩn ngày")
+
+
+def test_offer_is_retried_when_telegram_fails(shop, monkeypatch):
+    bot, _tg, _fat, _tp = shop
+    monkeypatch.setattr(bot, "notify_admins", lambda *a, **k: [])
+    _price_up(bot)
+    assert _batches(bot) == [] and len(bot.repo.unopened()) == 1
+
+
+def test_goods_of_a_failing_source_are_not_offered(shop):
+    bot, telegram, _fat, tp = shop
+    _main, item = _items(bot)
+    bot.fulfiller.set_markup(pricing.decode("v5000"), None, TP)
+    bot.repo.update_product(item.id, active=True)
+    tp.result = BuyResult(REJECTED, [], None, None, 503)
+    for n in ("a", "b"):
+        assert _buy(bot, item.id, nonce=n).status == "failed"
+    with bot.repo._tx() as conn:  # món khác cùng nguồn, chưa ai mở
+        conn.execute("UPDATE products SET active = 0 WHERE id = ?", (item.id,))
+    bot.sync_extras()
+    assert _offers(telegram) == []
+    with bot.repo._tx() as conn:  # nguồn giao lại được
+        conn.execute("UPDATE orders SET status = 'done' WHERE id = (SELECT MAX(id) FROM orders)")
+    bot.sync_extras()
+    assert len(_offers(telegram)) == 1

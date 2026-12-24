@@ -24,7 +24,7 @@ from store import cashbot_invite, chat_ai, hours
 from store import messages as msg
 from store import price_check, pricing, web_batch
 from store.config import ConfigError, Settings, default_dotenv, load_settings
-from store.db import (CAMPAIGN_CODE_RE, ICT, MADE, UNPAID, Order, Product, StoreError, StoreRepository, Topup, User, ctv_price,
+from store.db import (CAMPAIGN_CODE_RE, ICT, MADE, UNOPENED_TOLD, UNPAID, Order, Product, StoreError, StoreRepository, Topup, User, ctv_price,
                           for_ctv)
 from store.pricing import Markup
 from store.fulfill import Fulfiller
@@ -389,7 +389,7 @@ class StoreBot:
         answer: str | None = None
         alert = False
         try:
-            if parts[0] in {"a", "spl", "ctvp"} or data in {"ctv", "ctvn", "ctvt", "ctvta", "adm", "agf", "agp", "agc", "ap", "apn", "ak", "akn", "at", "aa", "as", "acf", "acf1", "acf7", "acf30", "acf0", "axn", "axl", "avn", "avl", "al", "aso", "async", "abt", "aic", "amk", "amp",
+            if parts[0] in {"a", "spl", "ctvp", "uno"} or data in {"ctv", "ctvn", "ctvt", "ctvta", "adm", "agf", "agp", "agc", "ap", "apn", "ak", "akn", "at", "aa", "as", "acf", "acf1", "acf7", "acf30", "acf0", "axn", "axl", "avn", "avl", "al", "aso", "async", "abt", "aic", "amk", "amp",
                                                "ahr", "ahc", "aho", "ahs", "ahx", "afg", "afy", "apc"}:
                 if not self.is_admin(user.user_id):
                     answer = "Không có quyền."
@@ -1247,6 +1247,52 @@ class StoreBot:
                 logger.warning("[Store] đồng bộ %s lỗi: %s", label(code), exc)
             except Exception:
                 logger.exception("[Store] đồng bộ %s lỗi", label(code))
+        try:
+            self.offer_unopened()
+        except Exception:
+            logger.exception("[Store] báo món chưa mở bán lỗi")
+
+    def _unopened_plan(self, products: list[Product]) -> list[tuple[Product, Product | None]]:
+        """Món trùng món đang bán thì ghép làm dự phòng (một món một giá), còn lại mở bán riêng."""
+        mains = {b.id: m for m, b in self.repo.fill_suggestions()}
+        return [(p, mains.get(p.id)) for p in products]
+
+    def offer_unopened(self) -> None:
+        """Có món đang ẩn mà bán được ngay: nhắn admin một tin, một nút làm hết. Admin khỏi phải vào dò tab «Đang ẩn»."""
+        items = self._unopened_plan(self.repo.unopened()[:msg.UNOPENED_MAX])
+        if not items:
+            return
+        ids = [p.id for p, _ in items]
+        batch = str(int(time.time()))
+        self.repo.set_state(f"unopened:{batch}", ",".join(map(str, ids)))
+        sent = self.notify_admins(msg.admin_unopened(items), keyboard(
+            [button(f"✅ Làm cả {len(ids)} món", f"uno:{batch}:y")], [button("🙈 Để ẩn hết", f"uno:{batch}:n")]))
+        if not sent:
+            self.repo.delete_state(f"unopened:{batch}")
+            return  # Telegram lỗi: vòng sau gửi lại
+        for product_id in ids:
+            self.repo.set_state(f"{UNOPENED_TOLD}{product_id}", batch)
+
+    def _on_unopened(self, chat_id: int, message_id: int, user: User, batch: str, yes: bool) -> str | None:
+        ids = {int(x) for x in (self.repo.get_state(f"unopened:{batch}") or "").split(",") if x}
+        if not ids:
+            return "Tin này đã xử lý rồi."
+        self.repo.delete_state(f"unopened:{batch}")
+        # Đọc lại kho lúc bấm: giá và tồn có thể đã đổi từ lúc gửi tin.
+        items = self._unopened_plan([p for p in self.repo.unopened(told=True) if p.id in ids])
+        opened = paired = 0
+        for product, main in items:
+            if not yes:
+                self.repo.update_product(product.id, active=False, why="admin chọn để ẩn")
+            elif main:
+                paired += self.repo.link_fill(main.id, product.id) is None
+            else:
+                self.repo.update_product(product.id, active=True)
+                opened += 1
+        logger.info("[Store] admin:%s món đang ẩn: mở %d, ghép %d, để ẩn %d", user.user_id, opened, paired, 0 if yes else len(items))
+        text = msg.admin_unopened_done(opened, paired, len(ids) - opened - paired) if yes else f"🙈 Để ẩn {len(items)} món, bot không nhắc lại."
+        self._show(chat_id, message_id, text, keyboard([button("⬅️ Hàng hoá", "agp")]))
+        return None
 
     def _after_sync(self, restocked: list[tuple[Product, int]]) -> None:
         self.notify_auto_capital()
@@ -1545,6 +1591,8 @@ class StoreBot:
             self._show(chat_id, message_id, msg.admin_sync_all(results), keyboard([button("⬅️ Hàng hoá", "agp")]))
         elif data.startswith("spl:"):
             return self._on_supplier(chat_id, message_id, user, parts)
+        elif parts[0] == "uno":
+            return self._on_unopened(chat_id, message_id, user, parts[1], parts[2] == "y")
         elif data == "as":  # nút «Thống kê» trên tin cũ: đã gộp vào báo cáo dòng tiền
             self.show_cashflow(chat_id, message_id)
         elif data.startswith("acf"):
@@ -2026,9 +2074,10 @@ class StoreBot:
         turn = [button("◀️ Trước", f"spl:{code}:l:{selected}:{page - 1}")] if page else []
         turn += [button("Sau ▶️", f"spl:{code}:l:{selected}:{page + 1}")] if page < pages - 1 else []
         title = "SHOP TỰ BÁN" if own else f"{supplier_icon(code)} {label(code).upper()}"
+        whys = self.repo.hidden_why() if selected == "h" else {}
         self._show(chat_id, message_id, msg.admin_product_list(title, counts, selected, page, pages), keyboard(
             tabs[:2], tabs[2:],
-            *[[button(msg.list_product_button(p, selected), f"a:p:{p.id}", msg.icon_id(p.name))]
+            *[[button(msg.list_product_button(p, selected, whys.get(p.id, "")), f"a:p:{p.id}", msg.icon_id(p.name))]
               for p in groups[selected][page * PRODUCT_PAGE:(page + 1) * PRODUCT_PAGE]],
             turn,
             [button("➕ Thêm món", "apn")] if own else [],
@@ -2416,7 +2465,8 @@ class StoreBot:
         elif product.upstream_id is not None:
             count = len(self.repo.fill_sources(pid)) - 1
             fill_row = [button(f"🔁 Nguồn dự phòng ({count})", f"a:fl:{pid}")]
-        self._show(chat_id, message_id, msg.admin_product(product, base, rule or ""), keyboard(
+        self._show(chat_id, message_id, msg.admin_product(
+            product, base, rule or "", "" if product.active else self.repo.hidden_why().get(pid, "")), keyboard(
             *local_rows,
             fill_row,
             [button("🤝 Giá CTV", f"a:cp:{pid}")],

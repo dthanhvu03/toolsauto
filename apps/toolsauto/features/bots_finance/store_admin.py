@@ -52,10 +52,11 @@ def products(repo: StoreRepository, discount_bps: int) -> dict:
     fulfiller = Fulfiller(repo, None, discount_bps)
     rows = {r.product_id: r for r in fulfiller.preview(None)}
     items = []
+    whys = repo.hidden_why()
     for p in repo.list_products(include_inactive=True):
         row = rows.get(p.id)
         items.append({
-            "id": p.id, "name": p.name, "price": p.price, "cost": p.cost, "active": p.active,
+            "id": p.id, "name": p.name, "price": p.price, "cost": p.cost, "active": p.active, "why": whys.get(p.id),
             "available": p.available, "fatcat": p.upstream_id is not None and p.supplier == FATCAT,
             "margin": None if p.cost is None else p.price - p.cost,
             "base": row.base if row else None, "own": _markup(row.own) if row else None,
@@ -98,6 +99,8 @@ def apply_markup(repo: StoreRepository, discount_bps: int, target: int | None, c
 
 def set_active(repo: StoreRepository, product_id: int, active: bool, admin_id: int) -> dict:
     current = repo.get_product(product_id)
+    if active and current and current.fill_for is not None:
+        raise ValueError(f"Món này đang là nguồn dự phòng của món #{current.fill_for}. Gỡ ghép trong bot trước rồi mới mở bán riêng.")
     if active and current and current.supplier != FATCAT and current.price <= (current.cost or 0):
         raise ValueError("Giá bán đang bằng giá vốn. Đặt mức tăng cho món này trước rồi mở bán.")
     try:

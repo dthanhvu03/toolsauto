@@ -24,7 +24,7 @@ import { say } from "@/ui/toast";
 const API = "/bots/api/store";
 const PAGE = 20;
 type Markup = { code: string; kind: "pct" | "vnd"; value: number; label: string };
-type Product = { id: number; name: string; price: number; cost: number | null; active: boolean; available: boolean; fatcat: boolean; margin: number | null; base: number | null; own: Markup | null; sold: number; revenue: number };
+type Product = { id: number; name: string; price: number; cost: number | null; active: boolean; why?: string | null; available: boolean; fatcat: boolean; margin: number | null; base: number | null; own: Markup | null; sold: number; revenue: number };
 type Products = { global: Markup | null; presets: Markup[]; products: Product[] };
 type Preview = {
   rows: { id: number; name: string; cost: number; base: number; price: number; new_price: number; own: Markup | null; sold: number }[];
@@ -206,6 +206,7 @@ export function StorePrices() {
                   <li key={p.id} className="grid gap-x-6 gap-y-2 border-t border-line px-5 py-3.5 lg:grid-cols-[minmax(0,1fr)_auto_15rem] lg:items-center">
                     <div className="min-w-0">
                       <p className={cn("font-bold wrap-anywhere", !p.active && "text-muted")}>{p.name}</p>
+                      {!p.active && p.why ? <p className="mt-0.5 text-[13.5px] text-muted">Đang ẩn: {p.why}</p> : null}
                       <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[13.5px] text-muted">
                         <Badge tone={p.fatcat ? "water" : "quiet"}>{p.fatcat ? "FatCat" : "nguồn khác"}</Badge>
                         {!p.available ? <Badge tone="warn">nguồn hết hàng</Badge> : null}

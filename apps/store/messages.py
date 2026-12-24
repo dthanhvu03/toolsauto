@@ -1247,13 +1247,13 @@ def admin_ledger(rows: list[dict]) -> str:
     return "💸 <b>Giao dịch gần đây</b>\n\n" + "\n".join(lines)
 
 
-def admin_product(product: Product, base: int | None = None, rule: str = "") -> str:
+def admin_product(product: Product, base: int | None = None, rule: str = "", why: str = "") -> str:
     """base: giá lẻ FatCat; rule: mức tăng đang áp cho món (hàng FatCat)."""
     if not product.available:
         state = ("⛔ FatCat đã ngừng bán món này cho khóa của bạn" if product.supplier == FATCAT
                  else f"⛔ Nguồn {supplier_label(product.supplier)} đang tắt hoặc đã ngừng bán món này")
     else:
-        state = "🟢 Đang bán" if product.active else "⏸ Đang ẩn"
+        state = "🟢 Đang bán" if product.active else f"⏸ Đang ẩn: {esc(why)}" if why else "⏸ Đang ẩn"
     text = product.description
     if len(text) > 220:  # màn quản lý chỉ cần nhận ra món; khách vẫn thấy đủ
         text = text[:220].rstrip() + "…"
@@ -1982,12 +1982,14 @@ def supplier_button(x: SupplierStat) -> str:
     return f"{x.icon} {x.label}" + ("" if x.on else " · ⏸ tắt")
 
 
-def list_product_button(product: Product, selected: str) -> str:
+def list_product_button(product: Product, selected: str, why: str = "") -> str:
     """Một dòng gọn trong danh sách: tên · giá · tồn. Món chưa có lãi thì nhắc đặt giá."""
     stock = "🤝 shop làm" if product.contact_only else "hết" if product.stock <= 0 else f"còn {product.stock}"
     price = vnd(product.price)
     if product.upstream_id is not None and product.price <= (product.cost or 0):
         price = f"vốn {vnd(product.cost or 0)} · chưa đặt giá"
+    if selected == "h" and why:
+        return f"{button_icon(product.name)}{product.name[:30]} · {why}"
     return f"{button_icon(product.name)}{product.name[:34]} · {price}" + ("" if selected == "x" else f" · {stock}")
 
 
@@ -2145,6 +2147,29 @@ def admin_fill_pairs(pairs: list[tuple[Product, Product]]) -> str:
             f" · còn {other.stock} · {fill.warranty(other.name)}")
     return ("🔁 <b>GỢI Ý GHÉP NGUỒN</b>\nMón dưới (⤷) làm nguồn dự phòng cho món trên: hết hàng hoặc rẻ hơn thì bot lấy ở đó, "
             "khách vẫn trả giá cũ.\n<i>Xem kỹ bảo hành và thời hạn trước khi duyệt.</i>\n\n" + "\n\n".join(blocks))
+
+
+# ---------- món ẩn bán được ngay ----------
+
+UNOPENED_MAX = 15  # một tin không quá dài; món còn lại nằm ở tin sau
+
+
+def admin_unopened(items: list[tuple[Product, Product | None]]) -> str:
+    """items: (món đang ẩn, món đang bán để ghép dự phòng nếu là cùng một món)."""
+    lines = []
+    for product, main in items:
+        todo = f"ghép dự phòng cho «{esc(main.name)}»" if main else "mở bán riêng"
+        lines.append(f"{supplier_icon(product.supplier)} <b>{esc(product.name)}</b> (#{product.id})\n   bán {vnd(product.price)} · "
+                     f"lãi {vnd(product.price - (product.cost or 0))} · còn {product.stock} · {fill.warranty(product.name)}\n   → {todo}")
+    return (f"🆕 <b>{len(items)} MÓN ĐANG ẨN, BÁN ĐƯỢC NGAY</b>\nBấm một lần là bot làm hết theo dòng →. Mỗi món chỉ báo một lần.\n\n"
+            + "\n\n".join(lines))
+
+
+def admin_unopened_done(opened: int, paired: int, left: int) -> str:
+    parts = [f"mở bán {opened} món"] if opened else []
+    parts += [f"ghép dự phòng {paired} món"] if paired else []
+    return ("✅ Đã " + ", ".join(parts) + "." if parts else "Không còn món nào mở được.") + (
+        f"\n{left} món vừa hết hàng, đổi giá hoặc đã có người xử lý nên bỏ qua." if left else "")
 
 
 # ---------- soát giá (PLAN-259) ----------

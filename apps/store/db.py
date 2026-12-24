@@ -296,6 +296,9 @@ class User:
         return f"@{self.username}" if self.username else (self.first_name or str(self.user_id))
 
 
+UNOPENED_TOLD = "unopened_told:"  # state: món ẩn bán được ngay đã báo admin một lần
+
+
 @dataclass(frozen=True)
 class Product:
     id: int
@@ -684,7 +687,8 @@ class StoreRepository:
     def update_product(self, product_id: int, *, price: int | None = None, active: bool | None = None,
                        name: str | None = None, description: str | None = None,
                        contact_only: bool | None = None, shop_cost: int | None = None,
-                       contact_note: str | None = None, pay_later: bool | None = None) -> Product:
+                       contact_note: str | None = None, pay_later: bool | None = None, why: str = "") -> Product:
+        """`why`: lý do ẩn, chỉ dùng khi active=False."""
         if price is not None and price <= 0:
             raise StoreError("bad_price")
         with self._tx() as conn:
@@ -697,6 +701,10 @@ class StoreRepository:
                                   ("pay_later", None if pay_later is None else int(pay_later))):
                 if value is not None:
                     conn.execute(f"UPDATE products SET {column} = ? WHERE id = ?", (value, product_id))
+            if active is not None:  # nhớ món do admin ẩn, để không nhắc «món mới chưa mở» và nói được vì sao ẩn
+                conn.execute("DELETE FROM state WHERE key = ?", (hidden_key(product_id),))
+                if not active:
+                    conn.execute("INSERT INTO state(key, value) VALUES (?, ?)", (hidden_key(product_id), f"{utcnow()}|{why}"))
             if description is not None:  # admin tự viết: đồng bộ nguồn không ghi đè nữa
                 conn.execute("INSERT INTO state(key, value) VALUES (?, '1') ON CONFLICT(key) DO NOTHING",
                              (desc_own_key(product_id),))
@@ -727,7 +735,8 @@ class StoreRepository:
                 return []
             margin, on = _fill_margin(conn, main), _supplier_on(conn)
             rows = [main, *_backups(conn, main_id)]
-            return [(p, fill.usable(_source(p, main_id), main.price, margin, 1, on)) for p in rows]
+            return [(p, fill.covers(main.name, p.name) and fill.usable(_source(p, main_id), main.price, margin, 1, on))
+                    for p in rows]
 
     def fill_margin(self, main_id: int) -> tuple[int, bool]:
         """(lãi tối thiểu khi lấy ở nguồn dự phòng, admin có đặt riêng không)."""
@@ -755,6 +764,8 @@ class StoreRepository:
                 return "Món này đã là nguồn dự phòng của món khác."
             if _backups(conn, backup_id):
                 return "Món này đang có nguồn dự phòng riêng, gỡ ra trước."
+            if not fill.covers(main.name, backup.name):
+                return f"Không ghép: món này {fill.warranty(backup.name)}, món chính {fill.warranty(main.name)}."
             conn.execute("UPDATE products SET fill_for = ?, active = 0 WHERE id = ?", (main_id, backup_id))
         return None
 
@@ -784,11 +795,32 @@ class StoreRepository:
                 if (other.id in taken or other.id == main.id or other.supplier == main.supplier
                         or other.id in mains_with or f"{main.id}:{other.id}" in skipped
                         or other.cost is None or other.cost + margins[main.id] > main.price
-                        or not fill.same_goods(main.name, other.name)):
+                        or not fill.same_goods(main.name, other.name) or not fill.covers(main.name, other.name)):
                     continue
                 pairs.append((main, other))
                 taken.update({main.id, other.id})
         return pairs
+
+    # ---------- món đang ẩn ----------
+
+    def hidden_why(self) -> dict[int, str]:
+        """{id món đang ẩn: lý do ngắn}."""
+        with self._read() as conn:
+            notes = _state_prefix(conn, hidden_key(""))
+            rows = conn.execute("SELECT id, supplier, upstream_id, upstream_available, fill_for FROM products WHERE active = 0")
+            return {r["id"]: _why_hidden(r, notes.get(hidden_key(r["id"]))) for r in rows.fetchall()}
+
+    def unopened(self, told: bool = False) -> list[Product]:
+        """Món của nguồn đang ẩn mà bán được ngay (còn hàng, có lãi) và chưa ai quyết ẩn. told=False: món chưa báo admin.
+        Nguồn vừa hỏng đơn liên tiếp thì chưa mời mở bán: khách mua sẽ kẹt đơn."""
+        with self._read() as conn:
+            rows = [_product(r) for r in conn.execute(
+                f"SELECT p.*, {STOCK_SQL} FROM products p WHERE p.active = 0 AND p.fill_for IS NULL "
+                "AND p.upstream_id IS NOT NULL AND p.upstream_available = 1 ORDER BY p.id")]
+            decided, seen = _state_prefix(conn, hidden_key("")), _state_prefix(conn, UNOPENED_TOLD)
+            failing = {code for code in {p.supplier for p in rows} if _failing(conn, code)}
+        return [p for p in rows if p.supplier not in failing and p.stock > 0 and p.cost is not None and p.price > p.cost
+                and hidden_key(p.id) not in decided and (told or f"{UNOPENED_TOLD}{p.id}" not in seen)]
 
     def skip_fill(self, main_id: int, backup_id: int) -> None:
         self.set_state(f"fill_no:{main_id}:{backup_id}", "1")
@@ -2107,6 +2139,31 @@ def _extra_upstream_id(conn: sqlite3.Connection, supplier: str, ref: str) -> int
     return int(last) + 1 if last is not None else EXTRA_ID_BASE
 
 
+def hidden_key(product_id: int | str) -> str:
+    """state: «lúc ẩn|lý do» của món admin đã quyết ẩn."""
+    return f"hid:{product_id}"
+
+
+def _failing(conn: sqlite3.Connection, supplier: str, streak: int = 2, hours: int = 24) -> bool:
+    """`streak` đơn gần nhất của nguồn trong `hours` giờ đều hỏng (chưa có đơn nào giao được sau đó)."""
+    since = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat(timespec="seconds")
+    rows = conn.execute("SELECT o.status FROM orders o JOIN products p ON p.id = o.product_id WHERE p.supplier = ? "
+                        "AND p.upstream_id IS NOT NULL AND o.status IN ('done', 'failed') AND o.created_at >= ? "
+                        "ORDER BY o.id DESC LIMIT ?", (supplier, since, streak)).fetchall()
+    return len(rows) == streak and all(r["status"] == "failed" for r in rows)
+
+
+def _why_hidden(row: sqlite3.Row, note: str | None) -> str:
+    if row["fill_for"] is not None:
+        return f"nguồn dự phòng của món #{row['fill_for']}"
+    if note:
+        at, _, why = note.partition("|")
+        return why or f"admin ẩn ngày {at[8:10]}/{at[5:7]}"
+    if row["upstream_id"] is None:
+        return "admin ẩn"
+    return "chưa mở bán" if row["upstream_available"] else "nguồn ngừng bán"
+
+
 def _state_prefix(conn: sqlite3.Connection, prefix: str) -> dict[str, str]:
     rows = conn.execute("SELECT key, value FROM state WHERE key >= ? AND key < ?", (prefix, prefix + "\U0010ffff"))
     return {row["key"]: row["value"] for row in rows}
@@ -2144,7 +2201,7 @@ def _fill_margin(conn: sqlite3.Connection, main: Product) -> int:
 
 
 def _sources(conn: sqlite3.Connection, main: Product) -> list[fill.Source]:
-    return [_source(p, main.id) for p in (main, *_backups(conn, main.id))]
+    return [_source(p, main.id) for p in (main, *(b for b in _backups(conn, main.id) if fill.covers(main.name, b.name)))]
 
 
 def _shown(conn: sqlite3.Connection, product: Product, mains: set[int] | None = None) -> Product:

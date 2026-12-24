@@ -2,7 +2,7 @@
 
 Khách thấy một món với một giá bán (giá của món chính). Món của nguồn khác được admin gắn vào làm nguồn dự phòng
 (`products.fill_for` = id món chính). Lúc khách mua, bot lấy ở nguồn rẻ nhất đang dùng được; nguồn đó hết thì nguồn
-khác tự lên thay. Giá bán không đổi theo nguồn.
+khác tự lên thay. Giá bán không đổi theo nguồn. Nguồn dự phòng bảo hành ngắn hơn món chính thì không dùng (`covers`).
 
 Nguồn dự phòng chỉ được dùng khi còn lãi ít nhất `floor` so với giá bán (mặc định 2.000đ hoặc 5%, lấy số lớn hơn;
 admin đặt riêng từng món được). Món chính giữ quy tắc giá như trước.
@@ -20,6 +20,7 @@ from store.suppliers import FATCAT, IDEMPOTENT
 
 MIN_MARGIN_VND = 2_000
 MIN_MARGIN_BPS = 500  # 5%
+FULL_WARRANTY = 10**6  # giờ: bảo hành trọn gói
 MARGIN_KEY = "fill_margin:{}"  # state: lãi tối thiểu riêng của món chính (đồng)
 
 
@@ -114,6 +115,20 @@ def same_goods(a: str, b: str) -> bool:
         return False
     shared = x["words"] & y["words"]
     return bool(shared) and len(shared) / len(x["words"] | y["words"]) >= 0.5
+
+
+def warranty_hours(name: str) -> int:
+    """Số giờ bảo hành theo tên món. Không ghi thì coi như không có: không hứa thay nguồn."""
+    value = describe(name)["warranty"]
+    if value in {"fw", "bhf", "full"}:
+        return FULL_WARRANTY
+    number = re.search(r"(\d+)([hd])$", value or "")
+    return int(number.group(1)) * (24 if number.group(2) == "d" else 1) if number else 0
+
+
+def covers(main: str, backup: str) -> bool:
+    """Khách mua món chính theo bảo hành ghi trên món chính, nên nguồn dự phòng không được bảo hành ngắn hơn."""
+    return warranty_hours(backup) >= warranty_hours(main)
 
 
 def warranty(name: str) -> str:
