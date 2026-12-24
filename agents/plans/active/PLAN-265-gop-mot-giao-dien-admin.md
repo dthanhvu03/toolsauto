@@ -248,6 +248,15 @@ Dữ kiện backend (chưa sửa): `GET /store/products` chỉ trả `base` / `o
 
 Proof: build sạch; số thật: 0 mã đang chờ, nạp hôm nay 64.000đ, 7 ngày 358.830đ, số dư ví khách 132.400đ, 100 mã gần đây (69 đã cộng, 31 đã huỷ). Mã đang chờ, khách tìm được và lô duyệt dùng **dữ liệu mẫu**; thân gửi `{"changes":[{"type":"topup","id":109},{"type":"topup_cancel","id":110},{"type":"adjust","user_id":111,"delta":50000,"note":"bù đơn lỗi"}]}`. 0 lỗi console, 0 tràn ngang ở 1440px và 390px. Chưa có lô thật nào đi qua màn mới.
 
+### Đợt 4j (xong 24/12): Hỗ trợ khách (ticket Cashbot)
+
+`/console/ho-tro-khach`, nhóm trên URL `?nhom=` (mới / đang xử lý / chờ khách / chờ sàn / đã kết luận), đọc `GET /bots/api/support?group=`.
+- Danh sách yêu cầu; bấm mở tờ chi tiết (`GET /support/{id}`): lời khách, dữ liệu của khách trong bot, diễn biến.
+- Trả lời khách (`POST /support/{id}/reply {text}`) và chuyển trạng thái (`POST /support/{id}/status {status, note}`); lý do bắt buộc với trạng thái `needs_reason`; ghi rõ trạng thái nào bot báo cho khách.
+- Không đụng tiền nên làm thẳng trên web như bản cũ. Chỉ có ticket của Cashbot (API không có phần AI Store).
+
+Proof: build sạch; dữ liệu thật: cả 5 nhóm đều 0 yêu cầu (màn hiện trạng thái trống). Danh sách, tờ chi tiết, trả lời, chuyển trạng thái thử bằng **dữ liệu mẫu + mock**; thân gửi `support/7/reply {"text":…}`, `support/7/status {"status":"RESOLVED","note":…}`. 0 lỗi console, 0 tràn ngang ở 1440px và 390px.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).

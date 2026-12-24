@@ -17,6 +17,7 @@ import { Sources } from "@/pages/Sources";
 import { StorePrices } from "@/pages/StorePrices";
 import { StoreRevenue } from "@/pages/StoreRevenue";
 import { StoreWallets } from "@/pages/StoreWallets";
+import { Support } from "@/pages/Support";
 import { Threads } from "@/pages/Threads";
 import { Videos } from "@/pages/Videos";
 import { ALL_ITEMS } from "@/shell/nav";
@@ -49,6 +50,7 @@ export function App() {
             <Route path="store-doanh-thu" element={<StoreRevenue />} />
             <Route path="store-gia-ban" element={<StorePrices />} />
             <Route path="store-nap-vi" element={<StoreWallets />} />
+            <Route path="ho-tro-khach" element={<Support />} />
             {ALL_ITEMS.filter((i) => i.old).map((i) => (
               <Route key={i.to} path={i.to.slice(1)} element={<Bridge item={i} />} />
             ))}
