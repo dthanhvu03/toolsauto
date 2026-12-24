@@ -14,6 +14,7 @@ import secrets
 import threading
 import time
 from concurrent.futures import Executor, ThreadPoolExecutor
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
@@ -25,7 +26,7 @@ from store import cashbot_invite, chat_ai, fill, hours
 from store import messages as msg
 from store import price_check, pricing, reserve, web_batch
 from store.config import ConfigError, Settings, default_dotenv, load_settings
-from store.db import (CAMPAIGN_CODE_RE, ICT, MADE, UNOPENED_TOLD, UNPAID, Order, Product, StoreError, StoreRepository, Topup, User, ctv_price,
+from store.db import (CAMPAIGN_CODE_RE, ICT, MADE, UNOPENED_TOLD, UNPAID, Order, Product, StoreError, StoreRepository, Topup, User, ctv_price, promo_price, without_promo,
                           for_ctv)
 from store.pricing import Markup
 from store.fulfill import Fulfiller
@@ -437,7 +438,8 @@ class StoreBot:
                 self._show(chat_id, message_id, msg.ask_quantity(product, self.settings.max_order_quantity),
                            keyboard([button("⬅️ Quay lại", f"p:{product.id}")]))
         elif parts[0] == "bc":
-            return self.do_buy(chat_id, message_id, user, int(parts[1]), int(parts[2]), parts[3])
+            return self.do_buy(chat_id, message_id, user, int(parts[1]), int(parts[2]), parts[3],
+                               int(parts[4]) if len(parts) > 4 else None)
         elif data == "top":
             self.show_topup_menu(chat_id, message_id, user)
         elif data == "wal":
@@ -887,7 +889,7 @@ class StoreBot:
         nonce = secrets.token_hex(4)
         missing = product.price * quantity - user.balance
         if missing <= 0:
-            first = [button("✅ Xác nhận mua", f"bc:{product.id}:{quantity}:{nonce}")]
+            first = [button("✅ Xác nhận mua", f"bc:{product.id}:{quantity}:{nonce}:{product.price}")]
         elif self.settings.bank is not None:
             first = [button(f"📱 Thanh toán QR {msg.vnd(missing)}", f"bq:{product.id}:{quantity}")]
         else:
@@ -916,7 +918,8 @@ class StoreBot:
         self.create_topup(chat_id, user, missing, product=product, quantity=quantity)
 
     def do_buy(self, chat_id: int, message_id: int, user: User, product_id: int, quantity: int,
-               nonce: str) -> tuple[str | None, bool]:
+               nonce: str, shown_price: int | None = None) -> tuple[str | None, bool]:
+        """`shown_price`: giá 1 món trên màn xác nhận (nút cũ thì không có). Khách không bao giờ bị trừ quá giá đã thấy."""
         closed = self.closed_note()
         if closed:  # nút «Xác nhận mua» còn trên màn cũ từ trước giờ nghỉ
             self._show(chat_id, message_id, closed, keyboard([button("🏠 Trang chủ", "home")]))
@@ -925,7 +928,12 @@ class StoreBot:
         if self._needs_ask(self.repo.get_product(product_id), user) and not self.repo.has_order_ref(user.user_id, ref):
             self.show_product(chat_id, message_id, user, product_id)  # nút mua cũ, shop chưa xác nhận còn hàng
             return "Bạn hỏi shop còn hàng trước nhé.", True
-        return self.buy_and_deliver(chat_id, message_id, user, product_id, quantity, ref)
+        if shown_price is not None and not self.repo.has_order_ref(user.user_id, ref):
+            product = self.product_for(user, product_id)
+            if product and product.price > shown_price:  # khuyến mãi vừa hết giờ, hoặc shop vừa tăng giá
+                self.show_confirm(chat_id, message_id, user, product_id, quantity)
+                return msg.PRICE_CHANGED, True
+        return self.buy_and_deliver(chat_id, message_id, user, product_id, quantity, ref, shown_price)
 
     def buy_and_deliver(self, chat_id: int, message_id: int | None, user: User, product_id: int, quantity: int,
                         client_ref: str, locked_unit_price: int | None = None) -> tuple[str | None, bool]:
@@ -1752,7 +1760,7 @@ class StoreBot:
             product = self.repo.get_product(ident)
             if product and product.fill_for is not None:
                 return f"Món này đang là nguồn dự phòng của món #{product.fill_for}. Gỡ ra (🔁) trước rồi mới mở bán riêng."
-            if product and product.supplier != FATCAT and not product.active and product.price <= (product.cost or 0):
+            if product and product.supplier != FATCAT and not product.active and without_promo(product).price <= (product.cost or 0):
                 return "Giá bán đang bằng giá vốn. Đặt giá trước (💲 món này, hoặc Giá bán của cả nguồn) rồi mở bán."
             if product:
                 self.repo.update_product(ident, active=not product.active)
@@ -1844,6 +1852,8 @@ class StoreBot:
             self._set_await(user.user_id, "icon", brand=ident)
             rows = [[button("🗑 Bỏ logo", f"a:icx:{ident}")]] if brand.key in msg.CUSTOM_ICONS else []
             self._show(chat_id, message_id, msg.ask_icon(brand), keyboard(*rows, [button("⬅️ Quay lại", "aic")]))
+        elif action in {"km", "kmx", "kd", "kt", "ky", "kx"}:
+            return self._on_promo(chat_id, message_id, user, action, ident, parts[3:])
         elif action == "an":
             return "📢 Đã đăng kênh." if self.announce(ident, 0) else "Không đăng được (kiểm tra STORE_CHANNEL_ID)."
         elif action == "cvs":
@@ -1868,7 +1878,7 @@ class StoreBot:
                 return "Không tìm thấy sản phẩm."
             if action == "cpx":
                 self._set_await(user.user_id, "ctv_price", pid=ident)
-                self._show(chat_id, message_id, msg.ask_ctv_price(product), keyboard([button("⬅️ Quay lại", f"a:cp:{ident}")]))
+                self._show(chat_id, message_id, msg.ask_ctv_price(without_promo(product)), keyboard([button("⬅️ Quay lại", f"a:cp:{ident}")]))
                 return None
             if action == "cps":
                 product = self.repo.set_ctv_rule(ident, None if parts[3] == "x" else parts[3])
@@ -2204,7 +2214,7 @@ class StoreBot:
     # ---------- soát giá (PLAN-259) ----------
 
     def price_issues(self) -> list[price_check.Issue]:
-        items = [price_check.Item(p.id, p.name, p.price) for p in self.repo.list_products() if p.stock > 0]
+        items = [price_check.Item(p.id, p.name, p.price) for p in map(without_promo, self.repo.list_products()) if p.stock > 0]
         return price_check.check(items)
 
     def show_price_issues(self, chat_id: int, message_id: int | None) -> None:
@@ -2271,7 +2281,7 @@ class StoreBot:
             [button("💲 Giá CTV từng món", "ctvp:0"), button("📈 Mốc tự nâng", "ctvt")], [button("➕ Thêm CTV", "ctvn")], [button("⬅️ Khách & đại lý", "agc")]))
 
     def show_ctv(self, chat_id: int, message_id: int | None, target: User) -> None:
-        floored = [p for p in (for_ctv(p, target.ctv_bps) for p in self.repo.list_products())
+        floored = [p for p in (for_ctv(without_promo(p), target.ctv_bps) for p in self.repo.list_products())
                    if p.list_price and p.price <= max(p.cost or 0, p.shop_cost or 0)]
         stats, tiers, auto = self.repo.buyer_stats(target.user_id), self.repo.ctv_tiers(), self._ctv_auto(target.user_id)
         note = ""
@@ -2291,7 +2301,7 @@ class StoreBot:
 
     def show_ctv_tiers(self, chat_id: int, message_id: int | None) -> None:
         tiers = self.repo.ctv_tiers()
-        products = self.repo.list_products()
+        products = [without_promo(p) for p in self.repo.list_products()]
         at_cost = [(bps, sum(1 for p in products if not p.ctv_rule and msg.ctv_floor(p)
                              and ctv_price(p, bps) <= msg.ctv_floor(p))) for _, bps in tiers]
         self._show(chat_id, message_id, msg.admin_ctv_tiers(tiers, at_cost), keyboard(
@@ -2320,7 +2330,7 @@ class StoreBot:
         return raised
 
     def show_ctv_products(self, chat_id: int, message_id: int | None, page: int) -> None:
-        products = [p for _, items in msg.by_category(self.repo.list_products()) for p in items]
+        products = [without_promo(p) for _, items in msg.by_category(self.repo.list_products()) for p in items]
         pages = max((len(products) + PRODUCT_PAGE - 1) // PRODUCT_PAGE, 1)
         page = min(max(page, 0), pages - 1)
         turn = [button("◀️ Trước", f"ctvp:{page - 1}")] if page else []
@@ -2332,6 +2342,7 @@ class StoreBot:
             turn, [button("⬅️ Cộng tác viên", "ctv")]))
 
     def show_ctv_product(self, chat_id: int, message_id: int | None, product: Product) -> None:
+        product = without_promo(product)
         pid = product.id
         prices = [("Mọi CTV", ctv_price(product, 1))] if product.ctv_rule else [
             (f"CTV mức {msg.percent(b)}", ctv_price(product, b)) for b in msg.CTV_PRESETS]
@@ -2451,6 +2462,89 @@ class StoreBot:
                     code, changed)
         return "Đã đổi giá."
 
+    # ---------- khuyến mãi có hạn (PLAN-268) ----------
+
+    @staticmethod
+    def _promo_typed_price(product: Product, code: str) -> int:
+        """Giá đúng như admin chọn, chưa bị chặn ở giá vốn: để báo «không còn lãi» thay vì lặng lẽ bán bằng vốn."""
+        return promo_price(replace(without_promo(product), cost=None, shop_cost=None), code)
+
+    def _on_promo(self, chat_id: int, message_id: int | None, user: User, action: str, product_id: int,
+                  args: list[str]) -> str | None:
+        """a:km món · kmx gõ mức · kd mức → chọn giờ · kt mức, giờ → xem lại · ky mức, giờ, báo khách → chạy · kx dừng."""
+        shown = self.repo.get_product(product_id)
+        if shown is None:
+            return "Không tìm thấy sản phẩm."
+        product = without_promo(shown)
+        if action != "kx" and (shown.fill_for is not None or self.stars.selected(product_id)):
+            return "Món này không đặt khuyến mãi được."
+        back = [button("⬅️ Quay lại", f"a:km:{product_id}")]
+        if action == "kx":
+            self.repo.clear_promo(product_id)
+            logger.info("[Store] admin:%s dừng khuyến mãi món #%s", user.user_id, product_id)
+            self.show_admin_product(chat_id, message_id, product_id)
+            return f"Đã dừng khuyến mãi, giá về {msg.vnd(product.price)}."
+        if action == "km":
+            running = shown if shown.regular_price else None
+            levels = [button(f"−{msg.percent(int(code[1:]))} → {msg.vnd(price)}", f"a:kd:{product_id}:{code}")
+                      for code in msg.PROMO_PRESETS
+                      if not msg.promo_error(product, price := self._promo_typed_price(product, code))]
+            self._show(chat_id, message_id, msg.admin_promo(product, running), keyboard(
+                levels[:2], levels[2:], [button("✍️ Gõ giá hoặc % khác", f"a:kmx:{product_id}")],
+                [button("⏹ Dừng khuyến mãi", f"a:kx:{product_id}")] if running else [],
+                [button("⬅️ Sản phẩm", f"a:p:{product_id}")]))
+            return None
+        if action == "kmx":
+            self._set_await(user.user_id, "promo", pid=product_id)
+            self._show(chat_id, message_id, msg.ask_promo(product), keyboard(back))
+            return None
+        if not args or not msg.promo_code_ok(args[0]):
+            return "Mức giảm không hợp lệ."
+        code = args[0]
+        price = self._promo_typed_price(product, code)
+        error = msg.promo_error(product, price)  # giá hoặc vốn có thể đã đổi từ lúc mở màn
+        if error:
+            return error
+        if action == "kd":
+            times = [button(msg.promo_hours(h), f"a:kt:{product_id}:{code}:{h}") for h in msg.PROMO_HOURS]
+            self._show(chat_id, message_id, msg.admin_promo_time(product, price), keyboard(times[:3], times[3:], back))
+            return None
+        hours_long = int(args[1]) if len(args) > 1 and args[1].isdigit() else 0
+        if hours_long not in msg.PROMO_HOURS:
+            return "Thời gian không hợp lệ."
+        after = self.repo.promo_preview(product_id, code)
+        can_announce = after.on_sale and msg.sellable(after) and not self.shop_status().closed
+        if action == "kt":
+            go = f"a:ky:{product_id}:{code}:{hours_long}"
+            self._show(chat_id, message_id, msg.admin_promo_confirm(
+                product, price, hours_long, can_announce, msg.sellable(shown) and not msg.sellable(after)), keyboard(
+                [button("🔥 Chạy + báo khách", f"{go}:1")] if can_announce else [],
+                [button("✅ Chạy, không báo", f"{go}:0")], back))
+            return None
+        self.repo.set_promo(product_id, code, hours_long)
+        logger.info("[Store] admin:%s khuyến mãi món #%s: %s trong %s giờ", user.user_id, product_id, code, hours_long)
+        announce = can_announce and args[2:] == ["1"]
+        if announce:
+            self.announce_promo(product_id)
+        self.show_admin_product(chat_id, message_id, product_id)
+        return "🔥 Đã chạy khuyến mãi" + (", đang báo khách." if announce else ".")
+
+    def announce_promo(self, product_id: int) -> None:
+        """Đăng kênh và nhắn riêng khách còn nhận tin."""
+        product = self.repo.get_product(product_id)
+        text = msg.promo_announcement(product)
+        if self.settings.channel_id:
+            self.tg.send_message(self.settings.channel_id, text,
+                                 {"inline_keyboard": [[{"text": "🛒 Mua ngay", "url": self._buy_url(product_id)}]]})
+        self.broadcast_executor.submit(self._broadcast_product, product, text, "khuyến mãi")
+
+    def check_promos(self) -> None:
+        """Vòng nền: báo admin (im lặng) đợt khuyến mãi vừa hết giờ."""
+        for product_id in self.repo.pop_expired_promos():
+            product = self.repo.get_product(product_id)
+            if product:
+                self.notify_admins(msg.promo_ended(product), keyboard([button("🔥 Chạy tiếp", f"a:km:{product_id}")]), quiet=True)
+
     def show_admin_icons(self, chat_id: int, message_id: int | None) -> None:
         rows = [[button(msg.admin_icon_button(b), f"a:ic:{i}", msg.CUSTOM_ICONS.get(b.key))]
                 for i, b in enumerate(msg.BRANDS)]
@@ -2551,7 +2645,8 @@ class StoreBot:
             *local_rows,
             reserve_row,
             fill_row,
-            [button("🤝 Giá CTV", f"a:cp:{pid}")],
+            [button("🤝 Giá CTV", f"a:cp:{pid}"),
+             *([button("🔥 Khuyến mãi", f"a:km:{pid}")] if product.fill_for is None else [])],
             [button(toggle, f"a:tg:{pid}"), button("📢 Đăng kênh", f"a:an:{pid}")],
             [button("⬅️ Shop tự bán" if product.upstream_id is None else f"⬅️ Món {label(product.supplier)}",
                     f"spl:{'shop' if product.upstream_id is None else product.supplier}:l:"
@@ -2612,7 +2707,9 @@ class StoreBot:
         product = self.repo.get_product(product_id)
         if product is None or not product.on_sale:
             return
-        text = msg.restock_announcement(product, added)
+        self._broadcast_product(product, msg.restock_announcement(product, added), "hàng mới")
+
+    def _broadcast_product(self, product: Product, text: str, what: str) -> None:
         markup = keyboard([button("🛒 Mua ngay", f"p:{product.id}")], [button("🔕 Tắt báo hàng mới", "noff")])
         sent = blocked = 0
         with self._broadcast_lock:
@@ -2629,8 +2726,8 @@ class StoreBot:
                     self.repo.mark_blocked(user_id)
                     blocked += 1
                 time.sleep(BROADCAST_DELAY_SEC)
-        logger.info("[Store] báo hàng mới #%s: %s khách, %s đã chặn bot", product.id, sent, blocked)
-        self.notify_admins(msg.admin_broadcast_done(product, sent, blocked), quiet=True)
+        logger.info("[Store] báo %s #%s: %s khách, %s đã chặn bot", what, product.id, sent, blocked)
+        self.notify_admins(msg.admin_broadcast_done(product, sent, blocked, what), quiet=True)
 
     def _channel_url(self) -> str | None:
         raw = (self.settings.channel_id or "").strip()
@@ -2749,6 +2846,16 @@ class StoreBot:
                 self.repo.update_product(pending["pid"], price=price)
                 self._clear_await(user.user_id)
                 self.show_admin_product(chat_id, None, pending["pid"])
+            elif kind == "promo":
+                product = self.repo.get_product(pending["pid"])
+                code = msg.parse_promo(text)
+                error = "Không tìm thấy sản phẩm." if product is None else "Chưa hiểu mức giảm." if code is None else \
+                    msg.promo_error(without_promo(product), self._promo_typed_price(product, code))
+                if error:
+                    self.tg.send_message(chat_id, error + (f"\n\n{msg.ask_promo(without_promo(product))}" if product else ""))
+                    return
+                self._clear_await(user.user_id)
+                self._on_promo(chat_id, None, user, "kd", product.id, [code])
             elif kind == "fill_margin":
                 value = None if text.strip().lower() in {"md", "mặc định", "mac dinh"} else msg.parse_amount(text)
                 if value is None and text.strip().lower() not in {"md", "mặc định", "mac dinh"}:
@@ -2822,6 +2929,7 @@ class StoreBot:
                 self.show_ctv_tiers(chat_id, None)
             elif kind == "ctv_price":
                 product = self.repo.get_product(pending["pid"])
+                product = without_promo(product) if product else None
                 code = msg.parse_ctv_rule(text, product) if product else None
                 if product is None or code is None:
                     self.tg.send_message(chat_id, "Chưa nhận: gõ sai mẫu, cao hơn giá lẻ hoặc thấp hơn giá vốn.\n\n"
@@ -2938,6 +3046,10 @@ def run_background(bot: StoreBot, stop: threading.Event) -> None:
             web_batch.deliver(bot)
         except Exception:
             logger.exception("[Store] gửi lô duyệt từ web lỗi")
+        try:
+            bot.check_promos()
+        except Exception:
+            logger.exception("[Store] dọn khuyến mãi hết giờ lỗi")
         try:
             bot.check_reserve()
         except Exception:

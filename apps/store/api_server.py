@@ -41,7 +41,7 @@ from cashback.wallet import DEFAULT_MIN_WITHDRAW
 from store import messages as msg
 from store.bot import StoreBot
 from store.config import ConfigError, Settings, default_dotenv, load_settings, telegram_url
-from store.db import ApiKey, Order, StoreError, StoreRepository, unit_price
+from store.db import ApiKey, Order, StoreError, StoreRepository, reseller_price
 from store.fulfill import Fulfiller
 from store.site import (deals_html, flash_html, guide_html, outfits_html, review_fragment, review_link,
                             tet_html, tiktok_html)
@@ -719,8 +719,8 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
                 "id": p.id,
                 "name": p.name,
                 "description": p.description,
-                "price": max(unit_price(p.price, key.discount_bps), p.cost or 0),
-                "list_price": p.price,
+                "price": max(reseller_price(p, key.discount_bps), p.cost or 0),
+                "list_price": p.regular_price or p.price,
                 "stock": p.stock,
                 "max_quantity": min(p.max_quantity or settings.max_order_quantity, settings.max_order_quantity),
             }
@@ -752,7 +752,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
         for product in repo.list_products():
             if product.id in blocked or product.contact_only:
                 continue
-            price = max(unit_price(product.price, key.discount_bps), product.cost or 0)
+            price = max(reseller_price(product, key.discount_bps), product.cost or 0)
             rows.append({
                 "id": product.id,
                 "name": product.name,

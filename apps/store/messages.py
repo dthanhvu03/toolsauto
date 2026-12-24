@@ -240,7 +240,21 @@ def shop_closed(status) -> str:
             "đặt mua khi shop mở lại nhé.")
 
 
+def ict_time(iso: str) -> str:
+    return datetime.fromisoformat(iso).astimezone(ICT).strftime("%H:%M ngày %d/%m")
+
+
+def promo_off(product: Product) -> str:
+    """«−20%» so với giá thường; giảm dưới 1% thì ghi số tiền."""
+    regular = product.regular_price or product.price
+    off = (regular - product.price) * 100 // regular
+    return f"−{off}%" if off else f"−{vnd(regular - product.price)}"
+
+
 def buyer_price(product: Product) -> str:
+    if product.regular_price:
+        return (f"🔥 Khuyến mãi: <s>{vnd(product.regular_price)}</s> <b>{vnd(product.price)}</b> ({promo_off(product)})\n"
+                f"⏰ Tới {ict_time(product.promo_until)}")
     if product.list_price:
         return f"🤝 Giá CTV: <b>{vnd(product.price)}</b> (giá lẻ {vnd(product.list_price)})"
     return f"💰 Giá: <b>{vnd(product.price)}</b>"
@@ -284,7 +298,8 @@ def product_button(product: Product, restocking: bool = False) -> str:
         stock = "🤝 shop làm trực tiếp"
     if restocking:
         stock += " · ⏳ giao sau ít phút"
-    return f"{button_icon(product.name)}{product.name} · {vnd(product.price)} · {stock}"
+    fire, off = ("🔥 ", f" ({promo_off(product)})") if product.regular_price else ("", "")
+    return f"{fire}{button_icon(product.name)}{product.name} · {vnd(product.price)}{off} · {stock}"
 
 
 # FatCat gắn cuối thẻ món. Không ghi vào mô tả trong kho: lần đồng bộ sau ghi đè cột description.
@@ -511,7 +526,7 @@ def confirm_buy(product: Product, quantity: int, balance: int, restocking: bool 
     return (
         "🧾 <b>Xác nhận mua</b>\n\n"
         f"{icon(product.name)} {esc(product.name)}\n"
-        f"Số lượng: <b>{quantity}</b> × {vnd(product.price)}{' (giá CTV)' if product.list_price else ''}\n"
+        f"Số lượng: <b>{quantity}</b> × {vnd(product.price)}{' (giá CTV)' if product.list_price else ' 🔥 khuyến mãi' if product.regular_price else ''}\n"
         f"Tổng: <b>{vnd(total)}</b>\n"
         f"{guarantee_line}\n{tail}"
         + (f"\n\n{RESTOCKING_NOTE}" if restocking else "")
@@ -750,15 +765,101 @@ def balance_adjusted(delta: int, balance: int, note: str) -> str:
 
 def restock_announcement(product: Product, added: int) -> str:
     if product.contact_only:
-        return (f"🆕 <b>{esc(product.name)}</b>\n💰 Giá: <b>{vnd(product.price)}</b>\n"
+        return (f"🆕 <b>{esc(product.name)}</b>\n{buyer_price(product)}\n"
                 "🤝 Shop làm trực tiếp: hỏi shop còn hàng trong bot, shop xác nhận rồi mới thanh toán.")
     return (
         "🆕 <b>HÀNG MỚI VỀ!</b>\n\n"
         f"{icon(product.name, rich=False)} <b>{esc(product.name)}</b>\n"
         f"➕ Thêm: <b>{added}</b>\n"
         f"🗄️ Tồn kho hiện tại: <b>{product.stock}</b>\n"
-        f"💰 Giá: <b>{vnd(product.price)}</b>"
+        f"{buyer_price(product)}"
     )
+
+
+# ---------- khuyến mãi có hạn (PLAN-268) ----------
+
+PROMO_PRESETS = ("p1000", "p2000", "p3000", "p5000")
+PROMO_HOURS = (3, 6, 12, 24, 72, 168)
+PROMO_MAX_BPS = 9_000
+
+
+def promo_hours(hours: int) -> str:
+    return f"{hours} giờ" if hours < 24 else f"{hours // 24} ngày"
+
+
+def promo_code_ok(code: str) -> bool:
+    value = int(code[1:]) if re.fullmatch(r"[pg]\d{1,9}", code or "") else 0
+    return 0 < value <= PROMO_MAX_BPS if code[:1] == "p" else value > 0
+
+
+def parse_promo(text: str) -> str | None:
+    """"20%" → giảm 20% · "1500" / "1,5k" → giá khuyến mãi 1.500đ."""
+    raw = (text or "").strip()
+    if raw.endswith("%"):
+        bps = parse_percent(raw)
+        code = f"p{bps}" if bps else ""
+    else:
+        code = f"g{parse_amount(raw) or 0}"
+    return code if promo_code_ok(code) else None
+
+
+def promo_error(product: Product, price: int) -> str | None:
+    """`product` theo giá thường. None = đặt được."""
+    floor = ctv_floor(product)
+    if price >= product.price:
+        return f"Giá khuyến mãi phải thấp hơn giá đang bán ({vnd(product.price)})."
+    if price <= floor:
+        return f"Mức này bán không còn lãi: giá vốn {vnd(floor)}. Chọn mức giảm ít hơn."
+    return None
+
+
+def admin_promo(product: Product, promo: Product | None) -> str:
+    """Màn chọn mức giảm. `product` theo giá thường, `promo` là món đang khuyến mãi (nếu có)."""
+    floor = ctv_floor(product)
+    text = (f"🔥 <b>KHUYẾN MÃI</b> · {icon(product.name)} {esc(product.name)}\n\n"
+            f"Giá thường: <b>{vnd(product.price)}</b>" + (f" · vốn {vnd(floor)}" if floor else "") + "\n")
+    if promo:
+        text += (f"Đang chạy: <b>{vnd(promo.price)}</b> ({promo_off(promo)}), tới {ict_time(promo.promo_until)}.\n"
+                 "Chọn mức mới bên dưới là thay đợt đang chạy.\n")
+    return text + "\nChọn mức giảm:"
+
+
+def ask_promo(product: Product) -> str:
+    floor = ctv_floor(product)
+    return (f"✍️ <b>{esc(product.name)}</b> đang bán {vnd(product.price)}.\n\n"
+            "Gõ <b>giá khuyến mãi</b>, ví dụ <code>1500</code>, hoặc <b>phần trăm giảm</b>, ví dụ <code>20%</code>."
+            + (f"\nPhải cao hơn giá vốn {vnd(floor)}." if floor else "") + " Gõ /huy để thôi.")
+
+
+def admin_promo_time(product: Product, price: int) -> str:
+    return f"🔥 {esc(product.name)}: {vnd(product.price)} → <b>{vnd(price)}</b>\n\nChạy trong bao lâu?"
+
+
+def admin_promo_confirm(product: Product, price: int, hours: int, can_announce: bool, loses_stock: bool = False) -> str:
+    """`loses_stock`: ở giá này nguồn dự phòng không còn đủ lãi tối thiểu nên món thành hết hàng."""
+    floor = ctv_floor(product)
+    return (f"🔥 <b>Xem lại khuyến mãi</b>\n\n{icon(product.name)} {esc(product.name)}\n"
+            f"Giá: {vnd(product.price)} → <b>{vnd(price)}</b>\n"
+            + (f"Lãi mỗi món: {vnd(product.price - floor)} → <b>{vnd(price - floor)}</b>\n" if floor else "")
+            + f"Thời gian: <b>{promo_hours(hours)}</b> kể từ lúc bấm, hết giờ tự về giá thường.\n\n"
+            + ("⚠️ Ở giá này món sẽ hiện <b>hết hàng</b>: nguồn chính đang hết, nguồn dự phòng không còn đủ lãi tối thiểu. "
+               "Chọn mức giảm ít hơn, hoặc hạ lãi tối thiểu ở 🔁 Nguồn của món.\n\n" if loses_stock else "")
+            + ("Chưa đổi gì cho tới khi anh bấm nút dưới." if can_announce else
+               "Món đang hết hàng, đang ẩn hoặc shop đang nghỉ nên chưa báo khách được."))
+
+
+def promo_announcement(product: Product) -> str:
+    return (f"🔥 <b>KHUYẾN MÃI</b>\n\n{icon(product.name, rich=False)} <b>{esc(product.name)}</b>\n"
+            f"<s>{vnd(product.regular_price)}</s> → <b>{vnd(product.price)}</b> ({promo_off(product)})\n"
+            f"⏰ Tới {ict_time(product.promo_until)}"
+            + ("" if product.contact_only else f"\n🗄️ Còn: <b>{product.stock}</b>"))
+
+
+def promo_ended(product: Product) -> str:
+    return f"⏰ Hết giờ khuyến mãi: {esc(product.name)}. Giá đã về <b>{vnd(product.price)}</b>."
+
+
+PRICE_CHANGED = "Giá món này vừa thay đổi, bạn xem lại rồi xác nhận nhé."
 
 
 # ---------- admin ----------
@@ -1271,7 +1372,8 @@ def admin_product(product: Product, base: int | None = None, rule: str = "", why
                       + (f"💲 Mức tăng: <b>{rule}</b>\n" if rule else "") + f"Giá vốn, tồn kho tự cập nhật theo {who}; tên và mô tả anh sửa được.\n")
     return (
         f"{icon(product.name)} <b>{esc(product.name)}</b> (#{product.id})\n{desc}\n"
-        f"💰 Giá bán: {vnd(product.price)}\n"
+        + (f"🔥 Khuyến mãi: <s>{vnd(product.regular_price)}</s> <b>{vnd(product.price)}</b> ({promo_off(product)}) tới "
+           f"{ict_time(product.promo_until)}\n" if product.regular_price else f"💰 Giá bán: {vnd(product.price)}\n")
         + (f"🤝 Shop làm trực tiếp · {'🕓 làm trước, khách trả sau' if product.pay_later else '💳 khách trả trước rồi mới làm'}"
            f". Khách thấy:\n<i>{contact_note(product)}</i>\n"
            + (f"🏷 Giá gốc: {vnd(product.shop_cost)} · lãi {vnd(product.price - product.shop_cost)}/món\n"
@@ -2115,9 +2217,9 @@ def admin_callback_request(user: User, product: Product | None = None) -> str:
             f"Số dư khách: {vnd(user.balance)}. Bấm tên để mở chat.")
 
 
-def admin_broadcast_done(product: Product, sent: int, blocked: int) -> str:
+def admin_broadcast_done(product: Product, sent: int, blocked: int, what: str = "hàng mới") -> str:
     tail = f", {blocked} khách đã chặn bot" if blocked else ""
-    return f"📣 Đã báo hàng mới <b>{esc(product.name)}</b> cho {sent} khách{tail}."
+    return f"📣 Đã báo {what} <b>{esc(product.name)}</b> cho {sent} khách{tail}."
 
 
 NOTICE_MAX = 1000

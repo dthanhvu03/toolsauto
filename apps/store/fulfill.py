@@ -246,7 +246,7 @@ class Fulfiller:
             bps = self._bps(product.upstream_id)
             sold, revenue, paid_cost = sales.get(product.id, (0, 0, 0))
             rows.append(PriceRow(product.id, product.name, product.cost, retail_price(product.cost, bps),
-                                 product.price, pricing.sell_price(product.cost, bps, rule),
+                                 product.regular_price or product.price, pricing.sell_price(product.cost, bps, rule),
                                  own, sold, revenue, paid_cost, product.supplier))
         return rows
 

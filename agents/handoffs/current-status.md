@@ -1,3 +1,8 @@
+## Session 2026-12-24 — AI Store khuyến mãi có hạn (PLAN-268)
+- ĐÃ NẠP 08:39Z 24/12 (chủ bot restart store + web). Màn món → «🔥 Khuyến mãi»: giá cũ gạch ngang, tự về giá thường khi hết giờ; giá áp lúc đọc nên bot / QR / API / trang AI Store khớp nhau.
+- 11 test mới, toàn bộ test store + bots_finance 603 đạt.
+- Next: chủ bot chạy thử một đợt khuyến mãi thật.
+
 ## Session 2026-12-24 — AI Store hàng dự trữ (PLAN-267)
 - ĐÃ NẠP 08:01Z 24/12 (chủ bot restart store + web, lên sạch; commit 1547f886). Bot tự nhập file từ `D:\AI-Store-Du-Tru`, giao trước khi gọi nguồn.
 - Lô thật đầu tiên: 10 TK TRẮNG (món 55, vốn 300đ) nhập 08:04Z qua thư mục con `55/`, vì bản đang chạy chưa nhận tên file có dấu. Chưa có đơn nào giao từ dự trữ.

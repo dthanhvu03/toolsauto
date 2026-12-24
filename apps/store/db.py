@@ -330,6 +330,9 @@ class Product:
     # PLAN-258, chỉ ở món chính có nguồn dự phòng: nguồn / giá vốn mà đơn 1 món sẽ lấy lúc này.
     fill_supplier: str | None = None
     fill_cost: int | None = None
+    # PLAN-268, chỉ có khi đang khuyến mãi: `price` là giá khuyến mãi, đây là giá thường và lúc hết (ISO, giờ UTC).
+    regular_price: int | None = None
+    promo_until: str | None = None
     reserve: int = 0  # PLAN-267: hàng dự trữ mua sẵn của món nguồn ngoài; bot giao số này trước, hết mới gọi nguồn
 
     @property
@@ -411,17 +414,44 @@ def ctv_price(product: Product, bps: int) -> int:
     if bps <= 0:
         return product.price
     rule = decode_rule(product.ctv_rule)
+    retail = product.regular_price or product.price  # đang khuyến mãi: không giảm chồng, lấy giá nào thấp hơn
     if rule is None:
-        price = unit_price(product.price, bps)
+        price = unit_price(retail, bps)
     else:
-        price = unit_price(product.price, rule.value) if rule.kind == "pct" else product.price - rule.value
+        price = unit_price(retail, rule.value) if rule.kind == "pct" else retail - rule.value
     return min(max(price, product.cost or 0, product.shop_cost or 0), product.price)
 
 
 def for_ctv(product: Product, bps: int) -> Product:
     """Bản của món để hiện cho người mua này: CTV thấy giá CTV kèm giá lẻ, khách thường thấy y nguyên."""
     price = ctv_price(product, bps)
-    return replace(product, price=price, list_price=product.price) if price < product.price else product
+    if price >= product.price:
+        return product
+    return replace(product, price=price, list_price=product.regular_price or product.price, regular_price=None, promo_until=None)
+
+
+def reseller_price(product: Product, discount_bps: int) -> int:
+    """Giá cho khoá API đại lý: mức giảm của khoá tính trên giá thường, đang khuyến mãi thì lấy giá nào thấp hơn."""
+    return min(unit_price(product.regular_price or product.price, discount_bps), product.price)
+
+
+# ---------- khuyến mãi có hạn (PLAN-268) ----------
+
+PROMO_KEY = "promo:"  # state promo:<món> = "<mức>|<lúc hết>"; mức: p2000 = giảm 20% · g1500 = còn 1.500đ
+
+
+def promo_price(product: Product, code: str) -> int:
+    """Giá khuyến mãi tính trên giá thường. Không bao giờ dưới giá vốn (giá nguồn có thể tăng giữa đợt)."""
+    regular = product.regular_price or product.price
+    price = unit_price(regular, int(code[1:])) if code[0] == "p" else int(code[1:])
+    return max(price, product.cost or 0, product.shop_cost or 0)
+
+
+def without_promo(product: Product) -> Product:
+    """Món với giá thường: cho các màn chỉnh giá của admin và phần soát giá lệch."""
+    if product.regular_price is None:
+        return product
+    return replace(product, price=product.regular_price, regular_price=None, promo_until=None)
 
 
 def hash_key(raw: str) -> str:
@@ -729,9 +759,36 @@ class StoreRepository:
         where = "" if include_inactive else "WHERE p.active = 1 AND p.fill_for IS NULL"
         with self._read() as conn:
             rows = conn.execute(f"SELECT p.*, {STOCK_SQL} FROM products p {where} ORDER BY p.id").fetchall()
-            mains, reserves = _fill_mains(conn), _reserves(conn)
-            products = [_shown(conn, p, mains, reserves) for p in map(_product, rows)]
+            mains, reserves, promos = _fill_mains(conn), _reserves(conn), _promos(conn)
+            products = [_shown(conn, p, mains, reserves, promos) for p in map(_product, rows)]
         return products if include_inactive else [p for p in products if p.available]
+
+    # ---------- khuyến mãi có hạn (PLAN-268) ----------
+
+    def set_promo(self, product_id: int, code: str, hours: int) -> str:
+        """Đặt (hoặc thay) khuyến mãi của món. Trả lúc hết."""
+        until = (datetime.now(timezone.utc) + timedelta(hours=hours)).isoformat(timespec="seconds")
+        self.set_state(f"{PROMO_KEY}{product_id}", f"{code}|{until}")
+        return until
+
+    def promo_preview(self, product_id: int, code: str) -> Product | None:
+        """Món như khách sẽ thấy nếu chạy mức này (không ghi gì): giá thấp có thể loại nguồn dự phòng nên tồn kho đổi."""
+        with self._read() as conn:
+            raw = _load_product(conn, product_id)
+            return _shown(conn, raw, promos={product_id: (code, utcnow())}) if raw else None
+
+    def clear_promo(self, product_id: int) -> None:
+        self.delete_state(f"{PROMO_KEY}{product_id}")
+
+    def pop_expired_promos(self) -> list[int]:
+        """Xoá các khuyến mãi đã hết giờ, trả id món. Giá đã tự về giá thường từ đúng lúc hết, đây chỉ là dọn và báo."""
+        now = utcnow()
+        if all(value.partition("|")[2] > now for value in self.states_with_prefix(PROMO_KEY).values()):
+            return []  # vòng nền gọi liên tục: không giành khoá ghi khi chẳng có gì để dọn
+        with self._tx() as conn:
+            gone = [key for key, value in _state_prefix(conn, PROMO_KEY).items() if value.partition("|")[2] <= now]
+            conn.executemany("DELETE FROM state WHERE key = ?", [(key,) for key in gone])
+        return [int(key.removeprefix(PROMO_KEY)) for key in gone]
 
     # ---------- một món, nhiều nguồn (PLAN-258) ----------
 
@@ -741,6 +798,7 @@ class StoreRepository:
             main = _load_product(conn, main_id)
             if main is None:
                 return []
+            main = _with_promo(main, _promos(conn))
             margin, on = _fill_margin(conn, main), _supplier_on(conn)
             rows = [main, *_backups(conn, main_id)]
             return [(p, fill.covers(main.name, p.name) and fill.usable(_source(p, main_id), main.price, margin, 1, on))
@@ -933,6 +991,7 @@ class StoreRepository:
             raw = _load_product(conn, product_id)
             if raw is None:
                 raise StoreError("product_not_found")
+            raw = _with_promo(raw, _promos(conn))  # nguồn dự phòng cũng phải còn lãi so với giá khuyến mãi
             product = _shown(conn, raw)  # món chính có nguồn dự phòng: còn bán nếu một nguồn còn
             if not product.on_sale or product.fill_for is not None:
                 raise StoreError("product_inactive")
@@ -963,7 +1022,7 @@ class StoreRepository:
             held = src.cost * quantity if funds is not None and not waiting else 0
             if src.max_quantity and quantity > src.max_quantity:
                 raise StoreError("bad_quantity", max=src.max_quantity)
-            unit = unit_price(product.price, discount_bps)
+            unit = reseller_price(product, discount_bps)
             ctv = 0
             if source == "bot":  # đọc mức CTV ngay trong giao dịch: màn cũ hay QR cũ cũng ra đúng mức hiện tại
                 row = conn.execute("SELECT ctv_bps FROM users WHERE user_id = ?", (user_id,)).fetchone()
@@ -1036,7 +1095,7 @@ class StoreRepository:
                 return _load_order(conn, row["id"], replayed=True)
             user = conn.execute("SELECT ctv_bps FROM users WHERE user_id = ?", (user_id,)).fetchone()
             ctv = user["ctv_bps"] if user else 0
-            unit = ctv_price(product, ctv)
+            unit = ctv_price(_with_promo(product, _promos(conn)), ctv)
             now = utcnow()
             order_id = int(conn.execute(
                 """INSERT INTO orders(user_id, product_id, product_name, quantity, unit_price, total, source,
@@ -1418,6 +1477,7 @@ class StoreRepository:
             main = _load_product(conn, current.fill_for or current.id) if current else None
             if main is None or main.id not in _fill_mains(conn):
                 return False
+            main = _with_promo(main, _promos(conn))
             before = set(json.loads(row["fill_tried"] or "[]"))
             tried = before if funded_only else before | {current.id}
             src = _pick_source(conn, main, row["quantity"], before | {current.id})
@@ -2332,10 +2392,32 @@ def _take_reserve(conn: sqlite3.Connection, main: Product, quantity: int, order_
     return _mean_cost(rows)
 
 
+def _promos(conn: sqlite3.Connection) -> dict[int, tuple[str, str]]:
+    """{món: (mức, lúc hết)} của các khuyến mãi còn giờ (PLAN-268)."""
+    now = utcnow()
+    found = {}
+    for key, value in _state_prefix(conn, PROMO_KEY).items():
+        code, _, until = value.partition("|")
+        if until > now:
+            found[int(key.removeprefix(PROMO_KEY))] = (code, until)
+    return found
+
+
+def _with_promo(product: Product, promos: dict[int, tuple[str, str]]) -> Product:
+    promo = promos.get(product.id)
+    if promo is None or product.regular_price is not None:
+        return product
+    price = promo_price(product, promo[0])
+    if price >= product.price:  # giá thường đã thấp bằng / hơn mức khuyến mãi: coi như không khuyến mãi
+        return product
+    return replace(product, price=price, regular_price=product.price, promo_until=promo[1])
+
+
 def _shown(conn: sqlite3.Connection, product: Product, mains: set[int] | None = None,
-           reserves: dict[int, int] | None = None) -> Product:
-    """Món như khách thấy: tồn kho = nhiều nhất một nơi giao được (một nguồn, hoặc hàng dự trữ PLAN-267), còn bán nếu
-    một nơi còn bán."""
+           reserves: dict[int, int] | None = None, promos: dict[int, tuple[str, str]] | None = None) -> Product:
+    """Món như khách thấy: giá khuyến mãi nếu đang có, tồn kho = nhiều nhất một nơi giao được (một nguồn, hoặc hàng dự
+    trữ PLAN-267), còn bán nếu một nơi còn bán."""
+    product = _with_promo(product, _promos(conn) if promos is None else promos)
     if product.upstream_id is None or product.fill_for is not None:
         return product
     if product.id in (_fill_mains(conn) if mains is None else mains):

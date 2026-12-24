@@ -40,8 +40,9 @@ def _card(product: Product, bot: str) -> str:
     action = "Hỏi shop trong bot" if state == "ask" else "Mua trong bot" if state == "in" else "Xem trong bot"
     button = (f'<a class="btn {"main" if state != "out" else "ghost"}" href="{escape(link)}" target="_blank" '
               f'rel="noopener" data-ai="{product.id}">{_icon("send")}<span>{action}</span></a>' if link else "")
+    was = f"<s>{_vnd(product.regular_price)}</s> " if product.regular_price else ""
     return (f'<article class="ai-card {state}"><h3>{escape(product.name)}</h3>'
-            f'<div class="ai-meta"><b>{_vnd(product.price)}</b><span class="ai-st">{label}</span></div>'
+            f'<div class="ai-meta">{was}<b>{_vnd(product.price)}</b><span class="ai-st">{label}</span></div>'
             + (f'<p class="ai-bh">{_icon("shield-check")}Bảo hành: {escape(guarantee)}</p>' if guarantee else "")
             + more + button + "</article>")
 

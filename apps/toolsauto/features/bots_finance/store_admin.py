@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 
 from store import pricing
-from store.db import StoreError, StoreRepository
+from store.db import StoreError, StoreRepository, without_promo
 from store.fulfill import Fulfiller
 from store.pricing import Markup, Projection
 from store.suppliers import FATCAT
@@ -53,7 +53,7 @@ def products(repo: StoreRepository, discount_bps: int) -> dict:
     rows = {r.product_id: r for r in fulfiller.preview(None)}
     items = []
     whys = repo.hidden_why()
-    for p in repo.list_products(include_inactive=True):
+    for p in map(without_promo, repo.list_products(include_inactive=True)):  # trang này chỉnh giá thường
         row = rows.get(p.id)
         items.append({
             "id": p.id, "name": p.name, "price": p.price, "cost": p.cost, "active": p.active, "why": whys.get(p.id),
@@ -101,7 +101,7 @@ def set_active(repo: StoreRepository, product_id: int, active: bool, admin_id: i
     current = repo.get_product(product_id)
     if active and current and current.fill_for is not None:
         raise ValueError(f"Món này đang là nguồn dự phòng của món #{current.fill_for}. Gỡ ghép trong bot trước rồi mới mở bán riêng.")
-    if active and current and current.supplier != FATCAT and current.price <= (current.cost or 0):
+    if active and current and current.supplier != FATCAT and without_promo(current).price <= (current.cost or 0):
         raise ValueError("Giá bán đang bằng giá vốn. Đặt mức tăng cho món này trước rồi mở bán.")
     try:
         product = repo.update_product(product_id, active=active)

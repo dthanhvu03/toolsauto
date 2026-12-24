@@ -9,6 +9,8 @@ Hai phần dùng chung `storage/data/store.sqlite`:
 
 Hàng dự trữ (PLAN-267, `reserve.py`): bot nhập file .txt trong `STORE_RESERVE_DIR` (mặc định `D:\AI-Store-Du-Tru`) và giao trước khi gọi nguồn.
 
+Khuyến mãi có hạn (PLAN-268): state `promo:<món>`, áp vào giá lúc đọc (`db._with_promo`); `products.price` luôn là giá thường.
+
 Khởi động lại: `ta restart store`. Môi trường `venv`. Cài systemd: `deploy/store/README.md`.
 
 ## Web deal (`site/`)
