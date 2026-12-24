@@ -98,7 +98,7 @@ export const NAV: NavGroup[] = [
     items: [
       { to: "/nhat-ky", label: "Nhật ký", icon: ScrollText, about: "Việc tool đã làm và lỗi gặp phải." },
       { to: "/cai-dat", label: "Cài đặt", icon: Settings, about: "Các thông số vận hành." },
-      { to: "/may-chu", label: "Máy chủ", icon: Server, about: "Dịch vụ đang chạy, ổ đĩa, lệnh bảo trì.", old: "/app/go/syspanel" },
+      { to: "/may-chu", label: "Máy chủ", icon: Server, about: "Sức khoẻ máy, tiến trình bật tắt được, hàng chờ đăng bài." },
       { to: "/loai-du-lieu", label: "Loại dữ liệu", icon: Shapes, about: "Khai báo các loại bản ghi.", old: "/app/go/doctype" },
       { to: "/co-so-du-lieu", label: "Cơ sở dữ liệu", icon: Database, about: "Xem bảng dữ liệu gốc.", old: "/app/go/database" },
       { to: "/lenh-telegram", label: "Lệnh bot Telegram", icon: Send, about: "Bảng tra lệnh và nút của bot Telegram điều khiển tool." },

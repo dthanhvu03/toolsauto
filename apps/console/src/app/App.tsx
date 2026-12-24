@@ -11,6 +11,7 @@ import { CashbotShare } from "@/pages/CashbotShare";
 import { CashbotSettlement } from "@/pages/CashbotSettlement";
 import { CashbotWallets } from "@/pages/CashbotWallets";
 import { Logs } from "@/pages/Logs";
+import { Machine } from "@/pages/Machine";
 import { MoneyLedger } from "@/pages/MoneyLedger";
 import { Overview } from "@/pages/Overview";
 import { Prompts } from "@/pages/Prompts";
@@ -58,6 +59,7 @@ export function App() {
             <Route path="so-tien" element={<MoneyLedger />} />
             <Route path="prompt-ai" element={<Prompts />} />
             <Route path="tu-khoa-cam" element={<BannedWords />} />
+            <Route path="may-chu" element={<Machine />} />
             <Route path="lenh-telegram" element={<TelegramGuide />} />
             <Route path="tin-bao" element={<Navigate to="/lenh-telegram" replace />} />
             {ALL_ITEMS.filter((i) => i.old).map((i) => (

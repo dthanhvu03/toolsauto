@@ -300,6 +300,14 @@ Proof: build sạch; dữ liệu thật: 15 từ đang bắt (đều nguồn `fb
 - Proof: `tests/test_console_page.py` 4 passed (bài mới `test_telegram_guide_lists_every_bot_command` canh danh sách trên web khớp `MENU`); build sạch; Playwright 1440px / 390px: 0 lỗi console, 0 tràn ngang, tìm «ổ đĩa» ra `/tainguyen`, `/donrac`.
 - Dữ kiện: danh sách trên web là bản chép tay (máy chủ chưa có API trả `MENU`); nút trong hai thẻ dưới chép từ trang cũ, đã dò thấy trong code bot trừ «Đăng ngay», «Đăng lại», «Chi tiết» (chưa dò ra chuỗi nguyên văn).
 
+### Đợt 5d — màn «Máy chủ» (24/12)
+
+- `/console/may-chu` (`pages/Machine.tsx`), thay «Panel hệ thống» (`/app/go/syspanel`). Dùng lại API JSON sẵn có: `GET /api/admin/processes`, `/processes/windows`, `/syspanel`; `POST /processes/{name}/{action}`, `/syspanel/retry-failed`, `/cancel-stuck`, `/worker/{pause|resume|safe-mode}`. Không sửa backend.
+- Đầu trang: dòng «cần chú ý» + 6 ô (RAM / CPU Windows, ổ đầy nhất, RAM / CPU WSL, card đồ hoạ). Ba phần theo `?xem=`: Tiến trình (PM2 bật / tắt / khởi động lại; hai bot systemd chỉ xem, kèm lệnh restart và nút chép), Máy Windows, Hàng chờ đăng bài.
+- Đổi so với bản cũ: tắt / khởi động lại hỏi bằng hộp thoại của trang (ghi rõ «tắt thì sao»); 5 nút xử lý hàng chờ đều hỏi lại, «Chạy lại bài lỗi» ghi số bài lỗi đang có; trạng thái bài hiện chữ nghiệp vụ thay cho mã tiếng Anh; phần đang xem nằm trên URL.
+- Proof: build sạch; Playwright 1440px / 390px cả 3 phần: 0 lỗi console, 0 tràn ngang, 0 lệnh ghi gửi đi (chỉ mở hộp hỏi lại rồi bấm «Thôi»). Chưa bấm lệnh ghi thật nào.
+- Dữ kiện (24/12): RAM Windows còn dưới 1 GB / 7,8 GB; ổ C: còn 19,2 GB (7%), ổ E: còn 13,9 GB (7%); hàng chờ luồng cũ có 4.575 bài «Đăng lỗi», 813 «Đã đăng», 1 «Đã huỷ». API chưa trả trạng thái tạm dừng / chế độ chạy thử của tiến trình đăng bài nên trang không hiện được đang bật hay tắt. Cookie Gemini, chỉnh 9Router, dọn DB / video, VNC, git pull chỉ có ở trang HTML cũ `/syspanel` (chưa có API JSON).
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).
