@@ -18,7 +18,9 @@ App Windows canh kho và mua nhanh hàng của tunoshop.site (nguồn hàng th�
 
 ## Mua dự trữ cho AI Store
 
-Trong app: Auto-Snipe → «Thư mục» → chọn `D:\AI-Store-Du-Tru`, bật «Tự động lưu file .txt ngay khi săn trúng». Bot tự nhập kho và giao cho khách (PLAN-267, `apps/store/reserve.py`). File bot không nhận ra thì nó nhắn admin.
+Trong app: Auto-Snipe → «Thư mục» → chọn `D:\AI-Store-Du-Tru`, bật «Tự động lưu file .txt ngay khi săn trúng». Bot tự nhập kho và giao cho khách (PLAN-267, `apps/store/reserve.py`). File bot không nhận ra thì chuyển sang `CAN-XEM` và nhắn admin.
+
+Bot tách mỗi tài khoản thành một file: `CON-HANG` (đang bán), `DA-GIAO` (tên file có số đơn), `LOI-NGUNG-BAN` (kéo file từ `CON-HANG` sang đây là bot ngừng bán). Lô gốc nằm ở `da-nhap`. Cách dùng ghi trong `DOC-TRUOC.txt` ở thư mục đó.
 
 ## Dùng chung ví với AI Store
 

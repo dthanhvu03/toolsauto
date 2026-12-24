@@ -2,9 +2,12 @@
 
 App đặt tên `<tên hoặc mã món>_x<số lượng>_….txt`, mỗi dòng một tài khoản. Bot chỉ nhập khi biết chắc file thuộc món
 nào và số dòng đúng bằng số lượng ghi trên tên file. Không chắc thì để nguyên file và báo admin một lần. File không theo
-mẫu (hoặc bot không nhận ra món): bỏ vào thư mục con tên bắt đầu bằng số món trong bot, ví dụ `39` hay `39 - Muse 4B`.
+mẫu (hoặc bot không nhận ra món) sang `CAN-XEM/`; admin xem rồi bỏ vào thư mục con tên bắt đầu bằng số món trong bot,
+ví dụ `39` hay `39 - Muse 4B`: khi đó admin đã xác nhận món nên bot không so số lượng nữa.
 
-Nhập xong, file được chuyển vào `da-nhap/`. Nội dung file là tài khoản khách sẽ nhận: không ghi ra log.
+Nhập xong, lô gốc sang `da-nhap/`, còn mỗi tài khoản có một file riêng nằm theo trạng thái (`mirror`): `CON-HANG`,
+`DA-GIAO`, `LOI-NGUNG-BAN`. DB là sổ chính, thư mục chỉ phản chiếu. Riêng một việc đi chiều ngược lại: admin kéo file vào
+`LOI-NGUNG-BAN` thì bot ngừng bán tài khoản đó. Nội dung file là tài khoản khách sẽ nhận: không ghi ra log.
 """
 
 from __future__ import annotations
@@ -22,9 +25,28 @@ from store.suppliers import TUNO
 logger = logging.getLogger("store")
 
 DONE_DIR = "da-nhap"
+SELLING_DIR = "CON-HANG"
+SOLD_DIR = "DA-GIAO"
+STOPPED_DIR = "LOI-NGUNG-BAN"
+REVIEW_DIR = "CAN-XEM"
+GUIDE = "DOC-TRUOC.txt"
+GUIDE_TEXT = """KHO DU TRU AI STORE
+
+App TunoShop Sniper luu lo hang vao thu muc nay. Bot tu tach moi tai khoan thanh mot file.
+
+CON-HANG        dang ban
+DA-GIAO         da giao cho khach, ten file co so don
+LOI-NGUNG-BAN   khong ban nua. Keo file tu CON-HANG sang day la bot ngung ban tai khoan do
+CAN-XEM         lo bot chua nhap duoc. Tao thu muc ten la so cua mon (vi du 39) roi bo file vao do
+da-nhap         file lo goc, chi de doi chieu
+
+Xoa file trong CON-HANG khong lam bot ngung ban: bot se tao lai file.
+Sua noi dung file cung khong doi hang trong bot.
+"""
 SETTLE_SEC = 3  # app có thể đang ghi dở
 MAX_BYTES = 2_000_000
 APP_NAME = re.compile(r"^(?P<goods>.+)_x(?P<quantity>\d+)_[^_].*$", re.IGNORECASE)
+ITEM_NAME = re.compile(r"^(?:don-\d+_)?\d+-[^_]*_(\d{6,})_")
 PRODUCT_DIR = re.compile(r"^#?(\d+)(?!\d)")
 
 
@@ -86,13 +108,59 @@ def _read(path: Path) -> list[str] | None:
         raise ValueError("không đọc được chữ trong file") from exc
 
 
-def _archive(root: Path, path: Path) -> None:
-    done = root / DONE_DIR
-    done.mkdir(exist_ok=True)
-    target = done / path.name
+def _move(path: Path, folder: Path, name: str | None = None) -> None:
+    """Chuyển file, không bao giờ ghi đè file đang có."""
+    folder.mkdir(exist_ok=True)
+    target = folder / (name or path.name)
     if target.exists():
-        target = done / f"{path.stem}-{time.time_ns()}{path.suffix}"
+        target = folder / f"{target.stem}-{time.time_ns()}{target.suffix}"
     path.rename(target)
+
+
+def item_name(item: dict) -> str:
+    """`55-MUSE-AI-TK-TRANG_000012_email.txt`: số món, tên món, số tài khoản trong kho, email (hoặc phần đầu nội dung)."""
+    plain = unicodedata.normalize("NFD", item["name"].replace("đ", "d").replace("Đ", "D"))
+    plain = "".join(c for c in plain if unicodedata.category(c) != "Mn")
+    goods = re.sub(r"[^A-Za-z0-9]+", "-", plain).strip("-")[:40]
+    who = re.sub(r"[^A-Za-z0-9@.+-]+", "-", re.split(r"[|\s]", item["content"], maxsplit=1)[0])[:60].strip("-.")
+    return f"{item['product_id']}-{goods}_{item['id']:06d}_{who or 'hang'}.txt"
+
+
+def _items_in(folder: Path) -> dict[int, list[Path]]:
+    """{số tài khoản: các file} trong một thư mục trạng thái. File lạ thì bỏ qua, không đụng tới."""
+    found: dict[int, list[Path]] = {}
+    for entry in folder.iterdir() if folder.is_dir() else ():
+        number = ITEM_NAME.match(entry.name)
+        if number and entry.is_file() and not entry.is_symlink():
+            found.setdefault(int(number.group(1)), []).append(entry)
+    return found
+
+
+def mirror(repo: StoreRepository, root: Path) -> list[dict]:
+    """Đưa thư mục về đúng trạng thái trong DB. Trả các tài khoản vừa ngừng bán vì admin kéo vào `LOI-NGUNG-BAN`."""
+    for name in (SELLING_DIR, SOLD_DIR, STOPPED_DIR, REVIEW_DIR):
+        (root / name).mkdir(exist_ok=True)
+    if not (root / GUIDE).exists():
+        (root / GUIDE).write_text(GUIDE_TEXT, encoding="utf-8")
+    dragged = set(_items_in(root / STOPPED_DIR))
+    selling = repo.reserve_items()
+    stopped = set(repo.stop_reserve([item["id"] for item in selling if item["id"] in dragged]))
+    selling_ids = {item["id"] for item in selling} - stopped
+    shown = _items_in(root / SELLING_DIR)
+    for item in repo.reserve_items([i for i in shown if i not in selling_ids]):
+        sold = item["status"] == "sold"
+        if item["status"] == "available":
+            continue  # vừa nhập sau lúc đọc danh sách
+        for path in shown[item["id"]]:
+            try:
+                _move(path, root / (SOLD_DIR if sold else STOPPED_DIR),
+                      f"don-{item['order_id']}_{path.name}" if sold else None)
+            except OSError as exc:  # file đang mở trên Windows: lượt sau chuyển
+                logger.info("[Store] dự trữ: chưa chuyển được file trạng thái (%s)", type(exc).__name__)
+    for item in selling:
+        if item["id"] in selling_ids and item["id"] not in shown:
+            (root / SELLING_DIR / item_name(item)).write_text(item["content"] + "\n", encoding="utf-8")
+    return [item for item in selling if item["id"] in stopped]
 
 
 def _files(root: Path) -> list[tuple[Path, int | None]]:
@@ -102,8 +170,9 @@ def _files(root: Path) -> list[tuple[Path, int | None]]:
         if entry.is_symlink():
             continue
         if entry.is_file():
-            found.append((entry, None))
-        elif entry.is_dir() and entry.name != DONE_DIR and (number := PRODUCT_DIR.match(entry.name)):
+            if entry.name != GUIDE:
+                found.append((entry, None))
+        elif entry.is_dir() and (number := PRODUCT_DIR.match(entry.name)):
             found += [(f, int(number.group(1))) for f in entry.iterdir() if f.is_file() and not f.is_symlink()]
     return sorted((x for x in found if x[0].suffix.lower() == ".txt"), key=lambda x: (x[0].stat().st_mtime, x[0].name))
 
@@ -128,17 +197,21 @@ def scan(repo: StoreRepository, root: Path) -> list[Imported | Refused]:
                 raise ValueError("không có món này trong bot" if number is not None else "không nhận ra món nào")
             if not lines:
                 raise ValueError("file trống")
-            if parts and len(lines) != int(parts["quantity"]):
+            if number is None and len(lines) != int(parts["quantity"]):
                 raise ValueError(f"tên file ghi {int(parts['quantity'])} món mà trong file có {len(lines)} dòng")
         except ValueError as exc:
             results.append(Refused(name, str(exc)))
+            try:
+                _move(path, root / REVIEW_DIR)
+            except OSError as error:
+                logger.warning("[Store] dự trữ: chưa chuyển được file cần xem (%s)", type(error).__name__)
             continue
         except OSError as exc:  # Windows đang khoá file: lượt sau thử lại
             logger.info("[Store] dự trữ: chưa đọc được một file (%s)", type(exc).__name__)
             continue
         added, skipped, _ = repo.add_stock(product.id, lines)
         try:
-            _archive(root, path)
+            _move(path, root / DONE_DIR)
         except OSError as exc:
             logger.warning("[Store] dự trữ: chưa chuyển được một file đã nhập (%s)", type(exc).__name__)
             if not added:

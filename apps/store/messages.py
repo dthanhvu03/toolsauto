@@ -1727,8 +1727,19 @@ def reserve_imported(product: Product, file: str, added: int, skipped: int) -> s
 
 def reserve_refused(file: str, reason: str) -> str:
     return (f"⚠️ Chưa nhập được file dự trữ <code>{esc(file)}</code>: {esc(reason)}.\n\n"
-            "File vẫn nằm trong thư mục. Mở file xem lại, rồi tạo thư mục con tên là số của món trong bot "
-            "(ví dụ <code>39</code>) và bỏ file vào đó.")
+            "File nằm ở thư mục <b>CAN-XEM</b>, chưa có tài khoản nào được bán. Mở file xem đúng là hàng của món nào, rồi tạo "
+            "thư mục tên là số của món trong bot (ví dụ <code>39</code>, cạnh thư mục CAN-XEM) và bỏ file vào đó.")
+
+
+def reserve_stopped(items: list[tuple[Product, int]]) -> str:
+    return "🗑 Đã ngừng bán tài khoản anh bỏ vào <b>LOI-NGUNG-BAN</b>:\n" + "\n".join(
+        f"• {esc(p.name)}: {n} cái, dự trữ còn {p.reserve}" for p, n in items)
+
+
+def reserve_expired(product: Product, count: int, warranty: int) -> str:
+    return (f"⏰ <b>{count}</b> món dự trữ của {esc(product.name)} đã nhập quá {warranty} giờ, hết hạn bảo hành của nguồn. "
+            "Bot vẫn đang bán. Hàng lỗi từ giờ shop tự chịu; không muốn bán tiếp thì gỡ ở nút dưới, "
+            "hoặc kéo từng file sang <b>LOI-NGUNG-BAN</b>.")
 
 
 def reserve_empty(product: Product) -> str:

@@ -871,6 +871,22 @@ class StoreRepository:
             row = conn.execute("SELECT from_stock FROM orders WHERE id = ?", (order_id,)).fetchone()
         return bool(row and row[0])
 
+    def reserve_items(self, ids: Iterable[int] | None = None) -> list[dict]:
+        """Từng tài khoản dự trữ: đang bán (mặc định), hoặc đúng các `ids` ở mọi trạng thái."""
+        wanted = None if ids is None else [int(i) for i in ids]
+        where = "s.status = 'available'" if wanted is None else f"s.id IN ({','.join('?' * len(wanted))})"
+        with self._read() as conn:
+            return [dict(row) for row in conn.execute(
+                f"SELECT s.id, s.product_id, s.content, s.status, s.order_id, s.added_at, p.name FROM stock_items s "
+                f"JOIN products p ON p.id = s.product_id WHERE p.upstream_id IS NOT NULL AND {where} ORDER BY s.id",
+                wanted or ())]
+
+    def stop_reserve(self, ids: Iterable[int]) -> list[int]:
+        """Admin ngừng bán từng tài khoản. Chỉ tài khoản chưa giao; trả id vừa ngừng."""
+        with self._tx() as conn:
+            return [i for i in ids if conn.execute(
+                "UPDATE stock_items SET status = 'removed' WHERE id = ? AND status = 'available'", (int(i),)).rowcount]
+
     def drop_reserve(self, product_id: int) -> int:
         """Admin gỡ hết hàng dự trữ còn lại (hàng chết). Giữ dòng trong DB để nhập lại file cũ không sống lại."""
         with self._tx() as conn:

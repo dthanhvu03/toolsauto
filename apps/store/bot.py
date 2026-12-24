@@ -21,7 +21,7 @@ from urllib.parse import quote
 import requests
 
 from cashback import vietqr
-from store import cashbot_invite, chat_ai, hours
+from store import cashbot_invite, chat_ai, fill, hours
 from store import messages as msg
 from store import price_check, pricing, reserve, web_batch
 from store.config import ConfigError, Settings, default_dotenv, load_settings
@@ -1329,7 +1329,10 @@ class StoreBot:
             if root is not None and root.parent.is_dir():  # ổ D chưa gắn thì thôi, không tạo thư mục giả trong WSL
                 root.mkdir(exist_ok=True)
                 empty = {p.id for p in self.repo.list_products() if p.stock <= 0}
+                self._mirror_reserve(root)  # trước khi bán thêm: tài khoản admin vừa kéo sang LOI-NGUNG-BAN phải ngừng ngay
                 results = reserve.scan(self.repo, root)
+                if results:
+                    self._mirror_reserve(root)
         except OSError as exc:
             logger.warning("[Store] không đọc được thư mục dự trữ: %s", type(exc).__name__)
         fresh: dict[int, int] = {}
@@ -1345,6 +1348,30 @@ class StoreBot:
         self.serve_waiting()  # khách đã trả tiền từ trước nhận hàng trước khi báo cho người khác
         products = [self.repo.get_product(i) for i, added in fresh.items() if added and i in empty]
         self._announce_restocked([(p, p.stock) for p in products if p.stock > 0])
+        self._warn_expired_reserve()
+
+    def _mirror_reserve(self, root: Path) -> None:
+        stopped = [item["product_id"] for item in reserve.mirror(self.repo, root)]
+        if stopped:
+            logger.info("[Store] dự trữ: admin ngừng bán %s tài khoản qua thư mục", len(stopped))
+            self.notify_admins(msg.reserve_stopped([(self.repo.get_product(i), stopped.count(i)) for i in dict.fromkeys(stopped)]))
+
+    def _warn_expired_reserve(self) -> None:
+        """Hàng dự trữ quá hạn bảo hành của nguồn (theo tên món): báo admin một lần cho mỗi đợt hàng."""
+        old: dict[int, list[int]] = {}
+        now = datetime.now(timezone.utc)
+        for item in self.repo.reserve_items():
+            warranty = fill.warranty_hours(item["name"])
+            if warranty and (now - datetime.fromisoformat(item["added_at"])).total_seconds() >= warranty * 3600:
+                old.setdefault(item["product_id"], []).append(item["id"])
+        for product_id, ids in old.items():
+            key = f"reserve_expired:{product_id}"
+            if max(ids) <= int(self.repo.get_state(key) or 0):
+                continue
+            product = self.repo.get_product(product_id)
+            if self.notify_admins(msg.reserve_expired(product, len(ids), fill.warranty_hours(product.name)),
+                                  keyboard([button("🗑 Gỡ dự trữ", f"a:sx:{product_id}"), button("📦 Xem món", f"a:p:{product_id}")])):
+                self.repo.set_state(key, str(max(ids)))
 
     def serve_waiting(self) -> None:
         for order in self.repo.serve_waiting():

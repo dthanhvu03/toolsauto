@@ -142,7 +142,7 @@ def test_doubtful_file_stays_and_is_reported_once(shop, name, lines, reason):
     path = _drop(folder, name, _goods(lines))
     bot.check_reserve()
     bot.check_reserve()
-    assert path.exists() and bot.repo.get_product(muse).reserve == 0
+    assert not path.exists() and (folder / "CAN-XEM" / name).exists() and bot.repo.get_product(muse).reserve == 0
     assert _admin_text(telegram).count(reason) == 1
     assert "cookie" not in _admin_text(telegram)
 
@@ -153,6 +153,92 @@ def test_product_folder_and_unfinished_file(shop):
     fresh = _drop(folder, "MUSE-4B_x1_9.txt", _goods(1, "b"), age=0)  # app vừa ghi, chưa chắc xong
     bot.check_reserve()
     assert bot.repo.get_product(muse).reserve == 2 and fresh.exists()
+
+
+def _names(folder, status):
+    return sorted(p.name for p in (folder / status).iterdir())
+
+
+def test_each_account_has_one_file_that_follows_its_status(shop):
+    bot, _, _, folder, muse = shop
+    _drop(folder, "MUSE-4B_x3_1.txt", _goods(3))
+    bot.check_reserve()
+    files = _names(folder, "CON-HANG")
+    assert len(files) == 3 and all(f.startswith(f"{muse}-MUSE-AI-4B-TOKENS-BH-6H_") for f in files)
+    assert [(folder / "CON-HANG" / f).read_text().strip() for f in files] == _goods(3)
+    order = bot.repo.buy(BUYER, muse, 1)
+    bot.check_reserve()
+    assert _names(folder, "CON-HANG") == files[1:] and _names(folder, "DA-GIAO") == [f"don-{order.id}_{files[0]}"]
+    bot.repo.drop_reserve(muse)  # nút «Gỡ dự trữ» trong bot
+    bot.check_reserve()
+    assert _names(folder, "CON-HANG") == [] and _names(folder, "LOI-NGUNG-BAN") == files[1:]
+
+
+def test_dragging_a_file_stops_selling_that_account(shop):
+    bot, telegram, _, folder, muse = shop
+    _drop(folder, "MUSE-4B_x2_1.txt", _goods(2))
+    bot.check_reserve()
+    first = _names(folder, "CON-HANG")[0]
+    (folder / "CON-HANG" / first).rename(folder / "LOI-NGUNG-BAN" / first)
+    bot.check_reserve()
+    bot.check_reserve()
+    assert bot.repo.get_product(muse).reserve == 1 and _admin_text(telegram).count("Đã ngừng bán") == 1
+    assert bot.repo.buy(BUYER, muse, 1).items == _goods(2)[1:]
+
+
+def test_dragging_a_delivered_account_changes_nothing(shop):
+    bot, telegram, _, folder, muse = shop
+    _drop(folder, "MUSE-4B_x1_1.txt", _goods(1))
+    bot.check_reserve()
+    order = bot.repo.buy(BUYER, muse, 1)
+    bot.check_reserve()
+    sold = _names(folder, "DA-GIAO")[0]
+    (folder / "DA-GIAO" / sold).rename(folder / "LOI-NGUNG-BAN" / sold)
+    bot.check_reserve()
+    assert bot.repo.get_order(order.id).items == _goods(1) and "Đã ngừng bán" not in _admin_text(telegram)
+
+
+def test_deleted_or_edited_file_does_not_change_stock(shop):
+    bot, _, _, folder, muse = shop
+    _drop(folder, "MUSE-4B_x2_1.txt", _goods(2))
+    bot.check_reserve()
+    files = _names(folder, "CON-HANG")
+    (folder / "CON-HANG" / files[0]).unlink()
+    (folder / "CON-HANG" / files[1]).write_text("sửa bậy")
+    bot.check_reserve()
+    assert _names(folder, "CON-HANG") == files
+    assert bot.repo.buy(BUYER, muse, 2).items == _goods(2)
+
+
+def test_reviewed_file_goes_in_through_the_product_folder(shop):
+    """File sai số lượng: admin xem rồi bỏ vào thư mục số món thì nhập, không kẹt vòng lặp."""
+    bot, _, _, folder, muse = shop
+    _drop(folder, "MUSE-4B_x5_1.txt", _goods(3))
+    bot.check_reserve()
+    (folder / str(muse)).mkdir()
+    (folder / "CAN-XEM" / "MUSE-4B_x5_1.txt").rename(folder / str(muse) / "MUSE-4B_x5_1.txt")
+    bot.check_reserve()
+    assert bot.repo.get_product(muse).reserve == 3 and _names(folder, "CAN-XEM") == []
+
+
+def test_expired_warranty_is_reported_once_per_batch(shop):
+    bot, telegram, _, folder, muse = shop
+    _drop(folder, "MUSE-4B_x2_1.txt", _goods(2))
+    bot.check_reserve()
+    assert "hết hạn bảo hành" not in _admin_text(telegram)
+    with bot.repo._tx() as conn:
+        conn.execute("UPDATE stock_items SET added_at = ?",
+                     ((datetime.now(timezone.utc) - timedelta(hours=7)).isoformat(timespec="seconds"),))
+    bot.check_reserve()
+    bot.check_reserve()
+    assert _admin_text(telegram).count("hết hạn bảo hành") == 1 and bot.repo.get_product(muse).reserve == 2
+
+
+def test_shop_own_stock_is_not_written_to_the_folder(shop):
+    bot, _, _, folder, _ = shop
+    bot.repo.add_stock(bot.repo.add_product("Hàng shop", 5_000, ""), ["bi-mat"])
+    bot.check_reserve()
+    assert _names(folder, "CON-HANG") == []
 
 
 def test_match_by_sku_name_and_ambiguity(shop):
