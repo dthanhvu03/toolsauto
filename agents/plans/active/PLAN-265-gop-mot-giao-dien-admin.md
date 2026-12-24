@@ -214,6 +214,18 @@ Không đụng tiền nên làm thẳng trên web như bản cũ, không qua lô
 
 Proof: build sạch; số thật đọc từ bản sao DB (40 khách nhận nhắc sale, 28 lâu không dùng, 5 lượt chờ duyệt, 3 khách đăng ký deal, 42 món hời, 6 tin giới thiệu còn 87 lượt chưa gửi). Các lệnh ghi thử bằng **mock**, đúng đường và thân: `engage/announce/deals-v1 {}`, `engage/sale/2026-12-25:eve {"action":"approve"}`, `engage/deals/{id} {"on":false}`, `engage/switch/deals {"on":false}`. 0 lỗi console, 0 tràn ngang ở 1440px và 390px. Chưa bấm lệnh ghi thật nào.
 
+### Đợt 4g (xong 24/12): Doanh thu & lãi AI Store
+
+`/console/store-doanh-thu`, kỳ trên URL `?ky=` (7 ngày / 30 ngày / tháng này / từ đầu), đọc `GET /bots/api/summary` (phần `store`) và `GET /bots/api/store` (đơn). Màn chỉ đọc, không có lệnh ghi.
+- 4 ô: doanh thu đơn đã giao, giá vốn, lãi sau giá vốn (kèm biên lãi), lãi sau cả chi phí khác; có số kỳ liền trước.
+- Thẻ «Lãi kỳ này tính thế nào» và thẻ «Tiền khách nạp và tiền đang giữ hộ» (tách hẳn tiền nạp ví khỏi doanh thu).
+- Bảng từng ngày / tuần / tháng; món lãi nhất; khách lẻ và cộng tác viên; vốn đã nạp ở FatCat; đơn anh tự mua tách riêng.
+- Đơn gần đây (100 đơn), lọc trạng thái `?loc=`, phân trang `?trang=`.
+
+Proof: build sạch; số thật 30 ngày: doanh thu 1.435.730đ / 48 đơn, giá vốn 1.275.512đ, lãi 160.218đ (biên 11,2%), khách nạp 1.505.430đ, số dư ví khách 132.400đ. 0 lỗi console, 0 tràn ngang ở 1440px và 390px; lọc và phân trang đổi URL đúng.
+
+Dữ kiện: đơn #80 trạng thái `failed` nhưng `refunded = 0` (đơn anh tự đặt, chưa thu tiền); màn mới ghi «chưa thu tiền», không ghi «đã hoàn».
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).
