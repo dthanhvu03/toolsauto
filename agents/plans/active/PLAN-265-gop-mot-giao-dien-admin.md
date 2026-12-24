@@ -270,6 +270,17 @@ Dữ kiện backend (chưa sửa): tổng «tiền vào» cộng cả khoản s�
 
 Sau đợt này mọi tab của trang «Tiền hai bot» cũ đã có màn riêng ở trang mới; mục «Tiền hai bot (bản cũ)» đã bỏ khỏi menu trang mới 24/12 theo lời chủ bot; trang cũ vẫn mở được ở `/app/go/bots-finance`, `/console/tien-bot` giờ về trang Tổng quan.
 
+### Đợt 5a (xong 24/12): Prompt AI (thay trang AI Studio cũ)
+
+`/console/prompt-ai`, mục đang mở trên URL `?muc=`. Không thêm gì ở máy chủ: đọc `GET /api/admin/ai-studio`, lưu `POST /api/admin/ai-studio/save {key, value}`, chạy thử gọi đường cũ `POST /app/ai-studio/test-run` (form) rồi đọc chữ từ mẩu HTML trả về.
+- 11 lời dặn chia ba nhóm: giọng viết theo ngách (6), quy tắc chung và dự phòng (4), riêng từng nền tảng (1). Tên gọi lại bằng tiếng Việt theo việc nó làm, kèm một dòng giải thích.
+- Đổi mục không mất chữ đang gõ; mục chưa lưu có nhãn; nhắc giữ nguyên `{biến}`.
+- «Chạy thử»: gọi AI thật một lần với bản đã lưu.
+
+Proof: build sạch; 11 lời dặn đọc từ dữ liệu thật; lưu và chạy thử dùng **mock** (thân lưu `{"key":"ai.prompt.general","value":…}`, thân thử `prompt_content=…&niche=general`). 0 lỗi console, 0 tràn ngang ở 1440px và 390px. Chưa lưu thật, chưa gọi AI thật.
+
+Lưu ý: phần «Chạy thử» phụ thuộc khuôn HTML của `templates/partials/test_run_*.html`; gỡ trang cũ thì cần một đường JSON thay thế (backend).
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).
