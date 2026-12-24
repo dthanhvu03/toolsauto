@@ -15,6 +15,7 @@ from toolsauto.constants import VIRAL_PROCESS_MAX_TRIES, JobStatus, ViralStatus
 from toolsauto.core.database.models import Job, ViralMaterial
 from toolsauto.core.database.models.base import now_ts
 from toolsauto.features.buffer.queue_job import cancel_schedule
+from toolsauto.features.viral_intake.service import ViralService
 
 logger = logging.getLogger(__name__)
 
@@ -89,7 +90,10 @@ def stop_videos(db: Session, source_id: int) -> Stopped:
 
 
 def resume_videos(db: Session, source_id: int) -> int:
-    """Bật lại nguồn: video dừng vì tắt nguồn về trạng thái cũ. Video dừng vì lý do khác thì giữ nguyên."""
+    """Bật lại nguồn: video dừng vì tắt nguồn về trạng thái cũ. Video dừng vì lý do khác thì giữ nguyên.
+
+    File của video dừng quá 7 ngày bị bước dọn đĩa xoá: video đó về NEW để tải lại.
+    """
     mats = db.query(ViralMaterial).filter(ViralMaterial.source_id == source_id, ViralMaterial.last_error.like(f"{STOP_NOTE}%")).all()
     back = 0
     for mat in mats:
@@ -99,7 +103,9 @@ def resume_videos(db: Session, source_id: int) -> int:
         prior = _PRIOR.search(mat.last_error or "")
         if mat.status != ViralStatus.FAILED or not prior or prior.group(1) not in (ViralStatus.NEW, ViralStatus.READY):
             continue
-        mat.status, mat.last_error, mat.process_tries = prior.group(1), None, 0
+        has_file = ViralService.find_reup_path(mat.id, mat.platform) or ViralService.find_source_path(mat.id, mat.platform)
+        mat.status = ViralStatus.READY if prior.group(1) == ViralStatus.READY and has_file else ViralStatus.NEW
+        mat.last_error, mat.process_tries = None, 0
         back += 1
     db.commit()
     return back

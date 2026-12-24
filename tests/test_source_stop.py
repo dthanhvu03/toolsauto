@@ -38,6 +38,7 @@ def buffer(monkeypatch):
         return True, "Đã hủy lịch."
 
     monkeypatch.setattr(source_stop, "cancel_schedule", cancel)
+    monkeypatch.setattr(source_stop.ViralService, "find_reup_path", staticmethod(lambda mat_id, platform=None: f"/co/{mat_id}.mp4"))
     return state
 
 
@@ -93,6 +94,18 @@ def test_on_again_restores_only_videos_stopped_by_the_switch(db, buffer):
     assert "2 video" in msg
     assert (_status(db, fresh), _status(db, ready), _status(db, dropped)) == (ViralStatus.NEW, ViralStatus.READY, ViralStatus.FAILED)
     assert db.get(ViralMaterial, ready).last_error is None
+
+
+def test_on_again_downloads_videos_whose_file_was_pruned(db, buffer, monkeypatch):
+    sid = _source(db)
+    ready = _video(db, sid, 1)
+    SourceService.set_enabled(db, sid, False)
+    for name in ("find_reup_path", "find_source_path"):
+        monkeypatch.setattr(source_stop.ViralService, name, staticmethod(lambda *a, **k: None))
+
+    SourceService.set_enabled(db, sid, True)
+
+    assert _status(db, ready) == ViralStatus.NEW
 
 
 def test_post_that_buffer_refuses_to_remove_is_reported(db, buffer):

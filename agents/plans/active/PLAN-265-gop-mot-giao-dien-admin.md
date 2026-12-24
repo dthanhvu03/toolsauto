@@ -374,7 +374,7 @@ Chủ bot: máy tính ổn, điện thoại chưa ổn; Claude tự thao tác nh
 - `viral_intake/source_stop.py`: tắt → NEW / READY thành FAILED «Dừng: nguồn đã tắt», bài hẹn gỡ khỏi Buffer (gỡ không được thì giữ nguyên và báo mã video); video đang cắt dở dừng khi cắt xong; bật lại → về trạng thái cũ.
 - `_warn_starving_pages` thay phần tự bật nguồn của PLAN-164: chỉ nhắn, mỗi kênh một lần / 7 ngày.
 - Kiểm: `tests/test_source_stop.py`, `tests/test_viral_sources.py`. Chưa bấm tắt nguồn thật trên web.
-- CẦN `pm2 restart Web_Dashboard Maintenance`.
+- ĐÃ NẠP 14:19 24/12. Bổ sung CHƯA NẠP: bật lại nguồn mà file đã bị dọn thì tải lại.
 
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
