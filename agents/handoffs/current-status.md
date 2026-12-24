@@ -1,3 +1,10 @@
+## Session 2026-12-24 — Rà hệ thống, dọn thư mục cũ
+- Chủ bot duyệt xoá (khoảng 600 MB, không lấy lại được trừ phần trong git): `storage/archive_legacy/{content,reup_videos,frontend,profiles,thumbnails}`, `storage/backups`, 4 bản `cashback-before-*` 18/12 trong `storage/db`, 22 bản before/manual quá 30 ngày trong `storage/data/backups`, `.agent`, `scripts/empirical`; `.codacy` + `scripts/legacy` (còn trong git, commit c68c43b8). 60 bản cashback hằng ngày giữ nguyên.
+- Viết lại lời 5 video bị lời chung chung (2509, 2510, 2511, 2512, 2515); bài hẹn 2509 (17:30 24/12) và 2511 (19:00 25/12) đã đổi chữ trên Buffer.
+- Chưa sửa: 9Router lỗi liên tục nên AI rơi về lời mẫu; chưa có sao lưu ngoài máy (ổ G không gắn); cầu nối Shopee `auth_required`; khoá Buffer kênh YouTube nghỉ tới 05/01; 52 video READY chưa gắn kênh.
+- Tài khoản Buffer #2 còn 1344/2000 suất, dưới mức giữ 70%: lệnh đọc bài bị chặn nên nút đổi giờ / huỷ lịch của kênh thuộc khoá này báo lỗi (`queue_job._post_status` đọc với purpose mặc định).
+- Next: chờ chủ bot chọn việc; để sau: `content-root-20261223` (giữ tới khoảng 07/01), `storage/media/studio`, `apps/admin`.
+
 ## Session 2026-12-24 — AI Store mã giảm giá, giảm nhiều món, hạ giá (PLAN-269)
 - ĐÃ NẠP 09:11Z 24/12 (chủ bot restart store + web). Hàng hoá → «🔥 Khuyến mãi» / «🎟 Mã giảm giá»; món → 💲 giá riêng có nút hạ giá.
 - 23 test mới, toàn bộ test store + bots_finance 626 đạt.
@@ -6,7 +13,7 @@
 ## Session 2026-12-24 — AI Store khuyến mãi có hạn (PLAN-268)
 - ĐÃ NẠP 08:39Z 24/12 (chủ bot restart store + web). Màn món → «🔥 Khuyến mãi»: giá cũ gạch ngang, tự về giá thường khi hết giờ; giá áp lúc đọc nên bot / QR / API / trang AI Store khớp nhau.
 - 11 test mới, toàn bộ test store + bots_finance 603 đạt.
-- Đợt thật đầu tiên đang chạy: TK trắng (55) 2.300đ → 1.610đ, tới 03:44 25/12 giờ VN.
+- Hai đợt đầu (TK trắng 1.610đ, Muse 4B 3.280đ) không có đơn, đã dừng 10:03Z 24/12. Chủ bot duyệt giá mới: TK trắng 1.500đ, 1B 2.500đ, 3B 3.000đ, 4B 3.500đ (giá riêng từng món).
 
 ## Session 2026-12-24 — AI Store hàng dự trữ (PLAN-267)
 - ĐÃ NẠP 08:01Z 24/12 (chủ bot restart store + web, lên sạch; commit 1547f886). Bot tự nhập file từ `D:\AI-Store-Du-Tru`, giao trước khi gọi nguồn.
