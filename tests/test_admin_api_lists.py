@@ -143,7 +143,7 @@ def test_admin_overview_theo_kenh_buffer(tmp_path, monkeypatch):
     engine, factory, c = _client(tmp_path)
     try:
         with factory() as db:
-            mats = [ViralMaterial(url=f"https://t/{i}", status="READY", target_page="ch2") for i in range(3)]
+            mats = [ViralMaterial(url=f"https://t/{i}", status="READY", target_page="ch2", ai_caption=["a", "  ", "có lời"][i]) for i in range(3)]
             db.add_all(mats)
             db.commit()
             db.add_all([
@@ -159,11 +159,13 @@ def test_admin_overview_theo_kenh_buffer(tmp_path, monkeypatch):
         assert r.status_code == 200, r.text
         d = r.json()
         by = {ch["id"]: ch for ch in d["channels"]}
-        assert by["ch2"] == {"id": "ch2", "name": "Sống Nhẹ", "ready_waiting": 2, "scheduled": 1,
+        assert by["ch2"] == {"id": "ch2", "name": "Sống Nhẹ", "ready_waiting": 2, "no_caption": 1, "scheduled": 1,
                              "next_at": now + 86400, "posted_7d": 0}
         assert by["ch1"]["posted_7d"] == 1 and by["ch1"]["scheduled"] == 0
         assert d["jobs_24h"] == {"DONE": 2, "FAILED": 1}
         assert d["posted_24h"] == 1  # bài hẹn ngày mai chưa phải là đã đăng
+        found = c.get("/api/admin/viral?status=READY&no_caption=true").json()
+        assert [v["url"] for v in found["items"]] == ["https://t/1"] and found["total"] == 1
         # Lịch đăng: chờ tới giờ và đã đăng tách nhau; tìm theo caption ra cả bài Buffer (không có tài khoản).
         captions = lambda qs: [j["caption"] for j in c.get(f"/api/admin/jobs?platform=buffer&{qs}").json()["jobs"]]  # noqa: E731
         assert captions("status=scheduled") == ["a"]

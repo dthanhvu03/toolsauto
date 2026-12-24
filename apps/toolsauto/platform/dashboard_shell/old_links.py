@@ -1,8 +1,7 @@
 """Link trang cũ → màn tương ứng ở /console (PLAN-265 đợt 10).
 
 Chỉ đổi khi người dùng mở trang bằng trình duyệt; lệnh gọi dữ liệu của trang cũ không bị đụng. Thêm ``?ban-cu=1``
-vào link để vẫn mở trang cũ. /syspanel và /health/ui chưa có trong bảng: cookie Gemini, chỉnh 9Router và log từng
-tiến trình chưa có ở trang mới.
+vào link để vẫn mở trang cũ.
 """
 from __future__ import annotations
 
@@ -30,12 +29,17 @@ _SCREENS = {
     "/app/go/logs": "nhat-ky",
     "/app/go/ai-studio": "prompt-ai",
     "/app/ai-studio": "prompt-ai",
+    "/app/logs": "nhat-ky",
     "/app/go/syspanel": "may-chu",
+    "/syspanel": "may-chu",
+    "/health": "may-chu",
+    "/health/ui": "may-chu",
     "/app/go/database": "co-so-du-lieu",
     "/database": "co-so-du-lieu",
     "/app/go/telegram": "lenh-telegram",
     "/app/go/doctype": "loai-du-lieu",
     "/app/settings": "cai-dat",
+    "/app/settings/classic": "cai-dat",
     "/cashback": "cashbot-khach",
     "/cashback/users": "cashbot-khach?xem=khach",
     "/cashback/search": "cashbot-khach?xem=tim-ma",

@@ -68,7 +68,11 @@ def switch(post_id: int, variant: Optional[str] = None) -> Dict[str, Any]:
 
 
 def set_enabled(db: Session, enabled: bool, by: str) -> bool:
-    if enabled and not growth_session.status(db).ready:
+    # Một tài khoản đang cho chạy còn đăng nhập là đủ: tài khoản đầu nghỉ thì tài khoản khác vẫn làm (PLAN-167).
+    ready = growth_session.status(db).ready or any(
+        role.enabled and growth_session.status(db, key).ready for key, role in load_account_roles().items()
+    )
+    if enabled and not ready:
         raise ActionError("Chưa đăng nhập Threads — bấm «Đăng nhập Threads» trước")
     settings.upsert_setting(db, "growth.enabled", "true" if enabled else "false", updated_by=by)
     return enabled
@@ -89,7 +93,7 @@ def _account_rows(db: Session) -> list:
             "profile": acc.profile,
             "running": role.enabled and st.ready,
             "role": {**asdict(role), "bots": list(role.bots)},
-            "login": {"login_status": st.login_status, "ready": st.ready, "login_error": st.login_error},
+            "login": {"login_status": st.login_status, "ready": st.ready, "login_error": st.login_error, "logging_in": st.logging_in},
             "quota": {**asdict(quota),
                       "max_per_day": role.max_per_day if role.max_per_day is not None else lim.max_replies_per_day,
                       "max_per_hour": role.max_per_hour if role.max_per_hour is not None else lim.max_replies_per_hour},
@@ -114,6 +118,7 @@ def overview(db: Session) -> Dict[str, Any]:
     r = runner()
     st = growth_session.status(db)
     quota = r.posting_quota()
+    counts = r.storage.count_by_status()
     return {
         "enabled": load_worker_config().enabled,
         "worker": asdict(load_worker_config()),
@@ -125,7 +130,7 @@ def overview(db: Session) -> Dict[str, Any]:
         "accounts": _account_rows(db),
         "account_stats": r.storage.get_account_stats(),
         "customers": conversions.report(),
-        "counts": {s: len(r.storage.list_posts(s, limit=1000)) for s in ("pending", "approved", "posted", "failed")},
+        "counts": {s: counts.get(s, 0) for s in ("pending", "approved", "posted", "failed")},
         "settings_url": "/app/settings",
     }
 

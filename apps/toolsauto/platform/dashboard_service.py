@@ -194,7 +194,8 @@ class DashboardService:
         q: str = "", 
         status: str = "", 
         platform: str = "", 
-        min_views: int = 0
+        min_views: int = 0,
+        no_caption: bool = False,
     ) -> Dict[str, Any]:
         per_page = max(50, min(200, int(per_page or 100)))
         page = max(1, int(page or 1))
@@ -210,6 +211,8 @@ class DashboardService:
             query = query.filter(ViralMaterial.status == status)
         if min_views > 0:
             query = query.filter(ViralMaterial.views >= min_views)
+        if no_caption:
+            query = query.filter(func.trim(func.coalesce(ViralMaterial.ai_caption, "")) == "")
         if q:
             like = f"%{q}%"
             found = [ViralMaterial.url.ilike(like), ViralMaterial.title.ilike(like), ViralMaterial.ai_caption.ilike(like)]

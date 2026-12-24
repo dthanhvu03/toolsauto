@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Switch } from "@ark-ui/react/switch";
 import { ExternalLink, LogIn, RefreshCcw, Send, X } from "lucide-react";
 import { get, send } from "@/lib/api";
@@ -10,6 +10,7 @@ import { Badge, type Tone } from "@/ui/Badge";
 import { Button } from "@/ui/Button";
 import { Card, CardHead } from "@/ui/Card";
 import { Segments } from "@/ui/Segments";
+import { Pager } from "@/ui/Pager";
 import { Empty, Failed, Loading } from "@/ui/States";
 import { Tile } from "@/ui/Tile";
 import { say } from "@/ui/toast";
@@ -25,7 +26,7 @@ type Quota = { allowed: boolean; reason: string; posted_last_hour: number; poste
 type Account = {
   key: string; handle: string; running: boolean;
   role?: { enabled: boolean; bots: string[]; own_posts: boolean };
-  login?: { login_status: string; ready: boolean; login_error: string | null };
+  login?: { login_status: string; ready: boolean; login_error: string | null; logging_in?: boolean };
   quota?: Quota & { max_per_day: number; max_per_hour: number };
 };
 type Overview = {
@@ -78,7 +79,11 @@ function Toggle({ checked, disabled, label, onChange }: { checked: boolean; disa
 
 function Control({ ov }: { ov: Overview }) {
   const act = useAct();
-  const blocked = !ov.enabled && !ov.login.ready;
+  // Tài khoản đang tạm nghỉ mà mất đăng nhập thì không ảnh hưởng: chỉ tính các tài khoản đang cho chạy.
+  const on = (ov.accounts ?? []).filter((a) => a.role?.enabled);
+  const ready = on.filter((a) => a.login?.ready);
+  const lost = on.filter((a) => !a.login?.ready);
+  const blocked = !ov.enabled && ready.length === 0 && !ov.login.ready;
   return (
     <Card>
       <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4">
@@ -88,20 +93,17 @@ function Control({ ov }: { ov: Overview }) {
           label={ov.enabled ? "Đang tự tìm và trả lời bài" : "Đang tắt"}
           onChange={(on) => act.mutate({ run: () => send(`${BASE}/toggle`, "POST", { enabled: on }), done: on ? "Đã bật kéo khách trên Threads." : "Đã tắt kéo khách trên Threads." })}
         />
-        <div className="flex flex-wrap items-center gap-3">
-          {ov.login.logging_in ? <Badge tone="warn">Đang mở cửa sổ đăng nhập…</Badge> : ov.login.ready ? <Badge tone="leaf">Đã đăng nhập Threads</Badge> : <Badge tone="danger">Chưa đăng nhập Threads</Badge>}
-          <Button tone="soft" size="sm" busy={act.isPending} disabled={ov.login.logging_in || ov.enabled} onClick={() => act.mutate({ run: () => send(`${BASE}/login`, "POST"), done: "Đã mở cửa sổ đăng nhập trên máy chủ." })}>
-            <LogIn size={15} aria-hidden /> Đăng nhập lại
-          </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {ready.map((a) => <Badge key={a.key} tone="leaf">@{a.handle.replace(/^@/, "")} đã đăng nhập</Badge>)}
+          {lost.map((a) => <Badge key={a.key} tone="danger">@{a.handle.replace(/^@/, "")} mất đăng nhập</Badge>)}
+          {on.length === 0 ? <Badge tone="warn">Chưa cho tài khoản nào chạy</Badge> : null}
         </div>
         <p className="text-[14px] text-muted">
           Đã trả lời <b className="tnum text-ink">{ov.quota.posted_last_hour}</b> / {ov.limits.max_replies_per_hour} bài trong giờ này, <b className="tnum text-ink">{ov.quota.posted_last_day}</b> / {ov.limits.max_replies_per_day} bài hôm nay.
         </p>
       </div>
-      {blocked ? <p className="border-t border-line bg-warn-soft px-5 py-2.5 text-[14px] font-semibold text-warn">Phải đăng nhập Threads trước rồi mới bật được.</p> : null}
-      {ov.enabled ? <p className="border-t border-line px-5 py-2.5 text-[13.5px] text-muted">Muốn đăng nhập lại thì tắt kéo khách trước.</p> : null}
+      {blocked ? <p className="border-t border-line bg-warn-soft px-5 py-2.5 text-[14px] font-semibold text-warn">Phải có ít nhất một tài khoản đang cho chạy và đã đăng nhập thì mới bật được. Xem phần «Tài khoản».</p> : null}
       {ov.enabled && !ov.quota.allowed && ov.quota.reason ? <p className="border-t border-line px-5 py-2.5 text-[14px] text-navy-2">Bài kế tiếp đang chờ: {ov.quota.reason}</p> : null}
-      {ov.login.login_error && !ov.login.ready ? <p className="border-t border-line px-5 py-2.5 text-[14px] font-semibold text-danger wrap-anywhere">{ov.login.login_error.slice(0, 240)}</p> : null}
     </Card>
   );
 }
@@ -128,6 +130,12 @@ function Accounts({ rows }: { rows: Account[] }) {
               </p>
               {a.login?.login_error && !a.login.ready ? <p className="mt-1 text-[13.5px] font-semibold text-danger wrap-anywhere">{a.login.login_error.slice(0, 200)}</p> : null}
             </div>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            {a.login?.logging_in ? <Badge tone="warn">Đang mở cửa sổ đăng nhập…</Badge> : a.login && !a.login.ready ? (
+              <Button tone="soft" size="sm" busy={act.isPending} onClick={() => act.mutate({ run: () => send(`${BASE}/login`, "POST", { account: a.key }), done: `Đã mở cửa sổ đăng nhập cho @${a.handle} trên máy chủ.` })}>
+                <LogIn size={15} aria-hidden /> Đăng nhập lại
+              </Button>
+            ) : null}
             {a.role ? (
               <Toggle
                 checked={a.role.enabled}
@@ -136,6 +144,7 @@ function Accounts({ rows }: { rows: Account[] }) {
                 onChange={(on) => act.mutate({ run: () => send(`${BASE}/accounts/${encodeURIComponent(a.key)}`, "POST", { enabled: on }), done: on ? `@${a.handle} được chạy lại.` : `@${a.handle} tạm nghỉ.` })}
               />
             ) : null}
+            </div>
           </li>
         ))}
       </ul>
@@ -161,7 +170,7 @@ function PostCard({ post }: { post: Post }) {
         <span className="text-[13.5px] text-muted">
           @{post.author} · {num(post.author_followers)} người theo dõi · {num(post.like_count)} thích · {num(post.reply_count)} trả lời · thấy {agoIso(post.created_at)}
         </span>
-        <a href={post.post_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13.5px] font-bold text-water hover:underline">
+        <a href={post.post_url} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1 text-[13.5px] font-bold text-water hover:underline sm:min-h-0">
           Mở bài gốc <ExternalLink size={13} aria-hidden />
         </a>
       </div>
@@ -191,7 +200,7 @@ function PostCard({ post }: { post: Post }) {
           <p className="text-[13px] font-bold text-leaf-deep">{post.status === "posted" ? `Đã trả lời ${agoIso(post.posted_at)}` : "Câu trả lời đã duyệt"}</p>
           <p className="mt-1 whitespace-pre-line text-[14.5px] wrap-anywhere">{post.actual_reply || post.suggested_reply}</p>
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            {post.reply_url ? <a href={post.reply_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13.5px] font-bold text-water hover:underline">Mở câu trả lời <ExternalLink size={13} aria-hidden /></a> : null}
+            {post.reply_url ? <a href={post.reply_url} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1 text-[13.5px] font-bold text-water hover:underline sm:min-h-0">Mở câu trả lời <ExternalLink size={13} aria-hidden /></a> : null}
             {post.status === "approved" ? (
               <Button tone="ghost" size="sm" busy={act.isPending} onClick={() => act.mutate({ run: () => send(`${BASE}/posts/${post.id}/reject`, "POST"), done: "Đã rút lại, không đăng nữa." })}>
                 <X size={15} aria-hidden /> Rút lại
@@ -204,10 +213,20 @@ function PostCard({ post }: { post: Post }) {
   );
 }
 
+const PER_PAGE = 10;
+
 function Queue({ counts }: { counts: Overview["counts"] }) {
   const f = useFilters();
   const tab = (TABS.find((t) => t.value === f.get("loc"))?.value ?? "pending") as Status;
-  const q = useQuery({ queryKey: ["threads", "posts", tab], queryFn: () => get<{ items: Post[] }>(`${BASE}/posts?status=${tab}&limit=100`), refetchInterval: 60_000 });
+  const q = useQuery({
+    queryKey: ["threads", "posts", tab, f.page],
+    queryFn: () => get<{ items: Post[]; total: number }>(`${BASE}/posts?status=${tab}&limit=${PER_PAGE}&offset=${(f.page - 1) * PER_PAGE}`),
+    refetchInterval: 60_000,
+    placeholderData: keepPreviousData,
+  });
+  // Duyệt hết bài của trang cuối thì lùi về trang còn bài.
+  const last = q.data && !q.isPlaceholderData ? Math.max(1, Math.ceil(q.data.total / PER_PAGE)) : null;
+  useEffect(() => { if (last && f.page > last) f.set({ trang: last }); }, [last, f]);
   return (
     <Card>
       <div className="border-b border-line px-5 py-4">
@@ -221,9 +240,12 @@ function Queue({ counts }: { counts: Overview["counts"] }) {
       ) : q.data.items.length === 0 ? (
         <Empty title={tab === "pending" ? "Không có bài nào chờ duyệt" : "Chưa có bài nào ở mục này"}>{tab === "pending" ? "Bài mới hiện ở đây sau mỗi lượt tool quét Threads." : undefined}</Empty>
       ) : (
-        <ul>
-          {q.data.items.map((p) => <PostCard key={`${p.id}:${p.status}:${p.variant}`} post={p} />)}
-        </ul>
+        <>
+          <ul className={q.isPlaceholderData ? "opacity-60" : undefined}>
+            {q.data.items.map((p) => <PostCard key={`${p.id}:${p.status}:${p.variant}`} post={p} />)}
+          </ul>
+          <Pager total={q.data.total} pageSize={PER_PAGE} page={f.page} onPage={(p) => f.set({ trang: p })} unit="bài" />
+        </>
       )}
     </Card>
   );
@@ -243,7 +265,7 @@ function Side() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={SMALL[p.status]?.tone}>{SMALL[p.status]?.text ?? p.status}</Badge>
                   <span className="text-[13.5px] text-muted">{p.kind === "deal" ? "Bài deal" : "Bài đợt sale"} · khung {p.slot} · {whenIso(p.created_at)}</span>
-                  {p.post_url ? <a href={p.post_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13.5px] font-bold text-water hover:underline">Mở bài <ExternalLink size={13} aria-hidden /></a> : null}
+                  {p.post_url ? <a href={p.post_url} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1 text-[13.5px] font-bold text-water hover:underline sm:min-h-0">Mở bài <ExternalLink size={13} aria-hidden /></a> : null}
                 </div>
                 <p className="mt-1 line-clamp-3 whitespace-pre-line text-[14.5px] wrap-anywhere">{p.text}</p>
                 {p.error_message ? <p className="mt-1 text-[13.5px] font-semibold text-danger wrap-anywhere">{p.error_message}</p> : null}
@@ -261,7 +283,7 @@ function Side() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={SMALL[r.status]?.tone}>{SMALL[r.status]?.text ?? r.status}</Badge>
                   <span className="text-[13.5px] text-muted">@{r.author} · {whenIso(r.created_at)}</span>
-                  <a href={r.reply_url || r.post_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13.5px] font-bold text-water hover:underline">Mở <ExternalLink size={13} aria-hidden /></a>
+                  <a href={r.reply_url || r.post_url} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1 text-[13.5px] font-bold text-water hover:underline sm:min-h-0">Mở <ExternalLink size={13} aria-hidden /></a>
                 </div>
                 <p className="mt-1 text-[14.5px] wrap-anywhere"><b>Khách:</b> {r.comment}</p>
                 {r.reply_text ? <p className="mt-0.5 text-[14.5px] text-navy-2 wrap-anywhere"><b>Tool đáp:</b> {r.reply_text}</p> : null}
@@ -275,7 +297,11 @@ function Side() {
   );
 }
 
+const VIEWS = [{ value: "", label: "Bài cần trả lời" }, { value: "tai-khoan", label: "Tài khoản" }, { value: "bai-minh", label: "Bài của mình" }];
+
 export function Threads() {
+  const f = useFilters();
+  const view = VIEWS.some((v) => v.value === f.get("xem")) ? f.get("xem") : "";
   const q = useQuery({ queryKey: ["threads", "overview"], queryFn: () => get<Overview>(`${BASE}/overview`), refetchInterval: 30_000 });
   const ov = q.data;
   return (
@@ -287,15 +313,16 @@ export function Threads() {
       ) : (
         <>
           <Control ov={ov} />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-            <Tile label="Khách về từ Threads" value={num(ov.customers.total)} note={`${num(ov.customers.last_24h)} người trong 24 giờ qua`} />
-            <Tile label="Còn dùng bot" value={num(ov.customers.active)} note={ov.customers.total ? `${Math.round((ov.customers.active / ov.customers.total) * 100)}% số khách đã về` : undefined} tone="good" />
-            <Tile label="Bài chờ anh duyệt" value={num(ov.counts.pending)} note={`${num(ov.counts.failed)} bài đăng lỗi`} />
-          </div>
+          <Segments label="Phần đang xem" items={VIEWS} value={view} onChange={(v) => f.set({ xem: v, loc: "" })} />
+          {view === "" ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+              <Tile label="Khách về từ Threads" value={num(ov.customers.total)} note={`${num(ov.customers.last_24h)} người trong 24 giờ qua`} />
+              <Tile label="Còn dùng bot" value={num(ov.customers.active)} note={ov.customers.total ? `${Math.round((ov.customers.active / ov.customers.total) * 100)}% số khách đã về` : undefined} tone="good" />
+              <Tile label="Bài chờ anh duyệt" value={num(ov.counts.pending)} note={`${num(ov.counts.failed)} bài đăng lỗi`} />
+            </div>
+          ) : null}
           {ov.customers.errors.length ? <p className="rounded-2xl bg-warn-soft px-5 py-3 text-[14px] font-semibold text-warn wrap-anywhere">{ov.customers.errors.join(" · ")}</p> : null}
-          {ov.accounts?.length ? <Accounts rows={ov.accounts} /> : null}
-          <Queue counts={ov.counts} />
-          <Side />
+          {view === "tai-khoan" ? <Accounts rows={ov.accounts ?? []} /> : view === "bai-minh" ? <Side /> : <Queue counts={ov.counts} />}
         </>
       )}
     </Page>

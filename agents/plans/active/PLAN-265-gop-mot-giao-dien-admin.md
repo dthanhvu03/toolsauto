@@ -359,6 +359,16 @@ Chủ bot: máy tính ổn, điện thoại chưa ổn; Claude tự thao tác nh
 - Dữ liệu thật 24/12 (chỉ đọc): 4.575 bài lỗi, còn 5 bài cần xem (4 bài trnvp89 ngày 21/12 đã gỡ khỏi kênh, 1 bài ngày 21/10 của kênh không còn dùng). 26 bài YouTube Threads Confesssions ngày 11/12 chờ key mở khoá khoảng 05/01, tool tự xếp lại.
 - Kiểm: `tests/test_failed_posts.py`; xem ở 360 và 1440. Đã nạp 24/12 11:30.
 
+### Đợt 12: phần còn dở sau lần rà 33 màn (24/12, chủ bot giao)
+- Tổng quan: tách «thiếu caption» khỏi «chờ xếp lịch» và báo ngay đầu màn (`no_caption` trong `_buffer_channels_ops`); bấm mở Kho video lọc sẵn `?loc=READY&caption=thieu`. Lý do: `sweep_unscheduled_ready` bỏ qua video thiếu caption mà không ghi gì, Uyển Nhi có 24/24 video như vậy nên hết bài từ 15:30 23/12.
+- Threads: 10 bài một trang (`offset`, `total`), ba phần «Bài cần trả lời / Tài khoản / Bài của mình», số đếm thật (trước chặn ở 1.000), tình trạng đăng nhập tính theo tài khoản đang cho chạy, đăng nhập lại từng tài khoản. `set_enabled` chỉ cần một tài khoản đang cho chạy còn đăng nhập.
+- Nhật ký: log từng tiến trình (`admin_api/process_log.py`: gộp dòng lặp, kèm traceback, che khoá / token), và «Cài đặt & từ cấm».
+- Màn mới «Kết nối AI» (`/ket-noi-ai`, `admin_api/ai_links.py`): cổng 9Router, thử kết nối, cookie Gemini. Khoá không gửi ra trình duyệt; file cấu hình hỏng thì không ghi đè.
+- Menu: nhóm 14 mục tách thành «Khách chung», «Cashbot», «AI Store»; nhóm gập được (Ark Accordion), nhớ trên từng máy.
+- `/syspanel`, `/health/ui`, `/app/logs`, `/app/settings/classic` giờ sang màn mới; `?ban-cu=1` vẫn mở bản cũ.
+- Kiểm: `tests/test_console_ops.py` + test liên quan; thao tác ở 360 và 1440 trên dữ liệu thật chỉ đọc, lệnh ghi giả lập. Chưa bấm thật: lưu cổng AI, thử kết nối, đăng nhập Gemini / Threads.
+- CẦN `pm2 restart Web_Dashboard`.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).

@@ -1062,11 +1062,15 @@ def test_actions_and_telegram_callback(runner, monkeypatch):
 
 def test_toggle_requires_login(monkeypatch):
     calls = []
-    monkeypatch.setattr(actions.growth_session, "status", lambda db: SimpleNamespace(ready=False))
+    monkeypatch.setattr(actions.growth_session, "status", lambda db, account=None: SimpleNamespace(ready=False))
     monkeypatch.setattr(actions.settings, "upsert_setting", lambda *a, **k: calls.append(a))
     with pytest.raises(actions.ActionError):
         actions.set_enabled(None, True, by="t")
     assert actions.set_enabled(None, False, by="t") is False and calls
+    # Tài khoản đầu nghỉ và mất đăng nhập, tài khoản khác đang cho chạy còn đăng nhập: vẫn bật được.
+    monkeypatch.setattr(actions, "load_account_roles", lambda: {"us28qt": SimpleNamespace(enabled=False), "anlinh": SimpleNamespace(enabled=True)})
+    monkeypatch.setattr(actions.growth_session, "status", lambda db, account="us28qt": SimpleNamespace(ready=account == "anlinh"))
+    assert actions.set_enabled(None, True, by="t") is True
 
 
 def test_telegram_command_registered():

@@ -9,7 +9,7 @@ import { Badge } from "@/ui/Badge";
 import { Card, CardHead } from "@/ui/Card";
 import { Empty, Failed, Loading } from "@/ui/States";
 
-type Channel = { id: string; name: string; ready_waiting: number; scheduled: number; next_at: number | null; posted_7d: number };
+type Channel = { id: string; name: string; ready_waiting: number; no_caption?: number; scheduled: number; next_at: number | null; posted_7d: number };
 type FailedJob = { id: number; channel?: string | null; error?: string; finished_at?: number | null };
 type Overview = {
   generated_at: number;
@@ -43,9 +43,15 @@ function Figure({ icon, label, value, note, to }: { icon: React.ReactNode; label
   );
 }
 
+const missing = (c: Channel) => c.no_caption ?? 0;
+/** Video xếp lịch được ngay: đã sẵn sàng và có caption. */
+const usable = (c: Channel) => c.ready_waiting - missing(c);
+
 /** Việc cần chủ bot để mắt: ổ đĩa sắp đầy, bài đăng lỗi, kênh hết bài. Không có gì thì báo yên. */
 function Attention({ data }: { data: Overview }) {
   const dry = data.channels.filter((c) => c.scheduled === 0 && c.ready_waiting === 0);
+  const silent = data.channels.filter((c) => missing(c) > 0).sort((a, b) => missing(b) - missing(a));
+  const stuck = silent.filter((c) => c.scheduled === 0 && usable(c) === 0);
   const items: { key: string; text: React.ReactNode; to?: string }[] = [];
   if (data.disk.below_pause) {
     items.push({ key: "disk", text: <>Ổ đĩa chỉ còn <b>{data.disk.free_gb} GB</b>, dưới mức {data.disk.pause_below_gb} GB nên tool đang ngưng nhận việc mới.</> });
@@ -53,6 +59,12 @@ function Attention({ data }: { data: Overview }) {
   const failed = data.failed_open_24h;
   if (failed > 0) {
     items.push({ key: "fail", to: "/lich-dang?loc=FAILED", text: <><b>{num(failed)} bài đăng lỗi</b> trong 24 giờ qua, chưa được xếp lại.</> });
+  }
+  if (silent.length > 0) {
+    items.push({
+      key: "caption", to: "/kho-video?loc=READY&caption=thieu",
+      text: <><b>{num(silent.reduce((s, c) => s + missing(c), 0))} video chưa có caption</b> nên không tự xếp lịch: {silent.map((c) => `${c.name} (${num(missing(c))})`).join(", ")}.{stuck.length ? <> <b>{stuck.map((c) => c.name).join(", ")}</b> đã hết bài hẹn vì vậy.</> : null}</>,
+    });
   }
   if (dry.length > 0) {
     items.push({ key: "dry", to: "/kho-video", text: <><b>{dry.map((c) => c.name).join(", ")}</b> không còn bài nào chờ đăng.</> });
@@ -107,18 +119,19 @@ function Channels({ rows }: { rows: Channel[] }) {
             <b className="min-w-0 wrap-anywhere">{c.name}</b>
             {c.next_at ? <span className="shrink-0 text-[13.5px] text-muted">bài tới {when(c.next_at)}</span> : <Badge tone="warn">Chưa có bài nào</Badge>}
           </div>
-          <p className="tnum mt-0.5 text-[13.5px] text-muted"><b className="text-ink">{num(c.scheduled)}</b> đã hẹn · <b className="text-ink">{num(c.ready_waiting)}</b> chờ xếp · <b className="text-ink">{num(c.posted_7d)}</b> đăng 7 ngày</p>
+          <p className="tnum mt-0.5 text-[13.5px] text-muted"><b className="text-ink">{num(c.scheduled)}</b> đã hẹn · <b className="text-ink">{num(usable(c))}</b> chờ xếp · {c.no_caption ? <><b className="text-warn">{num(c.no_caption)}</b> thiếu caption · </> : null}<b className="text-ink">{num(c.posted_7d)}</b> đăng 7 ngày</p>
         </li>
       ))}
     </ul>
     <div className="hidden overflow-x-auto sm:block">
-      <table className="w-full min-w-[640px] text-left">
+      <table className="w-full min-w-[720px] text-left">
         <thead>
           <tr className="text-[12.5px] font-extrabold uppercase tracking-[0.06em] text-muted">
             <th className="px-5 py-3">Kênh</th>
             <th className="px-3 py-3">Bài đăng kế tiếp</th>
             <th className="px-3 py-3 text-right">Đã xếp lịch</th>
             <th className="px-3 py-3 text-right">Chờ xếp lịch</th>
+            <th className="px-3 py-3 text-right">Thiếu caption</th>
             <th className="px-5 py-3">Đã đăng 7 ngày</th>
           </tr>
         </thead>
@@ -128,7 +141,8 @@ function Channels({ rows }: { rows: Channel[] }) {
               <th scope="row" className="px-5 py-3.5 text-[15.5px] font-extrabold">{c.name}</th>
               <td className="px-3 py-3.5">{c.next_at ? when(c.next_at) : <Badge tone="warn">Chưa có bài nào</Badge>}</td>
               <td className="tnum px-3 py-3.5 text-right font-bold">{num(c.scheduled)}</td>
-              <td className="tnum px-3 py-3.5 text-right font-bold">{num(c.ready_waiting)}</td>
+              <td className="tnum px-3 py-3.5 text-right font-bold">{num(usable(c))}</td>
+              <td className="tnum px-3 py-3.5 text-right font-bold">{c.no_caption ? <Badge tone="warn">{num(c.no_caption)}</Badge> : <span className="font-normal text-muted">0</span>}</td>
               <td className="px-5 py-3.5">
                 <div className="flex items-center gap-3">
                   <div className="h-2 min-w-16 flex-1 overflow-hidden rounded-full bg-soft" aria-hidden>

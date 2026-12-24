@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AiLinks } from "@/pages/AiLinks";
 import { BannedWords } from "@/pages/BannedWords";
 import { BotUsers } from "@/pages/BotUsers";
 import { BufferKeys } from "@/pages/BufferKeys";
@@ -66,6 +67,7 @@ export function App() {
             <Route path="ho-tro-khach" element={<Support />} />
             <Route path="so-tien" element={<MoneyLedger />} />
             <Route path="prompt-ai" element={<Prompts />} />
+            <Route path="ket-noi-ai" element={<AiLinks />} />
             <Route path="tu-khoa-cam" element={<BannedWords />} />
             <Route path="co-so-du-lieu" element={<DatabaseBrowser />} />
             <Route path="may-chu" element={<Machine />} />

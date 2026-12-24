@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
+import { Accordion } from "@ark-ui/react/accordion";
 import { Dialog } from "@ark-ui/react/dialog";
 import { Portal } from "@ark-ui/react/portal";
-import { LogOut, Menu, PencilLine, Search, Sprout, X } from "lucide-react";
+import { ChevronDown, LogOut, Menu, PencilLine, Search, Sprout, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useBackClose } from "@/lib/useBackClose";
+import { useOpenGroups } from "@/lib/useOpenGroups";
 import { useTabs } from "@/lib/useTabs";
 import { plain } from "@/lib/text";
 import { TabEditor } from "./TabEditor";
-import { ALL_ITEMS, NAV } from "./nav";
+import { ALL_ITEMS, NAV, type NavItem } from "./nav";
 
 function Brand() {
   return (
@@ -21,41 +23,58 @@ function Brand() {
   );
 }
 
+function NavRows({ items, onPick }: { items: NavItem[]; onPick?: () => void }) {
+  return (
+    <ul className="space-y-0.5">
+      {items.map((item) => (
+        <li key={item.to}>
+          <NavLink
+            to={item.to}
+            end={item.to === "/"}
+            onClick={onPick}
+            replace={!!onPick /* thay nấc lịch sử của tờ menu, bấm Quay lại là về đúng màn trước */}
+            className={({ isActive }) =>
+              cn(
+                "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold transition-colors",
+                isActive ? "bg-leaf text-white" : "text-[#d6ebe2] hover:bg-navy-2 hover:text-white",
+              )
+            }
+          >
+            <item.icon size={19} aria-hidden className="shrink-0" />
+            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          </NavLink>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Menu theo nhóm (Ark Accordion): nhóm của màn đang đứng luôn mở, nhóm khác nhớ theo lần anh mở / gập. Đang tìm thì mở hết. */
 function NavList({ onPick, find = "" }: { onPick?: () => void; find?: string }) {
   const box = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  const [opened, setOpened] = useOpenGroups(pathname);
   // Menu dài hơn màn hình: mở ra là thấy ngay mục đang đứng.
-  useEffect(() => box.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "center" }), []);
+  useEffect(() => box.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" }), []);
   const want = plain(find);
   const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => !want || plain(`${i.label} ${i.about} ${g.label}`).includes(want)) })).filter((g) => g.items.length);
   return (
-    <nav ref={box} aria-label="Menu chính" className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 pb-4">
+    <nav ref={box} aria-label="Menu chính" className="flex-1 space-y-1.5 overflow-y-auto overscroll-contain px-3 pb-4">
       {groups.length === 0 ? <p className="px-3 text-[15px] text-[#d6ebe2]">Không có màn nào khớp.</p> : null}
-      {groups.map((group) => (
-        <div key={group.label || "top"}>
-          {group.label ? <p className="mb-1.5 px-3 text-[12px] font-extrabold uppercase tracking-[0.08em] text-[#8fc0b0]">{group.label}</p> : null}
-          <ul className="space-y-0.5">
-            {group.items.map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  end={item.to === "/"}
-                  onClick={onPick}
-                  replace={!!onPick /* thay nấc lịch sử của tờ menu, bấm Quay lại là về đúng màn trước */}
-                  className={({ isActive }) =>
-                    cn(
-                      "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold transition-colors",
-                      isActive ? "bg-leaf text-white" : "text-[#d6ebe2] hover:bg-navy-2 hover:text-white",
-                    )
-                  }
-                >
-                  <item.icon size={19} aria-hidden className="shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      {groups.filter((g) => !g.label).map((g) => <NavRows key="top" items={g.items} onPick={onPick} />)}
+      <Accordion.Root multiple value={want ? groups.map((g) => g.label) : opened} onValueChange={(d) => { if (!want) setOpened(d.value); }} className="space-y-1.5">
+        {groups.filter((g) => g.label).map((g) => (
+          <Accordion.Item key={g.label} value={g.label}>
+            <h2>
+              <Accordion.ItemTrigger className="flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-[12.5px] font-extrabold uppercase tracking-[0.08em] text-[#8fc0b0] hover:bg-navy-2 hover:text-white">
+                {g.label}
+                <Accordion.ItemIndicator className="transition-transform data-[state=open]:rotate-180"><ChevronDown size={17} aria-hidden /></Accordion.ItemIndicator>
+              </Accordion.ItemTrigger>
+            </h2>
+            <Accordion.ItemContent className="pt-0.5"><NavRows items={g.items} onPick={onPick} /></Accordion.ItemContent>
+          </Accordion.Item>
+        ))}
+      </Accordion.Root>
     </nav>
   );
 }

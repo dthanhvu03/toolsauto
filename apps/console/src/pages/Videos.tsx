@@ -127,7 +127,7 @@ function Row({ v, onDelete, onOpen }: { v: Video; onDelete: (v: Video) => void; 
             <Undo2 size={15} aria-hidden /> Bỏ dấu đăng
           </Button>
         ) : null}
-        <Button tone="ghost" size="sm" onClick={() => onDelete(v)} aria-label={`Xoá video #${v.id}`}>
+        <Button tone="ghost" size="sm" className="ml-auto md:ml-0" onClick={() => onDelete(v)} aria-label={`Xoá video #${v.id}`}>
           <Trash2 size={16} aria-hidden />
         </Button>
       </div>
@@ -149,16 +149,22 @@ const VIEWS = [
   { value: "1000000", label: "Từ 1 triệu" },
 ];
 
+const CAPTIONS = [
+  { value: "tat-ca", label: "Có hay chưa có caption" },
+  { value: "thieu", label: "Chưa có caption" },
+];
+
 export function Videos() {
   const f = useFilters();
   const status = f.get("loc");
   const text = f.get("tim");
   const platform = f.get("nen-tang");
   const views = f.get("luot-xem");
+  const noCaption = f.get("caption") === "thieu";
   const linked = Number(f.get("xem")) || 0;
   const q = useQuery({
-    queryKey: [KEY, "list", status, text, platform, views, f.page],
-    queryFn: () => get<Data>(`/api/admin/viral?${new URLSearchParams({ page: String(f.page), per_page: "50", status, q: text, platform, min_views: views || "0" })}`),
+    queryKey: [KEY, "list", status, text, platform, views, noCaption, f.page],
+    queryFn: () => get<Data>(`/api/admin/viral?${new URLSearchParams({ page: String(f.page), per_page: "50", status, q: text, platform, min_views: views || "0", no_caption: String(noCaption) })}`),
     // Đang có video chạy thì tự làm mới, khỏi bấm tải lại.
     refetchInterval: (s) => (s.state.data?.items.some((v) => v.status === "PROCESSING") ? 10_000 : false),
     placeholderData: keepPreviousData,
@@ -194,9 +200,10 @@ export function Videos() {
             items={[{ value: "", label: "Tất cả" }, ...VIDEO_FILTERS.map((s) => ({ value: s, label: videoStatus(s).text, count: counts[s] }))]}
           />
           <SearchBox label="Tìm video" placeholder="Tìm tên, caption, link, mã" value={text} onSearch={onSearch} />
-          <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[340px]">
+          <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[500px] sm:grid-cols-3">
             <Pick label="Nền tảng" hideLabel value={platform || "tat-ca"} onChange={(v) => f.set({ "nen-tang": v === "tat-ca" ? "" : v })} options={PLATFORMS} />
             <Pick label="Lượt xem ít nhất" hideLabel value={views || "0"} onChange={(v) => f.set({ "luot-xem": v === "0" ? "" : v })} options={VIEWS} />
+            <Pick className="col-span-2 sm:col-span-1" label="Caption" hideLabel value={noCaption ? "thieu" : "tat-ca"} onChange={(v) => f.set({ caption: v === "thieu" ? v : "" })} options={CAPTIONS} />
           </div>
         </div>
         {q.isPending ? (

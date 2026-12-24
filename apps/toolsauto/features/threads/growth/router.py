@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from toolsauto.core.database.core import get_db
 from toolsauto.features.threads.growth import actions
 from toolsauto.features.threads.growth import session as growth_session
+from toolsauto.features.threads.growth.config import ACCOUNTS
 from toolsauto.features.threads.growth.storage import STATUSES
 
 router = APIRouter(prefix="/threads-growth/api", tags=["threads-growth"])
@@ -26,6 +27,10 @@ class SwitchBody(BaseModel):
 
 class ToggleBody(BaseModel):
     enabled: bool
+
+
+class LoginBody(BaseModel):
+    account: str = growth_session.DEFAULT_ACCOUNT
 
 
 class AccountBody(BaseModel):
@@ -48,10 +53,12 @@ def overview(db: Session = Depends(get_db)) -> dict:
 
 
 @router.get("/posts")
-def posts(status: Optional[str] = Query(None), limit: int = Query(50, ge=1, le=200)) -> dict:
+def posts(status: Optional[str] = Query(None), limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0)) -> dict:
     if status and status not in STATUSES:
         raise HTTPException(status_code=400, detail="status không hợp lệ")
-    return {"items": actions.runner().storage.list_posts(status, limit=limit)}
+    storage = actions.runner().storage
+    counts = storage.count_by_status()
+    return {"items": storage.list_posts(status, limit=limit, offset=offset), "total": counts.get(status, 0) if status else sum(counts.values())}
 
 
 @router.get("/own-posts")
@@ -107,9 +114,11 @@ def update_account(key: str, body: AccountBody) -> dict:
 
 
 @router.post("/login")
-def login(db: Session = Depends(get_db)) -> dict:
+def login(body: LoginBody = LoginBody(), db: Session = Depends(get_db)) -> dict:
+    if body.account not in ACCOUNTS:
+        raise HTTPException(status_code=404, detail=f"Không có tài khoản {body.account}")
     try:
-        st = growth_session.start_login(db)
+        st = growth_session.start_login(db, account=body.account)
     except growth_session.SessionBusy as exc:
         raise _bad(exc)
     return {"login": {**st.__dict__, "ready": st.ready}}

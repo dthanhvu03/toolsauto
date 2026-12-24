@@ -187,12 +187,14 @@ def _buffer_channels_ops(db: Session, names: dict[str, str], now: int) -> list[d
         )
         .exists()
     )
-    waiting = dict(
+    queue = (
         db.query(ViralMaterial.target_page, func.count(ViralMaterial.id))
         .filter(ViralMaterial.status == ViralStatus.READY, ViralMaterial.target_page.isnot(None), ~sent)
         .group_by(ViralMaterial.target_page)
-        .all()
     )
+    waiting = dict(queue.all())
+    # Thiếu caption thì lượt tự xếp lịch bỏ qua: đếm riêng để kênh hết bài không trông như còn bài chờ.
+    no_caption = dict(queue.filter(func.trim(func.coalesce(ViralMaterial.ai_caption, "")) == "").all())
     buffer_done = and_(Job.platform == "buffer", Job.status == JobStatus.DONE)
     upcoming = {
         page: (n, nxt)
@@ -213,6 +215,7 @@ def _buffer_channels_ops(db: Session, names: dict[str, str], now: int) -> list[d
             "id": cid,
             "name": names.get(cid, cid),
             "ready_waiting": int(waiting.get(cid, 0)),
+            "no_caption": int(no_caption.get(cid, 0)),
             "scheduled": int(upcoming.get(cid, (0, None))[0]),
             "next_at": upcoming.get(cid, (0, None))[1],
             "posted_7d": int(posted_7d.get(cid, 0)),
@@ -289,6 +292,7 @@ def admin_viral(
     status: str = Query(""),
     platform: str = Query(""),
     min_views: int = Query(0, ge=0),
+    no_caption: bool = Query(False),
 ):
     raw = DashboardService.get_viral_materials(
         db,
@@ -298,6 +302,7 @@ def admin_viral(
         status=status,
         platform=platform,
         min_views=min_views,
+        no_caption=no_caption,
     )
     return {
         "items": [_viral_item_row(r) for r in raw["items"]],
@@ -488,10 +493,14 @@ def admin_database():
     return {"tables": tables, "total": len(tables)}
 
 
+from toolsauto.platform.admin_api.ai_links import router as ai_links_router
 from toolsauto.platform.admin_api.mutations import router as mutations_router
+from toolsauto.platform.admin_api.process_log import router as process_log_router
 from toolsauto.platform.admin_api.processes import router as processes_router
 from toolsauto.platform.admin_api.videos import router as videos_router
 
+router.include_router(ai_links_router)
 router.include_router(mutations_router)
+router.include_router(process_log_router)
 router.include_router(processes_router)
 router.include_router(videos_router)

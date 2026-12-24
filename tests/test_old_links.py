@@ -27,8 +27,12 @@ HTML = {"Accept": "text/html"}
     ("/console/kho-video", {}, None),
     ("/cashback/api/overview", {}, None),
     ("/viral/5/phone", {}, None),
-    ("/syspanel", {}, None),
-    ("/health/ui", {}, None),
+    ("/syspanel", {}, "/console/may-chu"),
+    ("/syspanel", {"ban-cu": "1"}, None),
+    ("/health/ui", {}, "/console/may-chu"),
+    ("/health/json", {}, None),
+    ("/app/logs", {}, "/console/nhat-ky"),
+    ("/app/logs/tail", {}, None),
 ])
 def test_new_address(old, query, new):
     assert new_address(old, query) == new

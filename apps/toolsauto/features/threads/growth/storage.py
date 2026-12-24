@@ -279,16 +279,20 @@ class GrowthStorage:
                 ).fetchall()
             return [dict(r) for r in rows]
 
-    def list_posts(self, status: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]]:
+    def count_by_status(self) -> Dict[str, int]:
+        with self._connection() as conn:
+            return {row[0]: int(row[1]) for row in conn.execute("SELECT status, COUNT(*) FROM growth_posts GROUP BY status")}
+
+    def list_posts(self, status: Optional[str] = None, limit: int = 50, offset: int = 0) -> List[Dict[str, Any]]:
         """Danh sách cho web: mới nhất trước (đã đăng → theo giờ đăng)."""
         order = "posted_at DESC" if status == "posted" else "id DESC"
         with self._connection() as conn:
             if status:
                 rows = conn.execute(
-                    f"SELECT * FROM growth_posts WHERE status = ? ORDER BY {order} LIMIT ?", (status, limit)
+                    f"SELECT * FROM growth_posts WHERE status = ? ORDER BY {order} LIMIT ? OFFSET ?", (status, limit, offset)
                 ).fetchall()
             else:
-                rows = conn.execute("SELECT * FROM growth_posts ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+                rows = conn.execute("SELECT * FROM growth_posts ORDER BY id DESC LIMIT ? OFFSET ?", (limit, offset)).fetchall()
         return [dict(r) for r in rows]
 
     def approved_queue(self, limit: int = 20, bots: Optional[tuple] = None, offset: int = 0) -> List[Dict[str, Any]]:
