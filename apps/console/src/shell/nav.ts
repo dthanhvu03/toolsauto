@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   CalendarClock,
   Clapperboard,
-  Coins,
+  Target,
   Database,
   Download,
   Film,
@@ -34,8 +34,6 @@ export type NavItem = {
   icon: LucideIcon;
   /** Một câu nói màn này để làm gì. */
   about: string;
-  /** Màn chưa dựng lại ở trang mới: đường dẫn bản đang dùng. */
-  old?: string;
 };
 
 export type NavGroup = { label: string; items: NavItem[] };
@@ -53,11 +51,11 @@ export const NAV: NavGroup[] = [
   {
     label: "Dựng video",
     items: [
-      { to: "/du-an-dung", label: "Dự án dựng", icon: Clapperboard, about: "Video tự dựng từ kịch bản.", old: "/app/go/studio" },
-      { to: "/phim-tai-lieu", label: "Phim tài liệu từ audio", icon: Mic, about: "Dựng phim từ file tiếng có sẵn.", old: "/app/go/studio-doc" },
-      { to: "/lay-tiktok", label: "Lấy video từ TikTok", icon: Download, about: "Tải video TikTok về làm nguyên liệu.", old: "/app/go/studio-tiktok" },
-      { to: "/nguyen-lieu", label: "Nguyên liệu dựng", icon: Layers, about: "Hình, nhạc, cảnh quay dùng khi dựng.", old: "/app/go/studio-assets" },
-      { to: "/mau-dung", label: "Kênh & mẫu dựng", icon: SlidersHorizontal, about: "Kiểu dựng riêng của từng kênh.", old: "/app/go/studio-setup" },
+      { to: "/du-an-dung", label: "Dự án dựng", icon: Clapperboard, about: "Video đang dựng, chờ duyệt và đã đăng." },
+      { to: "/phim-tai-lieu", label: "Phim tài liệu từ audio", icon: Mic, about: "Dựng phim từ file tiếng có sẵn." },
+      { to: "/lay-tiktok", label: "Lấy video từ TikTok", icon: Download, about: "Tải video TikTok về làm nguyên liệu." },
+      { to: "/nguyen-lieu", label: "Nguyên liệu dựng", icon: Layers, about: "Hình, nhạc, cảnh quay dùng khi dựng." },
+      { to: "/mau-dung", label: "Kênh & mẫu dựng", icon: SlidersHorizontal, about: "Kiểu dựng riêng của từng kênh." },
     ],
   },
   {
@@ -90,7 +88,7 @@ export const NAV: NavGroup[] = [
       { to: "/store-nap-vi", label: "Nạp ví & chỉnh ví", icon: WalletCards, about: "Mã nạp ví AI Store đang chờ và việc cộng, trừ ví khách bằng tay." },
       { to: "/ho-tro-khach", label: "Hỗ trợ khách", icon: LifeBuoy, about: "Yêu cầu hỗ trợ khách gửi qua Cashbot: trả lời và đổi trạng thái." },
       { to: "/so-tien", label: "Sổ tiền ra vào", icon: ArrowLeftRight, about: "Từng lần tiền thật vào hoặc ra của Cashbot và AI Store." },
-      { to: "/hoan-tien", label: "Hoàn tiền Cashbot", icon: Coins, about: "Đơn và khoản hoàn tiền Shopee.", old: "/cashback" },
+      { to: "/cashbot-khach", label: "Khách & mục tiêu Cashbot", icon: Target, about: "Mục tiêu tháng, khách mua và quay lại thế nào, tra khách hoặc mã đơn." },
     ],
   },
   {
@@ -99,7 +97,7 @@ export const NAV: NavGroup[] = [
       { to: "/nhat-ky", label: "Nhật ký", icon: ScrollText, about: "Việc tool đã làm và lỗi gặp phải." },
       { to: "/cai-dat", label: "Cài đặt", icon: Settings, about: "Các thông số vận hành." },
       { to: "/may-chu", label: "Máy chủ", icon: Server, about: "Sức khoẻ máy, tiến trình bật tắt được, hàng chờ đăng bài." },
-      { to: "/loai-du-lieu", label: "Loại dữ liệu", icon: Shapes, about: "Khai báo các loại bản ghi.", old: "/app/go/doctype" },
+      { to: "/loai-du-lieu", label: "Loại dữ liệu", icon: Shapes, about: "Khai báo các loại bản ghi." },
       { to: "/co-so-du-lieu", label: "Cơ sở dữ liệu", icon: Database, about: "Xem bảng dữ liệu gốc, chạy câu lệnh SQL." },
       { to: "/lenh-telegram", label: "Lệnh bot Telegram", icon: Send, about: "Bảng tra lệnh và nút của bot Telegram điều khiển tool." },
     ],

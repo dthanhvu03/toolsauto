@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { Bridge } from "@/pages/Bridge";
 import { BannedWords } from "@/pages/BannedWords";
 import { BotUsers } from "@/pages/BotUsers";
 import { BufferKeys } from "@/pages/BufferKeys";
 import { CashbotOrders } from "@/pages/CashbotOrders";
 import { CashbotRevenue } from "@/pages/CashbotRevenue";
+import { CashbotCustomers } from "@/pages/CashbotCustomers";
 import { CashbotEngage } from "@/pages/CashbotEngage";
 import { CashbotShare } from "@/pages/CashbotShare";
 import { CashbotSettlement } from "@/pages/CashbotSettlement";
@@ -25,8 +25,15 @@ import { StoreWallets } from "@/pages/StoreWallets";
 import { Support } from "@/pages/Support";
 import { TelegramGuide } from "@/pages/TelegramGuide";
 import { Threads } from "@/pages/Threads";
+import { DocRecordPage, DocRecords } from "@/pages/doctype/Records";
+import { DocTypeBuilder, DocTypes } from "@/pages/doctype/Types";
+import { StudioAssets } from "@/pages/studio/Assets";
+import { StudioBoard } from "@/pages/studio/Board";
+import { StudioDoc } from "@/pages/studio/Doc";
+import { StudioEditor } from "@/pages/studio/Editor";
+import { StudioSetup } from "@/pages/studio/SetupPage";
+import { StudioTiktok } from "@/pages/studio/Tiktok";
 import { Videos } from "@/pages/Videos";
-import { ALL_ITEMS } from "@/shell/nav";
 import { Shell } from "@/shell/Shell";
 import { Toasts } from "@/ui/toast";
 
@@ -64,9 +71,20 @@ export function App() {
             <Route path="may-chu" element={<Machine />} />
             <Route path="lenh-telegram" element={<TelegramGuide />} />
             <Route path="tin-bao" element={<Navigate to="/lenh-telegram" replace />} />
-            {ALL_ITEMS.filter((i) => i.old).map((i) => (
-              <Route key={i.to} path={i.to.slice(1)} element={<Bridge item={i} />} />
-            ))}
+            <Route path="du-an-dung" element={<StudioBoard />} />
+            <Route path="du-an-dung/:id" element={<StudioEditor />} />
+            <Route path="phim-tai-lieu" element={<StudioDoc />} />
+            <Route path="lay-tiktok" element={<StudioTiktok />} />
+            <Route path="nguyen-lieu" element={<StudioAssets />} />
+            <Route path="mau-dung" element={<StudioSetup />} />
+            <Route path="cashbot-khach" element={<CashbotCustomers />} />
+            <Route path="loai-du-lieu" element={<DocTypes />} />
+            <Route path="loai-du-lieu/tao-moi" element={<DocTypeBuilder />} />
+            <Route path="loai-du-lieu/:name" element={<DocTypeBuilder />} />
+            <Route path="loai-du-lieu/:name/ban-ghi" element={<DocRecords />} />
+            <Route path="loai-du-lieu/:name/ban-ghi/them" element={<DocRecordPage />} />
+            <Route path="loai-du-lieu/:name/ban-ghi/:record" element={<DocRecordPage />} />
+            <Route path="hoan-tien" element={<Navigate to="/cashbot-khach" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

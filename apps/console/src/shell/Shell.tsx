@@ -39,7 +39,6 @@ function NavList({ onPick }: { onPick?: () => void }) {
                 >
                   <item.icon size={19} aria-hidden className="shrink-0" />
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  {item.old ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#8fc0b0]" title="Còn mở ở bản cũ" aria-label="còn mở ở bản cũ" /> : null}
                 </NavLink>
               </li>
             ))}

@@ -488,3 +488,24 @@ def test_so_lieu_hom_nay_va_top_tuan(tmp_path):
         top = insights.top_since(conn, NOW - timedelta(days=7))
     assert (today.new, today.links, today.orders, today.net) == (1, 1, 1, 10_000)
     assert top == [("@buyer", 1, 10_000)]
+
+
+def test_json_trang_moi_cung_so_voi_ham_goc_va_chi_doc(tmp_path, monkeypatch):
+    """PLAN-265 đợt 6: /cashback/api/* cho trang /console, cùng số với insights và không ghi DB."""
+    client, path = _web(tmp_path, monkeypatch)
+    before = Path(path).read_bytes()
+    with insights.open_readonly(path) as conn:
+        people = insights.customers(conn, datetime.now(timezone.utc))
+        link_id = conn.execute("SELECT id FROM link_requests LIMIT 1").fetchone()[0]
+    over = client.get("/cashback/api/overview?period=khongco").json()
+    assert over["period"] == "30d" and {r["key"] for r in over["goals"]["rows"]} == set(insights.GOALS)
+    listed = client.get("/cashback/api/users").json()
+    assert listed["total"] == len(people) and sum(listed["counts"].values()) == len(people)
+    assert client.get("/cashback/api/users?q=khongcokhach").json()["people"] == []
+    one = client.get(f"/cashback/api/users/{USER}").json()
+    assert one["margin"] == next(c for c in people if c.user_id == USER).margin
+    assert client.get("/cashback/api/users/424242").status_code == 404
+    assert client.get("/cashback/api/search?q=").json()["hits"] == []
+    assert client.get(f"/cashback/api/links/{link_id}").json()["link_id"] == link_id
+    assert client.get("/cashback/api/links/424242").status_code == 404
+    assert Path(path).read_bytes() == before

@@ -316,11 +316,21 @@ Proof: build sạch; dữ liệu thật: 15 từ đang bắt (đều nguồn `fb
 - Proof: build sạch; Playwright 1440px / 390px: 0 lỗi console, 0 tràn ngang; bảng `jobs` hiện 50 / 5.389 dòng, tờ trượt 42 cột; `POST /database/sql` được giả lập bằng `page.route` (SELECT, hỏi lại, bị từ chối), không chạy câu SQL thật nào.
 - Dữ kiện: máy chủ chỉ trả tối đa 50 dòng mới nhất mỗi bảng, không có phân trang; xoá dòng và xuất CSV chỉ có ở trang HTML cũ `/database`; bảng `accounts`, `runtime_settings` hiện nguyên giá trị lưu trong DB như bản cũ.
 
+### Đợt 6 — toàn bộ màn còn lại (24/12)
+
+- Dựng video: `/du-an-dung` (+ `/:id` sửa bản dựng), `/phim-tai-lieu`, `/lay-tiktok`, `/nguyen-lieu`, `/mau-dung`. Dùng nguyên API `/studio/api`.
+- `/loai-du-lieu`: khai báo loại, danh sách và form bản ghi. Dùng nguyên API `/api/doctypes`, `/api/doc`.
+- `/cashbot-khach` «Khách & mục tiêu Cashbot» thay mục «Hoàn tiền Cashbot» (trang `/cashback` cũ là bảng khách + mục tiêu chỉ đọc, không phải hoàn tiền; `/hoan-tien` tự chuyển sang).
+- Backend: thêm 5 đường GET chỉ đọc `/cashback/api/{overview,users,users/{id},search,links/{id}}` trong `cashback_insights/router.py`, bọc hàm có sẵn, mở DB `mode=ro`. Cần restart `Web_Dashboard`.
+- Gỡ `pages/Bridge.tsx` và thuộc tính `old` của menu: không còn mục nào dẫn sang bản cũ.
+- Proof: test console 4 passed, cashback_insights 29 passed, ruff sạch, lint-imports 4 kept; Playwright 1440 + 390px không lỗi console, không tràn ngang. Lệnh ghi đều giả lập trong trình duyệt; Loại dữ liệu (DB 0 dòng) và phim từ audio xem bằng dữ liệu giả.
+- Chưa thử: tải file lên, quét TikTok, xuất video, duyệt đăng bằng lệnh thật.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).
 2. ~~Khách các bot, Threads~~ (xong đợt 3). Tiền hai bot + Hoàn tiền Cashbot: tách theo bảng ở trên, từng màn một, sau khi chủ bot chốt nghiệp vụ.
-3. Dựng video (5 màn Studio).
-4. Prompt AI, Từ khoá cấm, Máy chủ, Cơ sở dữ liệu, Loại dữ liệu, Tin báo Telegram.
+3. ~~Dựng video (5 màn Studio)~~ (xong đợt 6).
+4. ~~Prompt AI, Từ khoá cấm, Máy chủ, Cơ sở dữ liệu, Loại dữ liệu, Tin báo Telegram~~ (xong đợt 5a-5e, 6).
 5. Bổ sung phần Classic có mà API JSON chưa có (caption AI, lý do lỗi, cắt lại… ở Kho video): cần backend thêm API → giao Codex.
 6. Đủ màn thì `/` và `/app` trỏ sang `/console`, gỡ `apps/admin` và các template Jinja (chủ bot duyệt trước khi gỡ).
