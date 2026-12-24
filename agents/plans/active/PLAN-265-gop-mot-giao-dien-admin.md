@@ -351,13 +351,13 @@ Chủ bot: máy tính ổn, điện thoại chưa ổn; Claude tự thao tác nh
 - Link cũ (`platform/dashboard_shell/old_links.py`): mở bằng trình duyệt thì 302 sang màn mới, `?ban-cu=1` vẫn mở bản cũ. Tin Telegram: nút Studio mở `/console/du-an-dung/ID`; tin video ghi «Kho video, tìm #ID» (chữ `/console` trong tin sẽ thành lệnh bot). Màn Kho video nhận `?xem=ID`.
 - Chưa có ở trang mới, nên giữ `/syspanel`, `/health/ui`, `/app/logs`, `/app/settings/classic`: cookie Gemini, chỉnh 9Router, log từng tiến trình.
 - Trước khi gỡ `apps/admin`: làm nốt các mục trên, chuyển `apps/store/site/ui/build_icons.py` sang lucide của `apps/console`, bỏ `build:css` cùng các trang Jinja, sửa CI.
-- Kiểm: `tests/test_video_detail_api.py`, `tests/test_old_links.py`; thao tác ở 360 và 1440 trên dữ liệu thật chỉ đọc, lệnh ghi bị chặn. Chưa chạy thật AI / ffmpeg từ màn mới. Web đã nạp 24/12 11:21; `Maintenance` (câu chữ tin Telegram) CHƯA nạp.
+- Kiểm: `tests/test_video_detail_api.py`, `tests/test_old_links.py`; thao tác ở 360 và 1440 trên dữ liệu thật chỉ đọc, lệnh ghi bị chặn. Chưa chạy thật AI / ffmpeg từ màn mới. Web đã nạp 24/12 11:21; Maintenance đã nạp 11:30.
 
 ### Đợt 11: tab «Đăng lỗi» chỉ báo đỏ bài còn cần xem (24/12, chủ bot giao)
 - `platform/admin_api/failed_posts.py`: bài Buffer lỗi được coi là đã xử lý khi video có bài sau trên cùng kênh, đang chờ gửi lại, tool sẽ tự xếp lại (video còn gắn đúng kênh, chưa bị bot bỏ), hoặc video đã dừng / đã đăng. API `jobs?status=attention` chỉ trả bài cần xem; `status=FAILED` vẫn trả tất cả, mỗi dòng kèm `after`.
 - Lịch đăng: mặc định chỉ hiện bài cần xem, ô «Hiện cả bài lỗi đã xử lý», nhãn «Đã xếp lại, hẹn …», bấm mã video mở tờ chi tiết. Bài lỗi xếp theo lúc lỗi mới nhất. Tổng quan đếm theo cùng cách. Ba câu lỗi Buffer tiếng Anh hay gặp đã dịch.
 - Dữ liệu thật 24/12 (chỉ đọc): 4.575 bài lỗi, còn 5 bài cần xem (4 bài trnvp89 ngày 21/12 đã gỡ khỏi kênh, 1 bài ngày 21/10 của kênh không còn dùng). 26 bài YouTube Threads Confesssions ngày 11/12 chờ key mở khoá khoảng 05/01, tool tự xếp lại.
-- Kiểm: `tests/test_failed_posts.py`; xem ở 360 và 1440. CHƯA nạp: cần restart `Web_Dashboard`.
+- Kiểm: `tests/test_failed_posts.py`; xem ở 360 và 1440. Đã nạp 24/12 11:30.
 
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
