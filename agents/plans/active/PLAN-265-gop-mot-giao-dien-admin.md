@@ -326,6 +326,11 @@ Proof: build sạch; dữ liệu thật: 15 từ đang bắt (đều nguồn `fb
 - Proof: test console 4 passed, cashback_insights 29 passed, ruff sạch, lint-imports 4 kept; Playwright 1440 + 390px không lỗi console, không tràn ngang. Lệnh ghi đều giả lập trong trình duyệt; Loại dữ liệu (DB 0 dòng) và phim từ audio xem bằng dữ liệu giả.
 - Chưa thử: tải file lên, quét TikTok, xuất video, duyệt đăng bằng lệnh thật.
 
+### Đợt 7 — trang chính là /console (24/12, chủ bot duyệt)
+
+- `/`, `/app`, `/app/dashboard` chuyển hướng 302 sang `/console`. `/app/go/*`, `/app/settings`, `/syspanel`, `/database`… giữ nguyên. Chưa gỡ `apps/admin` và template Jinja.
+- Proof: test console + logout 8 passed, 3 bộ test giao diện liên quan 39 passed, ruff sạch. Cần restart `Web_Dashboard`.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).

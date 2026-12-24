@@ -15,7 +15,7 @@ router = APIRouter()
 _SPA_INDEX = config.BASE_DIR / "apps" / "toolsauto" / "static" / "admin" / "index.html"
 # Legacy path from Settings-only deploy
 _SETTINGS_UI_INDEX = config.BASE_DIR / "apps" / "toolsauto" / "static" / "settings-ui" / "index.html"
-# PLAN-265: trang quản trị mới (apps/console), dựng lại từ đầu, chạy cạnh /app cho tới khi đủ màn.
+# PLAN-265: trang quản trị mới (apps/console), dựng lại từ đầu; / và /app chuyển hướng sang đây.
 _CONSOLE_INDEX = config.BASE_DIR / "apps" / "toolsauto" / "static" / "console" / "index.html"
 
 
@@ -34,15 +34,12 @@ def _serve_spa() -> FileResponse | None:
     return FileResponse(idx, media_type="text/html", headers={"Cache-Control": "no-cache"})
 
 
-@router.get("/", response_class=HTMLResponse)
-def index(request: Request):
-    """Cùng trang với /app."""
-    return app_overview(request)
-
-@router.get("/app", response_class=HTMLResponse)
-def app_overview(request: Request):
-    """Giao diện duy nhất là SPA React (PLAN-108). Bản build nằm trong git — thiếu là deploy hỏng."""
-    return _serve_spa() or _spa_missing()
+@router.get("/")
+@router.get("/app")
+@router.get("/app/dashboard")
+def home() -> RedirectResponse:
+    """Trang chính là /console (PLAN-265, chủ bot duyệt 24/12). Các trang con /app/... của bản cũ vẫn mở được."""
+    return RedirectResponse(url="/console", status_code=302)
 
 
 def _spa_missing() -> HTMLResponse:
@@ -68,12 +65,6 @@ def console_spa(request: Request, rest: str = ""):
 def app_spa_go(rest: str, request: Request):
     """React Router bridge pages — always serve SPA shell."""
     return _serve_spa() or _spa_missing()
-
-
-@router.get("/app/dashboard", response_class=HTMLResponse)
-def app_overview_legacy(request: Request):
-    """Backward-compatible alias for legacy dashboard path."""
-    return app_overview(request)
 
 
 @router.get("/app/jobs", response_class=HTMLResponse)

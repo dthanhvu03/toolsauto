@@ -24,4 +24,5 @@ def test_post_logout_works_without_valid_session():
 def test_other_pages_still_require_login():
     client.cookies.clear()
     assert client.post("/logoutx").status_code == 401
-    assert client.get("/app", headers={"Accept": "text/html"}, follow_redirects=False).status_code in (302, 307)
+    # /app luôn chuyển hướng (sang /console khi còn phiên) nên phải xem đích, không chỉ mã trả về.
+    assert client.get("/app", headers={"Accept": "text/html"}, follow_redirects=False).headers["location"] == "/login"

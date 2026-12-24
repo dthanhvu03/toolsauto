@@ -26,6 +26,16 @@ def test_console_serves_the_built_page_for_every_sub_path():
         assert res.headers["cache-control"] == "no-cache"
 
 
+def test_home_opens_the_new_console_and_old_sub_pages_stay():
+    client = _client()
+    for path in ("/", "/app", "/app/dashboard"):
+        res = client.get(path, follow_redirects=False)
+        assert (res.status_code, res.headers["location"]) == (302, "/console"), path
+    old = client.get("/app/go/syspanel", follow_redirects=False)
+    assert old.status_code == 200
+    assert "/static/console/" not in old.text
+
+
 def test_console_build_points_at_files_that_exist():
     html = shell._CONSOLE_INDEX.read_text(encoding="utf-8")
     assets = re.findall(r'(?:src|href)="/static/console/([^"]+)"', html)
