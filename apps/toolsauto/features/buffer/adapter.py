@@ -10,6 +10,8 @@ import time
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
+import requests
+
 from toolsauto.adapters.contracts import AdapterInterface, PublishResult
 from toolsauto.features.buffer import cooldown_store
 from toolsauto.features.buffer.client import MODES, BufferClient, BufferError
@@ -25,6 +27,10 @@ except ImportError:
 FIRST_COMMENT_RECHECK_SEC = 7 * 86400
 # Lệnh tạo bài không rõ kết quả: Buffer có thể đã nhận (PLAN-261).
 UNCERTAIN = "UNCERTAIN"
+# Buffer không tải được video (web đang restart, đường hầm rớt): chờ, link sống lại thì gửi lại. Buffer đã từ chối
+# hẳn lệnh trước nên gửi lại không ra bài trùng.
+VIDEO_UNREADABLE = "could not be read from its url"
+VIDEO_RETRY_WAITS = (15, 45)
 _FIRST_COMMENT_OFF = "first_comment:"
 
 
@@ -104,6 +110,39 @@ def missing_video(job, media: str | None) -> PublishResult | None:
         ),
         error_code="VALIDATION",
     )
+
+
+def media_alive(url: str) -> bool:
+    """Link video mở được từ ngoài không. Chỉ đọc 1 KB, không gọi Buffer."""
+    try:
+        with requests.get(
+            url, headers={"Range": "bytes=0-1023", "User-Agent": "Mozilla/5.0"}, timeout=15, stream=True
+        ) as res:
+            return res.status_code in (200, 206)
+    except requests.RequestException:
+        return False
+
+
+def create_post_with_retry(client, job, **fields) -> dict:
+    """Gửi bài; Buffer báo không đọc được video thì chờ rồi gửi lại, tối đa ``len(VIDEO_RETRY_WAITS)`` lần.
+    Link vẫn chết thì không gửi, khỏi tốn lượt gọi."""
+    try:
+        return client.create_post(**fields)
+    except BufferError as exc:
+        error = exc
+    for wait in VIDEO_RETRY_WAITS:
+        if VIDEO_UNREADABLE not in str(error).lower() or not fields.get("media_url"):
+            break
+        logger.info("[Buffer][job_%s] Buffer khong doc duoc video, cho %ss roi thu lai", getattr(job, "id", "?"), wait)
+        time.sleep(wait)
+        if not media_alive(fields["media_url"]):
+            logger.warning("[Buffer][job_%s] link video chua song, chua gui lai", getattr(job, "id", "?"))
+            continue
+        try:
+            return client.create_post(**fields)
+        except BufferError as exc:
+            error = exc
+    raise error
 
 
 def schedule_mode(job) -> tuple[str, str | None]:
@@ -206,7 +245,9 @@ class BufferAdapter(AdapterInterface):
 
             # Gói Free không có bình luận đầu. Gửi kèm bị từ chối và tốn thêm 1 request.
             first_comment = None
-            post = client.create_post(
+            post = create_post_with_retry(
+                client,
+                job,
                 text=text,
                 channel_id=channel,
                 mode=mode,
@@ -296,7 +337,9 @@ class BufferAdapter(AdapterInterface):
 
             text = (getattr(job, "caption", None) or "").strip()
 
-            post = client.create_post(
+            post = create_post_with_retry(
+                client,
+                job,
                 text=text,
                 channel_id=channel,
                 mode=mode,

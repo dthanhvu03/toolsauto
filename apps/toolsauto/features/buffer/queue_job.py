@@ -5,11 +5,14 @@ File reup không ghi vào media_path — dọn file job DONE sẽ xóa nhầm b�
 """
 from __future__ import annotations
 
+import json
 import logging
 from datetime import datetime
+from pathlib import Path
 
 from sqlalchemy.exc import IntegrityError
 
+from toolsauto.config import RUNTIME_CONFIG_DIR
 from toolsauto.constants import JobStatus, ViralStatus
 from toolsauto.core.database.models import Job, ViralMaterial
 from toolsauto.core.database.models.base import now_ts
@@ -33,6 +36,8 @@ UNSURE_PREFIX = "Chưa rõ Buffer đã nhận bài chưa"
 STUCK_PREFIX = "Kẹt RUNNING"
 _CHECKED = " [đã hỏi Buffer: chưa có bài]"
 PROBE_WAIT_SEC = 24 * 3600
+# Video chủ bot bảo xếp lại trước: {"set_at": epoch, "ids": [...]}. Xếp xong hoặc hỏng lại thì tự về thứ tự thường.
+REQUEUE_FILE: Path = RUNTIME_CONFIG_DIR / "buffer_requeue.json"
 
 
 def _channels() -> list[dict]:
@@ -291,6 +296,22 @@ def _channel_blocked_quietly(channel_id: str) -> str | None:
     return None
 
 
+def requeue_first(db) -> set[int]:
+    """Video trong ``REQUEUE_FILE`` chưa hỏng thêm lần nào kể từ lúc ghi danh sách."""
+    try:
+        data = json.loads(REQUEUE_FILE.read_text(encoding="utf-8"))
+        ids, set_at = {int(i) for i in data["ids"]}, int(data["set_at"])
+    except FileNotFoundError:
+        return set()
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        logger.warning("[Buffer] %s doc loi, bo qua: %s", REQUEUE_FILE.name, exc)
+        return set()
+    failed_again = db.query(Job.viral_material_id).filter(
+        Job.platform == "buffer", Job.viral_material_id.in_(ids), Job.status == JobStatus.FAILED, Job.created_at >= set_at
+    )
+    return ids - {row[0] for row in failed_again}
+
+
 def sweep_unscheduled_ready(db, limit: int = 4) -> int:
     """Tự động xếp lịch cho các video READY chưa có bài, nếu kênh còn slot trống (<10 bài)."""
     if limit <= 0:
@@ -309,7 +330,8 @@ def sweep_unscheduled_ready(db, limit: int = 4) -> int:
 
     # Video từng hỏng lúc đăng xếp sau cùng: một video lỗi không chặn mãi các video khác của trang.
     failed_ids = {row[0] for row in db.query(Job.viral_material_id).filter(Job.platform == "buffer", _publish_failed())}
-    candidates.sort(key=lambda mat: (mat.id in failed_ids, mat.id))
+    first = requeue_first(db)
+    candidates.sort(key=lambda mat: (mat.id not in first, mat.id in failed_ids, mat.id))
 
     scheduled = 0
     skipped = 0
