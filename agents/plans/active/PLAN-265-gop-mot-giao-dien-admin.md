@@ -343,7 +343,15 @@ Chủ bot: máy tính ổn, điện thoại chưa ổn; Claude tự thao tác nh
 ### Đợt 9: trang đăng nhập (24/12, chủ bot duyệt)
 - `/login` trả bản dựng console (`pages/Login.tsx`); chưa có bản dựng thì lùi về `templates/pages/login.html`. Cách kiểm tra mật khẩu, cookie, khoá sau 5 lần sai không đổi.
 - Hết phiên khi đang dùng thì đăng nhập xong về đúng màn cũ (`lib/returnPath.ts`, chỉ nhận đường trong /console). Không còn tải Tailwind / phông từ mạng ngoài.
-- Kiểm: `tests/test_login_page.py`, thao tác ở 360px với tài khoản giả trên máy chủ thử. CHƯA nạp: `pm2 restart Web_Dashboard`.
+- Kiểm: `tests/test_login_page.py`, thao tác ở 360px với tài khoản giả trên máy chủ thử. ĐÃ NẠP 24/12 11:04.
+
+### Đợt 10: Kho video đủ việc như bản cũ, link cũ sang màn mới (24/12, chủ bot duyệt)
+- Tờ chi tiết video (`pages/VideoSheet.tsx`, API `platform/admin_api/videos.py`): xem / tải file, lý do lỗi, tự viết hoặc AI viết caption, cắt lại theo khung hình, chia phần (tính trước, duyệt rồi mới cắt), làm lại bản chống trùng. Mỗi video chỉ chạy một việc một lúc; kết quả lượt chạy hiện ngay trên tờ.
+- Danh sách: lý do lỗi, nhãn chưa có caption, lọc nền tảng / lượt xem, tìm theo tên / caption / mã (trước chỉ tìm theo link), «Chỉ tải về xem».
+- Link cũ (`platform/dashboard_shell/old_links.py`): mở bằng trình duyệt thì 302 sang màn mới, `?ban-cu=1` vẫn mở bản cũ. Tin Telegram: nút Studio mở `/console/du-an-dung/ID`; tin video ghi «Kho video, tìm #ID» (chữ `/console` trong tin sẽ thành lệnh bot). Màn Kho video nhận `?xem=ID`.
+- Chưa có ở trang mới, nên giữ `/syspanel`, `/health/ui`, `/app/logs`, `/app/settings/classic`: cookie Gemini, chỉnh 9Router, log từng tiến trình.
+- Trước khi gỡ `apps/admin`: làm nốt các mục trên, chuyển `apps/store/site/ui/build_icons.py` sang lucide của `apps/console`, bỏ `build:css` cùng các trang Jinja, sửa CI.
+- Kiểm: `tests/test_video_detail_api.py`, `tests/test_old_links.py`; thao tác ở 360 và 1440 trên dữ liệu thật chỉ đọc, lệnh ghi bị chặn. Chưa chạy thật AI / ffmpeg từ màn mới. CHƯA nạp.
 
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 

@@ -50,7 +50,7 @@ def review_buttons(project_id: int, base_url: str = "") -> list[list[dict]]:
         {"text": "🗑 Bỏ", "callback_data": f"sno:{project_id}"},
     ]]
     if base_url.startswith("https://"):
-        rows.append([{"text": "✏️ Sửa trên web", "url": f"{base_url}/app/go/studio/{project_id}"}])
+        rows.append([{"text": "✏️ Sửa trên web", "url": f"{base_url}/console/du-an-dung/{project_id}"}])
     return rows
 
 
@@ -75,7 +75,7 @@ def variants_buttons(root_id: int, ready: list[StudioProject], base_url: str = "
     ids = [p.id for p in ready]
     rows = [[{"text": f"✅ #{i}", "callback_data": f"sok:{i}"} for i in ids[k:k + 3]] for k in range(0, len(ids), 3)]
     if base_url.startswith("https://"):
-        rows.append([{"text": "✏️ Xem trên web", "url": f"{base_url}/app/go/studio/{root_id}"}])
+        rows.append([{"text": "✏️ Xem trên web", "url": f"{base_url}/console/du-an-dung/{root_id}"}])
     return rows
 
 

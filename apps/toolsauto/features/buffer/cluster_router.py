@@ -881,4 +881,4 @@ def get_dispatch_feed(limit: int = 25):
 @router.get("/buffer-cluster")
 def render_buffer_cluster():
     """Trang 3D đã gỡ vì nặng máy. Quản trị Buffer nằm ở lịch đăng."""
-    return RedirectResponse(url="/app/go/jobs", status_code=302)
+    return RedirectResponse(url="/console/lich-dang", status_code=302)

@@ -100,6 +100,12 @@ def _viral_item_row(row: dict[str, Any]) -> dict[str, Any]:
         "title": (it.title or "")[:160],
         "platform": it.platform,
         "status": it.status,
+        "error": it.last_error or "",
+        "has_caption": bool((it.ai_caption or "").strip()),
+        "caption_error": it.ai_caption_error or "",
+        "parent_id": it.parent_material_id,
+        "part_index": it.part_index,
+        "part_total": it.part_total,
         "views": it.views,
         "account_name": row.get("account_name"),
         "has_reup": row.get("has_reup"),
@@ -479,6 +485,8 @@ def admin_database():
 
 from toolsauto.platform.admin_api.mutations import router as mutations_router
 from toolsauto.platform.admin_api.processes import router as processes_router
+from toolsauto.platform.admin_api.videos import router as videos_router
 
 router.include_router(mutations_router)
 router.include_router(processes_router)
+router.include_router(videos_router)

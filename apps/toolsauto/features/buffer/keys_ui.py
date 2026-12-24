@@ -22,7 +22,7 @@ router = APIRouter(tags=["buffer-keys"])
 
 @router.get("/app/buffer/keys")
 def buffer_keys_classic():
-    return RedirectResponse(url="/app/go/buffer-keys", status_code=302)
+    return RedirectResponse(url="/console/kenh-buffer", status_code=302)
 
 
 @router.get("/api/buffer/keys")

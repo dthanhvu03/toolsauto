@@ -3,7 +3,7 @@ import datetime
 import math
 from typing import Any, List, Dict, Tuple
 from sqlalchemy.orm import Session, selectinload
-from sqlalchemy import func, text
+from sqlalchemy import func, or_, text
 from toolsauto.core.database.models import Job, Account, DiscoveredChannel, IncidentGroup, ViralMaterial
 from toolsauto.core.queue.worker import WorkerService
 from toolsauto.constants import JobStatus, ViralStatus
@@ -211,7 +211,12 @@ class DashboardService:
         if min_views > 0:
             query = query.filter(ViralMaterial.views >= min_views)
         if q:
-            query = query.filter(ViralMaterial.url.ilike(f"%{q}%"))
+            like = f"%{q}%"
+            found = [ViralMaterial.url.ilike(like), ViralMaterial.title.ilike(like), ViralMaterial.ai_caption.ilike(like)]
+            number = q.lstrip("#")
+            if number.isdigit() and int(number) < 2**31:
+                found.append(ViralMaterial.id == int(number))
+            query = query.filter(or_(*found))
 
         total = query.count()
         total_pages = max(1, int(math.ceil(total / per_page))) if total else 1

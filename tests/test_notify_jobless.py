@@ -140,7 +140,7 @@ def test_a1_ready_co_du_nen_tang_tieu_de_luot_xem_ten_file():
     assert "Cua rang me sang chảnh" in msg
     assert "1,234,567" in msg  # có dấu phân cách nghìn
     assert "viral_68_abc_reup.mp4" in msg
-    assert "/app/viral" in msg and "Tải file" in msg
+    assert "tìm <b>#68</b>" in msg and "Tải file" in msg
     # chỉ tên file, không lộ nguyên đường dẫn ổ đĩa
     assert "/data/reup" not in msg
 
@@ -210,7 +210,7 @@ def test_b1_co_caption_thi_gui_day_du_kem_hashtag_va_nhac_sao_chep():
     assert "Video #68" in msg
     assert "Món cua sang chảnh mà bị chê giống pate mèo 😹" in msg
     assert "#cua #anngon #xuhuong" in msg  # nối bằng dấu cách
-    assert "Sao chép" in msg and "/app/viral" in msg
+    assert "Chép" in msg and "tìm <b>#68</b>" in msg
 
 
 def test_b2_khong_co_caption_thi_bao_that_bai_kem_ly_do():
@@ -685,7 +685,7 @@ def test_h10_tat_o_thi_khong_goi_AI_va_tin_nhu_cu(session_factory, fake_pipeline
 
     assert fake_ai["calls"] == 0
     assert len(stub.calls) == 1
-    assert "/app/viral" in stub.calls[0][-1]  # quay về đúng câu chữ ADR-022
+    assert "<b>Kho video</b>" in stub.calls[0][-1]  # quay về đúng câu chữ ADR-022
 
 
 def test_h11_AI_no_thi_van_ban_tin_video_kem_ly_do(session_factory, fake_pipeline, fake_ai, stub, monkeypatch):

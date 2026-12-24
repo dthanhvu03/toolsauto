@@ -345,8 +345,7 @@ def material_ready_message(
     reason = (getattr(mat, "ai_caption_error", None) or "").strip()
     if reason:
         return f"{head}⚠️ Chưa có caption: {html_mod.escape(reason[:200])}"
-    return (f"{head}⬇️ Chưa có caption. Video tải ở web ToolsAuto, mục <b>Viral</b> → bấm <b>Tải file</b> "
-            f"(đường dẫn /app/viral).")
+    return (f"{head}⬇️ Chưa có caption. Video tải ở web ToolsAuto, mục <b>Kho video</b>, tìm <b>#{mat.id}</b> → <b>Tải file</b>.")
 
 
 def caption_ready_message(mat) -> str:
@@ -359,7 +358,7 @@ def caption_ready_message(mat) -> str:
             f"{title_line(getattr(mat, "title", None))}"
             f"{source_line(mat)}"
             f"❌ Lý do: {html_mod.escape(reason[:200])}\n"
-            f"👉 Viết tay caption ở web ToolsAuto, mục <b>Viral</b> (/app/viral)."
+            f"👉 Viết tay caption ở web ToolsAuto, mục <b>Kho video</b>, tìm <b>#{mat.id}</b>."
         )
 
     return (
@@ -367,5 +366,5 @@ def caption_ready_message(mat) -> str:
         f"{title_line(getattr(mat, "title", None))}"
         f"{source_line(mat)}\n"
         f"{material_caption_block(mat)}\n\n"
-        f"🔖 Chạm vào khối trên để chép; trên web: mục <b>Viral</b> (/app/viral) → <b>Sao chép</b>."
+        f"🔖 Chạm vào khối trên để chép; trên web: mục <b>Kho video</b>, tìm <b>#{mat.id}</b> → <b>Chép</b>."
     )

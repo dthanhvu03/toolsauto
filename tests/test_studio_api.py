@@ -161,7 +161,7 @@ def test_vao_cho_duyet_thi_bao_telegram_kem_video_va_nut(db, media, monkeypatch)
     assert f"Studio #{project.id}" in msg and "Uyển Nhi" in msg and "Mẹo nhỏ hôm nay" in msg and "#meo" in msg
     assert buttons[0] == [{"text": "✅ Duyệt", "callback_data": f"sok:{project.id}"},
                           {"text": "🗑 Bỏ", "callback_data": f"sno:{project.id}"}]
-    assert buttons[1][0]["url"] == f"https://tool.example.com/app/go/studio/{project.id}"
+    assert buttons[1][0]["url"] == f"https://tool.example.com/console/du-an-dung/{project.id}"
 
 
 def test_thong_bao_hong_khong_lam_hong_buoc_duyet(db, media, monkeypatch):  # noqa: F811

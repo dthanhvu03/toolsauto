@@ -1433,7 +1433,7 @@ class TestTier4RealWorldWorkloads:
         # Trang cần đăng nhập; chưa đăng nhập thì smart_client trả kết quả của bản giả.
         res_page = login(TestClient(prod_app)).get("/buffer-cluster", follow_redirects=False)
         assert res_page.status_code == 302
-        assert res_page.headers["location"] == "/app/go/jobs"
+        assert res_page.headers["location"] == "/console/lich-dang"
 
         # Step 2: Query Status
         res_status = smart_client.get("/api/buffer/cluster-status")
@@ -1509,7 +1509,7 @@ class TestTier4RealWorldWorkloads:
 
         res_html = login(TestClient(prod_app)).get("/buffer-cluster", follow_redirects=False)
         assert res_html.status_code == 302
-        assert res_html.headers["location"] == "/app/go/jobs"
+        assert res_html.headers["location"] == "/console/lich-dang"
 
     def test_scenario_5_adversarial_stress_and_error_cascading_resilience(self, smart_client):
         """

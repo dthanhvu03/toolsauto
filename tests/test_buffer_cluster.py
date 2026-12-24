@@ -207,7 +207,7 @@ def test_buffer_cluster_html_page_renders_200(test_client):
     """Trang 3D đã gỡ. /buffer-cluster chuyển sang lịch đăng."""
     res = test_client.get("/buffer-cluster", follow_redirects=False)
     assert res.status_code == 302
-    assert res.headers["location"] == "/app/go/jobs"
+    assert res.headers["location"] == "/console/lich-dang"
 
 
 # ============================================================================

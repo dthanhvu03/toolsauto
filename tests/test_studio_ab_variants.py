@@ -319,7 +319,7 @@ def test_telegram_mot_tin_cho_ca_lo_bien_the(db, media, api, monkeypatch, tmp_pa
     ids = [p.id for p in db.query(StudioProject).order_by(StudioProject.id)]
     assert f"Studio #{own.id}" in msg and "4 bản để chọn" in msg and "lật" in msg and "Am" in msg
     assert [b["callback_data"] for row in buttons[:-1] for b in row] == [f"sok:{i}" for i in ids]
-    assert buttons[-1][0]["url"].endswith(f"/app/go/studio/{own.id}")
+    assert buttons[-1][0]["url"].endswith(f"/console/du-an-dung/{own.id}")
 
 
 def test_upload_su_tam_ghi_nguon_co_chu_san_va_khong_kenh_la_dang_tay(db, media, api):  # noqa: F811

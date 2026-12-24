@@ -16,6 +16,7 @@ logger = setup_shared_logger(__name__ if __name__ != "__main__" else "fastapi")
 # Core & Platform Routers
 from toolsauto.platform.auth import router as auth
 from toolsauto.platform.dashboard_shell import router as dashboard
+from toolsauto.platform.dashboard_shell.old_links import new_address
 from toolsauto.platform import settings_api
 from toolsauto.platform import admin_api
 from toolsauto.platform.doctype_api import router as doctype_api
@@ -104,6 +105,15 @@ app.mount("/thumbnails", StaticFiles(directory=str(config.THUMB_DIR)), name="thu
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi import Request
 from itsdangerous import URLSafeTimedSerializer
+
+@app.middleware("http")
+async def old_links_middleware(request: Request, call_next):
+    """Link trang cũ mở thẳng màn mới. Khai báo trước lớp đăng nhập nên chỉ chạy khi đã có phiên."""
+    if request.method == "GET" and "text/html" in request.headers.get("accept", ""):
+        target = new_address(request.url.path, request.query_params)
+        if target:
+            return RedirectResponse(url=target, status_code=302)
+    return await call_next(request)
 
 @app.middleware("http")
 async def cookie_auth_middleware(request: Request, call_next):

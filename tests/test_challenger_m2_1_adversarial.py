@@ -86,17 +86,17 @@ class TestFrontendDOMContractsM2:
     def test_html_pwa_head_meta_tags(self):
         res = client.get("/buffer-cluster", follow_redirects=False)
         assert res.status_code == 302
-        assert res.headers["location"] == "/app/go/jobs"
+        assert res.headers["location"] == "/console/lich-dang"
 
     def test_html_toolbar_search_and_filter_elements(self):
         res = client.get("/buffer-cluster", follow_redirects=False)
         assert res.status_code == 302
-        assert res.headers["location"] == "/app/go/jobs"
+        assert res.headers["location"] == "/console/lich-dang"
 
     def test_html_inspector_drawer_elements(self):
         res = client.get("/buffer-cluster", follow_redirects=False)
         assert res.status_code == 302
-        assert res.headers["location"] == "/app/go/jobs"
+        assert res.headers["location"] == "/console/lich-dang"
 
     def test_css_mobile_and_cyberpunk_contracts(self):
         res = client.get("/static/css/buffer_cluster.css")

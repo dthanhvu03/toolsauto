@@ -112,7 +112,7 @@ def test_trang_cu_chuyen_sang_giao_dien_moi(registry):
     with _client() as client:
         response = client.get("/app/buffer/keys", follow_redirects=False)
     assert response.status_code == 302
-    assert response.headers["location"] == "/app/go/buffer-keys"
+    assert response.headers["location"] == "/console/kenh-buffer"
 
 
 def test_doi_key_giu_slot(registry):
