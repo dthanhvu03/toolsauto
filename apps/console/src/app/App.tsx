@@ -10,6 +10,7 @@ import { CashbotShare } from "@/pages/CashbotShare";
 import { CashbotSettlement } from "@/pages/CashbotSettlement";
 import { CashbotWallets } from "@/pages/CashbotWallets";
 import { Logs } from "@/pages/Logs";
+import { MoneyLedger } from "@/pages/MoneyLedger";
 import { Overview } from "@/pages/Overview";
 import { Schedule } from "@/pages/Schedule";
 import { Settings } from "@/pages/Settings";
@@ -51,6 +52,7 @@ export function App() {
             <Route path="store-gia-ban" element={<StorePrices />} />
             <Route path="store-nap-vi" element={<StoreWallets />} />
             <Route path="ho-tro-khach" element={<Support />} />
+            <Route path="so-tien" element={<MoneyLedger />} />
             {ALL_ITEMS.filter((i) => i.old).map((i) => (
               <Route key={i.to} path={i.to.slice(1)} element={<Bridge item={i} />} />
             ))}

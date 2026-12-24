@@ -257,6 +257,19 @@ Proof: build sạch; số thật: 0 mã đang chờ, nạp hôm nay 64.000đ, 7 
 
 Proof: build sạch; dữ liệu thật: cả 5 nhóm đều 0 yêu cầu (màn hiện trạng thái trống). Danh sách, tờ chi tiết, trả lời, chuyển trạng thái thử bằng **dữ liệu mẫu + mock**; thân gửi `support/7/reply {"text":…}`, `support/7/status {"status":"RESOLVED","note":…}`. 0 lỗi console, 0 tràn ngang ở 1440px và 390px.
 
+### Đợt 4k (xong 24/12): Sổ tiền ra vào (tab «Giao dịch» cũ) — hết bảng tách «Tiền hai bot»
+
+`/console/so-tien`, bộ lọc trên URL (`?ngay=`, `?bot=`, `?chieu=`, `?trang=`), đọc `GET /bots/api/transactions` (phân trang ở máy chủ, 50 dòng). Màn chỉ đọc.
+- 4 ô: tiền vào, tiền ra, vào trừ ra (ghi rõ không phải lãi), số lần.
+- Danh sách từng lần: sàn chuyển hoa hồng, khách nạp ví, chuyển tiền khách rút, nạp vốn nguồn hàng, chi phí; nhãn bot; khoản sàn mới báo có nhãn «chưa xác nhận về tài khoản».
+- Viết lại chữ máy chủ ở tầng hiển thị: «Shopee trả kỳ 2026-12» → «Shopee chuyển hoa hồng tháng 12/2026», «Kỳ #9 · MATCHED» → «Đợt #9 · đã khớp».
+
+Proof: build sạch; số thật 30 ngày: vào 1.891.628đ, ra 1.444.736đ, 86 lần; từ đầu: vào 3.110.348đ, ra 2.597.102đ, 124 lần. Lọc bot / chiều / kỳ và chuyển trang đổi URL đúng; không có lệnh ghi nào được gửi. 0 lỗi console, 0 tràn ngang ở 1440px và 390px.
+
+Dữ kiện backend (chưa sửa): tổng «tiền vào» cộng cả khoản sàn mới báo, chưa xác nhận về tài khoản (hiện có đợt #12, 6.965đ).
+
+Sau đợt này mọi tab của trang «Tiền hai bot» cũ đã có màn riêng ở trang mới; mục «Tiền hai bot (bản cũ)» còn trong menu, chờ chủ bot bảo bỏ.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).
