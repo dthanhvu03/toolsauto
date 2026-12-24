@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Bridge } from "@/pages/Bridge";
+import { BannedWords } from "@/pages/BannedWords";
 import { BotUsers } from "@/pages/BotUsers";
 import { BufferKeys } from "@/pages/BufferKeys";
 import { CashbotOrders } from "@/pages/CashbotOrders";
@@ -55,6 +56,7 @@ export function App() {
             <Route path="ho-tro-khach" element={<Support />} />
             <Route path="so-tien" element={<MoneyLedger />} />
             <Route path="prompt-ai" element={<Prompts />} />
+            <Route path="tu-khoa-cam" element={<BannedWords />} />
             {ALL_ITEMS.filter((i) => i.old).map((i) => (
               <Route key={i.to} path={i.to.slice(1)} element={<Bridge item={i} />} />
             ))}

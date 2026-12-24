@@ -71,7 +71,7 @@ export const NAV: NavGroup[] = [
     label: "Nội dung & AI",
     items: [
       { to: "/prompt-ai", label: "Prompt AI", icon: Sparkles, about: "Lời dặn AI khi viết caption và bài đăng." },
-      { to: "/tu-khoa-cam", label: "Từ khoá cấm", icon: ShieldAlert, about: "Từ không được xuất hiện trong bài đăng.", old: "/app/go/compliance" },
+      { to: "/tu-khoa-cam", label: "Từ khoá cấm", icon: ShieldAlert, about: "Từ không được xuất hiện trong bài đăng." },
     ],
   },
   {

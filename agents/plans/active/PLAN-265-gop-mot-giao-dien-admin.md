@@ -281,6 +281,17 @@ Proof: build sạch; 11 lời dặn đọc từ dữ liệu thật; lưu và ch�
 
 Lưu ý: phần «Chạy thử» phụ thuộc khuôn HTML của `templates/partials/test_run_*.html`; gỡ trang cũ thì cần một đường JSON thay thế (backend).
 
+### Đợt 5b (xong 24/12): Từ khoá cấm (thay trang Compliance cũ)
+
+`/console/tu-khoa-cam`, bốn phần trên URL `?xem=`. Không thêm gì ở máy chủ: dùng nguyên API `/compliance/*`.
+- **Từ khoá cấm**: thêm (từ, nhóm, cách xử lý), lọc nhóm `?nhom=`, tìm `?tim=`, đổi cách xử lý (`PUT /keywords/{id}`), bật / tắt (`PATCH …/toggle`), xoá sau hộp hỏi lại (từ `fb_policy` không có nút xoá vì máy chủ từ chối), nhập CSV, tải file mẫu / cả danh sách, nhờ AI gợi ý.
+- **Cụm từ được bỏ qua**: thêm, xoá (`/allowlist`).
+- **Thử một đoạn văn**: `POST /test-check`, chỉ kiểm, không lưu, không gọi AI.
+- **Bài đã bị bắt**: `GET /violations` theo 7 / 30 / 90 ngày, phân trang, tờ chi tiết (từ bị bắt, bài gốc, bài AI viết lại), tải CSV.
+- Hai mức `VIOLATION` / `WARNING` gọi theo việc xảy ra: «Chặn, không đăng» / «Cho AI viết lại» (theo `check_and_rewrite`). Nhóm gọi lại bằng tiếng Việt.
+
+Proof: build sạch; dữ liệu thật: 15 từ đang bắt (đều nguồn `fb_policy`, 5 nhóm), 5 cụm bỏ qua, 0 lần bắt trong 30 ngày. Lệnh ghi và «bài đã bị bắt» thử bằng **mock / dữ liệu mẫu**; thân gửi `POST keywords {"keyword","category":"custom","severity":"VIOLATION"}`, `PATCH keywords/14/toggle`, `POST test-check {"content"}`. 0 lỗi console, 0 tràn ngang ở 1440px và 390px. Chưa bấm lệnh ghi thật, chưa gọi AI thật, chưa thử nhập file CSV.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).
