@@ -367,7 +367,7 @@ Chủ bot: máy tính ổn, điện thoại chưa ổn; Claude tự thao tác nh
 - Menu: nhóm 14 mục tách thành «Khách chung», «Cashbot», «AI Store»; nhóm gập được (Ark Accordion), nhớ trên từng máy.
 - `/syspanel`, `/health/ui`, `/app/logs`, `/app/settings/classic` giờ sang màn mới; `?ban-cu=1` vẫn mở bản cũ.
 - Kiểm: `tests/test_console_ops.py` + test liên quan; thao tác ở 360 và 1440 trên dữ liệu thật chỉ đọc, lệnh ghi giả lập. Chưa bấm thật: lưu cổng AI, thử kết nối, đăng nhập Gemini / Threads.
-- CẦN `pm2 restart Web_Dashboard`.
+- ĐÃ NẠP 13:56 24/12. 43 video thiếu caption đã có lời (24/12).
 
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
