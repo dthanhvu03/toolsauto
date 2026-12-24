@@ -268,7 +268,7 @@ Proof: build sạch; số thật 30 ngày: vào 1.891.628đ, ra 1.444.736đ, 86 
 
 Dữ kiện backend (chưa sửa): tổng «tiền vào» cộng cả khoản sàn mới báo, chưa xác nhận về tài khoản (hiện có đợt #12, 6.965đ).
 
-Sau đợt này mọi tab của trang «Tiền hai bot» cũ đã có màn riêng ở trang mới; mục «Tiền hai bot (bản cũ)» còn trong menu, chờ chủ bot bảo bỏ.
+Sau đợt này mọi tab của trang «Tiền hai bot» cũ đã có màn riêng ở trang mới; mục «Tiền hai bot (bản cũ)» đã bỏ khỏi menu trang mới 24/12 theo lời chủ bot; trang cũ vẫn mở được ở `/app/go/bots-finance`, `/console/tien-bot` giờ về trang Tổng quan.
 
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
