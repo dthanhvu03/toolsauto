@@ -1,7 +1,8 @@
 ## Session 2026-12-24 — AI Store hàng dự trữ (PLAN-267)
-- Xong trong code: món nguồn ngoài có kho dự trữ, bot tự nhập file từ `D:\AI-Store-Du-Tru`, giao trước khi gọi nguồn. 584 test đạt. CHƯA nạp.
-- CHỜ chủ bot: `ta restart store` rồi `ta restart web`; chọn thư mục trong app TunoShop Sniper.
-- Next: xem file thật đầu tiên app lưu có đúng mẫu tên không (mẫu đang suy từ file .exe).
+- ĐÃ NẠP 08:01Z 24/12 (chủ bot restart store + web, lên sạch; commit 1547f886). Bot tự nhập file từ `D:\AI-Store-Du-Tru`, giao trước khi gọi nguồn.
+- Lô thật đầu tiên: 10 TK TRẮNG (món 55, vốn 300đ) nhập 08:04Z qua thư mục con `55/`, vì bản đang chạy chưa nhận tên file có dấu. Chưa có đơn nào giao từ dự trữ.
+- `reserve.match` nhận tên file app bỏ chữ có dấu (`TR_NG`): ĐÃ NẠP 08:05Z 24/12, lô thứ hai (10 TK TRẮNG) bot tự nhập ngay lúc khởi động. 21/21 món TunoShop khớp, 16 test đạt.
+- Next: xem đơn khách đầu tiên giao từ dự trữ (`orders.from_stock = 1`).
 
 ## Session 2026-12-24 — TunoShop Sniper (PLAN-266, xong)
 - Chủ bot giao: đưa app Windows TunoShop Sniper vào `apps/tuno_sniper/`, mở bằng `run.sh`. Đã mở, giao diện lên. File `.exe` ngoài git.

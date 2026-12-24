@@ -11,7 +11,7 @@ import pytest
 from store import reserve
 from store.bot import StoreBot
 from store.config import DEFAULT_RESERVE_DIR, load_settings
-from store.db import StoreError
+from store.db import Product, StoreError
 from store.fulfill import Fulfiller
 from store.suppliers import TUNO, Supplier
 from tests.test_store_bot import ADMIN, BUYER, FakeFatCat, FakeTelegram, InlineExecutor, _click, _settings, repo  # noqa: F401
@@ -162,6 +162,17 @@ def test_match_by_sku_name_and_ambiguity(shop):
     assert reserve.match("MUSE_AI_1B_TOKENS", products).upstream_ref == "6"
     assert reserve.match("MUSE AI", products) is None
     assert reserve.match("???", products) is None
+
+
+def test_match_real_app_file_name():
+    """Tên file thật app lưu 24/12/2026: chữ tiếng Việt có dấu thành «_»."""
+    def item(ident, ref, name):
+        return Product(ident, name, "", 1_300, True, 0, upstream_id=ident, supplier=TUNO, upstream_ref=ref)
+
+    products = [item(55, "5", "MUSE AI TK TRẮNG ( CHƯA REDEEM MÃ ) (BH 6H)"), item(54, "6", "MUSE AI 1B TOKENS ( BH 6H )")]
+    parts = reserve.APP_NAME.match("MUSE_AI_TK_TR_NG___CH_A_REDEEM_M_x10_927c336f")
+    assert parts["quantity"] == "10" and reserve.match(parts["goods"], products).id == 55
+    assert reserve.match(parts["goods"], [*products, item(77, "9", "MUSE AI TK TRỐNG ( CHỈA REDEEM MÀ )")]) is None
 
 
 def test_order_waiting_for_wallet_is_served_first(shop):

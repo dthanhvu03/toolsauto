@@ -47,6 +47,17 @@ def _key(text: str) -> str:
     return re.sub(r"[^a-z0-9]", "", text)
 
 
+def _app_key(text: str) -> str:
+    """Như app đặt tên file: chữ có dấu bị bỏ hẳn («TRẮNG» → «TR_NG»), không đổi về chữ không dấu."""
+    return re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFC", text).lower())
+
+
+def _name_keys(name: str) -> set[str]:
+    """Các cách viết tên món, có và không có phần bảo hành bot tự thêm."""
+    bare = re.sub(r"\(\s*BH[^)]*\)\s*$", "", name, flags=re.I)
+    return {key(text) for key in (_key, _app_key) for text in (name, bare)}
+
+
 def match(goods: str, products: list[Product]) -> Product | None:
     """Món TunoShop ứng với phần đầu tên file: trùng mã món, hoặc trùng tên (có / không có phần bảo hành bot tự thêm).
     Hai món cùng khớp thì coi như không biết."""
@@ -55,7 +66,7 @@ def match(goods: str, products: list[Product]) -> Product | None:
         return None
     ours = [p for p in products if p.supplier == TUNO and p.upstream_id is not None]
     by_ref = [p for p in ours if _key(p.upstream_ref or "") == wanted]
-    found = by_ref or [p for p in ours if wanted in {_key(p.name), _key(re.sub(r"\(\s*BH[^)]*\)\s*$", "", p.name, flags=re.I))}]
+    found = by_ref or [p for p in ours if wanted in _name_keys(p.name)]
     return found[0] if len(found) == 1 else None
 
 
