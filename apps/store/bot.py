@@ -46,7 +46,7 @@ STUCK_ALERT_SEC = 15 * 60
 ASK_OK_SEC = 24 * 3600  # shop xác nhận còn hàng: khách mua được trong chừng này (cleanup_state dọn cùng mốc)
 ASK_GAP_SEC = 30 * 60  # đã hỏi / vừa báo hết: chờ chừng này mới hỏi lại được
 EDIT_FIELDS = {"en": "name", "ed": "description", "ew": "contact_note"}  # nút a:<mã>:<món> → cột được sửa
-ANNOUNCE_GAP_SEC = 20 * 60  # một món không đăng kênh dày hơn mức này
+ANNOUNCE_GAP_SEC = 24 * 3600  # mỗi món tự báo «hàng mới» tối đa 1 lần / ngày (cleanup_state dọn mốc cùng thời hạn)
 BROADCAST_DELAY_SEC = 0.05  # ~20 tin/giây, dưới giới hạn 30 tin/giây của Telegram
 MARKUP_DAYS = 30  # xem trước dòng tăng giá theo số món bán trong 30 ngày qua
 CTV_REQUEST_GAP_SEC = 24 * 3600  # link ?start=ctv: mỗi khách 1 yêu cầu / ngày
@@ -506,6 +506,8 @@ class StoreBot:
                 return None, False
             if order.status == "pending" and order.waiting_funds:
                 return "Đơn đang chờ shop nhập hàng, có hàng bot gửi ngay.", True
+            if order.status == "pending" and self.repo.unclear_call(order.id) is not None:
+                return msg.ORDER_SLOW_TOAST, True
             if order.status == "pending":
                 return "Đơn đang lấy hàng, có hàng bot gửi ngay.", True
             if not order.items and not order.refunded:
@@ -1115,26 +1117,35 @@ class StoreBot:
                 continue  # đã có tin báo riêng kèm nút xử lý
             if order and (now - datetime.fromisoformat(order.created_at)).total_seconds() > STUCK_ALERT_SEC:
                 if not self.repo.get_state(f"stuck_alerted:{order_id}"):
-                    self.repo.set_state(f"stuck_alerted:{order_id}", "1")
                     if supplier == FATCAT:
-                        self.notify_admins(msg.admin_upstream_stuck(order))
+                        sent = self.notify_admins(msg.admin_upstream_stuck(order))
                     else:
-                        self.notify_admins(msg.admin_extra_stuck(order, label(supplier)), keyboard(
+                        sent = self.notify_admins(msg.admin_extra_stuck(order, label(supplier)), keyboard(
                             [button("↩️ Hoàn tiền khách", f"a:uf:{order_id}")]))
+                    if sent:  # tin không tới (mạng lỗi) thì vòng sau báo lại
+                        self.repo.set_state(f"stuck_alerted:{order_id}", "1")
 
     # ---------- đơn chưa rõ kết quả ở nguồn thêm (PLAN-230) ----------
 
     def alert_unclear(self) -> None:
-        """Báo admin một lần cho mỗi đơn đã gửi lệnh mà không rõ kết quả (kể cả đơn do tiến trình API gửi)."""
+        """Đơn đã gửi lệnh mà không rõ kết quả (kể cả do tiến trình API gửi): báo admin và khách, mỗi bên một lần.
+        Chỉ ghi «đã báo» khi Telegram nhận tin; mạng lỗi thì vòng sau gửi lại (đơn #86 ngày 24/12 mất tin báo)."""
         self.repo.stale_purchases(PURCHASE_STALE_SEC)
         for order_id in self.repo.unclear_orders():
             call = self.repo.unclear_call(order_id)
-            if call is None or call.get("notified"):
+            if call is None:
                 continue
             order = self.repo.get_order(order_id)
-            self.notify_admins(msg.admin_unclear(order, call, label(self.repo.order_supplier(order_id))),
-                               self._unclear_buttons(order_id))
-            self.repo.note_purchase(order_id, notified=True)
+            if not call.get("notified") and self.notify_admins(
+                    msg.admin_unclear(order, call, label(self.repo.order_supplier(order_id))),
+                    self._unclear_buttons(order_id)):
+                self.repo.note_purchase(order_id, notified=True)
+            told = f"slow_told:{order_id}"  # ở state, không ở lượt mua: admin mua lại mà kẹt tiếp thì khách không bị nhắn lần nữa
+            if order.source == "bot" and not self.repo.get_state(told):
+                status, _ = self.tg.send_broadcast(order.user_id, msg.order_slow(order), keyboard(
+                    [button("☎️ Hỗ trợ", "sup")]))
+                if status in {"ok", "blocked"}:
+                    self.repo.set_state(told, "1")
 
     @staticmethod
     def _unclear_buttons(order_id: int) -> dict:

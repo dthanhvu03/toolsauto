@@ -550,6 +550,19 @@ def order_waiting(order: Order) -> str:
     )
 
 
+ORDER_SLOW_TOAST = ("Đơn đang chậm do nguồn hàng gặp sự cố. Shop đang kiểm tra, sẽ giao hàng hoặc hoàn tiền. "
+                    "Bạn không cần mua lại.")
+
+
+def order_slow(order: Order) -> str:
+    """Đơn chưa rõ nguồn đã giao chưa: báo khách để khỏi mua thêm lần nữa trong lúc chờ shop."""
+    return (
+        f"⏳ <b>Đơn #{order.id} đang chậm</b> do nguồn hàng gặp sự cố\n\n"
+        f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity} · đã trả {vnd(order.total)}\n\n"
+        "Tiền của bạn vẫn an toàn. Shop đang kiểm tra, sẽ giao hàng hoặc hoàn tiền vào ví. Bạn không cần mua lại."
+    )
+
+
 def order_waiting_funds(order: Order) -> str:
     return (
         f"⏳ <b>Đã nhận đơn #{order.id}</b>, shop đang nhập hàng\n\n"

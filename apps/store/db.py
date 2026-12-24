@@ -1028,7 +1028,7 @@ class StoreRepository:
 
     def cleanup_state(self, now: float, keep_sec: int = 24 * 3600) -> int:
         """Dọn khoá state hết tác dụng (vòng nền gọi mỗi giờ). Trả số dòng đã xoá. Không đụng src:/menu_sent:/icon:/markup.
-        - stuck_alerted:<đơn> khi đơn hết chờ · topup_msg:<mã> khi mã nạp đã xong
+        - stuck_alerted:<đơn>, slow_told:<đơn> khi đơn hết chờ · topup_msg:<mã> khi mã nạp đã xong
         - announced:<món> / callme:<khách> / ask:<món>:<khách> (giá trị bắt đầu bằng thời điểm) cũ hơn keep_sec
         - await:<khách> (đang chờ gõ chữ) của khách không hoạt động quá keep_sec"""
         cutoff_iso = datetime.fromtimestamp(now - keep_sec, timezone.utc).isoformat(timespec="seconds")
@@ -1037,6 +1037,8 @@ class StoreRepository:
             for sql, args in (
                 ("""DELETE FROM state WHERE key >= 'stuck_alerted:' AND key < 'stuck_alerted;'
                     AND CAST(substr(key, 15) AS INTEGER) NOT IN (SELECT id FROM orders WHERE status = 'pending')""", ()),
+                ("""DELETE FROM state WHERE key >= 'slow_told:' AND key < 'slow_told;'
+                    AND CAST(substr(key, 11) AS INTEGER) NOT IN (SELECT id FROM orders WHERE status = 'pending')""", ()),
                 ("""DELETE FROM state WHERE key >= 'topup_msg:' AND key < 'topup_msg;'
                     AND CAST(substr(key, 11) AS INTEGER) NOT IN (SELECT id FROM topups WHERE status = 'pending')""", ()),
                 ("""DELETE FROM state WHERE ((key >= 'announced:' AND key < 'announced;')

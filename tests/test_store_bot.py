@@ -746,8 +746,15 @@ def test_restock_is_announced_once(fatcat, repo):
     assert "Chat GPT Plus Google Pay BH1D" in channel[0] and "Thêm: <b>34</b>" in channel[0]
     assert "Tồn kho hiện tại: <b>78</b>" in channel[0] and "155.000đ" in channel[0]
     fake.rows[0]["stock"] = 100
-    store.sync_upstream()  # chưa đủ 20 phút
+    store.sync_upstream()
     assert len(telegram.texts_to("@kenh")) == 1
+    key = f"announced:{products[34].id}"
+    first = float(repo.get_state(key))
+    for hours, stock, posts in ((23, 150, 1), (25, 200, 2)):  # mỗi món tối đa một lần / 24 giờ
+        repo.set_state(key, str(first - hours * 3600))
+        fake.rows[0]["stock"] = stock
+        store.sync_upstream()
+        assert len(telegram.texts_to("@kenh")) == posts
 
 
 def test_bot_buy_from_fatcat_delivers_items(fatcat, repo):
@@ -2053,6 +2060,7 @@ def test_cleanup_state_removes_only_stale_keys(fatcat, repo):
     order = repo.buy(BUYER, products[49].id, 1)
     store._fulfill_now(order.id, BUYER, None)  # đơn xong
     for k, v in {f"stuck_alerted:{order.id}": "1", "stuck_alerted:999999": "1", "topup_msg:424242": "[]",
+                 f"slow_told:{order.id}": "1",
                  "announced:1": str(now - 90_000), "announced:2": str(now), "callme:5": str(now - 90_000),
                  f"src:{BUYER}": "threads_ai_auto", f"menu_sent:{BUYER}": "1"}.items():
         repo.set_state(k, v)
@@ -2061,6 +2069,7 @@ def test_cleanup_state_removes_only_stale_keys(fatcat, repo):
     repo.cleanup_state(now)
     left = repo.states_with_prefix("")
     assert f"stuck_alerted:{order.id}" not in left and "stuck_alerted:999999" not in left
+    assert f"slow_told:{order.id}" not in left
     assert "topup_msg:424242" not in left and f"topup_msg:{pending.id}" in left
     assert "announced:1" not in left and "announced:2" in left and "callme:5" not in left
     assert f"src:{BUYER}" in left and f"menu_sent:{BUYER}" in left

@@ -246,6 +246,35 @@ def test_timeout_never_buys_twice_and_never_refunds(selling):
     assert len(alerts) == 1 and "đã trừ 700đ" in alerts[0]
 
 
+def test_lost_admin_alert_is_sent_again(selling, monkeypatch):
+    bot, telegram, tn, muse = selling
+    real = telegram.send_message
+    monkeypatch.setattr(telegram, "send_message", lambda *a, **k: None)  # Telegram ReadTimeout
+    order = _unclear(selling)
+    assert not bot.repo.unclear_call(order.id).get("notified")
+    monkeypatch.setattr(telegram, "send_message", real)
+    bot.retry_pending()
+    bot.retry_pending()
+    assert len([t for t in telegram.texts_to(ADMIN) if "chưa rõ TunoShop" in t]) == 1
+
+
+def test_customer_is_told_once_when_order_gets_stuck(selling, monkeypatch):
+    bot, telegram, tn, muse = selling
+    real = telegram.send_broadcast
+    monkeypatch.setattr(telegram, "send_broadcast", lambda *a, **k: ("error", 0))
+    order = _unclear(selling)
+    monkeypatch.setattr(telegram, "send_broadcast", real)
+    bot.retry_pending()
+    bot.retry_pending()
+    bot.handle_update(_click(ADMIN, f"a:ury:{order.id}", "boss"))  # mua lại vẫn kẹt: không nhắn khách lần nữa
+    bot.retry_pending()
+    told = [html for chat, html, _ in telegram.broadcasts if chat == BUYER and "đang chậm" in html]
+    assert len(tn.calls) == 2 and len(told) == 1
+    assert "không cần mua lại" in told[0] and "Tuno" not in told[0]
+    bot.handle_update(_click(BUYER, f"o:{order.id}"))
+    assert "đang chậm" in telegram.answers[-1][0]
+
+
 def test_exception_while_buying_is_unclear(selling):
     bot, _, tn, muse = selling
     tn.result = RuntimeError("boom")
