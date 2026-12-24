@@ -308,6 +308,14 @@ Proof: build sạch; dữ liệu thật: 15 từ đang bắt (đều nguồn `fb
 - Proof: build sạch; Playwright 1440px / 390px cả 3 phần: 0 lỗi console, 0 tràn ngang, 0 lệnh ghi gửi đi (chỉ mở hộp hỏi lại rồi bấm «Thôi»). Chưa bấm lệnh ghi thật nào.
 - Dữ kiện (24/12): RAM Windows còn dưới 1 GB / 7,8 GB; ổ C: còn 19,2 GB (7%), ổ E: còn 13,9 GB (7%); hàng chờ luồng cũ có 4.575 bài «Đăng lỗi», 813 «Đã đăng», 1 «Đã huỷ». API chưa trả trạng thái tạm dừng / chế độ chạy thử của tiến trình đăng bài nên trang không hiện được đang bật hay tắt. Cookie Gemini, chỉnh 9Router, dọn DB / video, VNC, git pull chỉ có ở trang HTML cũ `/syspanel` (chưa có API JSON).
 
+### Đợt 5e — màn «Cơ sở dữ liệu» (24/12)
+
+- `/console/co-so-du-lieu` (`pages/DatabaseBrowser.tsx`), thay `/app/go/database`. Dùng lại API sẵn có: `GET /api/admin/database`, `/database/tables/{name}?limit=50&q=`, `POST /database/sql {sql, confirmed}`. Không sửa backend.
+- Hai phần theo `?xem=`: «Xem bảng» (danh sách 35 bảng có ô lọc tên; chọn bảng `?bang=`, tìm trong mọi cột `?tim=` do máy chủ tìm; bấm một dòng mở tờ trượt xem đủ từng cột) và «Chạy SQL».
+- Đổi so với bản cũ: bản cũ không có ô tìm trong bảng, cắt còn 30 dòng, ô dài bị cắt không xem được, kết quả SQL in dạng JSON thô, ghi dữ liệu phải tích ô trước. Bản mới: kết quả SQL thành bảng; câu thay đổi dữ liệu thì máy chủ trả `require_confirm` → trang mở hộp hỏi lại kèm đúng câu sẽ chạy rồi mới gửi `confirmed=true`.
+- Proof: build sạch; Playwright 1440px / 390px: 0 lỗi console, 0 tràn ngang; bảng `jobs` hiện 50 / 5.389 dòng, tờ trượt 42 cột; `POST /database/sql` được giả lập bằng `page.route` (SELECT, hỏi lại, bị từ chối), không chạy câu SQL thật nào.
+- Dữ kiện: máy chủ chỉ trả tối đa 50 dòng mới nhất mỗi bảng, không có phân trang; xoá dòng và xuất CSV chỉ có ở trang HTML cũ `/database`; bảng `accounts`, `runtime_settings` hiện nguyên giá trị lưu trong DB như bản cũ.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).
