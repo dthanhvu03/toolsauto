@@ -338,6 +338,8 @@ Chủ bot: máy tính ổn, điện thoại chưa ổn; Claude tự thao tác nh
 - Dải lọc dài thành ô chọn, ô số 2 cột, form thêm gập (`FoldCard`), bảng kênh và bảng tuần thành thẻ, sửa bảng Tình trạng vận hành.
 - Kiểm: thao tác thật ở 390 và 360 (lệnh ghi bị chặn, trả lời giả), quét 32 màn trong menu không tràn ngang / không lỗi JS, xem lại 8 màn ở 1440. Chưa thử trên điện thoại thật.
 
+- Đã nạp 24/12 10:10. Thêm sau đó: chủ bot tự chọn tối đa 4 màn ở thanh dưới và thứ tự (`shell/TabEditor.tsx`, `lib/useTabs.ts`, nhớ trên từng máy bằng localStorage, tên ngắn `short` trong nav). Chỉ giao diện, không cần restart.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).

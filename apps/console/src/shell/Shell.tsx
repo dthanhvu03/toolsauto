@@ -2,19 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { Dialog } from "@ark-ui/react/dialog";
 import { Portal } from "@ark-ui/react/portal";
-import { CalendarClock, Film, HandCoins, Home, LogOut, Menu, Search, Sprout, X } from "lucide-react";
+import { LogOut, Menu, PencilLine, Search, Sprout, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useBackClose } from "@/lib/useBackClose";
+import { useTabs } from "@/lib/useTabs";
 import { plain } from "@/lib/text";
+import { TabEditor } from "./TabEditor";
 import { ALL_ITEMS, NAV } from "./nav";
-
-/** Màn hay mở nhất, nằm sẵn dưới ngón tay cái trên điện thoại. */
-const TABS = [
-  { to: "/", label: "Tổng quan", icon: Home },
-  { to: "/lich-dang", label: "Lịch đăng", icon: CalendarClock },
-  { to: "/kho-video", label: "Kho video", icon: Film },
-  { to: "/cashbot-vi", label: "Rút tiền", icon: HandCoins },
-];
 
 function Brand() {
   return (
@@ -79,6 +73,8 @@ function SignOut() {
 export function Shell() {
   const [open, setOpen] = useState(false);
   const [find, setFind] = useState("");
+  const [tabs, setTabs] = useTabs();
+  const [editing, setEditing] = useState(false);
   const { pathname } = useLocation();
   const moved = useNavigationType();
   useBackClose(open, () => setOpen(false));
@@ -127,14 +123,14 @@ export function Shell() {
       </header>
 
       <nav aria-label="Màn hay dùng" className="fixed inset-x-0 bottom-0 z-30 flex h-[var(--tab)] overflow-hidden border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {TABS.map((t) => (
-          <NavLink key={t.to} to={t.to} end={t.to === "/"} className={({ isActive }) => cn("flex flex-1 flex-col items-center justify-center gap-0.5 text-[12.5px] font-bold", isActive ? "text-leaf" : "text-muted")}>
+        {tabs.map((to) => ALL_ITEMS.find((i) => i.to === to)!).map((t) => (
+          <NavLink key={t.to} to={t.to} end={t.to === "/"} className={({ isActive }) => cn("flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[12.5px] font-bold", isActive ? "text-leaf" : "text-muted")}>
             <t.icon size={21} aria-hidden />
-            {t.label}
+            <span className="max-w-full truncate px-0.5">{t.short ?? t.label}</span>
           </NavLink>
         ))}
         <Dialog.Root open={open} onOpenChange={(d) => setOpen(d.open)} lazyMount unmountOnExit>
-          <Dialog.Trigger className={cn("flex flex-1 flex-col items-center justify-center gap-0.5 text-[12.5px] font-bold", TABS.some((t) => t.to === here?.to) ? "text-muted" : "text-leaf")}>
+          <Dialog.Trigger className={cn("flex flex-1 flex-col items-center justify-center gap-0.5 text-[12.5px] font-bold", here && tabs.includes(here.to) ? "text-muted" : "text-leaf")}>
             <Menu size={21} aria-hidden />
             Tất cả
           </Dialog.Trigger>
@@ -152,6 +148,9 @@ export function Shell() {
                   <Search size={18} className="pointer-events-none absolute left-8 top-[13px] text-muted" aria-hidden />
                   <input type="search" aria-label="Tìm màn" placeholder="Tìm màn, ví dụ: giá bán" value={find} onChange={(e) => setFind(e.target.value)} className="min-h-11 w-full rounded-xl bg-paper pl-10 pr-3 text-[16px]" />
                 </div>
+                <button type="button" onClick={() => { setOpen(false); setEditing(true); }} className="mx-5 mb-4 flex min-h-11 items-center gap-3 rounded-xl border border-[#8fc0b0]/50 px-3 text-left text-[15px] font-bold text-white hover:bg-navy-2">
+                  <PencilLine size={18} aria-hidden /> Sửa thanh dưới
+                </button>
                 <NavList find={find} onPick={() => setOpen(false)} />
                 <SignOut />
               </Dialog.Content>
@@ -159,6 +158,7 @@ export function Shell() {
           </Portal>
         </Dialog.Root>
       </nav>
+      <TabEditor open={editing} onClose={() => setEditing(false)} tabs={tabs} onChange={setTabs} />
 
       <main id="noi-dung" className="mx-auto w-full max-w-[1180px] px-4 pb-[calc(var(--tab)+5rem)] pt-5 sm:px-6 lg:pb-16 lg:px-8 lg:pt-8">
         <Outlet />
