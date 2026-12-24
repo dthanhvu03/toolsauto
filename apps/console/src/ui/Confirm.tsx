@@ -12,10 +12,14 @@ type Props = {
   action: string;
   onConfirm: () => void;
   busy?: boolean;
+  /** Chữ trên nút thôi. Mặc định hợp với việc xoá. */
+  cancel?: string;
+  /** Màu nút làm: mặc định đỏ (việc mất dữ liệu); «leaf» cho việc gửi đi. */
+  tone?: "danger" | "leaf";
 };
 
 /** Hộp hỏi lại trước việc không hoàn tác được. */
-export function Confirm({ open, onClose, title, children, action, onConfirm, busy }: Props) {
+export function Confirm({ open, onClose, title, children, action, onConfirm, busy, cancel = "Thôi, giữ lại", tone = "danger" }: Props) {
   return (
     <Dialog.Root open={open} onOpenChange={(d) => !d.open && onClose()} role="alertdialog" lazyMount unmountOnExit>
       <Portal>
@@ -26,9 +30,9 @@ export function Confirm({ open, onClose, title, children, action, onConfirm, bus
             <Dialog.Description className="mt-2 text-[14.5px] text-muted">{children}</Dialog.Description>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <Button tone="ghost" onClick={onClose}>
-                Thôi, giữ lại
+                {cancel}
               </Button>
-              <Button tone="danger" onClick={onConfirm} busy={busy}>
+              <Button tone={tone} onClick={onConfirm} busy={busy}>
                 {action}
               </Button>
             </div>

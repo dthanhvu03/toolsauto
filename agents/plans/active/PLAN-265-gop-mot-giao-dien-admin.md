@@ -201,6 +201,19 @@ Proof: build sạch; `tests/test_console_page.py` 3 qua; chụp với số thậ
 
 Dữ kiện backend (chưa sửa): `policy().ranks[].per_100k` không trừ phí / thuế (60.000đ) trong khi bot báo khách 53.412đ, màn mới không dùng số này; `members` của hạng Đồng luôn 0 vì khách Đồng không có dòng trong `member_ranks`.
 
+### Đợt 4f (xong 24/12): Nhắc khách & deal (tab «Chăm khách» cũ, phần Cashbot chủ động nhắn)
+
+`/console/cashbot-nhac-khach`, bốn phần trên URL `?xem=`:
+- **Nhắc mùa sale**: công tắc, các lượt sắp tới kèm nội dung khách nhận; duyệt / bỏ qua / đưa về chờ duyệt (`POST /bots/api/engage/sale/{id}`).
+- **Tin tự động**: nhắc link chưa dùng, báo món giảm giá, theo dõi giá, báo mã giảm giá (+ gửi khách / chế độ thử), mỗi công tắc kèm số 7 ngày.
+- **Deal hời**: 4 công tắc, món đang hời lọc theo danh mục (`?nhom=`), bỏ món / lấy lại.
+- **Tin giới thiệu**: nội dung từng tin, đã gửi / chưa nhận (Telegram, Zalo), gửi cho khách chưa nhận sau một hộp hỏi lại.
+- Thêm `ui/Toggle.tsx` (Ark Switch); `Confirm` nhận thêm `cancel`, `tone`.
+
+Không đụng tiền nên làm thẳng trên web như bản cũ, không qua lô Telegram.
+
+Proof: build sạch; số thật đọc từ bản sao DB (40 khách nhận nhắc sale, 28 lâu không dùng, 5 lượt chờ duyệt, 3 khách đăng ký deal, 42 món hời, 6 tin giới thiệu còn 87 lượt chưa gửi). Các lệnh ghi thử bằng **mock**, đúng đường và thân: `engage/announce/deals-v1 {}`, `engage/sale/2026-12-25:eve {"action":"approve"}`, `engage/deals/{id} {"on":false}`, `engage/switch/deals {"on":false}`. 0 lỗi console, 0 tràn ngang ở 1440px và 390px. Chưa bấm lệnh ghi thật nào.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).
