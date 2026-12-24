@@ -226,6 +226,18 @@ Proof: build sạch; số thật 30 ngày: doanh thu 1.435.730đ / 48 đơn, gi�
 
 Dữ kiện: đơn #80 trạng thái `failed` nhưng `refunded = 0` (đơn anh tự đặt, chưa thu tiền); màn mới ghi «chưa thu tiền», không ghi «đã hoàn».
 
+### Đợt 4h (xong 24/12): Giá bán & hàng của AI Store
+
+`/console/store-gia-ban`, lọc trên URL (`?loc=`, `?tim=`, `?trang=`).
+- 4 ô: đang bán còn hàng, đang bán nhưng nguồn hết hàng, tạm ngưng, mức tăng chung FatCat.
+- Thẻ «Mức tăng giá chung cho hàng FatCat»: chọn mức có sẵn hoặc tự nhập (% / số tiền) → xem trước từng món đổi giá và lãi ước tính (`POST /bots/api/store/markup/preview`) → hộp hỏi lại → `POST /bots/api/store/markup {product_id:null, code}`.
+- Danh sách món: giá vốn, giá bán, lãi mỗi món, công tắc bán (`POST /store/products/{id}/active`), tờ «Mức riêng» cho món FatCat còn hàng.
+- Không đụng ví khách nên làm thẳng trên web như bản cũ.
+
+Proof: build sạch; số thật: 93 món (53 đang bán còn hàng, 22 nguồn hết hàng, 18 tạm ngưng), mức chung +5%, 35 món FatCat. Xem trước +15% bằng hàm thật: 13 món đổi giá. Lệnh ghi thử bằng **mock**, đúng thân: `store/markup {"product_id":null,"code":"p1500"}`, `store/markup {"product_id":24,"code":"p750"}`, `store/products/59/active {"active":false}`. 0 lỗi console, 0 tràn ngang ở 1440px và 390px. Chưa bấm lệnh ghi thật nào.
+
+Dữ kiện backend (chưa sửa): `GET /store/products` chỉ trả `base` / `own` / `sold` cho món FatCat còn hàng; 58 món nguồn khác không có mức tăng hay số bán trên API web, nên màn mới chưa chỉnh mức riêng cho các món đó. Mức chung trên web chỉ áp cho nguồn FatCat.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).

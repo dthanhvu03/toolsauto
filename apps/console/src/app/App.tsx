@@ -14,6 +14,7 @@ import { Overview } from "@/pages/Overview";
 import { Schedule } from "@/pages/Schedule";
 import { Settings } from "@/pages/Settings";
 import { Sources } from "@/pages/Sources";
+import { StorePrices } from "@/pages/StorePrices";
 import { StoreRevenue } from "@/pages/StoreRevenue";
 import { Threads } from "@/pages/Threads";
 import { Videos } from "@/pages/Videos";
@@ -45,6 +46,7 @@ export function App() {
             <Route path="cashbot-ti-le" element={<CashbotShare />} />
             <Route path="cashbot-nhac-khach" element={<CashbotEngage />} />
             <Route path="store-doanh-thu" element={<StoreRevenue />} />
+            <Route path="store-gia-ban" element={<StorePrices />} />
             {ALL_ITEMS.filter((i) => i.old).map((i) => (
               <Route key={i.to} path={i.to.slice(1)} element={<Bridge item={i} />} />
             ))}
