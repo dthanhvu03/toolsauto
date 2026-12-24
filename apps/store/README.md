@@ -11,6 +11,8 @@ Hàng dự trữ (PLAN-267, `reserve.py`): bot nhập file .txt trong `STORE_RES
 
 Khuyến mãi có hạn (PLAN-268): state `promo:<món>`, áp vào giá lúc đọc (`db._with_promo`); `products.price` luôn là giá thường.
 
+Mã giảm giá (PLAN-269): state `coupon:<MÃ>`, lượt dùng đếm từ `orders.coupon` + `topups.coupon`. Mọi giá khách trả tính ở `db._sale_unit`.
+
 Khởi động lại: `ta restart store`. Môi trường `venv`. Cài systemd: `deploy/store/README.md`.
 
 ## Web deal (`site/`)

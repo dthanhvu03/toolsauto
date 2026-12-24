@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from store import fill, pricing
-from store.db import ICT, MADE, UNPAID, ApiKey, Order, Product, StoreError, Topup, User
+from store.db import ICT, MADE, MAX_OFF_BPS, UNPAID, ApiKey, Coupon, Order, Product, StoreError, Topup, User
 from store.pricing import Markup, PriceRow, Projection
 from store.suppliers import FATCAT
 from store.suppliers import icon as supplier_icon
@@ -213,6 +213,13 @@ def error_text(exc: StoreError) -> str:
         "bad_amount": "Số tiền không hợp lệ.",
         "user_not_found": "Không tìm thấy người này. Họ cần bấm /start bot trước.",
         "topup_not_found": "Không tìm thấy yêu cầu nạp.",
+        "price_changed": PRICE_CHANGED,
+        "coupon_bad": "Mã giảm giá không đúng.",
+        "coupon_expired": "Mã giảm giá này đã hết hạn.",
+        "coupon_out": "Mã giảm giá này đã hết lượt.",
+        "coupon_used": "Bạn đã dùng mã giảm giá này rồi.",
+        "coupon_held": "Mã giảm giá đang giữ cho mã QR bạn chưa trả. Huỷ mã QR đó trước, hoặc trả tiền theo mã đó.",
+        "coupon_no_gain": "Món này đang có giá tốt bằng hoặc hơn mã giảm giá, mã chưa bị trừ lượt.",
     }.get(exc.code, f"Lỗi: {exc.code}")
 
 
@@ -512,7 +519,7 @@ RESTOCKING_NOTE = ("⏳ Shop đang nhập thêm hàng món này. Bạn vẫn đ�
                    "shop nhập xong (thường ít phút). Không muốn chờ thì bấm huỷ đơn, tiền về lại ví.")
 
 
-def confirm_buy(product: Product, quantity: int, balance: int, restocking: bool = False) -> str:
+def confirm_buy(product: Product, quantity: int, balance: int, restocking: bool = False, coupon_note: str = "") -> str:
     total = product.price * quantity
     after = balance - total
     if after >= 0:
@@ -528,6 +535,7 @@ def confirm_buy(product: Product, quantity: int, balance: int, restocking: bool 
         f"{icon(product.name)} {esc(product.name)}\n"
         f"Số lượng: <b>{quantity}</b> × {vnd(product.price)}{' (giá CTV)' if product.list_price else ' 🔥 khuyến mãi' if product.regular_price else ''}\n"
         f"Tổng: <b>{vnd(total)}</b>\n"
+        + (f"{coupon_note}\n" if coupon_note else "") +
         f"{guarantee_line}\n{tail}"
         + (f"\n\n{RESTOCKING_NOTE}" if restocking else "")
         + (f"\n\n{note}" if (note := contact_note(product) if product.contact_only else buy_note(product.description)) else "")
@@ -780,7 +788,6 @@ def restock_announcement(product: Product, added: int) -> str:
 
 PROMO_PRESETS = ("p1000", "p2000", "p3000", "p5000")
 PROMO_HOURS = (3, 6, 12, 24, 72, 168)
-PROMO_MAX_BPS = 9_000
 
 
 def promo_hours(hours: int) -> str:
@@ -789,14 +796,14 @@ def promo_hours(hours: int) -> str:
 
 def promo_code_ok(code: str) -> bool:
     value = int(code[1:]) if re.fullmatch(r"[pg]\d{1,9}", code or "") else 0
-    return 0 < value <= PROMO_MAX_BPS if code[:1] == "p" else value > 0
+    return 0 < value <= MAX_OFF_BPS if code[:1] == "p" else value > 0
 
 
 def parse_promo(text: str) -> str | None:
     """"20%" → giảm 20% · "1500" / "1,5k" → giá khuyến mãi 1.500đ."""
     raw = (text or "").strip()
     if raw.endswith("%"):
-        bps = parse_percent(raw)
+        bps = parse_percent(raw, MAX_OFF_BPS)
         code = f"p{bps}" if bps else ""
     else:
         code = f"g{parse_amount(raw) or 0}"
@@ -855,8 +862,153 @@ def promo_announcement(product: Product) -> str:
             + ("" if product.contact_only else f"\n🗄️ Còn: <b>{product.stock}</b>"))
 
 
-def promo_ended(product: Product) -> str:
-    return f"⏰ Hết giờ khuyến mãi: {esc(product.name)}. Giá đã về <b>{vnd(product.price)}</b>."
+def promo_ended(products: list[Product]) -> str:
+    if len(products) == 1:
+        return f"⏰ Hết giờ khuyến mãi: {esc(products[0].name)}. Giá đã về <b>{vnd(products[0].price)}</b>."
+    return (f"⏰ Hết giờ khuyến mãi {len(products)} món, giá đã về như thường:\n"
+            + _names([f"{esc(p.name)}: <b>{vnd(p.price)}</b>" for p in products]))
+
+
+def _names(lines: list[str], limit: int = 12) -> str:
+    more = f"\n… và {len(lines) - limit} món nữa" if len(lines) > limit else ""
+    return "\n".join(f"• {x}" for x in lines[:limit]) + more
+
+
+# ---------- giảm nhiều món một lúc (PLAN-269) ----------
+
+BULK_PRESETS = ("p500", "p1000", "p1500", "p2000", "p3000", "p5000")
+
+
+def admin_promo_hub(running: list[Product]) -> str:
+    text = "🔥 <b>KHUYẾN MÃI</b>\n\n"
+    text += (f"Đang chạy {len(running)} món:\n" + _names(
+        [f"{esc(p.name)}: {vnd(p.regular_price)} → <b>{vnd(p.price)}</b>, tới {ict_time(p.promo_until)}" for p in running])
+        if running else "Chưa có món nào đang khuyến mãi.")
+    return text + ("\n\nChọn phạm vi để giảm nhiều món một lúc. Muốn giảm một món: mở món đó → 🔥 Khuyến mãi.")
+
+
+def ask_bulk_promo(scope: str) -> str:
+    return f"✍️ Giảm bao nhiêu phần trăm cho <b>{esc(scope)}</b>? Ví dụ <code>12%</code>. Gõ /huy để thôi."
+
+
+def admin_bulk_promo(scope: str, code: str, hours: int, rows: list[tuple[Product, int]], skipped: list[Product],
+                     replaced: int) -> str:
+    """`rows`: (món theo giá thường, giá khuyến mãi)."""
+    text = (f"🔥 <b>Xem lại: giảm {percent(int(code[1:]))} · {esc(scope)}</b>\n"
+            f"Thời gian: <b>{promo_hours(hours)}</b> kể từ lúc bấm, hết giờ tự về giá thường.\n\n")
+    if rows:
+        text += f"<b>{len(rows)} món được giảm:</b>\n" + _names(
+            [f"{esc(p.name)}: {vnd(p.price)} → <b>{vnd(price)}</b>"
+             + (f" · lãi {vnd(price - ctv_floor(p))}" if ctv_floor(p) else "") for p, price in rows], PREVIEW_MAX_ROWS)
+    else:
+        text += "Không món nào giảm được mức này mà còn lãi. Chọn mức thấp hơn."
+    if skipped:
+        text += (f"\n\n<b>{len(skipped)} món giữ giá thường</b> (giảm nữa là hết lãi, hoặc mất nguồn dự phòng):\n"
+                 + _names([esc(p.name) for p in skipped], 8))
+    if replaced:
+        text += f"\n\n{replaced} món đang có khuyến mãi khác sẽ đổi sang đợt này."
+    return text + ("\n\nChưa đổi gì cho tới khi anh bấm nút dưới." if rows else "")
+
+
+def bulk_promo_announcement(products: list[Product]) -> str:
+    ready = [p for p in products if sellable(p)]
+    return (f"🔥 <b>KHUYẾN MÃI {len(ready)} MÓN</b>\n\n" + _names(
+        [f"{esc(p.name)}: <s>{vnd(p.regular_price)}</s> <b>{vnd(p.price)}</b> ({promo_off(p)})" for p in ready])
+        + f"\n\n⏰ Tới {ict_time(ready[0].promo_until)}")
+
+
+# ---------- mã giảm giá (PLAN-269) ----------
+
+COUPON_RE = re.compile(r"[A-Z0-9]{3,16}")
+COUPON_BUTTON = "🎟 Nhập mã giảm giá"
+ASK_COUPON = "🎟 Gõ mã giảm giá của bạn. Gõ /huy để thôi."
+COUPON_MAX_USES, COUPON_MAX_DAYS = 10_000, 365
+ASK_NEW_COUPON = (
+    "🎟 <b>TẠO MÃ GIẢM GIÁ</b>\n\nGõ một dòng: <code>MÃ mức_giảm số_lượt số_ngày</code>\n\n"
+    "<code>TET10 10% 50 7</code> = giảm 10%, 50 lượt, dùng trong 7 ngày\n"
+    "<code>CHAO5K 5k 100 30</code> = giảm 5.000đ cho cả đơn\n\n"
+    "Mã gồm 3–16 chữ không dấu hoặc số. Mỗi khách dùng một mã được một lần. Gõ /huy để thôi."
+)
+
+
+def coupon_code(text: str) -> str:
+    """Khách gõ thường, gõ có khoảng trắng cũng nhận. Sai dạng trả chuỗi không khớp mã nào."""
+    code = re.sub(r"\s+", "", text or "").upper()
+    return code if COUPON_RE.fullmatch(code) else "?"
+
+
+def coupon_level_ok(level: str) -> bool:
+    found = re.fullmatch(r"([pv])(\d{1,8})", level or "")
+    return bool(found) and 0 < int(found[2]) <= (MAX_OFF_BPS if found[1] == "p" else 5_000_000)
+
+
+def parse_coupon(text: str) -> tuple[str, str, int, int] | None:
+    """"TET10 10% 50 7" → (mã, mức, số lượt, số ngày)."""
+    parts = (text or "").split()
+    if len(parts) != 4 or not COUPON_RE.fullmatch(parts[0].upper()) or not all(x.isdigit() and x.isascii() for x in parts[2:]):
+        return None
+    level = f"p{parse_percent(parts[1], MAX_OFF_BPS) or 0}" if parts[1].endswith("%") else f"v{parse_amount(parts[1]) or 0}"
+    uses, days = int(parts[2]), int(parts[3])
+    if not coupon_level_ok(level) or not 0 < uses <= COUPON_MAX_USES or not 0 < days <= COUPON_MAX_DAYS:
+        return None
+    return parts[0].upper(), level, uses, days
+
+
+def coupon_level(level: str) -> str:
+    return f"giảm {percent(int(level[1:]))}" if level[0] == "p" else f"giảm {vnd(int(level[1:]))} mỗi đơn"
+
+
+def coupon_applied(code: str, off: int) -> str:
+    return f"🎟 Mã <b>{esc(code)}</b>: đã giảm {vnd(off)}"
+
+
+def coupon_state(coupon: Coupon) -> str:
+    if coupon.live:
+        return "🟢 đang dùng được"
+    return "⏹ đã dừng" if coupon.stopped else "⌛ hết lượt" if coupon.used >= coupon.max_uses else "⌛ hết hạn"
+
+
+def coupon_button(coupon: Coupon) -> str:
+    return f"{coupon_state(coupon)[0]} {coupon.code} · {coupon_level(coupon.level)} · {coupon.used}/{coupon.max_uses}"
+
+
+def admin_coupons(coupons: list[Coupon]) -> str:
+    live = sum(c.live for c in coupons)
+    return ("🎟 <b>MÃ GIẢM GIÁ</b>\n\n" + (f"{live} mã đang dùng được. Bấm một mã để xem hoặc dừng." if coupons else "Chưa có mã nào.")
+            + "\n\nKhi có mã dùng được, khách thấy nút «🎟 Nhập mã giảm giá» ở màn xác nhận mua.")
+
+
+def admin_coupon(coupon: Coupon) -> str:
+    return (f"🎟 <b>{coupon.code}</b> · {coupon_level(coupon.level)}\n{coupon_state(coupon)}\n\n"
+            f"Đã dùng: <b>{coupon.used}/{coupon.max_uses}</b> lượt (gồm mã QR đang chờ trả)\n"
+            f"Đã giảm cho khách: <b>{vnd(coupon.given)}</b>\nHạn: {ict_time(coupon.until)}")
+
+
+def admin_coupon_confirm(code: str, level: str, uses: int, days: int, at_cost: list[Product]) -> str:
+    text = (f"🎟 <b>Xem lại mã {code}</b>\n\nMức: <b>{coupon_level(level)}</b>\nSố lượt: <b>{uses}</b>, mỗi khách một lần\n"
+            f"Hạn: <b>{days} ngày</b> kể từ lúc tạo\n\nDùng cho mọi món trong bot. Không cộng dồn với khuyến mãi hay giá CTV: "
+            "khách được giá thấp nhất.")
+    if at_cost:
+        text += (f"\n\n⚠️ {len(at_cost)} món bán đúng giá vốn (không lãi, không lỗ) khi khách mua 1 món bằng mã này:\n"
+                 + _names([esc(p.name) for p in at_cost], 10))
+    return text
+
+
+COUPON_TAKEN = "Tên mã này đã có rồi (kể cả mã cũ đã dừng). Chọn tên khác."
+
+
+# ---------- hạ giá bán lâu dài (PLAN-269) ----------
+
+def ask_sell_price(row: PriceRow) -> str:
+    return (f"✍️ <b>{esc(row.name)}</b> đang bán {vnd(row.price)}, vốn {vnd(row.cost)}.\n\n"
+            f"Gõ giá muốn bán, ví dụ <code>{max(row.price * 9 // 1000 * 100, row.cost + 100)}</code>. "
+            f"{sell_price_floor(row)} Gõ /huy để thôi.")
+
+
+def sell_price_floor(row: PriceRow) -> str:
+    if row.base > row.cost:
+        return f"Thấp nhất là giá lẻ của nguồn: {vnd(row.base)}. Muốn thấp hơn nữa thì dùng 🔥 Khuyến mãi."
+    return f"Phải cao hơn giá vốn {vnd(row.cost)}."
 
 
 PRICE_CHANGED = "Giá món này vừa thay đổi, bạn xem lại rồi xác nhận nhé."
@@ -1442,6 +1594,7 @@ def admin_product_markup(row: PriceRow, current_global: Markup) -> str:
         f"💲 <b>Giá riêng: {esc(row.name)}</b>\n\n"
         f"Vốn {vnd(row.cost)} · {_retail(row)}đang bán <b>{vnd(row.price)}</b>\n"
         f"Đang dùng: <b>{using}</b>\n\n"
+        "Các nút trên cùng hạ giá so với giá đang bán; các nút + đặt lại mức cộng thêm vào vốn.\n"
         "Bấm một mức để xem trước. Giá riêng giữ nguyên khi bạn đổi mức chung."
     )
 
@@ -1930,6 +2083,7 @@ def admin_sale(order: Order, user: User | None, cost: int | None = None, balance
     via = " qua API" if order.source == "api" else ""
     code = f" · mã {esc(order.upstream_order_id)}" if order.upstream_order_id else ""
     who += ctv_tag(order.ctv_bps)
+    via += f" · 🎟 {order.coupon} −{vnd(order.coupon_off)}" if order.coupon else ""
     head = f"🛒 {who} mua {esc(order.product_name)} × {order.quantity} · {vnd(order.total)}{via}{code}"
     if not cost:
         return head
@@ -2217,9 +2371,9 @@ def admin_callback_request(user: User, product: Product | None = None) -> str:
             f"Số dư khách: {vnd(user.balance)}. Bấm tên để mở chat.")
 
 
-def admin_broadcast_done(product: Product, sent: int, blocked: int, what: str = "hàng mới") -> str:
+def admin_broadcast_done(name: str, sent: int, blocked: int, what: str = "hàng mới") -> str:
     tail = f", {blocked} khách đã chặn bot" if blocked else ""
-    return f"📣 Đã báo {what} <b>{esc(product.name)}</b> cho {sent} khách{tail}."
+    return f"📣 Đã báo {what} <b>{esc(name)}</b> cho {sent} khách{tail}."
 
 
 NOTICE_MAX = 1000

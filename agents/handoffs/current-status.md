@@ -1,7 +1,12 @@
+## Session 2026-12-24 — AI Store mã giảm giá, giảm nhiều món, hạ giá (PLAN-269)
+- ĐÃ NẠP 09:11Z 24/12 (chủ bot restart store + web). Hàng hoá → «🔥 Khuyến mãi» / «🎟 Mã giảm giá»; món → 💲 giá riêng có nút hạ giá.
+- 23 test mới, toàn bộ test store + bots_finance 626 đạt.
+- Next: chủ bot tạo thử một mã giảm giá.
+
 ## Session 2026-12-24 — AI Store khuyến mãi có hạn (PLAN-268)
 - ĐÃ NẠP 08:39Z 24/12 (chủ bot restart store + web). Màn món → «🔥 Khuyến mãi»: giá cũ gạch ngang, tự về giá thường khi hết giờ; giá áp lúc đọc nên bot / QR / API / trang AI Store khớp nhau.
 - 11 test mới, toàn bộ test store + bots_finance 603 đạt.
-- Next: chủ bot chạy thử một đợt khuyến mãi thật.
+- Đợt thật đầu tiên đang chạy: TK trắng (55) 2.300đ → 1.610đ, tới 03:44 25/12 giờ VN.
 
 ## Session 2026-12-24 — AI Store hàng dự trữ (PLAN-267)
 - ĐÃ NẠP 08:01Z 24/12 (chủ bot restart store + web, lên sạch; commit 1547f886). Bot tự nhập file từ `D:\AI-Store-Du-Tru`, giao trước khi gọi nguồn.

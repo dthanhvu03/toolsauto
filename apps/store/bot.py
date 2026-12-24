@@ -26,7 +26,7 @@ from store import cashbot_invite, chat_ai, fill, hours
 from store import messages as msg
 from store import price_check, pricing, reserve, web_batch
 from store.config import ConfigError, Settings, default_dotenv, load_settings
-from store.db import (CAMPAIGN_CODE_RE, ICT, MADE, UNOPENED_TOLD, UNPAID, Order, Product, StoreError, StoreRepository, Topup, User, ctv_price, promo_price, without_promo,
+from store.db import (CAMPAIGN_CODE_RE, ICT, MADE, UNOPENED_TOLD, UNPAID, Order, Product, StoreError, StoreRepository, Topup, User, coupon_price, ctv_price, promo_price, without_promo,
                           for_ctv)
 from store.pricing import Markup
 from store.fulfill import Fulfiller
@@ -392,7 +392,7 @@ class StoreBot:
         answer: str | None = None
         alert = False
         try:
-            if parts[0] in {"a", "spl", "ctvp", "uno"} or data in {"ctv", "ctvn", "ctvt", "ctvta", "adm", "agf", "agp", "agc", "ap", "apn", "ak", "akn", "at", "aa", "as", "acf", "acf1", "acf7", "acf30", "acf0", "axn", "axl", "avn", "avl", "al", "aso", "async", "abt", "aic", "amk", "amp",
+            if parts[0] in {"a", "spl", "ctvp", "uno", "kma", "cpn"} or data in {"ctv", "ctvn", "ctvt", "ctvta", "adm", "agf", "agp", "agc", "ap", "apn", "ak", "akn", "at", "aa", "as", "acf", "acf1", "acf7", "acf30", "acf0", "axn", "axl", "avn", "avl", "al", "aso", "async", "abt", "aic", "amk", "amp",
                                                "ahr", "ahc", "aho", "ahs", "ahx", "afg", "afy", "apc"}:
                 if not self.is_admin(user.user_id):
                     answer = "Không có quyền."
@@ -439,7 +439,10 @@ class StoreBot:
                            keyboard([button("⬅️ Quay lại", f"p:{product.id}")]))
         elif parts[0] == "bc":
             return self.do_buy(chat_id, message_id, user, int(parts[1]), int(parts[2]), parts[3],
-                               int(parts[4]) if len(parts) > 4 else None)
+                               int(parts[4]) if len(parts) > 4 else None, parts[5] if len(parts) > 5 else None)
+        elif parts[0] == "cpu":
+            self._set_await(user.user_id, "coupon", pid=int(parts[1]), qty=int(parts[2]))
+            self._show(chat_id, message_id, msg.ASK_COUPON, keyboard([button("⬅️ Quay lại", f"q:{parts[1]}:{parts[2]}")]))
         elif data == "top":
             self.show_topup_menu(chat_id, message_id, user)
         elif data == "wal":
@@ -461,7 +464,7 @@ class StoreBot:
             self.repo.set_notify(user.user_id, user.notify_off)
             self.show_account(chat_id, message_id, self.repo.get_user(user.user_id))
         elif parts[0] == "bq":
-            self.pay_by_qr(chat_id, message_id, user, int(parts[1]), int(parts[2]))
+            self.pay_by_qr(chat_id, message_id, user, int(parts[1]), int(parts[2]), parts[3] if len(parts) > 3 else None)
         elif parts[0] == "ta":
             self.create_topup(chat_id, user, int(parts[1]))
         elif parts[0] == "tv":
@@ -869,7 +872,8 @@ class StoreBot:
             return "Đã ghi đơn đã thu tiền, bot đã báo khách."
         return "Đã đóng đơn, không tính doanh thu."
 
-    def show_confirm(self, chat_id: int, message_id: int | None, user: User, product_id: int, quantity: int) -> None:
+    def show_confirm(self, chat_id: int, message_id: int | None, user: User, product_id: int, quantity: int,
+                     coupon: str | None = None) -> None:
         if self.stars.selected(product_id):
             self.show_product(chat_id, message_id, user, product_id)
             return
@@ -887,17 +891,43 @@ class StoreBot:
             return
         self.repo.mark_step(user.user_id, "confirm", f"{product.id}@{_now_iso()}")
         nonce = secrets.token_hex(4)
+        coupon_note = ""
+        if coupon:
+            try:
+                product, off = self._priced(user, product, quantity, coupon)
+                coupon_note = msg.coupon_applied(coupon, off)
+            except StoreError as exc:
+                coupon, coupon_note = None, f"❌ {msg.error_text(exc)}"
+        if not coupon:
+            product, _ = self._priced(user, product, quantity)
+        tail = f":{coupon}" if coupon else ""
         missing = product.price * quantity - user.balance
         if missing <= 0:
-            first = [button("✅ Xác nhận mua", f"bc:{product.id}:{quantity}:{nonce}:{product.price}")]
+            first = [button("✅ Xác nhận mua", f"bc:{product.id}:{quantity}:{nonce}:{product.price}{tail}")]
         elif self.settings.bank is not None:
-            first = [button(f"📱 Thanh toán QR {msg.vnd(missing)}", f"bq:{product.id}:{quantity}")]
+            first = [button(f"📱 Thanh toán QR {msg.vnd(missing)}", f"bq:{product.id}:{quantity}{tail}")]
         else:
             first = [button("💰 Nạp tiền", "top")]
-        self._show(chat_id, message_id, msg.confirm_buy(product, quantity, user.balance, self.restocking(product)),
-                   keyboard(first, [button("⬅️ Quay lại", f"p:{product.id}")]))
+        code_row = [button("✖️ Bỏ mã giảm giá", f"q:{product.id}:{quantity}")] if coupon else \
+            [button(msg.COUPON_BUTTON, f"cpu:{product.id}:{quantity}")] if any(c.live for c in self.repo.coupons()) else []
+        self._show(chat_id, message_id,
+                   msg.confirm_buy(product, quantity, user.balance, self.restocking(product), coupon_note),
+                   keyboard(first, code_row, [button("⬅️ Quay lại", f"p:{product.id}")]))
 
-    def pay_by_qr(self, chat_id: int, message_id: int | None, user: User, product_id: int, quantity: int) -> None:
+    def _priced(self, user: User, product: Product, quantity: int, coupon: str | None = None) -> tuple[Product, int]:
+        """(món với đúng giá sẽ thu cho đơn này, tổng tiền mã giảm). StoreError nếu khách không dùng được mã.
+        Giá CTV có thể cao hơn giá trên thẻ món khi đơn phải lấy ở nguồn dự phòng đắt hơn."""
+        if not coupon:
+            try:
+                unit, _ = self.repo.quote(user.user_id, product.id, quantity)
+            except StoreError:
+                return product, 0  # vừa hết hàng: bấm mua sẽ báo đúng lý do
+            return (product if unit == product.price else replace(product, price=unit)), 0
+        unit, full = self.repo.quote(user.user_id, product.id, quantity, coupon)
+        return replace(product, price=unit, list_price=None, regular_price=None, promo_until=None), (full - unit) * quantity
+
+    def pay_by_qr(self, chat_id: int, message_id: int | None, user: User, product_id: int, quantity: int,
+                  coupon: str | None = None) -> None:
         """Mua thẳng: tạo mã QR đúng số tiền còn thiếu cho đơn này; tiền được xác nhận thì bot tự mua."""
         if self.stars.selected(product_id):
             self.show_product(chat_id, message_id, user, product_id)
@@ -911,14 +941,19 @@ class StoreBot:
                 or product.pay_later or not 1 <= quantity <= self._max_quantity(product)):
             self.show_product(chat_id, message_id, user, product_id)
             return
+        try:
+            product, _ = self._priced(user, product, quantity, coupon)
+        except StoreError:  # mã vừa hết hạn / hết lượt: màn xác nhận nói rõ lý do và hiện giá không mã
+            self.show_confirm(chat_id, message_id, user, product_id, quantity, coupon)
+            return
         missing = product.price * quantity - user.balance
         if missing <= 0:
-            self.show_confirm(chat_id, message_id, user, product_id, quantity)
+            self.show_confirm(chat_id, message_id, user, product_id, quantity, coupon)
             return
-        self.create_topup(chat_id, user, missing, product=product, quantity=quantity)
+        self.create_topup(chat_id, user, missing, product=product, quantity=quantity, coupon=coupon)
 
     def do_buy(self, chat_id: int, message_id: int, user: User, product_id: int, quantity: int,
-               nonce: str, shown_price: int | None = None) -> tuple[str | None, bool]:
+               nonce: str, shown_price: int | None = None, coupon: str | None = None) -> tuple[str | None, bool]:
         """`shown_price`: giá 1 món trên màn xác nhận (nút cũ thì không có). Khách không bao giờ bị trừ quá giá đã thấy."""
         closed = self.closed_note()
         if closed:  # nút «Xác nhận mua» còn trên màn cũ từ trước giờ nghỉ
@@ -928,22 +963,22 @@ class StoreBot:
         if self._needs_ask(self.repo.get_product(product_id), user) and not self.repo.has_order_ref(user.user_id, ref):
             self.show_product(chat_id, message_id, user, product_id)  # nút mua cũ, shop chưa xác nhận còn hàng
             return "Bạn hỏi shop còn hàng trước nhé.", True
-        if shown_price is not None and not self.repo.has_order_ref(user.user_id, ref):
-            product = self.product_for(user, product_id)
-            if product and product.price > shown_price:  # khuyến mãi vừa hết giờ, hoặc shop vừa tăng giá
-                self.show_confirm(chat_id, message_id, user, product_id, quantity)
-                return msg.PRICE_CHANGED, True
-        return self.buy_and_deliver(chat_id, message_id, user, product_id, quantity, ref, shown_price)
+        return self.buy_and_deliver(chat_id, message_id, user, product_id, quantity, ref, shown_price=shown_price, coupon=coupon)
 
     def buy_and_deliver(self, chat_id: int, message_id: int | None, user: User, product_id: int, quantity: int,
-                        client_ref: str, locked_unit_price: int | None = None) -> tuple[str | None, bool]:
+                        client_ref: str, locked_unit_price: int | None = None, shown_price: int | None = None,
+                        coupon: str | None = None) -> tuple[str | None, bool]:
         if self.stars.selected(product_id) and not self.stars.legacy_paid_intent(user.user_id, product_id, quantity, client_ref):
             self.show_product(chat_id, message_id, user, product_id)
             return "Sản phẩm này thanh toán bằng Stars; ví VND chưa bị trừ.", True
         try:
             order = self.repo.buy(user.user_id, product_id, quantity, client_ref=client_ref,
-                                  locked_unit_price=locked_unit_price)
+                                  locked_unit_price=locked_unit_price, shown_unit_price=shown_price, coupon=coupon)
         except StoreError as exc:
+            if exc.code == "price_changed" or exc.code.startswith("coupon_"):
+                # khuyến mãi / mã vừa hết, hoặc giá vừa tăng: chưa trừ gì, hiện lại màn xác nhận với giá mới
+                self.show_confirm(chat_id, message_id, user, product_id, quantity, coupon)
+                return msg.error_text(exc), True
             self._show(chat_id, message_id, "❌ " + msg.error_text(exc),
                        keyboard([button("💰 Nạp tiền", "top"), button("🛒 Sản phẩm", "shop")]))
             return msg.error_text(exc), True
@@ -1448,7 +1483,7 @@ class StoreBot:
         self._show(chat_id, message_id, msg.topup_menu(self.settings.min_topup_vnd), keyboard(*rows))
 
     def create_topup(self, chat_id: int, user: User, amount: int, product: Product | None = None,
-                     quantity: int | None = None, debt_order: Order | None = None) -> None:
+                     quantity: int | None = None, debt_order: Order | None = None, coupon: str | None = None) -> None:
         """debt_order (PLAN-264): mã này để trả một đơn trả sau; tiền về thì bot tự trả đơn đó (state `duepay:<mã>`)."""
         bank = self.settings.bank
         if bank is None:
@@ -1462,7 +1497,7 @@ class StoreBot:
             self.tg.send_message(chat_id, f"Mỗi lần nạp tối đa {msg.vnd(MAX_TOPUP_VND)}.")
             return
         product_id = product.id if product else None
-        reused = self.repo.find_pending_topup(user.user_id, amount, product_id, quantity, TOPUP_REUSE_SEC)
+        reused = self.repo.find_pending_topup(user.user_id, amount, product_id, quantity, TOPUP_REUSE_SEC, coupon)
         if reused is not None:
             if debt_order is not None:
                 self.repo.set_state(f"duepay:{reused.id}", str(debt_order.id))
@@ -1475,7 +1510,7 @@ class StoreBot:
             return
         try:
             topup = self.repo.create_topup(user.user_id, amount, product_id, quantity,
-                                          product.price if product else None)
+                                          product.price if product else None, coupon)
         except StoreError as exc:
             self.tg.send_message(chat_id, msg.error_text(exc))
             return
@@ -1552,6 +1587,9 @@ class StoreBot:
                 return
             self._clear_await(user.user_id)
             self.show_confirm(chat_id, None, user, pending["pid"], int(text))
+        elif kind == "coupon":
+            self._clear_await(user.user_id)
+            self.show_confirm(chat_id, None, user, pending["pid"], pending["qty"], msg.coupon_code(text))
         elif kind == "topup":
             amount = msg.parse_amount(text)
             if amount is None and soft:
@@ -1584,6 +1622,10 @@ class StoreBot:
             self.show_customers_hub(chat_id, message_id)
         elif data == "afg":
             self.show_fill_pairs(chat_id, message_id)
+        elif parts[0] == "kma":
+            return self._on_bulk_promo(chat_id, message_id, user, parts[1:])
+        elif parts[0] == "cpn":
+            return self._on_coupon(chat_id, message_id, user, parts[1:])
         elif data == "apc":
             self.show_price_issues(chat_id, message_id)
         elif data == "afy":
@@ -1840,7 +1882,7 @@ class StoreBot:
             product = self.repo.get_product(ident)
             self._show(chat_id, message_id, f"✅ Nhập xong {added} món. Tồn kho: {product.stock if product else 0}.{note}",
                        keyboard([button("⬅️ Sản phẩm", f"a:p:{ident}")]))
-        elif action in {"mkh", "mkp", "mka", "mkx"}:
+        elif action in {"mkh", "mkp", "mka", "mkx", "mkg"}:
             return self._on_markup(chat_id, message_id, user, action, ident, parts[3] if len(parts) > 3 else "")
         elif action in {"ic", "icx"}:
             brand = msg.BRANDS[ident]
@@ -1969,7 +2011,7 @@ class StoreBot:
                 if user is not None:
                     buy_note, _done = self.buy_and_deliver(
                         topup.user_id, None, user, topup.intent_product_id, topup.intent_quantity or 1,
-                        f"topup:{topup.id}", locked_unit_price=topup.intent_unit_price)
+                        f"topup:{topup.id}", locked_unit_price=topup.intent_unit_price, coupon=topup.coupon)
             debt = self.repo.get_state(f"duepay:{topup.id}")
             if debt:  # mã tạo để trả một đơn trả sau: tiền vừa vào ví, trả đơn đó luôn
                 self.repo.delete_state(f"duepay:{topup.id}")
@@ -2190,6 +2232,7 @@ class StoreBot:
             ([button("🔄 Đồng bộ tất cả", "async")] if suppliers else []) + [button("🎨 Logo hãng", "aic")],
             [button(f"🔁 Ghép nguồn ({len(self.repo.fill_suggestions())} gợi ý)", "afg"),
              button(f"⚠️ Giá lệch ({len(self.price_issues())})", "apc")],
+            [button("🔥 Khuyến mãi", "kma"), button("🎟 Mã giảm giá", "cpn")],
             [button("⬅️ Quản lý", "adm")],
         ))
 
@@ -2381,6 +2424,20 @@ class StoreBot:
                    if m.value or supplier == FATCAT]
         return [presets[i:i + 3] for i in range(0, len(presets), 3)] + [[button("✍️ Mức khác", f"a:mkx:{target}")]]
 
+    @staticmethod
+    def _markup_for_price(row: pricing.PriceRow, price: int | None) -> Markup | None:
+        """Mức cộng thêm để món bán đúng `price`. None = không đặt được (hết lãi, dưới giá lẻ nguồn, hoặc quá cao)."""
+        if price is None or price <= row.cost or price < row.base:
+            return None
+        return pricing.decode(f"v{price - row.base}")
+
+    def _lower_rows(self, row: pricing.PriceRow) -> list[list[dict]]:
+        """PLAN-269: hạ giá so với giá đang bán. Mức nào không còn lãi thì không đưa ra."""
+        steps = [("−500đ", row.price - 500), ("−1.000đ", row.price - 1_000), ("−10%", row.price * 9 // 1_000 * 100)]
+        lower = [button(f"{name} → {msg.vnd(price)}", f"a:mkp:{row.product_id}:{markup.code}")
+                 for name, price in steps if price < row.price and (markup := self._markup_for_price(row, price))]
+        return [lower[:2], lower[2:] + [button("✍️ Gõ giá bán", f"a:mkg:{row.product_id}")]]
+
     def show_markup(self, chat_id: int, message_id: int | None, supplier: str = FATCAT) -> None:
         rows = self.fulfiller.preview(None, supplier=supplier)
         self._show(chat_id, message_id, msg.admin_markup(self.fulfiller.global_markup(supplier), rows, supplier), keyboard(
@@ -2430,9 +2487,16 @@ class StoreBot:
             row = self.fulfiller.preview(None, target)[0]
             extra = [[button("↩️ Theo mức chung", f"a:mkp:{target}:x")]] if row.own else []
             self._show(chat_id, message_id, msg.admin_product_markup(row, self.fulfiller.global_markup(supplier)), keyboard(
-                *self._markup_rows(target, supplier), *extra,
+                *self._lower_rows(row), *self._markup_rows(target, supplier), *extra,
                 [button("⬅️ Sản phẩm", f"a:p:{target}"), button("📦 Món khác", f"spl:{supplier}:own")],
             ))
+            return None
+        if action == "mkg":
+            if not single:
+                return "Chọn từng món để gõ giá bán."
+            self._set_await(user.user_id, "sell_price", target=target)
+            self._show(chat_id, message_id, msg.ask_sell_price(self.fulfiller.preview(None, target)[0]),
+                       keyboard([button("⬅️ Quay lại", f"a:mkh:{target}")]))
             return None
         if action == "mkx":
             self._set_await(user.user_id, "markup", target=target)
@@ -2536,14 +2600,138 @@ class StoreBot:
         if self.settings.channel_id:
             self.tg.send_message(self.settings.channel_id, text,
                                  {"inline_keyboard": [[{"text": "🛒 Mua ngay", "url": self._buy_url(product_id)}]]})
-        self.broadcast_executor.submit(self._broadcast_product, product, text, "khuyến mãi")
+        self.broadcast_executor.submit(self._broadcast, text, button("🛒 Mua ngay", f"p:{product_id}"), "khuyến mãi", product.name)
 
     def check_promos(self) -> None:
-        """Vòng nền: báo admin (im lặng) đợt khuyến mãi vừa hết giờ."""
-        for product_id in self.repo.pop_expired_promos():
-            product = self.repo.get_product(product_id)
-            if product:
-                self.notify_admins(msg.promo_ended(product), keyboard([button("🔥 Chạy tiếp", f"a:km:{product_id}")]), quiet=True)
+        """Vòng nền: báo admin (im lặng) đợt khuyến mãi vừa hết giờ. Nhiều món hết cùng lúc thì một tin."""
+        ended = [p for p in map(self.repo.get_product, self.repo.pop_expired_promos()) if p]
+        if ended:
+            again = f"a:km:{ended[0].id}" if len(ended) == 1 else "kma"
+            self.notify_admins(msg.promo_ended(ended), keyboard([button("🔥 Chạy tiếp", again)]), quiet=True)
+
+    # ---------- giảm nhiều món một lúc (PLAN-269) ----------
+
+    def _promo_scope(self, scope: str) -> str:
+        return {"all": "cả shop", "shop": "món shop tự bán"}.get(scope) or f"nguồn {label(scope)}"
+
+    def _bulk_promo(self, scope: str, code: str) -> tuple[list[tuple[Product, int]], list[Product], int]:
+        """(món giảm được + giá mới, món phải giữ giá thường, số món đang có đợt khác). Món theo giá thường."""
+        rows, skipped, replaced = [], [], 0
+        for shown in self.repo.list_products():
+            own = shown.upstream_id is None
+            if (shown.fill_for is not None or not shown.on_sale or self.stars.selected(shown.id)
+                    or scope != "all" and scope != ("shop" if own else shown.supplier)):
+                continue
+            product, price = without_promo(shown), self._promo_typed_price(shown, code)
+            if msg.promo_error(product, price) or (msg.sellable(shown) and not msg.sellable(self.repo.promo_preview(shown.id, code))):
+                skipped.append(product)
+                continue
+            rows.append((product, price))
+            replaced += shown.regular_price is not None
+        return rows, skipped, replaced
+
+    def show_promo_hub(self, chat_id: int, message_id: int | None) -> None:
+        running = [p for p in self.repo.list_products(include_inactive=True) if p.regular_price]
+        scopes = [button(label(code), f"kma:s:{code}") for code in self._supplier_codes() if self.fulfiller.selling(code)]
+        scopes.append(button("🤝 Shop tự bán", "kma:s:shop"))
+        self._show(chat_id, message_id, msg.admin_promo_hub(running), keyboard(
+            [button("🔥 Giảm cả shop", "kma:s:all")], *[scopes[i:i + 2] for i in range(0, len(scopes), 2)],
+            [button(f"⏹ Dừng tất cả ({len(running)} món)", "kma:x")] if running else [],
+            [button("⬅️ Hàng hoá", "agp")]))
+
+    def _on_bulk_promo(self, chat_id: int, message_id: int | None, user: User, args: list[str]) -> str | None:
+        """kma · kma:s:<phạm vi> chọn mức · g gõ mức · t:<phạm vi>:<mức> chọn giờ · v:…:<giờ> xem lại · y:…:<báo> chạy · x dừng hết."""
+        action, scope = (args + ["", ""])[:2]
+        if not action:
+            self.show_promo_hub(chat_id, message_id)
+            return None
+        if action == "x":
+            count = self.repo.clear_promos()
+            logger.info("[Store] admin:%s dừng mọi khuyến mãi (%s món)", user.user_id, count)
+            self.show_promo_hub(chat_id, message_id)
+            return f"Đã dừng khuyến mãi {count} món, giá về như thường."
+        if scope not in {"all", "shop", *self._supplier_codes()}:
+            return "Không tìm thấy nguồn này."
+        name = self._promo_scope(scope)
+        back = [button("⬅️ Quay lại", f"kma:s:{scope}")]
+        if action == "s":
+            levels = [button(f"−{msg.percent(int(c[1:]))}", f"kma:t:{scope}:{c}") for c in msg.BULK_PRESETS]
+            self._show(chat_id, message_id, f"🔥 Giảm bao nhiêu cho <b>{msg.esc(name)}</b>?", keyboard(
+                levels[:3], levels[3:], [button("✍️ Mức khác", f"kma:g:{scope}")], [button("⬅️ Khuyến mãi", "kma")]))
+            return None
+        if action == "g":
+            self._set_await(user.user_id, "bulk_promo", scope=scope)
+            self._show(chat_id, message_id, msg.ask_bulk_promo(name), keyboard(back))
+            return None
+        code = args[2] if len(args) > 2 else ""
+        if not code.startswith("p") or not msg.promo_code_ok(code):
+            return "Mức giảm không hợp lệ."
+        if action == "t":
+            times = [button(msg.promo_hours(h), f"kma:v:{scope}:{code}:{h}") for h in msg.PROMO_HOURS]
+            self._show(chat_id, message_id, f"🔥 Giảm {msg.percent(int(code[1:]))} · {msg.esc(name)}\n\nChạy trong bao lâu?",
+                       keyboard(times[:3], times[3:], back))
+            return None
+        length = int(args[3]) if len(args) > 3 and args[3].isdigit() else 0
+        if length not in msg.PROMO_HOURS:
+            return "Thời gian không hợp lệ."
+        rows, skipped, replaced = self._bulk_promo(scope, code)
+        can_announce = any(msg.sellable(p) for p, _ in rows) and not self.shop_status().closed
+        if action == "v":
+            go = f"kma:y:{scope}:{code}:{length}"
+            self._show(chat_id, message_id, msg.admin_bulk_promo(name, code, length, rows, skipped, replaced), keyboard(
+                [button("🔥 Chạy + báo khách", f"{go}:1")] if can_announce else [],
+                [button("✅ Chạy, không báo", f"{go}:0")] if rows else [], back))
+            return None
+        if action != "y" or not rows:
+            return "Không món nào giảm được mức này."
+        self.repo.set_promos([p.id for p, _ in rows], code, length)
+        logger.info("[Store] admin:%s khuyến mãi %s: %s trong %s giờ, %s món", user.user_id, scope, code, length, len(rows))
+        announce = can_announce and args[4:] == ["1"]
+        if announce:
+            ids = {p.id for p, _ in rows}
+            text = msg.bulk_promo_announcement([p for p in self.repo.list_products() if p.id in ids and p.regular_price])
+            if self.settings.channel_id:
+                self.tg.send_message(self.settings.channel_id, text, {"inline_keyboard": [[
+                    {"text": "🛒 Mua ngay", "url": f"https://t.me/{self.bot_username}?start=kenh"}]]})
+            self.broadcast_executor.submit(self._broadcast, text, button("🛒 Xem sản phẩm", "shop"), "khuyến mãi", name)
+        self.show_promo_hub(chat_id, message_id)
+        return f"🔥 Đã giảm {len(rows)} món" + (", đang báo khách." if announce else ".")
+
+    # ---------- mã giảm giá (PLAN-269) ----------
+
+    def _on_coupon(self, chat_id: int, message_id: int | None, user: User, args: list[str]) -> str | None:
+        """cpn danh sách · n tạo · ok:<mã>:<mức>:<lượt>:<ngày> · v:<mã> xem · x:<mã> dừng."""
+        action, code = (args + ["", ""])[:2]
+        back = [button("⬅️ Mã giảm giá", "cpn")]
+        if not action:
+            coupons = self.repo.coupons()
+            self._show(chat_id, message_id, msg.admin_coupons(coupons), keyboard(
+                *[[button(msg.coupon_button(c), f"cpn:v:{c.code}")] for c in coupons[:20]],
+                [button("➕ Tạo mã", "cpn:n")], [button("⬅️ Hàng hoá", "agp")]))
+            return None
+        if action == "n":
+            self._set_await(user.user_id, "new_coupon")
+            self._show(chat_id, message_id, msg.ASK_NEW_COUPON, keyboard(back))
+            return None
+        note = None
+        if action == "ok":
+            found = msg.parse_coupon(f"{code} 1% {args[3]} {args[4]}") if len(args) == 5 else None
+            if found is None or not msg.coupon_level_ok(args[2]):
+                return "Mã không hợp lệ."
+            if self.repo.create_coupon(code, args[2], found[2], found[3]) is None:
+                return msg.COUPON_TAKEN
+            logger.info("[Store] admin:%s tạo mã giảm giá %s", user.user_id, ":".join(args[1:]))
+            note = f"Đã tạo mã {code}."
+        elif action == "x":
+            self.repo.stop_coupon(code)
+            logger.info("[Store] admin:%s dừng mã giảm giá %s", user.user_id, code)
+            note = f"Đã dừng mã {code}."
+        coupon = self.repo.coupon(code)
+        if coupon is None:
+            return "Không tìm thấy mã."
+        self._show(chat_id, message_id, msg.admin_coupon(coupon),
+                   keyboard([button("⏹ Dừng mã", f"cpn:x:{code}")] if coupon.live else [], back))
+        return note
 
     def show_admin_icons(self, chat_id: int, message_id: int | None) -> None:
         rows = [[button(msg.admin_icon_button(b), f"a:ic:{i}", msg.CUSTOM_ICONS.get(b.key))]
@@ -2707,10 +2895,10 @@ class StoreBot:
         product = self.repo.get_product(product_id)
         if product is None or not product.on_sale:
             return
-        self._broadcast_product(product, msg.restock_announcement(product, added), "hàng mới")
+        self._broadcast(msg.restock_announcement(product, added), button("🛒 Mua ngay", f"p:{product.id}"), "hàng mới", product.name)
 
-    def _broadcast_product(self, product: Product, text: str, what: str) -> None:
-        markup = keyboard([button("🛒 Mua ngay", f"p:{product.id}")], [button("🔕 Tắt báo hàng mới", "noff")])
+    def _broadcast(self, text: str, buy: dict, what: str, name: str) -> None:
+        markup = keyboard([buy], [button("🔕 Tắt báo hàng mới", "noff")])
         sent = blocked = 0
         with self._broadcast_lock:
             for user_id in self.repo.broadcast_targets():
@@ -2726,8 +2914,8 @@ class StoreBot:
                     self.repo.mark_blocked(user_id)
                     blocked += 1
                 time.sleep(BROADCAST_DELAY_SEC)
-        logger.info("[Store] báo %s #%s: %s khách, %s đã chặn bot", what, product.id, sent, blocked)
-        self.notify_admins(msg.admin_broadcast_done(product, sent, blocked, what), quiet=True)
+        logger.info("[Store] báo %s «%s»: %s khách, %s đã chặn bot", what, name, sent, blocked)
+        self.notify_admins(msg.admin_broadcast_done(name, sent, blocked, what), quiet=True)
 
     def _channel_url(self) -> str | None:
         raw = (self.settings.channel_id or "").strip()
@@ -2846,6 +3034,32 @@ class StoreBot:
                 self.repo.update_product(pending["pid"], price=price)
                 self._clear_await(user.user_id)
                 self.show_admin_product(chat_id, None, pending["pid"])
+            elif kind == "sell_price":
+                rows = self.fulfiller.preview(None, pending["target"])
+                markup = self._markup_for_price(rows[0], msg.parse_amount(text)) if rows else None
+                if markup is None:
+                    self.tg.send_message(chat_id, f"Chưa nhận giá này. {msg.sell_price_floor(rows[0])}" if rows else MARKUP_GONE)
+                    return
+                self._clear_await(user.user_id)
+                self.show_markup_preview(chat_id, None, pending["target"], markup)
+            elif kind == "bulk_promo":
+                code = msg.parse_promo(text) if text.strip().endswith("%") else None
+                if code is None:
+                    self.tg.send_message(chat_id, "Chưa hiểu mức giảm.\n\n" + msg.ask_bulk_promo(self._promo_scope(pending["scope"])))
+                    return
+                self._clear_await(user.user_id)
+                self._on_bulk_promo(chat_id, None, user, ["t", pending["scope"], code])
+            elif kind == "new_coupon":
+                found = msg.parse_coupon(text)
+                if found is None or self.repo.coupon(found[0]):
+                    self.tg.send_message(chat_id, msg.COUPON_TAKEN if found else "Chưa đúng mẫu.\n\n" + msg.ASK_NEW_COUPON)
+                    return
+                self._clear_await(user.user_id)
+                code, level, uses, days = found
+                at_cost = [p for p in self.repo.list_products()
+                           if msg.ctv_floor(p) and coupon_price(p, 1, level) <= msg.ctv_floor(p)]
+                self._show(chat_id, None, msg.admin_coupon_confirm(code, level, uses, days, at_cost), keyboard(
+                    [button("✅ Tạo mã", f"cpn:ok:{code}:{level}:{uses}:{days}")], [button("⬅️ Mã giảm giá", "cpn")]))
             elif kind == "promo":
                 product = self.repo.get_product(pending["pid"])
                 code = msg.parse_promo(text)
