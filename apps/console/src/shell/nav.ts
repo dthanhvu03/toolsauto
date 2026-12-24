@@ -25,7 +25,7 @@ import {
   Scale,
   ReceiptText,
   HandCoins,
-  TrendingUp, Percent, BellRing, Store, Tags
+  TrendingUp, Percent, BellRing, Store, Tags, WalletCards
 } from "lucide-react";
 
 export type NavItem = {
@@ -88,6 +88,7 @@ export const NAV: NavGroup[] = [
       { to: "/cashbot-nhac-khach", label: "Nhắc khách & deal", icon: BellRing, about: "Tin Cashbot chủ động nhắn khách: nhắc sale, deal hời, tin giới thiệu." },
       { to: "/store-doanh-thu", label: "Doanh thu & lãi AI Store", icon: Store, about: "AI Store bán được bao nhiêu, vốn bao nhiêu, lãi bao nhiêu." },
       { to: "/store-gia-ban", label: "Giá bán & hàng", icon: Tags, about: "Giá vốn, giá bán, mức tăng giá và mở / ngưng bán từng món AI Store." },
+      { to: "/store-nap-vi", label: "Nạp ví & chỉnh ví", icon: WalletCards, about: "Mã nạp ví AI Store đang chờ và việc cộng, trừ ví khách bằng tay." },
       { to: "/tien-bot", label: "Tiền hai bot (bản cũ)", icon: Wallet, about: "Thu, chi, lãi của hai bot.", old: "/app/go/bots-finance" },
       { to: "/hoan-tien", label: "Hoàn tiền Cashbot", icon: Coins, about: "Đơn và khoản hoàn tiền Shopee.", old: "/cashback" },
     ],

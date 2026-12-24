@@ -238,6 +238,16 @@ Proof: build sạch; số thật: 93 món (53 đang bán còn hàng, 22 nguồn 
 
 Dữ kiện backend (chưa sửa): `GET /store/products` chỉ trả `base` / `own` / `sold` cho món FatCat còn hàng; 58 món nguồn khác không có mức tăng hay số bán trên API web, nên màn mới chưa chỉnh mức riêng cho các món đó. Mức chung trên web chỉ áp cho nguồn FatCat.
 
+### Đợt 4i (xong 24/12): Nạp ví & chỉnh ví của AI Store
+
+`/console/store-nap-vi`. Việc đổi số dư ví gom thành một lô (`POST /bots/api/store/batch`), chủ bot bấm duyệt trên Telegram của AI Store thì bot mới làm; web theo dõi `GET /store/batch/{id}`.
+- 4 ô: mã nạp đang chờ, khách nạp hôm nay, 7 ngày, số dư ví mọi khách.
+- «Mã nạp đang chờ tiền về»: mỗi mã chọn Để yên / Tiền đã về, cộng ví / Huỷ mã.
+- «Cộng hoặc trừ ví một khách»: tìm khách (`GET /store/customer?q=`), cộng / trừ, số tiền, lý do; kiểm trước ở client (1đ–10 triệu, không trừ quá số dư, lý do ≥ 3 ký tự).
+- Các lô gần đây; «Mã nạp gần đây» (100 mã, lọc `?loc=`, phân trang).
+
+Proof: build sạch; số thật: 0 mã đang chờ, nạp hôm nay 64.000đ, 7 ngày 358.830đ, số dư ví khách 132.400đ, 100 mã gần đây (69 đã cộng, 31 đã huỷ). Mã đang chờ, khách tìm được và lô duyệt dùng **dữ liệu mẫu**; thân gửi `{"changes":[{"type":"topup","id":109},{"type":"topup_cancel","id":110},{"type":"adjust","user_id":111,"delta":50000,"note":"bù đơn lỗi"}]}`. 0 lỗi console, 0 tràn ngang ở 1440px và 390px. Chưa có lô thật nào đi qua màn mới.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).
