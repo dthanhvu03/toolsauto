@@ -778,11 +778,10 @@ Hãy bắt đầu viết JSON:"""
 
         # PLAN-025: native vision fallback đã được tích hợp vào pipeline.generate_caption.
         # Khi orchestrator vào _fallback_rpa_generation nghĩa là pipeline (gồm cả tier
-        # native vision) đã thất bại + RPA cũng vừa fail. Không gọi tier API legacy
-        # nữa — pipeline đã cover. Chỉ còn poorman làm cấp cuối.
+        # native vision) đã thất bại + RPA cũng vừa fail. Không gọi tier API legacy nữa.
         if not raw_json:
-            logger.error("Pipeline (9Router+native) và RPA đều không phản hồi. Kích hoạt 'Poorman's Logic'...")
-            return self._poorman_caption_fallback(target_image)
+            # Không chế lời mẫu: lời chung chung từng lên kênh thật. Để trống thì video nằm chờ, có lượt viết lại.
+            raise OutputContractViolation("Mọi AI đều không trả lời")
             
         import json as _json
         try:
@@ -827,76 +826,6 @@ Hãy bắt đầu viết JSON:"""
             )
 
         return result
-
-    def _poorman_caption_fallback(self, target_image: str) -> dict:
-        """
-        Lớp dự phòng cuối cùng: dùng caption từ Job Text (nếu có) 
-        hoặc sinh caption cực kỳ đơn giản xoay vòng dựa trên metadata.
-        """
-        import random
-        import re
-        job_id = getattr(getattr(self, 'current_job', None), 'id', 'Unknown')
-        logger.warning(f"🎬 [Poorman Logic] event=poorman_fallback job_id={job_id} target_image={target_image} reason_code=all_providers_exhausted")
-        
-        fallback_title = ""
-        try:
-            if hasattr(self, 'current_job') and getattr(self, 'current_job', None):
-                raw_ctx = getattr(self.current_job, 'caption', "") or ""
-                salt_match = re.search(r'\[ref:[a-zA-Z0-9]+\]|#v\d{4}', raw_ctx)
-                if salt_match:
-                    raw_ctx = raw_ctx.replace(salt_match.group(0), "")
-                
-                title_match = re.search(r'### ORIGINAL_VIRAL_TITLE:\s*(.*?)\s*###', raw_ctx)
-                if title_match and title_match.group(1):
-                    fallback_title = title_match.group(1).strip()
-                elif "Context:" in raw_ctx:
-                    fallback_title = raw_ctx.replace("Context:", "").strip()
-        except Exception as e:
-            logger.error("[Poorman Logic] Không thể trích xuất context: %s. Degrade về random array.", e)
-            
-        if fallback_title and len(fallback_title) > 5:
-            final_caption = f"{fallback_title}\n\n👉 Bạn thấy sao về video này? Để lại cho tụi mình 1 bình luận nhé!"
-            keywords = ["xuhuong", "video"]
-            reasoning = "smart_context_fallback"
-            f_lvl = 2
-        else:
-            try:
-                import toolsauto.config as config
-                raw_cap = getattr(config, "FALLBACK_CAPTION_POOL", "").strip()
-                pool_captions = [c.strip() for c in raw_cap.split("|") if c.strip()]
-                if not pool_captions:
-                    pool_captions = ["Video thú vị quá cả nhà ơi!"]
-            except Exception:
-                pool_captions = ["Video thú vị quá cả nhà ơi!"]
-                
-            final_caption = random.choice(pool_captions)
-            keywords = ["giaitri", "trending"]
-            reasoning = "generic_random_fallback"
-            f_lvl = 1
-
-        try:
-            import toolsauto.config as config
-            raw_hash = getattr(config, "FALLBACK_HASHTAG_POOL", "").strip()
-            hashtag_pools = []
-            for combo in raw_hash.split("|"):
-                tags = [t.strip() for t in combo.split(",") if t.strip()]
-                if tags:
-                    hashtag_pools.append(tags)
-            if not hashtag_pools:
-                hashtag_pools = [["#viral", "#xuhuong"]]
-        except Exception:
-            hashtag_pools = [["#viral", "#xuhuong"]]
-
-        fallback_res = {
-            "caption": final_caption,
-            "hashtags": random.choice(hashtag_pools),
-            "keywords": keywords,
-            "affiliate_keyword": "",
-            "reasoning": reasoning,
-            "fallback_level": f_lvl
-        }
-        
-        return fallback_res
 
     def generate_comments(self, keywords: list, count: int = 5) -> list:
         """Sinh comment affiliate dựa trên keywords."""

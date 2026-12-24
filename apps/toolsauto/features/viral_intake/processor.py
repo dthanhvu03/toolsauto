@@ -256,6 +256,46 @@ def _finish_ready_material(db, mat, media_path: str, drive_dest) -> None:
     )
 
 
+# AI hỏng thì cả loạt video cùng hỏng: thử 1 video mỗi 30 phút, viết được thì vòng sau làm tiếp ngay.
+CAPTION_RETRY_SEC = 30 * 60
+
+
+def retry_failed_caption(db: Session) -> int | None:
+    """Viết lại lời cho một video READY mà lượt viết trước bị lỗi. Trả mã video đã thử, None nếu chưa tới lượt."""
+    from toolsauto.core.database.models import ViralMaterial
+
+    if not runtime_settings.get_bool("viral.auto_caption_on_ready", default=True, db=db):
+        return None
+    waiting = db.query(ViralMaterial).filter(
+        ViralMaterial.status == ViralStatus.READY,
+        ViralMaterial.ai_caption_error.isnot(None),
+        func.trim(func.coalesce(ViralMaterial.ai_caption, "")) == "",
+    )
+    last_try = waiting.with_entities(func.max(ViralMaterial.ai_caption_at)).scalar() or 0
+    if time.time() - last_try < CAPTION_RETRY_SEC:
+        return None
+    mat = waiting.order_by(func.coalesce(ViralMaterial.ai_caption_at, 0), ViralMaterial.id).first()
+    if mat is None:
+        return None
+
+    from toolsauto.core.notifier.service import NotifierService
+    from toolsauto.core.orchestrator import release_whisper_model
+
+    mat_id = mat.id
+    try:
+        ok, msg = ViralService.generate_caption_for_material(db, mat_id, notify=False)
+    finally:
+        release_whisper_model()
+    logger.info("[VIRAL] Viết lại caption #%s: %s — %s", mat_id, ok, msg)
+    if ok:
+        NotifierService.notify_caption_ready(mat)
+    else:
+        # Lỗi trước khi tới AI (mất file…) không ghi giờ; không đóng dấu thì video này chặn mãi các video sau.
+        mat.ai_caption_at = int(time.time())
+        db.commit()
+    return mat_id
+
+
 _BOOST_MARKER_RE = re.compile(r"###\s*BOOST_CONTEXT:\s*(.+?)\s*###")
 # Bản để XOÁ khác bản để ĐỌC đúng một chỗ: nó ăn luôn khoảng trắng hai bên, nếu không tiêu đề
 # còn lại hai dấu cách dính nhau ở giữa.
@@ -1392,6 +1432,7 @@ class ViralProcessorService:
 
     def process_all(self, db: Session) -> None:
         _process_viral_materials(db)
+        retry_failed_caption(db)
 
     def download_and_queue(self, db: Session, material_id: int) -> bool:
         from toolsauto.core.database.models import ViralMaterial

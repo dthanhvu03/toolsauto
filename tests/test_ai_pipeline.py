@@ -1,6 +1,8 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -400,3 +402,18 @@ def test_xingchi_uses_responses_api(monkeypatch):
     assert text == "xin chào"
     assert meta["ok"] is True
     assert meta["fallback_used"] is False
+
+
+@pytest.mark.parametrize("raw", [
+    '{"caption": "lời một", "hashtags": ["#a"]}\n{"caption": "lời hai"}',
+    '{"caption": "lời một", "hashtags": ["#a"]}\nGhi chú {thêm}',
+    '```json\n{"caption": "lời một", "hashtags": ["#a"]}\n```',
+])
+def test_first_json_block_is_used(raw):
+    payload = AICaptionPipeline._extract_and_parse_json(None, raw)
+    assert payload.caption == "lời một" and payload.hashtags == ["#a"]
+
+
+@pytest.mark.parametrize("raw", ["", "không có json", '{"caption": "cụt'])
+def test_broken_json_is_rejected(raw):
+    assert AICaptionPipeline._extract_and_parse_json(None, raw) is None

@@ -29,8 +29,6 @@ const NAMES: Record<string, { name: string; about: string }> = {
   "ai.prompt.funny": { name: "Hài hước", about: "Giọng viết caption cho video giải trí." },
   "ai.prompt.visual_hook": { name: "Cách soi 3 giây đầu video", about: "Dặn AI nhìn các khung hình đầu để tìm điểm hút mắt. Áp cho mọi ngách." },
   "ai.prompt.engagement_secrets": { name: "Mẹo tăng tương tác", about: "Quy tắc viết để người xem dừng lại và bình luận. Áp cho mọi ngách." },
-  "ai.fallback_caption_pool": { name: "Caption dự phòng", about: "Dùng khi AI lỗi, không viết được caption. Mỗi câu cách nhau bằng dấu |." },
-  "ai.fallback_hashtag_pool": { name: "Hashtag dự phòng", about: "Dùng khi AI lỗi. Mỗi bộ hashtag cách nhau bằng dấu |." },
   THREADS_AI_PROMPT: { name: "Bài đăng Threads", about: "Lời dặn AI khi viết lại tin thành bài Threads." },
 };
 const nameOf = (i: Item) => NAMES[i.key]?.name ?? i.label;

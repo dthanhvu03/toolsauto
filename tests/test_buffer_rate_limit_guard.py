@@ -343,3 +343,29 @@ def test_held_request_is_not_logged_as_sent(monkeypatch, caplog):
             c.execute("query X { account { id } }")
     assert not sent
     assert not [r for r in caplog.records if "[Buffer][req]" in r.getMessage()]
+
+
+def test_reading_one_post_still_works_below_post_reserve(monkeypatch):
+    """Key còn 67% suất: đổi giờ / huỷ lịch phải đọc được bài; quét nền thì vẫn dừng."""
+    post = {"id": "p1", "text": "hi", "status": "scheduled", "channelId": "c1", "assets": []}
+    left = {"v": "67"}
+
+    def fake_post(*args, **kwargs):
+        return _response(
+            {"data": {"post": post}},
+            headers={"x-ratelimit-limit": "100", "x-ratelimit-remaining": left["v"]},
+        )
+
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr("toolsauto.features.buffer.client.MIN_REQUEST_INTERVAL_SEC", 0)
+    client = BufferClient("k-read")
+    client.post_snapshot("p1")
+    assert client.post_snapshot("p1")["status"] == "scheduled"
+    assert client.get_post("p1")["id"] == "p1"
+    with pytest.raises(BufferError):
+        client.execute("query Channels { channels { id } }")
+
+    left["v"] = "10"
+    client.post_snapshot("p1")
+    with pytest.raises(BufferError):
+        client.post_snapshot("p1")

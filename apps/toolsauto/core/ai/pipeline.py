@@ -314,13 +314,12 @@ class AICaptionPipeline:
         extracted_text = json_match.group(1) if json_match else raw_text
         
         start = extracted_text.find('{')
-        end = extracted_text.rfind('}')
-        if start == -1 or end == -1 or start >= end:
+        if start == -1:
             return None
-            
-        clean_json_str = extracted_text[start:end+1]
+
         try:
-            data_dict = json.loads(clean_json_str)
+            # Chỉ lấy khối JSON đầu: có model trả hai khối liền nhau hoặc viết thêm chữ phía sau.
+            data_dict, _end = json.JSONDecoder().raw_decode(extracted_text[start:])
             return CaptionPayload(**data_dict)
         except (json.JSONDecodeError, ValidationError) as e:
             logger.error("JSON Error parsing output: %s", e)
@@ -497,7 +496,7 @@ class AICaptionPipeline:
         Tier 2: Native Gemini vision via `toolsauto.core.ai.native_fallback.call_native_gemini_vision`.
                 Only fires when an image is provided AND Tier 1 fails (router disabled,
                 circuit open, HTTP error, or output validation failure).
-        Tier 3 does not exist — caller (orchestrator) decides what to do (RPA, poorman).
+        Tier 3 does not exist — caller (orchestrator) decides what to do (RPA, rồi để trống).
 
         meta always contains:
             status, provider, model, latency_ms, fail_reason,
@@ -621,7 +620,7 @@ class AICaptionPipeline:
         else:
             or_fail = or_meta.get("fail_reason") or "openrouter_failed"
 
-        # All API tiers failed — caller may use RPA / poorman.
+        # All API tiers failed — caller may use RPA.
         meta.update({
             "status": "error",
             "provider": "poorman",
@@ -677,7 +676,7 @@ class AICaptionPipeline:
                 Tier 1 fails AND fallback is permitted (router disabled,
                 circuit open, or 9Router HTTP error all qualify).
         Tier 3 does not exist: if both fail, return error meta and let the
-                caller decide what to do (worker may use RPA or poorman).
+                caller decide what to do (worker may use RPA).
 
         meta always contains:
             ok, provider, model, latency_ms, fallback_used, primary_fail_reason

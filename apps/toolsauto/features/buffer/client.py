@@ -573,7 +573,8 @@ class BufferClient:
                 channelId
               }}
             }}
-            """
+            """,
+            purpose="status",
         )
         post = data.get("post")
         if isinstance(post, dict) and post.get("id"):
@@ -782,7 +783,8 @@ class BufferClient:
                 }}
               }}
             }}
-            """
+            """,
+            purpose="status",  # đọc để đổi giờ / huỷ bài: chặn ở 70% thì hai nút đó hỏng khi key còn suất
         )
         post = data.get("post")
         if isinstance(post, dict) and post.get("id"):
