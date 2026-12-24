@@ -31,6 +31,7 @@ from toolsauto.core.database.models import Job, ViralMaterial, ViralSource
 from toolsauto.core.database.models.base import now_ts
 from toolsauto.core.yt_dlp_path import impersonate_args, yt_dlp_cmd
 from toolsauto.features.viral_intake.intake import normalize_source_url
+from toolsauto.features.viral_intake.source_stop import resume_videos, stop_videos
 from toolsauto.features.viral_intake.tiktok_scraper import (
     RATE_LIMIT_BACKOFF_HOURS,
     _load_rate_limits,
@@ -48,12 +49,11 @@ _ERROR_MAX_LEN = 300  # đủ chỗ cho câu dịch + bản yt-dlp + lệnh sử
 # PLAN-161: nguồn quét thành công mà không ra video mới N lần liền → coi là cạn, tự nghỉ rồi tự thử lại.
 EMPTY_SCANS_TO_REST = 3
 REST_HOURS = 24
-# PLAN-164: kênh còn dưới LOW_READY video chưa hẹn và không còn nguồn nào đang quét → tự bật lại một nguồn đang tắt.
+# Kênh còn dưới LOW_READY video chưa hẹn và không còn nguồn nào đang quét → nhắn chủ bot.
 LOW_READY = 5
 FACEBOOK_SCAN_DEPTH = 250  # số reels tối đa cuộn qua mỗi lượt (khoảng 1 phút)
-REVIVE_MIN_OFF_SEC = 24 * 3600  # chủ bot vừa tắt (< 24 giờ) thì không bật lại
-REVIVE_COOLDOWN_SEC = 7 * 24 * 3600  # mỗi nguồn tự bật tối đa 1 lần / 7 ngày
-ACTIVE_PAGE_DAYS = 14  # chỉ lo cho kênh còn đăng Buffer gần đây (kênh đã bỏ thì không bật nguồn)
+STARVING_WARN_SEC = 7 * 24 * 3600  # mỗi kênh nhắc tối đa 1 lần / 7 ngày
+ACTIVE_PAGE_DAYS = 14  # chỉ lo cho kênh còn đăng Buffer gần đây (kênh đã bỏ thì không nhắc)
 
 # ADR-028: TikTok trả trang kênh thiếu dữ liệu với một số tài khoản; yt-dlp báo đúng câu này
 # và gợi ý dùng `tiktokuser:<channel_id>`. CẢNH BÁO: cùng thông báo này cũng nổ khi channel_id
@@ -407,15 +407,14 @@ def _apply_scan_result(db: Session, state: dict[str, dict], src: ViralSource, fo
 
 
 
-def _revive_sources_for_starving_pages(db: Session, now: int) -> list[int]:
-    """PLAN-164: kênh thiếu bài mà không còn nguồn nào đang quét → bật lại một nguồn đang tắt của kênh đó.
+def _warn_starving_pages(db: Session, now: int) -> list[str]:
+    """Kênh thiếu bài mà mọi nguồn còn lại đều đang tắt / nghỉ → nhắn chủ bot. Không tự bật nguồn.
 
-    Trả danh sách id nguồn vừa bật. Mỗi kênh tối đa một nguồn mỗi vòng.
+    PLAN-164 từng tự bật lại nguồn tắt quá 24 giờ. Nguồn chỉ tắt khi chủ bot gạt tay, nên bật lại là làm trái ý
+    (chủ bot chốt 24/12). Mỗi kênh nhắc tối đa một lần / 7 ngày.
     """
-    all_sources = db.query(ViralSource).order_by(
-        ViralSource.last_scanned_at.asc().nullsfirst(), ViralSource.id.asc()
-    ).all()
-    if not all_sources:
+    all_sources = db.query(ViralSource).order_by(ViralSource.id.asc()).all()
+    if all(src.enabled for src in all_sources):
         return []
     rest = _load_rest_state()
     ready = SourceService._ready_by_page(db)
@@ -429,40 +428,25 @@ def _revive_sources_for_starving_pages(db: Session, now: int) -> list[int]:
         .distinct()
         if page
     }
-    pages = {p for src in all_sources for p in src.target_pages_list if p and p in active_pages}
-    starving = sorted(
-        p for p in pages
-        if ready.get(p, 0) < LOW_READY
-        and not any(awake(src) and p in src.target_pages_list for src in all_sources)
-    )
-    if not starving:
-        return []
-
-    revived: list[int] = []
+    warned: list[str] = []
     names = _page_names()
     with _rest_state_locked() as state:
-        for page in starving:
-            for src in all_sources:
-                if src.enabled or page not in src.target_pages_list or src.id in revived:
-                    continue
-                if now - int(src.updated_at or 0) < REVIVE_MIN_OFF_SEC:
-                    continue  # chủ bot vừa tắt — để yên
-                mark = state.get(f"revive:{src.id}") or {}
-                if now - int(mark.get("at") or 0) < REVIVE_COOLDOWN_SEC:
-                    continue
-                src.enabled = True
-                db.commit()
-                state[f"revive:{src.id}"] = {"at": now, "page": page, "url": src.url}
-                state.pop(str(src.id), None)  # bắt đầu lại chuỗi quét rỗng từ 0
-                revived.append(src.id)
-                name = src.handle or src.url
-                logger.info("[VIRAL_SOURCES] Kênh %s thiếu bài (%d) → tự bật lại nguồn %s", page[-6:], ready.get(page, 0), name)
-                _notify(
-                    f"🔌 Kênh {names.get(page, page)} còn {ready.get(page, 0)} video chưa hẹn, không còn nguồn nào đang quét "
-                    f"→ bot tự bật lại nguồn @{name}. Không muốn dùng nguồn này thì xoá nguồn."
-                )
-                break
-    return revived
+        for page in sorted(active_pages):
+            mine = [src for src in all_sources if page in src.target_pages_list]
+            off = [src for src in mine if not src.enabled]
+            if not off or ready.get(page, 0) >= LOW_READY or any(awake(src) for src in mine):
+                continue
+            key = f"starving:{page}"
+            if now - int((state.get(key) or {}).get("at") or 0) < STARVING_WARN_SEC:
+                continue
+            state[key] = {"at": now}
+            warned.append(page)
+            _notify(
+                f"📭 Kênh {names.get(page, page)} còn {ready.get(page, 0)} video chưa hẹn và không còn nguồn nào đang quét.\n"
+                f"Nguồn đang tắt: {', '.join('@' + (src.handle or src.url) for src in off)}. "
+                "Bot không tự bật lại; muốn dùng thì bật ở màn Nguồn video, hoặc thêm nguồn mới."
+            )
+    return warned
 
 
 class SourceService:
@@ -526,13 +510,18 @@ class SourceService:
         return True, f"Đã thêm nguồn {platform} @{handle}", src.id
 
     @staticmethod
-    def set_enabled(db: Session, source_id: int, enabled: bool) -> bool:
+    def set_enabled(db: Session, source_id: int, enabled: bool) -> tuple[bool, str]:
+        """Bật / tắt nguồn. Tắt thì video chưa đăng của nguồn dừng theo, bật lại thì chạy tiếp."""
         src = db.get(ViralSource, source_id)
         if not src:
-            return False
+            return False, f"Không tìm thấy nguồn #{source_id}"
         src.enabled = bool(enabled)
         db.commit()
-        return True
+        name = f"nguồn @{src.handle or src.url}"
+        if enabled:
+            back = resume_videos(db, source_id)
+            return True, f"Đã bật {name}." + (f" {back} video đã dừng chạy tiếp." if back else "")
+        return True, f"Đã tắt {name}. {stop_videos(db, source_id).text}".strip()
 
     @staticmethod
     def update_source(
@@ -870,13 +859,13 @@ class SourceService:
         """Quét mọi nguồn ``enabled`` (``only_due``: bỏ nguồn quét chưa quá ``viral.source_scan_interval_min``)."""
         interval_sec = max(1, _setting_int(db, "viral.source_scan_interval_min", 60)) * 60
         now = int(now_ts())
-        revived: list[int] = []
+        starving: list[str] = []
         if only_due:
             try:
-                revived = _revive_sources_for_starving_pages(db, now)
-            except Exception:  # tự bật nguồn hỏng không được dừng vòng quét
+                starving = _warn_starving_pages(db, now)
+            except Exception:  # tin nhắc hỏng không được dừng vòng quét
                 db.rollback()
-                logger.exception("[VIRAL_SOURCES] Tự bật lại nguồn lỗi")
+                logger.exception("[VIRAL_SOURCES] Nhắc kênh thiếu bài lỗi")
         sources = (
             db.query(ViralSource)
             .filter(ViralSource.enabled == True)  # noqa: E712
@@ -884,7 +873,7 @@ class SourceService:
             .all()
         )
         summary = {"found": 0, "scanned": 0, "errors": 0, "skipped": 0, "paused": 0, "resting": 0,
-                   "revived": len(revived)}
+                   "starving": len(starving)}
         rest = _load_rest_state()
         if only_due:
             sources = [s for s in sources if not s.last_scanned_at or now - int(s.last_scanned_at) >= interval_sec]

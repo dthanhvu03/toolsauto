@@ -107,9 +107,9 @@ def test_add_source_rejects_fb_ig_video_and_duplicate(session_factory):
         assert not ok2 and sid2 == sid and "đã có" in msg2
         assert len(SourceService.list_sources(db)) == 1
 
-        assert SourceService.set_enabled(db, sid, False) is True
+        assert SourceService.set_enabled(db, sid, False)[0] is True
         assert db.get(ViralSource, sid).enabled is False
-        assert SourceService.set_enabled(db, 9999, True) is False
+        assert SourceService.set_enabled(db, 9999, True)[0] is False
         assert SourceService.delete_source(db, sid) is True
         assert SourceService.delete_source(db, sid) is False
         assert SourceService.list_sources(db) == []
@@ -261,7 +261,7 @@ def test_scan_all_only_due_skips_recently_scanned_and_disabled(session_factory, 
 
         # Vừa quét xong → only_due bỏ qua cả 2
         second = SourceService.scan_all(db, only_due=True)
-        assert second == {"found": 0, "scanned": 0, "errors": 0, "skipped": 0, "paused": 0, "resting": 0, "revived": 0}
+        assert second == {"found": 0, "scanned": 0, "errors": 0, "skipped": 0, "paused": 0, "resting": 0, "starving": 0}
         assert len(fake_yt_dlp["calls"]) == 2
 
         # only_due=False → quét lại, dedup → 0 mới
@@ -448,52 +448,36 @@ def _off_since(db, sid, ts):
     db.commit()
 
 
-def test_starving_page_revives_one_disabled_source(session_factory, fake_yt_dlp, sent, monkeypatch):
-    """PLAN-164: kênh thiếu bài + không còn nguồn đang quét → tự bật lại 1 nguồn tắt (tắt đủ 24 giờ), báo Telegram."""
+def test_starving_page_warns_and_never_turns_a_source_on(session_factory, fake_yt_dlp, sent, monkeypatch):
+    """Nguồn chủ bot đã tắt thì tắt hẳn: kênh cạn bài chỉ nhắc, mỗi kênh một lần / 7 ngày (24/12)."""
     monkeypatch.setattr(sources, "_page_names", lambda: {"page_s": "Sống Nhẹ"})
     clock = {"t": 1_800_000_000}
     monkeypatch.setattr(sources, "now_ts", lambda: clock["t"])
     with session_factory() as db:
-        dry = _source_to(db, "https://www.tiktok.com/@dry", ["page_s"])
-        old_off = _source_to(db, "https://www.tiktok.com/@oldoff", ["page_s"])
-        fresh_off = _source_to(db, "https://www.tiktok.com/@freshoff", ["page_s"])
-        _off_since(db, old_off, clock["t"] - 10 * 86400)
-        _off_since(db, fresh_off, clock["t"] - 3600)  # chủ bot vừa tắt → để yên
-        sources._save_rest_state({str(dry): {"url": "https://www.tiktok.com/@dry", "rest_until": clock["t"] + 3600}})
+        off = _source_to(db, "https://www.tiktok.com/@oldoff", ["page_s"])
+        _off_since(db, off, clock["t"] - 10 * 86400)
         _active(db, "page_s")
 
-        out = SourceService.scan_all(db, only_due=True)
-
-        assert out["revived"] == 1
-        assert db.get(ViralSource, old_off).enabled is True
-        assert db.get(ViralSource, fresh_off).enabled is False
+        assert SourceService.scan_all(db, only_due=True)["starving"] == 1
+        assert db.get(ViralSource, off).enabled is False
         assert len(sent) == 1 and "Sống Nhẹ" in sent[0] and "@oldoff" in sent[0]
 
-        # Chủ bot tắt lại → trong 7 ngày bot không bật lại
-        _off_since(db, old_off, clock["t"] - 2 * 86400)
         clock["t"] += 86400
-        sources._save_rest_state({**sources._load_rest_state(),
-                                  str(dry): {"url": "https://www.tiktok.com/@dry", "rest_until": clock["t"] + 3600}})
-        # oldoff đang trong 7 ngày chờ → giữ tắt; freshoff nay đã tắt đủ 24 giờ → tới lượt nó
-        assert SourceService.scan_all(db, only_due=True)["revived"] == 1
-        assert db.get(ViralSource, old_off).enabled is False
-        assert db.get(ViralSource, fresh_off).enabled is True
+        assert SourceService.scan_all(db, only_due=True)["starving"] == 0
+        clock["t"] += 7 * 86400
+        assert SourceService.scan_all(db, only_due=True)["starving"] == 1
+        assert db.get(ViralSource, off).enabled is False
 
 
-def test_no_revive_when_page_has_enough_or_active_source(session_factory, fake_yt_dlp, sent):
+def test_no_warning_when_page_has_enough_or_active_source(session_factory, fake_yt_dlp, sent):
     with session_factory() as db:
         _source_to(db, "https://www.tiktok.com/@on", ["page_a"])  # còn nguồn đang quét
-        off_a = _source_to(db, "https://www.tiktok.com/@offa", ["page_a"])
-        _off_since(db, off_a, 1)
-        off_b = _source_to(db, "https://www.tiktok.com/@offb", ["page_b"])
-        _off_since(db, off_b, 1)
-        _ready(db, "page_b", sources.LOW_READY)  # đủ bài
-        off_c = _source_to(db, "https://www.tiktok.com/@offc", ["page_dead"])  # kênh đã bỏ: không có bài Buffer gần đây
-        _off_since(db, off_c, 1)
+        for handle, page in (("offa", "page_a"), ("offb", "page_b"), ("offc", "page_dead")):
+            _off_since(db, _source_to(db, f"https://www.tiktok.com/@{handle}", [page]), 1)
+        _ready(db, "page_b", sources.LOW_READY)  # đủ bài; page_dead: kênh đã bỏ, không có bài Buffer gần đây
         _active(db, "page_a", "page_b")
-        assert SourceService.scan_all(db, only_due=True)["revived"] == 0
-        assert not db.get(ViralSource, off_c).enabled
-        assert not db.get(ViralSource, off_a).enabled and not db.get(ViralSource, off_b).enabled
+        assert SourceService.scan_all(db, only_due=True)["starving"] == 0
+        assert sent == []
 
 
 def test_scan_all_manual_or_threshold_zero_always_scans(session_factory, fake_yt_dlp, monkeypatch):
@@ -881,21 +865,21 @@ def test_nguon_tat_khong_quet_va_khong_xoa(session_factory, fake_yt_dlp):
                 status=status, source_id=sid, views=10,
             ))
         db.commit()
-        assert SourceService.set_enabled(db, sid, False) is True
+        assert SourceService.set_enabled(db, sid, False)[0] is True
         src = db.get(ViralSource, sid)
         before = db.query(ViralMaterial).count()
         found, skipped, error = SourceService.scan_source(db, src)
         assert (found, error) == (0, None)
         assert fake_yt_dlp["calls"] == []
         assert db.query(ViralMaterial).count() == before
-        assert SourceService.waiting_count(db, sid) == 1
+        assert SourceService.waiting_count(db, sid) == 0  # tắt nguồn thì video chờ dừng theo
 
         register_feature_hooks()
         res = feature_hooks.call("viral.scan_source", db, sid)
         assert res["ok"] is False and "tắt" in res["msg"]
         assert fake_yt_dlp["calls"] == []
 
-        assert SourceService.set_enabled(db, sid, True) is True
+        assert SourceService.set_enabled(db, sid, True)[0] is True
         found, skipped, error = SourceService.scan_source(db, db.get(ViralSource, sid))
         assert fake_yt_dlp["calls"]
         assert error is None

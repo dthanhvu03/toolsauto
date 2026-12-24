@@ -366,15 +366,13 @@ def scan_all_sources(background: BackgroundTasks):
 @router.post("/sources/{source_id}/toggle", response_class=HTMLResponse)
 def toggle_source(source_id: int, enabled: bool = Form(False), db: Session = Depends(get_db)):
     try:
-        ok = _source_service().set_enabled(db, source_id, enabled)
+        ok, msg = _source_service().set_enabled(db, source_id, enabled)
     except Exception as exc:
         return _sources_error_toast(f"bật/tắt nguồn #{source_id}", exc)
     if not ok:
-        return htmx_toast_response(
-            f"Không tìm thấy nguồn #{source_id}", type="error", extra_triggers=_SOURCES_TRIGGERS
-        )
+        return htmx_toast_response(msg, type="error", extra_triggers=_SOURCES_TRIGGERS)
     return htmx_toast_response(
-        f"Nguồn #{source_id} đã {'bật' if enabled else 'tắt'}.",
+        msg,
         type="success",
         extra_triggers=_SOURCES_TRIGGERS,
     )

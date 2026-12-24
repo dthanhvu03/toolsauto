@@ -369,6 +369,13 @@ Chủ bot: máy tính ổn, điện thoại chưa ổn; Claude tự thao tác nh
 - Kiểm: `tests/test_console_ops.py` + test liên quan; thao tác ở 360 và 1440 trên dữ liệu thật chỉ đọc, lệnh ghi giả lập. Chưa bấm thật: lưu cổng AI, thử kết nối, đăng nhập Gemini / Threads.
 - ĐÃ NẠP 13:56 24/12. 43 video thiếu caption đã có lời (24/12).
 
+### Tắt nguồn thì dừng cả video đã lấy về (24/12, chủ bot duyệt)
+- Lỗi: công tắc nguồn chỉ dừng quét; video READY đã tải về vẫn được `sweep_unscheduled_ready` xếp lịch.
+- `viral_intake/source_stop.py`: tắt → NEW / READY thành FAILED «Dừng: nguồn đã tắt», bài hẹn gỡ khỏi Buffer (gỡ không được thì giữ nguyên và báo mã video); video đang cắt dở dừng khi cắt xong; bật lại → về trạng thái cũ.
+- `_warn_starving_pages` thay phần tự bật nguồn của PLAN-164: chỉ nhắn, mỗi kênh một lần / 7 ngày.
+- Kiểm: `tests/test_source_stop.py`, `tests/test_viral_sources.py`. Chưa bấm tắt nguồn thật trên web.
+- CẦN `pm2 restart Web_Dashboard Maintenance`.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).

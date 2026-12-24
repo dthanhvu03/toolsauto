@@ -16,7 +16,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 import toolsauto.config as config
-from toolsauto.constants import AccountStatus, JobStatus, ViralStatus
+from toolsauto.constants import VIRAL_PROCESS_MAX_TRIES, AccountStatus, JobStatus, ViralStatus
 from toolsauto.core.media.content_hash import sha256_file
 from toolsauto.core.media.video_protector import VideoProtector
 from toolsauto.core.notifier import notices
@@ -25,6 +25,7 @@ from toolsauto.core import shutdown
 from toolsauto.core import settings as runtime_settings
 from toolsauto.features.viral_intake.dedup import find_duplicate
 from toolsauto.features.viral_intake.service import ViralService, _clean_title_for_context
+from toolsauto.features.viral_intake.source_stop import stopped_midway
 
 
 logger = logging.getLogger(__name__)
@@ -212,6 +213,8 @@ def _finish_ready_material(db, mat, media_path: str, drive_dest) -> None:
     from toolsauto.core.notifier.service import NotifierService
     from toolsauto.core.storage import offsite as _offsite
 
+    if stopped_midway(db, mat):
+        return
     mat.status = ViralStatus.READY
     _clear_material_error(mat)
     db.commit()
@@ -369,7 +372,6 @@ def _page_boost_context(db, account_id: int, page_url: str) -> str | None:
         return None
 
 
-VIRAL_PROCESS_MAX_TRIES = 3
 STALE_PROCESSING_SEC = 30 * 60
 STALE_NOTE = "Tiến trình dừng giữa chừng (stale PROCESSING recovered)"
 _CLAIMABLE = (ViralStatus.NEW, ViralStatus.REUP, ViralStatus.FAILED)

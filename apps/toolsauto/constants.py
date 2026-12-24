@@ -28,6 +28,10 @@ class ViralStatus(StrEnum):
     STUDIO = "STUDIO"  # kenh da chuyen sang Studio — Studio edit, khong qua ReupProcessor (ADR-061)
     FAILED = "FAILED"
 
+# Số lần thử tải / cắt một video; đủ số này thì vòng tự làm lại bỏ qua.
+VIRAL_PROCESS_MAX_TRIES = 3
+
+
 class JobType(StrEnum):
     POST = "POST"          # Facebook: Reels — bắt buộc video
     FEED = "FEED"          # Facebook: bài feed — chữ thuần hoặc chữ + ảnh

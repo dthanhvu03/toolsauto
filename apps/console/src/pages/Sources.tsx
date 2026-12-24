@@ -135,7 +135,7 @@ export function Sources() {
   const on = q.data?.items.filter((s) => s.enabled).length ?? 0;
 
   return (
-    <Page title="Nguồn video" about="Các kênh mà tool tự quét video về. Mỗi nguồn gắn với một kênh sẽ đăng lại.">
+    <Page title="Nguồn video" about="Các kênh mà tool tự quét video về. Mỗi nguồn gắn với một kênh sẽ đăng lại. Tắt nguồn thì video chưa đăng của nguồn đó cũng dừng, bật lại thì chạy tiếp.">
       <AddSource channels={channels} />
       <Card>
         <CardHead title="Nguồn đang theo dõi" hint={q.data ? `${num(on)} nguồn đang bật trong ${num(q.data.total)} nguồn.` : undefined} />

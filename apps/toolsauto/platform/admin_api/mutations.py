@@ -253,8 +253,8 @@ def admin_source_toggle(source_id: int, db: Session = Depends(get_db)):
     if not src:
         _fail(404, f"Không thấy nguồn #{source_id}")
     enabled = not bool(src.enabled)
-    SourceService.set_enabled(db, source_id, enabled)
-    return _ok(f"Nguồn #{source_id} → {'ON' if enabled else 'OFF'}", id=source_id, enabled=enabled)
+    _, msg = SourceService.set_enabled(db, source_id, enabled)
+    return _ok(msg, id=source_id, enabled=enabled)
 
 
 @router.post("/viral-sources/{source_id}/scan")

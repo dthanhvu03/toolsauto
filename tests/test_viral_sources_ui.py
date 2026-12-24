@@ -92,7 +92,9 @@ def fake_service(monkeypatch):
             calls.append(("set_enabled", db, source_id, enabled))
             if state["raise"] == "set_enabled":
                 raise RuntimeError("locked")
-            return source_id in {s.id for s in state["sources"]}
+            if source_id not in {s.id for s in state["sources"]}:
+                return False, f"Không tìm thấy nguồn #{source_id}"
+            return True, f"Đã {'bật' if enabled else 'tắt'} nguồn #{source_id}."
 
         @staticmethod
         def delete_source(db, source_id):

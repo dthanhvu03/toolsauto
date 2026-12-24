@@ -100,8 +100,8 @@ def register_feature_hooks() -> None:
         if src is None:
             return {"ok": False, "msg": f"Không tìm thấy nguồn #{source_id}"}
         moi = not bool(src.enabled)
-        SourceService.set_enabled(db, source_id, moi)
-        return {"ok": True, "msg": f"Nguồn #{source_id} nay {'BẬT' if moi else 'TẮT'}.", "enabled": moi}
+        ok, msg = SourceService.set_enabled(db, source_id, moi)
+        return {"ok": ok, "msg": msg, "enabled": moi}
 
     def viral_list_materials(db: Session, status: str, limit: int = 10) -> list[dict]:
         """ADR-037 — material theo trạng thái cho `/moi` và `/sansang`."""
