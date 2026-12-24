@@ -2,7 +2,7 @@
 - ĐÃ NẠP 08:01Z 24/12 (chủ bot restart store + web, lên sạch; commit 1547f886). Bot tự nhập file từ `D:\AI-Store-Du-Tru`, giao trước khi gọi nguồn.
 - Lô thật đầu tiên: 10 TK TRẮNG (món 55, vốn 300đ) nhập 08:04Z qua thư mục con `55/`, vì bản đang chạy chưa nhận tên file có dấu. Chưa có đơn nào giao từ dự trữ.
 - `reserve.match` nhận tên file app bỏ chữ có dấu (`TR_NG`): ĐÃ NẠP 08:05Z 24/12, lô thứ hai (10 TK TRẮNG) bot tự nhập ngay lúc khởi động. 21/21 món TunoShop khớp, 16 test đạt.
-- Bổ sung (chủ bot yêu cầu): mỗi tài khoản một file theo trạng thái + xử lý ngoại lệ, chi tiết ở PLAN-267. Xong trong code, CHƯA nạp: cần `ta restart store`.
+- Bổ sung (chủ bot yêu cầu): mỗi tài khoản một file theo trạng thái + xử lý ngoại lệ, chi tiết ở PLAN-267. ĐÃ NẠP 08:15Z 24/12, tách đủ 20 file.
 - Next: xem đơn khách đầu tiên giao từ dự trữ (`orders.from_stock = 1`).
 
 ## Session 2026-12-24 — TunoShop Sniper (PLAN-266, xong)
