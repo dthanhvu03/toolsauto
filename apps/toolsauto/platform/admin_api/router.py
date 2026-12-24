@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from toolsauto.core.database.core import get_db
 from toolsauto.core.queue.job import JobService
+from toolsauto.platform.admin_api.failed_posts import needs_owner, outcomes
 from toolsauto.platform.dashboard_service import DashboardService
 
 router = APIRouter(prefix="/api/admin", tags=["admin-api"])
@@ -147,10 +148,9 @@ def _disk_ops() -> dict[str, Any]:
 
 
 def _failed_jobs_ops(db: Session, names: dict[str, str]) -> dict[str, Any]:
-    from toolsauto.constants import JobStatus
     from toolsauto.core.database.models import Job
 
-    q = db.query(Job).filter(Job.status == JobStatus.FAILED)
+    q = db.query(Job).filter(needs_owner(db))  # bài đã xếp lại / video đã dừng thì không báo nữa
     latest = q.order_by(Job.finished_at.desc(), Job.id.desc()).limit(5).all()
     return {
         "count": q.count(),
@@ -245,6 +245,7 @@ def admin_overview(db: Session = Depends(get_db)):
         .filter(Job.platform == "buffer", Job.status == "DONE", Job.schedule_ts > now - 86400, Job.schedule_ts <= now)
         .count(),
         "materials_7d": _count_by_status(db, ViralMaterial, ViralMaterial.created_at > now - 7 * 86400),
+        "failed_open_24h": db.query(Job.id).filter(needs_owner(db), Job.finished_at > now - 86400).count(),
         "failed_jobs": _failed_jobs_ops(db, names),
         "disk": _disk_ops(),
     }
@@ -259,13 +260,17 @@ def admin_jobs(
     q: str = Query(""),
     platform: str = Query(""),
 ):
+    # "attention" = bài Buffer lỗi còn cần chủ bot xem; "FAILED" = mọi bài lỗi.
+    attention = status == "attention"
     raw = JobService.get_jobs_paged(
-        db, status=status, page=page, per_page=per_page, q=q, platform=platform
+        db, status="FAILED" if attention else status, page=page, per_page=per_page, q=q, platform=platform,
+        only=needs_owner(db) if attention else None,
     )
+    after = outcomes(db, raw["jobs"])
     children = _comment_children_by_parent(db, raw["jobs"])
     names = _channel_names()
     return {
-        "jobs": [_job_row(j, comment_child=children.get(j.id), names=names) for j in raw["jobs"]],
+        "jobs": [{**_job_row(j, comment_child=children.get(j.id), names=names), "after": after.get(j.id)} for j in raw["jobs"]],
         "total": raw["total"],
         "total_pages": raw["total_pages"],
         "page": raw["page"],

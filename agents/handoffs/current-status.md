@@ -347,7 +347,8 @@
 - Web: thẻ deal xếp lại (chủ bot: «UI bị giới hạn tư duy», áp tư duy UX + tâm lý mua sắm) — commit 2c6bf1b:
 - PLAN-265 đợt 8 (24/12, điện thoại) XONG trong code: thanh điều hướng dưới, tìm màn, nút Quay lại đóng tờ trượt, dải lọc / ô số / bảng gọn cho 360–390px; Lịch đăng tách «chờ tới giờ» / «đã đăng» đúng giờ đăng, tìm caption ra bài Buffer. 122 test qua, ruff + import-linter sạch. ĐÃ NẠP (chủ bot restart 24/12 10:10 giờ VN, log sạch). Thêm: tự chọn màn ở thanh dưới điện thoại (menu «Tất cả» → «Sửa thanh dưới»), không cần restart. Chưa thử trên điện thoại thật.
 - PLAN-265 đợt 9 (24/12): trang đăng nhập chuyển sang console, XONG trong code, 10 test qua. ĐÃ NẠP 11:04.
-- PLAN-265 đợt 10 (24/12): Kho video có tờ chi tiết (lý do lỗi, caption, cắt lại, chia phần), link trang cũ tự sang màn mới. XONG trong code. CHƯA nạp: `pm2 restart Web_Dashboard Maintenance` (Maintenance soạn tin Telegram). Bước sau: phần còn thiếu của /syspanel, rồi mới xin duyệt gỡ `apps/admin`.
+- PLAN-265 đợt 10 (24/12): Kho video có tờ chi tiết (lý do lỗi, caption, cắt lại, chia phần), link trang cũ tự sang màn mới. XONG trong code. Web ĐÃ NẠP 24/12 11:21; `Maintenance` (soạn tin Telegram) CHƯA nạp. Bước sau: phần còn thiếu của /syspanel, rồi mới xin duyệt gỡ `apps/admin`.
+- PLAN-265 đợt 11 (24/12): tab «Đăng lỗi» và Tổng quan chỉ báo bài còn cần xem (4.575 → 5), bài khác ghi rõ kết cục. XONG trong code, CHƯA nạp: `pm2 restart Web_Dashboard Maintenance`. CHỜ chủ bot: 4 video trnvp89 (2392, 2394, 2395, 2396) đăng lại hay bỏ (đã gỡ khỏi kênh nên tool không tự gửi).
   giá → nhãn «Hoàn ~14,6K» + «≈482K sau hoàn» (neo giá thực trả, tiền hoàn đứng cạnh giá thay vì góc ảnh) → giờ tham
   khảo → vé mã shop một dòng («Mã shop −30K» + nút chép, điều kiện ở chú thích) → MỘT dòng sao «4,9 (19k) · Bán 2k/tháng»
   (bỏ khối «98% chấm 4–5 sao» lặp sao) → bong bóng lời người đã mua (chữ cái đầu tên) → nút mua → so mẫu giống DƯỚI nút

@@ -39,6 +39,13 @@ export const bookedStatus = (raw?: string | null, at?: number | null): Label =>
   (raw || "").toUpperCase() === "DONE" && at && at * 1000 > Date.now() ? { text: `Hẹn ${when(at)}`, tone: "water" } : jobStatus(raw);
 
 /** Lỗi hay gặp của Buffer trả về bằng tiếng Anh. */
-export const jobError = (raw: string) => (/video could not be read from its url/i.test(raw) ? "Buffer không tải được video từ máy mình lúc gửi." : raw);
+export function jobError(raw: string): string {
+  if (/video could not be read from its url/i.test(raw)) return "Buffer không tải được video từ máy mình lúc gửi.";
+  const daily = /maximum number of posts (\w+) allows in a day \((\d+)\)/i.exec(raw);
+  if (daily) return `${daily[1]} chỉ cho hẹn ${daily[2]} bài một ngày, hôm đó đã đủ.`;
+  const wait = /HTTP 429\D*?(\d+)s/i.exec(raw);
+  if (wait) return `Buffer hết lượt gọi, phải chờ khoảng ${Number(wait[1]) >= 172800 ? `${Math.round(Number(wait[1]) / 86400)} ngày` : `${Math.max(1, Math.round(Number(wait[1]) / 3600))} giờ`} kể từ lúc lỗi.`;
+  return raw;
+}
 
 export const VIDEO_FILTERS = ["NEW", "PROCESSING", "READY", "BOOST_PENDING", "POSTED", "FAILED", "DUPLICATE"] as const;

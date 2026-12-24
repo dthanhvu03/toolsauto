@@ -17,6 +17,7 @@ type Overview = {
   jobs_24h: Record<string, number>;
   posted_24h: number;
   materials_7d: Record<string, number>;
+  failed_open_24h: number;
   failed_jobs: { count: number; latest: FailedJob[] };
   disk: { free_gb: number; total_gb: number; pct: number; pause_below_gb: number; below_pause: boolean };
 };
@@ -49,9 +50,9 @@ function Attention({ data }: { data: Overview }) {
   if (data.disk.below_pause) {
     items.push({ key: "disk", text: <>Ổ đĩa chỉ còn <b>{data.disk.free_gb} GB</b>, dưới mức {data.disk.pause_below_gb} GB nên tool đang ngưng nhận việc mới.</> });
   }
-  const failed = data.jobs_24h.FAILED ?? 0;
+  const failed = data.failed_open_24h;
   if (failed > 0) {
-    items.push({ key: "fail", to: "/lich-dang?loc=FAILED", text: <><b>{num(failed)} bài đăng lỗi</b> trong 24 giờ qua.</> });
+    items.push({ key: "fail", to: "/lich-dang?loc=FAILED", text: <><b>{num(failed)} bài đăng lỗi</b> trong 24 giờ qua, chưa được xếp lại.</> });
   }
   if (dry.length > 0) {
     items.push({ key: "dry", to: "/kho-video", text: <><b>{dry.map((c) => c.name).join(", ")}</b> không còn bài nào chờ đăng.</> });
@@ -160,7 +161,7 @@ export function Overview() {
           <Attention data={d} />
 
           <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <Figure icon={<CalendarClock size={17} aria-hidden />} label="Đã đăng 24 giờ" value={num(d.posted_24h)} note={`${num(d.jobs_24h.FAILED ?? 0)} bài lỗi cùng kỳ`} to="/lich-dang?loc=DONE" />
+            <Figure icon={<CalendarClock size={17} aria-hidden />} label="Đã đăng 24 giờ" value={num(d.posted_24h)} note={d.failed_open_24h ? `${num(d.failed_open_24h)} bài lỗi cần xem` : "Không có bài lỗi cần xem"} to="/lich-dang?loc=DONE" />
             <Figure icon={<CalendarClock size={17} aria-hidden />} label="Đang chờ tới giờ" value={num(d.channels.reduce((s, c) => s + c.scheduled, 0))} note="Bài đã nằm trên Buffer" to="/lich-dang" />
             <Figure icon={<Film size={17} aria-hidden />} label="Video về 7 ngày" value={num(Object.values(d.materials_7d).reduce((s, n) => s + n, 0))} note={`${num(d.materials_7d.READY ?? 0)} sẵn sàng đăng`} to="/kho-video" />
             <Figure icon={<HardDrive size={17} aria-hidden />} label="Ổ đĩa còn trống" value={`${num(Math.round(d.disk.free_gb))} GB`} note={`Đã dùng ${Math.round(d.disk.pct)}% của ${num(Math.round(d.disk.total_gb))} GB`} />
@@ -174,7 +175,7 @@ export function Overview() {
           {d.failed_jobs.latest.length > 0 ? (
             <Card>
               <CardHead
-                title="Bài đăng lỗi gần đây"
+                title={`Bài đăng lỗi cần anh xem (${num(d.failed_jobs.count)})`}
                 action={
                   <Link to="/lich-dang?loc=FAILED" className="inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-[14px] font-bold text-water hover:bg-water-soft">
                     Xem tất cả <ArrowRight size={16} aria-hidden />

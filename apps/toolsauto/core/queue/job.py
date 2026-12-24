@@ -594,9 +594,13 @@ class JobService:
         per_page: int = 20,
         q: str = "",
         platform: str = "",
+        only: Any = None,
     ) -> dict:
+        """``only``: điều kiện SQL thêm của nơi gọi (ví dụ bài lỗi còn cần xem)."""
         from sqlalchemy import or_
         query = db.query(Job)
+        if only is not None:
+            query = query.filter(only)
         
         # Status filter
         if status == "active":
@@ -631,9 +635,15 @@ class JobService:
         total_pages = max(1, (total + per_page - 1) // per_page)
         page = max(1, min(page, total_pages))
         
+        if status == "scheduled":
+            order = Job.schedule_ts.asc()
+        elif status == JobStatus.FAILED:
+            order = Job.finished_at.desc().nullslast()  # lỗi mới nhất ở trên, không phải giờ hẹn xa nhất
+        else:
+            order = Job.schedule_ts.desc()
         jobs = (
             query.options(selectinload(Job.account))
-            .order_by(Job.schedule_ts.asc() if status == "scheduled" else Job.schedule_ts.desc(), Job.id.desc())
+            .order_by(order, Job.id.desc())
             .offset((page - 1) * per_page)
             .limit(per_page)
             .all()
