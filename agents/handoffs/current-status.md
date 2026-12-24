@@ -346,6 +346,7 @@
   Bộ test Cashbot: 55 bài lỗi, bản sao gỡ phần sửa này cũng đúng 55 → lỗi có sẵn. **Chờ `systemctl restart cashback-bot cashback-zalo`.**
 - Web: thẻ deal xếp lại (chủ bot: «UI bị giới hạn tư duy», áp tư duy UX + tâm lý mua sắm) — commit 2c6bf1b:
 - PLAN-265 đợt 8 (24/12, điện thoại) XONG trong code: thanh điều hướng dưới, tìm màn, nút Quay lại đóng tờ trượt, dải lọc / ô số / bảng gọn cho 360–390px; Lịch đăng tách «chờ tới giờ» / «đã đăng» đúng giờ đăng, tìm caption ra bài Buffer. 122 test qua, ruff + import-linter sạch. ĐÃ NẠP (chủ bot restart 24/12 10:10 giờ VN, log sạch). Thêm: tự chọn màn ở thanh dưới điện thoại (menu «Tất cả» → «Sửa thanh dưới»), không cần restart. Chưa thử trên điện thoại thật.
+- PLAN-265 đợt 9 (24/12): trang đăng nhập chuyển sang console, XONG trong code, 10 test qua. CHƯA nạp: chủ bot chạy `pm2 restart Web_Dashboard`.
   giá → nhãn «Hoàn ~14,6K» + «≈482K sau hoàn» (neo giá thực trả, tiền hoàn đứng cạnh giá thay vì góc ảnh) → giờ tham
   khảo → vé mã shop một dòng («Mã shop −30K» + nút chép, điều kiện ở chú thích) → MỘT dòng sao «4,9 (19k) · Bán 2k/tháng»
   (bỏ khối «98% chấm 4–5 sao» lặp sao) → bong bóng lời người đã mua (chữ cái đầu tên) → nút mua → so mẫu giống DƯỚI nút

@@ -340,6 +340,11 @@ Chủ bot: máy tính ổn, điện thoại chưa ổn; Claude tự thao tác nh
 
 - Đã nạp 24/12 10:10. Thêm sau đó: chủ bot tự chọn tối đa 4 màn ở thanh dưới và thứ tự (`shell/TabEditor.tsx`, `lib/useTabs.ts`, nhớ trên từng máy bằng localStorage, tên ngắn `short` trong nav). Chỉ giao diện, không cần restart.
 
+### Đợt 9: trang đăng nhập (24/12, chủ bot duyệt)
+- `/login` trả bản dựng console (`pages/Login.tsx`); chưa có bản dựng thì lùi về `templates/pages/login.html`. Cách kiểm tra mật khẩu, cookie, khoá sau 5 lần sai không đổi.
+- Hết phiên khi đang dùng thì đăng nhập xong về đúng màn cũ (`lib/returnPath.ts`, chỉ nhận đường trong /console). Không còn tải Tailwind / phông từ mạng ngoài.
+- Kiểm: `tests/test_login_page.py`, thao tác ở 360px với tài khoản giả trên máy chủ thử. CHƯA nạp: `pm2 restart Web_Dashboard`.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).

@@ -1,3 +1,4 @@
+import { toLogin } from "@/lib/returnPath";
 import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, CircleCheck, FlaskConical, Save } from "lucide-react";
@@ -52,7 +53,7 @@ function TestBench({ personas }: { personas: Item[] }) {
     mutationFn: async () => {
       const body = new URLSearchParams({ prompt_content: topic.trim(), niche });
       const r = await fetch("/app/ai-studio/test-run", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
-      if (r.redirected && new URL(r.url).pathname.startsWith("/login")) { window.location.href = "/login"; throw new Error("Hết phiên đăng nhập."); }
+      if (r.redirected && new URL(r.url).pathname.startsWith("/login")) { toLogin(); throw new Error("Hết phiên đăng nhập."); }
       if (!r.ok) throw new Error(`Máy chủ báo lỗi ${r.status}.`);
       return readTest(await r.text());
     },

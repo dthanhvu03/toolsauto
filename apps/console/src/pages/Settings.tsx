@@ -1,3 +1,4 @@
+import { toLogin } from "@/lib/returnPath";
 import { useCallback, useId, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Switch } from "@ark-ui/react/switch";
@@ -205,7 +206,7 @@ export function Settings() {
       const done: string[] = [];
       for (const [section, body] of bySection) {
         const r = await fetch(`/api/settings/sections/${encodeURIComponent(section)}`, { method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-        if (r.status === 401) { window.location.assign("/login"); throw new Error("Phiên đăng nhập đã hết."); }
+        if (r.status === 401) { toLogin(); throw new Error("Phiên đăng nhập đã hết."); }
         const out = (await r.json().catch(() => ({}))) as Saved;
         done.push(...(out.updated ?? []));
         Object.assign(problems, out.errors ?? {});

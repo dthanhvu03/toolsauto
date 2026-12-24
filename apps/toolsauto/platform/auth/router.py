@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Request, Form
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from itsdangerous import URLSafeTimedSerializer
 import toolsauto.config as config
 import secrets
@@ -8,6 +8,9 @@ import time
 from toolsauto.main_templates import templates
 
 router = APIRouter(tags=["auth"])
+
+# Màn đăng nhập nằm trong bản dựng của apps/console (pages/Login.tsx), chung nút và màu với trang quản trị.
+_CONSOLE_INDEX = config.BASE_DIR / "apps" / "toolsauto" / "static" / "console" / "index.html"
 
 # Brute-force guard: per client IP, at most LOGIN_MAX_FAILURES wrong passwords in LOGIN_WINDOW_SECONDS.
 LOGIN_MAX_FAILURES = 5
@@ -58,7 +61,7 @@ def get_signer():
 @router.get("/login", response_class=HTMLResponse)
 async def login_page(request: Request, username: str = None, password: str = None):
     """
-    Render the premium login UI.
+    Trang đăng nhập mới (apps/console). Chưa có bản dựng thì dùng trang Jinja cũ để vẫn vào được.
     Query-param login is opt-in via ALLOW_QUERY_LOGIN (off by default — credentials leak to logs/Referer).
     """
     if username and password and getattr(config, "ALLOW_QUERY_LOGIN", False):
@@ -80,6 +83,8 @@ async def login_page(request: Request, username: str = None, password: str = Non
             )
             return response
 
+    if _CONSOLE_INDEX.is_file():
+        return FileResponse(_CONSOLE_INDEX, media_type="text/html", headers={"Cache-Control": "no-cache"})
     return templates.TemplateResponse("pages/login.html", {"request": request})
 
 @router.post("/login")

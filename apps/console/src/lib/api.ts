@@ -1,3 +1,5 @@
+import { toLogin } from "./returnPath";
+
 /** Lỗi từ máy chủ; `errors` là lý do theo từng ô nhập (nếu có) để tô đúng ô. */
 export class ApiError extends Error {
   constructor(message: string, public errors: Record<string, string> = {}) {
@@ -8,7 +10,7 @@ export class ApiError extends Error {
 /** Gọi API cùng nguồn bằng cookie đăng nhập. Hết phiên (401) thì về trang đăng nhập. */
 async function fail(r: Response, url: string): Promise<never> {
   if (r.status === 401) {
-    window.location.assign("/login");
+    toLogin();
     throw new Error("Phiên đăng nhập đã hết.");
   }
   let text = `Máy chủ trả lỗi ${r.status}.`;
