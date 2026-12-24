@@ -31,7 +31,7 @@ Một môi trường Python cho cả kho: `venv/` (PLAN-263 gộp `.venv/` cũ c
 | Thư mục | Chứa gì |
 |---|---|
 | `apps/` | code các dự án (bảng trên); package Python `toolsauto`, `cashback`, `store`, `xe_tet` — chạy với `PYTHONPATH=apps` (PLAN-262) |
-| `scripts/` | công cụ vận hành (`ta.sh`, `start.sh` / `stop.sh` / `start.ps1`, sao lưu, cầu nối Shopee); `scripts/archive/` là script cũ còn được gọi; `scripts/legacy/` là script khởi động kiểu cũ (tmux, setup pm2) giữ để tham khảo |
+| `scripts/` | công cụ vận hành (`ta.sh`, `start.sh` / `stop.sh` / `start.ps1`, sao lưu, cầu nối Shopee); `scripts/archive/` là script cũ còn được gọi |
 | `tests/` | pytest cho mọi dự án (`pytest tests/test_cashback_*.py`, `tests/test_store_*.py`…) |
 | `deploy/` | file systemd của Cashbot và AI Store, `docker-compose.yml` cũ cho Postgres |
 | `alembic/` | migration Postgres của ToolsAuto |
