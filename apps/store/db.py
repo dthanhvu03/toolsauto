@@ -201,6 +201,12 @@ ADDED_COLUMNS = {
         "ctv_bps": "INTEGER NOT NULL DEFAULT 0",
         # PLAN-258: JSON id các món (nguồn) đơn đã thử và bị từ chối chắc chắn; không chọn lại khi đổi nguồn.
         "fill_tried": "TEXT",
+        # PLAN-267: 1 = giao từ hàng dự trữ mua sẵn. Vốn vẫn ghi ở unit_cost để tính lãi, nhưng ví nguồn đã trừ từ lúc
+        # mua dự trữ nên mọi phép đối chiếu ví phải bỏ qua đơn này (WALLET_SQL).
+        "from_stock": "INTEGER NOT NULL DEFAULT 0",
+    },
+    "stock_items": {
+        "cost": "INTEGER",  # PLAN-267: giá vốn hàng dự trữ (giá nguồn lúc nhập); NULL = hàng shop tự nhập
     },
     "capital": {
         "supplier": "TEXT NOT NULL DEFAULT 'fatcat'",  # ví nguồn nào được nạp
@@ -245,6 +251,7 @@ ICT = timezone(timedelta(hours=7))
 # Món khách đã mua theo món chính (đơn lấy ở nguồn dự phòng vẫn hiện món chính).
 LISTING_SQL = "COALESCE((SELECT f.fill_for FROM products f WHERE f.id = o.product_id), o.product_id) AS listing_id"
 ORDER_SUPPLIER_SQL = "(SELECT p.supplier FROM products p WHERE p.id = o.product_id)"
+WALLET_SQL = "COALESCE(o.from_stock, 0) = 0"  # đơn có trừ ví nguồn lúc giao (không phải hàng dự trữ)
 FUNDS_MIN_DELTA = 1_000  # lệch dưới mức này cộng dồn, chưa ghi sổ
 FUNDS_QUIET_SEC = 120
 AUTO_CAPITAL_BY = "auto"
@@ -323,6 +330,7 @@ class Product:
     # PLAN-258, chỉ ở món chính có nguồn dự phòng: nguồn / giá vốn mà đơn 1 món sẽ lấy lúc này.
     fill_supplier: str | None = None
     fill_cost: int | None = None
+    reserve: int = 0  # PLAN-267: hàng dự trữ mua sẵn của món nguồn ngoài; bot giao số này trước, hết mới gọi nguồn
 
     @property
     def on_sale(self) -> bool:
@@ -721,8 +729,8 @@ class StoreRepository:
         where = "" if include_inactive else "WHERE p.active = 1 AND p.fill_for IS NULL"
         with self._read() as conn:
             rows = conn.execute(f"SELECT p.*, {STOCK_SQL} FROM products p {where} ORDER BY p.id").fetchall()
-            mains = _fill_mains(conn)
-            products = [_shown(conn, p, mains) for p in map(_product, rows)]
+            mains, reserves = _fill_mains(conn), _reserves(conn)
+            products = [_shown(conn, p, mains, reserves) for p in map(_product, rows)]
         return products if include_inactive else [p for p in products if p.available]
 
     # ---------- một món, nhiều nguồn (PLAN-258) ----------
@@ -826,21 +834,70 @@ class StoreRepository:
         self.set_state(f"fill_no:{main_id}:{backup_id}", "1")
 
     def add_stock(self, product_id: int, lines: Iterable[str]) -> tuple[int, int, int]:
-        """Trả (số món thêm được, số món trùng bỏ qua, tồn kho sau khi thêm)."""
+        """Trả (số món thêm được, số món trùng bỏ qua, tồn kho sau khi thêm).
+        Món nguồn ngoài: đây là hàng dự trữ, ghi kèm giá vốn; tài khoản đã giao cho khách hay đang nằm ở món khác thì bỏ."""
         items = clean_lines(lines)
         now = utcnow()
         with self._tx() as conn:
-            if not conn.execute("SELECT 1 FROM products WHERE id = ?", (product_id,)).fetchone():
+            product = conn.execute("SELECT upstream_id, upstream_cost FROM products WHERE id = ?", (product_id,)).fetchone()
+            if product is None:
                 raise StoreError("product_not_found")
+            reserve = product["upstream_id"] is not None
             added = 0
             for content in items:
+                if reserve and conn.execute(
+                        "SELECT 1 FROM order_items WHERE content = ? UNION ALL SELECT 1 FROM stock_items WHERE content = ? "
+                        "LIMIT 1", (content, content)).fetchone():
+                    continue
                 cur = conn.execute(
-                    "INSERT OR IGNORE INTO stock_items(product_id, content, added_at) VALUES (?, ?, ?)",
-                    (product_id, content, now),
+                    "INSERT OR IGNORE INTO stock_items(product_id, content, added_at, cost) VALUES (?, ?, ?, ?)",
+                    (product_id, content, now, product["upstream_cost"] if reserve else None),
                 )
                 added += cur.rowcount
             stock = _stock(conn, product_id)
         return added, len(items) - added, stock
+
+    # ---------- hàng dự trữ của món nguồn ngoài (PLAN-267) ----------
+
+    def reserve_info(self, product_id: int) -> tuple[int, str | None]:
+        """(số món dự trữ còn, lúc nhập món cũ nhất)."""
+        with self._read() as conn:
+            row = conn.execute("SELECT COUNT(*), MIN(added_at) FROM stock_items WHERE product_id = ? AND status = 'available'",
+                               (product_id,)).fetchone()
+        return int(row[0]), row[1]
+
+    def from_stock(self, order_id: int) -> bool:
+        with self._read() as conn:
+            row = conn.execute("SELECT from_stock FROM orders WHERE id = ?", (order_id,)).fetchone()
+        return bool(row and row[0])
+
+    def drop_reserve(self, product_id: int) -> int:
+        """Admin gỡ hết hàng dự trữ còn lại (hàng chết). Giữ dòng trong DB để nhập lại file cũ không sống lại."""
+        with self._tx() as conn:
+            return conn.execute("UPDATE stock_items SET status = 'removed' WHERE product_id = ? AND status = 'available'",
+                                (product_id,)).rowcount
+
+    def serve_waiting(self) -> list[Order]:
+        """Đơn khách đã trả đang chờ nạp ví (chắc chắn chưa mua ở nguồn) mà có đủ hàng dự trữ: giao luôn, cũ trước."""
+        with self._read() as conn:
+            if not _reserves(conn) or not conn.execute(
+                    "SELECT 1 FROM orders WHERE status = 'pending' AND waiting_funds = 1 LIMIT 1").fetchone():
+                return []
+        served = []
+        with self._tx() as conn:
+            for row in conn.execute("SELECT * FROM orders WHERE status = 'pending' AND waiting_funds = 1 "
+                                    "ORDER BY id").fetchall():
+                current = _load_product(conn, row["product_id"])
+                main = _load_product(conn, current.fill_for or current.id)
+                cost = _take_reserve(conn, main, row["quantity"], row["id"])
+                if cost is None:
+                    continue
+                conn.execute(
+                    """UPDATE orders SET status = 'done', product_id = ?, unit_cost = ?, from_stock = 1, waiting_funds = 0,
+                              upstream_request_id = NULL, upstream_state = NULL, upstream_call = NULL, note = NULL,
+                              updated_at = ? WHERE id = ?""", (main.id, cost, utcnow(), row["id"]))
+                served.append(_load_order(conn, row["id"]))
+        return served
 
     # ---------- orders ----------
 
@@ -870,14 +927,20 @@ class StoreRepository:
             ).fetchone():
                 raise StoreError("product_blocked")
             # PLAN-258: hàng lấy ở nguồn rẻ nhất còn bán được (`src`); khách vẫn trả giá của món chính.
-            src = _pick_source(conn, raw, quantity)
+            # PLAN-267: đủ hàng dự trữ thì giao từ đó, không gọi nguồn và không đụng ví nguồn.
+            reserve_cost = _reserve_cost(conn, raw, quantity)
+            from_stock = reserve_cost is not None
+            src = replace(raw, cost=reserve_cost, stock=quantity) if from_stock else _pick_source(conn, raw, quantity)
             if src is None:  # không nguồn nào một mình đủ số này: báo số nhiều nhất một nguồn còn giao được
-                raise StoreError("out_of_stock", available=_most_one_source(conn, raw))
+                raise StoreError("out_of_stock", available=max(_most_one_source(conn, raw), product.reserve))
             if src.stock < quantity and not product.contact_only:
-                raise StoreError("out_of_stock", available=src.stock)
-            if src.upstream_id is not None and src.supplier == FATCAT and vendor_hold(conn):
+                raise StoreError("out_of_stock", available=max(src.stock, product.reserve))
+            upstream = src.upstream_id is not None and not from_stock
+            if upstream and not src.available:  # nguồn tắt / ngừng bán, chỉ còn hàng dự trữ mà không đủ số này
+                raise StoreError("out_of_stock", available=product.reserve)
+            if upstream and src.supplier == FATCAT and vendor_hold(conn):
                 raise StoreError("vendor_reserved")
-            funds = _upstream_funds(conn, src.supplier) if src.upstream_id is not None and src.cost else None
+            funds = _upstream_funds(conn, src.supplier) if upstream and src.cost else None
             # Ví FatCat không đủ nhập: vẫn bán, nhưng giữ đơn chờ admin nạp ví — không gọi FatCat để khỏi bị 402
             # rồi hoàn tiền bắt khách mua lại (sự cố 04/11 đơn #2 #3).
             waiting = funds is not None and funds < src.cost * quantity
@@ -892,25 +955,27 @@ class StoreRepository:
                 unit = min(unit, ctv_price(replace(product, cost=src.cost), ctv))
             if locked_unit_price:
                 unit = min(unit, locked_unit_price)  # giá đã báo trên QR; giá giảm thì khách được giá mới
-            if src.cost:
-                unit = max(unit, src.cost)  # giảm cho đại lý cấp dưới không bao giờ bán dưới giá vốn
+            if src.cost:  # hàng dự trữ mua lúc nguồn đắt: vẫn không vượt giá niêm yết khách đang thấy
+                unit = max(unit, min(src.cost, product.price) if from_stock else src.cost)  # giảm cho đại lý cấp dưới không bao giờ bán dưới giá vốn
             total = unit * quantity
             balance = _balance(conn, user_id)
             if balance < total:
                 raise StoreError("insufficient_balance", need=total, balance=balance)
             now = utcnow()
-            upstream = src.upstream_id is not None
             # request_id ngẫu nhiên: DB có bị làm lại thì id đơn lặp lại cũng không đụng đơn cũ bên FatCat.
             request_id = f"aps-{secrets.token_hex(8)}" if upstream else None
             order_id = int(conn.execute(
                 """INSERT INTO orders(user_id, product_id, product_name, quantity, unit_price, total, source,
                                       api_key_id, client_ref, created_at, status, upstream_request_id, updated_at,
-                                      unit_cost, waiting_funds, funds_held, ctv_bps)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                      unit_cost, waiting_funds, funds_held, ctv_bps, from_stock)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (user_id, src.id, product.name, quantity, unit, total, source, api_key_id, client_ref, now,
-                 "shop" if product.contact_only else "pending" if upstream else "done", request_id, now, src.cost, int(waiting), held, ctv),
+                 "shop" if product.contact_only else "pending" if upstream else "done", request_id, now, src.cost, int(waiting), held, ctv,
+                 int(from_stock)),
             ).lastrowid)
-            if not upstream and not product.contact_only:
+            if from_stock:
+                _take_reserve(conn, raw, quantity, order_id)
+            elif not upstream and not product.contact_only:
                 item_ids = [row["id"] for row in conn.execute(
                     "SELECT id FROM stock_items WHERE product_id = ? AND status = 'available' ORDER BY id LIMIT ?",
                     (product_id, quantity),
@@ -1197,7 +1262,7 @@ class StoreRepository:
         with self._read() as conn:
             return int(conn.execute(
                 f"""SELECT SUM(COALESCE(o.unit_cost, 0) * {_SOLD_SQL}) FROM orders o
-                    WHERE o.status IN ('done', 'partial') AND {ORDER_SUPPLIER_SQL} = ?""", (supplier,)).fetchone()[0] or 0)
+                    WHERE o.status IN ('done', 'partial') AND {WALLET_SQL} AND {ORDER_SUPPLIER_SQL} = ?""", (supplier,)).fetchone()[0] or 0)
 
     def waiting_orders(self) -> list[Order]:
         """Đơn khách đã trả, đang chờ admin nạp ví FatCat (cũ trước)."""
@@ -1812,7 +1877,7 @@ class StoreRepository:
             capital_count = int(conn.execute("SELECT COUNT(*) FROM capital WHERE supplier = ?", (FATCAT,)).fetchone()[0] or 0)
             used_all = int(conn.execute(
                 f"""SELECT SUM(COALESCE(o.unit_cost, 0) * {_SOLD_SQL}) FROM orders o
-                    WHERE o.status IN ('done', 'partial') AND {ORDER_SUPPLIER_SQL} = ?""", (FATCAT,)).fetchone()[0] or 0)
+                    WHERE o.status IN ('done', 'partial') AND {WALLET_SQL} AND {ORDER_SUPPLIER_SQL} = ?""", (FATCAT,)).fetchone()[0] or 0)
             names = {r["id"]: r["name"] for r in conn.execute("SELECT id, name FROM products")}
             scope = f"o.created_at >= ? AND o.user_id {not_admin}"
             ctv = _sales_summary(conn, f"{scope} AND o.ctv_bps > 0", (start, *args))
@@ -1948,14 +2013,14 @@ class StoreRepository:
                 timespec="seconds")
             busy = conn.execute(
                 f"""SELECT 1 FROM orders o WHERE ((o.status = 'pending' AND o.waiting_funds = 0)
-                   OR (o.unit_cost IS NOT NULL AND o.updated_at >= ?)) AND {ORDER_SUPPLIER_SQL} = ? LIMIT 1""",
+                   OR (o.unit_cost IS NOT NULL AND o.updated_at >= ?)) AND {WALLET_SQL} AND {ORDER_SUPPLIER_SQL} = ? LIMIT 1""",
                 (quiet_from, supplier)).fetchone()
             if busy:
                 return None
             bot_cost = int(conn.execute(
                 f"""SELECT SUM(COALESCE(o.unit_cost, 0) * {_SOLD_SQL}) FROM orders o
                     WHERE o.status IN ('done', 'partial') AND o.updated_at >= ? AND o.updated_at <= ?
-                    AND {ORDER_SUPPLIER_SQL} = ?""",
+                    AND {WALLET_SQL} AND {ORDER_SUPPLIER_SQL} = ?""",
                 (base["at"], read_iso, supplier)).fetchone()[0] or 0)
             expected = int(base["balance"]) - bot_cost - stars_cost
             delta = balance - expected
@@ -2148,7 +2213,7 @@ def _failing(conn: sqlite3.Connection, supplier: str, streak: int = 2, hours: in
     """`streak` đơn gần nhất của nguồn trong `hours` giờ đều hỏng (chưa có đơn nào giao được sau đó)."""
     since = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat(timespec="seconds")
     rows = conn.execute("SELECT o.status FROM orders o JOIN products p ON p.id = o.product_id WHERE p.supplier = ? "
-                        "AND p.upstream_id IS NOT NULL AND o.status IN ('done', 'failed') AND o.created_at >= ? "
+                        f"AND p.upstream_id IS NOT NULL AND {WALLET_SQL} AND o.status IN ('done', 'failed') AND o.created_at >= ? "
                         "ORDER BY o.id DESC LIMIT ?", (supplier, since, streak)).fetchall()
     return len(rows) == streak and all(r["status"] == "failed" for r in rows)
 
@@ -2204,18 +2269,69 @@ def _sources(conn: sqlite3.Connection, main: Product) -> list[fill.Source]:
     return [_source(p, main.id) for p in (main, *(b for b in _backups(conn, main.id) if fill.covers(main.name, b.name)))]
 
 
-def _shown(conn: sqlite3.Connection, product: Product, mains: set[int] | None = None) -> Product:
-    """Món chính có nguồn dự phòng: tồn kho = nhiều nhất một nguồn giao được, còn bán nếu một nguồn còn bán."""
+def _reserves(conn: sqlite3.Connection) -> dict[int, int]:
+    """{món nguồn ngoài: số hàng dự trữ còn} (PLAN-267)."""
+    return {row[0]: row[1] for row in conn.execute(
+        "SELECT s.product_id, COUNT(*) FROM stock_items s JOIN products p ON p.id = s.product_id "
+        "WHERE s.status = 'available' AND p.upstream_id IS NOT NULL GROUP BY s.product_id")}
+
+
+def _reserve_ids(conn: sqlite3.Connection, main: Product) -> list[int]:
+    """Món có hàng dự trữ dùng được cho món chính: chính nó và nguồn dự phòng bảo hành không ngắn hơn (như PLAN-258)."""
+    if main.upstream_id is None or main.fill_for is not None or main.contact_only:
+        return []
+    return [main.id, *(b.id for b in _backups(conn, main.id) if fill.covers(main.name, b.name))]
+
+
+def _reserve_rows(conn: sqlite3.Connection, main: Product, quantity: int) -> list[sqlite3.Row]:
+    """`quantity` món dự trữ cũ nhất; không đủ thì [] (một đơn chỉ lấy ở một nơi)."""
+    ids = _reserve_ids(conn, main)
+    if not ids:
+        return []
+    rows = conn.execute(f"SELECT id, cost FROM stock_items WHERE status = 'available' AND product_id IN "
+                        f"({','.join('?' * len(ids))}) ORDER BY id LIMIT ?", (*ids, quantity)).fetchall()
+    return rows if len(rows) == quantity else []
+
+
+def _mean_cost(rows: list[sqlite3.Row]) -> int:
+    return -(-sum(row["cost"] or 0 for row in rows) // len(rows))
+
+
+def _reserve_cost(conn: sqlite3.Connection, main: Product, quantity: int) -> int | None:
+    """Giá vốn 1 món nếu giao đơn này từ hàng dự trữ (làm tròn lên); None = không đủ hàng dự trữ."""
+    rows = _reserve_rows(conn, main, quantity)
+    return _mean_cost(rows) if rows else None
+
+
+def _take_reserve(conn: sqlite3.Connection, main: Product, quantity: int, order_id: int) -> int | None:
+    """Lấy hàng dự trữ cho đơn, trong giao dịch của bên gọi. Trả giá vốn 1 món; None = không đủ, chưa lấy gì."""
+    rows = _reserve_rows(conn, main, quantity)
+    if not rows:
+        return None
+    now = utcnow()
+    conn.executemany("UPDATE stock_items SET status = 'sold', order_id = ?, sold_at = ? WHERE id = ?",
+                     [(order_id, now, row["id"]) for row in rows])
+    conn.execute("INSERT INTO order_items(order_id, content) SELECT ?, content FROM stock_items WHERE order_id = ? ORDER BY id",
+                 (order_id, order_id))
+    return _mean_cost(rows)
+
+
+def _shown(conn: sqlite3.Connection, product: Product, mains: set[int] | None = None,
+           reserves: dict[int, int] | None = None) -> Product:
+    """Món như khách thấy: tồn kho = nhiều nhất một nơi giao được (một nguồn, hoặc hàng dự trữ PLAN-267), còn bán nếu
+    một nơi còn bán."""
     if product.upstream_id is None or product.fill_for is not None:
         return product
-    if product.id not in (_fill_mains(conn) if mains is None else mains):
-        return product
-    sources, margin, on = _sources(conn, product), _fill_margin(conn, product), _supplier_on(conn)
-    stock = fill.shown_stock(sources, product.price, margin, on)
-    funds = {s.supplier: _upstream_funds(conn, s.supplier) for s in sources}
-    best = fill.pick(sources, product.price, margin, 1, on, funds)
-    return replace(product, stock=stock, available=product.available or stock > 0,
-                   fill_supplier=best.supplier if best else None, fill_cost=best.cost if best else None)
+    if product.id in (_fill_mains(conn) if mains is None else mains):
+        sources, margin, on = _sources(conn, product), _fill_margin(conn, product), _supplier_on(conn)
+        stock = fill.shown_stock(sources, product.price, margin, on)
+        funds = {s.supplier: _upstream_funds(conn, s.supplier) for s in sources}
+        best = fill.pick(sources, product.price, margin, 1, on, funds)
+        product = replace(product, stock=stock, available=product.available or stock > 0,
+                          fill_supplier=best.supplier if best else None, fill_cost=best.cost if best else None)
+    reserves = _reserves(conn) if reserves is None else reserves
+    kept = sum(reserves.get(i, 0) for i in _reserve_ids(conn, product)) if reserves else 0
+    return replace(product, stock=max(product.stock, kept), available=True, reserve=kept) if kept else product
 
 
 def _pick_source(conn: sqlite3.Connection, main: Product, quantity: int, skip: set[int] = frozenset()) -> Product | None:

@@ -16,6 +16,10 @@ App Windows canh kho và mua nhanh hàng của tunoshop.site (nguồn hàng th�
 - `run.sh` chỉ mở đúng bản đã kiểm tra ngày 24/12/2026 (SHA-256 ghi trong file). Có bản mới thì kiểm tra lại rồi sửa mã đó.
 - Dữ liệu app nằm trên Windows: `%APPDATA%\site.tunoshop.sniper` và `%LOCALAPPDATA%\site.tunoshop.sniper`.
 
+## Mua dự trữ cho AI Store
+
+Trong app: Auto-Snipe → «Thư mục» → chọn `D:\AI-Store-Du-Tru`, bật «Tự động lưu file .txt ngay khi săn trúng». Bot tự nhập kho và giao cho khách (PLAN-267, `apps/store/reserve.py`). File bot không nhận ra thì nó nhắn admin.
+
 ## Dùng chung ví với AI Store
 
 Nếu app dùng cùng tài khoản TunoShop với `TUNO_API_KEY` của AI Store:

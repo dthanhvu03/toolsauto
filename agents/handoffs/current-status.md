@@ -1,3 +1,8 @@
+## Session 2026-12-24 — AI Store hàng dự trữ (PLAN-267)
+- Xong trong code: món nguồn ngoài có kho dự trữ, bot tự nhập file từ `D:\AI-Store-Du-Tru`, giao trước khi gọi nguồn. 584 test đạt. CHƯA nạp.
+- CHỜ chủ bot: `ta restart store` rồi `ta restart web`; chọn thư mục trong app TunoShop Sniper.
+- Next: xem file thật đầu tiên app lưu có đúng mẫu tên không (mẫu đang suy từ file .exe).
+
 ## Session 2026-12-24 — TunoShop Sniper (PLAN-266, xong)
 - Chủ bot giao: đưa app Windows TunoShop Sniper vào `apps/tuno_sniper/`, mở bằng `run.sh`. Đã mở, giao diện lên. File `.exe` ngoài git.
 - Chưa đăng nhập, chưa mua thử. Dùng chung tài khoản TunoShop với AI Store thì chung ví và có thể làm lệch đối chiếu đơn, xem README của app.

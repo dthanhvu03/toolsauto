@@ -7,6 +7,8 @@ Hai phần dùng chung `storage/data/store.sqlite`:
 | Bot Telegram `@aipass_shop_bot` | systemd `store-bot` (`python -m store`) | khách mua tài khoản AI, nạp tiền; admin `/admin`. Nguồn hàng FatCat (`upstream.py`, `fulfill.py`) |
 | API + web deal | systemd `store-api` (`python -m store.api_server`), cổng 8091 | API đại lý, webhook nạp SePay, và web chondogiadung.id.vn (qua Cloudflare tunnel) |
 
+Hàng dự trữ (PLAN-267, `reserve.py`): bot nhập file .txt trong `STORE_RESERVE_DIR` (mặc định `D:\AI-Store-Du-Tru`) và giao trước khi gọi nguồn.
+
 Khởi động lại: `ta restart store`. Môi trường `venv`. Cài systemd: `deploy/store/README.md`.
 
 ## Web deal (`site/`)

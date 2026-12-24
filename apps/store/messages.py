@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 
 from store import fill, pricing
 from store.db import ICT, MADE, UNPAID, ApiKey, Order, Product, StoreError, Topup, User
@@ -1704,9 +1704,35 @@ def stock_progress(product: Product, added: int, dup: int, session_added: int) -
     dup_text = f" (bỏ {dup} món trùng)" if dup else ""
     return (
         f"📥 Đã thêm <b>{added}</b>{dup_text}.\n"
-        f"Lượt nhập này: {session_added} · Tồn kho: <b>{product.stock}</b>\n\n"
+        f"Lượt nhập này: {session_added} · "
+        + (f"Dự trữ: <b>{product.reserve}</b>\n\n" if product.upstream_id is not None else f"Tồn kho: <b>{product.stock}</b>\n\n") +
         "Dán tiếp hoặc bấm Xong."
     )
+
+
+def reserve_line(count: int, oldest: str | None) -> str:
+    """Dòng hàng dự trữ ở màn món của admin; nói tuổi vì hạn bảo hành của nguồn tính từ lúc mua."""
+    if not count or not oldest:
+        return ""
+    minutes = max(int((datetime.now(timezone.utc) - datetime.fromisoformat(oldest)).total_seconds() // 60), 0)
+    age = f"{minutes} phút" if minutes < 60 else f"{minutes // 60} giờ" if minutes < 48 * 60 else f"{minutes // 1440} ngày"
+    return f"\n🧺 Dự trữ: <b>{count}</b> món, món cũ nhất nhập {age} trước. Bot giao dự trữ trước, hết mới lấy ở nguồn."
+
+
+def reserve_imported(product: Product, file: str, added: int, skipped: int) -> str:
+    dup = f" (bỏ {skipped} món trùng hoặc đã giao)" if skipped else ""
+    return (f"🧺 Đã nhập <b>{added}</b> món dự trữ{dup}: {esc(product.name)}\n"
+            f"Dự trữ còn: <b>{product.reserve}</b>\nFile: <code>{esc(file)}</code>")
+
+
+def reserve_refused(file: str, reason: str) -> str:
+    return (f"⚠️ Chưa nhập được file dự trữ <code>{esc(file)}</code>: {esc(reason)}.\n\n"
+            "File vẫn nằm trong thư mục. Mở file xem lại, rồi tạo thư mục con tên là số của món trong bot "
+            "(ví dụ <code>39</code>) và bỏ file vào đó.")
+
+
+def reserve_empty(product: Product) -> str:
+    return f"🧺 Hàng dự trữ của <b>{esc(product.name)}</b> vừa hết. Đơn sau bot lấy ở nguồn."
 
 
 def key_granted(key: ApiKey, raw: str, api_url: str) -> str:
@@ -1784,7 +1810,7 @@ def admin_topup_button(topup: Topup) -> str:
 
 
 def admin_sale(order: Order, user: User | None, cost: int | None = None, balance: int | None = None,
-               waiting: tuple[int, int] = (0, 0), source: str = "FatCat") -> str:
+               waiting: tuple[int, int] = (0, 0), source: str = "FatCat", reserve: bool = False) -> str:
     """Tin báo admin mỗi đơn đã giao. Hàng FatCat: kèm vốn đã trừ ví FatCat, lãi, và số cần nạp —
     nạp lại đúng vốn đơn này (lãi nằm ở tài khoản ngân hàng, không qua FatCat); có đơn chờ ví thì nạp phần thiếu."""
     who = esc(user.label) if user else str(order.user_id)
@@ -1795,6 +1821,8 @@ def admin_sale(order: Order, user: User | None, cost: int | None = None, balance
     if not cost:
         return head
     paid = order.total - order.refunded
+    if reserve:  # PLAN-267: ví nguồn đã trừ từ lúc mua dự trữ, không có gì để nạp lại cho đơn này
+        return f"{head}\n🧺 Giao từ hàng dự trữ · vốn {vnd(cost)} · lãi <b>{vnd(paid - cost)}</b>"
     lines = [f"🐱 Vốn {source} đã trừ: {vnd(cost)} · lãi <b>{vnd(paid - cost)}</b> (về tài khoản ngân hàng)"]
     count, need = waiting
     if count and balance is not None and need > balance:

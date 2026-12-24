@@ -15,6 +15,7 @@ import threading
 import time
 from concurrent.futures import Executor, ThreadPoolExecutor
 from datetime import datetime, timezone
+from pathlib import Path
 from urllib.parse import quote
 
 import requests
@@ -22,7 +23,7 @@ import requests
 from cashback import vietqr
 from store import cashbot_invite, chat_ai, hours
 from store import messages as msg
-from store import price_check, pricing, web_batch
+from store import price_check, pricing, reserve, web_batch
 from store.config import ConfigError, Settings, default_dotenv, load_settings
 from store.db import (CAMPAIGN_CODE_RE, ICT, MADE, UNOPENED_TOLD, UNPAID, Order, Product, StoreError, StoreRepository, Topup, User, ctv_price,
                           for_ctv)
@@ -113,6 +114,7 @@ class StoreBot:
         # Nhiều món về cùng lúc thì gửi lần lượt, không chạy song song vượt giới hạn tốc độ Telegram.
         self._broadcast_lock = threading.Lock()
         self._funds_checked = 0.0
+        self._reserve_told: set[reserve.Refused] = set()  # file dự trữ lỗi đã báo admin
         self._retry_cursor = 0  # id đơn gọi lại gần nhất: vòng sau đi tiếp từ đây, không đơn nào bị bỏ đói
         # Chat AI: tắt mặc định (test); main() bật. generate=None → AIUseCases (Xingchi + 9Router fallback).
         self.chat_ai_enabled = False
@@ -979,8 +981,8 @@ class StoreBot:
     def restocking(self, product: Product, funds=_UNREAD) -> bool:
         """Còn hàng bên nguồn nhưng ví nguồn của shop không đủ nhập 1 món: vẫn bán, đơn chờ admin nạp ví.
         Xét nhiều món thì truyền `funds` = {nguồn: số dư} đọc một lần (khỏi mở 1 kết nối DB cho mỗi món)."""
-        if product.stock <= 0 or product.upstream_id is None or not product.cost:
-            return False
+        if product.stock <= 0 or product.upstream_id is None or not product.cost or product.reserve:
+            return False  # còn hàng dự trữ thì giao được ngay, không cần ví nguồn
         supplier = product.fill_supplier or product.supplier  # món nhiều nguồn: xét ví của nguồn sẽ lấy (PLAN-258)
         cost = product.fill_cost or product.cost
         wallet = self.repo.upstream_funds(supplier) if funds is self._UNREAD else funds.get(supplier)
@@ -1300,6 +1302,10 @@ class StoreBot:
             self.alert_price_issues()
         except Exception:
             logger.exception("[Store] soát giá lỗi")
+        self._announce_restocked(restocked)
+
+    def _announce_restocked(self, restocked: list[tuple[Product, int]]) -> None:
+        """Báo khách món vừa có hàng lại, mỗi món tối đa một lần trong ANNOUNCE_GAP_SEC."""
         now = time.time()
         if self.shop_status().closed:
             restocked = []  # đang nghỉ: không báo «hàng mới về» (khách bấm vào cũng không mua được)
@@ -1313,6 +1319,37 @@ class StoreBot:
             self.announce_restock(product.id, added)
             self.repo.set_state(f"announced:{product.id}", str(now))
 
+    # ---------- hàng dự trữ (PLAN-267) ----------
+
+    def check_reserve(self) -> None:
+        """Vòng nền: nhập file mới trong thư mục dự trữ, giao cho đơn đang chờ nạp ví, báo khách nếu món vừa có lại hàng."""
+        root = Path(self.settings.reserve_dir) if self.settings.reserve_dir else None
+        results = []
+        try:
+            if root is not None and root.parent.is_dir():  # ổ D chưa gắn thì thôi, không tạo thư mục giả trong WSL
+                root.mkdir(exist_ok=True)
+                empty = {p.id for p in self.repo.list_products() if p.stock <= 0}
+                results = reserve.scan(self.repo, root)
+        except OSError as exc:
+            logger.warning("[Store] không đọc được thư mục dự trữ: %s", type(exc).__name__)
+        fresh: dict[int, int] = {}
+        for item in results:
+            if isinstance(item, reserve.Refused):
+                if item not in self._reserve_told and self.notify_admins(msg.reserve_refused(item.file, item.reason)):
+                    self._reserve_told.add(item)
+                continue
+            logger.info("[Store] dự trữ: nhập %s món, bỏ %s, món #%s", item.added, item.skipped, item.product_id)
+            fresh[item.product_id] = fresh.get(item.product_id, 0) + item.added
+            self.notify_admins(msg.reserve_imported(self.repo.get_product(item.product_id), item.file, item.added,
+                                                    item.skipped), quiet=True)
+        self.serve_waiting()  # khách đã trả tiền từ trước nhận hàng trước khi báo cho người khác
+        products = [self.repo.get_product(i) for i, added in fresh.items() if added and i in empty]
+        self._announce_restocked([(p, p.stock) for p in products if p.stock > 0])
+
+    def serve_waiting(self) -> None:
+        for order in self.repo.serve_waiting():
+            self.report_resolved(order, None, order.user_id, None)
+
     def alert_low_funds(self, _balance: int | None) -> None:
         """Không nhắn admin khi ví FatCat không đủ nhập một số món (chủ bot 2026-11-30).
 
@@ -1322,14 +1359,17 @@ class StoreBot:
 
     def after_sale(self, order: Order, user: User | None) -> None:
         """Báo admin (im lặng) mỗi đơn và báo (có chuông) khi vừa hết hàng. Bot và API cùng dùng."""
+        from_reserve = self.repo.from_stock(order.id)
         supplier = self.repo.order_supplier(order.id)
         self.notify_admins(msg.admin_sale(order, user, self.repo.order_cost(order.id),
                                           self.repo.upstream_funds(supplier), self.repo.waiting_summary(supplier),
-                                          label(supplier)), quiet=True)
+                                          label(supplier), from_reserve), quiet=True)
         product = self.repo.get_product(order.product_id)
         if product and product.upstream_id is None and product.stock == 0:
             self.notify_admins(msg.admin_sold_out(product),
                                 keyboard([button("➕ Nhập kho", f"a:st:{product.id}")]))
+        elif product and from_reserve and not product.reserve:
+            self.notify_admins(msg.reserve_empty(product), keyboard([button("➕ Nhập dự trữ", f"a:st:{product.id}")]))
         # PLAN-172 T4: đơn bot vừa giao hàng → mời Cashbot một lần / khách (lỗi gửi không làm hỏng after_sale).
         if order.items and order.source == "bot":
             try:
@@ -1744,6 +1784,16 @@ class StoreBot:
                 return "Không tìm thấy sản phẩm."
             self._set_await(user.user_id, "stock", pid=ident, added=0)
             self._show(chat_id, message_id, msg.ask_stock(product), keyboard([button("⬅️ Quay lại", f"a:p:{ident}")]))
+        elif action == "sx":
+            count, _ = self.repo.reserve_info(ident)
+            self._show(chat_id, message_id, f"Gỡ {count} món dự trữ? Bot sẽ không giao các món này nữa, "
+                       "kể cả khi nhập lại đúng file đó.",
+                       keyboard([button(f"🗑 Gỡ {count} món", f"a:sxy:{ident}")], [button("⬅️ Quay lại", f"a:p:{ident}")]))
+        elif action == "sxy":
+            removed = self.repo.drop_reserve(ident)
+            logger.info("[Store] admin:%s gỡ %s món dự trữ của món #%s", user.user_id, removed, ident)
+            self.show_admin_product(chat_id, message_id, ident)
+            return f"Đã gỡ {removed} món dự trữ."
         elif action == "sd":
             pending = self._await(user.user_id) or {}
             added = pending.get("added", 0) if pending.get("kind") == "stock" and pending.get("pid") == ident else 0
@@ -2465,9 +2515,14 @@ class StoreBot:
         elif product.upstream_id is not None:
             count = len(self.repo.fill_sources(pid)) - 1
             fill_row = [button(f"🔁 Nguồn dự phòng ({count})", f"a:fl:{pid}")]
+        kept, oldest = self.repo.reserve_info(pid) if product.upstream_id is not None else (0, None)
+        reserve_row = [button("➕ Nhập dự trữ", f"a:st:{pid}"),
+                       *([button(f"🗑 Gỡ dự trữ ({kept})", f"a:sx:{pid}")] if kept else [])] if product.upstream_id is not None else []
         self._show(chat_id, message_id, msg.admin_product(
-            product, base, rule or "", "" if product.active else self.repo.hidden_why().get(pid, "")), keyboard(
+            product, base, rule or "", "" if product.active else self.repo.hidden_why().get(pid, ""))
+            + msg.reserve_line(kept, oldest), keyboard(
             *local_rows,
+            reserve_row,
             fill_row,
             [button("🤝 Giá CTV", f"a:cp:{pid}")],
             [button(toggle, f"a:tg:{pid}"), button("📢 Đăng kênh", f"a:an:{pid}")],
@@ -2856,6 +2911,10 @@ def run_background(bot: StoreBot, stop: threading.Event) -> None:
             web_batch.deliver(bot)
         except Exception:
             logger.exception("[Store] gửi lô duyệt từ web lỗi")
+        try:
+            bot.check_reserve()
+        except Exception:
+            logger.exception("[Store] nhập hàng dự trữ lỗi")
         try:
             bot.stars.recover()
         except Exception:
