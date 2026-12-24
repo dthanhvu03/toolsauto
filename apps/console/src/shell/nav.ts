@@ -101,7 +101,7 @@ export const NAV: NavGroup[] = [
       { to: "/may-chu", label: "Máy chủ", icon: Server, about: "Dịch vụ đang chạy, ổ đĩa, lệnh bảo trì.", old: "/app/go/syspanel" },
       { to: "/loai-du-lieu", label: "Loại dữ liệu", icon: Shapes, about: "Khai báo các loại bản ghi.", old: "/app/go/doctype" },
       { to: "/co-so-du-lieu", label: "Cơ sở dữ liệu", icon: Database, about: "Xem bảng dữ liệu gốc.", old: "/app/go/database" },
-      { to: "/tin-bao", label: "Tin báo Telegram", icon: Send, about: "Tin tool gửi cho chủ bot.", old: "/app/go/telegram" },
+      { to: "/lenh-telegram", label: "Lệnh bot Telegram", icon: Send, about: "Bảng tra lệnh và nút của bot Telegram điều khiển tool." },
     ],
   },
 ];

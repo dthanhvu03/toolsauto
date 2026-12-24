@@ -21,6 +21,7 @@ import { StorePrices } from "@/pages/StorePrices";
 import { StoreRevenue } from "@/pages/StoreRevenue";
 import { StoreWallets } from "@/pages/StoreWallets";
 import { Support } from "@/pages/Support";
+import { TelegramGuide } from "@/pages/TelegramGuide";
 import { Threads } from "@/pages/Threads";
 import { Videos } from "@/pages/Videos";
 import { ALL_ITEMS } from "@/shell/nav";
@@ -57,6 +58,8 @@ export function App() {
             <Route path="so-tien" element={<MoneyLedger />} />
             <Route path="prompt-ai" element={<Prompts />} />
             <Route path="tu-khoa-cam" element={<BannedWords />} />
+            <Route path="lenh-telegram" element={<TelegramGuide />} />
+            <Route path="tin-bao" element={<Navigate to="/lenh-telegram" replace />} />
             {ALL_ITEMS.filter((i) => i.old).map((i) => (
               <Route key={i.to} path={i.to.slice(1)} element={<Bridge item={i} />} />
             ))}

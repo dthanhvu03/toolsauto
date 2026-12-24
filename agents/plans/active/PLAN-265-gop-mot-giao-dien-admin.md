@@ -292,6 +292,14 @@ Lưu ý: phần «Chạy thử» phụ thuộc khuôn HTML của `templates/part
 
 Proof: build sạch; dữ liệu thật: 15 từ đang bắt (đều nguồn `fb_policy`, 5 nhóm), 5 cụm bỏ qua, 0 lần bắt trong 30 ngày. Lệnh ghi và «bài đã bị bắt» thử bằng **mock / dữ liệu mẫu**; thân gửi `POST keywords {"keyword","category":"custom","severity":"VIOLATION"}`, `PATCH keywords/14/toggle`, `POST test-check {"content"}`. 0 lỗi console, 0 tràn ngang ở 1440px và 390px. Chưa bấm lệnh ghi thật, chưa gọi AI thật, chưa thử nhập file CSV.
 
+### Đợt 5c — màn «Lệnh bot Telegram» (24/12)
+
+- `/console/lenh-telegram` (`pages/TelegramGuide.tsx`), thay trang cũ «Cấu trúc Telegram» (`/app/go/telegram`). Mục menu đổi tên từ «Tin báo Telegram» sang «Lệnh bot Telegram» cho đúng nội dung; `/console/tin-bao` tự chuyển sang địa chỉ mới.
+- Màn chỉ để tra, không gọi API: 22 lệnh chia 5 nhóm, có ô tìm và nút chép; hai thẻ giải thích nút trong tin `/sansang` và `/han`.
+- Trang cũ chỉ liệt kê 13 lệnh; bản mới chép đủ 22 lệnh từ `TelegramCommandHandler.MENU` (thêm `/hen`, `/keokhach`, `/tainguyen`, `/donrac`, `/jobs`, `/drafts`, `/retry`, `/viral`, `/discovery`). Bỏ ví dụ dùng kênh «Mê Câu Cá» (kênh đã bỏ).
+- Proof: `tests/test_console_page.py` 4 passed (bài mới `test_telegram_guide_lists_every_bot_command` canh danh sách trên web khớp `MENU`); build sạch; Playwright 1440px / 390px: 0 lỗi console, 0 tràn ngang, tìm «ổ đĩa» ra `/tainguyen`, `/donrac`.
+- Dữ kiện: danh sách trên web là bản chép tay (máy chủ chưa có API trả `MENU`); nút trong hai thẻ dưới chép từ trang cũ, đã dò thấy trong code bot trừ «Đăng ngay», «Đăng lại», «Chi tiết» (chưa dò ra chuỗi nguyên văn).
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).

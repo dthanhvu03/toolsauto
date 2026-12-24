@@ -6,6 +6,8 @@ import re
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+import toolsauto.config as config
+from toolsauto.features.telegram_bot.command_handler import TelegramCommandHandler
 from toolsauto.platform.dashboard_shell import router as shell
 
 
@@ -37,3 +39,10 @@ def test_console_says_so_when_the_build_is_missing(monkeypatch, tmp_path):
     res = _client().get("/console")
     assert res.status_code == 503
     assert "chưa được build" in res.text
+
+
+def test_telegram_guide_lists_every_bot_command():
+    """Bảng tra «Lệnh bot Telegram» chép tay từ CommandHandler.MENU: thêm / bớt lệnh ở bot thì bài này đỏ."""
+    source = (config.BASE_DIR / "apps" / "console" / "src" / "pages" / "TelegramGuide.tsx").read_text(encoding="utf-8")
+    listed = set(re.findall(r'\["/([a-z]+)", "', source))
+    assert listed == {command for command, _hint in TelegramCommandHandler.MENU}
