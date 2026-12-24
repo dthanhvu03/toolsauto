@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Dialog } from "@ark-ui/react/dialog";
 import { Portal } from "@ark-ui/react/portal";
+import { useBackClose } from "@/lib/useBackClose";
 import { Button } from "./Button";
 
 type Props = {
@@ -20,6 +21,7 @@ type Props = {
 
 /** Hộp hỏi lại trước việc không hoàn tác được. */
 export function Confirm({ open, onClose, title, children, action, onConfirm, busy, cancel = "Thôi, giữ lại", tone = "danger" }: Props) {
+  useBackClose(open, onClose);
   return (
     <Dialog.Root open={open} onOpenChange={(d) => !d.open && onClose()} role="alertdialog" lazyMount unmountOnExit>
       <Portal>
@@ -28,7 +30,7 @@ export function Confirm({ open, onClose, title, children, action, onConfirm, bus
           <Dialog.Content className="w-full max-w-md rounded-2xl bg-card p-5 shadow-pop">
             <Dialog.Title className="text-[18px] font-extrabold">{title}</Dialog.Title>
             <Dialog.Description className="mt-2 text-[14.5px] text-muted">{children}</Dialog.Description>
-            <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <div className="mt-5 grid gap-2 sm:flex sm:flex-wrap sm:justify-end">
               <Button tone="ghost" onClick={onClose}>
                 {cancel}
               </Button>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Play } from "lucide-react";
 import { get, send } from "@/lib/api";
@@ -66,6 +66,7 @@ function TableView() {
   const [name, setName] = useState("");
   const table = f.get("bang");
   const find = f.get("tim");
+  const data = useRef<HTMLDivElement>(null);
   const list = useQuery({ queryKey: ["co-so-du-lieu"], queryFn: () => get<Tables>("/api/admin/database") });
   const preview = useQuery({
     queryKey: ["co-so-du-lieu", table, find],
@@ -84,7 +85,7 @@ function TableView() {
           <ul className="max-h-[32vh] overflow-y-auto border-t border-line xl:max-h-[70vh]">
             {tables.map((t) => (
               <li key={t.name} className="border-t border-line first:border-t-0">
-                <button type="button" aria-pressed={t.name === table} onClick={() => f.set({ bang: t.name, tim: "" })}
+                <button type="button" aria-pressed={t.name === table} onClick={() => { f.set({ bang: t.name, tim: "" }); if (window.innerWidth < 1280) requestAnimationFrame(() => data.current?.scrollIntoView({ block: "start" })); }}
                   className={cn("flex min-h-11 w-full items-center justify-between gap-3 px-5 py-2 text-left hover:bg-soft", t.name === table && "bg-leaf-soft font-bold text-leaf-deep")}>
                   <span className="min-w-0 text-[14px] wrap-anywhere">{t.name}</span><span className="tnum shrink-0 text-[13px] text-muted">{num(t.count)}</span>
                 </button>
@@ -94,7 +95,7 @@ function TableView() {
         )}
       </Card>
 
-      <Card className="min-w-0">
+      <div ref={data} className="min-w-0 scroll-mt-[72px]"><Card>
         {!table ? <Empty title="Chưa chọn bảng">Chọn một bảng ở danh sách để xem dữ liệu.</Empty> : (
           <>
             <CardHead title={table}
@@ -105,7 +106,7 @@ function TableView() {
               : <Grid columns={preview.data.columns} rows={preview.data.rows} label={`Dữ liệu bảng ${table}`} />}
           </>
         )}
-      </Card>
+      </Card></div>
     </div>
   );
 }

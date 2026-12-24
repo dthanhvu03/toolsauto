@@ -2,13 +2,13 @@ import { useCallback, useState, type FormEvent } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ExternalLink, Play, Plus, Trash2, Undo2 } from "lucide-react";
 import { get, send, type Ok } from "@/lib/api";
-import { VIDEO_FILTERS, jobStatus, videoStatus } from "@/lib/status";
+import { VIDEO_FILTERS, bookedStatus, videoStatus } from "@/lib/status";
 import { ago, num } from "@/lib/time";
 import { useFilters } from "@/lib/useFilters";
 import { Page } from "@/shell/Page";
 import { Badge } from "@/ui/Badge";
 import { Button } from "@/ui/Button";
-import { Card, CardHead } from "@/ui/Card";
+import { Card, FoldCard } from "@/ui/Card";
 import { Confirm } from "@/ui/Confirm";
 import { Field } from "@/ui/Field";
 import { Pager } from "@/ui/Pager";
@@ -20,6 +20,7 @@ import { say } from "@/ui/toast";
 type Video = {
   id: number;
   url: string;
+  title?: string;
   platform?: string;
   status: string;
   views?: number;
@@ -27,6 +28,7 @@ type Video = {
   created_at?: number;
   job_id?: number;
   job_status?: string;
+  job_schedule_ts?: number | null;
 };
 type Data = { items: Video[]; page: number; per_page: number; total: number; status_counts?: Record<string, number> };
 
@@ -53,15 +55,14 @@ function AddLink() {
     if (link) act.mutate(() => send("/api/admin/viral/add-link", "POST", { url: link, process_now: true }), { onSuccess: () => setUrl("") });
   }
   return (
-    <Card>
-      <CardHead title="Thêm một video lẻ" hint="Dán link video. Tool tải về và xử lý ngay, không cần chờ lượt quét nguồn." />
+    <FoldCard title="Thêm một video lẻ" hint="Dán link video. Tool tải về và xử lý ngay, không cần chờ lượt quét nguồn.">
       <form onSubmit={submit} className="grid gap-3 p-5 sm:grid-cols-[1fr_auto] sm:items-end">
         <Field label="Link video" placeholder="https://www.tiktok.com/@kenh/video/…" value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url" autoComplete="off" required />
         <Button type="submit" busy={act.isPending}>
           <Plus size={18} aria-hidden /> Thêm video
         </Button>
       </form>
-    </Card>
+    </FoldCard>
   );
 }
 
@@ -77,10 +78,10 @@ function Row({ v, onDelete }: { v: Video; onDelete: (v: Video) => void }) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="tnum text-[13.5px] font-bold text-muted">#{v.id}</span>
           <Badge tone={st.tone}>{st.text}</Badge>
-          {v.job_status ? <Badge tone={jobStatus(v.job_status).tone}>Bài #{v.job_id}: {jobStatus(v.job_status).text}</Badge> : null}
+          {v.job_status ? <Badge tone={bookedStatus(v.job_status, v.job_schedule_ts).tone}>Bài #{v.job_id}: {bookedStatus(v.job_status, v.job_schedule_ts).text}</Badge> : null}
         </div>
         <a href={v.url} target="_blank" rel="noreferrer" className="mt-1 flex items-center gap-1.5 text-[15px] font-semibold hover:text-leaf">
-          <span className="truncate">{v.url.replace(/^https?:\/\/(www\.)?/, "")}</span>
+          <span className={v.title ? "line-clamp-2 wrap-anywhere" : "truncate"}>{v.title || v.url.replace(/^https?:\/\/(www\.)?/, "")}</span>
           <ExternalLink size={14} className="shrink-0 text-muted" aria-hidden />
         </a>
         <p className="mt-0.5 text-[13.5px] text-muted">

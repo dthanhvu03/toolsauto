@@ -410,6 +410,7 @@ class ViralService:
             out[mid] = {
                 "job_id": job.id,
                 "job_status": job.status,
+                "job_schedule_ts": job.schedule_ts,
                 "has_affiliate": bool(job.affiliate_url or job.auto_comment_text),
             }
         return out

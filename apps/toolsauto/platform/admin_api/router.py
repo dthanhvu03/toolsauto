@@ -97,6 +97,7 @@ def _viral_item_row(row: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": it.id,
         "url": it.url,
+        "title": (it.title or "")[:160],
         "platform": it.platform,
         "status": it.status,
         "views": it.views,
@@ -106,6 +107,7 @@ def _viral_item_row(row: dict[str, Any]) -> dict[str, Any]:
         "created_at": it.created_at,
         "job_id": job.get("job_id"),
         "job_status": job.get("job_status"),
+        "job_schedule_ts": job.get("job_schedule_ts"),
     }
 
 
@@ -233,6 +235,9 @@ def admin_overview(db: Session = Depends(get_db)):
         "generated_at": now,
         "channels": _buffer_channels_ops(db, names, now),
         "jobs_24h": _count_by_status(db, Job, Job.platform == "buffer", Job.created_at > now - 86400),
+        "posted_24h": db.query(Job.id)
+        .filter(Job.platform == "buffer", Job.status == "DONE", Job.schedule_ts > now - 86400, Job.schedule_ts <= now)
+        .count(),
         "materials_7d": _count_by_status(db, ViralMaterial, ViralMaterial.created_at > now - 7 * 86400),
         "failed_jobs": _failed_jobs_ops(db, names),
         "disk": _disk_ops(),

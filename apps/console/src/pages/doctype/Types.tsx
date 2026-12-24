@@ -55,7 +55,7 @@ function FieldRow({ f, i, total, targets, set, move, drop }: { f: DocField; i: n
           <button type="button" className={`${icon} !text-danger`} onClick={drop} aria-label={`Bỏ trường ${i + 1}`}><Trash2 size={17} aria-hidden /></button>
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
         <Field label="Mã trường" placeholder="cau_mo_dau" value={f.fieldname} onChange={(e) => set({ fieldname: e.target.value.trim() })} />
         <Field label="Tên hiển thị" value={f.label} placeholder={f.fieldname} onChange={(e) => set({ label: e.target.value })} />
         <Pick label="Kiểu" value={f.fieldtype} onChange={(v) => set({ fieldtype: v as FieldType, options: undefined })} options={Object.entries(TYPE).map(([value, label]) => ({ value, label }))} />

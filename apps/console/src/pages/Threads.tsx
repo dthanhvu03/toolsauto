@@ -287,7 +287,7 @@ export function Threads() {
       ) : (
         <>
           <Control ov={ov} />
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             <Tile label="Khách về từ Threads" value={num(ov.customers.total)} note={`${num(ov.customers.last_24h)} người trong 24 giờ qua`} />
             <Tile label="Còn dùng bot" value={num(ov.customers.active)} note={ov.customers.total ? `${Math.round((ov.customers.active / ov.customers.total) * 100)}% số khách đã về` : undefined} tone="good" />
             <Tile label="Bài chờ anh duyệt" value={num(ov.counts.pending)} note={`${num(ov.counts.failed)} bài đăng lỗi`} />

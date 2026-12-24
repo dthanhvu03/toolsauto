@@ -28,7 +28,7 @@ function ChannelCard({ c, templates, assets }: { c: Channel; templates: Template
       <CardHead title={c.name} hint="Đổi gì là lưu ngay." />
       <div className="space-y-5 p-5">
         <div className="grid gap-4 md:grid-cols-2">{FLAGS.map((x) => <Toggle key={x.key} title={x.title} checked={!!c[x.key]} disabled={save.isPending} onChange={(on) => save.mutate({ [x.key]: on })}>{x.hint}</Toggle>)}</div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <Pick label="Mẫu dựng" value={c.template_id ? String(c.template_id) : "-"} disabled={save.isPending} onChange={(v) => save.mutate({ template_id: id(v) })} options={[{ value: "-", label: "Mẫu cơ bản" }, ...templates.map((t) => ({ value: String(t.id), label: t.name }))]} />
           {SLOTS.map((s) => <Pick key={s.key} label={s.label} value={c[s.key] ? String(c[s.key]) : "-"} disabled={save.isPending} onChange={(v) => save.mutate({ [s.key]: id(v) })} options={[{ value: "-", label: "Không dùng" }, ...assets.filter((a) => a.kind === s.kind).map((a) => ({ value: String(a.id), label: a.title || `#${a.id}` }))]} />)}
         </div>

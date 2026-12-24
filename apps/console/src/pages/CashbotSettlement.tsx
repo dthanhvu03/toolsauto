@@ -206,7 +206,7 @@ export function CashbotSettlement() {
         <Card><Failed error={q.error} retry={() => q.refetch()} /></Card>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <Tile label="Chờ anh xác nhận tiền về" value={todo.length ? vnd(sum(todo, (p) => p.confirm_amount)) : "0đ"} note={todo.length ? `${todo.length} đợt` : "Không còn đợt nào chờ"} />
             <Tile label="Đã về tài khoản và khớp" value={vnd(sum(matched, (p) => p.received))} note={`${matched.length} đợt`} tone="good" />
             <Tile label="Trong đó là tiền hoàn của khách" value={vnd(sum(matched, (p) => p.customer))} />
@@ -312,7 +312,7 @@ export function CashbotSettlement() {
       {changes.length ? (
         <>
           <div className="h-20" aria-hidden />
-          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-navy-2 bg-navy px-4 py-3 text-white lg:left-[272px]" role="region" aria-label="Việc đã chọn">
+          <div className="fixed inset-x-0 bottom-[var(--tab)] z-30 border-t border-navy-2 bg-navy px-4 py-3 text-white lg:left-[272px]" role="region" aria-label="Việc đã chọn">
             <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3">
               <p className="font-bold">Đã chọn {changes.length} việc</p>
               <div className="flex gap-2">

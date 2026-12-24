@@ -1,10 +1,20 @@
-import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { Dialog } from "@ark-ui/react/dialog";
 import { Portal } from "@ark-ui/react/portal";
-import { LogOut, Menu, Sprout, X } from "lucide-react";
+import { CalendarClock, Film, HandCoins, Home, LogOut, Menu, Search, Sprout, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useBackClose } from "@/lib/useBackClose";
+import { plain } from "@/lib/text";
 import { ALL_ITEMS, NAV } from "./nav";
+
+/** Màn hay mở nhất, nằm sẵn dưới ngón tay cái trên điện thoại. */
+const TABS = [
+  { to: "/", label: "Tổng quan", icon: Home },
+  { to: "/lich-dang", label: "Lịch đăng", icon: CalendarClock },
+  { to: "/kho-video", label: "Kho video", icon: Film },
+  { to: "/cashbot-vi", label: "Rút tiền", icon: HandCoins },
+];
 
 function Brand() {
   return (
@@ -17,10 +27,16 @@ function Brand() {
   );
 }
 
-function NavList({ onPick }: { onPick?: () => void }) {
+function NavList({ onPick, find = "" }: { onPick?: () => void; find?: string }) {
+  const box = useRef<HTMLElement>(null);
+  // Menu dài hơn màn hình: mở ra là thấy ngay mục đang đứng.
+  useEffect(() => box.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "center" }), []);
+  const want = plain(find);
+  const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => !want || plain(`${i.label} ${i.about} ${g.label}`).includes(want)) })).filter((g) => g.items.length);
   return (
-    <nav aria-label="Menu chính" className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
-      {NAV.map((group) => (
+    <nav ref={box} aria-label="Menu chính" className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 pb-4">
+      {groups.length === 0 ? <p className="px-3 text-[15px] text-[#d6ebe2]">Không có màn nào khớp.</p> : null}
+      {groups.map((group) => (
         <div key={group.label || "top"}>
           {group.label ? <p className="mb-1.5 px-3 text-[12px] font-extrabold uppercase tracking-[0.08em] text-[#8fc0b0]">{group.label}</p> : null}
           <ul className="space-y-0.5">
@@ -30,6 +46,7 @@ function NavList({ onPick }: { onPick?: () => void }) {
                   to={item.to}
                   end={item.to === "/"}
                   onClick={onPick}
+                  replace={!!onPick /* thay nấc lịch sử của tờ menu, bấm Quay lại là về đúng màn trước */}
                   className={({ isActive }) =>
                     cn(
                       "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold transition-colors",
@@ -61,7 +78,29 @@ function SignOut() {
 /** Khung trang: menu navy bên trái (màn rộng) hoặc tờ trượt (điện thoại), nội dung nền xanh lá nhạt. */
 export function Shell() {
   const [open, setOpen] = useState(false);
+  const [find, setFind] = useState("");
   const { pathname } = useLocation();
+  const moved = useNavigationType();
+  useBackClose(open, () => setOpen(false));
+  useEffect(() => { if (!open) setFind(""); }, [open]);
+
+  // Sang màn khác thì về đầu trang; bấm Quay lại thì để trình duyệt trả đúng chỗ cũ.
+  const how = useRef(moved);
+  how.current = moved;
+  useEffect(() => { if (how.current !== "POP") window.scrollTo(0, 0); }, [pathname]);
+
+  // Bàn phím đang mở thì ẩn thanh dưới, nhường chỗ cho ô đang gõ.
+  useEffect(() => {
+    const typing = (e: FocusEvent) => {
+      const el = e.target as HTMLElement;
+      const on = e.type === "focusin" && el.matches("textarea, input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range])");
+      document.documentElement.toggleAttribute("data-typing", on);
+    };
+    document.addEventListener("focusin", typing);
+    document.addEventListener("focusout", typing);
+    return () => { document.removeEventListener("focusin", typing); document.removeEventListener("focusout", typing); };
+  }, []);
+
   const here = ALL_ITEMS.find((i) => (i.to === "/" ? pathname === "/" : pathname.startsWith(i.to)));
 
   useEffect(() => {
@@ -82,31 +121,46 @@ export function Shell() {
         <SignOut />
       </aside>
 
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-navy px-4 py-3 lg:hidden">
-        <Brand />
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-navy px-4 lg:hidden">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-leaf text-white"><Sprout size={18} aria-hidden /></span>
+        <span className="min-w-0 truncate text-[16px] font-extrabold text-white">{here?.label ?? "ToolsAuto"}</span>
+      </header>
+
+      <nav aria-label="Màn hay dùng" className="fixed inset-x-0 bottom-0 z-30 flex h-[var(--tab)] overflow-hidden border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {TABS.map((t) => (
+          <NavLink key={t.to} to={t.to} end={t.to === "/"} className={({ isActive }) => cn("flex flex-1 flex-col items-center justify-center gap-0.5 text-[12.5px] font-bold", isActive ? "text-leaf" : "text-muted")}>
+            <t.icon size={21} aria-hidden />
+            {t.label}
+          </NavLink>
+        ))}
         <Dialog.Root open={open} onOpenChange={(d) => setOpen(d.open)} lazyMount unmountOnExit>
-          <Dialog.Trigger className="grid h-11 w-11 place-items-center rounded-xl text-white hover:bg-navy-2" aria-label="Mở menu">
-            <Menu size={24} aria-hidden />
+          <Dialog.Trigger className={cn("flex flex-1 flex-col items-center justify-center gap-0.5 text-[12.5px] font-bold", TABS.some((t) => t.to === here?.to) ? "text-muted" : "text-leaf")}>
+            <Menu size={21} aria-hidden />
+            Tất cả
           </Dialog.Trigger>
           <Portal>
             <Dialog.Backdrop className="fixed inset-0 z-40 bg-navy/60" />
             <Dialog.Positioner className="fixed inset-0 z-50 flex justify-end">
-              <Dialog.Content className="flex h-full w-[min(88vw,320px)] flex-col bg-navy shadow-pop">
+              <Dialog.Content className="flex h-full w-[min(92vw,360px)] flex-col bg-navy shadow-pop">
                 <div className="flex items-center justify-between px-5 py-4">
                   <Dialog.Title className="text-[16px] font-extrabold text-white">Menu</Dialog.Title>
                   <Dialog.CloseTrigger className="grid h-11 w-11 place-items-center rounded-xl text-white hover:bg-navy-2" aria-label="Đóng menu">
                     <X size={22} aria-hidden />
                   </Dialog.CloseTrigger>
                 </div>
-                <NavList onPick={() => setOpen(false)} />
+                <div className="relative px-5 pb-4">
+                  <Search size={18} className="pointer-events-none absolute left-8 top-[13px] text-muted" aria-hidden />
+                  <input type="search" aria-label="Tìm màn" placeholder="Tìm màn, ví dụ: giá bán" value={find} onChange={(e) => setFind(e.target.value)} className="min-h-11 w-full rounded-xl bg-paper pl-10 pr-3 text-[16px]" />
+                </div>
+                <NavList find={find} onPick={() => setOpen(false)} />
                 <SignOut />
               </Dialog.Content>
             </Dialog.Positioner>
           </Portal>
         </Dialog.Root>
-      </header>
+      </nav>
 
-      <main id="noi-dung" className="mx-auto w-full max-w-[1180px] px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+      <main id="noi-dung" className="mx-auto w-full max-w-[1180px] px-4 pb-[calc(var(--tab)+5rem)] pt-5 sm:px-6 lg:pb-16 lg:px-8 lg:pt-8">
         <Outlet />
       </main>
     </div>

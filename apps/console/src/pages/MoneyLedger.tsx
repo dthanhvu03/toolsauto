@@ -59,7 +59,7 @@ export function MoneyLedger() {
       ) : (
         <div className={cn("grid gap-5", q.isPlaceholderData && "opacity-60")}>
           {d.errors.length ? <p className="rounded-xl bg-warn-soft px-4 py-3 text-[14.5px] font-semibold text-warn">Thiếu dữ liệu: {d.errors.join(" · ")}</p> : null}
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <Tile label="Tiền vào" value={dir === "out" ? "—" : vnd(d.totals.in)} note={dir === "out" ? "Đang chỉ xem tiền ra" : span} tone={dir === "out" ? undefined : "good"} />
             <Tile label="Tiền ra" value={dir === "in" ? "—" : vnd(d.totals.out)} note={dir === "in" ? "Đang chỉ xem tiền vào" : span} />
             <Tile label="Vào trừ ra" value={dir ? "—" : vnd(d.totals.in - d.totals.out)} note={dir ? "Chọn «Vào và ra» để xem" : "Chênh lệch tiền mặt, không phải lãi"} tone={!dir && d.totals.in - d.totals.out < 0 ? "bad" : undefined} />
@@ -74,11 +74,11 @@ export function MoneyLedger() {
                   const w = words(r);
                   const incoming = r.dir === "in";
                   return (
-                    <li key={`${r.at}-${r.kind}-${r.ref}-${i}`} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line px-5 py-3 first:border-t-0">
+                    <li key={`${r.at}-${r.kind}-${r.ref}-${i}`} className="flex items-start gap-x-3 border-t sm:items-center sm:gap-x-4 border-line px-5 py-3 first:border-t-0">
                       <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full", incoming ? "bg-leaf-soft text-leaf-deep" : "bg-water-soft text-water")} aria-hidden>
                         {incoming ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
                       </span>
-                      <div className="min-w-0 flex-1 basis-60">
+                      <div className="min-w-0 flex-1">
                         <p className="flex flex-wrap items-center gap-2 font-bold wrap-anywhere">
                           {w.title}
                           <Badge tone={r.bot === "cashbot" ? "leaf" : "water"}>{r.bot === "cashbot" ? "Cashbot" : "AI Store"}</Badge>
@@ -86,7 +86,7 @@ export function MoneyLedger() {
                         </p>
                         <p className="tnum text-[13.5px] text-muted wrap-anywhere">{r.at ? whenIso(r.at) : "chưa rõ giờ"}{r.kind !== "shopee" && r.party ? ` · ${r.party}` : ""}{w.ref ? ` · ${w.ref}` : ""}</p>
                       </div>
-                      <p className={cn("tnum text-right text-[15.5px] font-extrabold", incoming ? "text-leaf-deep" : "text-ink")}>
+                      <p className={cn("tnum shrink-0 text-right text-[15.5px] font-extrabold", incoming ? "text-leaf-deep" : "text-ink")}>
                         <span className="sr-only">{incoming ? "Tiền vào" : "Tiền ra"} </span>{incoming ? "+" : "−"}{vnd(r.amount)}
                       </p>
                     </li>

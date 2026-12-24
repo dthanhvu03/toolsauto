@@ -178,7 +178,7 @@ export function StorePrices() {
         <Card><Failed error={q.error} retry={() => q.refetch()} /></Card>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <Tile label="Đang bán, nguồn còn hàng" value={num(all.filter(GROUPS[0].test).length)} note={`trên ${num(all.length)} món trong kho`} tone="good" />
             <Tile label="Đang bán nhưng nguồn hết hàng" value={num(all.filter(GROUPS[1].test).length)} note="Khách thấy món nhưng chưa mua được" />
             <Tile label="Tạm ngưng bán" value={num(all.filter(GROUPS[2].test).length)} />
@@ -213,7 +213,7 @@ export function StorePrices() {
                         {p.fatcat && p.sold ? <span className="tnum">30 ngày bán {num(p.sold)} món</span> : null}
                       </p>
                     </div>
-                    <dl className="tnum grid grid-cols-3 gap-x-6 text-right text-[14px]">
+                    <dl className="tnum grid grid-cols-3 gap-x-3 lg:gap-x-6 lg:text-right text-[14px]">
                       <div><dt className="text-[12.5px] text-muted">Giá vốn</dt><dd className="font-bold">{p.cost == null ? "chưa có" : vnd(p.cost)}</dd></div>
                       <div><dt className="text-[12.5px] text-muted">Giá bán</dt><dd className="font-extrabold">{vnd(p.price)}</dd></div>
                       <div><dt className="text-[12.5px] text-muted">Lãi mỗi món</dt><dd className={cn("font-bold", p.margin != null && p.margin <= 0 && "text-danger")}>{p.margin == null ? "—" : <>{vnd(p.margin)} <span className="text-[12.5px] font-normal text-muted">({pct(p.margin, p.price)})</span></>}</dd></div>

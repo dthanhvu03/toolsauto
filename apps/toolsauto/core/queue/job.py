@@ -603,6 +603,10 @@ class JobService:
             query = query.filter(Job.status.in_([JobStatus.AWAITING_STYLE, JobStatus.DRAFT, JobStatus.PENDING, JobStatus.RUNNING, JobStatus.AI_PROCESSING]))
         elif status in (JobStatus.DRAFT, JobStatus.PENDING, JobStatus.RUNNING, JobStatus.DONE, JobStatus.FAILED, JobStatus.CHECKPOINT, JobStatus.CANCELLED):
             query = query.filter(Job.status == status)
+        elif status == "scheduled":  # Buffer đã nhận bài, chưa tới giờ đăng
+            query = query.filter(Job.status == JobStatus.DONE, Job.schedule_ts > now_ts())
+        elif status == "posted":  # đã tới giờ đăng
+            query = query.filter(Job.status == JobStatus.DONE, or_(Job.schedule_ts.is_(None), Job.schedule_ts <= now_ts()))
 
         platform = (platform or "").strip().lower()
         if platform and platform != "all":
@@ -614,7 +618,7 @@ class JobService:
             if q.isdigit():
                 query = query.filter(Job.id == int(q))
             else:
-                query = query.join(Account, Job.account_id == Account.id).filter(
+                query = query.outerjoin(Account, Job.account_id == Account.id).filter(
                     or_(
                         Account.name.ilike(f"%{q}%"),
                         Job.target_page.ilike(f"%{q}%"),
@@ -629,7 +633,7 @@ class JobService:
         
         jobs = (
             query.options(selectinload(Job.account))
-            .order_by(Job.schedule_ts.desc())
+            .order_by(Job.schedule_ts.asc() if status == "scheduled" else Job.schedule_ts.desc(), Job.id.desc())
             .offset((page - 1) * per_page)
             .limit(per_page)
             .all()

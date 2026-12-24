@@ -90,7 +90,7 @@ export function CashbotEngage() {
         <Card><Failed error={q.error} retry={() => q.refetch()} /></Card>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <Tile label="Khách nhận tin nhắc sale" value={num(d.sale.recipients)} note={`${num(d.sale.dormant)} khách đã lâu không dùng`} />
             <Tile label="Lượt nhắc sale chờ anh duyệt" value={num(pendingSlots)} note={pendingSlots ? "Không duyệt trước giờ thì lượt đó không gửi" : "Không còn lượt nào chờ"} />
             <Tile label="Khách đăng ký deal hời" value={num(d.deals.subscribers)} note={`Hôm nay đã gửi ${num(d.deals.sent_today)} tin`} />

@@ -163,6 +163,13 @@ def test_admin_overview_theo_kenh_buffer(tmp_path, monkeypatch):
                              "next_at": now + 86400, "posted_7d": 0}
         assert by["ch1"]["posted_7d"] == 1 and by["ch1"]["scheduled"] == 0
         assert d["jobs_24h"] == {"DONE": 2, "FAILED": 1}
+        assert d["posted_24h"] == 1  # bài hẹn ngày mai chưa phải là đã đăng
+        # Lịch đăng: chờ tới giờ và đã đăng tách nhau; tìm theo caption ra cả bài Buffer (không có tài khoản).
+        captions = lambda qs: [j["caption"] for j in c.get(f"/api/admin/jobs?platform=buffer&{qs}").json()["jobs"]]  # noqa: E731
+        assert captions("status=scheduled") == ["a"]
+        assert captions("status=posted") == ["b"]
+        assert captions("status=posted&q=b") == ["b"]
+        assert captions("status=scheduled&q=b") == []
         assert d["failed_jobs"]["latest"][0]["channel"] == "Uyển Nhi"
         assert d["materials_7d"]["READY"] == 3 and d["disk"]["pause_below_gb"] == 2
     finally:

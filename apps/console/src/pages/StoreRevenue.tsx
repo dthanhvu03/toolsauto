@@ -119,7 +119,7 @@ export function StoreRevenue() {
       ) : (
         <div className={cn("grid gap-5", q.isPlaceholderData && "opacity-60")}>
           <p className="text-[14px] text-muted">Kỳ đang xem: {dm(s.from)} tới {dm(s.to)}.</p>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <Tile label="Doanh thu (đơn đã giao)" value={vnd(t.revenue)} note={`${num(t.orders)} đơn${prev ? ` · kỳ liền trước ${vnd(prev.revenue)}` : ""}`} />
             <Tile label="Giá vốn hàng đã giao" value={vnd(t.cost)} note={was(prev?.cost)} />
             <Tile label="Lãi sau giá vốn" value={vnd(t.profit)} note={`Biên lãi ${pct(t.profit, t.revenue)}${prev ? ` · kỳ liền trước ${vnd(prev.profit)}` : ""}`} tone={t.profit >= 0 ? "good" : "bad"} />
@@ -152,7 +152,16 @@ export function StoreRevenue() {
           <Card>
             <CardHead title={s.unit === "day" ? "Từng ngày trong kỳ" : s.unit === "week" ? "Từng tuần trong kỳ" : "Từng tháng"} hint="Mới nhất ở trên." />
             {s.buckets.length === 0 ? <p className="p-5 text-[14.5px] text-muted">Kỳ một ngày không chia nhỏ thêm.</p> : (
-              <div className="overflow-x-auto">
+              <>
+              <ul className="sm:hidden">
+                {s.buckets.map((b) => (
+                  <li key={b.key} className="tnum flex items-start justify-between gap-4 border-t border-line px-5 py-3 first:border-t-0">
+                    <div className="min-w-0"><p className="font-bold">{span(b.key)} · {num(b.orders)} đơn</p><p className="text-[13.5px] text-muted">thu {vnd(b.revenue)} · vốn {vnd(b.cost)}{b.expense ? ` · chi ${vnd(b.expense)}` : ""}</p></div>
+                    <p className={cn("shrink-0 text-[15.5px] font-extrabold", b.net < 0 ? "text-danger" : "text-leaf-deep")}>{b.net < 0 ? "lỗ" : "lãi"} {vnd(Math.abs(b.net))}</p>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden overflow-x-auto sm:block">
                 <table className="w-full min-w-[640px] text-[14.5px]">
                   <thead>
                     <tr className="border-b border-line bg-paper text-left text-[13px] text-muted">
@@ -174,6 +183,7 @@ export function StoreRevenue() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </Card>
 
@@ -183,12 +193,12 @@ export function StoreRevenue() {
               {s.top.length === 0 ? <Empty title="Kỳ này chưa bán món nào" /> : (
                 <ul>
                   {s.top.map((p) => (
-                    <li key={p.name} className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 border-t border-line px-5 py-3 first:border-t-0">
-                      <div className="min-w-0 flex-1 basis-56">
+                    <li key={p.name} className="flex items-baseline justify-between gap-x-4 border-t border-line px-5 py-3 first:border-t-0">
+                      <div className="min-w-0 flex-1">
                         <p className="font-bold wrap-anywhere">{p.name}</p>
                         <p className="tnum text-[13.5px] text-muted">Bán {num(p.sold)} món · thu {vnd(p.revenue)} · biên lãi {pct(p.profit, p.revenue)}</p>
                       </div>
-                      <p className="tnum text-[15.5px] font-extrabold text-leaf-deep">lãi {vnd(p.profit)}</p>
+                      <p className="tnum shrink-0 text-[15.5px] font-extrabold text-leaf-deep">lãi {vnd(p.profit)}</p>
                     </li>
                   ))}
                 </ul>
@@ -198,14 +208,14 @@ export function StoreRevenue() {
               <Card>
                 <CardHead title="Bán lẻ và bán qua cộng tác viên" />
                 <div className="overflow-x-auto">
-                  <table className="tnum w-full text-[14.5px]">
-                    <thead><tr className="border-b border-line bg-paper text-[13px] text-muted"><th className="px-5 py-2.5 text-left font-bold">Kênh</th>{["Đơn", "Món", "Doanh thu", "Lãi"].map((h) => <th key={h} className="px-3 py-2.5 text-right font-bold last:pr-5">{h}</th>)}</tr></thead>
+                  <table className="tnum w-full text-[13.5px] sm:text-[14.5px]">
+                    <thead><tr className="border-b border-line bg-paper text-[13px] text-muted"><th className="py-2.5 pl-5 text-left font-bold">Kênh</th>{["Đơn", "Món", "Doanh thu", "Lãi"].map((h) => <th key={h} className="px-2 py-2.5 sm:px-3 text-right font-bold last:pr-5">{h}</th>)}</tr></thead>
                     <tbody>
                       {([["Khách lẻ", s.retail], ["Cộng tác viên", s.ctv]] as const).map(([name, v]) => (
                         <tr key={name} className="border-b border-line last:border-b-0">
-                          <th scope="row" className="px-5 py-2.5 text-left font-bold">{name}</th>
-                          <td className="px-3 py-2.5 text-right">{num(v.orders)}</td><td className="px-3 py-2.5 text-right">{num(v.items)}</td>
-                          <td className="px-3 py-2.5 text-right">{vnd(v.revenue)}</td><td className="px-3 py-2.5 pr-5 text-right font-extrabold">{vnd(v.profit)}</td>
+                          <th scope="row" className="py-2.5 pl-5 text-left font-bold">{name}</th>
+                          <td className="px-2 py-2.5 sm:px-3 text-right">{num(v.orders)}</td><td className="px-2 py-2.5 sm:px-3 text-right">{num(v.items)}</td>
+                          <td className="px-2 py-2.5 sm:px-3 text-right">{vnd(v.revenue)}</td><td className="px-2 py-2.5 sm:px-3 pr-5 text-right font-extrabold">{vnd(v.profit)}</td>
                         </tr>
                       ))}
                     </tbody>

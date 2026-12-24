@@ -24,9 +24,9 @@ export const Button = forwardRef<HTMLButtonElement, Props>(function Button(
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl font-bold transition-colors",
+        "inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-xl text-center sm:whitespace-nowrap font-bold transition-colors",
         "disabled:cursor-not-allowed disabled:opacity-55",
-        size === "md" ? "min-h-11 px-4 text-[15px]" : "min-h-9 px-3 text-[13px]",
+        size === "md" ? "min-h-11 px-4 text-[15px]" : "min-h-10 px-3 text-[13.5px] sm:min-h-9 sm:text-[13px]",
         TONE[tone],
         className,
       )}

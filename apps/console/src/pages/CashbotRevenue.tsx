@@ -135,7 +135,7 @@ export function CashbotRevenue() {
         <Card><Empty title="Chưa đọc được dữ liệu Cashbot">{q.data.errors.join(" · ") || "Máy chủ không trả số liệu của Cashbot."}</Empty></Card>
       ) : (
         <div className={cn("space-y-5", q.isPlaceholderData && "opacity-60")}>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <Tile label="Hoa hồng sàn tính" value={vnd(c.money.commission)} note={<Versus now={c.money.commission} before={c.previous?.commission} />} />
             <Tile label="Phần anh giữ lại" value={vnd(c.money.margin)} note={`${share(c.money.margin, c.money.commission)} hoa hồng, trước chi phí vận hành`} tone={c.money.margin < 0 ? "bad" : undefined} />
             <Tile label="Đơn thành công" value={num(c.money.orders)} note={<>{num(c.money.customers)} khách · {num(c.money.cancelled_orders)} đơn huỷ{c.previous ? <> · <Versus now={c.money.orders} before={c.previous.orders} /></> : null}</>} />

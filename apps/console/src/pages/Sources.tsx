@@ -7,7 +7,7 @@ import { ago, num } from "@/lib/time";
 import { Page } from "@/shell/Page";
 import { Badge } from "@/ui/Badge";
 import { Button } from "@/ui/Button";
-import { Card, CardHead } from "@/ui/Card";
+import { Card, CardHead, FoldCard } from "@/ui/Card";
 import { Confirm } from "@/ui/Confirm";
 import { Field } from "@/ui/Field";
 import { Pick, type Option } from "@/ui/Pick";
@@ -56,8 +56,7 @@ function AddSource({ channels }: { channels: Option[] }) {
   }
 
   return (
-    <Card>
-      <CardHead title="Thêm nguồn" hint="Dán link kênh, chọn kênh sẽ đăng lại. Tool tự quét video mới của nguồn này về kho." />
+    <FoldCard title="Thêm nguồn" hint="Dán link kênh, chọn kênh sẽ đăng lại. Tool tự quét video mới của nguồn này về kho.">
       <form onSubmit={submit} className="grid gap-3 p-5 md:grid-cols-[1fr_260px_auto] md:items-end">
         <Field label="Link kênh nguồn" placeholder="https://www.tiktok.com/@tenkenh" value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url" autoComplete="off" required />
         <Pick label="Đăng lên kênh" options={channels} value={page} onChange={setPage} placeholder="Chọn kênh đăng" />
@@ -65,7 +64,7 @@ function AddSource({ channels }: { channels: Option[] }) {
           <Plus size={18} aria-hidden /> Thêm nguồn
         </Button>
       </form>
-    </Card>
+    </FoldCard>
   );
 }
 

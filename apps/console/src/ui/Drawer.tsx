@@ -2,9 +2,11 @@ import type { ReactNode } from "react";
 import { Dialog } from "@ark-ui/react/dialog";
 import { Portal } from "@ark-ui/react/portal";
 import { X } from "lucide-react";
+import { useBackClose } from "@/lib/useBackClose";
 
 /** Tờ trượt bên phải (Ark Dialog) để xem chi tiết một dòng mà không rời danh sách. */
 export function Drawer({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  useBackClose(open, onClose);
   return (
     <Dialog.Root open={open} onOpenChange={(d) => !d.open && onClose()} lazyMount unmountOnExit>
       <Portal>
@@ -17,7 +19,7 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
                 <X size={20} aria-hidden />
               </Dialog.CloseTrigger>
             </header>
-            <div className="flex-1 space-y-5 overflow-y-auto p-5">{children}</div>
+            <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-5">{children}</div>
           </Dialog.Content>
         </Dialog.Positioner>
       </Portal>

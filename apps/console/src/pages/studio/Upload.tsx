@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Upload as UploadIcon } from "lucide-react";
 import { DEFAULT_TECHNIQUES, studioForm, useDo, type Channel, type Techniques } from "@/lib/studio";
 import { Button } from "@/ui/Button";
-import { Card, CardHead } from "@/ui/Card";
+import { FoldCard } from "@/ui/Card";
 import { Field } from "@/ui/Field";
 import { Pick } from "@/ui/Pick";
 import { Segments } from "@/ui/Segments";
@@ -39,8 +39,7 @@ export function UploadVideo({ channels }: { channels: Channel[] }) {
     return studioForm("/upload", form).then(() => setFile(null));
   }, "Đã nhận video, đang dựng.");
   return (
-    <Card>
-      <CardHead title="Đưa video vào dựng" hint="Chọn video trên máy và nơi sẽ đăng. Dựng xong video nằm ở «Chờ duyệt», chưa đăng gì." />
+    <FoldCard title="Đưa video vào dựng" hint="Chọn video trên máy và nơi sẽ đăng. Dựng xong video nằm ở «Chờ duyệt», chưa đăng gì.">
       <div className="space-y-4 p-5">
         <div className="flex flex-wrap items-end gap-3">
           <FilePick accept="video/*" label="Chọn video…" file={file} onFile={setFile} />
@@ -53,6 +52,6 @@ export function UploadVideo({ channels }: { channels: Channel[] }) {
         </div>
         <Fold title="Kỹ thuật dựng"><TechniquePicker value={tech} onChange={setTech} /></Fold>
       </div>
-    </Card>
+    </FoldCard>
   );
 }

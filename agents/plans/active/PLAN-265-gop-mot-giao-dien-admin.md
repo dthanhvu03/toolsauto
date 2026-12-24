@@ -331,6 +331,13 @@ Proof: build sạch; dữ liệu thật: 15 từ đang bắt (đều nguồn `fb
 - `/`, `/app`, `/app/dashboard` chuyển hướng 302 sang `/console`. `/app/go/*`, `/app/settings`, `/syspanel`, `/database`… giữ nguyên. Chưa gỡ `apps/admin` và template Jinja.
 - Proof: test console + logout 8 passed, 3 bộ test giao diện liên quan 39 passed, ruff sạch. Cần restart `Web_Dashboard`.
 
+### Đợt 8: điện thoại (24/12)
+Chủ bot: máy tính ổn, điện thoại chưa ổn; Claude tự thao tác như chủ bot để tìm chỗ vướng.
+- Số liệu (máy chủ, chỉ đọc): `/api/admin/jobs` thêm `status=scheduled|posted`; tìm caption dùng outer join (bài Buffer không có account nên trước luôn ra 0); `overview.posted_24h`; Kho video thêm `job_schedule_ts`, `title`. Job Buffer là DONE ngay khi Buffer nhận, không phải lúc đăng.
+- Khung: thanh dưới 5 nút, ô tìm màn không dấu, đổi màn về đầu trang, nút Quay lại đóng tờ trượt / hộp hỏi / menu (`lib/useBackClose.ts`), `--tab` cho các thanh cố định.
+- Dải lọc dài thành ô chọn, ô số 2 cột, form thêm gập (`FoldCard`), bảng kênh và bảng tuần thành thẻ, sửa bảng Tình trạng vận hành.
+- Kiểm: thao tác thật ở 390 và 360 (lệnh ghi bị chặn, trả lời giả), quét 32 màn trong menu không tràn ngang / không lỗi JS, xem lại 8 màn ở 1440. Chưa thử trên điện thoại thật.
+
 ### Đợt sau (thứ tự đề xuất, chờ chủ bot xem kiểu dáng đợt 1)
 
 1. ~~Kênh & key Buffer, Cài đặt~~ (xong đợt 2).

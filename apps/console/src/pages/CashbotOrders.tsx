@@ -189,7 +189,7 @@ export function CashbotOrders() {
       {chosen.length ? (
         <>
           <div className="h-20" aria-hidden />
-          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-navy-2 bg-navy px-4 py-3 text-white lg:left-[272px]" role="region" aria-label="Đơn đã chọn">
+          <div className="fixed inset-x-0 bottom-[var(--tab)] z-30 border-t border-navy-2 bg-navy px-4 py-3 text-white lg:left-[272px]" role="region" aria-label="Đơn đã chọn">
             <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3">
               <p className="font-bold">Đã chọn {chosen.length} đơn</p>
               <div className="flex gap-2">

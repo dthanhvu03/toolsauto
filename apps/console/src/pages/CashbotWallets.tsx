@@ -183,7 +183,7 @@ function Requests() {
                       {inBatch != null ? <p className="mt-1 text-[14px] font-bold text-warn">Đang nằm trong lô #{inBatch}, chờ anh bấm duyệt trên Telegram.</p> : null}
                     </div>
                     {p.can_pay && !locked.length ? (
-                      <Button tone="soft" size="sm" onClick={() => setShown(shown === p.id ? null : p.id)} aria-expanded={shown === p.id}>
+                      <Button tone="soft" size="sm" className="w-full sm:w-auto" onClick={() => setShown(shown === p.id ? null : p.id)} aria-expanded={shown === p.id}>
                         <QrCode size={16} aria-hidden /> {shown === p.id ? "Ẩn thông tin chuyển" : "Xem mã QR để chuyển"}
                       </Button>
                     ) : null}
@@ -234,13 +234,13 @@ function Requests() {
             </div>
             <ul>
               {shownHistory.map((p) => (
-                <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-5 py-3 first:border-t-0">
-                  <div className="min-w-0 flex-1 basis-56">
+                <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t sm:flex border-line px-5 py-3 first:border-t-0">
+                  <div className="row-span-2 min-w-0 flex-1">
                     <p className="font-extrabold">{p.name}</p>
                     <p className="text-[13.5px] text-muted">Yêu cầu #{p.id} · {p.bank} · gửi {whenIso(p.created_at)}{p.decided_at ? ` · xử lý ${whenIso(p.decided_at)}` : ""}</p>
                   </div>
                   <Badge tone={p.open ? "warn" : p.status === "paid" ? "leaf" : "quiet"}>{p.status_label}</Badge>
-                  <b className="tnum w-28 text-right text-[16px]">{vnd(p.amount)}</b>
+                  <b className="tnum order-first text-right text-[16px] [grid-column:2] sm:order-none sm:w-28">{vnd(p.amount)}</b>
                 </li>
               ))}
             </ul>
@@ -249,17 +249,17 @@ function Requests() {
       </Card>
 
       {chosen.length ? (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-navy-2 bg-navy px-4 py-3 text-white lg:left-[272px]" role="region" aria-label="Yêu cầu đã chọn">
+        <div className="fixed inset-x-0 bottom-[var(--tab)] z-30 border-t border-navy-2 bg-navy px-4 py-3 text-white lg:left-[272px]" role="region" aria-label="Yêu cầu đã chọn">
           <div className="mx-auto max-w-[1180px] space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <p className="font-bold">Đã chọn {chosen.length} yêu cầu · <span className="tnum">{vnd(total)}</span></p>
               <div className="flex flex-wrap gap-2">
                 <Button tone="ghost" className="!text-[#d6ebe2] hover:!bg-navy-2" onClick={() => { setPicked(new Set()); setRejecting(false); }}>Bỏ chọn</Button>
                 <Button tone="ghost" className="!text-[#ffc9cc] hover:!bg-navy-2" disabled={submit.isPending} onClick={() => setRejecting(!rejecting)} aria-expanded={rejecting}>
                   <X size={17} aria-hidden /> Từ chối
                 </Button>
-                <Button busy={submit.isPending} disabled={problems.length > 0} onClick={() => submit.mutate({ kind: "pay", items: chosen.map((p) => ({ id: p.id, version: p.version, ref: (refs[p.id] ?? "").trim(), verify: !p.verified && Boolean(verify[p.id]) })) })}>
-                  <Send size={17} aria-hidden /> Báo «đã chuyển», gửi duyệt qua Telegram
+                <Button className="w-full sm:w-auto" busy={submit.isPending} disabled={problems.length > 0} onClick={() => submit.mutate({ kind: "pay", items: chosen.map((p) => ({ id: p.id, version: p.version, ref: (refs[p.id] ?? "").trim(), verify: !p.verified && Boolean(verify[p.id]) })) })}>
+                  <Send size={17} aria-hidden /> Báo «đã chuyển» qua Telegram
                 </Button>
               </div>
             </div>
@@ -379,7 +379,7 @@ function WalletList() {
   return (
     <>
       {d ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <Tile label="Đang nằm trong ví khách" value={vnd(d.totals.wallet)} note="Khách rút được ngay" />
           <Tile label="Khách đã yêu cầu rút" value={vnd(d.totals.requested)} note="Chờ anh chuyển" />
           <Tile label="Đã chuyển cho khách" value={vnd(d.totals.paid)} />

@@ -342,7 +342,7 @@ export function CashbotShare() {
       {plan && (plan.changes.length || plan.errors.length) ? (
         <>
           <div className="h-44" aria-hidden />
-          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-navy-2 bg-navy px-4 py-3 text-white lg:left-[272px]" role="region" aria-label="Thay đổi chưa gửi">
+          <div className="fixed inset-x-0 bottom-[var(--tab)] z-30 border-t border-navy-2 bg-navy px-4 py-3 text-white lg:left-[272px]" role="region" aria-label="Thay đổi chưa gửi">
             <div className="mx-auto flex max-w-[1180px] flex-wrap items-end justify-between gap-x-6 gap-y-3">
               <div className="min-w-0 flex-1 basis-72">
                 {plan.errors.length ? (

@@ -63,7 +63,7 @@ function Checks({ items }: { items: { label: string; value?: string; ok: boolean
   return <ul>{items.map((c) => (
     <li key={c.label} className="flex items-start gap-2.5 border-t border-line px-5 py-2.5 text-[14.5px] first:border-t-0">
       {c.ok ? <CircleCheck size={18} className="mt-0.5 shrink-0 text-leaf" aria-label="Ổn" /> : <CircleAlert size={18} className="mt-0.5 shrink-0 text-danger" aria-label="Chưa ổn" />}
-      <span className="min-w-0 flex-1 wrap-anywhere">{c.label}</span>{c.value ? <span className={cn("tnum text-right wrap-anywhere", c.ok ? "text-muted" : "font-bold text-danger")}>{c.value}</span> : null}
+      <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:justify-between sm:gap-x-4"><span className="sm:shrink-0">{c.label}</span>{c.value ? <span className={cn("tnum min-w-0 text-[13.5px] wrap-anywhere sm:text-right", c.ok ? "text-muted" : "font-bold text-danger")}>{c.value}</span> : null}</div>
     </li>
   ))}</ul>;
 }
@@ -123,17 +123,17 @@ function OverviewTab() {
       <Card>
         <CardHead title="Khách có quay lại không" hint="Khách vào tuần đó, bao nhiêu người còn tạo link sau này." />
         <div className="overflow-x-auto"><table className="w-full text-left text-[14px]">
-          <thead className="bg-paper text-muted"><tr>{["Tuần vào", "Khách", "Tuần sau", "Tuần thứ 4"].map((h) => <th key={h} scope="col" className="px-5 py-2 font-bold">{h}</th>)}</tr></thead>
-          <tbody>{d.cohorts.map((c) => <tr key={c.week} className="tnum border-t border-line"><td className="px-5 py-2">{c.week}</td><td className="px-5 py-2 font-bold">{num(c.size)}</td><td className="px-5 py-2">{c.next}</td><td className="px-5 py-2">{c.week4}</td></tr>)}</tbody>
+          <thead className="bg-paper text-muted"><tr>{["Tuần vào", "Khách", "Tuần sau", "Tuần thứ 4"].map((h) => <th key={h} scope="col" className="px-2.5 py-2 font-bold first:pl-5 last:pr-5 sm:px-5">{h}</th>)}</tr></thead>
+          <tbody>{d.cohorts.map((c) => <tr key={c.week} className="tnum border-t border-line"><td className="px-2.5 py-2 first:pl-5 last:pr-5 sm:px-5">{c.week}</td><td className="px-2.5 py-2 font-bold first:pl-5 last:pr-5 sm:px-5">{num(c.size)}</td><td className="px-2.5 py-2 first:pl-5 last:pr-5 sm:px-5">{c.next}</td><td className="px-2.5 py-2 first:pl-5 last:pr-5 sm:px-5">{c.week4}</td></tr>)}</tbody>
         </table></div>
       </Card>
       {([["Ngành hàng ra hoa hồng nhiều nhất", d.categories], ["Shop ra hoa hồng nhiều nhất", d.shops]] as const).map(([title, rows]) => <Card key={title}><CardHead title={title} />{rows.length ? <Rows items={rows.map((r) => [r.label, `${num(r.orders)} đơn, ${vnd(r.net)}`])} /> : <Empty title="Chưa có số liệu" />}</Card>)}
     </div>
     <Card>
       <CardHead title="Cần bao nhiêu đơn để đủ chi phí" hint={b.ops_cost_monthly == null ? "Chưa nhập chi phí vận hành. Nhập ở /admin trong Cashbot, mục Dòng tiền." : `Chi phí ${vnd(b.ops_cost_monthly)} mỗi tháng, hoa hồng trung bình ${vnd(b.net_per_order)} mỗi đơn (${num(b.orders)} đơn). 30 ngày qua được ${vnd(b.net_30d)}.`} />
-      {b.ops_cost_monthly != null ? <div className="overflow-x-auto"><table className="w-full min-w-[520px] text-left text-[14px]">
-        <thead className="bg-paper text-muted"><tr>{["Chia khách", "Mình giữ", "Cần hoa hồng mỗi tháng", "Cần đơn mỗi tháng"].map((h) => <th key={h} scope="col" className="px-5 py-2 font-bold">{h}</th>)}</tr></thead>
-        <tbody>{b.rows.map((r) => <tr key={r.share_percent} className={cn("tnum border-t border-line", r.share_percent === b.current_percent && "bg-leaf-soft font-bold")}><td className="px-5 py-2">{r.share_percent}%{r.share_percent === b.current_percent ? " (đang áp dụng)" : ""}</td><td className="px-5 py-2">{Math.round(r.margin_rate * 100)}%</td><td className="px-5 py-2">{vnd(r.need_net_month)}</td><td className="px-5 py-2">{r.need_orders_month == null ? "–" : num(r.need_orders_month)}</td></tr>)}</tbody>
+      {b.ops_cost_monthly != null ? <div className="overflow-x-auto"><table className="w-full text-left text-[14px]">
+        <thead className="bg-paper text-muted"><tr>{["Chia khách", "Mình giữ", "Hoa hồng cần / tháng", "Đơn cần / tháng"].map((h) => <th key={h} scope="col" className="px-2.5 py-2 font-bold first:pl-5 last:pr-5 sm:px-5">{h}</th>)}</tr></thead>
+        <tbody>{b.rows.map((r) => <tr key={r.share_percent} className={cn("tnum border-t border-line", r.share_percent === b.current_percent && "bg-leaf-soft font-bold")}><td className="px-2.5 py-2 first:pl-5 last:pr-5 sm:px-5">{r.share_percent}%{r.share_percent === b.current_percent ? " (đang dùng)" : ""}</td><td className="px-2.5 py-2 first:pl-5 last:pr-5 sm:px-5">{Math.round(r.margin_rate * 100)}%</td><td className="px-2.5 py-2 first:pl-5 last:pr-5 sm:px-5">{vnd(r.need_net_month)}</td><td className="px-2.5 py-2 first:pl-5 last:pr-5 sm:px-5">{r.need_orders_month == null ? "–" : num(r.need_orders_month)}</td></tr>)}</tbody>
       </table></div> : null}
     </Card>
   </>);

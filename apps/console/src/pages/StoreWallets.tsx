@@ -162,7 +162,7 @@ export function StoreWallets() {
         <Card><Failed error={q.error} retry={() => q.refetch()} /></Card>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <Tile label="Mã nạp đang chờ tiền về" value={num(pending.length)} note={pending.length ? `Tổng ${vnd(pending.reduce((n, t) => n + t.amount, 0))}` : "Không có mã nào chờ"} />
             <Tile label="Khách nạp hôm nay" value={stats ? vnd(stats.topup_today) : "…"} />
             <Tile label="Khách nạp 7 ngày qua" value={stats ? vnd(stats.topup_7d) : "…"} />
@@ -218,7 +218,7 @@ export function StoreWallets() {
       {changes.length ? (
         <>
           <div className="h-24" aria-hidden />
-          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-navy-2 bg-navy px-4 py-3 text-white lg:left-[272px]" role="region" aria-label="Việc đã chọn">
+          <div className="fixed inset-x-0 bottom-[var(--tab)] z-30 border-t border-navy-2 bg-navy px-4 py-3 text-white lg:left-[272px]" role="region" aria-label="Việc đã chọn">
             <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3">
               <p className="font-bold">Đã chọn {changes.length} việc</p>
               <div className="flex gap-2">

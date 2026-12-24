@@ -345,6 +345,7 @@
   FB/IG là WIP chưa commit của phiên khác (đang chạy thật, 12 dòng `choice` từ 08/12), không tách được hunk sạch.
   Bộ test Cashbot: 55 bài lỗi, bản sao gỡ phần sửa này cũng đúng 55 → lỗi có sẵn. **Chờ `systemctl restart cashback-bot cashback-zalo`.**
 - Web: thẻ deal xếp lại (chủ bot: «UI bị giới hạn tư duy», áp tư duy UX + tâm lý mua sắm) — commit 2c6bf1b:
+- PLAN-265 đợt 8 (24/12, điện thoại) XONG trong code: thanh điều hướng dưới, tìm màn, nút Quay lại đóng tờ trượt, dải lọc / ô số / bảng gọn cho 360–390px; Lịch đăng tách «chờ tới giờ» / «đã đăng» đúng giờ đăng, tìm caption ra bài Buffer. 122 test qua, ruff + import-linter sạch. CHƯA nạp phần máy chủ: chủ bot chạy `pm2 restart Web_Dashboard`. Chưa thử trên điện thoại thật.
   giá → nhãn «Hoàn ~14,6K» + «≈482K sau hoàn» (neo giá thực trả, tiền hoàn đứng cạnh giá thay vì góc ảnh) → giờ tham
   khảo → vé mã shop một dòng («Mã shop −30K» + nút chép, điều kiện ở chú thích) → MỘT dòng sao «4,9 (19k) · Bán 2k/tháng»
   (bỏ khối «98% chấm 4–5 sao» lặp sao) → bong bóng lời người đã mua (chữ cái đầu tên) → nút mua → so mẫu giống DƯỚI nút

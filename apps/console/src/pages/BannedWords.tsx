@@ -8,7 +8,7 @@ import { useFilters } from "@/lib/useFilters";
 import { Page } from "@/shell/Page";
 import { Badge } from "@/ui/Badge";
 import { Button } from "@/ui/Button";
-import { Card, CardHead } from "@/ui/Card";
+import { Card, CardHead, FoldCard } from "@/ui/Card";
 import { Confirm } from "@/ui/Confirm";
 import { Drawer } from "@/ui/Drawer";
 import { Field } from "@/ui/Field";
@@ -94,8 +94,7 @@ function Keywords() {
 
   return (
     <>
-      <Card>
-        <CardHead title="Thêm từ khoá cấm" hint="Bài đăng có từ này sẽ bị chặn hoặc được AI viết lại trước khi đăng, tuỳ cách xử lý anh chọn." />
+      <FoldCard title="Thêm từ khoá cấm" hint="Bài đăng có từ này sẽ bị chặn hoặc được AI viết lại trước khi đăng, tuỳ cách xử lý anh chọn.">
         <form className="grid gap-3 px-5 pb-5 pt-4 lg:grid-cols-[minmax(0,1fr)_14rem_auto_auto] lg:items-end" onSubmit={(e) => { e.preventDefault(); if (word.trim()) add.mutate({ keyword: word.trim(), category: group, severity: level }); }}>
           <Field label="Từ hoặc cụm từ" placeholder="Ví dụ: cam kết khỏi bệnh" value={word} onChange={(e) => setWord(e.target.value)} />
           <Pick label="Nhóm" value={group} onChange={(v) => setGroup(v || "custom")} options={options} />
@@ -120,7 +119,7 @@ function Keywords() {
             ))}
           </ul>
         ) : null}
-      </Card>
+      </FoldCard>
 
       <Card>
         <CardHead title="Danh sách từ khoá" hint="Tắt một từ thì bot thôi bắt từ đó nhưng vẫn giữ trong danh sách." />
@@ -290,7 +289,7 @@ export function BannedWords() {
   const s = stats.data;
   return (
     <Page title="Từ khoá cấm" about="Trước khi đăng, bot soi từng bài: gặp từ bị cấm thì chặn hẳn hoặc cho AI viết lại. Ở đây anh quản danh sách từ, cụm được bỏ qua, và xem bài nào đã bị bắt.">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Tile label="Từ khoá đang bắt" value={kw.data ? num(kw.data.filter((k) => k.is_active).length) : "…"} note={kw.data ? `trên ${num(kw.data.length)} từ trong danh sách` : undefined} />
         <Tile label="Cụm từ được bỏ qua" value={allow.data ? num(allow.data.length) : "…"} />
         <Tile label="Bài bị chặn hôm nay" value={s ? num(s.blocked_today) : "…"} />

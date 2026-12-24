@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CalendarClock, CircleAlert, CircleCheck, Film, HardDrive } from "lucide-react";
 import { get } from "@/lib/api";
+import { jobError } from "@/lib/status";
 import { ago, num, when } from "@/lib/time";
 import { Page } from "@/shell/Page";
 import { Badge } from "@/ui/Badge";
@@ -14,6 +15,7 @@ type Overview = {
   generated_at: number;
   channels: Channel[];
   jobs_24h: Record<string, number>;
+  posted_24h: number;
   materials_7d: Record<string, number>;
   failed_jobs: { count: number; latest: FailedJob[] };
   disk: { free_gb: number; total_gb: number; pct: number; pause_below_gb: number; below_pause: boolean };
@@ -26,11 +28,11 @@ function Figure({ icon, label, value, note, to }: { icon: React.ReactNode; label
         {icon}
         {label}
       </div>
-      <p className="tnum mt-2 text-[34px] font-extrabold leading-none tracking-tight">{value}</p>
+      <p className="tnum mt-2 text-[26px] font-extrabold sm:text-[34px] leading-none tracking-tight">{value}</p>
       <p className="mt-2 text-[13.5px] text-muted">{note}</p>
     </>
   );
-  const cls = "block rounded-2xl border border-line bg-card p-5 shadow-card";
+  const cls = "block rounded-2xl border border-line min-w-0 bg-card p-3.5 shadow-card sm:p-5";
   return to ? (
     <Link to={to} className={`${cls} transition-colors hover:border-leaf`}>
       {body}
@@ -96,7 +98,19 @@ function Channels({ rows }: { rows: Channel[] }) {
   }
   const top = Math.max(1, ...rows.map((r) => r.posted_7d));
   return (
-    <div className="overflow-x-auto">
+    <>
+    <ul className="sm:hidden">
+      {rows.map((c) => (
+        <li key={c.id} className="border-t border-line px-5 py-3 first:border-t-0">
+          <div className="flex items-baseline justify-between gap-3">
+            <b className="min-w-0 wrap-anywhere">{c.name}</b>
+            {c.next_at ? <span className="shrink-0 text-[13.5px] text-muted">bài tới {when(c.next_at)}</span> : <Badge tone="warn">Chưa có bài nào</Badge>}
+          </div>
+          <p className="tnum mt-0.5 text-[13.5px] text-muted"><b className="text-ink">{num(c.scheduled)}</b> đã hẹn · <b className="text-ink">{num(c.ready_waiting)}</b> chờ xếp · <b className="text-ink">{num(c.posted_7d)}</b> đăng 7 ngày</p>
+        </li>
+      ))}
+    </ul>
+    <div className="hidden overflow-x-auto sm:block">
       <table className="w-full min-w-[640px] text-left">
         <thead>
           <tr className="text-[12.5px] font-extrabold uppercase tracking-[0.06em] text-muted">
@@ -127,6 +141,7 @@ function Channels({ rows }: { rows: Channel[] }) {
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 
@@ -144,8 +159,8 @@ export function Overview() {
         <>
           <Attention data={d} />
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Figure icon={<CalendarClock size={17} aria-hidden />} label="Đã đăng 24 giờ" value={num(d.jobs_24h.DONE ?? 0)} note={`${num(d.jobs_24h.FAILED ?? 0)} bài lỗi cùng kỳ`} to="/lich-dang?loc=DONE" />
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            <Figure icon={<CalendarClock size={17} aria-hidden />} label="Đã đăng 24 giờ" value={num(d.posted_24h)} note={`${num(d.jobs_24h.FAILED ?? 0)} bài lỗi cùng kỳ`} to="/lich-dang?loc=DONE" />
             <Figure icon={<CalendarClock size={17} aria-hidden />} label="Đang chờ tới giờ" value={num(d.channels.reduce((s, c) => s + c.scheduled, 0))} note="Bài đã nằm trên Buffer" to="/lich-dang" />
             <Figure icon={<Film size={17} aria-hidden />} label="Video về 7 ngày" value={num(Object.values(d.materials_7d).reduce((s, n) => s + n, 0))} note={`${num(d.materials_7d.READY ?? 0)} sẵn sàng đăng`} to="/kho-video" />
             <Figure icon={<HardDrive size={17} aria-hidden />} label="Ổ đĩa còn trống" value={`${num(Math.round(d.disk.free_gb))} GB`} note={`Đã dùng ${Math.round(d.disk.pct)}% của ${num(Math.round(d.disk.total_gb))} GB`} />
@@ -171,7 +186,7 @@ export function Overview() {
                   <li key={job.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-line px-5 py-3 first:border-t-0">
                     <span className="font-extrabold">{job.channel || "Chưa rõ kênh"}</span>
                     <span className="text-[13.5px] text-muted">bài #{job.id} · {ago(job.finished_at)}</span>
-                    <p className="w-full text-[14.5px] text-danger wrap-anywhere">{job.error || "Không ghi lý do."}</p>
+                    <p className="w-full text-[14.5px] text-danger wrap-anywhere">{jobError(job.error || "Không ghi lý do.")}</p>
                   </li>
                 ))}
               </ul>

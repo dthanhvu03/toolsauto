@@ -1,4 +1,5 @@
 import type { Tone } from "@/ui/Badge";
+import { when } from "./time";
 
 type Label = { text: string; tone: Tone };
 
@@ -29,5 +30,12 @@ const unknown = (raw: string): Label => ({ text: raw || "Chưa rõ", tone: "quie
 
 export const videoStatus = (raw?: string | null) => VIDEO[(raw || "").toUpperCase()] ?? unknown(raw || "");
 export const jobStatus = (raw?: string | null) => JOB[(raw || "").toUpperCase()] ?? unknown(raw || "");
+
+/** Bài Buffer là DONE ngay khi Buffer nhận: chưa tới giờ thì mới là «đã hẹn», chưa phải đã đăng. */
+export const bookedStatus = (raw?: string | null, at?: number | null): Label =>
+  (raw || "").toUpperCase() === "DONE" && at && at * 1000 > Date.now() ? { text: `Hẹn ${when(at)}`, tone: "water" } : jobStatus(raw);
+
+/** Lỗi hay gặp của Buffer trả về bằng tiếng Anh. */
+export const jobError = (raw: string) => (/video could not be read from its url/i.test(raw) ? "Buffer không tải được video từ máy mình lúc gửi." : raw);
 
 export const VIDEO_FILTERS = ["NEW", "PROCESSING", "READY", "BOOST_PENDING", "POSTED", "FAILED", "DUPLICATE"] as const;

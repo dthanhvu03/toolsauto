@@ -278,7 +278,7 @@ export function Settings() {
       )}
 
       {dirtyKeys.length ? (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-navy-2 bg-navy px-4 py-3 lg:left-[272px]" role="region" aria-label="Thay đổi chưa lưu">
+        <div className="fixed inset-x-0 bottom-[var(--tab)] z-30 border-t border-navy-2 bg-navy px-4 py-3 lg:left-[272px]" role="region" aria-label="Thay đổi chưa lưu">
           <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3">
             <p className="font-bold text-white">{dirtyKeys.length} thay đổi chưa lưu</p>
             <div className="flex gap-2">

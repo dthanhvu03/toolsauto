@@ -2,7 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Chiều cao thanh điều hướng dưới trên điện thoại; các thanh «đã chọn / lưu» nằm ngay trên nó. Đang gõ chữ thì ẩn. */
+:root { --tab: calc(60px + env(safe-area-inset-bottom, 0px)); }
+html[data-typing] { --tab: 0px; }
+@media (min-width: 1024px) { :root, html[data-typing] { --tab: 0px; } }
+
 @layer base {
+  section { scroll-margin-top: 72px; }
   html { -webkit-text-size-adjust: 100%; }
   body {
     @apply bg-bg font-sans text-[15px] leading-relaxed text-ink antialiased;

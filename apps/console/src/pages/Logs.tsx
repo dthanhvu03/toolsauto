@@ -14,11 +14,16 @@ import { Empty, Failed, Loading } from "@/ui/States";
 type Event = { timestamp: string; ts_unix?: number | null; source: string; level: string; job_id?: number | null; message: string };
 type Data = { events: Event[]; total: number; page: number };
 
+/** Nhật ký đổi cài đặt ghi bằng tiếng máy («UPSERT on key X»): đọc thành câu. */
+const SETTING = /^(UPSERT|UPDATE|INSERT|DELETE|RESET) on key (.+)$/i;
+const sentence = (m: string) => { const hit = SETTING.exec(m.trim()); return hit ? `${/^(delete|reset)$/i.test(hit[1]) ? "Đưa về mặc định" : "Đổi cài đặt"} «${hit[2]}»` : m; };
+const SOURCE: Record<string, string> = { runtime_settings_audit: "màn Cài đặt" };
+
 const LEVELS = [
   { value: "", label: "Tất cả" },
   { value: "ERROR", label: "Lỗi" },
   { value: "WARNING", label: "Cảnh báo" },
-  { value: "INFO", label: "Bình thường" },
+  { value: "INFO", label: "Thường" },
 ];
 const LEVEL: Record<string, { text: string; tone: Tone }> = {
   ERROR: { text: "Lỗi", tone: "danger" },
@@ -64,9 +69,9 @@ export function Logs() {
                       <Badge tone={lv.tone}>{lv.text}</Badge>
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[14.5px] wrap-anywhere">{e.message}</p>
+                      <p className="text-[14.5px] wrap-anywhere">{sentence(e.message)}</p>
                       <p className="mt-0.5 text-[13px] text-muted">
-                        {e.source}
+                        {SOURCE[e.source] ?? e.source}
                         {e.job_id ? ` · bài #${e.job_id}` : ""}
                       </p>
                     </div>

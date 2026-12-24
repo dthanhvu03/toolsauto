@@ -4,7 +4,7 @@ import { mmss, studioForm, studioUrl, useAssets, useDo, type Asset } from "@/lib
 import { useFilters } from "@/lib/useFilters";
 import { Page } from "@/shell/Page";
 import { Button } from "@/ui/Button";
-import { Card, CardHead } from "@/ui/Card";
+import { Card, FoldCard } from "@/ui/Card";
 import { Segments } from "@/ui/Segments";
 import { Empty, Failed, Loading } from "@/ui/States";
 import { FilePick } from "./Upload";
@@ -28,13 +28,12 @@ export function StudioAssets() {
   const items = q.data?.assets ?? [];
   return (
     <Page title="Nguyên liệu dựng" about="Logo, đoạn mở đầu, đoạn kết, nhạc nền và video nguồn. Đưa lên một lần, dùng lại cho mọi dự án.">
-      <Card>
-        <CardHead title="Thêm nguyên liệu" hint="Logo, đoạn mở đầu, đoạn kết hoặc nhạc. Video cần dựng thì đưa lên ở màn Dự án dựng." />
+      <FoldCard title="Thêm nguyên liệu" hint="Logo, đoạn mở đầu, đoạn kết hoặc nhạc. Video cần dựng thì đưa lên ở màn Dự án dựng.">
         <div className="flex flex-wrap items-end gap-3 p-5">
           <FilePick accept="video/*,audio/*,image/*" label="Chọn ảnh, nhạc hoặc video…" file={file} onFile={setFile} />
           <Button busy={add.isPending} disabled={!file} onClick={() => file && add.mutate(file)}><UploadIcon size={16} aria-hidden /> Đưa vào kho</Button>
         </div>
-      </Card>
+      </FoldCard>
       <Segments label="Lọc theo loại" items={KINDS} value={kind} onChange={(v) => f.set({ loc: v })} />
       {q.isPending ? <Card><Loading rows={5} /></Card> : q.isError ? <Card><Failed error={q.error} retry={() => q.refetch()} /></Card>
         : items.length === 0 ? <Card><Empty title="Chưa có nguyên liệu nào" /></Card> : (
