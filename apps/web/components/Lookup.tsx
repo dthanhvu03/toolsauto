@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { onWeb } from "@/lib/format";
 import { Icon } from "./Icon";
 
 type Order = { product: string; status: string; key: string; next: string; eta: string; updated_at: string; cashback_vnd: number; reason: string };
@@ -42,7 +43,7 @@ export function Lookup() {
             <b>{o.product}</b>
             <span className={`state ${o.key}`}>{o.status}</span>
             {o.cashback_vnd ? <span>Hoàn dự kiến: <b>{o.cashback_vnd.toLocaleString("vi-VN")}đ</b></span> : null}
-            <p>{o.next}{o.eta ? ` ${o.eta}.` : ""}{o.reason ? ` ${o.reason}` : ""}</p>
+            <p>{onWeb(o.next)}{o.eta ? ` ${o.eta}.` : ""}{o.reason ? ` ${o.reason}` : ""}</p>
           </article>
         ))}
       </div>

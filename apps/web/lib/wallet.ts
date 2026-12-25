@@ -20,12 +20,13 @@ export type SupportTicket = {
 export type Support = { categories: { code: string; label: string }[]; max: number; tickets: SupportTicket[] };
 export type Terms = { version: null } | { version: string; id: number; title: string; from: string | null; accepted_at: string | null; sections: { key: string; label: string; html: string }[] };
 
-/** Chưa đăng nhập thì về /vi (trang đó hiện khung đăng nhập). null: kênh web đang tắt hoặc lỗi. */
+/** Chưa đăng nhập thì về /vi (trang đó hiện khung đăng nhập, xong quay lại đây). null: kênh web đang tắt hoặc lỗi. */
 export async function wallet<T>(name: "withdraw" | "orders" | "support" | "terms", page = 1): Promise<T | null> {
   const token = await session();
-  if (!token) redirect("/vi");
+  const back = `/vi?toi=/vi/${{ withdraw: "rut-tien", orders: "don-hang", support: "ho-tro", terms: "dieu-khoan" }[name]}`;
+  if (!token) redirect(back);
   const res = await channel("GET", `/wallet/${name}?page=${page}`, undefined, token);
-  if (res.status === 401) redirect("/vi");
+  if (res.status === 401) redirect(back);
   return res.status === 200 ? (res.data as T) : null;
 }
 

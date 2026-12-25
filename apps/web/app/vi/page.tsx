@@ -2,16 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { LinkMaker } from "@/components/WalletBot";
-import { WalletLinks } from "@/components/WalletNav";
+import { WalletLinks, WalletNav } from "@/components/WalletNav";
 import { LoginButtons } from "@/components/LoginButtons";
 import { getMe, type Me } from "@/lib/account";
 import { getInfo } from "@/lib/api";
 import { vnd } from "@/lib/format";
 import { loginConfig } from "@/lib/login-config";
+import { WALLET_PATH } from "@/lib/wallet-text";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Ví hoàn tiền của bạn", robots: { index: false, follow: false }, alternates: { canonical: "/vi" } };
-type Props = { searchParams: Promise<{ link?: string }> };
+type Props = { searchParams: Promise<{ link?: string; toi?: string }> };
 
 const STATUS: Record<string, string> = {
   pending: "Chờ đơn hoàn thành", holding: "Đơn xong, chờ vào ví", available: "Đã vào ví", cancelled: "Huỷ / trả hàng",
@@ -23,7 +24,7 @@ const REQUEST: Record<string, string> = { requested: "Đã gửi, chờ duyệt"
 const day = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "");
 
 export default async function WalletPage({ searchParams }: Props) {
-  const [{ link = "" }, me, info] = await Promise.all([searchParams, getMe(), getInfo()]);
+  const [{ link = "", toi = "" }, me, info] = await Promise.all([searchParams, getMe(), getInfo()]);
   if (me === null || me === "closed") {
     const { googleClientId, telegramBot, telegramBotId, botUrl } = await loginConfig();
     return (
@@ -38,7 +39,7 @@ export default async function WalletPage({ searchParams }: Props) {
             <><p className="hint bad">Ví trên web đang tạm đóng. Bạn vẫn xem ví và rút tiền trong bot như thường.</p>
               {botUrl ? <a className="btn main big" href={`${botUrl}?start=web`} target="_blank" rel="noopener">Mở ví trong bot</a> : null}</>
           ) : (
-            <LoginButtons googleClientId={googleClientId} telegramBot={telegramBot} telegramBotId={telegramBotId} next={link ? `/vi?link=${encodeURIComponent(link)}` : "/vi"} />
+            <LoginButtons googleClientId={googleClientId} telegramBot={telegramBot} telegramBotId={telegramBotId} next={WALLET_PATH.test(toi) ? toi : link ? `/vi?link=${encodeURIComponent(link)}` : "/vi"} />
           )}
         </section></div>
       </main>
@@ -48,6 +49,7 @@ export default async function WalletPage({ searchParams }: Props) {
   const short = w.withdrawable > 0 && w.withdrawable < w.min_withdraw ? w.min_withdraw - w.withdrawable : 0;
   return (
     <main className="vi">
+      <div className="vi-side"><WalletNav /></div>
       <section className="band vi-band"><div className="wrap vi-top">
         <div className="vi-card">
           <div className="vi-card-top">
@@ -63,7 +65,7 @@ export default async function WalletPage({ searchParams }: Props) {
             <div><dt>Đang rút</dt><dd>{vnd(w.requested)}</dd></div>
             <div><dt>Đã nhận</dt><dd>{vnd(w.paid)}</dd></div>
           </dl>
-          <p className="vi-bank"><Icon name="wallet" size={15} /><span>{me.bank ? <>Nhận tiền: <b>{me.bank.name} {me.bank.masked}</b></> : "Chưa có tài khoản nhận tiền"}</span>
+          <p className="vi-bank"><Icon name="wallet" size={15} /><span>{me.bank ? <>Nhận tiền: <b>{me.bank.masked}</b></> : "Chưa có tài khoản nhận tiền"}</span>
             {w.enabled ? <Link href="/vi/rut-tien#tai-khoan" prefetch={false}>{me.bank ? "Đổi" : "Thêm"}</Link> : null}</p>
         </div>
         <WalletLinks />
@@ -83,7 +85,7 @@ export default async function WalletPage({ searchParams }: Props) {
           <section className="panel">
             <div className="panel-head"><h2>Đơn gần đây</h2>{me.entries.length ? <Link href="/vi/don-hang" prefetch={false}>Xem tất cả</Link> : null}</div>
             {me.entries.length ? (
-              <ul className="entries">{me.entries.map((e, i) => (
+              <ul className="entries">{me.entries.slice(0, 5).map((e, i) => (
                 <li key={i}><span className="e-name">{e.item || "Đơn hàng"}</span><span className={`e-st ${e.status}`}>{STATUS[e.status] ?? e.status}</span>
                   <b>{vnd(e.cashback)}</b><small>{day(e.at)}</small></li>
               ))}</ul>

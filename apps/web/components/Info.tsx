@@ -1,3 +1,5 @@
+import { Check, X, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { Icon } from "./Icon";
 
 export function Band({ eyebrow, title, lead }: { eyebrow: string; title: string; lead: string }) {
@@ -8,21 +10,32 @@ export function Band({ eyebrow, title, lead }: { eyebrow: string; title: string;
   );
 }
 
-export function Rules({ title, rows }: { title: string; rows: React.ReactNode[] }) {
+/** `no`: danh sách những điều không được / không có, dùng dấu chéo thay dấu tích. */
+export function Rules({ title, rows, icon: I, no = false }: { title: string; rows: ReactNode[]; icon?: LucideIcon; no?: boolean }) {
+  const Mark = no ? X : Check;
   return (
-    <section className="panel"><h2>{title}</h2>
-      <ul className="ticks">{rows.map((r, i) => <li key={i}><Icon name="check" size={17} /><span>{r}</span></li>)}</ul>
+    <section className={`panel rules${no ? " no" : ""}`}><h2>{I ? <span className="td-ic"><I size={20} aria-hidden="true" /></span> : null}{title}</h2>
+      <ul className="ticks">{rows.map((r, i) => <li key={i}><Mark size={17} aria-hidden="true" /><span>{r}</span></li>)}</ul>
     </section>
   );
 }
 
-export function Steps({ title, rows }: { title?: string; rows: [string, string][] }) {
+/** Các bước. Có `icons` thì vẽ thành dòng chảy: điện thoại dọc, máy tính ngang. */
+export function Steps({ title, rows, icons }: { title?: string; rows: [string, string][]; icons?: LucideIcon[] }) {
   return (
-    <section className="how">
+    <section className={`how${icons ? " flow" : ""}`}>
       {title ? <div><h2>{title}</h2></div> : null}
-      <ol>{rows.map(([b, p], i) => <li key={i}><b>{i + 1}</b><strong>{b}</strong><span>{p}</span></li>)}</ol>
+      <ol>{rows.map(([b, p], i) => {
+        const I = icons?.[i];
+        return <li key={i}>{I ? <i className="flow-ic"><I size={22} aria-hidden="true" /></i> : <b>{i + 1}</b>}<strong>{b}</strong><span>{p}</span></li>;
+      })}</ol>
     </section>
   );
+}
+
+/** Số liệu lớn. */
+export function Facts({ rows }: { rows: [string, string][] }) {
+  return <dl className="facts">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
 }
 
 export function BotButton({ href, label }: { href: string; label: string }) {

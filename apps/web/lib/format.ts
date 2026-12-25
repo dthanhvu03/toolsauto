@@ -9,3 +9,6 @@ export function short(n: number): string {
 
 export const compact = (n: number) =>
   n >= 1000 ? (Math.round(n / 100) / 10).toString().replace(".", ",") + "k" : String(n);
+
+/** Câu dùng chung với bot («Mở ví trong bot…»): trên web thì ví, hỗ trợ đã có trang riêng. */
+export const onWeb = (text: string) => text.replaceAll(" trong bot", "");

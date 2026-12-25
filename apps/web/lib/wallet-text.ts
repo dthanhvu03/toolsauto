@@ -23,3 +23,6 @@ export const WITHDRAW_WHY: Record<string, string> = {
   terms: "Bạn cần đọc và đồng ý điều khoản hiện hành trước khi rút.",
   bank_cooldown: "Bạn vừa đổi tài khoản nhận tiền. Để an toàn, chờ 7 ngày rồi mới chuyển về tài khoản mới.",
 };
+
+/** Trang ví được phép quay lại sau khi đăng nhập. */
+export const WALLET_PATH = /^\/vi\/(rut-tien|don-hang|ho-tro|dieu-khoan)(\?[\w=&-]{1,80})?$/;

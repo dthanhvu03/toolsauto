@@ -1,5 +1,7 @@
+import { KeyRound } from "lucide-react";
 import type { Metadata } from "next";
-import { Band, BotButton, Rules } from "@/components/Info";
+import Link from "next/link";
+import { Band, Rules } from "@/components/Info";
 import { Lookup } from "@/components/Lookup";
 import { getInfo } from "@/lib/api";
 
@@ -16,12 +18,14 @@ export default async function LookupPage() {
       <Band eyebrow="Tra cứu" title={TITLE} lead={LEAD} />
       <div className="wrap page narrow info">
         <Lookup />
-        <Rules title="Lấy mã ở đâu" rows={[
+        <Rules icon={KeyRound} title="Lấy mã ở đâu" rows={[
           "Gõ /tracuu trong bot Telegram, hoặc mở chi tiết một đơn trong mục Đơn hàng (Telegram và Zalo).",
           "Không tra được bằng mã đơn Shopee, vì người khác có thể biết mã đó.",
           "Ai có mã tra cứu đều xem được trạng thái món, nên bạn giữ riêng nhé.",
         ]} />
-        <BotButton href={info?.links.lookup ?? ""} label="Lấy mã trong bot" />
+        <section className="panel wide ask"><div><h2>Đơn của chính bạn?</h2><p className="hint">Đăng nhập ví là thấy mọi đơn, không cần mã.</p></div>
+          <div className="links"><Link className="btn main" href="/vi/don-hang" prefetch={false}>Xem đơn của tôi</Link>
+            {info?.links.lookup ? <a className="btn ghost" href={info.links.lookup} target="_blank" rel="noopener">Lấy mã trong bot</a> : null}</div></section>
       </div>
     </main>
   );
