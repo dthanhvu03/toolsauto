@@ -27,7 +27,7 @@ export function Steps({ title, rows, icons }: { title?: string; rows: [string, s
       {title ? <div><h2>{title}</h2></div> : null}
       <ol>{rows.map(([b, p], i) => {
         const I = icons?.[i];
-        return <li key={i}>{I ? <i className="flow-ic"><I size={22} aria-hidden="true" /></i> : <b>{i + 1}</b>}<strong>{b}</strong><span>{p}</span></li>;
+        return <li key={i}>{I ? <i className="flow-ic"><I size={22} aria-hidden="true" /><em>{i + 1}</em></i> : <b>{i + 1}</b>}<strong>{b}</strong><span>{p}</span></li>;
       })}</ol>
     </section>
   );

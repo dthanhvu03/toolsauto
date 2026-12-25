@@ -15,7 +15,7 @@ from store.site.proof import Proof, Trust
 
 # Trang cho vào sitemap. /tra-cuu không vào (mỗi người một mã).
 SITEMAP = ("", "ma-giam-gia", "hoan-tien", "tin-cay", "flash-sale", "tiktok", "tet", "ai-store")
-WAIT = "Thường vài tuần sau khi đơn hoàn thành, có đơn lâu hơn, tuỳ lịch trả hoa hồng của sàn."
+WAIT = "Thường 3–7 ngày sau khi đơn hoàn thành, có đơn lâu hơn, tuỳ lịch trả hoa hồng của sàn."
 NOT_PROMISE = "Số hoàn bot báo là dự kiến, không phải cam kết. Số thật theo hoa hồng sàn trả cho đơn."
 
 

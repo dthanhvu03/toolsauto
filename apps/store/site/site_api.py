@@ -162,7 +162,7 @@ def deal_json(settings: Settings, feed: DealFeed, item_id: int, review: Review |
             "related": related, "updated": _iso(feed.updated)}
 
 
-WAIT = "Thường vài tuần sau khi đơn hoàn thành, có đơn lâu hơn, tuỳ lịch trả hoa hồng của sàn."
+WAIT = "Thường 3–7 ngày sau khi đơn hoàn thành, có đơn lâu hơn, tuỳ lịch trả hoa hồng của sàn."
 NOT_PROMISE = "Số hoàn bot báo là dự kiến, không phải cam kết. Số thật theo hoa hồng sàn trả cho đơn."
 
 
