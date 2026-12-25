@@ -45,7 +45,7 @@
   - **Tìm món:** món chính lên trước, đồ đi kèm xuống dưới (`web_channel.side_item`, `lib/search.ts`).
   - **Trang chủ / Kiểm tra link:** dải «Giảm sâu hôm nay» ngay dưới ô tìm, hai ô Mã giảm giá + Flash Sale trên điện thoại; bỏ thẻ mẫu «Đơn đã ghi nhận» và số 33 đơn / 2 khách ở trang chủ (vẫn có ở Tin cậy). Sửa ký tự lạ trong tên mã, số bán bị cắt.
   - 2096 test cashback + store đạt. ĐÃ NẠP 08:14Z 25/12. Chưa thử: đơn thật mang subid mới.
-- 25/12: `/hoan-tien` làm lại «Các bước của đơn» (chủ bot yêu cầu): 7 bước chia ba chặng Đặt hàng / Chờ sàn xác nhận / Nhận tiền, máy tính nằm ngang, điện thoại dọc (`components/OrderSteps.tsx`; tên bước và thời gian vẫn đọc từ máy chủ). «4 bước nhận tiền» và mục 4 bước ở Tin cậy cùng kiểu. Sửa nốt câu chờ «vài tuần» còn sót ở `store/site/{info,site_api}.py`, `home.html`. CHƯA NẠP: build web + restart store-web, store-api.
+- 25/12: `/hoan-tien` làm lại «Các bước của đơn» (chủ bot yêu cầu): 7 bước chia ba chặng Đặt hàng / Chờ sàn xác nhận / Nhận tiền, máy tính nằm ngang, điện thoại dọc (`components/OrderSteps.tsx`; tên bước và thời gian vẫn đọc từ máy chủ). «4 bước nhận tiền» và mục 4 bước ở Tin cậy cùng kiểu. Sửa nốt câu chờ «vài tuần» còn sót ở `store/site/{info,site_api}.py`, `home.html`. ĐÃ NẠP 08:21Z 25/12, kiểm trên tên miền thật đạt.
 - 25/12 07:30Z: `main` đã lên 2f646fea trên GitHub.
   - Trang Tin cậy, mục «Ai vận hành» chưa có thông tin liên hệ (`info.contact` rỗng): chờ chủ bot quyết.
   - Next: chủ bot build + restart store-web.
