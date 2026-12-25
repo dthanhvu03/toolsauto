@@ -528,16 +528,18 @@ class CashbackService:
         if action == "out:ok":
             # Telegram gửi lại cùng callback: cùng khoá, không tạo yêu cầu thứ hai (PLAN-078).
             key = None if query_id is None else f"cb:{user_id}:{query_id}"
-            payout, code = self.wallet.request_payout(user_id, datetime.now(timezone.utc), idempotency_key=key)
-            if payout is None:
-                return withdraw_error_reply(code)
-            if code == "duplicate":
-                return withdraw_done_reply(payout)
-            if self.admin_notifier:
-                user = self.repo.get_user(user_id)
-                self.admin_notifier.notify_payout_request(payout, None if user is None else user["username"])
-            return withdraw_done_reply(payout)
+            payout, code = self.withdraw(user_id, key)
+            return withdraw_error_reply(code) if payout is None else withdraw_done_reply(payout)
         return BotReply("", toast=STALE_BUTTON)
+
+    def withdraw(self, user_id: int, key: str | None, amount: int | None = None):
+        """Tạo yêu cầu rút rồi báo admin. Dùng chung cho nút trong bot và trang Rút tiền trên web.
+        Trả như `Wallet.request_payout`; gửi lại cùng khoá thì trả yêu cầu cũ, không báo admin lần hai."""
+        payout, code = self.wallet.request_payout(user_id, datetime.now(timezone.utc), amount, idempotency_key=key)
+        if payout is not None and code != "duplicate" and self.admin_notifier:
+            user = self.repo.get_user(user_id)
+            self.admin_notifier.notify_payout_request(payout, None if user is None else user["username"])
+        return payout, code
 
     def _bank_waiting(self, user_id: int) -> str | None:
         """Mã ngân hàng khách đã bấm chọn và bot đang chờ số tài khoản; None: không chờ."""

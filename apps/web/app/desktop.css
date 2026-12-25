@@ -33,6 +33,9 @@
   .band p{color:var(--muted);font-size:14px;max-width:none}
   .band.tet .btn{position:absolute;right:20px;top:50%;transform:translateY(-50%);background:var(--leaf);color:#fff}
   .band.vi-band{background:none;border:0}
+  .vi-card p,.vi-card .vi-bank{color:#d6efe4}.vi-card .vi-amount{color:#fff}
+  .vi-band .wallet-acts a{background:var(--card);color:var(--ink)}.vi-band .wallet-acts a:hover{background:var(--leafsoft)}
+  .vi-band .act-ic{background:var(--leafsoft);color:var(--leafdeep)}.vi-band .act-go{color:var(--muted)}
 
   /* Khung giờ Flash Sale: dải thẻ đều nhau */
   .band.flash{background:none;border:0}
@@ -173,7 +176,7 @@
   /* Trang món: ảnh và thông tin trong một khung, món liên quan sáu cột */
   .item-card,.deal-pic{border-radius:6px}.item-card{box-shadow:none}
   .cash-box,.voucher{border-radius:6px}
-  .vi-card,.wallet-acts button{border-radius:6px}
+  .vi-card,.wallet-acts a{border-radius:6px}
 }
 @media (min-width:761px) and (max-width:999px){
   .grid,.found{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -187,3 +190,17 @@
   .ai-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media (min-width:761px) and (prefers-reduced-motion:reduce){.card,.quick span{transition:none}.card:hover{transform:none}}
+
+/* Trang ví: menu trái như «Tài khoản của tôi», nội dung bên phải */
+@media (min-width:761px){
+  .vs{padding-top:20px}.pick span,.vform input:not([type=radio]),.vform select,.vform textarea,.t-reply input,.vo,.vs .btn,.o-sum,.terms,.form-note,.wd-open{border-radius:6px}
+  .o-sum{grid-template-columns:repeat(3,minmax(0,1fr));justify-content:stretch;padding:18px 24px}.o-sum dd{font-size:22px}
+  .vs .btn.big,.terms-ok .btn{justify-self:start}.terms-ok .btn{width:auto;padding:0 32px}.terms{padding:0 24px}
+}
+@media (min-width:1000px){
+  .vs{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;align-items:start}
+  .vs-nav{flex-direction:column;gap:2px;margin:0;padding:8px;background:var(--card);border-radius:6px;position:sticky;top:122px;border:0}
+  .vs-nav a{border:0;border-radius:6px;justify-content:flex-start;padding:0 14px;color:var(--ink);font-size:14.5px}.vs-nav svg{color:var(--leaf)}.vs-nav a:hover{background:var(--soft)}
+  .vs-nav a[aria-current=page]{background:var(--leafsoft);color:var(--leafdeep)}.vs-nav a[aria-current=page] svg{color:var(--leafdeep)}
+  .vs-two{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+}

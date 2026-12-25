@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { LinkMaker, WalletActions } from "@/components/WalletBot";
+import { LinkMaker } from "@/components/WalletBot";
+import { WalletLinks } from "@/components/WalletNav";
 import { LoginButtons } from "@/components/LoginButtons";
 import { getMe, type Me } from "@/lib/account";
 import { getInfo } from "@/lib/api";
@@ -61,15 +63,16 @@ export default async function WalletPage({ searchParams }: Props) {
             <div><dt>Đang rút</dt><dd>{vnd(w.requested)}</dd></div>
             <div><dt>Đã nhận</dt><dd>{vnd(w.paid)}</dd></div>
           </dl>
-          <p className="vi-bank"><Icon name="wallet" size={15} /><span>{me.bank ? <>Nhận tiền: <b>{me.bank.name} {me.bank.masked}</b></> : "Chưa có tài khoản nhận tiền"}</span></p>
+          <p className="vi-bank"><Icon name="wallet" size={15} /><span>{me.bank ? <>Nhận tiền: <b>{me.bank.name} {me.bank.masked}</b></> : "Chưa có tài khoản nhận tiền"}</span>
+            {w.enabled ? <Link href="/vi/rut-tien#tai-khoan" prefetch={false}>{me.bank ? "Đổi" : "Thêm"}</Link> : null}</p>
         </div>
-        <WalletActions canWithdraw={w.enabled} />
+        <WalletLinks />
       </div></section>
 
       <div className="wrap vi-grid">
         <div className="vi-main">
           {me.open_request ? (
-            <p className="vi-alert"><Icon name="check" /><span><b>Yêu cầu rút {vnd(me.open_request.amount)}:</b> {REQUEST[me.open_request.status] ?? me.open_request.status}.</span></p>
+            <p className="vi-alert"><Icon name="check" /><span><b>Yêu cầu rút {vnd(me.open_request.amount)}:</b> {REQUEST[me.open_request.status] ?? me.open_request.status}. <Link href="/vi/rut-tien" prefetch={false}><b>Xem</b></Link></span></p>
           ) : null}
           {me.notices.length ? (
             <section className="panel notices" aria-label="Thông báo"><h2>Thông báo mới</h2>
@@ -78,7 +81,7 @@ export default async function WalletPage({ searchParams }: Props) {
           ) : null}
           <LinkMaker start={link} />
           <section className="panel">
-            <h2>Đơn gần đây</h2>
+            <div className="panel-head"><h2>Đơn gần đây</h2>{me.entries.length ? <Link href="/vi/don-hang" prefetch={false}>Xem tất cả</Link> : null}</div>
             {me.entries.length ? (
               <ul className="entries">{me.entries.map((e, i) => (
                 <li key={i}><span className="e-name">{e.item || "Đơn hàng"}</span><span className={`e-st ${e.status}`}>{STATUS[e.status] ?? e.status}</span>

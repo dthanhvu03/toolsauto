@@ -49,7 +49,7 @@ from cashback.product_data import ProductDataClient, ProductDataError
 from cashback.service import CashbackService
 from cashback.riohub_client import commission_rate_bps, price_range_vnd, product_id_of, product_image, product_title
 from cashback.shopee_url import parse_shopee_target
-from cashback import voucher_photos
+from cashback import voucher_photos, web_wallet
 from cashback.web_push import PushSender, PushStore, endpoint_ok
 from cashback.web_vouchers import PUSH_EVERY_SEC as VOUCHER_PUSH_EVERY_SEC, TopicStore, VoucherPusher
 from cashback.web_vouchers import feed as voucher_feed
@@ -616,6 +616,10 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         if result is None:
             return {"html": "", "buttons": [], "toast": None}
         return reply_json(result[1])
+
+    # Trang Rút tiền / Đơn hàng / Hỗ trợ / Điều khoản: web tự vẽ, không qua tin nhắn bot.
+    app.include_router(web_wallet.routes(web_wallet.WalletPages(service, clean_html), guard=guard, need=need, limit=limit,
+                                         clock=clock, read_body=_json_body, next_update_id=store.next_update_id))
 
     @app.post("/push/subscribe")
     async def push_subscribe(request: Request, x_web_secret: str | None = Header(None), x_session: str | None = Header(None)):

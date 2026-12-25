@@ -88,16 +88,16 @@ def summary(conn: sqlite3.Connection, user_id: int) -> dict:
     return stats
 
 
-def page(conn: sqlite3.Connection, user_id: int, number: int) -> tuple[list[dict], int, int]:
-    """(đơn của trang, trang hiện tại, số trang). Mới nhất trước, PAGE_SIZE mỗi trang."""
+def page(conn: sqlite3.Connection, user_id: int, number: int, size: int = PAGE_SIZE) -> tuple[list[dict], int, int]:
+    """(đơn của trang, trang hiện tại, số trang). Mới nhất trước, `size` đơn mỗi trang."""
     total = int(conn.execute(
         "SELECT COUNT(*) FROM shopee_conversions WHERE telegram_user_id = ? AND matched_link_id IS NOT NULL", (user_id,)
     ).fetchone()[0])
-    pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
+    pages = max(1, (total + size - 1) // size)
     number = min(max(1, number), pages)
     rows = conn.execute(
         _SELECT + " ORDER BY COALESCE(c.purchase_time, c.created_at) DESC, c.conversion_id DESC LIMIT ? OFFSET ?",
-        (user_id, PAGE_SIZE, (number - 1) * PAGE_SIZE),
+        (user_id, size, (number - 1) * size),
     ).fetchall()
     return [_view(conn, row) for row in rows], number, pages
 

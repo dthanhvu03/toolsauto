@@ -1480,6 +1480,19 @@ def _order_steps(row: dict) -> list[str]:
     return steps
 
 
+STEP_STATES = {"✅": "done", "⏳": "wait", "❌": "stop", "🔒": "later"}
+
+
+def order_card(row: dict) -> dict:
+    """Đơn dạng dữ liệu cho trang web: cùng tên món, tình trạng và các bước như thẻ đơn trong bot."""
+    steps = [source_text(step, row.get("conversion_id")).split(" ", 1) for step in _order_steps(row)]
+    return {
+        "title": _order_title(row, 120),
+        "status": "bad" if _ineligible(row) else "in_wallet" if row.get("entry_status") == "available" else "waiting",
+        "steps": [{"state": STEP_STATES[mark], "text": text} for mark, text in steps],
+    }
+
+
 def order_detail_reply(row: dict) -> BotReply:
     """row đã chỉ gồm dữ liệu của chính khách. Không có raw Shopee, không có thông tin người mua."""
     if _ineligible(row):

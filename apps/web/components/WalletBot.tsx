@@ -1,10 +1,8 @@
 "use client";
 // PLAN-238: ví kiểu ví điện tử. Lõi vẫn là bot (PLAN-235, POST /api/tai-khoan/bot): web chỉ vẽ câu trả lời (HTML đã lọc
 // phía máy chủ) thành thẻ, nút chọn thành danh sách, không còn bong bóng chat.
-//  - LinkMaker: ô dán link → thẻ kết quả (link mua có hoàn) ngay dưới.
-//  - WalletActions: hàng nút Rút tiền · Đơn hàng · Hỗ trợ · Điều khoản → mở tờ trượt từ dưới, làm tiếp trong tờ.
-import { useEffect, useRef, useState } from "react";
-import { Sheet } from "./Sheet";
+// Chỉ còn dùng để tạo link; Rút tiền, Đơn hàng, Hỗ trợ, Điều khoản là trang riêng ở app/vi/(muc).
+import { useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { PasteButton } from "@/components/PasteButton";
 import type { Reply } from "@/lib/account";
@@ -78,46 +76,5 @@ export function LinkMaker({ start }: { start?: string }) {
         </ol>
       )}
     </section>
-  );
-}
-
-const ACTIONS = [
-  { data: "u:p:wallet", label: "Rút tiền", title: "Ví và rút tiền", icon: "wallet" },
-  { data: "u:p:orders", label: "Đơn hàng", title: "Đơn hàng", icon: "bag" },
-  { data: "u:p:support", label: "Hỗ trợ", title: "Hỗ trợ", icon: "send" },
-  { data: "u:p:rules", label: "Điều khoản", title: "Điều khoản", icon: "shield" },
-] as const;
-
-export function WalletActions({ canWithdraw }: { canWithdraw: boolean }) {
-  const bot = useBot();
-  const [title, setTitle] = useState(""), [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
-
-  function start(a: (typeof ACTIONS)[number]) {
-    bot.clear(); setText(""); setTitle(a.title); setOpen(true);
-    bot.act({ data: a.data });
-  }
-
-  return (
-    <>
-      <nav className="wallet-acts" aria-label="Thao tác ví">
-        {ACTIONS.filter((a) => canWithdraw || a.data !== "u:p:wallet").map((a) => (
-          <button key={a.data} type="button" onClick={() => start(a)}>
-            <span className="act-ic"><Icon name={a.icon} size={22} /></span><span>{a.label}</span><span className="act-go" aria-hidden="true">›</span></button>
-        ))}
-      </nav>
-      <Sheet open={open} onClose={() => setOpen(false)} title={title} className="wallet-sheet">
-            <div aria-live="polite" className="sheet-body">
-              {bot.reply ? <ReplyCard reply={bot.reply} busy={bot.busy} onPick={(data) => bot.act({ data })} />
-                : bot.busy ? <div className="sheet-loading"><i className="spin" aria-hidden="true" />Đang mở…</div> : null}
-              {bot.toast ? <p className="maker-toast" role="status">{bot.toast}</p> : null}
-            </div>
-            <form className="sheet-input" onSubmit={async (e) => { e.preventDefault(); if (text.trim() && await bot.act({ text: text.trim() })) setText(""); }}>
-              <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Nhập khi được hỏi (số tài khoản, số tiền…)"
-                autoComplete="off" maxLength={2000} enterKeyHint="send" aria-label="Nhập trả lời" />
-              <button type="submit" disabled={bot.busy || !text.trim()} aria-label="Gửi"><Icon name="send" size={18} /></button>
-            </form>
-      </Sheet>
-    </>
   );
 }
