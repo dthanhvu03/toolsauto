@@ -52,6 +52,11 @@ def _ffprobe_bin() -> str:
     return ffmpeg_path.ffprobe_bin()
 
 
+def encode_timeout_sec(seconds: float) -> int:
+    """Thời gian chờ lượt nén chính: tối thiểu 5 phút, video dài thì chờ gấp 4 lần độ dài."""
+    return max(300, int(max(0.0, seconds) * 4))
+
+
 @dataclass
 class ReupResult:
     success: bool
@@ -994,7 +999,8 @@ class ReupProcessor:
 
         reels_1080 = bool(cfg.get("reels_1080_enabled"))
         target_w = target_h = None
-        x264_preset = "ultrafast"
+        # ultrafast cho file nặng gấp ~2,5 lần, Buffer dễ báo không tải được video.
+        x264_preset = "veryfast"
         if reels_1080:
             try:
                 tw = int(cfg.get("reels_target_width") or 1080)
@@ -1199,7 +1205,7 @@ class ReupProcessor:
 
         try:
             result = subprocess.run(
-                cmd, capture_output=True, text=True, timeout=300,
+                cmd, capture_output=True, text=True, timeout=encode_timeout_sec(min(effective_duration, max_duration)),
             )
 
             if result.returncode != 0:
