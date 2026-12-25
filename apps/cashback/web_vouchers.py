@@ -24,7 +24,7 @@ from urllib.parse import urlparse
 from pywebpush import WebPushException, webpush
 
 from cashback import push_copy, voucher_photos
-from cashback.sale_relay import RELAY_POSTS_SQL
+from cashback.sale_relay import PUSH_SUB_ID, RELAY_POSTS_SQL, with_sub_id
 from cashback.web_push import Send
 
 logger = logging.getLogger(__name__)
@@ -200,7 +200,7 @@ def push_message(item: dict) -> dict:
             message["icon"] = message["image"]
     linked = any("href" in part for line in item["lines"] for part in line)
     if len(item["buttons"]) == 1 and not linked:
-        message["go"] = {"title": "Xem trên Shopee" if copy.kind == "mon" else "Lưu mã", "url": item["buttons"][0]["url"]}
+        message["go"] = {"title": "Xem trên Shopee" if copy.kind == "mon" else "Lưu mã", "url": with_sub_id(item["buttons"][0]["url"], PUSH_SUB_ID)}
     return message
 
 

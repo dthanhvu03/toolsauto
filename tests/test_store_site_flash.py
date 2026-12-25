@@ -90,6 +90,20 @@ def test_banner_does_not_wait_for_first_load():
     gate.set()
 
 
+def test_khach_vao_luc_dang_tai_luot_dau_thi_cho_cung():
+    """Trang chủ đã gọi tải nền; khách mở /flash-sale lúc đó phải thấy món, không phải trang rỗng."""
+    gate, got = threading.Event(), []
+    source = FlashSource(lambda: gate.wait(5) and ROWS, now=lambda: NOW, background=True)
+    source.feed(wait=False)
+    guests = [threading.Thread(target=lambda: got.append(len(source.feed().slots))) for _ in range(3)]
+    for guest in guests:
+        guest.start()
+    gate.set()
+    for guest in guests:
+        guest.join(5)
+    assert got == [2, 2, 2]
+
+
 def test_flash_page_renders_live_slot_with_affiliate_links(tmp_path):
     source = FlashSource(lambda: ROWS, now=lambda: NOW, background=False)
     page = _client(tmp_path, source).get("/flash-sale", headers=HOST)

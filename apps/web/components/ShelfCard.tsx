@@ -20,7 +20,7 @@ export function ShelfCard({ item, eager }: { item: ShelfItem; eager: boolean }) 
         <h3 title={item.name}>{item.name}</h3>
         <div className="prices"><strong>{vnd(item.price)}</strong>{cheaper ? <s>{vnd(item.usual)}</s> : null}</div>
         <p className="meta">{item.rating ? <><Icon name="star" size={13} className="star" />{item.rating.toFixed(1).replace(".", ",")} · </> : null}
-          Bán {compact(item.sold_30d)} / 30 ngày</p>
+          Bán {compact(item.sold_30d)}<span className="long"> / 30 ngày</span></p>
         <BuyLink {...buy} className="btn main">{buy.cash ? "Mua có hoàn tiền" : "Mua trên Shopee"}</BuyLink>
       </div>
     </article>

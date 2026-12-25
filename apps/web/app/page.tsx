@@ -4,6 +4,7 @@ import { More } from "@/components/More";
 import { SearchBar } from "@/components/SearchBar";
 import { CategoryChips } from "@/components/CategoryChips";
 import { DealCard } from "@/components/DealCard";
+import { DealStrip, deepest } from "@/components/DealStrip";
 import { GuRow } from "@/components/GuRow";
 import { Icon } from "@/components/Icon";
 import { AiCard } from "@/components/AiCard";
@@ -33,7 +34,6 @@ export default async function Home() {
   const deals = home?.deals ?? [];
   const proof = home?.proof;
   const ai = (store?.groups ?? []).flatMap((g) => g.items).filter((i) => i.state !== "out").slice(0, 4);
-  const sample = deals.find((d) => d.cashback > 0 && d.thumb);
   const topCats = (home?.categories ?? []).filter((c) => (c.top ?? 0) > 0);
   const jsonLd = {
     "@context": "https://schema.org", "@type": "ItemList", name: `Deal hôm nay · ${SITE_NAME}`, url: SITE_URL,
@@ -54,27 +54,15 @@ export default async function Home() {
             <h1>Mua rẻ hơn.<br />Còn được <em>trả lại tiền.</em></h1>
             <p>Gõ tên món muốn mua, hoặc dán link để biết giá đã thấp chưa và được hoàn bao nhiêu.</p>
             <SearchBar />
-            {proof ? (
-              <div className="proof">
-                <span><b>{proof.orders.toLocaleString("vi-VN")}</b> đơn đã ghi nhận</span>
-                <span><b>{proof.paid_users.toLocaleString("vi-VN")}</b> khách đã nhận tiền</span>
-                <span><b>Miễn phí</b> không thu phí nào</span>
-              </div>
-            ) : null}
+            <ul className="proof">
+              <li><Icon name="check" size={16} />Miễn phí</li>
+              <li><Icon name="check" size={16} />Giá soát mỗi ngày</li>
+              <li><Icon name="check" size={16} />Rút từ {vnd(proof?.min_withdraw ?? 10000)}</li>
+            </ul>
           </div>
-          {sample ? (
-            <div className="hero-demo" aria-hidden="true">
-              <div className="demo-card">
-                <img src={sample.thumb} alt="" width={96} height={96} />
-                <div><b>{sample.name}</b><span><strong>{vnd(sample.price)}</strong>{sample.lowest_30d ? " · thấp nhất 30 ngày" : ""}</span>
-                  <em>Hoàn ≈{vnd(sample.cashback)}</em></div>
-              </div>
-              <div className="demo-ok"><Icon name="check" size={26} /><span><b>Đơn đã ghi nhận</b><br />tiền về ví khi đơn hoàn tất</span></div>
-            </div>
-          ) : null}
           <div className="hero-side">
-            <Link href="/ma-giam-gia" className="hero-tile"><b>Mã giảm giá</b><span>Mã Shopee mới, cập nhật cả ngày</span><em>Lấy mã</em></Link>
-            <Link href="/flash-sale" className="hero-tile water"><b>Flash Sale</b><span>Món đang giảm theo khung giờ</span><em>Xem ngay</em></Link>
+            <Link href="/ma-giam-gia" className="hero-tile"><b>Mã giảm giá</b><span>Mã Shopee mới, cập nhật cả ngày</span><em>Lấy</em></Link>
+            <Link href="/flash-sale" className="hero-tile water"><b>Flash Sale</b><span>Món đang giảm theo khung giờ</span><em>Xem</em></Link>
           </div>
         </div>
         <nav className="wrap quick" aria-label="Lối tắt">
@@ -83,6 +71,8 @@ export default async function Home() {
       </section>
 
       <div className="wrap page">
+        <DealStrip title="Giảm sâu hôm nay" note="So với giá thường ngày" deals={deepest(deals)} href="#deal" more="Xem hết" />
+
         {topCats.length ? (
           <section className="block box" aria-labelledby="top-h">
             <div className="block-head"><h2 id="top-h">Đánh giá cao theo ngành hàng</h2><span>Từ 4,8★, bán chạy 30 ngày qua trên Shopee</span></div>
@@ -99,7 +89,7 @@ export default async function Home() {
 
         <GuRow />
 
-        <section className="block">
+        <section className="block" id="deal">
           <div className="block-head">
             <h2>Deal hôm nay</h2>
             <span>{deals.length ? `${deals.length} món giá thấp, soát với Shopee` : "Deal mới lên lúc 7:00 sáng"}</span>

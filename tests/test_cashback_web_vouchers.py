@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timedelta, timezone
+from urllib.parse import parse_qs, urlparse
 
 from fastapi.testclient import TestClient
 
 from cashback.db import enqueue_event
-from cashback.sale_relay import record_post
+from cashback import sale_relay
+from cashback.sale_relay import PUSH_SUB_ID, WEB_SUB_ID, process_post_content, record_post
 from cashback.web_channel import WebConfig, WebStore, create_app
 from cashback.push_copy import compose
 from cashback.web_push import to_text
@@ -268,3 +270,46 @@ def test_web_co_du_bai_du_khach_khong_duoc_nhan(tmp_path):
         items = feed(conn, now + timedelta(seconds=1))
     assert [i["id"] for i in items] == ["6", "5", "4"]
     assert items[0]["buttons"] == [{"text": "🎟 Lưu mã trên Shopee", "url": "https://s.shopee.vn/moi"}]
+
+
+def _query(url: str) -> dict:
+    return {k: v[0] for k, v in parse_qs(urlparse(url).query).items()}
+
+
+def test_ma_tren_web_co_sub_id_rieng(tmp_path, monkeypatch):
+    """Kênh và bot giữ link rút gọn AUTOSALE; web cùng đích nhưng sub_id riêng, nút trong thông báo đẩy một sub_id nữa."""
+    monkeypatch.setattr(sale_relay, "is_safe_shopee_url", lambda url: True)
+    monkeypatch.setattr("cashback.shopee_shortener.shorten_shopee_url", lambda url, sub_id, timeout: "https://s.shopee.vn/ngan" + url[-1])
+    links = ["https://shopee.vn/m/ma-1", "https://shopee.vn/m/ma-2"]
+    text, first, buttons = process_post_content({"id": 9, "text": f"Mã 20% tối đa 50K {links[0]}\nMã 30% tối đa 60K {links[1]}.",
+                                                 "shopee_links": links}, "17300000000")
+    assert first == "https://s.shopee.vn/ngan1" and "https://s.shopee.vn/ngan2" in text and "an_redir" not in text
+    bot = service(tmp_path, FakeClient(payload()))
+    record_post(bot.repo, 9, text, buttons)
+    assert buttons[0][0]["url"] == first, "bản gửi kênh không bị đổi theo"
+    with bot.repo.connect() as conn:
+        item = feed(conn, datetime.now(timezone.utc))[0]
+    hrefs = [p["href"] for line in item["lines"] for p in line if "href" in p] + [b["url"] for b in item["buttons"]]
+    assert {(_query(u)["origin_link"], _query(u)["sub_id"], _query(u)["affiliate_id"]) for u in hrefs} == {(u, WEB_SUB_ID, "17300000000") for u in links}
+
+    text, _, buttons = process_post_content({"id": 10, "text": f"Mã 20% tối đa 50K {links[0]}", "shopee_links": links[:1]}, "17300000000")
+    record_post(bot.repo, 10, text, buttons)
+    with bot.repo.connect() as conn:
+        item = next(i for i in feed(conn, datetime.now(timezone.utc)) if i["id"] == "10")
+    go = _query(push_message(item)["go"]["url"])
+    assert (go["origin_link"], go["sub_id"]) == (links[0], PUSH_SUB_ID)
+    assert len(WEB_SUB_ID) == len(PUSH_SUB_ID) == 8
+
+
+def test_link_khong_ro_dich_thi_giu_nguyen():
+    assert sale_relay.with_sub_id("https://s.shopee.vn/cu", WEB_SUB_ID) == "https://s.shopee.vn/cu"
+    assert sale_relay.with_sub_id("https://shopee.vn/m/x", WEB_SUB_ID) == "https://shopee.vn/m/x"
+
+
+def test_bai_nhieu_link_tren_web_khong_bi_cat(tmp_path):
+    bot = service(tmp_path, FakeClient(payload()))
+    link = "https://s.shopee.vn/an_redir?origin_link=https%3A%2F%2Fshopee.vn%2Fm%2F{}&affiliate_id=1730&sub_id=AUTOSALE"
+    record_post(bot.repo, 11, "\n".join(f"Mã {n}% tối đa 50K {link.format('x' * 120 + str(n))}" for n in range(10, 50)), [])
+    with bot.repo.connect() as conn:
+        item = feed(conn, datetime.now(timezone.utc))[0]
+    assert sum("href" in p for line in item["lines"] for p in line) == 40

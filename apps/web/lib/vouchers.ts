@@ -27,7 +27,7 @@ export type Card = {
   intro: string[]; sections: Section[]; primary: { url: string; label: string } | null; photo: string | null;
 };
 
-const EMOJI = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}️‍]/gu;
+const EMOJI = /[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}️‍]/gu;
 const BULLET = /^\s*[►▶•▪◆●\-–—*+]+\s*/u;
 const OTHER = "Mã khác";
 const PICKY = "Chọn tài khoản"; // «LỌC USER», «lọc acc»: sàn chỉ mở cho một số tài khoản, không tính là mã ai cũng dùng được

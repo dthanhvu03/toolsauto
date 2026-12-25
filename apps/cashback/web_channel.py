@@ -21,6 +21,7 @@ import secrets
 import sqlite3
 import threading
 import time
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Callable, NamedTuple
@@ -738,6 +739,7 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
             try:
                 tiktok_items = [r for r in tiktok.tiktok_search(q, SEARCH_MAX) if r["in_stock"] and r["image"]
                                 and r["sold"] >= OUTFIT_MIN_SOLD][:SEARCH_MAX]
+                tiktok_items.sort(key=lambda r: side_item(q, r["name"]))
             except Exception as exc:  # AccessTrade lỗi: vẫn trả phần Shopee
                 logger.warning("[Web] tìm TikTok lỗi: %s", type(exc).__name__)
         if items is None and not tiktok_items:
@@ -864,6 +866,27 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
     return app
 
 
+# Chữ đứng trước tên món thì món đó là đồ đi kèm: «Khay giấy lót nồi chiên», «Ốp lưng iPhone».
+_SIDE_WORDS = frozenset("khay giấy lót ốp dây túi hộp vỉ miếng kệ nắp phụ kiện giá đỡ bao vỏ đế tấm cho".split())
+_HEAD_WORDS = 3
+_WORD = re.compile(r"[^\W_]+")
+_BRACKETS = re.compile(r"[\[(【{][^\])】}]*[\])】}]")
+
+
+def side_item(q: str, name: str) -> bool:
+    """True khi `name` không phải chính món `q` (đồ đi kèm, món chỉ nhắc tới): tên hàng Việt để món chính ở đầu.
+    Dùng để xếp xuống dưới, không bỏ món."""
+    def plain(text: str) -> list[str]:
+        marks = unicodedata.normalize("NFKD", text.lower().replace("đ", "d"))
+        return _WORD.findall("".join(c for c in marks if not unicodedata.combining(c)))
+    title = unicodedata.normalize("NFKC", _BRACKETS.sub(" ", name)).lower()
+    want, words = plain(q), plain(title)
+    for at in range(min(_HEAD_WORDS, len(words))):
+        if want and words[at:at + len(want)] == want:
+            return any(w in _SIDE_WORDS for w in _WORD.findall(title)[:at])
+    return True
+
+
 def search_market(q: str, market, history) -> list[dict]:
     """PLAN-238: AddLiveTag Market Search theo chữ, giá hôm nay từ lịch sử giá khi có. Món thiếu lịch sử giá (nguồn
     chập chờn / chưa theo dõi) dùng giá thấp nhất trong kết quả tìm, không bỏ món. Bỏ món hết hàng, < 4,5★, bán < 30."""
@@ -898,7 +921,7 @@ def search_market(q: str, market, history) -> list[dict]:
         found.append({"item_id": item_id, "shop_id": shop_id, "name": str(product.get("productName") or "")[:200],
                       "price": price, "usual": usual if usual > price else 0, "rating": rating, "sold_30d": sold,
                       "image": image, "shop": str(product.get("shopName") or "")[:80]})
-    found.sort(key=lambda r: -r["sold_30d"])
+    found.sort(key=lambda r: (side_item(q, r["name"]), -r["sold_30d"]))
     return found[:SEARCH_MAX]
 
 

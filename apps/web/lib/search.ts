@@ -68,6 +68,14 @@ function mix(rows: Row[], any: string[]): Row[] {
   return out;
 }
 
+const SIDE = new Set("khay giấy lót ốp dây túi hộp vỉ miếng kệ nắp phụ kiện giá đỡ bao vỏ đế tấm cho".split(" "));
+/** Chính món đang tìm: cụm nằm trong 3 chữ đầu của tên, không phải đồ đi kèm («Khay giấy lót nồi chiên»). Như `side_item` bên cashback. */
+function headed(r: Row, want: string[], marked: boolean): boolean {
+  const list = marked ? r.words : r.plain;
+  for (let i = 0; i < 3; i++) if (want.every((w, j) => list[i + j] === w)) return !r.words.slice(0, i).some((w) => SIDE.has(w));
+  return false;
+}
+
 export type Local = { hits: Hit[]; near: Hit[]; need?: Need };
 
 export async function searchNeed(n: Need, limit: number, max = 0): Promise<Local> {
@@ -89,7 +97,7 @@ export async function searchLocal(q: string, limit = 12): Promise<Local> {
   // Từ ngắn phải đúng cả từ («ao» không khớp «bao»); từ dài khớp phần đầu («nghe» khớp «nghemax»).
   const has = (r: Row, w: string) => { const list = hasMarks(w) ? r.words : r.plain; return list.some((x) => x === w || (w.length >= 5 && x.startsWith(w))); };
   const scored = rows.map((r) => ({ r, n: want.filter((w) => has(r, w)).length })).filter((x) => x.n);
-  const full = scored.filter((x) => x.n === want.length).map(({ r }) => ({ r, s: worth(r) + (phrase(r, text) ? 4 : 0) + (r.kw && fold(r.kw).includes(fold(text)) ? 2 : 0) }));
+  const full = scored.filter((x) => x.n === want.length).map(({ r }) => ({ r, s: worth(r) + (phrase(r, text) ? 4 : 0) + (headed(r, want, hasMarks(text)) ? 2 : 0) + (r.kw && fold(r.kw).includes(fold(text)) ? 2 : 0) }));
   // Đủ mọi chữ nhưng rời rạc trong tên dài thường là món khác hẳn → chỉ coi là gần đúng.
   const tight = want.length === 1 ? full : full.filter((x) => x.s - worth(x.r) >= 2);
   const loose = full.filter((x) => !tight.includes(x)).sort((a, b) => b.s - a.s).map((x) => x.r);

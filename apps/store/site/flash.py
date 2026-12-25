@@ -151,6 +151,7 @@ class FlashSource:
         self._rows: list | None = None
         self._loaded_at: float | None = None
         self._loading = False
+        self._first = threading.Event()  # đã tải xong lượt đầu (kể cả lỗi)
         self._built: tuple[list, float, FlashFeed] | None = None
 
     def _load(self) -> None:
@@ -164,9 +165,11 @@ class FlashSource:
                 self._rows = rows
             self._loaded_at = self._clock()
             self._loading = False
+        self._first.set()
 
     def feed(self, wait: bool = True) -> FlashFeed:
-        """`wait=False` (banner trang chủ): lần đầu không chờ tải, trả rỗng và tải trong nền."""
+        """`wait=False` (banner trang chủ): lần đầu không chờ tải, trả rỗng và tải trong nền.
+        Lượt đầu đang tải mà có khách khác vào thì khách đó chờ cùng: trả rỗng là web giữ trang «Chưa có món» 60 giây."""
         with self._lock:
             first = self._rows is None and self._loaded_at is None
             stale = self._loaded_at is None or self._clock() - self._loaded_at >= REFRESH
@@ -178,6 +181,8 @@ class FlashSource:
                 self._load()
             else:
                 threading.Thread(target=self._load, name="flash-sale", daemon=True).start()
+        elif first and wait:
+            self._first.wait(TIMEOUT)
         with self._lock:
             rows, built = self._rows, self._built
             moment = self._clock()

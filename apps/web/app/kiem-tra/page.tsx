@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { CashbackLink, shopeeLink, tiktokLink } from "@/components/CashbackLink";
 import { CheckSkeleton } from "@/components/CheckSkeleton";
+import { DealStrip, deepest } from "@/components/DealStrip";
 import { Outfits } from "@/components/Outfits";
 import { VoucherMatch } from "@/components/VoucherMatch";
 import { Icon } from "@/components/Icon";
@@ -240,7 +241,7 @@ export default async function CheckPage({ searchParams }: Props) {
   const error = !value ? undefined : p.kind === "bad" || p.kind === "empty" ? "Link chưa đúng: cần link món trên Shopee hoặc TikTok Shop."
     : bad ? "Link rút gọn này web chưa đọc được. Mở bot rồi dán link vào khung chat nhé." : undefined;
   if (!value) {
-    const info = await getInfo();
+    const [info, home] = await Promise.all([getInfo(), getHome()]);
     return (
       <main>
         <section className="band check-band"><div className="wrap band-row">
@@ -255,6 +256,7 @@ export default async function CheckPage({ searchParams }: Props) {
             <li>Mua bằng nút <b>Mua có hoàn</b>, nhận hàng xong tiền vào ví (rút từ {vnd(info?.min_withdraw ?? 10000)})</li>
           </ol>
         </div>
+        <div className="wrap page"><DealStrip title="Món đang giảm sâu" deals={deepest(home?.deals ?? [], 6)} href="/" more="Xem hết" /></div>
       </main>
     );
   }

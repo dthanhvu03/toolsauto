@@ -39,6 +39,10 @@ DEFAULT_CHANNELS = ["nhomsansale", "sansaletele", "chaytui1"]
 POLL_INTERVAL_SEC = 15  # mã hết lượt rất nhanh; quét sát, không chờ 1,5 phút
 REQUEST_TIMEOUT = (3.0, 5.0)
 SUB_ID = "AUTOSALE"
+# Mã trên web tính riêng với kênh ZT báo mã và tin bot (cùng AUTOSALE), để báo cáo Shopee tách được đơn từ web.
+WEB_SUB_ID = "WEBMAMOI"  # khu «Mã mới» trên web (đúng 8 ký tự)
+PUSH_SUB_ID = "WEBPUSHM"  # nút mở thẳng Shopee trong thông báo đẩy
+WEB_HTML_MAX = 40_000  # link an_redir dài hơn link rút gọn: không cắt theo khổ tin Telegram
 MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
 HEAD_TIMEOUT = (2.0, 3.0)
 MAX_HOPS = 3
@@ -219,6 +223,35 @@ def _https(url: str) -> str:
     return url
 
 
+# Link rút gọn của mình → (link đích sạch, affiliate_id), để dựng link cùng đích với sub_id khác mà không gọi lại Shopee.
+_TARGETS: dict[str, tuple[str, str]] = {}
+_TARGETS_MAX = 5000
+
+
+def _an_redir(clean: str, affiliate_id: str, sub_id: str) -> str:
+    return "https://s.shopee.vn/an_redir?" + urlencode({"origin_link": clean, "affiliate_id": affiliate_id, "sub_id": sub_id})
+
+
+def with_sub_id(url: str, sub_id: str) -> str:
+    """Link của mình → cùng đích, sub_id khác. Không biết đích (link tạo trước khi khởi động lại) thì giữ nguyên."""
+    clean, affiliate_id = _TARGETS.get(url, ("", ""))
+    if not clean:
+        parsed = urlparse(url)
+        if (parsed.hostname or "").lower() != "s.shopee.vn" or parsed.path != "/an_redir":
+            return url
+        query = parse_qs(parsed.query)
+        clean, affiliate_id = query.get("origin_link", [""])[0], query.get("affiliate_id", [""])[0]
+    return _an_redir(clean, affiliate_id, sub_id) if clean and affiliate_id else url
+
+
+def for_web(text: str, buttons: list[list[dict]]) -> tuple[str, list[list[dict]]]:
+    """Bài đã đổi link → bản cho web, mọi link mang `WEB_SUB_ID`."""
+    def swap(found: re.Match) -> str:
+        link = found.group(0).rstrip(".,)")
+        return with_sub_id(link, WEB_SUB_ID) + found.group(0)[len(link):]
+    return _LINK.sub(swap, text), [[{**b, "url": with_sub_id(b["url"], WEB_SUB_ID)} if b.get("url") else b for b in row] for row in buttons]
+
+
 def resolve_shopee_link(url: str, affiliate_id: str, sub_id: str = SUB_ID) -> str:
     """Lấy link đích thực tế và bọc bằng link Affiliate của mình. Không làm được thì trả "" — không bao giờ trả lại link
     gốc hay bọc một link rút gọn chưa mở: link đó có thể mang mã tiếp thị của người khác (PLAN-253).
@@ -255,13 +288,15 @@ def resolve_shopee_link(url: str, affiliate_id: str, sub_id: str = SUB_ID) -> st
         from cashback.shopee_shortener import shorten_shopee_url
         short = shorten_shopee_url(clean, sub_id=sub_id, timeout=SHORTEN_TIMEOUT)
         if short:
+            if len(_TARGETS) >= _TARGETS_MAX:
+                _TARGETS.pop(next(iter(_TARGETS)), None)
+            _TARGETS[short] = (clean, affiliate_id)
             return short
     except Exception as exc:
         logger.debug("[SaleRelay] Shorten bridge error on %s: %s", clean, exc)
 
     try:
-        query = urlencode({"origin_link": clean, "affiliate_id": affiliate_id, "sub_id": sub_id})
-        return f"https://s.shopee.vn/an_redir?{query}"
+        return _an_redir(clean, affiliate_id, sub_id)
     except Exception:
         return ""
 
@@ -754,14 +789,15 @@ def get_subscribers(repo: TrackingRepository, now: datetime | None = None) -> li
 
 def record_post(repo: TrackingRepository, post_id: int, text: str, buttons: list[list[dict]]) -> None:
     """Lưu bài mã cho khu mã giảm giá trên web và báo đẩy (web_vouchers đọc bảng này). Tách khỏi tin nhắn riêng: khách chỉ
-    nhận 2 tin mỗi ngày nhưng web phải có đủ bài."""
+    nhận 2 tin mỗi ngày nhưng web phải có đủ bài. Link đổi sang sub_id của web."""
+    text, buttons = for_web(text, buttons)
     now = datetime.now(timezone.utc)
     markup = json.dumps({"inline_keyboard": buttons}, ensure_ascii=False) if buttons else None
     with repo.connect() as conn:
         conn.execute(RELAY_POSTS_SQL)
         conn.execute("DELETE FROM relay_posts WHERE created_at < ?", ((now - RELAY_POSTS_KEEP).strftime("%Y-%m-%dT%H:%M:%SZ"),))
         conn.execute("INSERT OR IGNORE INTO relay_posts (post_id, message_html, reply_markup_json, created_at) VALUES (?, ?, ?, ?)",
-                     (post_id, fit_html(post_html(text, buttons), 4000), markup, now.strftime("%Y-%m-%dT%H:%M:%SZ")))
+                     (post_id, fit_html(post_html(text, buttons), WEB_HTML_MAX), markup, now.strftime("%Y-%m-%dT%H:%M:%SZ")))
 
 
 def enqueue_for_subscribers(
