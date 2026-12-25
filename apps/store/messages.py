@@ -104,7 +104,7 @@ CATEGORIES = (
     Category("ai", "Grok & AI khác", "⚡", ("grok", "cursor", "perplexity", "dola")),
     Category("api_claude", "API Claude", "🔌", ()),
     Category("api_codex", "API Codex", "🔌", ()),
-    Category("api_ai", "API Grok, Cursor, Muse", "🔌", ()),
+    Category("api_ai", "API Grok, Cursor", "🔌", ()),
     Category("design", "Thiết kế & ảnh", "🎨", ("canva", "adobe", "photoshop", "meitu", "xingtu", "wink", "openart")),
     Category("video", "Video & giọng nói", "🎬", ("capcut", "veo", "kling", "higgsfield", "heygen", "elevenlabs")),
     Category("office", "Office & phần mềm", "💼", ("office", "microsoft", "ms365", "copilot", "windows", "zoom", "autodesk",
@@ -116,7 +116,8 @@ CATEGORIES = (
     Category("other", "Khác", DEFAULT_ICON),
 )
 # Credit API là khoá để gọi máy, không phải tài khoản đăng nhập: đứng nhóm riêng kẻo khách mua nhầm.
-_API_GROUP = {"claude": "api_claude", "gpt": "api_codex", "ai": "api_ai", "muse": "api_ai"}
+# API Muse ở lại nhóm Muse AI: chỉ có vài món, khách tìm Muse là vào đó.
+_API_GROUP = {"claude": "api_claude", "gpt": "api_codex", "ai": "api_ai"}
 GROUP_FROM = 9  # ít món hơn thì hiện thẳng danh sách, khỏi bắt khách bấm thêm một lần
 
 

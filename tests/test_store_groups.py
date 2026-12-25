@@ -11,7 +11,7 @@ from store.db import Product
 
 @pytest.mark.parametrize("name, key", [
     ("10M Credit API Codex 1 Tháng - BHF", "api_codex"), ("100$ API Claude 30D (FW)", "api_claude"),
-    ("Grok API 50M Credit 1 tháng BHF", "api_ai"), ("𝐕𝐈𝐏 𝟭. API MUSE - Tạo 250 video 10s - 30D BH 15D", "api_ai"),
+    ("Grok API 50M Credit 1 tháng BHF", "api_ai"), ("𝐕𝐈𝐏 𝟭. API MUSE - Tạo 250 video 10s - 30D BH 15D", "muse"),
     ("API Cursor Pro 2600 Credits 1 tháng BHF", "api_ai"), ("Outlook Trusted (Graph API) | Live 3-6T", "mail"), ("Codex Verify Phone", "gpt"), ("Chat GPT Plus", "gpt"),
     ("MUSE AI 1B - GMAIL (W1D)", "muse"), ("🔥GMAIL SẴN TRIAL GPT,YTB PRE,CAPCUT", "mail"), ("Dola Cookie | Facebook", "ai"),
     ("Admin MS365 12M (FW)", "office"), ("Key Windows 10/11 Pro", "office"), ("ZOOM PRO 14 NGÀY", "office"),

@@ -1,7 +1,7 @@
 ## Session 2026-12-25 — Mở thêm 38 món MITA, tách nhóm API
 - Chủ bot duyệt: mở đủ 36 món API của MITA (Claude 13, Codex 13, Grok 5, Cursor 3, Muse video 2; 4 món đã mở từ trước) và 6 món khác (id 137, 146, 174, 209, 211, 222). MITA đang bán 50 món.
 - Bỏ khỏi danh sách đã đề xuất: GPM Login #216 và Proton Unlimited #219 (mô tả ghi phải nhắn admin MITA mới giao), Kling #143 (đăng nhập bằng extension tải từ Google Drive), Meitu 1 tháng #167 (307k, gần bằng gói 12 tháng 330k).
-- `messages.py`: 3 nhóm mới «API Claude», «API Codex», «API Grok, Cursor, Muse»; gói dài ngày đứng trước. `price_check.size`: credit khác hạn dùng không so giá với nhau.
+- `messages.py`: 3 nhóm mới «API Claude», «API Codex», «API Grok, Cursor» (API Muse #229, #230 ở nhóm Muse AI); gói dài ngày đứng trước. `price_check.size`: credit khác hạn dùng không so giá với nhau.
 - Sao lưu trước khi mở: `storage/data/backups/store-manual-20261225-truoc-mo-api-mita.sqlite`. Test store 705.
 - Ví MITA 0đ (số đọc gần nhất): đơn chờ nhập hàng, quá 6 giờ tự hoàn vào ví khách. Lệnh mua thật CHƯA chạy lần nào.
 - Next: chủ bot `systemctl restart store-bot store-api` (mã nhóm API CHƯA NẠP; trước khi nạp có thể có một báo «Giá lệch» nhầm).
