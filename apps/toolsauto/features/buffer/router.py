@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 from sqlalchemy.orm import Session
 
 from toolsauto.core.database.core import get_db
+from toolsauto.features.buffer import video_page
 from toolsauto.features.buffer.media import sig_ok
 from toolsauto.features.buffer.muse_feed import done_page, done_sig_ok, feed_sig_ok, feed_url, ready_items, render_rss
 from toolsauto.features.buffer.muse_feed import file_name as muse_file_name
@@ -58,6 +59,27 @@ def muse_done_undo(material_id: int, sig: str):
     undo_posted(material_id)
     logger.info("[Muse] hoan tac da dang #%s", material_id)
     return RedirectResponse(f"/buffer-media/done/{material_id}/{sig}", status_code=303)
+
+
+def _check_comments(sig: str) -> None:
+    if not video_page.comments_sig_ok(sig):
+        raise HTTPException(status_code=404, detail="Khong thay trang")
+
+
+@router.get("/comments/{sig}")
+def muse_comments(sig: str, db: Session = Depends(get_db)):
+    """Bài Facebook đang chờ Muse bình luận link web."""
+    _check_comments(sig)
+    page = video_page.comments_page(video_page.comment_tasks(db), sig)
+    return HTMLResponse(page, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+
+
+@router.post("/comments/{sig}/{job_id}")
+def muse_commented(sig: str, job_id: int):
+    _check_comments(sig)
+    video_page.mark_commented(job_id)
+    logger.info("[Muse] da binh luan bai job #%s", job_id)
+    return RedirectResponse(f"/buffer-media/comments/{sig}", status_code=303)
 
 
 @router.api_route("/v/{material_id}/{sig}/{name}.mp4", methods=["GET", "HEAD"])

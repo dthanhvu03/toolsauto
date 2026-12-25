@@ -34,6 +34,12 @@ export function campaign(): Record<string, string> {
   } catch { return out; }
 }
 
+/** Trang tự biết khách từ đâu tới (trang video): ghi nguồn cho phiên. Địa chỉ đã mang UTM thì giữ UTM đó. */
+export function setSource(utm: { utm_source: string; utm_medium: string; utm_campaign: string }): void {
+  if (new URLSearchParams(location.search).has("utm_source")) return;
+  try { sessionStorage.setItem(UTM_KEY, JSON.stringify(utm)); } catch { /* chặn lưu trữ */ }
+}
+
 /** Từ khoá gửi GA: không dấu, bỏ email và dãy số dài (khách lỡ dán số điện thoại, mã đơn). */
 export function searchTerm(q: string): string {
   return fold(q).replace(/\S+@\S+/g, "").replace(/\+?\d(?:[\s.\-]?\d){6,}/g, "").replace(/\s+/g, " ").trim().slice(0, 60);

@@ -993,6 +993,17 @@ SETTINGS: dict[str, SettingSpec] = {
             "Nếu để trống, hệ thống sẽ sử dụng BUFFER_API_KEY trong file .env."
         ),
     ),
+    "buffer.video_page_line": SettingSpec(
+        key="buffer.video_page_line",
+        type="bool",
+        default_getter=lambda: True,
+        title="Dẫn người xem video sang web",
+        section="Tích hợp",
+        description=(
+            "Video có món bán kèm: Hoa Lệ Đây và Uyển Nhi thêm link trang món vào lời bài (video số chẵn), video số lẻ "
+            "đưa vào danh sách cho Muse bình luận. trnvp89 ghi mã món. Tắt thì bài xếp sau đó không thêm gì."
+        ),
+    ),
     "BUFFER_CHANNELS": SettingSpec(
         key="BUFFER_CHANNELS",
         type="text",

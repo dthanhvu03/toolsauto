@@ -96,6 +96,14 @@ def _sent_pages(db, material_id: int, status_of) -> list[notices.SentPage]:
     return pages
 
 
+def save_post_urls(db, post_ids: list[str]) -> None:
+    """Lưu địa chỉ bài trên trang, đã đọc kèm lúc hỏi trạng thái (không tốn thêm lượt gọi)."""
+    links = {post_id: link for post_id in post_ids if (link := sent_detail(post_id).get("link"))}
+    for job in db.query(Job).filter(Job.platform == "buffer", Job.external_post_id.in_(links), Job.post_url.is_(None)):
+        job.post_url = links[job.external_post_id]
+    db.commit()
+
+
 def _file_not_moved(mark_msg: str) -> bool:
     return "CHƯA dời" in (mark_msg or "")
 
@@ -287,6 +295,7 @@ def sync_sent_marks(db, *, now: float | None = None, force: bool = False) -> lis
     def status_of(post_id: str) -> str:
         return found.get(post_id, "")
 
+    save_post_urls(db, [post_id for post_id, status in found.items() if status == "sent"])
     marked = apply_sent(db, limited, status_of, ViralService.mark_posted)
     if marked:
         _broadcast_all(

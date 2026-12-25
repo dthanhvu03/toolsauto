@@ -90,6 +90,13 @@ def test_same_brand_code_wins_without_asking_ai(monkeypatch):
     assert (found["itemId"], how, market.asked[0]) == (4, "ma", "QJ2402")
 
 
+def test_same_code_on_an_unrelated_product_is_not_a_match(monkeypatch):
+    answer(monkeypatch, None)
+    market = Market([row(1, 2, "Túi bóng khí chống xóc hàng hoá (BK001)")])
+    with pytest.raises(links.LinkError):  # không ảnh để so thì thử lại sau, không nhận bừa
+        links.find_shopee("Quần Kaki TORANO Basic Cạp Chun Form Slimfit Trẻ Trung BK001", [], market)
+
+
 @pytest.mark.parametrize("text, item", [
     ('Đây: {"so": 1, "chac": 95}', 4),
     ('{"so": 1, "chac": 70}', None),

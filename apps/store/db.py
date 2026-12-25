@@ -587,6 +587,12 @@ class StoreRepository:
                 (key, value),
             )
 
+    def bump_state(self, key: str) -> None:
+        """Bộ đếm: cộng một."""
+        with self._tx() as conn:
+            conn.execute("INSERT INTO state(key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET "
+                         "value = CAST(value AS INTEGER) + 1", (key,))
+
     def delete_state(self, key: str) -> None:
         with self._tx() as conn:
             conn.execute("DELETE FROM state WHERE key = ?", (key,))

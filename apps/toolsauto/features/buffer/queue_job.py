@@ -16,7 +16,7 @@ from toolsauto.config import RUNTIME_CONFIG_DIR
 from toolsauto.constants import JobStatus, ViralStatus
 from toolsauto.core.database.models import Job, ViralMaterial
 from toolsauto.core.database.models.base import now_ts
-from toolsauto.features.buffer import send_guard
+from toolsauto.features.buffer import send_guard, video_page
 from toolsauto.features.buffer.adapter import UNCERTAIN, BufferAdapter
 from toolsauto.features.buffer.client import BufferError
 from toolsauto.features.buffer.when import accept_ts, due_iso, format_due, format_ict
@@ -401,7 +401,7 @@ def queue_reup(db, material_id: int, channel_id: str) -> tuple[bool, str]:
     mat = db.query(ViralMaterial).filter(ViralMaterial.id == material_id).first()
     if not mat:
         return False, "Không thấy video."
-    text = caption_of(mat)
+    text = video_page.with_line(caption_of(mat), material_id, channel_id)
     if not text:
         return False, "Chưa có caption AI."
 
@@ -689,7 +689,7 @@ def schedule_reup(db, material_id: int, channel_id: str, when_ts: int) -> tuple[
     mat = db.query(ViralMaterial).filter(ViralMaterial.id == material_id).first()
     if not mat:
         return False, "Không thấy video."
-    text = caption_of(mat)
+    text = video_page.with_line(caption_of(mat), material_id, channel_id)
     if not text:
         return False, "Chưa có lời bài."
 

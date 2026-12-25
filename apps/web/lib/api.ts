@@ -107,3 +107,8 @@ export async function getShopVouchers(shop: number, price: number): Promise<Shop
 
 /** PLAN-246: món bot quét riêng cho một gu. */
 export const getGu = (gu: string) => get<{ gu: string; items: ShelfItem[] }>(`/api/site/gu?gu=${encodeURIComponent(gu)}`);
+
+/** món trong một video đã đăng. `cashback` 0 = chưa tính được số hoàn, bấm mua mới biết. */
+export type VideoOffer = { name: string; image: string; link: string; page: string; product_id: string; shop: string; price: number; cashback: number };
+export type VideoItem = { id: number; checked: string | null; source: string; page: string; way: string; shopee: VideoOffer | null; tiktok: VideoOffer | null };
+export const getVideo = (id: number) => get<VideoItem>(`/api/site/video/${id}`);

@@ -43,6 +43,9 @@ SETTING = "viral.product_links"
 RETRY_SEC = 6 * 3600
 MAX_TRIES = 4
 CANDIDATES = 8
+# Trùng mã mà tên gần như không chung chữ nào là mã của hai hãng khác nhau (quần Torano và túi bóng khí cùng «BK001»).
+# Đo 25/12 trên 12 cặp trùng mã: cặp sai 0,05, cặp đúng từ 0,25.
+CODE_MIN_OVERLAP = 0.15
 SURE = 85  # AI phải chắc từ mức này mới gắn link Shopee
 _BROWSER_UA = {"User-Agent": "Mozilla/5.0"}
 # Mã mẫu của hãng (QJ2402, 9SMDB547): có chữ, có từ 3 số liền nhau. Trùng mã là chắc cùng mẫu.
@@ -139,7 +142,8 @@ def find_shopee(title: str, image_urls: list[str], market: MarketSearchClient) -
         raise LinkError(f"không tìm được trên Shopee ({exc})") from exc
     ranked = sorted(rows.values(), key=lambda r: _overlap(title, str(r.get("productName"))), reverse=True)
     own = codes(title)
-    same_code = [r for r in ranked if own & codes(str(r.get("productName")))]
+    same_code = [r for r in ranked if own & codes(str(r.get("productName")))
+                 and _overlap(title, str(r.get("productName"))) >= CODE_MIN_OVERLAP]
     if same_code:
         return max(same_code, key=lambda r: r.get("sold30d") or 0), "ma"
 

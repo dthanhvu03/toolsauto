@@ -8,6 +8,7 @@ import { FoundItem } from "@/components/FoundItem";
 import { NoResult } from "@/components/SearchNote";
 import { VoucherTop } from "@/components/VoucherCard";
 import { SearchBar } from "@/components/SearchBar";
+import { getVideo } from "@/lib/api";
 import { isLink } from "@/lib/link";
 import { channel } from "@/lib/account";
 import { shopeeThumb } from "@/lib/img";
@@ -108,6 +109,9 @@ async function Results({ q }: { q: string }) {
 export default async function SearchPage({ searchParams }: Props) {
   const q = one((await searchParams).q).trim().slice(0, 200);
   if (q && isLink(q)) redirect(`/kiem-tra?link=${encodeURIComponent(q)}`);
+  // «Mã 2645», «ma mon: 2645», «2645»: mã món ghi dưới video.
+  const code = /^(?:(?:mã|ma)(?:\s+(?:món|mon|video))?|video|#)?[\s:.#]*(\d{3,7})\.?$/iu.exec(q.normalize("NFC"))?.[1];
+  if (code && await getVideo(Number(code))) redirect(`/danh-muc/video/${Number(code)}`);
   return (
     <main className="wrap page search-page">
       <h1 className="sr">{q ? `Tìm «${q.slice(0, 60)}»` : "Tìm món Shopee, TikTok Shop"}</h1>

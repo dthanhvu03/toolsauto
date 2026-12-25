@@ -28,7 +28,7 @@ from toolsauto.bootstrap_hooks import register_feature_hooks
 import toolsauto.config as config
 from toolsauto.core import settings as runtime_settings
 from toolsauto.constants import JobStatus, ViralStatus
-from toolsauto.features.buffer import view_watch
+from toolsauto.features.buffer import video_page, view_watch
 from toolsauto.features.buffer.muse_folder import sync_folder
 
 RUNNING = True
@@ -656,6 +656,13 @@ def run_loop():
                         except Exception as exc:
                             db.rollback()
                             logger.error("[Buffer] sync da dang failed: %s", exc)
+
+                        # Món trong video → trang trên web. Ghi trước khi xếp lịch để lời bài có link sống.
+                        try:
+                            video_page.export(db)
+                        except Exception as exc:
+                            db.rollback()
+                            logger.error("[Video-Page] ghi trang video failed: %s", exc)
 
                         # Trang mất kết nối / key hết lượt → thông báo ở trang Key Buffer.
                         try:

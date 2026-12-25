@@ -83,3 +83,17 @@ def test_tick_once_per_day_after_8(tmp_path, monkeypatch):
     assert not growth_report.tick(repo, _Notifier(), NOW)
     assert repo.events == [{"event_key": "growth_report:2026-11-17", "event_type": "GROWTH_REPORT",
                             "chat_id": 99, "message_html": "body"}]
+
+
+def test_video_theo_trang_va_cach_dan(tmp_path, monkeypatch):
+    cb, st = _dbs(tmp_path)
+    assert "Video dẫn sang web" not in growth_report.build(NOW, cb, st), "chưa có ai vào thì không thêm dòng"
+    pages = tmp_path / "v.json"
+    pages.write_text('{"videos": {"10": {"page": "hoa-le-day", "way": "caption"}, "11": {"page": "hoa-le-day", "way": "binh-luan"}}}')
+    monkeypatch.setattr(growth_report, "VIDEOS_FILE", pages)
+    with sqlite3.connect(st) as c:
+        c.executemany("INSERT INTO state VALUES (?, ?)", [("vid:10:xem:20261117", "5"), ("vid:10:mua:20261116", "2"),
+                      ("vid:11:xem:20261110", "3"), ("vid:10:xem:20261001", "99"), ("vid:404:xem:20261117", "7")])
+    text = growth_report.build(NOW, cb, st)
+    assert "Hoa Lệ Đây (link trong bài): 5 vào · 2 bấm mua" in text
+    assert "Hoa Lệ Đây (link ở bình luận): 3 vào · 0 bấm mua" in text

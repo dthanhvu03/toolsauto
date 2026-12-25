@@ -9,6 +9,7 @@ Một tin mỗi ngày (từ ``REPORT_HOUR`` giờ VN), qua hàng đợi admin c�
 
 from __future__ import annotations
 
+import json
 import logging
 import sqlite3
 from contextlib import closing
@@ -27,6 +28,10 @@ TARGET_ACTIVE = 60  # 12/12
 TARGET_DAY = "12/12"
 T1_START = "2026-11-15T17:50:00Z"  # restart đưa T1 + T2 lên
 T1_BASELINE = "7%"
+VIDEOS_FILE = Path(__file__).resolve().parents[2] / "storage/db/config/site_videos.json"
+VIDEO_DAYS = 14
+VIDEO_PAGES = {"hoa-le-day": "Hoa Lệ Đây", "uyen-nhi": "Uyển Nhi", "trnvp89": "TikTok trnvp89"}
+VIDEO_WAYS = {"caption": " (link trong bài)", "binh-luan": " (link ở bình luận)", "ma": " (mã món)"}
 
 
 def _iso(moment: datetime) -> str:
@@ -86,6 +91,25 @@ def _cashbot(path: Path, since_day: datetime, until_day: datetime, since_week: d
         }
 
 
+def _videos(path: Path, moment: datetime) -> list[str]:
+    """Trang video trên web: người vào và bấm mua, theo trang và cách dẫn, để so link trong bài với bình luận."""
+    try:
+        known = json.loads(VIDEOS_FILE.read_text(encoding="utf-8"))["videos"]
+    except (OSError, ValueError, KeyError):
+        return []
+    since = f"{moment.astimezone(ICT) - timedelta(days=VIDEO_DAYS):%Y%m%d}"
+    totals: dict[tuple[str, str], dict[str, int]] = {}
+    with closing(all_users._ro(path)) as c:
+        for key, value in c.execute("SELECT key, value FROM state WHERE key LIKE 'vid:%'").fetchall():
+            _, number, kind, day = key.split(":")
+            video = known.get(number)
+            if day > since and video:
+                group = totals.setdefault((video["page"], video["way"]), {"xem": 0, "mua": 0})
+                group[kind] += int(value)
+    return [f"• {VIDEO_PAGES.get(page, 'Khác')}{VIDEO_WAYS.get(way, '')}: {n['xem']} vào · {n['mua']} bấm mua"
+            for (page, way), n in sorted(totals.items(), key=lambda t: -t[1]["xem"])]
+
+
 def build(now: datetime | None = None, cashback_path: Path | None = None, store_path: Path | None = None) -> str:
     moment = now or datetime.now(timezone.utc)
     today = moment.astimezone(ICT).replace(hour=0, minute=0, second=0, microsecond=0)
@@ -100,6 +124,7 @@ def build(now: datetime | None = None, cashback_path: Path | None = None, store_
     try:
         st = _store(st_path, yesterday, today, week)
         cb = _cashbot(cb_path, yesterday, today, week)
+        videos = _videos(st_path, moment)
     except sqlite3.Error as exc:
         logger.exception("[Cashback] báo cáo tăng trưởng: đọc DB lỗi")
         return "\n".join(lines + ["", f"⚠️ Không đọc được DB: {exc}"])
@@ -118,6 +143,8 @@ def build(now: datetime | None = None, cashback_path: Path | None = None, store_
         f"({_pct(st['t1_buy'], st['t1_new'])}, gốc {T1_BASELINE})",
         f"• T2 Cashbot AI trả lời tin chữ: hôm qua {cb['ai_y']} câu",
     ]
+    if videos:
+        lines += ["", f"<b>Video dẫn sang web, {VIDEO_DAYS} ngày</b>", *videos]
     if st["closed"]:
         lines.insert(1, "\n🔴 <b>AI Store đang ĐÓNG TAY</b>: khách xem được món nhưng không mua được. Mở ở ⚙️ Quản lý shop → Giờ nghỉ.")
     if rep.errors:

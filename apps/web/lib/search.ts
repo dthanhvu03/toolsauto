@@ -105,6 +105,17 @@ export async function searchLocal(q: string, limit = 12): Promise<Local> {
   return { hits: tight.sort((a, b) => b.s - a.s).slice(0, limit).map((x) => strip(x.r)), near: tight.length >= 3 ? [] : [...loose, ...part].slice(0, limit).map(strip) };
 }
 
+/** Món cùng loại với một tên sản phẩm dài: thử cụm 3 chữ rồi 2 chữ từ đầu tên («Quần jeans nam dáng…» → «quần jeans nam»). */
+export async function similar(name: string, limit: number): Promise<Hit[]> {
+  const words = tokens(name.normalize("NFC").toLowerCase()).filter((w) => !/\d/.test(w)), rows = await catalog();
+  const kids = words.includes("bé");
+  for (const size of [3, 2]) for (let i = 0; i + size <= Math.min(words.length, 6); i++) {
+    const found = rows.filter((r) => phrase(r, words.slice(i, i + size).join(" ")) && (kids || !(r.cat === "be" || r.words.includes("bé"))));
+    if (found.length >= 4) return found.sort((a, b) => worth(b) - worth(a)).slice(0, limit).map(strip);
+  }
+  return [];
+}
+
 /** Món bán chạy giá mềm, cho lúc không có gì khớp. */
 export async function popular(limit = 6): Promise<Hit[]> {
   return (await catalog()).filter((r) => r.price <= STUDENT_PRICE).sort((a, b) => worth(b) - worth(a)).slice(0, limit).map(strip);

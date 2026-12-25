@@ -61,6 +61,9 @@ from store.site.proof import ProofSource, read_trust
 from store.site.buyer_reviews import BRIDGE_GAP, CHOCODE_GAP, BuyerReviews, Source, bridge_reviews, chocode_reviews
 from store.site.cheaper import Cheaper, Want, chocode_cheaper
 from store.site.shop_vouchers import USED_MAX, ShopVouchers, bridge_vouchers
+from store.site.videos import KINDS as VIDEO_KINDS
+from store.site.videos import VideoSource, video_json
+from store.site.videos import count_key as video_count_key
 from store.site.tiktok import RioHubSearch, TikTokLinks, TikTokSource
 from store.site.guard import SECURITY_HEADERS, PageCache, RateLimiter, client_ip
 from store.site.meta_links import MetaLinks
@@ -245,7 +248,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
                buy_links: TikTokLinks | None = None, flash_prices: FlashPrices | None = None,
                flash_bridge: BridgeFlash | None = None, shop_vouchers: ShopVouchers | None = None,
                buyer_reviews: BuyerReviews | None = None, cheaper: Cheaper | None = None,
-               meta: MetaLinks | None = None) -> FastAPI:
+               meta: MetaLinks | None = None, videos: VideoSource | None = None) -> FastAPI:
     # Không mở /docs và /openapi.json: hai trang đó liệt kê cả đường nạp tiền.
     app = FastAPI(title=f"{settings.shop_name} API", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -263,6 +266,8 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
     reviews = buyer_reviews or BuyerReviews([], cache_path=None)
     alternatives = cheaper or Cheaper(None, cache_path=None)
     meta_links = meta or MetaLinks(None, settings.affiliate_id, cache_path=None)  # mã giảm FB/IG trên web (PLAN-214)
+
+    video_source = videos or VideoSource(None)  # món trong video
 
     def flash_quote(item):
         # Giá Flash hai nguồn: trang Flash qua cầu nối (giá Shopee hiện cho người mua) trước, ChoCode phủ phần còn lại.
@@ -379,6 +384,24 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
         saved = await run_in_threadpool(repo.save_campaign, data["code"], data)
         return JSONResponse({"ok": True, "saved": saved}, headers=headers)
 
+    async def _count_video(request: Request, ip: str) -> JSONResponse:
+        """Web báo khách mở trang video (`xem`) hoặc bấm nút mua (`mua`). Chỉ đếm video có thật."""
+        headers = {**SECURITY_HEADERS, "Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
+        if (urlparse(request.headers.get("origin") or "").hostname or "") not in settings.site_hosts:
+            return JSONResponse({"ok": False}, status_code=403, headers=headers)
+        if not campaign_limiter.allow(ip):
+            return JSONResponse({"ok": False}, status_code=429, headers=headers)
+        body = await request.body()
+        try:
+            data = json.loads(body) if len(body) <= 128 else None
+        except ValueError:
+            data = None
+        if (not isinstance(data, dict) or data.get("viec") not in VIDEO_KINDS or not isinstance(data.get("so"), int)
+                or not video_source.get(data["so"])):
+            return JSONResponse({"ok": False}, status_code=400, headers=headers)
+        await run_in_threadpool(repo.bump_state, video_count_key(data["so"], data["viec"]))
+        return JSONResponse({"ok": True}, headers=headers)
+
     def _trust_page() -> str:
         try:
             trust = read_trust(settings.deals_db_path)
@@ -487,6 +510,8 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             return _site_page(await run_in_threadpool(page_cache.get, path, _trust_page))
         if path == "/nguon" and request.method == "POST":
             return await _save_campaign(request, ip)
+        if path == "/video-dem" and request.method == "POST":
+            return await _count_video(request, ip)
         if path == "/tra-cuu":
             if request.method == "POST":
                 return await _lookup(request, ip)
@@ -690,6 +715,14 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
         body = await run_in_threadpool(page_cache.get, f"api:/api/site/gu?{gu}", lambda: json.dumps(
             gu_json(settings, deal_source.feed(), gu), ensure_ascii=False))
         return Response(body, media_type="application/json")
+
+    # món trong một video đã đăng.
+    @app.get("/api/site/video/{video_id}")
+    async def site_video(video_id: int) -> Response:
+        raw = await run_in_threadpool(video_source.get, video_id)
+        if raw is None:
+            return Response('{"error":"not_found"}', status_code=404, media_type="application/json")
+        return Response(json.dumps(video_json(raw, policies.get()), ensure_ascii=False), media_type="application/json")
 
     @app.get("/api/site/info")
     async def site_info() -> Response:
@@ -921,6 +954,7 @@ def main() -> None:
                          + ([Source("bridge", bridge_reviews(settings.flash_bridge_url), BRIDGE_GAP)]
                             if settings.flash_bridge_url else [])),
                      cheaper=Cheaper(chocode_cheaper(settings.chocode_api_key) if settings.chocode_api_key else None),
+                     videos=VideoSource(),
                      meta=MetaLinks(_affipad_sign(settings), settings.affiliate_id, resolve=_resolve_ids,
                                     shorten=_shorten),
                      buy_links=(TikTokLinks.from_keys(settings.riohub_api_key, settings.riohub_creator)
