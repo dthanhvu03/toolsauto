@@ -2,7 +2,7 @@
 - Chủ bot giao thẳng. Phễu lúc sửa: 211 khách, 94 mở thẻ món, 48 tới màn xác nhận, 40 mua; 81/97 đơn mua 1 món → sửa thẻ món trước.
 - Khách: một menu một tên gọi (Mua hàng · Đơn hàng · Ví & tài khoản · Hỗ trợ), chữ bàn phím cũ vẫn chạy (`MENU_OLD`); 3 món bán chạy ở đầu; nhóm xếp 2 cột; món hết hàng nằm sau một nút; tên món bỏ mã bảo hành (`nice_name`); thẻ món đưa giá lên đầu, nút «Mua 1» ra thẳng QR khi ví thiếu (đủ ví hoặc có mã giảm giá thì vẫn qua màn xác nhận).
 - Admin: việc cần xử lý lên đầu; thêm nhóm «Khuyến mãi» (`akm`), «Cài đặt» (`aset`), ô «Tìm món» (`apf`) tìm mọi nguồn kể cả món ẩn.
-- Test: `tests/test_store_tele_layout.py`. CHƯA NẠP: cần `systemctl restart store-bot store-api`.
+- Test: `tests/test_store_tele_layout.py`. ĐÃ NẠP 10:53Z 25/12, log 0 lỗi.
 - Next: sau 1 tuần so lại phễu (`step:product:` / `step:confirm:` tính từ lúc nạp). Lưu ý `step:confirm` nay gồm cả khách bấm thẳng ra QR.
 
 ## Session 2026-12-25 — AI Store thêm nguồn hàng MITA (canboso.com)
@@ -10,7 +10,9 @@
 - Chỉ nhận món giao tài khoản ngay, giá VND; bỏ slot / nâng cấp vì cần email, tài khoản của khách.
 - Đọc thật bằng khoá của chủ bot (chỉ GET): 172 món, nhận 156, còn hàng 126; ví 0đ. CHƯA gọi lệnh mua thật lần nào.
 - ĐÃ NẠP 10:34Z 25/12, lên sạch. Chủ bot bật nguồn 10:35Z: 156 món vào kho, đều đang ẩn, giá bán = giá vốn vì chưa đặt mức tăng, ví 0đ.
-- Next: chủ bot đặt mức tăng giá TRƯỚC khi mở món, nạp ví MITA, tự mua thử một món rẻ; Claude kiểm đơn đó.
+- 11:05Z 25/12: chủ bot duyệt 12 món (id 94, 102, 104, 115, 122, 133, 138, 160, 187, 191, 202, 240). Đã đặt giá cả nguồn +10%; 144 món còn lại ghi «Claude lọc 25/12, chưa chọn» để bot không nhắc mở. Sao lưu trước khi đổi: `storage/data/backups/store-manual-20261225-truoc-gia-mita.sqlite`.
+- Không chọn: ElevenLabs (thật ra là credit Vibi.pro, phải đổi tên trước), Adobe (hay văng team), Higgsfield (gói Free), CapCut / Netflix / Muse (đắt hơn nguồn đang có).
+- Next: ví MITA có tiền thì MỞ BÁN 12 món trên (món nào vốn lớn hơn số dư thì để sau), rồi chủ bot mua thử một món rẻ; Claude kiểm đơn đó.
 
 ## Session 2026-12-24 — AI Store màn «Đơn của shop» (PLAN-270)
 - `/admin` → «🧾 Đơn của shop»: đơn mọi khách, lọc trạng thái, bấm đơn xem khách / vốn / lời / nguồn. Chỉ đọc, không thêm cột.
