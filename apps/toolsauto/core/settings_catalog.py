@@ -329,6 +329,18 @@ SETTINGS: dict[str, SettingSpec] = {
             "tính vào key AI của bạn. Tắt ⇒ quay về báo video xong rồi tự bấm Viết caption trên web."
         ),
     ),
+    "viral.product_links": SettingSpec(
+        key="viral.product_links",
+        type="bool",
+        default_getter=lambda: True,
+        title="Tự tạo link hoa hồng cho món trong video",
+        section="Quét TikTok & Viral",
+        description=(
+            "Đọc giỏ hàng của video TikTok gốc, tạo link hoa hồng TikTok đúng món đó, rồi tìm món cùng mẫu trên "
+            "Shopee bằng mã hãng và ảnh sản phẩm (không chắc thì bỏ trống). Link hiện trong Kho video, "
+            "chưa tự đăng đi đâu. Mỗi video có mã theo dõi riêng nên đơn về biết từ video nào."
+        ),
+    ),
     "viral.phash_max_distance": SettingSpec(
         key="viral.phash_max_distance",
         type="int",

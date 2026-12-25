@@ -89,6 +89,11 @@ class ViralMaterial(Base):
     ai_caption_at = Column(Integer, nullable=True)  # epoch giây — lần chạy AI gần nhất (kể cả lần lỗi)
     ai_caption_error = Column(Text, nullable=True)  # lý do lần chạy gần nhất thất bại; NULL = lần cuối OK
 
+    # Món bán kèm (đọc từ giỏ hàng video TikTok gốc) và link hoa hồng: JSON, xem viral_intake/product_links.py.
+    product_info = Column(Text, nullable=True)
+    # NULL = chưa xem giỏ hàng · 0 = xong · số khác = epoch giây sẽ thử lại sau khi lỗi.
+    product_next_at = Column(Integer, nullable=True)
+
     @property
     def split_plan_dict(self) -> dict:
         """ADR-041: ``split_plan`` JSON -> dict (``n``, ``parts``, ``hooks``, ``by``, ``note``); hỏng ⇒ ``{}``."""
@@ -100,6 +105,15 @@ class ViralMaterial(Base):
         except Exception:
             return {}
         return data if isinstance(data, dict) and data.get("parts") else {}
+
+    @property
+    def product_info_dict(self) -> dict:
+        """``product_info`` JSON -> dict; trống hoặc hỏng ⇒ ``{}``."""
+        try:
+            data = json.loads(self.product_info or "{}")
+        except ValueError:
+            return {}
+        return data if isinstance(data, dict) else {}
 
     @property
     def phash_map(self) -> dict[str, str]:

@@ -104,6 +104,8 @@ def _viral_item_row(row: dict[str, Any]) -> dict[str, Any]:
         "error": it.last_error or "",
         "has_caption": bool((it.ai_caption or "").strip()),
         "caption_error": it.ai_caption_error or "",
+        "links": [name for name, key in (("TikTok", "tiktok"), ("Shopee", "shopee"))
+                  if (it.product_info_dict.get(key) or {}).get("link")],
         "parent_id": it.parent_material_id,
         "part_index": it.part_index,
         "part_total": it.part_total,

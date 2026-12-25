@@ -105,6 +105,7 @@ def video_detail(material_id: int, db: Session = Depends(get_db)):
         "job_id": job.get("job_id"),
         "job_status": job.get("job_status"),
         "job_schedule_ts": job.get("job_schedule_ts"),
+        "product": mat.product_info_dict or None,
         "task": task,
     }
 

@@ -34,6 +34,7 @@ class AIPurpose:
     DUB_TRANSLATE = "dub_translate"  # ADR-060: dịch lời thoại để thuyết minh
     DOC_KEYWORDS = "doc_keywords"  # PLAN-157: rút từ khóa tìm ảnh cho từng cảnh Audio→Doc
     OUTFIT_VISION = "outfit_vision"  # PLAN-212: tách món trong ảnh outfit Pinterest
+    PRODUCT_MATCH = "product_match"  # so ảnh món trong giỏ TikTok với món Shopee
     GENERIC = "generic"
 
 

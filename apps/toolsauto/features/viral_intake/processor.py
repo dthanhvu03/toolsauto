@@ -24,6 +24,7 @@ from toolsauto.core import feature_hooks
 from toolsauto.core import shutdown
 from toolsauto.core import settings as runtime_settings
 from toolsauto.features.viral_intake.dedup import find_duplicate
+from toolsauto.features.viral_intake.product_links import link_next
 from toolsauto.features.viral_intake.service import ViralService, _clean_title_for_context
 from toolsauto.features.viral_intake.source_stop import stopped_midway
 
@@ -1433,6 +1434,7 @@ class ViralProcessorService:
     def process_all(self, db: Session) -> None:
         _process_viral_materials(db)
         retry_failed_caption(db)
+        link_next(db)
 
     def download_and_queue(self, db: Session, material_id: int) -> bool:
         from toolsauto.core.database.models import ViralMaterial
