@@ -1,7 +1,7 @@
 """Trả lời tin chữ của khách Store bằng AI (Xingchi → 9Router fallback).
 
 Trước đây tin không phải lệnh/menu chỉ mở trang chủ — khách hỏi «có ChatGPT không», «bảo hành sao»
-không được trả lời. Giờ AI trả lời ngắn đúng câu hỏi rồi dẫn bấm 🛒 Mua sản phẩm.
+không được trả lời. Giờ AI trả lời ngắn đúng câu hỏi rồi dẫn bấm 🛒 Mua hàng.
 
 - Tin cảm ơn / ok / quá ngắn: không gọi AI → trang chủ như cũ.
 - Mỗi khách tối đa 1 câu AI trong ``COOLDOWN``; tắt bằng state ``chat_ai:off``.
@@ -46,14 +46,14 @@ def worth_asking(text: str) -> bool:
 
 
 def build_prompt(text: str, shop_name: str, catalog: Sequence[str], closed_note: str | None) -> str:
-    names = ", ".join(catalog[:12]) if catalog else "(đang cập nhật — bảo khách bấm 🛒 Mua sản phẩm để xem)"
+    names = ", ".join(catalog[:12]) if catalog else "(đang cập nhật — bảo khách bấm 🛒 Mua hàng để xem)"
     closed = (
         f"- Shop đang tạm nghỉ: {closed_note}. Khách vẫn xem món / nạp ví; đặt mua khi mở lại.\n"
         if closed_note else
         "- Shop đang mở, khách đặt mua được.\n"
     )
     return f"""Bạn là trợ lý trong bot Telegram bán tài khoản số / tool AI (Store shop «{shop_name}»).
-Khách vừa nhắn một tin chữ. Trả lời đúng câu họ hỏi, rồi rủ họ bấm 🛒 Mua sản phẩm trên menu.
+Khách vừa nhắn một tin chữ. Trả lời đúng câu họ hỏi, rồi rủ họ bấm 🛒 Mua hàng trên menu.
 
 Tin khách:
 \"\"\"{text[:MAX_INPUT]}\"\"\"
@@ -61,7 +61,7 @@ Tin khách:
 SỰ THẬT VỀ SHOP (chỉ được nói trong phạm vi này)
 - Cách mua: chọn món → chọn số lượng → quét VietQR (hoặc trừ số dư ví) → bot gửi hàng (link/acc) trong chat.
 - Không cần nạp trước: chọn món, quét QR là bot gửi hàng ngay.
-- Có thể nạp ví sẵn (🎁 Ví) rồi mua bằng số dư.
+- Có thể nạp ví sẵn (👤 Ví & tài khoản) rồi mua bằng số dư.
 - Một số món lấy từ nhà cung cấp; hết hàng / bảo hành xem mô tả từng món (ký hiệu BH… trong tên).
 - Món đang bán (tên, có thể rút gọn): {names}
 {closed}- Khiếu nại / cần người thật: bảo khách bấm ☎️ Hỗ trợ hoặc /supportadmin (1 lần/ngày).

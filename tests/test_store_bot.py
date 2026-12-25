@@ -1062,9 +1062,9 @@ def test_admin_home_groups_and_every_hub_button_works(fatcat, repo):
     text, markup = telegram.edits[-1][2], telegram.edits[-1][3]
     labels = [b["text"] for row in markup["inline_keyboard"] for b in row]
     assert "QUẢN LÝ SHOP" in text and "Đang mở cửa" in text and "1</b> yêu cầu nạp chờ duyệt" in text
-    assert labels[:1] == ["💳 Duyệt nạp (1)"] and {"💰 Tài chính", "📦 Hàng hoá", "👥 Khách & đại lý"} <= set(labels)
+    assert labels[:1] == ["💳 Duyệt nạp (1)"] and {"💰 Tài chính", "📦 Hàng hoá", "👥 Khách", "🔥 Khuyến mãi", "⚙️ Cài đặt"} <= set(labels)
 
-    titles = {"agf": "TÀI CHÍNH", "agp": "HÀNG HOÁ", "agc": "KHÁCH & ĐẠI LÝ"}
+    titles = {"agf": "TÀI CHÍNH", "agp": "HÀNG HOÁ", "agc": "KHÁCH", "akm": "KHUYẾN MÃI", "aset": "CÀI ĐẶT"}
     for hub, title in titles.items():
         store.handle_update(_click(ADMIN, hub, "boss"))
         assert title in telegram.edits[-1][2]
@@ -1080,7 +1080,7 @@ def test_admin_home_groups_and_every_hub_button_works(fatcat, repo):
             store._clear_await(ADMIN)
     on = store.restock_dm_enabled()
     store.handle_update(_click(ADMIN, "abt", "boss"))
-    assert store.restock_dm_enabled() != on and "KHÁCH & ĐẠI LÝ" in telegram.edits[-1][2]
+    assert store.restock_dm_enabled() != on and "KHUYẾN MÃI" in telegram.edits[-1][2]
     store.handle_update(_click(BUYER, "agf"))
     assert telegram.answers[-1][0] == "Không có quyền."
 
@@ -1127,14 +1127,14 @@ def test_fatcat_wallet_reconciles_itself(fatcat, repo):
 def test_start_sends_persistent_menu_and_menu_buttons_work(bot, repo, product):
     store, telegram = bot
     store.handle_update(_private(BUYER, "/start"))
-    welcome = [(html, markup) for cid, html, markup in telegram.sent if cid == BUYER and "Hướng dẫn nhanh" in html]
+    welcome = [(html, markup) for cid, html, markup in telegram.sent if cid == BUYER and "Chào mừng bạn đến" in html]
     assert welcome and welcome[0][1]["keyboard"][0][0]["text"] == msg.MENU_SHOP
     assert "⚙️" not in str(welcome[0][1])  # khách thường không thấy nút quản lý
 
     store.handle_update(_private(BUYER, msg.MENU_SHOP))
-    assert "Sản phẩm" in telegram.texts_to(BUYER)[-1]
-    store.handle_update(_private(BUYER, msg.MENU_WALLET))
-    assert "Ví của bạn" in telegram.texts_to(BUYER)[-1]
+    assert "Mua hàng" in telegram.texts_to(BUYER)[-1]
+    store.handle_update(_private(BUYER, msg.MENU_ACCOUNT))
+    assert "Ví & tài khoản" in telegram.texts_to(BUYER)[-1]
     store.handle_update(_private(BUYER, msg.MENU_SUPPORT))
     assert "Telegram: @boss" in telegram.texts_to(BUYER)[-1]  # chưa cài liên hệ → dùng @admin
 
@@ -1143,7 +1143,7 @@ def test_deep_link_sends_menu_only_once(bot, repo, product):
     store, telegram = bot
     store.handle_update(_private(BUYER, f"/start buy_{product}"))
     store.handle_update(_private(BUYER, f"/start buy_{product}"))
-    assert sum("Hướng dẫn nhanh" in h for h in telegram.texts_to(BUYER)) == 1
+    assert sum("Chào mừng bạn đến" in h for h in telegram.texts_to(BUYER)) == 1
 
 
 def test_pay_by_qr_buys_automatically_after_admin_confirms(fatcat, repo):
@@ -1251,7 +1251,7 @@ def test_brand_icons_follow_product_name(bot, repo):
     repo.add_stock(repo.add_product("Capcut Pro 30D", 50_000), ["acc-1"])
     store.handle_update(_click(BUYER, "shop"))
     first = telegram.edits[-1][3]["inline_keyboard"][0][0]
-    assert first["text"].startswith("🎬 Capcut Pro 30D") and "icon_custom_emoji_id" not in first
+    assert first["text"].startswith("🎬 Capcut Pro 30 ngày") and "icon_custom_emoji_id" not in first
 
 
 def test_admin_sets_real_brand_logo(bot, repo):
@@ -1269,7 +1269,7 @@ def test_admin_sets_real_brand_logo(bot, repo):
 
     store.handle_update(_click(BUYER, "shop"))
     first = telegram.edits[-1][3]["inline_keyboard"][0][0]
-    assert first == {"text": "Capcut Pro 30D · 50.000đ · còn 1", "callback_data": first["callback_data"],
+    assert first == {"text": "Capcut Pro 30 ngày · 50.000đ · còn 1", "callback_data": first["callback_data"],
                      "icon_custom_emoji_id": "5368324170671202286"}
     product = repo.list_products()[0]
     assert '<tg-emoji emoji-id="5368324170671202286">🎬</tg-emoji>' in msg.product_detail(product, 0)
@@ -1409,11 +1409,11 @@ def test_low_fatcat_wallet_still_sells_and_order_waits(fatcat, repo, monkeypatch
     gpt = products[34]
     store.handle_update(_click(BUYER, "shop"))
     labels = [row[0]["text"] for row in telegram.edits[-1][3]["inline_keyboard"][:-1]]
-    assert any("Chat GPT" in t and "còn 44 · ⏳ giao sau ít phút" in t for t in labels)
+    assert any("Chat GPT" in t and t.endswith(" ⏳") for t in labels)
     assert any("Gemini" in t and t.endswith("còn 7") for t in labels)
     store.handle_update(_click(BUYER, f"p:{gpt.id}"))
     assert "vẫn đặt bình thường" in telegram.edits[-1][2]
-    assert any(b["callback_data"] == f"q:{gpt.id}:1" for row in telegram.edits[-1][3]["inline_keyboard"] for b in row)
+    assert any(b["callback_data"] == f"bq:{gpt.id}:1" for row in telegram.edits[-1][3]["inline_keyboard"] for b in row)
 
     repo.adjust_balance(BUYER, 200_000, "test", "admin")
     store.handle_update(_click(BUYER, f"q:{gpt.id}:1"))
@@ -1621,7 +1621,7 @@ def test_qr_says_valid_5_minutes_and_expired_code_tells_customer(fatcat, repo):
     store, telegram, fake, products = fatcat
     gem = products[49]
     store.handle_update(_click(BUYER, f"bq:{gem.id}:1"))
-    assert any("Mã có hiệu lực <b>5 phút</b>" in caption for _, caption in telegram.photos)
+    assert any("Mã dùng trong <b>5 phút</b>" in caption for _, caption in telegram.photos)
     assert TOPUP_EXPIRE_SEC == 5 * 60
 
     (topup_id,) = repo.expire_topups(-1)
@@ -1654,7 +1654,7 @@ def test_product_card_adds_fatcat_buy_note():
     claude = Product(16, "100$ API Claude 30D (FW)", "Redeem tại https://www.fableaiapi.com/docs", 48_265, True, 38)
     card = msg.product_detail(claude, 0)
     confirm = msg.confirm_buy(claude, 1, 0)
-    assert card.endswith(msg.BUY_NOTE) and confirm.endswith(msg.BUY_NOTE)
+    assert card.endswith(msg.BUY_NOTE) and msg.BUY_NOTE not in confirm  # thẻ món đã nhắc, không lặp lại
     already = Product(3, "Chat GPT", "Lưu ý: Đọc kĩ mô tả trước khi dùng.", 1, True, 1)
     assert msg.BUY_NOTE not in msg.product_detail(already, 0)
     assert msg.BUY_NOTE not in msg.confirm_buy(already, 1, 0)
@@ -1981,7 +1981,7 @@ def test_admin_sets_hours_and_closes_shop(bot, repo):
     bot, telegram = bot
     bot.handle_update(_click(BUYER, "ahr"))
     assert telegram.answers[-1][0] == "Không có quyền."
-    bot.handle_update(_click(ADMIN, "adm", "boss"))
+    bot.handle_update(_click(ADMIN, "aset", "boss"))
     labels = [b["text"] for row in telegram.edits[-1][3]["inline_keyboard"] for b in row]
     assert "🌙 Đặt giờ nghỉ / đóng shop" in labels
     bot.handle_update(_click(ADMIN, "ahs", "boss"))
@@ -2009,7 +2009,7 @@ def test_closed_shop_blocks_buying_but_keeps_browse_topup_and_paid_qr(fatcat, re
     store.handle_update(_click(BUYER, f"p:{gem.id}"))
     detail = telegram.edits[-1]
     assert "Shop đang tạm nghỉ" in detail[2]
-    assert not any(b["callback_data"].startswith(("q:", "qx:")) for row in detail[3]["inline_keyboard"] for b in row)
+    assert not any(b["callback_data"].startswith(("q:", "qx:", "bq:")) for row in detail[3]["inline_keyboard"] for b in row)
     store.handle_update(_click(BUYER, f"q:{gem.id}:1"))
     store.handle_update(_click(BUYER, f"bq:{gem.id}:1"))
     store.handle_update(_click(BUYER, f"bc:{gem.id}:1:abcd"))
@@ -2081,11 +2081,11 @@ def test_new_customer_lands_on_product_list_returning_on_home(bot, repo, product
     NEWBIE = 900_100
     store.handle_update(_private(NEWBIE, "/start threads_ai_price"))
     last = telegram.texts_to(NEWBIE)[-1]
-    assert "Sản phẩm" in last and "Không cần nạp trước" in last
+    assert "Mua hàng" in last and "Không cần nạp trước" in last
     assert repo.get_state(f"src:{NEWBIE}") == "threads_ai_price"
 
     store.handle_update(_private(NEWBIE, "/start"))
-    assert "Số dư" in telegram.texts_to(NEWBIE)[-1]
+    assert "Xin chào" in telegram.texts_to(NEWBIE)[-1]
 
 
 def test_funnel_steps_marked_once(bot, repo, product):
@@ -2177,7 +2177,7 @@ def test_invalid_tracked_source_falls_back_without_campaign_or_product(bot, repo
     store.handle_update(_private(newcomer, f"/start buy_{product}_{suffix}"))
     assert repo.get_state(f"src:{newcomer}") is None
     assert repo.get_state(f"step:product:{newcomer}") is None
-    assert "Sản phẩm" in telegram.texts_to(newcomer)[-1]
+    assert "Mua hàng" in telegram.texts_to(newcomer)[-1]
     assert repo.pending_topups() == [] and repo.list_orders(newcomer) == []
 
 

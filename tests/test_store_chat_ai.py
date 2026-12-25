@@ -34,18 +34,18 @@ def test_ack_keeps_home(repo, product):
     bot, tg, prompts = _bot(repo)
     bot.handle_update(_private(BUYER, "cảm ơn"))
     assert prompts == []
-    assert any("Số dư" in t for t in tg.texts_to(BUYER))
+    assert any("Xin chào" in t for t in tg.texts_to(BUYER))
 
 
 def test_skip_or_error_falls_back_home(repo, product):
     bot, tg, _ = _bot(repo, answer="SKIP")
     bot.handle_update(_private(BUYER, "mua nick game free fire không"))
-    assert any("Số dư" in t for t in tg.texts_to(BUYER))
+    assert any("Xin chào" in t for t in tg.texts_to(BUYER))
 
     broken, tg2, _ = _bot(repo)
     broken.chat_generate = lambda p: (_ for _ in ()).throw(RuntimeError("gateway down"))
     broken.handle_update(_private(BUYER, "bảo hành thế nào vậy"))
-    assert any("Số dư" in t for t in tg2.texts_to(BUYER))
+    assert any("Xin chào" in t for t in tg2.texts_to(BUYER))
 
 
 def test_cooldown_and_off_switch(repo, product):
@@ -55,7 +55,7 @@ def test_cooldown_and_off_switch(repo, product):
     # Cùng cooldown → trang chủ, không gọi AI
     bot.handle_update(_private(BUYER, "giá bao nhiêu"))
     assert len(prompts) == 1
-    assert any("Số dư" in t for t in tg.texts_to(BUYER))
+    assert any("Xin chào" in t for t in tg.texts_to(BUYER))
     # Giả lập hết cooldown
     past = (datetime.now(timezone.utc) - timedelta(seconds=60)).isoformat()
     bot.repo.set_state(chat_ai.LAST_PREFIX + str(BUYER), past)
@@ -85,4 +85,4 @@ def test_off_by_default(repo, product):
     bot = StoreBot(_settings(), repo, tg, "test_shop_bot")
     assert bot.chat_ai_enabled is False
     bot.handle_update(_private(BUYER, "shop có ChatGPT không"))
-    assert any("Số dư" in t for t in tg.texts_to(BUYER))
+    assert any("Xin chào" in t for t in tg.texts_to(BUYER))

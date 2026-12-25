@@ -1,3 +1,10 @@
+## Session 2026-12-25 — AI Store sắp lại giao diện Telegram
+- Chủ bot giao thẳng. Phễu lúc sửa: 211 khách, 94 mở thẻ món, 48 tới màn xác nhận, 40 mua; 81/97 đơn mua 1 món → sửa thẻ món trước.
+- Khách: một menu một tên gọi (Mua hàng · Đơn hàng · Ví & tài khoản · Hỗ trợ), chữ bàn phím cũ vẫn chạy (`MENU_OLD`); 3 món bán chạy ở đầu; nhóm xếp 2 cột; món hết hàng nằm sau một nút; tên món bỏ mã bảo hành (`nice_name`); thẻ món đưa giá lên đầu, nút «Mua 1» ra thẳng QR khi ví thiếu (đủ ví hoặc có mã giảm giá thì vẫn qua màn xác nhận).
+- Admin: việc cần xử lý lên đầu; thêm nhóm «Khuyến mãi» (`akm`), «Cài đặt» (`aset`), ô «Tìm món» (`apf`) tìm mọi nguồn kể cả món ẩn.
+- Test: `tests/test_store_tele_layout.py`. CHƯA NẠP: cần `systemctl restart store-bot store-api`.
+- Next: sau 1 tuần so lại phễu (`step:product:` / `step:confirm:` tính từ lúc nạp). Lưu ý `step:confirm` nay gồm cả khách bấm thẳng ra QR.
+
 ## Session 2026-12-25 — AI Store thêm nguồn hàng MITA (canboso.com)
 - Chủ bot giao thẳng cho Claude Code. `apps/store/mita.py` + khai ở `suppliers.py`, `config.py` (`MITA_API_KEY`, `MITA_API_URL`). Có mã chống mua trùng; 409 chỉ coi là từ chối khi lời báo nói rõ hết hàng, còn lại chờ admin; 429 thì nghỉ đủ `Retry-After`.
 - Chỉ nhận món giao tài khoản ngay, giá VND; bỏ slot / nâng cấp vì cần email, tài khoản của khách.

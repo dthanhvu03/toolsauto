@@ -168,7 +168,7 @@ def test_cancelled_qr_paid_later_does_not_reuse_the_coupon(store):
 
 def test_admin_creates_and_stops_a_coupon(store):
     bot, telegram, pid, _ = store
-    bot.handle_update(_click(ADMIN, "agp", "boss"))
+    bot.handle_update(_click(ADMIN, "akm", "boss"))
     assert {"kma", "cpn"} <= set(_buttons(_last(telegram, ADMIN)[1]))
     bot.handle_update(_click(ADMIN, "cpn:n", "boss"))
     bot.handle_update(_type(ADMIN, "tet10 10%", "boss"))

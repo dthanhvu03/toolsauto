@@ -25,23 +25,26 @@ def test_shop_groups_then_products_then_back(bot, repo):  # noqa: F811
             repo.add_stock(ident, ["x"])
     store.handle_update(_click(BUYER, "shop"))
     cats = {b["callback_data"]: b["text"] for b in _buttons(telegram)}
-    assert "Chọn nhóm" in telegram.edits[-1][2] and not any(k.startswith("p:") for k in cats)
-    assert "1 món · 10.001đ" in cats["cat:gpt"]  # món hết hàng không tính vào giá
-    assert "2 món · từ 10.002đ" in cats["cat:claude"] and "cat:other" in cats and "cat:office" not in cats
+    assert "các nhóm" in telegram.edits[-1][2] and not any(k.startswith("p:") for k in cats)
+    assert cats["cat:gpt"].endswith("ChatGPT · 1")  # món hết hàng không tính
+    assert cats["cat:claude"].endswith("· 2") and "cat:other" in cats and "cat:office" not in cats
 
     seen = []
     for key in [k for k in cats if k.startswith("cat:")]:
         store.handle_update(_click(BUYER, key))
+        if f"{key}:o" in [b["callback_data"] for b in _buttons(telegram)]:  # món hết hàng nằm sau nút riêng
+            seen += [b["callback_data"] for b in _buttons(telegram) if b["callback_data"].startswith("p:")]
+            store.handle_update(_click(BUYER, f"{key}:o"))
         seen += [b["callback_data"] for b in _buttons(telegram) if b["callback_data"].startswith("p:")]
     assert sorted(seen) == sorted(f"p:{p.id}" for p in repo.list_products())  # không rơi món, không lặp
 
     store.handle_update(_click(BUYER, "cat:gpt"))
     items = [b for b in _buttons(telegram) if b["callback_data"].startswith("p:")]
-    assert "hết hàng" in items[-1]["text"]  # còn hàng đứng trước
+    assert not any("hết hàng" in b["text"] for b in items)
     store.handle_update(_click(BUYER, items[0]["callback_data"]))
     assert "cat:gpt" in [b["callback_data"] for b in _buttons(telegram)]
     store.handle_update(_click(BUYER, "cat:office"))  # nhóm trống / nút cũ → về danh sách nhóm
-    assert "Chọn nhóm" in telegram.edits[-1][2]
+    assert "các nhóm" in telegram.edits[-1][2]
 
 
 def test_small_shop_stays_flat(bot, repo):  # noqa: F811
