@@ -1,19 +1,9 @@
 name: Deploy to VPS
 
+# Máy của chủ dự án là server, không dùng VPS: tắt tự chạy từ 25/12/2026. Kiểm code đã có ci.yml.
+# Quay lại VPS: thêm lại `push: branches: [main]` ở đây và đặt biến DEPLOY_ENABLED=true.
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'apps/**'
-      - 'tests/**'
-      - 'workers/**'
-      - 'scripts/**'
-      - 'templates/**'
-      - 'requirements.txt'
-      - 'manage.py'
-      - '.github/workflows/**'
-      - 'alembic/**'
+  workflow_dispatch:
 
 jobs:
   test:
