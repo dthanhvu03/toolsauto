@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from store import fill, pricing
-from store.db import ICT, MADE, MAX_OFF_BPS, UNPAID, ApiKey, Coupon, Order, Product, StoreError, Topup, User
+from store.db import ICT, MADE, MAX_OFF_BPS, UNPAID, ApiKey, Coupon, Order, Product, SoldOrder, StoreError, Topup, User
 from store.pricing import Markup, PriceRow, Projection
 from store.suppliers import FATCAT
 from store.suppliers import icon as supplier_icon
@@ -1284,6 +1284,68 @@ def ask_delete_expense(row: dict) -> str:
 
 
 _ORDER_STATE = {"done": "đã giao", "partial": "giao một phần", "pending": "đang lấy hàng", "shop": "chờ anh làm", "failed": "đã hoàn tiền"}
+
+
+ORDER_GROUP_LABELS = {"a": "Tất cả", "d": "✅ Đã giao", "w": "⏳ Đang chờ", "f": "↩️ Hoàn / huỷ"}
+_ORDER_MARK = {"done": "✅", "partial": "✅", "failed": "↩️"}
+
+
+def _sold_state(order: Order) -> str:
+    if order.status == "failed" and not order.refunded:
+        return "đã huỷ, không thu tiền"
+    if order.status == "pending" and order.waiting_funds:
+        return "chờ nạp ví nguồn"
+    return {UNPAID: "chờ anh làm, khách trả sau", MADE: "đã làm xong, chờ khách trả"}.get(
+        order.status) or _ORDER_STATE.get(order.status, esc(order.status))
+
+
+def _profit(amount: int) -> str:
+    return f"lời {vnd(amount)}" if amount >= 0 else f"lỗ {vnd(-amount)}"
+
+
+def admin_sold_orders(rows: list[SoldOrder], counts: dict[str, int], group: str, page: int, pages: int,
+                      admins: tuple[int, ...] = (), user: User | None = None) -> str:
+    """🧾 Đơn của shop: đơn của mọi khách (hoặc một khách), mới trước."""
+    head = f"🧾 <b>ĐƠN CỦA {esc(user.label)}</b>" if user else "🧾 <b>ĐƠN CỦA SHOP</b>"
+    head += f"\n{ORDER_GROUP_LABELS[group]}: <b>{counts[group]}</b> đơn" + (f" · trang {page + 1}/{pages}" if pages > 1 else "")
+    if not rows:
+        return head + "\n\nChưa có đơn nào ở mục này."
+    blocks = []
+    for r in rows:
+        o = r.order
+        tail = f" · {_profit(r.profit)}" if r.profit is not None else "" if o.status in ("done", "partial") else f" · {_sold_state(o)}"
+        who = esc(r.user.label if r.user else o.user_id) + (" (admin)" if o.user_id in admins else "")
+        blocks.append(f"{_ORDER_MARK.get(o.status, '⏳')} <b>#{o.id}</b> · {local_time(o.created_at)[:11]} · <b>{vnd(o.total)}</b>{tail}\n"
+                      f"   {esc(o.product_name)} × {o.quantity} · {who}")
+    return head + "\n\n" + "\n".join(blocks) + "\n\nBấm số đơn để xem chi tiết:"
+
+
+def admin_sold_order(row: SoldOrder, admin: bool = False) -> str:
+    """Chi tiết một đơn cho admin. Không hiện nội dung hàng đã giao."""
+    o = row.order
+    who = (user_link(row.user) if row.user else "khách") + (" · admin tự mua" if admin else "") + ctv_tag(o.ctv_bps)
+    origin = "shop tự bán" if row.supplier is None else supplier_label(row.supplier)
+    lines = [
+        f"🧾 <b>Đơn #{o.id}</b> · {_ORDER_MARK.get(o.status, '⏳')} {_sold_state(o)}", "",
+        f"🕒 {local_time(o.created_at)}" + (" · qua API đại lý" if o.source == "api" else ""),
+        f"👤 {who} (<code>{o.user_id}</code>)",
+        f"📦 {esc(o.product_name)}",
+        f"💵 {vnd(o.unit_price)} × {o.quantity} = <b>{vnd(o.total)}</b>",
+    ]
+    if o.coupon:
+        lines.append(f"🎟 Mã {esc(o.coupon)}: đã giảm {vnd(o.coupon_off)}")
+    if o.refunded:
+        lines.append(f"↩️ Đã hoàn {vnd(o.refunded)} vào ví khách")
+    lines.append(f"🏭 Nguồn: {esc(origin)}" + (" · lấy từ kho dự trữ" if row.from_reserve else ""))
+    if o.upstream_order_id:
+        lines.append(f"🔖 Mã nguồn: <code>{esc(o.upstream_order_id)}</code>")
+    if row.profit is not None:
+        lines.append(f"📊 Vốn {vnd(row.spent)} · <b>{_profit(row.profit)}</b>")
+    elif o.status in ("done", "partial"):
+        lines.append("📊 Đơn này chưa ghi vốn nên chưa tính được lời")
+    if o.note:
+        lines.append(f"📝 {esc(o.note)}")
+    return "\n".join(lines)
 
 
 def admin_ctv_orders(user: User, orders: list[Order]) -> str:

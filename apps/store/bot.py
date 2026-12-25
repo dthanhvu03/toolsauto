@@ -26,7 +26,7 @@ from store import cashbot_invite, chat_ai, fill, hours
 from store import messages as msg
 from store import price_check, pricing, reserve, web_batch
 from store.config import ConfigError, Settings, default_dotenv, load_settings
-from store.db import (CAMPAIGN_CODE_RE, ICT, MADE, UNOPENED_TOLD, UNPAID, Order, Product, StoreError, StoreRepository, Topup, User, coupon_price, ctv_price, promo_price, without_promo,
+from store.db import (CAMPAIGN_CODE_RE, ICT, MADE, SHOP_OPEN_STATUSES, UNOPENED_TOLD, UNPAID, Order, Product, StoreError, StoreRepository, Topup, User, coupon_price, ctv_price, promo_price, without_promo,
                           for_ctv)
 from store.pricing import Markup
 from store.fulfill import Fulfiller
@@ -65,6 +65,7 @@ CLEANUP_EVERY_SEC = 3600
 LOST_TOPUP_WAIT_SEC = 180       # chờ bấy lâu rồi mới coi là bị dừng giữa chừng (bước đó bình thường dưới 1 phút)
 LOST_TOPUP_AUTO_SEC = 30 * 60   # trong khoảng này thì tự làm nốt; lâu hơn chỉ báo admin
 LOST_TOPUP_STALE_SEC = 24 * 3600
+ORDER_PAGE = 8  # số đơn mỗi trang ở «Đơn của shop»
 PRODUCT_PAGE = 10  # số món mỗi trang trong danh sách quản lý
 MARKUP_GONE = "Món này không phải hàng lấy từ nguồn đang bán."
 PURCHASE_STALE_SEC = 5 * 60  # lệnh mua nguồn thêm tối đa ~100 giây; quá 5 phút là tiến trình đã chết giữa chừng
@@ -392,7 +393,7 @@ class StoreBot:
         answer: str | None = None
         alert = False
         try:
-            if parts[0] in {"a", "spl", "ctvp", "uno", "kma", "cpn"} or data in {"ctv", "ctvn", "ctvt", "ctvta", "adm", "agf", "agp", "agc", "ap", "apn", "ak", "akn", "at", "aa", "as", "acf", "acf1", "acf7", "acf30", "acf0", "axn", "axl", "avn", "avl", "al", "aso", "async", "abt", "aic", "amk", "amp",
+            if parts[0] in {"a", "spl", "ctvp", "uno", "kma", "cpn", "odl", "odv"} or data in {"ctv", "ctvn", "ctvt", "ctvta", "adm", "agf", "agp", "agc", "ap", "apn", "ak", "akn", "at", "aa", "as", "acf", "acf1", "acf7", "acf30", "acf0", "axn", "axl", "avn", "avl", "al", "aso", "async", "abt", "aic", "amk", "amp",
                                                "ahr", "ahc", "aho", "ahs", "ahx", "afg", "afy", "apc"}:
                 if not self.is_admin(user.user_id):
                     answer = "Không có quyền."
@@ -580,6 +581,42 @@ class StoreBot:
         self._show(chat_id, message_id, msg.admin_shop_order(
             order, self.repo.get_user(order.user_id), self.repo.order_expense(order.id)),
                    keyboard(*self._shop_order_rows(order), [button("⬅️ Đơn chờ shop", "aso")]))
+
+    # ---------- đơn của shop (PLAN-270), chỉ đọc ----------
+    # odl:<nhóm>:<trang>[:<khách>] danh sách · odv:<đơn>:<nhóm>:<trang>[:<khách>] chi tiết, phần đuôi là chỗ quay lại.
+
+    def show_sold_orders(self, chat_id: int, message_id: int | None, group: str, page: int, user_id: int | None = None) -> None:
+        group = group if group in msg.ORDER_GROUP_LABELS else "a"
+        counts = self.repo.order_counts(user_id)
+        pages = max((counts[group] + ORDER_PAGE - 1) // ORDER_PAGE, 1)
+        page = min(max(page, 0), pages - 1)
+        rows = self.repo.sold_orders(group, user_id, ORDER_PAGE, page * ORDER_PAGE)
+        tail = f":{user_id}" if user_id is not None else ""
+        picks = [button(f"#{r.order.id}", f"odv:{r.order.id}:{group}:{page}{tail}") for r in rows]
+        tabs = [button(f"• {name} •" if key == group else f"{name} ({counts[key]})", f"odl:{key}:0{tail}")
+                for key, name in msg.ORDER_GROUP_LABELS.items()]
+        turn = [button("◀️ Mới hơn", f"odl:{group}:{page - 1}{tail}")] if page else []
+        turn += [button("Cũ hơn ▶️", f"odl:{group}:{page + 1}{tail}")] if page < pages - 1 else []
+        user = self.repo.get_user(user_id) if user_id is not None else None
+        self._show(chat_id, message_id, msg.admin_sold_orders(rows, counts, group, page, pages, tuple(self.settings.admin_ids), user),
+                   keyboard(picks[:4], picks[4:], turn, tabs[:2], tabs[2:],
+                            [button("⬅️ Mọi khách", "odl:a:0")] if tail else [],
+                            [button("🔄 Làm mới", f"odl:{group}:{page}{tail}"), button("⬅️ Quản lý", "adm")]))
+
+    def show_sold_order(self, chat_id: int, message_id: int | None, order_id: int, back: list[str]) -> str | None:
+        row = self.repo.sold_order(order_id)
+        if row is None:
+            return "Không tìm thấy đơn."
+        order = row.order
+        act = []
+        if order.status in SHOP_OPEN_STATUSES:
+            act = [button("🤝 Xử lý đơn này", f"a:oi:{order_id}")]
+        elif order_id in self.repo.unclear_orders():
+            act = [button("❓ Xử lý đơn này", f"a:uv:{order_id}")]
+        self._show(chat_id, message_id, msg.admin_sold_order(row, self.is_admin(order.user_id)), keyboard(
+            act, [button("👤 Mọi đơn của khách này", f"odl:a:0:{order.user_id}")] if len(back) < 3 else [],
+            [button("⬅️ Danh sách đơn", "odl:" + ":".join(back))]))
+        return None
 
     def _close_shop_order(self, chat_id: int, message_id: int, order_id: int, done: bool,
                           by: str) -> str:
@@ -1703,6 +1740,10 @@ class StoreBot:
             orders = self.repo.shop_orders()
             self._show(chat_id, message_id, msg.admin_shop_orders(orders), keyboard(
                 *[[button(msg.order_button(o), f"a:oi:{o.id}")] for o in orders[:30]], [button("⬅️ Quản lý", "adm")]))
+        elif parts[0] == "odl":
+            self.show_sold_orders(chat_id, message_id, parts[1], int(parts[2]), int(parts[3]) if len(parts) > 3 else None)
+        elif parts[0] == "odv":
+            return self.show_sold_order(chat_id, message_id, int(parts[1]), parts[2:])
         elif data == "async":
             results = [(code, self._sync_supplier(code)) for code in self._supplier_codes() if self.fulfiller.selling(code)]
             self._show(chat_id, message_id, msg.admin_sync_all(results), keyboard([button("⬅️ Hàng hoá", "agp")]))
@@ -2091,7 +2132,7 @@ class StoreBot:
             [button(f"❓ Đơn #{i}", f"a:uv:{i}") for i in unclear[:3]],
             shortcuts,
             [button("📦 Hàng hoá", "agp"), button("💰 Tài chính", "agf")],
-            [button("👥 Khách & đại lý", "agc")],
+            [button("👥 Khách & đại lý", "agc"), button("🧾 Đơn của shop", "odl:a:0")],
             [button(self._hours_button(), "ahr")],
             [button("🔄 Làm mới", "adm"), button("🏠 Trang chủ", "home")],
         ))

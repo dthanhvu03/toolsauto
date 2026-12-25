@@ -371,6 +371,25 @@ class Order:
 
 
 @dataclass(frozen=True)
+class SoldOrder:
+    """Một đơn ở màn «Đơn của shop» (PLAN-270): đơn + người mua + vốn đã bỏ ra."""
+    order: Order
+    user: User | None
+    spent: int | None  # giá vốn × món đã giao + khoản chi gắn với đơn; None: chưa ghi vốn
+    supplier: str | None  # None: hàng shop tự bán
+    from_reserve: bool = False
+
+    @property
+    def profit(self) -> int | None:
+        """Cùng cách tính với báo cáo dòng tiền. Đơn chưa thu xong thì chưa có lời lỗ."""
+        if self.spent is None or self.order.status not in ("done", "partial", "failed"):
+            return None
+        if self.order.status == "failed":
+            return -self.spent if self.spent else None
+        return self.order.total - self.order.refunded - self.spent
+
+
+@dataclass(frozen=True)
 class PurchaseJob:
     ref: str  # mã món bên nguồn (sku)
     quantity: int
@@ -1735,6 +1754,26 @@ class StoreRepository:
             ).fetchall()
         return [_order(row) for row in rows]
 
+    def order_counts(self, user_id: int | None = None) -> dict[str, int]:
+        """Số đơn theo nhóm của màn «Đơn của shop»: a mọi đơn, rồi từng nhóm trong ORDER_GROUPS."""
+        with self._read() as conn:
+            row = conn.execute(
+                "SELECT COUNT(*), " + ", ".join(f"SUM({where})" for where in ORDER_GROUPS.values())
+                + " FROM orders o WHERE (? IS NULL OR o.user_id = ?)", (user_id, user_id)).fetchone()
+        return dict(zip(("a", *ORDER_GROUPS), (int(v or 0) for v in row)))
+
+    def sold_orders(self, group: str = "a", user_id: int | None = None, limit: int = 8, offset: int = 0) -> list[SoldOrder]:
+        """Đơn của mọi khách, mới trước. Không kèm nội dung hàng đã giao."""
+        with self._read() as conn:
+            return [_sold_order(row) for row in conn.execute(
+                f"""{_SOLD_ORDER_SQL} WHERE {ORDER_GROUPS.get(group, '1')} AND (? IS NULL OR o.user_id = ?)
+                    ORDER BY o.id DESC LIMIT ? OFFSET ?""", (user_id, user_id, limit, offset))]
+
+    def sold_order(self, order_id: int) -> SoldOrder | None:
+        with self._read() as conn:
+            row = conn.execute(f"{_SOLD_ORDER_SQL} WHERE o.id = ?", (order_id,)).fetchone()
+        return _sold_order(row) if row else None
+
     def list_source_orders(self, user_id: int, source: str, limit: int) -> list[Order]:
         """Đơn mới nhất của một nguồn, kèm hàng đã giao. Dùng cho đối tác lấy lại đơn khi mất phản hồi."""
         with self._read() as conn:
@@ -2271,6 +2310,15 @@ class StoreRepository:
 
 
 _SOLD_SQL = "(SELECT COUNT(*) FROM order_items i WHERE i.order_id = o.id)"
+ORDER_GROUPS = {  # nhóm trạng thái của màn «Đơn của shop»: đã giao, đang chờ, hoàn / huỷ
+    "d": "o.status IN ('done', 'partial')",
+    "w": f"o.status IN ('pending', {', '.join(repr(s) for s in SHOP_OPEN_STATUSES)})",
+    "f": "o.status = 'failed'",
+}
+_SOLD_ORDER_SQL = f"""SELECT o.*, {LISTING_SQL}, {_SOLD_SQL} AS delivered, p.supplier AS supplier, p.upstream_id AS upstream_id,
+    (SELECT SUM(e.amount) FROM expenses e WHERE e.order_id = o.id) AS expense,
+    u.username AS username, u.first_name AS first_name, u.balance AS balance
+    FROM orders o LEFT JOIN products p ON p.id = o.product_id LEFT JOIN users u ON u.user_id = o.user_id"""
 _ZERO_TOTALS = {"orders": 0, "revenue": 0, "cost": 0, "cash_in": 0, "adjust": 0, "expense": 0}
 
 
@@ -2691,6 +2739,15 @@ def _order(row: sqlite3.Row, **extra) -> Order:
                  ctv_bps=row["ctv_bps"] if "ctv_bps" in row.keys() else 0,
                  coupon=row["coupon"] if "coupon" in row.keys() else None,
                  coupon_off=row["coupon_off"] if "coupon_off" in row.keys() else 0, **extra)
+
+
+def _sold_order(row: sqlite3.Row) -> SoldOrder:
+    known = row["unit_cost"] is not None or row["expense"] is not None
+    return SoldOrder(
+        _order(row),
+        None if row["balance"] is None else User(row["user_id"], row["username"], row["first_name"], row["balance"]),
+        (row["unit_cost"] or 0) * row["delivered"] + (row["expense"] or 0) if known else None,
+        (row["supplier"] or FATCAT) if row["upstream_id"] is not None else None, bool(row["from_stock"]))
 
 
 def _load_order(conn: sqlite3.Connection, order_id: int, replayed: bool = False) -> Order:

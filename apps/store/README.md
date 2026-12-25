@@ -13,6 +13,8 @@ Khuyến mãi có hạn (PLAN-268): state `promo:<món>`, áp vào giá lúc đ�
 
 Mã giảm giá (PLAN-269): state `coupon:<MÃ>`, lượt dùng đếm từ `orders.coupon` + `topups.coupon`. Mọi giá khách trả tính ở `db._sale_unit`.
 
+Đơn của shop (PLAN-270): `/admin` → «🧾 Đơn của shop», callback `odl` / `odv`, chỉ đọc; lời từng đơn tính ở `db.SoldOrder.profit`.
+
 Khởi động lại: `ta restart store`. Môi trường `venv`. Cài systemd: `deploy/store/README.md`.
 
 ## Web deal (`site/`)

@@ -1,3 +1,11 @@
+## Session 2026-12-24 — AI Store màn «Đơn của shop» (PLAN-270)
+- `/admin` → «🧾 Đơn của shop»: đơn mọi khách, lọc trạng thái, bấm đơn xem khách / vốn / lời / nguồn. Chỉ đọc, không thêm cột.
+- 5 test mới, toàn bộ test store + bots_finance 631 đạt; thử trên bản sao DB thật khớp báo cáo lãi.
+- ĐÃ NẠP 00:59Z 25/12 (chủ bot restart store, lên sạch).
+- Đơn dự trữ đầu tiên #92 (12:26Z, Muse 1B 2.500đ, vốn 700đ) giao từ kho, đúng giá mới.
+- Biết mà chưa sửa: trang đầu `/admin` lỗi nếu một nguồn đang bật mà chưa có số dư ví (`messages._wallet_lines`); hiện các nguồn đều có số dư.
+- Next: chủ bot bấm thử màn trong `/admin`.
+
 ## Session 2026-12-24 — Rà hệ thống, dọn thư mục cũ
 - Chủ bot duyệt xoá (khoảng 600 MB, không lấy lại được trừ phần trong git): `storage/archive_legacy/{content,reup_videos,frontend,profiles,thumbnails}`, `storage/backups`, 4 bản `cashback-before-*` 18/12 trong `storage/db`, 22 bản before/manual quá 30 ngày trong `storage/data/backups`, `.agent`, `scripts/empirical`; `.codacy` + `scripts/legacy` (còn trong git, commit c68c43b8). 60 bản cashback hằng ngày giữ nguyên.
 - Viết lại lời 5 video bị lời chung chung (2509, 2510, 2511, 2512, 2515); bài hẹn 2509 (17:30 24/12) và 2511 (19:00 25/12) đã đổi chữ trên Buffer.
