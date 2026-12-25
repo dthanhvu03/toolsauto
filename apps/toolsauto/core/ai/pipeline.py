@@ -88,6 +88,81 @@ def _completion_text(data: dict) -> str:
     return data.get("choices", [{}])[0].get("message", {}).get("content", "") or ""
 
 
+def _header_content_type(headers) -> str:
+    if not headers:
+        return ""
+    getter = getattr(headers, "get", None)
+    if not getter:
+        return ""
+    return str(getter("Content-Type") or getter("content-type") or "")
+
+
+def _decode_sse_line(raw) -> str:
+    if raw is None:
+        return ""
+    if isinstance(raw, bytes):
+        return raw.decode("utf-8", errors="replace")
+    return str(raw)
+
+
+def _iter_sse_payloads(lines):
+    """Tách từng khối data của SSE. Xingchi trả text/event-stream khi stream=true."""
+    data_lines = []
+    for raw in lines:
+        line = _decode_sse_line(raw)
+        if line.startswith("data:"):
+            data_lines.append(line[5:].lstrip())
+            continue
+        if line == "":
+            if data_lines:
+                yield "\n".join(data_lines)
+            data_lines = []
+    if data_lines:
+        yield "\n".join(data_lines)
+
+
+def _sse_responses_text(payloads) -> Tuple[str, Optional[str]]:
+    parts = []
+    model = None
+    completed_text = ""
+    for data in payloads:
+        if data.strip() == "[DONE]":
+            break
+        try:
+            payload = json.loads(data)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(payload, dict):
+            continue
+        response_obj = payload.get("response") if isinstance(payload.get("response"), dict) else {}
+        model = payload.get("model") or response_obj.get("model") or model
+        event_type = payload.get("type") or ""
+        if event_type == "response.output_text.delta":
+            parts.append(str(payload.get("delta") or ""))
+        elif event_type in {"response.completed", "response.done"}:
+            completed_text = _response_text(response_obj or payload)
+    text = "".join(parts).strip() or (completed_text or "").strip()
+    return text, model
+
+
+def _responses_output(resp) -> Tuple[str, Optional[str]]:
+    """Đọc Responses API: SSE khi stream, JSON khi gateway vẫn trả body thường."""
+    if "text/event-stream" in _header_content_type(getattr(resp, "headers", None)).lower():
+        return _sse_responses_text(_iter_sse_payloads(resp.iter_lines(decode_unicode=False)))
+    data = resp.json()
+    return _response_text(data), data.get("model")
+
+
+async def _responses_output_async(resp) -> Tuple[str, Optional[str]]:
+    if "text/event-stream" in _header_content_type(getattr(resp, "headers", None)).lower():
+        lines = []
+        async for line in resp.aiter_lines():
+            lines.append(line)
+        return _sse_responses_text(_iter_sse_payloads(lines))
+    data = resp.json()
+    return _response_text(data), data.get("model")
+
+
 class CircuitState(Enum):
     CLOSED = "CLOSED"
     OPEN = "OPEN"
@@ -245,12 +320,14 @@ class AICaptionPipeline:
     def test_connection(self, temp_base_url: str, temp_api_key: str, temp_model: str) -> dict:
         start_time = time.perf_counter()
         headers = _router_headers(temp_api_key, temp_base_url)
-        if _uses_responses_api(temp_base_url):
+        responses = _uses_responses_api(temp_base_url)
+        if responses:
             url = temp_base_url.rstrip("/") + "/responses"
             payload = {
                 "model": temp_model,
                 "input": [{"role": "user", "content": "ping"}],
                 "max_output_tokens": 10,
+                "stream": True,
             }
         else:
             url = temp_base_url.rstrip("/") + "/chat/completions"
@@ -262,12 +339,18 @@ class AICaptionPipeline:
             }
         
         try:
-            resp = requests.post(url, headers=headers, json=payload, timeout=10.0)
+            resp = requests.post(
+                url, headers=headers, json=payload, timeout=10.0, stream=True if responses else False
+            )
             latency = int((time.perf_counter() - start_time) * 1000)
             
             if resp.status_code == 200:
-                data = resp.json()
-                mdl = data.get("model", temp_model)
+                if responses:
+                    _text, actual = _responses_output(resp)
+                    mdl = actual or temp_model
+                else:
+                    data = resp.json()
+                    mdl = data.get("model", temp_model)
                 # Write to shared file so Syspanel shows real data immediately
                 self._update_runtime_state("9router", mdl, latency, "none")
                 return {"ok": True, "message": "Connection successful", "latency_ms": latency, "model": mdl}
@@ -360,6 +443,7 @@ class AICaptionPipeline:
                 "input": _responses_input(messages),
                 "max_output_tokens": 4096,
                 "temperature": 0.5,
+                "stream": True,
             }
         else:
             payload = {
@@ -370,10 +454,16 @@ class AICaptionPipeline:
                 "stream": False,
             }
         try:
-            resp = requests.post(url, headers=headers, json=payload, timeout=(5.0, 90.0))
+            post_kwargs = {"headers": headers, "json": payload, "timeout": (5.0, 90.0)}
+            if responses:
+                post_kwargs["stream"] = True
+            resp = requests.post(url, **post_kwargs)
             if resp.status_code == 200:
+                if responses:
+                    raw_out, actual_model = _responses_output(resp)
+                    return raw_out, actual_model or model, FailReason.NONE
                 data = resp.json()
-                raw_out = _response_text(data) if responses else _completion_text(data)
+                raw_out = _completion_text(data)
                 actual_model = data.get("model", model)
                 return raw_out, actual_model, FailReason.NONE
             if resp.status_code == 429:
@@ -409,6 +499,7 @@ class AICaptionPipeline:
                 "input": _responses_input(messages),
                 "max_output_tokens": 4096,
                 "temperature": 0.5,
+                "stream": True,
             }
         else:
             payload = {
@@ -421,10 +512,25 @@ class AICaptionPipeline:
         try:
             timeout = httpx.Timeout(90.0, connect=5.0)
             async with httpx.AsyncClient(timeout=timeout) as client:
+                if responses:
+                    async with client.stream("POST", url, headers=headers, json=payload) as resp:
+                        if resp.status_code == 200:
+                            raw_out, actual_model = await _responses_output_async(resp)
+                            return raw_out, actual_model or model, FailReason.NONE
+                        if resp.status_code == 429:
+                            return None, model, FailReason.RATE_LIMITED
+                        if resp.status_code in [401, 403]:
+                            return None, model, FailReason.AUTH_ERROR
+                        body_preview = (await resp.aread()).decode("utf-8", errors="replace")[:300]
+                        if "iflow" in body_preview.lower() or "no active credentials" in body_preview.lower():
+                            logger.error("Gateway auth unavailable (status=%s)", resp.status_code)
+                            return None, model, FailReason.AUTH_ERROR
+                        logger.error("Server API returned %s: %s", resp.status_code, body_preview[:200])
+                        return None, model, FailReason.TEMPORARY_NETWORK
                 resp = await client.post(url, headers=headers, json=payload)
             if resp.status_code == 200:
                 data = resp.json()
-                raw_out = _response_text(data) if responses else _completion_text(data)
+                raw_out = _completion_text(data)
                 actual_model = data.get("model", model)
                 return raw_out, actual_model, FailReason.NONE
             if resp.status_code == 429:

@@ -11,13 +11,19 @@ from toolsauto.core.ai.pipeline import AICaptionPipeline, CircuitState
 
 
 class DummyResponse:
-    def __init__(self, status_code: int, payload: dict | None = None, text: str = ""):
+    def __init__(self, status_code: int, payload: dict | None = None, text: str = "", headers: dict | None = None):
         self.status_code = status_code
         self._payload = payload or {}
         self.text = text
+        self.headers = headers or {}
 
     def json(self):
         return self._payload
+
+    def iter_lines(self, decode_unicode=False):
+        raw = (self.text or "").encode("utf-8")
+        for line in raw.splitlines():
+            yield line.decode("utf-8") if decode_unicode else line
 
 
 def _pipeline(monkeypatch) -> AICaptionPipeline:
@@ -379,22 +385,30 @@ def test_xingchi_uses_responses_api(monkeypatch):
     pipeline.default_model = "gpt-test"
     _disable_native_fallback(monkeypatch)
 
-    def fake_post(url, headers, json, timeout):
+    def fake_post(url, headers, json, timeout, stream=False):
         assert url == "https://api.xingchiapi.com/v1/responses"
         assert headers["User-Agent"] == "Cursor/1.0"
         assert json["input"][0]["content"][0] == {"type": "input_text", "text": "hello"}
         assert json["max_output_tokens"] == 4096
+        assert json["stream"] is True
+        assert stream is True
         assert "messages" not in json
         assert timeout == (5.0, 90.0)
+        sse = "\n".join([
+            "event: response.created",
+            'data: {"type":"response.created","response":{"model":"gpt-test"}}',
+            "",
+            "event: response.output_text.delta",
+            'data: {"type":"response.output_text.delta","delta":"xin chào"}',
+            "",
+            "event: response.completed",
+            'data: {"type":"response.completed","response":{"model":"gpt-test","output":[{"type":"message","content":[{"type":"output_text","text":"xin chào"}]}]}}',
+            "",
+        ])
         return DummyResponse(
             200,
-            {
-                "model": "gpt-test",
-                "output": [{
-                    "type": "message",
-                    "content": [{"type": "output_text", "text": "xin chào"}],
-                }],
-            },
+            text=sse,
+            headers={"Content-Type": "text/event-stream"},
         )
 
     monkeypatch.setattr("toolsauto.core.ai.pipeline.requests.post", fake_post)
