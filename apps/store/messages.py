@@ -102,6 +102,9 @@ CATEGORIES = (
     Category("gemini", "Gemini", "✨", ("gemini", "google one")),
     Category("muse", "Muse AI", "🧠", ("muse",)),
     Category("ai", "Grok & AI khác", "⚡", ("grok", "cursor", "perplexity", "dola")),
+    Category("api_claude", "API Claude", "🔌", ()),
+    Category("api_codex", "API Codex", "🔌", ()),
+    Category("api_ai", "API Grok, Cursor, Muse", "🔌", ()),
     Category("design", "Thiết kế & ảnh", "🎨", ("canva", "adobe", "photoshop", "meitu", "xingtu", "wink", "openart")),
     Category("video", "Video & giọng nói", "🎬", ("capcut", "veo", "kling", "higgsfield", "heygen", "elevenlabs")),
     Category("office", "Office & phần mềm", "💼", ("office", "microsoft", "ms365", "copilot", "windows", "zoom", "autodesk",
@@ -112,18 +115,32 @@ CATEGORIES = (
     Category("facebook", "Facebook, TikTok", "📘", ("page facebook", "page fb", "fanpage", "tiktok", "gpm")),
     Category("other", "Khác", DEFAULT_ICON),
 )
+# Credit API là khoá để gọi máy, không phải tài khoản đăng nhập: đứng nhóm riêng kẻo khách mua nhầm.
+_API_GROUP = {"claude": "api_claude", "gpt": "api_codex", "ai": "api_ai", "muse": "api_ai"}
 GROUP_FROM = 9  # ít món hơn thì hiện thẳng danh sách, khỏi bắt khách bấm thêm một lần
 
 
 def _placed(name: str) -> tuple[Category, int]:
     """(nhóm, thứ tự hãng trong nhóm) theo từ khoá đứng sớm nhất trong tên; không khớp → nhóm cuối."""
-    lowered = re.sub(r"\bchat\s+gpt", "chatgpt", name.lower())
+    lowered = re.sub(r"\bchat\s+gpt", "chatgpt", unicodedata.normalize("NFKC", name).lower())
     found = [(at, -len(word), number, rank) for number, c in enumerate(CATEGORIES) for rank, word in enumerate(c.keywords)
              if (at := lowered.find(word)) >= 0]
     if not found:
         return CATEGORIES[-1], 0
     _, _, number, rank = min(found)
-    return CATEGORIES[number], rank
+    group = CATEGORIES[number]
+    if group.key in _API_GROUP and re.search(r"\bapi\b", lowered):
+        return next(c for c in CATEGORIES if c.key == _API_GROUP[group.key]), number * 100 + rank
+    return group, rank
+
+
+def _shelf_order(product: Product) -> tuple:
+    """Còn hàng trước, cùng hãng cạnh nhau; nhóm API gói dài ngày trước; rồi giá tăng dần."""
+    group, rank = _placed(product.name)
+    days = 0
+    if group.key.startswith("api_") and (term := re.search(r"(\d+) (ngày|tháng)", nice_name(product.name))):
+        days = int(term[1]) * (30 if term[2] == "tháng" else 1)
+    return not sellable(product), rank, -days, product.price
 
 
 def category_of(name: str) -> Category:
@@ -139,7 +156,7 @@ def by_category(products: list[Product]) -> list[tuple[Category, list[Product]]]
     groups: dict[str, list[Product]] = {}
     for p in products:
         groups.setdefault(category_of(p.name).key, []).append(p)
-    return [(c, sorted(groups[c.key], key=lambda p: (not sellable(p), _placed(p.name)[1], p.price))) for c in CATEGORIES if c.key in groups]
+    return [(c, sorted(groups[c.key], key=_shelf_order)) for c in CATEGORIES if c.key in groups]
 
 
 def category_button(category: Category, products: list[Product]) -> str:
@@ -322,7 +339,7 @@ def warranty(name: str) -> str | None:
 # Mã bảo hành đã có dòng 🛡️ riêng trên thẻ món nên bỏ khỏi tên; chỉ bỏ đúng những mã `warranty` đọc được.
 _CODE_IN_NAME = re.compile(r"[(<\[]\s*(?:FW|NW|BHF|KBH|W\d+[HD]|BH\s*\d+\s*[DHp])\s*[)>\]]|\b(?:BHF|KBH|BH\s*\d+\s*[DHp])\b", re.I)
 _DAYS = re.compile(r"[(<]?\b(\d+(?:-\d+)?)\s*(?:D|Days?)\b[)>]?", re.I)
-_MONTHS = re.compile(r"[(<]?\b(\d+)M\b[)>]?(?!\s*(?:credit|token|context))", re.I)  # «10M Credit» là 10 triệu
+_MONTHS = re.compile(r"[(<]?\b(\d+)(?:M|TH)\b[)>]?(?!\s*(?:credit|token|context))", re.I)  # «10M Credit» là 10 triệu
 BUTTON_NAME_MAX = 30
 LOW_STOCK = 10  # còn ít hơn mới ghi số lượng lên nút
 
@@ -331,7 +348,7 @@ _SHOUT = 0.7  # từ tỉ lệ chữ HOA này trở lên thì viết lại cho d
 _UPPER = {"ai", "vpn", "api", "gpt", "hma", "cdk", "tk", "vip", "svip", "imap", "pop3", "graph", "us", "pc", "otp"}
 _BRAND_CASE = {"chatgpt": "ChatGPT", "capcut": "CapCut", "ggpay": "GGPay", "elevenlabs": "ElevenLabs", "tiktok": "TikTok",
                "openart": "OpenArt", "heygen": "HeyGen", "youtube": "YouTube", "wink": "Wink", "androi": "Android",
-               "vip": "VIP"}
+               "vip": "VIP", "muse": "Muse"}
 _BRAND_WORD = re.compile(r"\b(?:" + "|".join(_BRAND_CASE) + r")\b", re.I)
 _TITLE = {"muse", "canva", "claude", "gemini", "grok", "cursor", "zoom", "gmail", "hotmail", "outlook", "netflix", "slot", "key",
           "pro", "plus", "team", "business", "premium", "android", "windows", "office", "microsoft", "copilot", "facebook"}
@@ -355,7 +372,7 @@ def _calm(text: str) -> str:
 
 def nice_name(name: str) -> str:
     """Tên món cho khách đọc: bỏ mã bảo hành, 1M → 1 tháng, 7D → 7 ngày, bớt IN HOA. Đơn hàng và màn admin giữ tên gốc."""
-    text = _calm(_CODE_IN_NAME.sub(" ", name))
+    text = _calm(_CODE_IN_NAME.sub(" ", unicodedata.normalize("NFKC", name)))
     text = _MONTHS.sub(r"\1 tháng", _DAYS.sub(r"\1 ngày", text))
     text = _BRAND_WORD.sub(lambda m: _BRAND_CASE[m[0].lower()], text)
     text = re.sub(r"(\d\s*)(Tháng|Ngày|Năm)\b", lambda m: m[1] + m[2].lower(), text)

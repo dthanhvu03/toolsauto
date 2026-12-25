@@ -27,7 +27,7 @@ def test_shop_groups_then_products_then_back(bot, repo):  # noqa: F811
     cats = {b["callback_data"]: b["text"] for b in _buttons(telegram)}
     assert "các nhóm" in telegram.edits[-1][2] and not any(k.startswith("p:") for k in cats)
     assert cats["cat:gpt"].endswith("ChatGPT & Codex · 1")  # món hết hàng không tính
-    assert cats["cat:claude"].endswith("· 2") and "cat:other" in cats and "cat:office" not in cats
+    assert cats["cat:claude"].endswith("· 1") and cats["cat:api_claude"].endswith("· 1") and "cat:other" in cats and "cat:office" not in cats
 
     seen = []
     for key in [k for k in cats if k.startswith("cat:")]:

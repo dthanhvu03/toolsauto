@@ -1,9 +1,17 @@
+## Session 2026-12-25 — Mở thêm 38 món MITA, tách nhóm API
+- Chủ bot duyệt: mở đủ 36 món API của MITA (Claude 13, Codex 13, Grok 5, Cursor 3, Muse video 2; 4 món đã mở từ trước) và 6 món khác (id 137, 146, 174, 209, 211, 222). MITA đang bán 50 món.
+- Bỏ khỏi danh sách đã đề xuất: GPM Login #216 và Proton Unlimited #219 (mô tả ghi phải nhắn admin MITA mới giao), Kling #143 (đăng nhập bằng extension tải từ Google Drive), Meitu 1 tháng #167 (307k, gần bằng gói 12 tháng 330k).
+- `messages.py`: 3 nhóm mới «API Claude», «API Codex», «API Grok, Cursor, Muse»; gói dài ngày đứng trước. `price_check.size`: credit khác hạn dùng không so giá với nhau.
+- Sao lưu trước khi mở: `storage/data/backups/store-manual-20261225-truoc-mo-api-mita.sqlite`. Test store 705.
+- Ví MITA 0đ (số đọc gần nhất): đơn chờ nhập hàng, quá 6 giờ tự hoàn vào ví khách. Lệnh mua thật CHƯA chạy lần nào.
+- Next: chủ bot `systemctl restart store-bot store-api` (mã nhóm API CHƯA NẠP; trước khi nạp có thể có một báo «Giá lệch» nhầm).
+
 ## Session 2026-12-25 — AI Store sắp lại danh mục
 - Chủ bot giao thẳng («danh mục lộn xộn»). Nhóm «Khác» trước chứa 16 món lẫn lộn, nay trống; 12 nhóm có món, thêm nhóm «Video & giọng nói».
 - `messages.py`: nhóm theo từ khoá đứng sớm nhất trong tên (`_placed`), trong nhóm còn hàng trước rồi gom theo hãng rồi giá; `nice_name` bớt IN HOA, sửa «Androi», «WInk». Web lấy cùng tên và nhóm qua store-api, slug giữ nguyên (không cần build web).
 - Ẩn 2 dòng trùng đắt hơn: #91 HMA 50k (còn #60 24k, #187 17k), #65 Zoom 14 ngày TP 39k (còn #202 MITA 28k; ví MITA 0đ nên đơn phải chờ nhập hàng). Mở lại trong `/admin` được.
 - Test: `tests/test_store_groups.py`; toàn bộ test store 696 đạt.
-- Next: chủ bot chạy `systemctl restart store-bot store-api` (CHƯA NẠP). Agent quản lý shop: mới đề xuất, chờ chủ bot duyệt; Xingchi đang `auth_error`.
+- Next: chủ bot chạy `systemctl restart store-bot store-api` cho phần này (ĐÃ NẠP 11:13Z). Agent quản lý shop: mới đề xuất, chờ chủ bot duyệt; Xingchi đang `auth_error`.
 
 ## Session 2026-12-25 — AI Store sắp lại giao diện Telegram
 - Chủ bot giao thẳng. Phễu lúc sửa: 211 khách, 94 mở thẻ món, 48 tới màn xác nhận, 40 mua; 81/97 đơn mua 1 món → sửa thẻ món trước.
