@@ -393,7 +393,7 @@ class StoreBot:
         answer: str | None = None
         alert = False
         try:
-            if parts[0] in {"a", "spl", "ctvp", "uno", "kma", "cpn", "odl", "odv"} or data in {"ctv", "ctvn", "ctvt", "ctvta", "adm", "agf", "agp", "agc", "akm", "aset", "apf", "ap", "apn", "ak", "akn", "at", "aa", "as", "acf", "acf1", "acf7", "acf30", "acf0", "axn", "axl", "avn", "avl", "al", "aso", "async", "abt", "aic", "amk", "amp",
+            if parts[0] in {"a", "spl", "ctvp", "uno", "kma", "cpn", "odl", "odv"} or data in {"ctv", "ctvn", "ctvt", "ctvta", "adm", "agf", "agp", "agc", "akm", "aset", "apf", "aof", "ap", "apn", "ak", "akn", "at", "aa", "as", "acf", "acf1", "acf7", "acf30", "acf0", "axn", "axl", "avn", "avl", "al", "aso", "async", "abt", "aic", "amk", "amp",
                                                "ahr", "ahc", "aho", "ahs", "ahx", "afg", "afy", "apc"}:
                 if not self.is_admin(user.user_id):
                     answer = "Không có quyền."
@@ -517,9 +517,9 @@ class StoreBot:
             if order.status == "pending":
                 return "Đơn đang lấy hàng, có hàng bot gửi ngay.", True
             if not order.items and not order.refunded:
-                return f"Đơn #{order.id} đã đóng, bạn không bị trừ tiền.", True
+                return f"Đơn {order.ref} đã đóng, bạn không bị trừ tiền.", True
             if not order.items:
-                return f"Đơn #{order.id} không có hàng, đã hoàn {msg.vnd(order.refunded)}.", True
+                return f"Đơn {order.ref} không có hàng, đã hoàn {msg.vnd(order.refunded)}.", True
             self.send_items(chat_id, order)
         return None, False
 
@@ -587,7 +587,7 @@ class StoreBot:
         page = min(max(page, 0), pages - 1)
         rows = self.repo.sold_orders(group, user_id, ORDER_PAGE, page * ORDER_PAGE)
         tail = f":{user_id}" if user_id is not None else ""
-        picks = [button(f"#{r.order.id}", f"odv:{r.order.id}:{group}:{page}{tail}") for r in rows]
+        picks = [button(r.order.ref, f"odv:{r.order.id}:{group}:{page}{tail}") for r in rows]
         tabs = [button(f"• {name} •" if key == group else f"{name} ({counts[key]})", f"odl:{key}:0{tail}")
                 for key, name in msg.ORDER_GROUP_LABELS.items()]
         turn = [button("◀️ Mới hơn", f"odl:{group}:{page - 1}{tail}")] if page else []
@@ -596,7 +596,19 @@ class StoreBot:
         self._show(chat_id, message_id, msg.admin_sold_orders(rows, counts, group, page, pages, tuple(self.settings.admin_ids), user),
                    keyboard(picks[:4], picks[4:], turn, tabs[:2], tabs[2:],
                             [button("⬅️ Mọi khách", "odl:a:0")] if tail else [],
-                            [button("🔄 Làm mới", f"odl:{group}:{page}{tail}"), button("⬅️ Quản lý", "adm")]))
+                            [button("🔎 Tìm đơn", "aof"), button("🔄 Làm mới", f"odl:{group}:{page}{tail}")],
+                            [button("⬅️ Quản lý", "adm")]))
+
+    def find_order(self, chat_id: int, user: User, text: str) -> None:
+        """Mã shop, số đơn cũ hay mã nguồn đều được. Giữ chế độ tìm để gõ tiếp mã khác."""
+        found = self.repo.find_orders(text)
+        self._set_await(user.user_id, "findorder")
+        if len(found) == 1:
+            self.show_sold_order(chat_id, None, found[0].order.id, ["a", "0"])
+            return
+        self._show(chat_id, None, msg.admin_orders_found(text, len(found)), keyboard(
+            *[[button(msg.order_button(r.order), f"odv:{r.order.id}:a:0")] for r in found],
+            [button("⬅️ Đơn của shop", "odl:a:0")]))
 
     def show_sold_order(self, chat_id: int, message_id: int | None, order_id: int, back: list[str]) -> str | None:
         row = self.repo.sold_order(order_id)
@@ -635,7 +647,7 @@ class StoreBot:
         telegram, _ = self.support_contacts()
         name = telegram.removeprefix("https://t.me/").removeprefix("@").strip()
         chat = [{"text": msg.CONTACT_BUTTON, "url": f"https://t.me/{name}?text={quote(msg.contact_text(order))}"}] if name else []
-        pay = button(f"💳 Thanh toán đơn #{order.id}" if order.status == MADE else "💳 Trả trước cũng được", f"pd:{order.id}")
+        pay = button(f"💳 Thanh toán đơn {order.ref}" if order.status == MADE else "💳 Trả trước cũng được", f"pd:{order.id}")
         rows = [[pay], chat] if order.status == MADE else [chat, [pay]]
         return keyboard(*rows, [button("🧾 Đơn hàng", "ord"), button("🏠 Trang chủ", "home")])
 
@@ -663,10 +675,10 @@ class StoreBot:
         self.repo.delete_state(f"ask:{product_id}:{user_id}")  # mỗi lần xác nhận dùng cho một đơn
         self.show_admin_shop_order(chat_id, message_id, order)
         if order.replayed:
-            return f"Khách đang có đơn #{order.id} chưa trả của món này."
+            return f"Khách đang có đơn {order.ref} chưa trả của món này."
         sent = self.send_debt_notice(order)
-        return (f"Đã mở đơn #{order.id}, bot đã báo khách." if sent
-                else f"Đã mở đơn #{order.id}, nhưng không nhắn được cho khách (có thể khách đã chặn bot).")
+        return (f"Đã mở đơn {order.ref}, bot đã báo khách." if sent
+                else f"Đã mở đơn {order.ref}, nhưng không nhắn được cho khách (có thể khách đã chặn bot).")
 
     def pay_debt(self, chat_id: int, message_id: int | None, user: User, order_id: int,
                  step: str) -> tuple[str | None, bool]:
@@ -698,7 +710,7 @@ class StoreBot:
             return "Đơn này đã thanh toán hoặc đã đóng.", True
         self._show(chat_id, message_id, msg.order_debt_paid(order), keyboard([button("🏠 Trang chủ", "home")]))
         self.notify_admins(msg.admin_debt_paid(order, user), keyboard(*self._shop_order_rows(order)))
-        return f"Đã thanh toán đơn #{order.id}.", False
+        return f"Đã thanh toán đơn {order.ref}.", False
 
     def request_callback(self, chat_id: int, user: User, product_id: int | None = None) -> None:
         last = float(self.repo.get_state(f"callme:{user.user_id}") or 0)
@@ -1048,7 +1060,7 @@ class StoreBot:
                 self.notify_admins(msg.admin_shop_order(order, user), keyboard(
                     [button("✅ Đã làm xong", f"a:od:{order.id}")],
                     [button("↩️ Huỷ, hoàn tiền vào ví", f"a:oq:{order.id}")]))
-            return f"Đã thanh toán đơn #{order.id}, chờ shop làm.", False
+            return f"Đã thanh toán đơn {order.ref}, chờ shop làm.", False
         if order.status == "pending" and order.waiting_funds:
             if order.replayed:
                 return "Đơn đang chờ shop nhập hàng.", False
@@ -1273,7 +1285,7 @@ class StoreBot:
         elif action == "uw":
             if not call.get("reply"):
                 return "Nguồn không trả về nội dung nào."
-            self.tg.send_document(chat_id, f"don-{order_id}-nguon.txt", call["reply"].encode(), f"Phản hồi gốc đơn #{order_id}")
+            self.tg.send_document(chat_id, f"don-{order.ref}-nguon.txt", call["reply"].encode(), f"Phản hồi gốc đơn {order.ref}")
         elif action == "ug":
             self._set_await(user.user_id, "supply", oid=order_id)
             self._show(chat_id, message_id, msg.ask_supply(order), keyboard([button("⬅️ Quay lại", f"a:uv:{order_id}")]))
@@ -1284,7 +1296,7 @@ class StoreBot:
             if not self.repo.retry_unclear(order_id):
                 return "Đơn này đã xử lý rồi."
             logger.info("[Store] admin %s cho mua lại đơn %s", user.user_id, order_id)
-            self._show(chat_id, message_id, f"🔁 Đang mua lại đơn #{order_id}.")
+            self._show(chat_id, message_id, f"🔁 Đang mua lại đơn {order.ref}.")
             self.executor.submit(self._fulfill_now, order_id, order.user_id, None)
         elif action == "uf":
             self._show(chat_id, message_id, msg.admin_supplier_refund_confirm(order, call), keyboard(
@@ -1295,7 +1307,7 @@ class StoreBot:
                 return "Đơn đang được gửi lệnh mua hoặc đã xử lý rồi. Xem lại sau một phút."
             logger.info("[Store] admin %s hoàn đơn %s", user.user_id, order_id)
             self.report_resolved(failed, None, order.user_id, None)
-            self._show(chat_id, message_id, f"↩️ Đã hoàn {msg.vnd(failed.refunded)} cho khách, đơn #{order_id}.")
+            self._show(chat_id, message_id, f"↩️ Đã hoàn {msg.vnd(failed.refunded)} cho khách, đơn {order.ref}.")
         return None
 
     def _supply_goods(self, chat_id: int, user: User, pending: dict, text: str) -> None:
@@ -1314,7 +1326,7 @@ class StoreBot:
         done, newly = self.fulfiller.supply_unclear(order.id, items)
         if newly:
             self.report_resolved(done, None, done.user_id, None)
-        self.tg.send_message(chat_id, f"✅ Đã giao đơn #{order.id} cho khách." if newly else "Đơn này đã xử lý rồi.")
+        self.tg.send_message(chat_id, f"✅ Đã giao đơn {order.ref} cho khách." if newly else "Đơn này đã xử lý rồi.")
 
     def notify_auto_capital(self) -> None:
         """Báo admin các dòng sổ vốn bot vừa tự ghi (kể cả do tiến trình API ghi). Mỗi dòng báo một lần."""
@@ -1526,9 +1538,8 @@ class StoreBot:
             return self.tg.send_message(chat_id, msg.order_items(order), *extra) is not None
         else:
             data = ("\n".join(order.items) + "\n").encode("utf-8")
-            return self.tg.send_document(chat_id, f"don_{order.id}.txt", data,
-                                  f"📦 Đơn #{order.id} · {msg.esc(order.product_name)} × {order.quantity}"
-                                  + (f" · mã hàng {msg.esc(order.upstream_order_id)}" if order.upstream_order_id else ""),
+            return self.tg.send_document(chat_id, f"don_{order.ref}.txt", data,
+                                  f"📦 Đơn {order.ref} · {msg.esc(order.product_name)} × {order.quantity}",
                                   *extra)
 
     def show_topup_menu(self, chat_id: int, message_id: int | None, user: User) -> None:
@@ -1686,6 +1697,9 @@ class StoreBot:
         elif data == "apf":
             self._set_await(user.user_id, "find")
             self._show(chat_id, message_id, msg.ASK_FIND, keyboard([button("⬅️ Hàng hoá", "agp")]))
+        elif data == "aof":
+            self._set_await(user.user_id, "findorder")
+            self._show(chat_id, message_id, msg.ASK_FIND_ORDER, keyboard([button("⬅️ Đơn của shop", "odl:a:0")]))
         elif data == "afg":
             self.show_fill_pairs(chat_id, message_id)
         elif parts[0] == "kma":
@@ -2088,9 +2102,10 @@ class StoreBot:
                 user = self.repo.get_user(topup.user_id)
                 if user is not None:
                     buy_note, failed = self._settle_debt(topup.user_id, None, user, int(debt))
-                    if failed:  # chuyển thiếu / ví đã tiêu chỗ khác: tiền vẫn ở ví, đơn còn nút thanh toán
-                        self.tg.send_message(topup.user_id, f"Chưa trả được đơn #{debt}: {buy_note}",
-                                             keyboard([button(f"💳 Thanh toán đơn #{debt}", f"pd:{debt}")]))
+                    due = self.repo.get_order(int(debt))
+                    if failed and due is not None:  # chuyển thiếu / ví đã tiêu chỗ khác: tiền vẫn ở ví, đơn còn nút thanh toán
+                        self.tg.send_message(topup.user_id, f"Chưa trả được đơn {due.ref}: {buy_note}",
+                                             keyboard([button(f"💳 Thanh toán đơn {due.ref}", f"pd:{debt}")]))
         except Exception:
             buy_note = "bước tự mua lỗi"
             raise
@@ -2157,7 +2172,7 @@ class StoreBot:
             shortcuts.append(button(f"💳 Duyệt nạp ({stats['pending_topups']})", "at"))
         self._show(chat_id, message_id, msg.admin_home(stats, suppliers, shop_line=self._shop_line(),
                                                        shop_orders=shop_orders, unclear=len(unclear)), keyboard(
-            [button(f"❓ Đơn #{i}", f"a:uv:{i}") for i in unclear[:3]],
+            [button(f"❓ Đơn {o.ref}", f"a:uv:{o.id}") for i in unclear[:3] if (o := self.repo.get_order(i)) is not None],
             shortcuts,
             [button("🧾 Đơn của shop", "odl:a:0"), button("📦 Hàng hoá", "agp")],
             [button("🔥 Khuyến mãi", "akm"), button("👥 Khách", "agc")],
@@ -3091,6 +3106,9 @@ class StoreBot:
         kind = pending["kind"]
         by = f"admin:{user.user_id}"
         try:
+            if kind == "findorder":
+                self.find_order(chat_id, user, text)
+                return
             if kind == "find":
                 self.find_product(chat_id, user, text)
                 return
@@ -3285,6 +3303,7 @@ class StoreBot:
                     self.tg.send_message(chat_id, "Chưa đúng mẫu.\n\n" + msg.ASK_EXPENSE)
                     return
                 amount, note, order_id = parsed
+                order_id = order_id or self.repo.order_id_in(note)
                 expense_id = self.repo.add_expense(amount, note, by, order_id)
                 self._clear_await(user.user_id)
                 self.tg.send_message(chat_id, f"✅ Đã ghi khoản chi #{expense_id}: −{msg.vnd(amount)} · {msg.esc(note)}")

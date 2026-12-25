@@ -207,6 +207,7 @@ ADDED_COLUMNS = {
         # PLAN-269: mã giảm giá đơn đã dùng và số tiền mã đã giảm cho cả đơn. Đơn failed thì lượt mã được trả lại.
         "coupon": "TEXT",
         "coupon_off": "INTEGER NOT NULL DEFAULT 0",
+        "code": "TEXT",  # mã đơn của shop (AIS-7K3F): thứ duy nhất khách thấy; ngẫu nhiên nên không lộ số đơn
     },
     "stock_items": {
         "cost": "INTEGER",  # PLAN-267: giá vốn hàng dự trữ (giá nguồn lúc nhập); NULL = hàng shop tự nhập
@@ -237,6 +238,7 @@ UPDATE orders SET unit_cost = (SELECT p.upstream_cost FROM products p WHERE p.id
 CREATE UNIQUE INDEX IF NOT EXISTS idx_products_upstream ON products(upstream_id) WHERE upstream_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_products_supplier_ref ON products(supplier, upstream_ref)
     WHERE upstream_ref IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_code ON orders(code) WHERE code IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id, id);
 CREATE INDEX IF NOT EXISTS idx_topups_user_status ON topups(user_id, status);
@@ -272,6 +274,8 @@ CAMPAIGN_VALUE_RE = re.compile(r"[A-Za-z0-9_.\-]{1,60}")
 CAMPAIGN_FIELDS = ("utm_source", "utm_medium", "utm_campaign")
 CAMPAIGN_MAX = 20_000  # trần số mã lưu (chống làm đầy DB bằng mã rác)
 KEY_PREFIX = "sk_"
+ORDER_CODE_CHARS = "23456789ABCDEFGHJKMNPQRSTVWXYZ"  # bỏ 0 O 1 I L U: đọc qua điện thoại khỏi nhầm
+ORDER_CODE_RE = re.compile(rf"\bAIS[\s-]?([{ORDER_CODE_CHARS}]{{4}})\b", re.I)
 
 
 AUTO_REFUND_NOTE = "tự hoàn sau 6 giờ chờ nhập hàng"
@@ -363,11 +367,17 @@ class Order:
     refunded: int = 0
     note: str | None = None
     waiting_funds: bool = False
-    upstream_order_id: str | None = None  # mã đơn FatCat trả về (vd DH5FG3NW) — khách đưa mã này khi khiếu nại
+    upstream_order_id: str | None = None  # mã đơn bên nguồn (vd DH5FG3NW): chỉ admin thấy, dùng khi khiếu nại nguồn
     client_ref: str | None = None
     ctv_bps: int = 0  # > 0: người mua là cộng tác viên lúc đặt đơn
     coupon: str | None = None
     coupon_off: int = 0
+    code: str | None = None
+
+    @property
+    def ref(self) -> str:
+        """Mã đơn để hiện cho người đọc."""
+        return self.code or f"#{self.id}"
 
 
 @dataclass(frozen=True)
@@ -572,6 +582,9 @@ class StoreRepository:
                         if (table, column) in ADDED_BACKFILL:
                             conn.execute(ADDED_BACKFILL[(table, column)])
             conn.executescript(POST_MIGRATE)
+        with self._tx() as conn:  # đơn có từ trước khi có mã riêng
+            for row in conn.execute("SELECT id FROM orders WHERE code IS NULL").fetchall():
+                conn.execute("UPDATE orders SET code = ? WHERE id = ?", (_new_order_code(conn), row["id"]))
 
     # ---------- state ----------
 
@@ -1166,11 +1179,11 @@ class StoreRepository:
             order_id = int(conn.execute(
                 """INSERT INTO orders(user_id, product_id, product_name, quantity, unit_price, total, source,
                                       api_key_id, client_ref, created_at, status, upstream_request_id, updated_at,
-                                      unit_cost, waiting_funds, funds_held, ctv_bps, from_stock, coupon, coupon_off)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                      unit_cost, waiting_funds, funds_held, ctv_bps, from_stock, coupon, coupon_off, code)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (user_id, src.id, product.name, quantity, unit, total, source, api_key_id, client_ref, now,
                  "shop" if product.contact_only else "pending" if upstream else "done", request_id, now, src.cost, int(waiting), held, ctv,
-                 int(from_stock), coupon if coupon_off > 0 else None, coupon_off),
+                 int(from_stock), coupon if coupon_off > 0 else None, coupon_off, _new_order_code(conn)),
             ).lastrowid)
             if from_stock:
                 _take_reserve(conn, raw, quantity, order_id)
@@ -1223,9 +1236,9 @@ class StoreRepository:
             now = utcnow()
             order_id = int(conn.execute(
                 """INSERT INTO orders(user_id, product_id, product_name, quantity, unit_price, total, source,
-                                      created_at, status, updated_at, ctv_bps)
-                   VALUES (?, ?, ?, 1, ?, ?, 'bot', ?, ?, ?, ?)""",
-                (user_id, product_id, product.name, unit, unit, now, UNPAID, now, ctv)).lastrowid)
+                                      created_at, status, updated_at, ctv_bps, code)
+                   VALUES (?, ?, ?, 1, ?, ?, 'bot', ?, ?, ?, ?, ?)""",
+                (user_id, product_id, product.name, unit, unit, now, UNPAID, now, ctv, _new_order_code(conn))).lastrowid)
             return _load_order(conn, order_id)
 
     def close_shop_order(self, order_id: int, done: bool, by: str) -> tuple[Order | None, bool]:
@@ -1246,7 +1259,7 @@ class StoreRepository:
                 if cost:
                     conn.execute(
                         "INSERT INTO expenses(amount, note, order_id, created_by, created_at) VALUES (?, ?, ?, ?, ?)",
-                        (cost * row["quantity"], f"giá gốc đơn #{order_id} {row['product_name']}"[:200], order_id, by, utcnow()))
+                        (cost * row["quantity"], f"giá gốc đơn {row['code'] or order_id} {row['product_name']}"[:200], order_id, by, utcnow()))
             elif paid:
                 _move_money(conn, row["user_id"], row["total"], "refund", f"order:{order_id}", SHOP_REFUND_NOTE)
             status = ("done" if paid else MADE) if done else "failed"
@@ -1779,6 +1792,27 @@ class StoreRepository:
         with self._read() as conn:
             row = conn.execute(f"{_SOLD_ORDER_SQL} WHERE o.id = ?", (order_id,)).fetchone()
         return _sold_order(row) if row else None
+
+    def find_orders(self, text: str, limit: int = 8) -> list[SoldOrder]:
+        """Tìm theo mã đơn của shop (có hay không có «AIS-»), số đơn cũ (#97) hoặc mã đơn bên nguồn."""
+        raw = text.strip().lstrip("#").strip()
+        code = re.sub(r"^AIS[\s-]*", "", raw, flags=re.I).upper()
+        number = int(raw) if raw.isascii() and raw.isdigit() and len(raw) < 10 else -1
+        if not raw:
+            return []
+        with self._read() as conn:
+            return [_sold_order(row) for row in conn.execute(
+                f"{_SOLD_ORDER_SQL} WHERE o.code = ? OR o.id = ? OR o.upstream_order_id = ? COLLATE NOCASE "
+                "ORDER BY o.id DESC LIMIT ?", (f"AIS-{code}", number, raw, limit))]
+
+    def order_id_in(self, text: str) -> int | None:
+        """Id của đơn có mã AIS-… nằm trong câu; không có thì None."""
+        found = ORDER_CODE_RE.search(text)
+        if found is None:
+            return None
+        with self._read() as conn:
+            row = conn.execute("SELECT id FROM orders WHERE code = ?", (f"AIS-{found[1].upper()}",)).fetchone()
+        return row["id"] if row else None
 
     def list_source_orders(self, user_id: int, source: str, limit: int) -> list[Order]:
         """Đơn mới nhất của một nguồn, kèm hàng đã giao. Dùng cho đối tác lấy lại đơn khi mất phản hồi."""
@@ -2733,6 +2767,13 @@ def _load_product(conn: sqlite3.Connection, product_id: int) -> Product | None:
     return _product(row) if row else None
 
 
+def _new_order_code(conn: sqlite3.Connection) -> str:
+    while True:
+        code = "AIS-" + "".join(secrets.choice(ORDER_CODE_CHARS) for _ in range(4))
+        if conn.execute("SELECT 1 FROM orders WHERE code = ?", (code,)).fetchone() is None:
+            return code
+
+
 def _order(row: sqlite3.Row, **extra) -> Order:
     # Khách / đại lý thấy món chính; cột orders.product_id giữ món (nguồn) đã thật sự lấy hàng (PLAN-258).
     listing = row["listing_id"] if "listing_id" in row.keys() and row["listing_id"] is not None else row["product_id"]
@@ -2744,7 +2785,8 @@ def _order(row: sqlite3.Row, **extra) -> Order:
                  client_ref=row["client_ref"] if "client_ref" in row.keys() else None,
                  ctv_bps=row["ctv_bps"] if "ctv_bps" in row.keys() else 0,
                  coupon=row["coupon"] if "coupon" in row.keys() else None,
-                 coupon_off=row["coupon_off"] if "coupon_off" in row.keys() else 0, **extra)
+                 coupon_off=row["coupon_off"] if "coupon_off" in row.keys() else 0,
+                 code=row["code"] if "code" in row.keys() else None, **extra)
 
 
 def _sold_order(row: sqlite3.Row) -> SoldOrder:

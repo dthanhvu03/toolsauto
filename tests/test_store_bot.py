@@ -446,7 +446,7 @@ def test_partner_api_matches_fatcat_buy_and_replay(api, repo, product):
     assert first.status_code == 200 and "duplicate" not in first.json()
     assert order["fulfillment"] == "complete" and order["delivered"] == 2 and order["price"] == 39_200
     assert order["items"] == ["https://g.co/0", "https://g.co/1"]
-    assert order["id"] is None and order["price"] == 39_200
+    assert order["id"].startswith("AIS-") and order["price"] == 39_200
     assert "order_group" not in order and "total_price" not in order
     assert again.status_code == 200 and again.json()["duplicate"] is True
     assert again.json()["order"]["id"] == order["id"]
@@ -603,7 +603,7 @@ def test_large_order_delivered_as_file(bot, repo):
     repo.adjust_balance(BUYER, 100_000, "test", "admin")
     order = repo.buy(BUYER, product_id, 60)
     store.send_items(BUYER, order)
-    assert telegram.documents and telegram.documents[0][1] == f"don_{order.id}.txt"
+    assert telegram.documents and telegram.documents[0][1] == f"don_{order.ref}.txt"
 
 
 
@@ -618,7 +618,7 @@ def test_long_single_item_delivered_as_file(bot, repo):
     long_order, short_order = repo.buy(BUYER, token, 1), repo.buy(BUYER, short, 1)
     store.send_items(BUYER, long_order)
     store.send_items(BUYER, short_order)
-    assert [d[1] for d in telegram.documents] == [f"don_{long_order.id}.txt"]
+    assert [d[1] for d in telegram.documents] == [f"don_{long_order.ref}.txt"]
     assert any("mail@example.com|matkhau" in html for html in telegram.texts_to(BUYER))
 
 def test_topup_sends_qr_and_admin_confirms(bot, repo):
@@ -1568,10 +1568,10 @@ def test_api_order_waits_for_wallet_with_202(fatcat, repo):
                           headers={"X-API-Key": raw})
     assert partner.status_code == 202 and partner.json()["duplicate"] is True
     assert partner.json()["order"]["fulfillment"] == "pending" and partner.json()["order"]["delivered"] == 0
-    assert partner.json()["order"]["id"] is None
+    assert partner.json()["order"]["id"].startswith("AIS-")
 
 
-def test_partner_order_id_is_the_fatcat_code(fatcat, repo):
+def test_partner_order_id_is_the_shop_code(fatcat, repo):
     store, telegram, fake, products = fatcat
     raw, _key = repo.issue_key(RESELLER, 0)
     repo.adjust_balance(RESELLER, 500_000, "test", "admin")
@@ -1581,17 +1581,18 @@ def test_partner_order_id_is_the_fatcat_code(fatcat, repo):
     fake.results = [BuyResult(PENDING, [], "DH5FG3NW", None, 202)]
     waiting = client.post("/api/buy", json=body, headers=headers)
     assert waiting.status_code == 202
-    assert waiting.json()["order"]["id"] == "DH5FG3NW"
+    code = waiting.json()["order"]["id"]
+    assert code.startswith("AIS-") and "DH5FG3NW" not in waiting.text
     assert waiting.json()["order"]["fulfillment"] == "pending" and waiting.json()["order"]["items"] == []
 
     fake.results = [BuyResult(DELIVERED, ["acc-1"], "DH5FG3NW", 151_900, 200, "complete")]
     done = client.post("/api/buy", json=body, headers=headers)
     assert done.status_code == 200 and done.json()["duplicate"] is True
-    assert done.json()["order"]["id"] == "DH5FG3NW"
+    assert done.json()["order"]["id"] == code
     assert "order_group" not in done.json()["order"]
     assert done.json()["order"]["items"] == ["acc-1"] and done.json()["order"]["fulfillment"] == "complete"
     listed = client.get("/api/orders", headers=headers).json()["orders"]
-    assert listed[0]["id"] == "DH5FG3NW" and listed[0]["request_id"] == "don-1"
+    assert listed[0]["id"] == code and listed[0]["request_id"] == "don-1"
     assert listed[0]["fulfillment"] == "complete" and listed[0]["delivered"] == 1 and listed[0]["missing"] == 0
 
     fake.results = [BuyResult(REJECTED, status_code=400, message="hết hàng")]
@@ -1686,12 +1687,13 @@ def test_delivery_shows_upstream_order_code_and_items_verbatim(fatcat, repo):
     store.handle_update(_click(BUYER, f"q:{gpt.id}:1"))
     store.handle_update(_click(BUYER, telegram.edits[-1][3]["inline_keyboard"][0][0]["callback_data"]))
     delivery = next(h for h in telegram.texts_to(BUYER) if "acc@mail.com" in h)
-    assert "🔖 Mã hàng: <code>DH5FG3NW</code>" in delivery
+    assert "🔖 Mã đơn: <code>AIS-" in delivery and "DH5FG3NW" not in delivery
     assert "<code>acc@mail.com|Pa&lt;ss&gt;|2FA KEY</code>" in delivery  # nguyên văn, chỉ thoát HTML
-    assert "🔖 Mã hàng: <code>DH5FG3NW</code>" in telegram.edits[-1][2]  # màn «Mua thành công»
-    assert any("mã DH5FG3NW" in h for h in telegram.texts_to(ADMIN))
+    assert "🔖 Mã đơn: <code>AIS-" in telegram.edits[-1][2] and "DH5FG3NW" not in telegram.edits[-1][2]  # màn «Mua thành công»
+    assert any("mã nguồn DH5FG3NW" in h for h in telegram.texts_to(ADMIN))
     store.handle_update(_click(BUYER, "ord"))
-    assert "DH5FG3NW" in telegram.edits[-1][3]["inline_keyboard"][0][0]["text"]
+    button = telegram.edits[-1][3]["inline_keyboard"][0][0]["text"]
+    assert "AIS-" in button and "DH5FG3NW" not in button
 
 
 # ---------- spam / lỗi giữa chừng (06/11) ----------

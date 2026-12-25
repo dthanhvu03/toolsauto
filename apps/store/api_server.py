@@ -131,6 +131,7 @@ def _whole_vnd(raw) -> int | None:
 def _order_json(order: Order) -> dict:
     return {
         "order_id": order.id,
+        "code": order.code,
         "product_id": order.product_id,
         "product_name": order.product_name,
         "quantity": order.quantity,
@@ -142,7 +143,6 @@ def _order_json(order: Order) -> dict:
         "replayed": order.replayed,
         "status": order.status,
         "refunded": order.refunded,
-        "upstream_order_id": order.upstream_order_id,
     }
 
 
@@ -158,12 +158,6 @@ def _request_id(order: Order) -> str | None:
     return ref[4:] if ref.startswith("api:") else (ref or None)
 
 
-def _dealer_order_id(order: Order) -> str | None:
-    """Mã để hỗ trợ là mã FatCat. Số sổ nội bộ không đưa ra."""
-    code = (order.upstream_order_id or "").strip()
-    return code or None
-
-
 def _partner_order(order: Order) -> dict:
     """Một đơn theo dạng FatCat. pending = đã trừ tiền, hàng chưa đủ."""
     delivered = len(order.items)
@@ -176,9 +170,8 @@ def _partner_order(order: Order) -> dict:
         fulfillment = "partial"
     else:
         fulfillment = "rejected"
-    public_id = _dealer_order_id(order)
     body = {
-        "id": public_id,
+        "id": order.code,  # số thứ tự và mã bên nguồn không đưa ra
         "request_id": _request_id(order),
         "product_id": order.product_id,
         "product": order.product_name,

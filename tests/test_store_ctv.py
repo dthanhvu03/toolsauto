@@ -262,7 +262,7 @@ def test_ctv_sales_split_from_retail_and_kept_after_stop(shop, repo):  # noqa: F
     assert order.ctv_bps == 500 and "🤝 CTV −5%" in msg.admin_sale(order, repo.get_user(RESELLER))
     store.handle_update(_click(ADMIN, f"a:cvo:{RESELLER}", "boss"))
     text = _last(telegram)[0]
-    assert f"#{order.id}" in text and "CTV −5%" in text and "giá lẻ" in text
+    assert order.ref in text and "CTV −5%" in text and "giá lẻ" in text
 
 
 def test_shop_made_item_profit_counts_its_cost(shop, repo):  # noqa: F811

@@ -508,21 +508,21 @@ def contact_detail(product: Product, balance: int, asked: str | None = None) -> 
 def contact_text(order: Order) -> str:
     """Tin soạn sẵn trong ô chat với shop khi khách bấm nút liên hệ."""
     paid = "đặt" if order.status in (UNPAID, MADE) else "thanh toán"
-    return f"Chào shop, mình đã {paid} đơn #{order.id}: {order.product_name} ({vnd(order.total)})."
+    return f"Chào shop, mình đã {paid} đơn {order.ref}: {order.product_name} ({vnd(order.total)})."
 
 
 def order_unpaid(order: Order, telegram: str, zalo: str, balance: int) -> str:
     """PLAN-264, đơn trả sau: shop đã nhận làm (unpaid) hoặc đã làm xong (made), khách chưa trả."""
     made = order.status == MADE
-    lines = [f"✅ <b>Đơn #{order.id} đã làm xong</b>" if made else f"🤝 <b>Shop đã nhận đơn #{order.id}</b>", "",
-             f"🧾 Mã đơn: <code>#{order.id}</code> · {local_time(order.created_at)}",
+    lines = [f"✅ <b>Đơn {order.ref} đã làm xong</b>" if made else f"🤝 <b>Shop đã nhận đơn {order.ref}</b>", "",
+             f"🧾 Mã đơn: <code>{order.ref}</code> · {local_time(order.created_at)}",
              f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity}",
              f"💳 {'Còn phải trả' if made else 'Trả sau khi shop làm xong'}: <b>{vnd(order.total)}</b>",
              f"💼 Số dư của bạn: {vnd(balance)}", ""]
     if made:
         lines.append("👉 Bấm <b>Thanh toán</b> bên dưới để trả đơn này.")
     else:
-        lines.append(f"👉 Nhắn shop kèm mã đơn <b>#{order.id}</b> để shop làm cho bạn. Chưa cần chuyển tiền; "
+        lines.append(f"👉 Nhắn shop kèm mã đơn <b>{order.ref}</b> để shop làm cho bạn. Chưa cần chuyển tiền; "
                      "muốn trả trước cũng được.")
     if telegram:
         lines.append(f"Telegram: {esc(telegram)}")
@@ -539,21 +539,21 @@ def pay_debt_button(order: Order, balance: int) -> str:
 def order_debt_paid(order: Order) -> str:
     what = f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity} · {vnd(order.total)}"
     tail = "Cảm ơn bạn đã mua hàng." if order.status == "done" else "Shop đang làm, xong bot sẽ báo bạn."
-    return (f"✅ <b>Đã thanh toán đơn #{order.id}</b>\n\n{what}\n💼 Số dư: {vnd(order.balance_after or 0)}\n\n{tail}")
+    return (f"✅ <b>Đã thanh toán đơn {order.ref}</b>\n\n{what}\n💼 Số dư: {vnd(order.balance_after or 0)}\n\n{tail}")
 
 
 def admin_debt_paid(order: Order, user: User | None) -> str:
     who = user_link(user) if user else "khách"
     tail = "Đơn đã xong." if order.status == "done" else "Khách trả trước khi anh làm xong: đơn vẫn chờ anh làm."
-    return f"💳 {who} đã trả đơn <b>#{order.id}</b> · {esc(order.product_name)} · {vnd(order.total)}\n{tail}"
+    return f"💳 {who} đã trả đơn <b>{order.ref}</b> · {esc(order.product_name)} · {vnd(order.total)}\n{tail}"
 
 
 def order_shop(order: Order, telegram: str, zalo: str) -> str:
     """Khách đã trả, chờ shop làm."""
-    lines = [f"✅ <b>Đã thanh toán đơn #{order.id}</b>", "",
-             f"🧾 Mã đơn: <code>#{order.id}</code> · {local_time(order.created_at)}",
+    lines = [f"✅ <b>Đã thanh toán đơn {order.ref}</b>", "",
+             f"🧾 Mã đơn: <code>{order.ref}</code> · {local_time(order.created_at)}",
              f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity} · {vnd(order.total)}", "",
-             f"👉 Nhắn shop kèm mã đơn <b>#{order.id}</b> để shop làm cho bạn."]
+             f"👉 Nhắn shop kèm mã đơn <b>{order.ref}</b> để shop làm cho bạn."]
     if telegram:
         lines.append(f"Telegram: {esc(telegram)}")
     if zalo:
@@ -564,10 +564,10 @@ def order_shop(order: Order, telegram: str, zalo: str) -> str:
 def order_shop_closed(order: Order) -> str:
     what = f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity}"
     if order.status == "done":
-        return f"✅ <b>Đơn #{order.id} đã xong</b>\n\n{what}\nCảm ơn bạn đã mua hàng."
+        return f"✅ <b>Đơn {order.ref} đã xong</b>\n\n{what}\nCảm ơn bạn đã mua hàng."
     if not order.refunded:  # đơn trả sau: khách chưa trả đồng nào
-        return f"↩️ <b>Shop đã huỷ đơn #{order.id}</b>\n\n{what}\nBạn chưa bị trừ tiền."
-    return (f"↩️ <b>Shop đã huỷ đơn #{order.id}</b>\n\n{what}\nĐã hoàn {vnd(order.refunded)} vào số dư.\n"
+        return f"↩️ <b>Shop đã huỷ đơn {order.ref}</b>\n\n{what}\nBạn chưa bị trừ tiền."
+    return (f"↩️ <b>Shop đã huỷ đơn {order.ref}</b>\n\n{what}\nĐã hoàn {vnd(order.refunded)} vào số dư.\n"
             f"💼 Số dư: {vnd(order.balance_after or 0)}\n\n"
             "Tiền dùng mua món khác được, hoặc bấm ☎️ Hỗ trợ nếu muốn hoàn về ngân hàng.")
 
@@ -579,7 +579,7 @@ def admin_shop_order(order: Order, user: User | None, cost: int = 0) -> str:
         order.status, f"↩️ <b>Đã huỷ, hoàn {vnd(order.refunded)} vào ví khách</b>" if order.refunded
         else f"↩️ <b>Đã đóng, không thu tiền</b> ({esc(order.note or 'huỷ')})")
     who = (user_link(user) if user else "khách") + ctv_tag(order.ctv_bps)
-    return (f"{state}\n\n🧾 Đơn <b>#{order.id}</b> · {local_time(order.created_at)}\n"
+    return (f"{state}\n\n🧾 Đơn <b>{order.ref}</b> · {local_time(order.created_at)}\n"
             f"👤 {who} (<code>{order.user_id}</code>)\n"
             f"📦 {esc(order.product_name)} × {order.quantity} · {vnd(order.total)}"
             + (f"\n🧾 Đã ghi khoản chi {vnd(cost)} · lãi <b>{vnd(order.total - cost)}</b>"
@@ -587,7 +587,7 @@ def admin_shop_order(order: Order, user: User | None, cost: int = 0) -> str:
 
 
 def admin_shop_refund_confirm(order: Order) -> str:
-    return (f"↩️ Huỷ đơn <b>#{order.id}</b> ({esc(order.product_name)}) và hoàn <b>{vnd(order.total)}</b> "
+    return (f"↩️ Huỷ đơn <b>{order.ref}</b> ({esc(order.product_name)}) và hoàn <b>{vnd(order.total)}</b> "
             "vào ví khách trong bot?")
 
 
@@ -598,12 +598,12 @@ def admin_shop_orders(orders: list[Order]) -> str:
 
 
 def admin_debt_write_off_confirm(order: Order) -> str:
-    return (f"🚫 Đóng đơn <b>#{order.id}</b> ({esc(order.product_name)}) vì khách không trả <b>{vnd(order.total)}</b>?\n"
+    return (f"🚫 Đóng đơn <b>{order.ref}</b> ({esc(order.product_name)}) vì khách không trả <b>{vnd(order.total)}</b>?\n"
             "Đơn không tính doanh thu; giá gốc đã ghi vẫn giữ trong khoản chi (thành lỗ).")
 
 
 def admin_unpaid_cancel_confirm(order: Order) -> str:
-    return f"↩️ Huỷ đơn trả sau <b>#{order.id}</b> ({esc(order.product_name)})? Khách chưa trả tiền nên không có gì để hoàn."
+    return f"↩️ Huỷ đơn trả sau <b>{order.ref}</b> ({esc(order.product_name)})? Khách chưa trả tiền nên không có gì để hoàn."
 
 
 RESTOCKING_NOTE = ("⏳ Shop đang nhập thêm hàng món này. Bạn vẫn đặt bình thường: bot giữ đơn và gửi hàng ngay khi "
@@ -646,8 +646,8 @@ def order_done(order: Order) -> str:
                    f"đã hoàn {vnd(order.refunded)} cho phần thiếu.\n")
     return (
         f"{head}\n\n"
-        f"🧾 Đơn #{order.id} · {local_time(order.created_at)}\n"
         f"{code_line(order)}"
+        f"🕒 {local_time(order.created_at)}\n"
         f"{icon(order.product_name)} {esc(order.product_name)} × {len(order.items) if order.refunded else order.quantity}\n"
         f"💸 Đã trừ: {vnd(order.total - order.refunded)}\n"
         f"{partial}"
@@ -658,7 +658,7 @@ def order_done(order: Order) -> str:
 
 def order_waiting(order: Order) -> str:
     return (
-        f"⏳ <b>Đã nhận đơn #{order.id}</b>, đang lấy hàng…\n\n"
+        f"⏳ <b>Đã nhận đơn {order.ref}</b>, đang lấy hàng…\n\n"
         f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity} · {vnd(order.total)}\n\n"
         "Thường chỉ vài giây; nguồn chậm thì 1–2 phút. Hàng về bot gửi ngay, không cần bấm mua lại."
     )
@@ -671,7 +671,7 @@ ORDER_SLOW_TOAST = ("Đơn đang chậm do hệ thống gặp sự cố. Shop đ
 def order_slow(order: Order) -> str:
     """Đơn chưa rõ nguồn đã giao chưa: báo khách để khỏi mua thêm lần nữa trong lúc chờ shop."""
     return (
-        f"⏳ <b>Đơn #{order.id} đang chậm</b> do hệ thống gặp sự cố\n\n"
+        f"⏳ <b>Đơn {order.ref} đang chậm</b> do hệ thống gặp sự cố\n\n"
         f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity} · đã trả {vnd(order.total)}\n\n"
         "Tiền của bạn vẫn an toàn. Shop đang kiểm tra, sẽ giao hàng hoặc hoàn tiền vào ví. Bạn không cần mua lại."
     )
@@ -679,7 +679,7 @@ def order_slow(order: Order) -> str:
 
 def order_waiting_funds(order: Order) -> str:
     return (
-        f"⏳ <b>Đã nhận đơn #{order.id}</b>, shop đang nhập hàng\n\n"
+        f"⏳ <b>Đã nhận đơn {order.ref}</b>, shop đang nhập hàng\n\n"
         f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity} · đã trả {vnd(order.total)}\n\n"
         "Bạn đợi shop một chút nhé: nhập hàng xong là bot gửi ngay vào đây, không cần bấm mua lại. "
         "Không muốn chờ thì bấm ↩️ Huỷ đơn, tiền về lại ví."
@@ -700,7 +700,7 @@ def order_failed(order: Order) -> str:
         why = ("Món này đang tạm thiếu hàng, bạn thử lại sau ít phút hoặc chọn món khác. "
                "Muốn hoàn về ngân hàng thì bấm ☎️ Hỗ trợ.")
     return (
-        f"❌ <b>Đơn #{order.id} chưa lấy được hàng</b>\n\n"
+        f"❌ <b>Đơn {order.ref} chưa lấy được hàng</b>\n\n"
         f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity}\n"
         f"↩️ Đã hoàn {vnd(order.refunded)} vào số dư.\n"
         f"💼 Số dư: {vnd(order.balance_after or 0)}\n\n{why}"
@@ -708,14 +708,14 @@ def order_failed(order: Order) -> str:
 
 
 def code_line(order: Order) -> str:
-    """Mã hàng = mã đơn nguồn trả về, nguyên văn; khách đưa mã này khi khiếu nại."""
-    return f"🔖 Mã hàng: <code>{esc(order.upstream_order_id)}</code>\n" if order.upstream_order_id else ""
+    """Mã đơn của shop, bấm là chép được. Mã bên nguồn không đưa cho khách."""
+    return f"🔖 Mã đơn: <code>{order.ref}</code>\n"
 
 
 def order_items(order: Order) -> str:
     # Hàng giữ đúng nguyên văn nguồn trả về, không thêm bớt.
     body = "\n".join(f"<code>{esc(item)}</code>" for item in order.items)
-    return f"{icon(order.product_name)} <b>Đơn #{order.id}</b> · {esc(order.product_name)}\n{code_line(order)}\n{body}"
+    return f"{icon(order.product_name)} <b>{esc(order.product_name)}</b>\n{code_line(order)}\n{body}"
 
 
 _LOGIN_RE = re.compile(r"đăng nhập|log\s?in\b|\blog\b", re.I)
@@ -734,8 +734,8 @@ def order_guide(order: Order, product: Product) -> str:
     text = product.description.strip()
     if len(text) > 3000:  # giới hạn tin Telegram 4096 ký tự, chừa chỗ cho ký tự được mã hoá
         text = text[:3000].rstrip() + "…"
-    return (f"{guide_button(product)} · đơn #{order.id}\n{icon(order.product_name)} <b>{esc(order.product_name)}</b>\n\n"
-            f"{esc(text)}\n\nChưa vào được thì bấm ☎️ Hỗ trợ, gửi kèm số đơn.")
+    return (f"{guide_button(product)} · đơn {order.ref}\n{icon(order.product_name)} <b>{esc(order.product_name)}</b>\n\n"
+            f"{esc(text)}\n\nChưa vào được thì bấm ☎️ Hỗ trợ, gửi kèm mã đơn.")
 
 
 def items_fit_inline(order: Order) -> bool:
@@ -750,10 +750,9 @@ def orders_list(orders: list[Order]) -> str:
 
 
 def order_button(order: Order) -> str:
-    code = (f" · {order.upstream_order_id}" if order.upstream_order_id
-            else {"shop": " · ⏳ chờ shop làm", UNPAID: " · ⏳ chờ shop làm · chưa trả",
-                  MADE: " · 💳 chờ thanh toán"}.get(order.status, ""))
-    return f"{button_icon(order.product_name)}#{order.id}{code} · {order.product_name} × {order.quantity} · {vnd(order.total)}"
+    state = {"shop": " · ⏳ chờ shop làm", UNPAID: " · ⏳ chờ shop làm · chưa trả",
+             MADE: " · 💳 chờ thanh toán"}.get(order.status, "")
+    return f"{button_icon(order.product_name)}{order.ref}{state} · {order.product_name} × {order.quantity} · {vnd(order.total)}"
 
 
 def account(user: User, key: ApiKey | None, api_url: str, next_tier: tuple[int, int] | None = None) -> str:
@@ -792,7 +791,7 @@ def topup_instructions(topup: Topup, bank_name: str, account_no: str, owner: str
                        debt_order: Order | None = None) -> str:
     if debt_order is not None:
         head = (f"📱 <b>Thanh toán {vnd(topup.amount)}</b>\n"
-                f"🧾 Đơn #{debt_order.id} · {esc(debt_order.product_name)}")
+                f"🧾 Đơn {debt_order.ref} · {esc(debt_order.product_name)}")
         when = ("Tiền vào khoảng 1 phút là bot tự ghi đơn đã thanh toán." if auto
                 else "Shop xác nhận tiền xong là bot tự ghi đơn đã thanh toán.")
     elif product_name:
@@ -1406,9 +1405,9 @@ def admin_sold_orders(rows: list[SoldOrder], counts: dict[str, int], group: str,
         o = r.order
         tail = f" · {_profit(r.profit)}" if r.profit is not None else "" if o.status in ("done", "partial") else f" · {_sold_state(o)}"
         who = esc(r.user.label if r.user else o.user_id) + (" (admin)" if o.user_id in admins else "")
-        blocks.append(f"{_ORDER_MARK.get(o.status, '⏳')} <b>#{o.id}</b> · {local_time(o.created_at)[:11]} · <b>{vnd(o.total)}</b>{tail}\n"
+        blocks.append(f"{_ORDER_MARK.get(o.status, '⏳')} <b>{o.ref}</b> · {local_time(o.created_at)[:11]} · <b>{vnd(o.total)}</b>{tail}\n"
                       f"   {esc(o.product_name)} × {o.quantity} · {who}")
-    return head + "\n\n" + "\n".join(blocks) + "\n\nBấm số đơn để xem chi tiết:"
+    return head + "\n\n" + "\n".join(blocks) + "\n\nBấm mã đơn để xem chi tiết:"
 
 
 def admin_sold_order(row: SoldOrder, admin: bool = False) -> str:
@@ -1417,7 +1416,7 @@ def admin_sold_order(row: SoldOrder, admin: bool = False) -> str:
     who = (user_link(row.user) if row.user else "khách") + (" · admin tự mua" if admin else "") + ctv_tag(o.ctv_bps)
     origin = "shop tự bán" if row.supplier is None else supplier_label(row.supplier)
     lines = [
-        f"🧾 <b>Đơn #{o.id}</b> · {_ORDER_MARK.get(o.status, '⏳')} {_sold_state(o)}", "",
+        f"🧾 <b>Đơn {o.ref}</b> · #{o.id} · {_ORDER_MARK.get(o.status, '⏳')} {_sold_state(o)}", "",
         f"🕒 {local_time(o.created_at)}" + (" · qua API đại lý" if o.source == "api" else ""),
         f"👤 {who} (<code>{o.user_id}</code>)",
         f"📦 {esc(o.product_name)}",
@@ -1439,6 +1438,15 @@ def admin_sold_order(row: SoldOrder, admin: bool = False) -> str:
     return "\n".join(lines)
 
 
+ASK_FIND_ORDER = ("🔎 <b>TÌM ĐƠN</b>\n\nGõ mã đơn, ví dụ <code>AIS-7K3F</code> (gõ <code>7k3f</code> cũng được). "
+                  "Số đơn cũ như <code>#97</code> hoặc mã bên nguồn cũng tìm ra. Gõ /huy để thôi.")
+
+
+def admin_orders_found(text: str, count: int) -> str:
+    return (f"🔎 Có {count} đơn khớp «{esc(text[:40])}». Bấm để xem:" if count
+            else f"🔎 Không có đơn nào khớp «{esc(text[:40])}». Gõ lại mã khác, hoặc /huy để thôi.")
+
+
 def admin_ctv_orders(user: User, orders: list[Order]) -> str:
     """Đơn gần nhất của một CTV, kèm mã bên nguồn để tra khi cần bảo hành."""
     if not orders:
@@ -1446,7 +1454,7 @@ def admin_ctv_orders(user: User, orders: list[Order]) -> str:
     blocks = []
     for o in orders:
         code = f" · mã nguồn <code>{esc(o.upstream_order_id)}</code>" if o.upstream_order_id else ""
-        blocks.append(f"<b>#{o.id}</b> · {local_time(o.created_at)} · {_ORDER_STATE.get(o.status, esc(o.status))}\n"
+        blocks.append(f"<b>{o.ref}</b> · {local_time(o.created_at)} · {_ORDER_STATE.get(o.status, esc(o.status))}\n"
                       f"{esc(o.product_name)} × {o.quantity} · <b>{vnd(o.total)}</b>{ctv_tag(o.ctv_bps) or ' · giá lẻ'}{code}")
     return f"🧾 <b>Đơn của {esc(user.label)}</b> ({len(orders)} đơn gần nhất)\n\n" + "\n\n".join(blocks)
 
@@ -1562,8 +1570,8 @@ def admin_cashflow(cf: dict, now: str = "") -> str:
 
 ASK_EXPENSE = (
     "➖ <b>Ghi khoản chi ngoài bot</b>\n\n"
-    "Gõ: <code>số tiền  lý do</code> — ví dụ <code>52k bù khách đơn #8 key lỗi</code>.\n"
-    "Có <code>#số</code> thì gắn với đơn đó. Khoản này trừ vào lãi ròng và dòng tiền; "
+    "Gõ: <code>số tiền  lý do</code> — ví dụ <code>52k bù khách đơn AIS-7K3F key lỗi</code>.\n"
+    "Có mã đơn (hoặc <code>#số</code>) thì gắn với đơn đó. Khoản này trừ vào lãi ròng và dòng tiền; "
     "không đụng ví khách. Gõ /huy để thôi."
 )
 
@@ -2234,7 +2242,7 @@ def admin_sale(order: Order, user: User | None, cost: int | None = None, balance
     nạp lại đúng vốn đơn này (lãi nằm ở tài khoản ngân hàng, không qua FatCat); có đơn chờ ví thì nạp phần thiếu."""
     who = esc(user.label) if user else str(order.user_id)
     via = " qua API" if order.source == "api" else ""
-    code = f" · mã {esc(order.upstream_order_id)}" if order.upstream_order_id else ""
+    code = f" · {order.ref}" + (f" · mã nguồn {esc(order.upstream_order_id)}" if order.upstream_order_id else "")
     who += ctv_tag(order.ctv_bps)
     via += f" · 🎟 {order.coupon} −{vnd(order.coupon_off)}" if order.coupon else ""
     head = f"🛒 {who} mua {esc(order.product_name)} × {order.quantity} · {vnd(order.total)}{via}{code}"
@@ -2298,7 +2306,7 @@ def admin_after_credit_failed(topup: Topup) -> str:
 
 
 def admin_delivery_failed(order: Order) -> str:
-    return (f"⚠️ Gửi hàng đơn #{order.id} ({esc(order.product_name)}) cho khách <code>{order.user_id}</code> lỗi "
+    return (f"⚠️ Gửi hàng đơn {order.ref} ({esc(order.product_name)}) cho khách <code>{order.user_id}</code> lỗi "
             "2 lần (Telegram). Đơn đã xong, khách lấy lại ở 🧾 Đơn hàng → bấm đơn.")
 
 
@@ -2326,7 +2334,7 @@ def admin_upstream_rejected(order: Order, status_code: int | None, message: str,
     elif status_code == 401:
         hint = "\n\n👉 Khóa FatCat sai hoặc bị tắt: kiểm tra FATCAT_API_KEY."
     return (
-        f"⚠️ {supplier_label(supplier)} từ chối đơn #{order.id} ({status_code}): {esc(message)}\n"
+        f"⚠️ {supplier_label(supplier)} từ chối đơn {order.ref} ({status_code}): {esc(message)}\n"
         f"📦 {esc(order.product_name)} × {order.quantity} · đã hoàn {vnd(order.refunded)} cho khách.{hint}"
     )
 
@@ -2348,7 +2356,7 @@ def admin_waiting_funds(order: Order, user: User | None, balance: int | None, co
     short = max(need - (balance or 0), 0)
     return (
         f"🔔 <b>Khách đã trả, chờ anh nạp ví {source}</b>\n\n"
-        f"🧾 Đơn #{order.id} · {who}\n📦 {esc(order.product_name)} × {order.quantity} · {vnd(order.total)}\n\n"
+        f"🧾 Đơn {order.ref} · {who}\n📦 {esc(order.product_name)} × {order.quantity} · {vnd(order.total)}\n\n"
         f"🐱 Ví {source}: {funds} · {count} đơn đang chờ cần {vnd(need)}"
         + (f" → <b>cần nạp {vnd(short)}</b>" if short else "")
         + f"\n👉 Nạp ở {place}; nạp xong khoảng 30 giây là bot tự lấy hàng và gửi khách."
@@ -2356,17 +2364,17 @@ def admin_waiting_funds(order: Order, user: User | None, balance: int | None, co
 
 
 def admin_waiting_expired(order: Order, source: str = "FatCat") -> str:
-    return (f"↩️ Đơn #{order.id} ({esc(order.product_name)} × {order.quantity}) chờ nạp ví {source} quá 6 giờ → "
+    return (f"↩️ Đơn {order.ref} ({esc(order.product_name)} × {order.quantity}) chờ nạp ví {source} quá 6 giờ → "
             f"bot đã tự hoàn {vnd(order.refunded)} vào ví khách <code>{order.user_id}</code>.")
 
 
 def admin_waiting_cancelled(order: Order, user: User) -> str:
-    return f"↩️ {esc(user.label)} huỷ đơn #{order.id} ({esc(order.product_name)}) khi chờ nạp ví, đã hoàn {vnd(order.refunded)}."
+    return f"↩️ {esc(user.label)} huỷ đơn {order.ref} ({esc(order.product_name)}) khi chờ nạp ví, đã hoàn {vnd(order.refunded)}."
 
 
 def admin_upstream_stuck(order: Order) -> str:
     return (
-        f"⏳ Đơn #{order.id} ({esc(order.product_name)} × {order.quantity}) chờ FatCat đã lâu.\n"
+        f"⏳ Đơn {order.ref} ({esc(order.product_name)} × {order.quantity}) chờ FatCat đã lâu.\n"
         "Bot vẫn gọi lại cùng mã đơn (không bị trừ tiền hai lần). Nếu kéo dài, nhắn hỗ trợ FatCat."
     )
 
@@ -2374,7 +2382,7 @@ def admin_upstream_stuck(order: Order) -> str:
 # ---------- nguồn thêm (PLAN-230) ----------
 
 def admin_extra_stuck(order: Order, who: str) -> str:
-    return (f"⏳ Đơn #{order.id} ({esc(order.product_name)} × {order.quantity}) chờ {who} đã lâu.\n"
+    return (f"⏳ Đơn {order.ref} ({esc(order.product_name)} × {order.quantity}) chờ {who} đã lâu.\n"
             "Bot chưa gửi lệnh mua nên chưa mất tiền nguồn; thường do không đọc được ví hoặc nguồn mất kết nối. "
             "Bot vẫn thử tiếp.")
 
@@ -2394,7 +2402,7 @@ def _call_facts(call: dict) -> str:
 
 def admin_unclear(order: Order, call: dict, who: str) -> str:
     return (
-        f"❓ <b>Đơn #{order.id}: chưa rõ {who} đã giao chưa</b>\n\n"
+        f"❓ <b>Đơn {order.ref}: chưa rõ {who} đã giao chưa</b>\n\n"
         f"📦 {esc(order.product_name)} × {order.quantity} · khách đã trả {vnd(order.total)}\n"
         f"{_call_facts(call)}\n"
         f"Lý do dừng: {esc(call.get('message') or 'không rõ')}"
@@ -2407,19 +2415,19 @@ def admin_unclear(order: Order, call: dict, who: str) -> str:
 
 
 def ask_supply(order: Order) -> str:
-    return (f"📦 Gửi hàng của đơn #{order.id}: đúng <b>{order.quantity}</b> dòng, mỗi dòng một món "
+    return (f"📦 Gửi hàng của đơn {order.ref}: đúng <b>{order.quantity}</b> dòng, mỗi dòng một món "
             "(dán vào đây hoặc gửi file .txt). Đủ số là bot giao cho khách ngay.\nGõ /huy để thôi.")
 
 
 def admin_rebuy_confirm(order: Order, call: dict) -> str:
-    return (f"🔁 <b>Mua lại đơn #{order.id}?</b>\n\n{_call_facts(call)}\n\n"
+    return (f"🔁 <b>Mua lại đơn {order.ref}?</b>\n\n{_call_facts(call)}\n\n"
             "Nếu lệnh trước đã tới nguồn thì lần này sẽ mất tiền thêm một lần nữa. Chỉ bấm khi anh đã xem lịch sử đơn "
             "bên nguồn và không thấy đơn này.")
 
 
 def admin_supplier_refund_confirm(order: Order, call: dict | None) -> str:
     facts = _call_facts(call) if call is not None else "Bot chưa gửi lệnh mua cho đơn này."
-    return (f"↩️ <b>Hoàn {vnd(order.total)} vào ví khách, đơn #{order.id}?</b>\n\n{facts}\n\n"
+    return (f"↩️ <b>Hoàn {vnd(order.total)} vào ví khách, đơn {order.ref}?</b>\n\n{facts}\n\n"
             "Hoàn rồi thì khách không nhận hàng của đơn này nữa.")
 
 

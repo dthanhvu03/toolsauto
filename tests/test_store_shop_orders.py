@@ -24,11 +24,11 @@ def test_admin_home_opens_every_customers_orders(shop):  # noqa: F811
     assert "odl:a:0" in _buttons(_open(bot, telegram, "adm")[1])
 
     text, markup = _open(bot, telegram, "odl:a:0")
-    assert f"#{order.id}" in text and "5.800đ" in text and "lời 4.000đ" in text  # 2 × 2.900 − 2 × 900
+    assert f"{order.ref}</b>" in text and "5.800đ" in text and "lời 4.000đ" in text  # 2 × 2.900 − 2 × 900
     assert f"odv:{order.id}:a:0" in _buttons(markup)
 
     text, markup = _open(bot, telegram, f"odv:{order.id}:a:0")
-    assert "Vốn 1.800đ" in text and "lời 4.000đ" in text and "kho dự trữ" in text and str(BUYER) in text
+    assert f"{order.ref}</b> · #{order.id} ·" in text and "Vốn 1.800đ" in text and "lời 4.000đ" in text and "kho dự trữ" in text and str(BUYER) in text
     assert not any(item in text for item in _goods(3))  # không lộ nội dung tài khoản
     assert {f"odl:a:0:{BUYER}", "odl:a:0"} <= set(_buttons(markup))
 
@@ -47,6 +47,10 @@ def test_groups_pages_and_one_customer(sale):  # noqa: F811
     bot.repo.adjust_balance(ADMIN, 50_000, "test", "admin")
     ids = [bot.repo.buy(BUYER, pid, 1).id for _ in range(ORDER_PAGE + 1)]
     mine = bot.repo.buy(ADMIN, pid, 1).id
+
+    def ref(order_id):
+        return bot.repo.get_order(order_id).ref
+
     with bot.repo._tx() as conn:
         conn.execute("UPDATE orders SET status = 'done'")
         conn.execute("UPDATE orders SET status = 'failed', refunded = total WHERE id = ?", (ids[0],))
@@ -57,14 +61,14 @@ def test_groups_pages_and_one_customer(sale):  # noqa: F811
     text, markup = _open(bot, telegram, "odl:a:0")
     assert "trang 1/2" in text and "odl:a:1" in _buttons(markup) and "(admin)" in text
     text, markup = _open(bot, telegram, "odl:a:99")  # trang quá cuối (nút trên tin cũ) → trang cuối
-    assert "trang 2/2" in text and f"#{ids[0]}<" in text and "odl:a:0" in _buttons(markup)
+    assert "trang 2/2" in text and f"{ref(ids[0])}<" in text and "odl:a:0" in _buttons(markup)
     text, _ = _open(bot, telegram, "odl:f:0")
-    assert f"#{ids[0]}<" in text and "đã hoàn tiền" in text and "lời" not in text
+    assert f"{ref(ids[0])}<" in text and "đã hoàn tiền" in text and "lời" not in text
     text, _ = _open(bot, telegram, "odl:w:0")
-    assert f"#{ids[1]}<" in text and "đang lấy hàng" in text and "lời" not in text
+    assert f"{ref(ids[1])}<" in text and "đang lấy hàng" in text and "lời" not in text
 
     text, markup = _open(bot, telegram, f"odl:a:0:{ADMIN}")
-    assert f"#{mine}<" in text and f"#{ids[-1]}<" not in text and f"odv:{mine}:a:0:{ADMIN}" in _buttons(markup)
+    assert f"{ref(mine)}<" in text and f"{ref(ids[-1])}<" not in text and f"odv:{mine}:a:0:{ADMIN}" in _buttons(markup)
     assert f"odl:a:0:{ADMIN}" in _buttons(_open(bot, telegram, f"odv:{mine}:a:0:{ADMIN}")[1])  # quay lại đúng khách
 
 

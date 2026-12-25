@@ -51,9 +51,9 @@ def test_tra_truoc_nhan_ma_don_roi_nhan_shop(bot, repo, claude):  # noqa: F811
     assert order.status == "shop" and repo.get_user(BUYER).balance == 640_000
     text, rows = _last(telegram)
     url = urlparse(rows[0][0]["url"])
-    assert f"#{order.id}" in text and (url.netloc, url.path) == ("t.me", "/boss")
-    assert f"đơn #{order.id}" in parse_qs(url.query)["text"][0]
-    assert f"#{order.id}" in telegram.texts_to(ADMIN)[-1] and "Khách đã trả" in telegram.texts_to(ADMIN)[-1]
+    assert f"{order.ref}" in text and (url.netloc, url.path) == ("t.me", "/boss")
+    assert f"đơn {order.ref}" in parse_qs(url.query)["text"][0]
+    assert f"{order.ref}" in telegram.texts_to(ADMIN)[-1] and "Khách đã trả" in telegram.texts_to(ADMIN)[-1]
     # chữ «5» trong kho không bị giao; đơn không lẫn vào luồng FatCat
     assert repo.get_product(claude).stock == 1 and repo.get_order(order.id).items == []
     assert repo.pending_upstream_orders(0) == [] and repo.stats()["pending_orders"] == 0
@@ -61,7 +61,7 @@ def test_tra_truoc_nhan_ma_don_roi_nhan_shop(bot, repo, claude):  # noqa: F811
     store.handle_update(_click(BUYER, confirm))  # bấm lại nút cũ: không trừ tiền, không báo lần hai
     assert len(repo.list_orders(BUYER)) == 1 and len(telegram.texts_to(ADMIN)) == before
     store.handle_update(_click(BUYER, f"o:{order.id}"))  # xem lại mã đơn
-    assert f"#{order.id}" in telegram.texts_to(BUYER)[-1]
+    assert f"{order.ref}" in telegram.texts_to(BUYER)[-1]
 
 
 def test_chuyen_khoan_qr_xong_tu_ra_ma_don(bot, repo, claude):  # noqa: F811
@@ -75,7 +75,7 @@ def test_chuyen_khoan_qr_xong_tu_ra_ma_don(bot, repo, claude):  # noqa: F811
     store.handle_update(_click(ADMIN, f"a:tc:{topup.id}", "boss"))
     order = repo.list_orders(BUYER)[0]
     assert order.status == "shop" and repo.get_user(BUYER).balance == 0
-    assert f"#{order.id}" in telegram.texts_to(BUYER)[-1]
+    assert f"{order.ref}" in telegram.texts_to(BUYER)[-1]
 
 
 def test_admin_lam_xong_tinh_doanh_thu_mot_lan(bot, repo, claude):  # noqa: F811

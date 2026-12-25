@@ -65,14 +65,14 @@ def test_khach_chi_co_nut_nhan_admin_don_do_admin_mo(bot, repo, later):  # noqa:
     assert repo.list_orders(BUYER) == [] and repo.latest_pending_topup(BUYER) is None
     store.handle_update(_click(ADMIN, f"a:ho:{later}:{BUYER}", "boss"))
     order = repo.list_orders(BUYER)[0]
-    assert order.status == UNPAID and f"Shop đã nhận đơn #{order.id}" in telegram.texts_to(BUYER)[-1]
+    assert order.status == UNPAID and f"Shop đã nhận đơn {order.ref}" in telegram.texts_to(BUYER)[-1]
 
 
 def test_dat_lam_khong_tru_vi_va_khong_ra_hai_don(bot, repo, later):  # noqa: F811
     store, telegram = bot
     order = _place(store, later)
     assert order.status == UNPAID and order.total == PRICE and repo.get_user(BUYER).balance == 0
-    assert "TRẢ SAU" in telegram.edits[-1][2] and f"#{order.id}" in telegram.edits[-1][2]
+    assert "TRẢ SAU" in telegram.edits[-1][2] and f"{order.ref}" in telegram.edits[-1][2]
     assert store.asked(later, BUYER) is None
     notices = len(telegram.texts_to(BUYER))
     store.repo.set_state(f"ask:{later}:{BUYER}", f"{time.time()}:ok")
@@ -112,7 +112,7 @@ def test_chuyen_khoan_qr_tien_ve_la_tu_tra_don(bot, repo, later):  # noqa: F811
     store.handle_update(_click(BUYER, f"pdq:{order.id}"))
     topup = repo.latest_pending_topup(BUYER)
     assert topup.amount == PRICE - 50_000 and topup.intent_product_id is None
-    assert f"Đơn #{order.id}" in telegram.texts_to(BUYER)[-1]
+    assert f"Đơn {order.ref}" in telegram.texts_to(BUYER)[-1]
     store.handle_update(_click(ADMIN, f"a:tc:{topup.id}", "boss"))
     assert repo.get_order(order.id).status == "done" and repo.get_user(BUYER).balance == 0
     assert len(repo.list_orders(BUYER)) == 1 and _revenue(repo) == PRICE
