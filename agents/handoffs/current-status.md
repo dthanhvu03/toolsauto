@@ -12,7 +12,8 @@
 - ĐÃ NẠP 10:34Z 25/12, lên sạch. Chủ bot bật nguồn 10:35Z: 156 món vào kho, đều đang ẩn, giá bán = giá vốn vì chưa đặt mức tăng, ví 0đ.
 - 11:05Z 25/12: chủ bot duyệt 12 món (id 94, 102, 104, 115, 122, 133, 138, 160, 187, 191, 202, 240). Đã đặt giá cả nguồn +10%; 144 món còn lại ghi «Claude lọc 25/12, chưa chọn» để bot không nhắc mở. Sao lưu trước khi đổi: `storage/data/backups/store-manual-20261225-truoc-gia-mita.sqlite`.
 - Không chọn: ElevenLabs (thật ra là credit Vibi.pro, phải đổi tên trước), Adobe (hay văng team), Higgsfield (gói Free), CapCut / Netflix / Muse (đắt hơn nguồn đang có).
-- Next: ví MITA có tiền thì MỞ BÁN 12 món trên (món nào vốn lớn hơn số dư thì để sau), rồi chủ bot mua thử một món rẻ; Claude kiểm đơn đó.
+- ĐÃ MỞ BÁN 12 món 25/12 (chủ bot bảo mở luôn, không chờ nạp ví). Ví MITA 0đ: đơn có khách mua sẽ chờ nhập hàng, bot nhắn admin; quá 6 giờ tự hoàn vào ví khách.
+- Next: có đơn MITA đầu tiên thì Claude kiểm đơn và tiền ví (lệnh mua thật chưa chạy lần nào).
 
 ## Session 2026-12-24 — AI Store màn «Đơn của shop» (PLAN-270)
 - `/admin` → «🧾 Đơn của shop»: đơn mọi khách, lọc trạng thái, bấm đơn xem khách / vốn / lời / nguồn. Chỉ đọc, không thêm cột.
