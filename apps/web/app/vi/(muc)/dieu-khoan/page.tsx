@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { BadgeCheck, CalendarDays, Clock } from "lucide-react";
 import Link from "next/link";
-import { Icon } from "@/components/Icon";
 import { TermsAccept } from "@/components/TermsAccept";
+import { TermsDoc } from "@/components/TermsDoc";
 import { WalletClosed } from "@/components/WalletClosed";
+import { blocks, minutes } from "@/lib/terms";
 import { day, wallet, type Terms } from "@/lib/wallet";
 
 export const dynamic = "force-dynamic";
@@ -18,12 +20,12 @@ export default async function TermsPage() {
   if (t.version === null) return <section className="panel"><h2>Điều khoản đang được cập nhật</h2><p className="hint">Bạn xem cách hoàn tiền hoạt động ở <Link href="/hoan-tien"><b>trang Hoàn tiền</b></Link>.</p></section>;
   return (
     <>
-      <div><h1 className="h1">{t.title}</h1><p className="hint">Phiên bản {t.version}{t.from ? `, hiệu lực từ ${day(t.from)}` : ""}</p></div>
-      {t.accepted_at ? <p className="vi-alert"><Icon name="check" /><span>Bạn đã đồng ý phiên bản này ngày {day(t.accepted_at)}.</span></p> : null}
-      <div className="terms">{t.sections.map((s, i) => (
-        <details key={s.key} id={s.key} open={i === 0}><summary>{s.label}</summary><div className="terms-text" dangerouslySetInnerHTML={{ __html: linked(s.html) }} /></details>
-      ))}</div>
-      {t.accepted_at ? null : <TermsAccept id={t.id} />}
+      <header className="td-top"><h1 className="h1">{t.title}</h1>
+        <p className="td-meta"><span>Phiên bản {t.version}</span>{t.from ? <span><CalendarDays size={15} aria-hidden="true" />Hiệu lực từ {day(t.from)}</span> : null}
+          <span><Clock size={15} aria-hidden="true" />Khoảng {minutes(t.sections.map((s) => s.html).join(" "))} phút đọc</span>
+          {t.accepted_at ? <span className="ok"><BadgeCheck size={15} aria-hidden="true" />Đã đồng ý ngày {day(t.accepted_at)}</span> : null}</p></header>
+      <TermsDoc sections={t.sections.map((s) => { const html = linked(s.html); return { ...s, html, blocks: blocks(html) }; })} />
+      {t.accepted_at ? null : <TermsAccept id={t.id} version={t.version} />}
       <p className="hint">Có chỗ chưa rõ? <Link href="/vi/ho-tro" prefetch={false}><b>Nhắn hỗ trợ</b></Link>.</p>
     </>
   );

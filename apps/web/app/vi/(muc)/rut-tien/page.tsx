@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BankForm } from "@/components/BankForm";
+import { PayoutSteps } from "@/components/PayoutSteps";
 import { WalletClosed } from "@/components/WalletClosed";
 import { WithdrawForm } from "@/components/WithdrawForm";
 import { vnd } from "@/lib/format";
@@ -26,6 +27,7 @@ export default async function WithdrawPage() {
             {w.withdrawable < 0 ? <p className="form-note">Sàn đã giảm hoặc huỷ hoa hồng của đơn bạn rút trước đó, còn {vnd(-w.withdrawable)}. Đơn sau bù vào trước.</p> : null}
             {open ? (
               <div className="wd-open"><b>Yêu cầu rút {vnd(open.amount)}: {(PAYOUT_STATUS[open.status] ?? "đang xử lý").toLowerCase()}</b>
+                <PayoutSteps status={open.status} />
                 <span>Về {open.bank}. Shop kiểm tra tên người nhận rồi chuyển khoản tay, thường 3 đến 7 ngày làm việc.</span>
                 {open.note ? <span>Nội dung chuyển khoản: <b>{open.note}</b></span> : null}</div>
             ) : !w.blocked && w.bank ? <WithdrawForm amount={w.amount} withdrawable={w.withdrawable} bank={w.bank} /> : (

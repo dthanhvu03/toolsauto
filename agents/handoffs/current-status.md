@@ -34,7 +34,8 @@
   - Sửa kèm: `/vi` ở máy tính chữ trắng trên nền nhạt (có từ đợt bố cục 03:37Z); thanh tab đáy hiện lại làm mất cú bấm nút gửi trên điện thoại.
   - 1463 test cashback đạt; bấm thử đủ luồng trên máy chủ ví thật + DB tạm (320, 390, 820, 1440px). ĐÃ NẠP 06:20Z 25/12, chưa thử bằng tài khoản thật.
   - Cloudflare chặn 403 `/vi/...` lúc 06:21Z; chủ bot đã mở, 06:30Z kiểm trên tên miền thật: 4 trang qua được, chưa đăng nhập thì về `/vi`. Đường web mới nào cũng phải thêm vào luật cho phép của Cloudflare.
-  - Next: chủ bot xem 4 trang khi đã đăng nhập ví.
+  - **Nâng giao diện 4 trang ví** (chủ bot muốn dùng thư viện xịn): Ark UI (Accordion, Toc, Combobox, Toast, Drawer) + thêm `lucide-react`. Điều khoản thành tài liệu có mục lục (`lib/terms.ts` tách khối, đã đối chiếu 8 mục V5 giữ nguyên chữ), ô chọn ngân hàng có tìm, tờ xác nhận rút, bước chuyển tiền, thông báo nổi, khung chờ. Trang ví nặng thêm khoảng 80 KB JS nén. Đã bấm thử trên bản thử 320–1440px. CHƯA NẠP.
+  - Next: chủ bot build + restart store-web, xem 4 trang khi đã đăng nhập ví.
 - 25/12: web chondogiadung bố cục máy tính kiểu Shopee cho mọi màn Next (chủ bot yêu cầu). `apps/web/app/desktop.css` (từ 761px), điện thoại giữ nguyên. Đầu trang có ô tìm lớn (`HeaderSearchBar`), một hàng menu (`DESK_MENU`), lưới 5–6 cột, danh mục cột trái (`.listing`), mã giảm là vé hai cột, trang giải thích hai cột, đăng nhập hai khung. Đã thử trên bản build riêng ở 390 / 820 / 1100 / 1440px và bấm thử tìm, lọc, đổi loại mã. ĐÃ LÊN WEB 25/12 03:37Z, 14 trang đều 200, log sạch.
   - Chưa xem được bằng dữ liệu thật: ví khi đã đăng nhập, kết quả Kiểm tra món (thử sẽ gọi nguồn Shopee). Chưa đổi: `/tet/mac-gi`, `/danh-gia/` (trang Python cũ).
   - Link món trong video: bù xong 147 video, 44 đủ hai link, 53 chỉ TikTok, 1 chỉ Shopee, 36 không gắn món, 12 bỏ qua, 1 lỗi (2504).

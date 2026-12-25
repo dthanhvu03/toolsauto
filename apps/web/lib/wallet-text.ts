@@ -4,6 +4,8 @@ export const PAYOUT_STATUS: Record<string, string> = {
   processing: "Đang chuyển", sent_unconfirmed: "Đã chuyển, chờ ngân hàng báo", paid_confirmed: "Đã nhận tiền", paid: "Đã nhận tiền",
   rejected: "Không được duyệt, tiền về lại ví", failed: "Chuyển lỗi, tiền về lại ví", cancelled: "Đã huỷ, tiền về lại ví", returned: "Ngân hàng trả lại, tiền về lại ví",
 };
+/** 0 đã gửi · 1 kiểm tra · 2 chuyển khoản · 3 đã nhận: bước đang diễn ra. */
+export const payoutStep = (status: string) => (PAYOUT_PAID.includes(status) ? 4 : status === "sent_unconfirmed" ? 3 : ["approved_for_payment", "processing"].includes(status) ? 2 : 1);
 export const PAYOUT_PAID = ["paid_confirmed", "paid"];
 
 const CLOSED = "Rút tiền đang tạm đóng. Đơn và tiền hoàn của bạn vẫn được ghi đủ.";
