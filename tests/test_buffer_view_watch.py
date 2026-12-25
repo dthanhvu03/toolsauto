@@ -106,6 +106,34 @@ def test_video_cu_moi_nhin_thay_khong_bao(net):
     assert net.run(1) == 0
 
 
+# NOW là 15:00 giờ Việt Nam, nên 21:00 là nửa giờ thứ 12.
+def test_tong_ket_moi_toi_mot_tin(net):
+    net.run(0)
+    net.facebook[0] = ("f0", 350)
+    net.facebook.insert(0, ("new", 480))
+    net.tiktok.append(_row("revived", 9_000, True, True))
+    assert net.run(11) == 0, "chưa tới 21 giờ"
+    net.tiktok[0]["views"] = 300
+    net.facebook[0] = ("new", 490)
+    assert net.run(12) == 1 and len(net.fb_calls) == 2, "Facebook vừa đọc nửa giờ trước thì khỏi đọc lại"
+    text = net.sent[0]
+    assert "thêm 560 view" in text and "Tính từ 15:00 15/01" in text
+    assert "Facebook <b>Uyển Nhi</b>: +530 view · 1 video mới" in text and "TikTok <b>trnvp89</b>: +30 view" in text
+    assert "1. +480 view, đang có 480 · Uyển Nhi\nhttps://www.facebook.com/reel/new" in text
+    assert "https://www.tiktok.com/@trnvp89/video/old0" in text and "9.000" not in text, "video cũ mới thấy lại không tính là tăng"
+    assert net.run(13) == 0 and net.run(17) == 0, "một tối một tin"
+
+    assert net.run(12 + 48) == 1, "tối sau tính lại từ mốc mới"
+    assert "thêm 10 view" in net.sent[1] and "TikTok <b>trnvp89</b>: không tăng" in net.sent[1]
+
+
+def test_tong_ket_cho_facebook_ban_toi_22_gio(net):
+    net.run(0)
+    net.facebook = None
+    assert net.run(12) == 0 and net.run(13) == 0
+    assert net.run(14) == 1 and "không tăng (số lúc 15:00 15/01)" in net.sent[0]
+
+
 def test_doc_danh_sach_bo_dong_hong(monkeypatch):
     out = f'rác\n{{"id": 1, "view_count": 5, "title": "a", "timestamp": {NOW - 3 * 86400}}}\n{{"id": 2, "view_count": null}}\n'
     seen = []

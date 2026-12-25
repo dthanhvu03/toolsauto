@@ -2,6 +2,7 @@
 
 Chỉ đọc số view công khai trên trang kênh, không tốn lượt Buffer (trừ một lượt duy nhất hỏi địa chỉ trang). Nền tảng không
 cho biết video có lên đề xuất hay không, nên dấu hiệu là view vượt hẳn mức thường ngày của chính kênh đó.
+Mỗi tối thêm một tin tổng kết: từng trang thêm bao nhiêu view từ tin tối trước, video nào tăng mạnh nhất.
 """
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ import os
 import statistics
 import subprocess
 import time
+from datetime import datetime
 from pathlib import Path
 
 from toolsauto.config import RUNTIME_CONFIG_DIR
@@ -22,6 +24,7 @@ from toolsauto.core.notifier.service import NotifierService
 from toolsauto.core.yt_dlp_path import impersonate_args, yt_dlp_cmd
 from toolsauto.features.buffer.client import BufferError, _gql_string
 from toolsauto.features.buffer.manager import get_buffer_manager
+from toolsauto.features.buffer.when import ICT
 from toolsauto.features.viral_intake.facebook_scraper import reel_views
 
 logger = logging.getLogger(__name__)
@@ -40,6 +43,11 @@ SETTLED_SEC = 2 * 86400  # video cũ hơn mức này mới dùng để tính m�
 OLD_SEC = 7 * 86400  # video cũ lần đầu nhìn thấy (vì video khác bị xoá) thì chỉ ghi mốc, không báo
 SETTLED_AT, OLD_AT = 8, 20  # nơi không cho ngày đăng: tính theo thứ tự trong danh sách, mới trước
 KEEP = 200
+SUMMARY_HOUR = 21  # giờ Việt Nam
+SUMMARY_LATE_HOUR = 22  # Facebook bận tới giờ này thì gửi với số đọc gần nhất
+SUMMARY_FRESH_SEC = 3600  # số Facebook mới hơn mức này thì khỏi đọc lại trước khi tổng kết
+STALE_SEC = 4 * 3600
+TOP = 3
 LABEL = {"tiktok": "TikTok", "facebook": "Facebook", "youtube": "YouTube"}
 
 
@@ -152,6 +160,8 @@ def _message(channel: dict, row: dict, normal: int, gained: int, minutes: int) -
 def _compare(channel: dict, rows: list[dict], old: dict | None, now: float) -> tuple[dict, list[str]]:
     """So với lần đọc trước → (trạng thái mới, tin cần gửi). Lần đầu thấy kênh chỉ ghi mốc."""
     videos = dict((old or {}).get("videos") or {})
+    day = (old or {}).get("day") or {"at": float((old or {}).get("at") or now), "views": {k: v["views"] for k, v in videos.items()}}
+    base = dict(day["views"])  # view lúc tin tổng kết trước; video đăng sau đó không có tên ở đây
     minutes = round((now - float((old or {}).get("at") or now)) / 60)
     normal, messages = usual(rows), []
     for row in rows:
@@ -160,8 +170,50 @@ def _compare(channel: dict, rows: list[dict], old: dict | None, now: float) -> t
         quiet = old is None or (before is None and row["old"])
         if reached > told and not quiet:
             messages.append(_message(channel, row, normal, row["views"] - int((before or {}).get("views") or 0), minutes))
+        if before is None and quiet:
+            base[row["id"]] = row["views"]
         videos[row["id"]] = {"views": row["views"], "told": max(told, reached)}
-    return {"at": now, "name": channel["name"], "usual": normal, "videos": dict(list(videos.items())[-KEEP:])}, messages
+    videos = dict(list(videos.items())[-KEEP:])
+    return {"at": now, "name": channel["name"], "usual": normal, "videos": videos,
+            "day": {"at": day["at"], "views": {k: v for k, v in base.items() if k in videos}}}, messages
+
+
+def _link(channel: dict, vid: str) -> str:
+    return {"facebook": f"https://www.facebook.com/reel/{vid}", "youtube": f"https://www.youtube.com/shorts/{vid}",
+            "tiktok": f"https://www.tiktok.com/@{channel['name'].lstrip('@')}/video/{vid}"}[channel["service"]]
+
+
+def _clock(ts: float) -> str:
+    return datetime.fromtimestamp(ts, ICT).strftime("%H:%M %d/%m")
+
+
+def _summary(channels: list[dict], state: dict, now: float) -> str:
+    """Tin tổng kết tối; đặt lại mốc cho tối sau. Chưa đọc được kênh nào thì trả rỗng."""
+    pages, best, since = [], [], now
+    for channel in channels:
+        seen = state.get(channel["id"]) or {}
+        day = seen.get("day")
+        if not day:
+            continue
+        gains = {vid: max(v["views"] - day["views"].get(vid, 0), 0) for vid, v in seen["videos"].items()}
+        fresh = sum(vid not in day["views"] for vid in gains)
+        best += [(gain, channel, vid, seen["videos"][vid]["views"]) for vid, gain in gains.items() if gain]
+        pages.append((sum(gains.values()), channel, fresh, seen["at"]))
+        since = min(since, day["at"])
+        seen["day"] = {"at": seen["at"], "views": {vid: v["views"] for vid, v in seen["videos"].items()}}
+    if not pages:
+        return ""
+    pages.sort(key=lambda p: -p[0])
+    lines = [f"📊 <b>Tổng kết view</b>: thêm {_num(sum(p[0] for p in pages))} view", f"<i>Tính từ {_clock(since)}</i>", ""]
+    for gain, channel, fresh, at in pages:
+        lines.append(f"• {LABEL[channel['service']]} <b>{html.escape(channel['name'])}</b>: "
+                     + (f"+{_num(gain)} view" if gain else "không tăng") + (f" · {fresh} video mới" if fresh else "")
+                     + (f" (số lúc {_clock(at)})" if now - at > STALE_SEC else ""))
+    if best:
+        lines += ["", "🏆 <b>Tăng mạnh nhất</b>"]
+        lines += [f"{n}. +{_num(gain)} view, đang có {_num(views)} · {html.escape(channel['name'])}\n{_link(channel, vid)}"
+                  for n, (gain, channel, vid, views) in enumerate(sorted(best, key=lambda b: -b[0])[:TOP], 1)]
+    return "\n".join(lines)
 
 
 def _read() -> dict:
@@ -191,7 +243,11 @@ def check(db, *, now: float | None = None) -> int:
     db.commit()  # nhả giao dịch trước khi đọc mạng cả phút
     found: list[tuple[dict, list[dict]]] = []
     facebook: dict[str, dict] = {}
-    facebook_due = moment - float(data.get("facebook_at") or 0) >= FACEBOOK_SEC
+    clock = datetime.fromtimestamp(moment, ICT)
+    today = clock.date().isoformat()
+    evening = clock.hour >= SUMMARY_HOUR and data.get("summary_day") != today
+    facebook_age = moment - float(data.get("facebook_at") or 0)
+    facebook_due = facebook_age >= (SUMMARY_FRESH_SEC if evening else FACEBOOK_SEC)
     for channel in channels:
         if channel["service"] == "facebook" and not facebook_due:
             continue
@@ -202,7 +258,9 @@ def check(db, *, now: float | None = None) -> int:
             found.append((channel, _listing(url, moment)))
     if facebook:
         views = reel_views(list(facebook))
-        if views is not None:  # None: phiên quét đang bận, vòng sau thử lại
+        if views is None:  # phiên quét đang bận, vòng sau thử lại
+            evening = evening and clock.hour >= SUMMARY_LATE_HOUR
+        else:
             data["facebook_at"] = moment
             found += [(facebook[url], _facebook(rows)) for url, rows in views.items()]
     messages: list[str] = []
@@ -210,9 +268,15 @@ def check(db, *, now: float | None = None) -> int:
         if rows:
             state[channel["id"]], new = _compare(channel, rows, state.get(channel["id"]), moment)
             messages += new
+    risen = len(messages)
+    if evening and (summary := _summary(channels, state, moment)):
+        data["summary_day"] = today
+        messages.append(summary)
     _save(data)  # ghi mốc trước khi gửi: gửi hỏng thì mất một tin, không gửi lặp mỗi vòng
     for message in messages:
         NotifierService._broadcast(message)
-    if messages:
-        logger.info("[View] đã báo %d video đang lên", len(messages))
+    if risen:
+        logger.info("[View] đã báo %d video đang lên", risen)
+    if len(messages) > risen:
+        logger.info("[View] đã gửi tin tổng kết tối")
     return len(messages)

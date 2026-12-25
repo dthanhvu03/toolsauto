@@ -1,3 +1,9 @@
+## Session 2026-12-25 — Tin tổng kết view mỗi tối
+- Chủ bot duyệt. `buffer/view_watch.py`: từ 21:00 giờ Việt Nam gửi một tin Telegram: từng trang thêm bao nhiêu view từ tin tối trước, 3 video tăng mạnh nhất. Facebook được đọc lại trước khi gửi (bận thì chờ tới 22:00). Tin theo mốc giữ nguyên.
+- Mốc tính nằm trong `storage/db/config/view_watch.json` (`day` ở từng kênh, `summary_day`). Tối đầu tính từ lần đọc gần nhất trước khi nạp.
+- Test: `tests/test_buffer_view_watch.py`.
+- Next: chủ bot `cd /home/vu/toolsauto && pm2 restart Maintenance` (CHƯA NẠP).
+
 ## Session 2026-12-25 — AI Store có mã đơn riêng AIS-XXXX
 - Chủ bot duyệt. Cột `orders.code` (ngẫu nhiên, không trùng), `Order.ref` là chữ hiện cho người đọc. Khách không còn thấy số thứ tự đơn và mã bên nguồn; admin thấy cả mã shop, #số, mã nguồn.
 - `/admin` → «Đơn của shop» → «🔎 Tìm đơn» (`aof`): gõ mã shop, #97 hoặc mã nguồn. Ghi khoản chi gắn đơn bằng AIS-… hoặc #số.
