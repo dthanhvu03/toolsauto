@@ -22,7 +22,8 @@ _BULLET = re.compile(r"^[\s►▶•▪◆◼●*+\-–—\u25A0-\u25FF]+")
 _LINK_REST = re.compile(r"^(?:https?://)?(?:[\w-]+\.)*[a-z]{2,}/(?=\w*\d)\w{6,}$", re.I)  # «vn/9AQbZuerw3»: mẩu link bị cắt
 _FILLER = re.compile(r"^(?:(?:nhanh tay|đang|back|các|thêm|vội|lẹ|típ|tiếp|canh lẹ|mấy)\s+)+(?=mã\b)", re.I)
 _TAIL = re.compile(r"\s+(?:(?:này\s+)?(?:nè|nha|nhé|nhá)(?:\s+(?:mn|mng|mọi người|chị em|cả nhà)\b.*)?|(?:mn|mng)(?:\s+ơi\b.*)?)$", re.I)
-_CHEAP = re.compile(r"^(?:(?:giá\s+)?rẻ|sập giá|lụm|lượm|lẹ|vội)(?:\s*[—–\-:]\s*|\s+)", re.I)
+# «Lỗi» ở kênh nguồn là shop để nhầm giá thấp; để nguyên thì khách tưởng món bị hỏng.
+_CHEAP = re.compile(r"^(?:(?:(?:giá\s+)?rẻ|sập giá|lỗi(?:\s+giá)?|lụm|lượm|lẹ|vội|nhanh)(?:\s*[—–\-:]\s*|\s+))+", re.I)
 _PAREN = re.compile(r"\s*\([^)]*\)?")
 _MONEY = r"\d[\d.,]*\s?(?:K|TR\d*|đ)(?![^\W\d_])"
 _CAP = re.compile(rf"(?:tối đa|max)\s*({_MONEY})", re.I)
@@ -38,7 +39,7 @@ _OTHER_SHOP = re.compile(r"^(?:mã\s+|deal\s+)?(?:lazada|tiktok)\b(?!.*shopee)",
 _HOURS = re.compile(r"(?<!\w)(\d{1,2})h(?!\w)", re.I)
 _LEAD_HOURS = re.compile(r"^\d{1,2}h(?:\s*,\s*\d{1,2}h)*\s*:?\s*", re.I)
 _PRICE = re.compile(r"(?<!\w)\d[\d.,x]*\s?(?:K|TR\d*|đ)?(?!\w)", re.I)
-_VAGUE = re.compile(r"(?<!\w)(?:rẻ|giá|lụm|lượm|lẹ|vội|nè|đây|nhanh|hot|ngon|kìa|bào|sập|sốc|deal|típ|tiếp|món|còn|chỉ)(?!\w)", re.I)
+_VAGUE = re.compile(r"(?<!\w)(?:rẻ|lỗi|giá|lụm|lượm|lẹ|vội|nè|đây|nhanh|hot|ngon|kìa|bào|sập|sốc|deal|típ|tiếp|món|còn|chỉ)(?!\w)", re.I)
 _SCOPES = ((r"acc mới|người mới|khách mới", "tài khoản mới"), (r"acc cũ", "tài khoản cũ"), (r"s?vip", "Shopee VIP"), (r"thiết yếu", "hàng thiết yếu"), (r"thời trang", "thời trang"), (r"bách h(?:oá|óa|oa)", "bách hoá"),
            (r"công nghệ|điện tử", "điện tử"), (r"làm đẹp|mỹ phẩm", "làm đẹp"), (r"free\s?ship|fs|mpvc", "freeship"), (r"xtra", "Xtra"),
            (r"mxh", "Facebook, Instagram"), (r"fb|facebook", "Facebook"), (r"instagram|ig", "Instagram"))

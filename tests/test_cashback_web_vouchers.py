@@ -206,6 +206,8 @@ def test_cau_chu_thong_bao_neu_ma_va_dieu_kien():
     assert say("Rẻ — Tinh Chất Dưỡng Da Đầu") == ("🛒 Tinh Chất Dưỡng Da Đầu", item)
     assert say("3 lọ chiết mỹ phẩm 10k") == ("🛒 3 lọ chiết mỹ phẩm 10K", item), "món hàng không ghi là lưu mã"
     assert say("lụm\n\ndate t3/2027 nha")[0] == say("Rẻ")[0] == "🛒 Món giá rẻ vừa lên"
+    assert say("Lỗi")[0] == "🛒 Món giá rẻ vừa lên" and say("Lỗi bồn 200L")[0] == "🛒 Bồn 200L"
+    assert say("NHANH 1+1 kem dưỡng còn 119k")[0] == "🛒 1+1 kem dưỡng còn 119K"
     assert say("1k")[0] == "🛒 Món giá 1K vừa lên"
     assert say("vn/9AQbZuerw3\nMã giảm 100K/0Đ") == ("🎟 Giảm 100K", "Đơn từ 0đ"), "bỏ mẩu link bị cắt"
     assert say("———\n🔥") == ("🎟 Có mã Shopee mới", "Chạm để xem và lưu mã.")
