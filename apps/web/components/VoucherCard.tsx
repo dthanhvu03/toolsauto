@@ -1,16 +1,15 @@
 "use client";
-// PLAN-244: một mã giảm giá. Bản thường (danh sách) và bản nổi bật (màn hình đầu /ma-giam-gia, trang tìm kiếm).
+// PLAN-244: một mã giảm giá. Bản dòng gọn (khu mã /ma-giam-gia) và bản nổi bật (mã tốt nhất, trang tìm kiếm).
 // Tự ghi `voucher_view` khi thẻ thật sự lọt vào màn hình (≥60% thẻ, đủ 1 giây), mỗi mã một lần cho mỗi lần tải trang.
 import { useEffect, useRef, useState } from "react";
 import type { Ticket } from "@/lib/vouchers";
-import { tagOf } from "@/lib/vouchers";
+import { IN_LIST, tagOf } from "@/lib/vouchers";
 import { track } from "@/lib/track";
 import { CopyCode } from "./CopyCode";
 import { Icon } from "./Icon";
 
 const FRESH_MIN = 30;
 const LINK = { target: "_blank", rel: "nofollow sponsored noopener" } as const;
-const FILLER = /mã|giảm|đến|\d+\s?%|\d+\s?k\b|tối đa\s*\S+|(đơn\s*)?từ\s*[\d.,]+\S*|\d{1,2}h\b|[\s:,.!-]/gi;
 const OPENED = "md_ma_da_mo";
 export const SAVED_EVENT = "md:luu-ma";
 const seen = new Set<string>();
@@ -52,52 +51,57 @@ function useOpened(key: string): [boolean, () => void] {
   }];
 }
 
-export function VoucherCard({ t, now, top, lead }: { t: Ticket; now: number; top?: boolean; lead?: boolean }) {
-  const ref = useSeen(t);
+function useAction(t: Ticket, label: string | undefined, className: string) {
   const [opened, open] = useOpened(t.key);
-  const fresh = now - Date.parse(t.at) < FRESH_MIN * 60000;
-  const note = t.note && t.note.replace(FILLER, "").length >= 4 ? t.note : null;
   const tag = t.deal || t.code ? undefined : JSON.stringify(tagOf(t));
-  const label = t.cta && opened && tag ? "Mở lại mã" : top && !lead ? t.cta?.label.replace(" trên Shopee", "") : t.cta?.label;
-  const button = t.cta ? <a className={`vt-btn${opened && tag ? " done" : ""}${t.code ? " alt" : ""}`} href={t.cta.url} {...LINK} data-voucher={tag}
-    data-dest={t.deal ? "product" : "voucher"} onClick={open} onAuxClick={open}>{opened && tag ? <Icon name="check" size={16} /> : null}{label}</a> : null;
-  const value = t.value ? <p className="vt-val">{t.unit} <b>{t.value}</b></p> : null;
-  const time = <p className="vt-time"><Icon name="flash" size={13} />{t.when ? `${t.when} · ` : ""}{ago(t.at, now)}</p>;
+  const done = opened && !!tag;
+  return t.cta ? <a className={`${className}${done ? " done" : ""}`} href={t.cta.url} {...LINK} data-voucher={tag}
+    data-dest={t.deal ? "product" : "voucher"} onClick={open} onAuxClick={open}>{done ? <Icon name="check" size={16} /> : null}{done ? "Mở lại" : label}</a> : null;
+}
 
-  if (top) return (
+const isFresh = (t: Ticket, now: number) => now - Date.parse(t.at) < FRESH_MIN * 60000;
+
+/** Một dòng trong khu mã: mức giảm · điều kiện · nút. `name`: tên cần hiện trước điều kiện (tên shop / món, tên ngành). */
+export function VoucherRow({ t, now, name }: { t: Ticket; now: number; name?: string | null }) {
+  const ref = useSeen(t);
+  const button = useAction(t, t.deal ? "Xem" : "Lưu", "vr-btn");
+  const price = t.deal ? /(\d[\d.,]*)k(?![\p{L}\d])/iu.exec(t.note ?? "")?.[1] : undefined;
+  const inList = t.cond?.includes(IN_LIST);
+  const cond = t.cond?.replace(IN_LIST, "").replace(/ · $/, "") || null;
+  const title = t.code ?? name ?? (t.value ? cond : t.note) ?? "Điều kiện xem trên Shopee";
+  const list = t.code ? t.list ?? t.cta?.url : t.list;
+  const more = [t.code || name ? cond : t.value && t.group !== "Toàn sàn" ? t.group : "", inList ? "chỉ món trong danh sách" : "", t.when, ago(t.at, now).replace("Đăng ", "")].filter(Boolean).join(" · ");
+  return (
+    <li ref={ref} className={`vr${t.deal ? " deal" : ""}`}>
+      <div className="vr-val">{t.value || price ? <><small>{t.deal ? "Giá" : t.unit}</small><b>{t.value ?? `${price}K`}</b></>
+        : <Icon name={t.deal ? "bag" : "tag"} size={22} />}</div>
+      <div className="vr-txt">
+        <strong>{title}{isFresh(t, now) ? <i>Mới</i> : null}</strong>
+        <span>{more}</span>
+        {list ? <a href={list} {...LINK} data-dest="voucher">Xem món áp dụng</a> : null}
+      </div>
+      {t.code ? <CopyCode code={t.code} tag={tagOf(t)} /> : button}
+    </li>
+  );
+}
+
+function VoucherCard({ t, now, lead }: { t: Ticket; now: number; lead?: boolean }) {
+  const ref = useSeen(t);
+  const button = useAction(t, lead ? t.cta?.label : t.cta?.label.replace(" trên Shopee", ""), "vt-btn");
+  return (
     <li ref={ref} className={`vtop${lead ? " lead" : ""}`}>
-      {fresh ? <span className="vt-new">Mới</span> : null}
+      {isFresh(t, now) ? <span className="vt-new">Mới</span> : null}
       <div className="vtop-text">
-        {value}
+        {t.value ? <p className="vt-val">{t.unit} <b>{t.value}</b></p> : null}
         <p className="vt-cond">{t.cond ?? "Điều kiện xem trên Shopee"}</p>
         <p className="vt-time">{t.group} · {t.when ? `${t.when} · ` : ""}{ago(t.at, now)}</p>
       </div>
       {t.code ? <CopyCode code={t.code} tag={tagOf(t)} /> : button}
     </li>
   );
-  return (
-    <li ref={ref} className={`vt${t.deal ? " deal" : ""}`}>
-      {fresh ? <span className="vt-new">Mới</span> : null}
-      <div className="vt-stub">
-        <span className="vt-logo">{t.photo ? <img src={t.photo} alt="" width={56} height={56} loading="lazy" decoding="async" />
-          : <Icon name={t.deal ? "bag" : "tag"} size={24} />}</span>
-        <strong>{t.stub}</strong>
-        {t.list ? <a href={t.list} {...LINK}>List áp dụng</a> : null}
-      </div>
-      <div className="vt-main">
-        {value}
-        {t.cond ? <p className="vt-cond">{t.cond}</p> : null}
-        {note ? <p className={t.value ? "vt-note" : "vt-title"}>{note}</p> : null}
-        {t.code ? <p className="vt-note">Chỉ áp cho món trong danh sách của mã. Chép mã, dán ở bước thanh toán.</p> : null}
-        {time}
-        {t.code ? <CopyCode code={t.code} tag={tagOf(t)} /> : null}
-        {button}
-      </div>
-    </li>
-  );
 }
 
 /** Hàng mã nổi bật: thẻ đầu to có nút rộng, các thẻ sau gọn một hàng để cả ba lọt màn hình đầu. */
 export function VoucherTop({ tickets, now }: { tickets: Ticket[]; now: number }) {
-  return <ol className="vtops">{tickets.map((t, i) => <VoucherCard key={t.key} t={t} now={now} top lead={!i} />)}</ol>;
+  return <ol className="vtops">{tickets.map((t, i) => <VoucherCard key={t.key} t={t} now={now} lead={!i} />)}</ol>;
 }

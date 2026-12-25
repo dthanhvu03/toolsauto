@@ -2,14 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FoundItem } from "@/components/FoundItem";
 import { Rules } from "@/components/Info";
-import { VoucherBox } from "@/components/VoucherBox";
 import { VoucherFeed } from "@/components/VoucherFeed";
-import { VoucherFinder } from "@/components/VoucherFinder";
-import { VoucherTop } from "@/components/VoucherCard";
+import { VoucherTools } from "@/components/VoucherTools";
 import { getInfo } from "@/lib/api";
 import { needBySlug, type Need } from "@/lib/needs";
 import { searchNeed } from "@/lib/search";
-import { getVouchers, nextDrop, pickTop, toTickets } from "@/lib/vouchers";
+import { getVouchers, nextDrop, pickTop, shelvesOf, toTickets } from "@/lib/vouchers";
 
 export const dynamic = "force-dynamic"; // PLAN-240: khu «Mã mới» phải kịp thời (kênh web đệm 10 giây)
 const TITLE = "Mã giảm giá Shopee Facebook, Instagram";
@@ -43,17 +41,18 @@ export default async function VoucherPage({ searchParams }: Props) {
   const caps = info?.offers.caps ?? [];
   const now = Date.now();
   const tickets = (vouchers?.items ?? []).flatMap(toTickets);
-  const top = pickTop(tickets, need ? need.groups ?? [] : undefined);
+  const best = pickTop(tickets, need ? need.groups ?? [] : undefined, 1);
+  const shelves = shelvesOf(tickets, need?.groups, best);
   return (
     <main>
       <div className="wrap page narrow vpage">
         <header className="vhead">
           <h1>{need ? `Mã giảm giá cho ${need.label}` : "Mã giảm giá Shopee hôm nay"}</h1>
-          <p>Mã giới hạn lượt, sàn thường thêm lượt khoảng <b>0h, 9h, 15h, 20h</b>.</p>
+          <p>Sàn thường thêm lượt khoảng <b>0h, 9h, 15h, 20h</b>. Có link món rồi? <a href="#dan-link">Tìm mã cho món đó</a></p>
         </header>
-        {top.length ? <VoucherTop tickets={top} now={now} /> : (
-          <div className="panel vempty">
-            <b>Lúc này chưa có mã nào đủ thông tin</b>
+        {vouchers && shelves.length ? <VoucherFeed tickets={tickets} shelves={shelves} best={best} now={now} pushKey={vouchers.push_key} /> : (
+          <div className="panel vempty" id="ma-moi">
+            <b>Lúc này chưa có mã mới</b>
             <p>Đợt sàn thường thêm lượt gần nhất: khoảng {nextDrop(now)}. Có món định mua rồi thì dán link để kiểm tra trước.</p>
             <Link className="btn main big" href="/kiem-tra">Dán link kiểm tra món</Link>
           </div>
@@ -61,9 +60,7 @@ export default async function VoucherPage({ searchParams }: Props) {
         <p className="vtrust">Muốn được <b>hoàn tiền</b>? Lưu mã xong, mua bằng link vừa tạo ở <Link href="/vi" prefetch={false}>Mua có hoàn</Link>.
           Món đã có trong giỏ thì xoá đi, mở lại bằng link đó.</p>
         {need ? <NeedItems need={need} /> : null}
-        <VoucherBox offers={{ fb: info?.offers.fb ?? "", ig: info?.offers.ig ?? "" }} />
-        {vouchers ? <VoucherFeed tickets={tickets} top={top.map((t) => t.key)} now={now} pushKey={vouchers.push_key} /> : null}
-        <VoucherFinder />
+        <VoucherTools offers={{ fb: info?.offers.fb ?? "", ig: info?.offers.ig ?? "" }} />
         <section className="how">
           <div><h2>Chọn cách nào?</h2></div>
           <ol>

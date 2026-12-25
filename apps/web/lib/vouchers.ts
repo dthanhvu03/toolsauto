@@ -29,9 +29,12 @@ export type Card = {
 
 const EMOJI = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}️‍]/gu;
 const BULLET = /^\s*[►▶•▪◆●\-–—*+]+\s*/u;
+const OTHER = "Mã khác";
+const PICKY = "Chọn tài khoản"; // «LỌC USER», «lọc acc»: sàn chỉ mở cho một số tài khoản, không tính là mã ai cũng dùng được
 const TAGS: [RegExp, string][] = [
-  [/thời trang/i, "Thời trang"], [/bách h[oó]a/i, "Bách hoá"], [/\bvip\b/i, "Shopee VIP"], [/hàng việt/i, "Hàng Việt"],
-  [/\bxtra\b/i, "Xtra"], [/video/i, "Shopee Video"], [/\bfb\b|facebook|instagram/i, "FB / IG"], [/cận date/i, "Cận date"],
+  [/free\s?ship|\bfs\b|\bmpvc\b/i, "Freeship"], [/thiết yếu/i, "Thiết yếu"], [/quốc tế/i, "Quốc tế"], [/shopee home|nhà cửa/i, "Nhà cửa"],
+  [/thời trang/i, "Thời trang"], [/bách h(?:oá|óa|oa)/i, "Bách hoá"], [/\bs?vip/i, "Shopee VIP"], [/hàng việt/i, "Hàng Việt"],
+  [/\be?xtra\b/i, "Xtra"], [/video/i, "Shopee Video"], [/\bfb\b|facebook|instagram|\bmxh\b/i, "FB / IG"], [/cận date/i, "Cận date"],
   [/mã shop/i, "Mã shop"], [/\blive\b/i, "Live"], [/công nghệ|điện tử/i, "Điện tử"], [/làm đẹp|mỹ phẩm/i, "Làm đẹp"],
 ];
 
@@ -92,8 +95,9 @@ export type Ticket = {
   pct: number; off: number; cap: number; min: number; // số để tính tiền giảm cho một món (0 = không rõ / không giới hạn)
 };
 
-const MONEY = "([\\d.,]+\\s?(?:k|tr\\d*|triệu|đ)?)";
-const up = (s: string) => s.replace(/\s+/g, "").replace(/k$/i, "K").replace(/tr/i, "TR");
+// Phải có đơn vị (hoặc viết đủ số): «mua từ 2 sp» không phải là đơn từ 2 đồng.
+const MONEY = "(\\d[\\d.,]*\\s?(?:k|triệu|tr\\d*|đ)|\\d[\\d.]{3,})(?![\\p{L}\\d])";
+const up = (s: string) => s.replace(/\s+/g, "").replace(/k$/i, "K").replace(/triệu|tr/i, "TR").replace(/^0(?:K|đ)$/i, "0đ");
 
 /** «100k» → 100.000, «2tr» → 2.000.000, «1tr2» → 1.200.000, «500.000đ» → 500.000. Không đọc được → 0. */
 export function toVnd(raw: string): number {
@@ -113,79 +117,162 @@ export function savingOf(t: { pct: number; off: number; cap: number; min: number
   return t.off;
 }
 
-function terms(text: string): { value: string | null; unit: string; cond: string | null; rest: string; pct: number; off: number; cap: number; min: number } {
+type Terms = { value: string | null; unit: string; cond: string | null; pct: number; off: number; cap: number; min: number };
+
+/** Đọc mức giảm + điều kiện. Kênh viết hai kiểu: «30% tối đa 60k từ 159k» và «30% tối đa 60K/159K», «giảm 49K/239K». */
+function terms(text: string): Terms {
   const pct = [...text.matchAll(/(\d{1,2})\s?%/g)].map((m) => Number(m[1])).filter((n) => n > 0 && n < 100);
-  const max = new RegExp(`tối đa\\s*${MONEY}`, "i").exec(text);
-  const min = new RegExp(`(?:đơn\\s*)?từ\\s*${MONEY}`, "i").exec(text);
-  const money = !pct.length ? /(?:giảm\s*)?(\d{1,3})\s?k\b/i.exec(text) : null;
-  const value = pct.length ? `${Math.max(...pct)}%` : money ? `${money[1]}K` : null;
-  const cond = [max && /\d/.test(max[1]) ? `Tối đa ${up(max[1])}` : "", min && /\d/.test(min[1]) ? `đơn từ ${up(min[1])}` : ""]
-    .filter(Boolean).join(" ");
-  const rest = text.replace(/tối đa\s*\S+/i, "").replace(/(?:đơn\s*)?từ\s*[\d.,]+\S*/i, "").replace(/\s+/g, " ").trim();
-  return { value, unit: pct.length > 1 ? "Giảm đến" : "Giảm", cond: cond ? cond.charAt(0).toUpperCase() + cond.slice(1) : null, rest,
-    pct: pct.length === 1 ? pct[0] : 0, off: money ? Number(money[1]) * 1000 : 0,
-    cap: max ? toVnd(max[1]) : 0, min: min ? toVnd(min[1]) : 0 };
+  const pair = new RegExp(`${MONEY}\\s*/\\s*${MONEY}`, "iu").exec(text);
+  const max = pct.length ? new RegExp(`(?:tối đa|max)\\s*${MONEY}`, "iu").exec(text)?.[1] : undefined;
+  const min = new RegExp(`(?<![\\p{L}])(?:từ|tu)\\s*${MONEY}`, "iu").exec(text)?.[1] ?? pair?.[2];
+  const money = pct.length ? undefined : (pair?.[1] ?? /(?:giảm\s*)?(\d{1,3}\s?k)\b/i.exec(text)?.[1]);
+  const back = /hoàn\s+(?:xu\s+)?\d/i.test(text); // hoàn xu, không trừ thẳng vào giá
+  const many = /mua\s+(?:từ\s+)?(\d)(?=\s*(?:sp|món|sản phẩm|$))/iu.exec(text)?.[1];
+  const cond = [max ? `Tối đa ${up(max)}` : "", min ? `đơn từ ${up(min)}` : "", many ? `mua ${many} món` : ""].filter(Boolean).join(" · ");
+  const vnd = (raw?: string) => (raw ? toVnd(up(raw)) : 0);
+  return { value: pct.length ? `${Math.max(...pct)}%` : money ? up(money) : null, unit: back ? "Hoàn xu" : pct.length > 1 ? "Giảm đến" : "Giảm",
+    cond: cond ? cond.charAt(0).toUpperCase() + cond.slice(1) : null,
+    pct: pct.length === 1 && !back ? pct[0] : 0, off: money && !back ? vnd(money) : 0, cap: vnd(max), min: vnd(min) };
 }
+
+// Chữ hay gặp trong một dòng mã áp cho mọi shop. Bỏ hết mà còn chữ khác (tên shop, tên món) thì không phải mã toàn sàn.
+const COMMON = /\d+\s?%|\d[\d.,]*\s?(?:k|tr|triệu|đ|h)?(?![\p{L}])|(?<![\p{L}])(?:mã|giảm|đến|tối đa|đơn|từ|shopee|toàn sàn|sàn|back|lưu|sẵn|ví|thêm|lẹ|canh|lấy|tại|ở đây|đây|săn|tặng|nhiều|mới|hot|lượt|còn|bất ngờ|lên|voucher|x\d+|áp|list|full|hôm nay|đa số|dùng|sớm|kìa|nè|mn|ơi|nha|có|và|cho|lúc|vào|the?o?|hoàn|xu|cào|k|cpd|xử lý|kèm|aff)(?![\p{L}])|[^\p{L}]/giu;
 
 function groupOf(text: string): string {
-  return TAGS.find(([re]) => re.test(text))?.[1] ?? "Toàn sàn";
+  const tag = TAGS.find(([re]) => re.test(text))?.[1];
+  return tag ?? (text.replace(COMMON, "").length >= 3 ? OTHER : "Toàn sàn");
 }
 
-const hourOf = (text: string) => { const m = /(?:^|\blúc\s+)(\d{1,2})\s?h(?=\b|:)/iu.exec(text.trim()); return m && Number(m[1]) < 24 ? `Khung ${Number(m[1])}h` : null; };
+const hourOf = (text: string) => { const m = /(?:^|\blúc\s+)(\d{1,2})\s?h(?![\p{L}])/iu.exec(text.trim()); return m && Number(m[1]) < 24 ? `Khung ${Number(m[1])}h` : null; };
 
-/** Bài «Mã nhập tay»: mỗi dòng «AFFDWHY giảm 30% tối đa 60k cho đơn từ 159k» là một mã riêng. */
-function typedCodes(p: VoucherPost): Ticket[] {
-  const primary = p.buttons[0]?.url;
-  return p.lines.flatMap((l, i): Ticket[] => {
-    const text = clean(l.filter((x) => !x.href).map((x) => x.t).join("").replace(BULLET, ""));
-    const m = /^([A-Z][A-Z0-9]{4,19})\s+(giảm\s.+)$/u.exec(text);
-    if (!m) return [];
-    const t = terms(m[2]);
-    const url = l.find((x) => x.href)?.href ?? primary;
-    return [{ key: `${p.id}-ma-${i}`, at: p.at, photo: null, group: "Mã nhập tay", stub: "Mã nhập tay", code: m[1], when: null, value: t.value, unit: t.unit,
-      cond: t.cond, note: null, list: null, deal: false, pct: t.pct, off: t.off, cap: t.cap, min: t.min, cta: url ? { url, label: "Mở Shopee" } : null }];
+const picky = (s: string) => /lọc\s*(?:user|acc|tài khoản|tk)/iu.test(s);
+/** Mã chỉ áp cho danh sách món đi kèm. */
+export const IN_LIST = "món trong danh sách";
+const LIST = /^(?:link\s+)?(?:áp\s*list|list(?:\s*áp)?|áp dụng)\b/iu;
+const DEAL = /^(?:\d{1,2}\s?h\s*:?\s*)?deal\b/i;
+const OFFER = /\d\s?%|(?<![\p{L}])mã(?![\p{L}])|voucher|giảm|xtra|free\s?ship|\bfs\b/iu;
+// Ghi chú trong ngoặc («(Mã 50% không áp công nghệ)», «[Còn 3%]») và giờ gửi tin không phải mức giảm hay loại mã.
+const bare = (s: string) => s.replace(/\([^)]*\)?|\[[^\]]*\]?/g, " ").replace(/^\d{1,2}:\d\d(?::\d\d)?\s*:?\s*/, "").replace(/(?:\s*\+)+\s*$/, "").replace(/\s+/g, " ").trim();
+
+/** «giảm 28% tối đa 100K/300K, 25% tối đa 150K/500K» là hai mã. «giảm 20% tối đa 1TR/700K, 250K/350K» cũng là hai mã, cùng 20%. */
+function offersIn(text: string): string[] {
+  const parts = text.split(/,\s+|\s\+\s/).map((x) => x.trim()).filter(Boolean);
+  if (parts.length < 2) return [text];
+  const full = (x: string) => /\d\s?%.*(?:tối đa|max)/iu.test(x);
+  const pair = (x: string) => /^\D*\d[\d.,]*\s?(?:k|tr)\s*\/\s*\d/iu.test(x) && !x.includes("%");
+  if (pair(parts[0]) && parts.slice(1).every((x) => pair(x) || /^\d{1,2}\s?%/.test(x))) return parts;
+  if (!full(parts[0]) || !parts.every((x) => full(x) || pair(x))) return [text];
+  let pct = "";
+  return parts.map((x) => {
+    if (full(x)) { pct = /\d{1,2}\s?%/.exec(x)![0]; return x; }
+    return `giảm ${pct} tối đa ${x}`;
   });
 }
 
+/** Bài gom nhiều mã: đi từng dòng, dòng chữ đứng riêng là tiêu đề cho các dòng sau («📌 SHOPEE VIP»), dòng «Áp list» là
+ * danh sách món của mã ngay trên. Dòng «AFFDTINN giảm 30%…» là mã nhập tay. */
 export function toTickets(p: VoucherPost): Ticket[] {
-  const typed = typedCodes(p);
-  if (typed.length) return typed;
   const c = toCard(p);
-  const base = { at: c.at, photo: c.photo, code: null };
-  if (c.primary || !c.sections.length) {
-    const t = terms(c.title);
-    const group = c.badge?.big === "Deal" ? "Deal" : groupOf([c.title, ...c.intro].join(" "));
-    const list = c.sections.find((s) => s.href)?.href ?? null;
-    return [{ ...base, key: c.id, when: hourOf(c.title), group, stub: group, value: c.badge?.big === "Deal" ? null : t.value, unit: t.unit,
-      pct: t.pct, off: t.off, cap: t.cap, min: t.min,
-      cond: t.cond, note: c.title, list, deal: c.badge?.big === "Deal",
-      cta: c.primary ? { url: c.primary.url, label: c.badge?.big === "Deal" ? "Xem món" : "Lưu mã trên Shopee" } : null }];
+  const base = { at: c.at, photo: c.photo, code: null, list: null };
+  const rows = p.lines.filter((l) => l.length).map((l) => {
+    const raw = l.filter((x) => !x.href).map((x) => x.t).join("");
+    return { bullet: /^\s*[\u25A0-\u25FF\u2B1B\u2B1C►▶•\-–+]/u.test(raw), href: l.find((x) => x.href)?.href,
+      text: clean(raw.replace(/^[\s\u25A0-\u25FF\uFE0F]+/u, "").replace(BULLET, "")).replace(/\s*(?:tại|ở đây|áp list|list áp)?\s*:?\s*$/iu, (m) => /list/i.test(m) ? " áp list" : "").trim() };
+  }).filter((r) => r.href || /[\p{L}\p{N}]/u.test(r.text));
+  const linked = rows.filter((r) => r.href).length;
+  const typed = (text: string) => /^((?:[A-Z][A-Z0-9]{4,19})(?:\s*,\s*[A-Z][A-Z0-9]{4,19})*)\s+(giảm\s.+)$/u.exec(text.replace(/^(?:\d{1,2}h\s*:?\s*)?(?:(?:lẹ|back|thêm|mã)\s+)*/iu, ""));
+
+  // Bài một mã: cả bài là một vé, nút ở dưới bài.
+  if (c.primary && !linked && !rows.some((r) => typed(r.text))) {
+    const deal = c.badge?.big === "Deal" || !OFFER.test(c.title);
+    const t = terms(bare(c.title));
+    const own = groupOf(bare(c.title));
+    const group = deal ? "Deal" : picky(c.title) ? PICKY : own === "Toàn sàn" ? TAGS.find(([re]) => re.test(c.intro.join(" ")))?.[1] ?? own : own;
+    return [{ ...base, ...t, key: c.id, when: hourOf(c.title), group, stub: group, value: deal ? null : t.value, note: tidyTitle(bare(c.title)), deal,
+      cta: { url: c.primary.url, label: deal ? "Xem món" : "Lưu mã trên Shopee" } }];
   }
+
   const out: Ticket[] = [];
-  c.sections.forEach((s, i) => {
-    const group = groupOf(s.title);
-    const rows = s.bullets.length ? s.bullets : [{ t: s.title, href: s.href }];
-    rows.forEach((b, j) => {
-      const url = b.href ?? s.href;
-      if (!url) return;
-      const t = terms(b.t);
-      // «15H: Deal 119K, 299K» là giá món, không phải mức giảm.
-      if (/^(?:\d{1,2}\s?h\s*:?\s*)?deal\b/i.test(b.t)) {
-        out.push({ ...base, key: `${c.id}-${i}-${j}`, when: hourOf(b.t), group: "Deal", stub: "Deal", value: null, unit: "", cond: null, pct: 0, off: 0, cap: 0, min: 0,
-          note: b.t.replace(/^\d{1,2}\s?h\s*:?\s*/i, ""), list: null, deal: true, cta: { url, label: "Xem trên Shopee" } });
-        return;
-      }
-      if (/áp list|list áp/i.test(b.t)) t.cond = [t.cond, "chỉ món trong danh sách"].filter(Boolean).join(" · ");
-      out.push({ ...base, key: `${c.id}-${i}-${j}`, when: hourOf(b.t), group, stub: s.title, value: t.value, unit: t.unit, cond: t.cond,
-        pct: t.pct, off: t.off, cap: t.cap, min: t.min,
-        note: b.t === s.title ? null : b.t, list: null, deal: false, cta: { url, label: "Lưu mã trên Shopee" } });
+  let head = { text: "", href: c.primary?.url as string | undefined };
+  let last = 0; // vé đầu tiên của dòng mã gần nhất, để gắn danh sách món
+  rows.forEach((row, i) => {
+    const r = { ...row, text: bare(row.text) };
+    const code = typed(r.text);
+    const next = rows[i + 1];
+    if (code) {
+      const url = r.href ?? head.href ?? c.primary?.url;
+      const t = terms(code[2]);
+      last = out.length;
+      code[1].split(/\s*,\s*/).forEach((name, n) => out.push({ ...base, ...t, key: `${p.id}-ma-${i}${n ? `-${n}` : ""}`, group: "Mã nhập tay", stub: "Mã nhập tay",
+        code: name, when: hourOf(r.text), note: null, deal: false, cta: url ? { url, label: "Mở Shopee" } : null }));
+      return;
+    }
+    if (LIST.test(r.text) && r.href) { for (const t of out.slice(last)) t.list ??= r.href; return; }
+    if (!r.bullet && (!r.href || next?.bullet)) { head = { text: row.text, href: r.href ?? c.primary?.url }; if (!r.href || next?.bullet) return; }
+    const url = r.href ?? head.href;
+    if (!url || !r.text) return;
+    // «Mã 1», «Hồng», «Nếu chưa đủ 2 món…» chỉ có nghĩa khi đọc cùng tiêu đề: lấy tiêu đề làm nội dung.
+    if (!/\d\s?(?:%|k|tr)/iu.test(r.text) && /\d\s?(?:%|k\b)/iu.test(head.text) && !/^(?:full|săn)\s/iu.test(head.text)) r.text = bare(head.text);
+    const own = groupOf(r.text);
+    // Tiêu đề bài («FULL MÃ SHOPEE 9H») không nói loại mã; tiêu đề mục («SHOPEE VIP») thì có.
+    const ofHead = TAGS.find(([re]) => re.test(head.text))?.[1];
+    const deal = DEAL.test(r.text) || (/\bdeal\b|rẻ/i.test(head.text) && !/%/.test(r.text)) || (!OFFER.test(r.text) && !OFFER.test(head.text) && !ofHead);
+    if (deal && r.text.length <= 8 && !/\d/.test(r.text)) return; // «Hồng», «Tím»: màu của món, không phải một món riêng
+    const group = deal ? "Deal" : picky(row.text) || picky(head.text) ? PICKY : own === "Toàn sàn" || own === OTHER ? ofHead ?? own : own;
+    const offers = deal ? [r.text] : offersIn(r.text);
+    last = out.length;
+    offers.forEach((text, n) => {
+      const t = terms(text);
+      if (/áp list/i.test(r.text)) t.cond = [t.cond, IN_LIST].filter(Boolean).join(" · ");
+      out.push({ ...base, ...t, key: `${p.id}-${i}${n ? `-${n}` : ""}`, when: hourOf(r.text), group, stub: group, value: deal ? null : t.value,
+        note: tidyTitle(r.text.replace(/^\d{1,2}\s?h\s*:?\s*/i, "").replace(/\s*áp list$/i, "")), deal, cta: { url, label: deal ? "Xem trên Shopee" : "Lưu mã trên Shopee" } });
     });
   });
   return out;
 }
 
+/** Khu mã trên /ma-giam-gia: mỗi mã một dòng, chia theo việc khách làm được với nó; mã trùng mức giảm + điều kiện chỉ giữ bản mới nhất. */
+export type Shelf = { id: string; title: string; hint: string; rows: Ticket[] };
+const SHELVES: [string, string, string, (t: Ticket) => boolean][] = [
+  ["san", "Toàn sàn", "Áp nhiều shop, bấm lưu rồi mua", (t) => !t.deal && !t.code && !!t.value && (SITEWIDE.has(t.group) || t.group === "Freeship")],
+  ["nhap", "Nhập tay", "Chép mã, dán ở bước thanh toán. Chỉ áp cho món trong danh sách", (t) => !!t.code],
+  ["nganh", "Theo ngành", "Chỉ áp món đúng ngành", (t) => !t.deal && !t.code && !!t.value && BY_CATEGORY.has(t.group)],
+  ["shop", "Shop & mã khác", "Chỉ áp shop, món hoặc tài khoản được chọn", (t) => !t.deal && !t.code],
+  ["deal", "Deal lẻ", "Món giá rẻ, không phải mã giảm", (t) => t.deal],
+];
+
+/** `best`: mã đã nằm ở thẻ nổi bật phía trên, không lặp lại trong kệ. */
+export function shelvesOf(tickets: Ticket[], groups?: string[], best: Ticket[] = []): Shelf[] {
+  const same = (t: Ticket) => best.some((b) => b.group === t.group && b.value === t.value && b.cap === t.cap && b.min === t.min && b.code === t.code);
+  const left = tickets.filter((t) => !same(t) && (t.value || t.note)).sort((a, b) => b.at.localeCompare(a.at));
+  // Mã trong 3 giờ gần nhất lên trước, trong đó mã giảm nhiều cho đơn mẫu đứng đầu; mã cũ hơn giữ thứ tự mới → cũ.
+  const newest = Date.parse(left[0]?.at ?? "");
+  const late = (t: Ticket) => newest - Date.parse(t.at) < 3 * 3600_000;
+  const shelves = SHELVES.map(([id, title, hint, fits]) => {
+    const seen = new Set<string>();
+    const rows: Ticket[] = [];
+    for (let i = 0; i < left.length;) {
+      if (!fits(left[i])) { i++; continue; }
+      const [t] = left.splice(i, 1);
+      const key = t.code ?? (t.deal || !t.value || id === "shop" ? `${t.note}` : `${t.group}|${t.value}|${t.cap}|${t.min}`).toLowerCase();
+      if (!seen.has(key)) { seen.add(key); rows.push(t); }
+    }
+    if (id === "san" || id === "nganh") rows.sort((a, b) => Number(late(b)) - Number(late(a)) || (late(a) ? worth(b) - worth(a) : 0));
+    return { id, title, hint, rows: id === "shop" ? [...rows.filter((t) => t.value), ...rows.filter((t) => !t.value)] : rows };
+  }).filter((x) => x.rows.length);
+  // Khách đang tìm một nhu cầu có ngành riêng thì khu theo ngành lên đầu, đúng ngành đó trước.
+  if (groups?.length) {
+    shelves.sort((a, b) => Number(b.id === "nganh") - Number(a.id === "nganh"));
+    for (const x of shelves) if (x.id === "nganh") x.rows.sort((a, b) => Number(groups.includes(b.group)) - Number(groups.includes(a.group)));
+  }
+  return shelves;
+}
+
 /** Đơn mẫu để so các mã với nhau: mã «tối đa 2 triệu cho đơn từ 2 triệu» không hữu ích bằng mã dùng được cho đơn nhỏ. */
 export const SAMPLE_ORDER = 400_000;
+
+// Mã cần gói VIP hoặc chỉ áp một số món thì ít người dùng được hơn: tính nửa điểm.
+const worth = (t: Ticket) => savingOf(t, SAMPLE_ORDER) * (t.group === "Shopee VIP" || t.list || t.cond?.includes(IN_LIST) ? 0.5 : 1);
 
 /** Mã nổi bật: dùng được ngay (có nút hoặc có mã chép), rõ mức giảm; xếp theo số tiền giảm cho đơn mẫu, rồi mã mới đăng.
  * `groups`: ngành của nhu cầu khách đang tìm → mã đúng ngành lên đầu, mã của ngành khác bỏ. */
@@ -194,8 +281,7 @@ export function pickTop(tickets: Ticket[], groups?: string[], limit = 3): Ticket
   const seen = new Set<string>();
   return tickets.filter((t) => !t.deal && t.value && (t.cta || t.code) && fits(t))
     .map((t) => ({ t, own: Number(groups?.includes(t.group) ?? 0), 
-      // Mã cần gói VIP hoặc chỉ áp một số món thì ít người dùng được hơn: tính nửa điểm.
-      s: savingOf(t, SAMPLE_ORDER) * (t.group === "Shopee VIP" || t.cond?.includes("danh sách") ? 0.5 : 1) }))
+s: worth(t) }))
     .sort((a, b) => b.own - a.own || b.s - a.s || b.t.at.localeCompare(a.t.at))
     .filter(({ t }) => { const k = `${t.group}|${t.value}|${t.cond}`; return !seen.has(k) && !!seen.add(k); })
     .slice(0, limit).map((x) => x.t);
@@ -214,7 +300,7 @@ export const tagOf = (t: Ticket) => ({ voucher_id: t.key, voucher_type: t.group,
 
 /** Loại vé áp được cho món bất kỳ (toàn sàn) / chỉ món đúng ngành; còn lại (mã một shop, cận date, kênh video, deal) bỏ. */
 export const SITEWIDE = new Set(["Toàn sàn", "Xtra", "Shopee VIP", "FB / IG"]);
-export const BY_CATEGORY = new Set(["Thời trang", "Bách hoá", "Hàng Việt", "Làm đẹp", "Điện tử"]);
+export const BY_CATEGORY = new Set(["Thời trang", "Bách hoá", "Hàng Việt", "Làm đẹp", "Điện tử", "Thiết yếu", "Quốc tế", "Nhà cửa"]);
 
 export type ShopCode = { code: string; percent: number; value: number; cap: number; min_spend: number; end: number; used: number; saving: number };
 export type ShopCodes = { status: "ok" | "pending" | "rest" | "off" | "bad"; vouchers: ShopCode[] };

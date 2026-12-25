@@ -1,22 +1,17 @@
-// PLAN-240: khu «Tất cả mã 24 giờ»: bài kênh ZT báo mã tách thành vé voucher (mức giảm, điều kiện, nút Lưu mã).
-import type { Ticket } from "@/lib/vouchers";
-import { Icon } from "./Icon";
+// Khu mã giảm giá riêng của /ma-giam-gia: mã tốt nhất lúc này, rồi các kệ mã 24 giờ qua. Báo đẩy mở thẳng `#ma-moi`.
+import type { Shelf, Ticket } from "@/lib/vouchers";
 import { LiveRefresh } from "./LiveRefresh";
 import { VoucherAlertToggle } from "./VoucherAlertToggle";
+import { VoucherTop } from "./VoucherCard";
 import { VoucherList } from "./VoucherList";
 import { VoucherPrompt } from "./VoucherPrompt";
 
-export function VoucherFeed({ tickets, top, now, pushKey }: { tickets: Ticket[]; top: string[]; now: number; pushKey: string }) {
+export function VoucherFeed({ tickets, shelves, best, now, pushKey }: { tickets: Ticket[]; shelves: Shelf[]; best: Ticket[]; now: number; pushKey: string }) {
   return (
-    <section className="vfeed" id="ma-moi" aria-labelledby="ma-moi-h">
-      <div className="vfeed-head">
-        <h2 id="ma-moi-h">Tất cả mã 24 giờ</h2>
-        <span className="vlive"><i aria-hidden />Cập nhật trực tiếp</span>
-      </div>
+    <section className="vfeed" id="ma-moi" aria-label="Mã giảm giá 24 giờ qua">
       <LiveRefresh />
-      <p className="vtrust-line"><Icon name="shield" size={15} /><span><b>{tickets.length} mã</b> trong 24 giờ · link Shopee chính thức · miễn phí</span></p>
-      {tickets.length ? <VoucherList tickets={tickets} now={now} top={top} />
-        : <p className="hint">Chưa có mã mới trong 24 giờ qua. Bật báo mã để máy báo ngay khi có mã.</p>}
+      {best.length ? <VoucherTop tickets={best} now={now} /> : null}
+      <VoucherList tickets={tickets} shelves={shelves} now={now} />
       {pushKey ? <><VoucherAlertToggle vapidKey={pushKey} /><VoucherPrompt vapidKey={pushKey} /></> : null}
     </section>
   );
