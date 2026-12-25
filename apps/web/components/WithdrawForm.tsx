@@ -46,7 +46,7 @@ export function WithdrawForm({ amount, withdrawable, bank }: Props) {
       {step === "view" ? bad : null}
       <Sheet open={step !== "view"} onClose={() => { if (step === "sure") setStep("view"); }} title="Xác nhận rút tiền" onFail={() => setNote(explain("network", {}))}>
         <div className="wd wd-sure"><p className="wd-amount">{vnd(amount)}</p>{rows}
-          <p className="form-note">Kiểm tra kỹ tên và số tài khoản. Gửi rồi thì shop chuyển về đúng tài khoản này, thường 3 đến 7 ngày làm việc.</p>
+          <p className="form-note">Kiểm tra kỹ tên và số tài khoản trước khi gửi.</p>
           <div className="vform-acts"><button type="button" className="btn ghost" disabled={step === "busy"} onClick={() => setStep("view")}>Xem lại</button>
             <button type="button" className="btn main" disabled={step === "busy"} onClick={go}>{step === "busy" ? <><i className="spin" aria-hidden="true" />Đang gửi…</> : "Xác nhận rút"}</button></div></div>
       </Sheet>

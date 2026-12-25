@@ -39,7 +39,7 @@ export function BankForm({ banks, saved, open }: { banks: Bank[]; saved: { code:
         <input value={number} onChange={(e) => setNumber(e.target.value)} inputMode="numeric" autoComplete="off" maxLength={30} placeholder="0123456789" required /></label>
       <label><span>Tên chủ tài khoản</span>
         <input value={owner} onChange={(e) => setOwner(e.target.value)} autoComplete="name" autoCapitalize="characters" maxLength={50} placeholder="NGUYEN VAN A" required />
-        <small>Đúng tên trên tài khoản. Sai tên thì ngân hàng trả lại tiền.</small></label>
+        <small>Đúng tên trên tài khoản ngân hàng.</small></label>
       {note ? <p className="form-note bad" role="alert">{note}</p> : null}
       <div className="vform-acts">{saved ? <button type="button" className="btn ghost" onClick={() => { setEdit(false); setNote(""); }}>Huỷ</button> : null}
         <button type="submit" className="btn main" disabled={busy}>{busy ? "Đang lưu…" : "Lưu tài khoản"}</button></div>

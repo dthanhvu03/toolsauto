@@ -35,7 +35,7 @@ export function SupportForm({ categories, max, pick, code }: { categories: { cod
         {categories.map((c) => <label key={c.code}><input type="radio" name="loai" value={c.code} checked={category === c.code} onChange={() => setCategory(c.code)} /><span>{c.label}</span></label>)}</fieldset>
       <label><span>Mô tả</span>
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} maxLength={max - 40} required placeholder="Bạn mua gì, khoảng ngày nào, mã đơn nếu có" />
-        <small>Đừng gửi mật khẩu, mã OTP hay số thẻ. Shop không bao giờ hỏi những thứ này.</small></label>
+        <small>Đừng gửi mật khẩu, OTP hay số thẻ.</small></label>
       {about ? <p className="form-note">Gửi kèm mã link <b>{about}</b> của đơn bạn vừa chọn.</p> : null}
       {note ? <p className="form-note bad" role="alert">{note}</p> : null}
       <button type="submit" className="btn main big" disabled={busy || !text.trim()}>{busy ? "Đang gửi…" : "Gửi yêu cầu"}</button>

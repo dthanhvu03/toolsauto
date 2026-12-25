@@ -5,7 +5,6 @@ import { LinkMaker } from "@/components/WalletBot";
 import { WalletLinks, WalletNav } from "@/components/WalletNav";
 import { LoginButtons } from "@/components/LoginButtons";
 import { getMe, type Me } from "@/lib/account";
-import { getInfo } from "@/lib/api";
 import { vnd } from "@/lib/format";
 import { loginConfig } from "@/lib/login-config";
 import { WALLET_PATH } from "@/lib/wallet-text";
@@ -24,7 +23,7 @@ const REQUEST: Record<string, string> = { requested: "Đã gửi, chờ duyệt"
 const day = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "");
 
 export default async function WalletPage({ searchParams }: Props) {
-  const [{ link = "", toi = "" }, me, info] = await Promise.all([searchParams, getMe(), getInfo()]);
+  const [{ link = "", toi = "" }, me] = await Promise.all([searchParams, getMe()]);
   if (me === null || me === "closed") {
     const { googleClientId, telegramBot, telegramBotId, botUrl } = await loginConfig();
     return (
@@ -32,7 +31,7 @@ export default async function WalletPage({ searchParams }: Props) {
         <section className="band"><div className="wrap band-row">
           <span className="eyebrow">Ví hoàn tiền</span>
           <h1>Ví hoàn tiền <em>ngay trên web</em></h1>
-          <p>Xem tiền hoàn, đơn đang chờ và rút về ngân hàng. Chung ví với bot: đăng nhập cùng tài khoản là thấy số cũ.</p>
+          <p>Xem tiền hoàn và rút về ngân hàng. Chung ví với bot.</p>
         </div></section>
         <div className="wrap page narrow"><section className="panel login-card">
           {me === "closed" ? (
@@ -59,7 +58,7 @@ export default async function WalletPage({ searchParams }: Props) {
           <p className="vi-amount">{vnd(w.withdrawable)}</p>
           <p className="vi-sub">{!w.enabled ? "Ví đang ở chế độ xem: đơn và tiền hoàn vẫn ghi đủ, rút tiền mở lại sau."
             : short ? `Còn ${vnd(short)} nữa là rút được (rút từ ${vnd(w.min_withdraw)}).`
-            : `Rút từ ${vnd(w.min_withdraw)}, không thu phí. Chủ shop chuyển khoản tay.`}</p>
+            : `Rút từ ${vnd(w.min_withdraw)}, không phí.`}</p>
           <dl className="vi-mini">
             <div><dt>Đang chờ</dt><dd>{vnd(w.pending)}</dd></div>
             <div><dt>Đang rút</dt><dd>{vnd(w.requested)}</dd></div>
@@ -103,7 +102,7 @@ export default async function WalletPage({ searchParams }: Props) {
               <li><b>Nhận hàng, không trả hàng</b><span>Sàn trả hoa hồng, tiền vào «Có thể rút».</span></li>
               <li><b>Rút về ngân hàng</b><span>Từ {vnd(w.min_withdraw)}, không phí.</span></li>
             </ol>
-            <p className="fine">{info?.wait} {info?.not_promise}</p>
+            <p className="fine">Số hoàn là dự kiến. Thường chờ vài tuần, có thể lâu hơn.</p>
           </section>
         </aside>
       </div>

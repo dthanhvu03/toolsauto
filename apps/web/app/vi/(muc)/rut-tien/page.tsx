@@ -28,11 +28,11 @@ export default async function WithdrawPage() {
             {open ? (
               <div className="wd-open"><b>Yêu cầu rút {vnd(open.amount)}: {(PAYOUT_STATUS[open.status] ?? "đang xử lý").toLowerCase()}</b>
                 <PayoutSteps status={open.status} />
-                <span>Về {open.bank}. Shop kiểm tra tên người nhận rồi chuyển khoản tay, thường 3 đến 7 ngày làm việc.</span>
+                <span>Về {open.bank}. Thường 3 đến 7 ngày làm việc.</span>
                 {open.note ? <span>Nội dung chuyển khoản: <b>{open.note}</b></span> : null}</div>
             ) : !w.blocked && w.bank ? <WithdrawForm amount={w.amount} withdrawable={w.withdrawable} bank={w.bank} /> : (
               <div className="wd-why">
-                <p>{w.blocked === "below_min" ? `Còn ${vnd(lack)} nữa là rút được (rút từ ${vnd(w.min_withdraw)}). Tiền hoàn cộng dần khi sàn trả hoa hồng các đơn sau.` : WITHDRAW_WHY[w.blocked ?? ""] ?? WITHDRAW_WHY.disabled}</p>
+                <p>{w.blocked === "below_min" ? `Còn ${vnd(lack)} nữa là rút được (rút từ ${vnd(w.min_withdraw)}).` : WITHDRAW_WHY[w.blocked ?? ""] ?? WITHDRAW_WHY.disabled}</p>
                 {w.wait_until ? <p>Rút được từ <b>{day(w.wait_until)}</b>. Cần sớm hơn thì <Link href="/vi/ho-tro?loai=other" prefetch={false}>nhắn hỗ trợ</Link> để xác minh.</p> : null}
                 {w.blocked === "terms" ? <Link className="btn main" href="/vi/dieu-khoan" prefetch={false}>Đọc và đồng ý điều khoản</Link> : null}
                 {w.blocked === "below_min" ? <Link className="btn soft" href="/vi/don-hang" prefetch={false}>Xem đơn đang chờ</Link> : null}
@@ -50,10 +50,10 @@ export default async function WithdrawPage() {
           </section>
           <section className="panel"><h2>Quy định rút</h2>
             <ul className="dots">
-              <li>Rút từ {vnd(w.min_withdraw)}, không thu phí.</li>
+              <li>Từ {vnd(w.min_withdraw)}, không phí.</li>
               {w.limits ? <li>Tối đa {vnd(w.limits.once)} mỗi lần, {vnd(w.limits.day)} mỗi ngày, {vnd(w.limits.month)} mỗi tháng.</li> : null}
-              <li>Tiền vào «Có thể rút» khi sàn trả hoa hồng của đơn, thường vài tuần sau khi đơn hoàn thành.</li>
-              <li>Mỗi lần chỉ có một yêu cầu rút đang chờ.</li>
+              <li>Tiền vào ví khi sàn trả hoa hồng, thường vài tuần.</li>
+              <li>Mỗi lần một yêu cầu.</li>
             </ul></section>
         </div>
       </div>

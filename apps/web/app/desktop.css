@@ -222,7 +222,7 @@
   .how.flow{padding:24px}.flow ol{flex-basis:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
   .flow li,.flow li:last-child{padding:58px 0 0;min-height:0}
   .flow li:not(:last-child):before{left:56px;right:-8px;top:21px;bottom:auto;width:auto;height:2px}
-  .flow-bad{grid-template-columns:repeat(2,minmax(0,1fr))}.flow-bad li,.facts{border-radius:6px}
+  .facts{border-radius:6px}
   .facts{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.facts div{padding:16px 18px}.facts dd{font-size:24px}.facts div:last-child:nth-child(odd){grid-column:auto}
   .links .btn{flex:none;border-radius:6px}.info>.links,.info>.rules:has(+.how){grid-column:1/-1}
   .ask{flex-direction:row;align-items:center;justify-content:space-between}
