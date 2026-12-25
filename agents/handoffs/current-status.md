@@ -5,6 +5,7 @@
 - Sao lưu trước khi mở: `storage/data/backups/store-manual-20261225-truoc-mo-api-mita.sqlite`. Test store 705.
 - Ví MITA 0đ (số đọc gần nhất): đơn chờ nhập hàng, quá 6 giờ tự hoàn vào ví khách. Lệnh mua thật CHƯA chạy lần nào.
 - ĐÃ NẠP 11:24Z 25/12, lên sạch, web hiện đủ nhóm API, không lệch giá.
+- 11:25Z chủ bot bấm ghép 7 cặp nguồn. Claude đã gỡ cặp #93 ← #201 (Wink 1 tháng mọi thiết bị ← bản MITA chỉ iOS) và đánh dấu không gợi ý lại. Cặp #52 ← #152 (Gmail US ← Gmail không ghi US) chờ chủ bot quyết; cả hai đang hết hàng.
 - Next: có đơn MITA đầu tiên thì kiểm đơn, hàng giao và ví.
 
 ## Session 2026-12-25 — AI Store sắp lại danh mục
