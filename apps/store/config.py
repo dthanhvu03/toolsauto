@@ -97,6 +97,9 @@ class Settings:
     # Nguồn hàng thứ ba TP — bot.zero4h.com (PLAN-257), cũng tắt tới khi admin bật: Hàng hoá → TP.
     tp_api_key: str | None = None
     tp_api_url: str = "https://bot.zero4h.com/api/v1"
+    # Nguồn hàng thứ tư MITA — canboso.com, cũng tắt tới khi admin bật: Hàng hoá → MITA.
+    mita_api_key: str | None = None
+    mita_api_url: str = "https://canboso.com/api/v2/telegram-buyer"
     sync_seconds: int = 180
     # PLAN-267: thư mục app TunoShop Sniper lưu hàng mua sẵn, bot tự nhập kho. Trống = không đọc thư mục nào.
     reserve_dir: str = ""
@@ -271,6 +274,8 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         tuno_api_url=(env.get("TUNO_API_URL") or "https://tunoshop.site/api/v1").strip().rstrip("/"),
         tp_api_key=(env.get("TP_API_KEY") or "").strip() or None,
         tp_api_url=(env.get("TP_API_URL") or "https://bot.zero4h.com/api/v1").strip().rstrip("/"),
+        mita_api_key=(env.get("MITA_API_KEY") or "").strip() or None,
+        mita_api_url=(env.get("MITA_API_URL") or "https://canboso.com/api/v2/telegram-buyer").strip().rstrip("/"),
         reserve_dir=_reserve_dir(env.get("STORE_RESERVE_DIR")),
         sync_seconds=_bounded_int(env, "STORE_SYNC_SECONDS", 180, 60, 3600),
         restock_announce_min=_bounded_int(env, "STORE_RESTOCK_ANNOUNCE_MIN", 5, 1, 10_000),

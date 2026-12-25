@@ -1,9 +1,16 @@
+## Session 2026-12-25 — AI Store thêm nguồn hàng MITA (canboso.com)
+- Chủ bot giao thẳng cho Claude Code. `apps/store/mita.py` + khai ở `suppliers.py`, `config.py` (`MITA_API_KEY`, `MITA_API_URL`). Có mã chống mua trùng; 409 chỉ coi là từ chối khi lời báo nói rõ hết hàng, còn lại chờ admin; 429 thì nghỉ đủ `Retry-After`.
+- Chỉ nhận món giao tài khoản ngay, giá VND; bỏ slot / nâng cấp vì cần email, tài khoản của khách.
+- Đọc thật bằng khoá của chủ bot (chỉ GET): 172 món, nhận 156, còn hàng 126; ví 0đ. CHƯA gọi lệnh mua thật lần nào.
+- CHƯA NẠP: cần `systemctl restart store-bot store-api`. Nguồn tắt sẵn, món mới để ẩn.
+- Next: chủ bot restart, nạp ví MITA, bật nguồn (Hàng hoá → MITA), đặt mức tăng giá, mở món, tự mua thử một món rẻ.
+
 ## Session 2026-12-24 — AI Store màn «Đơn của shop» (PLAN-270)
 - `/admin` → «🧾 Đơn của shop»: đơn mọi khách, lọc trạng thái, bấm đơn xem khách / vốn / lời / nguồn. Chỉ đọc, không thêm cột.
 - 5 test mới, toàn bộ test store + bots_finance 631 đạt; thử trên bản sao DB thật khớp báo cáo lãi.
 - ĐÃ NẠP 00:59Z 25/12 (chủ bot restart store, lên sạch).
 - Đơn dự trữ đầu tiên #92 (12:26Z, Muse 1B 2.500đ, vốn 700đ) giao từ kho, đúng giá mới.
-- Biết mà chưa sửa: trang đầu `/admin` lỗi nếu một nguồn đang bật mà chưa có số dư ví (`messages._wallet_lines`); hiện các nguồn đều có số dư.
+- Trang đầu `/admin` lỗi khi nguồn đang bật mà chưa có số dư ví: đã sửa 25/12 cùng việc MITA.
 - Next: chủ bot bấm thử màn trong `/admin`.
 
 ## Session 2026-12-24 — Rà hệ thống, dọn thư mục cũ

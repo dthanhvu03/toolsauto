@@ -943,7 +943,7 @@ class StoreRepository:
             if main is None or backup is None or main_id == backup_id:
                 return "Không tìm thấy món."
             if main.upstream_id is None or backup.upstream_id is None:
-                return "Chỉ ghép được món lấy từ nguồn (FatCat, TunoShop, TP)."
+                return "Chỉ ghép được món lấy từ nguồn (FatCat, TunoShop, TP, MITA)."
             if main.fill_for is not None:
                 return "Món chính đang là nguồn dự phòng của món khác."
             if backup.fill_for is not None:
@@ -1664,7 +1664,7 @@ class StoreRepository:
         Trả [(sản phẩm, số tăng)] cho món vừa có thêm hàng.
         Món nguồn đó không trả về nữa thì ẩn (upstream_available = 0), không xoá để giữ lịch sử đơn.
         Nguồn khác FatCat: khớp theo `ref`; món mới để ẩn cho admin chọn mở; tên / mô tả chỉ ghi lần đầu để admin sửa được.
-        `refresh_description` (TP): mô tả nguồn có chữ thì cập nhật mỗi lượt, trừ món admin đã tự sửa mô tả."""
+        `refresh_description` (TP, MITA): mô tả nguồn có chữ thì cập nhật mỗi lượt, trừ món admin đã tự sửa mô tả."""
         now = utcnow()
         restocked: list[tuple[Product, int]] = []
         with self._tx() as conn:

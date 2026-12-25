@@ -1090,8 +1090,9 @@ def _supplier_todo(x: SupplierStat) -> list[str]:
 
 
 def _wallet_lines(suppliers: list[SupplierStat]) -> str:
-    return "\n".join(f"{x.icon} {x.label}: " + (f"ví <b>{vnd(x.balance)}</b> · {x.selling} món còn hàng" if x.on
-                                                else "⏸ đang tắt") for x in suppliers)
+    return "\n".join(f"{x.icon} {x.label}: " + (
+        f"ví <b>{'chưa đọc được' if x.balance is None else vnd(x.balance)}</b> · {x.selling} món còn hàng" if x.on
+        else "⏸ đang tắt") for x in suppliers)
 
 
 def admin_home(stats: dict[str, int], suppliers: list[SupplierStat] = (), *, shop_line: str = "",

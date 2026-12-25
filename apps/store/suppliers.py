@@ -11,19 +11,23 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from store.mita import MitaClient
 from store.tp import TPClient
 from store.tuno import TunoClient
 
 FATCAT = "fatcat"
 TUNO = "tuno"
 TP = "tp"  # bot.zero4h.com (PLAN-257)
-LABELS = {FATCAT: "FatCat", TUNO: "TunoShop", TP: "TP"}
-ICONS = {FATCAT: "🐱", TUNO: "🐟", TP: "⚡"}
+MITA = "mita"  # canboso.com
+LABELS = {FATCAT: "FatCat", TUNO: "TunoShop", TP: "TP", MITA: "MITA"}
+ICONS = {FATCAT: "🐱", TUNO: "🐟", TP: "⚡", MITA: "🍀"}
 # Nguồn có mã chống mua trùng: gửi lệnh mua kèm request_id cố định theo đơn.
-IDEMPOTENT = {TP}
+IDEMPOTENT = {TP, MITA}
+# Nguồn có mô tả đáng đọc lại mỗi lượt đồng bộ (món admin đã tự sửa thì giữ nguyên).
+FRESH_DESCRIPTION = {TP, MITA}
 EXTRA_ID_BASE = 1_000_000_000
 # Đích «mức chung của nguồn» trong nút tăng giá (a:mkh:<đích>…). Số dương là id sản phẩm.
-MARKUP_TARGETS = {FATCAT: 0, TUNO: -1, TP: -2}
+MARKUP_TARGETS = {FATCAT: 0, TUNO: -1, TP: -2, MITA: -3}
 
 
 def label(code: str) -> str:
@@ -70,4 +74,6 @@ def extra_suppliers(settings) -> tuple[Supplier, ...]:
         found.append(Supplier(TUNO, TunoClient(settings.tuno_api_url, settings.tuno_api_key)))
     if settings.tp_api_key:
         found.append(Supplier(TP, TPClient(settings.tp_api_url, settings.tp_api_key)))
+    if settings.mita_api_key:
+        found.append(Supplier(MITA, MitaClient(settings.mita_api_url, settings.mita_api_key)))
     return tuple(found)
