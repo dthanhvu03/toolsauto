@@ -10,9 +10,10 @@
 - Chủ bot duyệt xoá (khoảng 600 MB, không lấy lại được trừ phần trong git): `storage/archive_legacy/{content,reup_videos,frontend,profiles,thumbnails}`, `storage/backups`, 4 bản `cashback-before-*` 18/12 trong `storage/db`, 22 bản before/manual quá 30 ngày trong `storage/data/backups`, `.agent`, `scripts/empirical`; `.codacy` + `scripts/legacy` (còn trong git, commit c68c43b8). 60 bản cashback hằng ngày giữ nguyên.
 - Viết lại lời 5 video bị lời chung chung (2509, 2510, 2511, 2512, 2515); bài hẹn 2509 (17:30 24/12) và 2511 (19:00 25/12) đã đổi chữ trên Buffer.
 - 9Router: model `gemini-3.8-flash` bị nhà cung cấp gỡ (gọi được lần cuối 01/12) → đổi `fallback.default_model` sang `ag/gemini-helium-medium`, gọi thật chữ + ảnh đạt. 2/3 tài khoản Antigravity vẫn 403 (một cái thiếu project), Xingchi 503 mọi model: chủ bot xử lý phía tài khoản.
-- Bỏ hẳn lời mẫu khi AI hỏng (gồm hai ô cài đặt dự phòng): caption để trống, Maintenance viết lại 1 video / 30 phút (`processor.retry_failed_caption`). CHỜ NẠP: restart Maintenance, Web_Dashboard, Threads_Growth.
+- Bỏ hẳn lời mẫu khi AI hỏng (gồm hai ô cài đặt dự phòng): caption để trống, Maintenance viết lại 1 video / 30 phút (`processor.retry_failed_caption`). Đã nạp 25/12 01:02 (Maintenance, Web_Dashboard, Threads_Growth, store-bot).
 - Chưa sửa: chưa có sao lưu ngoài máy (ổ G không gắn); cầu nối Shopee `auth_required`; khoá Buffer kênh YouTube nghỉ tới 05/01; 52 video READY chưa gắn kênh.
-- Tài khoản Buffer #2 còn 1344/2000 suất, dưới mức giữ 70% nên đọc bài bị chặn, nút đổi giờ / huỷ lịch báo lỗi → đọc một bài nay dùng mức giữ 10% (`client.post_snapshot`, `get_post`). CHỜ NẠP.
+- Tài khoản Buffer #2 còn 1344/2000 suất, dưới mức giữ 70% nên đọc bài bị chặn, nút đổi giờ / huỷ lịch báo lỗi → đọc một bài nay dùng mức giữ 10% (`client.post_snapshot`, `get_post`). Đã nạp 25/12 01:02, chưa bấm thử trên bài thật.
+- **CÒN HỎNG (kiểm log 25/12):** 9Router 403 cả 3 tài khoản Antigravity; tài khoản 7095a9f0 gọi được lần cuối 24/12 11:24, từ 11:28 bị 403 (ngay sau khoảng 68 lượt gọi trong 2 giờ, chủ yếu là gọi thử). da882bca cần xác minh tài khoản Google (VALIDATION_REQUIRED), 54dc0bc9 báo thiếu giấy phép (SUBSCRIPTION_REQUIRED). Xingchi 503, lượt mới nhất 404 «gpt-6.1-sol không có trong nhóm». AI đang chạy hoàn toàn bằng Gemini miễn phí; video thiếu lời: 0. Chờ chủ bot xử lý tài khoản.
 - Next: chờ chủ bot chọn việc; để sau: `content-root-20261223` (giữ tới khoảng 07/01), `storage/media/studio`, `apps/admin`.
 
 ## Session 2026-12-24 — AI Store mã giảm giá, giảm nhiều món, hạ giá (PLAN-269)
