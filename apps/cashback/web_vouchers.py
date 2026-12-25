@@ -6,8 +6,8 @@ HTML ở đó đã lọc chỉ còn link Shopee (`sale_relay.post_html`); ở đ
 Shopee, không trả HTML thô cho web. Chỉ đọc DB, không gọi Shopee hay nguồn ngoài.
 
 Báo mã: trình duyệt đăng ký chủ đề «voucher» (bảng `web_push_topics`, chỉ endpoint + khoá, không gắn người dùng).
-Chủ bot 18/12/2026: «mã giảm giá phải kịp thời» → bài mới là đẩy ngay, mỗi bài một thông báo, mọi giờ (mã 0h quan trọng);
-chỉ giữ trần an toàn `DAILY_MAX` phòng kênh nguồn spam. Bài cũ hơn `PUSH_FRESH_FOR` (máy tắt lâu) không đẩy.
+Chủ bot 18/12/2026: «mã giảm giá phải kịp thời» → bài mới là đẩy ngay, mỗi bài một thông báo, mọi giờ (mã 0h quan trọng).
+Chủ bot 25/12/2026: không giới hạn số lần đẩy, khách không thích thì tự tắt. Bài cũ hơn `PUSH_FRESH_FOR` (máy tắt lâu) không đẩy.
 """
 
 from __future__ import annotations
@@ -19,7 +19,6 @@ import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
-from zoneinfo import ZoneInfo
 
 from pywebpush import WebPushException, webpush
 
@@ -47,14 +46,10 @@ CREATE TABLE IF NOT EXISTS web_push_topics (
 TOPIC = "voucher"
 FEED_FOR = timedelta(hours=24)
 FEED_MAX = 60  # ba kênh nguồn: 20 bài chỉ đủ vài giờ
-ICT = ZoneInfo("Asia/Ho_Chi_Minh")
 PUSH_FRESH_FOR = timedelta(minutes=30)  # mã hết lượt nhanh: bài quá cũ thì không đẩy nữa
-PER_RUN = 3  # một lượt dồn nhiều bài thì đẩy tối đa 3 bài mới nhất
-DAILY_MAX = 40  # trần an toàn mỗi ngày
 TTL_SEC = 3600
 PUSH_EVERY_SEC = 15
 LAST_KEY = "web_voucher_push_last"  # created_at của bài mới nhất đã báo
-DAY_KEY = "web_voucher_push_day"  # "YYYY-MM-DD:số tin"
 SHOPEE_HOSTS = ("shopee.vn", "shp.ee", "shope.ee")
 
 _LINK = re.compile(r'<a\s+href="([^"]*)"[^>]*>(.*?)</a>', re.I | re.S)
@@ -233,7 +228,7 @@ class TopicStore:
 
 
 class VoucherPusher:
-    """Một lượt: mỗi bài mới (sau `LAST_KEY`, còn mới) là một thông báo cho mọi máy đã bật, tới trần ngày.
+    """Một lượt: mỗi bài mới (sau `LAST_KEY`, còn mới) là một thông báo cho mọi máy đã bật, không giới hạn số lần.
     `send` mặc định pywebpush.webpush."""
 
     def __init__(self, store: TopicStore, private_key: str, subject: str, send: Send = webpush):
@@ -255,13 +250,7 @@ class VoucherPusher:
         if not items:
             return 0
         repo.set_state(LAST_KEY, items[0]["at"])
-        today = moment.astimezone(ICT).strftime("%Y-%m-%d")
-        day, used = (repo.get_state(DAY_KEY) or ":0").rsplit(":", 1)
-        used = int(used) if day == today and used.isdigit() else 0
-        picks = list(reversed(items[:max(0, min(PER_RUN, DAILY_MAX - used))]))  # bài mới nhất; gửi cũ trước để mới nhất nằm trên
-        if not picks:
-            return 0
-        repo.set_state(DAY_KEY, f"{today}:{used + len(picks)}")
+        picks = list(reversed(items))  # gửi cũ trước để bài mới nhất nằm trên
         subs = self.store.active()
         delivered = 0
         for item in picks:

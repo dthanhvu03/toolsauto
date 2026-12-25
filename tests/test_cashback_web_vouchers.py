@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from cashback.db import enqueue_event
 from cashback.sale_relay import record_post
 from cashback.web_channel import WebConfig, WebStore, create_app
-from cashback.web_vouchers import DAY_KEY, LAST_KEY, TopicStore, VoucherPusher, feed, push_text, to_lines
+from cashback.web_vouchers import LAST_KEY, TopicStore, VoucherPusher, feed, push_text, to_lines
 from tests.test_cashback_bot import FakeClient, payload, service
 from tests.test_cashback_web_channel import BOT_TOKEN, H, SECRET, _google
 from tests.test_cashback_web_push import FCM, KEYS, FakeSend
@@ -122,16 +122,15 @@ def test_bao_ma_ngay_moi_bai_moi_gio(tmp_path):
     assert pusher.run_once(night + timedelta(hours=1)) == 0, "máy tắt lâu: bài quá 30 phút không đẩy"
 
 
-def test_tran_an_toan_moi_ngay(tmp_path, monkeypatch):
-    import cashback.web_vouchers as wv
-    monkeypatch.setattr(wv, "DAILY_MAX", 2)
+def test_bao_ma_khong_gioi_han_so_lan(tmp_path):
+    """Chủ bot 25/12/2026: có mã là báo, khách không thích thì tự tắt. Trước đó trần 40 tin hết ngay lúc 0h50, cả ngày im."""
     bot, _topics, send, pusher = _pusher(tmp_path)
     pusher.run_once(DAY)
     with bot.repo.connect() as conn:
-        for n in range(4):
+        for n in range(45):
             _relay(conn, 40 + n, DAY + timedelta(seconds=n + 1))
-    pusher.run_once(DAY + timedelta(seconds=10))
-    assert {d["tag"] for _e, d, _ in send.calls} == {"bao-ma-42", "bao-ma-43"} and bot.repo.get_state(DAY_KEY).endswith(":2")
+    pusher.run_once(DAY + timedelta(minutes=1))
+    assert [d["tag"] for e, d, _ in send.calls if e == FCM] == [f"bao-ma-{40 + n}" for n in range(45)], "đủ mọi bài, cũ trước"
 
 
 def test_luu_anh_bai_ma_va_tra_cho_web(tmp_path, monkeypatch):
