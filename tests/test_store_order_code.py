@@ -6,7 +6,9 @@ import re
 
 from store import messages as msg
 from store.db import StoreRepository
-from tests.test_store_bot import ADMIN, BUYER, _click, _private, sale  # noqa: F401
+from tests.test_store_bot import ADMIN, BUYER, _click, _private, repo  # noqa: F401
+from tests.test_store_promo import sale  # noqa: F401
+from tests.test_store_reserve import shop  # noqa: F401
 
 CODE = re.compile(r"AIS-[2-9A-HJKMNP-TV-Z]{4}")
 
