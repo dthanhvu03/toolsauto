@@ -35,7 +35,7 @@ from cashback import voucher_photos
 
 logger = logging.getLogger("cashback")
 
-DEFAULT_CHANNELS = ["nhomsansale", "sansaletele"]
+DEFAULT_CHANNELS = ["nhomsansale", "sansaletele", "chaytui1"]
 POLL_INTERVAL_SEC = 15  # mã hết lượt rất nhanh; quét sát, không chờ 1,5 phút
 REQUEST_TIMEOUT = (3.0, 5.0)
 SUB_ID = "AUTOSALE"
@@ -53,6 +53,16 @@ RETRY_SCANS = 5  # bài chưa đổi được link nào (mạng / Shopee trục 
 SHORTEN_TIMEOUT = 6.0
 CODE_FRESH_FOR = timedelta(hours=24)  # mã đã có trong voucher_posts trong khoảng này thì không ghi lại
 DEDUP_WINDOW = timedelta(hours=12)  # Khoảng thời gian chống trùng deal giữa các kênh relay (12 giờ)
+
+RELAY_POSTS_KEEP = timedelta(hours=48)
+RELAY_POSTS_SQL = """
+CREATE TABLE IF NOT EXISTS relay_posts (
+    post_id INTEGER PRIMARY KEY,
+    message_html TEXT NOT NULL,
+    reply_markup_json TEXT,
+    created_at TEXT NOT NULL
+)
+"""
 
 _ALLOWED_SHOPEE_HOSTS = frozenset({
     "shopee.vn",
@@ -344,8 +354,12 @@ _CODE = re.compile(r"(?<![\w/])(?=[A-Z0-9]*[A-Z])[A-Z0-9]{4,20}(?![\w/])")
 _NOT_CODES = frozenset({
     "SHOPEE", "SALE", "VOUCHER", "FREESHIP", "XTRA", "LIVE", "MALL", "FLASH", "DEAL", "CODE", "LINK", "FREE",
     "SHOP", "SPAYLATER", "SPAY", "TIKTOK", "LAZADA", "HTTPS", "HTTP",
+    # Chữ hô hào viết HOA (đo trên 240 bài chaytui1). Nhận nhầm là mã thì bài sau có cùng chữ bị coi là trùng 12 giờ.
+    "BACK", "CANH", "EXTRA", "TRANG", "TRONG", "FULL", "SVIP", "MPVC", "USER", "BANNER", "GAME", "LIST", "KHUNG",
+    "LOAD", "NHANH", "NGON", "CHECK", "CLUB", "COMBO", "TMALL", "SHOPEEPAY", "SHOPEEVIP",
 })
-_AMOUNT_TOKEN = re.compile(r"\d+(?:K|M|TR|D)", re.I)  # «100K», «2TR» viết HOA không phải mã
+# Viết HOA mà không phải mã: số tiền «100K», «2TR», giờ «9H15», dung tích / cân nặng «190ML», «350G».
+_AMOUNT_TOKEN = re.compile(r"\d+(?:K|M|TR|D|ML|G|KG)|\d{1,2}H\d{0,2}", re.I)
 _URL_SPAN = re.compile(r"https?://\S+")
 _AMOUNT = r"(\d+(?:[.,]\d+)*)\s*(k|nghìn|ngàn|tr|triệu|m|đ|d|vnđ|vnd)?(?![a-zà-ỹ])"
 _PERCENT = re.compile(r"(\d{1,3}(?:[.,]\d+)?)\s*%")
@@ -367,7 +381,7 @@ def extract_voucher_codes(text: str) -> list[dict]:
     """Bóc các mã giảm giá trong một bài tổng hợp, mỗi mã một dict theo thứ tự xuất hiện (bỏ mã trùng).
 
     Điều kiện của mã lấy trong đoạn của mã đó: từ đầu dòng (mã đứng sau trên cùng dòng: từ chính mã) tới trước mã
-    kế tiếp; dòng không có mã thì thuộc mã phía trên. Khoá: code, discount (chữ gốc «15%» / «50k»),
+    kế tiếp; dòng không có mã thì thuộc mã phía trên. Từ toàn chữ mà không kèm mức giảm thì bỏ. Khoá: code, discount (chữ gốc «15%» / «50k»),
     discount_percent, discount_vnd, max_discount_vnd, min_spend_vnd (None khi bài không ghi).
     """
     text = text or ""
@@ -397,6 +411,8 @@ def extract_voucher_codes(text: str) -> list[dict]:
                 rest = rest.replace(labelled.group(), " ")
         percent = _PERCENT.search(rest)
         off = None if percent else _OFF_AMOUNT.search(rest)
+        if hit.group().isalpha() and not (percent or off or maximum or minimum):
+            continue  # toàn chữ mà không kèm mức giảm nào: tên hãng («LULU đầm, váy»), không phải mã
         found.append({
             "code": hit.group(),
             "discount": percent.group().replace(" ", "") if percent else
@@ -718,11 +734,34 @@ def send_to_channel(
         return False
 
 
-def get_subscribers(repo: TrackingRepository) -> list[int]:
-    """Danh sách user đang bật nhận tin mã giảm giá."""
-    from cashback.voucher import subscribers
+DM_MIN_CODES = 3  # nhắn riêng khách: bài phải có từ bấy nhiêu mã dễ dùng, deal lẻ chỉ đăng kênh
+_TERMS = re.compile(r"tối đa|\d+\s*(?:k|tr)\s*/\s*\d+\s*(?:k|tr|đ)", re.I)  # dòng mã thật: có mức tối đa hoặc «35K/99K»
+
+
+def usable_codes(text: str, now: datetime | None = None) -> int:
+    """Số dòng mã khách thường dùng được trong bài (bỏ mã lọc tài khoản, game, xu, lưu sớm, mã quá ngày)."""
+    today = (now or datetime.now(timezone.utc)).astimezone(_VN).date()
+    lines = {line.strip() for line in text.split("\n") if _TERMS.search(line)}
+    return sum((_quality(line, today) or 0) >= 1 for line in lines)
+
+
+def get_subscribers(repo: TrackingRepository, now: datetime | None = None) -> list[int]:
+    """Khách bật báo mã và còn được nhắn lúc này (tối đa 2 tin mỗi ngày, trong 8h–22h: `voucher.can_receive`)."""
+    from cashback.voucher import can_receive
     with repo.connect() as conn:
-        return subscribers(conn, datetime.now(timezone.utc))
+        return can_receive(conn, now or datetime.now(timezone.utc))
+
+
+def record_post(repo: TrackingRepository, post_id: int, text: str, buttons: list[list[dict]]) -> None:
+    """Lưu bài mã cho khu mã giảm giá trên web và báo đẩy (web_vouchers đọc bảng này). Tách khỏi tin nhắn riêng: khách chỉ
+    nhận 2 tin mỗi ngày nhưng web phải có đủ bài."""
+    now = datetime.now(timezone.utc)
+    markup = json.dumps({"inline_keyboard": buttons}, ensure_ascii=False) if buttons else None
+    with repo.connect() as conn:
+        conn.execute(RELAY_POSTS_SQL)
+        conn.execute("DELETE FROM relay_posts WHERE created_at < ?", ((now - RELAY_POSTS_KEEP).strftime("%Y-%m-%dT%H:%M:%SZ"),))
+        conn.execute("INSERT OR IGNORE INTO relay_posts (post_id, message_html, reply_markup_json, created_at) VALUES (?, ?, ?, ?)",
+                     (post_id, fit_html(post_html(text, buttons), 4000), markup, now.strftime("%Y-%m-%dT%H:%M:%SZ")))
 
 
 def enqueue_for_subscribers(
@@ -966,9 +1005,6 @@ def _scan_channel(
     # Sắp xếp từ cũ đến mới để đăng đúng thứ tự
     new_posts.sort(key=lambda p: p["id"])
 
-    # Lấy danh sách khách đăng ký nhận tin
-    subs = get_subscribers(repo)
-
     for post in new_posts:
         text, first_link, buttons = process_post_content(post, affiliate_id)
         if not first_link and post.get("shopee_links"):
@@ -990,6 +1026,17 @@ def _scan_channel(
             repo.set_state(state_key, str(post["id"]))
             continue
 
+        # 1. Bài nhiều mã dễ dùng -> nhắn riêng khách còn lượt hôm nay. Xét trước bộ lọc trùng của kênh: bài tổng hợp
+        # buổi chiều hay có vài link của buổi sáng, mà khách đã có mức tối đa riêng (đọc lại từng bài vì mỗi bài tốn một lượt).
+        is_voucher = any(k in text.lower() for k in _SEND_WORDS)
+        rich = is_voucher and usable_codes(text) >= DM_MIN_CODES
+        if rich:
+            try:
+                record_post(repo, post["id"], text, buttons)
+                enqueue_for_subscribers(repo, post["id"], text, buttons, get_subscribers(repo))
+            except Exception as exc:
+                logger.warning("[SaleRelay] enqueue_for_subscribers error for post %s: %s", post["id"], exc)
+
         # Check trùng deal giữa các kênh relay (bỏ qua nếu link/mã/nội dung đã phát gần đây)
         all_links = [first_link] + (post.get("shopee_links") or [])
         dedup_keys = extract_dedup_keys(post["text"], all_links)
@@ -1000,11 +1047,14 @@ def _scan_channel(
             continue
 
         sent_ok = False
-        lowered = text.lower()
-        is_voucher = any(k in lowered for k in _SEND_WORDS)
+        if is_voucher and not rich:
+            try:
+                record_post(repo, post["id"], text, buttons)
+            except Exception as exc:
+                logger.warning("[SaleRelay] record_post error for post %s: %s", post["id"], exc)
         keep_photo = (lambda data, pid=post["id"]: voucher_photos.save(pid, data)) if is_voucher else None
         try:
-            # 1. Đăng vào kênh trung gian (ZT báo mã)
+            # 2. Đăng vào kênh trung gian (ZT báo mã)
             sent_ok = send_to_channel(telegram, target_channel_id, text, post["photo_url"], buttons, keep_photo)
         except Exception as exc:
             logger.warning("[SaleRelay] send_to_channel error for post %s: %s", post["id"], exc)
@@ -1014,13 +1064,6 @@ def _scan_channel(
                 mark_deal_posted(repo, dedup_keys, channel_name, post["id"])
             except Exception as exc:
                 logger.debug("[SaleRelay] mark_deal_posted error: %s", exc)
-
-        # 2. Nếu là tin mã giảm giá / voucher hot -> xếp hàng gửi riêng cho khách
-        if is_voucher and subs:
-            try:
-                enqueue_for_subscribers(repo, post["id"], text, buttons, subs)
-            except Exception as exc:
-                logger.warning("[SaleRelay] enqueue_for_subscribers error for post %s: %s", post["id"], exc)
 
         # Cập nhật post_id đã xử lý để tránh phát lại trùng lặp ở chu kỳ sau
         repo.set_state(state_key, str(post["id"]))

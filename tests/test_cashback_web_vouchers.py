@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi.testclient import TestClient
 
 from cashback.db import enqueue_event
+from cashback.sale_relay import record_post
 from cashback.web_channel import WebConfig, WebStore, create_app
 from cashback.web_vouchers import DAY_KEY, LAST_KEY, TopicStore, VoucherPusher, feed, push_text, to_lines
 from tests.test_cashback_bot import FakeClient, payload, service
@@ -199,3 +200,18 @@ def test_cau_chu_thong_bao_neu_ma_va_dieu_kien():
     assert say("———\n🔥") == ("🎟 Có mã Shopee mới", "Chạm để xem và lưu mã.")
     title, body = say("mã " + "rất dài " * 40 + "\n" + "\n".join(["► Mã 20% tối đa 300k " + "x" * 60] * 5))
     assert len(title) <= 75 and len(body) <= 150
+
+
+def test_web_co_du_bai_du_khach_khong_duoc_nhan(tmp_path):
+    """25/12/2026: khách chỉ nhận 2 tin mỗi ngày, web vẫn phải có mọi bài. Bài có ở cả hai nguồn thì hiện một lần."""
+    bot = service(tmp_path, FakeClient(payload()))
+    now = datetime.now(timezone.utc)
+    button = [[{"text": "🎟 Lưu mã trên Shopee ↗", "url": "https://s.shopee.vn/moi"}]]
+    record_post(bot.repo, 5, "Mã 20% tối đa 50K https://s.shopee.vn/moi", button)
+    record_post(bot.repo, 6, "Mã 30% tối đa 60K https://s.shopee.vn/moi", button)
+    with bot.repo.connect() as conn:
+        _relay(conn, 5, now - timedelta(minutes=1))
+        _relay(conn, 4, now - timedelta(hours=1))
+        items = feed(conn, now + timedelta(seconds=1))
+    assert [i["id"] for i in items] == ["6", "5", "4"]
+    assert items[0]["buttons"] == [{"text": "🎟 Lưu mã trên Shopee", "url": "https://s.shopee.vn/moi"}]

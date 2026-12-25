@@ -44,6 +44,7 @@ QUIET_FROM, QUIET_TO = 22, 8
 GROUP_WAIT = timedelta(minutes=2)  # chờ thêm mã đến sau; mã đầu đợi tối đa GROUP_MAX_WAIT
 GROUP_MAX_WAIT = timedelta(minutes=10)
 DAILY_MAX = 2
+AFTERNOON = 15  # bài tổng hợp từ kênh nguồn: một tin 8h–15h, một tin 15h–22h, không dồn cả hai vào buổi sáng
 BATCH_MAX = 5
 QUEUED = -1  # voucher_posts.sent: đang chờ lượt gửi khách (tick)
 _SHOPEE_HOSTS = ("shp.ee", "shope.ee")
@@ -266,6 +267,23 @@ def _send(conn: sqlite3.Connection, post_id: int, voucher: Voucher, url: str | N
 def quiet(now: datetime) -> bool:
     hour = now.astimezone(ICT).hour
     return hour >= QUIET_FROM or hour < QUIET_TO
+
+
+def can_receive(conn: sqlite3.Connection, now: datetime) -> list[int]:
+    """Khách còn được nhắn một tin mã ngay lúc này: ngoài giờ nghỉ, chưa đủ DAILY_MAX, chưa có tin trong nửa ngày này.
+
+    Đếm chung mọi tin mã (AddLiveTag và bài tổng hợp của sale_relay), đúng lời hứa ở RULES_NOTE.
+    """
+    if quiet(now):
+        return []
+    local = now.astimezone(ICT)
+    midnight = local.replace(hour=0, minute=0, second=0, microsecond=0)
+    half = local.replace(hour=AFTERNOON if local.hour >= AFTERNOON else 0, minute=0, second=0, microsecond=0)
+    full = {row[0] for row in conn.execute(
+        "SELECT chat_id FROM admin_notifications WHERE event_type = ? AND audience = 'customer' AND created_at >= ? "
+        "GROUP BY chat_id HAVING COUNT(*) >= ? OR MAX(created_at) >= ?",
+        (EVENT_TYPE, _stamp(midnight), DAILY_MAX, _stamp(half)))}
+    return [user for user in subscribers(conn, now) if user not in full]
 
 
 def _when(stamp: str) -> datetime:

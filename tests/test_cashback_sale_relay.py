@@ -1,6 +1,9 @@
 """Kiểm thử tính năng tự động chuyển tiếp tin săn sale (PLAN-106)."""
 
+from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 from cashback import sale_relay
 
@@ -472,6 +475,7 @@ def test_zalo_tin_ma_dan_link_bang_nhan_nut_mot_tin():
 def test_default_channels_chua_ca_hai_kenh():
     assert "nhomsansale" in sale_relay.DEFAULT_CHANNELS
     assert "sansaletele" in sale_relay.DEFAULT_CHANNELS
+    assert "chaytui1" in sale_relay.DEFAULT_CHANNELS
     assert len(sale_relay.DEFAULT_CHANNELS) >= 2
 
 
@@ -613,3 +617,98 @@ def test_hong_het_link_thi_giu_bai_thu_lai(tmp_path, monkeypatch):
             assert repo.get_state("relay_seen:nguon") == "6"
         sale_relay._scan_channel("nguon", repo, MagicMock(), AFF, -100)
         assert repo.get_state("relay_seen:nguon") == "7" and not send.called and not sale_relay._failed
+
+
+def test_shouted_words_times_and_brands_are_not_codes():
+    """Kiểu bài của chaytui1: chữ hô hào, giờ và tên hãng viết HOA nằm cạnh mã thật."""
+    text = (
+        "🔥 CANH LẸ BACK VIP 50% MỚI\n📌 VOUCHER EXTRA\n◼️ 9H15: Back mã 25% tối đa 200K/0Đ\n"
+        "📌 ÁP THỜI TRANG\n◼️ LULU đầm, váy: https://s.shopee.vn/abc\n◼️ Tinh chất 190ML 350G\n"
+        "◼️ AFFDWA giảm 30% tối đa 60K/159K\n◼️ Back AFFDEBUTDEC1 giảm 25% tối đa 200K/100K"
+    )
+    codes = sale_relay.extract_voucher_codes(text)
+    assert [c["code"] for c in codes] == ["AFFDWA", "AFFDEBUTDEC1"]
+    assert codes[0]["discount"] == "30%" and codes[0]["max_discount_vnd"] == 60_000
+
+
+def test_two_different_back_posts_are_not_duplicates():
+    first = sale_relay.extract_dedup_keys("LẸ BACK VIP 50% tối đa 500K toàn sàn", ["https://s.shopee.vn/aaa"])
+    second = sale_relay.extract_dedup_keys("LẸ BACK MÃ BÁCH HOÁ 28% tối đa 100K", ["https://s.shopee.vn/bbb"])
+    assert not set(first) & set(second)
+
+
+# --- Nhắn riêng khách: tối đa 2 tin mỗi ngày, 8h–22h (chủ bot 2026-12-25) ------------------------------------------------
+
+MANY_CODES = (
+    "🔥 CANH MÃ 9H\n◼️ VIP giảm 50% tối đa 500K/0Đ\n◼️ XTRA 25% tối đa 100K/100K\n◼️ Bách hoá 28% tối đa 100K/300K")
+
+
+def _vn(hour, day=25):
+    return datetime(2026, 12, day, hour, 5, tzinfo=timezone(timedelta(hours=7))).astimezone(timezone.utc)
+
+
+def test_only_posts_with_several_usable_codes_go_to_customers():
+    now = _vn(9)
+    assert sale_relay.usable_codes(MANY_CODES, now) == 3
+    assert sale_relay.usable_codes("Deal 1k 9k\nKẹp 1k\nCáp sạc 1k\nKCN 143K mua x2", now) == 0
+    assert sale_relay.usable_codes("\n".join(f"Mã {n} giảm 20% tối đa {n}0K lọc acc" for n in range(1, 6)), now) == 0
+
+
+def test_customer_gets_two_code_messages_a_day_and_none_at_night(tmp_path):
+    from cashback.db import TrackingRepository
+
+    repo = TrackingRepository(str(tmp_path / "c.sqlite"))
+    repo.migrate()
+    repo.set_state("voucher_on:111", "1")
+    with repo.connect() as conn:
+        conn.execute("INSERT INTO telegram_users (telegram_user_id, created_at, last_seen_at) VALUES (111, ?, ?)", ("2026-12-01T00:00:00Z",) * 2)
+    sent = []
+    with patch.object(sale_relay, "datetime", wraps=datetime) as clock:
+        for post_id, (day, hour) in enumerate([(25, 7), (25, 8), (25, 9), (25, 14), (25, 15), (25, 20), (25, 22), (26, 1), (26, 9)]):
+            now = _vn(hour, day)
+            clock.now.side_effect = lambda tz=None, at=now: at
+            if sale_relay.enqueue_for_subscribers(repo, post_id, MANY_CODES, [], sale_relay.get_subscribers(repo, now)):
+                sent.append((day, hour))
+    assert sent == [(25, 8), (25, 15), (26, 9)]
+
+
+@pytest.mark.parametrize("body, expected", [(MANY_CODES, 1), ("Mã lẻ giảm 10% tối đa 50K", 0)])
+def test_scan_posts_to_channel_but_messages_customers_only_for_rich_posts(tmp_path, body, expected):
+    from cashback.db import TrackingRepository
+
+    repo = TrackingRepository(str(tmp_path / "c.sqlite"))
+    repo.migrate()
+    repo.set_state("relay_seen:chaytui1", "1")
+    posts = [{"id": n, "text": f"{body}\nBài {n} https://s.shopee.vn/a{n}", "photo_url": None,
+              "shopee_links": [f"https://s.shopee.vn/a{n}"]} for n in (2, 3)]
+    allowed = [[111], []]  # nhắn bài đầu xong là khách hết lượt
+    with patch.object(sale_relay.requests, "get", return_value=MagicMock(status_code=200, text="")), \
+            patch.object(sale_relay, "parse_channel_html", return_value=posts), \
+            patch.object(sale_relay, "extract_dedup_keys", side_effect=lambda text, links: [links[0]]), \
+            patch.object(sale_relay, "_resolve", side_effect=lambda lnk, _a: lnk.replace("/a", "/mine")), \
+            patch.object(sale_relay, "send_to_channel", return_value=True) as channel, \
+            patch.object(sale_relay, "get_subscribers", side_effect=lambda _r: allowed.pop(0)):
+        sale_relay._scan_channel("chaytui1", repo, MagicMock(), AFF, -100)
+    assert channel.call_count == 2
+    with repo.connect() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM admin_notifications").fetchone()[0] == expected
+
+
+def test_rich_post_reaches_customers_even_when_the_channel_skips_it_as_duplicate(tmp_path):
+    from cashback.db import TrackingRepository
+
+    repo = TrackingRepository(str(tmp_path / "c.sqlite"))
+    repo.migrate()
+    repo.set_state("relay_seen:chaytui1", "1")
+    link = "https://s.shopee.vn/a2"
+    sale_relay.mark_deal_posted(repo, ["url:s.shopee.vn/a2"], "nhomsansale", 1)
+    post = {"id": 2, "text": f"{MANY_CODES} {link}", "photo_url": None, "shopee_links": [link]}
+    with patch.object(sale_relay.requests, "get", return_value=MagicMock(status_code=200, text="")), \
+            patch.object(sale_relay, "parse_channel_html", return_value=[post]), \
+            patch.object(sale_relay, "_resolve", return_value="https://s.shopee.vn/mine"), \
+            patch.object(sale_relay, "send_to_channel", return_value=True) as channel, \
+            patch.object(sale_relay, "get_subscribers", return_value=[111]):
+        sale_relay._scan_channel("chaytui1", repo, MagicMock(), AFF, -100)
+    channel.assert_not_called()
+    with repo.connect() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM admin_notifications").fetchone()[0] == 1

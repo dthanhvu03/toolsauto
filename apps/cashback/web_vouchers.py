@@ -1,6 +1,7 @@
 """PLAN-240: khu «Mã mới» trên web và báo mã qua thông báo đẩy (không cần đăng nhập).
 
-Nguồn: bài kênh ZT báo mã mà sale_relay đã xếp hàng cho khách (`admin_notifications`, `source_ref = 'relay:<id>'`).
+Nguồn: bài mã sale_relay lưu ở `relay_posts` (trước 25/12/2026 đọc từ tin nhắn khách `admin_notifications`, vẫn đọc thêm
+để bài cũ trong 24 giờ không mất; từ ngày đó khách chỉ nhận 2 tin mỗi ngày nên không dùng làm nguồn chính được).
 HTML ở đó đã lọc chỉ còn link Shopee (`sale_relay.post_html`); ở đây đọc lại thành đoạn chữ + link, chỉ giữ link
 Shopee, không trả HTML thô cho web. Chỉ đọc DB, không gọi Shopee hay nguồn ngoài.
 
@@ -23,6 +24,7 @@ from zoneinfo import ZoneInfo
 from pywebpush import WebPushException, webpush
 
 from cashback import voucher_photos
+from cashback.sale_relay import RELAY_POSTS_SQL
 from cashback.web_push import Send
 
 logger = logging.getLogger(__name__)
@@ -44,7 +46,7 @@ CREATE TABLE IF NOT EXISTS web_push_topics (
 
 TOPIC = "voucher"
 FEED_FOR = timedelta(hours=24)
-FEED_MAX = 20
+FEED_MAX = 60  # ba kênh nguồn: 20 bài chỉ đủ vài giờ
 ICT = ZoneInfo("Asia/Ho_Chi_Minh")
 PUSH_FRESH_FOR = timedelta(minutes=30)  # mã hết lượt nhanh: bài quá cũ thì không đẩy nữa
 PER_RUN = 3  # một lượt dồn nhiều bài thì đẩy tối đa 3 bài mới nhất
@@ -122,25 +124,28 @@ def _buttons(markup_json: str | None) -> list[dict]:
     return out[:3]
 
 
-def _rows(conn: sqlite3.Connection, since: datetime, limit: int) -> list[sqlite3.Row]:
-    """Một dòng mỗi bài relay (dòng đầu tiên xếp hàng), mới nhất trước."""
-    return conn.execute(
-        "SELECT n.source_ref, n.created_at, n.message_html, n.reply_markup_json FROM admin_notifications n "
+def _rows(conn: sqlite3.Connection, since: datetime, limit: int) -> list[tuple[str, str, str, str | None]]:
+    """(mã bài, giờ, HTML, nút), mỗi bài một dòng, mới nhất trước."""
+    conn.execute(RELAY_POSTS_SQL)
+    stamp = _stamp(since)
+    rows = conn.execute(
+        "SELECT CAST(post_id AS TEXT), created_at, message_html, reply_markup_json FROM relay_posts WHERE created_at >= ? "
+        "UNION ALL SELECT SUBSTR(n.source_ref, 7), n.created_at, n.message_html, n.reply_markup_json FROM admin_notifications n "
         "JOIN (SELECT MIN(id) AS id FROM admin_notifications WHERE created_at >= ? AND source_ref LIKE 'relay:%' "
-        "GROUP BY source_ref) f ON f.id = n.id ORDER BY n.created_at DESC, n.id DESC LIMIT ?",
-        (_stamp(since), limit)).fetchall()
+        "GROUP BY source_ref) f ON f.id = n.id WHERE SUBSTR(n.source_ref, 7) NOT IN (SELECT CAST(post_id AS TEXT) FROM relay_posts) "
+        "ORDER BY 2 DESC, 1 DESC LIMIT ?", (stamp, stamp, limit)).fetchall()
+    return [tuple(row) for row in rows]
 
 
 def feed(conn: sqlite3.Connection, now: datetime, limit: int = FEED_MAX, photos=None) -> list[dict]:
     items = []
-    for row in _rows(conn, now - FEED_FOR, limit):
-        lines = to_lines(row["message_html"])
-        buttons = _buttons(row["reply_markup_json"])
+    for post_id, at, message_html, markup in _rows(conn, now - FEED_FOR, limit):
+        lines = to_lines(message_html)
+        buttons = _buttons(markup)
         if not lines and not buttons:
             continue
-        post_id = str(row["source_ref"]).removeprefix("relay:")
         photo = post_id.isdigit() and voucher_photos.path_of(int(post_id), photos).is_file()
-        items.append({"id": post_id, "at": row["created_at"], "lines": lines, "buttons": buttons, "photo": photo})
+        items.append({"id": post_id, "at": at, "lines": lines, "buttons": buttons, "photo": photo})
     return items
 
 
