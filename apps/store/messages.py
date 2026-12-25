@@ -94,27 +94,40 @@ class Category:
     keywords: tuple[str, ...] = ()
 
 
-# Xếp theo tên món, từ trên xuống: món khớp nhóm nào trước thì vào nhóm đó. Không khớp → nhóm cuối.
+# Từ khoá nào đứng SỚM NHẤT trong tên thì quyết định nhóm («Muse AI 1B - Gmail» là Muse, «Gmail sẵn trial GPT» là
+# mail). Thứ tự từ khoá trong nhóm cũng là thứ tự xếp món: cùng hãng đứng cạnh nhau.
 CATEGORIES = (
-    Category("gpt", "ChatGPT", "🤖", ("chatgpt", "chat gpt", "openai", "gpt")),
+    Category("gpt", "ChatGPT & Codex", "🤖", ("chatgpt", "openai", "gpt", "codex")),
     Category("claude", "Claude", "🔶", ("claude",)),
     Category("gemini", "Gemini", "✨", ("gemini", "google one")),
     Category("muse", "Muse AI", "🧠", ("muse",)),
-    Category("design", "Thiết kế & video", "🎬", ("capcut", "canva", "veo", "adobe", "photoshop")),
-    Category("ai", "AI khác", "⚡", ("grok", "cursor", "perplexity", "dola")),
-    Category("facebook", "Facebook", "📘", ("page facebook", "page fb", "fanpage")),  # sau «ai»: Dola Cookie | Facebook vẫn ở AI khác
-    Category("mail", "Gmail, Outlook", "📧", ("gmail", "hotmail", "outlook")),
-    Category("vpn", "VPN", "🛡", ("vpn",)),
-    Category("office", "Office & học tập", "💼", ("office", "microsoft", "copilot", "duolingo")),
-    Category("fun", "Giải trí", "🍿", ("youtube", "netflix", "spotify")),
+    Category("ai", "Grok & AI khác", "⚡", ("grok", "cursor", "perplexity", "dola")),
+    Category("design", "Thiết kế & ảnh", "🎨", ("canva", "adobe", "photoshop", "meitu", "xingtu", "wink", "openart")),
+    Category("video", "Video & giọng nói", "🎬", ("capcut", "veo", "kling", "higgsfield", "heygen", "elevenlabs")),
+    Category("office", "Office & phần mềm", "💼", ("office", "microsoft", "ms365", "copilot", "windows", "zoom", "autodesk",
+                                                  "duolingo")),
+    Category("vpn", "VPN & Proxy", "🛡", ("express", "hma", "nord", "proton", "surfshark", "vpn", "proxy")),
+    Category("mail", "Gmail, Outlook", "📧", ("gmail", "outlook", "hotmail")),
+    Category("fun", "Phim & nhạc", "🍿", ("netflix", "youtube", "spotify", "galaxy play", "vieon", "tv360")),
+    Category("facebook", "Facebook, TikTok", "📘", ("page facebook", "page fb", "fanpage", "tiktok", "gpm")),
     Category("other", "Khác", DEFAULT_ICON),
 )
 GROUP_FROM = 9  # ít món hơn thì hiện thẳng danh sách, khỏi bắt khách bấm thêm một lần
 
 
+def _placed(name: str) -> tuple[Category, int]:
+    """(nhóm, thứ tự hãng trong nhóm) theo từ khoá đứng sớm nhất trong tên; không khớp → nhóm cuối."""
+    lowered = re.sub(r"\bchat\s+gpt", "chatgpt", name.lower())
+    found = [(at, -len(word), number, rank) for number, c in enumerate(CATEGORIES) for rank, word in enumerate(c.keywords)
+             if (at := lowered.find(word)) >= 0]
+    if not found:
+        return CATEGORIES[-1], 0
+    _, _, number, rank = min(found)
+    return CATEGORIES[number], rank
+
+
 def category_of(name: str) -> Category:
-    lowered = name.lower()
-    return next((c for c in CATEGORIES if any(k in lowered for k in c.keywords)), CATEGORIES[-1])
+    return _placed(name)[0]
 
 
 def sellable(product: Product) -> bool:
@@ -122,11 +135,11 @@ def sellable(product: Product) -> bool:
 
 
 def by_category(products: list[Product]) -> list[tuple[Category, list[Product]]]:
-    """Các nhóm có món, đúng thứ tự CATEGORIES; trong nhóm: còn hàng trước, rồi giá tăng dần."""
+    """Các nhóm có món, đúng thứ tự CATEGORIES; trong nhóm: còn hàng trước, cùng hãng đứng cạnh nhau, rồi giá tăng dần."""
     groups: dict[str, list[Product]] = {}
     for p in products:
         groups.setdefault(category_of(p.name).key, []).append(p)
-    return [(c, sorted(groups[c.key], key=lambda p: (not sellable(p), p.price))) for c in CATEGORIES if c.key in groups]
+    return [(c, sorted(groups[c.key], key=lambda p: (not sellable(p), _placed(p.name)[1], p.price))) for c in CATEGORIES if c.key in groups]
 
 
 def category_button(category: Category, products: list[Product]) -> str:
@@ -314,10 +327,40 @@ BUTTON_NAME_MAX = 30
 LOW_STOCK = 10  # còn ít hơn mới ghi số lượng lên nút
 
 
+_SHOUT = 0.7  # từ tỉ lệ chữ HOA này trở lên thì viết lại cho dễ đọc
+_UPPER = {"ai", "vpn", "api", "gpt", "hma", "cdk", "tk", "vip", "svip", "imap", "pop3", "graph", "us", "pc", "otp"}
+_BRAND_CASE = {"chatgpt": "ChatGPT", "capcut": "CapCut", "ggpay": "GGPay", "elevenlabs": "ElevenLabs", "tiktok": "TikTok",
+               "openart": "OpenArt", "heygen": "HeyGen", "youtube": "YouTube", "wink": "Wink", "androi": "Android",
+               "vip": "VIP"}
+_BRAND_WORD = re.compile(r"\b(?:" + "|".join(_BRAND_CASE) + r")\b", re.I)
+_TITLE = {"muse", "canva", "claude", "gemini", "grok", "cursor", "zoom", "gmail", "hotmail", "outlook", "netflix", "slot", "key",
+          "pro", "plus", "team", "business", "premium", "android", "windows", "office", "microsoft", "copilot", "facebook"}
+
+
+def _calm(text: str) -> str:
+    """«SLOT CANVA PRO 1 THÁNG» → «Slot Canva Pro 1 tháng». Tên viết bình thường thì giữ nguyên."""
+    letters = [c for c in text if c.isalpha()]
+    if not letters or sum(c.isupper() for c in letters) / len(letters) < _SHOUT:
+        return text
+
+    def word(match: re.Match) -> str:
+        low = match[0].lower()
+        if low in _UPPER or re.fullmatch(r"\d+[bkmt]|2fa", low):
+            return low.upper()
+        return _BRAND_CASE.get(low) or (low.capitalize() if low in _TITLE else low)
+
+    calm = re.sub(r"\w+", word, text)
+    return calm[:1].upper() + calm[1:]
+
+
 def nice_name(name: str) -> str:
-    """Tên món cho khách đọc: bỏ mã bảo hành, 1M → 1 tháng, 7D → 7 ngày. Đơn hàng và màn admin vẫn giữ tên gốc."""
-    text = _MONTHS.sub(r"\1 tháng", _DAYS.sub(r"\1 ngày", _CODE_IN_NAME.sub(" ", name)))
-    return re.sub(r"\s+", " ", text).strip(" -·|") or name
+    """Tên món cho khách đọc: bỏ mã bảo hành, 1M → 1 tháng, 7D → 7 ngày, bớt IN HOA. Đơn hàng và màn admin giữ tên gốc."""
+    text = _calm(_CODE_IN_NAME.sub(" ", name))
+    text = _MONTHS.sub(r"\1 tháng", _DAYS.sub(r"\1 ngày", text))
+    text = _BRAND_WORD.sub(lambda m: _BRAND_CASE[m[0].lower()], text)
+    text = re.sub(r"(\d\s*)(Tháng|Ngày|Năm)\b", lambda m: m[1] + m[2].lower(), text)
+    text = re.sub(r"\s+", " ", text).replace("( ", "(").replace(" )", ")")
+    return text.strip(" -·|") or name
 
 
 def product_button(product: Product, restocking: bool = False) -> str:

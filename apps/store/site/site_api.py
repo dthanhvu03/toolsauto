@@ -105,7 +105,7 @@ def _state(product: Product) -> str:
 def _product(product: Product, bot: str, group: str = "") -> dict:
     description = product.description.strip()
     return {
-        "id": product.id, "slug": f"{slugify(product.name)}-{product.id}", "name": product.name, "group": group,
+        "id": product.id, "slug": f"{slugify(product.name)}-{product.id}", "name": msg.nice_name(product.name), "group": group,
         "price": product.price, "state": _state(product), "warranty": msg.warranty(product.name) or "",
         "description": description[:DESC_MAX],
         "bot_url": f"{bot}?start=buy_{product.id}" if bot else "",

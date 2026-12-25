@@ -17,7 +17,7 @@ from store.site.info import _render, _section, _steps
 
 TITLE = "AI Store: tài khoản AI giá tốt"
 LEAD = "ChatGPT, Claude, Gemini, Muse AI và nhiều món khác. Xem giá ở đây, mua và nhận hàng tự động trong bot Telegram."
-CAT_ICONS = {"gpt": "sparkles", "claude": "sparkles", "gemini": "sparkles", "muse": "sparkles", "design": "clapperboard",
+CAT_ICONS = {"gpt": "sparkles", "claude": "sparkles", "gemini": "sparkles", "muse": "sparkles", "design": "sparkles", "video": "clapperboard",
              "ai": "zap", "facebook": "facebook", "mail": "message-circle", "vpn": "shield-check", "office": "landmark",
              "fun": "star"}
 DESC_MAX = 600  # mô tả dài (hướng dẫn đăng nhập…) cắt bớt; đủ trong bot

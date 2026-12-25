@@ -11,7 +11,7 @@ def _buttons(telegram):
 
 
 def test_category_of_real_names():
-    expect = {"Veo3 45K Credits": "design", "Slot Canva Pro": "design", "Outlook OAuth2 (Graph/IMAP/POP3)": "mail",
+    expect = {"Veo3 45K Credits": "video", "Slot Canva Pro": "design", "Outlook OAuth2 (Graph/IMAP/POP3)": "mail",
               "Gmail New US - 2FA": "mail", "Dola Cookie | Facebook": "ai", "Admin Microsoft Office 365": "office",
               "Link Gemini AI Plus 12 tháng (KBH)": "gemini", "Grok + Cursor Premium": "ai", "Lạ": "other"}
     assert {n: msg.category_of(n).key for n in expect} == expect
@@ -26,7 +26,7 @@ def test_shop_groups_then_products_then_back(bot, repo):  # noqa: F811
     store.handle_update(_click(BUYER, "shop"))
     cats = {b["callback_data"]: b["text"] for b in _buttons(telegram)}
     assert "các nhóm" in telegram.edits[-1][2] and not any(k.startswith("p:") for k in cats)
-    assert cats["cat:gpt"].endswith("ChatGPT · 1")  # món hết hàng không tính
+    assert cats["cat:gpt"].endswith("ChatGPT & Codex · 1")  # món hết hàng không tính
     assert cats["cat:claude"].endswith("· 2") and "cat:other" in cats and "cat:office" not in cats
 
     seen = []

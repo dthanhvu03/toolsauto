@@ -15,9 +15,9 @@ def _last(telegram):
 
 
 @pytest.mark.parametrize("raw, nice", [
-    ("100$ API Claude 30D (FW)", "100$ API Claude 30 ngày"), ("MUSE AI 1B TOKENS ( BH 6H )", "MUSE AI 1B TOKENS"),
+    ("100$ API Claude 30D (FW)", "100$ API Claude 30 ngày"), ("MUSE AI 1B TOKENS ( BH 6H )", "Muse AI 1B tokens"),
     ("Proton VPN 14-28D (FW)", "Proton VPN 14-28 ngày"), ("NordVPN (7 Days)", "NordVPN 7 ngày"),
-    ("10M Credit API Claude 1 Tháng - BHF", "10M Credit API Claude 1 Tháng"), ("Grok 1M(W1D)", "Grok 1 tháng"),
+    ("10M Credit API Claude 1 Tháng - BHF", "10M Credit API Claude 1 tháng"), ("Grok 1M(W1D)", "Grok 1 tháng"),
     ("Gmail - BH Login", "Gmail - BH Login"), ("BHF", "BHF"),
 ])
 def test_ten_mon_de_doc_va_khong_mat_bao_hanh(raw, nice):

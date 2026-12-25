@@ -1251,7 +1251,7 @@ def test_brand_icons_follow_product_name(bot, repo):
     repo.add_stock(repo.add_product("Capcut Pro 30D", 50_000), ["acc-1"])
     store.handle_update(_click(BUYER, "shop"))
     first = telegram.edits[-1][3]["inline_keyboard"][0][0]
-    assert first["text"].startswith("🎬 Capcut Pro 30 ngày") and "icon_custom_emoji_id" not in first
+    assert first["text"].startswith("🎬 CapCut Pro 30 ngày") and "icon_custom_emoji_id" not in first
 
 
 def test_admin_sets_real_brand_logo(bot, repo):
@@ -1269,7 +1269,7 @@ def test_admin_sets_real_brand_logo(bot, repo):
 
     store.handle_update(_click(BUYER, "shop"))
     first = telegram.edits[-1][3]["inline_keyboard"][0][0]
-    assert first == {"text": "Capcut Pro 30 ngày · 50.000đ · còn 1", "callback_data": first["callback_data"],
+    assert first == {"text": "CapCut Pro 30 ngày · 50.000đ · còn 1", "callback_data": first["callback_data"],
                      "icon_custom_emoji_id": "5368324170671202286"}
     product = repo.list_products()[0]
     assert '<tg-emoji emoji-id="5368324170671202286">🎬</tg-emoji>' in msg.product_detail(product, 0)

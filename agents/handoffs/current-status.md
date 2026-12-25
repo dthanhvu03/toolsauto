@@ -1,3 +1,10 @@
+## Session 2026-12-25 — AI Store sắp lại danh mục
+- Chủ bot giao thẳng («danh mục lộn xộn»). Nhóm «Khác» trước chứa 16 món lẫn lộn, nay trống; 12 nhóm có món, thêm nhóm «Video & giọng nói».
+- `messages.py`: nhóm theo từ khoá đứng sớm nhất trong tên (`_placed`), trong nhóm còn hàng trước rồi gom theo hãng rồi giá; `nice_name` bớt IN HOA, sửa «Androi», «WInk». Web lấy cùng tên và nhóm qua store-api, slug giữ nguyên (không cần build web).
+- Ẩn 2 dòng trùng đắt hơn: #91 HMA 50k (còn #60 24k, #187 17k), #65 Zoom 14 ngày TP 39k (còn #202 MITA 28k; ví MITA 0đ nên đơn phải chờ nhập hàng). Mở lại trong `/admin` được.
+- Test: `tests/test_store_groups.py`; toàn bộ test store 696 đạt.
+- Next: chủ bot chạy `systemctl restart store-bot store-api` (CHƯA NẠP). Agent quản lý shop: mới đề xuất, chờ chủ bot duyệt; Xingchi đang `auth_error`.
+
 ## Session 2026-12-25 — AI Store sắp lại giao diện Telegram
 - Chủ bot giao thẳng. Phễu lúc sửa: 211 khách, 94 mở thẻ món, 48 tới màn xác nhận, 40 mua; 81/97 đơn mua 1 món → sửa thẻ món trước.
 - Khách: một menu một tên gọi (Mua hàng · Đơn hàng · Ví & tài khoản · Hỗ trợ), chữ bàn phím cũ vẫn chạy (`MENU_OLD`); 3 món bán chạy ở đầu; nhóm xếp 2 cột; món hết hàng nằm sau một nút; tên món bỏ mã bảo hành (`nice_name`); thẻ món đưa giá lên đầu, nút «Mua 1» ra thẳng QR khi ví thiếu (đủ ví hoặc có mã giảm giá thì vẫn qua màn xác nhận).
