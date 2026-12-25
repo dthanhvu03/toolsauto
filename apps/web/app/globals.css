@@ -1086,3 +1086,8 @@ body{min-height:100dvh;display:flex;flex-direction:column}#noi-dung{flex:1 0 aut
   .band-row{padding-top:22px;padding-bottom:22px;gap:10px}.page.info{gap:16px;padding-top:16px}
   .more{display:inline-flex;align-items:center;min-height:44px;margin-block:-11px}.vr-txt a{display:inline-flex;align-items:center;min-height:36px;margin-block:-4px}
 }
+
+/* Ô tìm AI Store */
+.ai-find{width:100%;max-width:640px}.ai-find input[type=search]{appearance:none}
+@media (max-width:760px){.ai-find{flex-wrap:nowrap}.ai-find label{flex:1 1 auto;padding:0 4px 0 8px}.ai-find button{flex:none;width:auto;padding:0 18px}}
+.ai-none{align-items:flex-start}.ai-none .btn{margin:0}
