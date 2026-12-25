@@ -15,7 +15,7 @@ export default async function CashbackPage() {
   return (
     <main>
       <Band eyebrow="Hoàn tiền" title={TITLE} lead={LEAD} />
-      <div className="wrap page narrow">
+      <div className="wrap page narrow info">
         <Steps title="4 bước nhận tiền" rows={[
           ["Dán link món, hoặc bấm «Mua có hoàn»", "Đăng nhập Google hoặc Telegram một lần. Web báo tên món và số hoàn dự kiến."],
           ["Mua bằng link vừa tạo", "Giá món không đổi, thanh toán trên sàn như bình thường."],
@@ -33,7 +33,7 @@ export default async function CashbackPage() {
           "Mua ngoài link có hoàn, gồm cả link lấy mã trên web và dòng «Mua luôn, không nhận hoàn tiền».",
           info?.not_promise ?? "",
         ].filter(Boolean)} />
-        <section className="panel"><h2>Các trạng thái của đơn</h2>
+        <section className="panel wide"><h2>Các trạng thái của đơn</h2>
           <div className="faq">{(info?.statuses ?? []).map((s) => (
             <details key={s.key}><summary>{s.label}</summary><p>{s.next}{s.eta ? ` ${s.eta}.` : ""}</p></details>
           ))}</div>

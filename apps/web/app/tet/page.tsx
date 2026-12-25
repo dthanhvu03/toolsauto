@@ -44,16 +44,16 @@ export default async function TetPage({ searchParams }: Props) {
             ))}</ul></section>
         ) : null}
         {t ? (
-          <section className="block">
+          <section className="block listing">
             <nav className="chips" aria-label="Nhóm đồ Tết">
               <Link href="/tet" aria-current={!chosen ? "page" : undefined}>Tất cả <small>{all.length}</small></Link>
               {(data?.categories ?? []).map((c) => (
                 <Link key={c.key} href={`/tet?cat=${c.key}`} aria-current={chosen === c.key ? "page" : undefined}>{c.label} <small>{c.count}</small></Link>
               ))}
             </nav>
-            {items.length ? <div className="grid">{items.map((it, i) => <ShelfCard key={it.id} item={it} eager={i < 4} />)}</div>
+            <div className="listing-main">{items.length ? <div className="grid">{items.map((it, i) => <ShelfCard key={it.id} item={it} eager={i < 4} />)}</div>
               : <p className="hint">Bot đang gom đồ Tết, món mới lên mỗi giờ từ 7:00 đến 21:00.</p>}
-            <Pager page={page} total={picked.length} per={PER_PAGE} path="/tet" query={chosen ? { cat: chosen } : {}} />
+            <Pager page={page} total={picked.length} per={PER_PAGE} path="/tet" query={chosen ? { cat: chosen } : {}} /></div>
           </section>
         ) : <p className="hint">Trong lúc chờ, xem <Link href="/">deal rẻ thật ở trang chủ</Link>.</p>}
       </div>

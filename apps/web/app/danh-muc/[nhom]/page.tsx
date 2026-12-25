@@ -68,18 +68,20 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   return (
     <main className="wrap page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <section className="block">
+      <section className="block cat-head">
         <nav aria-label="Đường dẫn" className="crumbs"><Link href="/">Trang chủ</Link> › {category.label}</nav>
         <div className="block-head"><h1 className="h1">{category.label}</h1>
           <span>{[deals.length ? `${deals.length} món đang giảm` : "", top.length ? `${top.length} món đánh giá cao` : ""].filter(Boolean).join(" · ")}</span></div>
+      </section>
+      <div className="block listing">
         <CategoryChips categories={home.categories} total={home.deals.length} current={category.slug} withTop />
+        <div className="listing-main">
         {deals.length ? (
-          <>
+          <section>
             <h2 className="sub-h">Đang giảm giá <small>giá thấp, soát với Shopee</small></h2>
             <More>{deals.map((d, i) => <DealCard key={d.id} deal={d} eager={i < 4} h2 />)}</More>
-          </>
+          </section>
         ) : null}
-      </section>
       {top.length ? (
         <section className="block" id="danh-gia-cao">
           <h2 className="sub-h">Đánh giá cao <small>từ 4,8★ · bán chạy 30 ngày qua</small></h2>
@@ -97,6 +99,8 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           <BuyNotes />
         </section>
       ) : null}
+        </div>
+      </div>
     </main>
   );
 }

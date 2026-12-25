@@ -3,9 +3,10 @@
 // trang chi tiết (deal / AI Store) có nút quay lại và ẩn tab đáy để thanh mua nằm sát đáy.
 // Máy tính không thấy phần này (CSS ẩn trên 760px), menu trên đầu giữ như cũ.
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
+import { SearchBar } from "./SearchBar";
 import { Sheet } from "./Sheet";
 import { SHOP_TABS } from "@/lib/site";
 
@@ -72,6 +73,14 @@ export function HeaderSearch() {
   const path = usePathname();
   if (path === "/" || path === "/tim-kiem") return null;
   return <Link href="/tim-kiem" className={isDetail(path) ? "app-search always" : "app-search"} aria-label="Tìm món"><Icon name="search" size={21} /></Link>;
+}
+
+/** Máy tính: ô tìm kiếm lớn luôn nằm trên đầu trang (CSS ẩn trên điện thoại). Ở trang tìm kiếm thì giữ chữ khách vừa gõ. */
+export function HeaderSearchBar() {
+  const path = usePathname();
+  const q = useSearchParams().get("q") ?? "";
+  const text = path === "/tim-kiem" ? q : "";
+  return <div className="head-search"><SearchBar key={text} q={text} focus={path === "/tim-kiem" && !text} id="tim-mon-dau" /></div>;
 }
 
 export function MoreMenu() {

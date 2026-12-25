@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { BackButton, HeaderSearch, MoreMenu } from "./AppShell";
+import { Suspense } from "react";
+import { BackButton, HeaderSearch, HeaderSearchBar, MoreMenu } from "./AppShell";
 import { Icon } from "./Icon";
 import { Nav, ShopTabs } from "./Nav";
 import { SITE_NAME } from "@/lib/site";
@@ -10,10 +11,11 @@ export function Header() {
       <div className="wrap head-row">
         <BackButton />
         <Link href="/" className="brand"><span className="mark"><Icon name="bag" size={20} /></span>{SITE_NAME}</Link>
-        <Nav />
         <HeaderSearch />
+        <Suspense><HeaderSearchBar /></Suspense>
         <Link href="/vi" className="wallet-btn" prefetch={false}><Icon name="wallet" />Ví hoàn tiền</Link>
         <MoreMenu />
+        <Nav />
       </div>
     </header>
   );

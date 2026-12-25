@@ -9,7 +9,7 @@ export default async function ZaloPage({ searchParams }: Props) {
   const { t = "" } = await searchParams;
   const token = /^[A-Za-z0-9_-]{16,64}$/.test(t) ? t : "";
   return (
-    <main>
+    <main className="login-split">
       <section className="band"><div className="wrap band-row">
         <span className="eyebrow">Ví hoàn tiền</span>
         <h1>Vào ví <em>bằng Zalo</em></h1>

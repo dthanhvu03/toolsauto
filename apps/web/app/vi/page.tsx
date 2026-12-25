@@ -25,7 +25,7 @@ export default async function WalletPage({ searchParams }: Props) {
   if (me === null || me === "closed") {
     const { googleClientId, telegramBot, telegramBotId, botUrl } = await loginConfig();
     return (
-      <main>
+      <main className="login-split">
         <section className="band"><div className="wrap band-row">
           <span className="eyebrow">Ví hoàn tiền</span>
           <h1>Ví hoàn tiền <em>ngay trên web</em></h1>

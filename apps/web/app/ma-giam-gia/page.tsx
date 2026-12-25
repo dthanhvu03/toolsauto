@@ -60,7 +60,9 @@ export default async function VoucherPage({ searchParams }: Props) {
         <p className="vtrust">Muốn được <b>hoàn tiền</b>? Lưu mã xong, mua bằng link vừa tạo ở <Link href="/vi" prefetch={false}>Mua có hoàn</Link>.
           Món đã có trong giỏ thì xoá đi, mở lại bằng link đó.</p>
         {need ? <NeedItems need={need} /> : null}
+        <div className="vlow">
         <VoucherTools offers={{ fb: info?.offers.fb ?? "", ig: info?.offers.ig ?? "" }} />
+        <div className="vlow-side">
         <section className="how">
           <div><h2>Chọn cách nào?</h2></div>
           <ol>
@@ -75,6 +77,8 @@ export default async function VoucherPage({ searchParams }: Props) {
           "Mã có giới hạn lượt. Sàn thường thêm lượt khoảng 0h, 9h, 15h, 20h.",
           "Món đã có trong giỏ: xoá đi, mở lại bằng link vừa lấy rồi mới thêm vào giỏ.",
         ]} />
+        </div>
+        </div>
       </div>
     </main>
   );

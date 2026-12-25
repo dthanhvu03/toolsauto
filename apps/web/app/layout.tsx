@@ -9,6 +9,7 @@ import { Footer, Header, SubTabs } from "@/components/Shell";
 import { loginConfig } from "@/lib/login-config";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
+import "./desktop.css";
 
 const font = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["400", "600", "700", "800"], display: "swap" });
 

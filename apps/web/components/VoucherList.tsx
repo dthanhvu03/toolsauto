@@ -6,7 +6,8 @@ import type { Shelf, Ticket } from "@/lib/vouchers";
 import { VoucherRow } from "./VoucherCard";
 
 const ALL = "tat-ca";
-const FEW = 3;
+const FEW = 6; // điện thoại chỉ hiện 3 dòng đầu (CSS), máy tính xếp hai cột nên hiện 6
+const FEW_PHONE = 3;
 const PAGE = 20;
 
 function toastText(t: Ticket): string {
@@ -54,17 +55,17 @@ export function VoucherList({ tickets, shelves, now }: { tickets: Ticket[]; shel
           <button type="button" className="vtoast-x" aria-label="Đóng" onClick={closeFresh}>×</button>
         </div>
       ) : null}
-      <Tabs.Root value={open} onValueChange={(e) => go(e.value)} lazyMount unmountOnExit>
+      <Tabs.Root value={open} onValueChange={(e) => go(e.value)} lazyMount unmountOnExit className="vtabs">
         <Tabs.List className="vchips" aria-label="Loại mã">
           <Tabs.Trigger value={ALL}>Tất cả</Tabs.Trigger>
           {shelves.map((s) => <Tabs.Trigger key={s.id} value={s.id}>{s.title} <small>{s.rows.length}</small></Tabs.Trigger>)}
         </Tabs.List>
-        <Tabs.Content value={ALL} className="vshelves">
+        <Tabs.Content value={ALL} className="vshelves all">
           {shelves.map((s) => (
             <section key={s.id} className="vshelf" aria-labelledby={`vs-${s.id}`}>
               <div className="vshelf-head"><h3 id={`vs-${s.id}`}>{s.title}</h3><p>{s.hint}</p></div>
               {rows(s, FEW)}
-              {s.rows.length > FEW ? <button type="button" className="vmore" onClick={() => { go(s.id); top(); }}>Xem cả {s.rows.length} mục {s.title.toLowerCase()}</button> : null}
+              {s.rows.length > FEW_PHONE ? <button type="button" className={`vmore${s.rows.length > FEW ? "" : " phone"}`} onClick={() => { go(s.id); top(); }}>Xem cả {s.rows.length} mục {s.title.toLowerCase()}</button> : null}
             </section>
           ))}
         </Tabs.Content>

@@ -14,6 +14,18 @@ import { SITE_NAME, SITE_URL } from "@/lib/site";
 // Canonical lives here, not in the layout, so 404 pages do not point Google at the home page.
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
+// Hàng lối tắt dưới băng đầu trang, chỉ hiện trên máy tính (điện thoại có menu «Thêm»).
+const QUICK = [
+  { href: "/ma-giam-gia", label: "Mã giảm giá", icon: "tag" },
+  { href: "/flash-sale", label: "Flash Sale", icon: "flash" },
+  { href: "/tiktok", label: "TikTok Shop", icon: "bag" },
+  { href: "/tet", label: "Sắm Tết", icon: "star" },
+  { href: "/kiem-tra", label: "Kiểm tra link", icon: "link" },
+  { href: "/ai-store", label: "AI Store", icon: "spark" },
+  { href: "/hoan-tien", label: "Hoàn tiền", icon: "wallet" },
+  { href: "/tra-cuu", label: "Tra cứu đơn", icon: "receipt" },
+] as const;
+
 export const revalidate = 60;
 
 export default async function Home() {
@@ -60,12 +72,19 @@ export default async function Home() {
               <div className="demo-ok"><Icon name="check" size={26} /><span><b>Đơn đã ghi nhận</b><br />tiền về ví khi đơn hoàn tất</span></div>
             </div>
           ) : null}
+          <div className="hero-side">
+            <Link href="/ma-giam-gia" className="hero-tile"><b>Mã giảm giá</b><span>Mã Shopee mới, cập nhật cả ngày</span><em>Lấy mã</em></Link>
+            <Link href="/flash-sale" className="hero-tile water"><b>Flash Sale</b><span>Món đang giảm theo khung giờ</span><em>Xem ngay</em></Link>
+          </div>
         </div>
+        <nav className="wrap quick" aria-label="Lối tắt">
+          {QUICK.map((x) => <Link key={x.href} href={x.href}><span><Icon name={x.icon} size={24} /></span>{x.label}</Link>)}
+        </nav>
       </section>
 
       <div className="wrap page">
         {topCats.length ? (
-          <section className="block" aria-labelledby="top-h">
+          <section className="block box" aria-labelledby="top-h">
             <div className="block-head"><h2 id="top-h">Đánh giá cao theo ngành hàng</h2><span>Từ 4,8★, bán chạy 30 ngày qua trên Shopee</span></div>
             <div className="top-cats">
               {topCats.map((c) => (

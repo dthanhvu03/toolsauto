@@ -14,7 +14,7 @@ export default async function LookupPage() {
   return (
     <main>
       <Band eyebrow="Tra cứu" title={TITLE} lead={LEAD} />
-      <div className="wrap page narrow">
+      <div className="wrap page narrow info">
         <Lookup />
         <Rules title="Lấy mã ở đâu" rows={[
           "Gõ /tracuu trong bot Telegram, hoặc mở chi tiết một đơn trong mục Đơn hàng (Telegram và Zalo).",

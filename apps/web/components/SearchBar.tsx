@@ -11,7 +11,7 @@ import { SubmitPending } from "./SubmitPending";
 
 export type FieldProps = { text: string; onText: (s: string) => void; input: InputHTMLAttributes<HTMLInputElement> };
 
-export function SearchBar({ q = "", focus = false, light = false }: { q?: string; focus?: boolean; light?: boolean }) {
+export function SearchBar({ q = "", focus = false, light = false, id = "tim-mon" }: { q?: string; focus?: boolean; light?: boolean; id?: string }) {
   const [text, setText] = useState(q);
   const [Rich, setRich] = useState<ComponentType<FieldProps> | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -46,7 +46,7 @@ export function SearchBar({ q = "", focus = false, light = false }: { q?: string
   const input: InputHTMLAttributes<HTMLInputElement> = { name: "q", type: "text", placeholder: "Tìm món hoặc dán link", "aria-label": "Tìm món hoặc dán link sản phẩm",
     autoComplete: "off", autoCorrect: "off", spellCheck: false, enterKeyHint: "search", maxLength: 2000, required: true };
   return (
-    <NextForm id="tim-mon" className={`paste one-box${light ? " light" : ""}`} action="/tim-kiem" role="search"
+    <NextForm id={id} className={`paste one-box${light ? " light" : ""}`} action="/tim-kiem" role="search"
       onSubmit={(e) => { if (link) { e.preventDefault(); router.push(`/kiem-tra?link=${encodeURIComponent(text.trim())}`); } }}>
       <div className="one-field" ref={box}><Icon name={link ? "link" : "search"} size={20} />
         {Rich ? <Rich text={text} onText={setText} input={input} /> : <input {...input} value={text} onChange={(e) => setText(e.target.value)} autoFocus={focus} />}

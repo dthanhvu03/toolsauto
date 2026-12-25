@@ -2,12 +2,17 @@ export const SITE_NAME = "Mộc Deal";
 export const SITE_URL = process.env.SITE_URL ?? "https://chondogiadung.id.vn";
 
 // Giữ nguyên đường dẫn web cũ (PLAN-224/233) để không mất thứ hạng Google.
-export const MENU = [
-  { href: "/", key: "shop", label: "Săn deal" },
-  { href: "/ma-giam-gia", key: "ma-giam-gia", label: "Mã giảm giá" },
-  { href: "/hoan-tien", key: "hoan-tien", label: "Hoàn tiền" },
-  { href: "/ai-store", key: "ai-store", label: "AI Store" },
-  { href: "/tra-cuu", key: "tra-cuu", label: "Tra cứu đơn" },
+/** Thanh menu trên máy tính: gộp cả các trang mua hàng, không còn hàng nút phụ thứ hai. */
+export const DESK_MENU = [
+  { href: "/", label: "Săn deal" },
+  { href: "/flash-sale", label: "Flash Sale" },
+  { href: "/tiktok", label: "TikTok Shop" },
+  { href: "/tet", label: "Sắm Tết" },
+  { href: "/ma-giam-gia", label: "Mã giảm giá" },
+  { href: "/danh-muc/gu", label: "Theo gu" },
+  { href: "/ai-store", label: "AI Store" },
+  { href: "/hoan-tien", label: "Hoàn tiền" },
+  { href: "/tra-cuu", label: "Tra cứu đơn" },
 ] as const;
 
 export const SHOP_TABS = [

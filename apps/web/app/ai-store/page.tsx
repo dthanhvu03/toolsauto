@@ -30,20 +30,24 @@ export default async function AiStorePage() {
           <span className="eyebrow">AI Store</span>
           <h1>Tài khoản AI giá tốt, <em>nhận ngay</em> sau khi trả tiền</h1>
           <p>{LEAD}</p>
-          {groups.length ? (
-            <nav className="chips dark" aria-label="Nhóm món">
-              {groups.map((g) => <a key={g.key} href={`#nhom-${g.key}`}>{g.label} <small>{g.items.length}</small></a>)}
-            </nav>
-          ) : null}
         </div>
       </section>
       <div className="wrap page">
+        <div className="block listing">
+        {groups.length ? (
+          <nav className="chips" aria-label="Nhóm món">
+            {groups.map((g) => <a key={g.key} href={`#nhom-${g.key}`}>{g.label} <small>{g.items.length}</small></a>)}
+          </nav>
+        ) : null}
+        <div className="listing-main">
         {groups.length ? groups.map((g) => (
           <section key={g.key} className="block" id={`nhom-${g.key}`}>
             <div className="block-head"><h2>{g.label}</h2><span>{g.items.length} món</span></div>
             <div className="ai-grid">{g.items.map((item) => <AiCard key={item.id} item={item} light />)}</div>
           </section>
         )) : <p className="hint">Shop đang cập nhật món, bạn quay lại sau nhé.</p>}
+        </div>
+        </div>
         <section className="how">
           <div><h2>Mua thế nào?</h2><p>Thanh toán và nhận hàng đều trong bot Telegram.</p></div>
           <ol>

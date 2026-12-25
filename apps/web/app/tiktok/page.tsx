@@ -48,14 +48,16 @@ export default async function TikTokPage({ searchParams }: Props) {
         <p>{LEAD} Rút từ {vnd(info?.min_withdraw ?? 10000)}.</p>
       </div></section>
       <div className="wrap page">
+        <div className="block listing">
         <nav className="chips" aria-label="Nhóm món">
           <Link href="/tiktok" aria-current={!chosen ? "page" : undefined}>Tất cả <small>{all.length}</small></Link>
           {(feed?.categories ?? []).map((c) => (
             <Link key={c.key} href={`/tiktok?cat=${c.key}`} aria-current={chosen === c.key ? "page" : undefined}>{c.label} <small>{c.count}</small></Link>
           ))}
         </nav>
-        {items.length ? <More>{items.map((it, i) => <TikTokCard key={it.id} item={it} eager={i < 4} />)}</More>
-          : <p className="hint">Đang cập nhật danh sách TikTok, bạn quay lại sau nhé.</p>}
+        <div className="listing-main">{items.length ? <More>{items.map((it, i) => <TikTokCard key={it.id} item={it} eager={i < 4} />)}</More>
+          : <p className="hint">Đang cập nhật danh sách TikTok, bạn quay lại sau nhé.</p>}</div>
+        </div>
       </div>
     </main>
   );

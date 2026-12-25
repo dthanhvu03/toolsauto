@@ -893,7 +893,6 @@ body{min-height:100dvh;display:flex;flex-direction:column}#noi-dung{flex:1 0 aut
 }
 @media (min-width:761px) and (max-width:900px){.vi-top{grid-template-columns:1fr}}
 .wallet-acts button{white-space:nowrap}
-@media (min-width:761px) and (max-width:920px){.head-row{flex-wrap:nowrap}.head-row .wallet-btn{font-size:0;gap:0;flex:none}}
 @media (max-width:420px){
   .vi-mini{grid-template-columns:repeat(3,auto);justify-content:space-between}.vi-mini dd{font-size:14px;letter-spacing:-.02em}
   .vi-bank{font-size:13px}.wallet-acts{gap:4px}.wallet-acts button{font-size:12.5px;padding-inline:0}
@@ -910,3 +909,10 @@ body{min-height:100dvh;display:flex;flex-direction:column}#noi-dung{flex:1 0 aut
 .outfit small{color:var(--muted);font-size:12px;margin-top:2px}.outfit-name{font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
 .outfit ul .btn{padding-inline:6px;margin:auto 0 0;width:100%;justify-content:center;white-space:nowrap}
 @media (max-width:560px){.outfit ul{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -12px;padding:0 12px 4px}.outfit-mine img{width:86px;height:86px;aspect-ratio:auto}.outfit ul>.outfit-mine{flex:0 0 86px;font-size:13px}.outfit ul>li{flex:0 0 42%;scroll-snap-align:start;scroll-margin-left:12px}}
+/* Phần chỉ có trên máy tính (bố cục trong desktop.css) */
+.head-search,.hero-side,.quick{display:none}
+.listing-main{min-width:0;display:flex;flex-direction:column;gap:28px}
+.vlow,.vlow-side{display:flex;flex-direction:column;gap:18px}
+@media (max-width:760px){.cat-head{margin-bottom:-24px;gap:0}}
+@media (max-width:760px){.vshelves.all .vr:nth-child(n+4){display:none}}
+@media (min-width:761px){.vmore.phone{display:none}}

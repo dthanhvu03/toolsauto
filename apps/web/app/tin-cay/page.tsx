@@ -25,12 +25,12 @@ export default async function TrustPage() {
   ] : ["Chưa đọc được số liệu chi trả, bạn quay lại sau ít phút nhé."];
   facts.push(`Thời gian từ lúc đơn hoàn thành tới khi tiền vào ví: chưa đủ số liệu để công bố. ${info?.wait ?? ""}`);
   if (info?.proof) facts.push(`${info.proof.users} người đã dùng bot, ${info.proof.links} link mua đã tạo, ${info.proof.orders} đơn hợp lệ đã ghi nhận.`);
+  facts.push("Số lấy từ dữ liệu của bot, cập nhật 10 phút một lần.");
   return (
     <main>
       <Band eyebrow="Tin cậy" title={TITLE} lead={LEAD} />
-      <div className="wrap page narrow">
+      <div className="wrap page narrow info">
         <Rules title="Số liệu chi trả" rows={facts} />
-        <p className="hint">Số lấy từ dữ liệu của bot, cập nhật 10 phút một lần.</p>
         <Rules title="Tiền hoàn từ đâu" rows={[
           "Bạn mua qua link có hoàn (tạo trên web hoặc trong bot), sàn trả hoa hồng giới thiệu cho người vận hành, shop chia lại một phần cho bạn.",
           `Đơn huỷ, trả hàng hoặc không có hoa hồng thì không có tiền hoàn. ${info?.not_promise ?? ""}`,

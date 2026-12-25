@@ -12,7 +12,7 @@ export default async function LoginPage() {
   if (me && me !== "closed") redirect("/vi");
   const { googleClientId, telegramBot, telegramBotId, botUrl } = await loginConfig();
   return (
-    <main>
+    <main className="login-split">
       <section className="band"><div className="wrap band-row">
         <span className="eyebrow">Ví hoàn tiền</span>
         <h1>Đăng nhập <em>một chạm</em></h1>

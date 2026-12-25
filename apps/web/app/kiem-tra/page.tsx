@@ -247,7 +247,7 @@ export default async function CheckPage({ searchParams }: Props) {
           <span className="eyebrow">Kiểm tra hoàn tiền</span>
           <h1>Dán link, xem <em>được hoàn bao nhiêu</em></h1>
         </div></section>
-        <div className="wrap page narrow">
+        <div className="wrap page narrow info">
           <Form value="" />
           <ol className="check-steps">
             <li>Mở món trên Shopee / TikTok → <b>Chia sẻ → Sao chép liên kết</b></li>
