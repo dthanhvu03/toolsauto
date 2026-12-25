@@ -1,19 +1,22 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Send, X } from "lucide-react";
 import { get, send } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { num, vnd, whenIso } from "@/lib/time";
+import { agoIso, num, vnd, whenIso } from "@/lib/time";
 import { useFilters } from "@/lib/useFilters";
 import { Page } from "@/shell/Page";
 import { Badge, type Tone } from "@/ui/Badge";
 import { BATCH_LIVE, BatchCard, type Batch } from "@/ui/BatchCard";
 import { Button } from "@/ui/Button";
 import { Card, CardHead } from "@/ui/Card";
+import { Drawer } from "@/ui/Drawer";
 import { Field } from "@/ui/Field";
 import { Pager } from "@/ui/Pager";
+import { SearchBox } from "@/ui/SearchBox";
 import { Segments } from "@/ui/Segments";
 import { Empty, Failed, Loading } from "@/ui/States";
+import { Tick } from "@/ui/Tick";
 import { Tile } from "@/ui/Tile";
 import { say } from "@/ui/toast";
 
@@ -25,6 +28,8 @@ type Money = { topups: Pending[]; batches: Batch[] };
 type Topup = { id: number; user_id: number; amount: number; credited: number | null; status: string; created_at: string; resolved_at: string | null };
 type Detail = { stats: Record<string, number>; topups: Topup[] };
 type Customer = { user_id: number; label: string; balance: number };
+type Wallet = Customer & { name: string; topup: number; spent: number; adjusted: number; last_move: string | null; last_seen: string | null; blocked: boolean; ctv: boolean; admin: boolean };
+type WalletDetail = { customer: Wallet; moves: { id: number; delta: number; after: number; kind: string; note: string; at: string | null }[] };
 type Adjust = { user_id: number; label: string; delta: number; note: string };
 type Change = { type: "topup" | "topup_cancel"; id: number } | { type: "adjust"; user_id: number; delta: number; note: string };
 
@@ -32,6 +37,101 @@ const TOPUP: Record<string, { label: string; tone: Tone }> = {
   paid: { label: "Đã cộng ví", tone: "leaf" }, pending: { label: "Đang chờ tiền về", tone: "warn" },
   cancelled: { label: "Đã huỷ, không cộng", tone: "quiet" }, expired: { label: "Hết hạn", tone: "quiet" },
 };
+
+const MOVE: Record<string, string> = { topup: "Nạp ví", order: "Mua hàng", refund: "Hoàn tiền", adjust: "Anh chỉnh ví" };
+
+function WalletDrawer({ id, onClose }: { id: number | null; onClose: () => void }) {
+  const q = useQuery({ queryKey: ["store", "wallet", id], queryFn: () => get<WalletDetail>(`${API}/wallets/${id}`), enabled: id != null });
+  const d = q.data;
+  return (
+    <Drawer open={id != null} onClose={onClose} title={d ? d.customer.label : "Ví khách"}>
+      {q.isPending ? <Loading rows={5} /> : q.isError ? <Failed error={q.error} retry={() => q.refetch()} /> : d ? (
+        <>
+          <div className="grid grid-cols-2 gap-3">
+            <Tile label="Còn trong ví" value={vnd(d.customer.balance)} />
+            <Tile label="Tổng đã nạp" value={vnd(d.customer.topup)} />
+            <Tile label="Đã mua hàng" value={vnd(d.customer.spent)} note="Đã trừ tiền hoàn" />
+            <Tile label="Anh cộng, trừ tay" value={vnd(d.customer.adjusted)} />
+          </div>
+          <p className="text-[14.5px] wrap-anywhere">{d.customer.name ? `${d.customer.name} · ` : ""}ID Telegram <b className="tnum">{d.customer.user_id}</b> · mở bot gần nhất {agoIso(d.customer.last_seen)}</p>
+          <section>
+            <h3 className="mb-2 text-[15.5px]">Tiền vào, ra ví</h3>
+            {d.moves.length === 0 ? <p className="text-[14.5px] text-muted">Ví này chưa có giao dịch nào.</p> : (
+              <ul className="overflow-hidden rounded-xl border border-line bg-card">
+                {d.moves.map((m) => (
+                  <li key={m.id} className="flex items-start justify-between gap-3 border-t border-line px-3.5 py-2.5 first:border-t-0">
+                    <div className="min-w-0">
+                      <p className="text-[14.5px] font-bold wrap-anywhere">{MOVE[m.kind] ?? m.kind}{m.note ? <span className="font-normal"> · {m.note}</span> : null}</p>
+                      <p className="tnum text-[13px] text-muted">{whenIso(m.at)}</p>
+                    </div>
+                    <p className="tnum shrink-0 text-right text-[15px] font-bold">
+                      <span className={m.delta > 0 ? "text-leaf-deep" : undefined}>{m.delta > 0 ? "+" : "−"}{vnd(Math.abs(m.delta))}</span>
+                      <span className="block text-[12.5px] font-normal text-muted">còn {vnd(m.after)}</span>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      ) : null}
+    </Drawer>
+  );
+}
+
+/** Ai đang giữ tiền trong ví. Số khách ít nên tải hết một lần, lọc ngay trên máy. */
+function Holders() {
+  const [text, setText] = useState("");
+  const [all, setAll] = useState(false);
+  const [page, setPage] = useState(1);
+  const [openId, setOpenId] = useState<number | null>(null);
+  const q = useQuery({ queryKey: ["store", "wallets"], queryFn: () => get<{ rows: Wallet[] }>(`${API}/wallets`) });
+  const onSearch = useCallback((v: string) => { setText(v); setPage(1); }, []);
+  const wallets = q.data?.rows ?? [];
+  const customers = wallets.filter((w) => !w.admin);
+  const total = customers.reduce((n, w) => n + w.balance, 0);
+  const own = wallets.filter((w) => w.admin).reduce((n, w) => n + w.balance, 0);
+  const word = text.toLowerCase().replace(/^@/, "");
+  // Đang tìm thì tìm trong mọi khách, kể cả ví đã hết tiền.
+  const rows = customers.filter((w) => (word ? `${w.label} ${w.name} ${w.user_id}`.toLowerCase().includes(word) : all || w.balance > 0));
+  return (
+    <Card>
+      <CardHead title="Ai đang giữ tiền trong ví" hint={q.data ? `${num(customers.filter((w) => w.balance > 0).length)} khách còn tiền, tổng ${vnd(total)}.${own ? ` Ví của anh (admin) có ${vnd(own)}, không tính vào đây.` : ""}` : undefined} />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
+        <Tick checked={all} onChange={(on) => { setAll(on); setPage(1); }}>Hiện cả ví đã hết tiền</Tick>
+        <SearchBox label="Tìm ví khách" placeholder="Tìm @username, tên hoặc ID" value={text} onSearch={onSearch} />
+      </div>
+      {q.isPending ? <Loading rows={5} /> : q.isError ? <Failed error={q.error} retry={() => q.refetch()} /> : rows.length === 0 ? <Empty title={text ? "Không có khách nào khớp" : "Không khách nào còn tiền trong ví"} /> : (
+        <>
+          <ul>
+            {rows.slice((page - 1) * PAGE, page * PAGE).map((w) => (
+              <li key={w.user_id} className="border-t border-line first:border-t-0">
+                <button type="button" onClick={() => setOpenId(w.user_id)} className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left hover:bg-paper">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-[15.5px] font-extrabold">{w.label}</span>
+                      {w.ctv ? <Badge tone="water">Cộng tác viên</Badge> : null}
+                      {w.blocked ? <Badge tone="danger">Đã chặn bot</Badge> : null}
+                    </div>
+                    <p className="tnum mt-0.5 text-[13.5px] text-muted">
+                      {w.label.startsWith("@") ? "" : `ID ${w.user_id} · `}Đã nạp {vnd(w.topup)} · đã mua {vnd(w.spent)}{w.last_move ? ` · tiền vào, ra gần nhất ${agoIso(w.last_move)}` : ""}
+                    </p>
+                  </div>
+                  <p className="tnum shrink-0 text-right text-[17px] font-extrabold">
+                    {vnd(w.balance)}
+                    {total > 0 && w.balance > 0 ? <span className="block text-[12.5px] font-normal text-muted">{w.balance / total < 0.01 ? "dưới 1" : num(Math.round((w.balance / total) * 100))}% tổng</span> : null}
+                  </p>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Pager total={rows.length} pageSize={PAGE} page={page} onPage={setPage} unit="khách" />
+        </>
+      )}
+      <WalletDrawer id={openId} onClose={() => setOpenId(null)} />
+    </Card>
+  );
+}
 
 function AdjustForm({ onAdd, disabled }: { onAdd: (a: Adjust) => void; disabled: boolean }) {
   const [ref, setRef] = useState("");
@@ -168,6 +268,8 @@ export function StoreWallets() {
             <Tile label="Khách nạp 7 ngày qua" value={stats ? vnd(stats.topup_7d) : "…"} />
             <Tile label="Số dư ví của mọi khách" value={stats ? vnd(stats.balances) : "…"} note="Tiền của khách, anh đang giữ hộ" />
           </div>
+
+          <Holders />
 
           {active != null && watch.data ? <BatchCard b={watch.data} bot="AI Store" /> : null}
           {waiting ? <p className="rounded-xl bg-warn-soft px-4 py-3 text-[14.5px] font-semibold text-warn">Đang có một lô chờ anh bấm trên Telegram. Xử lý xong lô đó rồi mới gửi lô mới được.</p> : null}

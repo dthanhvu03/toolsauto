@@ -50,6 +50,30 @@ def test_every_endpoint_answers_on_empty_dbs(client):
     assert http.get("/bots/api/store").json()["products"] == []
 
 
+def test_store_wallets_show_who_holds_money(client, monkeypatch):
+    http, _cash, store = client
+    at = "2026-12-09T00:00:00+00:00"
+    conn = sqlite3.connect(store)
+    conn.executemany("INSERT INTO users (user_id, username, first_name, balance, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?)",
+                     [(5, None, "Lan", 30000, at, at), (6, "nam", "Nam", 0, at, at), (9, "chu", "Chủ", 90000, at, at)])
+    conn.executemany("INSERT INTO ledger (user_id, delta, balance_after, kind, ref, note, created_at) VALUES (5, ?, ?, ?, 'x', ?, ?)",
+                     [(50000, 50000, "topup", "admin:9", at), (-25000, 25000, "order", "Muse", at),
+                      (4000, 29000, "refund", "thiếu hàng", at), (1000, 30000, "adjust", "bù", at)])
+    conn.commit()
+    conn.close()
+    monkeypatch.setattr(data, "store_admins", lambda: (9,))
+    rows = {r["user_id"]: r for r in http.get("/bots/api/store/wallets").json()["rows"]}
+    assert list(rows) == [9, 5, 6] and [r["admin"] for r in rows.values()] == [True, False, False]
+    lan = rows[5]
+    assert (lan["label"], lan["topup"], lan["spent"], lan["adjusted"]) == ("Lan", 50000, 21000, 1000)
+    assert lan["last_move"] == lan["last_seen"] == at and rows[6]["last_move"] is None
+    assert lan["topup"] - lan["spent"] + lan["adjusted"] == lan["balance"]
+    moves = http.get("/bots/api/store/wallets/5").json()["moves"]
+    assert [m["kind"] for m in moves] == ["adjust", "refund", "order", "topup"]
+    assert moves[0]["at"] == at and moves[0]["after"] == 30000 and moves[-1]["note"] == ""
+    assert http.get("/bots/api/store/wallets/404").status_code == 404
+
+
 def test_store_money_shows_in_transactions_and_db_stays_read_only(client):
     http, _cash, store = client
     conn = sqlite3.connect(store)

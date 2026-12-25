@@ -437,6 +437,19 @@ def store_money():
     return {"topups": store_admin.pending_topups(repo), "batches": store_batch.recent(repo, _now())}
 
 
+@router.get("/store/wallets")
+def store_wallets():
+    return {"rows": data.store_wallets(data.store())}
+
+
+@router.get("/store/wallets/{user_id}")
+def store_wallet(user_id: int):
+    found = data.store_wallet(data.store(), user_id)
+    if found is None:
+        raise HTTPException(404, "Không có khách này")
+    return found
+
+
 @router.get("/store/customer")
 def store_customer(q: str = Query(min_length=1, max_length=64)):
     found = store_admin.find_customer(data.store(), q)

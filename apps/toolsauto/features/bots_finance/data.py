@@ -391,3 +391,35 @@ def store_detail(repo: StoreRepository) -> dict:
                    "status": r["status"], "created_at": r["created_at"], "resolved_at": r["resolved_at"]}
                   for r in conn.execute("SELECT * FROM topups ORDER BY id DESC LIMIT 100")]
     return {"stats": repo.stats(admins=admins), "products": products, "orders": orders, "topups": topups}
+
+
+def store_wallets(repo: StoreRepository) -> list[dict]:
+    """Ví từng khách AI Store, nhiều tiền trước. Tiền vào / ra cộng từ sổ ví `ledger`, cùng nguồn với số dư."""
+    admins = set(store_admins())
+    with repo._read() as conn:
+        rows = conn.execute(
+            """SELECT u.user_id, u.username, u.first_name, u.balance, u.last_seen_at, u.blocked_at, u.ctv_bps,
+                      COALESCE(SUM(CASE WHEN l.kind = 'topup' THEN l.delta END), 0) AS topup,
+                      COALESCE(-SUM(CASE WHEN l.kind IN ('order', 'refund') THEN l.delta END), 0) AS spent,
+                      COALESCE(SUM(CASE WHEN l.kind = 'adjust' THEN l.delta END), 0) AS adjusted,
+                      MAX(l.created_at) AS last_move
+               FROM users u LEFT JOIN ledger l ON l.user_id = u.user_id
+               GROUP BY u.user_id ORDER BY u.balance DESC, last_move DESC""").fetchall()
+    return [{"user_id": r["user_id"], "label": f"@{r['username']}" if r["username"] else (r["first_name"] or str(r["user_id"])),
+             "name": r["first_name"] or "", "balance": r["balance"], "topup": r["topup"], "spent": r["spent"],
+             "adjusted": r["adjusted"], "last_move": r["last_move"], "last_seen": r["last_seen_at"],
+             "blocked": bool(r["blocked_at"]), "ctv": bool(r["ctv_bps"]), "admin": r["user_id"] in admins}
+            for r in rows]
+
+
+def store_wallet(repo: StoreRepository, user_id: int) -> dict | None:
+    """Một ví và 100 lần tiền vào / ra gần nhất."""
+    customer = next((w for w in store_wallets(repo) if w["user_id"] == user_id), None)
+    if customer is None:
+        return None
+    with repo._read() as conn:
+        moves = [{"id": r["id"], "delta": r["delta"], "after": r["balance_after"], "kind": r["kind"],
+                  # Mã nạp ghi chú bằng mã ngân hàng / «admin:<id>»: chỉ đơn, hoàn và chỉnh tay mới có chữ đọc được.
+                  "note": "" if r["kind"] == "topup" else (r["note"] or ""), "at": r["created_at"]}
+                 for r in conn.execute("SELECT * FROM ledger WHERE user_id = ? ORDER BY id DESC LIMIT 100", (user_id,))]
+    return {"customer": customer, "moves": moves}

@@ -102,7 +102,7 @@ export const NAV: NavGroup[] = [
     items: [
       { to: "/store-doanh-thu", label: "Doanh thu & lãi", short: "Lãi Store", icon: Store, about: "AI Store bán được bao nhiêu, vốn bao nhiêu, lãi bao nhiêu." },
       { to: "/store-gia-ban", label: "Giá bán & hàng", short: "Giá bán", icon: Tags, about: "Giá vốn, giá bán, mức tăng giá và mở / ngưng bán từng món AI Store." },
-      { to: "/store-nap-vi", label: "Nạp ví & chỉnh ví", short: "Nạp ví", icon: WalletCards, about: "Mã nạp ví AI Store đang chờ và việc cộng, trừ ví khách bằng tay." },
+      { to: "/store-nap-vi", label: "Nạp ví & chỉnh ví", short: "Nạp ví", icon: WalletCards, about: "Khách nào đang giữ tiền trong ví AI Store, mã nạp đang chờ, cộng trừ ví bằng tay." },
     ],
   },
   {

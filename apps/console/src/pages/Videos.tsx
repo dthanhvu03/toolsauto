@@ -35,6 +35,7 @@ type Video = {
   has_reup?: boolean;
   has_caption?: boolean;
   caption_error?: string;
+  links?: string[];
   parent_id?: number | null;
   part_index?: number | null;
   part_total?: number | null;
@@ -93,6 +94,7 @@ function Row({ v, onDelete, onOpen }: { v: Video; onDelete: (v: Video) => void; 
           <span className="tnum text-[13.5px] font-bold text-muted">#{v.id}</span>
           <Badge tone={st.tone}>{st.text}</Badge>
           {v.job_status ? <Badge tone={bookedStatus(v.job_status, v.job_schedule_ts).tone}>Bài #{v.job_id}: {bookedStatus(v.job_status, v.job_schedule_ts).text}</Badge> : null}
+          {v.links?.length ? <Badge tone="leaf">Link {v.links.join(" + ")}</Badge> : null}
         </div>
         <a href={v.url} target="_blank" rel="noreferrer" className="mt-1 flex items-center gap-1.5 text-[15px] font-semibold hover:text-leaf">
           <span className={v.title ? "line-clamp-2 wrap-anywhere" : "truncate"}>{v.title || v.url.replace(/^https?:\/\/(www\.)?/, "")}</span>

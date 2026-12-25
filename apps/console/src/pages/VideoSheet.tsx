@@ -4,7 +4,7 @@ import { CircleAlert, CircleCheck, Download, ExternalLink, LoaderCircle, Save, S
 import { get, send } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { bookedStatus, videoStatus } from "@/lib/status";
-import { ago, num } from "@/lib/time";
+import { ago, num, vnd } from "@/lib/time";
 import { Area } from "@/ui/Area";
 import { Badge } from "@/ui/Badge";
 import { Button } from "@/ui/Button";
@@ -24,8 +24,12 @@ type Detail = {
   clip_start: number; clip_length: number; max_length: number; frames: { idx: number; sec: number }[];
   plan: Plan | null; parent_id?: number | null; part_index?: number | null; part_total?: number | null;
   job_id?: number | null; job_status?: string | null; job_schedule_ts?: number | null;
+  product: Product | null;
   task: { label: string; running: boolean; ok: boolean | null; message: string } | null;
 };
+type Item = { title: string; image?: string; link: string; rate_bps?: number | null; error?: string; shop?: string; page?: string; price?: number | null; price_low?: number | null; price_high?: number | null; how?: string };
+/** state: ok = xong · none = video gốc không gắn món · retry = lỗi, sẽ thử lại · failed = lỗi nhiều lần nên dừng. */
+type Product = { state: "ok" | "none" | "retry" | "failed"; sub_id: string; tiktok?: Item | null; shopee?: Item | null; more?: number; error?: string };
 type Run = (method: "POST" | "PUT", action: string, body?: unknown, done?: () => void) => void;
 
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
@@ -93,6 +97,52 @@ function Cut({ d, run, busy }: { d: Detail; run: Run; busy: boolean }) {
           {booked ? " Video này đang có bài đã hẹn trên Buffer." : ""}
         </p>
         <Button disabled={busy || Boolean(bad)} onClick={() => run("POST", "clip", { start: at, length: Number(length) || 0 })}><Scissors size={17} aria-hidden /> Cắt lại từ {clock(at)}</Button>
+      </div>
+    </Card>
+  );
+}
+
+function Sale({ name, item, note }: { name: string; item: Item; note: string }) {
+  const low = item.price_low ?? item.price;
+  const price = low ? (item.price_high && item.price_high > low ? `${vnd(low)} đến ${vnd(item.price_high)}` : vnd(low)) : "";
+  const facts = [price, item.rate_bps ? `hoa hồng ${num(item.rate_bps / 100)}%` : "", item.shop].filter(Boolean).join(" · ");
+  return (
+    <li className="grid grid-cols-[72px_minmax(0,1fr)] gap-3 border-t border-line py-3 first:border-t-0">
+      {item.image ? <img src={item.image} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-[72px] rounded-lg bg-soft object-cover" /> : <span className="size-[72px] rounded-lg bg-soft" />}
+      <div className="min-w-0">
+        <p className="text-[13.5px] font-bold text-leaf-deep">{name} <span className="font-semibold text-muted">· {note}</span></p>
+        <p className="line-clamp-2 text-[14.5px] font-semibold wrap-anywhere">{item.title}</p>
+        {facts ? <p className="tnum text-[13.5px] text-muted">{facts}</p> : null}
+        {item.link ? (
+          <div className="mt-1 flex flex-wrap items-center gap-1">
+            <a href={item.page ?? item.link} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-[13px] font-bold text-water hover:bg-water-soft"><ExternalLink size={14} aria-hidden /> Xem món</a>
+            <Copy value={item.link} what={`link hoa hồng ${name}`} />
+          </div>
+        ) : item.error ? <p className="mt-1 text-[13.5px] font-semibold text-warn">{item.error}</p> : null}
+      </div>
+    </li>
+  );
+}
+
+function Sales({ d }: { d: Detail }) {
+  const p = d.product;
+  if (!p) return null;
+  const hint = p.tiktok ? `Lấy từ giỏ hàng của video gốc. Đơn về mang mã ${p.sub_id}. Link chưa tự đăng đi đâu.` : undefined;
+  return (
+    <Card>
+      <CardHead title="Món trong video" hint={hint} />
+      <div className="px-5 py-3 text-[14.5px]">
+        {p.tiktok ? (
+          <ul>
+            <Sale name="TikTok" item={p.tiktok} note="đúng món trong video" />
+            {p.shopee ? <Sale name="Shopee" item={p.shopee} note={p.shopee.how === "ma" ? "trùng mã hãng" : "AI so ảnh thấy cùng mẫu"} /> : null}
+          </ul>
+        ) : null}
+        {p.tiktok && !p.shopee && p.state === "ok" ? <p className="text-muted">Shopee: chưa thấy món nào chắc cùng mẫu nên để trống.</p> : null}
+        {p.more ? <p className="text-muted">Video gốc còn gắn {p.more} món khác.</p> : null}
+        {p.state === "none" ? <p className="text-muted">Video gốc không gắn món nào.</p> : null}
+        {p.state === "retry" ? <p className="font-semibold text-warn">Chưa xong: {p.error}. Tool sẽ tự thử lại.</p> : null}
+        {p.state === "failed" ? <p className="font-semibold text-danger">Thử nhiều lần vẫn lỗi: {p.error}.</p> : null}
       </div>
     </Card>
   );
@@ -195,6 +245,7 @@ function Body({ d }: { d: Detail }) {
         </p>
       )}
 
+      <Sales d={d} />
       {status !== "DUPLICATE" ? <Caption d={d} run={run} busy={busy} /> : null}
       {d.has_file && status !== "POSTED" ? <Cut key={`cat-${d.clip_start}-${d.clip_length}`} d={d} run={run} busy={busy} /> : null}
       {d.has_file && status !== "POSTED" && !d.parent_id ? <Split key={`chia-${d.plan?.n}`} d={d} run={run} busy={busy} /> : null}

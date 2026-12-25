@@ -6,6 +6,7 @@ import { Portal } from "@ark-ui/react/portal";
 import { ChevronDown, LogOut, Menu, PencilLine, Search, Sprout, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useBackClose } from "@/lib/useBackClose";
+import { useNewBuild } from "@/lib/useNewBuild";
 import { useOpenGroups } from "@/lib/useOpenGroups";
 import { useTabs } from "@/lib/useTabs";
 import { plain } from "@/lib/text";
@@ -96,6 +97,7 @@ export function Shell() {
   const [editing, setEditing] = useState(false);
   const { pathname } = useLocation();
   const moved = useNavigationType();
+  const stale = useNewBuild();
   useBackClose(open, () => setOpen(false));
   useEffect(() => { if (!open) setFind(""); }, [open]);
 
@@ -140,6 +142,13 @@ export function Shell() {
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-leaf text-white"><Sprout size={18} aria-hidden /></span>
         <span className="min-w-0 truncate text-[16px] font-extrabold text-white">{here?.label ?? "ToolsAuto"}</span>
       </header>
+
+      {stale ? (
+        <div role="status" className="sticky top-14 z-20 flex items-center justify-between gap-3 bg-leaf-soft px-4 py-2 text-[14.5px] font-semibold text-leaf-deep lg:top-0">
+          Web vừa có bản mới.
+          <button type="button" onClick={() => window.location.reload()} className="min-h-10 shrink-0 rounded-xl bg-leaf px-4 font-bold text-white">Tải lại</button>
+        </div>
+      ) : null}
 
       <nav aria-label="Màn hay dùng" className="fixed inset-x-0 bottom-0 z-30 flex h-[var(--tab)] overflow-hidden border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
         {tabs.map((to) => ALL_ITEMS.find((i) => i.to === to)!).map((t) => (
