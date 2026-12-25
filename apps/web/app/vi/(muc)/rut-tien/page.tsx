@@ -52,7 +52,7 @@ export default async function WithdrawPage() {
             <ul className="dots">
               <li>Từ {vnd(w.min_withdraw)}, không phí.</li>
               {w.limits ? <li>Tối đa {vnd(w.limits.once)} mỗi lần, {vnd(w.limits.day)} mỗi ngày, {vnd(w.limits.month)} mỗi tháng.</li> : null}
-              <li>Tiền vào ví khi sàn trả hoa hồng, thường vài tuần.</li>
+              <li>Tiền vào ví khi sàn trả hoa hồng, thường 3–7 ngày sau khi đơn hoàn thành, có thể lâu hơn.</li>
               <li>Mỗi lần một yêu cầu.</li>
             </ul></section>
         </div>

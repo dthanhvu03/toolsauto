@@ -20,7 +20,7 @@ export default async function CashbackPage() {
         <Steps title="4 bước nhận tiền" icons={[Link2, ShoppingBag, Hourglass, Banknote]} rows={[
           ["Dán link món", "Web báo số hoàn dự kiến."],
           ["Mua bằng link đó", "Giá không đổi."],
-          ["Chờ sàn trả hoa hồng", "Thường vài tuần, có thể lâu hơn."],
+          ["Chờ sàn trả hoa hồng", "Thường 3–7 ngày sau khi đơn hoàn thành, có thể lâu hơn."],
           ["Rút về ngân hàng", `Từ ${vnd(info?.min_withdraw ?? 10000)}, không phí.`],
         ]} />
         <Link className="btn main big inline" href="/vi" prefetch={false}>Tạo link mua có hoàn</Link>

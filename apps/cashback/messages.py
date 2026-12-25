@@ -763,7 +763,7 @@ ENTRY_LABELS = {
     "cancelled": "Không được hoàn",
 }
 # Shopee trả hoa hồng theo kỳ thanh toán; tiền hoàn của đơn vào ví khi kỳ đó Shopee đã trả.
-WALLET_RULE = "Tiền hoàn vào ví khi sàn trả hoa hồng của đơn (sàn trả theo kỳ, thường vài tuần sau khi đơn hoàn thành)"
+WALLET_RULE = "Tiền hoàn vào ví khi sàn trả hoa hồng của đơn (thường 3–7 ngày sau khi đơn hoàn thành, có thể lâu hơn)"
 BANK_PICK = (
     "🏦 <b>Tài khoản nhận tiền</b>\n\n"
     "Bấm chọn ngân hàng của bạn.\n\n"

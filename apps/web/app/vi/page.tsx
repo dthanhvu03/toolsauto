@@ -102,7 +102,7 @@ export default async function WalletPage({ searchParams }: Props) {
               <li><b>Nhận hàng, không trả hàng</b><span>Sàn trả hoa hồng, tiền vào «Có thể rút».</span></li>
               <li><b>Rút về ngân hàng</b><span>Từ {vnd(w.min_withdraw)}, không phí.</span></li>
             </ol>
-            <p className="fine">Số hoàn là dự kiến. Thường chờ vài tuần, có thể lâu hơn.</p>
+            <p className="fine">Số hoàn là dự kiến. Đơn hoàn thành xong thường chờ 3–7 ngày, có thể lâu hơn.</p>
           </section>
         </aside>
       </div>

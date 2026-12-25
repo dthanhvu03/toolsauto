@@ -36,7 +36,7 @@ STATUSES = {s.key: s for s in (
     Status("clicked", "Đã bấm link, chờ đơn", "Nếu đã đặt hàng, chờ sàn báo đơn về.", "Thường khoảng 1 ngày sau khi đặt"),
     Status("recorded", "Đơn đã ghi nhận", "Nhận hàng và chờ đơn hoàn thành.", "Tuỳ thời gian giao hàng"),
     Status("waiting", "Chờ sàn xác nhận hoa hồng", "Đơn đã hoàn thành. Chờ sàn duyệt và trả hoa hồng theo kỳ.",
-           "Thường vài tuần, có thể lâu hơn"),
+           "Thường 3–7 ngày, có thể lâu hơn"),
     Status("approved", "Sàn đã trả hoa hồng", "Chờ tiền hoàn được cộng vào ví."),
     Status("wallet", "Tiền đã vào ví", "Mở ví trong bot để xem số dư và rút khi đủ mức tối thiểu."),
     Status("withdrawn", "Đã rút về ngân hàng", "Không cần làm gì thêm."),
