@@ -2,8 +2,8 @@
 - Chủ bot giao thẳng cho Claude Code. `apps/store/mita.py` + khai ở `suppliers.py`, `config.py` (`MITA_API_KEY`, `MITA_API_URL`). Có mã chống mua trùng; 409 chỉ coi là từ chối khi lời báo nói rõ hết hàng, còn lại chờ admin; 429 thì nghỉ đủ `Retry-After`.
 - Chỉ nhận món giao tài khoản ngay, giá VND; bỏ slot / nâng cấp vì cần email, tài khoản của khách.
 - Đọc thật bằng khoá của chủ bot (chỉ GET): 172 món, nhận 156, còn hàng 126; ví 0đ. CHƯA gọi lệnh mua thật lần nào.
-- CHƯA NẠP: cần `systemctl restart store-bot store-api`. Nguồn tắt sẵn, món mới để ẩn.
-- Next: chủ bot restart, nạp ví MITA, bật nguồn (Hàng hoá → MITA), đặt mức tăng giá, mở món, tự mua thử một món rẻ.
+- ĐÃ NẠP 10:34Z 25/12, lên sạch. Chủ bot bật nguồn 10:35Z: 156 món vào kho, đều đang ẩn, giá bán = giá vốn vì chưa đặt mức tăng, ví 0đ.
+- Next: chủ bot đặt mức tăng giá TRƯỚC khi mở món, nạp ví MITA, tự mua thử một món rẻ; Claude kiểm đơn đó.
 
 ## Session 2026-12-24 — AI Store màn «Đơn của shop» (PLAN-270)
 - `/admin` → «🧾 Đơn của shop»: đơn mọi khách, lọc trạng thái, bấm đơn xem khách / vốn / lời / nguồn. Chỉ đọc, không thêm cột.
