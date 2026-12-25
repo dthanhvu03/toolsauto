@@ -3,6 +3,7 @@ import Link from "next/link";
 import { FoundItem } from "@/components/FoundItem";
 import { Rules } from "@/components/Info";
 import { VoucherFeed } from "@/components/VoucherFeed";
+import { VoucherOpened } from "@/components/VoucherOpened";
 import { VoucherTools } from "@/components/VoucherTools";
 import { getInfo } from "@/lib/api";
 import { needBySlug, type Need } from "@/lib/needs";
@@ -11,7 +12,7 @@ import { getVouchers, nextDrop, pickTop, shelvesOf, toTickets } from "@/lib/vouc
 
 export const dynamic = "force-dynamic"; // PLAN-240: khu «Mã mới» phải kịp thời (kênh web đệm 10 giây)
 const TITLE = "Mã giảm giá Shopee Facebook, Instagram";
-type Props = { searchParams: Promise<{ need?: string | string[] }> };
+type Props = { searchParams: Promise<{ need?: string | string[]; bai?: string | string[] }> };
 // `?need=` lạ thì bỏ qua, trang vẫn là trang mã chung.
 const needIn = async (p: Props["searchParams"]) => { const { need } = await p; return needBySlug(Array.isArray(need) ? need[0] : need); };
 
@@ -36,7 +37,7 @@ async function NeedItems({ need }: { need: Need }) {
 }
 
 export default async function VoucherPage({ searchParams }: Props) {
-  const [info, vouchers, need] = await Promise.all([getInfo(), getVouchers(), needIn(searchParams)]);
+  const [info, vouchers, need, { bai }] = await Promise.all([getInfo(), getVouchers(), needIn(searchParams), searchParams]);
   const both = info?.offers.both ?? "Facebook / Instagram";
   const caps = info?.offers.caps ?? [];
   const now = Date.now();
@@ -50,6 +51,7 @@ export default async function VoucherPage({ searchParams }: Props) {
           <h1>{need ? `Mã giảm giá cho ${need.label}` : "Mã giảm giá Shopee hôm nay"}</h1>
           <p>Sàn thường thêm lượt khoảng <b>0h, 9h, 15h, 20h</b>. Có link món rồi? <a href="#dan-link">Tìm mã cho món đó</a></p>
         </header>
+        {vouchers && typeof bai === "string" && /^\d+$/.test(bai) ? <VoucherOpened post={vouchers.items.find((x) => x.id === bai)} now={now} /> : null}
         {vouchers && shelves.length ? <VoucherFeed tickets={tickets} shelves={shelves} best={best} now={now} pushKey={vouchers.push_key} /> : (
           <div className="panel vempty" id="ma-moi">
             <b>Lúc này chưa có mã mới</b>

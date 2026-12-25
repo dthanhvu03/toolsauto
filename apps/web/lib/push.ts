@@ -42,7 +42,7 @@ export async function subscribe(vapidKey: string, say: Say): Promise<PushSubscri
 export async function sample(title: string, body: string, url: string): Promise<void> {
   try { // thông báo thử hỏng thì việc bật vẫn tính là xong
     const reg = await navigator.serviceWorker.getRegistration();
-    await reg?.showNotification(title, { body, icon: "/pwa/icon-192.png", badge: "/pwa/icon-192.png", tag: "thu", renotify: true, data: { url }, lang: "vi" } as NotificationOptions);
+    await reg?.showNotification(title, { body, icon: "/pwa/icon-192.png", badge: "/pwa/badge-96.png", tag: "thu", renotify: true, data: { url }, lang: "vi" } as NotificationOptions);
   } catch { /* máy không cho hiện */ }
 }
 

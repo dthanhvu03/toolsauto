@@ -31,20 +31,25 @@ self.addEventListener("fetch", (e) => {
   }
 });
 
-// PLAN-237: thông báo đẩy (ví web, khách Google). Nội dung {title, body, url, tag, image?}; bấm mở / chuyển tới trang đó.
+// PLAN-237: thông báo đẩy (ví web, khách Google). Nội dung {title, body, url, tag, at?, icon?, image?, go?}; bấm mở / chuyển tới trang đó.
+// `go` {title, url}: nút mở thẳng Shopee (Android, máy tính; iPhone không có nút nên chỉ bấm được vào thông báo).
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.title || "Mộc Deal", {
-    body: d.body || "", icon: "/pwa/icon-192.png", badge: "/pwa/icon-192.png", tag: d.tag || undefined,
+    body: d.body || "", icon: d.icon || "/pwa/icon-192.png", badge: "/pwa/badge-96.png", tag: d.tag || undefined,
     ...(d.image ? { image: d.image } : {}),
-    data: { url: d.url || "/vi" }, lang: "vi",
+    ...(d.at ? { timestamp: d.at } : {}),
+    ...(d.go ? { actions: [{ action: "go", title: d.go.title }] } : {}),
+    data: { url: d.url || "/vi", go: d.go ? d.go.url : "" }, lang: "vi",
   }));
 });
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || "/vi", self.location.origin).href;
+  const data = e.notification.data || {};
+  if (e.action === "go" && /^https:\/\//.test(data.go || "")) { e.waitUntil(self.clients.openWindow(data.go)); return; }
+  const url = new URL(data.url || "/vi", self.location.origin).href;
   // Tab của web đang mở: đưa lên trước rồi chuyển tới trang tin (tab chưa do sw.js quản lý thì mở cửa sổ mới).
   e.waitUntil(self.clients.matchAll({ type: "window" }).then((list) => {
     const c = list.find((w) => w.url.startsWith(self.location.origin));

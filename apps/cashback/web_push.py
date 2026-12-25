@@ -66,13 +66,14 @@ def endpoint_ok(endpoint: str) -> bool:
 
 _TAG = re.compile(r"<[^>]+>")
 _SPACE = re.compile(r"[ \t]+")
+_BOT_ONLY = re.compile(r"(?<!\w)gõ\s+/|/thongbao|bấm\b.*\bdưới\b", re.I)  # lệnh / nút của bot, trên thông báo web không có
 
 
 def to_text(message_html: str) -> tuple[str, str]:
     """HTML kiểu Telegram → (tiêu đề, nội dung) chữ thường cho thông báo."""
     text = html.unescape(_TAG.sub("", (message_html or "").replace("<br>", "\n")))
     lines = [_SPACE.sub(" ", line).strip() for line in text.splitlines()]
-    lines = [line for line in lines if line]
+    lines = [line for i, line in enumerate(line for line in lines if line) if not i or not _BOT_ONLY.search(line)]
     if not lines:
         return "Mộc Deal", ""
     title = lines[0][:80]
@@ -175,7 +176,8 @@ class PushSender:
                 try:
                     self.send(subscription_info={"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}},
                               data=payload, vapid_private_key=self.private_key,
-                              vapid_claims={"sub": self.subject}, ttl=TTL_SEC, timeout=10)
+                              vapid_claims={"sub": self.subject}, ttl=TTL_SEC, timeout=10,
+                              headers={"Urgency": "high"})
                     self.store.result(sub.id, moment, gone=False)
                     delivered += 1
                 except WebPushException as exc:
