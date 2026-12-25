@@ -1,7 +1,8 @@
 """PLAN-087: canh hai tiến trình bot. Chỉ đọc / ghi bot_state và hàng đợi tin admin; không gọi Shopee.
 
-- Mỗi bot ghi mã commit lúc khởi động (đọc thẳng .git, không chạy lệnh git). Bot Telegram thấy hai bot khác
-  commit thì báo admin một lần cho mỗi cặp: bot khởi động trước đang chạy code cũ.
+- Mỗi bot ghi mã commit (đọc thẳng .git, không chạy lệnh git) và dấu vân tay code lúc khởi động. Bot Telegram thấy
+  code hai bot khác nhau thì báo admin một lần cho mỗi cặp: bot khởi động trước đang chạy code cũ. Commit chỉ đổi
+  ghi chú hay phần khác của dự án thì code vẫn trùng, không báo.
 - Bot Telegram ghi nhịp sống mỗi vòng. Bot Zalo canh nhịp này; im quá 10 phút thì nhắn admin thẳng qua API
   Telegram (hàng đợi tin admin do chính bot Telegram gửi, nên không dùng được lúc bot đó chết).
 - Mỗi sáng (từ 8 giờ VN) bot Telegram tóm tắt tin gửi không thành công trong 24 giờ, chỉ khi có.
@@ -12,6 +13,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import logging
@@ -29,6 +31,8 @@ logger = logging.getLogger("cashback")
 
 ICT = ZoneInfo("Asia/Ho_Chi_Minh")
 ROOT = Path(__file__).resolve().parents[2]
+# Code hai bot thật sự nạp: cashback và phần AI dùng chung.
+CODE_DIRS = ("apps/cashback", "apps/toolsauto/core", "apps/toolsauto/features/psych_kb")
 VERSION_KEYS = {"telegram": "code_version:telegram", "zalo": "code_version:zalo"}
 TELEGRAM_HEARTBEAT_KEY = "telegram_heartbeat"
 TELEGRAM_CHECK_INTERVAL_SEC = 300
@@ -79,27 +83,46 @@ def code_version(root: Path = ROOT) -> str:
     return "unknown"
 
 
+def code_hash(root: Path = ROOT) -> str:
+    """Dấu vân tay nội dung mọi file .py và .sql mà bot nạp; không đọc được thì ''."""
+    digest = hashlib.sha256()
+    try:
+        files = sorted(p for d in CODE_DIRS for p in (root / d).rglob("*") if p.suffix in (".py", ".sql"))
+        for path in files:
+            digest.update(f"{path.relative_to(root)}\0".encode())
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    except OSError:
+        return ""
+    return digest.hexdigest()[:8] if files else ""
+
+
 def record_version(repo: TrackingRepository, channel: str, now: float | None = None) -> str:
     version = code_version()
-    repo.set_state(VERSION_KEYS[channel], f"{version}@{int(time.time() if now is None else now)}")
+    repo.set_state(VERSION_KEYS[channel], f"{version}@{int(time.time() if now is None else now)}@{code_hash()}")
     logger.info("[Cashback] %s chạy code %s", channel, version)
     return version
 
 
 def _version(repo: TrackingRepository, channel: str) -> tuple[str, int] | None:
     raw = repo.get_state(VERSION_KEYS[channel]) or ""
-    version, _, started = raw.partition("@")
+    version, started = (raw.split("@") + [""])[:2]
     return (version, int(started)) if version and started.isdigit() else None
 
 
 def check_versions(repo: TrackingRepository, admin_notifier) -> None:
-    """Hai bot khác commit: báo admin (khoá tin theo cặp commit, không báo lặp)."""
+    """Code hai bot khác nhau: báo admin (khoá tin theo cặp commit, không báo lặp)."""
     try:
         telegram, zalo = _version(repo, "telegram"), _version(repo, "zalo")
-        if telegram is None or zalo is None or telegram[0] == zalo[0] or "unknown" in (telegram[0], zalo[0]):
+        if telegram is None or zalo is None or "unknown" in (telegram[0], zalo[0]):
+            return
+        raw = [repo.get_state(VERSION_KEYS[c]) or "" for c in ("telegram", "zalo")]
+        if insights.same_code(*raw):
             return
         stale = "telegram" if telegram[1] < zalo[1] else "zalo"
-        admin_notifier.notify_code_mismatch(telegram[0], zalo[0], stale, restart_command(stale))
+        names = [telegram[0], zalo[0]]
+        if names[0] == names[1]:  # sửa code mà chưa commit: thêm vân tay cho khỏi hiện hai mã giống nhau
+            names = [f"{name}·{value.split('@')[2][:4]}" for name, value in zip(names, raw)]
+        admin_notifier.notify_code_mismatch(*names, stale, restart_command(stale))
     except (ValueError, sqlite3.Error):
         logger.exception("[Cashback] so mã commit hai bot thất bại")
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import json
 import sqlite3
 import time
@@ -166,6 +167,7 @@ def _web(tmp_path, monkeypatch):
     monkeypatch.setenv("CASHBACK_DB_PATH", str(bot.repo.path))
     app = FastAPI()
     app.include_router(cashback_router)
+    gc.collect()  # đóng hẳn kết nối lúc tạo dữ liệu; để dọn trễ thì WAL dồn vào file giữa test «chỉ đọc»
     return TestClient(app), Path(bot.repo.path)
 
 

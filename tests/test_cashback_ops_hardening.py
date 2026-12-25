@@ -279,6 +279,44 @@ def test_ma_commit_doc_tu_git(tmp_path):
     assert ops_watch.code_version(tmp_path / "none") == "unknown"
 
 
+class _Mismatch:
+    def __init__(self):
+        self.calls = []
+
+    def notify_code_mismatch(self, *args):
+        self.calls.append(args)
+
+
+def _compare(tmp_path, telegram: str, zalo: str) -> list:
+    repo, admin = TrackingRepository(str(tmp_path / "v.sqlite")), _Mismatch()
+    repo.migrate()
+    repo.set_state("code_version:telegram", telegram)
+    repo.set_state("code_version:zalo", zalo)
+    ops_watch.check_versions(repo, admin)
+    return admin.calls
+
+
+def test_chi_bao_khi_code_khac_that(tmp_path):
+    assert _compare(tmp_path, "aaaaaaa@1@h1", "bbbbbbb@2@h1") == [], "commit chỉ đổi ghi chú thì không báo"
+    assert _compare(tmp_path, "aaaaaaa@1@h1", "bbbbbbb@2@h2")[0][:3] == ("aaaaaaa", "bbbbbbb", "telegram")
+    assert _compare(tmp_path, "aaaaaaa@2@h1", "aaaaaaa@1@h2")[0][:3] == ("aaaaaaa·h1", "aaaaaaa·h2", "zalo"), "sửa mà chưa commit"
+    assert _compare(tmp_path, "aaaaaaa@1", "bbbbbbb@2@h2")[0][2] == "telegram", "một bên còn bản cũ: so commit"
+    assert _compare(tmp_path, "aaaaaaa@1", "aaaaaaa@2@h2") == []
+
+
+def test_van_tay_code_chi_doi_khi_code_doi(tmp_path):
+    assert ops_watch.code_hash(tmp_path) == ""
+    folder = tmp_path / "apps/cashback"
+    folder.mkdir(parents=True)
+    (folder / "a.py").write_text("x = 1")
+    first = ops_watch.code_hash(tmp_path)
+    (tmp_path / "ghi-chu.md").write_text("đổi")
+    (folder / "README.md").write_text("đổi")
+    assert first and ops_watch.code_hash(tmp_path) == first
+    (folder / "a.py").write_text("x = 2")
+    assert ops_watch.code_hash(tmp_path) != first
+
+
 def test_lenh_restart_theo_cach_chay_bot(tmp_path):
     assert "setsid nohup" in ops_watch.restart_command("zalo", tmp_path)
     (tmp_path / "cashback-zalo.service").write_text("")

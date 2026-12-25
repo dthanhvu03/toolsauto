@@ -740,6 +740,12 @@ def _age_text(seconds: float | None) -> str:
     return f"{seconds / 86_400:.1f} ngày"
 
 
+def same_code(telegram_raw: str, zalo_raw: str) -> bool:
+    """So hai giá trị `commit@epoch@vân tay`. Thiếu vân tay (bản cũ ghi) thì so commit."""
+    (tg_commit, _, tg_hash), (zl_commit, _, zl_hash) = ((raw.split("@") + ["", ""])[:3] for raw in (telegram_raw, zalo_raw))
+    return tg_hash == zl_hash if tg_hash and zl_hash else tg_commit == zl_commit
+
+
 def operations(conn: sqlite3.Connection, now: datetime, sync_interval_minutes: int = 240) -> list[Check]:
     checks: list[Check] = []
     stamp_now = now.timestamp()
@@ -751,12 +757,13 @@ def operations(conn: sqlite3.Connection, now: datetime, sync_interval_minutes: i
         except ValueError:
             return None
 
-    versions = {ch: (_state(conn, f"code_version:{ch}") or "").partition("@")[0] or "?" for ch in ("telegram", "zalo")}
+    raw = {ch: _state(conn, f"code_version:{ch}") or "" for ch in ("telegram", "zalo")}
+    versions = {ch: value.partition("@")[0] or "?" for ch, value in raw.items()}
     tg, zl = beat("telegram_heartbeat"), beat("zalo_heartbeat")
     alive = all(age is not None and age <= HEARTBEAT_STALE_SEC for age in (tg, zl))
     checks.append(Check("bots", "Hai bot sống, cùng code",
                         f"Telegram {versions['telegram']} ({_age_text(tg)}) · Zalo {versions['zalo']} ({_age_text(zl)})",
-                        alive and versions["telegram"] == versions["zalo"]))
+                        alive and same_code(raw["telegram"], raw["zalo"])))
     sync = conn.execute("SELECT last_success_at, consecutive_failures, enabled, paused FROM shopee_sync_state WHERE id = 1"
                         ).fetchone()
     last_sync = parse_stamp(sync["last_success_at"]) if sync else None
