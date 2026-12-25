@@ -41,7 +41,7 @@
 - 25/12: **video dẫn người xem sang web** (chủ bot giao thẳng, có phần backend). Code + test xong, CHƯA NẠP.
   - Trang `/danh-muc/video/<số>`: món trong video, giá, số hoàn, mẫu tương tự; 123 video có trang. Ô tìm hiểu «Mã 2645», «2645». Dữ liệu: Maintenance ghi `storage/db/config/site_videos.json` (`buffer/video_page.py`) → store-api `/api/site/video/<số>`.
   - Hoa Lệ Đây, Uyển Nhi: video số chẵn có link trong lời bài, số lẻ để Muse bình luận (so hai cách). trnvp89: dòng mã món, nhưng chưa video nào có món vì nguồn là Facebook Reel, không có giỏ hàng. Công tắc: Thiết lập → «Dẫn người xem video sang web».
-  - Muse: không có cổng nhận lệnh, nên nó tự mở `/buffer-media/comments/<chữ ký>` (`video_page.comments_url()`): link bài, câu bình luận, nút «Đã bình luận». Cần `Job.post_url`, nay lưu lúc hỏi trạng thái Buffer → chỉ có bài lên sau khi nạp.
+  - Muse: không có cổng nhận lệnh, nên nó tự mở `/buffer-media/comments/<chữ ký>`, hoặc gọi API bản `.json` rồi POST vào `done_url` (`video_page.comments_url()`): link bài, câu bình luận, nút «Đã bình luận». Cần `Job.post_url`, nay lưu lúc hỏi trạng thái Buffer → chỉ có bài lên sau khi nạp.
   - Đo: đếm vào / bấm mua trong `state` của AI Store (`vid:…`), báo cáo 8h sáng thêm mục «Video dẫn sang web, 14 ngày».
   - Sửa kèm: trùng mã hãng mà tên không liên quan thì không nhận (`CODE_MIN_OVERLAP`); đã gỡ link Shopee sai «Túi bóng khí» (`/product/44909274/44718449429`) ở video 2453, 2460, link TikTok giữ nguyên.
   - Next: sau khi nạp, kiểm trang trên tên miền thật, rồi thêm link vào các bài số chẵn đang chờ trên Buffer (script `ganlink.py` trong scratchpad); so hai cách sau 08/01/2027.

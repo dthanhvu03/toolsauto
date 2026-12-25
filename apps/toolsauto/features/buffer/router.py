@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import logging
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
 from toolsauto.core.database.core import get_db
@@ -64,6 +64,16 @@ def muse_done_undo(material_id: int, sig: str):
 def _check_comments(sig: str) -> None:
     if not video_page.comments_sig_ok(sig):
         raise HTTPException(status_code=404, detail="Khong thay trang")
+
+
+@router.get("/comments/{sig}.json")
+def muse_comments_json(sig: str, db: Session = Depends(get_db)):
+    """Cùng danh sách, cho Muse gọi bằng API. Bình luận xong thì POST vào `done_url` của bài đó."""
+    _check_comments(sig)
+    base = video_page.comments_url() or f"/buffer-media/comments/{sig}"
+    tasks = [{"id": t["job_id"], "page": video_page.NAMES[t["page"]], "post_url": t["post"], "comment": t["text"],
+              "done_url": f"{base}/{t['job_id']}"} for t in video_page.comment_tasks(db)]
+    return JSONResponse({"count": len(tasks), "tasks": tasks}, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/comments/{sig}")

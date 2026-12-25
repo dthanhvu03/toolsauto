@@ -108,6 +108,9 @@ def test_trang_viec_can_chu_ky(db, monkeypatch):
     assert web.post("/buffer-media/comments/sai/7").status_code == 404
     page = web.get(f"/buffer-media/comments/{sig}")
     assert page.status_code == 200 and "Hoa Lệ Đây" in page.text and "Xem &lt;ở&gt; đây" in page.text
+    assert web.get("/buffer-media/comments/sai.json").status_code == 404
+    data = web.get(f"/buffer-media/comments/{sig}.json").json()
+    assert data["count"] == 1 and data["tasks"][0]["comment"] == task["text"] and data["tasks"][0]["done_url"].endswith(f"/{sig}/7")
     assert not video_page.COMMENTS_FILE.exists(), "mở trang không ghi gì"
     assert web.post(f"/buffer-media/comments/{sig}/7", follow_redirects=False).status_code == 303
     assert "7" in video_page._done()
