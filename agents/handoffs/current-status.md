@@ -13,7 +13,7 @@
 - 11:05Z 25/12: chủ bot duyệt 12 món (id 94, 102, 104, 115, 122, 133, 138, 160, 187, 191, 202, 240). Đã đặt giá cả nguồn +10%; 144 món còn lại ghi «Claude lọc 25/12, chưa chọn» để bot không nhắc mở. Sao lưu trước khi đổi: `storage/data/backups/store-manual-20261225-truoc-gia-mita.sqlite`.
 - Không chọn: ElevenLabs (thật ra là credit Vibi.pro, phải đổi tên trước), Adobe (hay văng team), Higgsfield (gói Free), CapCut / Netflix / Muse (đắt hơn nguồn đang có).
 - ĐÃ MỞ BÁN 12 món 25/12 (chủ bot bảo mở luôn, không chờ nạp ví). Ví MITA 0đ: đơn có khách mua sẽ chờ nhập hàng, bot nhắn admin; quá 6 giờ tự hoàn vào ví khách.
-- Báo «Giá lệch» nhầm sau khi mở bán: tên «10M Credit» bị đọc là 10 tháng. Đã sửa `fill._plain`, `price_check.size` (không so gói 100$ với gói token), `fill.same_goods` (Go ≠ Plus, trước đó gợi ý ghép nhầm). 671 test store đạt. CHƯA NẠP: `systemctl restart store-bot store-api`.
+- Báo «Giá lệch» nhầm sau khi mở bán: tên «10M Credit» bị đọc là 10 tháng. Đã sửa `fill._plain`, `price_check.size` (không so gói 100$ với gói token), `fill.same_goods` (Go ≠ Plus, trước đó gợi ý ghép nhầm). 671 test store đạt. ĐÃ NẠP 11:06Z 25/12, hết báo lệch.
 - Next: có đơn MITA đầu tiên thì Claude kiểm đơn và tiền ví (lệnh mua thật chưa chạy lần nào).
 
 ## Session 2026-12-24 — AI Store màn «Đơn của shop» (PLAN-270)
