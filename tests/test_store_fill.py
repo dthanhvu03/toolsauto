@@ -99,6 +99,9 @@ def test_pick_cheapest_usable_source():
     ("HMA VPN 30D (FW)", "HMA VPN (7 Days)", False),
     ("MUSE AI 1B TOKEN (NW)", "MUSE AI 30B TOKENS ( BH 6H )", False),
     ("Zoom Pro 14D (FW)", "Zoom Pro 28D (FW)", False),
+    ("10M Credit API Claude 1 Tháng - BHF", "50M Credit API Claude 1 Tháng - BHF", False),  # triệu, không phải tháng
+    ("10M Credit API Claude 1 Tháng - BHF", "10M Credits API Claude 30D (FW)", True),
+    ("CHATGPT PLUS 1M (FW)", "CHAT GPT GO 1 THÁNG BHF", False),
 ])
 def test_same_goods(a, b, same):
     assert fill.same_goods(a, b) is same

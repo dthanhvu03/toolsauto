@@ -41,9 +41,10 @@ def size(name: str) -> tuple[tuple, float] | None:
     if not info["words"]:
         return None
     if len(info["amounts"]) == 1:
-        match = re.fullmatch(r"([\d.]+)([kmb]?)\$?", next(iter(info["amounts"])))
-        if match:
-            return (frozenset(info["words"]), "amount"), float(match.group(1)) * _UNITS[match.group(2)]
+        amount = next(iter(info["amounts"]))
+        match = re.fullmatch(r"([\d.]+)([kmb]?)\$?", amount)
+        if match:  # 100$ và 10M token là hai thước đo khác nhau, không so với nhau
+            return (frozenset(info["words"]), "usd" if amount.endswith("$") else "amount"), float(match.group(1)) * _UNITS[match.group(2)]
     if not info["amounts"] and info["days"]:
         return (frozenset(info["words"]), "days"), float(info["days"])
     return None

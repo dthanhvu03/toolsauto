@@ -45,3 +45,11 @@ def test_bot_alerts_once_and_shows_screen(repo):  # noqa: F811
     assert "Gói lớn gần bằng giá gói nhỏ" in telegram.edits[-1][2]
     bot.handle_update(_click(ADMIN, "agp", "boss"))
     assert "Giá lệch (1)" in str(telegram.edits[-1][3])
+
+
+def test_million_credits_are_sizes_not_months():
+    small, big = "10M Credit API Claude 1 Tháng - BHF", "50M Credit API Claude 1 Tháng - BHF"
+    assert size(small)[1] == 10e6 and size(big)[1] == 50e6
+    dollars = Item(3, "500$ API CLAUDE 30D (FW)", 220_000)  # đo bằng đô, không so với gói đo bằng token
+    assert _kinds([Item(1, small, 33_000), Item(2, big, 69_000), dollars]) == []
+    assert _kinds([Item(1, small, 70_000), Item(2, big, 69_000)]) == [("dao", [1, 2])]

@@ -88,6 +88,8 @@ def _plain(name: str) -> str:
     text = "".join(c for c in text if unicodedata.category(c) != "Mn")
     text = re.sub(r"[()\[\]|,+·_/-]", " ", text)
     text = re.sub(r"(\d+)\s*billion\b", r"\1b", text)  # «2 Billion Token» = 2B
+    # «10M Credit» là 10 triệu, không phải 10 tháng: đổi sang nghìn để không lẫn với thời hạn.
+    text = re.sub(r"(\d+)\s*m(?=\s*(?:credit|token))", r"\g<1>000k", text)
     return re.sub(r"\bchat\s+gpt\b", "chatgpt", text)
 
 
@@ -106,10 +108,20 @@ def describe(name: str) -> dict:
             "warranty": re.sub(r"\s+", "", warranty.group(1)) if warranty else None}
 
 
+# Hạng gói: ChatGPT Go và ChatGPT Plus chung chữ chính nhưng là hai món khác hẳn.
+_TIERS = {"go", "plus", "team", "business", "max", "ultra", "super"}
+
+
+def _tiers(name: str) -> set[str]:
+    return _TIERS & set(re.findall(r"[a-z]+", _plain(name)))
+
+
 def same_goods(a: str, b: str) -> bool:
     """Hai tên có phải cùng một món không: chung chữ chính, cùng số lượng, cùng thời hạn. Bảo hành để admin xem."""
     x, y = describe(a), describe(b)
     if not x["words"] or not y["words"] or x["amounts"] != y["amounts"]:
+        return False
+    if (left := _tiers(a)) and (right := _tiers(b)) and not left & right:
         return False
     if (x["days"] or 30) != (y["days"] or 30) and (x["days"] or y["days"]):
         return False
