@@ -35,6 +35,7 @@ from store.stars import StarsCheckout, financial_update
 from store.suppliers import FATCAT, LABELS, MARKUP_TARGETS, extra_suppliers, label
 from store.suppliers import icon as supplier_icon
 from store.upstream import BuyResult, FatCatClient, UpstreamError, retail_price
+from toolsauto.core.ai.use_cases import AIPurpose, AIUseCases
 
 logger = logging.getLogger("store")
 LOCK_PATH = "/tmp/store_bot.lock"
@@ -2370,9 +2371,37 @@ class StoreBot:
 
     # ---------- soát giá (PLAN-259) ----------
 
+    def _price_items(self) -> list[price_check.Item]:
+        return [price_check.Item(p.id, p.name, p.price) for p in map(without_promo, self.repo.list_products()) if p.stock > 0]
+
     def price_issues(self) -> list[price_check.Issue]:
-        items = [price_check.Item(p.id, p.name, p.price) for p in map(without_promo, self.repo.list_products()) if p.stock > 0]
-        return price_check.check(items)
+        """Đường thường: luật soát + bỏ cặp AI đã phán là hai món khác (đọc cache, không gọi AI)."""
+        issues = price_check.check(self._price_items())
+        different = {key for i in issues if i.kind == "trung" and len(i.items) == 2
+                     and self.repo.get_state(f"price_ai:{(key := price_check.pair_key(i.items))}") == "diff"}
+        return price_check.prune(issues, different)
+
+    def _price_generate(self, prompt: str) -> str:
+        call = self.chat_generate or (lambda p: AIUseCases.generate_text(p, purpose=AIPurpose.GENERIC))
+        raw, _meta = call(prompt)
+        return raw or ""
+
+    def refresh_price_ai(self) -> None:
+        """Hỏi AI cho cặp «cùng món» chưa có phán đoán, nhớ vào state. Chỉ gọi sau đồng bộ, không ở đường thường."""
+        for issue in price_check.check(self._price_items()):
+            if issue.kind != "trung" or len(issue.items) != 2:
+                continue
+            key = price_check.pair_key(issue.items)
+            if self.repo.get_state(f"price_ai:{key}") is not None:
+                continue
+            try:
+                verdict = price_check.read_verdict(self._price_generate(
+                    price_check.judge_prompt(issue.items[0].name, issue.items[1].name)))
+            except Exception:
+                logger.exception("[Store] soát giá: hỏi AI lỗi")
+                continue  # để nguyên, lần đồng bộ sau hỏi lại
+            if verdict is not None:
+                self.repo.set_state(f"price_ai:{key}", "same" if verdict else "diff")
 
     def show_price_issues(self, chat_id: int, message_id: int | None) -> None:
         issues = self.price_issues()[:PRICE_PAGE]
@@ -2383,6 +2412,7 @@ class StoreBot:
 
     def alert_price_issues(self) -> None:
         """Sau mỗi lượt đồng bộ: có chỗ giá lệch mới thì báo admin một lần (đổi danh sách mới báo lại)."""
+        self.refresh_price_ai()  # chỉ hỏi AI ở đây; đường thường đọc lại cache
         issues = self.price_issues()
         sig = price_check.signature(issues)
         if sig == self.repo.get_state("price_check_sig"):

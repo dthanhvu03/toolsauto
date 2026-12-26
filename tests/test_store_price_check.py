@@ -3,12 +3,46 @@
 from __future__ import annotations
 
 from store.bot import StoreBot
-from store.price_check import Item, check, size
+from store.price_check import Issue, Item, check, pair_key, prune, read_verdict, size, warranty_class
 from tests.test_store_bot import ADMIN, FakeTelegram, InlineExecutor, _click, _settings, repo  # noqa: F401
 
 
 def _kinds(items):
     return [(i.kind, [x.id for x in i.items]) for i in check(items)]
+
+
+def test_warranty_class_groups_synonyms():
+    assert warranty_class("fw") == warranty_class("bhf") == "full"
+    assert warranty_class("nw") == warranty_class("kbh") == "none"
+    assert warranty_class("bh20d") == "20d" and warranty_class("w25d") == "25d" and warranty_class(None) is None
+
+
+def test_warranty_separates_same_size_but_keeps_same_warranty():
+    # BH 20 ngày vs BHF: khác bảo hành nên là hai món, hết báo «cùng món»
+    assert check([Item(1, "ChatGPT Plus 1 tháng BH 20D", 264_000), Item(2, "ChatGPT Plus 1 tháng BHF", 303_000)]) == []
+    # FW và BHF đều là bảo hành full: vẫn là một món hai dòng giá
+    assert _kinds([Item(1, "Capcut Pro 1M (FW)", 39_000), Item(2, "Capcut Pro 30D BHF", 47_000)]) == [("trung", [1, 2])]
+
+
+def test_read_verdict_and_prune():
+    items = (Item(1, "A BHF", 1), Item(2, "A BHF", 2))
+    assert read_verdict(" DIFFERENT ") is False and read_verdict("Same.") is True and read_verdict("ờ") is None
+    assert prune([Issue("trung", items)], {pair_key(items)}) == []
+    assert prune([Issue("trung", items)], set()) == [Issue("trung", items)]
+
+
+def test_ai_suppresses_a_pair_it_calls_different(repo):  # noqa: F811
+    telegram = FakeTelegram()
+    bot = StoreBot(_settings(), repo, telegram, "test_store_bot", executor=InlineExecutor())
+    for name, price in (("ChatGPT Plus 1 tháng BHF", 100_000), ("ChatGPT Plus 1 thang BHF", 120_000)):
+        repo.add_stock(repo.add_product(name, price, ""), ["x"])
+    assert bot.price_issues()  # luật báo «cùng món»
+    calls = []
+    bot.chat_generate = lambda p: (calls.append(p), ("DIFFERENT", {}))[1]
+    bot.refresh_price_ai()
+    assert len(calls) == 1 and bot.price_issues() == []  # AI nói khác → hết báo
+    bot.refresh_price_ai()
+    assert len(calls) == 1  # đã nhớ, không hỏi lại
 
 
 def test_size_reads_amounts_and_days():
