@@ -53,6 +53,7 @@ def products(repo: StoreRepository, discount_bps: int) -> dict:
     rows = {r.product_id: r for r in fulfiller.preview(None)}
     items = []
     whys = repo.hidden_why()
+    reserve = repo.reserve_counts()
     for p in map(without_promo, repo.list_products(include_inactive=True)):  # trang này chỉnh giá thường
         row = rows.get(p.id)
         items.append({
@@ -61,6 +62,7 @@ def products(repo: StoreRepository, discount_bps: int) -> dict:
             "margin": None if p.cost is None else p.price - p.cost,
             "base": row.base if row else None, "own": _markup(row.own) if row else None,
             "sold": row.sold if row else 0, "revenue": row.revenue if row else 0,
+            "reserve": reserve.get(p.id, 0),
         })
     items.sort(key=lambda i: (not i["active"], not i["available"], i["name"].lower()))
     return {"global": _markup(fulfiller.global_markup()), "presets": presets(), "products": items}

@@ -24,7 +24,7 @@ import { say } from "@/ui/toast";
 const API = "/bots/api/store";
 const PAGE = 20;
 type Markup = { code: string; kind: "pct" | "vnd"; value: number; label: string };
-type Product = { id: number; name: string; price: number; cost: number | null; active: boolean; why?: string | null; available: boolean; fatcat: boolean; margin: number | null; base: number | null; own: Markup | null; sold: number; revenue: number };
+type Product = { id: number; name: string; price: number; cost: number | null; active: boolean; why?: string | null; available: boolean; fatcat: boolean; margin: number | null; base: number | null; own: Markup | null; sold: number; revenue: number; reserve: number };
 type Products = { global: Markup | null; presets: Markup[]; products: Product[] };
 type Preview = {
   rows: { id: number; name: string; cost: number; base: number; price: number; new_price: number; own: Markup | null; sold: number }[];
@@ -178,10 +178,11 @@ export function StorePrices() {
         <Card><Failed error={q.error} retry={() => q.refetch()} /></Card>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
             <Tile label="Đang bán, nguồn còn hàng" value={num(all.filter(GROUPS[0].test).length)} note={`trên ${num(all.length)} món trong kho`} tone="good" />
             <Tile label="Đang bán nhưng nguồn hết hàng" value={num(all.filter(GROUPS[1].test).length)} note="Khách thấy món nhưng chưa mua được" />
             <Tile label="Tạm ngưng bán" value={num(all.filter(GROUPS[2].test).length)} />
+            <Tile label="Hàng dự trữ còn" value={num(all.reduce((n, p) => n + p.reserve, 0))} note={`${num(all.filter((p) => p.reserve > 0).length)} món có sẵn tài khoản để giao ngay`} tone={all.some((p) => p.reserve > 0) ? "good" : undefined} />
             <Tile label="Mức tăng chung hàng FatCat" value={d.global?.label === "không tăng" || !d.global ? "Không tăng" : d.global.label} note={`${num(fatcat.length)} món FatCat, ${num(fatcat.filter((p) => p.own).length)} món có mức riêng`} />
           </div>
 
@@ -211,6 +212,7 @@ export function StorePrices() {
                         <Badge tone={p.fatcat ? "water" : "quiet"}>{p.fatcat ? "FatCat" : "nguồn khác"}</Badge>
                         {!p.available ? <Badge tone="warn">nguồn hết hàng</Badge> : null}
                         {p.own ? <Badge tone="navy">mức riêng {p.own.label}</Badge> : null}
+                        {p.reserve > 0 ? <Badge tone="leaf">dự trữ {num(p.reserve)}</Badge> : null}
                         {p.fatcat && p.sold ? <span className="tnum">30 ngày bán {num(p.sold)} món</span> : null}
                       </p>
                     </div>

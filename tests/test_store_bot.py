@@ -174,6 +174,16 @@ def test_add_stock_skips_duplicates_and_blank_lines(repo, product):
     assert (added, dup, stock) == (2, 1, 7)
 
 
+def test_reserve_counts_only_available_per_product(repo):
+    one = repo.add_product("Món một", 5_000)
+    two = repo.add_product("Món hai", 9_000)
+    repo.add_stock(one, ["a-1", "a-2", "a-3"])
+    repo.add_stock(two, ["b-1"])
+    assert repo.reserve_counts() == {one: 3, two: 1}
+    empty = repo.add_product("Món chưa nhập dự trữ", 1_000)
+    assert empty not in repo.reserve_counts()  # món không có dòng nào thì vắng khỏi dict
+
+
 def test_topup_credits_once(repo):
     topup = repo.create_topup(BUYER, 100_000)
     assert len(topup.code.split()) >= 4 and len(topup.code) <= 25

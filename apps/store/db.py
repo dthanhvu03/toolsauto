@@ -1057,6 +1057,12 @@ class StoreRepository:
                                (product_id,)).fetchone()
         return int(row[0]), row[1]
 
+    def reserve_counts(self) -> dict[int, int]:
+        """{product_id: số món dự trữ đang bán} cho mọi món, một truy vấn."""
+        with self._read() as conn:
+            return {int(pid): int(n) for pid, n in conn.execute(
+                "SELECT product_id, COUNT(*) FROM stock_items WHERE status = 'available' GROUP BY product_id")}
+
     def from_stock(self, order_id: int) -> bool:
         with self._read() as conn:
             row = conn.execute("SELECT from_stock FROM orders WHERE id = ?", (order_id,)).fetchone()
