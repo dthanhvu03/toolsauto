@@ -4,6 +4,7 @@
 - Quản lý ở /console → «Kết nối AI» → thẻ Muse (`admin_api/muse.py`, `MuseCard.tsx`): dán cookie, kiểm phiên, hạn mức, tắt bật, gỡ, hỏi thử. Màn Máy chủ hiện dịch vụ `muse2api`. CHỜ RESTART Web_Dashboard. Test: `tests/test_console_muse.py`.
 - CHƯA nối tài khoản Muse (gọi chat trả 503), chưa bật tự chạy khi mở máy, chưa bot nào dùng.
 - Xingchi: khoá mới lưu 23:53 25/12, bot chỉ nạp khoá lúc khởi động. Maintenance gọi được `gpt-6.3-astra` lúc 08:52 26/12. store-bot, cashback-bot, cashback-zalo còn giữ khoá cũ, CHỜ RESTART.
+- Shopee đăng nhập lại 09:49 26/12 (giờ VN): đã thay `shopee_affiliate_cookies.json` (bản cũ `.bak-20261218`), ghi `shopee_login.json`. `shopee-mcp` ĐANG DỪNG, chờ chủ bot đồng ý vì `run_shopee_mcp.sh` lúc bật sẽ tắt mọi tiến trình giữ cổng 9224, gồm cầu nối bản cũ do Cursor chạy (nghe 0.0.0.0:9224).
 - Next: chủ bot nối tài khoản Muse rồi thử một câu chat, một ảnh.
 
 ## Session 2026-12-25 — Tin tổng kết view mỗi tối
