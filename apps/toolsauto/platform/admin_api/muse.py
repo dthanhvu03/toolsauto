@@ -6,7 +6,10 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
+import subprocess
+import sys
 import time
 from pathlib import Path
 from typing import Any, Literal
@@ -25,6 +28,10 @@ PAIR = re.compile(r"\b(hatch_\w+)=([^;\s\x22\x27^]+)")
 TEST_MODEL = "muse-chat"
 TEST_TIMEOUT = 90
 DOWN = "Dịch vụ Muse chưa chạy. Trên máy chủ gõ: systemctl restart muse2api"
+LOGIN_SCRIPT = config.BASE_DIR / "scripts" / "login_muse.py"
+LOGIN_LOG = config.LOGS_DIR / "login_muse.log"
+QUIET_SEC = 120  # đọc lại cookie từ hồ sơ: mở Chromium ẩn, thường dưới 30 giây
+STUCK_SEC = 20 * 60  # cửa sổ đăng nhập chờ tối đa 15 phút; quá mốc này coi như đã bỏ
 EXPIRED = "Muse không nhận phiên đăng nhập này nữa. Anh dán cookie mới ở dưới."
 WHY = {
     "no_account_available": "Chưa có tài khoản Muse nào dùng được.",
@@ -114,6 +121,53 @@ def parse_cookies(raw: str) -> tuple[dict[str, str], dict[str, int]]:
     return {k: v for k, (v, _) in found.items()}, {k: e for k, (_, e) in found.items() if e}
 
 
+def _alive(pid: Any) -> bool:
+    try:
+        os.kill(int(pid), 0)
+    except (TypeError, ValueError, ProcessLookupError):
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _login_state() -> dict[str, Any]:
+    """Lần đăng nhập gần nhất: tới bước nào, cửa sổ còn mở không."""
+    try:
+        got = json.loads(Path(config.MUSE_LOGIN_STATE_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"step": "none", "message": "", "at": None, "running": False}
+    step, at = str(got.get("step") or "none"), int(got.get("at") or 0)
+    running = step in ("opening", "waiting", "saving", "checking") and _alive(got.get("pid")) and time.time() - at < STUCK_SEC
+    return {"step": step if running or step in ("done", "error", "none") else "error",
+            "message": str(got.get("message") or "")[:300],
+            "at": at or None, "running": running}
+
+
+def _run_login(*, quiet: bool) -> subprocess.Popen | None:
+    """Chạy scripts/login_muse.py. Quiet: chờ xong tại chỗ. Mở cửa sổ: chạy nền, rời phiên web."""
+    argv = [sys.executable, str(LOGIN_SCRIPT)] + (["--quiet"] if quiet else [])
+    env = {**os.environ, "PYTHONPATH": str(config.BASE_DIR / "apps"), "DISPLAY": os.environ.get("DISPLAY") or ":0"}
+    if quiet:
+        subprocess.run(argv, env=env, capture_output=True, timeout=QUIET_SEC, check=False)
+        return None
+    Path(config.LOGS_DIR).mkdir(parents=True, exist_ok=True)
+    with open(LOGIN_LOG, "a", encoding="utf-8") as log:
+        return subprocess.Popen(argv, stdout=log, stderr=log, env=env, start_new_session=True)
+
+
+def _relogin_from_profile() -> bool:
+    """Phiên chết: thử đọc lại cookie từ hồ sơ đã đăng nhập, khỏi phiền chủ bot."""
+    if not Path(config.MUSE_LOGIN_PROFILE_DIR).is_dir():
+        return False
+    try:
+        _run_login(quiet=True)
+    except (OSError, subprocess.SubprocessError):
+        logger.warning("[Muse] không đọc lại được hồ sơ đăng nhập")
+        return False
+    return _login_state()["step"] == "done"
+
+
 def _account(a: dict[str, Any]) -> dict[str, Any]:
     meta = a.get("meta") or {}
     quota = meta.get("quota") or {}
@@ -136,8 +190,22 @@ def muse() -> dict:
         accounts = _call("GET", "/admin/accounts", timeout=4)["data"]
         stats = _call("GET", "/admin/stats", timeout=4)
     except HTTPException as exc:
-        return {"running": False, "error": exc.detail, "accounts": [], "calls": 0, "errors": 0}
-    return {"running": True, "error": None, "accounts": [_account(a) for a in accounts], "calls": stats["total"], "errors": stats["errors"]}
+        return {"running": False, "error": exc.detail, "accounts": [], "calls": 0, "errors": 0, "login": _login_state()}
+    return {"running": True, "error": None, "accounts": [_account(a) for a in accounts],
+            "calls": stats["total"], "errors": stats["errors"], "login": _login_state()}
+
+
+@router.post("/login")
+def login() -> dict:
+    """Mở cửa sổ Chromium trên máy chủ để chủ bot đăng nhập muse.ai; xong là tự nối tài khoản."""
+    if _login_state()["running"]:
+        return {"ok": False, "message": "Cửa sổ đăng nhập đang mở trên máy chủ rồi."}
+    try:
+        _run_login(quiet=False)
+    except (OSError, subprocess.SubprocessError) as exc:
+        logger.warning("[Muse] không mở được cửa sổ đăng nhập: %s", type(exc).__name__)
+        raise HTTPException(500, "Không mở được cửa sổ Chromium trên máy chủ.") from exc
+    return {"ok": True, "message": "Đang mở cửa sổ trên máy chủ, anh đăng nhập ở đó nhé."}
 
 
 @router.post("/accounts")
@@ -173,7 +241,9 @@ def account_action(account_id: str, action: Literal["renew", "quota", "on", "off
     if _call("POST", f"{path}/renew", timeout=60).get("ok"):
         _call("POST", f"{path}/reset")
         return {"ok": True, "message": "Tài khoản còn dùng được."}
-    return {"ok": False, "message": "Phiên Muse đã hết hoặc chưa sẵn sàng. Nếu vẫn vậy thì dán cookie mới."}
+    if _relogin_from_profile():
+        return {"ok": True, "message": "Phiên cũ hết hạn, em đã tự lấy lại cookie từ hồ sơ đăng nhập."}
+    return {"ok": False, "message": "Phiên Muse đã hết. Bấm «Mở cửa sổ đăng nhập» để đăng nhập lại."}
 
 
 @router.post("/ask")

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import os
+import time
 
 import pytest
 import requests
@@ -104,6 +106,43 @@ def test_add_rejects_bad_paste_and_drops_refused_session(api):
     api.answers[("DELETE", "/admin/accounts/acc_ab12")] = Reply({"deleted": "acc_ab12"})
     assert api.post("/muse/accounts", json={"cookies": COOKIE}).json()["ok"] is False
     assert api.calls[-1][:2] == ("DELETE", "/admin/accounts/acc_ab12")
+
+
+def test_login_state_forgets_a_window_that_is_gone(tmp_path, monkeypatch):
+    state = tmp_path / "muse_login.json"
+    monkeypatch.setattr(config, "MUSE_LOGIN_STATE_FILE", state)
+    assert muse._login_state() == {"step": "none", "message": "", "at": None, "running": False}
+    state.write_text(json.dumps({"step": "waiting", "message": "Cửa sổ đã mở.", "pid": os.getpid(), "at": time.time()}))
+    assert muse._login_state()["running"] is True
+    state.write_text(json.dumps({"step": "waiting", "message": "Cửa sổ đã mở.", "pid": 2 ** 30, "at": time.time()}))
+    assert muse._login_state() == {"step": "error", "message": "Cửa sổ đã mở.", "at": int(time.time()), "running": False}
+    state.write_text(json.dumps({"step": "done", "message": "Xong.", "pid": 2 ** 30, "at": 1}))
+    assert muse._login_state()["step"] == "done"
+
+
+def test_login_opens_one_window_at_a_time(api, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "MUSE_LOGIN_STATE_FILE", tmp_path / "muse_login.json")
+    started = []
+    monkeypatch.setattr(muse, "_run_login", lambda *, quiet: started.append(quiet))
+    assert api.post("/muse/login").json()["ok"] and started == [False]
+    monkeypatch.setattr(muse, "_login_state", lambda: {"step": "waiting", "message": "", "at": 1, "running": True})
+    assert api.post("/muse/login").json() == {"ok": False, "message": "Cửa sổ đăng nhập đang mở trên máy chủ rồi."}
+    assert started == [False]
+
+
+def test_dead_session_tries_the_saved_profile_first(api, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "MUSE_LOGIN_STATE_FILE", tmp_path / "muse_login.json")
+    monkeypatch.setattr(config, "MUSE_LOGIN_PROFILE_DIR", tmp_path / "chua-co")
+    api.answers[("POST", "/admin/accounts/acc_ab12/renew")] = Reply({"ok": False})
+    assert "Mở cửa sổ đăng nhập" in api.post("/muse/accounts/acc_ab12/renew").json()["message"]
+
+    (tmp_path / "ho-so").mkdir()
+    monkeypatch.setattr(config, "MUSE_LOGIN_PROFILE_DIR", tmp_path / "ho-so")
+    quiet = []
+    monkeypatch.setattr(muse, "_run_login", lambda *, quiet_arg=quiet, quiet: quiet_arg.append(quiet)
+                        or (tmp_path / "muse_login.json").write_text(json.dumps({"step": "done", "message": "Xong.", "at": 1})))
+    got = api.post("/muse/accounts/acc_ab12/renew").json()
+    assert got["ok"] and quiet == [True] and "tự lấy lại cookie" in got["message"]
 
 
 def test_actions_and_ask(api):
