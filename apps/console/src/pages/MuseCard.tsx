@@ -15,7 +15,7 @@ import { say } from "@/ui/toast";
 
 type State = "ok" | "off" | "invalid" | "cooling";
 type Account = { id: string; label: string; state: State; error: string | null; last_used_at: number | null; renewed_at: number | null; expires_at: number | null; success: number; fail: number; quota: { plan: string | null; used_pct: number | null; checked_at: number } | null };
-type Login = { step: "none" | "opening" | "waiting" | "need_code" | "saving" | "checking" | "done" | "error"; message: string; at: number | null; running: boolean };
+type Login = { step: "none" | "opening" | "waiting" | "need_code" | "saving" | "checking" | "done" | "error"; message: string; label: string; at: number | null; running: boolean };
 type Muse = { running: boolean; error: string | null; accounts: Account[]; calls: number; errors: number; login: Login };
 type Answer = { ok: boolean; answer: string; seconds: number };
 
@@ -66,7 +66,7 @@ function AccountRow({ a }: { a: Account }) {
 const MAX_FILE = 3_000_000;
 
 /** Đăng nhập muse.ai: nhận mã qua email / điện thoại (dùng ở đâu cũng được), hoặc mở cửa sổ trên máy chủ. */
-function LoginBox({ login }: { login: Login }) {
+function LoginBox({ login, label }: { login: Login; label: string }) {
   const qc = useQueryClient();
   const [contact, setContact] = useState("");
   const [code, setCode] = useState("");
@@ -85,7 +85,7 @@ function LoginBox({ login }: { login: Login }) {
           <Button type="submit" busy={act.isPending} disabled={code.trim().length < 4}><KeyRound size={17} aria-hidden /> Xác nhận mã</Button>
         </form>
       ) : (
-        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (contact.trim()) act.mutate({ path: "login", body: { contact: contact.trim() } }); }}>
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (contact.trim()) act.mutate({ path: "login", body: { contact: contact.trim(), label } }); }}>
           <Field wrapClass="w-full sm:w-80" label="Email hoặc số điện thoại Muse" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="ban@email.com hoặc +84…" inputMode="email" autoComplete="username" autoCapitalize="none" maxLength={120} disabled={busy} />
           <Button type="submit" busy={busy} disabled={!contact.trim()}><Send size={17} aria-hidden /> Nhận mã</Button>
         </form>
@@ -93,17 +93,17 @@ function LoginBox({ login }: { login: Login }) {
       {login.step !== "none" ? (
         <p className={`flex items-center gap-2 text-[14px] ${login.step === "error" ? "text-danger" : login.step === "done" ? "text-leaf-deep" : "text-navy-2"}`} role="status">
           {login.running && login.step !== "need_code" ? <LoaderCircle size={16} className="shrink-0 animate-spin" aria-hidden /> : null}
-          <span className="wrap-anywhere">{login.message}{login.at ? ` (${ago(login.at)})` : ""}</span>
+          <span className="wrap-anywhere">{login.label ? `[${login.label}] ` : ""}{login.message}{login.at ? ` (${ago(login.at)})` : ""}</span>
         </p>
       ) : null}
     </div>
   );
 }
 
-function WindowLogin({ running }: { running: boolean }) {
+function WindowLogin({ running, label }: { running: boolean; label: string }) {
   const qc = useQueryClient();
   const open = useMutation({
-    mutationFn: () => send<Ok>(`${BASE}/login`, "POST", {}),
+    mutationFn: () => send<Ok>(`${BASE}/login`, "POST", { label }),
     onSuccess: (r) => (r.ok ? say.ok(r.message) : say.fail(new Error(r.message))),
     onError: say.fail,
     onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
@@ -116,12 +116,13 @@ function WindowLogin({ running }: { running: boolean }) {
   );
 }
 
-function AddForm({ login, first }: { login: Login; first: boolean }) {
+function AddForm({ login, first, count }: { login: Login; first: boolean; count: number }) {
   const qc = useQueryClient();
   const [label, setLabel] = useState("");
   const [cookies, setCookies] = useState("");
+  const name = label.trim() || (first ? "Muse" : "");
   const add = useMutation({
-    mutationFn: (text: string) => send<Ok>(`${BASE}/accounts`, "POST", { label, cookies: text }),
+    mutationFn: (text: string) => send<Ok>(`${BASE}/accounts`, "POST", { label: name, cookies: text }),
     onSuccess: (r) => {
       if (r.ok) { say.ok(r.message); setLabel(""); } else say.fail(new Error(r.message));
       setCookies("");
@@ -133,12 +134,15 @@ function AddForm({ login, first }: { login: Login; first: boolean }) {
     <details open={first}>
       <summary className="flex min-h-11 cursor-pointer items-center text-[14px] font-bold text-water">{first ? "Nối tài khoản Muse" : "Đăng nhập lại hoặc nối thêm"}</summary>
       <div className="grid gap-4 pt-1">
-        <LoginBox login={login} />
+        <div className="grid gap-1.5">
+          <Field label="Tên tài khoản" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={first ? "Muse" : `Ví dụ: Muse ${count + 1}`} maxLength={60} autoComplete="off" />
+          <p className="text-[13px] text-muted">{first ? "Để trống là «Muse»." : "Tên mới = thêm tài khoản mới. Gõ đúng tên cũ = đăng nhập lại tài khoản đó."}</p>
+        </div>
+        <LoginBox login={login} label={name} />
         <details>
           <summary className="flex min-h-11 cursor-pointer items-center text-[14px] font-bold text-water">Cách khác</summary>
           <div className="grid gap-4 pt-1">
-            <WindowLogin running={login.running} />
-            <Field label="Tên gợi nhớ (không bắt buộc)" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Ví dụ: Muse phụ" maxLength={60} autoComplete="off" />
+            <WindowLogin running={login.running} label={name} />
             <FileUpload.Root
               maxFiles={1}
               maxFileSize={MAX_FILE}
@@ -191,16 +195,22 @@ export function MuseCard() {
   if (q.isPending) return <Card><Loading rows={3} /></Card>;
   if (q.isError) return <Card><Failed error={q.error} retry={() => q.refetch()} /></Card>;
   const m = q.data;
-  const ready = m.accounts.some((a) => a.state === "ok");
+  const okCount = m.accounts.filter((a) => a.state === "ok").length;
+  const ready = okCount > 0;
   const st: { text: string; tone: Tone } = !m.running ? { text: "Chưa chạy", tone: "danger" } : ready ? { text: "Sẵn sàng", tone: "leaf" } : { text: m.accounts.length ? "Không dùng được" : "Chưa nối tài khoản", tone: "warn" };
   return (
     <Card>
       <CardHead title="Muse" hint="Gọi Muse bằng tài khoản của anh. Hiện chưa việc nào của tool dùng cổng này." action={<Badge tone={st.tone}>{st.text}</Badge>} />
       {m.running ? (
         <div className="space-y-4 p-5">
-          {m.accounts.length ? <ul className="rounded-xl border border-line">{m.accounts.map((a) => <AccountRow key={a.id} a={a} />)}</ul> : null}
+          {m.accounts.length ? (
+            <>
+              <p className="text-[13.5px] text-muted">{num(m.accounts.length)} tài khoản, {num(okCount)} đang dùng được{m.accounts.length > 1 ? ". Muse tự xoay vòng, một cái hết hạn mức thì chuyển sang cái khác." : "."}</p>
+              <ul className="rounded-xl border border-line">{m.accounts.map((a) => <AccountRow key={a.id} a={a} />)}</ul>
+            </>
+          ) : null}
           {ready ? <AskMuse /> : null}
-          <AddForm key={m.accounts.length ? "them" : "dau"} login={m.login} first={!m.accounts.length} />
+          <AddForm key={m.accounts.length ? "them" : "dau"} login={m.login} first={!m.accounts.length} count={m.accounts.length} />
           {m.calls ? <p className="text-[13.5px] text-muted">24 giờ qua: {num(m.calls)} lượt gọi, {num(m.errors)} lượt lỗi.</p> : null}
         </div>
       ) : <p className="p-5 text-[14.5px] wrap-anywhere">{m.error}</p>}

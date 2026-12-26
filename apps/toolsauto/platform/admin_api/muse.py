@@ -48,6 +48,7 @@ class AccountBody(BaseModel):
 class LoginBody(BaseModel):
     # Có địa chỉ: Muse gửi mã về đó, chạy ngầm. Bỏ trống: mở cửa sổ trên máy chủ.
     contact: str = Field(default="", max_length=120)
+    label: str = Field(default="", max_length=60)  # tên tài khoản; để trống = «Muse»
 
 
 class CodeBody(BaseModel):
@@ -143,11 +144,11 @@ def _login_state() -> dict[str, Any]:
     try:
         got = json.loads(Path(config.MUSE_LOGIN_STATE_FILE).read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {"step": "none", "message": "", "at": None, "running": False}
+        return {"step": "none", "message": "", "label": "", "at": None, "running": False}
     step, at = str(got.get("step") or "none"), int(got.get("at") or 0)
     running = step in ("opening", "waiting", "need_code", "saving", "checking") and _alive(got.get("pid")) and time.time() - at < STUCK_SEC
     return {"step": step if running or step in ("done", "error", "none") else "error",
-            "message": str(got.get("message") or "")[:300],
+            "message": str(got.get("message") or "")[:300], "label": str(got.get("label") or "")[:60],
             "at": at or None, "running": running}
 
 
@@ -157,9 +158,11 @@ def _write_private(path: Path, text: str) -> None:
         f.write(text)
 
 
-def _run_login(*, quiet: bool = False, contact: str = "") -> subprocess.Popen | None:
+def _run_login(*, quiet: bool = False, contact: str = "", label: str = "") -> subprocess.Popen | None:
     """Chạy scripts/login_muse.py. Quiet: chờ xong tại chỗ. Còn lại: chạy nền, rời phiên web."""
     argv = [sys.executable, str(LOGIN_SCRIPT)]
+    if label:
+        argv += ["--label", label]
     argv += ["--quiet"] if quiet else (["--contact", contact] if contact else [])
     env = {**os.environ, "PYTHONPATH": str(config.BASE_DIR / "apps"), "DISPLAY": os.environ.get("DISPLAY") or ":0"}
     if quiet:
@@ -170,12 +173,12 @@ def _run_login(*, quiet: bool = False, contact: str = "") -> subprocess.Popen | 
         return subprocess.Popen(argv, stdout=log, stderr=log, env=env, start_new_session=True)
 
 
-def _relogin_from_profile() -> bool:
-    """Phiên chết: thử đọc lại cookie từ hồ sơ đã đăng nhập, khỏi phiền chủ bot."""
+def _relogin_from_profile(label: str = "") -> bool:
+    """Phiên chết: thử đọc lại cookie từ hồ sơ đã đăng nhập của đúng tài khoản, khỏi phiền chủ bot."""
     if not Path(config.MUSE_LOGIN_PROFILE_DIR).is_dir() or _login_state()["running"]:
         return False
     try:
-        _run_login(quiet=True)
+        _run_login(quiet=True, label=label)
     except (OSError, subprocess.SubprocessError):
         logger.warning("[Muse] không đọc lại được hồ sơ đăng nhập")
         return False
@@ -216,19 +219,21 @@ CONTACT = re.compile(r"[^@\s]+@[^@\s]+\.[A-Za-z]{2,}|\+?[0-9][0-9 .-]{7,17}")
 def login(body: LoginBody | None = None) -> dict:
     """Đăng nhập muse.ai rồi tự nối: gửi mã về địa chỉ (dùng được trên điện thoại), hoặc mở cửa sổ trên máy chủ."""
     contact = " ".join((body.contact if body else "").split())
+    label = " ".join((body.label if body else "").split())
     if contact and not CONTACT.fullmatch(contact):
         raise HTTPException(422, "Địa chỉ chưa đúng. Nhập email, hoặc số điện thoại như Muse đang dùng.")
     if _login_state()["running"]:
         return {"ok": False, "message": "Đang có một lần đăng nhập Muse chạy rồi, anh chờ xong nhé."}
     Path(config.MUSE_LOGIN_CODE_FILE).unlink(missing_ok=True)
     try:
-        proc = _run_login(contact=contact)
+        proc = _run_login(contact=contact, label=label)
     except (OSError, subprocess.SubprocessError) as exc:
         logger.warning("[Muse] không chạy được phần đăng nhập: %s", type(exc).__name__)
         raise HTTPException(500, "Không mở được trình duyệt trên máy chủ.") from exc
     if proc:  # ghi ngay, khỏi bấm hai lần trong lúc tiến trình đang khởi động
         _write_private(Path(config.MUSE_LOGIN_STATE_FILE), json.dumps(
-            {"step": "opening", "message": "Đang mở Muse.", "pid": proc.pid, "at": int(time.time())}, ensure_ascii=False))
+            {"step": "opening", "message": "Đang mở Muse.", "label": label or "Muse",
+             "pid": proc.pid, "at": int(time.time())}, ensure_ascii=False))
     return {"ok": True, "message": "Đang nhờ Muse gửi mã, chờ chút nhé." if contact
             else "Đang mở cửa sổ trên máy chủ, anh đăng nhập ở đó nhé."}
 
@@ -276,7 +281,8 @@ def account_action(account_id: str, action: Literal["renew", "quota", "on", "off
     if _call("POST", f"{path}/renew", timeout=60).get("ok"):
         _call("POST", f"{path}/reset")
         return {"ok": True, "message": "Tài khoản còn dùng được."}
-    if _relogin_from_profile():
+    label = next((a.get("label") or "" for a in _call("GET", "/admin/accounts")["data"] if a["id"] == account_id), "")
+    if _relogin_from_profile(label):
         return {"ok": True, "message": "Phiên cũ hết hạn, em đã tự lấy lại cookie từ hồ sơ đăng nhập."}
     return {"ok": False, "message": "Phiên Muse đã hết. Anh đăng nhập lại ở mục bên dưới nhé."}
 

@@ -4,6 +4,7 @@ Ba cách chạy, đều gọi từ /console → «Kết nối AI» → thẻ Mus
   --contact <email|số>  Muse gửi mã về cho chủ bot; chạy ngầm nên dùng được cả trên điện thoại.
   (không tham số)       mở cửa sổ Chromium trên máy chủ để chủ bot tự đăng nhập.
   --quiet               không mở gì, chỉ đọc lại cookie từ hồ sơ đã đăng nhập.
+  --label <tên>         nối vào tài khoản tên này (quản lý nhiều account); mặc định «Muse».
 Cookie chỉ nằm trong máy: hồ sơ Chromium và cổng Muse đều ở 127.0.0.1. Mã dùng xong là xoá.
 """
 from __future__ import annotations
@@ -28,7 +29,7 @@ import toolsauto.config as config  # noqa: E402
 
 NEEDED = ("hatch_sess", "hatch_native_auth_device")
 SITE = "https://muse.ai/"
-LABEL = "Muse"
+ACCOUNT = "Muse"  # tài khoản đang đăng nhập; đặt trong main() theo --label
 WINDOW_SEC = 15 * 60       # chủ bot tự đăng nhập trong cửa sổ
 CODE_WAIT_SEC = 10 * 60    # chờ chủ bot nhập mã vào thẻ Muse
 STEP_SEC = 60              # chờ Muse hiện bước sau
@@ -45,7 +46,8 @@ def say(step: str, message: str) -> None:
     tmp = path.with_suffix(".tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump({"step": step, "message": message, "pid": os.getpid(), "at": int(time.time())}, f, ensure_ascii=False)
+        json.dump({"step": step, "message": message, "label": ACCOUNT,
+                   "pid": os.getpid(), "at": int(time.time())}, f, ensure_ascii=False)
     tmp.replace(path)
     print(f"[login_muse] {step}: {message}", flush=True)
 
@@ -77,15 +79,15 @@ def logged_in(context) -> tuple[dict[str, str], dict[str, int]] | None:
 
 
 def register(cookies: dict[str, str], expires: dict[str, int]) -> bool:
-    """Thay cookie cho tài khoản Muse đang có, chưa có thì tạo mới. Trả về phiên dùng được chưa."""
-    mine = [a for a in gateway("GET", "/admin/accounts")["data"] if a.get("label") == LABEL]
+    """Nối cookie vào tài khoản cùng tên (đăng nhập lại), chưa có tên đó thì tạo mới. Trả về phiên dùng được chưa."""
+    mine = [a for a in gateway("GET", "/admin/accounts")["data"] if a.get("label") == ACCOUNT]
     if mine:
         account = gateway("PATCH", f"/admin/accounts/{mine[0]['id']}",
                           json={"cookies": cookies, "cookie_expires": expires})["account"]
         fresh = False
     else:
         account = gateway("POST", "/admin/accounts",
-                          json={"label": LABEL, "cookies": cookies, "cookie_expires": expires})["account"]
+                          json={"label": ACCOUNT, "cookies": cookies, "cookie_expires": expires})["account"]
         fresh = True
     say("checking", "Đang hỏi Muse xem phiên dùng được chưa.")
     if gateway("POST", f"/admin/accounts/{account['id']}/renew", timeout=90).get("ok"):
@@ -220,14 +222,23 @@ def run(profile_dir: Path, *, quiet: bool = False, contact: str = "") -> int:
             context.close()
 
 
+def profile_for(base: Path, label: str) -> Path:
+    """Mỗi tài khoản một hồ sơ Chromium riêng, để phiên của tài khoản này không lẫn tài khoản kia."""
+    slug = re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-")
+    return base if slug in ("", "muse") else base.with_name(f"{base.name}-{slug}")
+
+
 def main() -> int:
+    global ACCOUNT
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile-dir", default=str(config.MUSE_LOGIN_PROFILE_DIR))
+    parser.add_argument("--label", default="Muse", help="tên tài khoản; tên mới = thêm mới, tên cũ = đăng nhập lại")
     parser.add_argument("--quiet", action="store_true", help="không mở gì, chỉ đọc lại cookie")
     parser.add_argument("--contact", default="", help="email hoặc số điện thoại để Muse gửi mã")
     args = parser.parse_args()
+    ACCOUNT = " ".join(args.label.split()) or "Muse"
     try:
-        return run(Path(args.profile_dir), quiet=args.quiet, contact=args.contact.strip())
+        return run(profile_for(Path(args.profile_dir), ACCOUNT), quiet=args.quiet, contact=args.contact.strip())
     except Exception as exc:  # cửa sổ bị tắt, Muse đổi trang, cổng Muse chết…
         say("error", f"Lỗi khi đăng nhập: {type(exc).__name__}")
         return 1

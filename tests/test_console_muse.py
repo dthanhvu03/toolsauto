@@ -111,11 +111,11 @@ def test_add_rejects_bad_paste_and_drops_refused_session(api):
 def test_login_state_forgets_a_window_that_is_gone(tmp_path, monkeypatch):
     state = tmp_path / "muse_login.json"
     monkeypatch.setattr(config, "MUSE_LOGIN_STATE_FILE", state)
-    assert muse._login_state() == {"step": "none", "message": "", "at": None, "running": False}
-    state.write_text(json.dumps({"step": "waiting", "message": "Cửa sổ đã mở.", "pid": os.getpid(), "at": time.time()}))
-    assert muse._login_state()["running"] is True
+    assert muse._login_state() == {"step": "none", "message": "", "label": "", "at": None, "running": False}
+    state.write_text(json.dumps({"step": "waiting", "message": "Cửa sổ đã mở.", "label": "Muse", "pid": os.getpid(), "at": time.time()}))
+    assert muse._login_state()["running"] is True and muse._login_state()["label"] == "Muse"
     state.write_text(json.dumps({"step": "waiting", "message": "Cửa sổ đã mở.", "pid": 2 ** 30, "at": time.time()}))
-    assert muse._login_state() == {"step": "error", "message": "Cửa sổ đã mở.", "at": int(time.time()), "running": False}
+    assert muse._login_state() == {"step": "error", "message": "Cửa sổ đã mở.", "label": "", "at": int(time.time()), "running": False}
     state.write_text(json.dumps({"step": "done", "message": "Xong.", "pid": 2 ** 30, "at": 1}))
     assert muse._login_state()["step"] == "done"
 
@@ -124,11 +124,11 @@ def test_login_opens_one_window_at_a_time(api, tmp_path, monkeypatch):
     monkeypatch.setattr(config, "MUSE_LOGIN_STATE_FILE", tmp_path / "muse_login.json")
     started = []
     monkeypatch.setattr(config, "MUSE_LOGIN_CODE_FILE", tmp_path / "ma.txt")
-    monkeypatch.setattr(muse, "_run_login", lambda *, contact: started.append(contact))
-    assert api.post("/muse/login").json()["ok"] and started == [""]
+    monkeypatch.setattr(muse, "_run_login", lambda *, contact, label: started.append((contact, label)))
+    assert api.post("/muse/login", json={"label": "Muse 2"}).json()["ok"] and started == [("", "Muse 2")]
     monkeypatch.setattr(muse, "_login_state", lambda: {"step": "waiting", "message": "", "at": 1, "running": True})
     assert api.post("/muse/login").json() == {"ok": False, "message": "Đang có một lần đăng nhập Muse chạy rồi, anh chờ xong nhé."}
-    assert started == [""]
+    assert started == [("", "Muse 2")]
 
 
 def test_code_login_checks_contact_and_hands_over_code(api, tmp_path, monkeypatch):
@@ -136,7 +136,7 @@ def test_code_login_checks_contact_and_hands_over_code(api, tmp_path, monkeypatc
     monkeypatch.setattr(config, "MUSE_LOGIN_STATE_FILE", state)
     monkeypatch.setattr(config, "MUSE_LOGIN_CODE_FILE", code)
     started = []
-    monkeypatch.setattr(muse, "_run_login", lambda *, contact: started.append(contact) or type("P", (), {"pid": os.getpid()})())
+    monkeypatch.setattr(muse, "_run_login", lambda *, contact, label: started.append(contact) or type("P", (), {"pid": os.getpid()})())
     for bad in ("--quiet", "abc", "a@b", "12345"):
         assert api.post("/muse/login", json={"contact": bad}).status_code == 422
     assert api.post("/muse/login/code", json={"code": "123456"}).json()["ok"] is False and not code.exists()
@@ -151,16 +151,17 @@ def test_code_login_checks_contact_and_hands_over_code(api, tmp_path, monkeypatc
 def test_dead_session_tries_the_saved_profile_first(api, tmp_path, monkeypatch):
     monkeypatch.setattr(config, "MUSE_LOGIN_STATE_FILE", tmp_path / "muse_login.json")
     monkeypatch.setattr(config, "MUSE_LOGIN_PROFILE_DIR", tmp_path / "chua-co")
+    api.answers[("GET", "/admin/accounts")] = Reply({"data": [ACCOUNT | {"label": "Muse 2"}]})
     api.answers[("POST", "/admin/accounts/acc_ab12/renew")] = Reply({"ok": False})
     assert "đăng nhập lại" in api.post("/muse/accounts/acc_ab12/renew").json()["message"]
 
     (tmp_path / "ho-so").mkdir()
     monkeypatch.setattr(config, "MUSE_LOGIN_PROFILE_DIR", tmp_path / "ho-so")
-    quiet = []
-    monkeypatch.setattr(muse, "_run_login", lambda *, quiet_arg=quiet, quiet: quiet_arg.append(quiet)
+    seen = []
+    monkeypatch.setattr(muse, "_run_login", lambda *, seen_arg=seen, quiet, label: seen_arg.append((quiet, label))
                         or (tmp_path / "muse_login.json").write_text(json.dumps({"step": "done", "message": "Xong.", "at": 1})))
     got = api.post("/muse/accounts/acc_ab12/renew").json()
-    assert got["ok"] and quiet == [True] and "tự lấy lại cookie" in got["message"]
+    assert got["ok"] and seen == [(True, "Muse 2")] and "tự lấy lại cookie" in got["message"]
 
 
 def test_actions_and_ask(api):
