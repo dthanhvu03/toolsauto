@@ -190,6 +190,10 @@ USE_RPA_FALLBACK = os.getenv("USE_RPA_FALLBACK", "true").lower() == "true"
 # 9Router Gateway (centralized; avoid hardcoded fallbacks in services)
 ROUTER_BASE_URL = (os.getenv("ROUTER_BASE_URL") or "http://localhost:20128/v1").strip()
 
+# muse2api: dịch vụ riêng, chỉ nghe trong máy (systemd `muse2api`).
+MUSE2API_URL = (os.getenv("MUSE2API_URL") or "http://127.0.0.1:18610").strip().rstrip("/")
+MUSE2API_KEY_FILE = Path(os.getenv("MUSE2API_KEY_FILE") or "/home/vu/muse2api/data/api_key")
+
 
 # AI / Prompts (BrainFactory)
 PERSONA_PROMPT_BEAUTY = os.getenv("PERSONA_PROMPT_BEAUTY", """Bạn là Chuyên gia Tư vấn Chăm sóc Da & Làm đẹp (Beauty Expert). 

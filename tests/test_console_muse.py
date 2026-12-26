@@ -1,0 +1,97 @@
+"""Thẻ Muse ở màn Kết nối AI: không lộ khoá / cookie, dịch vụ tắt vẫn mở được màn."""
+from __future__ import annotations
+
+import json
+
+import pytest
+import requests
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+import toolsauto.config as config
+from toolsauto.platform.admin_api import muse
+
+COOKIE = "Cookie: _ga=theo-doi; hatch_sess=phien-mat; hatch_native_auth_device=may-mat"
+ACCOUNT = {"id": "acc_ab12", "label": "", "enabled": True, "status": "active", "cookies": {"hatch_sess": "phie...-mat"}, "last_error": None,
+           "meta": {"quota": {"checked_at": 5.5, "plan": "Free", "weekly_used_pct": 12}}}
+
+
+class Reply:
+    def __init__(self, data, status=200):
+        self.data, self.status_code = data, status
+
+    def json(self):
+        return self.data
+
+
+@pytest.fixture
+def api(tmp_path, monkeypatch):
+    """Dịch vụ muse2api giả: ``answers[(method, path)]`` là câu trả lời, ``calls`` ghi lại lượt gọi."""
+    key = tmp_path / "api_key"
+    key.write_text("khoa-that-bi-mat\n")
+    monkeypatch.setattr(config, "MUSE2API_KEY_FILE", key)
+    answers, calls = {}, []
+
+    def request(method, url, *, timeout, headers, **kw):
+        path = url.removeprefix(config.MUSE2API_URL)
+        calls.append((method, path, kw.get("json")))
+        assert headers == {"Authorization": "Bearer khoa-that-bi-mat"}
+        got = answers[(method, path)]
+        if isinstance(got, Exception):
+            raise got
+        return got
+
+    monkeypatch.setattr(muse.requests, "request", request)
+    app = FastAPI()
+    app.include_router(muse.router)
+    client = TestClient(app)
+    client.answers, client.calls = answers, calls
+    return client
+
+
+def test_overview_hides_secrets_and_survives_service_down(api):
+    api.answers[("GET", "/admin/accounts")] = Reply({"data": [ACCOUNT]})
+    api.answers[("GET", "/admin/stats")] = Reply({"total": 3, "errors": 1})
+    got = api.get("/muse")
+    acc = got.json()["accounts"][0]
+    assert (acc["state"], acc["label"], acc["quota"]["used_pct"], got.json()["calls"]) == ("ok", "Tài khoản Muse", 12, 3)
+    assert "cookies" not in acc and "khoa-that" not in got.text and "phie" not in got.text
+    api.answers[("GET", "/admin/accounts")] = Reply({"data": [ACCOUNT | {"status": "invalid", "last_error": "session rejected"}]})
+    assert api.get("/muse").json()["accounts"][0]["error"] == muse.EXPIRED
+    api.answers[("GET", "/admin/accounts")] = requests.ConnectionError("x")
+    down = api.get("/muse")
+    assert down.status_code == 200 and down.json()["running"] is False and "systemctl" in down.json()["error"]
+
+
+@pytest.mark.parametrize("raw", [COOKIE, json.dumps([{"name": "_ga", "value": "x"}, {"name": "hatch_sess", "value": "phien-mat"}, {"name": "hatch_native_auth_device", "value": "may-mat"}])])
+def test_add_keeps_only_session_cookies(api, raw):
+    api.answers[("POST", "/admin/accounts")] = Reply({"account": ACCOUNT})
+    api.answers[("POST", "/admin/accounts/acc_ab12/renew")] = Reply({"ok": True})
+    got = api.post("/muse/accounts", json={"label": " chính ", "cookies": raw})
+    assert got.json()["ok"] and "phien-mat" not in got.text
+    assert api.calls[0][2] == {"label": "chính", "cookies": {"hatch_sess": "phien-mat", "hatch_native_auth_device": "may-mat"}}
+
+
+def test_add_rejects_bad_paste_and_drops_refused_session(api):
+    for raw in ("hatch_sess=chi-mot-cai", "[hỏng json....", '["chuoi", "chuoi"]'):
+        assert api.post("/muse/accounts", json={"cookies": raw}).status_code == 422
+    assert api.calls == []
+    api.answers[("POST", "/admin/accounts")] = Reply({"account": ACCOUNT})
+    api.answers[("POST", "/admin/accounts/acc_ab12/renew")] = Reply({"ok": False, "error": "session rejected"})
+    api.answers[("DELETE", "/admin/accounts/acc_ab12")] = Reply({"deleted": "acc_ab12"})
+    assert api.post("/muse/accounts", json={"cookies": COOKIE}).json()["ok"] is False
+    assert api.calls[-1][:2] == ("DELETE", "/admin/accounts/acc_ab12")
+
+
+def test_actions_and_ask(api):
+    api.answers[("PATCH", "/admin/accounts/acc_ab12")] = Reply({"account": ACCOUNT})
+    assert api.post("/muse/accounts/acc_ab12/off").json()["ok"] and api.calls[-1][2] == {"enabled": False}
+    assert api.post("/muse/accounts/acc_ab12/xoa-het").status_code == 422
+    assert api.post("/muse/accounts/..%2Fkeys/remove").status_code == 404
+    chat = ("POST", "/v1/chat/completions")
+    api.answers[chat] = Reply({"choices": [{"message": {"content": " chào anh "}}]})
+    assert api.post("/muse/ask", json={"text": "chào"}).json()["answer"] == "chào anh"
+    api.answers[chat] = Reply({"error": {"code": "no_account_available", "message": "no usable account"}}, 503)
+    assert api.post("/muse/ask", json={"text": "chào"}).json()["detail"] == "Chưa có tài khoản Muse nào dùng được."
+    api.answers[chat] = requests.Timeout()
+    assert api.post("/muse/ask", json={"text": "chào"}).status_code == 504

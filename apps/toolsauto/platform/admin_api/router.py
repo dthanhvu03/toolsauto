@@ -496,12 +496,14 @@ def admin_database():
 
 
 from toolsauto.platform.admin_api.ai_links import router as ai_links_router
+from toolsauto.platform.admin_api.muse import router as muse_router
 from toolsauto.platform.admin_api.mutations import router as mutations_router
 from toolsauto.platform.admin_api.process_log import router as process_log_router
 from toolsauto.platform.admin_api.processes import router as processes_router
 from toolsauto.platform.admin_api.videos import router as videos_router
 
 router.include_router(ai_links_router)
+router.include_router(muse_router)
 router.include_router(mutations_router)
 router.include_router(process_log_router)
 router.include_router(processes_router)

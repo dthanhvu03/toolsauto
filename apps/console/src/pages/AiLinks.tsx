@@ -12,6 +12,7 @@ import { Field } from "@/ui/Field";
 import { Failed, Loading } from "@/ui/States";
 import { Toggle } from "@/ui/Toggle";
 import { say } from "@/ui/toast";
+import { MuseCard } from "./MuseCard";
 
 type Last = { provider?: string; model?: string; latency_ms?: number; fail_reason?: string; circuit_state?: string; ts?: number };
 type Gateway = { enabled: boolean; base_url: string; model: string; has_key: boolean; last: Last | null };
@@ -122,6 +123,7 @@ export function AiLinks() {
       {q.isPending ? <Card><Loading rows={6} /></Card> : q.isError ? <Card><Failed error={q.error} retry={() => q.refetch()} /></Card> : (
         <>
           <GatewayCard g={q.data.gateway} />
+          <MuseCard />
           <GeminiCard g={q.data.gemini} />
         </>
       )}

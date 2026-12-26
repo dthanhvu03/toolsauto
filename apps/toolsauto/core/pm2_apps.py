@@ -74,4 +74,7 @@ SYSTEMD_SERVICES: dict[str, dict] = {
     "store-api": {"label": "AI Pass Store · API", "group": "Bot AI Pass Store (@aipass_shop_bot)",
                   "role": "API đại lý + webhook nạp tiền",
                   "manage": "systemctl restart store-bot store-api"},
+    "muse2api": {"label": "Muse · cổng AI", "group": "Cổng AI phụ",
+                 "role": "Cho tool gọi Muse bằng tài khoản của anh; quản lý ở màn Kết nối AI",
+                 "manage": "systemctl restart muse2api"},
 }
