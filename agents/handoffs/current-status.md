@@ -5,7 +5,8 @@
 - CHƯA nối tài khoản Muse (gọi chat trả 503), chưa bật tự chạy khi mở máy, chưa bot nào dùng.
 - Xingchi: khoá mới lưu 23:53 25/12, bot chỉ nạp khoá lúc khởi động. Maintenance gọi được `gpt-6.3-astra` lúc 08:52 26/12. store-bot, cashback-bot, cashback-zalo còn giữ khoá cũ, CHỜ RESTART.
 - Shopee đăng nhập lại 09:49 26/12 (giờ VN): đã thay `shopee_affiliate_cookies.json` (bản cũ `.bak-20261218`), ghi `shopee_login.json`. `shopee-mcp` bật lại 09:50, `/health` ok, lượt chuẩn bị đầu ok. Đã tắt cầu nối bản cũ do Cursor chạy (mục `shopee` trong `C:\Users\Admin\.cursor\mcp.json`); mở lại Cursor thì nó có thể bật lại. Next: xem lượt đồng bộ đơn khoảng 12:18 và giá Flash.
-- Next: chủ bot nối tài khoản Muse rồi thử một câu chat, một ảnh.
+- ĐÃ THỬ THẬT 26/12 (chủ bot gửi file cookie tài khoản mua sẵn): nối 24s, chat 24s, tạo ảnh 14s (ảnh webp 336KB mở được), hạn mức Free 0%. Tài khoản nhãn «Muse» đang nối trong cổng. Câu đầu 20-24s → hợp việc nền (viết lời, tạo ảnh), không hợp trả lời khách trực tiếp.
+- Next: chủ bot quyết giao việc gì cho Muse. Phần tự gia hạn bằng mã email (`@mailto.plus`/`@fexbox.org` có mật khẩu trong file) chưa làm, chờ chủ bot duyệt.
 
 ## Session 2026-12-25 — Tin tổng kết view mỗi tối
 - Chủ bot duyệt. `buffer/view_watch.py`: từ 21:00 giờ Việt Nam gửi một tin Telegram: từng trang thêm bao nhiêu view từ tin tối trước, 3 video tăng mạnh nhất. Facebook được đọc lại trước khi gửi (bận thì chờ tới 22:00). Tin theo mốc giữ nguyên.
