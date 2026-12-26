@@ -1688,6 +1688,9 @@ class StoreBot:
             self.show_finance_hub(chat_id, message_id)
         elif data == "agp":
             self.show_goods_hub(chat_id, message_id)
+        elif data == "a:rv":
+            self._show(chat_id, message_id, msg.reserve_overview(self.repo.reserve_items()),
+                       keyboard([button("⬅️ Hàng hoá", "agp")]))
         elif data == "agc":
             self.show_customers_hub(chat_id, message_id)
         elif data == "akm":
@@ -2313,6 +2316,7 @@ class StoreBot:
         self._show(chat_id, message_id, msg.admin_goods_hub(suppliers, own), keyboard(
             *[sources[i:i + 2] for i in range(0, len(sources), 2)],
             [button(f"🤝 Shop tự bán ({len(own)})", "spl:shop:l:s:0")],
+            *([[button(f"🧺 Hàng dự trữ ({reserve})", "a:rv")]] if (reserve := sum(self.repo.reserve_counts().values())) else []),
             [button("🔎 Tìm món", "apf")] + ([button("🔄 Đồng bộ tất cả", "async")] if suppliers else []),
             [button(f"🔁 Ghép nguồn ({len(self.repo.fill_suggestions())} gợi ý)", "afg"),
              button(f"⚠️ Giá lệch ({len(self.price_issues())})", "apc")],

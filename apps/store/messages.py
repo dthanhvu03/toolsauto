@@ -2126,13 +2126,34 @@ def stock_progress(product: Product, added: int, dup: int, session_added: int) -
     )
 
 
+def reserve_age(oldest: str) -> str:
+    """Món dự trữ cũ nhất nhập bao lâu trước; nói tuổi vì hạn bảo hành của nguồn tính từ lúc mua."""
+    minutes = max(int((datetime.now(timezone.utc) - datetime.fromisoformat(oldest)).total_seconds() // 60), 0)
+    return f"{minutes} phút" if minutes < 60 else f"{minutes // 60} giờ" if minutes < 48 * 60 else f"{minutes // 1440} ngày"
+
+
 def reserve_line(count: int, oldest: str | None) -> str:
-    """Dòng hàng dự trữ ở màn món của admin; nói tuổi vì hạn bảo hành của nguồn tính từ lúc mua."""
+    """Dòng hàng dự trữ ở màn món của admin."""
     if not count or not oldest:
         return ""
-    minutes = max(int((datetime.now(timezone.utc) - datetime.fromisoformat(oldest)).total_seconds() // 60), 0)
-    age = f"{minutes} phút" if minutes < 60 else f"{minutes // 60} giờ" if minutes < 48 * 60 else f"{minutes // 1440} ngày"
-    return f"\n🧺 Dự trữ: <b>{count}</b> món, món cũ nhất nhập {age} trước. Bot giao dự trữ trước, hết mới lấy ở nguồn."
+    return (f"\n🧺 Dự trữ: <b>{count}</b> món, món cũ nhất nhập {reserve_age(oldest)} trước. "
+            "Mỗi đơn bot ngẫu nhiên giao dự trữ hoặc lấy ở nguồn; hết dự trữ thì luôn lấy ở nguồn.")
+
+
+def reserve_overview(items: list[dict]) -> str:
+    """Màn tổng hàng dự trữ trong /admin: mỗi món còn mấy, cũ nhất bao lâu — xem nhanh không cần mở từng món."""
+    if not items:
+        return ("🧺 <b>HÀNG DỰ TRỮ</b>\n\nChưa có món nào có hàng dự trữ. Dự trữ là hàng mua sẵn bỏ vào thư mục; "
+                "mỗi đơn bot ngẫu nhiên giao dự trữ hoặc lấy ở nguồn.")
+    by: dict[str, tuple[int, str]] = {}
+    for it in items:
+        name, added = it["name"], it["added_at"]
+        cur = by.get(name)
+        by[name] = (cur[0] + 1, min(cur[1], added)) if cur else (1, added)
+    lines = [f"🧺 <b>HÀNG DỰ TRỮ</b> · tổng <b>{len(items)}</b> tài khoản, {len(by)} món\n"]
+    for name, (count, oldest) in sorted(by.items(), key=lambda kv: (-kv[1][0], kv[0])):
+        lines.append(f"• <b>{count}</b> · {esc(name)} · cũ nhất {reserve_age(oldest)}")
+    return "\n".join(lines)
 
 
 def reserve_imported(product: Product, file: str, added: int, skipped: int) -> str:

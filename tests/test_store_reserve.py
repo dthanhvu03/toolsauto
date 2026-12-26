@@ -119,6 +119,45 @@ def test_reserve_still_sells_when_the_source_is_off(shop):
     assert not bot.repo.get_product(muse).on_sale
 
 
+def test_random_mix_can_use_a_ready_source_instead_of_reserve(shop, monkeypatch):
+    """Có cả dự trữ lẫn nguồn giao được ngay: đồng xu quyết mỗi đơn (anh duyệt 26/12)."""
+    bot, _, tuno, folder, muse = shop
+    tuno.rows[0]["stock"] = 5  # nguồn còn hàng, ví đủ
+    bot.sync_extras()
+    _drop(folder, "MUSE-4B_x2_1.txt", _goods(2))
+    bot.check_reserve()
+    monkeypatch.setattr("store.db._toss", lambda: False)  # đồng xu ra dự trữ
+    first = bot.repo.buy(BUYER, muse, 1)
+    assert first.status == "done" and tuno.calls == [] and bot.repo.get_product(muse).reserve == 1
+    monkeypatch.setattr("store.db._toss", lambda: True)  # đồng xu ra nguồn API
+    second = bot.repo.buy(BUYER, muse, 1)
+    assert second.status == "pending" and bot.repo.get_product(muse).reserve == 1  # dự trữ không bị đụng
+
+
+def test_random_keeps_reserve_when_the_source_would_wait_for_funds(shop, monkeypatch):
+    """Dù đồng xu ra nguồn, nếu nguồn phải chờ nạp ví thì vẫn giao dự trữ ngay, không bắt khách chờ."""
+    bot, _, tuno, folder, muse = shop
+    tuno.rows[0]["stock"] = 5
+    tuno.funds = 100  # ví nguồn gần cạn
+    bot.sync_extras()
+    bot.fulfiller.refresh_funds(TUNO)
+    _drop(folder, "MUSE-4B_x1_1.txt", _goods(1))
+    bot.check_reserve()
+    monkeypatch.setattr("store.db._toss", lambda: True)
+    order = bot.repo.buy(BUYER, muse, 1)
+    assert order.status == "done" and tuno.calls == [] and bot.repo.get_product(muse).reserve == 0
+
+
+def test_admin_sees_total_reserve_in_one_screen(shop):
+    bot, telegram, _, folder, muse = shop
+    _drop(folder, "MUSE AI 4B TOKENS_x3_1.txt", _goods(3))
+    bot.check_reserve()
+    telegram.sent.clear()
+    bot.handle_update(_click(ADMIN, "a:rv", "boss"))
+    text = "\n".join(html for chat, _, html, _ in telegram.edits if chat == ADMIN)
+    assert "HÀNG DỰ TRỮ" in text and "<b>3</b>" in text and "MUSE AI 4B" in text
+
+
 def test_delivered_account_is_never_sold_twice(shop):
     bot, _, _, folder, muse = shop
     _drop(folder, "MUSE-4B_x1_1.txt", _goods(1))

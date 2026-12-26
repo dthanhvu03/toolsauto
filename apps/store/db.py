@@ -2637,12 +2637,37 @@ def _pick_source(conn: sqlite3.Connection, main: Product, quantity: int, skip: s
     return None if chosen is None else _load_product(conn, chosen.product_id)
 
 
+def _toss() -> bool:
+    """Tung đồng xu 50/50 (tách hàm để test thay được)."""
+    return bool(secrets.randbelow(2))
+
+
+def _api_ready(conn: sqlite3.Connection, src: Product, quantity: int) -> bool:
+    """Nguồn API giao được NGAY: còn hàng, ví nguồn đủ, không kẹt. Dùng để trộn random với hàng dự trữ,
+    không bao giờ bắt khách chờ nạp ví trong khi đang có dự trữ."""
+    if src.upstream_id is None:
+        return src.stock >= quantity  # món tự nhập kho: không đụng ví nguồn
+    if not src.available or src.stock < quantity:
+        return False
+    if src.supplier == FATCAT and vendor_hold(conn):
+        return False
+    if src.cost:
+        funds = _upstream_funds(conn, src.supplier)
+        if funds is not None and funds < src.cost * quantity:
+            return False
+    return True
+
+
 def _source_for(conn: sqlite3.Connection, raw: Product, quantity: int) -> tuple[Product | None, bool]:
-    """(nơi lấy hàng cho đơn, có phải hàng dự trữ không). PLAN-267: đủ dự trữ thì lấy dự trữ trước."""
+    """(nơi lấy hàng cho đơn, có phải hàng dự trữ không). PLAN-267: ưu tiên dự trữ.
+    Khi cả dự trữ lẫn một nguồn API giao được ngay đều có, trộn ngẫu nhiên 50/50 cho mỗi đơn."""
     reserve_cost = _reserve_cost(conn, raw, quantity)
-    if reserve_cost is not None:
-        return replace(raw, cost=reserve_cost, stock=quantity), True
-    return _pick_source(conn, raw, quantity), False
+    if reserve_cost is None:
+        return _pick_source(conn, raw, quantity), False
+    api = _pick_source(conn, raw, quantity)
+    if api is not None and _api_ready(conn, api, quantity) and _toss():
+        return api, False
+    return replace(raw, cost=reserve_cost, stock=quantity), True
 
 
 def _ctv_bps(conn: sqlite3.Connection, user_id: int) -> int:
