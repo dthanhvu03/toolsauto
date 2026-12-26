@@ -1,3 +1,7 @@
+## Session 2026-12-26 (tiếp) — Số hàng dự trữ trên web + Muse nhiều account
+- **Hàng dự trữ trên web**: trang Giá & kho (`StorePrices.tsx`) thêm ô tổng «Hàng dự trữ còn» + badge «dự trữ N» mỗi món. Backend: `StoreRepository.reserve_counts()` (một truy vấn `stock_items` status='available' theo món), `store_admin.products()` thêm trường `reserve`. Test `tests/test_store_bot.py::test_reserve_counts_only_available_per_product`. Trên Telegram hàng dự trữ chỉ xem được trong màn từng món (`reserve_line`, hàng FatCat) — web giờ xem tổng một phát. CHỜ RESTART store-api + Web_Dashboard để API trả trường mới. Commit `ff9949a7`.
+- **Muse nhiều account**: đăng nhập (mã / cửa sổ / file) nhận tên tài khoản — tên mới = thêm mới, tên cũ = đăng nhập lại; mỗi tên một hồ sơ Chromium riêng (`login_muse.py profile_for`, `--label`) nên phiên không lẫn. Thẻ hiện dòng tổng «N tài khoản, M dùng được, tự xoay vòng». `muse.py`: LoginBody.label, `_run_login(label=)`, `_relogin_from_profile(label)` lấy label theo account khi renew. Test `tests/test_console_muse.py` (16 đạt). Build console mới. Commit `56c78258`. CHỜ RESTART Web_Dashboard.
+
 ## Session 2026-12-26 — Cài muse2api, Xingchi chạy lại
 - muse2api (github www222fff/muse2api, bản `71ecaef`) cài ở `/home/vu/muse2api`, dịch vụ `muse2api`, chạy bằng user `vu`, chỉ nghe `127.0.0.1:18610`. ĐỪNG đưa cổng này ra Cloudflare. Khoá ở `data/api_key`, trang quản lý `/dashboard`.
 - Đã vá `api/deps.py`: bản gốc cho qua mọi khoá bắt đầu bằng `LLM_`, UA `muse-build` và đường `/muse-code/`. Cập nhật từ GitHub thì phải vá lại. 306 test đạt.
