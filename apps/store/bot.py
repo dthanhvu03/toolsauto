@@ -2382,9 +2382,32 @@ class StoreBot:
         return price_check.prune(issues, different)
 
     def _price_generate(self, prompt: str) -> str:
+        """Cổng chung (Xingchi → 9Router → Gemini) trước; cả chuỗi tịt thì nhờ Muse đỡ."""
         call = self.chat_generate or (lambda p: AIUseCases.generate_text(p, purpose=AIPurpose.GENERIC))
-        raw, _meta = call(prompt)
-        return raw or ""
+        try:
+            raw, _meta = call(prompt)
+        except Exception:
+            logger.exception("[Store] soát giá: cổng AI chung lỗi")
+            raw = ""
+        return raw if (raw or "").strip() else self._muse_generate(prompt)
+
+    def _muse_generate(self, prompt: str) -> str:
+        """Hỏi Muse (muse2api chạy trong máy, tài khoản của anh). Chậm hơn nên chỉ dùng khi cổng chung tịt."""
+        if self.chat_generate is not None:  # test: không gọi mạng
+            return ""
+        import toolsauto.config as ts_config
+        try:
+            with open(ts_config.MUSE2API_KEY_FILE, encoding="utf-8") as f:
+                key = f.read().strip()
+            r = requests.post(f"{ts_config.MUSE2API_URL}/v1/chat/completions",
+                              headers={"Authorization": f"Bearer {key}"},
+                              json={"model": "muse-chat", "messages": [{"role": "user", "content": prompt}]},
+                              timeout=90)
+            r.raise_for_status()
+            return str((r.json().get("choices") or [{}])[0].get("message", {}).get("content") or "")
+        except Exception:
+            logger.exception("[Store] soát giá: hỏi Muse lỗi")
+            return ""
 
     def refresh_price_ai(self) -> None:
         """Hỏi AI cho cặp «cùng món» chưa có phán đoán, nhớ vào state. Chỉ gọi sau đồng bộ, không ở đường thường."""
