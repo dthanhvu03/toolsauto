@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 from pathlib import Path
 from typing import Any, Literal
@@ -20,6 +21,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/muse")
 
 NEEDED = ("hatch_sess", "hatch_native_auth_device")
+PAIR = re.compile(r"\b(hatch_\w+)=([^;\s\x22\x27^]+)")
 TEST_MODEL = "muse-chat"
 TEST_TIMEOUT = 90
 DOWN = "Dịch vụ Muse chưa chạy. Trên máy chủ gõ: systemctl restart muse2api"
@@ -32,7 +34,7 @@ WHY = {
 
 class AccountBody(BaseModel):
     label: str = Field(default="", max_length=60)
-    cookies: str = Field(min_length=10, max_length=60_000)
+    cookies: str = Field(min_length=10, max_length=3_000_000)
 
 
 class AskBody(BaseModel):
@@ -55,34 +57,74 @@ def _call(method: str, path: str, *, timeout: float = 10, **kw: Any) -> dict[str
     return data
 
 
-def parse_cookies(raw: str) -> dict[str, str]:
-    """Đọc dòng Cookie của trình duyệt hoặc JSON xuất từ tiện ích. Chỉ giữ cookie phiên Muse (``hatch_*``)."""
-    text = raw.strip()
+def _expiry(value: Any) -> int:
+    """Hạn cookie về giây; không ghi hạn hay ghi kiểu lạ thì 0."""
     try:
-        if text[:1] in "[{":
-            data = json.loads(text)
-            pairs = data.items() if isinstance(data, dict) else [(c.get("name"), c.get("value")) for c in data]
+        moment = float(value)
+    except (TypeError, ValueError):
+        return 0
+    return int(moment / 1000 if moment > 1e11 else moment) if moment > 1e9 else 0
+
+
+def _from_json(node: Any, found: dict[str, tuple[str, int]]) -> None:
+    """Đi hết cây JSON: danh sách cookie, {tên: giá trị}, storage_state, HAR… đều gom về một chỗ."""
+    if isinstance(node, list):
+        for item in node:
+            _from_json(item, found)
+    elif isinstance(node, dict):
+        name, value = node.get("name"), node.get("value")
+        if isinstance(name, str) and isinstance(value, str):
+            if name.startswith("hatch_") and value:
+                found[name] = (value, next((e for k in ("expirationDate", "expires", "expiry") if (e := _expiry(node.get(k)))), 0))
+            elif name.lower() == "cookie":
+                _from_text(value, found)
+        for key, item in node.items():
+            if isinstance(item, (dict, list)):
+                _from_json(item, found)
+            elif isinstance(item, str) and item and key.startswith("hatch_"):
+                found[key] = (item, 0)
+            elif isinstance(item, str) and key.lower() == "cookie":
+                _from_text(item, found)
+
+
+def _from_text(text: str, found: dict[str, tuple[str, int]]) -> None:
+    """cookies.txt (7 cột cách nhau bằng tab), dòng Cookie, hoặc lệnh «Copy as cURL»."""
+    for line in text.splitlines():
+        cols = line.strip().split("\t")
+        if len(cols) == 7 and cols[5].startswith("hatch_"):
+            found[cols[5]] = (cols[6], _expiry(cols[4]))
         else:
-            if text.lower().startswith("cookie:"):
-                text = text[7:]
-            pairs = [p.strip().partition("=")[::2] for p in text.split(";")]
-    except (ValueError, AttributeError) as exc:
-        raise HTTPException(422, "Không đọc được cookie anh dán. Dán nguyên dòng Cookie hoặc nguyên đoạn JSON.") from exc
-    out = {str(k).strip(): str(v).strip() for k, v in pairs if k and v and str(k).strip().startswith("hatch_")}
-    if missing := [n for n in NEEDED if not out.get(n)]:
-        raise HTTPException(422, f"Thiếu cookie {', '.join(missing)}. Anh đăng nhập muse.ai rồi chép lại nhé.")
-    return out
+            found.update({name: (value, 0) for name, value in PAIR.findall(line)})
+
+
+def parse_cookies(raw: str) -> tuple[dict[str, str], dict[str, int]]:
+    """Tự nhận dạng nội dung anh dán hoặc tải lên. Chỉ giữ cookie phiên Muse (``hatch_*``), trả kèm hạn nếu có."""
+    text, found = raw.strip().lstrip("\ufeff"), {}
+    try:
+        _from_json(json.loads(text), found)
+    except RecursionError as exc:
+        raise HTTPException(422, "File này lồng quá sâu, không đọc được.") from exc
+    except ValueError:
+        _from_text(text, found)
+    if missing := [n for n in NEEDED if n not in found]:
+        why = f"Thiếu cookie {', '.join(missing)}" if found else "Không thấy cookie Muse trong nội dung này"
+        raise HTTPException(422, f"{why}. Anh đăng nhập muse.ai rồi lấy lại nhé.")
+    if (ends := [found[n][1] for n in NEEDED if found[n][1]]) and min(ends) < time.time():
+        raise HTTPException(422, "Cookie trong này đã hết hạn. Anh đăng nhập lại muse.ai rồi lấy cookie mới.")
+    return {k: v for k, (v, _) in found.items()}, {k: e for k, (_, e) in found.items() if e}
 
 
 def _account(a: dict[str, Any]) -> dict[str, Any]:
     meta = a.get("meta") or {}
     quota = meta.get("quota") or {}
     cooling = a.get("status") == "cooling" and float(a.get("cooldown_until") or 0) > time.time()
+    ends = [e for n in NEEDED if (e := int((a.get("cookie_expires") or {}).get(n) or 0))]
     state = "off" if not a.get("enabled") else "invalid" if a.get("status") == "invalid" else "cooling" if cooling else "ok"
     return {
         "id": a["id"], "label": a.get("label") or "Tài khoản Muse", "state": state,
         "error": EXPIRED if state == "invalid" else str(a["last_error"])[:200] if a.get("last_error") else None,
         "last_used_at": int(a.get("last_used_at") or 0) or None, "renewed_at": int(meta.get("renewed_at") or 0) or None,
+        "expires_at": min(ends) if ends else None,
         "success": a.get("success_count") or 0, "fail": a.get("fail_count") or 0,
         "quota": {"plan": quota.get("plan"), "used_pct": quota.get("weekly_used_pct"), "checked_at": int(quota["checked_at"])} if quota.get("checked_at") else None,
     }
@@ -100,8 +142,8 @@ def muse() -> dict:
 
 @router.post("/accounts")
 def add_account(body: AccountBody) -> dict:
-    cookies = parse_cookies(body.cookies)
-    acc = _call("POST", "/admin/accounts", json={"label": body.label.strip(), "cookies": cookies})["account"]
+    cookies, expires = parse_cookies(body.cookies)
+    acc = _call("POST", "/admin/accounts", json={"label": body.label.strip(), "cookies": cookies, "cookie_expires": expires})["account"]
     try:
         res = _call("POST", f"/admin/accounts/{acc['id']}/renew", timeout=60)
     except HTTPException as exc:

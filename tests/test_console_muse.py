@@ -69,7 +69,30 @@ def test_add_keeps_only_session_cookies(api, raw):
     api.answers[("POST", "/admin/accounts/acc_ab12/renew")] = Reply({"ok": True})
     got = api.post("/muse/accounts", json={"label": " chính ", "cookies": raw})
     assert got.json()["ok"] and "phien-mat" not in got.text
-    assert api.calls[0][2] == {"label": "chính", "cookies": {"hatch_sess": "phien-mat", "hatch_native_auth_device": "may-mat"}}
+    assert api.calls[0][2] == {"label": "chính", "cookies": {"hatch_sess": "phien-mat", "hatch_native_auth_device": "may-mat"}, "cookie_expires": {}}
+
+
+FAR = 4_000_000_000
+
+
+@pytest.mark.parametrize(("raw", "has_expiry"), [
+    (f"# Netscape HTTP Cookie File\r\n#HttpOnly_.muse.ai\tTRUE\t/\tTRUE\t{FAR}\thatch_sess\tphien\r\n.muse.ai\tTRUE\t/\tTRUE\t{FAR}\thatch_native_auth_device\tmay\r\n", True),
+    (json.dumps({"cookies": [{"name": "hatch_sess", "value": "phien", "expires": FAR}, {"name": "hatch_native_auth_device", "value": "may", "expirationDate": FAR + 9.5}], "origins": []}), True),
+    (json.dumps({"log": {"entries": [{"request": {"headers": [{"name": "Cookie", "value": "a=1; hatch_sess=phien; hatch_native_auth_device=may"}]}}]}}), False),
+    ("curl 'https://muse.ai/' \\\n  -H 'accept: */*' \\\n  -b 'a=1; hatch_sess=phien; hatch_native_auth_device=may' \\\n  -H 'x: y'", False),
+    ('\ufeff{"hatch_sess": "phien", "hatch_native_auth_device": "may", "khac": "x"}', False),
+])
+def test_reads_every_kind_of_file(raw, has_expiry):
+    cookies, expires = muse.parse_cookies(raw)
+    assert cookies == {"hatch_sess": "phien", "hatch_native_auth_device": "may"}
+    assert bool(expires) is has_expiry and all(e >= FAR for e in expires.values())
+
+
+def test_expired_file_is_refused_before_calling_muse(api):
+    old = json.dumps([{"name": n, "value": "x", "expirationDate": 1_700_000_000} for n in muse.NEEDED])
+    got = api.post("/muse/accounts", json={"cookies": old})
+    assert got.status_code == 422 and "hết hạn" in got.json()["detail"] and api.calls == []
+    assert api.post("/muse/accounts", json={"cookies": "[" * 200_000}).status_code == 422
 
 
 def test_add_rejects_bad_paste_and_drops_refused_session(api):

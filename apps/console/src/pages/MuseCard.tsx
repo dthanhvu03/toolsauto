@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { FileUpload } from "@ark-ui/react/file-upload";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Gauge, MessageCircle, Plus, Power, RefreshCw, Trash2 } from "lucide-react";
+import { FileUp, Gauge, LoaderCircle, MessageCircle, Plus, Power, RefreshCw, Trash2 } from "lucide-react";
 import { get, send, type Ok } from "@/lib/api";
-import { ago, num } from "@/lib/time";
+import { ago, num, when } from "@/lib/time";
 import { Area } from "@/ui/Area";
 import { Badge, type Tone } from "@/ui/Badge";
 import { Button } from "@/ui/Button";
@@ -13,7 +14,7 @@ import { Failed, Loading } from "@/ui/States";
 import { say } from "@/ui/toast";
 
 type State = "ok" | "off" | "invalid" | "cooling";
-type Account = { id: string; label: string; state: State; error: string | null; last_used_at: number | null; renewed_at: number | null; success: number; fail: number; quota: { plan: string | null; used_pct: number | null; checked_at: number } | null };
+type Account = { id: string; label: string; state: State; error: string | null; last_used_at: number | null; renewed_at: number | null; expires_at: number | null; success: number; fail: number; quota: { plan: string | null; used_pct: number | null; checked_at: number } | null };
 type Muse = { running: boolean; error: string | null; accounts: Account[]; calls: number; errors: number };
 type Answer = { ok: boolean; answer: string; seconds: number };
 
@@ -45,6 +46,7 @@ function AccountRow({ a }: { a: Account }) {
       <p className="text-[13.5px] text-muted wrap-anywhere">
         {num(a.success)} lượt được, {num(a.fail)} lượt lỗi{a.last_used_at ? `, dùng ${ago(a.last_used_at)}` : ""}
         {q ? `. Tuần này dùng ${q.used_pct ?? "?"}%${q.plan ? ` (${q.plan})` : ""}` : ""}
+        {a.expires_at ? `. Đăng nhập tới ${when(a.expires_at)}` : ""}
       </p>
       {a.error && a.state !== "ok" ? <p className="text-[13.5px] text-danger wrap-anywhere">{a.error}</p> : null}
       <div className="flex flex-wrap gap-2">
@@ -60,12 +62,14 @@ function AccountRow({ a }: { a: Account }) {
   );
 }
 
+const MAX_FILE = 3_000_000;
+
 function AddForm({ first }: { first: boolean }) {
   const qc = useQueryClient();
   const [label, setLabel] = useState("");
   const [cookies, setCookies] = useState("");
   const add = useMutation({
-    mutationFn: () => send<Ok>(`${BASE}/accounts`, "POST", { label, cookies }),
+    mutationFn: (text: string) => send<Ok>(`${BASE}/accounts`, "POST", { label, cookies: text }),
     onSuccess: (r) => {
       if (r.ok) { say.ok(r.message); setLabel(""); } else say.fail(new Error(r.message));
       setCookies("");
@@ -75,18 +79,38 @@ function AddForm({ first }: { first: boolean }) {
   });
   return (
     <details open={first}>
-      <summary className="flex min-h-11 cursor-pointer items-center text-[14px] font-bold text-water">{first ? "Nối tài khoản Muse" : "Nối thêm hoặc dán cookie mới"}</summary>
-      <form className="grid gap-4 pt-1" onSubmit={(e) => { e.preventDefault(); if (cookies.trim().length >= 10) add.mutate(); }}>
-        <ol className="list-decimal space-y-1 pl-5 text-[14px] text-navy-2">
-          <li>Mở <a className="font-bold text-water underline" href="https://muse.ai/" target="_blank" rel="noreferrer">muse.ai</a> trên máy tính, đăng nhập.</li>
-          <li>Bấm F12, chọn mục Network, rồi tải lại trang.</li>
-          <li>Bấm dòng đầu tiên, tìm «Cookie» ở phần Request Headers.</li>
-          <li>Chép cả dòng đó, dán vào ô dưới.</li>
-        </ol>
-        <Field label="Tên gợi nhớ" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Ví dụ: Muse chính" maxLength={60} autoComplete="off" />
-        <Area label="Cookie Muse" mono value={cookies} onChange={(e) => setCookies(e.target.value)} placeholder="hatch_sess=…; hatch_native_auth_device=…" autoComplete="off" spellCheck={false} />
-        <div><Button type="submit" busy={add.isPending} disabled={cookies.trim().length < 10}><Plus size={17} aria-hidden /> Nối tài khoản</Button></div>
-      </form>
+      <summary className="flex min-h-11 cursor-pointer items-center text-[14px] font-bold text-water">{first ? "Nối tài khoản Muse" : "Nối thêm hoặc thay cookie mới"}</summary>
+      <div className="grid gap-4 pt-1">
+        <Field label="Tên gợi nhớ (không bắt buộc)" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Ví dụ: Muse chính" maxLength={60} autoComplete="off" />
+        <FileUpload.Root
+          maxFiles={1}
+          maxFileSize={MAX_FILE}
+          acceptedFiles={[]}
+          disabled={add.isPending}
+          onFileAccept={async ({ files }) => { if (files[0]) add.mutate(await files[0].text()); }}
+          onFileReject={({ files }) => { if (files.length) say.fail(new Error("Mỗi lần một file, tối đa 3 MB.")); }}
+        >
+          <FileUpload.Dropzone className="flex min-h-32 w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-leaf bg-leaf-soft px-4 py-5 text-center data-[dragging]:bg-[#c2e8d3]">
+            {add.isPending ? <LoaderCircle size={26} className="animate-spin text-leaf-deep" aria-hidden /> : <FileUp size={26} className="text-leaf-deep" aria-hidden />}
+            <b className="text-[15px] text-leaf-deep">{add.isPending ? "Đang nối với Muse" : "Chọn hoặc thả file cookie vào đây"}</b>
+            <span className="text-[13.5px] text-navy-2">Nhận cookies.txt, JSON, HAR. Tự tìm cookie và nối luôn.</span>
+          </FileUpload.Dropzone>
+          <FileUpload.HiddenInput aria-label="File cookie Muse" />
+        </FileUpload.Root>
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center text-[14px] font-bold text-water">Không có file? Dán cookie</summary>
+          <form className="grid gap-4 pt-1" onSubmit={(e) => { e.preventDefault(); if (cookies.trim().length >= 10) add.mutate(cookies); }}>
+            <ol className="list-decimal space-y-1 pl-5 text-[14px] text-navy-2">
+              <li>Mở <a className="font-bold text-water underline" href="https://muse.ai/" target="_blank" rel="noreferrer">muse.ai</a> trên máy tính, đăng nhập.</li>
+              <li>Bấm F12, chọn mục Network, rồi tải lại trang.</li>
+              <li>Bấm chuột phải dòng đầu tiên, chọn Copy, rồi Copy as cURL.</li>
+              <li>Dán vào ô dưới.</li>
+            </ol>
+            <Area label="Cookie Muse" mono value={cookies} onChange={(e) => setCookies(e.target.value)} placeholder="hatch_sess=…; hatch_native_auth_device=…" autoComplete="off" spellCheck={false} />
+            <div><Button type="submit" busy={add.isPending} disabled={cookies.trim().length < 10}><Plus size={17} aria-hidden /> Nối tài khoản</Button></div>
+          </form>
+        </details>
+      </div>
     </details>
   );
 }
