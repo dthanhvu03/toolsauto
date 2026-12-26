@@ -123,18 +123,36 @@ def test_login_state_forgets_a_window_that_is_gone(tmp_path, monkeypatch):
 def test_login_opens_one_window_at_a_time(api, tmp_path, monkeypatch):
     monkeypatch.setattr(config, "MUSE_LOGIN_STATE_FILE", tmp_path / "muse_login.json")
     started = []
-    monkeypatch.setattr(muse, "_run_login", lambda *, quiet: started.append(quiet))
-    assert api.post("/muse/login").json()["ok"] and started == [False]
+    monkeypatch.setattr(config, "MUSE_LOGIN_CODE_FILE", tmp_path / "ma.txt")
+    monkeypatch.setattr(muse, "_run_login", lambda *, contact: started.append(contact))
+    assert api.post("/muse/login").json()["ok"] and started == [""]
     monkeypatch.setattr(muse, "_login_state", lambda: {"step": "waiting", "message": "", "at": 1, "running": True})
-    assert api.post("/muse/login").json() == {"ok": False, "message": "Cửa sổ đăng nhập đang mở trên máy chủ rồi."}
-    assert started == [False]
+    assert api.post("/muse/login").json() == {"ok": False, "message": "Đang có một lần đăng nhập Muse chạy rồi, anh chờ xong nhé."}
+    assert started == [""]
+
+
+def test_code_login_checks_contact_and_hands_over_code(api, tmp_path, monkeypatch):
+    state, code = tmp_path / "muse_login.json", tmp_path / "ma.txt"
+    monkeypatch.setattr(config, "MUSE_LOGIN_STATE_FILE", state)
+    monkeypatch.setattr(config, "MUSE_LOGIN_CODE_FILE", code)
+    started = []
+    monkeypatch.setattr(muse, "_run_login", lambda *, contact: started.append(contact) or type("P", (), {"pid": os.getpid()})())
+    for bad in ("--quiet", "abc", "a@b", "12345"):
+        assert api.post("/muse/login", json={"contact": bad}).status_code == 422
+    assert api.post("/muse/login/code", json={"code": "123456"}).json()["ok"] is False and not code.exists()
+    assert api.post("/muse/login", json={"contact": " chu@vidu.vn "}).json()["ok"] and started == ["chu@vidu.vn"]
+    assert api.post("/muse/login", json={"contact": "+84 912 345 678"}).json()["ok"] is False  # đã ghi «đang mở», không chạy hai lần
+    assert "chu@vidu" not in state.read_text()
+    state.write_text(json.dumps({"step": "need_code", "message": "Nhập mã.", "pid": os.getpid(), "at": time.time()}))
+    assert api.post("/muse/login/code", json={"code": "123 456"}).json()["ok"] and code.read_text() == "123456"
+    assert code.stat().st_mode & 0o777 == 0o600
 
 
 def test_dead_session_tries_the_saved_profile_first(api, tmp_path, monkeypatch):
     monkeypatch.setattr(config, "MUSE_LOGIN_STATE_FILE", tmp_path / "muse_login.json")
     monkeypatch.setattr(config, "MUSE_LOGIN_PROFILE_DIR", tmp_path / "chua-co")
     api.answers[("POST", "/admin/accounts/acc_ab12/renew")] = Reply({"ok": False})
-    assert "Mở cửa sổ đăng nhập" in api.post("/muse/accounts/acc_ab12/renew").json()["message"]
+    assert "đăng nhập lại" in api.post("/muse/accounts/acc_ab12/renew").json()["message"]
 
     (tmp_path / "ho-so").mkdir()
     monkeypatch.setattr(config, "MUSE_LOGIN_PROFILE_DIR", tmp_path / "ho-so")

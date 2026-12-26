@@ -195,6 +195,7 @@ MUSE2API_URL = (os.getenv("MUSE2API_URL") or "http://127.0.0.1:18610").strip().r
 MUSE2API_KEY_FILE = Path(os.getenv("MUSE2API_KEY_FILE") or "/home/vu/muse2api/data/api_key")
 MUSE_LOGIN_STATE_FILE = Path(os.getenv("MUSE_LOGIN_STATE_FILE") or RUNTIME_CONFIG_DIR / "muse_login.json")
 MUSE_LOGIN_PROFILE_DIR = Path(os.getenv("MUSE_LOGIN_PROFILE_DIR") or STORAGE_PROFILES_DIR / "muse_login")
+MUSE_LOGIN_CODE_FILE = Path(os.getenv("MUSE_LOGIN_CODE_FILE") or RUNTIME_CONFIG_DIR / "muse_login_code.txt")
 
 
 # AI / Prompts (BrainFactory)

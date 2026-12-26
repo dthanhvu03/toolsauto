@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { FileUpload } from "@ark-ui/react/file-upload";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileUp, Gauge, LoaderCircle, LogIn, MessageCircle, Plus, Power, RefreshCw, Trash2 } from "lucide-react";
+import { FileUp, Gauge, KeyRound, LoaderCircle, LogIn, MessageCircle, Plus, Power, RefreshCw, Send, Trash2 } from "lucide-react";
 import { get, send, type Ok } from "@/lib/api";
 import { ago, num, when } from "@/lib/time";
 import { Area } from "@/ui/Area";
@@ -15,7 +15,7 @@ import { say } from "@/ui/toast";
 
 type State = "ok" | "off" | "invalid" | "cooling";
 type Account = { id: string; label: string; state: State; error: string | null; last_used_at: number | null; renewed_at: number | null; expires_at: number | null; success: number; fail: number; quota: { plan: string | null; used_pct: number | null; checked_at: number } | null };
-type Login = { step: "none" | "opening" | "waiting" | "saving" | "checking" | "done" | "error"; message: string; at: number | null; running: boolean };
+type Login = { step: "none" | "opening" | "waiting" | "need_code" | "saving" | "checking" | "done" | "error"; message: string; at: number | null; running: boolean };
 type Muse = { running: boolean; error: string | null; accounts: Account[]; calls: number; errors: number; login: Login };
 type Answer = { ok: boolean; answer: string; seconds: number };
 
@@ -65,28 +65,53 @@ function AccountRow({ a }: { a: Account }) {
 
 const MAX_FILE = 3_000_000;
 
-/** Một chạm: mở cửa sổ Chromium trên máy chủ, chủ bot đăng nhập, máy tự lấy cookie và nối. */
+/** Đăng nhập muse.ai: nhận mã qua email / điện thoại (dùng ở đâu cũng được), hoặc mở cửa sổ trên máy chủ. */
 function LoginBox({ login }: { login: Login }) {
   const qc = useQueryClient();
+  const [contact, setContact] = useState("");
+  const [code, setCode] = useState("");
+  const act = useMutation({
+    mutationFn: ({ path, body }: { path: "login" | "login/code"; body: object }) => send<Ok>(`${BASE}/${path}`, "POST", body),
+    onSuccess: (r) => { if (r.ok) say.ok(r.message); else say.fail(new Error(r.message)); setCode(""); },
+    onError: say.fail,
+    onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+  const busy = act.isPending || login.running;
+  return (
+    <div className="space-y-3">
+      {login.step === "need_code" && login.running ? (
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (code.trim().length >= 4) act.mutate({ path: "login/code", body: { code: code.trim() } }); }}>
+          <Field wrapClass="w-full sm:w-64" label="Mã Muse vừa gửi" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={12} autoFocus />
+          <Button type="submit" busy={act.isPending} disabled={code.trim().length < 4}><KeyRound size={17} aria-hidden /> Xác nhận mã</Button>
+        </form>
+      ) : (
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (contact.trim()) act.mutate({ path: "login", body: { contact: contact.trim() } }); }}>
+          <Field wrapClass="w-full sm:w-80" label="Email hoặc số điện thoại Muse" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="ban@email.com hoặc +84…" inputMode="email" autoComplete="username" autoCapitalize="none" maxLength={120} disabled={busy} />
+          <Button type="submit" busy={busy} disabled={!contact.trim()}><Send size={17} aria-hidden /> Nhận mã</Button>
+        </form>
+      )}
+      {login.step !== "none" ? (
+        <p className={`flex items-center gap-2 text-[14px] ${login.step === "error" ? "text-danger" : login.step === "done" ? "text-leaf-deep" : "text-navy-2"}`} role="status">
+          {login.running && login.step !== "need_code" ? <LoaderCircle size={16} className="shrink-0 animate-spin" aria-hidden /> : null}
+          <span className="wrap-anywhere">{login.message}{login.at ? ` (${ago(login.at)})` : ""}</span>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function WindowLogin({ running }: { running: boolean }) {
+  const qc = useQueryClient();
   const open = useMutation({
-    mutationFn: () => send<Ok>(`${BASE}/login`, "POST"),
+    mutationFn: () => send<Ok>(`${BASE}/login`, "POST", {}),
     onSuccess: (r) => (r.ok ? say.ok(r.message) : say.fail(new Error(r.message))),
     onError: say.fail,
     onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
   });
-  const busy = open.isPending || login.running;
   return (
-    <div className="space-y-3">
-      <p className="text-[14.5px] text-navy-2">Bấm nút, một cửa sổ Chromium mở ngay trên máy chủ. Anh đăng nhập muse.ai trong đó rồi thôi, phần còn lại máy tự làm.</p>
-      <Button busy={busy} onClick={() => open.mutate()}>
-        <LogIn size={17} aria-hidden /> {login.running ? "Cửa sổ đang mở" : "Mở cửa sổ đăng nhập"}
-      </Button>
-      {login.step !== "none" ? (
-        <p className={`flex items-center gap-2 text-[14px] ${login.step === "error" ? "text-danger" : login.step === "done" ? "text-leaf-deep" : "text-navy-2"}`} role="status">
-          {login.running ? <LoaderCircle size={16} className="shrink-0 animate-spin" aria-hidden /> : null}
-          <span className="wrap-anywhere">{login.message}{login.at ? ` (${ago(login.at)})` : ""}</span>
-        </p>
-      ) : null}
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <Button tone="soft" busy={open.isPending} disabled={running} onClick={() => open.mutate()}><LogIn size={17} aria-hidden /> Mở cửa sổ đăng nhập</Button>
+      <span className="text-[13.5px] text-muted">Cửa sổ hiện trên máy chủ, chỉ dùng khi ngồi ở máy đó.</span>
     </div>
   );
 }
@@ -110,8 +135,9 @@ function AddForm({ login, first }: { login: Login; first: boolean }) {
       <div className="grid gap-4 pt-1">
         <LoginBox login={login} />
         <details>
-          <summary className="flex min-h-11 cursor-pointer items-center text-[14px] font-bold text-water">Cách khác: đưa cookie sẵn có</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center text-[14px] font-bold text-water">Cách khác</summary>
           <div className="grid gap-4 pt-1">
+            <WindowLogin running={login.running} />
             <Field label="Tên gợi nhớ (không bắt buộc)" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Ví dụ: Muse phụ" maxLength={60} autoComplete="off" />
             <FileUpload.Root
               maxFiles={1}

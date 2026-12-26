@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 from typing import Any, Literal
 
+import psutil
 import requests
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -42,6 +43,15 @@ WHY = {
 class AccountBody(BaseModel):
     label: str = Field(default="", max_length=60)
     cookies: str = Field(min_length=10, max_length=3_000_000)
+
+
+class LoginBody(BaseModel):
+    # Có địa chỉ: Muse gửi mã về đó, chạy ngầm. Bỏ trống: mở cửa sổ trên máy chủ.
+    contact: str = Field(default="", max_length=120)
+
+
+class CodeBody(BaseModel):
+    code: str = Field(min_length=4, max_length=12, pattern=r"^[0-9A-Za-z -]+$")
 
 
 class AskBody(BaseModel):
@@ -123,12 +133,9 @@ def parse_cookies(raw: str) -> tuple[dict[str, str], dict[str, int]]:
 
 def _alive(pid: Any) -> bool:
     try:
-        os.kill(int(pid), 0)
-    except (TypeError, ValueError, ProcessLookupError):
+        return psutil.Process(int(pid)).status() != psutil.STATUS_ZOMBIE
+    except (TypeError, ValueError, OverflowError, psutil.Error):
         return False
-    except PermissionError:
-        return True
-    return True
 
 
 def _login_state() -> dict[str, Any]:
@@ -138,15 +145,22 @@ def _login_state() -> dict[str, Any]:
     except (OSError, ValueError):
         return {"step": "none", "message": "", "at": None, "running": False}
     step, at = str(got.get("step") or "none"), int(got.get("at") or 0)
-    running = step in ("opening", "waiting", "saving", "checking") and _alive(got.get("pid")) and time.time() - at < STUCK_SEC
+    running = step in ("opening", "waiting", "need_code", "saving", "checking") and _alive(got.get("pid")) and time.time() - at < STUCK_SEC
     return {"step": step if running or step in ("done", "error", "none") else "error",
             "message": str(got.get("message") or "")[:300],
             "at": at or None, "running": running}
 
 
-def _run_login(*, quiet: bool) -> subprocess.Popen | None:
-    """Chạy scripts/login_muse.py. Quiet: chờ xong tại chỗ. Mở cửa sổ: chạy nền, rời phiên web."""
-    argv = [sys.executable, str(LOGIN_SCRIPT)] + (["--quiet"] if quiet else [])
+def _write_private(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def _run_login(*, quiet: bool = False, contact: str = "") -> subprocess.Popen | None:
+    """Chạy scripts/login_muse.py. Quiet: chờ xong tại chỗ. Còn lại: chạy nền, rời phiên web."""
+    argv = [sys.executable, str(LOGIN_SCRIPT)]
+    argv += ["--quiet"] if quiet else (["--contact", contact] if contact else [])
     env = {**os.environ, "PYTHONPATH": str(config.BASE_DIR / "apps"), "DISPLAY": os.environ.get("DISPLAY") or ":0"}
     if quiet:
         subprocess.run(argv, env=env, capture_output=True, timeout=QUIET_SEC, check=False)
@@ -158,7 +172,7 @@ def _run_login(*, quiet: bool) -> subprocess.Popen | None:
 
 def _relogin_from_profile() -> bool:
     """Phiên chết: thử đọc lại cookie từ hồ sơ đã đăng nhập, khỏi phiền chủ bot."""
-    if not Path(config.MUSE_LOGIN_PROFILE_DIR).is_dir():
+    if not Path(config.MUSE_LOGIN_PROFILE_DIR).is_dir() or _login_state()["running"]:
         return False
     try:
         _run_login(quiet=True)
@@ -195,17 +209,38 @@ def muse() -> dict:
             "calls": stats["total"], "errors": stats["errors"], "login": _login_state()}
 
 
+CONTACT = re.compile(r"[^@\s]+@[^@\s]+\.[A-Za-z]{2,}|\+?[0-9][0-9 .-]{7,17}")
+
+
 @router.post("/login")
-def login() -> dict:
-    """Mở cửa sổ Chromium trên máy chủ để chủ bot đăng nhập muse.ai; xong là tự nối tài khoản."""
+def login(body: LoginBody | None = None) -> dict:
+    """Đăng nhập muse.ai rồi tự nối: gửi mã về địa chỉ (dùng được trên điện thoại), hoặc mở cửa sổ trên máy chủ."""
+    contact = " ".join((body.contact if body else "").split())
+    if contact and not CONTACT.fullmatch(contact):
+        raise HTTPException(422, "Địa chỉ chưa đúng. Nhập email, hoặc số điện thoại như Muse đang dùng.")
     if _login_state()["running"]:
-        return {"ok": False, "message": "Cửa sổ đăng nhập đang mở trên máy chủ rồi."}
+        return {"ok": False, "message": "Đang có một lần đăng nhập Muse chạy rồi, anh chờ xong nhé."}
+    Path(config.MUSE_LOGIN_CODE_FILE).unlink(missing_ok=True)
     try:
-        _run_login(quiet=False)
+        proc = _run_login(contact=contact)
     except (OSError, subprocess.SubprocessError) as exc:
-        logger.warning("[Muse] không mở được cửa sổ đăng nhập: %s", type(exc).__name__)
-        raise HTTPException(500, "Không mở được cửa sổ Chromium trên máy chủ.") from exc
-    return {"ok": True, "message": "Đang mở cửa sổ trên máy chủ, anh đăng nhập ở đó nhé."}
+        logger.warning("[Muse] không chạy được phần đăng nhập: %s", type(exc).__name__)
+        raise HTTPException(500, "Không mở được trình duyệt trên máy chủ.") from exc
+    if proc:  # ghi ngay, khỏi bấm hai lần trong lúc tiến trình đang khởi động
+        _write_private(Path(config.MUSE_LOGIN_STATE_FILE), json.dumps(
+            {"step": "opening", "message": "Đang mở Muse.", "pid": proc.pid, "at": int(time.time())}, ensure_ascii=False))
+    return {"ok": True, "message": "Đang nhờ Muse gửi mã, chờ chút nhé." if contact
+            else "Đang mở cửa sổ trên máy chủ, anh đăng nhập ở đó nhé."}
+
+
+@router.post("/login/code")
+def login_code(body: CodeBody) -> dict:
+    """Chủ bot nhập mã Muse vừa gửi. Mã chỉ ghi ra file để tiến trình đăng nhập đọc rồi xoá ngay."""
+    state = _login_state()
+    if not state["running"] or state["step"] != "need_code":
+        return {"ok": False, "message": "Lần đăng nhập này đã kết thúc. Anh bấm gửi mã lại nhé."}
+    _write_private(Path(config.MUSE_LOGIN_CODE_FILE), re.sub(r"[ -]", "", body.code))
+    return {"ok": True, "message": "Đang gửi mã cho Muse."}
 
 
 @router.post("/accounts")
@@ -243,7 +278,7 @@ def account_action(account_id: str, action: Literal["renew", "quota", "on", "off
         return {"ok": True, "message": "Tài khoản còn dùng được."}
     if _relogin_from_profile():
         return {"ok": True, "message": "Phiên cũ hết hạn, em đã tự lấy lại cookie từ hồ sơ đăng nhập."}
-    return {"ok": False, "message": "Phiên Muse đã hết. Bấm «Mở cửa sổ đăng nhập» để đăng nhập lại."}
+    return {"ok": False, "message": "Phiên Muse đã hết. Anh đăng nhập lại ở mục bên dưới nhé."}
 
 
 @router.post("/ask")
