@@ -88,6 +88,8 @@ SYNC_REQUEST_KEY = "shopee_sync_requested"
 PAGE_SIZE = 100
 # Trần số trang mỗi loại mỗi lần đồng bộ, tránh vòng lặp vô tận nếu Shopee bỏ qua page_no.
 MAX_PAGES = 20
+# Báo cáo click nhiều dòng hơn đơn nhiều lần: trần riêng 10.000 click, vẫn dừng sớm ở trang cuối.
+MAX_CLICK_PAGES = 100
 
 
 # Lỗi tạm ở một trang: thử lại tối đa 2 lần trong lượt (2 giây, 5 giây), rồi bỏ phần đó (lượt thành PARTIAL).
@@ -109,7 +111,8 @@ class LeaseLost(Exception):
 
 
 def _paged(fetch, start_time: int, end_time: int, list_keys: tuple[str, ...], stats: PageStats | None = None,
-           heartbeat: Callable[[], bool] | None = None, sleep: Callable[[float], None] = time.sleep):
+           heartbeat: Callable[[], bool] | None = None, sleep: Callable[[float], None] = time.sleep,
+           max_pages: int | None = None):
     """Duyệt từng trang tới khi trang trả về ít hơn PAGE_SIZE dòng. Bỏ qua dòng không phải dict.
 
     Không kết luận «hết đơn» khi dữ liệu bất thường: thiếu `data`, không có khoá danh sách, Shopee lặp lại trang,
@@ -118,7 +121,8 @@ def _paged(fetch, start_time: int, end_time: int, list_keys: tuple[str, ...], st
     """
     stats = stats if stats is not None else PageStats()
     previous_first = None
-    for page_no in range(1, MAX_PAGES + 1):
+    limit = MAX_PAGES if max_pages is None else max_pages
+    for page_no in range(1, limit + 1):
         if heartbeat is not None and not heartbeat():
             raise LeaseLost()
         for attempt in range(len(PAGE_RETRY_DELAYS) + 1):
@@ -152,7 +156,7 @@ def _paged(fetch, start_time: int, end_time: int, list_keys: tuple[str, ...], st
                 yield row
         if len(rows) < PAGE_SIZE:
             return
-    stats.problems.append(f"{TRUNCATED}:{MAX_PAGES}")
+    stats.problems.append(f"{TRUNCATED}:{limit}")
 
 
 def _conversion_id(top_item: dict[str, Any], order_dict: dict[str, Any]) -> str:
@@ -338,7 +342,8 @@ class ShopeeSyncEngine:
         try:
             # 3. Đồng bộ Click Report
             try:
-                for item in _paged(client.fetch_clicks, start_time, end_time, ("list",), click_pages, heartbeat, sleep):
+                for item in _paged(client.fetch_clicks, start_time, end_time, ("list",), click_pages, heartbeat, sleep,
+                                   max_pages=MAX_CLICK_PAGES):
                     sub_id = _bot_sub_id(item.get("sub_id") or item.get("utm_content"))
                     click_time = _iso_time(item.get("click_time"))
                     raw_id = item.get("click_id") or item.get("id")
@@ -598,12 +603,11 @@ class ShopeeSyncEngine:
             gross_comm = parse_shopee_money_vnd(
                 sum(_int(item.get("item_commission")) + _int(item.get("capped_brand_commission")) for item in items)
             )
-            net_comm = gross_comm
-            # Phí MCN chỉ có ở cấp checkout: chia cho từng đơn theo tỉ lệ net / (net + phí), làm tròn xuống.
-            top_net = parse_shopee_money_vnd(top_item.get("affiliate_net_commission"))
-            fee = parse_shopee_money_vnd(top_item.get("mcn_management_fee_commission"))
-            if gross_comm is not None and top_net is not None and fee and top_net + fee > 0:
-                net_comm = gross_comm * top_net // (top_net + fee)
+            net_comm = None if gross_comm is None else shopee_payout.net_after_mcn(
+                gross_comm,
+                parse_shopee_money_vnd(top_item.get("affiliate_net_commission")),
+                parse_shopee_money_vnd(top_item.get("mcn_management_fee_commission")),
+            )
 
         details = _order_details(top_item, order_dict, single_order)
         result = self.repo.record_conversion_snapshot(

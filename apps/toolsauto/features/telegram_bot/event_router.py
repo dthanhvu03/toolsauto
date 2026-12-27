@@ -812,9 +812,10 @@ class TelegramEventRouter:
             self.client.answer_callback_query(callback_id, "Chưa có khóa Buffer")
             return
         client = mgr.get_client_for_post(pid)
+        changed: dict | None = None  # bài Buffer trả về khi nút có đổi bài: phải ghi lại vào DB
         try:
             if action == "bnow":
-                outcome = client.publish_now(pid)
+                changed = outcome = client.publish_now(pid)
                 link = str(outcome.get("externalLink") or "").strip()
                 if link or outcome.get("sentAt"):
                     msg = "Bài này đã lên Facebook." + (f"\n{link}" if link else "")
@@ -822,18 +823,20 @@ class TelegramEventRouter:
                     msg = "Đã gửi đăng lại. Buffer đang đẩy bài lên Facebook."
             elif action == "bdrf":
                 client.edit_post(pid, save_to_draft=True)
+                changed = {}
                 msg = "Đã chuyển bài sang nháp. Bài không tự đăng nữa."
             elif action == "btop":
-                moved = client.move_post(pid, "top")
+                changed = moved = client.move_post(pid, "top")
                 msg = f"Đã đưa lên đầu hàng. Slot {_ict_when(moved.get('dueAt'))}."
             elif action == "bbot":
-                moved = client.move_post(pid, "bottom")
+                changed = moved = client.move_post(pid, "bottom")
                 msg = f"Đã đưa xuống cuối hàng. Slot {_ict_when(moved.get('dueAt'))}."
             elif action == "bdup":
-                created = client.duplicate_post(pid)
+                changed = created = client.duplicate_post(pid)
                 msg = f"Đã nhân bản vào hàng chờ. Slot {_ict_when(created.get('dueAt'))}."
             elif action == "bdyes":
                 client.delete_post(pid)
+                changed = {}
                 msg = "Đã xóa bài khỏi Buffer."
             elif action == "binf":
                 from toolsauto.features.buffer.client import describe_post
@@ -843,8 +846,22 @@ class TelegramEventRouter:
                 msg = "Nút không hợp lệ."
         except BufferError as exc:
             msg = str(exc)
+        if changed is not None:
+            self._note_post_action(action, pid, changed)
         self.client.answer_callback_query(callback_id, msg[:180])
         self.client.send_message(msg)
+
+    @staticmethod
+    def _note_post_action(action: str, post_id: str, post: dict) -> None:
+        from toolsauto.core.database.core import SessionLocal
+        from toolsauto.features.buffer.queue_job import note_post_action
+
+        try:
+            with SessionLocal() as db:
+                note_post_action(db, action, post_id, post)
+        except Exception:
+            # Buffer đã đổi xong: vẫn phải trả lời chủ bot, không ném để poller chạy lại cùng nút.
+            logger.exception("[Telegram] nut %s bai %s: khong ghi duoc vao DB", action, post_id)
 
     def _handle_approve(self, callback_id: str, job_id: int, message_id: int, user_name: str):
         from toolsauto.core.database.core import SessionLocal

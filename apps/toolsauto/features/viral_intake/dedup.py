@@ -21,6 +21,7 @@ import logging
 import re
 from statistics import median
 
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from toolsauto.constants import ViralStatus
@@ -121,6 +122,10 @@ def find_duplicate(
     base = db.query(ViralMaterial).filter(ViralMaterial.status.in_(DEDUP_STATUSES))
     if exclude_id is not None:
         base = base.filter(ViralMaterial.id != exclude_id)
+        # ADR-041: phần con là bản nối cứng của chính video này, giống hệt là đương nhiên (PLAN-271).
+        base = base.filter(or_(
+            ViralMaterial.parent_material_id.is_(None), ViralMaterial.parent_material_id != exclude_id,
+        ))
 
     if content_hash:
         exact = (

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, case, and_
 from toolsauto.core.database.models import SystemState, Job, Account
 from toolsauto.constants import AccountStatus, JobStatus
+from toolsauto.core.settings import safe_mode_on
 import toolsauto.config as config
 
 logger = logging.getLogger(__name__)
@@ -185,7 +186,7 @@ class HealthService:
         sys_state = db.query(SystemState).filter(SystemState.id == 1).first()
         worker_status = sys_state.worker_status if sys_state else "UNKNOWN"
         worker_hb = sys_state.heartbeat_at if sys_state else 0
-        safe_mode = sys_state.safe_mode if sys_state else False
+        safe_mode = safe_mode_on(db)
         worker_hb_age = now - worker_hb if worker_hb else 999999
         worker_started = sys_state.worker_started_at if sys_state else None
         uptime_seconds = (now - worker_started) if worker_started else 0

@@ -30,7 +30,7 @@ from toolsauto.features.threads.growth.config import (
 )
 from toolsauto.features.threads.growth.conversions import cashback_db, store_db
 from toolsauto.features.threads.adapter import ThreadsSessionInvalidError
-from toolsauto.features.threads.growth.dm import INBOX, REQUESTS, DmBrowser, DmMessage, signature, unanswered
+from toolsauto.features.threads.growth.dm import INBOX, REQUESTS, DmBrowser, DmMessage, already_handled, signature, unanswered
 
 logger = logging.getLogger(__name__)
 
@@ -387,9 +387,11 @@ def handle_inbox(dmb: DmBrowser, storage, account: str, now: datetime,
         status = (state or {}).get("status") or "open"
         keep = dict(preview=row.preview, status=status, hold_until=(state or {}).get("hold_until"),
                     note=(state or {}).get("note"))
-        if not tail or (state and state.get("handled_sig") == sig):
+        saved_sig = (state or {}).get("handled_sig") or ""
+        if not tail or already_handled(messages, saved_sig):
+            # Tin cuối là của mình: giữ dấu mới, bỏ dấu kiểu cũ để khách hỏi lại đúng câu đó vẫn được trả lời.
             storage.save_dm_thread(row.thread_id, account, row.handle, row.folder,
-                                   handled_sig=(state or {}).get("handled_sig") or sig, **keep)
+                                   handled_sig=sig or (saved_sig if saved_sig.startswith("v2:") else ""), **keep)
             continue
         reason = interaction_handoff_reason(" ".join(msg.text for msg in tail))
         hold = (state or {}).get("hold_until")

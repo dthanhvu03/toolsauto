@@ -28,6 +28,7 @@ from toolsauto.core.media.video import (
     VideoInfo,
     VideoMediaError,
     VideoOutputPolicy,
+    VideoProbeTimeout,
     probe_video,
     promote_video_output,
     validate_video_info,
@@ -159,6 +160,9 @@ class ReupProcessor:
         }
         try:
             return probe_video(video_path, timeout=15).as_dict()
+        except VideoProbeTimeout:
+            logger.warning("[ReupProcessor] ffprobe quá giờ: %s", video_path)
+            return {**empty, "probe_timeout": True}
         except VideoMediaError:
             logger.exception("[ReupProcessor] ffprobe failed")
             return empty
@@ -1030,6 +1034,9 @@ class ReupProcessor:
         width = info["width"]
         height = info["height"]
 
+        if info.get("probe_timeout"):
+            # Máy bận chứ không phải file hỏng: lời báo không được chứa dấu hiệu «đừng thử lại» của processor (PLAN-271).
+            return ReupResult(success=False, error="Máy đang bận, đọc thông tin video quá giờ")
         if width == 0 or height == 0:
             return ReupResult(success=False, error="Cannot read video dimensions")
 
@@ -1087,20 +1094,26 @@ class ReupProcessor:
         if seek > 0:
             cmd += ["-ss", f"{seek:.3f}"]
 
-        cmd += ["-i", input_path]
-
-        if logo_path:
-            cmd += ["-i", logo_path]
-
-        # Duration limit (after -ss, remaining length)
+        # PLAN-271: ``-t`` đặt TRƯỚC ``-i`` để tính theo giây của video GỐC. Đặt sau thì tính theo bản xuất đã đổi tốc
+        # độ: phần chậm lại mất đoạn cuối, phần nhanh lên lấn sang phần sau.
+        #   - độ dài riêng (clip / phần chia): lấy đúng ngần ấy giây gốc, bản xuất dài hay ngắn hơn theo tốc độ;
+        #   - giới hạn chung / preset: bản XUẤT không quá giới hạn, nên lấy số giây gốc tương ứng.
         effective_duration = duration - seek if seek > 0 else duration
-        if effective_duration > max_duration:
-            cmd += ["-t", str(max_duration)]
+        own_length = bool(clip_length and clip_length > 0)
+        source_length = max_duration if own_length else max_duration * speed_factor
+        output_cap = max(max_duration, min(effective_duration, source_length) / speed_factor) if own_length else max_duration
+        if effective_duration > max_duration or (duration > max_duration and effective_duration > source_length):
+            cmd += ["-t", f"{source_length:.3f}"]
             logger.info(
                 "[ReupProcessor] Cắt video → %ds (preset=%s)",
                 int(max_duration),
                 preset_key,
             )
+
+        cmd += ["-i", input_path]
+
+        if logo_path:
+            cmd += ["-i", logo_path]
 
         audio_filter = ""
         if abs(speed_factor - 1.0) > 0.001:
@@ -1225,7 +1238,7 @@ class ReupProcessor:
                 temp_path=temp_path,
                 output_path=output_path,
                 input_info=info,
-                max_duration=max_duration,
+                max_duration=output_cap,
             )
             if gate_error:
                 return ReupResult(success=False, error=f"Quality gate failed: {gate_error}")

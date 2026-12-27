@@ -323,3 +323,17 @@ def test_interrupted_upload_leaves_no_part_file(tmp_path):
 
     res = asyncio.run(server.receive_upload(Dropped(), tmp_path / "clip.mp4", 10_000, "Video"))
     assert res.status_code == 400 and list(tmp_path.iterdir()) == []
+
+
+def test_other_sites_cannot_press_controls(client):
+    """Trang web lạ mở trong trình duyệt của anh gửi lệnh hộ → chặn; bảng điều khiển, script, curl vẫn dùng như cũ."""
+    say = {"type": "comment", "name": "An", "text": "alo"}
+    for origin in ("https://evil.example", "http://testserver:3000", "null"):
+        assert client.post("/api/event", json=say, headers={"Origin": origin}).status_code == 403, origin
+        assert client.delete("/api/music/a.mp3", headers={"Origin": origin}).status_code == 403
+    assert client.post("/api/event", json=say).status_code == 200  # không có Origin
+    assert client.post("/api/event", json=say, headers={"Origin": "http://testserver"}).status_code == 200
+    for host in ("127.0.0.1:8810", "localhost:8811", "localhost:5173"):  # server thật, máy thử, vite dev (giữ nguyên Host)
+        same = {"Host": host, "Origin": f"http://{host}"}
+        assert client.post("/api/event", json=say, headers=same).status_code == 200, host
+    assert client.get("/api/state", headers={"Origin": "https://evil.example"}).status_code == 200  # chỉ đọc: như cũ

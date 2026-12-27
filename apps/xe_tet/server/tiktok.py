@@ -230,11 +230,12 @@ class TikTokBridge:
         offline_since: float | None = None
         me = asyncio.current_task()
         while not self._stop and self._task is me:  # chỉ vòng mới nhất được chạy; vòng cũ sót lại thì tự thoát
-            client = self._factory(username)
-            self._client = client
-            self._wire(client)
+            client = started = None
             reason = ""
-            try:
+            try:  # tạo client cũng nằm trong try: thư viện lỗi thì báo + thử lại, không chết im ở «đang kết nối»
+                client = self._factory(username)
+                self._client = client
+                self._wire(client)
                 task = await client.start(process_connect_events=False, fetch_live_check=True)
                 was_live, offline_since = True, None
                 started = clock()
@@ -242,8 +243,6 @@ class TikTokBridge:
                           since=time.time())
                 self._log(f"✅ Đã vào phòng live @{username}")
                 await task
-                if clock() - started >= STABLE_SECONDS:
-                    attempt = 0
                 reason = "mất kết nối"
             except asyncio.CancelledError:
                 raise
@@ -263,9 +262,12 @@ class TikTokBridge:
                     reason = "TikTok chưa trả thông tin phòng (chưa bấm Phát LIVE, hoặc TikTok chặn tạm vì hỏi dày)"
             finally:
                 try:
-                    await client.disconnect()
+                    if client is not None:
+                        await client.disconnect()
                 except Exception:
                     pass
+            if started is not None and clock() - started >= STABLE_SECONDS:
+                attempt = 0  # đã giữ được lâu, rớt kiểu gì (hết êm / ném lỗi) cũng thử lại từ đầu
             if self._stop:
                 return
             if self._ended:

@@ -1,3 +1,13 @@
+## Session 2026-12-27 — PLAN-271: vá hết lỗi rà soát A–D
+- Chủ bot giao thẳng: «vá hết đi», «vá xong thì đưa vào thư mục chính luôn». Code đã ở thư mục chính, đã commit. **ĐÃ NẠP 27/12 11:01–11:04Z** (chủ bot restart 5 dịch vụ bot + 3 pm2, build + restart store-web); xem log 11:05Z: không lỗi mới.
+- Proof và khe hở còn lại: `agents/plans/archive/PLAN-271-va-loi-ra-soat.md`. Lỗi gốc: `docs/reports/ra-soat-thuat-toan-20261226/README.md`. Mục E (gom pattern, tách hàm dài) chưa làm, cần PLAN riêng.
+- Không đổi schema, không sửa dữ liệu thật.
+- Xe Tết (8810) đang tắt, lần mở tới tự dùng code + overlay mới.
+- Thấy khi xem log (có từ trước bản vá): một khoá Buffer (nhóm đọc post_statuses) bị 429 tới khoảng 05/01; Muse hay quá giờ, bot tự chuyển sang Gemini.
+- Bình luận Threads @anlinh: chủ bot bảo BẬT 27/12 (`comment_replies` = true ở `anlinh` trong `storage/db/config/threads_growth_accounts.json`; đọc lại mỗi vòng, không cần restart). Tối đa 16 / 24 giờ, 3 / giờ, chung với trả lời khách. Tắt: đặt false.
+- Máy lag 27/12: Windows chỉ có 7,8 GB RAM mà `.wslconfig` cho WSL tới 8 GB, Windows phải nén và tráo bộ nhớ liên tục.
+- Next: xem các bình luận Threads đầu tiên có lên đúng không.
+
 ## Session 2026-12-26 (tiếp 3) — Soát giá phân biệt bảo hành + AI soát cặp nghi
 - Anh chốt **thay bằng Muse**: `9router_config.json` giờ primary = Muse (muse2api `127.0.0.1:18610/v1`, model `muse-chat`), fallback = 9Router local `localhost:20128` → Gemini native. Muse workspace từng kẹt (504 upstream_timeout) → **restart muse2api** là chạy lại. Đã khởi động lại hết: muse2api, 9Router_Gateway(pm2), Web_Dashboard/Maintenance/Threads_Growth(pm2), store-bot/store-api/cashback-bot/cashback-zalo(systemd) — đều active. Cổng chung gọi thử ra «OK» 14.6s. Muse chậm (nguội ~49s, ấm ~15-20s), Free một tài khoản → KHUYẾN NGHỊ khi 9Router/Gemini khỏe hoặc Xingchi mở lại thì đưa Muse về FALLBACK thay vì primary. Khôi phục Xingchi: `xingchi_disabled` trong config / `.bak-20261226-xingchi`.
 - Anh giải thích Xingchi **quét** và tài khoản đó chỉ cho client code; gọi kiểu server → khoá (USER_INACTIVE). Anh chốt **cả hệ thống tạm bỏ Xingchi**. Đã đổi `storage/db/config/9router_config.json` (gitignored): primary = 9Router local `localhost:20128` (`ag/gemini-helium-medium`), Gemini native tự fallback; Xingchi lưu ở key `xingchi_disabled` + bản `9router_config.json.bak-20261226-xingchi` để khôi phục. **CHỜ RESTART các dịch vụ dùng AI** (mỗi tiến trình đọc config lúc khởi động): pm2 Web_Dashboard, Maintenance, Threads_Growth; systemd store-bot (+ cashback nếu dùng AI). Khôi phục khi Xingchi active lại: đưa `xingchi_disabled` về base_url/api_key/default_model (hoặc web Cài đặt AI).

@@ -11,6 +11,7 @@ import random
 import re
 import subprocess
 import time
+from glob import glob
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -20,13 +21,14 @@ from toolsauto.constants import VIRAL_PROCESS_MAX_TRIES, AccountStatus, JobStatu
 from toolsauto.core.media.content_hash import sha256_file
 from toolsauto.core.media.video_protector import VideoProtector
 from toolsauto.core.notifier import notices
+from toolsauto.core.observability.metrics_checker import today_start_ts
 from toolsauto.core import feature_hooks
 from toolsauto.core import shutdown
 from toolsauto.core import settings as runtime_settings
 from toolsauto.features.viral_intake.dedup import find_duplicate
 from toolsauto.features.viral_intake.product_links import link_next
 from toolsauto.features.viral_intake.service import ViralService, _clean_title_for_context
-from toolsauto.features.viral_intake.source_stop import stopped_midway
+from toolsauto.features.viral_intake.source_stop import failed_after_stop, stopped_midway
 
 
 logger = logging.getLogger(__name__)
@@ -168,7 +170,8 @@ def _put_back_on_shutdown(db, mat) -> bool:
 
 
 def _mark_material_failed(db, mat, reason: str) -> None:
-    if _put_back_on_shutdown(db, mat):
+    # Nguồn đã tắt xét trước: trả video về hàng chờ lúc dừng tiến trình thì dấu dừng mất ở lượt sau.
+    if failed_after_stop(db, mat, reason) or _put_back_on_shutdown(db, mat):
         return
     was_manual_reup = bool(getattr(mat, "_was_manual_reup", False)) or False
     # Prefer flag set at begin; fallback if REUP somehow still set
@@ -415,6 +418,8 @@ def _page_boost_context(db, account_id: int, page_url: str) -> str | None:
 
 STALE_PROCESSING_SEC = 30 * 60
 STALE_NOTE = "Tiến trình dừng giữa chừng (stale PROCESSING recovered)"
+# ffmpeg còn ghi file tạm trong khoảng này = video vẫn đang được cắt.
+ENCODE_ALIVE_SEC = 10 * 60
 _CLAIMABLE = (ViralStatus.NEW, ViralStatus.REUP, ViralStatus.FAILED)
 
 _NON_RETRYABLE_MARKERS = (
@@ -438,6 +443,31 @@ def _is_retryable_error(reason: str | None) -> bool:
     return not any(m in text for m in _NON_RETRYABLE_MARKERS)
 
 
+def _still_encoding(mat) -> bool:
+    """Có file tạm của video này vừa được ghi? Video dài cắt quá 30 phút (``encode_timeout_sec`` chờ gấp 4 lần độ dài)
+    mà bị coi là chết thì tiến trình thứ hai cắt đè lên cùng một file tạm (PLAN-271)."""
+    cutoff = time.time() - ENCODE_ALIVE_SEC
+    for path in glob(os.path.join(str(config.REUP_DIR), "*", f"viral_{mat.id}_*.tmp.*")):
+        try:
+            if os.path.getmtime(path) >= cutoff:
+                return True
+        except OSError:  # vừa đổi tên xong
+            continue
+    return False
+
+
+def _downloaded_file(platform_dir: str, material_id: int) -> str | None:
+    """File yt-dlp vừa tải về. Bỏ bản đã cắt và file tạm như ``find_source_path``: còn ``_reup`` cũ trong thư mục mà
+    lấy nhầm thì cắt lại trên bản đã cắt, không có lỗi nào báo (PLAN-271). Giữ đuôi lạ để bước sau nhận ra ảnh / nhạc."""
+    names = [
+        f for f in os.listdir(platform_dir)
+        if f.startswith(f"viral_{material_id}_") and "_reup" not in f and ".tmp." not in f
+        and not f.endswith((".info.json", ".part", ".ytdl"))
+    ]
+    names.sort(key=lambda f: os.path.splitext(f)[1].lower() not in ALLOWED_VIDEO_EXTS)
+    return os.path.join(platform_dir, names[0]) if names else None
+
+
 def _recover_stale_processing(db) -> int:
     """PROCESSING quá lâu (tiến trình chết giữa chừng) → FAILED; còn lượt thử thì vòng sau tự lấy lại.
 
@@ -457,13 +487,19 @@ def _recover_stale_processing(db) -> int:
         )
         .all()
     )
+    recovered = 0
     for mat in rows:
+        if _still_encoding(mat):
+            continue
+        recovered += 1
+        if failed_after_stop(db, mat, STALE_NOTE):
+            continue
         mat.status = ViralStatus.FAILED
         mat.last_error = STALE_NOTE
-    if rows:
+    if recovered:
         db.commit()
-        logger.warning("[VIRAL] Recovered %d stale PROCESSING → FAILED", len(rows))
-    return len(rows)
+        logger.warning("[VIRAL] Recovered %d stale PROCESSING → FAILED", recovered)
+    return recovered
 
 
 def _begin_processing(db, mat) -> bool:
@@ -866,16 +902,7 @@ def _process_viral_materials(db: Session, only_material_id: int | None = None) -
     reup_posted_today: dict = {}
     today_start = None
     if reup_cap > 0:
-        from datetime import datetime, time as time_obj
-        from zoneinfo import ZoneInfo
-        from sqlalchemy import func
-
-        today_start = int(
-            datetime.combine(
-                datetime.now(ZoneInfo(config.TIMEZONE)).date(),
-                time_obj.min,
-            ).timestamp()
-        )
+        today_start = today_start_ts()
         active_statuses = [
             JobStatus.AWAITING_STYLE,
             JobStatus.AI_PROCESSING,
@@ -1117,17 +1144,13 @@ def _process_viral_materials(db: Session, only_material_id: int | None = None) -
                         logger.warning("[VIRAL] Could not read info json for %s: %s", mat.url, e)
 
                 # Tìm file vừa tải
-                downloaded_files = [
-                    f for f in os.listdir(platform_dir)
-                    if f.startswith(f"viral_{mat.id}_") and not f.endswith(".info.json")
-                ]
-                if not downloaded_files:
+                media_path = _downloaded_file(platform_dir, mat.id)
+                if not media_path:
                     reason = "yt-dlp reported success but no media file was found."
                     logger.error("[VIRAL] %s url=%s", reason, mat.url)
                     _mark_material_failed(db, mat, reason)
                     continue
 
-                media_path = os.path.join(platform_dir, downloaded_files[0])
                 logger.info("[VIRAL] Downloaded: %s", media_path)
 
             # --- Check if downloaded file is actually a video ---
@@ -1292,10 +1315,15 @@ def _process_viral_materials(db: Session, only_material_id: int | None = None) -
             else:
                 reason = f"Reup anti-dupe failed: {reup_result.error or 'unknown'}"
                 logger.error("[VIRAL] %s — không dùng file gốc (VIP hard-fail).", reason)
-                try:
-                    os.remove(media_path)
-                except OSError:
-                    pass
+                # Phần con không tải lại được: xoá file gốc của nó thì lần thử sau chắc chắn hỏng (PLAN-271).
+                keep_source = is_part and (shutdown.requested() or (
+                    _is_retryable_error(reason) and int(mat.process_tries or 0) < VIRAL_PROCESS_MAX_TRIES
+                ))
+                if not keep_source:
+                    try:
+                        os.remove(media_path)
+                    except OSError:
+                        pass
                 _mark_material_failed(db, mat, reason)
                 continue
 

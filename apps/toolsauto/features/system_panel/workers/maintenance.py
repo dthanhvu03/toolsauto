@@ -363,6 +363,17 @@ DISCOVERY_MAX_KEYWORDS = 3
 DISCOVERY_DELAY_BETWEEN_SEC = 600  # 10 phút giữa mỗi keyword
 
 # ── DRAFT Sweeper: chuyển DRAFT (caption done) → PENDING ──────────────
+def _take_exit_command(db, state) -> bool:
+    """Nhận lệnh khởi động lại đúng một lần: xoá lệnh trước khi thoát. Không xoá thì tiến trình mới đọc lại đúng lệnh đó
+    và thoát tiếp, tới khi pm2 bỏ cuộc (PLAN-271)."""
+    command = state.pending_command
+    if command not in ("REQUEST_EXIT", "RESTART_REQUESTED"):
+        return False
+    WorkerService.clear_command(db)
+    logger.warning("Received pending command: %s. Graceful exit requested.", command)
+    return True
+
+
 def _sweep_orphaned_drafts(db):
     """Move DRAFT jobs without [AI_GENERATE] marker to PENDING.
     These are jobs where AI already finished caption but status wasn't transitioned."""
@@ -637,8 +648,7 @@ def run_loop():
                     except Exception:
                         db.rollback()
 
-                    if state.pending_command in ("REQUEST_EXIT", "RESTART_REQUESTED"):
-                        logger.warning(f"Received pending command: {state.pending_command}. Graceful exit requested.")
+                    if _take_exit_command(db, state):
                         should_exit = True
                     elif state.worker_status == "PAUSED":
                         is_paused = True

@@ -53,6 +53,10 @@ class VideoOutputPolicy:
     min_expected_duration_ratio: float | None = None
 
 
+class VideoProbeTimeout(VideoMediaError):
+    """ffprobe quá giờ: máy bận, chưa kết luận được gì về file (PLAN-271)."""
+
+
 def _rate(value: Any, default: float) -> float:
     if value is None or value == "" or value == "0/0":
         return default
@@ -80,7 +84,9 @@ def probe_video(path: str | Path, *, timeout: int = 15, ffprobe: str | None = No
     ]
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-    except (OSError, subprocess.TimeoutExpired) as exc:
+    except subprocess.TimeoutExpired as exc:
+        raise VideoProbeTimeout(f"ffprobe failed: {exc}") from exc
+    except OSError as exc:
         raise VideoMediaError(f"ffprobe failed: {exc}") from exc
     if proc.returncode != 0:
         raise VideoMediaError(f"ffprobe failed: {(proc.stderr or '').strip()[-500:]}")

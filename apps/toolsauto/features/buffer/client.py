@@ -56,11 +56,15 @@ def _guard_row(key: str) -> dict:
             "last_call_at": 0.0,
             "limit": None,
             "remaining": None,
+            "reset_at": None,
         }
         _KEY_GUARD[key] = row
     stored = cooldown_store.until(key)
     if stored > float(row["cooldown_until"]):
         row["cooldown_until"] = stored
+    if row["reset_at"] is not None and time.time() >= row["reset_at"]:
+        # Cửa sổ đã sang kỳ mới: số cũ hết đúng. Giữ lại thì key «mù» kết quả tới lần đăng kế tiếp (PLAN-271).
+        row["remaining"] = row["reset_at"] = None
     return row
 
 
@@ -276,6 +280,7 @@ class BufferClient:
             row = _guard_row(self._key)
             row["cooldown_until"] = max(float(row["cooldown_until"]), until)
             row["remaining"] = 0
+            row["reset_at"] = float(row["cooldown_until"])
             self._cooldown_until = float(row["cooldown_until"])
         cooldown_store.save(self._key, self._cooldown_until, retry_after)
         logger.warning(
@@ -300,9 +305,11 @@ class BufferClient:
         headers = getattr(response, "headers", None) or {}
         windows = _ratelimit_windows(headers)
         exhausted = None
+        reset_at = None
         if windows:
             # Cửa sổ chật nhất quyết định mức giữ. Thường là 250/ngày, không phải 3000/30 ngày.
-            limit, remaining = min(windows, key=lambda w: w[1] / w[0])[:2]
+            limit, remaining, reset_in = min(windows, key=lambda w: w[1] / w[0])[:3]
+            reset_at = time.time() + reset_in if reset_in > 0 else None
             exhausted = next(((w[3], w[2]) for w in windows if w[1] <= 0 and w[2] > 0), None)
         else:
             limit = _header_int(headers, "x-ratelimit-limit")
@@ -313,6 +320,7 @@ class BufferClient:
                 row["limit"] = limit
             if remaining is not None:
                 row["remaining"] = remaining
+                row["reset_at"] = reset_at
             elif consumed and row["remaining"] is not None:
                 row["remaining"] = max(0, int(row["remaining"]) - 1)
         if exhausted and getattr(response, "status_code", 200) != 429:

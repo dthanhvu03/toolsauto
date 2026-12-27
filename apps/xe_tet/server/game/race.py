@@ -14,10 +14,10 @@ from datetime import date, datetime, timedelta
 from types import SimpleNamespace
 
 from . import season
-from .answers import faq, is_question
+from .answers import asks, faq, is_question
 from .engine import LIKE_MAX, MONEY_WINDOW, VN, as_int, avatar_url
 from .moderation import allow_chat
-from .parser import normalize, parse
+from .parser import normalize, parse, words_of
 from .provinces import BY_KEY
 from .race_routes import ROUTE_DEST, place_at
 from .race_talk import Commentator, fixed_lines
@@ -84,6 +84,9 @@ SABOTAGE = ("toll", "lion")
 
 CHEER_WORDS = ("nhanh", "nhanh len", "chay di", "chay le", "len", "go", "bac oi", "trung oi", "nam oi", "co len", "toi",
                "toi di", "vuot", "vuot di", "dua", "dua di", "can het", "ga", "tang ga", "bac", "trung", "nam")
+# Từ cổ vũ trùng nghĩa khác khi bỏ dấu: gõ có dấu thì phải đúng dấu («tôi», «năm», «bác», «gà» không phải cổ vũ)
+CHEER_MARKS = {"toi": "tới", "nam": "nam", "bac": "bắc", "trung": "trung", "ga": "ga", "dua": "đua", "go": "go"}
+NOT_CHEER = ("nam nay", "nam sau", "nam ngoai", "nam moi", "toi nay", "bac tai", "con ga")  # gõ không dấu mà rõ nghĩa khác
 ROLE_BAG = ("say xe", "mac oi", "co boc", "oi qua")
 ROLE_ETA = ("bao lau", "toi chua", "con xa")
 ROLE_TIERS = ("bao tai xe", "bao xe", "bao nhieu")
@@ -339,7 +342,7 @@ class RaceGame:
         r.winner = winner.key
         r.race_ended = now
         winner.finished_at = now
-        part = sorted(self.participating(), key=lambda t: (-t.progress, TEAMS.index(t.key)))
+        part = sorted(self.participating(), key=lambda t: (t is not winner, -t.progress, TEAMS.index(t.key)))
         rest = [t for t in self.teams.values() if not t.active]
         r.order = [t.key for t in part] + [t.key for t in rest]
         second = part[1].progress if len(part) > 1 else winner.progress
@@ -428,10 +431,12 @@ class RaceGame:
         for t in self.teams.values():
             t.effects = [e for e in t.effects if e.until > now]
             self._prune(t, now)
+        reach = {}  # % chưa cắt ở 100: hai xe cùng cán đích trong một nhịp thì xe vượt vạch xa hơn về trước
         for t in self.teams.values():
             if r.solo and not t.active:
                 continue
-            t.progress = min(100.0, max(0.0, t.progress + 100.0 / self.base_s * self.mult(t, now) * dt))
+            reach[t.key] = max(0.0, t.progress + 100.0 / self.base_s * self.mult(t, now) * dt)
+            t.progress = min(100.0, reach[t.key])
             if not t.active:
                 t.progress = min(t.progress, 99.0)  # xe chạy nền không bao giờ về nhất
             t.shown = t.progress
@@ -458,7 +463,8 @@ class RaceGame:
             self.talk.observe("close_gap", now, team=TEAM_SHORT[part[0].key], rival=TEAM_SHORT[part[1].key])
         done = [t for t in self.participating() if t.progress >= 100.0]
         if done:
-            self._finish(now, max(done, key=lambda t: (t.progress, -TEAMS.index(t.key))))
+            best = max(reach[t.key] for t in done)
+            self._finish(now, self.rng.choice([t for t in done if reach[t.key] == best]))  # bằng hệt nhau: bốc thăm
         elif now - r.race_started >= self.max_s:
             self._finish(now, lead)
 
@@ -591,7 +597,7 @@ class RaceGame:
             self.emit("race_stay", name=v.name)
             return
         team = self.member_team(v.uid)
-        if team and self._is_cheer(norm):
+        if team and self._is_cheer(text):
             self._cheer(v, team, now)
             return
         if faq(text) or is_question(text):
@@ -604,9 +610,16 @@ class RaceGame:
             self.emit("chat", name=v.name, text=text.strip()[:40], team=team, hue=v.hue)
 
     @staticmethod
-    def _is_cheer(norm: str) -> bool:
-        words = f" {norm} "
-        return any(f" {w} " in words for w in CHEER_WORDS) and len(norm.split()) <= 6
+    def _is_cheer(text: str) -> bool:
+        words = words_of(text)
+        if len(words) > 6:
+            return False
+        line = " " + " ".join(p if raw in (p, CHEER_MARKS.get(p, raw)) else "_" for raw, p in words) + " "
+        for phrase in NOT_CHEER:
+            line = line.replace(f" {phrase} ", " _ ")
+        hits = [w for w in CHEER_WORDS if f" {w} " in line]
+        # chỉ có từ dễ nhầm («nam», «toi», «bac oi») mà là câu hỏi thì để phần hỏi đáp lo
+        return any(w.split()[0] not in CHEER_MARKS for w in hits) or bool(hits) and not asks(text)
 
     def _join(self, v: Viewer, province: str, now: float) -> None:
         team = team_of_province(province)
@@ -918,8 +931,9 @@ class RaceGame:
             if self.vote is None and self.track_titles and self.talk.role_ok(v.uid, now):
                 n = len(self.track_titles)
                 idx = [(self.music["index"] + k) % n for k in range(1, min(3, n) + 1)]
-                self.vote = {"options": idx, "counts": Counter(), "voters": set(), "until": now + VOTE_S}
-                self.emit("race_vote", options=[self.track_titles[i] for i in idx], seconds=VOTE_S)
+                titles = [self.track_titles[i] for i in idx]  # nhớ tên bài: nhạc bị xoá giữa lúc bầu thì số thứ tự lệch
+                self.vote = {"options": titles, "counts": Counter(), "voters": set(), "until": now + VOTE_S}
+                self.emit("race_vote", options=titles, seconds=VOTE_S)
             return True
         if hit(ROLE_ETA):
             if self.talk.role_ok(v.uid, now):
@@ -945,13 +959,13 @@ class RaceGame:
         if self.vote is None or now < self.vote["until"]:
             return
         vote, self.vote = self.vote, None
-        if not vote["counts"]:
+        best = max(vote["counts"].items(), key=lambda kv: (kv[1], -kv[0]))[0] if vote["counts"] else None
+        if best is None or (title := vote["options"][best]) not in self.track_titles:  # không ai bầu / bài vừa bị xoá
             self.emit("race_vote_end", index=None)
             return
-        best = max(vote["counts"].items(), key=lambda kv: (kv[1], -kv[0]))[0]
-        self.music["index"] = vote["options"][best]
+        self.music["index"] = self.track_titles.index(title)
         self.music["since"] = now
-        self.emit("race_vote_end", index=best, title=self.track_titles[vote["options"][best]])
+        self.emit("race_vote_end", index=best, title=title)
 
     # ---- bình luận ---------------------------------------------------------
 
@@ -1126,7 +1140,7 @@ class RaceGame:
             "tiers": [{"min": m, "kind": p[0], "label": p[1], "icon": p[2]} for m, p in zip(self.tiers, POWERS)],
             "rules": RULES_TEXT,
             "music": {**self.music, "pos": round(now - self.music["since"], 1)},
-            "vote": {"options": [self.track_titles[i] for i in self.vote["options"]],
+            "vote": {"options": self.vote["options"],
                      "counts": [self.vote["counts"].get(i, 0) for i in range(len(self.vote["options"]))],
                      "left": round(max(0.0, self.vote["until"] - now), 1)} if self.vote else None,
             "days_to_tet": max(0, (season.TET_DAY - self._today()).days),

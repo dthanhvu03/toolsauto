@@ -44,7 +44,7 @@ NEW_DAYS, ACTIVE_DAYS, CHURN_DAYS = 7, 14, 30
 # Mã thô → chữ cho chủ bot (rà soát 2026-10-26): trạng thái đơn / duyệt, loại tin và kết quả gửi.
 STATUS_WORDS = {
     "PENDING": "Chờ xử lý", "UNPAID": "Chưa thanh toán", "PAID": "Đã thanh toán", "COMPLETED": "Hoàn thành",
-    "CANCELLED": "Đã huỷ", "CANCELED": "Đã huỷ", "APPROVED": "Đã duyệt", "REJECTED": "Bị từ chối",
+    "CANCEL": "Đã huỷ", "CANCELLED": "Đã huỷ", "CANCELED": "Đã huỷ", "APPROVED": "Đã duyệt", "REJECTED": "Bị từ chối",
     "FRAUD": "Gian lận", "NEEDS_REVIEW": "Cần kiểm tra", "UNKNOWN": "Chưa rõ",
 }
 NOTICE_WORDS = {

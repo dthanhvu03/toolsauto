@@ -14,6 +14,13 @@ def normalize(text: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", text.lower()))
 
 
+def words_of(text: str) -> list[tuple[str, str]]:
+    """Từng từ của comment: (nguyên dấu, bỏ dấu), chữ thường. Gộp NFC trước vì có điện thoại gửi dấu tách rời khỏi chữ —
+    chỗ nào phân biệt «quận» với «quán», «tới» với «tôi» thì so chữ nguyên dấu."""
+    raws = re.findall(r"(?:[^\W_]|[\u0300-\u036f])+", unicodedata.normalize("NFC", text).lower())
+    return [(raw, plain) for raw in raws for plain in normalize(raw).split()]
+
+
 @dataclass(frozen=True)
 class Command:
     kind: str  # province | board | stay | food | wc | gift_shop | where | station | fuel | wash | chat
@@ -47,8 +54,11 @@ _BOOK_FILLER = {"ve", "di", "que", "toi", "minh", "nha", "nhe", "thoi", "nao", "
                 "1", "mot", "dat", "xin", "mua", "giuong", "chuyen", "ah", "ak", "ha", "nhe", "vs", "zoi", "dk"}
 # Địa chỉ chi tiết sau tên tỉnh («qua hải phòng ngõ 174 phường Lê Thanh Nghị» — live 02/11, gõ mãi không lên xe vì bị coi là
 # tán gẫu): có chữ chỉ địa chỉ thì vẫn là đặt vé về tỉnh đó. Thẻ vé chỉ ghi tên tỉnh, không đọc / hiện lại địa chỉ.
-_ADDRESS = ("ngo", "ngach", "hem", "kiet", "phuong", "thon", "xom", "ap", "huyen", "quan", "thi tran", "thi xa", "khu pho",
-            "so nha", "khom", "tinh", "thanh pho", "tp")  # không tính «đường»: «đường về Hà Nội xa quá» không phải đặt vé
+# Gõ có dấu thì phải đúng dấu («quán», «quần», «áp», chị «Phương» không phải địa chỉ); gõ không dấu / có số theo sau vẫn nhận.
+_ADDRESS = ("ngõ", "ngỏ", "ngách", "hẻm", "hẽm", "kiệt", "phường", "thôn", "xóm", "ấp", "huyện", "quận", "thị trấn", "thị xã",
+            "khu phố", "số nhà", "khóm", "tỉnh", "thành phố", "tp")  # không tính «đường»: «đường về Hà Nội xa quá» không phải đặt vé
+# gõ không dấu mà rõ là nghĩa khác: quần áo, quán ăn, quán nào, áp Tết, tình yêu, chị Phương
+_NOT_ADDRESS = {"quan ao", "quan an", "quan nao", "ap tet", "tinh yeu", "phuong oi", "chi phuong", "anh phuong", "em phuong"}
 _STAY_FILLER = {"nam", "nay", "duoc", "dc", "roi", "tet", "que", "nha", "minh", "toi", "em", "anh", "thoi",
                 "huhu", "buon", "qua", "lai", "lam", "nua", "oi", "a", "ve", "khong", "ko", "k", "kh", "hong",
                 "hok", "chua", "o"}
@@ -75,7 +85,6 @@ _SHOP = ("mua qua", "dac san", "mua do")
 _WHERE = ("xe nao", "xe so may", "o xe nao", "toi o dau", "minh o dau", "em o dau", "toi dau roi", "den dau roi",
           "toi noi chua", "tra ve", "check ve", "kiem tra ve", "con bao lau", "bao lau nua", "bao gio toi", "may gio toi",
           "khi nao toi", "bao gio den", "khi nao den")
-_TICKET_WORD = re.compile(r"(?<!\w)vé(?!\w)")
 
 
 # Gọi xe ra bến khác (PLAN-136, live 02/11 «cho xe ra bến khác»): chữ dẫn + tên bến / thành phố có bến. Chỉ «Hà Nội» trơn
@@ -110,6 +119,28 @@ def _rest_words(text: str, phrase: str) -> list[str]:
     """Các từ còn lại sau khi bỏ cụm `phrase` (một lần)."""
     words = f" {text} ".replace(f" {phrase} ", " ", 1).split()
     return words
+
+
+def _has_address(text: str, province: str) -> bool:
+    """Ngoài tên tỉnh còn chữ chỉ địa chỉ («ngõ 174», «quan 1»)."""
+    words = words_of(text)
+    skip = province.split()
+    at = next((i for i in range(len(words)) if [p for _, p in words[i:i + len(skip)]] == skip), None)
+    if at is not None:
+        del words[at:at + len(skip)]
+    plain = [p for _, p in words]
+    for marked in _ADDRESS:
+        marks = marked.split()
+        name, n = normalize(marked).split(), len(marks)
+        for i in range(len(words) - n + 1):
+            if plain[i:i + n] != name:
+                continue
+            if i + n < len(words) and plain[i + n][0].isdigit():
+                return True
+            if (all(raw in (p, m) for (raw, p), m in zip(words[i:i + n], marks))
+                    and not {" ".join(plain[i:i + 2]), " ".join(plain[max(0, i - 1):i + 1])} & _NOT_ADDRESS):
+                return True
+    return False
 
 
 def _only_filler(words: list[str], filler: set[str]) -> bool:
@@ -183,13 +214,13 @@ def parse(text: str, at_rest_stop: bool = False) -> Command:
         for phrase, label in _FOOD_PHRASES:
             if _has(norm, phrase):
                 return Command("food", item=label)
-    if norm == "xe" or any(_has(norm, w) for w in _WHERE) or (not found and _TICKET_WORD.search(text.lower())):
+    if norm == "xe" or any(_has(norm, w) for w in _WHERE) or (not found and any(raw == "vé" for raw, _ in words_of(text))):
         return Command("where")
     if norm in _EXACT:
         return Command("province", _EXACT[norm])
     if found and _only_filler(_rest_words(norm, found[0]), _BOOK_FILLER):
         return Command("province", found[1])
-    if found and any(_has(" ".join(_rest_words(norm, found[0])), a) for a in _ADDRESS):
+    if found and _has_address(text, found[0]):
         return Command("province", found[1])
     if not found and (loose := _loose_province(norm)):
         return Command("province", loose)

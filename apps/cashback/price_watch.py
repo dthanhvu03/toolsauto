@@ -160,10 +160,10 @@ def candidates(conn: sqlite3.Connection, now: datetime) -> list[sqlite3.Row]:
           AND NOT EXISTS (SELECT 1 FROM shopee_conversions c WHERE c.matched_link_id = l.id)
           AND NOT EXISTS (SELECT 1 FROM admin_notifications n WHERE n.event_key = 'price_drop:' || l.id)
           AND NOT EXISTS (SELECT 1 FROM price_watches w WHERE w.telegram_user_id = l.telegram_user_id
-                          AND w.item_id = l.item_id AND w.stopped_at IS NULL)
+                          AND w.item_id = l.item_id AND w.stopped_at IS NULL AND w.expires_at > ?)
         ORDER BY l.created_at DESC LIMIT ?
         """,
-        (_stamp(now - timedelta(days=WATCH_DAYS)), MAX_ITEMS),
+        (_stamp(now - timedelta(days=WATCH_DAYS)), _stamp(now), MAX_ITEMS),
     ).fetchall()
     cfg = NotifyConfig(True)
     return [r for r in rows

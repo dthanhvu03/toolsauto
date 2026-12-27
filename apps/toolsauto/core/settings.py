@@ -1,3 +1,4 @@
+import logging
 import os
 import time
 from typing import Any
@@ -10,6 +11,8 @@ from toolsauto.core.database.models import RuntimeSetting, RuntimeSettingAudit
 
 # Danh mục cài đặt nằm ở settings_catalog.py (PLAN-261 đợt 7); tên cũ vẫn import được từ đây.
 from toolsauto.core.settings_catalog import SETTINGS, SettingSpec, _getattr_default  # noqa: F401
+
+logger = logging.getLogger(__name__)
 
 
 # Snapshot process env at import (before dashboard overrides mutate os.environ).
@@ -34,6 +37,22 @@ def env_var_name_for(spec: SettingSpec) -> str:
     if spec.env_var_name:
         return spec.env_var_name
     return _ENV_KEY_OVERRIDES.get(spec.key, spec.key.upper())
+
+
+def _config_attr(key: str) -> str | None:
+    """Tên biến trong ``toolsauto.config`` ứng với một cài đặt (trùng tên khoá hoặc tên biến môi trường)."""
+    sp = SETTINGS.get(key)
+    for attr in (key, env_var_name_for(sp) if sp else key.upper()):
+        if hasattr(config, attr):
+            return attr
+    return None
+
+
+# Giá trị lúc khởi động của mọi cài đặt, chụp trước khi có ghi đè: «Đặt lại về mặc định» trả về đúng giá trị này (PLAN-271).
+_BOOT_CONFIG: dict[str, Any] = {k: getattr(config, attr) for k in SETTINGS if (attr := _config_attr(k))}
+_BOOT_ENV: dict[str, str | None] = {k: os.environ.get(env_var_name_for(s)) for k, s in SETTINGS.items()}
+# Khoá đang bị ghi đè trong tiến trình này: ghi đè bị xoá ở tiến trình khác thì lần áp dụng sau phải trả về mặc định.
+_pushed_keys: set[str] = set()
 
 
 def resolve_setting_source(spec: SettingSpec, has_db_override: bool) -> str:
@@ -217,6 +236,8 @@ def apply_runtime_overrides_to_config(db: Session) -> dict[str, Any]:
     Returns the effective overrides applied.
     """
     overrides = get_overrides(db, use_cache=True)
+    for key in _pushed_keys - overrides.keys():
+        _restore_config_after_reset(key)
     for key, value in overrides.items():
         sp = SETTINGS.get(key)
         if sp and sp.env_only:
@@ -251,12 +272,9 @@ def _push_config_value(key: str, value: Any) -> None:
     """Write override into config module and matching process env vars."""
     if value is None:
         return
+    _pushed_keys.add(key)
     sp = SETTINGS.get(key)
     ev = env_var_name_for(sp) if sp else key.upper()
-    # Flat keys (SAFE_MODE) and dotted keys (worker.tick_seconds → WORKER_TICK_SECONDS)
-    attr_candidates = [key]
-    if ev and ev not in attr_candidates:
-        attr_candidates.append(ev)
 
     if key == "GOOGLE_API_KEY":
         s = str(value)
@@ -272,10 +290,10 @@ def _push_config_value(key: str, value: Any) -> None:
         os.environ[key] = s
         return
 
-    for attr in attr_candidates:
-        if hasattr(config, attr):
-            setattr(config, attr, value)
-            break
+    # Flat keys (SAFE_MODE) and dotted keys (worker.tick_seconds → WORKER_TICK_SECONDS)
+    attr = _config_attr(key)
+    if attr:
+        setattr(config, attr, value)
 
     if ev:
         os.environ[ev] = str(value)
@@ -394,8 +412,7 @@ def reset_setting(db: Session, key: str, updated_by: str | None = None) -> None:
 
 def _restore_config_after_reset(key: str) -> None:
     """After deleting DB override, put config/env back to process-boot .env snapshot."""
-    if key not in _ENV_BOOTSTRAP and not hasattr(config, key):
-        return
+    _pushed_keys.discard(key)
     boot = _ENV_BOOTSTRAP.get(key, "")
     if key == "GOOGLE_API_KEY":
         setattr(config, "GOOGLE_API_KEY", boot)
@@ -418,13 +435,42 @@ def _restore_config_after_reset(key: str) -> None:
             if key == "OPENROUTER_MODEL":
                 setattr(config, key, default)
         return
-    if hasattr(config, key):
-        setattr(config, key, boot)
+    if key in _BOOT_CONFIG:
+        setattr(config, _config_attr(key), _BOOT_CONFIG[key])
     ev = env_var_name_for(SETTINGS[key]) if key in SETTINGS else key
-    if boot:
-        os.environ[ev] = boot
-    else:
+    boot_env = _BOOT_ENV.get(key)
+    if boot_env is None:
         os.environ.pop(ev, None)
+    else:
+        os.environ[ev] = boot_env
+    if key.startswith("publish."):
+        _enforce_publish_hard_floors()
+
+
+_last_safe_mode: bool | None = None
+
+
+def safe_mode_on(db: Session | None = None) -> bool:
+    """Chế độ chạy thử đang bật không. Nguồn duy nhất là cài đặt ``SAFE_MODE``: nút trên web ghi vào đó, chưa ghi thì
+    lấy .env. Đọc thẳng DB mỗi lần gọi vì nút bấm ở tiến trình web còn bài gửi từ tiến trình bảo trì (PLAN-271).
+
+    DB lỗi thì giữ kết quả đọc được gần nhất, để đang chạy thử không thành đăng thật.
+    """
+    global _last_safe_mode
+    try:
+        if db is not None:
+            overrides = get_overrides(db, use_cache=False)
+        else:
+            from toolsauto.core.database.core import SessionLocal
+
+            with SessionLocal() as own:
+                overrides = get_overrides(own, use_cache=False)
+    except Exception as exc:
+        known = bool(config.SAFE_MODE) if _last_safe_mode is None else _last_safe_mode
+        logger.warning("[SAFE_MODE] Không đọc được DB, giữ trạng thái gần nhất (%s): %s", "bật" if known else "tắt", exc)
+        return known
+    _last_safe_mode = bool(overrides.get("SAFE_MODE", config.SAFE_MODE))
+    return _last_safe_mode
 
 
 def list_sections() -> list[str]:

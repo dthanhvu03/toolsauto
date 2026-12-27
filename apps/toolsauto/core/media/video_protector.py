@@ -13,6 +13,7 @@ import logging
 import subprocess
 import time
 import shutil
+import uuid
 from PIL import Image
 import imagehash
 
@@ -34,6 +35,11 @@ _FONT_CANDIDATES = (
     "/System/Library/Fonts/Supplemental/Arial.ttf",
     "/Library/Fonts/Arial.ttf",
 )
+
+
+# Hai lệnh này chạy thẳng trong vòng Maintenance: không có hạn giờ thì một file hỏng treo cả vòng (PLAN-271).
+PROBE_TIMEOUT_SEC = 60
+FRAME_TIMEOUT_SEC = 300
 
 
 class VideoProtector:
@@ -100,7 +106,7 @@ class VideoProtector:
             "-of", "default=noprint_wrappers=1:nokey=1", video_path
         ]
         try:
-            result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+            result = subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=PROBE_TIMEOUT_SEC)
             return float(result.stdout.strip())
         except Exception as e:
             logger.warning("Failed to get duration for %s: %s", video_path, e)
@@ -127,8 +133,11 @@ class VideoProtector:
         temp_dir = CONTENT_DIR / "temp" / "videoprotector"
         temp_dir.mkdir(parents=True, exist_ok=True)
 
+        run_id = uuid.uuid4().hex  # web và Maintenance cùng băm một lúc: tên theo giây thì ghi đè khung của nhau
+        # ``-ss`` sau ``-i`` giải mã từ đầu video tới mốc: video dài thì chờ lâu hơn.
+        frame_timeout = max(FRAME_TIMEOUT_SEC, int(duration))
         for i, ts in enumerate(timestamps):
-            tmp_img = temp_dir / f"frame_{int(time.time())}_{i}.jpg"
+            tmp_img = temp_dir / f"frame_{run_id}_{i}.jpg"
 
             # Extract exactly 1 frame at the target timestamp. 
             # Moving -ss after -i for better stability on some FFmpeg builds.
@@ -139,7 +148,7 @@ class VideoProtector:
             ]
             
             try:
-                subprocess.run(cmd, capture_output=True, check=True)
+                subprocess.run(cmd, capture_output=True, check=True, timeout=frame_timeout)
                 if tmp_img.exists():
                     with Image.open(tmp_img) as img:
                         # Calculate pHash
@@ -148,6 +157,11 @@ class VideoProtector:
                     
                     # Cleanup
                     tmp_img.unlink()
+            except subprocess.TimeoutExpired:
+                # Khung sau còn phải giải mã xa hơn, thử tiếp chỉ treo thêm.
+                logger.error("pHash: ffmpeg quá %ss ở khung %ss, bỏ các khung còn lại: %s", frame_timeout, ts, video_path)
+                tmp_img.unlink(missing_ok=True)
+                break
             except Exception as e:
                 logger.error("Failed to extract pHash for frame at %ss: %s", ts, e)
                 if tmp_img.exists():

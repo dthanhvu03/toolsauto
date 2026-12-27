@@ -86,7 +86,8 @@ class Fulfiller:
             return self.repo.get_order(order_id), None, False
         upstream_id, quantity, request_id = job
         result = self.client.buy(upstream_id, quantity, request_id)
-        if result.kind == REJECTED and self.repo.switch_source(order_id, f"FatCat {result.status_code}: {result.message}"):
+        if result.kind == REJECTED and self.repo.switch_source(
+                order_id, f"FatCat {result.status_code}: {result.message}", request_id=request_id):
             return self.attempt(order_id)  # FatCat từ chối chắc chắn, món còn nguồn khác: lấy ở đó (PLAN-258)
         if result.kind == DELIVERED:
             # Giá vốn báo cáo = số FatCat vừa trừ. Giá bán cho khách không đổi.
@@ -94,9 +95,10 @@ class Fulfiller:
                 order_id, result.items, result.upstream_order_id, result.price, result.refunded)
         elif result.kind == REJECTED and result.status_code == 402:
             # Ví shop thiếu (FatCat không trừ tiền): giữ đơn chờ admin nạp ví, không hoàn rồi bắt khách mua lại.
-            order, newly = self.repo.wait_for_funds(order_id)
+            order, newly = self.repo.wait_for_funds(order_id, request_id)
         elif result.kind == REJECTED:
-            order, newly = self.repo.fail_upstream(order_id, f"FatCat {result.status_code}: {result.message}")
+            order, newly = self.repo.fail_upstream(order_id, f"FatCat {result.status_code}: {result.message}",
+                                                   request_id=request_id)
         else:
             # 202 đã có mã đơn nguồn. Giữ đơn chờ, chưa ghi account để lần giao đủ không ghi trùng.
             self.repo.note_upstream_order(order_id, result.upstream_order_id)
@@ -119,7 +121,8 @@ class Fulfiller:
             return repo.get_order(order_id), BuyResult(PENDING, message=f"không đọc được ví: {exc}"), False
         if before < job.unit_cost * job.quantity:
             observe_vendor_balance(repo, before, started_at, funds_key(supplier))
-            repo.release_purchase(order_id)  # chưa gửi lệnh mua: đổi nguồn khác còn ví được (PLAN-258)
+            # chưa gửi lệnh mua: đổi nguồn khác còn ví được (PLAN-258). Giữ quyền mua tới lúc đổi xong, kẻo tiến trình
+            # kia chen vào mua ở nguồn cũ (PLAN-271).
             if repo.switch_source(order_id, f"ví {label(supplier)} không đủ"):
                 return self.attempt(order_id)
             order, newly = repo.wait_for_funds(order_id)

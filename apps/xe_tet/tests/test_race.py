@@ -568,3 +568,71 @@ def test_bus_owner_takeover_and_name():
     assert g.bus_name("nam") == race_mod.DEFAULT_BUS["nam"]  # quà đội khác không đổi xe Nam
     g.new_round()  # giữ qua các vòng
     assert g.bus_name("bac") == "Nhà xe Bình" and g.snapshot()["teams"][0]["owner_xu"] == 6
+
+
+# ---- rà soát 26/12 (PLAN-271) ------------------------------------------------
+
+def cheered(text):
+    """Người có đội gõ `text` lúc đang đua: có tính là cổ vũ không."""
+    g = game()
+    t = to_race(g)
+    say(g, "bac", text, t + 1)
+    return bool(g.teams["bac"].cheers)
+
+
+@pytest.mark.parametrize("text", ["tôi mệt quá", "năm nay buồn", "tối nay lạnh ghê", "con gà", "bác tài ơi mấy giờ rồi",
+                                  "năm nay tôi nghỉ mấy ngày?", "nam nay buon", "bac tai oi may gio roi", "dưa hấu"])
+def test_chat_that_only_looks_like_a_cheer(text):
+    assert not cheered(text)
+
+
+@pytest.mark.parametrize("text", ["toi", "nam", "bac", "tới", "Nam", "Bắc ơi", "bac oi", "toi luon bac tai", "tới luôn bác tài",
+                                  "tăng ga đi bác tài", "miền Nam", "đua đi", "ga", "cố lên", "trung oi co len", "chạy đi"])
+def test_real_cheers_with_or_without_accents(text):
+    assert cheered(text)
+
+
+def test_question_with_nam_reaches_ai_instead_of_cheering():
+    g = game()
+    g.ai_reply = True
+    t = to_race(g)
+    say(g, "bac", "năm nay tôi nghỉ mấy ngày?", t + 40)
+    assert [q["text"] for q in g.questions] == ["năm nay tôi nghỉ mấy ngày?"] and not g.teams["bac"].cheers
+
+
+def test_two_buses_crossing_in_one_tick_furthest_wins(monkeypatch):
+    g = game()
+    t = to_race(g)
+    monkeypatch.setattr(g, "mult", lambda team, now: {"bac": 1.0, "trung": 1.0, "nam": 1.5}[team.key])
+    for k in TEAMS:
+        g.teams[k].progress = 99.99
+    g.tick(t + 0.1)
+    assert g.round.winner == "nam" and g.round.order[0] == "nam"
+
+
+def test_exact_tie_is_drawn_not_always_bac(monkeypatch):
+    winners = set()
+    for seed in range(20):
+        g = game()
+        t = to_race(g)
+        g.rng = random.Random(seed)
+        monkeypatch.setattr(g, "mult", lambda team, now: 1.0)
+        for k in TEAMS:
+            g.teams[k].progress = 99.99
+        g.tick(t + 0.1)
+        winners.add(g.round.winner)
+    assert len(winners) > 1
+
+
+def test_track_deleted_during_vote_does_not_crash():
+    g = game()
+    g.track_titles = ["A", "B", "C"]
+    t = to_race(g)
+    say(g, "bac", "đổi nhạc", t)
+    options = g.vote["options"]
+    say(g, "nam", "2", t + 1)
+    g.track_titles = ["A"]
+    g.snapshot()
+    run(g, t, t + 21)
+    end = events(g, "race_vote_end")[-1]
+    assert options == ["B", "C", "A"] and g.vote is None and end["index"] is None

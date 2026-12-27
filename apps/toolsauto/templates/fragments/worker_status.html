@@ -44,7 +44,7 @@
         <div class="pl-0 sm:pl-4 sm:border-l border-gray-100 min-w-[100px]">
             <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Chế độ</h3>
             <div class="mt-1.5 flex items-center">
-                {% if state.safe_mode %}
+                {% if safe_mode %}
                 <span
                     class="px-2 py-1 rounded-md text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">AN TOÀN</span>
                 {% else %}
@@ -136,7 +136,7 @@
         </button>
 
         <button
-            class="px-3 py-1.5 border border-gray-300 shadow-sm text-sm font-medium rounded {% if state.safe_mode %}text-blue-700 bg-blue-50 hover:bg-blue-100 border-blue-200{% else %}text-gray-700 bg-white hover:bg-gray-50{% endif %} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+            class="px-3 py-1.5 border border-gray-300 shadow-sm text-sm font-medium rounded {% if safe_mode %}text-blue-700 bg-blue-50 hover:bg-blue-100 border-blue-200{% else %}text-gray-700 bg-white hover:bg-gray-50{% endif %} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
             hx-post="/worker/toggle-safe-mode" hx-target="#worker-status-panel" hx-swap="outerHTML">
             Bật/tắt chế độ an toàn
         </button>

@@ -291,7 +291,7 @@ def test_tiktok_buffer_adapter_publish_never_sends_comment(monkeypatch, job_setu
         "toolsauto.features.buffer.first_comment.AIUseCases.generate_first_comment",
         lambda *args, **kwargs: ai_called.append(True) or ("AI comment", {}),
     )
-    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.safe_mode_on", lambda: False)
 
     adapter = BufferAdapter(client)
     job = SimpleNamespace(
@@ -604,7 +604,7 @@ def test_adapter_publish_handles_extreme_auto_comment_text(monkeypatch):
         schedule_ts=0,
         account=None,
     )
-    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.safe_mode_on", lambda: False)
 
     result = adapter.publish(job)
 

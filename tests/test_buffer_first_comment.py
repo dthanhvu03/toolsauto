@@ -341,7 +341,7 @@ def test_adapter_publish_facebook_flow(monkeypatch):
         account=None,
         ai_style="meo_vat",
     )
-    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.safe_mode_on", lambda: False)
     monkeypatch.setattr(
         "toolsauto.features.buffer.first_comment.AIUseCases.generate_first_comment",
         lambda caption, topic="": ("Có ai đã thử mẹo này chưa? Cho mình xin review nhé! 👇", {"ok": True}),
@@ -376,7 +376,7 @@ def test_adapter_publish_facebook_uses_existing_auto_comment_text(monkeypatch):
         account=None,
         auto_comment_text="Bình luận đã được định sẵn bởi người dùng",
     )
-    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.safe_mode_on", lambda: False)
 
     generator_mock = MagicMock()
     monkeypatch.setattr("toolsauto.features.buffer.first_comment.AIUseCases.generate_first_comment", generator_mock)
@@ -408,7 +408,7 @@ def test_adapter_publish_tiktok_omits_first_comment(monkeypatch):
         account=None,
         auto_comment_text="Bình luận này không được gửi sang TikTok",
     )
-    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.safe_mode_on", lambda: False)
 
     result = adapter.publish(job)
 
@@ -516,7 +516,7 @@ def _free_client(key: str):
 
 
 def test_paid_plan_error_is_remembered_per_key(monkeypatch):
-    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.safe_mode_on", lambda: False)
     ai = MagicMock(return_value=("Bình luận AI", {"ok": True}))
     monkeypatch.setattr("toolsauto.features.buffer.first_comment.AIUseCases.generate_first_comment", ai)
     client = _free_client("key_free_A")
@@ -538,7 +538,7 @@ def test_paid_plan_error_is_remembered_per_key(monkeypatch):
 
 
 def test_other_key_still_tries_first_comment(monkeypatch):
-    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.safe_mode_on", lambda: False)
     monkeypatch.setattr(
         "toolsauto.features.buffer.first_comment.AIUseCases.generate_first_comment",
         lambda caption, topic="": ("Bình luận AI", {"ok": True}),
@@ -558,7 +558,7 @@ def test_other_key_still_tries_first_comment(monkeypatch):
 def test_first_comment_retried_after_recheck_window(monkeypatch):
     from toolsauto.features.buffer import adapter as adapter_mod
 
-    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.safe_mode_on", lambda: False)
     monkeypatch.setattr(
         "toolsauto.features.buffer.first_comment.AIUseCases.generate_first_comment",
         lambda caption, topic="": ("Bình luận AI", {"ok": True}),

@@ -71,6 +71,7 @@ async def _no_voices(_self) -> None:
     return None
 
 
+REAL_RUN = voice_module.Announcer.run
 voice_module.Announcer.run = _silent
 voice_module.Announcer.refresh_voices = _no_voices
 
@@ -81,3 +82,9 @@ def real_routes():
     if not network_module.DATA.exists():
         pytest.skip("chưa có data/routes.json — chạy tools/build_routes.py")
     return REAL_READ()
+
+
+@pytest.fixture
+def real_voice_run(monkeypatch):
+    """Bộ đọc nền thật (test tự thay render bằng hàm giả, không gọi mạng)."""
+    monkeypatch.setattr(voice_module.Announcer, "run", REAL_RUN)

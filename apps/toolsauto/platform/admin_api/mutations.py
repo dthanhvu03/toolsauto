@@ -372,7 +372,8 @@ def admin_syspanel_worker(action: str, db: Session = Depends(get_db)):
     elif action == "resume":
         WorkerService.set_status(db, JobStatus.RUNNING)
     elif action == "safe-mode":
-        WorkerService.toggle_safe_mode(db)
+        turned_on = WorkerService.toggle_safe_mode(db)
+        return _ok(f"Chế độ chạy thử: {'đang bật' if turned_on else 'đã tắt'}", safe_mode=turned_on)
     else:
         _fail(400, "action phải là pause | resume | safe-mode")
     return _ok(f"Worker {action}")

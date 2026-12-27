@@ -442,7 +442,8 @@ class GrowthWorker:
         if post.reach < cfg.min_reach:
             return False
         if cfg.author_cooldown_days and self.runner.storage.replied_author_since(
-            post.author, self.now() - timedelta(days=cfg.author_cooldown_days)
+            post.author, self.now() - timedelta(days=cfg.author_cooldown_days),
+            pending_since=self.now() - timedelta(hours=cfg.max_post_age_hours),
         ):
             return False
         return True
@@ -688,6 +689,19 @@ class GrowthWorker:
                 self._draft_editorial_actions(cfg, report, account, role)
                 self.publish_social_actions(profile_path, cfg, report, account, role)
             return
+        # Dọn dần comment của bài quá tuổi: không gửi, và không để chúng chắn hàng chờ (PLAN-271).
+        dropped = self.runner.storage.reject_stale_comments(self.now() - timedelta(hours=cfg.max_post_age_hours))
+        if dropped:
+            logger.info("Threads: bỏ %d comment của bài đã quá %d giờ.", dropped, cfg.max_post_age_hours)
+        errors = len(report.errors)
+        self._post_offer_replies(profile_path, cfg, report, account, role)
+        # Trả lời khách trước, comment dùng phần suất còn lại. Lượt trên vừa lỗi thì để vòng sau.
+        if role.comment_replies and len(report.errors) == errors:
+            self._post_comment_replies(profile_path, cfg, report, account, role)
+
+    def _post_offer_replies(self, profile_path: str, cfg: WorkerConfig, report: CycleReport,
+                            account: str, role: AccountRole) -> None:
+        """Hàng trả lời khách của tài khoản không dùng sổ gửi công khai."""
         storage = self.runner.storage
 
         def hold_unsettled():
@@ -710,7 +724,6 @@ class GrowthWorker:
             if not quota.allowed:
                 report.quota_note = f"@{ACCOUNTS[account].handle}: {quota.reason}"
                 return
-        cfg = load_worker_config()
         done_authors: set[str] = set()
         with self.browser_factory(profile_path) as browser:
             handle = browser.own_handle()
@@ -1425,7 +1438,7 @@ class GrowthWorker:
                 if not self._queue_copy_allowed(post, account):
                     self.runner.reject(post["id"], "comment không đạt")
                     continue
-                created = _parse_ts(post.get("post_created_at"))
+                created = _parse_ts(post.get("post_created_at") or post.get("created_at"))
                 if created and created < self.now() - timedelta(hours=cfg.max_post_age_hours):
                     self.runner.reject(post["id"], "bài đã cũ — quá thời gian tối đa trước khi tới lượt đăng")
                     continue

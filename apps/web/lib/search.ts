@@ -5,6 +5,7 @@ import { SCANNED } from "./gu-list";
 import { tiktokLink, shopeeLink } from "@/components/CashbackLink";
 import { POPULAR, needOf, type Need } from "./needs";
 import { fold, hasMarks, tokens } from "./text";
+import { toVnd } from "./vouchers";
 
 export type Hit = {
   id: string; name: string; price: number; usual: number; rating: number; sold: number; thumb: string; cashback: number;
@@ -13,7 +14,7 @@ export type Hit = {
 };
 export type Row = Hit & { gu: string[]; cat: string; kw: string; words: string[]; plain: string[] };
 const STUDENT_PRICE = 200_000;
-const cap = /dưới\s*(\d+)\s*k|duoi\s*(\d+)\s*k/i;
+const cap = /(?:dưới|duoi)\s*(\d+(?:[.,]\d+)?\s*(?:k|triệu|trieu|tr\d?))(?![\p{L}\d])/iu;
 
 export async function catalog(): Promise<Row[]> {
   const home = await getHome();
@@ -87,7 +88,7 @@ export async function searchNeed(n: Need, limit: number, max = 0): Promise<Local
 }
 
 export async function searchLocal(q: string, limit = 12): Promise<Local> {
-  const m = cap.exec(q), max = m ? Number(m[1] ?? m[2]) * 1000 : 0;
+  const m = cap.exec(q), max = m ? toVnd(m[1].replace(/trieu/i, "tr")) ?? 0 : 0;
   const text = q.replace(cap, "").trim() || q;
   const need = needOf(text) ?? needOf(q);
   if (need) return searchNeed(need, limit, max);

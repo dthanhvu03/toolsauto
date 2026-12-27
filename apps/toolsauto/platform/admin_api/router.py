@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from toolsauto.core.database.core import get_db
 from toolsauto.core.queue.job import JobService
+from toolsauto.core.settings import safe_mode_on
 from toolsauto.platform.admin_api.failed_posts import needs_owner, outcomes
 from toolsauto.platform.dashboard_service import DashboardService
 
@@ -484,6 +485,7 @@ def admin_syspanel(db: Session = Depends(get_db)):
         "disk_total_gb": round(disk.total / 1024**3, 2),
         "disk_label": Path(disk_path).drive or disk_path,
         "jobs": jobs,
+        "safe_mode": safe_mode_on(db),
     }
 
 

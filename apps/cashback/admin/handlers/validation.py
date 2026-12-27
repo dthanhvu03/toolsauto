@@ -69,6 +69,7 @@ ORDER_LABELS = {
     "COMPLETED": "Đã hoàn thành",
     # TikTok (RioHub status 1): đơn đã đặt, sàn chưa chốt (giao xong / hết hạn đổi trả).
     "PENDING": "Đang xử lý",
+    "CANCEL": "Đã huỷ",
     "CANCELLED": "Đã huỷ",
     "CANCELED": "Đã huỷ",
 }

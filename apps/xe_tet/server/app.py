@@ -15,6 +15,7 @@ import uuid
 from collections import OrderedDict, deque
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
@@ -459,6 +460,17 @@ TOKEN = os.getenv("XE_TET_TOKEN", "")
 PROTECTED = ("/api/", "/control", "/report")
 if not TOKEN and any(h not in LOCAL_HOSTS for h in ALLOWED_HOSTS):
     log.warning("XE_TET_ALLOWED_HOSTS mở ra ngoài máy nhưng chưa đặt XE_TET_TOKEN: ai trong mạng cũng điều khiển được")
+
+
+@app.middleware("http")
+async def same_origin(request, call_next):
+    """Trang web lạ mở trong trình duyệt của anh không bấm hộ /api được: có Origin thì phải đúng địa chỉ đang mở trang
+    (cổng nào cũng vậy, kể cả vite dev). Không có Origin (script, curl, LIVE Studio) thì như cũ."""
+    origin = request.headers.get("origin")
+    if origin and request.method not in ("GET", "HEAD", "OPTIONS"):
+        if urlsplit(origin).netloc.lower() != request.headers.get("host", "").lower():
+            return JSONResponse({"ok": False, "error": "yêu cầu đến từ trang khác"}, status_code=403)
+    return await call_next(request)
 
 
 @app.middleware("http")

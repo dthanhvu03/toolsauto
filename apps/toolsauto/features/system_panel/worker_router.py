@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 import time
 from toolsauto.core.database.core import get_db
 from toolsauto.core.queue.worker import WorkerService
+from toolsauto.core.settings import safe_mode_on
 from toolsauto.main_templates import templates
 from toolsauto.constants import JobStatus
 
@@ -14,7 +15,7 @@ def get_worker_status(request: Request, db: Session = Depends(get_db)):
     state, trace_data = WorkerService.get_state_with_trace(db)
     return templates.TemplateResponse(
         "fragments/worker_status.html", 
-        {"request": request, "state": state, "now": int(time.time()), "trace": trace_data}
+        {"request": request, "state": state, "now": int(time.time()), "trace": trace_data, "safe_mode": safe_mode_on(db)}
     )
 
 @router.post("/pause", response_class=HTMLResponse)

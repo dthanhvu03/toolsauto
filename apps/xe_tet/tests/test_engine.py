@@ -2501,3 +2501,115 @@ def test_versus_off_or_single_lane_keeps_booking_order(real_routes):
     e2.versus_on = True
     comment(e2, "Cà", "Cà Mau", 1)
     assert e2.snapshot()["versus"] is None  # một hướng: không có ai để đấu
+
+
+# ---- rà soát 26/12 (PLAN-271) -------------------------------------------------------------------------------------
+
+def test_address_words_need_right_accents_or_no_accents():
+    """«chị Phương ở Hà Nội», «quán», «quần», «áp Tết» bỏ dấu trùng phường / quận / ấp → từng thành đặt vé, mất giường."""
+    for text in ("chị Phương ở Hà Nội khỏe không", "Hà Nội quán nào ngon", "quần áo Hà Nội đẹp", "áp tết Hà Nội đông",
+                 "Hà Nội tình yêu của tôi", "Hà Nội thì xa quá", "quan ao ha noi dep", "ap tet ha noi dong"):
+        assert parse(text).kind == "chat", text
+    for text, prov in (("quan 1 sai gon", "TP.HCM"), ("quận 1 Sài Gòn", "TP.HCM"), ("quân 7 sài gòn", "TP.HCM"),
+                       ("ha noi quan cau giay", "Hà Nội"), ("ha noi", "Hà Nội"), ("Hà Nội phường Láng Hạ", "Hà Nội"),
+                       ("qua hai phong ngo 174 phuong le thanh nghi", "Hải Phòng"), ("cà mau ấp Tân Lập", "Cà Mau"),
+                       ("nghe an thi xa cua lo", "Nghệ An"), ("Nghệ An thị xã Cửa Lò", "Nghệ An")):
+        cmd = parse(text)
+        assert cmd.kind == "province" and cmd.province.name == prov, text
+    e = Engine(0.0)
+    comment(e, "An", "Cà Mau", 1)
+    comment(e, "An", "chị Phương ở Hà Nội khỏe không", 2)
+    assert e.viewers["an"].province == "camau" and e.bus.seat_of("an") is not None and not e.viewers["an"].switched
+
+
+def test_moderation_catches_stretched_and_decomposed_words():
+    import unicodedata
+    from xe_tet.server.game.moderation import is_bad
+    for text in ("đéooo", "lồnn", "LỒNNN", "cặccc", "buồiii", *(unicodedata.normalize("NFD", w) for w in ("lồn", "cặc", "đéo"))):
+        assert is_bad(text), text
+    assert not [w for w in ("lớnnn", "đeooo", "cácc", "buổiii", unicodedata.normalize("NFD", "lớn các buổi")) if is_bad(w)]
+
+
+def test_quiz_filler_a_is_not_an_answer_and_decomposed_text_works():
+    import unicodedata
+    from xe_tet.server.game.engine import snack_of
+    from xe_tet.server.game.trivia import answer_of
+    assert [answer_of(x) for x in ("ạ", "à", "Á", "là à", "chọn ạ")] == [None] * 5
+    assert [answer_of(x) for x in ("A", "a!", "là a", "C.", "đáp án B")] == [0, 0, 0, 2, 1]
+    assert parse(unicodedata.normalize("NFD", "vé của mình đâu")).kind == "where"
+    assert snack_of(unicodedata.normalize("NFD", "cho 1 bì")) == "bi" and snack_of("xe bị gì") is None
+
+
+def test_earlier_gifter_goes_first_across_lanes():
+    """Cùng luật với trong một làn: tặng trước đi trước, dù người tặng sau ở làn khác."""
+    e = Engine(0.0)
+    for i in range(SEATS):  # xe hướng Bắc kín giường: ai đặt thêm đều phải chờ
+        comment(e, f"Khách {i}", "Hà Nội", 1)
+    t = 1.0
+    comment(e, "Đầu", "Hà Nội", t + 1)
+    comment(e, "Nam", "Cà Mau", t + 2)
+    comment(e, "Bắc", "Hà Nội", t + 3)
+    e.handle({"type": "gift", "name": "Nam", "diamonds": 500}, t + 4)
+    e.handle({"type": "gift", "name": "Bắc", "diamonds": 1}, t + 5)
+    assert e._fifo_order() == ["south", "north"]
+    assert e.queues["north"] == ["bắc", "đầu"]  # người tặng vẫn trước người chưa tặng
+
+
+def test_goal_bar_counts_every_round_of_a_big_gift_and_a_lowered_goal():
+    e = Engine(0.0)
+    e.goal_xu = 1000
+    e.handle({"type": "gift", "name": "A", "diamonds": 3500}, 1)
+    goal = e.snapshot()["goal"]
+    assert goal["xu"] == 500 and goal["round"] == 4
+    e = Engine(0.0)
+    e.goal_xu = 1000
+    e.handle({"type": "gift", "name": "A", "diamonds": 900}, 1)
+    e.drain()
+    e.goal_xu = 200
+    e.handle({"type": "gift", "name": "B", "diamonds": 1}, 2)
+    steps = [x for x in e.drain() if x["type"] == "goal_step"]
+    assert [s["fx"] for s in steps] == ["party"] and e.snapshot()["goal"]["xu"] == 101
+
+
+def test_pause_does_not_count_into_trip_and_boarding_averages():
+    def finish(pause):
+        e = Engine(0.0)
+        comment(e, "An", "Hà Nội", 1)
+        t = 1.0
+        if pause:  # tạm dừng lúc đón khách
+            e.paused = True
+            e.tick(t := t + 3600)
+            e.paused = False
+        t = run_until(e, "DRIVING", t)
+        if pause:  # … và giữa đường
+            e.paused = True
+            e.tick(t := t + 3600)
+            e.paused = False
+        run_until(e, "BOARDING", t)
+        return e.run_avg, e.board_avg
+    import pytest
+    assert finish(True) == pytest.approx(finish(False), abs=1.0)
+
+
+def test_quiz_now_refused_at_the_station():
+    import pytest
+    from xe_tet.server.game.engine import Refused
+    e = Engine(0.0)
+    with pytest.raises(Refused):
+        e.quiz_now()
+    assert e.quiz is None
+
+
+def test_skip_closes_video_and_block_properly():
+    e, t = _driving_with_riders()
+    e.videos = [{"name": "a.mp4", "title": "Video A", "url": "/videos/a.mp4", "seconds": 20.0}]
+    e.next_show = 0.0
+    e.show_now("a.mp4")
+    e.drain()
+    e.skip()
+    assert "show_end" in types(e.drain()) and e.show is None and e.next_show == e.last_now + e.show_every
+    e, t = _driving_with_riders()
+    e.block_now("toll")
+    e.drain()
+    e.skip()
+    assert [x["by"] for x in e.drain() if x["type"] == "block_end"] == ["off"] and e.block is None

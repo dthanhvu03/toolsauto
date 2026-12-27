@@ -88,6 +88,14 @@ def _completion_text(data: dict) -> str:
     return data.get("choices", [{}])[0].get("message", {}).get("content", "") or ""
 
 
+def _answer(text: Optional[str], model: Optional[str]) -> Tuple[Optional[str], Optional[str], "FailReason"]:
+    """HTTP 200 mà không có chữ là lỗi: phải thử cổng kế, không được coi như đã trả lời (PLAN-271)."""
+    if (text or "").strip():
+        return text, model, FailReason.NONE
+    logger.warning("[AI] cổng trả HTTP 200 nhưng rỗng (model=%s)", model)
+    return None, model, FailReason.INVALID_OUTPUT
+
+
 def _header_content_type(headers) -> str:
     if not headers:
         return ""
@@ -179,6 +187,9 @@ class FailReason(str, Enum):
     CIRCUIT_OPEN = "circuit_open"
 
 class CircuitBreaker:
+    # Lượt thử dài nhất: 2 cổng, mỗi cổng 95 giây. Quá mốc này là lượt thử đã bị huỷ giữa chừng (PLAN-271).
+    PROBE_TTL_SEC = 200
+
     def __init__(self, failure_ttl: int = 15, success_ttl: int = 60, max_failures: int = 5):
         self._lock = threading.Lock()
         self.failure_ttl = failure_ttl
@@ -187,6 +198,7 @@ class CircuitBreaker:
         self.state = CircuitState.CLOSED
         self.last_failure_time = 0.0
         self.consecutive_failures = 0
+        self.probe_started = 0.0
 
     def allow_request(self) -> bool:
         with self._lock:
@@ -197,10 +209,14 @@ class CircuitBreaker:
             if self.state == CircuitState.OPEN:
                 if now - self.last_failure_time >= self.failure_ttl:
                     self.state = CircuitState.HALF_OPEN
+                    self.probe_started = now
                     return True
                 return False
                 
             if self.state == CircuitState.HALF_OPEN:
+                if now - self.probe_started >= self.PROBE_TTL_SEC:
+                    self.probe_started = now
+                    return True
                 return False
                 
             return False
@@ -461,11 +477,11 @@ class AICaptionPipeline:
             if resp.status_code == 200:
                 if responses:
                     raw_out, actual_model = _responses_output(resp)
-                    return raw_out, actual_model or model, FailReason.NONE
+                    return _answer(raw_out, actual_model or model)
                 data = resp.json()
                 raw_out = _completion_text(data)
                 actual_model = data.get("model", model)
-                return raw_out, actual_model, FailReason.NONE
+                return _answer(raw_out, actual_model)
             if resp.status_code == 429:
                 return None, model, FailReason.RATE_LIMITED
             if resp.status_code in [401, 403]:
@@ -516,7 +532,7 @@ class AICaptionPipeline:
                     async with client.stream("POST", url, headers=headers, json=payload) as resp:
                         if resp.status_code == 200:
                             raw_out, actual_model = await _responses_output_async(resp)
-                            return raw_out, actual_model or model, FailReason.NONE
+                            return _answer(raw_out, actual_model or model)
                         if resp.status_code == 429:
                             return None, model, FailReason.RATE_LIMITED
                         if resp.status_code in [401, 403]:
@@ -532,7 +548,7 @@ class AICaptionPipeline:
                 data = resp.json()
                 raw_out = _completion_text(data)
                 actual_model = data.get("model", model)
-                return raw_out, actual_model, FailReason.NONE
+                return _answer(raw_out, actual_model)
             if resp.status_code == 429:
                 return None, model, FailReason.RATE_LIMITED
             if resp.status_code in [401, 403]:

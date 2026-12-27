@@ -23,6 +23,8 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
+from cashback import payouts
+
 REF_TAG = ":ref"
 SHARE_BPS = 1_000
 TERM = timedelta(days=183)  # 6 tháng
@@ -181,6 +183,7 @@ def sync(conn: sqlite3.Connection, now: datetime) -> list[Notice]:
     """Dựng dòng thưởng `:ref` theo đơn của người được mời. Gọi sau Wallet.refresh, trong cùng lượt."""
     at = _stamp(now)
     notices: list[Notice] = []
+    locked = payouts.locked_entries(conn)
     rows = conn.execute(
         """
         SELECT e.*, r.referrer_id, r.blocked_reason FROM cashback_entries e
@@ -217,16 +220,18 @@ def sync(conn: sqlite3.Connection, now: datetime) -> list[Notice]:
             notices.append(Notice(referrer, "paid" if status == "available" else "order", reward, ref_id))
             continue
         before = str(old["status"])
+        # Đã trừ lại hoặc đã gắn yêu cầu rút: giữ số gốc như khoản tiền hoàn (Wallet.refresh), phần giảm là dòng trừ.
+        keep = ref_id in locked
+        given = int(old["cashback_vnd"]) + _sum(conn, "cashback_vnd", ref_id + CLAWBACK_TAG)
         if before == "available" and status == "available":
-            given = int(old["cashback_vnd"]) + _sum(conn, "cashback_vnd", ref_id + CLAWBACK_TAG)
             if reward < given:
                 _claw(conn, ref_id, referrer, parent, given - reward, at)
                 notices.append(Notice(referrer, "clawback", given - reward, ref_id, before))
             continue
-        amount = int(old["cashback_vnd"]) if before == "available" or status == "cancelled" else reward
+        amount = int(old["cashback_vnd"]) if keep or before == "available" or status == "cancelled" else reward
         if before == status and amount == int(old["cashback_vnd"]):
             continue
-        if before == "available":
+        if keep or before == "available":
             # Đã vào ví: số tiền chốt (trigger ledger_available_frozen), chỉ đổi trạng thái theo đơn gốc.
             conn.execute("UPDATE cashback_entries SET status = ?, available_at = ?, updated_at = ? WHERE conversion_id = ?",
                          (status, parent["available_at"], at, ref_id))
@@ -236,14 +241,18 @@ def sync(conn: sqlite3.Connection, now: datetime) -> list[Notice]:
                 "updated_at = ? WHERE conversion_id = ?",
                 (amount, status, parent["completed_at"], parent["available_at"], at, ref_id),
             )
-        if (before == "available") != (status == "available"):
+        if keep and before != status:
             # Dòng trừ lại của thưởng đi theo khoản thưởng, như dòng «:clawback:» của tiền hoàn.
             conn.execute("UPDATE cashback_entries SET status = ?, updated_at = ? WHERE instr(conversion_id, ?) = 1",
                          (status, at, ref_id + CLAWBACK_TAG))
+        shown = given if keep else amount
         if before != status and status == "available":
-            notices.append(Notice(referrer, "paid", amount, ref_id, before))
+            notices.append(Notice(referrer, "paid", shown, ref_id, before))
+            if keep and reward < given:
+                _claw(conn, ref_id, referrer, parent, given - reward, at)
+                notices.append(Notice(referrer, "clawback", given - reward, ref_id, before))
         elif before != status and status == "cancelled":
-            notices.append(Notice(referrer, "cancelled", amount, ref_id, before))
+            notices.append(Notice(referrer, "cancelled", shown, ref_id, before))
     return notices
 
 

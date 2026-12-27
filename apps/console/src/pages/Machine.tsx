@@ -30,7 +30,7 @@ type Windows = {
   uptime_s?: number | null; disks?: Disk[]; wsl_mem_mb?: number | null; process_count?: number;
   top?: { name: string; label: string; count: number; mem_mb: number; cpu_pct: number | null }[];
 };
-type Queue = { disk_pct: number; disk_used_gb: number; disk_total_gb: number; disk_label: string; jobs: Record<string, number> };
+type Queue = { disk_pct: number; disk_used_gb: number; disk_total_gb: number; disk_label: string; jobs: Record<string, number>; safe_mode?: boolean };
 type Act = "start" | "stop" | "restart";
 
 const PROCESSES = ["may-chu", "tien-trinh"] as const;
@@ -281,7 +281,7 @@ const QUEUE_ACTS: Record<string, QueueAct> = {
   stuck: { url: "cancel-stuck", title: "Huỷ các bài bị kẹt?", action: "Huỷ bài kẹt", body: "Bài đang chạy mà hơn 10 phút không có tín hiệu sẽ bị đánh dấu lỗi. Sau đó có thể bấm «Chạy lại bài lỗi».", done: (n) => `Đã huỷ ${num(n ?? 0)} bài kẹt.` },
   pause: { url: "worker/pause", title: "Tạm dừng đăng bài?", action: "Tạm dừng", body: "Tiến trình đăng bài ngừng nhận bài mới cho tới khi anh bấm «Chạy tiếp». Bài trong hàng chờ vẫn giữ nguyên.", done: () => "Đã tạm dừng đăng bài." },
   resume: { url: "worker/resume", title: "Cho đăng bài chạy tiếp?", action: "Chạy tiếp", tone: "leaf", body: "Tiến trình đăng bài nhận lại bài trong hàng chờ.", done: () => "Đã cho đăng bài chạy tiếp." },
-  safe: { url: "worker/safe-mode", title: "Đổi chế độ chạy thử?", action: "Đổi chế độ", body: "Ở chế độ chạy thử, tool đi hết các bước nhưng không đăng thật. Nút này đảo trạng thái hiện tại: đang tắt thì bật, đang bật thì tắt. Trang này chưa đọc được đang bật hay tắt.", done: () => "Đã đổi chế độ chạy thử." },
+  safe: { url: "worker/safe-mode", title: "Đổi chế độ chạy thử?", action: "Đổi chế độ", body: "Khi bật, bot không gửi bài mới nào lên Buffer. Bài đã hẹn từ trước vẫn đăng đúng giờ, và nút «Đăng ngay» trên Telegram vẫn đăng thật.", done: () => "Đã đổi chế độ chạy thử." },
 };
 
 function PostQueue({ q }: { q: ReturnType<typeof useQuery<Queue>> }) {
@@ -318,12 +318,13 @@ function PostQueue({ q }: { q: ReturnType<typeof useQuery<Queue>> }) {
           <Button tone="ghost" onClick={() => setAsk("stuck")}>Huỷ bài kẹt</Button>
           <Button tone="ghost" onClick={() => setAsk("pause")}>Tạm dừng đăng bài</Button>
           <Button tone="ghost" onClick={() => setAsk("resume")}>Chạy tiếp</Button>
-          <Button tone="ghost" onClick={() => setAsk("safe")}>Đổi chế độ chạy thử</Button>
+          <Button tone="ghost" onClick={() => setAsk("safe")}>{q.data.safe_mode == null ? "Đổi chế độ chạy thử" : `Chạy thử: ${q.data.safe_mode ? "đang bật" : "đang tắt"}`}</Button>
         </div>
       </Card>
       <Confirm open={!!act} onClose={() => setAsk(null)} busy={run.isPending} title={act?.title ?? ""} action={act?.action ?? ""} tone={act?.tone ?? "danger"} cancel="Thôi"
         onConfirm={() => { if (ask) run.mutate(ask); setAsk(null); }}>
         <p>{act?.body}</p>
+        {ask === "safe" && q.data.safe_mode != null ? <p className="mt-2 font-bold">Chế độ chạy thử {q.data.safe_mode ? "đang bật, bấm là tắt." : "đang tắt, bấm là bật."}</p> : null}
         {ask === "retry" ? <p className="mt-2 font-bold">Đang có {num(q.data.jobs.FAILED ?? 0)} bài ở trạng thái lỗi.</p> : null}
       </Confirm>
     </>

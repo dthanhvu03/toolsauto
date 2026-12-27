@@ -24,6 +24,9 @@ try:
 except ImportError:  # pragma: no cover
     psutil = None
 
+from sqlalchemy import and_, func, or_
+from sqlalchemy.orm import aliased
+
 import toolsauto.config as config
 
 logger = logging.getLogger(__name__)
@@ -32,6 +35,9 @@ logger = logging.getLogger(__name__)
 BUFFER_FETCH_GRACE_SEC = 2 * 86400
 # Video READY là hàng chờ đăng: giữ lâu hơn video thường để page đăng kịp (PLAN-087).
 READY_RETENTION_DAYS = 21
+# Số ngày giữ bản sao lưu DB. Phải bằng `--keep` của DB_Backup (ecosystem.config.js, manage.py): trước PLAN-271 chỗ này
+# là 7 nên bản 8-14 ngày bị xoá dù đã đặt giữ 14.
+BACKUP_KEEP_DAYS = 14
 _VIRAL_ID_RE = re.compile(r"viral_(\d+)_", re.IGNORECASE)
 
 
@@ -352,14 +358,27 @@ class StorageCleanupService:
             from toolsauto.core.database.models import Job
             from toolsauto.constants import JobStatus
 
-            since = time.time() - BUFFER_FETCH_GRACE_SEC
+            now = time.time()
+            # Bài xếp hàng đời cũ không lưu giờ hẹn (schedule_ts = 0): chưa thấy link bài thì coi là còn chờ, tối đa
+            # bằng hạn giữ hàng chờ. Bài «Nhân bản» không có material, tra qua job gốc (PLAN-271).
+            waiting = or_(
+                Job.schedule_ts >= now - BUFFER_FETCH_GRACE_SEC,
+                and_(
+                    func.coalesce(Job.schedule_ts, 0) == 0,
+                    Job.post_url.is_(None),
+                    Job.created_at >= now - READY_RETENTION_DAYS * 86400,
+                ),
+            )
+            source = aliased(Job)
+            material_id = func.coalesce(Job.viral_material_id, source.viral_material_id)
             with SessionLocal() as db:
                 rows = (
-                    db.query(Job.viral_material_id)
+                    db.query(material_id)
+                    .outerjoin(source, source.id == Job.parent_job_id)
                     .filter(Job.platform == "buffer")
-                    .filter(Job.viral_material_id.isnot(None), Job.external_post_id.isnot(None))
+                    .filter(material_id.isnot(None), Job.external_post_id.isnot(None))
                     .filter(Job.status.notin_((JobStatus.FAILED, JobStatus.CANCELLED)))
-                    .filter(Job.schedule_ts >= since)
+                    .filter(waiting)
                     .all()
                 )
                 return {int(mid) for (mid,) in rows}
@@ -663,7 +682,7 @@ class StorageCleanupService:
     def _retain_daily_backups(
         self,
         backups_dir: Path,
-        keep_days: int = 7,
+        keep_days: int = BACKUP_KEEP_DAYS,
         dry_run: bool = False,
     ) -> int:
         """Retains last keep_days daily backups, purging older dumps and redundant intraday dumps."""
@@ -819,8 +838,7 @@ class StorageCleanupService:
                         # Estimated ~70% compression savings
                         reclaimed += int(orig_size * 0.7)
 
-            # Apply 7-day snapshot retention
-            reclaimed += self._retain_daily_backups(db_backups, keep_days=7, dry_run=dry_run)
+            reclaimed += self._retain_daily_backups(db_backups, dry_run=dry_run)
 
         return reclaimed
 

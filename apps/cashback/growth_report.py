@@ -85,7 +85,7 @@ def _cashbot(path: Path, since_day: datetime, until_day: datetime, since_week: d
                           f"AND telegram_user_id IN ({new_ids})", _iso(since_week)),
             "order_w": one(f"SELECT COUNT(DISTINCT telegram_user_id) FROM shopee_conversions WHERE telegram_user_id IN "
                            f"({new_ids}) AND UPPER(COALESCE(order_status,'')) NOT IN "
-                           "('CANCELLED','CANCELED','INVALID','REJECTED')", _iso(since_week)),
+                           "('CANCEL','CANCELLED','CANCELED','INVALID','REJECTED')", _iso(since_week)),
             "ai_y": one("SELECT COUNT(*) FROM admin_notifications WHERE event_type='CHAT_AI_ANSWER' "
                         "AND created_at >= ? AND created_at < ?", _iso(since_day), _iso(until_day)),
         }

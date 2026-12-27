@@ -700,7 +700,7 @@ SETTINGS: dict[str, SettingSpec] = {
         default_getter=_getattr_default("SAFE_MODE"),
         title="Chế độ an toàn (Safe mode)",
         section="Bật / tắt tính năng",
-        description="Khi bật, worker có thể hạn chế hành vi rủi ro (tùy logic worker). Dùng khi cần giảm tốc độ / thử nghiệm.",
+        description="Chạy thử: khi bật, bot không gửi bài mới nào lên Buffer. Cùng một công tắc với nút «Chạy thử» ở màn Máy chủ.",
     ),
     "IDLE_ENGAGEMENT_ENABLED": SettingSpec(
         key="IDLE_ENGAGEMENT_ENABLED",

@@ -210,6 +210,14 @@ def _classify(url: str) -> tuple[tuple[str, str, str] | None, str]:
                 canonical = f"https://www.facebook.com/profile.php?id={pid}&sk=reels_tab"
                 return ("facebook", canonical, f"fb_user_{pid}"), ""
             return None, MSG_UNKNOWN
+        if head.endswith(".php"):  # permalink.php, photo.php, video.php… là một bài, không phải kênh (PLAN-271)
+            return None, MSG_VIDEO_LINK if {"story_fbid", "fbid", "v"} & query.keys() else MSG_UNKNOWN
+        if head in ("people", "pages"):  # /people/<tên>/<id>, /pages/<tên>/<id>, /pages/category/<loại>/<tên>-<id>
+            pid = re.search(r"(?:^|-)(\d{5,})$", segs[-1]) if len(segs) >= 3 else None
+            if not pid:
+                return None, MSG_UNKNOWN
+            canonical = f"https://www.facebook.com/profile.php?id={pid.group(1)}&sk=reels_tab"
+            return ("facebook", canonical, f"fb_user_{pid.group(1)}"), ""
         if head == "p":
             if len(segs) >= 2:
                 page_handle = segs[1]

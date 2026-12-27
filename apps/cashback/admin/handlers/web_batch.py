@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import html
 import json
+import logging
 import re
 import secrets
 import sqlite3
@@ -59,6 +60,8 @@ from cashback.wallet import BANKS
 if TYPE_CHECKING:
     from cashback.admin.panel import AdminPanel
 
+logger = logging.getLogger("cashback")
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS web_admin_requests (
     id INTEGER PRIMARY KEY,
@@ -91,6 +94,8 @@ STATUS_LABELS = {
     "expired": "Hết hạn",
 }
 TTL = timedelta(minutes=30)
+# Lô «đang chạy» quá mức này coi như bot tắt giữa chừng: bấm lại nút Duyệt thì chạy nốt các món chưa có kết quả.
+STALE_RUN = timedelta(minutes=5)
 MAX_ITEMS = 30
 REF_MAX = 120
 REASON_MAX = 300
@@ -409,17 +414,45 @@ class WebBatchAdmin:
                 "WHERE id = ? AND nonce = ? AND status = 'pending'",
                 (target, stamp(now), admin_id, request_id, nonce),
             ).rowcount == 1
+            resumed = not claimed and action == "ok" and conn.execute(
+                "UPDATE web_admin_requests SET decided_at = ?, decided_by = ? "
+                "WHERE id = ? AND nonce = ? AND status = 'running' AND decided_at <= ?",
+                (stamp(now), admin_id, request_id, nonce, stamp(now - STALE_RUN)),
+            ).rowcount == 1
             row = conn.execute("SELECT * FROM web_admin_requests WHERE id = ?", (request_id,)).fetchone()
         if row is None:
             return BotReply("Không tìm thấy lô này.", inline_keyboard=())
-        if not claimed:
+        if not (claimed or resumed):
+            if row["status"] == "running" and row["nonce"] == nonce and action == "ok":
+                minutes = int(STALE_RUN.total_seconds() // 60)
+                return BotReply(f"🌐 Lô #{request_id}: Đang chạy. Quá {minutes} phút chưa có kết quả thì bấm chạy tiếp.",
+                                inline_keyboard=((("🔄 Chạy tiếp", data),),))
             label = STATUS_LABELS.get(row["status"], row["status"])
             return BotReply(f"🌐 Lô #{request_id}: {label}. Nút không còn tác dụng.", inline_keyboard=())
         if action == "no":
             self._log(admin_id, "web_batch_cancelled", {"request": request_id}, {"status": "cancelled"}, now)
             return BotReply(f"🌐 Lô #{request_id}: đã huỷ. Không yêu cầu nào bị đổi.", inline_keyboard=())
         items = json.loads(row["items_json"])
-        results = [self._run(admin_id, row["kind"], request_id, item, now) for item in items]
+        results = json.loads(row["result_json"]) if row["result_json"] else []
+        seen = {r["id"] for r in results}
+        for item in items:
+            if item["id"] in seen:
+                continue
+            try:
+                result = self._run(admin_id, row["kind"], request_id, item, now, resumed)
+            except Exception:
+                # Một món lỗi không được bỏ dở các món sau và để lô treo ở «đang chạy».
+                logger.exception("[Cashback] lô web %s: món %s lỗi", request_id, item["id"])
+                result = {"id": item["id"], "amount": item["amount"], "ok": False,
+                          "note": "lỗi giữa chừng, mở lại xem trạng thái rồi làm lại",
+                          "label": item.get("label") or f"#{item['id']} · {format_vnd(item['amount'])}"}
+            results.append(result)
+            try:
+                with self.repo.connect() as conn:  # ghi ngay: bot tắt giữa lô thì lần sau biết món nào đã xong
+                    conn.execute("UPDATE web_admin_requests SET result_json = ? WHERE id = ?",
+                                 (json.dumps(results, ensure_ascii=False), request_id))
+            except sqlite3.Error:
+                logger.exception("[Cashback] lô web %s: chưa ghi được kết quả món %s", request_id, item["id"])
         with self.repo.connect() as conn:
             conn.execute("UPDATE web_admin_requests SET status = 'done', result_json = ? WHERE id = ?",
                          (json.dumps(results, ensure_ascii=False), request_id))
@@ -436,7 +469,8 @@ class WebBatchAdmin:
         if self.audit is not None:
             self.audit(admin_id, action, before, after, now)
 
-    def _run(self, admin_id: int, kind: str, request_id: int, item: dict, now: datetime) -> dict:
+    def _run(self, admin_id: int, kind: str, request_id: int, item: dict, now: datetime,
+             resumed: bool = False) -> dict:
         if kind == "policy":
             return self._run_policy(admin_id, item, now)
         if kind == "settlement":
@@ -449,6 +483,10 @@ class WebBatchAdmin:
             result["note"] = "không còn yêu cầu này"
             return result
         if int(row["version"] or 1) != int(item["version"]):
+            goals = (payouts.PAID,) if kind == "pay" else (payouts.REJECTED, payouts.CANCELLED)
+            if resumed and row["status"] in goals:
+                result.update(ok=True, status=row["status"], note="đã xong ở lượt trước")
+                return result
             result["note"] = "đã đổi trạng thái sau khi tạo lô, bỏ qua"
             return result
         if kind == "pay":

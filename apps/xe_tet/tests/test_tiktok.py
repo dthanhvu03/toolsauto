@@ -288,3 +288,42 @@ def test_connect_pressed_many_times_runs_one_loop():
     running, status, waits = asyncio.run(scenario())
     assert len(running) == 1
     assert status["state"] == "offline" and status["error"].startswith("TikTok chưa trả") and set(waits) == {90}
+
+
+def test_client_creation_error_is_shown_and_retried():
+    """Thư viện TikTok lỗi lúc tạo client: từng chết im, bảng điều khiển đứng ở «đang kết nối»."""
+    async def go():
+        bridge, _, sleeps, _ = make_bridge([])
+
+        def broken(_name):
+            raise ImportError("thiếu thư viện")
+        bridge._factory = broken
+
+        async def record(s):
+            sleeps.append(s)
+            bridge._stop = len(sleeps) >= 2
+        bridge._sleep = record
+        await run_bridge(bridge)
+        return bridge, sleeps
+    bridge, sleeps = asyncio.run(go())
+    assert sleeps == BACKOFF[:2] or tuple(sleeps) == tuple(BACKOFF[:2])
+    assert bridge.status["state"] == "reconnecting" and "thiếu thư viện" in bridge.status["error"]
+
+
+def test_stable_connection_dropped_by_exception_resets_backoff():
+    clock = Clock()
+
+    async def stable_then_error(c):
+        clock.t += 3600
+        raise ConnectionError("rớt mạng")
+
+    async def go():
+        bridge, _, sleeps, _ = make_bridge([stable_then_error] * 5, clock)
+
+        async def record(s):
+            sleeps.append(s)
+            bridge._stop = len(sleeps) >= 4
+        bridge._sleep = record
+        await run_bridge(bridge)
+        return sleeps
+    assert asyncio.run(go()) == [BACKOFF[0]] * 4

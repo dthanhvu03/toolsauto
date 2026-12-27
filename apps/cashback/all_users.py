@@ -25,7 +25,7 @@ BOT_LABEL = {"cashbot_tg": "Cashbot · Telegram", "cashbot_zalo": "Cashbot · Za
 NO_SOURCE = "tự vào"
 DAYS = 14
 ACTIVE_DAYS = 7
-_CANCELLED = ("CANCELLED", "CANCELED", "INVALID", "REJECTED")
+_CANCELLED = ("CANCEL", "CANCELLED", "CANCELED", "INVALID", "REJECTED")
 
 
 def _path(env_key: str, default: str) -> Path:

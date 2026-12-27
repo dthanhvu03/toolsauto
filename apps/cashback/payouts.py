@@ -346,6 +346,22 @@ def bank_cooldown_until(conn: sqlite3.Connection, user_id: int, sha: str | None)
     return changed + BANK_COOLDOWN
 
 
+def locked_entries(conn: sqlite3.Connection) -> set[str]:
+    """Khoản sổ ví đã có dòng trừ lại «:clawback:», hoặc đang giữ / đã trả cho một yêu cầu rút. Số gốc của các khoản
+    này không được tính lại dù khoản rời ví (huỷ, kỳ bị đảo): dòng trừ lại và phân bổ đều dựa trên số gốc đó."""
+    marks = ", ".join("?" for _ in (*OPEN, *PAID_STATES))
+    return {str(row[0]) for row in conn.execute(
+        f"""
+        SELECT substr(conversion_id, 1, instr(conversion_id, ':clawback:') - 1) FROM cashback_entries
+        WHERE instr(conversion_id, ':clawback:') > 0
+        UNION
+        SELECT a.conversion_id FROM payout_allocations a JOIN cashback_payouts p ON p.id = a.payout_id
+        WHERE p.status IN ({marks})
+        """,
+        (*OPEN, *PAID_STATES),
+    )}
+
+
 def sources_available(conn: sqlite3.Connection, payout_id: int) -> bool:
     """Mọi khoản nguồn của yêu cầu còn 'available'. Yêu cầu cũ không có phân bổ thì không chặn."""
     return conn.execute(

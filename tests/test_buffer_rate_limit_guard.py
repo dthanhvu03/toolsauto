@@ -212,7 +212,7 @@ def test_adapter_retries_without_first_comment_on_paid_plan(monkeypatch):
         "toolsauto.features.buffer.adapter.public_media_url",
         lambda job: "https://cdn.example/a.mp4",
     )
-    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.safe_mode_on", lambda: False)
 
     job = SimpleNamespace(
         id=1080,

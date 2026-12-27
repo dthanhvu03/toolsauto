@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 from cashback import policy_snapshot
+from cashback.commission_validation import is_cancelled
 from cashback.order_notify import cashback_of, short_order
 
 PAGE_SIZE = 5
@@ -28,7 +29,7 @@ def _date(stamp: str | None) -> str:
 
 
 def _cancelled(row) -> bool:
-    return (row["order_status"] or "").upper() in ("CANCELLED", "CANCELED")
+    return is_cancelled(row["order_status"])
 
 
 _SELECT = """

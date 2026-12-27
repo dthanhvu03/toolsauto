@@ -91,6 +91,7 @@ export function CashbotShare() {
   const [cancels, setCancels] = useState<Set<string>>(new Set());
   const [active, setActive] = useState<number | null>(null);
   const p = q.data;
+  const refetch = q.refetch;
 
   useEffect(() => {
     if (p) setDraft((d) => d ?? draftOf(p));
@@ -106,9 +107,10 @@ export function CashbotShare() {
   useEffect(() => {
     if (settled == null) return;
     // Bot vừa áp dụng (hoặc anh bấm huỷ): nạp lại mức đang dùng và đặt lại ô nhập theo đó.
+    // Đặt thẳng từ dữ liệu vừa nạp: anh huỷ lô thì mức không đổi, react-query trả lại đúng object cũ nên effect [p] không chạy.
     setDraft(null);
-    qc.invalidateQueries({ queryKey: ["policy", "now"] });
-  }, [settled, qc]);
+    void refetch().then((r) => { if (r.data) setDraft(draftOf(r.data)); });
+  }, [settled, refetch]);
 
   // Số đã gõ → điểm cơ bản, kèm lỗi dễ thấy trước khi gửi (máy chủ vẫn kiểm lại).
   const plan = useMemo(() => {

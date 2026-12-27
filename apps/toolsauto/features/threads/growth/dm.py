@@ -118,9 +118,26 @@ def unanswered(messages: List[DmMessage]) -> List[DmMessage]:
 
 
 def signature(messages: List[DmMessage]) -> str:
-    """Dấu vân tay các tin khách chưa được trả lời — đổi khi khách nhắn thêm."""
+    """Dấu vân tay các tin khách chưa được trả lời — đổi khi khách nhắn thêm.
+
+    Tính cả tin gần nhất của mình đứng trước (PLAN-271): khách hỏi lại đúng câu cũ sau khi đã được trả lời là câu mới.
+    """
     tail = unanswered(messages)
-    return hashlib.sha1("\n".join(m.text for m in tail).encode()).hexdigest()[:16] if tail else ""
+    if not tail:
+        return ""
+    before = messages[:len(messages) - len(tail)]
+    raw = "\n".join([before[-1].text if before else "", "--", *(m.text for m in tail)])
+    return "v2:" + hashlib.sha1(raw.encode()).hexdigest()[:16]
+
+
+def already_handled(messages: List[DmMessage], saved: Optional[str]) -> bool:
+    """Các tin đang chờ đã được xử lý ở lượt trước? Dấu lưu trước PLAN-271 (không có ``v2:``) so theo cách cũ để khi
+    lên bản mới không trả lời lại những cuộc đã xong."""
+    if not saved:
+        return False
+    if saved.startswith("v2:"):
+        return saved == signature(messages)
+    return saved == hashlib.sha1("\n".join(m.text for m in unanswered(messages)).encode()).hexdigest()[:16]
 
 
 class DmBrowser:

@@ -373,8 +373,9 @@ class GrowthRunner:
             return PostingQuota(True, "", 0, hour, day)
         per_day = lim.max_replies_per_day if max_per_day is None else max_per_day
         per_hour = lim.max_replies_per_hour if max_per_hour is None else max_per_hour
-        hour = self.storage.count_posted_since(now - timedelta(hours=1), account=account)
-        day = self.storage.count_posted_since(now - timedelta(days=1), account=account)
+        # Tính cả lượt chưa xác minh (PLAN-271); chặn 30 phút của PLAN-261 vẫn giữ riêng ở ``unsettled_replies``.
+        hour = self.storage.count_sent_since(now - timedelta(hours=1), account=account)
+        day = self.storage.count_sent_since(now - timedelta(days=1), account=account)
 
         def deny(reason: str, wait: float) -> PostingQuota:
             return PostingQuota(False, reason, max(int(wait), 1), hour, day)
@@ -383,7 +384,7 @@ class GrowthRunner:
             return deny(f"đủ {per_day} reply / 24 giờ", 3600)
         if hour >= per_hour:
             return deny(f"đủ {per_hour} reply / giờ", 600)
-        last = self.storage.last_posted_at(account=account)
+        last = self.storage.last_sent_at(account=account)
         if last is not None:
             gap = (now - last).total_seconds()
             if gap < lim.min_delay_sec:

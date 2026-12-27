@@ -208,7 +208,7 @@ def test_adapter_queues_text_post(monkeypatch):
         schedule_ts=0,
         account=None,
     )
-    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.safe_mode_on", lambda: False)
     result = adapter.publish(job)
     assert result.ok is True
     assert result.external_post_id == "p9"

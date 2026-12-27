@@ -2903,6 +2903,8 @@ def test_worker_rechecks_financial_copy_after_loading_approved_queue(submission_
     original_queue = w._eligible_queue
     def change_after_selection(*args, **kwargs):
         queue = original_queue(*args, **kwargs)
+        if kwargs.get("kind") == "comment":  # PLAN-271: lượt comment chạy sau, không sửa lại dòng vừa bị loại
+            return queue
         runner.storage.update_status(pid, "approved", actual_reply="Dùng thẻ VIB Online Plus 2in1 nhé.")
         return queue
     monkeypatch.setattr(w, "_eligible_queue", change_after_selection)

@@ -107,7 +107,7 @@ def _cashbot(conn, people, since: datetime, until: datetime) -> None:
             _add(people, r["telegram_user_id"], "click", r["click_id"], r["click_time"], until)
     for r in conn.execute("SELECT conversion_id, order_sn, telegram_user_id, purchase_time FROM shopee_conversions "
                           "WHERE telegram_user_id IS NOT NULL AND UPPER(COALESCE(order_status,'')) "
-                          "NOT IN ('CANCELLED','CANCELED','INVALID','REJECTED') "
+                          "NOT IN ('CANCEL','CANCELLED','CANCELED','INVALID','REJECTED') "
                           "AND UPPER(COALESCE(validation_status,'')) NOT IN ('FRAUD','REJECTED') "
                           "AND COALESCE(fraud_flag,0)=0 AND julianday(purchase_time) >= julianday(?) "
                           "AND julianday(purchase_time) < julianday(?)", bounds):

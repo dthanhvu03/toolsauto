@@ -7,7 +7,7 @@
 
 import random
 
-from .parser import normalize
+from .parser import normalize, words_of
 from .provinces import BY_KEY, PROVINCES
 
 FAMOUS: dict[str, str] = {
@@ -126,11 +126,10 @@ def make_quiz(rng: random.Random, prefer: str | None = None, recent: tuple[str, 
 
 def answer_of(text: str) -> int | None:
     """Comment là câu trả lời A / B / C («b», «câu C», «đáp án a», «chọn B»…) → 0..2; còn lại None."""
-    norm = normalize(text)
-    if not norm:
+    words = words_of(text)
+    if not words:
         return None
-    words = norm.split()
-    letter = words[-1]
-    if letter not in ("a", "b", "c") or " ".join(words[:-1]) not in _ANSWER_LEAD:
+    letter = words[-1][0]  # nguyên dấu: «ạ», «à» là chữ đệm, không phải đáp án A
+    if letter not in ("a", "b", "c") or " ".join(p for _, p in words[:-1]) not in _ANSWER_LEAD:
         return None
     return "abc".index(letter)

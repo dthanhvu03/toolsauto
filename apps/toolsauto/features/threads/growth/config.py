@@ -119,6 +119,9 @@ class AccountRole:
     max_per_hour: Optional[int] = None
     own_posts: bool = False
     dm: bool = False  # PLAN-171: AI agent trả lời tin nhắn riêng (Inbox + Requests)
+    # PLAN-271: gửi comment về AI / câu xin phép quảng cáo, chung hạn mức với câu trả lời khách. Mặc định tắt: loại này
+    # trước giờ chưa từng được gửi ở tài khoản đang chạy, chủ bot tự bật bằng ``"comment_replies": true`` trong file vai.
+    comment_replies: bool = False
     note: str = field(default="", compare=False)
 
     def serves(self, bot: "TargetBot | str") -> bool:
@@ -146,6 +149,7 @@ def _role_from(raw: dict, base: AccountRole) -> AccountRole:
         max_per_hour=_int(raw["max_per_hour"]) if "max_per_hour" in raw else base.max_per_hour,
         own_posts=bool(raw.get("own_posts", base.own_posts)),
         dm=bool(raw.get("dm", base.dm)),
+        comment_replies=bool(raw.get("comment_replies", base.comment_replies)),
         note=str(raw.get("note", base.note) or ""),
     )
 

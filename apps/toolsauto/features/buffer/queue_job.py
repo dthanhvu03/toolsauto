@@ -16,6 +16,7 @@ from toolsauto.config import RUNTIME_CONFIG_DIR
 from toolsauto.constants import JobStatus, ViralStatus
 from toolsauto.core.database.models import Job, ViralMaterial
 from toolsauto.core.database.models.base import now_ts
+from toolsauto.core.settings import safe_mode_on
 from toolsauto.features.buffer import send_guard, video_page
 from toolsauto.features.buffer.adapter import UNCERTAIN, BufferAdapter
 from toolsauto.features.buffer.client import BufferError
@@ -36,6 +37,8 @@ UNSURE_PREFIX = "Chưa rõ Buffer đã nhận bài chưa"
 STUCK_PREFIX = "Kẹt RUNNING"
 _CHECKED = " [đã hỏi Buffer: chưa có bài]"
 PROBE_WAIT_SEC = 24 * 3600
+# Chủ bot tự bỏ bài: vòng tự xếp không được hẹn lại video này vào kênh đó, chỉ hẹn tay mới chạy tiếp (PLAN-271).
+CANCEL_NOTE = "Chủ bot đã bỏ lịch bài này"
 # Video chủ bot bảo xếp lại trước: {"set_at": epoch, "ids": [...]}. Xếp xong hoặc hỏng lại thì tự về thứ tự thường.
 REQUEUE_FILE: Path = RUNTIME_CONFIG_DIR / "buffer_requeue.json"
 
@@ -187,9 +190,21 @@ def _expire_stuck_running(db, material_id: int, channel_id: str) -> None:
         db.commit()
 
 
+def _owner_cancelled(db, material_id: int, channel_id: str) -> bool:
+    """Lần xếp gần nhất của video vào kênh bị chủ bot bỏ. Hẹn tay sau đó tạo job mới nên tự hết hiệu lực."""
+    last = (
+        db.query(Job.status, Job.last_error)
+        .filter(Job.platform == "buffer", Job.viral_material_id == material_id, Job.target_page == channel_id)
+        .order_by(Job.id.desc())
+        .first()
+    )
+    return bool(last and last[0] == JobStatus.CANCELLED and (last[1] or "").startswith(CANCEL_NOTE))
+
+
 def auto_schedule_ready(db, material_id: int) -> tuple[bool, str]:
     """Video đã có page Buffer và caption thì lấy ô kế của kênh và hẹn giờ.
 
+    Chỉ video READY: video đã đăng tay hoặc đã dừng nguồn thì không gửi lại. Bài chủ bot đã bỏ lịch cũng vậy.
     Đủ 3 bài trong ngày thì sang ngày sau. Hết suất hôm nay thì thử ngày mai.
     Hết suất tuần hoặc Buffer 429 thì dừng, không gọi tiếp.
     """
@@ -212,6 +227,10 @@ def auto_schedule_ready(db, material_id: int) -> tuple[bool, str]:
         job = _done_job(db, material_id, channel_id)
         when = f" lúc {format_ict(job.schedule_ts)}" if job and job.schedule_ts else ""
         return True, f"Đã có lịch {channel_name(channel_id)}{when}."
+    if mat.status != ViralStatus.READY:
+        return False, f"Video đang ở trạng thái {mat.status}, bot không tự xếp."
+    if _owner_cancelled(db, material_id, channel_id):
+        return False, "Anh đã bỏ lịch bài này, bot không tự xếp lại. Muốn đăng thì hẹn giờ bằng tay."
     _expire_stuck_running(db, material_id, channel_id)
     running = (
         db.query(Job)
@@ -315,6 +334,9 @@ def requeue_first(db) -> set[int]:
 def sweep_unscheduled_ready(db, limit: int = 4) -> int:
     """Tự động xếp lịch cho các video READY chưa có bài, nếu kênh còn slot trống (<10 bài)."""
     if limit <= 0:
+        return 0
+    if safe_mode_on():
+        logger.info("[Buffer] Dang chay thu, vong tu xep khong gui bai")
         return 0
 
     candidates = (
@@ -438,6 +460,8 @@ def queue_reup(db, material_id: int, channel_id: str) -> tuple[bool, str]:
         return False, f"Đang xử lý xếp lịch vào {name}."
 
     result = BufferAdapter().publish(job)
+    if (result.details or {}).get("safe_mode"):
+        return _drop_dry_run(db, job)
     if not result.ok:
         if result.error_code == UNCERTAIN:
             return _fail_unsure(db, job, result.error)
@@ -484,11 +508,28 @@ def queue_reup(db, material_id: int, channel_id: str) -> tuple[bool, str]:
     job.external_post_id = result.external_post_id
     job.finished_at = now_ts()
     job.last_error = None
+    due_at = (result.details or {}).get("dueAt")
+    # Thiếu giờ này thì vòng dọn đĩa xoá video trước khi Buffer kịp tải, và hàng chờ của kênh bị đếm thiếu (PLAN-271).
+    job.schedule_ts = _due_ts(due_at) or 0
     db.commit()
-    due = ""
-    if isinstance(result.details, dict) and result.details.get("dueAt"):
-        due = f" · đăng lúc {format_due(result.details['dueAt'])}"
+    due = f" · đăng lúc {format_due(due_at)}" if due_at else ""
     return True, f"Đã xếp vào hàng chờ {name}{due}."
+
+
+def _due_ts(due_at) -> int | None:
+    """Giờ ISO của Buffer → epoch. Thiếu hoặc không đọc được thì None."""
+    try:
+        return int(datetime.fromisoformat(str(due_at).replace("Z", "+00:00")).timestamp())
+    except (TypeError, ValueError):
+        return None
+
+
+def _drop_dry_run(db, job) -> tuple[bool, str]:
+    """Chạy thử: bỏ job vừa tạo. Giữ lại thì video bị coi là đã có lịch, và tắt chạy thử cũng không đăng nữa."""
+    logger.info("[Buffer][job_%s] chay thu, khong gui Buffer", job.id)
+    db.delete(job)
+    db.commit()
+    return False, "Đang bật chế độ chạy thử nên không gửi bài lên Buffer. Tắt chạy thử rồi hẹn lại."
 
 
 def _unsure_job(db, material_id: int, channel_id: str):
@@ -531,10 +572,7 @@ def _adopt_unsure(db, material_id: int, channel_id: str, text: str, name: str) -
     job.external_post_id = str(post["id"])
     job.last_error = None
     job.finished_at = now_ts()
-    try:
-        job.schedule_ts = int(datetime.fromisoformat(str(post.get("dueAt")).replace("Z", "+00:00")).timestamp())
-    except (TypeError, ValueError):
-        pass
+    job.schedule_ts = _due_ts(post.get("dueAt")) or job.schedule_ts
     db.commit()
     logger.info("[Buffer][job_%s] Buffer da co bai %s tu lan gui truoc, khong tao lai", job.id, job.external_post_id)
     return True, f"Buffer đã nhận bài này vào {name} từ lần gửi trước — không gửi lại."
@@ -749,6 +787,8 @@ def schedule_reup(db, material_id: int, channel_id: str, when_ts: int) -> tuple[
         return False, f"Đang xử lý xếp lịch vào {name}."
 
     result = BufferAdapter().publish(job)
+    if (result.details or {}).get("safe_mode"):
+        return _drop_dry_run(db, job)
     if not result.ok:
         if result.error_code == UNCERTAIN:
             return _fail_unsure(db, job, result.error)
@@ -844,8 +884,68 @@ def cancel_schedule(db, post_id: str) -> tuple[bool, str]:
         .first()
     )
     if job:
-        job.status = JobStatus.CANCELLED
-        job.schedule_ts = 0
-        db.commit()
-        logger.info("[Buffer][job_%s] huy lich", job.id)
+        _mark_cancelled(db, job)
     return True, "Đã hủy lịch. Bài không tự đăng."
+
+
+def _mark_cancelled(db, job) -> None:
+    """Bài không còn hẹn trên Buffer. Video còn READY là chủ bot tự bỏ, ghi dấu để vòng tự xếp không hẹn lại; video đã
+    dừng (tắt nguồn) thì không ghi dấu, bật lại nguồn là xếp tiếp như cũ."""
+    mat = db.get(ViralMaterial, job.viral_material_id) if job.viral_material_id else None
+    job.status = JobStatus.CANCELLED
+    job.schedule_ts = 0
+    if mat is not None and mat.status == ViralStatus.READY:
+        job.last_error = CANCEL_NOTE
+    db.commit()
+    logger.info("[Buffer][job_%s] huy lich", job.id)
+
+
+def note_post_action(db, action: str, post_id: str, post: dict | None = None) -> None:
+    """Nút Telegram vừa đổi một bài trên Buffer: ghi lại cho khớp vào job. Không gọi Buffer (PLAN-271).
+
+    ``post`` là bài Buffer trả về. Bài không do bot tạo thì không có job, bỏ qua.
+    """
+    job = (
+        db.query(Job)
+        .filter(Job.platform == "buffer", Job.external_post_id == post_id)
+        .order_by(Job.id.desc())
+        .first()
+    )
+    if not job:
+        return
+    post = post or {}
+    due = _due_ts(post.get("dueAt"))
+    mat = db.get(ViralMaterial, job.viral_material_id) if job.viral_material_id else None
+    if action in ("bdyes", "bdrf"):
+        # Bài đã lên trang rồi mới xoá khỏi Buffer thì job vẫn là «đã đăng».
+        if job.status == JobStatus.DONE and (mat is None or mat.status != ViralStatus.POSTED):
+            _mark_cancelled(db, job)
+        return
+    if action in ("btop", "bbot") and job.status == JobStatus.DONE and due:
+        job.schedule_ts = due
+    elif action == "bnow":
+        # Bài từng báo lỗi được gửi lại: job phải về DONE, không thì vòng tự xếp gửi thêm một bài nữa.
+        job.status = JobStatus.DONE
+        job.last_error = None
+        job.schedule_ts = now_ts()
+        job.external_post_id = str(post.get("id") or post_id)
+    elif action == "bdup" and post.get("id"):
+        # Unique index chỉ cho một job đang sống mỗi (video, kênh): bản nhân đôi trỏ về job gốc qua parent_job_id.
+        db.add(Job(
+            platform="buffer",
+            caption=job.caption,
+            parent_job_id=job.id,
+            target_page=job.target_page,
+            schedule_ts=due or 0,
+            status=JobStatus.DONE,
+            is_approved=True,
+            external_post_id=str(post["id"]),
+            finished_at=now_ts(),
+        ))
+    else:
+        return
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        logger.warning("[Buffer] nut %s bai %s: video da co job khac dang song, giu nguyen DB", action, post_id)

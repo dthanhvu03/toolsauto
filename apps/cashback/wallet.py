@@ -14,6 +14,8 @@ Thu hồi (ADR-059, PLAN-088): khoản đã vào ví không bị tính lại, nh
 - Shopee giảm hoa hồng: thêm một dòng `<conversion>:clawback:<n>` số âm, trạng thái available, theo đúng tỉ lệ
   đã chốt. Số dư giảm (có thể âm) và khách chưa rút được cho tới khi đơn sau bù đủ. Không đòi khách chuyển trả.
 - Kỳ đối soát bị đảo (đơn không còn SETTLED): khoản quay về holding, vào lại ví khi kỳ khớp lại.
+- Khoản đã có dòng thu hồi hoặc đã gắn vào yêu cầu rút thì giữ số gốc cả khi rời ví (PLAN-271): tính lại theo hoa
+  hồng mới rồi cộng dòng thu hồi cũ là trừ khách hai lần. Dòng thu hồi luôn cùng trạng thái với khoản gốc.
 """
 
 from __future__ import annotations
@@ -296,6 +298,7 @@ class Wallet:
         self.refresh_failures = failures
         with self.repo.connect() as conn:
             existing = {row["conversion_id"]: row for row in conn.execute("SELECT * FROM cashback_entries")}
+            locked = payouts.locked_entries(conn)
             link_columns = {row[1] for row in conn.execute("PRAGMA table_info(link_requests)")}
             # Cột V1.2 chỉ có sau migration 001; DB chưa chạy thì mọi link là V1.1.
             policy = "l.estimate_policy" if "estimate_policy" in link_columns else "NULL"
@@ -341,12 +344,17 @@ class Wallet:
                             if on_transition is not None:
                                 on_transition(conn, claw)
                         continue
+                    keep = prev is not None and row["conversion_id"] in locked
+                    booked = int(commission)
                     # Kỳ bị đảo: đi tiếp như khoản chưa vào ví (entry_payable cần SETTLED nên về holding), giữ số đã chốt.
-                    if prev is not None and prev["status"] == "available":
+                    if keep or (prev is not None and prev["status"] == "available"):
                         # Shopee huỷ (hoặc kỳ bị đảo) sau khi đã vào ví: giữ số đã chốt để admin thấy khoản bị trừ.
                         split = Split(
                             int(prev["cashback_vnd"]), prev["policy_label"], int(prev["fee_vnd"]), int(prev["tax_vnd"])
                         )
+                        if keep or state != "cancelled":
+                            # Phần khách giữ nguyên thì hoa hồng ghi sổ cũng giữ, không thì vượt trần (ledger_guard).
+                            booked = int(prev["commission_vnd"] or 0)
                     else:
                         split = cashback_for(max(0, int(commission)), row)
                     cashback, label = split.cashback_vnd, split.label
@@ -392,18 +400,20 @@ class Wallet:
                         """,
                         (
                             row["conversion_id"], int(row["telegram_user_id"]), row["matched_link_id"], row["order_sn"],
-                            item_name, int(commission), int(cashback), int(split.fee_vnd), int(split.tax_vnd), label,
+                            item_name, booked, int(cashback), int(split.fee_vnd), int(split.tax_vnd), label,
                             status, row["purchase_time"],
                             completed_at, available_at, now_text, now_text,
                         ),
                     )
                     previous = None if prev is None else str(prev["status"])
-                    if (previous == "available") != (status == "available"):
+                    if keep and previous != status:
                         # Dòng thu hồi đi theo khoản gốc: gốc rời ví (huỷ, kỳ bị đảo) thì không trừ thêm lần nữa.
                         conn.execute(
                             "UPDATE cashback_entries SET status = ?, updated_at = ? WHERE instr(conversion_id, ?) = 1",
                             (status, now_text, str(row["conversion_id"]) + CLAWBACK_TAG),
                         )
+                        # Số báo khách / admin là phần thực vào hay ra ví, đã trừ các lần thu hồi.
+                        cashback += _clawed(conn, str(row["conversion_id"]))[1]
                     if previous != status:
                         transitions.append(
                             Transition(
@@ -420,6 +430,13 @@ class Wallet:
                         )
                         if on_transition is not None:
                             on_transition(conn, transitions[-1])
+                    if keep and previous != "available" and status == "available":
+                        # Vào lại ví theo số gốc: hoa hồng đã giảm thêm trong lúc ở ngoài thì trừ ngay lượt này.
+                        claw = _claw_partial(conn, prev, int(commission), now_text)
+                        if claw is not None:
+                            transitions.append(claw)
+                            if on_transition is not None:
+                                on_transition(conn, claw)
                 except sqlite3.OperationalError:
                     raise  # DB bị khoá / hỏng: không phải lỗi của một đơn, dừng cả lượt
                 except Exception as exc:
@@ -621,6 +638,16 @@ class Wallet:
             return _balance(conn, None)
 
 
+def _clawed(conn: sqlite3.Connection, conversion_id: str) -> tuple[int, int, int]:
+    """Các dòng thu hồi của một khoản: (số dòng, tổng tiền hoàn, tổng hoa hồng), hai tổng là số âm."""
+    row = conn.execute(
+        "SELECT COUNT(*), COALESCE(SUM(cashback_vnd), 0), COALESCE(SUM(commission_vnd), 0) FROM cashback_entries "
+        "WHERE instr(conversion_id, ?) = 1",
+        (conversion_id + CLAWBACK_TAG,),
+    ).fetchone()
+    return int(row[0]), int(row[1]), int(row[2])
+
+
 def _claw_partial(conn: sqlite3.Connection, prev: sqlite3.Row, commission: int, now_text: str) -> Transition | None:
     """Shopee giảm hoa hồng của khoản đã vào ví: thêm dòng thu hồi số âm cho phần chưa trừ. Tăng thì giữ nguyên."""
     old_commission = int(prev["commission_vnd"] or 0)
@@ -628,15 +655,11 @@ def _claw_partial(conn: sqlite3.Connection, prev: sqlite3.Row, commission: int, 
         return None
     conversion_id = str(prev["conversion_id"])
     target = int(prev["cashback_vnd"]) * max(0, commission) // old_commission
-    rows = conn.execute(
-        "SELECT COUNT(*), COALESCE(SUM(cashback_vnd), 0), COALESCE(SUM(commission_vnd), 0) FROM cashback_entries "
-        "WHERE instr(conversion_id, ?) = 1",
-        (conversion_id + CLAWBACK_TAG,),
-    ).fetchone()
-    delta = int(prev["cashback_vnd"]) + int(rows[1]) - target
+    count, clawed, clawed_commission = _clawed(conn, conversion_id)
+    delta = int(prev["cashback_vnd"]) + clawed - target
     if delta <= 0:
         return None
-    claw_id = f"{conversion_id}{CLAWBACK_TAG}{int(rows[0]) + 1}"
+    claw_id = f"{conversion_id}{CLAWBACK_TAG}{count + 1}"
     conn.execute(
         """
         INSERT INTO cashback_entries (
@@ -647,7 +670,7 @@ def _claw_partial(conn: sqlite3.Connection, prev: sqlite3.Row, commission: int, 
         (claw_id, int(prev["telegram_user_id"]), prev["link_id"], prev["order_sn"], prev["item_name"],
          # Phần hoa hồng giảm THÊM ở lần này (PLAN-261). Trước đây ghi cả mức giảm tính từ đơn gốc, nên giảm hai
          # lần (100 → 80 → 60) thành −20 rồi −40: cộng lại ra 40 thay vì 60 và thưởng người mời bị trừ quá tay.
-         commission - old_commission - int(rows[2]), -delta, prev["policy_label"], prev["purchase_time"],
+         commission - old_commission - clawed_commission, -delta, prev["policy_label"], prev["purchase_time"],
          prev["completed_at"],
          now_text, now_text, now_text),
     )

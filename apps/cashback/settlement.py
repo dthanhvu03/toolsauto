@@ -371,16 +371,17 @@ class SettlementEngine:
         with os.fdopen(fd, "wb") as handle:
             handle.write(raw)
 
-    def _insert_item(self, conn: sqlite3.Connection, batch_id: int, evidence_id: int, item: dict, now: str) -> None:
+    def _match(self, conn: sqlite3.Connection, batch_id: int, order_ref: str, settled: int | None,
+               adjustment: int | None) -> tuple[str | None, bool, int | None, str]:
+        """Đơn ứng với một dòng báo cáo: (conversion_id, có phải đơn bot, khách, trạng thái khớp)."""
         conv = conn.execute(
             "SELECT conversion_id, matched_link_id, telegram_user_id, net_commission_vnd, validation_status "
             # Báo cáo thanh toán Shopee chỉ khớp đơn Shopee (đơn TikTok có order_sn riêng của TikTok).
             # Kỳ TikTok ghi thẳng mã «tt:<đơn>:<sku>» vì một đơn TikTok có nhiều món.
             "FROM shopee_conversions WHERE (platform = 'shopee' AND (order_sn = ? OR conversion_id = ?)) "
             "OR (platform = 'tiktok' AND conversion_id = ?) LIMIT 1",
-            (item["order_ref"], item["order_ref"], item["order_ref"]),
+            (order_ref, order_ref, order_ref),
         ).fetchone()
-        settled = item["settled_vnd"]
         conversion_id = None if conv is None else conv["conversion_id"]
         is_bot = conv is not None and conv["matched_link_id"] is not None
         if conv is None:
@@ -391,12 +392,37 @@ class SettlementEngine:
             status = "NOT_BOT"
         elif conv["validation_status"] in (FRAUD, REJECTED):
             status = "NEEDS_REVIEW"  # Shopee trả cho đơn bot đã đánh dấu gian lận/từ chối
-        elif self._paid_elsewhere(conn, batch_id, conversion_id) and item["adjustment_vnd"] is None:
+        elif self._paid_elsewhere(conn, batch_id, conversion_id) and adjustment is None:
             status = "DUPLICATE"
-        elif item["adjustment_vnd"] is None and conv["net_commission_vnd"] is not None and settled != conv["net_commission_vnd"]:
+        elif adjustment is None and conv["net_commission_vnd"] is not None and settled != conv["net_commission_vnd"]:
             status = "AMOUNT_MISMATCH"
         else:
             status = "MATCHED"
+        return conversion_id, is_bot, conv["telegram_user_id"] if is_bot else None, status
+
+    def _rematch(self, conn: sqlite3.Connection, batch: sqlite3.Row) -> None:
+        """«Đối soát lại» khớp lại các dòng CHƯA khớp với đơn hiện tại (đơn về sau, Shopee sửa hoa hồng, hết trùng kỳ).
+
+        Dòng đã MATCHED / NOT_BOT không xét lại: đơn đã khớp mà hoa hồng giảm sau đó đi đường điều chỉnh
+        (scan_adjustments), không kéo cả kỳ và tiền của khách khác ra khỏi ví."""
+        for row in conn.execute(
+            "SELECT * FROM settlement_items WHERE evidence_id = ? "
+            "AND match_status IN ('UNKNOWN_ORDER', 'AMOUNT_MISMATCH', 'NEEDS_REVIEW', 'DUPLICATE')",
+            (batch["statement_evidence_id"],),
+        ).fetchall():
+            conversion_id, is_bot, user_id, status = self._match(
+                conn, int(batch["id"]), row["order_ref"], row["settled_vnd"], row["adjustment_vnd"])
+            if status != row["match_status"] or conversion_id != row["conversion_id"]:
+                conn.execute(
+                    "UPDATE settlement_items SET conversion_id = ?, is_bot = ?, telegram_user_id = ?, match_status = ? "
+                    "WHERE id = ?",
+                    (conversion_id, int(is_bot), user_id, status, row["id"]),
+                )
+
+    def _insert_item(self, conn: sqlite3.Connection, batch_id: int, evidence_id: int, item: dict, now: str) -> None:
+        settled = item["settled_vnd"]
+        conversion_id, is_bot, user_id, status = self._match(
+            conn, batch_id, item["order_ref"], settled, item["adjustment_vnd"])
         conn.execute(
             """
             INSERT INTO settlement_items (batch_id, evidence_id, order_ref, conversion_id, is_bot, telegram_user_id,
@@ -405,7 +431,7 @@ class SettlementEngine:
             """,
             (
                 batch_id, evidence_id, item["order_ref"], conversion_id, int(is_bot),
-                conv["telegram_user_id"] if is_bot else None,
+                user_id,
                 item["approved_vnd"], settled, item["adjustment_vnd"], status, now,
             ),
         )
@@ -431,6 +457,8 @@ class SettlementEngine:
         with self.repo.connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
             batch = self._batch(conn, batch_id)
+            if batch["status"] != REVERSED:
+                self._rematch(conn, batch)
             result = self._evaluate(conn, batch)
             if batch["status"] != REVERSED and result.status != batch["status"]:
                 conn.execute("UPDATE settlement_batches SET status = ?, updated_at = ? WHERE id = ?", (result.status, _stamp(), batch_id))

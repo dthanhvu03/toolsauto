@@ -9,6 +9,7 @@ import logging
 import re
 from dataclasses import dataclass, field
 
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 from toolsauto.constants import VIRAL_PROCESS_MAX_TRIES, JobStatus, ViralStatus
@@ -21,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 STOP_NOTE = "Dừng: nguồn đã tắt"
 _PRIOR = re.compile(r"Trạng thái trước: (\w+)")
+_PRIOR_FAILED = re.compile(r"Trạng thái trước: FAILED \(đã thử (\d+)\)(?:\. Lỗi trước: (.*))?", re.DOTALL)
 
 
 @dataclass
@@ -41,23 +43,37 @@ class Stopped:
 
 
 def _stop(mat: ViralMaterial) -> None:
-    mat.last_error = f"{STOP_NOTE}. Trạng thái trước: {mat.status}"
+    note = f"{STOP_NOTE}. Trạng thái trước: {mat.status}"
+    if mat.status == ViralStatus.FAILED:  # bật lại nguồn thì trả đúng số lượt đã thử và lỗi cũ (PLAN-271)
+        note += f" (đã thử {int(mat.process_tries or 0)})" + (f". Lỗi trước: {mat.last_error}" if mat.last_error else "")
+    mat.last_error = note[:255]
     mat.status = ViralStatus.FAILED
     mat.process_tries = VIRAL_PROCESS_MAX_TRIES  # vòng làm lại video FAILED không nhặt
 
 
 def stop_videos(db: Session, source_id: int) -> Stopped:
-    """Dừng video NEW / READY của nguồn. Bài đang hẹn thì gỡ khỏi Buffer; gỡ không được thì để nguyên và báo ra."""
+    """Dừng video NEW / READY / FAILED còn lượt thử của nguồn. Bài đang hẹn thì gỡ khỏi Buffer; gỡ không được thì để
+    nguyên và báo ra."""
     out = Stopped()
     now = int(now_ts())
     scheduled: list[tuple[int, str]] = []
     mats = db.query(ViralMaterial).filter(
         ViralMaterial.source_id == source_id,
-        ViralMaterial.status.in_([ViralStatus.NEW, ViralStatus.PROCESSING, ViralStatus.READY]),
+        or_(
+            ViralMaterial.status.in_([ViralStatus.NEW, ViralStatus.PROCESSING, ViralStatus.READY]),
+            # Vòng xử lý tự làm lại FAILED còn lượt, nên bỏ sót thì video của nguồn đã tắt vẫn lên lịch (PLAN-271).
+            # Video đã dừng / bỏ vì lý do khác («Dừng: …») thì không đụng.
+            and_(ViralMaterial.status == ViralStatus.FAILED, ViralMaterial.process_tries < VIRAL_PROCESS_MAX_TRIES,
+                 func.coalesce(ViralMaterial.last_error, "").notlike("Dừng:%")),
+        ),
     )
     for mat in mats.all():
         if mat.status == ViralStatus.PROCESSING:
             mat.last_error = STOP_NOTE  # đang cắt dở: ``stopped_midway`` chặn khi cắt xong
+            out.videos += 1
+            continue
+        if mat.status == ViralStatus.FAILED:
+            _stop(mat)  # chỉ chặn làm lại
             out.videos += 1
             continue
         jobs = db.query(Job).filter(
@@ -100,6 +116,11 @@ def resume_videos(db: Session, source_id: int) -> int:
         if mat.status == ViralStatus.PROCESSING:
             mat.last_error = None
             continue
+        failed = _PRIOR_FAILED.search(mat.last_error or "")
+        if mat.status == ViralStatus.FAILED and failed:
+            mat.last_error, mat.process_tries = failed.group(2), int(failed.group(1))
+            back += mat.process_tries < VIRAL_PROCESS_MAX_TRIES
+            continue
         prior = _PRIOR.search(mat.last_error or "")
         if mat.status != ViralStatus.FAILED or not prior or prior.group(1) not in (ViralStatus.NEW, ViralStatus.READY):
             continue
@@ -111,10 +132,26 @@ def resume_videos(db: Session, source_id: int) -> int:
     return back
 
 
-def stopped_midway(db: Session, mat: ViralMaterial) -> bool:
-    """Nguồn bị tắt trong lúc video đang cắt → dừng luôn thay vì về READY. Đọc thẳng DB vì tiến trình khác ghi."""
+def _stop_requested(db: Session, mat: ViralMaterial) -> bool:
+    """Đọc thẳng DB vì tiến trình khác ghi."""
     note = db.query(ViralMaterial.last_error).filter(ViralMaterial.id == mat.id).scalar()
-    if not str(note or "").startswith(STOP_NOTE):
+    return str(note or "").startswith(STOP_NOTE)
+
+
+def failed_after_stop(db: Session, mat: ViralMaterial, reason: str) -> bool:
+    """Video đang xử lý thì nguồn tắt, rồi bước đó lại hỏng → giữ dấu dừng thay vì để vòng sau làm lại (PLAN-271)."""
+    if mat.status != ViralStatus.PROCESSING or not _stop_requested(db, mat):
+        return False
+    mat.status, mat.last_error = ViralStatus.FAILED, reason
+    _stop(mat)
+    db.commit()
+    logger.info("[VIRAL] Material #%s hỏng sau khi nguồn đã tắt, không làm lại: %s", mat.id, reason)
+    return True
+
+
+def stopped_midway(db: Session, mat: ViralMaterial) -> bool:
+    """Nguồn bị tắt trong lúc video đang cắt → dừng luôn thay vì về READY."""
+    if not _stop_requested(db, mat):
         return False
     mat.status = ViralStatus.READY
     _stop(mat)

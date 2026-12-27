@@ -337,7 +337,7 @@ def test_adversarial_adapter_publish_resilience_facebook_failing_ai(monkeypatch)
     client.infer_channel_service.return_value = "facebook"
     client.create_post.return_value = {"id": "fb_p_resilient_01", "dueAt": None}
 
-    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.safe_mode_on", lambda: False)
     monkeypatch.setattr(
         "toolsauto.features.buffer.first_comment.AIUseCases.generate_first_comment",
         MagicMock(side_effect=MockHttpRateLimitError("Quota limit hit")),
@@ -373,7 +373,7 @@ def test_adversarial_adapter_publish_resilience_facebook_2000char_ai(monkeypatch
     client.create_post.return_value = {"id": "fb_p_long_01", "dueAt": None}
 
     super_long_comment = "Một câu bình luận cực kỳ dài dòng nhằm thử thách hệ thống Buffer API. " * 50
-    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.safe_mode_on", lambda: False)
     monkeypatch.setattr(
         "toolsauto.features.buffer.first_comment.AIUseCases.generate_first_comment",
         lambda c, t="": (super_long_comment, {"ok": True}),
@@ -405,7 +405,7 @@ def test_adversarial_adapter_publish_tiktok_strict_omission_under_pressure(monke
     client.infer_channel_service.return_value = "tiktok"
     client.create_post.return_value = {"id": "tt_p_strict_01", "dueAt": None}
 
-    monkeypatch.setattr("toolsauto.features.buffer.adapter.SAFE_MODE", False)
+    monkeypatch.setattr("toolsauto.features.buffer.adapter.safe_mode_on", lambda: False)
 
     adapter = BufferAdapter(client)
     job = SimpleNamespace(

@@ -326,3 +326,31 @@ def test_names_pending_until_every_boarding_name_is_read():
     off = announcer({"voice_on": False})
     off.observe({"type": "ticket", "name": "An", "province": "Huế"}, 0.0)
     assert not off.names_pending(0.0)
+
+
+def test_bus_waits_while_names_are_being_rendered(real_voice_run):
+    """Câu đọc tên đã rời hàng đợi nhưng chưa tạo xong tiếng: vẫn là chưa đọc, xe chưa được chạy. Tạo tiếng lỗi thì thôi chờ."""
+    async def scenario(fail):
+        a = announcer()
+        gate = asyncio.Event()
+
+        async def render(_text):
+            await gate.wait()
+            if fail:
+                raise RuntimeError("máy đọc tắt")
+            return "x.wav", 5.0
+        a.render = render
+        task = asyncio.ensure_future(a.run())
+        a.offer("Mời An lên xe", BOARD, ["An"])
+        for _ in range(10):
+            await asyncio.sleep(0)
+        while a.queue:
+            await asyncio.sleep(0.01)
+        rendering = a.names_pending(0.0)
+        gate.set()
+        await asyncio.sleep(0.05)
+        done = a.names_pending(1e12)  # rất lâu sau: đã phát xong / đã bỏ
+        task.cancel()
+        return rendering, done
+    assert asyncio.run(scenario(False)) == (True, False)
+    assert asyncio.run(scenario(True)) == (True, False)

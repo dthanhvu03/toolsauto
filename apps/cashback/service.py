@@ -1650,7 +1650,6 @@ class CashbackService:
         except (ValueError, ProductDataError):
             logger.error("[Cashback] channel link failed item=%s channel=%s", item_id, channel)
             return BotReply(GENERIC_FAIL)
-        self.repo.set_state(sig_key, affiliate_url)
         try:
             quoted_at = datetime.strptime(payload["quoted_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
         except (ValueError, KeyError, TypeError):
@@ -1658,8 +1657,9 @@ class CashbackService:
         try:
             resolution = self._resolve_for(user_id, quoted_at)
         except sqlite3.Error:
+            # Link chưa lưu thì đơn không gắn được cho khách: báo thử lại, không phát link.
             logger.exception("[Cashback] đọc mức dự phòng khi bấm mã thất bại")
-            return channel_buy_reply(name, channel, affiliate_url, voucher=is_meta_signed(affiliate_url))
+            return BotReply(GENERIC_FAIL)
         priced = None
         commission = None
         with self.repo.connect() as conn:
@@ -1702,6 +1702,8 @@ class CashbackService:
         )
         if not saved:
             return BotReply(GENERIC_FAIL)
+        # Nhớ link trong ngày CHỈ sau khi đã lưu: ghi trước thì lần bấm sau phát lại link không có trong DB.
+        self.repo.set_state(sig_key, affiliate_url)
         logger.info(
             "[Cashback] channel link user=%s item=%s channel=%s signed=%s",
             user_id, item_id, channel, is_meta_signed(affiliate_url),

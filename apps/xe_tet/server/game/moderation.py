@@ -2,7 +2,7 @@
 lẫn giọng đọc — anh dặn 02/11: từ tục, tên đặt tầm bậy, phân biệt vùng miền).
 
 Bốn lớp, đều trên chữ thường:
-1. Từ CÓ DẤU khớp nguyên từ (bỏ dấu sẽ nhầm «đi» với «đĩ», «các» với «cặc», «lớn» với «lồn», «đeo» với «đéo»).
+1. Từ CÓ DẤU khớp nguyên từ, kể cả kéo dài «đéooo» (bỏ dấu sẽ nhầm «đi» với «đĩ», «các» với «cặc», «lớn» với «lồn», «đeo» với «đéo»).
 2. Chữ tắt / tiếng lóng KHÔNG DẤU chỉ có một nghĩa (dm, vcl, djt…), sau khi gộp chữ lặp («dmmmm») và đổi ký tự lách («l0z»).
 3. Cụm từ không dấu (dit me, oc cho, bac ky…): bậy / miệt thị vùng miền, dân tộc.
 4. Chữ cái đứng rời ghép lại («đ.m», «d m», «v c l»).
@@ -56,7 +56,9 @@ def is_bad(text: str) -> bool:
     """Có từ tục / chửi / miệt thị vùng miền, dân tộc."""
     if not text:
         return False
-    if any(w.lower() in BAD_WORDS for w in _WORD.findall(text)):
+    text = unicodedata.normalize("NFC", text)  # dấu gõ tách rời: «lồn» vẫn là một từ
+    marked = [w.lower() for w in _WORD.findall(text)]
+    if any(w in BAD_WORDS or _squash(w) in BAD_WORDS for w in marked):  # «đéooo»: gộp chữ lặp như lớp không dấu
         return True
     plain = _plain(text)
     words = plain.split()

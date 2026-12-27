@@ -66,8 +66,8 @@ class FatCatClient:
 
     def products(self) -> list[dict]:
         products = self._get("/api/products").get("products")
-        if not isinstance(products, list):
-            raise UpstreamError("thiếu products")
+        if not isinstance(products, list) or not products:
+            raise UpstreamError("thiếu products")  # danh sách rỗng coi là lỗi, kẻo ẩn hết món đang bán
         return products
 
     def balance(self) -> int:

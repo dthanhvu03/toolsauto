@@ -6,13 +6,14 @@ PLAN-046: quota per handle/day + mega-views gate (runtime_settings).
 """
 import json
 import logging
-from datetime import datetime
+import re
 from urllib.parse import urlparse, parse_qs
 
 from sqlalchemy.orm import Session
 
 from toolsauto.core.database.models import Account, ViralMaterial, SystemState
 from toolsauto.core.account import AccountService
+from toolsauto.core.observability.metrics_checker import today_start_ts
 from toolsauto.features.viral_intake.tiktok_scraper import TikTokScraper
 import toolsauto.config as config
 from toolsauto.constants import ViralStatus
@@ -97,19 +98,17 @@ def _diversify_config(db: Session) -> dict:
     }
 
 
-def _day_start_ts() -> int:
-    """Unix ts at local calendar day start (server local)."""
-    now = datetime.now().astimezone()
-    start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    return int(start.timestamp())
-
-
 def _normalize_video_url(url: str) -> str:
     """Chuẩn hóa URL video (bỏ query, rstrip /) để so trùng."""
     if not url or not url.strip():
         return url or ""
     u = url.strip().split("?")[0].rstrip("/")
     return u
+
+
+def _dedupe_key(url: str) -> str:
+    """Khoá so trùng: bỏ ``http(s)://`` và ``www.`` / ``m.``, vì link dán tay thường không có ``www.`` (PLAN-271)."""
+    return re.sub(r"^https?://(?:www\.|m\.)?", "", _normalize_video_url(url), flags=re.IGNORECASE)
 
 
 def _count_handle_today(
@@ -179,14 +178,14 @@ def run_tiktok_competitor_scan(db: Session) -> tuple[int, int, int, int]:
     skipped_mega = 0
 
     # Prefetch normalized URL set once — tránh N+1 .first() mỗi video
-    existing_norm_urls = {
-        _normalize_video_url(u)
+    existing_keys = {
+        _dedupe_key(u)
         for (u,) in db.query(ViralMaterial.url).all()
         if u
     }
 
     div = _diversify_config(db)
-    day_start = _day_start_ts()
+    day_start = today_start_ts()
     # In-scan counters: handle(+page) → added this run (avoids re-query every video)
     session_quota: dict[str, int] = {}
 
@@ -209,7 +208,7 @@ def run_tiktok_competitor_scan(db: Session) -> tuple[int, int, int, int]:
             norm_url = _normalize_video_url(raw_url)
             if not norm_url:
                 continue
-            if norm_url in existing_norm_urls:
+            if _dedupe_key(norm_url) in existing_keys:
                 continue
 
             views = int(vid.get("view_count", 0) or 0)
@@ -243,7 +242,7 @@ def run_tiktok_competitor_scan(db: Session) -> tuple[int, int, int, int]:
                 status=ViralStatus.NEW,
             )
             db.add(mat)
-            existing_norm_urls.add(norm_url)
+            existing_keys.add(_dedupe_key(norm_url))
             total_found += 1
             if div["enabled"] and handle and int(div["max_per_handle"] or 0) > 0:
                 scope = div["quota_scope"] if div["quota_scope"] in ("page", "global") else "page"

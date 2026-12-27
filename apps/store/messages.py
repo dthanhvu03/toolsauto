@@ -2339,6 +2339,12 @@ def admin_unmatched_transfer(amount: int, content: str) -> str:
     return f"❓ Tiền vào {vnd(amount)} không khớp mã nạp nào.\nNội dung: <code>{esc(content)}</code>"
 
 
+def admin_name_amount_mismatch(topup, amount: int, content: str) -> str:
+    return (f"❓ Tiền vào {vnd(amount)} trùng tên mã nạp #{topup.id} (khách <code>{topup.user_id}</code>) nhưng mã đó là "
+            f"{vnd(topup.amount)}. Bot không tự cộng — anh xem sao kê, đúng khách thì cộng tay.\n"
+            f"Nội dung: <code>{esc(content)}</code>")
+
+
 def admin_unreadable_transfer(raw, content: str) -> str:
     return ("❓ SePay báo tiền vào nhưng số tiền không đọc được: "
             f"<code>{esc(str(raw)[:60])}</code>. Bot không tự cộng — anh xem sao kê rồi cộng tay.\n"

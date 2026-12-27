@@ -13,15 +13,11 @@ from urllib.parse import urlparse
 import requests
 
 from toolsauto.adapters.contracts import AdapterInterface, PublishResult
+from toolsauto.core.settings import safe_mode_on
 from toolsauto.features.buffer import cooldown_store
 from toolsauto.features.buffer.client import MODES, BufferClient, BufferError
 
 logger = logging.getLogger(__name__)
-
-try:
-    from toolsauto.config import SAFE_MODE
-except ImportError:
-    SAFE_MODE = False
 
 # Key gói Free bị từ chối bình luận đầu tiên: bấy lâu không thử lại (phòng Owner nâng gói).
 FIRST_COMMENT_RECHECK_SEC = 7 * 86400
@@ -187,7 +183,7 @@ class BufferAdapter(AdapterInterface):
         if str(job_type).upper() == "STORY":
             return self.publish_story(job)
 
-        if SAFE_MODE:
+        if safe_mode_on():
             return PublishResult(
                 ok=True,
                 external_post_id="safe_mode_dry_run",
@@ -287,7 +283,7 @@ class BufferAdapter(AdapterInterface):
 
     def publish_story(self, job) -> PublishResult:
         logger.info("[Buffer][job_%s] publish_story", getattr(job, "id", "?"))
-        if SAFE_MODE:
+        if safe_mode_on():
             return PublishResult(
                 ok=True,
                 external_post_id="safe_mode_dry_run",

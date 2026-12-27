@@ -102,6 +102,7 @@ class Announcer:
         self.boarding: list[tuple[str, str]] = []  # (tên, tỉnh) chờ gom
         self.board_started = 0.0
         self.names_until = 0.0  # câu đọc tên lên xe đang phát tới lúc này (monotonic)
+        self.reading_names = False  # câu có tên đã lấy khỏi hàng đợi, đang tạo tiếng (chưa phát)
         self.last_board = -1e9
         self.thanked: dict[str, float] = {}
         self.voice_list: list[dict] = []  # giọng VieNeu cho /control (refresh_voices cập nhật)
@@ -162,7 +163,7 @@ class Announcer:
         """Còn tên người lên xe chưa đọc xong (đang gom / đang chờ đọc / đang phát) — xe chờ đọc hết rồi mới chạy (anh 03/11)."""
         if not self.settings().get("voice_on", True):
             return False
-        return bool(self.boarding) or now < self.names_until or any(item[0] == BOARD and item[3] for item in self.queue)
+        return bool(self.boarding) or self.reading_names or now < self.names_until or any(item[0] == BOARD and item[3] for item in self.queue)
 
     def style(self) -> str:
         return self.settings().get("talk_style") or "mix"
@@ -191,16 +192,19 @@ class Announcer:
                     await self.wake.wait()
                     continue
                 _, _, text, names, _ = item
+                self.reading_names = bool(names)
                 try:
                     name, seconds = await self.render_once(text)
                 except Exception:
                     log.exception("lơ xe đọc lỗi: %s", text)
+                    self.reading_names = False
                     continue
                 rate = float(self.settings().get("voice_rate") or 1.0)  # overlay phát nhanh / chậm theo tốc độ này
                 await self.emit({"kind": "event", "type": "speak", "url": f"/voice/{name}", "text": text,
                                  "seconds": round(seconds / rate, 2), "names": names})
                 if names:
                     self.names_until = time.monotonic() + seconds / rate
+                    self.reading_names = False
                 if self.queue:  # đọc sẵn câu kế trong lúc câu này đang phát: không còn ~1,5 giây im giữa hai câu
                     self.render_once(self.queue[0][2])
                 await asyncio.sleep(seconds / rate + 0.3)  # đọc hết câu mới sang câu sau

@@ -551,7 +551,7 @@ export class Hud {
         this.toast(`🚏 ${name} gọi xe ra ${esc(e.station ?? "")}`, `${e.votes}/${e.need} người · gõ «từ Hà Nội», «bến Đà Nẵng»…`);
         break;
       case "station_switch":
-        this.flash(`🚏 Xe ra ${esc(e.station ?? "")}`);
+        this.flash(`🚏 Xe ra ${e.station ?? ""}`);
         break;
       case "versus_start":  // đối kháng: vòng mới
         if (e.sides?.length === 2) this.note(`⚔️ Đối kháng: ${esc(e.sides[0])} đấu ${esc(e.sides[1])}`,
@@ -594,6 +594,7 @@ export class Hud {
         break;
       }
       case "block_end":
+        if (e.by === "off") break;  // anh bấm qua pha / tắt tính năng: không ai góp đủ nên không cảm ơn
         if (e.by === "time" || (e.block && INCIDENT_ICON[e.block])) {
           this.note(`✅ ${INCIDENT_ICON[e.block ?? ""] ?? ""} Xong rồi · xe chạy tiếp`, e.by === "gifts" ? `Cảm ơn ${esc(e.name ?? "")} góp quà` : "Cảm ơn bà con thả tim");
         } else if (e.by === "cover") {
@@ -669,7 +670,7 @@ export class Hud {
         this.giftBoardUntil = Date.now() + GIFT_BOARD_MS;  // vừa có quà: bảng góc phải hiện danh sách quà cho người khác thấy
         this.renderBoard();
         if (e.fx === "hearts") this.hearts(Math.min(40, 8 * (e.fx_n ?? 1)));
-        if (e.fx === "honk") this.flash(`📢 ${name} bóp còi xe!`, true);
+        if (e.fx === "honk") this.flash(`📢 ${e.name ?? ""} bóp còi xe!`, true);
         if ((e.tier ?? 0) < SPECIAL_TIER) {
           // gọn 2 dòng (anh báo 03/11: thẻ quà 4 dòng đè nhau, tràn xuống bảng góc phải): việc quà làm được + mốc kế tiếp;
           // thùng quà gầm xe đã hiện trên xe, không ghi lại
@@ -707,10 +708,10 @@ export class Hud {
         this.flash(`❤ ${(e.total ?? 0).toLocaleString("vi-VN")} tim! Nhấn ga!`, true);
         break;
       case "treat":
-        this.flash(`🧊 ${name} bao cả xe trà đá!`, true);
+        this.flash(`🧊 ${e.name ?? ""} bao cả xe trà đá!`, true);
         break;
       case "relief_depart": {
-        const sponsor = e.sponsor ? ` của ${esc(e.sponsor)}` : "";
+        const sponsor = e.sponsor ? ` của ${e.sponsor}` : "";
         this.flash(`🚌 Xe tăng cường${sponsor} ${e.arrow ?? ""} xuất bến!`);
         const names = (e.names ?? []).map(esc).join(", ");
         const more = (e.count ?? 0) - (e.names?.length ?? 0);
@@ -951,6 +952,7 @@ export class Hud {
   private minorAt = -Infinity;
 
   /** Chữ lớn giữa màn. Lúc chữ hiện, lơ xe + thông báo mờ đi để không chồng chữ (anh 04/11 «đỡ rối»).
+   *  Ghi bằng textContent: truyền tên nguyên văn, không qua esc() (kẻo «A&B» hiện «A&amp;B»).
    *  Chữ phụ (minor) không đè chữ chính đang hiện và cách nhau ít nhất FLASH_MINOR_GAP_MS. */
   private flash(text: string, minor = false): void {
     const now = performance.now();

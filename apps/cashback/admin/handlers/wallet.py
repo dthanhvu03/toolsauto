@@ -39,6 +39,8 @@ _PAID = re.compile(r"^c:wl:paid:(\d{1,9}):(\d{1,6})(:ok)?$")
 _STEP = re.compile(r"^c:wl:mv:(\d{1,9}):(\d{1,6}):(rv|ap|pr|se|pd|rj|ca|fl|nr|rt)(:ok)?$")
 # Bấm xác nhận tài khoản không gõ chữ. Cột chứng từ vẫn có một câu cố định (tối thiểu 4 ký tự).
 _VERIFY_NOTE = "Admin xác nhận trên bot"
+# Bước bắt buộc có lý do trên đường «Đã chuyển» (từ «cần kiểm tra»): câu cố định kèm mã giao dịch vừa gõ.
+_PAID_NOTE = "Admin xác nhận đã chuyển khoản, mã {ref}"
 _PAY_CHAIN = (
     payouts.UNDER_REVIEW, payouts.APPROVED, payouts.PROCESSING, payouts.SENT, payouts.PAID,
 )
@@ -361,8 +363,10 @@ class WalletAdmin:
                 continue
             version = int(row["version"] or 1)
             evidence = text if target == payouts.PAID else None
+            rule = payouts.TRANSITIONS.get(row["status"], {}).get(target)
+            note = _PAID_NOTE.format(ref=text) if rule is not None and rule.needs_reason else None
             row, code = self.wallet.advance(
-                payout_id, target, admin_id, version, now, evidence=evidence,
+                payout_id, target, admin_id, version, now, note=note, evidence=evidence,
                 idempotency_key=f"admin:{admin_id}:{payout_id}:{version}:{target}",
             )
             if row is None:

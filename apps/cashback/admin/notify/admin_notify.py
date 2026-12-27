@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 
 from cashback import insights, ops_watch, policy_snapshot
 from cashback.admin.notify.customer_notify import REASON_LABELS
+from cashback.commission_validation import is_cancelled
 from cashback.db import TrackingRepository, enqueue_event
 from cashback.notify_dispatch import Dispatcher
 from cashback.order_notify import bought_items
@@ -200,6 +201,7 @@ _SHOPEE_STATUS = {
     "PAID": "Chờ duyệt",
     "PENDING": "Chờ duyệt",
     "COMPLETED": "Hoàn thành",
+    "CANCEL": "Đã huỷ",
     "CANCELLED": "Đã huỷ",
     "CANCELED": "Đã huỷ",
 }
@@ -257,7 +259,7 @@ def _orders_table(orders, splits: dict) -> list[str]:
     total = [0, 0, 0, 0, 0]
     for index, order in enumerate(orders, 1):
         status = (order.order_status or "").upper()
-        cancelled = status in ("CANCELLED", "CANCELED")
+        cancelled = is_cancelled(status)
         icon = "✅" if status == "COMPLETED" else "❌" if cancelled else "⏳"
         split = splits.get(order.conversion_id)
         cashback = costs = keep = None

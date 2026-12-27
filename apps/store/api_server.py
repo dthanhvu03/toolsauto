@@ -878,6 +878,12 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             return {"success": True}
         topup = repo.find_topup_in_text(content)
         newly = False
+        if topup is not None and topup.by_name and topup.amount != amount:
+            # Mã là tên người, khách khác trùng tên chuyển nhầm nội dung mặc định của ngân hàng cũng khớp: số tiền lệch
+            # thì không tự cộng (PLAN-271).
+            logger.warning("[Store] SePay: mã nạp #%s khớp tên nhưng lệch tiền — chuyển admin", topup.id)
+            background.submit(notifier.notify_admins, msg.admin_name_amount_mismatch(topup, amount, content))
+            return {"success": True}
         if topup is not None:
             topup, balance, newly = repo.confirm_topup(topup.id, "sepay", credited=amount, bank_ref=bank_ref)
         if not newly:  # không có mã / mã đã trả / admin đã huỷ → anh xử lý tay

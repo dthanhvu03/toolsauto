@@ -22,7 +22,7 @@ from .moderation import allow_chat
 from . import season
 from .answers import faq, is_question
 from .network import PASS_SPAN_KM, TUNNEL_SPAN_KM, Network, Trip
-from .parser import FOOD_EMOJI, normalize, parse
+from .parser import FOOD_EMOJI, normalize, parse, words_of
 from .provinces import BY_KEY, specialty_of
 from . import rank
 from .talk import hours_phrase, line, spoken_list
@@ -120,7 +120,7 @@ def snack_of(text: str) -> str | None:
     if "nem" in words:
         return "nem"
     # «bì» và «bị» bỏ dấu đều là «bi»: có dấu huyền mới tính; gõ không dấu thì phải đúng «bi» / «bi cuon» / «mua bi»
-    if "bi" in words and ("bì" in text.lower() or "bi cuon" in norm or norm in ("bi", "mua bi", "cho bi", "lay bi")):
+    if "bi" in words and (any(raw == "bì" for raw, _ in words_of(text)) or "bi cuon" in norm or norm in ("bi", "mua bi", "cho bi", "lay bi")):
         return "bi"
     return None
 
@@ -262,6 +262,7 @@ BLOCK_FULL_RATE = 1.0
 # TikTok); đủ thì cả xe chúc Tết rồi sang vòng mới. Không hứa gì riêng cho người tặng ngoài cảm ơn tên.
 GOAL_STEPS = ((0.1, "lixi", "🧧 mưa lì xì cả màn hình"), (0.3, "lantern", "🏮 thả đèn lồng"),
               (0.6, "firework", "🎆 pháo hoa lớn"), (1.0, "party", "🎉 cả xe dừng lại chúc Tết"))
+GIFT_QUEUE_BASE = -1e9  # «giờ chờ» của người tặng quà: nhỏ hơn mọi giờ thật nên luôn đứng trước người chưa tặng
 MONEY_WINDOW = 3600.0  # bảng doanh thu /control: quà trong 1 giờ gần nhất
 # Điểm đối kháng từ hành động miễn phí (người không tặng vẫn góp được); quà tính riêng theo versus_xu (PLAN-151)
 VS_PER_COMMENT = 1
@@ -418,6 +419,7 @@ class Engine:
         self.outbox: list[dict] = []
         self.queues: dict[str, list[str]] = {ln.key: [] for ln in self.network.lanes}  # vé chờ theo làn
         self.queued_at: dict[str, float] = {}  # giờ bắt đầu chờ của từng vé (giữ nguyên khi đổi tỉnh cùng làn)
+        self.gift_turn = 0  # số lượt người đang chờ tặng quà → thứ tự ưu tiên giữa họ
         self.staying: list[str] = []
         self.board: Counter[str] = Counter()  # vé theo tỉnh trong phiên
         self.trip_likes = 0
@@ -783,7 +785,9 @@ class Engine:
             at += 1
         q.insert(at, v.uid)
         v.priority = True
-        self.queued_at[v.uid] = min(self.queued_at.values(), default=0.0) - 1.0
+        # trước mọi người chưa tặng, sau người tặng trước — kể cả người đang chờ ở làn khác (_fifo_order so giữa các làn)
+        self.gift_turn += 1
+        self.queued_at[v.uid] = GIFT_QUEUE_BASE + self.gift_turn
         return at + 1
 
     def _release(self, v: Viewer) -> None:
@@ -1669,6 +1673,10 @@ class Engine:
         self.boost *= math.pow(0.5, dt / BOOST_HALF_LIFE)
         if self.paused:
             self.phase_until += dt  # đồng hồ pha đứng yên, xe không chạy
+            if self.trip_started is not None:
+                self.trip_started += dt  # giờ tạm dừng không tính vào chuyến: không làm sai số phút chờ báo trên vé
+            if self.boarding_started is not None:
+                self.boarding_started += dt
             if self.block:
                 self.block["since"] += dt
                 if "until" in self.block:
@@ -1862,6 +1870,8 @@ class Engine:
         """Admin bấm «Đố vui ngay» trên /control."""
         if self.quiz and not self.quiz["done"]:
             raise Refused("Đang có câu đố rồi.")
+        if self._phase_now() != "DRIVING":  # đồng hồ câu đố chỉ chạy lúc xe chạy: đố ở bến thì thẻ treo mãi
+            raise Refused("Chỉ đố được lúc xe đang chạy đường.")
         self._start_quiz(self.last_now)
 
     def _start_quiz(self, now: float) -> None:
@@ -2040,7 +2050,8 @@ class Engine:
     def _advance_goal(self, v: Viewer, diamonds: int) -> None:
         """Thanh mục tiêu buổi: qua mốc nào thì cả phòng được cảnh vui đó; đủ 100 % thì chúc Tết + sang vòng mới."""
         goal = max(1, self.goal_xu)
-        before, self.goal_have = self.goal_have, self.goal_have + diamonds
+        # anh hạ mục tiêu xuống dưới số đã góp: coi như còn thiếu 1 xu, quà kế tiếp là đủ mốc
+        before, self.goal_have = min(self.goal_have, goal - 1), self.goal_have + diamonds
         for frac, fx, label in GOAL_STEPS:
             mark = goal * frac
             if before < mark <= self.goal_have:
@@ -2048,9 +2059,8 @@ class Engine:
                 self.talk("goal_step", label=label.split(" ", 1)[1], xu=round(mark), name=v.name)
                 if fx == "party" and v.gift_trip < 1000:  # quà ≥ 1000 xu tự có cảnh chúc Tết: không chiếu hai lần
                     self._queue_special("cả phòng")
-        if self.goal_have >= goal:
-            self.goal_have -= goal
-            self.goal_round += 1
+        rounds, self.goal_have = divmod(self.goal_have, goal)  # quà lớn có thể đủ nhiều vòng một lúc
+        self.goal_round += rounds
 
     def _goal_view(self) -> dict:
         goal = max(1, self.goal_xu)
@@ -2149,8 +2159,11 @@ class Engine:
     def skip(self) -> None:
         if self.phase == "DRIVING":
             self.progress = 1.0
-            self.block = None
-            self.show = None
+            if b := self.block:
+                self.block = None
+                self.emit("block_end", block=b["kind"], by="off", name="", paid=b["paid"], goal=b["goal"])
+            if self.show:
+                self._end_show()  # báo màn hình tắt video + tính lại giờ chiếu kế
         self.phase_until = self.last_now
 
     def set_departure(self, key: str) -> None:

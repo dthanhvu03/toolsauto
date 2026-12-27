@@ -368,6 +368,7 @@ class TestStorageCleanupMediaPruning:
         svc: StorageCleanupService = cleanup_env["service"]
         query = MagicMock()
         query.filter.return_value = query
+        query.outerjoin.return_value = query
         query.all.return_value = [(1326,), (1334,)]
         db = MagicMock()
         db.query.return_value = query

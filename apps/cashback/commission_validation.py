@@ -40,6 +40,11 @@ SIGNIFICANT_DROP_VND = 1_000
 SIGNIFICANT_DROP_RATIO = 0.10
 
 
+def is_cancelled(order_status: str | None) -> bool:
+    """Đơn đã huỷ. Sàn dùng cả «CANCEL» (báo cáo Shopee, AddLiveTag), «CANCELLED» lẫn «CANCELED»."""
+    return "CANCEL" in (order_status or "").upper()
+
+
 @dataclass(frozen=True)
 class Assessment:
     status: str

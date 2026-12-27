@@ -31,6 +31,11 @@ def _has(norm: str, phrase: str) -> bool:
     return f" {phrase} " in f" {norm} "
 
 
+def asks(text: str) -> bool:
+    """Có dấu hỏi hoặc từ hỏi rõ ràng (gọi «bác tài» suông thì chưa tính)."""
+    return "?" in text or any(_has(normalize(text), w) for w in _ASK)
+
+
 def is_question(text: str) -> bool:
     """Câu hỏi hoặc gọi lơ xe — chỉ xét comment không phải lệnh game (tỉnh, xe nào, phở / WC, không về)."""
     if "?" in text:

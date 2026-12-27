@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 
 from cashback import offers
 from cashback.affipad import is_meta_signed, meta_channel
+from cashback.commission_validation import is_cancelled
 from cashback.money import format_vnd
 from cashback.money_flow import IN_WALLET, OWED_BACK, PAID_OUT, RESERVED, WAIT_PLATFORM, WAIT_SHOPEE
 
@@ -1139,6 +1140,7 @@ ORDER_STATUS_LABELS = {
     "PENDING": "Đơn đang được xử lý",
     "PAID": "Người mua đã thanh toán đơn",
     "COMPLETED": "Đơn hàng đã hoàn thành",
+    "CANCEL": "Đơn đã huỷ",
     "CANCELLED": "Đơn đã huỷ",
     "CANCELED": "Đơn đã huỷ",
 }
@@ -1166,6 +1168,7 @@ ORDER_STATUS_SHORT = {
     "PENDING": "Đang xử lý",
     "PAID": "Đã thanh toán",
     "COMPLETED": "Đã hoàn thành",
+    "CANCEL": "Đã huỷ",
     "CANCELLED": "Đã huỷ",
     "CANCELED": "Đã huỷ",
 }
@@ -1176,7 +1179,7 @@ def order_status_label(status: str | None) -> str:
 
 
 def commission_label(validation: str | None, order_status: str | None = None) -> str:
-    if (order_status or "").upper() in ("CANCELLED", "CANCELED"):
+    if is_cancelled(order_status):
         return "Không đủ điều kiện hoa hồng"
     return COMMISSION_LABELS.get(validation or "", COMMISSION_WAITING)
 
@@ -1311,7 +1314,7 @@ def come_back_line(order: str) -> str:
 def order_new_notice(order: str, cashback: int | None, order_status: str | None, validation: str | None,
                      lower: str = "", first: bool = False) -> str:
     # Đơn đã huỷ / không đủ điều kiện ngay lần đầu thấy: không hiện số hoàn (khớp /donhang).
-    ineligible = validation in ("REJECTED", "FRAUD") or (order_status or "").upper() in ("CANCELLED", "CANCELED")
+    ineligible = validation in ("REJECTED", "FRAUD") or is_cancelled(order_status)
     amount = "Hoàn: không được tính cho đơn này" if ineligible else _cashback_line(cashback)
     footer = (
         "ⓘ Cần kiểm tra thêm thì gõ /hotro." if ineligible
@@ -1334,7 +1337,7 @@ def order_new_notice(order: str, cashback: int | None, order_status: str | None,
 def order_update_notice(order: str, *, statuses: list[str], ineligible: bool, approved: bool,
                         old_cashback: int | None, new_cashback: int | None) -> str:
     """Một tin cho mọi thay đổi có ý nghĩa của một đơn trong một lần đồng bộ, tiêu đề theo việc quan trọng nhất."""
-    cancelled = any(s in ("CANCELLED", "CANCELED") for s in statuses)
+    cancelled = any(is_cancelled(s) for s in statuses)
     # Huỷ đơn kéo theo «không đủ điều kiện»: báo việc khách hiểu được (đơn đã huỷ) trước.
     if cancelled:
         title = "⚠️ <b>Đơn đã huỷ</b>"
@@ -1381,7 +1384,7 @@ def _shopee_paid(row: dict) -> bool:
 
 
 def _ineligible(row: dict) -> bool:
-    return (row["order_status"] or "").upper() in ("CANCELLED", "CANCELED") or row["validation_status"] in ("REJECTED", "FRAUD")
+    return is_cancelled(row["order_status"]) or row["validation_status"] in ("REJECTED", "FRAUD")
 
 
 def order_progress(row: dict) -> str:
@@ -1460,7 +1463,7 @@ def _order_steps(row: dict) -> list[str]:
     status = (row["order_status"] or "").upper()
     steps = ["✅ Shopee ghi nhận đơn qua link của bạn"]
     if _ineligible(row):
-        steps.append("❌ Đơn đã huỷ" if status in ("CANCELLED", "CANCELED") else "❌ Không đủ điều kiện hoa hồng")
+        steps.append("❌ Đơn đã huỷ" if is_cancelled(status) else "❌ Không đủ điều kiện hoa hồng")
         return steps
     paid = status in ("PAID", "COMPLETED")
     steps.append(

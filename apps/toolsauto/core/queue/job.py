@@ -1163,6 +1163,9 @@ class JobService:
     @staticmethod
     def reset_to_draft(db: Session, job_id: int):
         """Transitions AI_PROCESSING/FAILED/PENDING -> DRAFT for re-processing."""
+        if db.query(Job.id).filter(Job.id == job_id, Job.platform == "buffer").first():
+            # Không worker nào chạy DRAFT / PENDING của Buffer, mà unique index lại chặn video xếp lịch lại (PLAN-271).
+            raise ValueError("Bài Buffer không có bản nháp. Muốn đăng lại thì hẹn giờ ở màn Kho video hoặc Telegram.")
         rows_affected = db.query(Job).filter(
             Job.id == job_id,
             Job.status.in_([JobStatus.AI_PROCESSING, JobStatus.FAILED, JobStatus.PENDING, JobStatus.RUNNING])

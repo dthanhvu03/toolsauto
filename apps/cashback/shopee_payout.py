@@ -111,9 +111,17 @@ def payouts(payload) -> list[Payout]:
     return sorted(found, key=lambda p: p.created)
 
 
+def net_after_mcn(gross_vnd: int, top_net_vnd: int | None, fee_vnd: int | None) -> int:
+    """Phí MCN chỉ có ở cấp checkout: chia cho từng đơn theo tỉ lệ net / (net + phí), làm tròn xuống. Không có phí thì
+    giữ nguyên. Dùng chung cho đồng bộ đơn và kỳ thanh toán: hai bên lệch cách tính thì kỳ không bao giờ khớp."""
+    if top_net_vnd is None or not fee_vnd or top_net_vnd + fee_vnd <= 0:
+        return gross_vnd
+    return gross_vnd * top_net_vnd // (top_net_vnd + fee_vnd)
+
+
 def order_amounts(rows: list[dict]) -> dict[str, int]:
     """Hoa hồng từng đơn, cùng cách shopee_sync tính: checkout một đơn lấy affiliate_net_commission, nhiều đơn thì cộng
-    item_commission + capped_brand_commission của từng món."""
+    item_commission + capped_brand_commission của từng món rồi trừ phần phí MCN của đơn."""
     amounts: dict[str, int] = {}
     for row in rows:
         orders = [o for o in row.get("orders") or [] if isinstance(o, dict)]
@@ -127,8 +135,12 @@ def order_amounts(rows: list[dict]) -> dict[str, int]:
                     raw = row.get("estimated_total_commission")
                 amount = _vnd(raw)
             else:
+                top_net = row.get("affiliate_net_commission")
                 items = [i for i in order.get("items") or [] if isinstance(i, dict)]
-                amount = _vnd(sum(_int(i.get("item_commission")) + _int(i.get("capped_brand_commission")) for i in items))
+                amount = net_after_mcn(
+                    _vnd(sum(_int(i.get("item_commission")) + _int(i.get("capped_brand_commission")) for i in items)),
+                    None if top_net in (None, "") else _vnd(top_net), _vnd(row.get("mcn_management_fee_commission")),
+                )
             amounts[order_sn] = amounts.get(order_sn, 0) + amount
     return amounts
 
@@ -244,12 +256,14 @@ def poll(repo: TrackingRepository, client, chat_id: int | None, now: datetime | 
     payload = client.fetch_billing_list(int((moment - WINDOW).timestamp()), int(moment.timestamp()))
     engine = SettlementEngine(repo)
     created = 0
+    failed: EvidenceError | None = None
     found = payouts(payload)
     for payout in found:
         if payout.created < (moment - RECENT).timestamp():
             continue
         batch = _batch_for(repo, payout.payout_id)
-        if batch is None:
+        # Kỳ chưa có báo cáo: lượt trước dừng giữa lúc lập kỳ và nhập chứng từ thì nhập nốt vào kỳ đó.
+        if batch is None or batch["statement_evidence_id"] is None:
             if heartbeat is not None and not heartbeat():
                 break
             rows: list[dict] = []
@@ -259,11 +273,18 @@ def poll(repo: TrackingRepository, client, chat_id: int | None, now: datetime | 
                     for b in sorted(payout.bills, key=lambda b: _int(b.get("order_completed_period_start_time")))]
             raw = json.dumps(_statement(payout, order_amounts(rows), days), ensure_ascii=False).encode()
             period = datetime.fromtimestamp(payout.created, ICT).strftime("%Y-%m")
-            batch_id = engine.create_batch(period, ACTOR, payout.payout_id)
-            engine.import_document(batch_id, raw, ACTOR)
+            batch_id = engine.create_batch(period, ACTOR, payout.payout_id) if batch is None else int(batch["id"])
+            try:
+                engine.import_document(batch_id, raw, ACTOR)
+            except EvidenceError as exc:
+                # Một kỳ hỏng không chặn các kỳ sau, và không báo «0đ» cho kỳ chưa có số.
+                failed = failed or exc
+                continue
             batch = engine.batch(batch_id)
             created += 1
         _notify(repo, chat_id, batch, payout, paid=payout.paid)
+    if failed is not None:
+        raise failed
     return {"payouts": len(found), "created": created}
 
 

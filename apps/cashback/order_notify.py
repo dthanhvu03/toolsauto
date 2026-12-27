@@ -35,7 +35,7 @@ ALT_NOTIFIED_KEY = "alt_order:{}"
 HISTORY_KEY = "customer_notify_history"
 MIN_CHANGE_VND = 500
 MIN_CHANGE_RATIO = 0.10
-MEANINGFUL_STATUS = {"PAID", "COMPLETED", "CANCELLED", "CANCELED"}
+MEANINGFUL_STATUS = {"PAID", "COMPLETED", "CANCEL", "CANCELLED", "CANCELED"}
 
 __all__ = ["BASELINE_KEY", "NotifyConfig", "make_hook", "sync_activation"]
 

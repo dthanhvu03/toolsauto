@@ -422,6 +422,11 @@ class Topup:
     resolved_at: str | None = None
     coupon: str | None = None
 
+    @property
+    def by_name(self) -> bool:
+        """Mã kiểu tên người («Le Thi Lan chuyen khoan»), không phải mã NAPxxxxxx: có thể trùng tên thật của người khác."""
+        return not self.code.startswith("NAP")
+
 
 @dataclass(frozen=True)
 class Coupon:
@@ -915,10 +920,10 @@ class StoreRepository:
             raw = _with_promo(raw, _promos(conn))
             product = _shown(conn, raw)
             level = _coupon_level(conn, coupon, user_id, own_qr=False) if coupon else None
-            src, from_stock = _source_for(conn, raw, quantity)
+            src, from_stock, basis = _source_for(conn, raw, quantity)
             if src is None:
                 raise StoreError("out_of_stock", available=product.stock)
-            unit, full, _ = _sale_unit(product, src, from_stock, quantity, 0, _ctv_bps(conn, user_id), level)
+            unit, full, _ = _sale_unit(product, basis, from_stock, quantity, 0, _ctv_bps(conn, user_id), level)
         if coupon and unit >= full:
             raise StoreError("coupon_no_gain")
         return unit, full
@@ -1145,7 +1150,7 @@ class StoreRepository:
                 raise StoreError("product_blocked")
             # PLAN-258: hàng lấy ở nguồn rẻ nhất còn bán được (`src`); khách vẫn trả giá của món chính.
             # PLAN-267: đủ hàng dự trữ thì giao từ đó, không gọi nguồn và không đụng ví nguồn.
-            src, from_stock = _source_for(conn, raw, quantity)
+            src, from_stock, basis = _source_for(conn, raw, quantity)
             if src is None:  # không nguồn nào một mình đủ số này: báo số nhiều nhất một nguồn còn giao được
                 raise StoreError("out_of_stock", available=max(_most_one_source(conn, raw), product.reserve))
             if src.stock < quantity and not product.contact_only:
@@ -1169,7 +1174,7 @@ class StoreRepository:
                 level = _coupon_level(conn, coupon, user_id, own_qr=True)
             elif coupon and not _coupon_kept(conn, coupon, user_id):
                 coupon = locked_unit_price = None  # QR đã huỷ / quá hạn rồi mới trả, lượt mã không còn: bán giá thường
-            unit, full, floor = _sale_unit(product, src, from_stock, quantity, discount_bps, ctv, level)
+            unit, full, floor = _sale_unit(product, basis, from_stock, quantity, discount_bps, ctv, level)
             if locked_unit_price:
                 unit = max(min(unit, locked_unit_price), floor)  # giá giảm sau khi tạo QR thì khách được giá mới
             if shown_unit_price is not None and unit > shown_unit_price:
@@ -1518,15 +1523,17 @@ class StoreRepository:
                 conn.execute("UPDATE state SET value = ? WHERE key = ?", (str(funds), funds_key(supplier)))
         return released
 
-    def wait_for_funds(self, order_id: int) -> tuple[Order, bool]:
+    def wait_for_funds(self, order_id: int, request_id: str | None = None) -> tuple[Order, bool]:
         """FatCat báo 402 (ví shop thiếu, FatCat KHÔNG trừ tiền): giữ đơn chờ ví thay vì hoàn tiền.
-        Đổi request_id mới vì id cũ đã bị từ chối. Trả (đơn, vừa chuyển sang chờ không)."""
+        Đổi request_id mới vì id cũ đã bị từ chối. Trả (đơn, vừa chuyển sang chờ không).
+        `request_id`: mã của lượt gọi vừa bị từ chối, xem `_same_call`. Phần giữ chỗ bỏ luôn, sổ nhớ ví để nguyên (thấp)
+        tới lần đọc số dư thật kế tiếp."""
         with self._tx() as conn:
             cur = conn.execute(
-                """UPDATE orders SET waiting_funds = 1, upstream_request_id = ?, updated_at = ?,
+                """UPDATE orders SET waiting_funds = 1, funds_held = 0, upstream_request_id = ?, updated_at = ?,
                           upstream_state = NULL, upstream_call = NULL
-                   WHERE id = ? AND status = 'pending' AND waiting_funds = 0""",
-                (f"aps-{secrets.token_hex(8)}", utcnow(), order_id),
+                   WHERE id = ? AND status = 'pending' AND waiting_funds = 0 AND (? IS NULL OR upstream_request_id = ?)""",
+                (f"aps-{secrets.token_hex(8)}", utcnow(), order_id, request_id, request_id),
             )
             return _load_order(conn, order_id), cur.rowcount == 1
 
@@ -1607,14 +1614,17 @@ class StoreRepository:
             )
             return _load_order(conn, order_id), True
 
-    def switch_source(self, order_id: int, note: str, funded_only: bool = False) -> bool:
+    def switch_source(self, order_id: int, note: str, funded_only: bool = False, request_id: str | None = None) -> bool:
         """PLAN-258: nguồn vừa từ chối chắc chắn (không trừ tiền bên đó). Còn nguồn khác của cùng món thì chuyển đơn
         sang đó (khách giữ giá cũ, không hoàn tiền) và trả True; hết nguồn thì False để hoàn như cũ.
         Không bao giờ gọi khi chưa chắc nguồn cũ đã không lấy tiền.
-        `funded_only`: đơn đang chờ nạp ví — chỉ chuyển khi nguồn mới đủ ví ngay; nguồn cũ không bị loại vĩnh viễn."""
+        `funded_only`: đơn đang chờ nạp ví — chỉ chuyển khi nguồn mới đủ ví ngay; nguồn cũ không bị loại vĩnh viễn.
+        `request_id`: mã của lượt gọi vừa bị từ chối, xem `_same_call`."""
         with self._tx() as conn:
             row = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
             if row is None or row["status"] != "pending" or row["upstream_state"] not in (None, "calling"):
+                return False
+            if not _same_call(row, request_id) or (funded_only and not row["waiting_funds"]):
                 return False
             current = _load_product(conn, row["product_id"])
             main = _load_product(conn, current.fill_for or current.id) if current else None
@@ -1656,14 +1666,18 @@ class StoreRepository:
                 "WHERE o.status = 'pending' AND o.waiting_funds = 1 ORDER BY o.id") if row["g"] in mains]
         return [i for i in ids if self.switch_source(i, "ví nguồn cũ thiếu", funded_only=True)]
 
-    def fail_upstream(self, order_id: int, note: str, by_admin: bool = False) -> tuple[Order, bool]:
+    def fail_upstream(self, order_id: int, note: str, by_admin: bool = False,
+                      request_id: str | None = None) -> tuple[Order, bool]:
         """Nguồn từ chối chắc chắn (không trừ tiền bên đó): hoàn đủ cho khách. Chỉ chạy một lần mỗi đơn.
-        `by_admin`: admin bấm hoàn đơn nguồn thêm; không làm khi lệnh mua đang được gửi dở."""
+        `by_admin`: admin bấm hoàn đơn nguồn thêm; không làm khi lệnh mua đang được gửi dở.
+        `request_id`: mã của lượt gọi vừa bị từ chối, xem `_same_call`."""
         with self._tx() as conn:
             row = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
             if row["status"] != "pending":
                 return _load_order(conn, order_id), False
             if by_admin and row["upstream_state"] == "calling":
+                return _load_order(conn, order_id), False
+            if not _same_call(row, request_id):
                 return _load_order(conn, order_id), False
             held = int(row["funds_held"] or 0)
             if held:
@@ -2461,6 +2475,12 @@ def _shift_upstream_cache(conn: sqlite3.Connection, delta: int, supplier: str = 
     conn.execute("UPDATE state SET value = ? WHERE key = ?", (str(funds + delta), funds_key(supplier)))
 
 
+def _same_call(row: sqlite3.Row, request_id: str | None) -> bool:
+    """Đơn có còn ở đúng lượt gọi vừa bị từ chối không. Bot và API có thể cùng hỏi FatCat một đơn: bên kia đã đổi nguồn
+    (mã mới) và đang mua ở đó thì lời từ chối cũ không được hoàn tiền hay đổi nguồn lần nữa (PLAN-271)."""
+    return request_id is None or row["upstream_request_id"] == request_id
+
+
 def _product_supplier(conn: sqlite3.Connection, product_id: int) -> str:
     return conn.execute("SELECT supplier FROM products WHERE id = ?", (product_id,)).fetchone()[0]
 
@@ -2658,16 +2678,22 @@ def _api_ready(conn: sqlite3.Connection, src: Product, quantity: int) -> bool:
     return True
 
 
-def _source_for(conn: sqlite3.Connection, raw: Product, quantity: int) -> tuple[Product | None, bool]:
-    """(nơi lấy hàng cho đơn, có phải hàng dự trữ không). PLAN-267: ưu tiên dự trữ.
-    Khi cả dự trữ lẫn một nguồn API giao được ngay đều có, trộn ngẫu nhiên 50/50 cho mỗi đơn."""
+def _source_for(conn: sqlite3.Connection, raw: Product, quantity: int) -> tuple[Product | None, bool, int | None]:
+    """(nơi lấy hàng cho đơn, có phải hàng dự trữ không, giá vốn dùng để tính giá bán). PLAN-267: ưu tiên dự trữ.
+    Khi cả dự trữ lẫn một nguồn API giao được ngay đều có, trộn ngẫu nhiên 50/50 cho mỗi đơn. Lúc đó giá bán tính theo
+    giá vốn cao hơn trong hai nơi: khách thấy một giá dù đồng xu ra bên nào (PLAN-271)."""
     reserve_cost = _reserve_cost(conn, raw, quantity)
     if reserve_cost is None:
-        return _pick_source(conn, raw, quantity), False
+        src = _pick_source(conn, raw, quantity)
+        return src, False, src.cost if src else None
+    basis = reserve_cost
     api = _pick_source(conn, raw, quantity)
-    if api is not None and _api_ready(conn, api, quantity) and _toss():
-        return api, False
-    return replace(raw, cost=reserve_cost, stock=quantity), True
+    # nguồn đắt hơn giá niêm yết thì không trộn: lấy ở đó là khách phải trả quá giá đang thấy
+    if api is not None and (api.cost or 0) <= raw.price and _api_ready(conn, api, quantity):
+        basis = max(min(reserve_cost, raw.price), api.cost or 0)
+        if _toss():
+            return api, False, basis
+    return replace(raw, cost=reserve_cost, stock=quantity), True, basis
 
 
 def _ctv_bps(conn: sqlite3.Connection, user_id: int) -> int:
@@ -2675,12 +2701,12 @@ def _ctv_bps(conn: sqlite3.Connection, user_id: int) -> int:
     return row["ctv_bps"] if row else 0
 
 
-def _sale_unit(product: Product, src: Product, from_stock: bool, quantity: int, discount_bps: int, ctv: int,
+def _sale_unit(product: Product, cost: int | None, from_stock: bool, quantity: int, discount_bps: int, ctv: int,
                level: str | None) -> tuple[int, int, int]:
     """(giá 1 món khách trả, giá nếu không có mã giảm giá, giá sàn). Khuyến mãi, CTV, đại lý, mã: lấy giá thấp nhất."""
-    unit = min(reseller_price(product, discount_bps), ctv_price(replace(product, cost=src.cost), ctv))
+    unit = min(reseller_price(product, discount_bps), ctv_price(replace(product, cost=cost), ctv))
     # Không bán dưới giá vốn; hàng dự trữ mua lúc nguồn đắt thì vẫn không vượt giá niêm yết khách đang thấy.
-    floor = (min(src.cost, product.price) if from_stock else src.cost) if src.cost else 0
+    floor = (min(cost, product.price) if from_stock else cost) if cost else 0
     full = max(unit, floor)
     return (min(full, max(coupon_price(product, quantity, level), floor)) if level else full), full, floor
 

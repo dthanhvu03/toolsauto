@@ -99,15 +99,16 @@ export type Ticket = {
 const MONEY = "(\\d[\\d.,]*\\s?(?:k|triệu|tr\\d*|đ)|\\d[\\d.]{3,})(?![\\p{L}\\d])";
 const up = (s: string) => s.replace(/\s+/g, "").replace(/k$/i, "K").replace(/triệu|tr/i, "TR").replace(/^0(?:K|đ)$/i, "0đ");
 
-/** «100k» → 100.000, «2tr» → 2.000.000, «1tr2» → 1.200.000, «500.000đ» → 500.000. Không đọc được → 0. */
-export function toVnd(raw: string): number {
+/** «100k» → 100.000, «2tr» → 2.000.000, «1tr2» → 1.200.000, «500.000đ» → 500.000. Không đọc được → null (khác với «0đ»). */
+export function toVnd(raw: string): number | null {
   const s = raw.toLowerCase().replace(/\s+/g, "");
-  let m = /^(\d+)(?:tr|triệu)(\d)?$/.exec(s);
-  if (m) return Number(m[1]) * 1_000_000 + (m[2] ? Number(m[2]) * 100_000 : 0);
-  m = /^([\d.,]+)k$/.exec(s);
-  if (m) return Math.round(Number(m[1].replace(",", ".")) * 1000);
-  m = /^([\d.]+)đ?$/.exec(s);
-  return m ? Number(m[1].replace(/\./g, "")) : 0;
+  const m = /^(\d[\d.,]*)(tr|triệu|k|đ)?(\d{1,3})?$/.exec(s);
+  if (!m || (m[3] && !m[2].startsWith("tr"))) return null;
+  // «1.200k», «1.500.000»: dấu ngăn hàng nghìn; «1.5tr», «99,5k»: phần lẻ.
+  const n = Number(/^\d{1,3}([.,]\d{3})+$/.test(m[1]) || !m[2] || m[2] === "đ" ? m[1].replace(/[.,]/g, "") : m[1].replace(",", "."));
+  if (!Number.isFinite(n)) return null;
+  const unit = m[2] === "k" ? 1000 : m[2]?.startsWith("tr") ? 1_000_000 : 1;
+  return Math.round(n * unit) + (m[3] ? Number(m[3].padEnd(3, "0")) * 1000 : 0); // «1tr2», «1tr25»
 }
 
 /** Số tiền mã giảm cho món giá `price` (0: chưa đủ đơn tối thiểu hoặc không rõ mức giảm). */
@@ -129,10 +130,11 @@ function terms(text: string): Terms {
   const back = /hoàn\s+(?:xu\s+)?\d/i.test(text); // hoàn xu, không trừ thẳng vào giá
   const many = /mua\s+(?:từ\s+)?(\d)(?=\s*(?:sp|món|sản phẩm|$))/iu.exec(text)?.[1];
   const cond = [max ? `Tối đa ${up(max)}` : "", min ? `đơn từ ${up(min)}` : "", many ? `mua ${many} món` : ""].filter(Boolean).join(" · ");
-  const vnd = (raw?: string) => (raw ? toVnd(up(raw)) : 0);
+  const vnd = (raw?: string) => (raw ? toVnd(up(raw)) ?? 0 : 0);
   return { value: pct.length ? `${Math.max(...pct)}%` : money ? up(money) : null, unit: back ? "Hoàn xu" : pct.length > 1 ? "Giảm đến" : "Giảm",
     cond: cond ? cond.charAt(0).toUpperCase() + cond.slice(1) : null,
-    pct: pct.length === 1 && !back ? pct[0] : 0, off: money && !back ? vnd(money) : 0, cap: vnd(max), min: vnd(min) };
+    pct: pct.length === 1 && !back ? pct[0] : 0, off: money && !back ? vnd(money) : 0, cap: vnd(max),
+    min: min ? toVnd(up(min)) ?? Infinity : 0 }; // có ghi mức tối thiểu mà không đọc được: thà không tính còn hơn báo dùng được
 }
 
 // Chữ hay gặp trong một dòng mã áp cho mọi shop. Bỏ hết mà còn chữ khác (tên shop, tên món) thì không phải mã toàn sàn.

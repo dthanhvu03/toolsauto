@@ -36,6 +36,13 @@ OWN_CLICKED = "clicked"
 OWN_UNVERIFIED = "unverified"
 OWN_SLOT_TAKEN = ("posted", OWN_CLICKED, OWN_UNVERIFIED)
 
+# Lúc một reply rời máy: đã xác nhận, hoặc đã bấm gửi mà chưa rõ kết quả. Hạn mức và thời gian chờ tác giả tính cả hai
+# (PLAN-271): reply chưa xác minh nhiều lần sau này thấy đã lên thật. KPI vẫn chỉ đếm ``posted``.
+_SENT_AT = ("CASE WHEN status = 'posted' THEN posted_at "
+            "WHEN status IN ('submitting', 'unconfirmed', 'unknown') THEN COALESCE(hold_at, created_at) END")
+# Tuổi bài gốc (thiếu ngày đăng → ngày lưu), chuẩn UTC để so được mọi múi giờ.
+_POST_AGE_AT = "COALESCE(datetime(post_created_at), datetime(created_at))"
+
 
 class GrowthStorage:
     def __init__(self, db_path: Optional[Path] = None):
@@ -387,25 +394,43 @@ class GrowthStorage:
             )
             return cur.rowcount == 1
 
-    def replied_author_since(self, author: str, since: datetime) -> bool:
-        """Đã reply (hoặc đang chờ đăng cho) người này kể từ ``since``?"""
+    def replied_author_since(self, author: str, since: datetime, pending_since: Optional[datetime] = None) -> bool:
+        """Đã reply (hoặc đang chờ đăng cho) người này kể từ ``since``?
+
+        ``pending_since``: hàng chờ của bài gốc cũ hơn mốc này không tính, vì bài quá tuổi sẽ không bao giờ được đăng
+        (PLAN-271: 1.400 tác giả từng bị chặn vĩnh viễn dù chưa ai trả lời họ).
+        """
+        pending, args = "status = 'approved'", []
+        if pending_since is not None:
+            pending += f" AND {_POST_AGE_AT} >= datetime(?)"
+            args.append(pending_since.astimezone(timezone.utc).isoformat())
         with self._connection() as conn:
             row = conn.execute(
-                """
-                SELECT 1 FROM growth_posts
-                WHERE lower(author) = lower(?) AND (
-                    (status = 'posted' AND posted_at >= ?) OR status = 'approved'
-                ) LIMIT 1
-                """,
-                (author, since.astimezone(timezone.utc).isoformat()),
+                f"SELECT 1 FROM growth_posts WHERE lower(author) = lower(?) AND ({_SENT_AT} >= ? OR ({pending})) LIMIT 1",
+                (author, since.astimezone(timezone.utc).isoformat(), *args),
             ).fetchone()
         return row is not None
 
+    def reject_stale_comments(self, before: datetime, limit: int = 200) -> int:
+        """Comment đã soạn (``comment_style:``) của bài đăng trước ``before`` → ``rejected``, mỗi lượt tối đa ``limit`` dòng."""
+        with self._connection() as conn, self._legacy_native_write(conn):
+            managed = ""
+            if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='growth_public_actions'").fetchone():
+                managed = (" AND NOT EXISTS (SELECT 1 FROM growth_public_actions a "
+                           "WHERE a.native_ref = 'growth_posts:' || growth_posts.id)")
+            return conn.execute(
+                "UPDATE growth_posts SET status = 'rejected', error_message = ? WHERE id IN ("
+                "SELECT id FROM growth_posts WHERE status = 'approved' AND ai_analysis LIKE '%comment_style:%' "
+                f"AND {_POST_AGE_AT} < datetime(?){managed} ORDER BY id LIMIT ?)",
+                ("bài đã cũ — quá thời gian tối đa trước khi tới lượt đăng",
+                 before.astimezone(timezone.utc).isoformat(), max(0, int(limit))),
+            ).rowcount
+
     def posted_to_author_since(self, author: str, since: datetime) -> bool:
-        """Đã ĐĂNG reply cho người này kể từ ``since`` (không tính bài đang chờ)?"""
+        """Đã GỬI reply cho người này kể từ ``since``, kể cả lượt chưa xác minh (không tính bài đang chờ)?"""
         with self._connection() as conn:
             row = conn.execute(
-                "SELECT 1 FROM growth_posts WHERE lower(author) = lower(?) AND status = 'posted' AND posted_at >= ? LIMIT 1",
+                f"SELECT 1 FROM growth_posts WHERE lower(author) = lower(?) AND {_SENT_AT} >= ? LIMIT 1",
                 (author, since.astimezone(timezone.utc).isoformat()),
             ).fetchone()
         return row is not None
@@ -629,12 +654,21 @@ class GrowthStorage:
             ).fetchone()
         return int(row[0])
 
-    def last_posted_at(self, account: Optional[str] = None) -> Optional[datetime]:
+    def count_sent_since(self, since: datetime, account: Optional[str] = None) -> int:
+        """Lượt gửi chiếm suất từ ``since``: đã đăng + đã bấm gửi mà chưa xác minh (PLAN-271)."""
         acc_sql, acc_args = (" AND COALESCE(account, ?) = ?", (DEFAULT_ACCOUNT, account)) if account else ("", ())
         with self._connection() as conn:
             row = conn.execute(
-                "SELECT MAX(posted_at) FROM growth_posts WHERE status = 'posted'" + acc_sql, acc_args
+                f"SELECT COUNT(*) FROM growth_posts WHERE {_SENT_AT} >= ?" + acc_sql,
+                (since.astimezone(timezone.utc).isoformat(), *acc_args),
             ).fetchone()
+        return int(row[0])
+
+    def last_sent_at(self, account: Optional[str] = None) -> Optional[datetime]:
+        """Lượt gửi gần nhất, kể cả chưa xác minh."""
+        acc_sql, acc_args = (" WHERE COALESCE(account, ?) = ?", (DEFAULT_ACCOUNT, account)) if account else ("", ())
+        with self._connection() as conn:
+            row = conn.execute(f"SELECT MAX({_SENT_AT}) FROM growth_posts" + acc_sql, acc_args).fetchone()
         return datetime.fromisoformat(row[0]) if row and row[0] else None
 
     def get_ab_stats(self) -> Dict[str, Any]:

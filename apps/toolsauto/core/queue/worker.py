@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+from toolsauto.core import settings as runtime_settings
 from toolsauto.core.database.models import SystemState, now_ts
 from typing import Optional
 from toolsauto.constants import JobStatus
@@ -84,13 +85,11 @@ class WorkerService:
         return state
 
     @staticmethod
-    def toggle_safe_mode(db: Session) -> SystemState:
-        """Toggles the safe mode boolean."""
-        state = WorkerService.get_or_create_state(db)
-        state.safe_mode = not state.safe_mode
-        db.commit()
-        db.refresh(state)
-        return state
+    def toggle_safe_mode(db: Session, updated_by: Optional[str] = None) -> bool:
+        """Đảo chế độ chạy thử, trả trạng thái mới. Ghi vào cài đặt SAFE_MODE; cột SystemState.safe_mode không còn dùng."""
+        turn_on = not runtime_settings.safe_mode_on(db)
+        runtime_settings.upsert_setting(db, "SAFE_MODE", "true" if turn_on else "false", updated_by)
+        return turn_on
 
     @staticmethod
     def set_command(db: Session, command: str) -> SystemState:

@@ -872,7 +872,7 @@ def send_round(repo: TrackingRepository, now: datetime) -> int:
         return 0
     stamp, at = _stamp(now), _clock(latest)
     badge = upsell.saving_rank_enabled(repo)
-    sent = 0
+    ready: list[tuple[int, str, list]] = []
     with repo.connect() as conn:
         targets = {user: (cats, None) for user, cats in subscribers(conn, now).items()}
         if infer_enabled(repo):
@@ -886,14 +886,16 @@ def send_round(repo: TrackingRepository, now: datetime) -> int:
                                  badge=badge))
             if built is None:
                 continue
-            text, keyboard = built
+            ready.append((user, *built))
+        # Soạn tin có rút gọn link (gọi mạng). Ghi sau khi soạn xong hết: ghi xen kẽ thì khoá ghi bị giữ suốt các lần
+        # gọi mạng sau tin đầu, tiến trình khác báo «database is locked».
+        for user, text, keyboard in ready:
             ref_items = ",".join(str(b["deal_id"]) for row in keyboard for b in row if "deal_id" in b)
             enqueue_event(conn, event_key=f"deals:{stamp}:{user}", event_type="DEALS", chat_id=user,
                           message_html=text, audience="customer", category=CATEGORY,
                           reply_markup_json=json.dumps({"inline_keyboard": keyboard}, ensure_ascii=False),
                           source_ref=f"deals:{ref_items}" if ref_items else SCAN_KEY, now=stamp)
-            sent += 1
-    return sent
+    return len(ready)
 
 
 # --- 🔥 Deal hôm nay ngay trong bot (PLAN-099, chủ bot 2026-10-28: «làm kênh deal ngay trong bot») ---------------
