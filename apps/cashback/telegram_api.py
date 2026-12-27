@@ -76,7 +76,8 @@ class TelegramApi:
             # channel_post: tin AddLiveTag trong kênh báo mã (PLAN-104, voucher.py).
             params={"offset": offset, "timeout": timeout_sec,
                     "allowed_updates": '["message","callback_query","channel_post","edited_channel_post"]'},
-            timeout=(CONNECT_TIMEOUT_SEC, max(self._timeout, timeout_sec + 5)),
+            # Chờ theo đúng thời gian hỏi: hỏi 1 giây mà vẫn đợi 35 giây thì mạng chớp một cái là đứng cả vòng.
+            timeout=(CONNECT_TIMEOUT_SEC, min(self._timeout, timeout_sec + 5)),
         )
         response.raise_for_status()
         payload = response.json()

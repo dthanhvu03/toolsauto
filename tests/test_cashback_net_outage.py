@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
+import pytest
+
+from cashback import poller, telegram_api
 from cashback.admin_notify import AdminNotifier
 from cashback.db import TrackingRepository
 from cashback.poller import NET_ALERT_AFTER_SEC, NET_STILL_DOWN_SEC, _net_failed, _net_recovered
@@ -71,3 +74,25 @@ def test_loi_bot_khong_co_update_va_user_thi_bo_khoi_chi_tiet(tmp_path):
     first, second = (row[1] for row in _events(repo))
     assert "blockquote" not in first and "Update" not in first
     assert "Tin Zalo <code>#5</code>" in second and "Zalo <code>#1</code>" in second
+
+
+def test_vua_loi_mang_thi_hoi_lai_nhanh(tmp_path):
+    repo, admin = _setup(tmp_path)
+    assert poller._poll_wait(repo, admin) == poller.IDLE_POLL_SEC
+    _net_failed(repo, admin, now=T0)
+    assert poller._poll_wait(repo, admin) == poller.BUSY_POLL_SEC
+    _net_recovered(repo, admin, now=T0 + 7)
+    assert poller._poll_wait(repo, admin) == poller.IDLE_POLL_SEC
+
+
+@pytest.mark.parametrize("wait, limit", [(poller.IDLE_POLL_SEC, 35), (poller.BUSY_POLL_SEC, 6)])
+def test_han_cho_tra_loi_di_theo_thoi_gian_hoi(monkeypatch, wait, limit):
+    seen = {}
+
+    def get(_url, params, timeout):
+        seen.update(poll=params["timeout"], timeout=timeout)
+        return MagicMock(json=lambda: {"ok": True, "result": []})
+
+    monkeypatch.setattr(telegram_api.requests, "get", get)
+    assert telegram_api.TelegramApi("t").get_updates(5, wait) == []
+    assert seen == {"poll": wait, "timeout": (telegram_api.CONNECT_TIMEOUT_SEC, limit)}

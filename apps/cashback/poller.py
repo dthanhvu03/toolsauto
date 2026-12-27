@@ -640,6 +640,14 @@ def _sale_relay_timer(repo: TrackingRepository, telegram: TelegramApi, affiliate
         time.sleep(sale_relay.POLL_INTERVAL_SEC)
 
 
+def _poll_wait(repo: TrackingRepository, admin_notifier: AdminNotifier) -> int:
+    """Số giây chờ tin mới. Còn tin chờ gửi thì chờ ngắn để vòng sau gửi tiếp ngay (rà soát 2026-11-05). Vừa lỗi mạng
+    cũng vậy: hỏi thật nhanh để biết đã nối lại, chờ cả 30 giây thì mạng chớp vài giây bị tính thành 1-2 phút."""
+    if repo.get_state(NET_DOWN_KEY) or admin_notifier.has_pending():
+        return BUSY_POLL_SEC
+    return BUSY_POLL_SEC if repo.list_due_outbound(datetime.now(timezone.utc), 1) else IDLE_POLL_SEC
+
+
 def _loop(service: CashbackService, telegram: TelegramApi, repo: TrackingRepository, admin_notifier: AdminNotifier,
           coordinator: SyncCoordinator) -> None:
     alt_orders = addlivetag_orders.AltOrdersClient(service.settings.api_key)
@@ -656,9 +664,7 @@ def _loop(service: CashbackService, telegram: TelegramApi, repo: TrackingReposit
             ops_watch.beat(repo)
             flush_outbound(service, telegram, repo, admin_notifier, limit=3)
             offset = repo.get_offset()
-            # Còn tin chờ gửi thì chờ tin mới 1 giây thay vì 30, để vòng sau gửi tiếp ngay (rà soát 2026-11-05).
-            busy = admin_notifier.has_pending() or bool(repo.list_due_outbound(datetime.now(timezone.utc), 1))
-            updates = telegram.get_updates(offset, BUSY_POLL_SEC if busy else IDLE_POLL_SEC)
+            updates = telegram.get_updates(offset, _poll_wait(repo, admin_notifier))
             _net_recovered(repo, admin_notifier)
             process_updates(service, telegram, repo, updates, admin_notifier)
             drain_sync_results(coordinator, service, admin_notifier)
