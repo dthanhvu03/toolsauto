@@ -16,7 +16,7 @@ from toolsauto.features.threads.growth.config import (
     TargetBot,
     load_limits,
 )
-from toolsauto.features.threads.growth import contextual
+from toolsauto.features.threads.growth import comment_topic, contextual
 from toolsauto.features.threads.growth.evaluator import GrowthEvaluator
 from toolsauto.features.threads.growth.acquisition import (
     mentions_ai,
@@ -201,10 +201,27 @@ class GrowthRunner:
             style = "ai_comment"
         else:
             return None, None
+        topic = await comment_topic.blocked_topic(post.content)
+        if topic is None:
+            return None, None
         variant = self._next_variant_for(bot)
+        if topic:
+            reason = comment_topic.reject_reason(topic)
+            self.storage.save_post(
+                thread_id=post.thread_id, post_url=post.post_url, author=post.author, content=post.content,
+                target_bot=bot, variant=variant, relevance_score=decision.score, ai_analysis=reason,
+                suggested_reply="", status="rejected", auto_approved=False,
+                post_created_at=post.created_at.isoformat() if post.created_at else None,
+                like_count=post.likes, reply_count=post.replies, author_followers=post.author_followers,
+                reach=post.reach, keyword=post.keyword or None,
+            )
+            return None, contextual.ContextDecision(
+                "irrelevant", bot, None, False, "", decision.evidence, (), reason, "", decision.score,
+            )
         reply, analysis = await GrowthEvaluator.generate_reply(
             post.content, bot, variant, comment_style=style, include_link=False,
         )
+        analysis += f" · {comment_topic.PASSED}"
         if not reply.strip() or not qualify_engagement_reply(reply).eligible:
             return None, None
         score = max(decision.score, self.limits.min_relevance, 80)
@@ -235,7 +252,7 @@ class GrowthRunner:
         if decision is None:
             return None, None, error
         comment_id, comment = await self._comment_on_post(post, bot, decision)
-        if comment_id:
+        if comment is not None:  # đã soạn comment, hoặc bài nhạy cảm đã bỏ hẳn
             return comment_id, comment, ""
         variant = self._next_variant_for(bot)
         summary = (

@@ -40,7 +40,7 @@ from toolsauto.features.viral_intake.sources import MSG_VIDEO_LINK, _classify
 NOW = datetime.now(timezone.utc)  # giờ đăng do kho tự ghi theo giờ thật nên test cũng phải chạy giờ thật
 ANLINH = AccountRole(enabled=True, bots=("cashbot", "ai_store"), max_per_day=16, max_per_hour=3, comment_replies=True)
 COMMENT = "Clip này xem cuốn thật. Cho mình xin phép quảng cáo một câu được không, không tiện thì thôi nha"
-STYLE = "comment_style:ask_permission · no_link · test"
+STYLE = "comment_style:ask_permission · no_link · test · topic_ok:v1"
 
 
 # ── 1. Comment Threads: gửi được, bỏ hàng cũ, vẫn trong hạn mức ────────────────────────────────────────

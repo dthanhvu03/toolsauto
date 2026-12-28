@@ -36,7 +36,7 @@ from urllib.parse import urlsplit
 from toolsauto.core import settings
 from toolsauto.core.database.core import SessionLocal
 from toolsauto.features.threads.adapter import ThreadsSessionInvalidError
-from toolsauto.features.threads.growth import content, contextual, conversation, conversions, dm_agent, editorial, notify, social_policy, social_storage
+from toolsauto.features.threads.growth import comment_topic, content, contextual, conversation, conversions, dm_agent, editorial, notify, social_policy, social_storage
 from toolsauto.features.threads.growth import session as growth_session
 from toolsauto.features.threads.growth.browser import (
     ThreadsBrowserUnavailableError,
@@ -126,6 +126,7 @@ DM_EVERY = timedelta(minutes=10)         # PLAN-171: nhịp đọc hộp tin nh�
 OWN_POST_WINDOW = timedelta(hours=2)     # khung giờ đăng bài riêng còn hiệu lực bao lâu
 OWN_POST_RETRY = timedelta(minutes=15)   # AI lỗi → thử lại trong khung
 BROWSER_MISS_ALERT = 5                   # số vòng liền không mở được trình duyệt thì báo chủ bot một lần
+MAX_TOPIC_CHECKS = 3                     # số comment cũ nhờ AI soát chủ đề mỗi nhịp gửi
 REWRITE_EVERY = timedelta(minutes=30)    # thử cho AI viết lại bài đang dùng câu mẫu
 # 06/11: Playwright treo ngay sau khi mở trình duyệt (16 phút không một dòng log, mọi lệnh đều có timeout 60s) — PM2 không
 # biết để restart. Mọi vòng lặp của worker đều đi qua ``sleep`` → hẹn giờ lại ở đó; quá WATCHDOG_SEC không sleep = treo.
@@ -1399,6 +1400,26 @@ class GrowthWorker:
         report.social_drafts += 1
         return True
 
+    def _screen_comment_topics(self, posts: List[Dict]) -> List[Dict]:
+        """Bỏ bài nhạy cảm trước khi mở trình duyệt. Comment soạn trước khi có bộ lọc thì soát ở đây (PLAN-272)."""
+        allowed: List[Dict] = []
+        checks = 0
+        for post in posts:
+            if comment_topic.PASSED in (post.get("ai_analysis") or ""):
+                allowed.append(post)
+                continue
+            if checks >= MAX_TOPIC_CHECKS:
+                continue
+            checks += 1
+            poke_watchdog()
+            topic = _run_async(comment_topic.blocked_topic(post.get("content") or ""))
+            if topic:
+                self.runner.reject(post["id"], comment_topic.reject_reason(topic))
+                logger.info("Threads: bỏ comment #%s — %s.", post["id"], comment_topic.reject_reason(topic))
+            elif topic == "":
+                allowed.append(post)
+        return allowed
+
     def _post_comment_replies(self, profile_path: str, cfg: WorkerConfig, report: CycleReport,
                               account: str, role: AccountRole) -> None:
         """Comment AI và câu xin phép quảng cáo đăng thẳng. Không chờ lần chấm chính sách thứ hai."""
@@ -1419,6 +1440,9 @@ class GrowthWorker:
         )
         if not quota.allowed:
             report.quota_note = f"@{ACCOUNTS[account].handle}: {quota.reason}"
+            return
+        posts = self._screen_comment_topics(posts)
+        if not posts:
             return
         done_authors: set[str] = set()
         with self.browser_factory(profile_path) as browser:
