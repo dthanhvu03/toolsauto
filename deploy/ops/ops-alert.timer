@@ -1,0 +1,10 @@
+[Unit]
+Description=Canh bất thường hệ thống mỗi 5 phút
+
+[Timer]
+OnBootSec=4min
+OnUnitInactiveSec=5min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

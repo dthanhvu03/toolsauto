@@ -1,0 +1,12 @@
+[Unit]
+Description=Canh bất thường hệ thống, nhắn Telegram chủ bot (PLAN-273)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/vu/toolsauto
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root PM2_HOME=/root/.pm2
+ExecStart=/home/vu/toolsauto/venv/bin/python scripts/ops_alert.py
+TimeoutStartSec=240
+Nice=10
