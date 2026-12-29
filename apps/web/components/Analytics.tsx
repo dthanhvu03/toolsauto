@@ -7,13 +7,14 @@
 //                               mang mã nguồn (`withCampaign`)
 //   gu_pick                     chọn một gu (PLAN-245)
 //   check_click                 gửi ô Kiểm tra / Tìm voucher            search_submit               gửi ô tìm kiếm / bấm từ khoá gợi ý
+//                               nút mua món (data-item, PLAN-277) kèm item_id, price_vnd, cta_type; cashback_open cũng vậy
 // Sự kiện khác (voucher_view, voucher_copy, cashback_*, search_no_result) gửi ở đúng component làm việc đó.
 import Script from "next/script";
 import { isLink } from "@/lib/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
 import { campaign, cleanUrl, gaReady, marketIn, marketOf, pageView, searchTerm, startGa, track, withCampaign, type AiTag,
-  type VoucherTag } from "@/lib/track";
+  readTag, type VoucherTag } from "@/lib/track";
 
 function botOf(href: string): { channel: string; bot: string } | null {
   try {
@@ -45,7 +46,7 @@ function onClick(e: MouseEvent) {
   const tag = a.dataset.voucher ? JSON.parse(a.dataset.voucher) as VoucherTag : null;
   if (tag) track("voucher_get", { ...tag, marketplace: market });
   track("marketplace_outbound_click", { marketplace: market, destination_type: tag ? "voucher" : dest ?? "product",
-    ...(tag ? { voucher_id: tag.voucher_id } : {}) });
+    ...(tag ? { voucher_id: tag.voucher_id } : {}), ...readTag(a.dataset.item) });
 }
 
 function onSubmit(e: SubmitEvent) {

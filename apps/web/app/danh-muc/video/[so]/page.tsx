@@ -57,7 +57,7 @@ export default async function VideoPage({ params }: Props) {
                 <span className="vid-shop"><b>{o.label}</b>{o.shop ? <small>{o.shop}</small> : null}</span>
                 <span className="vid-price">{o.price ? <b>{vnd(o.price)}</b> : <small>Xem giá trên sàn</small>}
                   {o.cashback > 0 ? <em>Hoàn ≈{short(o.cashback)}</em> : null}</span>
-                <BuyLink className={i ? "btn ghost big" : "btn main big"} cash link={linkOf(o.kind, o)} direct={o.link} amount={o.cashback > 0 ? `≈${short(o.cashback)}` : undefined}>
+                <BuyLink className={i ? "btn ghost big" : "btn main big"} cash link={linkOf(o.kind, o)} direct={o.link} item={o} amount={o.cashback > 0 ? `≈${short(o.cashback)}` : undefined}>
                   Mua có hoàn</BuyLink>
               </li>
             ))}

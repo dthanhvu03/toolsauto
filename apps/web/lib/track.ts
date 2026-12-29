@@ -149,5 +149,19 @@ export function withCampaign(href: string): string {
 export type AiTag = { item_id: string; item_category: string; price_vnd: number;
   stock_status: "in_stock" | "out_of_stock" | "ask_shop"; cta_type: "buy_now" | "ask_shop" | "view_in_bot" };
 
+// PLAN-277: món gắn lên nút mua Shopee / TikTok (data-item), đi cùng `cashback_open`, `cashback_link_create`,
+// `marketplace_outbound_click`. Tên + giá là thông tin công khai trên thẻ món; link món vẫn không gửi.
+export type BuyItem = { name: string; price?: number | null };
+export type BuyTag = { item_id: string; price_vnd?: number; cta_type: string };
+
+/** `item_id` đọc được trong báo cáo: tên không dấu (tối đa 70 ký tự) + mã món. GA cắt giá trị quá 100 ký tự. */
+export function buyTag(link: string, item: BuyItem | undefined, cta: string): BuyTag | null {
+  const id = /\/product\/(?:\d+\/)?(\d{1,20})(?:$|[?#/])/.exec(link)?.[1];
+  if (!item || !id) return null;
+  const name = fold(item.name).replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 70).replace(/-+$/, "");
+  return { item_id: name ? `${name}-${id}` : id, ...(item.price ? { price_vnd: item.price } : {}), cta_type: cta };
+}
+export const readTag = (raw: string | null | undefined): BuyTag | null => { try { return raw ? JSON.parse(raw) as BuyTag : null; } catch { return null; } };
+
 // Thuộc tính gắn lên nút mã giảm; bộ nghe chung ở Analytics đọc ra để gửi `voucher_view` / `voucher_get`.
 export type VoucherTag = { voucher_id: string; voucher_type: string; discount_percent?: number; discount_amount?: number };

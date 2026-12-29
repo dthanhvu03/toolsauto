@@ -48,7 +48,7 @@ export function OutfitList({ id, price, image, start }: { id: string; price: num
                 <img src={p.thumb} alt="" width={120} height={120} loading="lazy" referrerPolicy="no-referrer" />
                 <small>{p.kind}</small><span className="outfit-name">{p.name}</span></Link>
               <strong>{vnd(p.price)}</strong>
-              <BuyLink cash={p.cash} link={p.link} direct={p.direct} className="btn main small" amount={p.cashback ? `≈${short(p.cashback)}` : ""}>
+              <BuyLink cash={p.cash} link={p.link} direct={p.direct} item={p} className="btn main small" amount={p.cashback ? `≈${short(p.cashback)}` : ""}>
                 {p.cash ? <>Mua có hoàn{p.cashback ? ` ${short(p.cashback)}` : ""}</> : "Mua"}</BuyLink>
             </li>))}</ul>
         </li>))}</ol>

@@ -6,11 +6,11 @@ import { useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { PasteButton } from "@/components/PasteButton";
 import type { Reply } from "@/lib/account";
-import { marketIn, marketOf, track } from "@/lib/track";
+import { marketIn, marketOf, track, type BuyTag } from "@/lib/track";
 
 type Body = { text?: string; data?: string };
 
-export function useBot(onAuth?: () => void) {
+export function useBot(onAuth?: () => void, tag?: BuyTag | null) {
   const [reply, setReply] = useState<Reply | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
@@ -30,7 +30,7 @@ export function useBot(onAuth?: () => void) {
       if (data.toast) setToast(data.toast);
       if (data.html) setReply(data);
       const url = making.current && data.buttons?.flat().find((b) => b.url && !/^https:\/\/(t\.me|zalo\.me)\//.test(b.url))?.url;
-      if (url) { track("cashback_link_create", { marketplace: marketOf(url) || making.current }); making.current = ""; }
+      if (url) { track("cashback_link_create", { marketplace: marketOf(url) || making.current, ...tag }); making.current = ""; }
       return true;
     } catch { setToast("Mạng chập chờn, bạn thử lại nhé."); return false; }
     finally { setBusy(false); }
@@ -39,14 +39,15 @@ export function useBot(onAuth?: () => void) {
 }
 
 /** Câu trả lời bot dạng thẻ: chữ + nút mở link (nút to) + lựa chọn (danh sách). */
-export function ReplyCard({ reply, busy, onPick }: { reply: Reply; busy: boolean; onPick: (data: string) => void }) {
+export function ReplyCard({ reply, tag, busy, onPick }: { reply: Reply; tag?: BuyTag | null; busy: boolean; onPick: (data: string) => void }) {
   const links = reply.buttons.flat().filter((b) => b.url);
   const picks = reply.buttons.flat().filter((b) => !b.url && b.data);
   return (
     <div className={`reply-card${busy ? " is-busy" : ""}`}>
       <div className="bot-text" dangerouslySetInnerHTML={{ __html: reply.html }} />
       {links.length ? <div className="reply-links">{links.map((b, i) => (
-        <a key={i} className="btn main big" href={b.url} data-dest="cashback_link" target="_blank" rel="noopener nofollow">{b.text}</a>))}</div> : null}
+        <a key={i} className="btn main big" href={b.url} data-dest="cashback_link"
+          data-item={tag ? JSON.stringify({ ...tag, cta_type: "cashback_link" }) : undefined} target="_blank" rel="noopener nofollow">{b.text}</a>))}</div> : null}
       {picks.length ? <div className="reply-picks">{picks.map((b, i) => (
         <button key={i} type="button" disabled={busy} onClick={() => onPick(b.data!)}>{b.text}<span aria-hidden="true">›</span></button>))}</div> : null}
     </div>

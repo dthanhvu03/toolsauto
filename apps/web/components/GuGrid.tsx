@@ -12,7 +12,7 @@ import { Icon } from "./Icon";
 const AUTO = 4; // tự tải 4 trang liền rồi chờ khách bấm, để vẫn xuống được chân trang
 
 function Card({ i, eager }: { i: GuCard; eager: boolean }) {
-  const buy = { cash: i.cash, link: i.link, direct: i.direct };
+  const buy = { cash: i.cash, link: i.link, direct: i.direct, item: i };
   return (
     <article className="card">
       <div className="pic"><BuyLink {...buy} hidden>

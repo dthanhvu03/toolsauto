@@ -94,7 +94,7 @@ export default async function DealDetail({ params }: Props) {
                 <div className="voucher"><span><b>Mã shop giảm {short(voucher.saving)}</b>
                   {voucher.min_spend ? ` · đơn từ ${short(voucher.min_spend)}` : ""}</span><CopyCode code={voucher.code} /></div>
               ) : null}
-              <BuyLink className="btn main big" cash={d.cashback > 0} link={shopeeLink(d.shop_id, d.id)} direct={d.buy_url} amount={`≈${short(d.cashback)}`}>
+              <BuyLink className="btn main big" item={d} cash={d.cashback > 0} link={shopeeLink(d.shop_id, d.id)} direct={d.buy_url} amount={`≈${short(d.cashback)}`}>
                 {d.cashback > 0 ? `Mua có hoàn ≈${short(d.cashback)}` : "Mua trên Shopee"}</BuyLink>
               <p className="tip">Mẹo khi mua có hoàn: món đã có trong giỏ thì xoá đi, mở link vừa tạo rồi mới thêm vào giỏ.</p>
             </div>
@@ -148,7 +148,7 @@ export default async function DealDetail({ params }: Props) {
       ) : null}
 
       <div className="buy-bar"><span><b>{vnd(d.price)}</b>{d.cashback > 0 ? `Hoàn ≈${short(d.cashback)}` : d.name}</span>
-        <BuyLink className="btn main" cash={d.cashback > 0} link={shopeeLink(d.shop_id, d.id)} direct={d.buy_url} amount={`≈${short(d.cashback)}`}>
+        <BuyLink className="btn main" item={d} spot="bar" cash={d.cashback > 0} link={shopeeLink(d.shop_id, d.id)} direct={d.buy_url} amount={`≈${short(d.cashback)}`}>
           {d.cashback > 0 ? "Mua có hoàn" : "Mua trên Shopee"}</BuyLink></div>
     </main>
   );

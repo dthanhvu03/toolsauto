@@ -203,6 +203,7 @@ async function Result({ value }: { value: string }) {
       ) : null}
       {found.verdict ? <p className={`verdict${found.good ? " good" : ""}`}><Icon name="check" size={15} />{found.verdict}</p> : null}
       {cashLink ? <CashbackLink className="btn main big" link={cashLink} direct={found.buy_url}
+        item={live && "found" in live ? undefined : found /* món khách tự dán, ngoài kho web: không gửi */}
         amount={found.cashback > 0 ? `≈${short(found.cashback)}` : ""}>
         Mua có hoàn{found.cashback > 0 ? ` ≈${short(found.cashback)}` : ""}</CashbackLink> : null}
       {tip}

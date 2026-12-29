@@ -24,7 +24,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 function FlashCard({ item, soon, eager }: { item: FlashItem; soon: boolean; eager: boolean }) {
   const q = item.quote;
   // Khung chưa mở: ảnh chỉ mở xem trước trên Shopee, chưa tạo link mua.
-  const buy = { cash: !!item.cashback_url && !soon, link: shopeeLink(item.shop_id, item.id), direct: item.buy_url };
+  const buy = { cash: !!item.cashback_url && !soon, link: shopeeLink(item.shop_id, item.id), direct: item.buy_url, item: { name: item.name, price: q?.price } };
   const off = q && q.in_stock && q.strike > q.price ? Math.round(((q.strike - q.price) * 100) / q.strike) : 0;
   return (
     <article className="card">
@@ -42,7 +42,7 @@ function FlashCard({ item, soon, eager }: { item: FlashItem; soon: boolean; eage
         ) : <p className="meta sold">Hết suất lúc {q.at}</p> : <p className="meta">Giá Flash xem trên Shopee</p>}
         {soon && item.remind_url ? (
           <><a className="btn main" href={item.remind_url} target="_blank" rel="noopener">Nhắc tôi trước giờ mở</a>
-            <a className="btn soft" href={item.buy_url} target="_blank" rel="nofollow sponsored noopener">Xem trước trên Shopee</a></>
+            <BuyLink {...buy} className="btn soft">Xem trước trên Shopee</BuyLink></>
         ) : (
           <BuyLink {...buy} className="btn main">
             {buy.cash ? `Mua có hoàn${item.cash_pct ? ` ≈${item.cash_pct}%` : ""}` : "Mua trên Shopee"}</BuyLink>

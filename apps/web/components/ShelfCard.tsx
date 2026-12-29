@@ -6,7 +6,7 @@ import { BuyLink, shopeeLink } from "./CashbackLink";
 import { Icon } from "./Icon";
 
 export function ShelfCard({ item, eager }: { item: ShelfItem; eager: boolean }) {
-  const buy = { cash: !!item.cashback_url, link: shopeeLink(item.shop_id, item.id), direct: item.buy_url };
+  const buy = { cash: !!item.cashback_url, link: shopeeLink(item.shop_id, item.id), direct: item.buy_url, item };
   const cheaper = item.change <= -5;
   return (
     <article className="card">
