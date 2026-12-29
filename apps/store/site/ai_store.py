@@ -48,13 +48,12 @@ def _card(product: Product, bot: str) -> str:
 
 
 def _schema(products: list[Product], settings: Settings) -> str:
-    """Dữ liệu cấu trúc cho món đang mua được (Product / Offer)."""
+    """Danh sách món đang mua được. Trang cũ này không có ảnh món nên không khai Product (Google bắt buộc có image)."""
     url = _canonical(settings) + "ai-store"
-    items = [{"@type": "Product", "name": p.name, "offers": {
-        "@type": "Offer", "price": p.price, "priceCurrency": "VND", "url": f"{url}#mon-{p.id}",
-        "availability": "https://schema.org/InStock"}} for p in products if p.contact_only or p.stock > 0]
+    shown = [p for p in products if p.contact_only or p.stock > 0]
     data = json.dumps({"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [
-        {"@type": "ListItem", "position": i + 1, "item": item} for i, item in enumerate(items)]}, ensure_ascii=False)
+        {"@type": "ListItem", "position": i + 1, "name": p.name, "url": f"{url}#mon-{p.id}"} for i, p in enumerate(shown)]},
+        ensure_ascii=False)
     return '<script type="application/ld+json">' + data.replace("</", "<\\/") + "</script>"
 
 

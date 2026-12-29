@@ -496,14 +496,12 @@ def _budget_row(season: bool) -> str:
 
 
 def _structured(feed: DealFeed, canonical: str) -> str:
-    """JSON-LD ItemList cho Google (20 món đầu). `<` được mã hoá để không thoát khỏi thẻ script."""
+    """JSON-LD ItemList cho Google (20 món đầu có ảnh). `<` được mã hoá để không thoát khỏi thẻ script."""
     items = []
-    for position, deal in enumerate(feed.deals[:20], start=1):
-        product = {"@type": "Product", "name": deal.name,
+    for position, deal in enumerate([d for d in feed.deals if d.image.startswith("https://")][:20], start=1):
+        product = {"@type": "Product", "name": deal.name, "image": deal.image,
                    "offers": {"@type": "Offer", "price": deal.price, "priceCurrency": "VND", "url": deal.buy_url,
                               "availability": "https://schema.org/InStock"}}
-        if deal.image:
-            product["image"] = deal.image
         items.append({"@type": "ListItem", "position": position, "url": f"{canonical}#d{deal.item_id}",
                       "item": product})
     data = {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": items}
@@ -1074,7 +1072,7 @@ def _shelf_corners(items: tuple[ShelfItem, ...]) -> str:
 
 def _shelf_structured(items: tuple[ShelfItem, ...], canonical: str) -> str:
     rows = []
-    for position, item in enumerate(items[:20], start=1):
+    for position, item in enumerate([i for i in items if i.image.startswith("https://")][:20], start=1):
         product = {"@type": "Product", "name": item.name, "image": item.image,
                    "offers": {"@type": "Offer", "price": item.price, "priceCurrency": "VND",
                               "url": item.product_url, "availability": "https://schema.org/InStock"}}

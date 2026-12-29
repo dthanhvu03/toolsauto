@@ -165,6 +165,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2.5px solid var
 .item-card{background:var(--card);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow)}
 .item-group{align-self:flex-start;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--water);background:var(--watersoft);padding:5px 10px;border-radius:999px}
 .item-card h1{font-size:clamp(24px,3.4vw,34px);line-height:1.2;font-weight:900;letter-spacing:-.02em}
+.item-head{display:flex;align-items:center;gap:14px}.item-head img{flex:none;width:96px;height:96px;border-radius:16px}.item-head h1{min-width:0;overflow-wrap:anywhere}
 .item-price{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .item-price b{font-size:34px;font-weight:900;color:var(--navy);letter-spacing:-.02em}
 .item-price .ai-st{margin-left:0;background:var(--leafsoft);color:var(--leafdeep);font-size:13px}

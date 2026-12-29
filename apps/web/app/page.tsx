@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon";
 import { AiCard } from "@/components/AiCard";
 import { getAiStore, getHome } from "@/lib/api";
 import { vnd } from "@/lib/format";
+import { dealLd } from "@/lib/product-ld";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 // Canonical lives here, not in the layout, so 404 pages do not point Google at the home page.
@@ -37,11 +38,7 @@ export default async function Home() {
   const topCats = (home?.categories ?? []).filter((c) => (c.top ?? 0) > 0);
   const jsonLd = {
     "@context": "https://schema.org", "@type": "ItemList", name: `Deal hôm nay · ${SITE_NAME}`, url: SITE_URL,
-    itemListElement: deals.slice(0, 30).map((d, i) => ({
-      "@type": "ListItem", position: i + 1,
-      item: { "@type": "Product", name: d.name, image: d.image || undefined,
-        offers: { "@type": "Offer", price: d.price, priceCurrency: "VND", url: d.buy_url, availability: "https://schema.org/InStock" } },
-    })),
+    itemListElement: deals.map((d) => dealLd(d)).filter((p) => p !== null).slice(0, 30).map((item, i) => ({ "@type": "ListItem", position: i + 1, item })),
   };
 
   return (

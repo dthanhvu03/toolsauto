@@ -9,6 +9,7 @@ import { Icon } from "@/components/Icon";
 import { getDeal, getInfo, idFromSlug, type DealPage } from "@/lib/api";
 import { compact, short, vnd } from "@/lib/format";
 import { isShopeeImage, shopeeSized } from "@/lib/img";
+import { dealLd, dealSummary } from "@/lib/product-ld";
 import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 60;
@@ -35,8 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!data) return { title: "Deal đã hết", robots: { index: false } };
   const d = data.deal;
   const title = `${d.name} giá ${vnd(d.price)}${d.drop > 0 ? ` (−${d.drop}%)` : ""}`;
-  const description = `Giá ${vnd(d.price)}${d.usual > d.price ? `, thường ${vnd(d.usual)}` : ""}${d.lowest_30d ? ", thấp nhất 30 ngày" : ""}.`
-    + `${d.cashback > 0 ? ` Mua có hoàn tiền khoảng ${vnd(d.cashback)}.` : ""} Bán ${compact(d.sold_30d)} trong 30 ngày, ${d.rating ? `${d.rating.toFixed(1)}★` : ""}.`;
+  const description = dealSummary(d);
   return {
     title, description, alternates: { canonical: `/deal/${d.slug}` },
     openGraph: { title, description, url: `/deal/${d.slug}`, images: d.image ? [{ url: d.image }] : undefined },
@@ -51,11 +51,10 @@ export default async function DealDetail({ params }: Props) {
   if (slug !== d.slug) permanentRedirect(`/deal/${d.slug}`);
   const url = `${SITE_URL}/deal/${d.slug}`;
   const top = review ? Math.max(...review.stars, 1) : 1;
+  const product = dealLd(d, { url,
+    aggregateRating: review && review.total >= 5 && d.rating ? { "@type": "AggregateRating", ratingValue: d.rating, reviewCount: review.total } : undefined });
   const jsonLd = [
-    { "@context": "https://schema.org", "@type": "Product", name: d.name, image: d.image || undefined, url,
-      brand: d.shop ? { "@type": "Brand", name: d.shop } : undefined,
-      aggregateRating: review && review.total >= 5 && d.rating ? { "@type": "AggregateRating", ratingValue: d.rating, reviewCount: review.total } : undefined,
-      offers: { "@type": "Offer", price: d.price, priceCurrency: "VND", availability: "https://schema.org/InStock", url: d.buy_url } },
+    ...(product ? [{ "@context": "https://schema.org", ...product }] : []),
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "Trang chủ", item: SITE_URL },
       { "@type": "ListItem", position: 2, name: category.label, item: `${SITE_URL}/danh-muc/${category.slug}` },

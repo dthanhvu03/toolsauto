@@ -158,11 +158,13 @@ def test_images_only_from_shopee_cdn_and_used_for_share(tmp_path):
 
 
 def test_structured_data_is_valid_json_and_safe(tmp_path):
-    pool = {"1": _raw(1, name="Áo </script><script>alert(1)</script>")}
+    pool = {"1": _raw(1, name="Áo </script><script>alert(1)</script>", image="https://cf.shopee.vn/file/vn-11134207-abc"),
+            "2": _raw(2, image="")}
     text = _client(tmp_path, _db(tmp_path, pool)).get("/", headers=HOST).text
     raw = text.split('<script type="application/ld+json">', 1)[1].split("</script>", 1)[0]
     data = json.loads(raw)
     assert data["@type"] == "ItemList" and data["itemListElement"][0]["item"]["offers"]["price"] == 55_400
+    assert [i["item"]["image"] for i in data["itemListElement"]] == ["https://cf.shopee.vn/file/vn-11134207-abc"], "không ảnh thì không khai Product"
     assert "<script>alert" not in text
 
 

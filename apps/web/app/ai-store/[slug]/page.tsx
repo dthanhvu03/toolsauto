@@ -4,37 +4,28 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { AI_ACTION, AI_STATE, AiCard, aiTag } from "@/components/AiCard";
 import { AiView } from "@/components/AiView";
 import { Icon } from "@/components/Icon";
-import { findAiItem, getAiStore, type AiItem } from "@/lib/api";
+import { findAiItem, getAiStore } from "@/lib/api";
 import { vnd } from "@/lib/format";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { aiImage, aiLd, aiSummary } from "@/lib/product-ld";
+import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 60; // như danh mục: giá / còn hàng đọc lại sau 60 giây
 
 type Props = { params: Promise<{ slug: string }> };
-
-const AVAILABILITY: Record<AiItem["state"], string> = {
-  in: "https://schema.org/InStock", ask: "https://schema.org/LimitedAvailability", out: "https://schema.org/OutOfStock",
-};
 
 export async function generateStaticParams() {
   const store = await getAiStore();
   return (store?.groups ?? []).flatMap((g) => g.items.map((i) => ({ slug: i.slug })));
 }
 
-function summary(item: AiItem): string {
-  const text = item.description.replace(/\s+/g, " ").trim();
-  const base = `${item.name}: ${vnd(item.price)}${item.warranty ? `, bảo hành ${item.warranty}` : ""}. Mua và nhận ngay trong bot Telegram.`;
-  return text ? `${base} ${text}`.slice(0, 160) : base;
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await findAiItem((await params).slug);
   if (!found) return { title: "Không có món này", robots: { index: false } };
-  const { item } = found;
+  const { item } = found, image = aiImage(item);
   return {
-    title: `${item.name} giá ${vnd(item.price)}`, description: summary(item),
+    title: `${item.name} giá ${vnd(item.price)}`, description: aiSummary(item),
     alternates: { canonical: `/ai-store/${item.slug}` },
-    openGraph: { title: item.name, description: summary(item), url: `/ai-store/${item.slug}` },
+    openGraph: { title: item.name, description: aiSummary(item), url: `/ai-store/${item.slug}`, images: image ? [{ url: image, width: 1200, height: 1200, alt: item.name }] : undefined },
   };
 }
 
@@ -47,11 +38,9 @@ export default async function AiItemPage({ params }: Props) {
 
   const others = group.items.filter((i) => i.id !== item.id).slice(0, 6);
   const tag = JSON.stringify(aiTag(item));
-  const url = `${SITE_URL}/ai-store/${item.slug}`;
+  const url = `${SITE_URL}/ai-store/${item.slug}`, image = aiImage(item), product = aiLd(item);
   const jsonLd = [
-    { "@context": "https://schema.org", "@type": "Product", name: item.name, description: summary(item), url,
-      brand: { "@type": "Brand", name: SITE_NAME },
-      offers: { "@type": "Offer", price: item.price, priceCurrency: "VND", availability: AVAILABILITY[item.state], url } },
+    ...(product ? [{ "@context": "https://schema.org", ...product }] : []),
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "Trang chủ", item: SITE_URL },
       { "@type": "ListItem", position: 2, name: "AI Store", item: `${SITE_URL}/ai-store` },
@@ -71,7 +60,7 @@ export default async function AiItemPage({ params }: Props) {
         <section className="item-main">
           <div className="item-card">
             <span className="item-group">{group.label}</span>
-            <h1>{item.name}</h1>
+            <div className="item-head">{image ? <img src={image} alt="" width={96} height={96} /> : null}<h1>{item.name}</h1></div>
             <div className="item-price"><b>{vnd(item.price)}</b><span className={`ai-st ${item.state}`}>{AI_STATE[item.state]}</span></div>
             <ul className="ticks">
               {item.warranty ? <li><Icon name="shield" size={17} />Bảo hành {item.warranty}</li> : null}

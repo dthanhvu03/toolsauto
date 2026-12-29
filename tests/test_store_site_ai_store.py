@@ -32,7 +32,9 @@ def test_catalog_shows_price_stock_and_bot_link(tmp_path):
     assert "Món đang ẩn" not in html and "1.000.000đ" not in html, "không lộ món ẩn, giá gốc"
     assert 'id="nhom-gpt"' in html and 'id="nhom-facebook"' in html
     assert html.index('id="nhom-gpt"') < html.index('id="nhom-gemini"'), "nhóm theo thứ tự trong bot"
-    assert '"@type": "Product"' in html and "Link Gemini" not in html.split("application/ld+json", 1)[1].split("</script>", 1)[0]
+    schema = html.split("application/ld+json", 1)[1].split("</script>", 1)[0]
+    assert "Chat GPT Plus" in schema and "Link Gemini" not in schema
+    assert '"Product"' not in schema, "trang này không có ảnh món: không khai Product (PLAN-276)"
     assert 'href="/ai-store" aria-current="page"' in html
 
 
