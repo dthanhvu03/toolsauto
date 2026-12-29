@@ -1221,6 +1221,45 @@ def test_restock_is_sent_to_every_bot_user_like_fatcat(fatcat, repo, monkeypatch
     assert any("Đã báo hàng mới" in h for h in telegram.texts_to(ADMIN))
 
 
+def _restocked(repo, count):
+    ids = [repo.add_product(f"Món về {i}", 10_000 + i) for i in range(count)]
+    for product_id in ids:
+        repo.add_stock(product_id, [f"acc-{product_id}"])
+    return [(repo.get_product(i), 1) for i in ids]
+
+
+def test_many_restocked_products_become_one_message(fatcat, repo, monkeypatch):
+    """29/12/2026: 63 món cùng có hàng lại, mỗi khách nhận 21 tin trong nửa giờ (PLAN-274)."""
+    store, telegram, _, _ = fatcat
+    monkeypatch.setattr("store.bot.BROADCAST_DELAY_SEC", 0)
+    before = len(telegram.texts_to("@kenh"))
+    items = _restocked(repo, 63)
+
+    store._announce_restocked(items)
+
+    assert sorted(cid for cid, _, _ in telegram.broadcasts) == [ADMIN, BUYER, RESELLER]
+    _, html, markup = telegram.broadcasts[0]
+    assert "HÀNG MỚI VỀ: 63 MÓN" in html and "Món về 0" in html and "và 51 món nữa" in html and len(html) < 4096
+    assert markup["inline_keyboard"][0][0] == {"text": "🛒 Xem sản phẩm", "callback_data": "shop"}
+    assert len(telegram.texts_to("@kenh")) == before + 1
+
+    store._announce_restocked(items)  # trong 24 giờ không báo lại
+    assert len(telegram.broadcasts) == 3
+
+
+def test_restocks_arriving_during_a_broadcast_share_the_next_message(fatcat, repo, monkeypatch):
+    store, telegram, _, _ = fatcat
+    monkeypatch.setattr("store.bot.BROADCAST_DELAY_SEC", 0)
+    jobs = []
+    monkeypatch.setattr(store.broadcast_executor, "submit", lambda fn, *args: jobs.append((fn, args)))
+    for item in _restocked(repo, 3):  # ba lượt đồng bộ liền nhau, đợt gửi trước chưa xong
+        store._announce_restocked([item])
+    for fn, args in jobs:
+        fn(*args)
+    assert len(jobs) == 3 and len(telegram.broadcasts) == 3  # một tin cho mỗi người trong ba người
+    assert "HÀNG MỚI VỀ: 3 MÓN" in telegram.broadcasts[0][1]
+
+
 def test_opt_out_blocked_and_admin_switch(fatcat, repo, monkeypatch):
     store, telegram, fake, products = fatcat
     monkeypatch.setattr("store.bot.BROADCAST_DELAY_SEC", 0)

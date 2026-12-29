@@ -16,7 +16,11 @@
 - 28/12 06:01Z chủ bot khởi động lại muse2api, trượt 2 lần vì cổng 19210 chưa nhả rồi tự lên; hỏi thử 06:02Z trả lời trong 19 giây.
 - Sao lưu ngoài máy: `DRIVE_ROOT_DIR` khai kiểu Windows (`G:\My Drive\tools_auto_media`) nên code chạy trong Linux không bao giờ thấy, kể cả khi mở Google Drive. Cần gắn ổ G: vào `/mnt/g` và đổi đường dẫn.
 - PLAN-273: bộ canh bất thường chạy bằng `ops-alert.timer` mỗi 5 phút, nhắn Telegram khi có chuyện.
-- Next: tìm lý do Threads_Growth treo; sửa đường dẫn sao lưu ngoài máy (chờ chủ bot mở Google Drive).
+- 29/12 01:07Z store-bot nhắn dồn 63 món mita có hàng lại cho 186 khách (21 tin / khách); chủ bot restart 01:42Z, bỏ 42 tin còn lại. PLAN-274 gộp thành một tin: đã commit, chờ chủ bot restart store-bot để nạp.
+- Đơn AIS-Q8WQ (#122): tiền và hàng khớp. 37 tài khoản Muse trắng còn trong kho nhập 25–26/12, bảo hành nguồn 6 giờ đã hết.
+- Test chập chờn có sẵn: `test_store_discounts.py::test_coupon_on_reserve_goods` trượt khoảng một nửa số lần trên cả code cũ (bot trộn ngẫu nhiên kho dự trữ với nguồn, test chưa cố định).
+- Muse lại 504 từ 28/12 tối; Threads_Growth treo thêm 4 lần ngày 28/12.
+- Next: chủ bot `systemctl restart store-bot` (nạp PLAN-274); tìm lý do Threads_Growth treo; sửa đường dẫn sao lưu ngoài máy (chờ chủ bot mở Google Drive).
 
 ## Session 2026-12-26 (tiếp 3) — Soát giá phân biệt bảo hành + AI soát cặp nghi
 - Anh chốt **thay bằng Muse**: `9router_config.json` giờ primary = Muse (muse2api `127.0.0.1:18610/v1`, model `muse-chat`), fallback = 9Router local `localhost:20128` → Gemini native. Muse workspace từng kẹt (504 upstream_timeout) → **restart muse2api** là chạy lại. Đã khởi động lại hết: muse2api, 9Router_Gateway(pm2), Web_Dashboard/Maintenance/Threads_Growth(pm2), store-bot/store-api/cashback-bot/cashback-zalo(systemd) — đều active. Cổng chung gọi thử ra «OK» 14.6s. Muse chậm (nguội ~49s, ấm ~15-20s), Free một tài khoản → KHUYẾN NGHỊ khi 9Router/Gemini khỏe hoặc Xingchi mở lại thì đưa Muse về FALLBACK thay vì primary. Khôi phục Xingchi: `xingchi_disabled` trong config / `.bak-20261226-xingchi`.

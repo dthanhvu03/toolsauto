@@ -117,6 +117,8 @@ class StoreBot:
         self.broadcast_executor = executor or ThreadPoolExecutor(max_workers=1, thread_name_prefix="broadcast")
         # Nhiều món về cùng lúc thì gửi lần lượt, không chạy song song vượt giới hạn tốc độ Telegram.
         self._broadcast_lock = threading.Lock()
+        self._restock_waiting: dict[int, int] = {}  # {số món: số hàng thêm} chờ báo khách, gộp chung một tin (PLAN-274)
+        self._restock_lock = threading.Lock()
         self._funds_checked = 0.0
         self._reserve_told: set[reserve.Refused] = set()  # file dự trữ lỗi đã báo admin
         self._retry_cursor = 0  # id đơn gọi lại gần nhất: vòng sau đi tiếp từ đây, không đơn nào bị bỏ đói
@@ -1420,7 +1422,8 @@ class StoreBot:
         self._announce_restocked(restocked)
 
     def _announce_restocked(self, restocked: list[tuple[Product, int]]) -> None:
-        """Báo khách món vừa có hàng lại, mỗi món tối đa một lần trong ANNOUNCE_GAP_SEC."""
+        """Báo khách món vừa có hàng lại, mỗi món tối đa một lần trong ANNOUNCE_GAP_SEC. Nhiều món thì gộp một tin."""
+        fresh: list[tuple[int, int]] = []
         now = time.time()
         if self.shop_status().closed:
             restocked = []  # đang nghỉ: không báo «hàng mới về» (khách bấm vào cũng không mua được)
@@ -1431,8 +1434,11 @@ class StoreBot:
             last = float(self.repo.get_state(f"announced:{product.id}") or 0)
             if now - last < ANNOUNCE_GAP_SEC:
                 continue
-            self.announce_restock(product.id, added)
-            self.repo.set_state(f"announced:{product.id}", str(now))
+            fresh.append((product.id, added))
+        if fresh:
+            self.announce_restocks(fresh)
+        for product_id, _ in fresh:
+            self.repo.set_state(f"announced:{product_id}", str(now))
 
     # ---------- hàng dự trữ (PLAN-267) ----------
 
@@ -3050,10 +3056,33 @@ class StoreBot:
 
     def announce_restock(self, product_id: int, added: int) -> bool:
         """Hàng mới về: đăng kênh + nhắn từng khách trong bot (như FatCat). Trả True nếu đăng kênh được."""
-        posted = self.announce(product_id, added)
+        return self.announce_restocks([(product_id, added)])
+
+    def announce_restocks(self, items: list[tuple[int, int]]) -> bool:
+        """Như trên cho nhiều món một lúc: kênh một bài, mỗi khách một tin."""
+        if len(items) == 1:
+            posted = self.announce(*items[0])
+        else:
+            products = [p for p in (self.repo.get_product(i) for i, _ in items) if p is not None]
+            posted = bool(self.settings.channel_id) and self.tg.send_message(
+                self.settings.channel_id, msg.bulk_restock_announcement(products), {"inline_keyboard": [[
+                    {"text": "🛒 Mua ngay", "url": f"https://t.me/{self.bot_username}?start=kenh"}]]}) is not None
         if self.restock_dm_enabled():
-            self.broadcast_executor.submit(self.broadcast_restock, product_id, added)
+            with self._restock_lock:
+                self._restock_waiting.update(items)
+            self.broadcast_executor.submit(self.broadcast_waiting_restocks)
         return posted
+
+    def broadcast_waiting_restocks(self) -> None:
+        """Lấy hết món đang chờ báo, kể cả món về thêm trong lúc đợt trước còn đang gửi, nhắn mỗi khách một tin."""
+        with self._restock_lock:
+            waiting, self._restock_waiting = self._restock_waiting, {}
+        products = [p for p in map(self.repo.get_product, waiting) if p is not None and p.on_sale]
+        if len(products) == 1:
+            self.broadcast_restock(products[0].id, waiting[products[0].id])
+        elif products:
+            self._broadcast(msg.bulk_restock_announcement(products), button("🛒 Xem sản phẩm", "shop"), "hàng mới",
+                            f"{len(products)} món")
 
     def broadcast_restock(self, product_id: int, added: int) -> None:
         product = self.repo.get_product(product_id)

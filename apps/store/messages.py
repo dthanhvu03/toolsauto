@@ -873,6 +873,11 @@ def restock_announcement(product: Product, added: int) -> str:
     )
 
 
+def bulk_restock_announcement(products: list[Product]) -> str:
+    return (f"🆕 <b>HÀNG MỚI VỀ: {len(products)} MÓN</b>\n\n"
+            + _names([f"{esc(p.name)}: <b>{vnd(p.price)}</b>" for p in products]))
+
+
 # ---------- khuyến mãi có hạn (PLAN-268) ----------
 
 PROMO_PRESETS = ("p1000", "p2000", "p3000", "p5000")
