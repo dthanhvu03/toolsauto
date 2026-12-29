@@ -20,6 +20,7 @@ DEFAULT_CASHBOT_USERNAME = "zt_shopee_bot"
 DEFAULT_CASHBOT_ZALO_URL = "https://zalo.me/2175525805361761559"
 DEFAULT_FLASH_BRIDGE_URL = "http://192.168.112.1:9224"
 DEFAULT_RESERVE_DIR = "/mnt/d/AI-Store-Du-Tru"  # D:\\AI-Store-Du-Tru trên Windows (PLAN-267)
+DEFAULT_MUSE_CHECK_PRODUCTS = "55"  # MUSE AI TK TRẮNG
 DEFAULT_SITE_GA4_ID = "G-YMJCXVCWQY"
 DEFAULT_SITE_HOSTS = frozenset({"chondogiadung.id.vn", "www.chondogiadung.id.vn"})
 
@@ -103,6 +104,9 @@ class Settings:
     sync_seconds: int = 180
     # PLAN-267: thư mục app TunoShop Sniper lưu hàng mua sẵn, bot tự nhập kho. Trống = không đọc thư mục nào.
     reserve_dir: str = ""
+    # PLAN-275: proxy để hỏi Muse acc còn sống không trước khi giao (trống = không kiểm), và số các món cần kiểm.
+    muse_check_proxy: str = ""
+    muse_check_products: frozenset[int] = frozenset()
     # Đăng "HÀNG MỚI VỀ" khi một món FatCat tăng ít nhất chừng này (hoặc từ hết hàng có lại).
     restock_announce_min: int = 5
     # PLAN-172 T4: username bot hoàn tiền để mời sau đơn done (không @).
@@ -277,6 +281,8 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         mita_api_key=(env.get("MITA_API_KEY") or "").strip() or None,
         mita_api_url=(env.get("MITA_API_URL") or "https://canboso.com/api/v2/telegram-buyer").strip().rstrip("/"),
         reserve_dir=_reserve_dir(env.get("STORE_RESERVE_DIR")),
+        muse_check_proxy=(env.get("MUSE_CHECK_PROXY") or "").strip().strip("\"'"),
+        muse_check_products=_ids(env.get("STORE_MUSE_CHECK_PRODUCTS") or DEFAULT_MUSE_CHECK_PRODUCTS, "STORE_MUSE_CHECK_PRODUCTS"),
         sync_seconds=_bounded_int(env, "STORE_SYNC_SECONDS", 180, 60, 3600),
         restock_announce_min=_bounded_int(env, "STORE_RESTOCK_ANNOUNCE_MIN", 5, 1, 10_000),
         cashbot_username=_username(env.get("STORE_CASHBOT_USERNAME"), DEFAULT_CASHBOT_USERNAME),

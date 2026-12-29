@@ -557,7 +557,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
         status = notifier.shop_status()
         if status.closed and not (ref and repo.has_order_ref(key.user_id, ref)):
             raise StoreError("shop_closed", reopen=status.reopen)
-        order = repo.buy(
+        order = notifier.buy_checked(
             key.user_id, product_id, quantity,
             client_ref=ref, discount_bps=key.discount_bps, source="api", api_key_id=key.id,
         )

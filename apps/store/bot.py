@@ -28,6 +28,7 @@ from store import price_check, pricing, reserve, web_batch
 from store.config import ConfigError, Settings, default_dotenv, load_settings
 from store.db import (CAMPAIGN_CODE_RE, ICT, MADE, SHOP_OPEN_STATUSES, UNOPENED_TOLD, UNPAID, Order, Product, StoreError, StoreRepository, Topup, User, coupon_price, ctv_price, promo_price, without_promo,
                           for_ctv)
+from store.live_check import BUDGET_SEC, MuseChecker
 from store.pricing import Markup
 from store.fulfill import Fulfiller
 from store.telegram_api import TelegramApi
@@ -121,6 +122,8 @@ class StoreBot:
         self._restock_lock = threading.Lock()
         self._funds_checked = 0.0
         self._reserve_told: set[reserve.Refused] = set()  # file dự trữ lỗi đã báo admin
+        self.checker = MuseChecker(settings.muse_check_proxy) if settings.muse_check_proxy else None
+        self._unchecked_told = float("-inf")  # lần gần nhất báo admin không kiểm được acc
         self._retry_cursor = 0  # id đơn gọi lại gần nhất: vòng sau đi tiếp từ đây, không đơn nào bị bỏ đói
         # Chat AI: tắt mặc định (test); main() bật. generate=None → AIUseCases (Xingchi + 9Router fallback).
         self.chat_ai_enabled = False
@@ -1046,8 +1049,8 @@ class StoreBot:
             self.show_product(chat_id, message_id, user, product_id)
             return "Sản phẩm này thanh toán bằng Stars; ví VND chưa bị trừ.", True
         try:
-            order = self.repo.buy(user.user_id, product_id, quantity, client_ref=client_ref,
-                                  locked_unit_price=locked_unit_price, shown_unit_price=shown_price, coupon=coupon)
+            order = self.buy_checked(user.user_id, product_id, quantity, client_ref=client_ref,
+                                     locked_unit_price=locked_unit_price, shown_unit_price=shown_price, coupon=coupon)
         except StoreError as exc:
             if exc.code == "price_changed" or exc.code.startswith("coupon_"):
                 # khuyến mãi / mã vừa hết, hoặc giá vừa tăng: chưa trừ gì, hiện lại màn xác nhận với giá mới
@@ -1495,8 +1498,54 @@ class StoreBot:
                 self.repo.set_state(key, str(max(ids)))
 
     def serve_waiting(self) -> None:
-        for order in self.repo.serve_waiting():
+        for order in self._with_check(self.repo.serve_waiting):
             self.report_resolved(order, None, order.user_id, None)
+
+    # ---------- kiểm acc trước khi giao (PLAN-275) ----------
+
+    def buy_checked(self, user_id: int, product_id: int, quantity: int, **options) -> Order:
+        """`repo.buy`, nhưng acc dự trữ của món cần kiểm phải hỏi qua Muse trước. Bot và API cùng dùng."""
+        return self._with_check(lambda **check: self.repo.buy(user_id, product_id, quantity, **options, **check))
+
+    def _with_check(self, take):
+        """Gọi `take`; nó đòi kiểm acc nào thì kiểm acc đó rồi gọi lại. Acc chết thì ngừng bán, `take` tự lấy acc kế.
+        Acc không kiểm được (proxy hỏng, quá giờ) vẫn giao như trước, có báo admin."""
+        if self.checker is None or not self.settings.muse_check_products:
+            return take()
+        deadline = time.monotonic() + BUDGET_SEC
+        checked: set[int] = set()
+        dead: list[int] = []
+        unknown: set[int] = set()
+        try:
+            while True:
+                try:
+                    return take(vet=self.settings.muse_check_products, checked=checked)
+                except StoreError as exc:
+                    if exc.code != "check_reserve":
+                        raise
+                    ids = exc.info["ids"]
+                found = self.checker.check(self.repo.reserve_items(ids), deadline)
+                dead += self.repo.stop_reserve([i for i in ids if found.get(i) is False])
+                unknown.update(i for i in ids if found.get(i) is None)
+                checked.update(ids)
+        finally:
+            self._report_check(dead, unknown)
+
+    def _report_check(self, dead: list[int], unknown: set[int]) -> None:
+        """Báo admin; lỗi gửi tin không được làm hỏng đơn vừa mua."""
+        try:
+            if dead:
+                logger.info("[Store] kiểm acc trước khi giao: ngừng bán %s", dead)
+                gone = [item["product_id"] for item in self.repo.reserve_items(dead)]
+                self.notify_admins(msg.reserve_dead([(self.repo.get_product(i), gone.count(i)) for i in dict.fromkeys(gone)]),
+                                   quiet=True)
+            if unknown:
+                logger.warning("[Store] không kiểm được %s acc trước khi giao", len(unknown))
+                if time.monotonic() - self._unchecked_told >= 3600:
+                    self._unchecked_told = time.monotonic()
+                    self.notify_admins(msg.reserve_unchecked(len(unknown)))
+        except Exception:
+            logger.exception("[Store] báo admin kết quả kiểm acc lỗi")
 
     def alert_low_funds(self, _balance: int | None) -> None:
         """Không nhắn admin khi ví FatCat không đủ nhập một số món (chủ bot 2026-11-30).

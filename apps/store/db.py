@@ -1095,8 +1095,10 @@ class StoreRepository:
             return conn.execute("UPDATE stock_items SET status = 'removed' WHERE product_id = ? AND status = 'available'",
                                 (product_id,)).rowcount
 
-    def serve_waiting(self) -> list[Order]:
-        """Đơn khách đã trả đang chờ nạp ví (chắc chắn chưa mua ở nguồn) mà có đủ hàng dự trữ: giao luôn, cũ trước."""
+    def serve_waiting(self, vet: frozenset[int] = frozenset(), checked: Iterable[int] = ()) -> list[Order]:
+        """Đơn khách đã trả đang chờ nạp ví (chắc chắn chưa mua ở nguồn) mà có đủ hàng dự trữ: giao luôn, cũ trước.
+        `vet`, `checked`: như `buy`; ném check_reserve thì chưa giao đơn nào."""
+        checked = frozenset(checked)
         with self._read() as conn:
             if not _reserves(conn) or not conn.execute(
                     "SELECT 1 FROM orders WHERE status = 'pending' AND waiting_funds = 1 LIMIT 1").fetchone():
@@ -1107,7 +1109,7 @@ class StoreRepository:
                                     "ORDER BY id").fetchall():
                 current = _load_product(conn, row["product_id"])
                 main = _load_product(conn, current.fill_for or current.id)
-                cost = _take_reserve(conn, main, row["quantity"], row["id"])
+                cost = _take_reserve(conn, main, row["quantity"], row["id"], vet, checked)
                 if cost is None:
                     continue
                 conn.execute(
@@ -1122,10 +1124,14 @@ class StoreRepository:
     def buy(self, user_id: int, product_id: int, quantity: int, client_ref: str | None = None, *,
             discount_bps: int = 0, source: str = "bot", api_key_id: int | None = None,
             locked_unit_price: int | None = None, shown_unit_price: int | None = None,
-            coupon: str | None = None) -> Order:
+            coupon: str | None = None, vet: frozenset[int] = frozenset(),
+            checked: Iterable[int] = ()) -> Order:
         """Trừ tiền + lấy hàng trong cùng một giao dịch. client_ref trùng thì trả lại đơn cũ, không mua lần hai.
         locked_unit_price: giá đã báo trên QR, bán đúng giá đó dù giá đã tăng (mã giảm giá đã xét lúc tạo QR).
-        shown_unit_price: giá trên màn xác nhận; giá thật cao hơn thì ném price_changed, chưa trừ gì."""
+        shown_unit_price: giá trên màn xác nhận; giá thật cao hơn thì ném price_changed, chưa trừ gì.
+        vet: các món phải kiểm tra acc trước khi giao; sắp giao acc dự trữ chưa có trong `checked` thì ném check_reserve
+        kèm số các acc đó, chưa trừ gì (PLAN-275)."""
+        checked = frozenset(checked)
         if quantity < 1:
             raise StoreError("bad_quantity")
         with self._tx() as conn:
@@ -1150,7 +1156,8 @@ class StoreRepository:
                 raise StoreError("product_blocked")
             # PLAN-258: hàng lấy ở nguồn rẻ nhất còn bán được (`src`); khách vẫn trả giá của món chính.
             # PLAN-267: đủ hàng dự trữ thì giao từ đó, không gọi nguồn và không đụng ví nguồn.
-            src, from_stock, basis = _source_for(conn, raw, quantity)
+            # đã kiểm acc cho đơn này thì không tung đồng xu lại, để tỉ lệ trộn hai nơi vẫn 50/50
+            src, from_stock, basis = _source_for(conn, raw, quantity, toss=not checked)
             if src is None:  # không nguồn nào một mình đủ số này: báo số nhiều nhất một nguồn còn giao được
                 raise StoreError("out_of_stock", available=max(_most_one_source(conn, raw), product.reserve))
             if src.stock < quantity and not product.contact_only:
@@ -1197,7 +1204,7 @@ class StoreRepository:
                  int(from_stock), coupon if coupon_off > 0 else None, coupon_off, _new_order_code(conn)),
             ).lastrowid)
             if from_stock:
-                _take_reserve(conn, raw, quantity, order_id)
+                _take_reserve(conn, raw, quantity, order_id, vet, checked)
             elif not upstream and not product.contact_only:
                 item_ids = [row["id"] for row in conn.execute(
                     "SELECT id FROM stock_items WHERE product_id = ? AND status = 'available' ORDER BY id LIMIT ?",
@@ -2579,7 +2586,7 @@ def _reserve_rows(conn: sqlite3.Connection, main: Product, quantity: int) -> lis
     ids = _reserve_ids(conn, main)
     if not ids:
         return []
-    rows = conn.execute(f"SELECT id, cost FROM stock_items WHERE status = 'available' AND product_id IN "
+    rows = conn.execute(f"SELECT id, product_id, cost FROM stock_items WHERE status = 'available' AND product_id IN "
                         f"({','.join('?' * len(ids))}) ORDER BY id LIMIT ?", (*ids, quantity)).fetchall()
     return rows if len(rows) == quantity else []
 
@@ -2594,11 +2601,15 @@ def _reserve_cost(conn: sqlite3.Connection, main: Product, quantity: int) -> int
     return _mean_cost(rows) if rows else None
 
 
-def _take_reserve(conn: sqlite3.Connection, main: Product, quantity: int, order_id: int) -> int | None:
+def _take_reserve(conn: sqlite3.Connection, main: Product, quantity: int, order_id: int,
+                  vet: frozenset[int] = frozenset(), checked: frozenset[int] = frozenset()) -> int | None:
     """Lấy hàng dự trữ cho đơn, trong giao dịch của bên gọi. Trả giá vốn 1 món; None = không đủ, chưa lấy gì."""
     rows = _reserve_rows(conn, main, quantity)
     if not rows:
         return None
+    unchecked = [row["id"] for row in rows if row["product_id"] in vet and row["id"] not in checked]
+    if unchecked:
+        raise StoreError("check_reserve", ids=unchecked)
     now = utcnow()
     conn.executemany("UPDATE stock_items SET status = 'sold', order_id = ?, sold_at = ? WHERE id = ?",
                      [(order_id, now, row["id"]) for row in rows])
@@ -2678,7 +2689,7 @@ def _api_ready(conn: sqlite3.Connection, src: Product, quantity: int) -> bool:
     return True
 
 
-def _source_for(conn: sqlite3.Connection, raw: Product, quantity: int) -> tuple[Product | None, bool, int | None]:
+def _source_for(conn: sqlite3.Connection, raw: Product, quantity: int, toss: bool = True) -> tuple[Product | None, bool, int | None]:
     """(nơi lấy hàng cho đơn, có phải hàng dự trữ không, giá vốn dùng để tính giá bán). PLAN-267: ưu tiên dự trữ.
     Khi cả dự trữ lẫn một nguồn API giao được ngay đều có, trộn ngẫu nhiên 50/50 cho mỗi đơn. Lúc đó giá bán tính theo
     giá vốn cao hơn trong hai nơi: khách thấy một giá dù đồng xu ra bên nào (PLAN-271)."""
@@ -2691,7 +2702,7 @@ def _source_for(conn: sqlite3.Connection, raw: Product, quantity: int) -> tuple[
     # nguồn đắt hơn giá niêm yết thì không trộn: lấy ở đó là khách phải trả quá giá đang thấy
     if api is not None and (api.cost or 0) <= raw.price and _api_ready(conn, api, quantity):
         basis = max(min(reserve_cost, raw.price), api.cost or 0)
-        if _toss():
+        if toss and _toss():
             return api, False, basis
     return replace(raw, cost=reserve_cost, stock=quantity), True, basis
 

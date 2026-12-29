@@ -9,6 +9,8 @@ Hai phần dùng chung `storage/data/store.sqlite`:
 
 Hàng dự trữ (PLAN-267, `reserve.py`): bot nhập file .txt trong `STORE_RESERVE_DIR` (mặc định `D:\AI-Store-Du-Tru`) và giao trước khi gọi nguồn.
 
+Kiểm acc Muse trước khi giao (PLAN-275, `live_check.py`): bật khi có `MUSE_CHECK_PROXY`; món cần kiểm ở `STORE_MUSE_CHECK_PRODUCTS` (mặc định 55).
+
 Khuyến mãi có hạn (PLAN-268): state `promo:<món>`, áp vào giá lúc đọc (`db._with_promo`); `products.price` luôn là giá thường.
 
 Mã giảm giá (PLAN-269): state `coupon:<MÃ>`, lượt dùng đếm từ `orders.coupon` + `topups.coupon`. Mọi giá khách trả tính ở `db._sale_unit`.

@@ -2184,6 +2184,16 @@ def reserve_expired(product: Product, count: int, warranty: int) -> str:
             "hoặc kéo từng file sang <b>LOI-NGUNG-BAN</b>.")
 
 
+def reserve_dead(items: list[tuple[Product, int]]) -> str:
+    return "🧪 Kiểm tra trước khi giao, bot đã ngừng bán acc hỏng:\n" + "\n".join(
+        f"• {esc(p.name)}: {n} cái, dự trữ còn {p.reserve}" for p, n in items)
+
+
+def reserve_unchecked(count: int) -> str:
+    return (f"⚠️ Không kiểm tra được {count} acc Muse trước khi giao, bot vẫn bán như thường. "
+            "Anh xem lại proxy <code>MUSE_CHECK_PROXY</code>.")
+
+
 def reserve_empty(product: Product) -> str:
     return f"🧺 Hàng dự trữ của <b>{esc(product.name)}</b> vừa hết. Đơn sau bot lấy ở nguồn."
 
