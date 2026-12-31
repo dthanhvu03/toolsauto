@@ -20,7 +20,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass
 
-from cashback import payouts
+from cashback import payouts, platforms
 
 CLAWBACK_TAG = ":clawback:"
 # Dòng thưởng mời bạn «<id>:ref» (PLAN-155): phần chi cho khách của chính đơn đó.
@@ -58,6 +58,10 @@ class Period:
     customer_vnd: int  # tiền hoàn đã ghi sổ của đơn bot trong kỳ (gồm dòng trừ lại, bỏ khoản huỷ)
 
     @property
+    def platform(self) -> platforms.Platform:
+        return platforms.of_ref(self.payment_ref)
+
+    @property
     def matched(self) -> bool:
         return self.status == MATCHED
 
@@ -87,6 +91,7 @@ class Customers:
     unbilled_fee_vnd: int = 0
     unbilled_tax_vnd: int = 0
     unbilled_orders: int = 0
+    unbilled_tiktok_orders: int = 0  # trong đó đơn TikTok
 
     @property
     def waiting_vnd(self) -> int:
@@ -196,13 +201,15 @@ def _period(conn: sqlite3.Connection, batch: sqlite3.Row, cashback: dict[str, in
 
 def _customers(conn: sqlite3.Connection) -> Customers:
     waiting = conn.execute(
-        """
+        f"""
         SELECT COALESCE(SUM(CASE WHEN COALESCE(c.settlement_status, '') != 'SETTLED' THEN e.cashback_vnd END), 0),
                COALESCE(SUM(CASE WHEN c.settlement_status = 'SETTLED' THEN e.cashback_vnd END), 0),
                COALESCE(SUM(CASE WHEN COALESCE(c.settlement_status, '') != 'SETTLED' THEN e.commission_vnd END), 0),
                COALESCE(SUM(CASE WHEN COALESCE(c.settlement_status, '') != 'SETTLED' THEN COALESCE(e.fee_vnd, 0) END), 0),
                COALESCE(SUM(CASE WHEN COALESCE(c.settlement_status, '') != 'SETTLED' THEN COALESCE(e.tax_vnd, 0) END), 0),
-               COALESCE(SUM(CASE WHEN COALESCE(c.settlement_status, '') != 'SETTLED' THEN 1 END), 0)
+               COALESCE(SUM(CASE WHEN COALESCE(c.settlement_status, '') != 'SETTLED' THEN 1 END), 0),
+               COALESCE(SUM(CASE WHEN COALESCE(c.settlement_status, '') != 'SETTLED'
+                                 AND {platforms.TIKTOK.entries('e.conversion_id')} THEN 1 END), 0)
         FROM cashback_entries e LEFT JOIN shopee_conversions c ON c.conversion_id = e.conversion_id
         WHERE e.status IN ('pending', 'holding')
         """
@@ -218,6 +225,7 @@ def _customers(conn: sqlite3.Connection) -> Customers:
     return Customers(
         int(waiting[0]), int(waiting[1]), in_wallet, owed, reserved, paid, int(requests[0]),
         int(waiting[2]), int(waiting[3]), int(waiting[4]), int(waiting[5]),
+        int(waiting[6]),
     )
 
 

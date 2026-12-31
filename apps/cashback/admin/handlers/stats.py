@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from cashback.messages import buyer_name
+from cashback.platforms import SHOPEE
 
 ICT = ZoneInfo("Asia/Ho_Chi_Minh")
 # key: (nhãn, số ngày lùi thêm trước hôm nay; None là toàn bộ)
@@ -421,7 +422,7 @@ def _bot_split(conn: sqlite3.Connection, lo: str, tables: set[str]) -> tuple[int
         SELECT COALESCE(SUM(commission_vnd), 0), COALESCE(SUM(cashback_vnd), 0),
                COALESCE(SUM({fee}), 0), COALESCE(SUM({tax}), 0)
         FROM cashback_entries
-        WHERE status != 'cancelled' AND COALESCE(purchase_time, created_at) >= ?
+        WHERE status != 'cancelled' AND COALESCE(purchase_time, created_at) >= ? AND {SHOPEE.entries()}
         """,
         (lo,),
     ).fetchone()

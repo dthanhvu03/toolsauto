@@ -380,8 +380,11 @@ def test_thong_ke_shopee_va_duyet_hoa_hong_tach_tiktok(tmp_path):
         stats = admin_stats._shopee_stats(conn, "2000-01-01T00:00:00Z")
     assert stats.orders_total == 0, "đơn TikTok không cộng vào khối Shopee"
     conv = _conversion(bot)["conversion_id"]
-    listing = bot.admin_panel.handle_callback(ADMIN, "c:cv:l:pending", "private", NOW)
-    assert any(label.startswith("📋 🎵") or "🎵" in label for row in listing.inline_keyboard for label, _d in row)
+    def pending(prefix: str) -> list[str]:
+        reply = bot.admin_panel.handle_callback(ADMIN, f"{prefix}:l:pending", "private", NOW)
+        return [data for row in reply.inline_keyboard for _label, data in row]
+
+    assert f"c:cv:o:{conv}" in pending("c:tk:cv") and f"c:cv:o:{conv}" not in pending("c:cv")
     detail = bot.admin_panel.handle_callback(ADMIN, f"c:cv:o:{conv}", "private", NOW)
     assert "🎵 TikTok Shop" in detail.text and "RioHub" in detail.text and "TikTok chưa chốt đơn" in detail.text
     assert "Tiền TikTok đã trả" in detail.text and "báo cáo Shopee" not in detail.text

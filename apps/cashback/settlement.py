@@ -24,6 +24,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from cashback.commission_validation import FRAUD, REJECTED
+from cashback import platforms
 from cashback.db import TrackingRepository
 
 FORMAT = "cashback_settlement_v1"
@@ -34,11 +35,11 @@ _PERIOD = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 _REF = re.compile(r"^[0-9A-Za-z._:/-]{1,64}$")
 
 # Kỳ TikTok Shop (PLAN-225) có mã thanh toán bắt đầu bằng tiền tố này; còn lại là Shopee.
-TIKTOK_REF_PREFIX = "tiktok-"
+TIKTOK_REF_PREFIX = platforms.REF_PREFIX
 
 
 def is_tiktok_ref(ref: str | None) -> bool:
-    return (ref or "").startswith(TIKTOK_REF_PREFIX)
+    return platforms.of_ref(ref) is platforms.TIKTOK
 
 
 def ref_tail(ref: str | None) -> str:

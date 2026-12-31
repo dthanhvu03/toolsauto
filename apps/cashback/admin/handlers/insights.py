@@ -291,7 +291,7 @@ def money_text(view: insights.Overview) -> str:
         lines.append(f"💼 {OWNER_REAL}: <b>{format_vnd(snap.owner_vnd)}</b> ({len(snap.settled)} kỳ khớp, "
                      f"sàn chuyển {format_vnd(snap.received_vnd)})")
     else:
-        lines.append(f"💼 {OWNER_REAL}: chưa có kỳ Shopee nào khớp")
+        lines.append(f"💼 {OWNER_REAL}: chưa có kỳ nào khớp")
     pending = unbilled_line(snap.customers)
     if pending:
         lines.append(pending + " — số dự kiến, chưa về tài khoản.")
@@ -303,7 +303,7 @@ def money_text(view: insights.Overview) -> str:
         "",
         "⏱ <b>Ra tiền</b> (trung vị)",
         f"Mua → hoàn thành: {_days(timing.purchase_to_complete, timing.samples[0])}",
-        f"Hoàn thành → Shopee trả: {_days(timing.complete_to_settled, timing.samples[1])}",
+        f"Hoàn thành → sàn trả: {_days(timing.complete_to_settled, timing.samples[1])}",
         f"Yêu cầu rút → đã chuyển: {_days(timing.request_to_paid, timing.samples[2])} · cam kết 3–7 ngày làm việc",
     ]
     return "\n".join(lines)
@@ -320,7 +320,7 @@ def growth_text(view: insights.Overview) -> str:
         "",
         "🔻 <b>Phễu</b> (khách tạo link trong kỳ)",
         f"{f.linked} tạo link → {f.clicked} có click ({_pct(f.clicked, f.linked)}) → {f.ordered} có đơn "
-        f"({_pct(f.ordered, f.linked)}) → {f.completed} hoàn thành → {f.settled} Shopee đã trả",
+        f"({_pct(f.ordered, f.linked)}) → {f.completed} hoàn thành → {f.settled} sàn đã trả",
         f"{f.links} link · {f.clicks} click · {f.orders} đơn · click → đơn {_pct(f.orders, f.clicks)}",
         "ⓘ Click lấy từ báo cáo Shopee, về trễ khoảng 1 ngày: link mới tạo chưa có click là bình thường.",
         "",
@@ -425,7 +425,7 @@ def detail_text(c: insights.Customer, m: insights.Money, prof: insights.Profile,
         f"🔗 {c.links} link · {c.clicks} click · {c.orders} đơn ({c.completed} hoàn thành, {c.cancelled} huỷ)",
         f"🛒 GMV {format_vnd(c.gmv)} · HH ròng {format_vnd(c.net)}",
         f"💸 Phần khách {format_vnd(c.cashback)} · dự phòng {format_vnd(c.reserve)} · biên <b>{format_vnd(c.margin)}</b>",
-        f"✅ Đơn Shopee đã trả (kỳ khớp): HH ròng {format_vnd(m.settled_net)} · biên ước tính {format_vnd(m.settled_margin)}",
+        f"✅ Đơn sàn đã trả (kỳ khớp): HH ròng {format_vnd(m.settled_net)} · biên ước tính {format_vnd(m.settled_margin)}",
         f"👛 Ví {format_vnd(c.wallet)} · chờ chuyển {format_vnd(c.requested)} · đã nhận {format_vnd(c.paid)}",
         "",
         "🏦 " + (f"{html.escape(prof.bank)} · {prof.bank_state}" if prof.bank else "Chưa khai tài khoản"),

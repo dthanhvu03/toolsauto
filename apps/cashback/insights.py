@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from statistics import median
 
-from cashback import money_flow, payouts
+from cashback import money_flow, payouts, platforms
 
 ICT = timezone(timedelta(hours=7))
 EPOCH = datetime(2000, 1, 1, tzinfo=timezone.utc)
@@ -166,8 +166,12 @@ class Money:
         return self.cancelled_net / total if total > 0 else 0.0
 
 
-def money(conn: sqlite3.Connection, since: datetime, days: int, user_id: int | None = None) -> Money:
+def money(conn: sqlite3.Connection, since: datetime, days: int, user_id: int | None = None,
+          platform: platforms.Platform | None = None) -> Money:
+    """platform: chỉ tính một sàn. Chi phí vận hành là của cả hai sàn nên khi đó để trống, không chia áng chừng."""
     where_user, args = ("AND e.telegram_user_id = ?", (user_id,)) if user_id is not None else ("", ())
+    if platform is not None:
+        where_user += f" AND {platform.entries('e.conversion_id')}"
     row = conn.execute(
         f"""
         SELECT
@@ -199,6 +203,8 @@ def money(conn: sqlite3.Connection, since: datetime, days: int, user_id: int | N
         (_stamp(since), *args),
     ).fetchone()
     conv_user, conv_args = ("AND c.telegram_user_id = ?", (user_id,)) if user_id is not None else ("", ())
+    if platform is not None:
+        conv_user += f" AND {platform.entries('c.conversion_id')}"
     conv = conn.execute(
         f"""
         SELECT COALESCE(SUM(c.gmv_vnd), 0), COALESCE(SUM(c.gross_commission_vnd), 0), COALESCE(SUM(c.mcn_fee_vnd), 0)
@@ -211,7 +217,7 @@ def money(conn: sqlite3.Connection, since: datetime, days: int, user_id: int | N
         int(row["orders"]), int(row["customers"]), int(conv[0]), int(conv[1]), int(conv[2]), int(row["net"]),
         int(row["cashback"]), int(row["reserve"]), int(row["cancelled_orders"]), int(row["cancelled_net"]),
         int(row["settled_net"]), int(row["settled_cashback"]), int(row["settled_reserve"]),
-        ops_cost_monthly(conn), days,
+        ops_cost_monthly(conn) if platform is None else None, days,
     )
 
 
@@ -261,12 +267,14 @@ class DayPoint:
     orders: int
 
 
-def daily(conn: sqlite3.Connection, since: datetime, now: datetime) -> list[DayPoint]:
+def daily(conn: sqlite3.Connection, since: datetime, now: datetime,
+          platform: platforms.Platform | None = None) -> list[DayPoint]:
     """Theo ngày giờ VN, từ `since` tới hôm nay (ngày không có đơn = 0)."""
+    only = "" if platform is None else f"AND {platform.entries()}"
     rows = conn.execute(
-        """
+        f"""
         SELECT purchase_time, created_at, commission_vnd, cashback_vnd, fee_vnd + tax_vnd, conversion_id
-        FROM cashback_entries WHERE status != 'cancelled' AND COALESCE(purchase_time, created_at) >= ?
+        FROM cashback_entries WHERE status != 'cancelled' AND COALESCE(purchase_time, created_at) >= ? {only}
         """,
         (_stamp(since),),
     ).fetchall()

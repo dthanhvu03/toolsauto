@@ -23,11 +23,13 @@ from cashback.commission_validation import APPROVED, FRAUD, NEEDS_REVIEW, PENDIN
 from cashback.db import TrackingRepository
 from cashback.messages import BotReply, buyer_name, source_text
 from cashback.money import format_vnd
+from cashback.platforms import SHOPEE, TIKTOK, Platform, of_conversion
 
 ICT = ZoneInfo("Asia/Ho_Chi_Minh")
 HOME = "c:cv:home"
 BACK_ORDERS = (("◀️ Đơn & hoa hồng", "c:menu:orders"),)
-BACK_HOME_ROW = (("◀️ Duyệt hoa hồng", HOME),)
+BACK_TIKTOK = (("◀️ TikTok Shop", "c:tk:home"),)
+BACK_HOME_ROW = (("◀️ Đơn Shopee", HOME),)
 SECTION = "Đơn &amp; hoa hồng"
 NO_APPROVAL_NOTE = "ⓘ Chưa có đơn nào nằm trong kỳ Shopee đã khớp."
 SOURCE_NOTE = (
@@ -111,14 +113,34 @@ def _title(*path: str) -> str:
     return "⚙️ Quản trị › " + " › ".join(path[:-1] + (f"<b>{path[-1]}</b>",))
 
 
+def _prefix(platform: Platform) -> str:
+    return "c:tk:cv" if platform is TIKTOK else "c:cv"
+
+
+def _section(platform: Platform) -> str:
+    return f"Đơn {platform.name}"
+
+
+def _back(platform: Platform) -> tuple:
+    return ((f"◀️ {_section(platform)}", f"{_prefix(platform)}:home"),)
+
+
 def _order_label(status: str | None) -> str:
     return ORDER_LABELS.get((status or "").upper(), "Chưa xác định")
 
 
 class ValidationAdmin:
-    def __init__(self, repo: TrackingRepository, audit: AuditFn | None = None):
+    """Mỗi sàn một màn (PLAN-280): Shopee ở `c:cv:…`, TikTok ở `c:tk:cv:…` (TikTokAdmin chuyển sang đây). Chi tiết một đơn
+    dùng chung `c:cv:o:<mã>`: mã đơn đã nói sàn, chữ và nút quay lại theo sàn đó."""
+
+    def __init__(self, repo: TrackingRepository, audit: AuditFn | None = None, platform: Platform = SHOPEE):
         self.repo = repo
         self.audit = audit
+        self.platform = platform
+        self.mine = f"matched_link_id IS NOT NULL AND {platform.entries()}"
+
+    def _link(self, tail: str) -> str:
+        return f"{_prefix(self.platform)}:{tail}"
 
     def route(self, admin_id: int, data: str, now: datetime) -> BotReply:
         if data == HOME:
@@ -136,15 +158,15 @@ class ValidationAdmin:
         return BotReply("Nút này không còn hiệu lực.", inline_keyboard=(BACK_HOME_ROW,))
 
     def _counts(self, conn: sqlite3.Connection) -> dict[str, int]:
-        counts = {"total": int(conn.execute(f"SELECT COUNT(*) FROM shopee_conversions WHERE {_BOT}").fetchone()[0])}
+        counts = {"total": int(conn.execute(f"SELECT COUNT(*) FROM shopee_conversions WHERE {self.mine}").fetchone()[0])}
         for key, (_label, where) in LISTS.items():
-            counts[key] = int(conn.execute(f"SELECT COUNT(*) FROM shopee_conversions WHERE {_BOT} AND {where}").fetchone()[0])
+            counts[key] = int(conn.execute(f"SELECT COUNT(*) FROM shopee_conversions WHERE {self.mine} AND {where}").fetchone()[0])
         counts["fraud"] = int(
-            conn.execute(f"SELECT COUNT(*) FROM shopee_conversions WHERE {_BOT} AND validation_status = '{FRAUD}'").fetchone()[0]
+            conn.execute(f"SELECT COUNT(*) FROM shopee_conversions WHERE {self.mine} AND validation_status = '{FRAUD}'").fetchone()[0]
         )
         counts["review"] = int(
             conn.execute(
-                f"SELECT COUNT(*) FROM shopee_conversions WHERE {_BOT} AND "
+                f"SELECT COUNT(*) FROM shopee_conversions WHERE {self.mine} AND "
                 f"((validation_status = '{NEEDS_REVIEW}' AND COALESCE(review_status, '') != 'reviewed') "
                 f"OR review_status = 'needs_review') AND {NOT_SETTLED}"
             ).fetchone()[0]
@@ -154,37 +176,39 @@ class ValidationAdmin:
     def home(self) -> BotReply:
         with self.repo.connect() as conn:
             counts = self._counts(conn)
-            last = conn.execute("SELECT status, completed_at FROM shopee_sync_runs ORDER BY id DESC LIMIT 1").fetchone()
-            recent = _recent_orders(conn)
+            sync = self._last_sync(conn)
+            recent = _recent_orders(conn, self.mine)
+        name = self.platform.name
         rows = [
             ("Chờ xác minh", counts["pending"]),
-            ("Shopee đã trả", counts["approved"]),
+            (f"{name} đã trả", counts["approved"]),
             ("Bị từ chối", counts["rejected"]),
             ("Gian lận", counts["fraud"]),
             ("Cần kiểm tra", counts["review"]),
-            ("Đã xem, chờ Shopee", counts["seen"]),
+            (f"Đã xem, chờ {name}", counts["seen"]),
             ("Hoa hồng đã đổi", counts["changed"]),
         ]
         table = "\n".join(f"{label:<19}{value:>4}" for label, value in rows)
-        sync = "chưa đồng bộ" if last is None else f"{_vn(last['completed_at'])} ({html.escape(str(last['status']))})"
         lines = [
-            _title(SECTION, "Duyệt hoa hồng"),
+            _title(SECTION, _section(self.platform)),
             "",
-            f"Đơn qua bot: <b>{counts['total']}</b> · Đồng bộ gần nhất: {sync}",
+            f"Đơn {name} qua bot: <b>{counts['total']}</b> · Đồng bộ gần nhất: {sync}",
             f"<pre>{table}</pre>",
         ]
         if counts["approved"] == 0:
-            lines.append(NO_APPROVAL_NOTE)
+            lines.append(self.platform.named(NO_APPROVAL_NOTE))
         if recent:
-            lines += ["", "<b>Đơn mới</b> — Shopee báo, khách nhận, phần của anh"]
+            lines += ["", f"<b>Đơn mới</b> — {name} báo, khách nhận, phần của anh"]
             lines += recent
-        lines += ["", SOURCE_NOTE]
+        note = SOURCE_NOTE if self.platform is SHOPEE else SOURCE_NOTE.replace(
+            "💰 Tiền &amp; ví → 💳 Kỳ thanh toán", "🎵 TikTok Shop → 💳 Kỳ TikTok")
+        lines += ["", self.platform.named(note)]
         keyboard = (
-            ((f"📋 Chờ xác minh ({counts['pending']})", "c:cv:l:pending"), (f"{PAID_LABEL} ({counts['approved']})", "c:cv:l:approved")),
-            ((f"❌ Bị từ chối ({counts['rejected']})", "c:cv:l:rejected"), (f"🚨 Gian lận / cần kiểm tra ({counts['alert']})", "c:cv:l:alert")),
-            ((f"🔄 Hoa hồng thay đổi ({counts['changed']})", "c:cv:l:changed"), (f"✔️ Đã xem ({counts['seen']})", "c:cv:l:seen")),
-            (("🕘 Lịch sử", "c:cv:h"),),
-            BACK_ORDERS,
+            ((f"📋 Chờ xác minh ({counts['pending']})", self._link("l:pending")), (f"{self.platform.named(PAID_LABEL)} ({counts['approved']})", self._link("l:approved"))),
+            ((f"❌ Bị từ chối ({counts['rejected']})", self._link("l:rejected")), (f"🚨 Gian lận / cần kiểm tra ({counts['alert']})", self._link("l:alert"))),
+            ((f"🔄 Hoa hồng thay đổi ({counts['changed']})", self._link("l:changed")), (f"✔️ Đã xem ({counts['seen']})", self._link("l:seen"))),
+            (("🕘 Lịch sử", self._link("h")),),
+            BACK_ORDERS if self.platform is SHOPEE else BACK_TIKTOK,
         )
         return BotReply("\n".join(lines), inline_keyboard=keyboard)
 
@@ -193,27 +217,34 @@ class ValidationAdmin:
         with self.repo.connect() as conn:
             rows = conn.execute(
                 f"""
-                SELECT conversion_id, order_sn, item_name, net_commission_vnd, validation_status, settlement_status,
-                       platform
-                FROM shopee_conversions WHERE {_BOT} AND {where}
+                SELECT conversion_id, order_sn, item_name, net_commission_vnd, validation_status, settlement_status
+                FROM shopee_conversions WHERE {self.mine} AND {where}
                 ORDER BY COALESCE(purchase_time, created_at) DESC LIMIT 10
                 """
             ).fetchall()
             entries = _entries_by_id(conn, [row["conversion_id"] for row in rows])
-        lines = [_title(SECTION, "Duyệt hoa hồng", label.split(" ", 1)[1]), ""]
+        lines = [_title(SECTION, _section(self.platform), self.platform.named(label.split(" ", 1)[1])), ""]
         if not rows:
-            lines.append(NO_APPROVAL_NOTE if key == "approved" else "Chưa có đơn nào trong mục này.")
+            lines.append(self.platform.named(NO_APPROVAL_NOTE) if key == "approved" else "Chưa có đơn nào trong mục này.")
         else:
-            lines.append("Bấm một đơn để xem Shopee báo, khách nhận và phần của anh.")
+            lines.append(f"Bấm một đơn để xem {self.platform.name} báo, khách nhận và phần của anh.")
             lines.append("«anh …đ» là số dự kiến, chưa phải tiền đã về tài khoản.")
         buttons = []
         for row in rows:
             icon = "✅" if row["settlement_status"] == "SETTLED" else STATUS_LABELS.get(row["validation_status"], "❔").split(" ", 1)[0]
             name = buyer_name(row["item_name"] or row["order_sn"] or "-")[:22]
             amount = _button_amount(row, entries.get(row["conversion_id"]))
-            mark = "🎵 " if row["platform"] == "tiktok" else ""
-            buttons.append(((f"{icon} {mark}{name} · {amount}", f"c:cv:o:{row['conversion_id']}"),))
-        return BotReply("\n".join(lines), inline_keyboard=(*buttons, BACK_HOME_ROW))
+            buttons.append(((f"{icon} {name} · {amount}", f"c:cv:o:{row['conversion_id']}"),))
+        return BotReply("\n".join(lines), inline_keyboard=(*buttons, _back(self.platform)))
+
+    def _last_sync(self, conn: sqlite3.Connection) -> str:
+        """Lần kéo đơn gần nhất của đúng sàn này."""
+        if self.platform is TIKTOK:
+            row = conn.execute("SELECT value FROM bot_state WHERE key = 'tiktok_sync_last_ok'").fetchone()
+            return "chưa đồng bộ" if row is None else (
+                datetime.fromtimestamp(float(row[0]), timezone.utc).astimezone(ICT).strftime("%H:%M %d/%m"))
+        last = conn.execute("SELECT status, completed_at FROM shopee_sync_runs ORDER BY id DESC LIMIT 1").fetchone()
+        return "chưa đồng bộ" if last is None else f"{_vn(last['completed_at'])} ({html.escape(str(last['status']))})"
 
     def detail(self, conversion_id: str, notice: str = "") -> BotReply:
         with self.repo.connect() as conn:
@@ -233,10 +264,10 @@ class ValidationAdmin:
             diff = "+" + diff
         who = f"@{html.escape(row['username'])}" if row["username"] else f"<code>{row['telegram_user_id']}</code>"
         reason = REASON_LABELS.get(row["validation_reason"] or "", row["validation_reason"] or "-")
-        reason = source_text(reason, conversion_id)
-        tiktok = row["platform"] == "tiktok"
-        market, source = ("TikTok", "RioHub (TikTok Shop)") if tiktok else ("Shopee", "báo cáo Shopee")
-        lines = [_title(SECTION, "Duyệt hoa hồng", "Chi tiết đơn"), ""]
+        platform = of_conversion(conversion_id)
+        reason = platform.named(reason)
+        market, source = platform.name, platform.source
+        lines = [_title(SECTION, _section(platform), "Chi tiết đơn"), ""]
         settled = row["settlement_status"] == "SETTLED"
         if notice:
             lines += [notice, ""]
@@ -246,15 +277,15 @@ class ValidationAdmin:
                 (conversion_id,),
             ).fetchone()
         lines += [
-            f"🛍️ {html.escape(buyer_name(row['item_name'] or '-'))}" + (" · 🎵 TikTok Shop" if tiktok else ""),
+            f"🛍️ {html.escape(buyer_name(row['item_name'] or '-'))}" + (" · 🎵 TikTok Shop" if platform is TIKTOK else ""),
             f"• Mã đơn: <code>{html.escape(short_order(row['order_sn']))}</code> · Sub ID: <code>{html.escape(row['sub_id'] or '-')}</code>",
             f"• Người được ghi nhận: {who}",
             "",
-            *(line.replace("Shopee", market) for line in _split_lines(entry, current, settled)),
+            *(platform.named(line) for line in _split_lines(entry, current, settled)),
             "",
             f"• Trạng thái đơn: <b>{_order_label(row['order_status'])}</b>",
-            (f"• Duyệt hoa hồng: <b>{PAID_LABEL.replace('Shopee', market)}</b> (đơn nằm trong kỳ thanh toán đã khớp)" if settled else
-             f"• Duyệt hoa hồng: <b>{STATUS_LABELS.get(row['validation_status'], row['validation_status']).replace('Shopee', market)}</b> · "
+            (f"• Duyệt hoa hồng: <b>{platform.named(PAID_LABEL)}</b> (đơn nằm trong kỳ thanh toán đã khớp)" if settled else
+             f"• Duyệt hoa hồng: <b>{platform.named(STATUS_LABELS.get(row['validation_status'], row['validation_status']))}</b> · "
              f"{html.escape(reason)}"),
             f"• Tiền {market} đã trả: <b>{'đã trả, kỳ đã khớp' if settled else 'chưa'}</b>"
             + ("" if settled else " (đơn chưa nằm trong kỳ thanh toán đã khớp)"),
@@ -267,12 +298,12 @@ class ValidationAdmin:
             lines.append(f"• ✔️ Admin đã kiểm tra lúc {_vn(row['reviewed_at'])}")
         changes = self.repo.conversion_changes(conversion_id, limit=8)
         lines += ["", "🕘 <b>Lịch sử thay đổi</b>"]
-        lines += [_change_line(change).replace("Shopee", market) for change in changes] or [
+        lines += [platform.named(_change_line(change)) for change in changes] or [
             "Chưa có thay đổi nào sau lần ghi nhận đầu."]
         keyboard = []
         if row["review_status"] == "needs_review":
             keyboard.append((("✔️ Đã kiểm tra cảnh báo", f"c:cv:ack:{conversion_id}"),))
-        keyboard.append(BACK_HOME_ROW)
+        keyboard.append(_back(platform))
         return BotReply("\n".join(lines), inline_keyboard=tuple(keyboard))
 
     def acknowledge(self, admin_id: int, conversion_id: str, now: datetime) -> BotReply:
@@ -288,34 +319,34 @@ class ValidationAdmin:
     def history(self) -> BotReply:
         with self.repo.connect() as conn:
             rows = conn.execute(
-                """
+                f"""
                 SELECT h.*, c.order_sn FROM shopee_conversion_changes h
                 JOIN shopee_conversions c ON c.conversion_id = h.conversion_id
-                WHERE c.matched_link_id IS NOT NULL
+                WHERE c.matched_link_id IS NOT NULL AND {self.platform.entries('c.conversion_id')}
                 ORDER BY h.id DESC LIMIT 15
                 """
             ).fetchall()
-        lines = [_title(SECTION, "Duyệt hoa hồng", "Lịch sử"), ""]
+        lines = [_title(SECTION, _section(self.platform), "Lịch sử"), ""]
         if not rows:
             lines.append("Chưa có thay đổi nào được ghi nhận.")
         for row in rows:
             lines.append(f"<code>{html.escape(short_order(row['order_sn']))}</code> "
-                         + source_text(_change_line(row), row["conversion_id"]))
-        return BotReply("\n".join(lines), inline_keyboard=(BACK_HOME_ROW,))
+                         + self.platform.named(_change_line(row)))
+        return BotReply("\n".join(lines), inline_keyboard=(_back(self.platform),))
 
 
 def _money(value) -> str:
     return "-" if value is None else format_vnd(int(value))
 
 
-def _recent_orders(conn: sqlite3.Connection) -> list[str]:
-    """Năm đơn mới nhất, ngay trên màn Duyệt hoa hồng. Không bắt anh bấm thêm một bộ lọc."""
+def _recent_orders(conn: sqlite3.Connection, mine: str) -> list[str]:
+    """Năm đơn mới nhất của một sàn, ngay trên màn Duyệt hoa hồng. Không bắt anh bấm thêm một bộ lọc."""
     rows = conn.execute(
         f"""
         SELECT c.conversion_id, c.item_name, c.net_commission_vnd, e.commission_vnd, e.cashback_vnd, e.fee_vnd, e.tax_vnd
         FROM shopee_conversions c
         LEFT JOIN cashback_entries e ON e.conversion_id = c.conversion_id
-        WHERE c.{_BOT}
+        WHERE c.conversion_id IN (SELECT conversion_id FROM shopee_conversions WHERE {mine})
         ORDER BY COALESCE(c.purchase_time, c.created_at) DESC LIMIT 5
         """
     ).fetchall()

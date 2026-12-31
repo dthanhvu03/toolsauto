@@ -140,7 +140,7 @@ def _notify(repo: TrackingRepository, chat_id: int | None, batch, day: str, coun
         f"Phí dịch vụ (bot tính 1,54%): {format_vnd(int(batch['fee_vnd']))}",
         f"Thực nhận: <b>{format_vnd(int(batch['shopee_payout_vnd']))}</b>", "",
         "Anh kiểm tra tiền đã về, đúng số thì bấm nút dưới, lệch thì bấm «Nhập số khác». Bot không tự chuyển tiền.",
-        "ⓘ Xác nhận xong, tiền hoàn của khách vào ví khi đủ ngày giữ, như đơn Shopee.",
+        "ⓘ Xác nhận xong, tiền hoàn của khách vào ví khi đủ ngày giữ.",
     ])
     with repo.connect() as conn:
         enqueue_event(

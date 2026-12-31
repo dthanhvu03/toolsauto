@@ -13,10 +13,10 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from cashback import money_flow, shopee_payout
+from cashback import money_flow, platforms, shopee_payout
 from cashback.admin.handlers.settlement import DISCREPANCY_LABELS, ITEM_LABELS, KIND_LABELS, STATUS_LABELS, VERIFY_LABELS
 from cashback.db import TrackingRepository
-from cashback.settlement import REVERSED, SettlementEngine, is_tiktok_ref
+from cashback.settlement import REVERSED, SettlementEngine
 
 AUDIT_LABELS = {
     "batch_create": "tạo kỳ", "evidence_import": "nhập chứng từ", "evidence_viewed": "admin đã xem chứng từ",
@@ -38,7 +38,7 @@ def _actor(actor: str) -> str:
 
 
 def _period(p: money_flow.Period) -> dict:
-    return {"batch_id": p.batch_id, "period": p.period, "status": p.status, "status_label": _label(STATUS_LABELS, p.status),
+    return {"batch_id": p.batch_id, "platform": p.platform.code, "period": p.period, "status": p.status, "status_label": _label(STATUS_LABELS, p.status),
             "matched": p.matched, "payment_ref": p.payment_ref, "commission": p.commission_vnd, "fee": p.fee_vnd,
             "tax": p.tax_vnd, "payout": p.payout_vnd, "received": p.received_vnd, "bot_commission": p.bot_commission_vnd,
             "own_commission": p.own_commission_vnd, "customer": p.customer_vnd, "owner": p.owner_vnd}
@@ -75,11 +75,8 @@ def detail(conn: sqlite3.Connection, repo: TrackingRepository, batch_id: int) ->
     batch = conn.execute("SELECT * FROM settlement_batches WHERE id = ?", (batch_id,)).fetchone()
     if batch is None:
         return None
-    source = "TikTok" if is_tiktok_ref(batch["shopee_payment_ref"]) else "Shopee"  # PLAN-225
-
-    def named(text: str) -> str:
-        return text.replace("Shopee", source)
-
+    platform = platforms.of_ref(batch["shopee_payment_ref"])
+    source, named = platform.name, platform.named
     result = engine.evaluate(batch_id)
     period = next((p for p in money_flow.snapshot(conn).periods if p.batch_id == batch_id), None)
     items = [

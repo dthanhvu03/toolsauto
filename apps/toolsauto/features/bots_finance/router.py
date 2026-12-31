@@ -19,7 +19,7 @@ from toolsauto.features.bots_finance import commissions, data, engage, payout_ba
 from cashback.admin.handlers import web_batch
 from store import web_batch as store_batch
 from cashback.db import TrackingRepository
-from cashback import insights, support
+from cashback import insights, support, platforms
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/bots/api", tags=["bots-finance"])
@@ -36,13 +36,13 @@ def _fail(errors: list[str], who: str, exc: Exception) -> None:
 
 
 @router.get("/summary")
-def summary(period: str = "30d"):
+def summary(period: str = "30d", platform: str = ""):
     period = period if period in insights.PERIODS else "30d"
     now, errors = _now(), []
     cash = store = None
     try:
         with data.cashbot() as conn:
-            cash = data.cashbot_summary(conn, period, now)
+            cash = data.cashbot_summary(conn, period, now, platforms.get(platform))
     except (sqlite3.Error, OSError) as exc:
         _fail(errors, "Cashbot", exc)
     try:
@@ -139,11 +139,12 @@ class ReviewBody(BaseModel):
 
 
 @router.get("/commissions")
-def commission_list(name: str = Query("alert", alias="list"), q: str = ""):
+def commission_list(name: str = Query("alert", alias="list"), q: str = "", platform: str = ""):
     key = name if name in commissions.ORDER else "alert"
     with data.cashbot() as conn:
-        return {"list": key, "labels": commissions.LIST_LABELS, "counts": commissions.counts(conn),
-                "rows": commissions.listing(conn, key, q)}
+        return {"list": key, "labels": commissions.LIST_LABELS, "counts": commissions.counts(conn, platforms.get(platform)),
+                "by_platform": {p.code: commissions.counts(conn, p)["total"] for p in platforms.ALL},
+                "rows": commissions.listing(conn, key, q, platform=platforms.get(platform))}
 
 
 @router.get("/commissions/{conversion_id}")

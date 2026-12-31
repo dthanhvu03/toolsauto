@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowDownRight, ArrowUpRight, CircleAlert, CircleCheck } from "lucide-react";
 import { get } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { PLATFORMS, asPlatform } from "@/lib/platform";
 import { num, vnd } from "@/lib/time";
 import { useFilters } from "@/lib/useFilters";
 import { Page } from "@/shell/Page";
@@ -16,6 +17,7 @@ type Period = "7d" | "30d" | "month" | "all";
 type Cashbot = {
   period_label: string;
   money: { orders: number; customers: number; gmv: number; commission: number; cashback: number; reserve: number; margin: number; cancelled_orders: number; settled_commission: number; ops_cost: number | null; profit: number | null };
+  by_platform?: { code: string; name: string; orders: number; commission: number; cashback: number; reserve: number; margin: number }[];
   previous: { commission: number; cashback: number; orders: number } | null;
   days: { day: string; commission: number; margin: number; orders: number }[];
   owed: { waiting_shopee: number; waiting_hold: number; in_wallet: number; owed_back: number; reserved: number; paid: number; open_requests: number };
@@ -55,7 +57,7 @@ function Line({ sign, label, hint, amount, strong, tone }: { sign?: "−" | "=";
   );
 }
 
-function Statement({ c }: { c: Cashbot }) {
+function Statement({ c, one }: { c: Cashbot; one: boolean }) {
   const m = c.money;
   const waiting = m.commission - m.settled_commission;
   return (
@@ -66,7 +68,7 @@ function Statement({ c }: { c: Cashbot }) {
         <Line sign="−" label="Chia lại cho khách (tiền hoàn)" hint={`${share(m.cashback, m.commission)} hoa hồng`} amount={vnd(m.cashback)} />
         <Line sign="−" label="Để dành trả phí sàn và thuế" hint={`${share(m.reserve, m.commission)} hoa hồng`} amount={vnd(m.reserve)} />
         <Line sign="=" strong label="Phần anh giữ lại" hint={`${share(m.margin, m.commission)} hoa hồng`} amount={vnd(m.margin)} tone={m.margin < 0 ? "bad" : undefined} />
-        {m.ops_cost == null ? (
+        {one ? null : m.ops_cost == null ? (
           <Line sign="−" label="Chi phí vận hành" hint="Chưa nhập chi phí hằng tháng trong bot nên chưa tính được lãi." amount="chưa có" />
         ) : (
           <>
@@ -74,6 +76,21 @@ function Statement({ c }: { c: Cashbot }) {
             <Line sign="=" strong label={m.profit != null && m.profit < 0 ? "Lỗ sau chi phí" : "Lãi sau chi phí"} amount={vnd(m.profit)} tone={m.profit != null && m.profit < 0 ? "bad" : "good"} />
           </>
         )}
+      </ul>
+    </Card>
+  );
+}
+
+/** Cùng kỳ đang chọn, tách theo sàn. */
+function BySite({ c }: { c: Cashbot }) {
+  if (!c.by_platform?.length) return null;
+  return (
+    <Card>
+      <CardHead title="Tách theo sàn" hint="Chọn sàn ở đầu trang để xem riêng." />
+      <ul>
+        {c.by_platform.map((p) => (
+          <Line key={p.code} label={p.name} hint={p.orders ? `${num(p.orders)} đơn · khách ${vnd(p.cashback)} · anh giữ ${vnd(p.margin)}` : "Kỳ này chưa có đơn"} amount={vnd(p.commission)} />
+        ))}
       </ul>
     </Card>
   );
@@ -117,7 +134,8 @@ function Owed({ c }: { c: Cashbot }) {
 export function CashbotRevenue() {
   const f = useFilters();
   const period = (ORDER.find((p) => p === f.get("ky")) ?? "30d") as Period;
-  const q = useQuery({ queryKey: ["cashbot-revenue", period], queryFn: () => get<Summary>(`/bots/api/summary?period=${period}`), placeholderData: keepPreviousData });
+  const platform = asPlatform(f.get("san"));
+  const q = useQuery({ queryKey: ["cashbot-revenue", period, platform], queryFn: () => get<Summary>(`/bots/api/summary?period=${period}&platform=${platform}`), placeholderData: keepPreviousData });
   const c = q.data?.cashbot;
   const labels = q.data?.periods;
 
@@ -125,7 +143,12 @@ export function CashbotRevenue() {
     <Page
       title="Doanh thu hoa hồng Cashbot"
       about="Sàn tính cho mình bao nhiêu hoa hồng, chia lại khách bao nhiêu, mình giữ được bao nhiêu."
-      action={<Segments label="Chọn kỳ xem" value={period} onChange={(v) => f.set({ ky: v === "30d" ? null : v })} items={ORDER.map((p) => ({ value: p, label: labels?.[p] ?? p }))} />}
+      action={
+        <div className="flex flex-wrap gap-2">
+          <Segments label="Chọn sàn" value={platform} onChange={(v) => f.set({ san: v || null })} items={PLATFORMS} />
+          <Segments label="Chọn kỳ xem" value={period} onChange={(v) => f.set({ ky: v === "30d" ? null : v })} items={ORDER.map((p) => ({ value: p, label: labels?.[p] ?? p }))} />
+        </div>
+      }
     >
       {q.isPending ? (
         <Card><Loading rows={8} /></Card>
@@ -143,8 +166,8 @@ export function CashbotRevenue() {
           </div>
 
           <div className="grid gap-5 xl:grid-cols-2 xl:items-start">
-            <Statement c={c} />
-            <Owed c={c} />
+            <Statement c={c} one={platform !== ""} />
+            {platform ? null : <div className="space-y-5"><BySite c={c} /><Owed c={c} /></div>}
           </div>
 
           <Card>

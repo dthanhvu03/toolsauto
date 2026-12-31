@@ -4,6 +4,9 @@ import { ChevronRight, CircleAlert, CircleCheck, RefreshCw, Send } from "lucide-
 import { get, send } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { num, vnd, whenIso } from "@/lib/time";
+import { PLATFORMS, asPlatform, siteName } from "@/lib/platform";
+import { useFilters } from "@/lib/useFilters";
+import { Segments } from "@/ui/Segments";
 import { Page } from "@/shell/Page";
 import { Badge, type Tone } from "@/ui/Badge";
 import { BATCH_LIVE, BatchCard, type Batch } from "@/ui/BatchCard";
@@ -32,7 +35,8 @@ type Detail = {
 };
 type Change = { type: "bank"; batch_id: number; amount: number } | { type: "adjust"; adjustment_id: number };
 
-const site = (p: { payment_ref: string | null }) => ((p.payment_ref ?? "").toLowerCase().startsWith("tiktok") ? "TikTok" : "Shopee");
+const siteCode = (p: { payment_ref: string | null }) => ((p.payment_ref ?? "").startsWith("tiktok-") ? "tiktok" : "shopee");
+const site = (p: { payment_ref: string | null }) => siteName(siteCode(p));
 /** «2026-12» → «tháng 12/2026». */
 const month = (period: string) => (/^\d{4}-\d{2}$/.test(period) ? `tháng ${period.slice(5)}/${period.slice(0, 4)}` : period);
 const tone = (status: string): Tone => (status === "MATCHED" ? "leaf" : status === "DISPUTED" ? "danger" : status === "REVERSED" ? "quiet" : "water");
@@ -156,6 +160,7 @@ function PeriodDrawer({ id, onClose }: { id: number | null; onClose: () => void 
 }
 
 export function CashbotSettlement() {
+  const f = useFilters();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["settlement", "all"], queryFn: () => get<Overview>(`${API}/settlement`) });
   const batches = useQuery({ queryKey: ["settlement", "batches"], queryFn: () => get<{ rows: Batch[] }>(`${API}/batches`) });
@@ -176,7 +181,9 @@ export function CashbotSettlement() {
   }, [settled, qc]);
 
   const d = q.data;
-  const periods = d?.periods ?? [];
+  const all = d?.periods ?? [];
+  const platform = asPlatform(f.get("san"));
+  const periods = platform ? all.filter((p) => siteCode(p) === platform) : all;
   // Đang có một lô đối soát chờ bấm trên Telegram thì khoá chọn, tránh gửi chồng.
   const waiting = (watch.data ? BATCH_LIVE.includes(watch.data.status) : false) || (batches.data?.rows ?? []).some((b) => b.kind === "settlement" && BATCH_LIVE.includes(b.status));
   const todo = periods.filter((p) => p.confirm_amount != null);
@@ -199,7 +206,9 @@ export function CashbotSettlement() {
   const flip = (set: Set<number>, id: number, on: boolean) => { const n = new Set(set); if (on) n.add(id); else n.delete(id); return n; };
 
   return (
-    <Page title="Đối soát tiền sàn trả" about="Mỗi lần Shopee hoặc TikTok chuyển hoa hồng là một đợt. So số sàn báo với tiền thật về tài khoản; khớp rồi thì tiền hoàn mới vào ví khách.">
+    <Page title="Đối soát tiền sàn trả" about="Mỗi lần Shopee hoặc TikTok chuyển hoa hồng là một đợt. So số sàn báo với tiền thật về tài khoản; khớp rồi thì tiền hoàn mới vào ví khách."
+      action={<Segments label="Chọn sàn" value={platform} onChange={(v) => { setBanks(new Set()); f.set({ san: v || null }); }} items={PLATFORMS.map((p) => ({ ...p, count: p.value ? all.filter((x) => siteCode(x) === p.value).length : undefined }))} />}
+    >
       {q.isPending ? (
         <Card><Loading rows={6} /></Card>
       ) : q.isError || !d ? (
@@ -251,7 +260,7 @@ export function CashbotSettlement() {
           ) : null}
 
           <Card>
-            <CardHead title="Mọi đợt sàn đã chuyển" hint="Mới nhất ở trên. Bấm một đợt để xem chứng từ và từng đơn." />
+            <CardHead title={platform ? `Mọi đợt ${siteName(platform)} đã chuyển` : "Mọi đợt sàn đã chuyển"} hint="Mới nhất ở trên. Bấm một đợt để xem chứng từ và từng đơn." />
             {periods.length === 0 ? (
               <Empty title="Chưa có đợt nào">Đợt đầu tiên hiện ở đây khi anh nhập báo cáo thanh toán của sàn vào bot.</Empty>
             ) : (

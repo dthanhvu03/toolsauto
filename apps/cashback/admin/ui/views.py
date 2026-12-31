@@ -26,6 +26,7 @@ from cashback.admin.ui.glossary import (
 from cashback.db import SCRUB_AFTER_SEND_MARK
 from cashback.messages import buyer_name, source_text
 from cashback.money import format_vnd
+from cashback.platforms import TIKTOK
 from cashback.settlement import ref_tail
 
 
@@ -91,21 +92,23 @@ def customer_money_lines(customers, fund=None) -> list[str]:
     ]
     if fund is not None:
         lines.append(
-            f"Shopee đã trả về, còn được dùng để trả khách: <b>{format_vnd(fund.headroom_vnd)}</b>"
-            if fund.verified else "Shopee chưa có kỳ nào khớp, chưa có tiền để trả khách"
+            f"Sàn đã trả về, còn được dùng để trả khách: <b>{format_vnd(fund.headroom_vnd)}</b>"
+            if fund.verified else "Chưa có kỳ thanh toán nào khớp, chưa có tiền để trả khách"
         )
     return lines
 
 
 def unbilled_line(customers) -> str | None:
-    """Đơn đã ghi sổ nhưng chưa nằm trong kỳ Shopee khớp. Không phải tiền đã về."""
+    """Đơn đã ghi sổ nhưng chưa nằm trong kỳ khớp nào. Không phải tiền đã về."""
     if not customers.unbilled_orders:
         return None
     owner = (customers.unbilled_commission_vnd - customers.waiting_shopee_vnd
              - customers.unbilled_fee_vnd - customers.unbilled_tax_vnd)
+    orders, tiktok = customers.unbilled_orders, customers.unbilled_tiktok_orders
+    split = f": 🛒 {orders - tiktok} · 🎵 {tiktok}" if tiktok else ""
     return (
-        f"Đơn chưa nằm trong kỳ Shopee đã trả ({customers.unbilled_orders} đơn): "
-        f"Shopee báo {format_vnd(customers.unbilled_commission_vnd)} · "
+        f"Đơn sàn chưa trả ({orders} đơn{split}): "
+        f"sàn báo {format_vnd(customers.unbilled_commission_vnd)} · "
         f"phần khách {format_vnd(customers.waiting_shopee_vnd)} · phần anh khoảng <b>{format_vnd(owner)}</b>"
     )
 
@@ -120,11 +123,11 @@ def money_todo(snap) -> list[str]:
         ref = p.payment_ref or ""
         tail = ref_tail(ref)
         label = f"#{p.batch_id} · {html.escape(p.period)}" + (f" · {html.escape(tail)}" if tail else "")
+        where = "(🎵 TikTok Shop → 💳 Kỳ TikTok)" if p.platform is TIKTOK else "(💳 Kỳ thanh toán)"
         if p.received_vnd is None and p.payout_vnd is not None:
-            items.append(f"🏦 Kỳ {label}: tiền về {format_vnd(p.payout_vnd)} thì xác nhận "
-                         "(💳 Kỳ thanh toán)")
+            items.append(f"🏦 Kỳ {label}: tiền về {format_vnd(p.payout_vnd)} thì xác nhận {where}")
         elif p.received_vnd is not None:
-            items.append(f"🔍 Kỳ {label}: đã nhận tiền nhưng chưa khớp (💳 Kỳ thanh toán)")
+            items.append(f"🔍 Kỳ {label}: đã nhận tiền nhưng chưa khớp {where}")
     if snap.open_adjustments:
         items.append(f"🔁 {snap.open_adjustments} điều chỉnh chưa đóng (💳 Kỳ thanh toán → 🔍)")
     return items
@@ -136,7 +139,7 @@ def money_text(snap) -> str:
     if snap.settled:
         lines.append(f"• {OWNER_REAL}: <b>{format_vnd(snap.owner_vnd)}</b> ({len(snap.settled)} kỳ đã về)")
     else:
-        lines.append(f"• {OWNER_REAL}: chưa có kỳ Shopee nào khớp")
+        lines.append(f"• {OWNER_REAL}: chưa có kỳ nào khớp")
     pending = unbilled_line(snap.customers)
     if pending:
         lines += [pending, "Số dự kiến, chưa phải tiền đã về tài khoản."]
@@ -156,7 +159,8 @@ def more_text() -> str:
     return (
         "⚙️ Quản trị › <b>Thêm</b>\n\n"
         "• 📈 Tăng trưởng · 🎯 Mục tiêu · 🔍 Tìm khách / đơn\n"
-        "• 🛒 Shopee · 🎵 TikTok: kết nối, đồng bộ đơn\n"
+        "• 🛒 Shopee: kết nối, đồng bộ đơn\n"
+        "• 🎵 TikTok: tiền, đơn, kỳ thanh toán của riêng TikTok Shop\n"
         "• 🛠 Vận hành: tình trạng bot, link giao khách\n"
         "• ⚙️ Cài đặt: hạng thành viên, điều khoản, thông báo, thuật ngữ\n\n"
         "ⓘ Cài đặt về tiền (% hoàn, dự phòng thuế &amp; phí, giữ tiền, rút tối thiểu) ở 💰 Tiền &amp; ví → ⚙️ Cài đặt tiền."
@@ -1071,9 +1075,9 @@ def payout_text(payout, username, bank_name: str, *, allocations, conditions, ev
     head, lines = lines, []
     lines += ["", "🔐 <b>Điều kiện</b>"] + [f"{'✅' if c.ok else '❌'} {html.escape(c.label)}" for c in conditions]
     if fund.verified:
-        lines.append(f"Shopee đã trả về, còn được dùng để trả khách: {format_vnd(fund.headroom_vnd)}")
+        lines.append(f"Sàn đã trả về, còn được dùng để trả khách: {format_vnd(fund.headroom_vnd)}")
     else:
-        lines.append("Shopee chưa có kỳ nào khớp, chưa có tiền để trả khách")
+        lines.append("Chưa có kỳ thanh toán nào khớp, chưa có tiền để trả khách")
     if show_account:
         lines += ["", f"{SCRUB_AFTER_SEND_MARK}: đúng số tiền, đúng nội dung. Kiểm tên người nhận app hiện ra trùng Chủ TK."]
         if qr_sent:

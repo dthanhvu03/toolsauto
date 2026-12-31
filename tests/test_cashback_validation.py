@@ -352,11 +352,11 @@ class TestValidationScreen:
         sub = _link(bot)
         _sync(bot, _checkout(sub=sub))
         home = _callback(bot, ADMIN, "c:cv:home")
-        assert "Đơn qua bot: <b>1</b>" in home.text and NO_APPROVAL_NOTE in home.text
+        assert "Đơn Shopee qua bot: <b>1</b>" in home.text and NO_APPROVAL_NOTE in home.text
         assert f"{'Chờ xác minh':<19}{1:>4}" in home.text and f"{'Shopee đã trả':<19}{0:>4}" in home.text
         assert NO_APPROVAL_NOTE in _callback(bot, ADMIN, "c:cv:l:approved").text
         orders = _callback(bot, ADMIN, "c:menu:orders")
-        assert ("🧾 Duyệt hoa hồng", "c:cv:home") in [b for row in orders.inline_keyboard for b in row]
+        assert ("🧾 Đơn Shopee", "c:cv:home") in [b for row in orders.inline_keyboard for b in row]
 
     def test_detail_history_and_acknowledge_with_audit(self, bot):
         sub = _link(bot)

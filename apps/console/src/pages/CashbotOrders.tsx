@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { Check, ChevronRight } from "lucide-react";
 import { get, send } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { PLATFORMS, asPlatform, siteName } from "@/lib/platform";
 import { vnd, whenIso } from "@/lib/time";
 import { useFilters } from "@/lib/useFilters";
 import { Page } from "@/shell/Page";
@@ -24,7 +25,7 @@ type Row = {
   first_commission: number | null; commission: number | null; cashback: number | null; owner: number | null;
   validation: string | null; validation_label: string; reason: string; settled: boolean; fraud: boolean; reviewed_at: string | null; can_ack: boolean;
 };
-type Data = { list: List; counts: Record<List | "total", number>; rows: Row[] };
+type Data = { list: List; counts: Record<List | "total", number>; by_platform?: Record<string, number>; rows: Row[] };
 type Detail = Row & { synced_at: string | null; fee: number | null; tax: number | null; changes: { field: string; old: string | null; new: string | null; significant: boolean; at: string | null }[] };
 
 /** Tên mục theo việc anh cần làm, gọi «sàn» chung vì đơn có cả Shopee lẫn TikTok. */
@@ -42,9 +43,7 @@ const WORDS: Record<string, string> = {
   APPROVED: "đã duyệt", REJECTED: "bị từ chối", FRAUD: "gian lận", NEEDS_REVIEW: "cần kiểm tra", UNKNOWN: "chưa rõ",
 };
 const word = (v: string | null) => (v == null || v === "" ? "—" : (WORDS[v.toUpperCase()] ?? v));
-const site = (r: { platform: string }) => (r.platform === "tiktok" ? "TikTok" : "Shopee");
-/** Máy chủ ghi «Shopee» cho mọi đơn; đơn TikTok thì đổi lại cho đúng sàn. */
-const label = (r: Row) => (r.platform === "tiktok" ? r.validation_label.replace(/Shopee/g, "TikTok") : r.validation_label);
+const site = (r: { platform: string }) => siteName(r.platform);
 const tone = (r: Row): Tone => (r.settled ? "leaf" : r.fraud ? "danger" : r.can_ack ? "warn" : r.validation === "REJECTED" ? "quiet" : "water");
 
 function OrderDrawer({ id, onClose, onAck, busy }: { id: string | null; onClose: () => void; onAck: (ids: string[]) => void; busy: boolean }) {
@@ -59,7 +58,7 @@ function OrderDrawer({ id, onClose, onAck, busy }: { id: string | null; onClose:
       ) : d ? (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={tone(d)}>{label(d)}</Badge>
+            <Badge tone={tone(d)}>{d.validation_label}</Badge>
             {d.reason ? <span className="text-[14.5px] text-navy-2">{d.reason}</span> : null}
           </div>
           <div className="grid grid-cols-3 gap-3">
@@ -114,9 +113,10 @@ export function CashbotOrders() {
   const qc = useQueryClient();
   const list = (LISTS.find((l) => l.value === f.get("loc"))?.value ?? "alert") as List;
   const text = f.get("tim");
+  const platform = asPlatform(f.get("san"));
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [openId, setOpenId] = useState<string | null>(null);
-  const q = useQuery({ queryKey: ["cashbot-orders", list, text], queryFn: () => get<Data>(`${API}?${new URLSearchParams({ list, q: text })}`), placeholderData: keepPreviousData });
+  const q = useQuery({ queryKey: ["cashbot-orders", list, text, platform], queryFn: () => get<Data>(`${API}?${new URLSearchParams({ list, q: text, platform })}`), placeholderData: keepPreviousData });
   const d = q.data;
   const ackable = useMemo(() => (d?.rows ?? []).filter((r) => r.can_ack).map((r) => r.id), [d]);
   const chosen = ackable.filter((id) => picked.has(id));
@@ -136,7 +136,9 @@ export function CashbotOrders() {
   const current = LISTS.find((l) => l.value === list)!;
 
   return (
-    <Page title="Hoa hồng từng đơn" about="Mỗi đơn khách mua qua Cashbot: sàn báo bao nhiêu hoa hồng, khách nhận bao nhiêu, anh giữ bao nhiêu, và đơn nào có cảnh báo cần anh xem.">
+    <Page title="Hoa hồng từng đơn" about="Mỗi đơn khách mua qua Cashbot: sàn báo bao nhiêu hoa hồng, khách nhận bao nhiêu, anh giữ bao nhiêu, và đơn nào có cảnh báo cần anh xem."
+      action={<Segments label="Chọn sàn" value={platform} onChange={(v) => { setPicked(new Set()); f.set({ san: v || null }); }} items={PLATFORMS.map((p) => ({ ...p, count: p.value ? d?.by_platform?.[p.value] : undefined }))} />}
+    >
       <p className="rounded-2xl bg-water-soft px-5 py-3.5 text-[14.5px] text-navy">
         <b>«Đã xem» không phải là duyệt tiền.</b> Nó chỉ ghi rằng anh đã đọc cảnh báo của đơn đó: không đổi hoa hồng, không đổi ví khách. Tiền chỉ vào ví khách khi kỳ sàn trả đã khớp.
       </p>
@@ -174,7 +176,7 @@ export function CashbotOrders() {
                     Khách <b className="tnum">{vnd(r.cashback)}</b> · anh giữ <b className="tnum">{vnd(r.owner)}</b>
                   </p>
                   <div className="min-w-0">
-                    <Badge tone={tone(r)}>{label(r)}</Badge>
+                    <Badge tone={tone(r)}>{r.validation_label}</Badge>
                     {r.reason ? <p className="mt-1 text-[13.5px] text-muted wrap-anywhere">{r.reason}</p> : null}
                     {r.fraud && !r.can_ack ? <p className="mt-1 text-[13.5px] font-semibold text-danger">Chờ {site(r)} xử lý, anh không cần bấm gì.</p> : null}
                   </div>

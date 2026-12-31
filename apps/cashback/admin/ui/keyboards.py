@@ -45,7 +45,8 @@ MORE_MENU_KEYBOARD: Keyboard = (
 MORE_BACK = (("◀️ Thêm", "c:menu:more"),)
 ORDERS_BACK = (("◀️ Đơn & hoa hồng", "c:menu:orders"),)
 ORDERS_MENU_KEYBOARD: Keyboard = (
-    (("🧾 Duyệt hoa hồng", "c:cv:home"), ("🔎 Theo dõi đơn", "c:rc:home")),
+    (("🧾 Đơn Shopee", "c:cv:home"), ("🎵 Đơn TikTok", "c:tk:cv:home")),
+    (("🔎 Theo dõi đơn", "c:rc:home"),),
     (("🗓 Thống kê Shopee 7 ngày", "c:st:7d"),),
     BACK_HOME,
 )

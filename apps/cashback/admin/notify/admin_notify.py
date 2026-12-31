@@ -768,8 +768,8 @@ class AdminNotifier:
             return
         body = (
             f"🎉 <b>Có {count} đơn TikTok mới qua bot</b>\n\n"
-            "Đơn đã ghi sổ (hoàn tạm tính) và khách được báo như đơn Shopee.\n"
-            "Xem: /admin → 🎵 TikTok Shop, hoặc 🧾 Duyệt hoa hồng."
+            "Đơn đã ghi sổ (hoàn tạm tính) và đã báo khách.\n"
+            "Xem: /admin → 🎵 TikTok Shop → 🧾 Đơn TikTok."
         )
         self.repo.enqueue_admin_event(
             event_key=f"tiktok_new:{run_key}", event_type="TIKTOK_NEW_ORDERS", chat_id=int(self.chat_id),

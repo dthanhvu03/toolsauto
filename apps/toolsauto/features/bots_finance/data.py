@@ -16,7 +16,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from cashback import insights, membership, money_flow
+from cashback import insights, membership, money_flow, platforms
 from cashback.admin.common import SAMPLE_VND, TIERS
 from cashback.admin.handlers.reserve import (
     ACCOUNT_KINDS,
@@ -30,7 +30,6 @@ from cashback.admin.handlers.reserve import (
 from cashback.admin.panel import stored_rates
 from cashback.config import load_settings as load_cashbot_settings
 from cashback.pricing import cashback_for
-from cashback.settlement import is_tiktok_ref
 from store.config import load_settings as load_store_settings
 from store.db import StoreRepository
 from store.suppliers import label as supplier_label
@@ -130,14 +129,16 @@ def _money(m: insights.Money) -> dict:
             "ops_cost": m.ops_cost, "profit": m.profit}
 
 
-def cashbot_summary(conn: sqlite3.Connection, period: str, now: datetime) -> dict:
+def cashbot_summary(conn: sqlite3.Connection, period: str, now: datetime,
+                    platform: platforms.Platform | None = None) -> dict:
+    """platform: doanh thu của một sàn. Nợ khách, quỹ chi trả luôn là của cả hai sàn (khách chỉ có một ví)."""
     period = period if period in insights.PERIODS else "30d"
     since, days = insights.period_bounds(conn, period, now)
-    current = insights.money(conn, since, days)
+    current = insights.money(conn, since, days, platform=platform)
     previous = None
     if period in PERIOD_DAYS:
         # money() đếm từ mốc tới nay: kỳ liền trước = (từ đầu kỳ trước tới nay) − (kỳ này).
-        both = insights.money(conn, since - timedelta(days=days), days * 2)
+        both = insights.money(conn, since - timedelta(days=days), days * 2, platform=platform)
         previous = {"commission": both.net - current.net, "cashback": both.cashback - current.cashback,
                     "orders": both.orders - current.orders}
     snap = money_flow.snapshot(conn)
@@ -147,16 +148,20 @@ def cashbot_summary(conn: sqlite3.Connection, period: str, now: datetime) -> dic
         "period_label": insights.PERIODS[period],
         "since": since.isoformat(),
         "money": _money(current),
+        "platform": platform.code if platform else "",
+        "by_platform": [{"code": p.code, "name": p.name, **_money(insights.money(conn, since, days, platform=p))}
+                        for p in platforms.ALL],
         "previous": previous,
         "days": [{"day": p.day, "commission": p.net, "margin": p.margin, "orders": p.orders}
-                 for p in insights.daily(conn, max(since, now - timedelta(days=92)), now)],
+                 for p in insights.daily(conn, max(since, now - timedelta(days=92)), now, platform)],
         "owed": {"waiting_shopee": c.waiting_shopee_vnd, "waiting_hold": c.waiting_hold_vnd,
                  "in_wallet": c.in_wallet_vnd, "owed_back": c.owed_back_vnd, "reserved": c.reserved_vnd,
                  "paid": c.paid_vnd, "open_requests": c.open_requests},
         "fund": {"verified": snap.fund.verified, "batches": snap.fund.batches,
                  "allocatable": snap.fund.allocatable_vnd},
         "settlements": [{"period": p.period, "status": p.status, "commission": p.commission_vnd,
-                         "payout": p.payout_vnd, "received": p.received_vnd, "customer": p.customer_vnd}
+                         "payout": p.payout_vnd, "received": p.received_vnd, "customer": p.customer_vnd,
+                         "platform": p.platform.code}
                         for p in snap.periods],
     }
 
@@ -187,7 +192,7 @@ def transactions(cash_conn: sqlite3.Connection | None, repo: StoreRepository | N
                 "SELECT id, period, shopee_payment_ref, bank_received_vnd, shopee_payout_vnd, status, updated_at FROM settlement_batches "
                 "WHERE COALESCE(bank_received_vnd, shopee_payout_vnd) IS NOT NULL AND updated_at >= ?", (stamp,)):
             amount = r["bank_received_vnd"] if r["bank_received_vnd"] is not None else r["shopee_payout_vnd"]
-            source = "TikTok" if is_tiktok_ref(r["shopee_payment_ref"]) else "Shopee"
+            source = platforms.of_ref(r["shopee_payment_ref"]).name
             rows.append({"at": _iso(r["updated_at"]), "bot": "cashbot", "dir": "in", "kind": "shopee",
                          "label": f"{source} trả kỳ {r['period']}" + ("" if r["bank_received_vnd"] is not None
                                                                     else " (Sàn báo, chưa xác nhận về TK)"),

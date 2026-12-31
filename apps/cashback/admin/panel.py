@@ -17,7 +17,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 
-from cashback import insights, money_flow
+from cashback import insights, money_flow, platforms
 from cashback.admin.common import (
     DIRECTIONAL_BPS,
     SAMPLE_VND,
@@ -108,6 +108,17 @@ _SEARCH_COMMAND = re.compile(r"^/tim(?:@\w+)?(?:\s+(.*))?$", re.IGNORECASE | re.
 # /users [tên|ID]: tổng khách mọi bot (PLAN-168).
 _USERS_COMMAND = re.compile(r"^/users(?:@\w+)?(?:\s+(.*))?$", re.IGNORECASE | re.DOTALL)
 _MENU = re.compile(r"^c:menu:(home|policy|rank|fee|sim|hist|copy|settings|orders|glossary|money|moneycfg|more)$")
+
+
+def _latest_order(platform: platforms.Platform, row: sqlite3.Row) -> str:
+    """Đơn mới nhất của một sàn, gọi đúng tên sàn."""
+    head = f"{platform.icon} Đơn {platform.name} mới nhất: {html.escape((row['item_name'] or 'Đơn')[:42])}"
+    if row["cashback_vnd"] is None:
+        return f"{head} · {platform.name} báo {format_vnd(int(row['net_commission_vnd'] or 0))} · chưa ghi sổ\n"
+    owner = (int(row["commission_vnd"]) - int(row["cashback_vnd"])
+             - int(row["fee_vnd"] or 0) - int(row["tax_vnd"] or 0))
+    return (f"{head}\n{platform.name} báo <b>{format_vnd(int(row['commission_vnd']))}</b> · "
+            f"khách <b>{format_vnd(int(row['cashback_vnd']))}</b> · anh <b>{format_vnd(owner)}</b>\n")
 
 
 def customer_policy_due(rows: list[dict], now: datetime) -> dict | None:
@@ -410,37 +421,24 @@ class AdminPanel:
             review = conn.execute(
                 f"SELECT COUNT(*) FROM shopee_conversions WHERE matched_link_id IS NOT NULL AND {VALIDATION_LISTS['alert'][1]}"
             ).fetchone()[0]
-            latest = conn.execute(
-                """
+            latest = [(platform, conn.execute(
+                f"""
                 SELECT c.item_name, c.net_commission_vnd, e.commission_vnd, e.cashback_vnd, e.fee_vnd, e.tax_vnd
                 FROM shopee_conversions c
                 LEFT JOIN cashback_entries e ON e.conversion_id = c.conversion_id
-                WHERE c.matched_link_id IS NOT NULL
+                WHERE c.matched_link_id IS NOT NULL AND {platform.entries('c.conversion_id')}
                 ORDER BY COALESCE(c.purchase_time, c.created_at) DESC LIMIT 1
                 """
-            ).fetchone()
-        latest_line = ""
-        if latest is not None:
-            name = html.escape((latest["item_name"] or "Đơn")[:42])
-            if latest["cashback_vnd"] is None:
-                latest_line = f"Đơn mới: {name} · Shopee báo {format_vnd(int(latest['net_commission_vnd'] or 0))} · chưa ghi sổ\n"
-            else:
-                owner = (int(latest["commission_vnd"]) - int(latest["cashback_vnd"])
-                         - int(latest["fee_vnd"] or 0) - int(latest["tax_vnd"] or 0))
-                latest_line = (
-                    f"Đơn mới: {name}\n"
-                    f"Shopee báo <b>{format_vnd(int(latest['commission_vnd']))}</b> · "
-                    f"khách <b>{format_vnd(int(latest['cashback_vnd']))}</b> · "
-                    f"anh <b>{format_vnd(owner)}</b>\n"
-                )
+            ).fetchone()) for platform in platforms.ALL]
+        latest_line = "".join(_latest_order(platform, row) for platform, row in latest if row is not None)
         return (
             "⚙️ Quản trị › <b>Đơn &amp; hoa hồng</b>\n\n"
             f"Đơn qua link bot: 🛒 Shopee <b>{counts.get('shopee', 0)}</b> · 🎵 TikTok <b>{counts.get('tiktok', 0)}</b>\n"
             f"Cần kiểm tra: <b>{review}</b>\n"
             f"{latest_line}\n"
-            "• 🧾 Duyệt hoa hồng: từng đơn có 3 số — Shopee báo, khách nhận, phần của anh.\n"
-            "• 🔎 Theo dõi đơn: đơn chờ lâu hoặc vắng trong báo cáo Shopee.\n"
-            "ⓘ Shopee trả tiền theo kỳ: xem 💰 Tiền &amp; ví → 💳 Kỳ thanh toán."
+            "• 🧾 Đơn Shopee · 🎵 Đơn TikTok: từng đơn có 3 số — sàn báo, khách nhận, phần của anh.\n"
+            "• 🔎 Theo dõi đơn: đơn chờ lâu hoặc vắng trong báo cáo Shopee. Đơn TikTok chờ lâu xem ở 🎵 TikTok Shop.\n"
+            "ⓘ Sàn trả tiền theo kỳ: 💰 Tiền &amp; ví → 💳 Kỳ thanh toán."
         )
 
     def _pending_count(self, now: datetime) -> int | None:

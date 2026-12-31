@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
-from cashback import offers
+from cashback import offers, platforms
 from cashback.affipad import is_meta_signed, meta_channel
 from cashback.commission_validation import is_cancelled
 from cashback.money import format_vnd
@@ -359,12 +359,12 @@ GENERIC_FAIL = (
 BUY_BUTTON = "🛒 Mua trên Shopee"
 TIKTOK_BUY_BUTTON = "🛒 Mua trên TikTok Shop"
 # PLAN-095: đơn TikTok Shop nằm chung bảng đơn với Shopee, mã đơn bắt đầu bằng tiền tố này.
-TIKTOK_CONVERSION_PREFIX = "tt:"
+TIKTOK_CONVERSION_PREFIX = platforms.CONVERSION_PREFIX
 
 
 def source_text(text: str, conversion_id: str | None) -> str:
     """Tin về một đơn chỉ nhắc «Shopee» với nghĩa nơi ghi nhận đơn; đơn TikTok Shop thì đổi thành «TikTok»."""
-    return text.replace("Shopee", "TikTok") if str(conversion_id or "").startswith(TIKTOK_CONVERSION_PREFIX) else text
+    return platforms.of_conversion(conversion_id).named(text)
 # Phễu link → click thấp: khách hay xem số hoàn rồi mua thẳng trong app, mất ghi nhận (chủ bot duyệt 2026-10-26).
 BUY_HINT = "👉 Bấm <b>🛒 Mua trên Shopee</b> bên dưới rồi đặt hàng."
 TIKTOK_BUY_HINT = "👉 Bấm <b>🛒 Mua trên TikTok Shop</b> bên dưới rồi đặt hàng."

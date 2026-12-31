@@ -21,6 +21,7 @@ from cashback.admin.ui.views import money_todo
 from cashback.db import TrackingRepository
 from cashback.messages import BotReply, source_text
 from cashback.money import format_vnd
+from cashback.platforms import SHOPEE, TIKTOK, of_ref
 from cashback.settlement import REVERSED, EvidenceError, SettlementEngine, is_tiktok_ref, ref_tail
 
 ICT = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -124,12 +125,12 @@ def _ref_tail(ref: str | None) -> str:
 
 def _for_source(text: str, ref: str | None) -> str:
     """Kỳ TikTok dùng chung màn với Shopee: đổi tên sàn trong chữ (như messages.source_text)."""
-    return text.replace("Shopee", "TikTok") if is_tiktok_ref(ref) else text
+    return of_ref(ref).named(text)
 
 
 def _back_home(ref: str | None) -> tuple:
     """Kỳ TikTok mở từ «Đối soát TikTok» thì quay về đó."""
-    return (("◀️ Đối soát TikTok", "c:tk:pay"),) if is_tiktok_ref(ref) else BACK_HOME
+    return (("◀️ Kỳ TikTok", "c:tk:pay"),) if is_tiktok_ref(ref) else BACK_HOME
 
 
 def _batch_label(batch_id: int, period: str, payment_ref: str | None = None) -> str:
@@ -287,9 +288,14 @@ class SettlementAdmin:
         with self.repo.connect() as conn:
             snap = money_flow.snapshot(conn)
         lines = [_title(MONEY, SECTION), ""]
-        if not snap.periods:
-            lines += ["Chưa có kỳ thanh toán nào.", "", IMPORT_NOTE]
-        lines += [_period_line(p) for p in reversed(snap.periods)]
+        mine = [p for p in reversed(snap.periods) if p.platform is SHOPEE]
+        tiktok = [p for p in snap.periods if p.platform is TIKTOK]
+        if not mine:
+            lines += ["Chưa có kỳ thanh toán Shopee nào.", "", IMPORT_NOTE]
+        lines += [_period_line(p) for p in mine]
+        if tiktok:
+            wait = sum(p.received_vnd is None for p in tiktok)
+            lines += ["", f"🎵 TikTok có {len(tiktok)} kỳ riêng" + (f", {wait} kỳ chờ anh xác nhận." if wait else ", đã nhận đủ.")]
         todo = [t for t in money_todo(snap) if "Kỳ" in t or "điều chỉnh" in t]
         if todo:
             lines += ["", "📌 <b>Cần làm</b>", *(f"• {t}" for t in todo)]
@@ -303,11 +309,12 @@ class SettlementAdmin:
             ((f"{STATUS_LABELS.get(p.status, p.status).split(' ', 1)[0]} "
               f"{_batch_label(p.batch_id, p.period, p.payment_ref)} · {_btn_amount(p)}",
               f"c:sm:b:{p.batch_id}"),)
-            for p in reversed(snap.periods)
+            for p in mine
         )
         diff = f"🔍 Khoản chênh lệch ({snap.open_adjustments})" if snap.open_adjustments else "🔍 Khoản chênh lệch"
         keyboard = (
             *buttons,
+            (("🎵 Kỳ TikTok", "c:tk:pay"),),
             ((diff, "c:sm:diff"), ("📄 Chứng từ", "c:sm:ev")),
             (("🕘 Lịch sử", "c:sm:h"),),
             BACK_MONEY,
@@ -316,7 +323,7 @@ class SettlementAdmin:
 
     def batches(self) -> BotReply:
         with self.repo.connect() as conn:
-            rows = conn.execute("SELECT * FROM settlement_batches ORDER BY period DESC, id DESC LIMIT 10").fetchall()
+            rows = conn.execute(f"SELECT * FROM settlement_batches WHERE {SHOPEE.batches()} ORDER BY period DESC, id DESC LIMIT 10").fetchall()
         lines = [_title(MONEY, SECTION, "Kỳ thanh toán"), ""]
         if not rows:
             lines += ["Chưa có kỳ nào.", "", IMPORT_NOTE]
@@ -574,7 +581,8 @@ class SettlementAdmin:
     def bank(self) -> BotReply:
         with self.repo.connect() as conn:
             rows = conn.execute(
-                "SELECT * FROM settlement_batches WHERE status != 'REVERSED' ORDER BY period DESC, id DESC LIMIT 10"
+                f"SELECT * FROM settlement_batches WHERE status != 'REVERSED' AND {SHOPEE.batches()} "
+                "ORDER BY period DESC, id DESC LIMIT 10"
             ).fetchall()
         lines = [_title(MONEY, SECTION, "Đối chiếu tiền nhận"), ""]
         if not rows:

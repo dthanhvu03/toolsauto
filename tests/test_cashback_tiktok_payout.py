@@ -209,8 +209,7 @@ def test_man_rieng_cua_don_tiktok_khong_ghi_shopee(tmp_path):
         for data, reply in screens.items():
             assert "hiệu lực" not in reply.text, data
             assert "Shopee" not in reply.text + str(reply.inline_keyboard), (data, reply.text)
-        [line] = [x for x in _admin(bot, "c:sm:bank").text.splitlines() if "TikTok 26/10" in x]
-        assert "TikTok báo" in line and "Shopee" not in line
+        assert "TikTok 26/10" not in _admin(bot, "c:sm:bank").text + _admin(bot, "c:sm:bl").text, "kỳ TikTok chỉ ở khu TikTok"
         found = _admin(bot, f"c:in:l:{link}").text
         assert "TikTok báo" in found and "Shopee báo" not in found
         member = _admin(bot, f"c:wl:u:{conversion['telegram_user_id']}").text

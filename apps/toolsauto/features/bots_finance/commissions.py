@@ -14,6 +14,7 @@ import json
 import sqlite3
 from datetime import datetime
 
+from cashback import platforms
 from cashback.admin.handlers.reserve import stamp
 from cashback.admin.handlers.validation import LISTS, NOT_SETTLED, REASON_LABELS, STATUS_LABELS
 from cashback.commission_validation import FRAUD, NEEDS_REVIEW
@@ -50,11 +51,16 @@ def _where(key: str) -> str:
     return f"c.conversion_id IN (SELECT conversion_id FROM shopee_conversions WHERE {LISTS[key][1]})"
 
 
-def counts(conn: sqlite3.Connection) -> dict[str, int]:
-    found = {"total": int(conn.execute(f"SELECT COUNT(*) FROM shopee_conversions c WHERE {BOT}").fetchone()[0])}
+def _only(platform: platforms.Platform | None) -> str:
+    return "1 = 1" if platform is None else platform.entries("c.conversion_id")
+
+
+def counts(conn: sqlite3.Connection, platform: platforms.Platform | None = None) -> dict[str, int]:
+    bot = f"{BOT} AND {_only(platform)}"
+    found = {"total": int(conn.execute(f"SELECT COUNT(*) FROM shopee_conversions c WHERE {bot}").fetchone()[0])}
     for key in ORDER:
         found[key] = int(conn.execute(
-            f"SELECT COUNT(*) FROM shopee_conversions c WHERE {BOT} AND {_where(key)}").fetchone()[0])
+            f"SELECT COUNT(*) FROM shopee_conversions c WHERE {bot} AND {_where(key)}").fetchone()[0])
     return found
 
 
@@ -65,13 +71,14 @@ def _row(row: sqlite3.Row) -> dict:
     if commission is not None and cashback is not None:
         owner = int(commission) - int(cashback) - int(row["fee_vnd"] or 0) - int(row["tax_vnd"] or 0)
     settled = row["settlement_status"] == "SETTLED"
+    platform = platforms.of_conversion(row["conversion_id"])
     needs_ack = row["review_status"] == "needs_review" or (
         row["validation_status"] in (FRAUD, NEEDS_REVIEW) and (row["review_status"] or "") != "reviewed")
     return {
         "id": row["conversion_id"],
         "order": row["order_sn"],
         "item": buyer_name(row["item_name"] or row["order_sn"] or "-"),
-        "platform": row["platform"] or "shopee",
+        "platform": platform.code,
         "user_id": row["telegram_user_id"],
         "user": f"@{row['username']}" if row["username"] else (f"#{row['telegram_user_id']}" if row["telegram_user_id"] else "-"),
         "purchased_at": row["purchase_time"] or row["created_at"],
@@ -82,8 +89,8 @@ def _row(row: sqlite3.Row) -> dict:
         "owner": owner,
         "entry_status": row["entry_status"],
         "validation": row["validation_status"],
-        "validation_label": "Shopee đã trả" if settled else _status_text(row["validation_status"]),
-        "reason": REASON_LABELS.get(row["validation_reason"] or "", row["validation_reason"] or ""),
+        "validation_label": platform.named("Shopee đã trả" if settled else _status_text(row["validation_status"])),
+        "reason": platform.named(REASON_LABELS.get(row["validation_reason"] or "", row["validation_reason"] or "")),
         "settled": settled,
         "fraud": row["validation_status"] == FRAUD,
         "review": row["review_status"] or "",
@@ -102,9 +109,10 @@ SELECT = f"""
 """
 
 
-def listing(conn: sqlite3.Connection, key: str, q: str = "", limit: int = 200) -> list[dict]:
+def listing(conn: sqlite3.Connection, key: str, q: str = "", limit: int = 200,
+            platform: platforms.Platform | None = None) -> list[dict]:
     args: list = []
-    where = f" AND ({_where(key)})"
+    where = f" AND ({_where(key)}) AND {_only(platform)}"
     words = q.strip().lstrip("@#")
     if words:
         where += " AND (c.order_sn LIKE ? OR c.item_name LIKE ? OR u.username LIKE ? OR CAST(c.telegram_user_id AS TEXT) = ?)"

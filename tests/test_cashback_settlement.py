@@ -409,7 +409,7 @@ class TestSettlementScreen:
     def test_home_without_evidence_says_not_verified(self, world):
         bot, _engine = world
         home = _callback(bot, ADMIN, "c:sm:home")
-        assert "Chưa có kỳ thanh toán nào" in home.text and "settlement_import" in home.text
+        assert "Chưa có kỳ thanh toán Shopee nào" in home.text and "settlement_import" in home.text
         assert "0đ" not in home.text, "chưa có chứng từ thì không hiện 0đ"
         money = _callback(bot, ADMIN, "c:menu:money")
         assert ("💳 Kỳ thanh toán", "c:sm:home") in [b for row in money.inline_keyboard for b in row]
