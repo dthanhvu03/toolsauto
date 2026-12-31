@@ -249,6 +249,18 @@ class TestReconciliation:
         result = engine.evaluate(batch)
         assert result.status == DISPUTED and result.unallocated_vnd == -3_000
 
+    @pytest.mark.parametrize("gap,status", [(1, MATCHED), (-1, MATCHED), (2, PARTIALLY_MATCHED), (-2, DISPUTED)])
+    def test_rounding_gap_up_to_half_dong_per_order(self, world, gap, status):
+        """Hai đơn: tổng hoá đơn lệch 1đ là do làm tròn, kỳ vẫn khớp; 2đ thì không."""
+        bot, engine = world
+        batch = engine.create_batch("2026-10", "test")
+        payout = 15_000 + gap - FEE - VAT - TAX
+        engine.import_document(batch, _payment(reported=15_000 + gap, payout=payout), "test")
+        engine.import_document(batch, _bank(received=payout), "test")
+        result = engine.evaluate(batch)
+        assert result.status == status and result.unallocated_vnd == gap and result.bot_vnd == 10_000
+        assert _conv(bot, "o1")["settlement_status"] == ("SETTLED" if status == MATCHED else "NOT_VERIFIED")
+
     def test_total_without_order_breakdown_stays_unallocated(self, world):
         bot, engine = world
         batch = engine.create_batch("2026-10", "test")

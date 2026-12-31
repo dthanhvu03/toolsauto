@@ -524,7 +524,11 @@ class SettlementEngine:
         if statement_id is not None and reported is not None and adjustments is not None:
             allocated = bot_vnd + non_bot + unknown + review
             unallocated = reported + adjustments - allocated
-            if unallocated < 0:
+            # Shopee làm tròn trên tổng hoá đơn, bot làm tròn từng đơn: lệch tối đa nửa đồng mỗi đơn thì không phải
+            # chênh lệch (kỳ #1, #3, #13 đều dư đúng 1đ và giữ tiền khách lại).
+            if abs(unallocated) * 2 <= len(items):
+                pass
+            elif unallocated < 0:
                 found.append(Discrepancy("OVER_ALLOCATED", unallocated))
             elif unallocated > 0:
                 found.append(Discrepancy("UNALLOCATED", unallocated))

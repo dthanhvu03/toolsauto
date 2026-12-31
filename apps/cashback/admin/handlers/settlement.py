@@ -347,7 +347,9 @@ class SettlementAdmin:
             ("Đơn ngoài bot", format_vnd(result.non_bot_vnd)),
             ("Không rõ đơn", format_vnd(result.unknown_vnd)),
             ("Cần kiểm tra", format_vnd(result.review_vnd)),
-            ("Chưa phân bổ", _money(result.unallocated_vnd)),
+            ("Lệch làm tròn" if result.unallocated_vnd and not any(
+                d.code in ("UNALLOCATED", "OVER_ALLOCATED") for d in result.discrepancies) else "Chưa phân bổ",
+             _money(result.unallocated_vnd)),
         ]
         lines = [_title(MONEY, SECTION, f"Kỳ {_batch_label(batch_id, batch['period'], batch['shopee_payment_ref'])}"), ""]
         if notice:
