@@ -74,7 +74,7 @@ _STATIC = {
         "aipass_shop_bot",
         {
             ABVariant.VARIANT_A: ("threads_ai_auto", "Đúng một món đang bán — CapCut 7 ngày, Muse 1B hoặc Gemini 6 tháng"),
-            ABVariant.VARIANT_B: ("threads_ai_price", "Giá trong bot — một món khớp bài"),
+            ABVariant.VARIANT_B: ("threads_ai_price", "Giá trên web — một món khớp bài"),
         },
     ),
 }
@@ -205,7 +205,21 @@ def account_code(code: str, account: str = DEFAULT_ACCOUNT) -> str:
     return code if account == DEFAULT_ACCOUNT else f"{code}_{account}"
 
 
+STORE_WEB_URL = "https://chondogiadung.id.vn/ai-store"  # PLAN-278: AI Store mua trên web qua Zalo
+
+
 def bot_url(bot: TargetBot, code: str) -> str:
+    """Link mời khách. AI Store sang trang web, mã nguồn nằm ở ``utm_campaign`` (PLAN-279)."""
+    if bot == TargetBot.AI_STORE:
+        return f"{STORE_WEB_URL}?utm_source=threads&utm_medium=social&utm_campaign={code}"
+    return telegram_url(bot, code)
+
+
+def profile_code(bot: TargetBot, variant: ABVariant) -> str:
+    return _STATIC[bot][2][variant][0]
+
+
+def telegram_url(bot: TargetBot, code: str) -> str:
     return f"https://t.me/{_STATIC[bot][1]}?start={code}"
 
 
@@ -228,7 +242,7 @@ def bio_code(bot: TargetBot, account: str) -> str:
 
 
 def bio_url(bot: TargetBot, account: str) -> str:
-    return f"https://t.me/{_STATIC[bot][1]}?start={bio_code(bot, account)}"
+    return bot_url(bot, bio_code(bot, account))
 
 
 def code_map() -> Dict[str, tuple]:

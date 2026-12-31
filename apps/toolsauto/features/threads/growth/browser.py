@@ -221,6 +221,20 @@ def posts_from_payload(payload: Any, keyword: str, keep_closed: bool = False) ->
     return list(found.values())
 
 
+_CODE_ALPHABET = {char: i for i, char in enumerate(
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_")}
+
+
+def native_post_id(code: Any) -> Optional[str]:
+    """Mã bài trên link (``Dhk1CBMEtlV``) → số bài Threads dùng trong ``reply_to_post_id`` (PLAN-279)."""
+    if not isinstance(code, str) or not 8 <= len(code) <= 14 or any(char not in _CODE_ALPHABET for char in code):
+        return None
+    value = 0
+    for char in code:
+        value = value * 64 + _CODE_ALPHABET[char]
+    return str(value)
+
+
 def parent_code_from_relation(node, target_code):
     """Mã bài cha chỉ khi payload của reply trỏ tới đúng bài. Không lấy từ URL trang đang mở."""
     if not isinstance(node, dict) or not target_code:
@@ -234,7 +248,12 @@ def parent_code_from_relation(node, target_code):
             for item in values:
                 if item is not None and re.fullmatch(r"[A-Za-z0-9_-]{1,80}", str(item)):
                     refs.append(str(item))
-    return target_code if target_code in refs else None
+    if target_code in refs:
+        return target_code
+    native = native_post_id(target_code)
+    parents = {str(owner["reply_to_post_id"]).split("_", 1)[0]
+               for owner in (node, info) if owner.get("reply_to_post_id") is not None}
+    return target_code if native and parents == {native} else None
 
 
 def relation_parent(payloads, author, code, target_code):
@@ -1215,6 +1234,9 @@ class GrowthBrowser:
             relations = set(legacy_parents.get(code, ()))
             for ref in native_parents.get(code, ()):
                 codes = aliases.get(ref, set())
+                if not codes and native_post_id(parent) == ref.split("_", 1)[0]:
+                    relations.add(parent)  # bài cha không nằm trong payload: số bài vẫn chỉ đúng một bài (PLAN-279)
+                    continue
                 if len(codes) != 1:
                     return None
                 target = next(iter(codes))
@@ -1390,6 +1412,19 @@ class GrowthBrowser:
             if url:
                 return url
         return None
+
+    def load_own_replies(self, scrolls: int = 2) -> None:
+        """Mở trang trả lời của chính mình để payload có các câu vừa gửi. Trang cá nhân chỉ có bài gốc (PLAN-279)."""
+        me = self.own_handle()
+        if not me:
+            return
+        self._payloads.clear()
+        self.page.goto(f"{THREADS_HOST}/@{me}/replies", wait_until="domcontentloaded", timeout=60000)
+        self._pause(3.0, 4.5)
+        self._check_session()
+        for _ in range(max(0, scrolls)):
+            self.page.mouse.wheel(0, random.randint(1800, 2800))
+            self._pause(1.2, 2.0)
 
     def _composer_cleared(self, box) -> bool:
         try:

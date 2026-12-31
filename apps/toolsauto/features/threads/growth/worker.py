@@ -36,7 +36,10 @@ from urllib.parse import urlsplit
 from toolsauto.core import settings
 from toolsauto.core.database.core import SessionLocal
 from toolsauto.features.threads.adapter import ThreadsSessionInvalidError
-from toolsauto.features.threads.growth import comment_topic, content, contextual, conversation, conversions, dm_agent, editorial, notify, social_policy, social_storage
+from toolsauto.features.threads.growth import (
+    comment_topic, content, contextual, conversation, conversions, director, dm_agent, editorial, notify, social_policy,
+    social_storage,
+)
 from toolsauto.features.threads.growth import session as growth_session
 from toolsauto.features.threads.growth.browser import (
     ThreadsBrowserUnavailableError,
@@ -74,6 +77,9 @@ from toolsauto.features.threads.growth.config import (
     pilot_adopted,
     save_account_role,
     social_post_slots,
+    account_code,
+    profile_code,
+    telegram_url,
     variant_url,
 )
 from toolsauto.features.threads.growth.evaluator import link_for
@@ -127,6 +133,10 @@ OWN_POST_WINDOW = timedelta(hours=2)     # khung giờ đăng bài riêng còn h
 OWN_POST_RETRY = timedelta(minutes=15)   # AI lỗi → thử lại trong khung
 BROWSER_MISS_ALERT = 5                   # số vòng liền không mở được trình duyệt thì báo chủ bot một lần
 MAX_TOPIC_CHECKS = 3                     # số comment cũ nhờ AI soát chủ đề mỗi nhịp gửi
+SETTLE_EVERY = timedelta(hours=2)        # PLAN-279: nhịp soát lại câu «chưa xác minh»
+SETTLE_WINDOW = timedelta(days=7)
+SETTLE_SCROLLS = 10
+WRITE_PER_TICK = 4                       # PLAN-279: số câu Muse viết mỗi vòng, để vòng không quá dài
 REWRITE_EVERY = timedelta(minutes=30)    # thử cho AI viết lại bài đang dùng câu mẫu
 # 06/11: Playwright treo ngay sau khi mở trình duyệt (16 phút không một dòng log, mọi lệnh đều có timeout 60s) — PM2 không
 # biết để restart. Mọi vòng lặp của worker đều đi qua ``sleep`` → hẹn giờ lại ở đó; quá WATCHDOG_SEC không sleep = treo.
@@ -224,9 +234,14 @@ def _confirmed_reply_url(browser: GrowthBrowser, post: Dict, account: str, text:
     if not target or not text:
         return None
     if recover:
-        # Hàm sẵn có chỉ tìm ứng viên / tải profile. Không tin kết quả fuzzy hay DOM-only của nó.
-        browser._find_own_post(text, strict=True)
-    payloads = [*browser._payloads, *browser._embedded_payloads(wide=True, strict=True)]
+        browser.load_own_replies()
+    return _reply_url_in([*browser._payloads, *browser._embedded_payloads(wide=True, strict=True)], post, account, text)
+
+
+def _reply_url_in(payloads: List, post: Dict, account: str, text: str) -> Optional[str]:
+    target = _reply_permalink(post.get('post_url') or '')
+    if not target or not text:
+        return None
     for payload in payloads:
         for candidate in posts_from_payload(payload, '', keep_closed=True):
             confirmed = _reply_proof_url(post, account, text, {
@@ -237,6 +252,12 @@ def _confirmed_reply_url(browser: GrowthBrowser, post: Dict, account: str, text:
             if confirmed:
                 return confirmed
     return None
+
+
+def _confirm_after_send(browser: GrowthBrowser, post: Dict, account: str, text: str, proof: Dict) -> Optional[str]:
+    """Trang bài thường chưa kịp hiện câu vừa gửi → xem thêm trang trả lời của mình (PLAN-279)."""
+    return (_confirmed_reply_url(browser, post, account, text, proof)
+            or _confirmed_reply_url(browser, post, account, text, recover=True))
 
 
 def browser_dead(exc: BaseException) -> bool:
@@ -382,6 +403,9 @@ class GrowthWorker:
         self.last_scan: Optional[datetime] = None
         self.last_followup: Dict[str, datetime] = {}   # theo tài khoản (PLAN-167)
         self.last_dm: Dict[str, datetime] = {}         # theo tài khoản (PLAN-171)
+        self.last_settle: Dict[str, datetime] = {}     # theo tài khoản (PLAN-279)
+        self.director_mode = "off"                     # đọc lại đầu mỗi vòng
+        self._picks: Optional[director.PickStore] = None
         self.last_rewrite: Optional[datetime] = None
         self.own_retry_at: Dict[str, datetime] = {}    # theo tài khoản
         self.browser_misses: Dict[str, int] = {}       # số vòng liền không mở được trình duyệt, theo tài khoản
@@ -431,12 +455,20 @@ class GrowthWorker:
             growth_session.mark(db, False, reason, account=account)
         self.notify.send(self.notify.checkpoint_text(f"@{handle}: {reason}"))
 
+    @property
+    def picks(self) -> director.PickStore:
+        if self._picks is None:
+            self._picks = director.PickStore(self.runner.storage.db_path)
+        return self._picks
+
     def _fresh(self, post: ScannedPost, cfg: WorkerConfig) -> bool:
         if cfg.top_level_only and post.is_reply:
             return False
         if cfg.vietnamese_only and not is_vietnamese(post.content):
             return False
         if self.runner.storage.is_thread_scanned(post.thread_id):
+            return False
+        if self.director_mode == "live" and self.picks.seen(post.thread_id):
             return False
         if post.created_at and post.created_at < self.now() - timedelta(hours=cfg.max_post_age_hours):
             return False
@@ -492,6 +524,10 @@ class GrowthWorker:
         turn = self.search_rounds.get(profile_path, 0)
         jobs = plan_searches(load_profiles(), bots, turn=turn,
                              cap=cfg.max_searches_per_scan, search_top=cfg.search_top)
+        if self.director_mode == "live":
+            # Muse tự chọn món theo bài nên bot đi kèm từ khoá không còn ý nghĩa.
+            planned = director.planned_searches(turn, len(jobs) or 6)
+            jobs = [(TargetBot.CASHBOT, query, top) for query, top in planned] or jobs
         self.search_rounds[profile_path] = turn + 1
         consecutive_errors = 0
         handle = ACCOUNTS[account_for_profile(profile_path)].handle
@@ -549,8 +585,110 @@ class GrowthWorker:
         self.post_queue(profile_path, report, account=account, role=role)
         self.followups(profile_path, cfg, report, account=account)
 
-    def ingest(self, items: List[tuple[ScannedPost, TargetBot]], cfg: WorkerConfig, report: CycleReport) -> None:
+    # ── Muse điều hành (PLAN-279) ─────────────────────────────
+    def _write_slots(self, account: str, role: AccountRole) -> int:
+        """Số câu còn đáng viết hôm nay = hạn mức trừ câu đã gửi và câu đang chờ gửi (chạy thử: trừ câu đã viết)."""
+        cap = role.max_per_day if role.max_per_day is not None else self.runner.limits.max_replies_per_day
+        since = self.now() - timedelta(days=1)
+        if self.director_mode == "shadow":
+            return cap - self.picks.written_since(account, since)
+        queued = sum(director.is_muse(p) for p in self.runner.storage.approved_queue(limit=100, bots=role.bots))
+        return cap - self.runner.storage.count_sent_since(since, account=account) - queued
+
+    def direct_select(self, items: List[tuple[ScannedPost, TargetBot]], report: CycleReport,
+                      account: str, role: AccountRole) -> None:
+        posts = [post for post, _bot in items if not self.picks.seen(post.thread_id)]
+        slots, chosen, missed = self._write_slots(account, role), 0, 0
+        for start in range(0, len(posts), director.BATCH):
+            poke_watchdog()
+            batch = posts[start:start + director.BATCH]
+            picks = asyncio.run(director.select(batch, bots=role.bots, now=self.now(), slots_left=slots))
+            missed += len(batch) - len(picks)
+            for post in batch:
+                pick = picks.get(post.thread_id)
+                if pick is None:
+                    continue
+                self.picks.add(post, pick, account, self.director_mode, self.now())
+                chosen += pick.reply
+                if self.director_mode == "live":
+                    report.opportunities_reviewed += 1
+                    if pick.reply:
+                        report.count_keyword(post.keyword, "qualified", post.thread_id)
+                    else:
+                        report.opportunities_blocked += 1
+        if posts:
+            logger.info("Threads: Muse đọc %d bài, chọn %d%s%s.", len(posts) - missed, chosen,
+                        f", {missed} bài để lượt sau" if missed else "",
+                        " (chạy thử, không đăng)" if self.director_mode == "shadow" else "")
+
+    def direct_write(self, cfg: WorkerConfig, report: CycleReport, account: str, role: AccountRole) -> None:
+        """Viết câu cho các bài điểm cao nhất, chỉ khi còn suất. ``live`` thì đưa vào hàng chờ gửi."""
+        take = min(WRITE_PER_TICK, self._write_slots(account, role))
+        if take <= 0:
+            return
+        since = self.now() - timedelta(hours=cfg.max_post_age_hours)
+        for row in self.picks.waiting(account, self.director_mode, since, take):
+            poke_watchdog()
+            topic = asyncio.run(comment_topic.blocked_topic(row["content"]))
+            if topic is None:
+                return  # chưa soát được chủ đề: để vòng sau
+            if topic:
+                self.picks.finish(row["thread_id"], "dropped", self.now(), why=comment_topic.reject_reason(topic))
+                continue
+            pick = director.Pick(True, row["offer"], row["link"], row["score"], row["quote"], row["angle"], row["why"])
+            bot = pick.bot if pick.offer != "none" else TargetBot(role.bots[0])
+            variant = self.runner._next_variant_for(bot)
+            text, reason = asyncio.run(director.write(row["content"], pick, variant, account))
+            if not text:
+                if reason == "Muse không trả lời":
+                    return
+                self.picks.finish(row["thread_id"], "dropped", self.now(), why=reason)
+                logger.info("Threads: bỏ câu Muse viết cho bài %s — %s.", row["thread_id"], reason)
+                continue
+            self.picks.finish(row["thread_id"], "written", self.now(), reply=text)
+            if self.director_mode != "live":
+                continue
+            if self.runner.storage.save_post(
+                thread_id=row["thread_id"], post_url=row["post_url"], author=row["author"], content=row["content"],
+                target_bot=bot, variant=variant, suggested_reply=text, relevance_score=row["score"],
+                ai_analysis=director.pack(pick, row["content"], account, variant), status="approved", auto_approved=True,
+                post_created_at=row["post_created_at"], keyword=row["keyword"],
+            ):
+                report.ingested += 1
+                report.auto += 1
+                report.count_keyword(row["keyword"], "ingested", row["thread_id"])
+
+    def evening_review(self) -> None:
+        """Mỗi tối một lần: Muse xem số liệu, đổi từ khoá, rút kinh nghiệm, nhắn chủ bot vài dòng."""
+        state, now = director.load_state(), self.now()
+        if not director.review_due(now, state):
+            return
+        poke_watchdog()
+        evidence = self.picks.evidence(now)
+        try:
+            customers = conversions.report()
+        except Exception as exc:
+            logger.warning("growth: đọc khách mới lỗi: %s", exc)
+            customers = None
+        current = [k["q"] for k in state.get("keywords", [])] or [
+            kw for profile in load_profiles().values() for kw in profile.keywords]
+        plan = asyncio.run(director.review(evidence, customers, state, now, current))
+        if plan is None and now.astimezone(director.ICT).hour < 23:
+            return  # Muse đang lỗi: vòng sau thử lại, 23 giờ thì báo số liệu trước
+        director.save_state({**state, **(plan or {}), "reviewed_on": now.astimezone(director.ICT).date().isoformat()})
+        self.notify.send(self.notify.director_text(self.director_mode, evidence, plan, customers))
+
+    def ingest(self, items: List[tuple[ScannedPost, TargetBot]], cfg: WorkerConfig, report: CycleReport,
+               account: str = DEFAULT_ACCOUNT, role: Optional[AccountRole] = None) -> None:
         logger.info("Threads: có %d bài chuyển sang bước đánh giá nội dung.", len(items))
+        if self.director_mode != "off" and role is not None:
+            try:
+                self.direct_select(items, report, account, role)
+            except Exception as exc:
+                logger.exception("Threads: Muse chọn bài lỗi — bỏ lượt này")
+                report.errors.append(f"Muse chọn bài lỗi: {type(exc).__name__}")
+            if self.director_mode == "live":
+                return
 
         async def _all():
             for post, kw_bot in items:
@@ -598,6 +736,8 @@ class GrowthWorker:
 
     # ── đăng ───────────────────────────────────────────────────
     def _queue_copy_allowed(self, post: Dict, account: str) -> bool:
+        if director.is_muse(post):
+            return director.queued_ok(post, account)
         text = post.get("actual_reply") or post.get("suggested_reply") or ""
         if _comment_style(post.get("ai_analysis") or ""):
             return qualify_engagement_reply(text).eligible and _public_links_allowed(text, set())
@@ -623,6 +763,8 @@ class GrowthWorker:
         allowed = {variant_url(bot, variant), variant_url(bot, variant, account)}
         if bot == TargetBot.CASHBOT:
             allowed.add(CASHBOT_ZALO_URL)
+        else:  # câu soạn trước PLAN-279 còn link bot Telegram; ``link_for`` đổi sang web ngay trước khi gửi
+            allowed |= {telegram_url(bot, account_code(profile_code(bot, variant), acc)) for acc in (DEFAULT_ACCOUNT, account)}
         return _public_links_allowed(text, allowed)
 
     def _reject_financial_copy(self, post: Dict) -> bool:
@@ -646,6 +788,8 @@ class GrowthWorker:
                 break
             rejected = 0
             for post in page:
+                if self.director_mode == "live" and not director.is_muse(post):
+                    continue  # câu soạn theo luật cũ: để tự hết hạn, không tranh suất với Muse
                 style = _comment_style(post.get("ai_analysis") or "")
                 if kind == "offer" and style:
                     continue
@@ -786,8 +930,11 @@ class GrowthWorker:
                 # Reply viết trước 12/11 nằm hàng chờ chưa có link: gắn link đúng mã nguồn trước khi đăng.
                 # 14/11: Reply chỉ trò chuyện (no_link) thì không gắn link.
                 decision = contextual.decision_from_post(post)
-                lane = decision.lane if decision else qualify_opportunity(post["content"], post["target_bot"]).lane
-                if lane not in ("help_first", "engagement") and "no_link" not in (post.get("ai_analysis") or ""):
+                if director.is_muse(post):
+                    lane = "buyer" if "https://" in text else "help_first"  # link đã dựng và soát trong queued_ok
+                else:
+                    lane = decision.lane if decision else qualify_opportunity(post["content"], post["target_bot"]).lane
+                if not director.is_muse(post) and lane not in ("help_first", "engagement") and "no_link" not in (post.get("ai_analysis") or ""):
                     text = link_for(text, post["target_bot"], post["variant"], account)
                     bot = TargetBot(post["target_bot"])
                     allowed = {variant_url(bot, ABVariant(post["variant"]), account)}
@@ -804,7 +951,7 @@ class GrowthWorker:
                 try:
                     proof: Dict = {}
                     browser.reply(post["post_url"], text, before_submit=before_submit, proof=proof)
-                    url = _confirmed_reply_url(browser, post, account, text, proof)
+                    url = _confirm_after_send(browser, post, account, text, proof)
                     if not url:
                         storage.finish_submission(
                             post["id"], account, "unconfirmed",
@@ -845,6 +992,33 @@ class GrowthWorker:
                     logger.info("growth: đã reply #%s → %s", post["id"], url)
                 if i < len(queue) - 1:
                     self.sleep(self.runner.next_delay_sec())
+
+    def settle_unconfirmed(self, profile_path: str, report: CycleReport, account: str) -> None:
+        """Soát lại câu «chưa xác minh» trên trang trả lời của mình. Chỉ đọc và đổi trạng thái, không gửi (PLAN-279)."""
+        last = self.last_settle.get(account)
+        if last and self.now() - last < SETTLE_EVERY:
+            return
+        storage = self.runner.storage
+        rows = storage.unconfirmed_replies(account, self.now() - SETTLE_WINDOW)
+        if not rows:
+            return
+        self.last_settle[account] = self.now()
+        with self.browser_factory(profile_path) as browser:
+            if not _browser_matches_account(browser, account):
+                report.errors.append("Threads profile identity mismatch")
+                return
+            browser.load_own_replies(scrolls=SETTLE_SCROLLS)
+            payloads = [*browser._payloads, *browser._embedded_payloads(wide=True, strict=True)]
+        sent_at = {post.post_url: post.created_at for payload in payloads
+                   for post in posts_from_payload(payload, "", keep_closed=True)}
+        done = 0
+        for row in rows:
+            url = _reply_url_in(payloads, row, account, row.get("actual_reply") or "")
+            when = (sent_at.get(url) or _parse_ts(row.get("hold_at")) or _parse_ts(row["created_at"])) if url else None
+            if when and storage.confirm_sent(row["id"], account, url, when):
+                done += 1
+        if done:
+            logger.info("Threads: đối chiếu lại, %d/%d câu chờ xác minh đã lên trang.", done, len(rows))
 
     # ── bài riêng (PLAN-159) ───────────────────────────────────
     def _own_post_slot(self, cfg: WorkerConfig, account: str = DEFAULT_ACCOUNT) -> Optional[str]:
@@ -1480,7 +1654,7 @@ class GrowthWorker:
                 try:
                     proof: Dict = {}
                     browser.reply(post["post_url"], text, before_submit=before_submit, proof=proof)
-                    url = _confirmed_reply_url(browser, post, account, text, proof)
+                    url = _confirm_after_send(browser, post, account, text, proof)
                     if not url:
                         storage.finish_submission(
                             post["id"], account, "unconfirmed",
@@ -1905,7 +2079,9 @@ class GrowthWorker:
                         deferred = True
                         continue
                     our = target.get("actual_reply") or target["suggested_reply"]
-                    verdict, text = _run_async(content.write_followup(bot, our, c.content, account=account))
+                    offer, facts = director.followup_facts(target)
+                    extra = {"facts": facts} if facts else {}
+                    verdict, text = _run_async(content.write_followup(bot, our, c.content, account=account, **extra))
                     if verdict == "error":
                         report.errors.append("followup draft unavailable")
                         ai_unavailable = True
@@ -1914,8 +2090,10 @@ class GrowthWorker:
                     if verdict == "skip":
                         storage.save_followup(c.thread_id, target["id"], c.author, c.content, c.post_url, "skipped")
                         continue
-                    if (not text or not qualify_reply_copy(bot, text).eligible
-                            or not _public_links_allowed(text, {channel_url(bot, "conv", account)})):
+                    link = channel_url(bot, "conv", account)
+                    if (not text or not (director.followup_ok(offer, text, link) if offer else
+                                         qualify_reply_copy(bot, text).eligible)
+                            or not _public_links_allowed(text, {link})):
                         storage.save_followup(c.thread_id, target["id"], c.author, c.content, c.post_url,
                                               "skipped", error="unapproved_followup_copy")
                         continue
@@ -2068,6 +2246,7 @@ class GrowthWorker:
         due = force_scan or self.last_scan is None or (
             self.now() - self.last_scan >= timedelta(minutes=cfg.scan_interval_min)
         )
+        self.director_mode = director.mode()
         out: set[str] = set()  # tài khoản đã lỗi trong vòng này: bỏ các bước còn lại của nó, tài khoản khác vẫn chạy
 
         def step(key: str, fn: Callable, *args, **kwargs) -> None:
@@ -2105,7 +2284,7 @@ class GrowthWorker:
                 profile, cfg, report, bots=set(roles[key].bots),
                 after_keyword=partial(self._between_keywords, profile, cfg, report, key, roles[key]),
             )
-            self.ingest(items, cfg, report)
+            self.ingest(items, cfg, report, account=key, role=roles[key])
 
         # PLAN-171: khách nhắn riêng chờ trả lời → đọc hộp tin TRƯỚC vòng quét (quét + AI đọc bài có khi > 20 phút).
         for key, profile in ready.items():
@@ -2119,18 +2298,27 @@ class GrowthWorker:
             # 14/11: mỗi tài khoản tự quét từ khoá bot của mình (trước: tài khoản đầu quét cho cả nhóm).
             for key, profile in ready.items():
                 step(key, scan_account, key, profile)
-        self.rewrite_fallbacks(cfg, report)
+        if self.director_mode != "live":
+            self.rewrite_fallbacks(cfg, report)
         for key, profile in ready.items():
             role = roles[key]
+            if self.director_mode != "off":
+                step(key, self.direct_write, cfg, report, key, role)
             step(key, self.post_queue, profile, report, account=key, role=role)  # bài vừa auto trong vòng quét
             if role.own_posts and (role.serves(TargetBot.CASHBOT) or key == "us28qt" and pilot_adopted(cfg)):
                 step(key, self.post_own, profile, cfg, report, account=key)
+            step(key, self.settle_unconfirmed, profile, report, account=key)
             step(key, self.followups, profile, cfg, report, account=key)
             if role.dm:
                 step(key, self.dm_inbox, profile, report, account=key)  # khách nhắn trong lúc quét (DM_EVERY chặn lặp)
         for key in ready:
             if key not in out:
                 self.browser_misses.pop(key, None)
+        if self.director_mode != "off":
+            try:
+                self.evening_review()
+            except Exception:
+                logger.exception("Threads: Muse xem lại buổi tối lỗi")
         if due or report.acted:
             logger.info("Threads: xong lượt xử lý — %s.", report.log_text())
             if report.acted:

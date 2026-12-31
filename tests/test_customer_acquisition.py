@@ -214,7 +214,7 @@ def test_followup_prompt_does_not_invent_customer_experience(monkeypatch, prompt
     assert "Không bịa đã mua, đã dùng, đã test" in prompts[0]
     assert "không lồng bán món khác" in prompts[0]
     assert "nói thật là trợ lý tự động" in prompts[0]
-    assert "Cách mua: chọn món" in prompts[0]
+    assert "Nhắn Zalo mua" in prompts[0]
     assert "Hỏi cách dùng thì nhắc: dán link món" not in prompts[0]
     assert "Tiền hoàn là ước tính, được ghi vào ví" not in prompts[0]
 
@@ -229,7 +229,7 @@ def test_stale_configured_fallback_is_replaced_with_neutral_offer(prompt_context
     variant.sample_hook = "t lấy CapCut Pro 30 ngày bên @aipass_shop_bot ~34k, mềm hơn tự cà thẻ ngoại"
     fallback = evaluator.GrowthEvaluator.get_fallback_reply(TargetBot.AI_STORE, ABVariant.VARIANT_A)
     assert variant.tracking_url in fallback
-    assert "giá hiện tại trong bot" in fallback
+    assert "giá hiện tại trên web" in fallback
     assert "34k" not in fallback and "t lấy" not in fallback
 
 

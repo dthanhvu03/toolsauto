@@ -244,11 +244,11 @@ def build_prompt(handle: str, messages: List[DmMessage], folder: str, store_cata
    chủ shop kiểm tra/gửi slot. Không tự cấp slot hay hứa đã kiểm tra.""")
     if TargetBot.AI_STORE.value in scope.bots:
         ai_link = channel_url(TargetBot.AI_STORE, "dm", account)
-        knowledge.append(f"""AI Pass Store — bot Telegram bán tài khoản / gói AI: {ai_link}
-   Cách mua: xem mô tả món → chọn số lượng → quét QR hoặc dùng số dư ví; tình trạng giao xem trong bot.
+        knowledge.append(f"""AI Pass Store — trang web bán tài khoản / gói AI: {ai_link}
+   Cách mua: mở trang → chọn món → bấm «Nhắn Zalo mua» → shop trả lời và giao qua Zalo. Không còn bán qua bot Telegram.
    Không hứa giao ngay khi chưa biết trạng thái đơn/tồn hiện tại. Việc chuyển khoản/đơn/bảo hành → handoff.
-   Bảng giá đang đọc (chỉ nói đúng bảng này; món ngoài bảng thì mời khách xem trong bot, không hứa):
-{store_catalog or '   (không đọc được bảng giá — không báo giá, mời khách vào bot xem thông tin)'}""")
+   Bảng giá đang đọc (chỉ nói đúng bảng này; món ngoài bảng thì mời khách xem trên web, không hứa):
+{store_catalog or '   (không đọc được bảng giá — không báo giá, mời khách vào web xem thông tin)'}""")
     last = " ".join(m.text for m in messages[-3:] if not m.mine)
     kb = guidance_block(last or transcript(messages, 4), "threads", k=2)
     check = (f"\nKiểm tra trong hệ thống: {user_check}\n"

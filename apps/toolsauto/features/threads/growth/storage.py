@@ -394,6 +394,29 @@ class GrowthStorage:
             )
             return cur.rowcount == 1
 
+    def unconfirmed_replies(self, account: str, since: datetime, limit: int = 60) -> List[Dict[str, Any]]:
+        """Câu đã bấm gửi mà chưa xác minh, để soát lại trên trang của mình (PLAN-279)."""
+        with self._connection() as conn:
+            rows = conn.execute(
+                "SELECT * FROM growth_posts WHERE status = 'unconfirmed' AND COALESCE(account, ?) = ? "
+                "AND datetime(COALESCE(hold_at, created_at)) >= datetime(?) ORDER BY id DESC LIMIT ?",
+                (DEFAULT_ACCOUNT, account, since.astimezone(timezone.utc).isoformat(), limit),
+            ).fetchall()
+            return [dict(r) for r in rows if not self._ledger_manages(conn, f"growth_posts:{r['id']}")]
+
+    def confirm_sent(self, post_id: int, account: str, reply_url: str, posted_at: datetime) -> bool:
+        """``unconfirmed`` → ``posted`` khi đã thấy đúng câu dưới đúng bài. Giờ đăng lấy theo Threads, không lấy lúc soát."""
+        if not reply_url:
+            raise ValueError("confirmation needs a permalink")
+        with self._connection() as conn, self._legacy_native_write(conn, f"growth_posts:{post_id}") as unmanaged:
+            if not unmanaged:
+                return False
+            return conn.execute(
+                "UPDATE growth_posts SET status = 'posted', reply_url = ?, error_message = NULL, posted_at = ? "
+                "WHERE id = ? AND status = 'unconfirmed' AND COALESCE(account, ?) = ?",
+                (reply_url, posted_at.astimezone(timezone.utc).isoformat(), post_id, DEFAULT_ACCOUNT, account),
+            ).rowcount == 1
+
     def replied_author_since(self, author: str, since: datetime, pending_since: Optional[datetime] = None) -> bool:
         """Đã reply (hoặc đang chờ đăng cho) người này kể từ ``since``?
 

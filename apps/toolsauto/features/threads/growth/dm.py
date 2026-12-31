@@ -28,6 +28,7 @@ _THREAD_HREF = re.compile(r"/messages/t/(\d+)/?")
 _AGE = re.compile(r"^(\d+)\s*([smhdwy])$")
 _AGE_DAYS = {"s": 0, "m": 0, "h": 0, "d": 1, "w": 7, "y": 365}
 _ACCEPT_LABELS = ("Accept", "Chấp nhận")
+_NOTICE_OK_LABELS = ("OK", "Got it", "Đã hiểu")
 _TEXTBOX = "[role='textbox']"
 
 # Bong bóng tin: chữ lá trong khung chat (bên phải danh sách), leo lên tối đa 8 tầng tìm khung có nền + bo góc.
@@ -38,7 +39,7 @@ _BUBBLES_JS = """() => {
   for (const el of document.querySelectorAll('div[dir="auto"], span[dir="auto"]')) {
     const t = (el.innerText || '').trim();
     if (!t || el.querySelector('div[dir="auto"], span[dir="auto"]')) continue;
-    if (el.closest("[role='textbox']")) continue;
+    if (el.closest("[role='textbox'], [role='dialog']")) continue;  // hộp thông báo của Threads không phải tin khách
     const r = el.getBoundingClientRect();
     if (r.left < paneLeft || r.width === 0) continue;
     let bub = el, depth = 0, found = false;
@@ -169,6 +170,18 @@ class DmBrowser:
         suffix = "?inbox_override=requests" if folder == REQUESTS else ""
         return f"{BASE}/messages/t/{thread_id}/{suffix}"
 
+    def _dismiss_notice(self) -> None:
+        """Đóng hộp «How message requests work». Hộp này che nút Accept và làm nó biến mất khỏi cây trợ năng (PLAN-279)."""
+        dialog = self.page.get_by_role("dialog")
+        if not dialog.count():
+            return
+        for label in _NOTICE_OK_LABELS:
+            btn = dialog.last.get_by_role("button", name=label, exact=True)
+            if btn.count() and btn.first.is_visible():
+                btn.first.click()
+                self._pause(0.8, 1.5)
+                return
+
     def _accept_button(self):
         # Chữ «Accept» nằm trong div con của div[role=button] → CSS :text-is không khớp (13/11: 5 tin gửi hụt).
         for label in _ACCEPT_LABELS:
@@ -185,6 +198,7 @@ class DmBrowser:
         """Gửi ``text`` vào cuộc đang mở (gọi sau ``read`` cùng cuộc). Requests: bấm Accept trước. Lỗi → RuntimeError."""
         if not self.page.url.split("?")[0].rstrip("/").endswith(thread_id):
             self._open(self._thread_url(thread_id, folder))
+        self._dismiss_notice()
         accept = self._accept_button()
         if accept is not None:
             accept.click()

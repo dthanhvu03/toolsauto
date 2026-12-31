@@ -50,9 +50,9 @@ AI_SIGNALS = (
 
 
 _SAFE_BY_PRODUCT = {
-    "capcut": "Shop có CapCut Pro 7 ngày, xem mô tả và giá hiện tại trong bot.",
-    "muse": "Shop có Muse AI 1 tỷ token, bảo hành 2 ngày, xem mô tả và giá hiện tại trong bot.",
-    "gemini": "Shop có Gemini Plus 6 tháng, xem mô tả và giá hiện tại trong bot.",
+    "capcut": "Shop có CapCut Pro 7 ngày, xem mô tả và giá hiện tại trên web.",
+    "muse": "Shop có Muse AI 1 tỷ token, bảo hành 2 ngày, xem mô tả và giá hiện tại trên web.",
+    "gemini": "Shop có Gemini Plus 6 tháng, xem mô tả và giá hiện tại trên web.",
 }
 _SAFE_FALLBACK = {
     TargetBot.AI_STORE: _SAFE_BY_PRODUCT["capcut"],
@@ -129,6 +129,10 @@ def parse_reading(raw: str) -> Optional[PostReading]:
 
 # Mọi "link" t.me AI viết ra (kể cả dính chữ: "thếtps://t.me/…") → thay bằng đúng link tracking của biến thể.
 _TME_TOKEN = re.compile(r"\S*(?:https?://)?t\.me/\S+|\S*tps?://\S+")
+
+
+def where_to_buy(bot: TargetBot, handle: str) -> str:
+    return "trang web AI Store, mua qua Zalo" if bot == TargetBot.AI_STORE else f"bot Telegram {handle}"
 
 
 def clean_reply(reply: str, tracking_url: str) -> str:
@@ -293,7 +297,7 @@ class GrowthEvaluator:
 Bài đăng:
 \"\"\"{content}\"\"\"
 
-Sản phẩm mình có: {profile.name} (bot Telegram {profile.handle}).
+Sản phẩm mình có: {profile.name} ({where_to_buy(bot_type, profile.handle)}).
 
 Trả về DUY NHẤT một JSON (tiếng Việt, ngắn gọn), không giải thích:
 {{"is_seller": true/false,      // người viết đang BÁN / chào hàng / chạy affiliate / quảng cáo
@@ -405,7 +409,7 @@ Chỉ xuất câu comment, không giải thích, không ngoặc kép.
             channel = "zalo" if bot_type == TargetBot.CASHBOT and random.random() < ZALO_SHARE else "telegram"
         zalo = channel == "zalo" and bot_type == TargetBot.CASHBOT
         link = CASHBOT_ZALO_URL if zalo else cfg.tracking_url
-        where = CASHBOT_ZALO_NAME if zalo else f"bot Telegram {profile.handle}"
+        where = CASHBOT_ZALO_NAME if zalo else where_to_buy(bot_type, profile.handle)
         offer = _offer_line(content) if bot_type == TargetBot.AI_STORE else cfg.angle
         example = real_example() if bot_type == TargetBot.CASHBOT else ""
         example_line = (f"Ví dụ thật gần đây (dùng nếu hợp bài, nói «bot báo hoàn khoảng», không nói chắc chắn): {example}\n"
@@ -445,7 +449,7 @@ Văn phong — viết y như người thật trên Threads:
 - 1–2 câu, tối đa khoảng 200 ký tự. Viết liền một mạch, không gạch đầu dòng, không xuống dòng.
 - Giọng nói chuyện, xưng t / mình, gọi b / bà / ông tuỳ bài. Viết thường cũng được, không cần chấm câu cuối.
 - Teencode vừa phải như người Việt hay gõ: ko, đc, j, nha, á, nè, ủa, trời ơi, đù, xỉu, thật sự. Tối đa 1 emoji (vd 🥲 😭 🤣), có thể không dùng.
-- Trả lời đúng nội dung bài trước; chỉ nhắc đúng một món trong ý chính, không nhắc món khác. Chỉ nhắc {"bot bên Zalo" if zalo else "bot bên tele"} (bằng link) như dịch vụ của shop nếu giải quyết đúng nhu cầu.
+- Trả lời đúng nội dung bài trước; chỉ nhắc đúng một món trong ý chính, không nhắc món khác. Chỉ nhắc {"bot bên Zalo" if zalo else "trang web của shop" if bot_type == TargetBot.AI_STORE else "bot bên tele"} (bằng link) như dịch vụ của shop nếu giải quyết đúng nhu cầu.
 - KHÔNG bịa đã mua, đã dùng, đã nhận hoàn, đã test hoặc chứng thực cá nhân. Ví dụ dữ liệu hệ thống không phải trải nghiệm của người viết.
 - Link phải nằm trong câu hành động rõ («b thử», «b vô», «b check», «qua đây») — đừng chỉ thả url cuối câu không gắn ý.
 - KHÔNG viết như quảng cáo: không «hời phết», «tha hồ», «đỉnh chóp», «đừng bỏ lỡ», không liệt kê ưu đãi, không dấu chấm than liên tục.

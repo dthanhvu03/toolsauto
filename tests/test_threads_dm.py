@@ -239,3 +239,28 @@ def test_mo_trinh_duyet_gap_checkpoint_thi_van_dong():
         with GrowthBrowser("/p", adapter_factory=Adapter):
             pass
     assert Adapter.closed == 1
+
+
+def test_thong_bao_requests_khong_bi_doc_nham_va_khong_che_accept(tmp_path):
+    """PLAN-279: hộp «How message requests work» che nút Accept, chữ trong hộp từng bị đọc thành tin của khách."""
+    playwright = pytest.importorskip("playwright.sync_api")
+    html = """<body style="margin:0"><div id="page" aria-hidden="true" style="margin-left:600px">
+      <div style="background:#eee;border-radius:9px;width:200px"><span dir="auto">Hi chị tỉnh nào v ạ</span></div>
+      <div role="button" onclick="this.remove();document.body.insertAdjacentHTML('beforeend','<div role=textbox contenteditable=true style=height:20px></div>')"><div>Accept</div></div></div>
+      <div role="dialog" style="position:fixed;left:600px;top:0;background:#fff;border-radius:9px"><span dir="auto">You decide which requests to accept</span>
+      <div role="button" onclick="this.parentElement.remove();document.getElementById('page').removeAttribute('aria-hidden')"><div>OK</div></div></div></body>"""
+    from toolsauto.features.threads.growth.dm import _BUBBLES_JS, DmBrowser
+
+    with playwright.sync_playwright() as p:
+        chrome = p.chromium.launch()
+        try:
+            page = chrome.new_page(viewport={"width": 1280, "height": 720})
+            page.set_content(html)
+            dmb = DmBrowser(type("Gb", (), {"page": page})())
+            dmb._pause = lambda lo, hi: None
+            assert [m["t"] for m in page.evaluate(_BUBBLES_JS)] == ["Hi chị tỉnh nào v ạ"]
+            assert dmb._accept_button() is None
+            dmb._dismiss_notice()
+            assert dmb._accept_button() is not None
+        finally:
+            chrome.close()

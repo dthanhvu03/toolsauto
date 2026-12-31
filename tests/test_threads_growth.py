@@ -446,12 +446,11 @@ class FakeBrowser:
                        worker.DEFAULT_ACCOUNT)
         return worker.ACCOUNTS[account].handle
 
-    def _find_own_post(self, text, *, strict=False):
-        self.lookups.append(text)
+    def load_own_replies(self, scrolls=2):
+        self.lookups.append(scrolls)
         if self.lookup_error:
             raise self.lookup_error
         self._payloads = list(self.recovery_payloads)
-        return self.recovery_url
 
     def _embedded_payloads(self, wide=False, *, strict=False):
         if self.embedded_error:
@@ -1099,7 +1098,7 @@ def test_with_link_thay_ten_bot_bang_link():
     assert evaluator.with_link("qua @ZT_SHOPEE_BOT, @zt_shopee_bot", url, "@zt_shopee_bot").count(url) == 1
     assert evaluator.with_link("hỏi @zt_shopee_bot_fake", url, "@zt_shopee_bot").endswith(url), "không thay nhầm tên khác"
     queued = evaluator.link_for("qua @aipass_shop_bot lấy acc", "ai_store", "A")
-    assert "https://t.me/aipass_shop_bot?start=threads_ai_" in queued and "@aipass_shop_bot" not in queued
+    assert "https://chondogiadung.id.vn/ai-store?" in queued and "utm_campaign=threads_ai_" in queued and "@aipass_shop_bot" not in queued
     assert evaluator.link_for("x", "khong_co", "A") == "x"
     # Reply chọn kênh Zalo: lúc đăng không bị đổi sang link Telegram (13/11: 4/4 reply «· Zalo» bị đổi).
     to_zalo = "t hay quăng link qua https://zalo.me/2175525805361761559 cho nhanh"
@@ -2074,7 +2073,7 @@ def test_write_followup_prompt_handles_fear_of_links(monkeypatch):
     assert "sợ bấm link lạ" in seen["p"] and "KHÔNG đưa link" in seen["p"] and "gõ tìm zt_shopee_bot" in seen["p"]
     assert "OTP" in seen["p"] and "tài khoản ngân hàng" in seen["p"]
     asyncio.run(content.write_followup(TargetBot.AI_STORE, "x", "sợ link lạ"))
-    assert "gõ tìm aipass_shop_bot" in seen["p"] and "mã QR" in seen["p"]
+    assert "vào mục AI Store" in seen["p"] and "Zalo" in seen["p"] and "aipass_shop_bot" not in seen["p"]
 
 
 def test_own_post_found_from_dom_when_json_misses():
@@ -2291,7 +2290,7 @@ def test_account_codes_keep_us28qt_and_suffix_other_accounts():
     assert gc.account_code("threads_ai_auto", "us28qt") == "threads_ai_auto"
     assert gc.account_code("threads_ai_auto", "anlinh") == "threads_ai_auto_anlinh"
     assert gc.variant_url(gc.TargetBot.AI_STORE, gc.ABVariant.VARIANT_B, "anlinh") == (
-        "https://t.me/aipass_shop_bot?start=threads_ai_price_anlinh")
+        "https://chondogiadung.id.vn/ai-store?utm_source=threads&utm_medium=social&utm_campaign=threads_ai_price_anlinh")
     assert gc.channel_code(gc.TargetBot.CASHBOT, "conv", "anlinh") == "threads_cb_conv_anlinh"
     codes = gc.code_map()
     assert codes["threads_ai_auto"] == (gc.TargetBot.AI_STORE, gc.ABVariant.VARIANT_A, "us28qt")
@@ -2305,9 +2304,10 @@ def test_account_codes_keep_us28qt_and_suffix_other_accounts():
 def test_link_for_rewrites_scan_time_link_to_posting_account():
     queued = "lấy acc ở https://t.me/aipass_shop_bot?start=threads_ai_auto nha"
     assert evaluator.link_for(queued, "ai_store", "A", "anlinh") == (
-        "lấy acc ở https://t.me/aipass_shop_bot?start=threads_ai_auto_anlinh nha")
-    assert evaluator.link_for(queued, "ai_store", "A", "us28qt") == queued
-    assert evaluator.link_for(queued, "ai_store", "A") == queued
+        "lấy acc ở https://chondogiadung.id.vn/ai-store?utm_source=threads&utm_medium=social&utm_campaign=threads_ai_auto_anlinh nha")
+    on_web = "lấy acc ở https://chondogiadung.id.vn/ai-store?utm_source=threads&utm_medium=social&utm_campaign=threads_ai_auto nha"
+    assert evaluator.link_for(queued, "ai_store", "A", "us28qt") == on_web
+    assert evaluator.link_for(on_web, "ai_store", "A") == on_web
 
 
 def test_conversions_count_anlinh_customers_for_anlinh(tmp_path):
@@ -2350,9 +2350,9 @@ def test_capcut_trial_source_maps_to_anlinh_without_changing_automatic_urls(tmp_
     assert config.code_channel(source) == "bài riêng"
     assert source + "_extra" not in config.code_map()
     assert config.variant_url(TargetBot.AI_STORE, ABVariant.VARIANT_B, "anlinh") == (
-        "https://t.me/aipass_shop_bot?start=threads_ai_price_anlinh")
+        "https://chondogiadung.id.vn/ai-store?utm_source=threads&utm_medium=social&utm_campaign=threads_ai_price_anlinh")
     assert config.channel_url(TargetBot.AI_STORE, "post", "anlinh") == (
-        "https://t.me/aipass_shop_bot?start=threads_ai_post_anlinh")
+        "https://chondogiadung.id.vn/ai-store?utm_source=threads&utm_medium=social&utm_campaign=threads_ai_post_anlinh")
 
     cb, st = _bot_dbs(tmp_path)
     with sqlite3.connect(st) as conn:
@@ -2680,6 +2680,48 @@ def test_worker_submission_recovers_with_empty_queue_and_exhausted_quota(submiss
     assert runner.storage.get_post_by_id(pid) == row and len(fake.lookups) == 1
 
 
+@pytest.mark.parametrize("parent", ["same", "other"])
+def test_reply_just_sent_is_confirmed_from_own_replies_page_by_native_parent_id(submission_worker, runner, parent):
+    """PLAN-279: Threads chỉ ghi số bài cha (``reply_to_post_id``), trang bài chưa kịp hiện câu vừa gửi."""
+    code = "Dhk1CBMEtlV"
+    pid = _submission_row(runner.storage, code)
+    fake = SubmissionBrowser("unknown")
+    w, role = submission_worker(fake)
+    sent = evaluator.link_for(SUBMISSION_TEXT, "cashbot", runner.storage.get_post_by_id(pid)["variant"], "us28qt")
+    fake.recovery_payloads = [{"code": "DhlEJsrH097", "user": {"username": "us28qt"}, "caption": {"text": sent},
+                               "text_post_app_info": {"is_reply": True, "reply_to_post_id":
+                                                      browser.native_post_id(code if parent == "same" else "DhlEJsrH098")}}]
+    report = worker.CycleReport()
+    w.post_queue("/profile", report, account="us28qt", role=role)
+    row = runner.storage.get_post_by_id(pid)
+    assert row["status"] == ("posted" if parent == "same" else "unconfirmed")
+    assert report.posted == (1 if parent == "same" else 0) and fake.attempts == 1
+
+
+def test_native_post_id_matches_threads_numbers():
+    assert browser.native_post_id("Dhk1CBMEtlV") in {"4063672497401188219", "4063605998975375701"}
+    assert browser.native_post_id("PARENT") is None and browser.native_post_id("bad code!!") is None
+
+
+def test_settle_unconfirmed_marks_seen_replies_and_never_resends(submission_worker, runner):
+    seen = _submission_row(runner.storage, "SEEN_REPLY", account="us28qt", status="unconfirmed")
+    lost = _submission_row(runner.storage, "LOST_REPLY", account="us28qt", status="unconfirmed")
+    other = _submission_row(runner.storage, "OTHER_ACC", account="anlinh", status="unconfirmed")
+    for pid in (seen, lost, other):
+        with runner.storage._connection() as conn:
+            conn.execute("UPDATE growth_posts SET actual_reply = ? WHERE id = ?", (SUBMISSION_TEXT, pid))
+    fake = FakeBrowser()
+    url = _recovery_evidence(fake, runner.storage.get_post_by_id(seen), SUBMISSION_TEXT)
+    fake.recovery_payloads[0]["taken_at"] = 1767139200
+    w, _ = submission_worker(fake)
+    w.settle_unconfirmed("/profile", worker.CycleReport(), "us28qt")
+    row = runner.storage.get_post_by_id(seen)
+    assert row["status"] == "posted" and row["reply_url"] == url and row["posted_at"].startswith("2025-12-31")
+    assert {runner.storage.get_post_by_id(pid)["status"] for pid in (lost, other)} == {"unconfirmed"}
+    w.settle_unconfirmed("/profile", worker.CycleReport(), "us28qt")
+    assert fake.opened == 1 and fake.replies == []
+
+
 @pytest.mark.parametrize("reader", ["lookup_error", "embedded_error"])
 def test_worker_submission_recovery_read_error_preserves_fence(submission_worker, runner, reader):
     pid = _submission_row(runner.storage, "READ_ERROR")
@@ -2745,8 +2787,8 @@ def test_worker_submission_hook_persists_final_account_link_before_send(submissi
     assert len(observed) == 1 and observed[0]["status"] == "submitting"
     assert observed[0]["account"] == "anlinh" and row["status"] == "unconfirmed"
     assert observed[0]["actual_reply"] == row["actual_reply"] == fake.replies[0][1]
-    assert "?start=threads_ai_auto_anlinh" in row["actual_reply"]
-    assert row["actual_reply"].count("?start=") == 1
+    assert "utm_campaign=threads_ai_auto_anlinh" in row["actual_reply"] and "t.me/" not in row["actual_reply"]
+    assert row["actual_reply"].count("https://") == 1
 
 
 def test_worker_unconfirmed_hold_does_not_gate_dm_own_posts_or_followups(make_worker, runner, monkeypatch):
@@ -2769,7 +2811,7 @@ def test_worker_unconfirmed_hold_does_not_gate_dm_own_posts_or_followups(make_wo
 
 
 
-@pytest.mark.parametrize("failure", ["goto", "eval_on_selector_all", "evaluate", "json", "scroll"])
+@pytest.mark.parametrize("failure", ["goto", "eval_on_selector_all", "json", "scroll"])
 def test_worker_submission_real_reader_failure_preserves_fence(submission_worker, runner, failure):
     """Use the production reader bodies: a swallowed page failure is not evidence of absence."""
     pid = _submission_row(runner.storage, "REAL_READER_ERROR")
@@ -2799,10 +2841,11 @@ def test_worker_submission_real_reader_failure_preserves_fence(submission_worker
             return self._read("evaluate")
 
     class RealReaders(FakeBrowser):
-        _find_own_post = browser.GrowthBrowser._find_own_post
+        load_own_replies = browser.GrowthBrowser.load_own_replies
         _embedded_payloads = browser.GrowthBrowser._embedded_payloads
-        _content_matches_own = browser.GrowthBrowser._content_matches_own
-        _own_text_needles = staticmethod(browser.GrowthBrowser._own_text_needles)
+
+        def _check_session(self):
+            pass
 
         def __init__(self):
             super().__init__()

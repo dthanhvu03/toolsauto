@@ -1741,6 +1741,16 @@ TRẢ VỀ JSON LIST (Mảng các object):
         max=200,
         unit="điểm",
     ),
+    "growth.director_mode": SettingSpec(
+        key="growth.director_mode",
+        type="str",
+        default_getter=lambda: "off",
+        title="Kéo khách: Muse điều hành",
+        section="Threads — Kéo khách",
+        description="off: chạy theo luật cũ. shadow: Muse chọn bài và viết câu nhưng không đăng, luật cũ vẫn đăng. "
+                    "live: Muse chọn bài, từ khoá, cách nói và đăng thật.",
+        choices=["off", "shadow", "live"],
+    ),
     # PLAN-201: default-off proposed capabilities; registration never writes runtime overrides.
     "growth.social_enabled": SettingSpec(
         key="growth.social_enabled", type="bool", default_getter=lambda: False,
@@ -1914,7 +1924,7 @@ TRẢ VỀ JSON LIST (Mảng các object):
     "growth.ai_store_a_hook": SettingSpec(
         key="growth.ai_store_a_hook",
         type="str",
-        default_getter=lambda: 'b cần thì xem trong bot tele, CapCut là bản 7 ngày, Muse 1 tỷ bảo hành 2 ngày, Gemini Plus 6 tháng — mỗi bài chỉ nói đúng một món, giá xem trong bot',
+        default_getter=lambda: 'b cần thì xem trên web của shop, CapCut là bản 7 ngày, Muse 1 tỷ bảo hành 2 ngày, Gemini Plus 6 tháng — mỗi bài chỉ nói đúng một món, giá xem trong bot',
         title='AI Store A: câu mẫu',
         section="Threads — Kéo khách",
         description='',
@@ -1922,15 +1932,15 @@ TRẢ VỀ JSON LIST (Mảng các object):
     "growth.ai_store_b_angle": SettingSpec(
         key="growth.ai_store_b_angle",
         type="str",
-        default_getter=lambda: 'Giá xem trong bot, chỉ một món khớp bài: CapCut Pro 7 ngày, Muse AI 1 tỷ token bảo hành 2 ngày, hoặc Gemini Plus 6 tháng. Không nói CapCut 30 ngày hay bảo hành 1 đổi 1. Không kéo GPT/Canva vào cùng reply.',
+        default_getter=lambda: 'Giá xem trên web, chỉ một món khớp bài: CapCut Pro 7 ngày, Muse AI 1 tỷ token bảo hành 2 ngày, hoặc Gemini Plus 6 tháng. Không nói CapCut 30 ngày hay bảo hành 1 đổi 1. Không kéo GPT/Canva vào cùng reply.',
         title='AI Store B: góc tiếp cận',
         section="Threads — Kéo khách",
-        description='Một món đang bán, giá trong bot.',
+        description='Một món đang bán, giá trên web.',
     ),
     "growth.ai_store_b_hook": SettingSpec(
         key="growth.ai_store_b_hook",
         type="str",
-        default_getter=lambda: 'giá CapCut 7 ngày, Muse 1 tỷ và Gemini Plus 6 tháng ghi trong bot trước khi chuyển khoản, mỗi bài chỉ nhắc đúng một món',
+        default_getter=lambda: 'giá CapCut 7 ngày, Muse 1 tỷ và Gemini Plus 6 tháng ghi trên web trước khi mua, mỗi bài chỉ nhắc đúng một món',
         title='AI Store B: câu mẫu',
         section="Threads — Kéo khách",
         description='',

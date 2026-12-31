@@ -27,7 +27,7 @@ from toolsauto.features.psych_kb.prompting import guidance_block
 from toolsauto.features.threads.growth import editorial
 from toolsauto.features.threads.growth.config import DEFAULT_ACCOUNT, TargetBot, channel_url, load_profiles
 from toolsauto.features.threads.growth.conversions import cashback_db
-from toolsauto.features.threads.growth.evaluator import _TME_TOKEN, clean_reply
+from toolsauto.features.threads.growth.evaluator import _TME_TOKEN, clean_reply, where_to_buy
 
 logger = logging.getLogger(__name__)
 
@@ -311,7 +311,7 @@ _NOT_WORTH = re.compile(r"^\W*$")
 # Người sợ bấm link lạ (chủ bot 12/11): nói điều bot thật sự KHÔNG làm, để họ tự tìm bot thay vì bấm link.
 _SAFE_NOTE = {
     TargetBot.CASHBOT: "chỉ cần dán link món Shopee vào bot, tiền hoàn rút về đúng tài khoản ngân hàng của mình.",
-    TargetBot.AI_STORE: "xem giá món trong bot trước khi chuyển khoản qua mã QR ngân hàng; bot gửi hàng sau khi nhận tiền.",
+    TargetBot.AI_STORE: "xem mô tả và giá món trên web, bấm nút mua thì mở Zalo của shop để chốt.",
 }
 _HOW_TO = {
     TargetBot.CASHBOT: (
@@ -321,9 +321,9 @@ _HOW_TO = {
     ),
     TargetBot.AI_STORE: (
         "Chỉ nói đúng một món khớp câu hỏi: CapCut Pro 7 ngày, Muse AI 1 tỷ token bảo hành 2 ngày, "
-        "hoặc Gemini Plus 6 tháng. Mời xem mô tả và giá hiện tại trong bot. "
+        "hoặc Gemini Plus 6 tháng. Mời xem mô tả và giá hiện tại trên web. "
         "Không nói CapCut 30 ngày, Muse 2 tỷ hay Gemini 12/18 tháng. "
-        "Cách mua: chọn món rồi xem hướng dẫn thanh toán của bot; không yêu cầu nạp ví trước để xem giá. "
+        "Cách mua: mở trang, chọn món rồi bấm «Nhắn Zalo mua», shop chốt và giao qua Zalo. "
         "Không hướng dẫn dán link mua sắm, xoá giỏ hay hoàn tiền Cashbot. "
         "Vấn đề đã thanh toán/chưa nhận hàng, hoàn tiền hoặc bảo hành cần chủ shop kiểm tra, không tự hứa kết quả."
     ),
@@ -331,7 +331,7 @@ _HOW_TO = {
 
 
 async def write_followup(bot: TargetBot, our_reply: str, comment: str,
-                         account: str = DEFAULT_ACCOUNT) -> tuple[str, Optional[str]]:
+                         account: str = DEFAULT_ACCOUNT, facts: str = "") -> tuple[str, Optional[str]]:
     """Trả lời người vừa reply mình → ``("answer", câu)`` · ``("skip", None)`` không cần trả lời (cảm ơn, chê, spam…)
     · ``("error", None)`` AI lỗi — để lần sau thử lại, không đánh dấu đã xử lý."""
     if _NOT_WORTH.match(comment or "") or len((comment or "").strip()) < 2:
@@ -341,18 +341,20 @@ async def write_followup(bot: TargetBot, our_reply: str, comment: str,
     kb = guidance_block(comment, "threads", k=2)  # PLAN-170: gợi ý tâm lý theo đúng câu họ nói
     if kb:
         logger.info("growth.followup kb: %s", ", ".join(kb.ids))
+    find_it = ("mở trình duyệt, gõ chondogiadung chấm id chấm vn rồi vào mục AI Store" if bot == TargetBot.AI_STORE else
+               f"mở Telegram, gõ tìm {profile.handle.lstrip('@')} (viết đúng như vậy, không có @)")
     prompt = f"""Bạn là trợ lý của shop/bot quản lý tài khoản Threads. Bạn đã để lại reply sau dưới bài của người khác:
 \"\"\"{our_reply}\"\"\"
 
 Có người trả lời lại bạn:
 \"\"\"{comment}\"\"\"
 
-Nếu họ hỏi / tò mò / muốn thử về {profile.name} ({profile.handle}) — vd «bot gì», «có thật ko», «dùng sao», «uy tín ko»,
+Nếu họ hỏi / tò mò / muốn thử về {profile.name} ({where_to_buy(bot, profile.handle)}) — vd «bot gì», «có thật ko», «dùng sao», «uy tín ko»,
 «link đâu» — thì trả lời ngắn gọn, đúng câu hỏi, thật thà.
-Thông tin đúng cho bot đang nói: {_HOW_TO[bot]}
+Thông tin đúng cho bot đang nói: {facts or _HOW_TO[bot]}
 Cần link thì đưa: {link}
-Nếu họ ngại / sợ bấm link lạ, sợ lừa đảo — KHÔNG đưa link: đồng cảm («cẩn thận vậy là đúng á»), bảo họ tự mở Telegram,
-gõ tìm {profile.handle.lstrip("@")} (viết đúng như vậy, không có @); bot không hỏi mật khẩu / mã OTP / thông tin thẻ, {_SAFE_NOTE[bot]}
+Nếu họ ngại / sợ bấm link lạ, sợ lừa đảo — KHÔNG đưa link: đồng cảm («cẩn thận vậy là đúng á»), bảo họ tự {find_it};
+shop không hỏi mật khẩu / mã OTP / thông tin thẻ, {_SAFE_NOTE[bot]}
 Nếu họ chỉ cảm ơn / thả cảm xúc / chê / cãi / spam / bán hàng cạnh tranh / không liên quan thì chỉ xuất đúng chữ: SKIP
 - Không bịa đã mua, đã dùng, đã test, đã nhận hoàn hoặc trải nghiệm/chứng thực cá nhân; ví dụ hệ thống không phải trải nghiệm của mình.
 - Chỉ trả lời câu hỏi trong phạm vi sản phẩm đang nói; không lồng bán món khác, không hứa giá/bảo hành/kết quả chưa có dữ kiện.

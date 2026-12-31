@@ -121,6 +121,26 @@ def checkpoint_text(reason: str) -> str:
     )
 
 
+def director_text(mode: str, evidence: Dict[str, Any], plan: Optional[Dict[str, Any]],
+                  customers: Optional[Dict[str, Any]]) -> str:
+    """Tin buổi tối của Muse điều hành (PLAN-279): số thật do code đếm, nhận xét và từ khoá do Muse."""
+    e, muse = html.escape, evidence["muse"]
+    lines = [f"🌙 <b>Threads hôm nay</b>{' · Muse chạy thử, chưa đăng' if mode == 'shadow' else ''}",
+             f"Đã gửi {evidence['da_gui_24h']} câu · khách mới có mã Threads: {(customers or {}).get('last_24h', 0)}",
+             f"Muse đọc {muse['doc']} bài, chọn {muse['chon']}, viết {muse['viet']} câu"]
+    if plan is None:
+        lines.append("Muse chưa trả lời được, mai vẫn dùng từ khoá cũ.")
+    else:
+        if plan["summary"]:
+            lines.append(f"\n{e(plan['summary'])}")
+        lines.append("\nTừ khoá mai: " + e(", ".join(k["q"] for k in plan["keywords"])))
+    if mode == "shadow" and evidence["mau"]:
+        lines.append("\nCâu Muse định viết:")
+        lines += [f"• <a href=\"{e(m['post_url'])}\">@{e(m['author'])}</a>: «{e(m['content'][:110])}»\n  → <i>{e(m['reply'][:260])}</i>"
+                  for m in evidence["mau"]]
+    return "\n".join(lines)
+
+
 _VN = timezone(timedelta(hours=7))
 
 
