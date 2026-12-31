@@ -55,6 +55,8 @@ Proof: 1.748 test liên quan đạt. Muse viết lại 6 bài cũ, không đăng
 - `growth.director_mode=live` từ 08:17Z 31/12.
 - Bỏ trần: `threads_growth_accounts.json` anlinh 16/ngày, 3/giờ → 9999 (bản cũ `.bak-20261231`); trả lời lại khách 15 → 100/ngày. Thay bằng ngưỡng 60 điểm. Giữ khoảng nghỉ 3–7 phút giữa hai câu và 14 ngày không trả lời lại cùng người.
 - Bình luận không có link (`growth.public_links=False`): chủ bot báo Threads gỡ bình luận có link. Khách quan tâm thì mời nhắn riêng, `dm_agent` gửi link trong tin nhắn (đọc hộp tin 10 phút / lần). Câu đăng trong 6 giờ được xem lại mỗi 30 phút (trước 3 giờ).
+- Câu mời phải gọi khách nhắn tin riêng: `director.wrong_place` trả lại câu bảo «đáp lại đây», «để lại bình luận», «thả dấu chấm» (5 câu đầu 31/12 còn viết vậy).
+- Từ khoá: bỏ «capcut pro 7 ngày» (Muse đọc 50 bài), «gemini 6 tháng» (39), «tài khoản capcut» (16), «tài khoản muse» (14) và cụm 12.12 / Black Friday; nhường lượt cho cụm «cần mua / ai bán». Gần nửa lượt tìm là cụm người mua AI.
 - Dữ liệu cũ: @us28qt bị bắt xác minh sau đợt 17–25 câu/ngày, phần lớn có link.
 
 ## Rollback

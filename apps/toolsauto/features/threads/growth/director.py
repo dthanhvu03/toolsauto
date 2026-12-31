@@ -57,8 +57,11 @@ MIN_SCORE = 60     # bỏ trần thì điểm thay hạn mức để giữ chấ
 # khách; «tài khoản canva pro» 57 bài, «chatgpt giá rẻ» 38, «tài khoản gemini» 35, «mua chatgpt plus» 28 đều không được bài nào.
 SEED_QUERIES = ("cần mua claude pro", "cần mua chatgpt", "cần mua canva pro", "cần mua capcut pro", "ai bán claude pro",
                 "ai bán chatgpt")
-# Các lượt tìm nhường chỗ: cụm dài chỉ 2–3% bài đúng chủ đề, «muse ai» 307 lượt không được bài nào.
-WEAK_QUERIES = frozenset((*HELP_QUERIES, "muse ai"))
+# Các lượt tìm nhường chỗ: cụm dài chỉ 2–3% bài đúng chủ đề, «muse ai» 307 lượt không được bài nào. Muse đọc đến 31/12:
+# «capcut pro 7 ngày» 50 bài, «gemini 6 tháng» 39, «tài khoản capcut» 16, «tài khoản muse» 14 không ra khách mua món AI
+# (Threads bám «7 ngày», «tài khoản»). Cụm 12.12 / Black Friday đã qua mùa.
+WEAK_QUERIES = frozenset((*HELP_QUERIES, "muse ai", "capcut pro 7 ngày", "gemini 6 tháng", "tài khoản capcut", "tài khoản muse",
+                          "12.12 mua gì", "sale 12.12", "black friday shopee"))
 _AI_PRODUCT = re.compile(r"chat ?gpt|\bgpt\b|claude|canva|gemini|google ai|cap ?cut|netflix|\bgrok\b|\bveo ?3|muse ai|elevenlabs|office 365",
                          re.IGNORECASE)
 
@@ -404,6 +407,19 @@ def repeats(text: str, recent: Sequence[str]) -> str:
     return ""
 
 
+_PRIVATE = re.compile(r"\b(?:nhan (?:tin|rieng|minh|cho minh|ben minh|shop)|tin nhan|ib|inbox)\b")
+_HERE = re.compile(r"\b(?:dap|nhan|tra loi|rep|cmt|binh luan) lai (?:o |tai )?day\b|\bde lai (?:binh luan|cmt|comment)\b"
+                   r"|\btha (?:minh )?(?:dau )?cham\b|\b(?:o|tai|duoi|ngay) day\b.{0,25}\bgui\b")
+
+
+def wrong_place(text: str) -> str:
+    """Câu mời không link: link chỉ gửi được trong tin nhắn riêng, gọi khách đáp lại ở bình luận là mất một bước."""
+    plain = acquisition._plain(text)
+    if _HERE.search(plain):
+        return "link không gửi được ở bình luận: đừng bảo họ đáp lại / bình luận ở đây, mời họ nhắn tin riêng cho mình"
+    return "" if _PRIVATE.search(plain) else "chưa nói họ nhắn tin riêng cho mình thì mình gửi chỗ xem"
+
+
 async def unsupported(text: str, content: str, facts: str) -> Optional[str]:
     """Điều khẳng định không có căn cứ trong câu. '' = không có; None = chưa soát được, đừng gửi."""
     known = {m.group(1) for m in _HOUR.finditer(f"{content} {facts}")}
@@ -437,8 +453,9 @@ async def write(content: str, pick: Pick, variant: ABVariant, account: str, *,
     facts = (_catalog_lines([item]) if item else _CASHBOT_FACTS if pick.offer == "cashbot" else
              "Không mời gì. Chỉ góp ý hoặc hỏi thêm cho đúng chuyện, không nhắc shop, bot hay sản phẩm.")
     link_rule = (f"Đặt đúng một lần chữ {LINK_SLOT} vào chỗ link trong câu, hệ thống tự thay bằng link thật."
-                 if url else "Không dán link, không ghi tên miền, không nói «inbox», không nhắc chữ «bot». Giúp đúng chuyện họ hỏi, rồi nói "
-                 "ngắn là shop có thứ hợp với họ; cần thì nhắn riêng cho mình (hoặc hỏi tiếp ở đây), mình gửi chỗ xem. Mỗi lần mời một cách khác nhau."
+                 if url else "Không dán link, không ghi tên miền, không nhắc chữ «bot». Giúp đúng chuyện họ hỏi, rồi nói ngắn là shop có thứ hợp "
+                 "với họ, cần thì nhắn tin riêng cho mình để mình gửi chỗ xem. Link chỉ gửi được trong tin nhắn riêng: đừng bảo họ "
+                 "đáp lại, để lại bình luận hay thả dấu chấm ở đây. Mỗi lần mời một cách khác nhau."
                  if pick.offer != "none" else "Không link nên đừng nhắc bot, web hay shop (họ không biết vào đâu): chỉ giúp đúng chuyện họ hỏi. "
                  "Không nói «inbox», không ghi tên miền.")
     prompt = f"""Viết MỘT câu trả lời trên Threads cho bài dưới đây, như một người Việt đang nói chuyện.
@@ -468,7 +485,8 @@ Dữ kiện được dùng: {facts}
             text = text.replace(LINK_SLOT, f" {url} ")
             text = re.sub(r"\s+([,.!?])", r"\1", " ".join(text.split()))
             text = re.sub(re.escape(url) + r"[,.!?]+", url, text)  # dấu câu dính link làm hỏng link
-        reason = check_reply(text, pick.offer, url, offers) or repeats(text, recent)
+        reason = (check_reply(text, pick.offer, url, offers) or repeats(text, recent)
+                  or (wrong_place(text) if pick.offer != "none" and not url else ""))
         if not reason:
             checked = await unsupported(text, content, facts)
             if checked is None:

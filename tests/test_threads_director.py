@@ -437,11 +437,27 @@ def test_ask_first_items_are_offered_but_never_promised_in_stock(monkeypatch):
 
 def test_first_reply_has_no_link_unless_switched_on(muse, monkeypatch):
     monkeypatch.setattr(director, "public_links", lambda: False)
-    muse.answers = [{"bai": [_raw(1)]}, {"reply": "bên mình có slot canva pro 12.000đ, cần thì đáp lại mình gửi chỗ xem nha"}]
+    muse.answers = [{"bai": [_raw(1)]}, {"reply": "bên mình có slot canva pro 12.000đ, cần thì đáp lại đây mình gửi chỗ xem nha"},
+                    {"reply": "shop có slot canva pro 12.000đ á, thích thì nhắn tin riêng để mình đưa chỗ xem nha"}]
     pick = _select([_post("P1")])["P1"]
     assert pick.reply and pick.offer == "ai:94" and pick.link == "none" and "Threads gỡ" in muse.prompts[0]
     text, reason = asyncio.run(director.write("cần canva pro", pick, ABVariant.VARIANT_A, "anlinh", state={}))
-    assert reason == "" and "http" not in text and "nhắn riêng" in muse.prompts[1]
+    assert reason == "" and "http" not in text and "nhắn tin riêng" in text
+    assert any("Câu trước bị trả lại: link không gửi được ở bình luận" in p for p in muse.prompts)
+
+
+@pytest.mark.parametrize("text, ok", [
+    ("Có mẫu rồi thì nhắn lại đây, mình hướng dẫn cách xem hoàn dự kiến", False),
+    ("Tìm được chiếc hợp gu thì cứ để lại bình luận, mình gửi chỗ xem", False),
+    ("cần chỗ đó cứ thả dấu chấm ở đây mình gửi ngay", False),
+    ("Bên mình có Claude Pro 470k, bạn nhớ hỏi trước xem còn không nhé", False),
+    ("Ưng mẫu nào thì nhắn riêng cho mình, mình gửi chỗ xem hoàn dự kiến nha", True),
+    ("Chốt được mẫu thì ib mình, mình chỉ chỗ xem khoản hoàn ước tính", True),
+])
+def test_invites_go_to_private_messages(text, ok):
+    assert (director.wrong_place(text) == "") is ok
+    if ok:
+        assert director.check_reply(text, "cashbot", "", {}) == ""
 
 
 def test_no_daily_cap_uses_a_score_floor(muse):
@@ -483,3 +499,8 @@ def test_fresh_replies_are_rechecked_sooner(make):
     assert storage.followup_targets(*args, account="anlinh") == []
     fresh = (NOW - timedelta(hours=6), NOW - timedelta(minutes=30))
     assert [r["thread_id"] for r in storage.followup_targets(*args, account="anlinh", fresh=fresh)] == ["NEW"]
+
+
+def test_measured_dead_phrases_give_their_turn_to_buyer_phrases():
+    assert {"capcut pro 7 ngày", "gemini 6 tháng", "tài khoản capcut", "sale 12.12"} <= director.WEAK_QUERIES
+    assert not director.WEAK_QUERIES & {*director.SEED_QUERIES, "mua capcut pro", "có nên mua shopee"}

@@ -22,4 +22,4 @@
 Đặt `STORE_SEPAY_MONTHLY_LIMIT` số lớn, hoặc trả code cũ rồi restart. Bảng mới để nguyên, code cũ không đọc.
 
 ## Kiểm thử
-`tests/test_store_sepay_quota.py` (6). Có sẵn từ trước, không do phần này: `test_store_discounts.py::test_coupon_on_reserve_goods` lúc đạt lúc hỏng (bản cũ hỏng 5/12 lần) — đơn mua hàng dự trữ có mã giảm đôi khi ra «chờ» thay vì giao ngay, cần xem riêng.
+`tests/test_store_sepay_quota.py` (6). `test_store_discounts.py::test_coupon_on_reserve_goods` lúc đạt lúc hỏng là do test quên cố định đồng xu 50/50 dự trữ / nguồn (PLAN-271), không phải lỗi bot; đã sửa test.
