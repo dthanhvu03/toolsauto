@@ -33,6 +33,7 @@ from toolsauto.features.threads.growth.config import (
     CASHBOT_ZALO_URL, STORE_WEB_URL, ABVariant, TargetBot, account_code, profile_code, variant_url,
 )
 from toolsauto.features.threads.growth.scanner import ScannedPost
+from toolsauto.features.threads.growth.search_strategy import HELP_QUERIES
 
 logger = logging.getLogger("threads_growth")
 
@@ -50,8 +51,14 @@ LINK_SLOT = "[LINK]"
 CHANNELS = ("none", "telegram", "zalo", "web")
 WRITE_TRIES = 3
 RECENT_REPLIES = 8
-# Threads tìm theo nghĩa rộng: cụm dài («capcut không xuất được video») chỉ 2–3% bài đúng chủ đề, tên món ngắn 60–81%.
-SEED_QUERIES = ("mua chatgpt plus", "mua canva pro", "mua claude pro", "mua gemini pro", "mua netflix", "chatgpt plus")
+# Theo người hỏi mua thật hồi 06–18/11: nhiều nhất là Claude, ChatGPT, rồi CapCut, Canva. Đo 31/12: «cần mua claude pro» ra đúng
+# khách; «tài khoản canva pro» 57 bài, «chatgpt giá rẻ» 38, «tài khoản gemini» 35, «mua chatgpt plus» 28 đều không được bài nào.
+SEED_QUERIES = ("cần mua claude pro", "cần mua chatgpt", "cần mua canva pro", "cần mua capcut pro", "ai bán claude pro",
+                "ai bán chatgpt")
+# Các lượt tìm nhường chỗ: cụm dài chỉ 2–3% bài đúng chủ đề, «muse ai» 307 lượt không được bài nào.
+WEAK_QUERIES = frozenset((*HELP_QUERIES, "muse ai"))
+_AI_PRODUCT = re.compile(r"chat ?gpt|\bgpt\b|claude|canva|gemini|google ai|cap ?cut|netflix|\bgrok\b|\bveo ?3|muse ai|elevenlabs|office 365",
+                         re.IGNORECASE)
 
 _CASHBOT_FACTS = """cashbot — bot hoàn tiền Shopee / TikTok Shop, miễn phí. Khách dán link món vào bot, bot báo số hoàn dự kiến và nút Mua;
   mua qua nút đó thì tiền hoàn (ước tính) vào ví rồi rút về tài khoản ngân hàng. Món có sẵn trong giỏ phải xoá đi, mở lại bằng
@@ -67,6 +74,7 @@ class Offer:
     name: str
     price: int
     warranty: str = ""
+    ask: bool = False  # web ghi «Hỏi shop còn hàng»: vẫn bán, nhưng không được nói chắc là còn
 
 
 _catalog: tuple[float, tuple[Offer, ...]] = (0.0, ())
@@ -78,7 +86,7 @@ def _fetch_catalog() -> dict:
 
 
 def load_catalog() -> tuple[Offer, ...]:
-    """Món AI Store còn hàng, đúng như trang web đang hiện. Đọc lỗi → rỗng: lượt đó không mời món AI nào."""
+    """Món AI Store còn hàng hoặc «hỏi shop», đúng như trang web đang hiện. Đọc lỗi → rỗng: lượt đó không mời món AI nào."""
     global _catalog
     stamp, offers = _catalog
     if offers and time.monotonic() - stamp < CATALOG_TTL:
@@ -87,8 +95,8 @@ def load_catalog() -> tuple[Offer, ...]:
         data = _fetch_catalog()
         offers = tuple(
             Offer(int(item["id"]), str(item["slug"]), " ".join(str(item["name"]).split()), int(item["price"]),
-                  str(item.get("warranty") or ""))
-            for group in data["groups"] for item in group["items"] if item.get("state") == "in" and int(item["price"]) > 0
+                  str(item.get("warranty") or ""), item["state"] == "ask")
+            for group in data["groups"] for item in group["items"] if item.get("state") in ("in", "ask") and int(item["price"]) > 0
         )
     except Exception as exc:
         logger.warning("Threads: chưa đọc được danh mục AI Store (%s).", type(exc).__name__)
@@ -98,7 +106,8 @@ def load_catalog() -> tuple[Offer, ...]:
 
 
 def _catalog_lines(offers: Sequence[Offer]) -> str:
-    return "\n".join(f"ai:{o.id} | {o.name} | {o.price}đ" + (f" | BH {o.warranty}" if o.warranty else "") for o in offers)
+    return "\n".join(f"ai:{o.id} | {o.name} | {o.price}đ" + (f" | BH {o.warranty}" if o.warranty else "")
+                     + (" | có bán, nhưng phải nhắn shop hỏi trước xem còn không" if o.ask else "") for o in offers)
 
 
 # ── trạng thái: từ khoá, kinh nghiệm ───────────────────────────
@@ -142,8 +151,13 @@ def planned_searches(turn: int, take: int, state: Optional[dict] = None) -> List
     return (plan[start:] + plan[:start])[:take]
 
 
+def names_ai_product(text: str) -> bool:
+    """Threads hay bám chữ phụ («tài khoản» → mở tài khoản ngân hàng): bài phải nhắc tên một món AI."""
+    return bool(_AI_PRODUCT.search(text or ""))
+
+
 def seed_searches(turn: int, take: int) -> List[str]:
-    """Tên món AI ngắn, xoay vòng; thay cho các cụm dài khi Muse đọc bài."""
+    """Cụm tìm người hỏi mua món AI, xoay vòng; thay cho ``WEAK_QUERIES`` khi Muse đọc bài."""
     start = (turn * take) % len(SEED_QUERIES)
     return list((SEED_QUERIES[start:] + SEED_QUERIES[:start])[:take])
 
@@ -298,6 +312,9 @@ _DOMAIN = re.compile(r"(?<![\w.])[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|vn|net|org|
 _MENTION = re.compile(r"@[\w.]+")
 
 
+_IN_STOCK = re.compile(r"\b(?:co san|dang con|co lien)\b(?! (?:khong|ko|k|chua)\b)")  # «còn hàng» đã có luật chung chặn
+
+
 def check_reply(text: str, offer: str, url: str, offers: Dict[int, Offer]) -> str:
     """'' = được gửi; ngược lại là lý do, cũng là lời dặn cho lượt viết lại."""
     body = (text or "").strip()
@@ -322,8 +339,12 @@ def check_reply(text: str, offer: str, url: str, offers: Dict[int, Offer]) -> st
         if any(price != item.price for price in prices):
             return f"giá sai, giá đúng là {item.price}đ"
         claims = plain.replace(f"bao hanh {acquisition._plain(item.warranty)}", " ") if item.warranty else plain
-        if acquisition._UNSUPPORTED_CLAIM.search(claims):
-            return "hứa bảo hành / giảm giá / giao ngay không có căn cứ"
+        claim = acquisition._UNSUPPORTED_CLAIM.search(claims)
+        if claim:
+            return (f"hứa bảo hành / còn hàng / giảm giá không có căn cứ: bỏ hẳn cụm «{claim.group(0)}»"
+                    + (", thay bằng «nhắn shop hỏi trước nha»" if item.ask else ""))
+        if item.ask and _IN_STOCK.search(plain):
+            return "món này phải hỏi shop trước, không nói chắc là còn hàng"
     elif offer == "cashbot" and not url and re.search(r"\bbot\b", plain):
         return "nhắc bot mà không có link thì họ không biết vào đâu, bỏ phần nhắc bot"
     elif offer == "cashbot":
@@ -488,7 +509,7 @@ def followup_facts(post: Dict[str, Any]) -> tuple[str, str]:
     if item is None:
         return "", ""
     return offer, (f"{item.name}, giá {item.price}đ" + (f", bảo hành {item.warranty}" if item.warranty else "")
-                   + ". Cách mua: mở trang, bấm «Nhắn Zalo mua», shop chốt và giao qua Zalo. Chỉ nói về món này; "
+                   + (", phải hỏi shop còn hàng trước" if item.ask else "") + ". Cách mua: mở trang, bấm «Nhắn Zalo mua», shop chốt và giao qua Zalo. Chỉ nói về món này; "
                    "đơn đã trả tiền, hoàn tiền, bảo hành thì mời chủ shop kiểm tra, không tự hứa.")
 
 
@@ -625,7 +646,8 @@ Món AI đang bán: {", ".join(o.name for o in load_catalog())[:3000] or "không
 {_lessons(state)}
 Việc cần làm:
 - Chọn 10–16 từ khoá cho ngày mai: giữ cái ra khách, bỏ cái đọc nhiều mà không dùng được hoặc đã qua dịp, thử ít nhất 3 cái mới.
-  Ít nhất 4 từ khoá cho món AI. Threads tìm theo nghĩa rộng nên từ khoá món AI phải ngắn, có tên món («gemini plus», «mua capcut pro»);
+  Ít nhất 4 từ khoá cho món AI. Threads tìm theo nghĩa rộng nên từ khoá món AI phải ngắn, có tên món và chữ tiếng Việt có dấu
+  («cần mua claude pro», «ai bán chatgpt»); thiếu dấu thì ra bài nước ngoài,
   cụm dài kiểu «capcut không xuất được video» toàn ra bài lạc đề.
   Viết như người Việt gõ khi đang cần mua / đang bí. tab "top" cho chủ đề đông người, "new" cho người vừa hỏi.
 - Rút tối đa 6 kinh nghiệm cụ thể về chọn bài và cách nói. Số còn ít thì nói là chưa chắc, đừng kết luận mạnh.

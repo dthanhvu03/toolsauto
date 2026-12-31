@@ -17,6 +17,7 @@ from toolsauto.features.threads.growth.scanner import ScannedPost
 from toolsauto.features.threads.growth.storage import GrowthStorage
 
 NOW = datetime(2026, 12, 31, 8, 0, tzinfo=timezone.utc)  # 15 giờ VN
+LOAD_CATALOG = director.load_catalog
 CANVA = director.Offer(94, "slot-canva-pro-1-thang-bhf-94", "Slot Canva Pro 1 tháng", 12000, "suốt thời hạn gói")
 ROLE = worker.AccountRole(enabled=True, bots=("cashbot", "ai_store"), max_per_day=16, max_per_hour=3, comment_replies=True)
 
@@ -190,7 +191,7 @@ def make(tmp_path, monkeypatch):
         return ""
 
     monkeypatch.setattr(worker.comment_topic, "blocked_topic", clean)
-    monkeypatch.setattr(worker, "poke_watchdog", lambda: None)
+    monkeypatch.setattr(worker, "poke_watchdog", lambda *_a: None)
     monkeypatch.setattr(worker.conversions, "report", lambda: {"total": 5, "last_24h": 1, "by_channel": {}})
 
     def build(run_mode):
@@ -324,9 +325,9 @@ def test_followup_facts_follow_the_offered_item():
         TargetBot.CASHBOT, ABVariant.VARIANT_A, "anlinh")
 
 
-def test_long_help_phrases_become_short_product_names_only_with_muse(make, monkeypatch):
-    jobs = [(TargetBot.CASHBOT, "xin mã freeship", False), (TargetBot.AI_STORE, worker.HELP_QUERIES[0], False),
-            (TargetBot.AI_STORE, worker.HELP_QUERIES[1], False)]
+def test_weak_phrases_become_buyer_phrases_only_with_muse(make, monkeypatch):
+    jobs = [(TargetBot.CASHBOT, "xin mã freeship", False), (TargetBot.AI_STORE, "capcut báo pro khi xuất", False),
+            (TargetBot.AI_STORE, "muse ai", False)]
     monkeypatch.setattr(worker, "plan_searches", lambda *a, **k: list(jobs))
     monkeypatch.setattr(worker, "account_for_profile", lambda path: "anlinh")
 
@@ -388,3 +389,46 @@ def test_search_scrolls_until_enough_usable_posts(monkeypatch):
     assert len(browser.search_recent("mua canva pro", limit=10)) == 10 and seen["n"] == 0
     got = browser.search_recent("mua canva pro", limit=3, usable=lambda p: not p.is_reply)
     assert seen["n"] == 1 and len(got) == 13
+
+
+def test_ai_searches_only_keep_posts_naming_an_ai_product(make):
+    w, _storage, _sent = make("shadow")
+    job = _post("JOB", text="tuyển bạn mở tài khoản ngân hàng, thưởng nóng nha")
+    assert w._skip_reason(job, WorkerConfig(), director.SEED_QUERIES[0]) == "không nhắc món AI"
+    assert w._skip_reason(job, WorkerConfig(), "xin mã freeship") == ""
+    assert w._skip_reason(_post("BUY"), WorkerConfig(), director.SEED_QUERIES[0]) == ""
+
+
+def test_each_search_has_a_short_watchdog_and_rounds_continue_after_restart(make, monkeypatch):
+    w, _storage, _sent = make("off")
+    w.first_round = 7
+    alarms, turns = [], []
+
+    class Browser:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def search_recent(self, *_a, **_k):
+            assert alarms[-1] == worker.SEARCH_WATCHDOG_SEC
+            return []
+
+    monkeypatch.setattr(worker, "poke_watchdog", lambda s=worker.WATCHDOG_SEC: alarms.append(s))
+    monkeypatch.setattr(worker, "plan_searches",
+                        lambda *a, turn, **k: turns.append(turn) or [(TargetBot.CASHBOT, "xin mã freeship", False)])
+    monkeypatch.setattr(worker, "account_for_profile", lambda path: "anlinh")
+    monkeypatch.setattr(w, "_collect_hot_feed", lambda *a, **k: None)
+    w.browser_factory = lambda _path: Browser()
+    for _ in range(2):
+        w.scan("profile", WorkerConfig(), worker.CycleReport())
+    assert turns == [7, 8] and alarms[-1] == worker.WATCHDOG_SEC
+
+
+def test_ask_first_items_are_offered_but_never_promised_in_stock(monkeypatch):
+    items = [{"id": 37, "slug": "claude-pro-37", "name": "Claude Pro 1 tháng", "price": 470000, "state": "ask", "warranty": "15 ngày"},
+             {"id": 38, "slug": "het-38", "name": "Hết hàng", "price": 1000, "state": "out"}]
+    monkeypatch.setattr(director, "_fetch_catalog", lambda: {"groups": [{"items": items}]})
+    monkeypatch.setattr(director, "_catalog", (0.0, ()))
+    offers = LOAD_CATALOG()
+    assert [(o.id, o.ask) for o in offers] == [(37, True)] and "hỏi trước xem còn không" in director._catalog_lines(offers)
+    by_id = {37: offers[0]}
+    assert "hỏi shop trước" in director.check_reply("bên mình có sẵn claude pro 470.000đ nha", "ai:37", "", by_id)
+    assert director.check_reply("claude pro 1 tháng 470.000đ, nhắn shop hỏi trước xem còn không nha", "ai:37", "", by_id) == ""

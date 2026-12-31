@@ -27,7 +27,7 @@ import sys
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from contextlib import closing, contextmanager
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from functools import partial
@@ -88,7 +88,7 @@ from toolsauto.features.threads.growth.public_actions import PublicationGate, Pu
 from toolsauto.features.threads.growth.runner import GrowthRunner
 from toolsauto.features.threads.growth.scanner import ScannedPost, ThreadsScanner, high_engagement, is_vietnamese
 from toolsauto.features.threads.growth.search_strategy import plan_social_sources
-from toolsauto.features.threads.growth.search_strategy import HELP_QUERIES, plan_searches
+from toolsauto.features.threads.growth.search_strategy import plan_searches
 from toolsauto.features.threads.growth.social_storage import SocialStorage
 from toolsauto.features.threads.growth.storage import OWN_CLICKED, OWN_UNVERIFIED
 from toolsauto.features.threads.growth.voice import VoiceLoadError, load_voice
@@ -143,19 +143,31 @@ REWRITE_EVERY = timedelta(minutes=30)    # thử cho AI viết lại bài đang 
 # biết để restart. Mọi vòng lặp của worker đều đi qua ``sleep`` → hẹn giờ lại ở đó; quá WATCHDOG_SEC không sleep = treo.
 # 17/11: quét 2 acc + AI đọc bài thường >20 phút → watchdog 20' cắt giữa vòng. Nới 40'.
 WATCHDOG_SEC = 40 * 60
+# 31/12: 67 lần treo, mỗi lần đứng im 40 phút, nhiều lần ngay lúc tìm từ khoá. Một lượt tìm bình thường dưới 1 phút.
+SEARCH_WATCHDOG_SEC = 4 * 60
 
 
 def _hung(signum, frame) -> None:  # noqa: ARG001
-    logger.error("growth: worker không tiến triển %s phút — thoát để PM2 khởi động lại", WATCHDOG_SEC // 60)
+    logger.error("growth: worker không tiến triển — thoát để PM2 khởi động lại")
     os._exit(3)
 
 
-def poke_watchdog() -> None:
+def poke_watchdog(seconds: int = WATCHDOG_SEC) -> None:
     """Gia hạn chống treo giữa các bước dài (AI ingest / đăng) — không sleep."""
     try:
-        signal.alarm(WATCHDOG_SEC)
+        signal.alarm(seconds)
     except Exception:
         pass
+
+
+@contextmanager
+def search_watchdog():
+    """Hẹn giờ ngắn cho một lượt tìm; xong hay lỗi đều trả về mức thường."""
+    poke_watchdog(SEARCH_WATCHDOG_SEC)
+    try:
+        yield
+    finally:
+        poke_watchdog()
 
 
 def watchdog_sleep(seconds: float) -> None:
@@ -394,6 +406,7 @@ class GrowthWorker:
         sleep: Callable[[float], None] = time.sleep,
         now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
         agent_status: Optional[CustomerAgentStatus] = None,
+        first_round: int = 0,
     ):
         self.runner = runner or GrowthRunner()
         self.browser_factory = browser_factory
@@ -413,6 +426,7 @@ class GrowthWorker:
         self.agent_status = agent_status
         self.queue_offsets: Dict[str, int] = {}
         self.search_rounds: Dict[str, int] = {}
+        self.first_round = first_round  # chạy lại sau khi treo thì đi tiếp cụm khác, không quay về cụm đầu
         self._agent_cfg = None
         self._agent_roles: Dict[str, AccountRole] = {}
         self._agent_report: Optional[CycleReport] = None
@@ -465,12 +479,14 @@ class GrowthWorker:
     def _fresh(self, post: ScannedPost, cfg: WorkerConfig) -> bool:
         return not self._skip_reason(post, cfg)
 
-    def _skip_reason(self, post: ScannedPost, cfg: WorkerConfig) -> str:
+    def _skip_reason(self, post: ScannedPost, cfg: WorkerConfig, query: str = "") -> str:
         """'' = bài còn dùng được; ngược lại là lý do bỏ, để nhật ký nói rõ từ khoá hỏng ở đâu."""
         if cfg.top_level_only and post.is_reply:
             return "là câu trả lời"
         if cfg.vietnamese_only and not is_vietnamese(post.content):
             return "không phải tiếng Việt"
+        if query in director.SEED_QUERIES and not director.names_ai_product(post.content):
+            return "không nhắc món AI"
         if self.runner.storage.is_thread_scanned(post.thread_id):
             return "đã đọc"
         if self.director_mode == "live" and self.picks.seen(post.thread_id):
@@ -526,12 +542,12 @@ class GrowthWorker:
         """Quét từ khóa của các bot ``bots`` (bot mà ít nhất một tài khoản đang bật phục vụ); None = mọi bot."""
         found: Dict[str, tuple[ScannedPost, TargetBot]] = {}
         authors: set[str] = set()  # mỗi vòng tối đa 1 bài / tác giả (cooldown chỉ thấy bài đã lưu)
-        turn = self.search_rounds.get(profile_path, 0)
+        turn = self.search_rounds.get(profile_path, self.first_round)
         jobs = plan_searches(load_profiles(), bots, turn=turn,
                              cap=cfg.max_searches_per_scan, search_top=cfg.search_top)
         if self.director_mode != "off":
-            # Cụm dài gần như chỉ ra bài lạc đề: đổi sang tên món ngắn. Chạy thử thì luật cũ không đọc các bài này.
-            slots = [i for i, (_bot, query, _top) in enumerate(jobs) if query in HELP_QUERIES]
+            # Cụm gần như không ra khách: đổi sang cụm hỏi mua món AI. Chạy thử thì luật cũ không đọc các bài này.
+            slots = [i for i, (_bot, query, _top) in enumerate(jobs) if query in director.WEAK_QUERIES]
             for i, query in zip(slots, director.seed_searches(turn, len(slots))):
                 jobs[i] = (TargetBot.AI_STORE, query, False)
         if self.director_mode == "live":
@@ -547,10 +563,10 @@ class GrowthWorker:
             # Ngưỡng độ phủ > 0: đọc tab Hàng đầu để gặp bài nhiều người xem, không lấy bài mới nhất.
             use_top = bool(top or (cfg.search_top and cfg.min_reach > 0))
             logger.info("Threads — @%s: đang tìm «%s»%s.", handle, kw, " ở mục Hàng đầu" if use_top else "")
-            with self.browser_factory(profile_path) as browser:
+            with search_watchdog(), self.browser_factory(profile_path) as browser:
                 try:
                     # Tìm tên món AI: hơn nửa kết quả là câu trả lời hoặc tiếng nước ngoài, phải đọc sâu hơn.
-                    deeper = ({"usable": lambda p: self._fresh(p, cfg)}
+                    deeper = ({"usable": lambda p, kw=kw: not self._skip_reason(p, cfg, kw)}
                               if self.director_mode == "live" or kw in director.SEED_QUERIES else {})
                     posts = browser.search_recent(kw, limit=cfg.posts_per_keyword, top=use_top, **deeper)
                 except ThreadsSessionInvalidError:
@@ -575,7 +591,7 @@ class GrowthWorker:
                 for p in posts:
                     report.count_keyword(kw, "found", p.thread_id)
                     author = (p.author or "").lower()
-                    reason = "trùng trong vòng" if p.thread_id in found or author in authors else self._skip_reason(p, cfg)
+                    reason = "trùng trong vòng" if p.thread_id in found or author in authors else self._skip_reason(p, cfg, kw)
                     if reason:
                         skipped[reason] += 1
                         continue
@@ -2386,7 +2402,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
     signal.signal(signal.SIGALRM, _hung)
     signal.alarm(WATCHDOG_SEC)
-    GrowthWorker(sleep=watchdog_sleep, agent_status=CustomerAgentStatus()).run_forever()
+    GrowthWorker(sleep=watchdog_sleep, agent_status=CustomerAgentStatus(), first_round=int(time.time() // 600)).run_forever()
     return 0
 
 

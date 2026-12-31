@@ -41,9 +41,15 @@ Muse đọc 123 bài, chọn 11, viết 8. Ba điểm chưa đạt và cách s�
 2. **Lặp câu** (4/8 hỏi ngân sách): đưa 8 câu gần nhất vào lời dặn; code chặn hỏi ngân sách lặp, trùng 3 từ mở đầu, trùng 6 từ liền nhau. Viết lại tối đa 2 lần.
 3. **Không có bài AI Store:** Muse bỏ đúng, từ khoá sai. 60 ngày: cụm dài kiểu «capcut không xuất được video» 2–3% đúng chủ đề, «gemini plus» 81%, «mua capcut pro» 60%. Khi Muse chạy, 2 lượt tìm cụm dài mỗi vòng đổi sang tên món ngắn (`director.SEED_QUERIES`); luật cũ không đọc các bài này. Buổi tối Muse phải giữ ít nhất 4 từ khoá món AI, viết ngắn.
    Đo thật: 10 bài đầu của tên món đều hỏng (5–6 câu trả lời của người khác, 4–5 bài tiếng nước ngoài), nên lượt tìm này cuộn tới khi đủ 10 bài dùng được, tối đa 4 lần cuộn (`search_recent(usable=…)`). Nhật ký nay ghi lý do bỏ bài theo từng từ khoá.
-   **CHƯA XONG:** vòng đo 06:38Z, «mua chatgpt plus» đọc 28 bài vẫn 0 bài dùng được (15 tiếng nước ngoài, 13 câu trả lời). Bài món AI đầu tiên Muse chọn (CapCut Pro sắp hết hạn, ai:66) đến từ «capcut pro 7 ngày». Chờ số của 5 tên món còn lại rồi mới chỉnh `SEED_QUERIES`.
 
-Proof: 1.746 test liên quan đạt. Muse viết lại 6 bài cũ, không đăng: 6/6 qua, không còn điều bịa, hỏi ngân sách 1 lần. Restart lần cuối 06:38Z 31/12.
+### Tìm khách AI Store (31/12 chiều, chủ bot duyệt «quét liên tục», «tìm đúng khách hỏi mua AI Store»)
+- **Từ khoá:** 06–18/11 gặp nhiều người hỏi mua thật nhất là Claude, ChatGPT (17 bài mỗi món), CapCut 10, Canva 8. Đo 31/12, số bài dùng được: «tài khoản canva pro» 0/57, «chatgpt giá rẻ» 0/38, «tài khoản gemini» 0/35, «mua chatgpt plus» 0/28; «cần mua claude pro» 3/62, trong đó 1 khách hỏi mua thật. `SEED_QUERIES` đổi sang kiểu «cần mua …», «ai bán …», chỉ giữ bài nhắc tên món AI. Bỏ «muse ai» (307 lượt, 0 bài).
+- **Món bị giấu:** Claude Pro (web ghi «Hỏi shop còn hàng») không vào danh mục của Muse nên khách thật bị bỏ qua. Nay có, kèm lời nhắn hỏi shop trước, không được nói có sẵn. Thử lại đúng bài đó: chọn 92 điểm, câu viết đạt.
+- **Treo trình duyệt:** 67 lần trong nhật ký, mỗi lần đứng 40 phút. Lượt tìm nay quá 4 phút là tự chạy lại, đi tiếp cụm khác. Chưa rõ vì sao trình duyệt treo.
+- **Nhịp quét:** `growth.scan_interval_min` 20 → 10 (mức thấp nhất).
+- **Còn lại:** đo các cụm mới, mỗi cụm 3 lượt; cụm nào 3 lượt không có khách thì bỏ.
+
+Proof: 1.748 test liên quan đạt. Muse viết lại 6 bài cũ, không đăng: 6/6 qua, không còn điều bịa, hỏi ngân sách 1 lần. Restart lần cuối 06:38Z 31/12.
 
 ## Rollback
 `growth.director_mode=off` về luồng cũ; bước 1 thì revert commit.
