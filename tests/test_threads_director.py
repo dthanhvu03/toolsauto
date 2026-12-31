@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from toolsauto.features.threads.growth import browser as growth_browser
 from toolsauto.features.threads.growth import director, worker
 from toolsauto.features.threads.growth.config import ABVariant, GrowthLimits, TargetBot, WorkerConfig, variant_url
 from toolsauto.features.threads.growth.runner import GrowthRunner
@@ -22,7 +23,7 @@ ROLE = worker.AccountRole(enabled=True, bots=("cashbot", "ai_store"), max_per_da
 
 def _post(code, text="có ai bán canva pro không ạ mình cần gấp", author=None, **kw):
     return ScannedPost(code, f"https://www.threads.com/@{author or code.lower()}/post/{code}", author or code.lower(), text,
-                       kw.pop("keyword", "mua canva pro"), created_at=NOW - timedelta(hours=2), **kw)
+                       kw.pop("keyword", "slot canva"), created_at=NOW - timedelta(hours=2), **kw)
 
 
 @pytest.fixture(autouse=True)
@@ -34,9 +35,13 @@ def _catalog(monkeypatch, tmp_path):
 @pytest.fixture
 def muse(monkeypatch):
     """Muse giả: trả lần lượt các câu trong ``answers``; ``prompts`` giữ lời hỏi."""
-    box = SimpleNamespace(answers=[], prompts=[])
+    box = SimpleNamespace(answers=[], prompts=[], checks=[], unsupported=[])
 
     async def fake(prompt, *, purpose="generic"):
+        if prompt.startswith("SOÁT CÂU"):
+            box.checks.append(prompt)
+            found = box.unsupported.pop(0) if box.unsupported else []
+            return (None if found is None else json.dumps({"khong_can_cu": found})), {}
         box.prompts.append(prompt)
         answer = box.answers.pop(0) if box.answers else None
         return (answer if isinstance(answer, str) or answer is None else "```json\n" + json.dumps(answer) + "\n```"), {}
@@ -98,9 +103,54 @@ def test_write_builds_link_in_code_and_retries_once_with_the_reason(muse):
     "bảo hành 1 năm luôn nha [LINK]",
 ])
 def test_write_drops_unsafe_copy(muse, reply):
-    muse.answers = [{"reply": reply}, {"reply": reply}]
+    muse.answers = [{"reply": reply}] * director.WRITE_TRIES
     text, reason = asyncio.run(director.write("cần canva pro", PICK, ABVariant.VARIANT_A, "anlinh", state={}))
-    assert text == "" and reason and len(muse.prompts) == 2
+    assert text == "" and reason and len(muse.prompts) == director.WRITE_TRIES
+
+
+TIP = director.Pick(True, "none", "none", 70, "voucher", "góp ý", "than hết mã")
+
+
+def _tip(content="ví voucher trống trơn", **kw):
+    return asyncio.run(director.write(content, TIP, ABVariant.VARIANT_A, "anlinh", state={}, **kw))
+
+
+def test_write_drops_facts_nobody_gave(muse):
+    muse.answers = [{"reply": "bạn canh 0h, 12h, 21h xem, nhiều mã lắm"}, {"reply": "freeship không còn tự áp nữa đâu á"},
+                    {"reply": "trống trơn nhìn tức ghê, thử mở lại ví xem sao"}]
+    muse.unsupported = [["freeship không còn tự áp"], []]
+    text, reason = _tip()
+    assert reason == "" and text.startswith("trống trơn")
+    assert len(muse.checks) == 2, "câu nêu giờ bị chặn bằng code, không tốn lượt soát"
+    assert "nêu giờ cụ thể" in muse.prompts[1] and "freeship không còn tự áp" in muse.prompts[2]
+
+
+def test_hour_from_the_post_itself_is_fine(muse):
+    muse.answers = [{"reply": "21h mới bắt đầu thì còn kịp chán á"}]
+    assert _tip("sale 21h tối nay có ai canh không")[1] == ""
+
+
+def test_unchecked_reply_waits_instead_of_going_out(muse):
+    muse.answers, muse.unsupported = [{"reply": "trống trơn nhìn tức ghê á"}], [None]
+    assert _tip() == ("", "Muse không trả lời")
+
+
+@pytest.mark.parametrize("text, reason", [
+    ("váy suông dễ mặc hơn đó, ngân sách tầm bao nhiêu nè?", "ngân sách"),
+    ("Bà thích style tối giản thì set linen nha", "mở đầu"),
+    ("hộp cứng nhìn sang hơn, rồi dán link vào bot xem hoàn dự kiến nha", "lặp nguyên cụm"),
+    ("m55 thì chọn dáng chữ A trên gối cho gọn", ""),
+])
+def test_reply_must_differ_from_the_recent_ones(text, reason):
+    recent = ["Bà thích style nào, ngân sách khoảng nhiêu? Ưng món nào thì dán link vào bot xem hoàn dự kiến trước"]
+    got = director.repeats(text, recent)
+    assert reason in got and bool(got) == bool(reason)
+
+
+def test_recent_replies_reach_the_prompt(muse):
+    muse.answers = [{"reply": "trống trơn nhìn tức ghê á"}]
+    assert _tip(recent=["Ừ xót ví thật https://t.me/x?start=1"])[1] == ""
+    assert "Ừ xót ví thật [link]" in muse.prompts[0]
 
 
 def test_warranty_only_as_listed():
@@ -272,3 +322,69 @@ def test_followup_facts_follow_the_offered_item():
     assert director.followup_ok(offer, "còn nha, 12.000đ", "") and not director.followup_ok(offer, "10.000đ nha bạn", "")
     assert director.link_url("cashbot", "telegram", ABVariant.VARIANT_A, "anlinh", {}) == variant_url(
         TargetBot.CASHBOT, ABVariant.VARIANT_A, "anlinh")
+
+
+def test_long_help_phrases_become_short_product_names_only_with_muse(make, monkeypatch):
+    jobs = [(TargetBot.CASHBOT, "xin mã freeship", False), (TargetBot.AI_STORE, worker.HELP_QUERIES[0], False),
+            (TargetBot.AI_STORE, worker.HELP_QUERIES[1], False)]
+    monkeypatch.setattr(worker, "plan_searches", lambda *a, **k: list(jobs))
+    monkeypatch.setattr(worker, "account_for_profile", lambda path: "anlinh")
+
+    class Browser:
+        def __init__(self, log): self.log = log
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def search_recent(self, kw, **options):
+            assert ("usable" in options) == (kw in director.SEED_QUERIES)
+            self.log.append(kw)
+            return []
+
+    for run_mode, expected in (("off", [q for _b, q, _t in jobs]),
+                               ("shadow", ["xin mã freeship", *director.SEED_QUERIES[:2]])):
+        w, _storage, _sent = make(run_mode)
+        log = []
+        w.browser_factory = lambda _path, log=log: Browser(log)
+        monkeypatch.setattr(w, "_collect_hot_feed", lambda *a, **k: None)
+        w.scan("profile", WorkerConfig(), worker.CycleReport())
+        assert log == expected
+
+
+def test_old_rules_do_not_read_posts_found_for_muse(make, muse, monkeypatch):
+    w, _storage, _sent = make("shadow")
+    seen = []
+
+    async def old_flow(post, bot, auto_post_min=None):
+        seen.append(post.thread_id)
+        return None, None, ""
+
+    monkeypatch.setattr(w.runner, "ingest_contextual_post", old_flow)
+    muse.answers = [{"bai": [_raw(1, action="skip"), _raw(2, action="skip")]}]
+    w.ingest([(_post("A1"), TargetBot.AI_STORE), (_post("A2", keyword=director.SEED_QUERIES[0]), TargetBot.AI_STORE)],
+             WorkerConfig(), worker.CycleReport(), "anlinh", ROLE)
+    assert seen == ["A1"] and w.picks.seen("A2")
+
+
+def test_scan_can_say_why_a_post_was_skipped(make):
+    w, storage, _sent = make("shadow")
+    cfg = WorkerConfig(max_post_age_hours=48, vietnamese_only=True)
+    old = ScannedPost("OLD", "https://www.threads.com/@a/post/OLD", "a", "có ai bán canva pro không ạ", "slot canva",
+                      created_at=NOW - timedelta(hours=49))
+    assert w._skip_reason(old, cfg) == "quá cũ"
+    assert w._skip_reason(_post("EN", text="anyone selling canva pro here"), cfg) == "không phải tiếng Việt"
+    assert w._skip_reason(_post("OK"), cfg) == "" and w._fresh(_post("OK"), cfg) and not w._fresh(old, cfg)
+
+
+def test_search_scrolls_until_enough_usable_posts(monkeypatch):
+    pages = [[_post(f"R{i}", is_reply=True) for i in range(10)], [_post(f"P{i}") for i in range(3)], [_post("LATE")]]
+    seen = {"n": 0}
+    page = SimpleNamespace(goto=lambda *a, **k: None, mouse=SimpleNamespace(wheel=lambda *a: seen.update(n=seen["n"] + 1)))
+    browser = object.__new__(growth_browser.GrowthBrowser)
+    browser._payloads = []
+    monkeypatch.setattr(growth_browser.GrowthBrowser, "page", page)
+    for name, value in (("_pause", lambda *a: None), ("_check_session", lambda: None), ("own_handle", lambda: "me"),
+                        ("_embedded_payloads", lambda **k: [seen["n"]])):
+        monkeypatch.setattr(browser, name, value, raising=False)
+    monkeypatch.setattr(growth_browser, "posts_from_payload", lambda n, _kw: pages[min(n, 2)])
+    assert len(browser.search_recent("mua canva pro", limit=10)) == 10 and seen["n"] == 0
+    got = browser.search_recent("mua canva pro", limit=3, usable=lambda p: not p.is_reply)
+    assert seen["n"] == 1 and len(got) == 13

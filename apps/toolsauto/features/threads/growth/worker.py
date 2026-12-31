@@ -25,6 +25,7 @@ import signal
 import sqlite3
 import sys
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from dataclasses import asdict, dataclass, field, replace
@@ -87,7 +88,7 @@ from toolsauto.features.threads.growth.public_actions import PublicationGate, Pu
 from toolsauto.features.threads.growth.runner import GrowthRunner
 from toolsauto.features.threads.growth.scanner import ScannedPost, ThreadsScanner, high_engagement, is_vietnamese
 from toolsauto.features.threads.growth.search_strategy import plan_social_sources
-from toolsauto.features.threads.growth.search_strategy import plan_searches
+from toolsauto.features.threads.growth.search_strategy import HELP_QUERIES, plan_searches
 from toolsauto.features.threads.growth.social_storage import SocialStorage
 from toolsauto.features.threads.growth.storage import OWN_CLICKED, OWN_UNVERIFIED
 from toolsauto.features.threads.growth.voice import VoiceLoadError, load_voice
@@ -462,24 +463,28 @@ class GrowthWorker:
         return self._picks
 
     def _fresh(self, post: ScannedPost, cfg: WorkerConfig) -> bool:
+        return not self._skip_reason(post, cfg)
+
+    def _skip_reason(self, post: ScannedPost, cfg: WorkerConfig) -> str:
+        """'' = bài còn dùng được; ngược lại là lý do bỏ, để nhật ký nói rõ từ khoá hỏng ở đâu."""
         if cfg.top_level_only and post.is_reply:
-            return False
+            return "là câu trả lời"
         if cfg.vietnamese_only and not is_vietnamese(post.content):
-            return False
+            return "không phải tiếng Việt"
         if self.runner.storage.is_thread_scanned(post.thread_id):
-            return False
+            return "đã đọc"
         if self.director_mode == "live" and self.picks.seen(post.thread_id):
-            return False
+            return "đã đọc"
         if post.created_at and post.created_at < self.now() - timedelta(hours=cfg.max_post_age_hours):
-            return False
+            return "quá cũ"
         if post.reach < cfg.min_reach:
-            return False
+            return "ít người xem"
         if cfg.author_cooldown_days and self.runner.storage.replied_author_since(
             post.author, self.now() - timedelta(days=cfg.author_cooldown_days),
             pending_since=self.now() - timedelta(hours=cfg.max_post_age_hours),
         ):
-            return False
-        return True
+            return "mới trả lời người này"
+        return ""
 
     # ── quét ───────────────────────────────────────────────────
     def _collect_hot_feed(self, profile_path: str, cfg: WorkerConfig, report: CycleReport,
@@ -524,6 +529,11 @@ class GrowthWorker:
         turn = self.search_rounds.get(profile_path, 0)
         jobs = plan_searches(load_profiles(), bots, turn=turn,
                              cap=cfg.max_searches_per_scan, search_top=cfg.search_top)
+        if self.director_mode != "off":
+            # Cụm dài gần như chỉ ra bài lạc đề: đổi sang tên món ngắn. Chạy thử thì luật cũ không đọc các bài này.
+            slots = [i for i, (_bot, query, _top) in enumerate(jobs) if query in HELP_QUERIES]
+            for i, query in zip(slots, director.seed_searches(turn, len(slots))):
+                jobs[i] = (TargetBot.AI_STORE, query, False)
         if self.director_mode == "live":
             # Muse tự chọn món theo bài nên bot đi kèm từ khoá không còn ý nghĩa.
             planned = director.planned_searches(turn, len(jobs) or 6)
@@ -539,7 +549,10 @@ class GrowthWorker:
             logger.info("Threads — @%s: đang tìm «%s»%s.", handle, kw, " ở mục Hàng đầu" if use_top else "")
             with self.browser_factory(profile_path) as browser:
                 try:
-                    posts = browser.search_recent(kw, limit=cfg.posts_per_keyword, top=use_top)
+                    # Tìm tên món AI: hơn nửa kết quả là câu trả lời hoặc tiếng nước ngoài, phải đọc sâu hơn.
+                    deeper = ({"usable": lambda p: self._fresh(p, cfg)}
+                              if self.director_mode == "live" or kw in director.SEED_QUERIES else {})
+                    posts = browser.search_recent(kw, limit=cfg.posts_per_keyword, top=use_top, **deeper)
                 except ThreadsSessionInvalidError:
                     raise
                 except Exception as exc:
@@ -558,12 +571,19 @@ class GrowthWorker:
                 report.keyword_stats.setdefault(kw, dict.fromkeys(("found", "qualified", "ingested", "posted"), 0))
                 report.scanned += len(posts)
                 logger.info("Threads — @%s: đã lấy %d bài từ «%s» để lọc.", handle, len(posts), kw)
+                skipped: Counter[str] = Counter()
                 for p in posts:
                     report.count_keyword(kw, "found", p.thread_id)
                     author = (p.author or "").lower()
-                    if p.thread_id not in found and author not in authors and self._fresh(p, cfg):
-                        found[p.thread_id] = (replace(p, keyword=kw), bot)
-                        authors.add(author)
+                    reason = "trùng trong vòng" if p.thread_id in found or author in authors else self._skip_reason(p, cfg)
+                    if reason:
+                        skipped[reason] += 1
+                        continue
+                    found[p.thread_id] = (replace(p, keyword=kw), bot)
+                    authors.add(author)
+                if skipped:
+                    logger.info("Threads — @%s: «%s» bỏ %s.", handle, kw,
+                                ", ".join(f"{n} bài {why}" for why, n in skipped.most_common()))
                 self.sleep(random.uniform(4, 9))
             if after_keyword is not None:
                 after_keyword()
@@ -638,7 +658,8 @@ class GrowthWorker:
             pick = director.Pick(True, row["offer"], row["link"], row["score"], row["quote"], row["angle"], row["why"])
             bot = pick.bot if pick.offer != "none" else TargetBot(role.bots[0])
             variant = self.runner._next_variant_for(bot)
-            text, reason = asyncio.run(director.write(row["content"], pick, variant, account))
+            text, reason = asyncio.run(director.write(
+                row["content"], pick, variant, account, recent=self.picks.recent_replies(account)))
             if not text:
                 if reason == "Muse không trả lời":
                     return
@@ -689,6 +710,7 @@ class GrowthWorker:
                 report.errors.append(f"Muse chọn bài lỗi: {type(exc).__name__}")
             if self.director_mode == "live":
                 return
+            items = [(post, bot) for post, bot in items if post.keyword not in director.SEED_QUERIES]
 
         async def _all():
             for post, kw_bot in items:

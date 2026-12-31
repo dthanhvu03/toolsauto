@@ -892,8 +892,11 @@ class GrowthBrowser:
         self.page.wait_for_timeout(int(random.uniform(lo, hi) * 1000))
 
     # ── tìm bài ────────────────────────────────────────────────
-    def search_recent(self, keyword: str, limit: int = 10, max_scrolls: int = 4, top: bool = False) -> List[ScannedPost]:
-        """Tìm bài theo từ khóa — tab «Mới nhất», hoặc «Hàng đầu» khi ``top=True``."""
+    def search_recent(self, keyword: str, limit: int = 10, max_scrolls: int = 4, top: bool = False,
+                      usable: Optional[Callable[[ScannedPost], bool]] = None) -> List[ScannedPost]:
+        """Tìm bài theo từ khóa — tab «Mới nhất», hoặc «Hàng đầu» khi ``top=True``.
+
+        Có ``usable`` thì cuộn tới khi đủ ``limit`` bài dùng được (vẫn tối đa ``max_scrolls``) và trả mọi bài đã thấy."""
         self._payloads.clear()
         self.page.goto(ThreadsScanner.build_search_url(keyword, top=top), wait_until="domcontentloaded", timeout=60000)
         self._pause(3.0, 5.0)
@@ -915,7 +918,7 @@ class GrowthBrowser:
 
         harvest()
         for _ in range(max_scrolls):
-            if len(posts) >= limit:
+            if sum(map(usable, posts.values())) >= limit if usable else len(posts) >= limit:
                 break
             self.page.mouse.wheel(0, random.randint(1400, 2200))
             self._pause(1.8, 3.2)
@@ -924,7 +927,7 @@ class GrowthBrowser:
         me = self.own_handle()
         result = [p for p in posts.values() if not me or p.author.lower() != me]
         logger.info("growth.search %r%s → %d bài", keyword, " (hàng đầu)" if top else "", len(result))
-        return result[:limit]
+        return result if usable else result[:limit]
 
     def read_feed(self, limit: int = 6, max_scrolls: int = 1) -> List[ScannedPost]:
         """Đọc newsfeed trang chủ, cùng cách lấy bài với tìm kiếm."""
