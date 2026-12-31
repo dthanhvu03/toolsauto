@@ -128,6 +128,12 @@ CREATE TABLE IF NOT EXISTS state (
     value TEXT NOT NULL
 );
 
+-- Mọi giao dịch tiền vào SePay báo sang, kể cả không khớp mã: SePay tính hạn mức theo số này.
+CREATE TABLE IF NOT EXISTS sepay_events (
+    ref TEXT PRIMARY KEY,
+    received_at TEXT NOT NULL
+);
+
 -- Khoản chi ngoài bot do admin tự ghi (bù khách, bảo hành, phí…): trừ vào lãi ròng và dòng tiền.
 CREATE TABLE IF NOT EXISTS expenses (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1961,6 +1967,21 @@ class StoreRepository:
             ).fetchall()
         hits = [row for row in rows if squash(row["code"]) in squashed]
         return _topup(max(hits, key=lambda row: len(squash(row["code"])))) if hits else None
+
+    def note_sepay(self, ref: str) -> bool:
+        """Ghi một giao dịch tiền vào. False = SePay gửi lại giao dịch cũ."""
+        with self._tx() as conn:
+            return conn.execute("INSERT OR IGNORE INTO sepay_events(ref, received_at) VALUES (?, ?)",
+                                (ref, utcnow())).rowcount == 1
+
+    def sepay_count_since(self, since: datetime) -> int:
+        """Số giao dịch tiền vào từ ``since``. Gộp cả mã đã cộng trước khi có bảng ``sepay_events``."""
+        start = since.astimezone(timezone.utc).isoformat(timespec="seconds")
+        with self._read() as conn:
+            return conn.execute(
+                "SELECT COUNT(*) FROM (SELECT ref FROM sepay_events WHERE received_at >= ? UNION "
+                "SELECT bank_ref FROM topups WHERE bank_ref LIKE 'sepay:%' AND resolved_at >= ?)", (start, start),
+            ).fetchone()[0]
 
     def bank_ref_seen(self, bank_ref: str) -> bool:
         with self._read() as conn:

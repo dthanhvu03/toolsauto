@@ -24,7 +24,7 @@ import requests
 from cashback import vietqr
 from store import cashbot_invite, chat_ai, fill, hours
 from store import messages as msg
-from store import price_check, pricing, reserve, web_batch
+from store import price_check, pricing, reserve, sepay, web_batch
 from store.config import ConfigError, Settings, default_dotenv, load_settings
 from store.db import (CAMPAIGN_CODE_RE, ICT, MADE, SHOP_OPEN_STATUSES, UNOPENED_TOLD, UNPAID, Order, Product, StoreError, StoreRepository, Topup, User, coupon_price, ctv_price, promo_price, without_promo,
                           for_ctv)
@@ -58,6 +58,7 @@ CTV_REQUEST_GAP_SEC = 24 * 3600  # link ?start=ctv: mỗi khách 1 yêu cầu / 
 CALLBACK_GAP_SEC = 24 * 3600  # /supportadmin: mỗi khách 1 lần/ngày
 WAITING_FUNDS_CHECK_SEC = 30  # có đơn chờ ví: đọc số dư FatCat mỗi 30 giây (GET, không trừ tiền)
 TOPUP_REUSE_SEC = msg.TOPUP_VALID_MIN * 60  # bấm QR lại cùng món / cùng số tiền khi mã còn hạn → dùng lại mã cũ
+TOPUP_MANUAL_EXPIRE_SEC = msg.TOPUP_MANUAL_HOURS * 3600  # shop xác nhận tay: giữ mã và nút ✅ đủ lâu để admin bấm
 TOPUP_EXPIRE_SEC = msg.TOPUP_VALID_MIN * 60  # mã nạp tự huỷ sau 5 phút (chủ bot chọn 13/11: khách trả thường < 5 phút)
 WAITING_REFUND_SEC = 6 * 3600  # đơn chờ ví quá 6 giờ (admin chưa nạp) → tự hoàn về ví khách
 MAX_TOPUP_VND = 50_000_000
@@ -158,6 +159,9 @@ class StoreBot:
     def _clear_await(self, user_id: int) -> None:
         self.repo.delete_state(f"await:{user_id}")
 
+    def sepay_auto(self) -> bool:
+        return sepay.auto(self.settings, self.repo)
+
     def notify_admins(self, html: str, markup: dict | None = None, quiet: bool = False) -> list[list[int]]:
         """Gửi tin cho mọi admin. Trả [[chat_id, message_id], …] của tin gửi được (để sửa lại về sau)."""
         sent = []
@@ -179,7 +183,7 @@ class StoreBot:
         product_total = None
         if topup.intent_unit_price is not None and topup.intent_quantity:
             product_total = topup.intent_unit_price * topup.intent_quantity
-        html = (msg.admin_topup(topup, self.repo.get_user(topup.user_id), self.settings.sepay_webhook_key is not None,
+        html = (msg.admin_topup(topup, self.repo.get_user(topup.user_id), self.sepay_auto(),
                                 product.name if product else None)
                 + "\n\n" + msg.topup_outcome(topup, balance_after_credit=balance_after_credit,
                                              balance_now=balance_now,
@@ -541,7 +545,7 @@ class StoreBot:
         self._show(chat_id, message_id, msg.home(self.settings.shop_name, user, self.closed_note()), keyboard(*rows))
 
     def send_welcome(self, chat_id: int, user: User) -> None:
-        auto = self.settings.sepay_webhook_key is not None
+        auto = self.sepay_auto()
         self.tg.send_message(chat_id, msg.welcome(self.settings.shop_name, auto), main_menu(self.is_admin(user.user_id)))
         self.repo.set_state(f"menu_sent:{user.user_id}", "1")
 
@@ -1643,7 +1647,7 @@ class StoreBot:
         if debt_order is not None:
             self.repo.set_state(f"duepay:{topup.id}", str(debt_order.id))
         self.send_topup(chat_id, topup)
-        auto = self.settings.sepay_webhook_key is not None
+        auto = self.sepay_auto()
         product_name = product.name if product else None
         sent = self.notify_admins(
             msg.admin_topup(topup, user, auto, product_name),
@@ -1659,7 +1663,7 @@ class StoreBot:
         if bank is None:
             self.tg.send_message(chat_id, msg.TOPUP_UNAVAILABLE)
             return
-        auto = self.settings.sepay_webhook_key is not None
+        auto = self.sepay_auto()
         product = self.repo.get_product(topup.intent_product_id) if topup.intent_product_id else None
         debt = self.repo.get_state(f"duepay:{topup.id}")
         text = msg.topup_instructions(topup, bank.bank_name, bank.account_no, bank.owner, auto,
@@ -3486,11 +3490,11 @@ def run_background(bot: StoreBot, stop: threading.Event) -> None:
             except Exception:
                 logger.exception("[Store] dọn state lỗi")
         try:
-            expired = bot.repo.expire_topups(TOPUP_EXPIRE_SEC)
+            expired = bot.repo.expire_topups(TOPUP_EXPIRE_SEC if bot.sepay_auto() else TOPUP_MANUAL_EXPIRE_SEC)
             for topup_id in expired:
                 bot.on_topup_expired(bot.repo.get_topup(topup_id))
             if expired:
-                logger.info("[Store] huỷ %s mã nạp quá %s phút", len(expired), msg.TOPUP_VALID_MIN)
+                logger.info("[Store] huỷ %s mã nạp quá hạn", len(expired))
         except Exception:
             logger.exception("[Store] huỷ mã nạp quá hạn lỗi")
         try:

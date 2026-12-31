@@ -83,6 +83,9 @@ class Settings:
     api_port: int = 8091
     # Khóa webhook SePay (Authorization: Apikey …). Trống thì tắt tự cộng tiền nạp.
     sepay_webhook_key: str | None = None
+    # Gói SePay miễn phí 50 giao dịch tiền vào mỗi tháng, vượt thì tính phí: đủ số này thì bot ngừng tự cộng, admin bấm ✅.
+    sepay_monthly_limit: int = 50
+    sepay_reset_day: int = 1  # ngày trong tháng SePay tính lại hạn mức (giờ VN)
     max_order_quantity: int = 100
     # Liên hệ hỗ trợ hiện ở ☎️ Hỗ trợ. Trống thì dùng @username của admin.
     support_telegram: str = ""
@@ -268,6 +271,8 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         api_host=(env.get("STORE_API_HOST") or "127.0.0.1").strip(),
         api_port=_bounded_int(env, "STORE_API_PORT", 8091, 1, 65535),
         sepay_webhook_key=(env.get("STORE_SEPAY_WEBHOOK_KEY") or "").strip() or None,
+        sepay_monthly_limit=_bounded_int(env, "STORE_SEPAY_MONTHLY_LIMIT", 50, 0, 1_000_000),
+        sepay_reset_day=_bounded_int(env, "STORE_SEPAY_RESET_DAY", 1, 1, 28),
         max_order_quantity=_bounded_int(env, "STORE_MAX_ORDER_QUANTITY", 100, 1, 1000),
         support_telegram=(env.get("STORE_SUPPORT_TELEGRAM") or "").strip(),
         support_zalo=(env.get("STORE_SUPPORT_ZALO") or "").strip(),

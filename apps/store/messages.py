@@ -783,6 +783,7 @@ def ask_topup_amount(min_amount: int) -> str:
     return f"✍️ Gõ số tiền muốn nạp, ví dụ <code>150k</code> hoặc <code>150000</code> (tối thiểu {vnd(min_amount)})."
 
 
+TOPUP_MANUAL_HOURS = 12  # khi shop xác nhận tay (hết hạn mức SePay)
 TOPUP_VALID_MIN = 5  # mã nạp tự huỷ sau bấy nhiêu phút (bot.TOPUP_EXPIRE_SEC / TOPUP_REUSE_SEC lấy từ đây)
 
 
@@ -815,7 +816,7 @@ def topup_instructions(topup: Topup, bank_name: str, account_no: str, owner: str
         f"Chủ tài khoản: {esc(owner)}\n"
         f"Số tiền: <code>{topup.amount}</code>\n"
         f"Nội dung: <code>{topup.code}</code>\n\n"
-        f"⚠️ Ghi đúng nội dung <b>{topup.code}</b>. Mã dùng trong <b>{TOPUP_VALID_MIN} phút</b>.\n"
+        f"⚠️ Ghi đúng nội dung <b>{topup.code}</b>. Mã dùng trong <b>{f'{TOPUP_VALID_MIN} phút' if auto else f'{TOPUP_MANUAL_HOURS} giờ'}</b>.\n"
         f"{when}"
     )
 
@@ -835,7 +836,7 @@ def topup_expired(topup: Topup, product_name: str | None) -> str:
     what = f"📦 {esc(product_name)} × {topup.intent_quantity}\n" if product_name else ""
     again = "bấm mua lại món này" if product_name else "bấm 💰 Nạp tiền"
     return (
-        f"⌛ <b>Mã thanh toán đã hết hạn</b> (quá {TOPUP_VALID_MIN} phút)\n\n"
+        f"⌛ <b>Mã thanh toán đã hết hạn</b>\n\n"
         f"{what}💰 {vnd(topup.amount)} · nội dung <code>{topup.code}</code>\n\n"
         f"Chưa chuyển khoản: {again} để lấy mã mới.\n"
         "Lỡ chuyển rồi: tiền vẫn được cộng vào ví, bạn dùng số dư để mua (bot không tự gửi hàng cho mã đã hết hạn)."
@@ -2329,7 +2330,7 @@ def topup_outcome(topup: Topup, *, balance_after_credit: int | None = None,
         if by == "user":
             return "❌ <b>Khách tự huỷ</b> · lỡ tiền vẫn về thì bot vẫn cộng vào ví (không tự mua)"
         if by == "expired":
-            return f"⌛ <b>Hết hạn {TOPUP_VALID_MIN} phút</b> · lỡ tiền vẫn về thì bot vẫn cộng vào ví (không tự mua)"
+            return "⌛ <b>Hết hạn</b> · lỡ tiền vẫn về thì bot vẫn cộng vào ví (không tự mua)"
         return "❌ <b>Admin đã huỷ</b>"
     return "⏳ Đang chờ"
 
@@ -2348,6 +2349,24 @@ def admin_delivery_failed(order: Order) -> str:
 
 def admin_sold_out(product: Product) -> str:
     return f"⚠️ <b>{esc(product.name)}</b> vừa hết hàng."
+
+
+def admin_sepay_full(limit: int, back: str) -> str:
+    return (f"⏸ <b>SePay đã đủ {limit} giao dịch kỳ này</b>\nTừ giờ bot không tự cộng tiền: anh xem app ngân hàng rồi bấm "
+            f"✅ ở tin «Yêu cầu nạp». Tự cộng lại từ {back}.")
+
+
+def admin_sepay_manual(topup, amount: int, content: str) -> str:
+    if topup is None:
+        match = "Không khớp mã nạp nào đang chờ (nếu anh đã bấm ✅ cho khoản này thì bỏ qua)."
+    elif topup.status == "paid":
+        match = f"Mã nạp #{topup.id} đã cộng tiền rồi, đừng cộng lại trước khi xem sao kê."
+    elif topup.amount != amount:
+        match = f"Khớp mã nạp #{topup.id} nhưng mã đó là {vnd(topup.amount)}, lệch tiền. Anh cộng tay đúng số."
+    else:
+        match = f"Khớp mã nạp #{topup.id}. Đúng thì bấm ✅."
+    return (f"💳 <b>Tiền vào {vnd(amount)}</b> · hết hạn mức SePay, chưa tự cộng\n{match}\n"
+            f"Nội dung: <code>{esc(content)}</code>")
 
 
 def admin_unmatched_transfer(amount: int, content: str) -> str:

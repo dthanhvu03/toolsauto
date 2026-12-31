@@ -1680,7 +1680,7 @@ def test_qr_says_valid_5_minutes_and_expired_code_tells_customer(fatcat, repo):
     assert len(note) == 1
     assert repo.get_topup(topup_id).code in note[0]
     assert "tiền vẫn được cộng vào ví" in note[0]
-    assert msg.topup_outcome(repo.get_topup(topup_id)).startswith("⌛ <b>Hết hạn 5 phút</b>")
+    assert msg.topup_outcome(repo.get_topup(topup_id)).startswith("⌛ <b>Hết hạn</b>")
 
 
 @pytest.mark.parametrize("name,expected", [

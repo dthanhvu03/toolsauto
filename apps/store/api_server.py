@@ -39,7 +39,8 @@ from cashback.shopee_resolve import ResolveError, resolve_to_product
 from cashback.shopee_shortener import shorten_shopee_url
 from cashback.wallet import DEFAULT_MIN_WITHDRAW
 from store import messages as msg
-from store.bot import StoreBot
+from store import sepay as sepay_quota
+from store.bot import StoreBot, button, keyboard
 from store.config import ConfigError, Settings, default_dotenv, load_settings, telegram_url
 from store.db import ApiKey, Order, StoreError, StoreRepository, reseller_price
 from store.fulfill import Fulfiller
@@ -858,6 +859,15 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             return {"success": True}
         content = str(payload.get("content") or payload.get("description") or "")
         amount = _whole_vnd(payload.get("transferAmount"))
+        transfer_id = str(payload.get("id") or "").strip()
+        over = False
+        if transfer_id:
+            newly_seen = repo.note_sepay(f"sepay:{transfer_id}")
+            count = sepay_quota.used(settings, repo)
+            over = count > settings.sepay_monthly_limit
+            if newly_seen and count == settings.sepay_monthly_limit:
+                back = sepay_quota.next_cycle(datetime.now(timezone.utc), settings.sepay_reset_day)
+                background.submit(notifier.notify_admins, msg.admin_sepay_full(count, f"{back:%d/%m}"))
         if amount is None:
             # Số tiền không đọc được: trước PLAN-261 chỗ này văng lỗi 500 và SePay gửi lại mãi. Không tự cộng.
             logger.warning("[Store] SePay: số tiền không đọc được (%r) — chuyển admin xử lý tay",
@@ -865,7 +875,6 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             background.submit(notifier.notify_admins,
                               msg.admin_unreadable_transfer(payload.get("transferAmount"), content))
             return {"success": True}
-        transfer_id = str(payload.get("id") or "").strip()
         if not transfer_id:
             # Without SePay's id every such transfer would share "sepay:None" and later ones would be dropped
             # silently as duplicates — never auto-credit; the admin handles it by hand.
@@ -877,6 +886,12 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
         if amount <= 0 or repo.bank_ref_seen(bank_ref):
             return {"success": True}
         topup = repo.find_topup_in_text(content)
+        if over:  # hết hạn mức kỳ này: chủ bot muốn tự xác nhận, bot chỉ báo và đưa nút
+            waiting = topup is not None and topup.amount == amount and (
+                topup.status == "pending" or topup.resolved_by in ("user", "expired"))
+            background.submit(notifier.notify_admins, msg.admin_sepay_manual(topup, amount, content),
+                              keyboard([button("✅ Đã nhận tiền", f"a:tc:{topup.id}")]) if waiting else None)
+            return {"success": True}
         newly = False
         if topup is not None and topup.by_name and topup.amount != amount:
             # Mã là tên người, khách khác trùng tên chuyển nhầm nội dung mặc định của ngân hàng cũng khớp: số tiền lệch

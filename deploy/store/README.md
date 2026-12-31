@@ -80,6 +80,7 @@ Sau khi sửa code hoặc `.env`: `sudo systemctl restart store-bot store-api`.
 1. Liên kết tài khoản ngân hàng ở sepay.vn.
 2. Tạo webhook: URL `https://api.tenmien.com/webhooks/sepay`, xác thực **API Key**, đặt một chuỗi bí mật.
 3. Ghi chuỗi đó vào `STORE_SEPAY_WEBHOOK_KEY`, restart `store-api` và `store-bot` (để tin nạp ghi "bot tự cộng").
+4. Gói miễn phí có hạn mức giao dịch: `STORE_SEPAY_MONTHLY_LIMIT` (mặc định 50) và `STORE_SEPAY_RESET_DAY` (mặc định ngày 1). Đủ hạn mức thì bot ngừng tự cộng, admin bấm ✅ tay đến đầu kỳ sau. Muốn SePay ngừng tính phí thì tắt «Cho phép vượt gói» trên my.sepay.vn.
 
 Bot tìm mã `NAPxxxxxx` trong nội dung chuyển khoản và cộng **đúng số tiền thực nhận**. Tiền vào không có mã hoặc mã đã dùng → bot báo admin để xử lý tay (💵 Cộng/trừ tiền).
 
