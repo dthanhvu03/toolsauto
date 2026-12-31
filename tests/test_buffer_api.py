@@ -81,6 +81,21 @@ def test_dang_ngay_gui_lai_chu_video_va_type(monkeypatch):
     assert "type: post" in query
 
 
+def test_sua_loi_bai_giu_video_loai_bai_va_gio(monkeypatch):
+    seen = {}
+
+    def fake_post(url, headers, json, timeout):
+        seen["q"] = json["query"]
+        return _response({"data": {"editPost": {"post": {"id": "p1", "dueAt": "2027-01-01T01:00:00.000Z", "status": "scheduled"}}}})
+
+    monkeypatch.setattr("toolsauto.features.buffer.client.requests.post", fake_post)
+    monkeypatch.setattr(BufferClient, "post_snapshot", lambda self, post_id: {
+        "id": post_id, "text": "lời cũ", "assets": [{"source": "https://cdn.example/clip.mp4"}], "metadata": {"type": "reel"}})
+    BufferClient("k").edit_post("p1", mode="customScheduled", due_at="2027-01-01T01:00:00.000Z", text="lời mới")
+    assert "lời mới" in seen["q"] and "lời cũ" not in seen["q"] and "2027-01-01T01:00:00.000Z" in seen["q"]
+    assert "https://cdn.example/clip.mp4" in seen["q"] and "type: reel" in seen["q"]
+
+
 def test_khong_dang_them_khi_video_da_len(monkeypatch):
     calls = []
     client = BufferClient("k")

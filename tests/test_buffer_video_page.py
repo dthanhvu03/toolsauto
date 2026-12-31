@@ -38,9 +38,9 @@ def _video(db, mid, page, info=INFO):
     db.commit()
 
 
-def _posted(db, jid, mid, page, at, url="https://www.facebook.com/reel/1"):
+def _posted(db, jid, mid, page, at, url="https://www.facebook.com/reel/1", caption="lời"):
     db.add(Job(id=jid, platform="buffer", viral_material_id=mid, target_page=page, status=JobStatus.DONE, schedule_ts=at,
-               external_post_id=f"p{jid}", post_url=url))
+               external_post_id=f"p{jid}", post_url=url, caption=caption))
     db.commit()
 
 
@@ -51,8 +51,17 @@ def test_export_bo_nhan_va_bo_video_khong_co_link(db):
     _video(db, 13, HOA_LE, {**INFO, "shopee": None, "tiktok": {**INFO["tiktok"], "link": ""}})
     assert video_page.export(db) == 2
     pages = video_page._pages()
-    assert pages["10"]["way"] == "caption" and pages["11"]["way"] == "binh-luan"
+    assert pages["10"]["way"] == pages["11"]["way"] == "caption"
     assert pages["10"]["tiktok"]["name"] == "Quần Jean Nam" and pages["11"]["shopee"] is None
+
+
+def test_bao_cao_tach_bai_da_len_khong_co_link(db):
+    for mid in (10, 11, 13):
+        _video(db, mid, UYEN_NHI)
+    _posted(db, 1, 11, UYEN_NHI, NOW - 60)
+    _posted(db, 2, 13, UYEN_NHI, NOW - 60, caption=f"lời\n\n{video_page.page_url(13)}")
+    video_page.export(db)
+    assert {k: v["way"] for k, v in video_page._pages().items()} == {"10": "caption", "11": "binh-luan", "13": "caption"}
 
 
 def test_video_bi_don_khoi_kho_thi_trang_van_con(db):
@@ -68,7 +77,7 @@ def test_dong_dan_theo_kenh(db, monkeypatch):
     assert video_page.with_line("lời", 10, HOA_LE) == "lời", "trang chưa ghi ra thì không gắn link"
     video_page.export(db)
     assert video_page.with_line("lời", 10, HOA_LE).endswith("https://chondogiadung.id.vn/danh-muc/video/10")
-    assert video_page.with_line("lời", 11, HOA_LE) == "lời", "số lẻ để Muse bình luận"
+    assert video_page.with_line("lời", 11, HOA_LE).endswith("/danh-muc/video/11"), "số lẻ cũng có link"
     tiktok = video_page.with_line("lời", 12, TIKTOK)
     assert "Mã món: 12" in tiktok and "http" not in tiktok
     assert video_page.with_line("lời", 14, "kenh-khac") == "lời"
@@ -77,11 +86,11 @@ def test_dong_dan_theo_kenh(db, monkeypatch):
     assert video_page.with_line("lời", 10, HOA_LE) == "lời"
 
 
-def test_viec_binh_luan_chi_bai_le_moi_len_va_chua_lam(db):
+def test_viec_binh_luan_chi_bai_khong_link_moi_len_va_chua_lam(db):
     for mid in (10, 11, 13, 15, 17):
         _video(db, mid, HOA_LE)
     video_page.export(db)
-    _posted(db, 1, 10, HOA_LE, NOW - 60)
+    _posted(db, 1, 10, HOA_LE, NOW - 60, caption=video_page.with_line("lời", 10, HOA_LE))
     _posted(db, 2, 11, HOA_LE, NOW - 60)
     _posted(db, 3, 13, HOA_LE, NOW - 9 * 86400)
     _posted(db, 4, 15, HOA_LE, NOW + 600)

@@ -624,7 +624,9 @@ class BufferClient:
         mode: str | None = None,
         save_to_draft: bool = False,
         due_at: str | None = None,
+        text: str | None = None,
     ) -> dict:
+        """``text``: thay lời bài, giữ nguyên video và loại bài. Buffer đòi gửi kèm mode + dueAt để giữ giờ."""
         fields = [f"id: {_gql_string(post_id)}"]
         if mode:
             if mode not in MODES:
@@ -637,8 +639,8 @@ class BufferClient:
         if save_to_draft:
             fields.append("saveToDraft: true")
         # Đổi lịch mà không gửi lại chữ, video và type thì Buffer coi bài là rỗng.
-        if mode or save_to_draft or due_at:
-            fields.extend(self._kept_content_fields(post_id))
+        if mode or save_to_draft or due_at or text:
+            fields.extend(self._kept_content_fields(post_id, text))
         return self._take_action(
             f"""
             mutation EditPost {{
@@ -870,9 +872,9 @@ class BufferClient:
             return post
         raise BufferError("Khong thay bai tren Buffer.")
 
-    def _kept_content_fields(self, post_id: str) -> list[str]:
+    def _kept_content_fields(self, post_id: str, new_text: str | None = None) -> list[str]:
         snap = self.post_snapshot(post_id)
-        text = str(snap.get("text") or "")
+        text = new_text or str(snap.get("text") or "")
         assets = snap.get("assets") or []
         source = ""
         if assets and isinstance(assets[0], dict):
