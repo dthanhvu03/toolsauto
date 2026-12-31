@@ -27,7 +27,7 @@ from cashback.config import Settings
 from cashback.native_shopee_quote import NativeProductQuote, NativeQuoteError, NativeShopeeQuoteClient
 from cashback.shopee_shortener import shorten_shopee_url
 from cashback.customer_desk import CustomerDesk
-from cashback import deals, membership, order_notify, payouts, policy_snapshot, referral, shop_voucher, voucher, watchlist
+from cashback import deals, membership, order_notify, payouts, policy_snapshot, referral, shop_voucher, tiktok_app, voucher, watchlist
 from cashback.pricing import EstimatePolicy, PolicyResolution, cashback_for, estimate_cashback, quote_displayed_vnd
 from cashback.db import FOOD_PLATFORM, LinkRow, TrackingRepository, enqueue_event
 from cashback.messages import (
@@ -1380,8 +1380,10 @@ class CashbackService:
         )
         if not saved:
             return BotReply(GENERIC_FAIL)
+        tiktok_app.prepare(self.repo, self.riohub, sub_id, product_id, telegram_user_id, self.settings.admin_user_ids)
         render = render_success_v12 if v12 else render_success
-        return render(name, price_vnd, priced.cashback_vnd, made.affiliate_link, tiktok=True,
+        return render(name, price_vnd, priced.cashback_vnd,
+                      tiktok_app.buy_url(self.repo, sub_id, made.affiliate_link), tiktok=True,
                       rank_line=self._rank_line(telegram_user_id, commission_vnd, resolution, moment))
 
     def _first_link(self, user_id: int) -> bool:
@@ -1736,7 +1738,7 @@ class CashbackService:
                 row.product_name,
                 row.price_vnd or 0,
                 row.estimated_cashback or 0,
-                row.affiliate_url,
+                tiktok_app.buy_url(self.repo, row.sub_id, row.affiliate_url) if row.platform == "tiktok" else row.affiliate_url,
                 tiktok=row.platform == "tiktok",
             )
             if row.platform == "shopee" and watchlist.enabled(self.repo):

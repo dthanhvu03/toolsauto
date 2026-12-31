@@ -3,7 +3,8 @@
 Chế độ ở `bot_state.tiktok_mode`: off (tắt) · admin (chỉ admin thử, mặc định) · all (mở cho khách).
 Giai đoạn A tạo link và báo giá. Giai đoạn B (PLAN-095, tiktok_sync.py) kéo đơn mỗi 2 giờ, ghi sổ và báo đơn như Shopee;
 đơn TikTok đã trả vào ví qua kỳ thanh toán (PLAN-225, tiktok_payout.py).
-Callback: c:tk:home · c:tk:cv:… (đơn TikTok, màn validation) · c:tk:pay (kỳ TikTok) · c:tk:mode · c:tk:m:<chế độ> · c:tk:m:all:ok (mở cho khách cần xác nhận). Ghi 📊 Lịch sử action `tiktok_mode`.
+Callback: c:tk:home · c:tk:cv:… (đơn TikTok, màn validation) · c:tk:pay (kỳ TikTok) · c:tk:mode · c:tk:m:<chế độ> · c:tk:m:all:ok (mở cho khách cần xác nhận) · c:tk:a:<chế độ> (link mở thẳng app, PLAN-283).
+Ghi 📊 Lịch sử action `tiktok_mode`, `tiktok_app_link`.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from cashback import insights
+from cashback import insights, tiktok_app
 from cashback.admin.handlers.validation import ValidationAdmin
 from cashback.db import TrackingRepository
 from cashback.messages import BotReply
@@ -34,6 +35,7 @@ ORDERS = ORDERS_PREFIX + "home"
 # Bốn đơn đầu: TikTok trả sau 4–7 ngày kể từ lúc mua. Quá mốc này thì đáng xem lại trên TikTok / RioHub.
 LATE_DAYS = 21
 _MODE = re.compile(r"^c:tk:m:(off|admin|all)(:ok)?$")
+_APP = re.compile(r"^c:tk:a:(off|admin|all)$")
 BACK = (("◀️ Đơn & hoa hồng", "c:menu:orders"), ("◀️ Thêm", "c:menu:more"))
 NAV = ((("◀️ Tổng quan", "c:menu:home"),),)
 
@@ -79,6 +81,11 @@ def history_line(before: dict, after: dict) -> str:
     return f"TikTok Shop: {old} → {new}"
 
 
+def app_history_line(before: dict, after: dict) -> str:
+    old, new = (tiktok_app.MODES.get(str(x.get("mode")), "-") for x in (before, after))
+    return f"TikTok, link mở thẳng app: {old} → {new}"
+
+
 class TikTokAdmin:
     def __init__(self, repo: TrackingRepository, configured: bool, audit: AuditFn | None = None):
         self.repo = repo
@@ -102,6 +109,8 @@ class TikTokAdmin:
             if mode == "all" and not confirmed and current_mode(self.repo) != "all":
                 return self._confirm_open()
             return self._set(admin_id, mode, now)
+        if (found := _APP.fullmatch(data)) is not None:
+            return self._set_app(admin_id, found.group(1), now)
         return BotReply("Nút này không còn hiệu lực.", inline_keyboard=NAV)
 
     def _home(self, now: datetime, notice: str = "") -> BotReply:
@@ -156,7 +165,7 @@ class TikTokAdmin:
         ))
 
     def _mode(self, now: datetime, notice: str = "") -> BotReply:
-        mode = current_mode(self.repo)
+        mode, app = current_mode(self.repo), tiktok_app.mode(self.repo)
         since = (now - timedelta(days=7)).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         with self.repo.connect() as conn:
             total, week = conn.execute(
@@ -164,6 +173,7 @@ class TikTokAdmin:
                 "WHERE platform = 'tiktok' AND link_status = 'created'",
                 (since,),
             ).fetchone()
+            opened = conn.execute("SELECT COUNT(*) FROM bot_state WHERE key LIKE ?", (tiktok_app.LINK_PREFIX + "%",)).fetchone()[0]
             refused = conn.execute(
                 "SELECT COUNT(*) FROM link_requests WHERE reject_reason LIKE 'tiktok%' AND created_at >= ?", (since,)
             ).fetchone()[0]
@@ -173,9 +183,11 @@ class TikTokAdmin:
         lines += [
             "RioHub: " + ("✅ đã có khoá trong .env" if self.configured else "🔴 chưa có RIOHUB_API_KEY / RIOHUB_CREATOR_USERNAME"),
             f"Chế độ: <b>{MODES[mode]}</b>",
-            f"Link TikTok đã tạo: {total} (7 ngày: {week}) · bị từ chối 7 ngày: {refused}",
+            f"Link mở thẳng app: <b>{tiktok_app.MODES[app]}</b>",
+            f"Link TikTok đã tạo: {total} (7 ngày: {week}) · mở thẳng app: {opened} · bị từ chối 7 ngày: {refused}",
         ]
         rows = [((("• " if key == mode else "") + label, f"c:tk:m:{key}"),) for key, label in MODES.items()]
+        rows += [((("• " if key == app else "") + f"📲 Mở app: {label}", f"c:tk:a:{key}"),) for key, label in tiktok_app.MODES.items()]
         return BotReply("\n".join(lines), inline_keyboard=(*rows, (("◀️ TikTok Shop", HOME),)))
 
     @staticmethod
@@ -212,6 +224,14 @@ class TikTokAdmin:
             "⚠️ Nên có xác nhận bằng văn bản của RioHub cho phép dùng làm bot hoàn tiền trước khi mở.",
             inline_keyboard=((("✅ Mở cho khách", "c:tk:m:all:ok"),), (("◀️ Quay lại", MODE),)),
         )
+
+    def _set_app(self, admin_id: int, mode: str, now: datetime) -> BotReply:
+        before = tiktok_app.mode(self.repo)
+        if before != mode:
+            self.repo.set_state(tiktok_app.MODE_KEY, mode)
+            if self.audit is not None:
+                self.audit(admin_id, "tiktok_app_link", {"mode": before}, {"mode": mode}, now)
+        return self._mode(now, f"✅ Link mở thẳng app: {tiktok_app.MODES[mode]}.")
 
     def _set(self, admin_id: int, mode: str, now: datetime) -> BotReply:
         before = current_mode(self.repo)

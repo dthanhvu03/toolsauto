@@ -4,7 +4,8 @@ Theo spec tích hợp RioHub bản 09/10/2026 (`docs/cashback/CASHBACK_TIKTOK_RI
 - tạo link riêng cho từng khách theo `sub_id` (`/links`, `/product-links`);
 - tra giá + hoa hồng (`/products`) để báo hoàn tiền dự kiến;
 - kéo đơn theo thời điểm cập nhật (`/orders`), vì bot không có HTTPS công khai cho webhook.
-Không làm: `/general-links` + `event_id` (cần trang chuyển hướng), tìm sản phẩm theo tên, webhook.
+- link mở thẳng app (`/general-links`, PLAN-283): không mang `sub_id`, mã khách nằm ở `event_id` (`tiktok_app`).
+Không làm: tìm sản phẩm theo tên, webhook.
 
 Khoá API gửi trong header `X-Riohub-Api-Key`; log chỉ ghi đường dẫn, mã HTTP và mã lỗi, không ghi khoá hay tham số.
 Tiền là chuỗi decimal: đổi sang đồng nguyên bằng Decimal, làm tròn xuống, không qua float.
@@ -45,6 +46,7 @@ MAX_SUB_PARTS = 4
 PRODUCTS_PER_CALL = 100
 ORDERS_PAGE_SIZE = 200
 SYNC_OVERLAP_SEC = 600
+DEEP_LINK_TIMEOUT = 8  # link mở app chỉ là phần thêm: không để khách chờ lâu
 RETRY_AFTER_CAP_SEC = 30
 
 
@@ -198,7 +200,8 @@ def parse_order(row: dict) -> TikTokOrder | None:
         order_id=order_id,
         sku_id=sku_id,
         product_id=_text(row.get("product_id")),
-        sub_id=_text(row.get("sub_id")),
+        # Link mở app: sub_id luôn là `open_api_san` (TikTok gán), mã khách nằm ở trace_id.
+        sub_id=_text(row.get("trace_id" if row.get("trace_type") == "GENERAL" else "sub_id")),
         trace_id=_text(row.get("trace_id")),
         trace_type=_text(row.get("trace_type")),
         status=status,
@@ -258,6 +261,14 @@ class RioHubClient:
             product_error=_text(payload.get("product_error")),
         )
 
+    def deep_link(self, product_id: str) -> str | None:
+        """Link mở thẳng app của một món (`POST /general-links`), còn chỗ giữ chỗ `o_event_id`. Kênh chưa cấp quyền
+        «Read affiliate Share Link» thì RioHub để trống → None."""
+        payload = self._request("POST", "/general-links", timeout=DEEP_LINK_TIMEOUT, body={
+            "creator_username": self._creator, "product_ids": [str(product_id)]})
+        return next((link for item in payload.get("links") or [] if isinstance(item, dict)
+                     and (link := _text(item.get("deep_link")))), None)
+
     def get_products(self, product_ids: list[str]) -> tuple[list[dict], list[str]]:
         """Thông tin sản phẩm, gom tối đa 100 id mỗi lượt (RioHub lưu đệm 24 giờ). Trả (sản phẩm, id không lấy được)."""
         found: list[dict] = []
@@ -305,23 +316,24 @@ class RioHubClient:
         key = "product_id" if target.isdigit() else "product_url"
         return {"creator_username": self._creator, key: target, "sub_id": validate_sub_id(sub_id)}
 
-    def _request(self, method: str, path: str, params: dict | None = None, body: dict | None = None) -> dict:
+    def _request(self, method: str, path: str, params: dict | None = None, body: dict | None = None,
+                 timeout: float | None = None) -> dict:
         attempt = 0
         while True:
             try:
-                return self._send(method, path, params, body)
+                return self._send(method, path, params, body, timeout or self._timeout)
             except RioHubError as exc:
                 if exc.kind != "rate_limited" or attempt >= self._max_retries:
                     raise
                 attempt += 1
                 self._sleep(min(exc.retry_after or 1, RETRY_AFTER_CAP_SEC))
 
-    def _send(self, method: str, path: str, params: dict | None, body: dict | None) -> dict:
+    def _send(self, method: str, path: str, params: dict | None, body: dict | None, timeout: float) -> dict:
         response = None
         for base in self._base_urls:
             try:
                 response = requests.request(method, f"{base}{PREFIX}{path}", headers=self._headers, params=params,
-                                            json=body, timeout=self._timeout)
+                                            json=body, timeout=timeout)
                 break
             except (requests.ConnectionError, requests.Timeout) as exc:
                 logger.warning("[Cashback] riohub %s %s lỗi mạng: %s", method, path, type(exc).__name__)

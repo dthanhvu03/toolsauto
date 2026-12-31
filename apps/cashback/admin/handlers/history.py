@@ -17,7 +17,7 @@ from cashback.admin.handlers.insights import goal_history
 from cashback.admin.handlers.reserve import ACCOUNT_KINDS, cancelled_ids, vn_time
 from cashback.admin.handlers.membership import history_line as membership_history
 from cashback.admin.handlers.retention import history_line as retention_history
-from cashback.admin.handlers.tiktok import history_line as tiktok_history
+from cashback.admin.handlers.tiktok import app_history_line as tiktok_app_history, history_line as tiktok_history
 from cashback.money import format_vnd
 
 if TYPE_CHECKING:
@@ -150,7 +150,7 @@ def setting_line(row: sqlite3.Row) -> str | None:
         "wallet_enabled", "wallet_hold_days", "wallet_min_withdraw", "wallet_limits", "shopee_cookie", "shopee_auto_sync",
         "commission_review_ack", "terms_draft", "terms_publish", "bank_verified", "customer_notify_retry",
         "shopee_auto_sync_pause", "customer_notify_smoke", "customer_notify_intro", "ops_cost",
-        "goal", "retention", "tiktok_mode", "sale_reminder", "deals", "announce", "membership_thresholds",
+        "goal", "retention", "tiktok_mode", "tiktok_app_link", "sale_reminder", "deals", "announce", "membership_thresholds",
     }:
         return None
     after = json.loads(row["after_json"]) if row["after_json"] else {}
@@ -192,6 +192,8 @@ def setting_line(row: sqlite3.Row) -> str | None:
         return membership_history(before, after)
     if action == "tiktok_mode":
         return tiktok_history(before, after)
+    if action == "tiktok_app_link":
+        return tiktok_app_history(before, after)
     if action == "sale_reminder":
         return engagement_history(before, after)
     if action == "deals":

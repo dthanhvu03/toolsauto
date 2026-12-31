@@ -50,7 +50,7 @@ from cashback.product_data import ProductDataClient, ProductDataError
 from cashback.service import CashbackService
 from cashback.riohub_client import commission_rate_bps, price_range_vnd, product_id_of, product_image, product_title
 from cashback.shopee_url import parse_shopee_target
-from cashback import voucher_photos, web_wallet
+from cashback import tiktok_app, voucher_photos, web_wallet
 from cashback.web_push import PushSender, PushStore, endpoint_ok
 from cashback.web_vouchers import PUSH_EVERY_SEC as VOUCHER_PUSH_EVERY_SEC, TopicStore, VoucherPusher
 from cashback.web_vouchers import feed as voucher_feed
@@ -817,6 +817,14 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
                   "image": image if image.startswith("https://") and '"' not in image else ""}
         gate.remember([key], 200, result, tick)
         return result
+
+    @app.get("/tiktok-app/{code}")
+    def tiktok_app_link(code: str, x_web_secret: str | None = Header(None)):
+        """PLAN-283: trang /tiktok/mua/<mã> hỏi link mở app + link thường của một link TikTok."""
+        if not config.secret or not x_web_secret or not hmac.compare_digest(config.secret, x_web_secret):
+            raise HTTPException(status_code=403)
+        found = tiktok_app.targets(service.repo, code)
+        return JSONResponse(found or {"error": "not_found"}, status_code=200 if found else 404)
 
     @app.post("/quote")
     def quote(body: dict, x_web_secret: str | None = Header(None), x_client_ip: str | None = Header(None)):

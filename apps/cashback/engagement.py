@@ -21,7 +21,7 @@ import json
 import sqlite3
 from datetime import datetime, time, timedelta, timezone
 
-from cashback import sale_calendar
+from cashback import sale_calendar, tiktok_app
 from cashback.db import TrackingRepository, enqueue_event
 from cashback.messages import BUY_BUTTON, GUIDE_KEYBOARD, TIKTOK_BUY_BUTTON, link_nudge, sale_reminder, start_nudge
 from cashback.notify_dispatch import NotifyConfig, customer_block_reason
@@ -190,10 +190,13 @@ def send_nudges(repo: TrackingRepository, now: datetime) -> int:
     stamp = _stamp(now)
     with repo.connect() as conn:
         rows = nudge_candidates(conn, now)
+    urls = {r["id"]: tiktok_app.buy_url(repo, r["sub_id"], r["affiliate_url"]) if r["platform"] == "tiktok"
+            else r["affiliate_url"] for r in rows}
+    with repo.connect() as conn:
         for row in rows:
             tiktok = row["platform"] == "tiktok"
             markup = {"inline_keyboard": [[{"text": TIKTOK_BUY_BUTTON if tiktok else BUY_BUTTON,
-                                            "url": row["affiliate_url"]}]]}
+                                            "url": urls[row["id"]]}]]}
             enqueue_event(
                 conn, event_key=f"link_nudge:{row['id']}", event_type="LINK_NUDGE", chat_id=int(row["telegram_user_id"]),
                 message_html=link_nudge(row["product_name"], tiktok), audience="customer", category=CATEGORY,
