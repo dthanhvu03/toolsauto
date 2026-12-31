@@ -92,11 +92,11 @@ URL = ("https://chondogiadung.id.vn/ai-store/slot-canva-pro-1-thang-bhf-94"
 
 
 def test_write_builds_link_in_code_and_retries_once_with_the_reason(muse):
-    muse.answers = [{"reply": "bên shop có slot canva pro 1 tháng 9.000đ nha [LINK]"},
-                    {"reply": "bên shop có slot canva pro 1 tháng 12.000đ, b xem ở [LINK]."}]
+    muse.answers = [{"reply": "bên shop có slot canva pro 1 tháng 12.000đ nha [LINK]"},
+                    {"reply": "bên shop có slot canva pro 1 tháng, b xem ở [LINK]."}]
     text, reason = asyncio.run(director.write("cần canva pro", PICK, ABVariant.VARIANT_A, "anlinh", state={}))
-    assert reason == "" and text == f"bên shop có slot canva pro 1 tháng 12.000đ, b xem ở {URL}"
-    assert "giá đúng là 12000đ" in muse.prompts[1]
+    assert reason == "" and text == f"bên shop có slot canva pro 1 tháng, b xem ở {URL}"
+    assert "không nêu giá công khai" in muse.prompts[1] and "12000" not in muse.prompts[0]
 
 
 @pytest.mark.parametrize("reply", [
@@ -167,16 +167,15 @@ def test_bot_is_not_mentioned_without_a_link():
     assert director.check_reply(f"dán link món vào {link} xem hoàn dự kiến nha", "cashbot", link, {}) == ""
 
 
-def test_queued_row_is_rechecked_against_live_price_and_account(monkeypatch):
-    text = f"slot canva pro 12.000đ nha {URL}"
+def test_queued_row_is_rechecked_against_the_catalog_and_account(monkeypatch):
+    text = f"slot canva pro nha {URL}"
     row = {"content": "cần canva pro", "suggested_reply": text,
            "ai_analysis": director.pack(PICK, "cần canva pro", "anlinh", ABVariant.VARIANT_A)}
     assert director.is_muse(row) and director.queued_ok(row, "anlinh")
     assert not director.queued_ok(row, "us28qt")
     assert not director.queued_ok({**row, "content": "bài đã sửa"}, "anlinh")
     assert not director.queued_ok({**row, "ai_analysis": director.MARKER + "{hỏng"}, "anlinh")
-    monkeypatch.setattr(director, "load_catalog", lambda: (director.Offer(94, CANVA.slug, CANVA.name, 15000),))
-    assert not director.queued_ok(row, "anlinh"), "giá đã đổi"
+    assert not director.queued_ok({**row, "suggested_reply": f"slot canva pro 12.000đ nha {URL}"}, "anlinh"), "nêu giá"
     monkeypatch.setattr(director, "load_catalog", lambda: ())
     assert not director.queued_ok(row, "anlinh"), "hết hàng"
 
@@ -214,7 +213,7 @@ def test_shadow_writes_but_never_queues_and_old_flow_still_runs(make, muse, monk
         return None, None, ""
 
     monkeypatch.setattr(w.runner, "ingest_contextual_post", old_flow)
-    muse.answers = [{"bai": [_raw(1), _raw(2, action="skip")]}, {"reply": "slot canva pro 12.000đ nha [LINK]"}]
+    muse.answers = [{"bai": [_raw(1), _raw(2, action="skip")]}, {"reply": "slot canva pro nha [LINK]"}]
     report = worker.CycleReport()
     w.ingest([(_post("A1"), TargetBot.AI_STORE), (_post("A2"), TargetBot.AI_STORE)], WorkerConfig(), report, "anlinh", ROLE)
     w.direct_write(WorkerConfig(), report, "anlinh", ROLE)
@@ -249,7 +248,7 @@ def test_live_queues_muse_reply_and_leaves_old_rows_alone(make, muse, monkeypatc
     monkeypatch.setattr(w.runner, "ingest_contextual_post", old_flow)
     old = storage.save_post("OLD", "https://www.threads.com/@x/post/OLD", "x", "mua áo Shopee có mã nào không", TargetBot.CASHBOT,
                             ABVariant.VARIANT_A, "dán link vào bot xem số hoàn dự kiến nha", status="approved")
-    muse.answers = [{"bai": [_raw(1)]}, {"reply": "slot canva pro 12.000đ nha [LINK]"}]
+    muse.answers = [{"bai": [_raw(1)]}, {"reply": "slot canva pro nha [LINK]"}]
     report = worker.CycleReport()
     w.ingest([(_post("A1"), TargetBot.AI_STORE)], WorkerConfig(), report, "anlinh", ROLE)
     assert not w._fresh(_post("A1"), WorkerConfig()), "bài Muse đã đọc không đọc lại"
@@ -319,9 +318,9 @@ def test_mode_defaults_off_and_rejects_unknown(monkeypatch):
 def test_followup_facts_follow_the_offered_item():
     row = {"content": "x", "ai_analysis": director.pack(PICK, "x", "anlinh", ABVariant.VARIANT_A)}
     offer, facts = director.followup_facts(row)
-    assert offer == "ai:94" and "12000đ" in facts and "Zalo" in facts
+    assert offer == "ai:94" and "12000" not in facts and "nhắn riêng" in facts and "Zalo" in facts
     assert director.followup_facts({"ai_analysis": "AI [A]"}) == ("", "")
-    assert director.followup_ok(offer, "còn nha, 12.000đ", "") and not director.followup_ok(offer, "10.000đ nha bạn", "")
+    assert director.followup_ok(offer, "còn nha, b nhắn riêng mình gửi giá", "") and not director.followup_ok(offer, "12.000đ nha bạn", "")
     assert director.link_url("cashbot", "telegram", ABVariant.VARIANT_A, "anlinh", {}) == variant_url(
         TargetBot.CASHBOT, ABVariant.VARIANT_A, "anlinh")
 
@@ -431,14 +430,14 @@ def test_ask_first_items_are_offered_but_never_promised_in_stock(monkeypatch):
     offers = LOAD_CATALOG()
     assert [(o.id, o.ask) for o in offers] == [(37, True)] and "hỏi trước xem còn không" in director._catalog_lines(offers)
     by_id = {37: offers[0]}
-    assert "hỏi shop trước" in director.check_reply("bên mình có sẵn claude pro 470.000đ nha", "ai:37", "", by_id)
-    assert director.check_reply("claude pro 1 tháng 470.000đ, nhắn shop hỏi trước xem còn không nha", "ai:37", "", by_id) == ""
+    assert "hỏi shop trước" in director.check_reply("bên mình có sẵn claude pro nha", "ai:37", "", by_id)
+    assert director.check_reply("claude pro 1 tháng, nhắn shop hỏi trước xem còn không nha", "ai:37", "", by_id) == ""
 
 
 def test_first_reply_has_no_link_unless_switched_on(muse, monkeypatch):
     monkeypatch.setattr(director, "public_links", lambda: False)
-    muse.answers = [{"bai": [_raw(1)]}, {"reply": "bên mình có slot canva pro 12.000đ, cần thì đáp lại đây mình gửi chỗ xem nha"},
-                    {"reply": "shop có slot canva pro 12.000đ á, thích thì nhắn tin riêng để mình đưa chỗ xem nha"}]
+    muse.answers = [{"bai": [_raw(1)]}, {"reply": "bên mình có slot canva pro, cần thì đáp lại đây mình gửi chỗ xem nha"},
+                    {"reply": "shop có slot canva pro á, thích thì nhắn tin riêng để mình đưa chỗ xem nha"}]
     pick = _select([_post("P1")])["P1"]
     assert pick.reply and pick.offer == "ai:94" and pick.link == "none" and "Threads gỡ" in muse.prompts[0]
     text, reason = asyncio.run(director.write("cần canva pro", pick, ABVariant.VARIANT_A, "anlinh", state={}))
@@ -504,3 +503,27 @@ def test_fresh_replies_are_rechecked_sooner(make):
 def test_measured_dead_phrases_give_their_turn_to_buyer_phrases():
     assert {"capcut pro 7 ngày", "gemini 6 tháng", "tài khoản capcut", "sale 12.12"} <= director.WEAK_QUERIES
     assert not director.WEAK_QUERIES & {*director.SEED_QUERIES, "mua capcut pro", "có nên mua shopee"}
+
+
+@pytest.mark.parametrize("text, found", [
+    ("Claude Pro chính chủ 1 tháng 470k", True), ("gói Team 30 ngày, giá 51.000đ", True), ("có 51 ngàn à", True),
+    ("chỉ 1tr2 thôi", True), ("gói đó giá 470 nha bạn", True), ("Claude Pro 1 tháng, bảo hành 15 ngày, nhắn riêng mình gửi giá nha", False),
+    ("Veo3 45K credits dùng 30 ngày", False), ("Muse AI 1 tỷ token", False),
+])
+def test_shop_prices_never_go_public(text, found):
+    from toolsauto.features.threads.growth import acquisition
+    assert acquisition.states_price(text) is found
+    assert not (found and acquisition.qualify_reply_copy(TargetBot.AI_STORE, text).eligible)
+    assert ("giá công khai" in director.check_reply(text, "ai:94", "", {94: CANVA})) is found
+
+
+def test_followup_that_states_a_price_is_rewritten(monkeypatch):
+    asked, answers = [], ["12.000đ nha b", "b nhắn riêng mình gửi giá nha"]
+
+    async def ai(prompt, **_kw):
+        asked.append(prompt)
+        return answers.pop(0)
+
+    monkeypatch.setattr(content, "_ai", ai)
+    verdict, text = asyncio.run(content.write_followup(TargetBot.AI_STORE, "có canva nha", "bao nhiêu á", public_link=False))
+    assert (verdict, text) == ("answer", "b nhắn riêng mình gửi giá nha") and "Câu vừa rồi nêu giá" in asked[1]

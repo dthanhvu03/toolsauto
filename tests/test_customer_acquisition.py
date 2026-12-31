@@ -136,10 +136,10 @@ def test_gate_is_pure_and_decision_is_immutable(monkeypatch):
     ("CapCut Pro còn hàng giao ngay", "unsupported_claim"),
     ("CapCut giảm 50%", "unsupported_claim"),
     ("CapCut Pro cam kết rẻ nhất", "unsupported_claim"),
-    ("Shop có CapCut Pro 34.000đ", "ungrounded_price_claim"),
-    ("Capcut pro 34k cho 30 ngày", "ungrounded_price_claim"),
-    ("CapCut Pro 34 nghìn nhé", "ungrounded_price_claim"),
-    ("CapCut Pro gia 34000", "ungrounded_price_claim"),
+    ("Shop có CapCut Pro 34.000đ", "public_price"),
+    ("Capcut pro 34k cho 30 ngày", "public_price"),
+    ("CapCut Pro 34 nghìn nhé", "public_price"),
+    ("CapCut Pro gia 34000", "public_price"),
 ])
 def test_old_reply_copy_must_match_offer_and_evidence(reply, reason):
     assert qualify_reply("Mình muốn mua CapCut Pro", "ai_store", reply) == OpportunityDecision(False, reason)
@@ -421,14 +421,10 @@ def test_engagement_reply_stays_a_comment():
     assert qualify_reply(post, "ai_store", "shop có CapCut Pro 7 ngày, giá 5.300đ").reason == "engagement_sales"
 
 
-def test_reply_names_only_the_matching_live_offer(monkeypatch):
-    monkeypatch.setattr(
-        "toolsauto.features.threads.growth.catalog.price_of",
-        lambda key: {"capcut": 5300, "muse": 6300, "gemini": 15000}[key],
-    )
+def test_reply_names_only_the_matching_live_offer():
     assert qualify_reply(
         "Cần mua Muse AI", "ai_store",
-        "Shop có Muse AI 1 tỷ token, bảo hành 2 ngày, giá 6.300đ, xem trong bot",
+        "Shop có Muse AI 1 tỷ token, bảo hành 2 ngày, xem trong bot",
     ).eligible
     assert qualify_reply(
         "Cần mua Muse AI", "ai_store",
@@ -436,12 +432,12 @@ def test_reply_names_only_the_matching_live_offer(monkeypatch):
     ).reason == "cross_product_reply"
     assert qualify_reply(
         "Cần mua Gemini Plus", "ai_store",
-        "Gemini Plus 6 tháng, giá 15.000đ, xem mô tả trong bot",
+        "Gemini Plus 6 tháng, xem mô tả trong bot",
     ).eligible
     assert qualify_reply(
         "Cần mua CapCut Pro", "ai_store",
         "CapCut Pro 7 ngày giá 34k nha",
-    ).reason == "ungrounded_price_claim"
+    ).reason == "public_price"
 
 
 def test_catalog_sells_only_the_three_in_stock_skus(tmp_path):

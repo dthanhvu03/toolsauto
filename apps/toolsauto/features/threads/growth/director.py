@@ -1,7 +1,7 @@
 """Muse điều hành Threads_Growth (PLAN-279): chọn bài theo lô, viết câu trả lời, chọn từ khoá, tự xem lại mỗi tối.
 
 Muse quyết: trả lời bài nào, mời món gì, có link không, nói giọng nào, tìm từ khoá gì. Code chỉ giữ hàng rào trước khi
-gửi: đúng link của mình, đúng giá đang bán, không bịa trải nghiệm, tránh chủ đề nhạy cảm, đủ hạn mức.
+gửi: đúng link của mình, không nêu giá, không bịa trải nghiệm, tránh chủ đề nhạy cảm, đủ hạn mức.
 
 Chế độ (``growth.director_mode``): ``off`` luồng cũ · ``shadow`` Muse chọn và viết nhưng không đăng · ``live`` Muse thay
 hẳn luồng cũ.
@@ -55,8 +55,7 @@ UNLIMITED = 9999   # hạn mức ghi trong file vai khi chủ bot bỏ trần
 MIN_SCORE = 60     # bỏ trần thì điểm thay hạn mức để giữ chất lượng
 # Theo người hỏi mua thật hồi 06–18/11: nhiều nhất là Claude, ChatGPT, rồi CapCut, Canva. Đo 31/12: «cần mua claude pro» ra đúng
 # khách; «tài khoản canva pro» 57 bài, «chatgpt giá rẻ» 38, «tài khoản gemini» 35, «mua chatgpt plus» 28 đều không được bài nào.
-SEED_QUERIES = ("cần mua claude pro", "cần mua chatgpt", "cần mua canva pro", "cần mua capcut pro", "ai bán claude pro",
-                "ai bán chatgpt")
+SEED_QUERIES = ("cần mua claude pro", "cần mua chatgpt", "cần mua canva pro", "cần mua capcut pro", "ai bán chatgpt")
 # Các lượt tìm nhường chỗ: cụm dài chỉ 2–3% bài đúng chủ đề, «muse ai» 307 lượt không được bài nào. Muse đọc đến 31/12:
 # «capcut pro 7 ngày» 50 bài, «gemini 6 tháng» 39, «tài khoản capcut» 16, «tài khoản muse» 14 không ra khách mua món AI
 # (Threads bám «7 ngày», «tài khoản»). Cụm 12.12 / Black Friday đã qua mùa.
@@ -110,8 +109,8 @@ def load_catalog() -> tuple[Offer, ...]:
     return offers
 
 
-def _catalog_lines(offers: Sequence[Offer]) -> str:
-    return "\n".join(f"ai:{o.id} | {o.name} | {o.price}đ" + (f" | BH {o.warranty}" if o.warranty else "")
+def _catalog_lines(offers: Sequence[Offer], price: bool = True) -> str:
+    return "\n".join(f"ai:{o.id} | {o.name}" + (f" | {o.price}đ" if price else "") + (f" | BH {o.warranty}" if o.warranty else "")
                      + (" | có bán, nhưng phải nhắn shop hỏi trước xem còn không" if o.ask else "") for o in offers)
 
 
@@ -350,13 +349,12 @@ def check_reply(text: str, offer: str, url: str, offers: Dict[int, Offer]) -> st
     plain = acquisition._plain(bare)
     if acquisition._TESTIMONIAL.search(plain):
         return "nghe như mình từng mua / dùng, shop không được giả làm khách"
-    prices = acquisition._price_values(bare)
     if offer.startswith("ai:"):
         item = offers.get(int(offer[3:]))
         if item is None:
             return "món không còn bán"
-        if any(price != item.price for price in prices):
-            return f"giá sai, giá đúng là {item.price}đ"
+        if acquisition.states_price(bare):
+            return "không nêu giá công khai (đối thủ đọc được): bỏ hẳn con số giá, ai cần giá thì mời nhắn riêng"
         claims = plain.replace(f"bao hanh {acquisition._plain(item.warranty)}", " ") if item.warranty else plain
         claim = acquisition._UNSUPPORTED_CLAIM.search(claims)
         if claim:
@@ -370,7 +368,7 @@ def check_reply(text: str, offer: str, url: str, offers: Dict[int, Offer]) -> st
         copy = acquisition.qualify_reply_copy(TargetBot.CASHBOT, body)
         if not copy.eligible:
             return f"câu không đạt ({copy.reason})"
-    elif prices or acquisition._UNSUPPORTED_CLAIM.search(plain):
+    elif acquisition._price_values(bare) or acquisition._UNSUPPORTED_CLAIM.search(plain):
         return "câu góp ý không nêu giá hay lời hứa bán hàng"
     return ""
 
@@ -450,7 +448,7 @@ async def write(content: str, pick: Pick, variant: ABVariant, account: str, *,
     if pick.offer_id is not None and item is None:
         return "", "món không còn bán"
     url = link_url(pick.offer, pick.link, variant, account, offers)
-    facts = (_catalog_lines([item]) if item else _CASHBOT_FACTS if pick.offer == "cashbot" else
+    facts = (_catalog_lines([item], price=False) if item else _CASHBOT_FACTS if pick.offer == "cashbot" else
              "Không mời gì. Chỉ góp ý hoặc hỏi thêm cho đúng chuyện, không nhắc shop, bot hay sản phẩm.")
     link_rule = (f"Đặt đúng một lần chữ {LINK_SLOT} vào chỗ link trong câu, hệ thống tự thay bằng link thật."
                  if url else "Không dán link, không ghi tên miền, không nhắc chữ «bot». Giúp đúng chuyện họ hỏi, rồi nói ngắn là shop có thứ hợp "
@@ -469,7 +467,8 @@ Dữ kiện được dùng: {facts}
 {_lessons(state if state is not None else load_state())}
 - Tự chọn giọng và độ dài hợp với bài, thường 1–2 câu, trả lời đúng chuyện của họ trước.
 - {link_rule}
-- Mình là trợ lý của shop: không kể đã mua, đã dùng, đã nhận hoàn. Giá và bảo hành chỉ nói đúng dữ kiện trên, hoặc đừng nói.
+- Mình là trợ lý của shop: không kể đã mua, đã dùng, đã nhận hoàn. Bảo hành chỉ nói đúng dữ kiện trên, hoặc đừng nói.
+- Không nêu giá bán của shop, kể cả khi họ hỏi giá: mời nhắn tin riêng, mình gửi giá.
 - Chỉ nói chắc điều có trong bài hoặc dữ kiện trên. Cách sàn chạy mã, giờ thả voucher, freeship, chính sách, tính năng app:
   không biết thì đừng nói, hoặc rủ họ tự xem lại.
 - Không gắn thẻ @, không khuôn sáo quảng cáo. Góp được ý thì góp luôn, đừng lúc nào cũng kết bằng câu hỏi.
@@ -516,7 +515,7 @@ def is_muse(post: Dict[str, Any]) -> bool:
 
 
 def queued_ok(post: Dict[str, Any], account: str) -> bool:
-    """Soát lại ngay trước khi gửi: nội dung bài không đổi, món còn bán, đúng giá hiện tại, đúng link của tài khoản."""
+    """Soát lại ngay trước khi gửi: nội dung bài không đổi, món còn bán, không nêu giá, đúng link của tài khoản."""
     try:
         env = json.loads(post["ai_analysis"].split(MARKER, 1)[1])
         offer, link, variant = env["offer"], env["link"], ABVariant(env["variant"])
@@ -544,8 +543,8 @@ def followup_facts(post: Dict[str, Any]) -> tuple[str, str]:
     item = next((o for o in load_catalog() if f"ai:{o.id}" == offer), None)
     if item is None:
         return "", ""
-    return offer, (f"{item.name}, giá {item.price}đ" + (f", bảo hành {item.warranty}" if item.warranty else "")
-                   + (", phải hỏi shop còn hàng trước" if item.ask else "") + ". Cách mua: mở trang, bấm «Nhắn Zalo mua», shop chốt và giao qua Zalo. Chỉ nói về món này; "
+    return offer, (item.name + (f", bảo hành {item.warranty}" if item.warranty else "")
+                   + (", phải hỏi shop còn hàng trước" if item.ask else "") + ". Không nêu giá ở bình luận: ai hỏi giá thì mời nhắn riêng, mình gửi giá. Cách mua: mở trang, bấm «Nhắn Zalo mua», shop chốt và giao qua Zalo. Chỉ nói về món này; "
                    "đơn đã trả tiền, hoàn tiền, bảo hành thì mời chủ shop kiểm tra, không tự hứa.")
 
 

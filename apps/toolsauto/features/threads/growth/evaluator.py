@@ -67,15 +67,7 @@ _OFFER_LINES = {
 
 def _offer_line(content: str) -> str:
     product = matched_product(content) or "capcut"
-    line = _OFFER_LINES[product]
-    try:
-        from toolsauto.features.threads.growth.catalog import price_of
-        price = price_of(product)
-    except Exception:
-        price = None
-    if price:
-        return f"{line} Giá được phép ghi đúng {price:,}đ.".replace(",", ".")
-    return f"{line} Không ghi số tiền."
+    return f"{_OFFER_LINES[product]} Không ghi số tiền."
 
 
 @dataclass(frozen=True)
@@ -454,7 +446,7 @@ Văn phong — viết y như người thật trên Threads:
 - Link phải nằm trong câu hành động rõ («b thử», «b vô», «b check», «qua đây») — đừng chỉ thả url cuối câu không gắn ý.
 - KHÔNG viết như quảng cáo: không «hời phết», «tha hồ», «đỉnh chóp», «đừng bỏ lỡ», không liệt kê ưu đãi, không dấu chấm than liên tục.
 - KHÔNG dùng chữ «VietQR» — nói tiền hoàn «về tài khoản» / «về thẳng tài khoản ngân hàng»; mua acc thì nói «chuyển khoản».
-- Chỉ ghi giá khi ý chính có dòng «Giá được phép», và ghi đúng số đó. Không nói tồn kho, % giảm hay thời gian giao. Bảo hành chỉ được nhắc đúng câu trong ý chính. Không bịa dịp / sự kiện (Tết, sale…) nếu bài không nhắc.
+- Không nêu giá bán của shop; ai hỏi giá thì mời nhắn riêng. Không nói tồn kho, % giảm hay thời gian giao. Bảo hành chỉ được nhắc đúng câu trong ý chính. Không bịa dịp / sự kiện (Tết, sale…) nếu bài không nhắc.
 - Đổi cách nói mỗi lần, đừng lặp khuôn «dán link → hoàn tiền về thẳng tài khoản ngân hàng»; nói cụ thể (số thật, món thật)
   thay vì chung chung.
 - KHÔNG ký tự lạ. Nếu được hỏi có phải AI/bot không, nói thật là trợ lý tự động của shop; không giả làm khách hàng.

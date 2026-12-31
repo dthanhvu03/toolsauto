@@ -24,7 +24,7 @@ from cashback.messages import BUY_RULE, CART_RULE, ITEM_RULE
 
 from toolsauto.core.ai.use_cases import AIPurpose, AIUseCases
 from toolsauto.features.psych_kb.prompting import guidance_block
-from toolsauto.features.threads.growth import editorial
+from toolsauto.features.threads.growth import acquisition, editorial
 from toolsauto.features.threads.growth.config import DEFAULT_ACCOUNT, TargetBot, channel_url, load_profiles
 from toolsauto.features.threads.growth.conversions import cashback_db
 from toolsauto.features.threads.growth.evaluator import _TME_TOKEN, clean_reply, where_to_buy
@@ -321,7 +321,7 @@ _HOW_TO = {
     ),
     TargetBot.AI_STORE: (
         "Chỉ nói đúng một món khớp câu hỏi: CapCut Pro 7 ngày, Muse AI 1 tỷ token bảo hành 2 ngày, "
-        "hoặc Gemini Plus 6 tháng. Mời xem mô tả và giá hiện tại trên web. "
+        "hoặc Gemini Plus 6 tháng. Không nêu giá ở bình luận: hỏi giá thì mời nhắn riêng, mình gửi giá. "
         "Không nói CapCut 30 ngày, Muse 2 tỷ hay Gemini 12/18 tháng. "
         "Cách mua: mở trang, chọn món rồi bấm «Nhắn Zalo mua», shop chốt và giao qua Zalo. "
         "Không hướng dẫn dán link mua sắm, xoá giỏ hay hoàn tiền Cashbot. "
@@ -367,6 +367,8 @@ Nếu họ chỉ cảm ơn / thả cảm xúc / chê / cãi / spam / bán hàng 
 Văn phong: 1–2 câu, tối đa 200 ký tự, như người thật nhắn qua lại, teencode vừa phải, không quảng cáo, không chữ «VietQR».
 Chỉ xuất câu trả lời (hoặc SKIP), không giải thích."""
     text = await _ai(prompt, min_len=2)
+    if text and bot == TargetBot.AI_STORE and acquisition.states_price(text):
+        text = await _ai(prompt + "\nCâu vừa rồi nêu giá. Viết lại, không có con số giá nào, mời họ nhắn riêng để mình gửi giá.", min_len=2)
     if not text:
         return "error", None
     if text.upper().startswith("SKIP"):

@@ -34,7 +34,6 @@ def isolated(monkeypatch):
     monkeypatch.setattr(conv, "load_voice", lambda: current["voice"])
     monkeypatch.setattr(conv, "find_offer", lambda key: current["offers"].get(key))
     monkeypatch.setattr(conv, "variant_url", lambda bot, variant, account: f"https://t.me/{bot.value}?start={variant.value}_{account}")
-    monkeypatch.setattr(conv.acquisition, "_allowed_price", lambda _product: 1000)
     yield current
     assert attempts == []
 

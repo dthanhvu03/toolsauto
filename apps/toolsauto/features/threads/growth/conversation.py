@@ -96,7 +96,7 @@ def _catalog(allowed: list[str]) -> dict:
         for key, description in _OFFERS.items():
             offer = find_offer(key)
             if offer is not None and type(offer.price) is int and offer.price > 0:
-                facts.append(f"{description}; giá hiện có trên web {offer.price}đ.")
+                facts.append(f"{description}; không nêu giá ở nơi công khai.")
                 products.append(key)
     return {"facts": facts, "products": products}
 

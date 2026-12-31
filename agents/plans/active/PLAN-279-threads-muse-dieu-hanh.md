@@ -59,5 +59,11 @@ Proof: 1.748 test liên quan đạt. Muse viết lại 6 bài cũ, không đăng
 - Từ khoá: bỏ «capcut pro 7 ngày» (Muse đọc 50 bài), «gemini 6 tháng» (39), «tài khoản capcut» (16), «tài khoản muse» (14) và cụm 12.12 / Black Friday; nhường lượt cho cụm «cần mua / ai bán». Gần nửa lượt tìm là cụm người mua AI.
 - Dữ liệu cũ: @us28qt bị bắt xác minh sau đợt 17–25 câu/ngày, phần lớn có link.
 
+### 31/12 tối: không nêu giá công khai
+- Chủ bot: «đừng công khai giá nhé, bị canh tranh». Câu trả lời / bình luận AI Store không còn số tiền; ai hỏi giá thì mời nhắn riêng, agent tin nhắn riêng vẫn báo giá.
+- Chặn ở code (`acquisition.states_price`): 470k, 51.000đ, 51 ngàn, 1tr2, «giá 470»; dung lượng gói («1 tỷ token», «45K credits») không tính là giá. Giá cũng không còn đưa vào lời dặn cho AI. Áp cho cả luồng cũ và câu đang chờ.
+- Bỏ từ khoá «ai bán claude pro» (3 lượt, 0 khách).
+- Còn 2 câu gần nhất đã đăng có giá: #17807 (Claude Pro 470k), #17816 (CapCut 51.000đ); chờ chủ bot quyết gỡ.
+
 ## Rollback
 `growth.director_mode=off` về luồng cũ; trần thì chép lại file `.bak-20261231`; bước 1 thì revert commit.

@@ -180,6 +180,10 @@ _SPECIFIC_PRICE = re.compile(
 _CURRENCY_PRICE = re.compile(r"\d[\d.,]*\s*[đ₫]|\b\d[\d.,]{2,}\s*d\b", re.IGNORECASE)
 
 
+_SHORT_PRICE = re.compile(r"\b\d+(?:[.,]\d+)?\s*tr\d*\b|\bgia\s*(?:chi|con|la|tu|tam|khoang)?\s*\d")
+_QUOTA = re.compile(r"\b\d[\d.,]*\s*(?:k|m|b|tr|triệu|tỷ|nghìn|ngàn)?\s*(?:token|credit)s?\b", re.IGNORECASE)  # dung lượng gói, không phải giá
+
+
 def is_seller_offer(content: str) -> bool:
     """Specific supply-side language; a buyer saying inbox/freeship is not a seller."""
     return bool(_SELLER.search(_plain(content)))
@@ -215,6 +219,13 @@ def _purchase_need(text: str) -> bool:
     )
 
 
+def states_price(reply: str) -> bool:
+    """Câu có nêu giá không, kể cả viết tắt («470k», «51 ngàn», «1tr2», «giá 470»)."""
+    bare = _QUOTA.sub(" ", re.sub(r"https?://\S+", " ", reply or ""))
+    return bool(_price_values(bare) or _SPECIFIC_PRICE.search(_plain(bare)) or _CURRENCY_PRICE.search(bare)
+                or _SHORT_PRICE.search(_plain(bare)))
+
+
 def _price_text(reply: str) -> str:
     """Giữ dấu phân tách hàng nghìn để 6.300đ vẫn là 6300, không thành 300."""
     text = unicodedata.normalize("NFKD", (reply or "").lower().replace("đ", "d").replace("₫", "d"))
@@ -247,14 +258,6 @@ def _price_values(reply: str) -> list[int]:
     for match in re.finditer(r"\bgia\s+(?:chi\s+)?(\d+(?:[.,]\d{3})+|\d+(?:\.\d{1,2})?)", text):
         add(match.group(1), "")
     return found or [-1]
-
-
-def _allowed_price(product: str) -> int | None:
-    try:
-        from toolsauto.features.threads.growth.catalog import price_of
-        return price_of(product)
-    except Exception:
-        return None
 
 
 def qualify_opportunity(content: str, bot_type: TargetBot | str) -> OpportunityDecision:
@@ -382,7 +385,7 @@ def _sold_term(product: str, text: str) -> str | None:
 def qualify_reply_copy(
     target: TargetBot, reply: str, product: str | None = None,
 ) -> OpportunityDecision:
-    """Reject ungrounded claims. A stated price must equal the live catalog price."""
+    """Reject ungrounded claims. AI Store prices never go public (chủ bot 31/12: đối thủ đọc được giá)."""
     text = _plain(reply)
     if not text:
         if target == TargetBot.CASHBOT and (reply or "").strip() in _CASHBOT_SOURCE_URLS:
@@ -406,14 +409,8 @@ def qualify_reply_copy(
     claims = _UNSUPPORTED_CLAIM if target == TargetBot.AI_STORE else _CASHBOT_GUARANTEE
     if claims.search(claim_text):
         return OpportunityDecision(False, "unsupported_claim")
-    if target == TargetBot.AI_STORE and (
-        _SPECIFIC_PRICE.search(text)
-        or _CURRENCY_PRICE.search(re.sub(r"https?://\S+", "", reply or ""))
-    ):
-        prices = _price_values(reply)
-        allowed = _allowed_price(product) if product else None
-        if not prices or allowed is None or any(price != allowed for price in prices):
-            return OpportunityDecision(False, "ungrounded_price_claim")
+    if target == TargetBot.AI_STORE and states_price(reply):
+        return OpportunityDecision(False, "public_price")
     if target == TargetBot.AI_STORE and product:
         mismatch = _sold_term(product, text)
         if mismatch:
