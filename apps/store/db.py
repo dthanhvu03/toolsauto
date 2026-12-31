@@ -339,7 +339,8 @@ class Product:
     ctv_rule: str | None = None  # mức giảm CTV riêng của món (xem cột products.ctv_rule)
     contact_note: str | None = None  # lời dặn khách riêng của món contact_only; None = câu mặc định
     pay_later: bool = False  # món contact_only: shop làm trước, khách trả sau (PLAN-264)
-    list_price: int | None = None  # chỉ có khi `price` đang là giá CTV: giá lẻ để so
+    list_price: int | None = None  # chỉ có khi `price` đang là giá CTV / giá riêng: giá lẻ để so
+    own_price: bool = False  # PLAN-282: `price` là giá riêng admin đặt cho đúng khách đang xem
     fill_for: int | None = None  # PLAN-258: là nguồn dự phòng của món chính này
     # PLAN-258, chỉ ở món chính có nguồn dự phòng: nguồn / giá vốn mà đơn 1 món sẽ lấy lúc này.
     fill_supplier: str | None = None
@@ -444,10 +445,23 @@ class Coupon:
     stopped: bool = False
     used: int = 0  # đơn đã mua + mã QR đang chờ trả
     given: int = 0  # tổng tiền đã giảm
+    only: int | None = None  # PLAN-282: mã chỉ dùng cho món này; None = mọi món
 
     @property
     def live(self) -> bool:
         return not self.stopped and self.until > utcnow() and self.used < self.max_uses
+
+    def usable_for(self, product_id: int) -> bool:
+        return self.live and self.only in (None, product_id)
+
+
+@dataclass(frozen=True)
+class OwnPrice:
+    """Giá riêng của một khách cho một món (PLAN-282), lưu state `own_price:<khách>:<món>`."""
+    user_id: int
+    product_id: int
+    price: int
+    once: bool  # chỉ cho một đơn; đơn hỏng (hoàn tiền) thì giá dùng lại được
 
 
 @dataclass(frozen=True)
@@ -491,6 +505,17 @@ def for_ctv(product: Product, bps: int) -> Product:
     if price >= product.price:
         return product
     return replace(product, price=price, list_price=product.regular_price or product.price, regular_price=None, promo_until=None)
+
+
+OWN_KEY = "own_price:"
+
+
+def for_own(product: Product, price: int | None) -> Product:
+    """Bản của món để hiện cho khách có giá riêng. Giá đang bán đã thấp bằng / hơn thì giữ nguyên."""
+    if price is None or price >= product.price:
+        return product
+    return replace(product, price=price, list_price=product.list_price or product.regular_price or product.price,
+                   regular_price=None, promo_until=None, own_price=True)
 
 
 def reseller_price(product: Product, discount_bps: int) -> int:
@@ -900,10 +925,11 @@ class StoreRepository:
         with self._read() as conn:
             return _coupon(conn, code)
 
-    def create_coupon(self, code: str, level: str, max_uses: int, days: int) -> Coupon | None:
+    def create_coupon(self, code: str, level: str, max_uses: int, days: int, only: int | None = None) -> Coupon | None:
         """None = tên mã đã có (kể cả mã cũ: khách từng dùng tên đó sẽ bị báo «đã dùng»)."""
         with self._tx() as conn:
-            value = json.dumps({"level": level, "max_uses": max_uses, "until": _hours_ahead(days * 24)})
+            value = json.dumps({"level": level, "max_uses": max_uses, "until": _hours_ahead(days * 24),
+                                **({"only": only} if only else {})})
             done = conn.execute("INSERT INTO state(key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING",
                                 (f"{COUPON_KEY}{code}", value)).rowcount
             return _coupon(conn, code) if done else None
@@ -925,14 +951,63 @@ class StoreRepository:
                 raise StoreError("product_not_found")
             raw = _with_promo(raw, _promos(conn))
             product = _shown(conn, raw)
-            level = _coupon_level(conn, coupon, user_id, own_qr=False) if coupon else None
-            src, from_stock, basis = _source_for(conn, raw, quantity)
+            level = _coupon_level(conn, coupon, user_id, product_id, own_qr=False) if coupon else None
+            own = _own_price(conn, user_id, product_id)
+            src, from_stock, basis = _source_for(conn, raw, quantity, cap=_promised(conn, product, quantity, own, coupon, level))
             if src is None:
                 raise StoreError("out_of_stock", available=product.stock)
-            unit, full, _ = _sale_unit(product, basis, from_stock, quantity, 0, _ctv_bps(conn, user_id), level)
+            unit, full, _ = _sale_unit(product, basis, from_stock, quantity, 0, _ctv_bps(conn, user_id), level, own)
         if coupon and unit >= full:
             raise StoreError("coupon_no_gain")
         return unit, full
+
+    # ---------- giá riêng cho một khách (PLAN-282) ----------
+
+    def set_own_price(self, user_id: int, product_id: int, price: int, once: bool) -> None:
+        with self._tx() as conn:
+            last = conn.execute("SELECT COALESCE(MAX(id), 0) FROM orders").fetchone()[0]
+            conn.execute("INSERT INTO state(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                         (f"{OWN_KEY}{user_id}:{product_id}", json.dumps({"price": price, "once": once, "after": last})))
+
+    def drop_own_price(self, user_id: int, product_id: int) -> None:
+        self.delete_state(f"{OWN_KEY}{user_id}:{product_id}")
+
+    def own_price(self, user_id: int, product_id: int) -> OwnPrice | None:
+        return next((p for p in self.own_prices(user_id) if p.product_id == product_id), None)
+
+    def own_prices(self, user_id: int | None = None) -> list[OwnPrice]:
+        """Giá riêng còn dùng được của một khách (None = mọi khách)."""
+        with self._read() as conn:
+            found = []
+            for key, value in _state_prefix(conn, OWN_KEY if user_id is None else f"{OWN_KEY}{user_id}:").items():
+                who, pid = (int(x) for x in key.removeprefix(OWN_KEY).split(":"))
+                price = _own_price(conn, who, pid)
+                if price is not None:
+                    found.append(OwnPrice(who, pid, price, bool(json.loads(value).get("once"))))
+            return found
+
+    def own_units(self, user_id: int) -> dict[int, int]:
+        """{món: giá khách này sẽ trả khi mua 1 món} cho các món có giá riêng, đã xét giá vốn của nguồn sẽ lấy."""
+        prices = self.own_prices(user_id)
+        units = {}
+        with self._read() as conn:
+            for own in prices:
+                raw = _load_product(conn, own.product_id)
+                if raw is None:
+                    continue
+                raw = _with_promo(raw, _promos(conn))
+                src, from_stock, basis = _source_for(conn, raw, 1, toss=False, cap=own.price)
+                cost = basis if src else raw.cost  # hết hàng: vẫn hiện giá riêng để khách biết
+                units[own.product_id] = own.price if src is None else _sale_unit(
+                    _shown(conn, raw), cost, from_stock, 1, 0, _ctv_bps(conn, user_id), None, own.price)[0]
+        return units
+
+    def recent_users(self, limit: int, skip: Iterable[int] = ()) -> list[User]:
+        skip = list(skip)
+        with self._read() as conn:
+            return [_user(r) for r in conn.execute(
+                f"SELECT * FROM users WHERE user_id > 0 AND blocked_at IS NULL AND user_id NOT IN ({','.join('?' * len(skip))}) "
+                "ORDER BY last_seen_at DESC LIMIT ?", (*skip, limit))]
 
     # ---------- một món, nhiều nguồn (PLAN-258) ----------
 
@@ -1162,8 +1237,15 @@ class StoreRepository:
                 raise StoreError("product_blocked")
             # PLAN-258: hàng lấy ở nguồn rẻ nhất còn bán được (`src`); khách vẫn trả giá của món chính.
             # PLAN-267: đủ hàng dự trữ thì giao từ đó, không gọi nguồn và không đụng ví nguồn.
+            level = None
+            if coupon and not locked_unit_price:
+                level = _coupon_level(conn, coupon, user_id, product_id, own_qr=True)
+            elif coupon and not _coupon_kept(conn, coupon, user_id):
+                coupon = locked_unit_price = None  # QR đã huỷ / quá hạn rồi mới trả, lượt mã không còn: bán giá thường
+            own = _own_price(conn, user_id, product_id) if source == "bot" else None
+            cap = _promised(conn, product, quantity, own, coupon, level, locked_unit_price)
             # đã kiểm acc cho đơn này thì không tung đồng xu lại, để tỉ lệ trộn hai nơi vẫn 50/50
-            src, from_stock, basis = _source_for(conn, raw, quantity, toss=not checked)
+            src, from_stock, basis = _source_for(conn, raw, quantity, toss=not checked, cap=cap)
             if src is None:  # không nguồn nào một mình đủ số này: báo số nhiều nhất một nguồn còn giao được
                 raise StoreError("out_of_stock", available=max(_most_one_source(conn, raw), product.reserve))
             if src.stock < quantity and not product.contact_only:
@@ -1182,12 +1264,7 @@ class StoreRepository:
                 raise StoreError("bad_quantity", max=src.max_quantity)
             # đọc mức CTV ngay trong giao dịch: màn cũ hay QR cũ cũng ra đúng mức hiện tại
             ctv = _ctv_bps(conn, user_id) if source == "bot" else 0
-            level = None
-            if coupon and not locked_unit_price:
-                level = _coupon_level(conn, coupon, user_id, own_qr=True)
-            elif coupon and not _coupon_kept(conn, coupon, user_id):
-                coupon = locked_unit_price = None  # QR đã huỷ / quá hạn rồi mới trả, lượt mã không còn: bán giá thường
-            unit, full, floor = _sale_unit(product, basis, from_stock, quantity, discount_bps, ctv, level)
+            unit, full, floor = _sale_unit(product, basis, from_stock, quantity, discount_bps, ctv, level, own)
             if locked_unit_price:
                 unit = max(min(unit, locked_unit_price), floor)  # giá giảm sau khi tạo QR thì khách được giá mới
             if shown_unit_price is not None and unit > shown_unit_price:
@@ -1257,6 +1334,9 @@ class StoreRepository:
             user = conn.execute("SELECT ctv_bps FROM users WHERE user_id = ?", (user_id,)).fetchone()
             ctv = user["ctv_bps"] if user else 0
             unit = ctv_price(_with_promo(product, _promos(conn)), ctv)
+            own = _own_price(conn, user_id, product_id)
+            if own is not None:
+                unit = min(unit, max(own, product.shop_cost or 0))
             now = utcnow()
             order_id = int(conn.execute(
                 """INSERT INTO orders(user_id, product_id, product_name, quantity, unit_price, total, source,
@@ -1646,7 +1726,9 @@ class StoreRepository:
             main = _with_promo(main, _promos(conn))
             before = set(json.loads(row["fill_tried"] or "[]"))
             tried = before if funded_only else before | {current.id}
-            src = _pick_source(conn, main, row["quantity"], before | {current.id})
+            # PLAN-282: khách trả giá riêng / giá mã thấp hơn vốn của nguồn kia thì không chuyển sang đó (bán lỗ).
+            dear = _dearer(conn, main, row["unit_price"])
+            src = _pick_source(conn, main, row["quantity"], before | {current.id} | dear)
             if src is None:
                 return False
             if funded_only and not _funded(conn, src, row["quantity"]):
@@ -1862,7 +1944,7 @@ class StoreRepository:
                      quantity: int | None = None, unit_price: int | None = None, coupon: str | None = None) -> Topup:
         with self._tx() as conn:
             if coupon:  # QR này giữ một lượt của mã cho tới khi trả / huỷ / quá hạn
-                _coupon_level(conn, coupon, user_id, own_qr=True)
+                _coupon_level(conn, coupon, user_id, product_id, own_qr=True)
             if product_id is not None:
                 product = conn.execute("SELECT upstream_id, supplier FROM products WHERE id=?", (product_id,)).fetchone()
                 if (product and product['upstream_id'] is not None and product['supplier'] == FATCAT
@@ -2710,16 +2792,50 @@ def _api_ready(conn: sqlite3.Connection, src: Product, quantity: int) -> bool:
     return True
 
 
-def _source_for(conn: sqlite3.Connection, raw: Product, quantity: int, toss: bool = True) -> tuple[Product | None, bool, int | None]:
+def _dearer(conn: sqlite3.Connection, main: Product, price: int) -> set[int]:
+    """Các nguồn của món có giá vốn cao hơn `price`."""
+    return {s.product_id for s in _sources(conn, main) if s.cost is not None and s.cost > price}
+
+
+def _own_price(conn: sqlite3.Connection, user_id: int, product_id: int) -> int | None:
+    """Giá riêng còn dùng được của khách cho món. Loại «một đơn» hết khi khách đã có đơn (không hỏng) đặt sau đó."""
+    row = conn.execute("SELECT value FROM state WHERE key = ?", (f"{OWN_KEY}{user_id}:{product_id}",)).fetchone()
+    if row is None:
+        return None
+    data = json.loads(row["value"])
+    if data.get("once") and conn.execute(
+            "SELECT 1 FROM orders o JOIN products p ON p.id = o.product_id WHERE o.user_id = ? AND o.id > ? "
+            "AND o.status != 'failed' AND o.source = 'bot' AND ? IN (p.id, p.fill_for) LIMIT 1",
+            (user_id, data.get("after", 0), product_id)).fetchone():
+        return None
+    return int(data["price"])
+
+
+def _promised(conn: sqlite3.Connection, product: Product, quantity: int, own: int | None, coupon: str | None,
+              level: str | None, locked: int | None = None) -> int | None:
+    """Giá shop đã hứa riêng cho đơn này (giá riêng, mã của đúng món): ưu tiên nguồn có vốn không cao hơn giá đó."""
+    found = _coupon(conn, coupon) if coupon else None
+    if found is not None and found.only:
+        off = locked or (coupon_price(product, quantity, level) if level else None)
+        own = min(x for x in (own, off) if x) if own or off else None
+    return own
+
+
+def _source_for(conn: sqlite3.Connection, raw: Product, quantity: int, toss: bool = True,
+                cap: int | None = None) -> tuple[Product | None, bool, int | None]:
     """(nơi lấy hàng cho đơn, có phải hàng dự trữ không, giá vốn dùng để tính giá bán). PLAN-267: ưu tiên dự trữ.
     Khi cả dự trữ lẫn một nguồn API giao được ngay đều có, trộn ngẫu nhiên 50/50 cho mỗi đơn. Lúc đó giá bán tính theo
-    giá vốn cao hơn trong hai nơi: khách thấy một giá dù đồng xu ra bên nào (PLAN-271)."""
+    giá vốn cao hơn trong hai nơi: khách thấy một giá dù đồng xu ra bên nào (PLAN-271).
+    `cap`: giá đã hứa với khách, bỏ qua nguồn vốn cao hơn; không còn nguồn nào khác thì xét lại mọi nguồn."""
+    skip = _dearer(conn, raw, cap) if cap else set()
+    if skip and _pick_source(conn, raw, quantity, skip) is None:
+        skip = set()
     reserve_cost = _reserve_cost(conn, raw, quantity)
     if reserve_cost is None:
-        src = _pick_source(conn, raw, quantity)
+        src = _pick_source(conn, raw, quantity, skip)
         return src, False, src.cost if src else None
     basis = reserve_cost
-    api = _pick_source(conn, raw, quantity)
+    api = _pick_source(conn, raw, quantity, skip)
     # nguồn đắt hơn giá niêm yết thì không trộn: lấy ở đó là khách phải trả quá giá đang thấy
     if api is not None and (api.cost or 0) <= raw.price and _api_ready(conn, api, quantity):
         basis = max(min(reserve_cost, raw.price), api.cost or 0)
@@ -2734,9 +2850,12 @@ def _ctv_bps(conn: sqlite3.Connection, user_id: int) -> int:
 
 
 def _sale_unit(product: Product, cost: int | None, from_stock: bool, quantity: int, discount_bps: int, ctv: int,
-               level: str | None) -> tuple[int, int, int]:
-    """(giá 1 món khách trả, giá nếu không có mã giảm giá, giá sàn). Khuyến mãi, CTV, đại lý, mã: lấy giá thấp nhất."""
+               level: str | None, own: int | None = None) -> tuple[int, int, int]:
+    """(giá 1 món khách trả, giá nếu không có mã giảm giá, giá sàn). Khuyến mãi, CTV, đại lý, mã, giá riêng: lấy giá
+    thấp nhất."""
     unit = min(reseller_price(product, discount_bps), ctv_price(replace(product, cost=cost), ctv))
+    if own is not None:
+        unit = min(unit, max(own, product.shop_cost or 0))
     # Không bán dưới giá vốn; hàng dự trữ mua lúc nguồn đắt thì vẫn không vượt giá niêm yết khách đang thấy.
     floor = (min(cost, product.price) if from_stock else cost) if cost else 0
     full = max(unit, floor)
@@ -2757,7 +2876,7 @@ def _coupon(conn: sqlite3.Connection, code: str) -> Coupon | None:
     return Coupon(code, **json.loads(row["value"]), used=done + held, given=given)
 
 
-def _coupon_level(conn: sqlite3.Connection, code: str, user_id: int, own_qr: bool) -> str:
+def _coupon_level(conn: sqlite3.Connection, code: str, user_id: int, product_id: int | None, own_qr: bool) -> str:
     """Mức giảm nếu khách này dùng được mã, không thì StoreError. `own_qr`: tính cả mã QR đang chờ của chính khách
     (lúc mua thật); chỉ xem giá thì không, để khách mở lại được đúng QR đó."""
     coupon = _coupon(conn, code)
@@ -2765,6 +2884,8 @@ def _coupon_level(conn: sqlite3.Connection, code: str, user_id: int, own_qr: boo
         raise StoreError("coupon_bad")
     if coupon.stopped or coupon.until <= utcnow():
         raise StoreError("coupon_expired")
+    if coupon.only not in (None, product_id):
+        raise StoreError("coupon_other")
     if conn.execute("SELECT 1 FROM orders WHERE coupon = ? AND user_id = ? AND status != 'failed'", (code, user_id)).fetchone():
         raise StoreError("coupon_used")
     mine = conn.execute("SELECT COUNT(*) FROM topups WHERE coupon = ? AND user_id = ? AND status = 'pending'",

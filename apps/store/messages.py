@@ -255,6 +255,7 @@ def error_text(exc: StoreError) -> str:
         "price_changed": PRICE_CHANGED,
         "coupon_bad": "Mã giảm giá không đúng.",
         "coupon_expired": "Mã giảm giá này đã hết hạn.",
+        "coupon_other": "Mã giảm giá này chỉ dùng cho món khác.",
         "coupon_out": "Mã giảm giá này đã hết lượt.",
         "coupon_used": "Bạn đã dùng mã giảm giá này rồi.",
         "coupon_held": "Mã giảm giá đang giữ cho mã QR bạn chưa trả. Huỷ mã QR đó trước, hoặc trả tiền theo mã đó.",
@@ -298,6 +299,8 @@ def buyer_price(product: Product) -> str:
     if product.regular_price:
         return (f"🔥 Khuyến mãi: <s>{vnd(product.regular_price)}</s> <b>{vnd(product.price)}</b> ({promo_off(product)})\n"
                 f"⏰ Tới {ict_time(product.promo_until)}")
+    if product.own_price:
+        return f"🎁 Giá riêng của bạn: <b>{vnd(product.price)}</b> (giá thường {vnd(product.list_price)})"
     if product.list_price:
         return f"🤝 Giá CTV: <b>{vnd(product.price)}</b> (giá lẻ {vnd(product.list_price)})"
     return f"💰 Giá: <b>{vnd(product.price)}</b>"
@@ -1073,10 +1076,100 @@ def admin_coupons(coupons: list[Coupon]) -> str:
             + "\n\nKhi có mã dùng được, khách thấy nút «🎟 Nhập mã giảm giá» ở màn xác nhận mua.")
 
 
-def admin_coupon(coupon: Coupon) -> str:
-    return (f"🎟 <b>{coupon.code}</b> · {coupon_level(coupon.level)}\n{coupon_state(coupon)}\n\n"
+def admin_coupon(coupon: Coupon, only: Product | None = None) -> str:
+    scope = f"Chỉ dùng cho: <b>{esc(only.name)}</b>" if only else "Dùng cho mọi món"
+    return (f"🎟 <b>{coupon.code}</b> · {coupon_level(coupon.level)}\n{coupon_state(coupon)}\n{scope}\n\n"
             f"Đã dùng: <b>{coupon.used}/{coupon.max_uses}</b> lượt (gồm mã QR đang chờ trả)\n"
             f"Đã giảm cho khách: <b>{vnd(coupon.given)}</b>\nHạn: {ict_time(coupon.until)}")
+
+
+def source_costs(rows: list[tuple[Product, bool]], price: int | None = None) -> str:
+    """Giá vốn từng nguồn của món, kèm lãi nếu bán giá `price` (PLAN-282)."""
+    lines = []
+    for product, _ in rows:
+        cost = product.cost if product.cost is not None else product.shop_cost
+        if cost is None:
+            continue
+        gain = "" if price is None else f" · lãi {vnd(price - cost)}" if price >= cost else " · ⚠️ vốn cao hơn giá này"
+        who = supplier_label(product.supplier) if product.upstream_id is not None else "Shop"
+        lines.append(f"• {who}: vốn <b>{vnd(cost)}</b>{gain} · còn {product.stock}")
+    return "\n".join(lines) or "• Món này chưa ghi giá vốn"
+
+
+def admin_quick_note(product: Product, rows: list[tuple[Product, bool]]) -> str:
+    return f"\n\n👑 <b>Chỉ admin thấy</b>\n{source_costs(rows, product.price)}"
+
+
+DEAR_SOURCE_NOTE = ("Bot lấy ở nguồn có vốn không cao hơn giá này. Các nguồn đó hết hàng thì khách thấy giá bằng vốn "
+                    "nguồn còn lại, không bán lỗ.")
+
+
+def admin_item_coupon_confirm(code: str, level: str, uses: int, days: int, product: Product, price: int,
+                              sources: list[tuple[Product, bool]]) -> str:
+    return (f"🎟 <b>Xem lại mã {code}</b>\n\nChỉ dùng cho: <b>{esc(product.name)}</b>\n"
+            f"Mức: <b>{coupon_level(level)}</b>, mua 1 món: {vnd(product.regular_price or product.price)} → <b>{vnd(price)}</b>\n"
+            f"Số lượt: <b>{uses}</b>, mỗi khách một lần\nHạn: <b>{days} ngày</b> kể từ lúc tạo\n\n"
+            f"{source_costs(sources, price)}\n\n<i>{DEAR_SOURCE_NOTE}</i>")
+
+
+ASK_COUPON_ITEM = "🎯 Mã này dùng cho món nào? Gõ tên món, ví dụ <code>500$ claude</code>. Gõ /huy để thôi."
+
+
+# ---------- giá riêng cho một khách (PLAN-282) ----------
+
+def _own_state(once: bool) -> str:
+    return "cho 1 đơn" if once else "đến khi tắt"
+
+
+def own_button(who: User | None, product: Product | None, price: int, once: bool) -> str:
+    name = nice_name(product.name)[:22] if product else "món đã xoá"
+    return f"{who.label if who else '?'} · {name} · {vnd(price)}" + (" · 1 đơn" if once else "")
+
+
+def admin_own_list(product: Product | None, count: int, sources: list[tuple[Product, bool]]) -> str:
+    if product is None:
+        return ("🎁 <b>GIÁ RIÊNG CHO KHÁCH</b>\n\n" + (f"Đang có {count} giá riêng. Bấm để xem hoặc bỏ." if count else "Chưa có giá riêng nào.")
+                + "\n\nMuốn đặt: gõ tên món ở nút bên dưới.")
+    return (f"🎁 <b>GIÁ RIÊNG CHO KHÁCH</b>\n{esc(product.name)} · đang bán {vnd(product.regular_price or product.price)}\n\n"
+            f"{source_costs(sources)}\n\n" + (f"Đang có {count} khách được giá riêng." if count else "Chưa có khách nào được giá riêng."))
+
+
+def ask_own_who(product: Product) -> str:
+    return (f"🎁 <b>{esc(product.name)}</b>\n\nCho khách nào? Bấm khách vừa vào bot bên dưới, hoặc gõ <code>@tênkhách</code> / ID Telegram. "
+            "Khách phải từng mở bot. Gõ /huy để thôi.")
+
+
+def ask_own_price(product: Product, who: User, sources: list[tuple[Product, bool]]) -> str:
+    return (f"🎁 Giá riêng cho <b>{esc(who.label)}</b>\n{esc(product.name)} · đang bán {vnd(product.regular_price or product.price)}\n\n"
+            f"{source_costs(sources)}\n\nGõ giá muốn bán cho khách này, ví dụ <code>175k</code>. Gõ /huy để thôi.")
+
+
+def own_price_error(product: Product, price: int | None, sources: list[tuple[Product, bool]]) -> str | None:
+    if not price or price <= 0:
+        return "Chưa hiểu giá. Gõ ví dụ <code>175k</code> hoặc <code>175000</code>."
+    if price >= (product.regular_price or product.price):
+        return f"Giá riêng phải thấp hơn giá đang bán ({vnd(product.regular_price or product.price)})."
+    costs = [c for c in ((p.cost if p.cost is not None else p.shop_cost) for p, _ in sources) if c is not None]
+    if costs and price < min(costs):
+        return f"Giá này dưới vốn của mọi nguồn (rẻ nhất {vnd(min(costs))}), bán là lỗ."
+    return None
+
+
+def admin_own_confirm(product: Product, who: User, price: int, sources: list[tuple[Product, bool]]) -> str:
+    return (f"🎁 <b>Xem lại giá riêng</b>\n\nKhách: <b>{esc(who.label)}</b>\nMón: <b>{esc(product.name)}</b>\n"
+            f"Giá: {vnd(product.regular_price or product.price)} → <b>{vnd(price)}</b>\n\n{source_costs(sources, price)}\n\n"
+            f"<i>{DEAR_SOURCE_NOTE}</i>")
+
+
+def admin_own(product: Product, who: User, price: int, once: bool, sources: list[tuple[Product, bool]]) -> str:
+    return (f"🎁 <b>{esc(who.label)}</b> đang được giá riêng\n\n{esc(product.name)}: <b>{vnd(price)}</b> ({_own_state(once)})\n"
+            f"Giá thường: {vnd(product.regular_price or product.price)}\n\n{source_costs(sources, price)}")
+
+
+def own_price_told(product: Product, price: int, once: bool) -> str:
+    return (f"🎁 Shop có giá riêng cho bạn:\n<b>{esc(nice_name(product.name))}</b>: "
+            f"<s>{vnd(product.regular_price or product.price)}</s> <b>{vnd(price)}</b>"
+            + ("\nÁp dụng cho 1 đơn." if once else "") + "\n\nBấm nút bên dưới để mua, không cần nhập mã.")
 
 
 def admin_coupon_confirm(code: str, level: str, uses: int, days: int, at_cost: list[Product]) -> str:
