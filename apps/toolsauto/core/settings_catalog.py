@@ -1751,6 +1751,14 @@ TRẢ VỀ JSON LIST (Mảng các object):
                     "live: Muse chọn bài, từ khoá, cách nói và đăng thật.",
         choices=["off", "shadow", "live"],
     ),
+    "growth.public_links": SettingSpec(
+        key="growth.public_links",
+        type="bool",
+        default_getter=lambda: False,
+        title="Kéo khách: dán link trong bình luận",
+        section="Threads — Kéo khách",
+        description="Tắt: bình luận không có link (Threads gỡ), mời khách nhắn riêng, hộp tin gửi link.",
+    ),
     # PLAN-201: default-off proposed capabilities; registration never writes runtime overrides.
     "growth.social_enabled": SettingSpec(
         key="growth.social_enabled", type="bool", default_getter=lambda: False,

@@ -655,7 +655,8 @@ def test_worker_scan_services_due_dm_after_keyword_two(scan_gaps, monkeypatch):
     assert state.active == 0 and state.peak == 1 and fb.opened == 10
 
 
-def test_worker_scan_services_due_followup_between_keywords(scan_gaps, runner):
+def test_worker_scan_services_due_followup_between_keywords(scan_gaps, runner, monkeypatch):
+    monkeypatch.setattr(worker, "FOLLOWUP_EVERY", timedelta(minutes=20))
     w, _, state, _ = scan_gaps
     pid = _save(runner.storage, "MINE")
     runner.storage.update_status(pid, "posted", reply_url="https://r/MINE")
@@ -1261,7 +1262,7 @@ def test_worker_followups_answer_skip_and_cap(make_worker, runner, monkeypatch):
     fb = FakeBrowser()
     fb.comments = {"https://r/MINE": [q("C1", "lan", "bot gì vậy b"), q("C2", "mai", "cảm ơn"), q("C3", "an", "dùng sao")]}
 
-    async def _followup(bot, our, comment, account=None):
+    async def _followup(bot, our, comment, account=None, **_kw):
         return ("skip", None) if comment == "cảm ơn" else ("answer", f"trả lời: {comment}")
 
     monkeypatch.setattr(content, "write_followup", _followup)
@@ -1290,7 +1291,7 @@ def test_worker_followup_ai_down_retries_later(make_worker, runner, monkeypatch)
     fb = FakeBrowser()
     fb.comments = {"https://r/MINE": [ScannedPost("C1", "https://x/C1", "lan", "bot gì", "")]}
 
-    async def _down(bot, our, comment, account=None):
+    async def _down(bot, our, comment, account=None, **_kw):
         return "error", None
 
     monkeypatch.setattr(content, "write_followup", _down)
@@ -4894,7 +4895,7 @@ def _followup_setup(make_worker, runner, monkeypatch, fb):
     runner.storage.update_status(pid, "posted", actual_reply="t hay dùng @zt_shopee_bot", reply_url="https://r/MINE261")
     fb.comments = {"https://r/MINE261": [ScannedPost("Q261", "https://www.threads.com/@lan/post/Q261", "lan", "bot gì vậy b", "")]}
 
-    async def _followup(bot, our, comment, account=None):
+    async def _followup(bot, our, comment, account=None, **_kw):
         return "answer", f"trả lời: {comment}"
 
     monkeypatch.setattr(content, "write_followup", _followup)

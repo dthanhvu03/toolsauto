@@ -593,22 +593,28 @@ class GrowthStorage:
 
     # ── trả lời lại (PLAN-159) ─────────────────────────────────
     def followup_targets(self, since: datetime, checked_before: datetime, limit: int,
-                         account: Optional[str] = None) -> List[Dict[str, Any]]:
+                         account: Optional[str] = None,
+                         fresh: Optional[tuple[datetime, datetime]] = None) -> List[Dict[str, Any]]:
         """Reply của mình đăng từ ``since``, lâu chưa kiểm (``followup_checked_at`` < ``checked_before``) — cũ trước.
 
         ``account``: chỉ reply tài khoản này đăng (mở bằng đúng profile đó mới thấy «trả lời cho mình»).
+        ``fresh=(đăng từ, kiểm trước)``: câu mới đăng được xem trước và kiểm dày hơn, vì khách thường đáp ngay.
         """
+        def iso(value: datetime) -> str:
+            return value.astimezone(timezone.utc).isoformat()
+
+        fresh_from, fresh_before = map(iso, fresh or (datetime.max.replace(tzinfo=timezone.utc), checked_before))
         acc_sql, acc_args = ("AND COALESCE(account, ?) = ?", (DEFAULT_ACCOUNT, account)) if account else ("", ())
         with self._connection() as conn:
             rows = conn.execute(
                 f"""
                 SELECT * FROM growth_posts
                 WHERE status = 'posted' AND reply_url IS NOT NULL AND posted_at >= ?
-                  AND (followup_checked_at IS NULL OR followup_checked_at < ?) {acc_sql}
-                ORDER BY COALESCE(followup_checked_at, '') ASC, posted_at DESC LIMIT ?
+                  AND (followup_checked_at IS NULL OR followup_checked_at < ? OR (posted_at >= ? AND followup_checked_at < ?))
+                  {acc_sql}
+                ORDER BY posted_at >= ? DESC, COALESCE(followup_checked_at, '') ASC, posted_at DESC LIMIT ?
                 """,
-                (since.astimezone(timezone.utc).isoformat(), checked_before.astimezone(timezone.utc).isoformat(),
-                 *acc_args, limit),
+                (iso(since), iso(checked_before), fresh_from, fresh_before, *acc_args, fresh_from, limit),
             ).fetchall()
         return [dict(r) for r in rows]
 

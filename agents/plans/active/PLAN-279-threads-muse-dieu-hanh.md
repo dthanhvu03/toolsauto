@@ -1,6 +1,6 @@
 # PLAN-279 — Threads_Growth do Muse điều hành
 
-**Executor:** Claude Code (chủ bot duyệt 31/12/2026: «oke em triển khai đi e») · **Trạng thái:** đang chạy thử (`shadow`) từ 04:43Z 31/12, chờ chủ bot quyết chuyển `live`
+**Executor:** Claude Code (chủ bot duyệt 31/12/2026: «oke em triển khai đi e») · **Trạng thái:** chạy thật (`live`) từ 08:17Z 31/12
 
 **Lý do:** chủ bot muốn Muse tự chọn bài, từ khoá, cách nói; không chạy theo luật viết cứng.
 
@@ -51,5 +51,11 @@ Muse đọc 123 bài, chọn 11, viết 8. Ba điểm chưa đạt và cách s�
 
 Proof: 1.748 test liên quan đạt. Muse viết lại 6 bài cũ, không đăng: 6/6 qua, không còn điều bịa, hỏi ngân sách 1 lần. Restart lần cuối 06:38Z 31/12.
 
+## Chạy thật (31/12, chủ bot duyệt: «để muse làm luôn đi», «k trần đi»)
+- `growth.director_mode=live` từ 08:17Z 31/12.
+- Bỏ trần: `threads_growth_accounts.json` anlinh 16/ngày, 3/giờ → 9999 (bản cũ `.bak-20261231`); trả lời lại khách 15 → 100/ngày. Thay bằng ngưỡng 60 điểm. Giữ khoảng nghỉ 3–7 phút giữa hai câu và 14 ngày không trả lời lại cùng người.
+- Bình luận không có link (`growth.public_links=False`): chủ bot báo Threads gỡ bình luận có link. Khách quan tâm thì mời nhắn riêng, `dm_agent` gửi link trong tin nhắn (đọc hộp tin 10 phút / lần). Câu đăng trong 6 giờ được xem lại mỗi 30 phút (trước 3 giờ).
+- Dữ liệu cũ: @us28qt bị bắt xác minh sau đợt 17–25 câu/ngày, phần lớn có link.
+
 ## Rollback
-`growth.director_mode=off` về luồng cũ; bước 1 thì revert commit.
+`growth.director_mode=off` về luồng cũ; trần thì chép lại file `.bak-20261231`; bước 1 thì revert commit.

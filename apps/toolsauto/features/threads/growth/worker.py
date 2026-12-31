@@ -126,7 +126,8 @@ def _setup_growth_detail_logging() -> None:
 
 
 TICK_SEC = 60
-FOLLOWUP_EVERY = timedelta(minutes=20)   # nhịp kiểm người hỏi lại
+FOLLOWUP_EVERY = timedelta(minutes=10)   # nhịp kiểm người hỏi lại
+FOLLOWUP_FRESH = (timedelta(hours=6), timedelta(minutes=30))  # câu đăng trong 6 giờ: kiểm lại mỗi 30 phút
 FOLLOWUP_RECHECK = timedelta(hours=3)    # mỗi reply của mình kiểm lại tối đa 3 giờ / lần
 FOLLOWUP_PAGES = 6                       # số reply của mình mở mỗi nhịp
 DM_EVERY = timedelta(minutes=10)         # PLAN-171: nhịp đọc hộp tin nhắn riêng
@@ -663,7 +664,7 @@ class GrowthWorker:
         if take <= 0:
             return
         since = self.now() - timedelta(hours=cfg.max_post_age_hours)
-        for row in self.picks.waiting(account, self.director_mode, since, take):
+        for row in self.picks.waiting(account, self.director_mode, since, take, director.MIN_SCORE):
             poke_watchdog()
             topic = asyncio.run(comment_topic.blocked_topic(row["content"]))
             if topic is None:
@@ -2075,7 +2076,8 @@ class GrowthWorker:
         storage = self.runner.storage
         left = cfg.followup_max_per_day - storage.count_followups_since(now - timedelta(days=1), account=account)
         targets = storage.followup_targets(now - timedelta(hours=cfg.followup_lookback_hours),
-                                           now - FOLLOWUP_RECHECK, FOLLOWUP_PAGES, account=account)
+                                           now - FOLLOWUP_RECHECK, FOLLOWUP_PAGES, account=account,
+                                           fresh=(now - FOLLOWUP_FRESH[0], now - FOLLOWUP_FRESH[1]))
         if not targets:
             return
         ai_unavailable = False
@@ -2119,6 +2121,9 @@ class GrowthWorker:
                     our = target.get("actual_reply") or target["suggested_reply"]
                     offer, facts = director.followup_facts(target)
                     extra = {"facts": facts} if facts else {}
+                    links_ok = director.public_links()
+                    if not links_ok:
+                        extra["public_link"] = False
                     verdict, text = _run_async(content.write_followup(bot, our, c.content, account=account, **extra))
                     if verdict == "error":
                         report.errors.append("followup draft unavailable")
@@ -2131,7 +2136,7 @@ class GrowthWorker:
                     link = channel_url(bot, "conv", account)
                     if (not text or not (director.followup_ok(offer, text, link) if offer else
                                          qualify_reply_copy(bot, text).eligible)
-                            or not _public_links_allowed(text, {link})):
+                            or not _public_links_allowed(text, {link} if links_ok else set())):
                         storage.save_followup(c.thread_id, target["id"], c.author, c.content, c.post_url,
                                               "skipped", error="unapproved_followup_copy")
                         continue

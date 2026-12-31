@@ -331,7 +331,8 @@ _HOW_TO = {
 
 
 async def write_followup(bot: TargetBot, our_reply: str, comment: str,
-                         account: str = DEFAULT_ACCOUNT, facts: str = "") -> tuple[str, Optional[str]]:
+                         account: str = DEFAULT_ACCOUNT, facts: str = "",
+                         public_link: bool = True) -> tuple[str, Optional[str]]:
     """Trả lời người vừa reply mình → ``("answer", câu)`` · ``("skip", None)`` không cần trả lời (cảm ơn, chê, spam…)
     · ``("error", None)`` AI lỗi — để lần sau thử lại, không đánh dấu đã xử lý."""
     if _NOT_WORTH.match(comment or "") or len((comment or "").strip()) < 2:
@@ -343,6 +344,9 @@ async def write_followup(bot: TargetBot, our_reply: str, comment: str,
         logger.info("growth.followup kb: %s", ", ".join(kb.ids))
     find_it = ("mở trình duyệt, gõ chondogiadung chấm id chấm vn rồi vào mục AI Store" if bot == TargetBot.AI_STORE else
                f"mở Telegram, gõ tìm {profile.handle.lstrip('@')} (viết đúng như vậy, không có @)")
+    how = (f"Cần link thì đưa: {link}" if public_link else
+           "KHÔNG đưa link hay tên miền (Threads gỡ bình luận có link). Họ muốn xem, muốn mua, xin link, hay chỉ đáp «có», «ok», «ib» "
+           "thì mời họ nhắn riêng cho tài khoản này, mình gửi link trong tin nhắn.")
     prompt = f"""Bạn là trợ lý của shop/bot quản lý tài khoản Threads. Bạn đã để lại reply sau dưới bài của người khác:
 \"\"\"{our_reply}\"\"\"
 
@@ -352,7 +356,7 @@ Có người trả lời lại bạn:
 Nếu họ hỏi / tò mò / muốn thử về {profile.name} ({where_to_buy(bot, profile.handle)}) — vd «bot gì», «có thật ko», «dùng sao», «uy tín ko»,
 «link đâu» — thì trả lời ngắn gọn, đúng câu hỏi, thật thà.
 Thông tin đúng cho bot đang nói: {facts or _HOW_TO[bot]}
-Cần link thì đưa: {link}
+{how}
 Nếu họ ngại / sợ bấm link lạ, sợ lừa đảo — KHÔNG đưa link: đồng cảm («cẩn thận vậy là đúng á»), bảo họ tự {find_it};
 shop không hỏi mật khẩu / mã OTP / thông tin thẻ, {_SAFE_NOTE[bot]}
 Nếu họ chỉ cảm ơn / thả cảm xúc / chê / cãi / spam / bán hàng cạnh tranh / không liên quan thì chỉ xuất đúng chữ: SKIP
@@ -367,7 +371,8 @@ Chỉ xuất câu trả lời (hoặc SKIP), không giải thích."""
         return "error", None
     if text.upper().startswith("SKIP"):
         return "skip", None
-    return "answer", clean_reply(text, link)
+    text = clean_reply(text, link)
+    return "answer", text if public_link else " ".join(re.sub(r"https?://\S+", " ", text).split())
 
 
 async def write_editorial_post(idea: editorial.EditorialIdea, *, account: str = DEFAULT_ACCOUNT,

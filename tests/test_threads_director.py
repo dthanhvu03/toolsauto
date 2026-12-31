@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from toolsauto.features.threads.growth import browser as growth_browser
-from toolsauto.features.threads.growth import director, worker
+from toolsauto.features.threads.growth import content, director, worker
 from toolsauto.features.threads.growth.config import ABVariant, GrowthLimits, TargetBot, WorkerConfig, variant_url
 from toolsauto.features.threads.growth.runner import GrowthRunner
 from toolsauto.features.threads.growth.scanner import ScannedPost
@@ -31,6 +31,7 @@ def _post(code, text="có ai bán canva pro không ạ mình cần gấp", autho
 def _catalog(monkeypatch, tmp_path):
     monkeypatch.setattr(director, "load_catalog", lambda: (CANVA,))
     monkeypatch.setattr(director, "STATE_FILE", tmp_path / "director.json")
+    monkeypatch.setattr(director, "public_links", lambda: True)
 
 
 @pytest.fixture
@@ -432,3 +433,53 @@ def test_ask_first_items_are_offered_but_never_promised_in_stock(monkeypatch):
     by_id = {37: offers[0]}
     assert "hỏi shop trước" in director.check_reply("bên mình có sẵn claude pro 470.000đ nha", "ai:37", "", by_id)
     assert director.check_reply("claude pro 1 tháng 470.000đ, nhắn shop hỏi trước xem còn không nha", "ai:37", "", by_id) == ""
+
+
+def test_first_reply_has_no_link_unless_switched_on(muse, monkeypatch):
+    monkeypatch.setattr(director, "public_links", lambda: False)
+    muse.answers = [{"bai": [_raw(1)]}, {"reply": "bên mình có slot canva pro 12.000đ, cần thì đáp lại mình gửi chỗ xem nha"}]
+    pick = _select([_post("P1")])["P1"]
+    assert pick.reply and pick.offer == "ai:94" and pick.link == "none" and "Threads gỡ" in muse.prompts[0]
+    text, reason = asyncio.run(director.write("cần canva pro", pick, ABVariant.VARIANT_A, "anlinh", state={}))
+    assert reason == "" and "http" not in text and "nhắn riêng" in muse.prompts[1]
+
+
+def test_no_daily_cap_uses_a_score_floor(muse):
+    muse.answers = [{"bai": []}]
+    asyncio.run(director.select([_post("P1")], bots=("ai_store",), now=NOW, slots_left=director.UNLIMITED, state={}))
+    assert "Không giới hạn số câu" in muse.prompts[0] and "60 điểm" in muse.prompts[0]
+
+
+def test_low_scores_wait_forever_below_the_floor(tmp_path):
+    store = director.PickStore(tmp_path / "p.sqlite")
+    for code, score in (("LOW", 59), ("OK", 60)):
+        store.add(_post(code), director.Pick(True, "none", "none", score), "anlinh", "live", NOW)
+    assert [r["thread_id"] for r in store.waiting("anlinh", "live", NOW - timedelta(days=1), 5, director.MIN_SCORE)] == ["OK"]
+
+
+def test_followup_sends_people_to_private_messages_instead_of_a_link(monkeypatch):
+    asked = []
+
+    async def ai(prompt, **_kw):
+        asked.append(prompt)
+        return "b nhắn riêng mình gửi nha https://chondogiadung.id.vn/ai-store"
+
+    monkeypatch.setattr(content, "_ai", ai)
+    verdict, text = asyncio.run(content.write_followup(TargetBot.AI_STORE, "có canva nha", "ok", public_link=False))
+    assert verdict == "answer" and text == "b nhắn riêng mình gửi nha"
+    assert "KHÔNG đưa link" in asked[0] and "Cần link thì đưa" not in asked[0]
+
+
+def test_fresh_replies_are_rechecked_sooner(make):
+    _w, storage, _sent = make("live")
+    for code, hours in (("NEW", 1), ("OLD", 20)):
+        pid = storage.save_post(thread_id=code, post_url=f"https://www.threads.com/@a/post/{code}", author=code, content="x",
+                                target_bot=TargetBot.AI_STORE, variant=ABVariant.VARIANT_A, suggested_reply="y",
+                                relevance_score=80, ai_analysis="", status="approved")
+        with storage._connection() as conn:
+            conn.execute("UPDATE growth_posts SET status='posted', reply_url='u', account='anlinh', posted_at=?, followup_checked_at=?"
+                         " WHERE id=?", ((NOW - timedelta(hours=hours)).isoformat(), (NOW - timedelta(minutes=40)).isoformat(), pid))
+    args = (NOW - timedelta(hours=48), NOW - timedelta(hours=3), 6)
+    assert storage.followup_targets(*args, account="anlinh") == []
+    fresh = (NOW - timedelta(hours=6), NOW - timedelta(minutes=30))
+    assert [r["thread_id"] for r in storage.followup_targets(*args, account="anlinh", fresh=fresh)] == ["NEW"]
