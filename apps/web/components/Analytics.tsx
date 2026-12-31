@@ -1,10 +1,10 @@
 "use client";
 // GA4 (PLAN-216 / 219, làm lại ở PLAN-244): page_view mỗi lần đổi trang + bộ nghe chung cho hành động của khách.
 //   voucher_get                 bấm nút có data-voucher (lưu mã)        marketplace_outbound_click  bấm ra Shopee / TikTok
-//   buy_via_bot                 bấm mở bot Telegram / Zalo              link_paste                  link món vào ô (dán, nút Dán, gợi ý bàn phím)
-//                               nút AI Store (data-ai, PLAN-260) kèm item_id, item_category, price_vnd, stock_status, cta_type
-//                               (đường dẫn trang đã có ở source_page; gtag nuốt tên page_path); phiên có UTM thì link bot
-//                               mang mã nguồn (`withCampaign`)
+//   buy_via_bot                 bấm mở bot hoàn tiền Telegram / Zalo    link_paste                  link món vào ô (dán, nút Dán, gợi ý bàn phím)
+//                               (tới 31/12/2026 gồm cả nút AI Store; từ PLAN-278 AI Store dùng hai sự kiện dưới)
+//   buy_via_zalo                bấm «Nhắn Zalo mua» ở AI Store          zalo_stock_inquiry          bấm «Hỏi Zalo khi có hàng»
+//                               (data-ai) kèm item_id, item_name, item_category, price; không gửi câu chép sẵn
 //   gu_pick                     chọn một gu (PLAN-245)
 //   check_click                 gửi ô Kiểm tra / Tìm voucher            search_submit               gửi ô tìm kiếm / bấm từ khoá gợi ý
 //                               nút mua món (data-item, PLAN-277) kèm item_id, price_vnd, cta_type; cashback_open cũng vậy
@@ -13,7 +13,7 @@ import Script from "next/script";
 import { isLink } from "@/lib/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
-import { campaign, cleanUrl, gaReady, marketIn, marketOf, pageView, searchTerm, startGa, track, withCampaign, type AiTag,
+import { campaign, cleanUrl, gaReady, marketIn, marketOf, pageView, searchTerm, startGa, track, type AiClick,
   readTag, type VoucherTag } from "@/lib/track";
 
 function botOf(href: string): { channel: string; bot: string } | null {
@@ -32,13 +32,13 @@ function onClick(e: MouseEvent) {
   if (a.dataset.search) { track("search_submit", { search_term: searchTerm(a.dataset.search), method: "suggestion" }); return; }
   if (a.dataset.gu) { track("gu_pick", { gu: a.dataset.gu }); return; }
   if (a.dataset.cashback) return; // mở tờ «Mua có hoàn», CashbackSheet tự ghi
-  const bot = botOf(a.href);
-  if (bot) {
-    const ai = a.dataset.ai ? JSON.parse(a.dataset.ai) as AiTag : null;
-    if (ai) a.href = withCampaign(a.href); // trình duyệt mở link sau bộ nghe này: bot nhận đúng mã nguồn
-    track("buy_via_bot", { ...bot, destination_type: "bot", ...ai });
+  if (a.dataset.ai) {
+    const { event, ...item } = JSON.parse(a.dataset.ai) as AiClick;
+    track(event, item);
     return;
   }
+  const bot = botOf(a.href);
+  if (bot) { track("buy_via_bot", { ...bot, destination_type: "bot" }); return; }
   const dest = a.dataset.dest;
   // Link có hoàn của TikTok có thể đi qua tên miền trung gian: vẫn là bấm ra sàn.
   const market = marketOf(a.href) || (dest === "cashback_link" ? "tiktok" : "");

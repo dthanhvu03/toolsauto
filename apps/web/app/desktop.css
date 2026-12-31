@@ -148,6 +148,7 @@
   .ai-card{border-radius:6px;padding:14px;gap:8px}.ai-card h3{font-size:14.5px;line-height:1.35;min-height:2.7em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .ai-meta b{font-size:18px}.ai-card.light .ai-meta b{color:var(--leafdeep)}
   .ai-card .btn{min-height:38px;border-radius:6px;font-size:13px;padding:0 8px;white-space:nowrap}
+  .ai-actions{display:flex;flex-wrap:wrap}.ai-actions .btn{flex:1 0 auto;gap:5px;padding:0 6px}
   .ai-card.light .btn.mint{background:var(--leaf);color:#fff}
 
   /* Dưới khu mã và các trang giải thích: hai cột */
@@ -224,7 +225,7 @@
   .facts{border-radius:6px}
   .facts{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.facts div{padding:16px 18px}.facts dd{font-size:24px}.facts div:last-child:nth-child(odd){grid-column:auto}
   .links .btn{flex:none;border-radius:6px}.info>.links,.info>.rules:has(+.how){grid-column:1/-1}
-  .ask{flex-direction:row;align-items:center;justify-content:space-between}
+  .panel.ask{flex-direction:row;align-items:center;justify-content:space-between}
 }
 @media (min-width:1000px){
   .vi:has(>.vi-side){display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px 24px;max-width:1240px;margin:0 auto;padding:20px 20px 48px;align-items:start}

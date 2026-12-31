@@ -8,7 +8,7 @@ import { getAiStore } from "@/lib/api";
 import { SITE_URL } from "@/lib/site";
 
 const TITLE = "AI Store: tài khoản AI giá tốt";
-const LEAD = "ChatGPT, Claude, Gemini, Muse AI và nhiều món khác. Xem giá ở đây, mua và nhận hàng tự động trong bot Telegram.";
+const LEAD = "ChatGPT, Claude, Gemini, Muse AI và nhiều món khác. Xem giá ở đây, nhắn Zalo cho shop để mua.";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
@@ -39,7 +39,7 @@ export default async function AiStorePage({ searchParams }: Props) {
       <section className="band">
         <div className="wrap band-row">
           <span className="eyebrow">AI Store</span>
-          <h1>Tài khoản AI giá tốt, <em>nhận ngay</em> sau khi trả tiền</h1>
+          <h1>Tài khoản AI giá tốt, <em>nhắn Zalo</em> là mua</h1>
           <p>{LEAD}</p>
         </div>
       </section>
@@ -69,14 +69,14 @@ export default async function AiStorePage({ searchParams }: Props) {
         </div>
         </div>}
         <section className="how">
-          <div><h2>Mua thế nào?</h2><p>Thanh toán và nhận hàng đều trong bot Telegram.</p></div>
+          <div><h2>Mua thế nào?</h2><p>Shop bán và hỗ trợ qua Zalo.</p></div>
           <ol>
-            <li><b>1</b>Chọn món, bấm «Mua ngay»: bot mở đúng món</li>
-            <li><b>2</b>Trả bằng số dư ví hoặc quét mã QR ngân hàng</li>
-            <li><b>3</b>Món tự động gửi ngay trong bot. Món «Hỏi shop» thì shop xác nhận còn hàng trước</li>
+            <li><b>1</b>Chọn món, bấm «Nhắn Zalo mua»: tên món được chép sẵn</li>
+            <li><b>2</b>Dán vào khung chat Zalo rồi gửi cho shop</li>
+            <li><b>3</b>Shop xác nhận còn hàng, bạn trả tiền rồi nhận món qua Zalo</li>
           </ol>
         </section>
-        <p className="hint"><Icon name="shield" size={15} /> Giá là giá lẻ hiện tại trong bot và có thể đổi theo nguồn hàng. Cộng tác viên xem giá riêng trong bot.</p>
+        <p className="hint"><Icon name="shield" size={15} /> Giá là giá lẻ hiện tại và có thể đổi theo nguồn hàng.</p>
       </div>
     </main>
   );

@@ -8,6 +8,7 @@ import { DealStrip, deepest } from "@/components/DealStrip";
 import { GuRow } from "@/components/GuRow";
 import { Icon } from "@/components/Icon";
 import { AiCard } from "@/components/AiCard";
+import { Toasts } from "@/components/Toasts";
 import { getAiStore, getHome } from "@/lib/api";
 import { vnd } from "@/lib/format";
 import { dealLd } from "@/lib/product-ld";
@@ -110,7 +111,7 @@ export default async function Home() {
 
         {ai.length ? (
           <section className="block">
-            <div className="block-head"><h2>AI Store</h2><span>Tài khoản AI, nhận ngay sau khi trả tiền</span>
+            <div className="block-head"><h2>AI Store</h2><span>Tài khoản AI giá tốt, nhắn Zalo là mua</span>
               <Link href="/ai-store" className="more">Xem cả cửa hàng</Link></div>
             <div className="ai-grid">
               {ai.map((item) => <AiCard key={item.id} item={item} />)}
@@ -118,6 +119,7 @@ export default async function Home() {
           </section>
         ) : null}
       </div>
+      <Toasts />
     </main>
   );
 }

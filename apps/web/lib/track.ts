@@ -111,43 +111,12 @@ export function pageView(id: string, from: string): void {
   window.gtag?.("event", "page_view", { ...pageInfo(), page_referrer: from, send_to: id });
 }
 
-// PLAN-260: nguồn của phiên đi theo link bot AI Store. Tên chiến dịch dài, có «-», không vừa tham số /start của
-// Telegram → mã ngắn ngẫu nhiên (u + 10 ký tự), web báo Python mã → UTM một lần (sendBeacon). Không có dữ liệu cá nhân.
-const CODE_KEY = "md_utm_code";
-const ALNUM = "abcdefghijklmnopqrstuvwxyz0123456789";
-
-export function campaignCode(): string {
-  const utm = campaign();
-  if (!utm.utm_source) return "";
-  try {
-    const want = JSON.stringify(utm);
-    const old = JSON.parse(sessionStorage.getItem(CODE_KEY) || "{}") as { code?: string; utm?: string; sent?: boolean };
-    const code = old.code && old.utm === want ? old.code
-      : "u" + Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => ALNUM[b % 36]).join("");
-    if (!(old.code === code && old.sent)) {
-      const body = JSON.stringify({ code, utm_source: utm.utm_source, utm_medium: utm.utm_medium, utm_campaign: utm.utm_campaign });
-      const sent = navigator.sendBeacon?.("/api/nguon", new Blob([body], { type: "application/json" })) ?? false;
-      sessionStorage.setItem(CODE_KEY, JSON.stringify({ code, utm: want, sent }));
-    }
-    return code;
-  } catch { return ""; }
-}
-
-/** Link bot `?start=buy_<id>` của phiên có UTM → `buy_<id>_<mã>`; link khác (hay phiên Direct) giữ nguyên. */
-export function withCampaign(href: string): string {
-  try {
-    const u = new URL(href), start = u.searchParams.get("start") ?? "";
-    if (!/^buy_\d{1,12}$/.test(start)) return href;
-    const code = campaignCode();
-    if (!code) return href;
-    u.searchParams.set("start", `${start}_${code}`);
-    return u.toString();
-  } catch { return href; }
-}
-
-// Thông tin công khai của món AI Store gắn lên nút mở bot (data-ai) và sự kiện xem món.
+// Thông tin công khai của món AI Store cho sự kiện xem món.
 export type AiTag = { item_id: string; item_category: string; price_vnd: number;
-  stock_status: "in_stock" | "out_of_stock" | "ask_shop"; cta_type: "buy_now" | "ask_shop" | "view_in_bot" };
+  stock_status: "in_stock" | "out_of_stock" | "ask_shop"; cta_type: "buy_now" | "ask_shop" | "ask_restock" };
+
+// PLAN-278: gắn lên nút Zalo của AI Store (data-ai). Không có câu chép sẵn hay thông tin khách.
+export type AiClick = { event: "buy_via_zalo" | "zalo_stock_inquiry"; item_id: string; item_name: string; item_category: string; price: number };
 
 // PLAN-277: món gắn lên nút mua Shopee / TikTok (data-item), đi cùng `cashback_open`, `cashback_link_create`,
 // `marketplace_outbound_click`. Tên + giá là thông tin công khai trên thẻ món; link món vẫn không gửi.

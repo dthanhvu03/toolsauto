@@ -15,9 +15,9 @@ export type Category = { key: string; slug: string; label: string; count: number
 export type Proof = { users: number; orders: number; paid_users: number; min_withdraw: number };
 export type Home = { version: number; updated: string | null; deals: Deal[]; categories: Category[]; proof: Proof | null; cashbot_url: string };
 
-export type AiItem = { id: number; slug: string; name: string; group?: string; price: number; state: "in" | "out" | "ask"; warranty: string; description: string; bot_url: string };
+export type AiItem = { id: number; slug: string; name: string; group?: string; price: number; state: "in" | "out" | "ask"; warranty: string; description: string };
 export type AiGroup = { key: string; label: string; items: AiItem[] };
-export type AiStore = { version: number; groups: AiGroup[]; bot_url: string };
+export type AiStore = { version: number; groups: AiGroup[] };
 
 async function get<T>(path: string): Promise<T | null> {
   try {

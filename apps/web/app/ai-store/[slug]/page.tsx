@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { AI_ACTION, AI_STATE, AiCard, aiTag } from "@/components/AiCard";
+import { AI_STATE, AiCard, aiClick, aiTag } from "@/components/AiCard";
 import { AiView } from "@/components/AiView";
 import { Icon } from "@/components/Icon";
+import { ZaloBuy } from "@/components/ZaloBuy";
 import { findAiItem, getAiStore } from "@/lib/api";
 import { vnd } from "@/lib/format";
 import { aiImage, aiLd, aiSummary } from "@/lib/product-ld";
@@ -37,7 +38,7 @@ export default async function AiItemPage({ params }: Props) {
   if (slug !== item.slug) permanentRedirect(`/ai-store/${item.slug}`); // tên món đổi → về địa chỉ mới, giữ thứ hạng
 
   const others = group.items.filter((i) => i.id !== item.id).slice(0, 6);
-  const tag = JSON.stringify(aiTag(item));
+  const zalo = { name: item.name, out: item.state === "out", click: aiClick(item) };
   const url = `${SITE_URL}/ai-store/${item.slug}`, image = aiImage(item), product = aiLd(item);
   const jsonLd = [
     ...(product ? [{ "@context": "https://schema.org", ...product }] : []),
@@ -64,14 +65,10 @@ export default async function AiItemPage({ params }: Props) {
             <div className="item-price"><b>{vnd(item.price)}</b><span className={`ai-st ${item.state}`}>{AI_STATE[item.state]}</span></div>
             <ul className="ticks">
               {item.warranty ? <li><Icon name="shield" size={17} />Bảo hành {item.warranty}</li> : null}
-              <li><Icon name="check" size={17} />{item.state === "ask" ? "Shop xác nhận còn hàng trước, rồi bạn mới trả tiền" : "Nhận ngay trong bot sau khi trả tiền"}</li>
-              <li><Icon name="wallet" size={17} />Trả bằng QR ngân hàng hoặc số dư ví bot</li>
+              <li><Icon name="check" size={17} />Shop xác nhận còn hàng trước, rồi bạn mới trả tiền</li>
+              <li><Icon name="send" size={17} />Mua và nhận món qua Zalo của shop</li>
             </ul>
-            {item.bot_url ? (
-              <a className={`btn big ${item.state === "out" ? "ghost" : "main"}`} href={item.bot_url} target="_blank" rel="noopener"
-                data-ai={tag}>
-                <Icon name="send" size={18} />{item.state === "out" ? "Hết hàng: xem trong bot" : `${AI_ACTION[item.state]} trong bot Telegram`}</a>
-            ) : null}
+            <ZaloBuy {...zalo} className={`btn big ${zalo.out ? "ghost" : "main"}`} icon={18} />
           </div>
           {item.description ? (
             <div className="panel"><h2>Mô tả</h2><p className="desc">{item.description}</p></div>
@@ -79,9 +76,9 @@ export default async function AiItemPage({ params }: Props) {
           <div className="panel">
             <h2>Mua thế nào?</h2>
             <ol className="steps">
-              <li>Bấm nút mua: bot Telegram mở đúng món này</li>
-              <li>Trả tiền bằng mã QR ngân hàng hoặc số dư ví</li>
-              <li>{item.state === "ask" ? "Shop xác nhận còn hàng, bạn trả tiền, shop làm và giao trong bot" : "Bot gửi tài khoản ngay trong khung chat"}</li>
+              <li>Bấm nút Zalo: tên món được chép sẵn</li>
+              <li>Dán vào khung chat Zalo rồi gửi cho shop</li>
+              <li>Shop xác nhận còn hàng, bạn trả tiền rồi nhận món qua Zalo</li>
             </ol>
           </div>
         </section>
@@ -92,9 +89,9 @@ export default async function AiItemPage({ params }: Props) {
           </aside>
         ) : null}
       </div>
-      {item.bot_url && item.state !== "out" ? (
+      {item.state !== "out" ? (
         <div className="buy-bar"><span><b>{vnd(item.price)}</b>{item.name}</span>
-          <a className="btn main" href={item.bot_url} target="_blank" rel="noopener" data-ai={tag}>{AI_ACTION[item.state]}</a></div>
+          <ZaloBuy {...zalo} className="btn main" /></div>
       ) : null}
     </main>
   );

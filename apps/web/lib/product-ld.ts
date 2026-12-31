@@ -56,7 +56,7 @@ export const aiImage = (item: AiItem) => (plainName(item.name) ? `/ai-store/${it
 
 export function aiSummary(item: AiItem): string {
   const text = item.description.replace(/\s+/g, " ").trim();
-  const base = `${item.name}: ${vnd(item.price)}${item.warranty ? `, bảo hành ${item.warranty}` : ""}. Mua và nhận ngay trong bot Telegram.`;
+  const base = `${item.name}: ${vnd(item.price)}${item.warranty ? `, bảo hành ${item.warranty}` : ""}. Nhắn Zalo shop để mua.`;
   return text ? `${base} ${text}`.slice(0, 160) : base;
 }
 
