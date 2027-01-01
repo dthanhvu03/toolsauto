@@ -6,6 +6,7 @@ import sqlite3
 from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlparse
 
+from cashback import service as service_module
 from cashback.affiliate import is_valid_sub_id
 from cashback.config import load_settings
 from cashback.db import TrackingRepository
@@ -84,6 +85,45 @@ def test_stale_payload_degraded_no_fake_numbers(tmp_path):
     assert reply.button_url is None and "Hoàn thêm dự kiến" not in reply.text and "8.021" not in reply.text
     assert "8.021" not in reply.text
     assert "145.820" not in reply.text
+
+
+def _asks(tmp_path, monkeypatch, answers, **extra):
+    waits = []
+    monkeypatch.setattr(service_module.time, "sleep", waits.append)
+
+    class Client:
+        calls = 0
+
+        def fetch(self, target):
+            self.calls += 1
+            return answers.pop(0) if len(answers) > 1 else answers[0]
+
+    client = Client()
+    bot = CashbackService(settings(tmp_path, product_quote_allow_degraded=True, **extra), repo(tmp_path), client)
+    return bot.handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=17704, now=NOW), client.calls, waits
+
+
+OLD = {"last_update": "2026-10-05 02:50:09", "warning": "Using cached data - API fetch failed"}
+
+
+def test_stale_price_is_asked_again_and_cashback_is_shown(tmp_path, monkeypatch):
+    reply, calls, waits = _asks(tmp_path, monkeypatch, [payload(**OLD), payload()])
+    assert "Hoàn thêm dự kiến" in reply.text and calls == 2 and waits == [1.5]
+
+
+def test_stale_price_gives_up_after_three_asks(tmp_path, monkeypatch):
+    reply, calls, waits = _asks(tmp_path, monkeypatch, [payload(**OLD)])
+    assert "Hoàn thêm dự kiến" not in reply.text and reply.inline_keyboard and calls == 3 and waits == [1.5, 3.0]
+
+
+def test_stale_price_is_not_asked_again_when_time_is_short(tmp_path, monkeypatch):
+    _reply, calls, waits = _asks(tmp_path, monkeypatch, [payload(**OLD)], product_quote_deadline_sec=9.0)
+    assert calls == 1 and waits == []
+
+
+def test_other_errors_are_not_asked_again(tmp_path, monkeypatch):
+    _reply, calls, waits = _asks(tmp_path, monkeypatch, [{"status": "error"}])
+    assert calls == 1 and waits == []
 
 
 def test_deadline_skips_short_when_expired(tmp_path, monkeypatch):

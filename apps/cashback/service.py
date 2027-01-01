@@ -157,6 +157,9 @@ def _with_deadline(method, *args, deadline: float, **kwargs):
 
 
 _NOT_FOUND_CODES = {"not_found"}
+# AddLiveTag có lúc không lấy được giá mới nên trả bản cũ kèm cảnh báo («stale»); hỏi lại sau thì có giá thật (01/01/2027).
+STALE_RETRY_SEC = (1.5, 3.0)
+STALE_RETRY_KEEP_SEC = 8.0  # chừa lại để tạo link và gắn mã
 # Đơn cũ hơn mức này lần đầu bot thấy thì không báo "có đơn mới" (tránh nhắn dồn đơn cũ).
 NEW_ORDER_NOTICE_WINDOW = timedelta(days=7)
 # Việc tạo link TikTok chạy ở luồng nền: ghi vào bot_state trước khi chạy, xong (thẻ đã vào hàng đợi) thì xoá.
@@ -882,7 +885,7 @@ class CashbackService:
         except ProductDataError as exc:
             payload, quote_target = state.get("payload"), state.get("target", target)
             # Ghi kèm câu AddLiveTag trả (status / message) để lần sau biết vì sao lỗi.
-            said = {k: str(payload.get(k))[:160] for k in ("status", "message", "error") if k in payload} \
+            said = {k: str(payload.get(k))[:160] for k in ("status", "message", "error", "warning") if k in payload} \
                 if isinstance(payload, dict) else {}
             logger.info("[Cashback] product data rejected code=%s item=%s short=%s api=%s",
                         exc.code, target.item_id, target.short_url, said)
@@ -997,11 +1000,18 @@ class CashbackService:
         if quote is None:
             if time.monotonic() >= deadline:
                 raise ProductDataError("timeout")
-            payload = _with_deadline(self.client.fetch, quote_target, deadline=deadline)
-            state["payload"] = payload
-            if time.monotonic() >= deadline:
-                raise ProductDataError("timeout")
-            quote = quote_from_payload(payload, moment, self.settings.product_max_age_hours)
+            for wait in (*STALE_RETRY_SEC, None):
+                payload = _with_deadline(self.client.fetch, quote_target, deadline=deadline)
+                state["payload"] = payload
+                if time.monotonic() >= deadline:
+                    raise ProductDataError("timeout")
+                try:
+                    quote = quote_from_payload(payload, moment, self.settings.product_max_age_hours)
+                    break
+                except ProductDataError as error:
+                    if error.code != "stale" or wait is None or time.monotonic() + wait >= deadline - STALE_RETRY_KEEP_SEC:
+                        raise
+                    time.sleep(wait)
             if quote_target.item_id is not None and (
                 quote.item_id != quote_target.item_id or quote.shop_id != quote_target.shop_id
             ):
