@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
 import { SearchBar } from "./SearchBar";
 import { Sheet } from "./Sheet";
+import { canGoBack, moved, onPop } from "@/lib/nav";
 import { SHOP_TABS } from "@/lib/site";
 
 const SHOP_PATHS: string[] = SHOP_TABS.map((t) => t.href);
@@ -58,11 +59,13 @@ export function TabBar() {
 export function BackButton() {
   const path = usePathname();
   const router = useRouter();
+  useEffect(() => { addEventListener("popstate", onPop); return () => removeEventListener("popstate", onPop); }, []);
+  useEffect(() => moved(path), [path]);
   if (!isDetail(path)) return null;
   const fallback = path.startsWith("/ai-store") ? "/ai-store" : "/";
   return (
     <button type="button" className="app-back" aria-label="Quay lại"
-      onClick={() => (window.history.length > 1 && document.referrer.startsWith(location.origin) ? router.back() : router.push(fallback))}>
+      onClick={() => (canGoBack() ? router.back() : router.push(fallback))}>
       <Icon name="back" size={22} />
     </button>
   );

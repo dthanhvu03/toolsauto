@@ -1,5 +1,6 @@
 // PLAN-244: MỘT chỗ gửi sự kiện GA cho cả web. Mọi sự kiện kèm trang nguồn + UTM của phiên; không bao giờ kèm link món,
 // chuỗi tham số lạ hay dữ liệu cá nhân (page_location chỉ giữ tham số trong KEEP).
+import { isApp } from "./nav";
 import { fold } from "./text";
 
 declare global { interface Window { dataLayer?: unknown[]; gtag?: (...a: unknown[]) => void } }
@@ -64,7 +65,7 @@ let ready = false;
 const pageInfo = () => ({ page_location: cleanUrl(location.href), page_title: pageTitle() });
 
 export function track(name: string, params: Params = {}): void {
-  const full = { source_page: location.pathname, ...campaign(), ...params, ...pageInfo() };
+  const full = { source_page: location.pathname, ...(isApp() ? { mo_tu: "app" } : {}), ...campaign(), ...params, ...pageInfo() };
   if (ready) window.gtag?.("event", name, full);
   else if (waiting.length < 30) waiting.push([name, full]); // thẻ GA chưa tải xong
 }
@@ -72,7 +73,7 @@ export function track(name: string, params: Params = {}): void {
 const offKey = (id: string) => `ga-disable-${id}`;
 
 /** Địa chỉ có thứ không được gửi GA (link món, chữ tìm kiếm, mã đăng nhập…). Tham số lạ tính là riêng tư. */
-const HARMLESS = new Set([...KEEP, "fbclid", "igshid", "zarsrc", "cai", "cat"]);
+const HARMLESS = new Set([...KEEP, "fbclid", "igshid", "zarsrc", "cai", "cat", "nguon"]);
 function isPrivate(raw: string): boolean {
   try { const u = new URL(raw); return u.origin === location.origin && [...u.searchParams.keys()].some((k) => !HARMLESS.has(k)); } catch { return false; }
 }

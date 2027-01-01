@@ -2,7 +2,8 @@
 // - File tĩnh có mã băm (/_next/static/, /pwa/): đệm lâu, lấy từ đệm trước.
 // - Trang HTML, /api/: luôn lấy mạng (giá, ví, đơn phải mới); mất mạng mới hiện /pwa/offline.html.
 // Gỡ khẩn cấp: thay nội dung file này bằng `self.registration.unregister()`.
-const STATIC = "cdgd-static-v2"; // v2: đổi tên Mộc Deal (trang offline mới)
+const STATIC = "cdgd-static-v3"; // v3: trang offline tự mở lại khi có mạng (PLAN-287)
+const KEEP = 150; // mỗi lần web cập nhật là một loạt file mới: bỏ bớt file cũ nhất, khỏi đầy máy khách
 const OFFLINE = "/pwa/offline.html";
 
 self.addEventListener("install", (e) => {
@@ -14,6 +15,12 @@ self.addEventListener("activate", (e) => {
     .then(() => self.clients.claim()));
 });
 
+/** Giữ KEEP file mới nhất (cache.keys theo thứ tự thêm vào); không đụng /pwa/ (trang mất mạng, icon). */
+const trim = (c) => c.keys().then((keys) => {
+  const old = keys.filter((k) => !new URL(k.url).pathname.startsWith("/pwa/"));
+  return Promise.all(old.slice(0, Math.max(0, old.length - KEEP)).map((k) => c.delete(k)));
+});
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -21,7 +28,7 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== location.origin) return;
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/pwa/")) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(STATIC).then((c) => c.put(req, copy)); }
+      if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(STATIC).then((c) => c.put(req, copy).then(() => trim(c)))); }
       return res;
     })));
     return;

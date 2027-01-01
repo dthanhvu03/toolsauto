@@ -5,6 +5,7 @@
 // (iOS 17+, x-safari-https://). Thẻ gợi ý hiện từ trang đầu sau vài giây; tắt thì im 30 ngày.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
+import { isApp } from "@/lib/nav";
 import { campaign, track } from "@/lib/track";
 import { Icon } from "./Icon";
 
@@ -28,8 +29,7 @@ export const isInApp = (ua: string) => /Zalo|FBAN|FBAV|FB_IAB|Instagram|Barcelon
 
 function kind(): Kind {
   if (typeof window === "undefined") return "none";
-  const nav = navigator as Navigator & { standalone?: boolean };
-  if (matchMedia("(display-mode: standalone)").matches || nav.standalone) return "installed";
+  if (isApp()) return "installed";
   if (deferred) return "prompt";
   const ua = navigator.userAgent;
   if (isInApp(ua)) return "inapp";

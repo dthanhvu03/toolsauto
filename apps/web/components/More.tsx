@@ -3,11 +3,12 @@
 // HTML vẫn chứa đủ mọi món (Google đọc được); món chưa mở bị ẩn nên ảnh lười chưa tải.
 import { Children, useState, type ReactNode } from "react";
 import { InView } from "react-intersection-observer";
+import { keepOpened, openedBefore } from "@/lib/nav";
 
 export function More({ children, step = 20, className = "grid" }: { children: ReactNode; step?: number; className?: string }) {
   const items = Children.toArray(children);
-  const [count, setCount] = useState(step);
-  const left = items.length - count, more = () => setCount((c) => c + step);
+  const [count, setCount] = useState(() => Math.max(step, openedBefore())); // quay lại từ trang món: mở đủ như lúc rời đi
+  const left = items.length - count, more = () => { keepOpened(count + step); setCount(count + step); };
   return (
     <>
       <div className={className}>

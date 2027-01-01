@@ -1,7 +1,7 @@
 "use client";
 // PLAN-240: «Báo tôi khi có mã mới» không cần đăng nhập. Dùng chung sw.js và khoá VAPID với ví (PLAN-237).
 import { useEffect, useState } from "react";
-import { DENIED } from "@/lib/push";
+import { denied } from "@/lib/push";
 import { EVENT, current, turnOn, type PushState } from "@/lib/voucherPush";
 import { Icon } from "./Icon";
 
@@ -30,7 +30,7 @@ export function VoucherAlertToggle({ vapidKey }: { vapidKey: string }) {
       <div className="alert-text">
         <strong>Báo mã mới về máy</strong>
         <span>{state === "ios-install" ? "iPhone: Chia sẻ → Thêm vào MH chính, mở app rồi bật."
-          : state === "denied" ? DENIED
+          : state === "denied" ? denied()
           : note || "Có mã là máy báo ngay. Không cần đăng nhập."}</span>
       </div>
       {state === "off" || state === "busy" ? (

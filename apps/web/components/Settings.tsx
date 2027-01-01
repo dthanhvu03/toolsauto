@@ -4,7 +4,7 @@ import { Switch } from "@ark-ui/react/switch";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { guBySlug } from "@/lib/gu-list";
-import { DENIED, sample, unseen } from "@/lib/push";
+import { denied, sample, unseen } from "@/lib/push";
 import { EVENT, current as voucherNow, turnOff as voucherOff, turnOn as voucherOn, type PushState } from "@/lib/voucherPush";
 import { current as walletNow, turnOff as walletOff, turnOn as walletOn } from "@/lib/walletPush";
 import { Icon } from "./Icon";
@@ -18,7 +18,7 @@ function Row({ icon, title, note, children }: { icon: string; title: string; not
   return <li className="set-row"><span className="sheet-ic"><Icon name={icon} size={20} /></span><div><b>{title}</b><small>{note}</small></div>{children}</li>;
 }
 
-const why = (s: PushState, plain: string) => s === "denied" ? DENIED
+const why = (s: PushState, plain: string) => s === "denied" ? denied()
   : s === "ios-install" ? "iPhone cần cài app trước, rồi mở app để bật." : s === "unsupported" ? "Trình duyệt này không nhận được thông báo." : plain;
 
 function Toggle({ state, label, onChange }: { state: PushState; label: string; onChange: (on: boolean) => void }) {

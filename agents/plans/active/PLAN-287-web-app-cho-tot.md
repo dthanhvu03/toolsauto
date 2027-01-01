@@ -1,0 +1,20 @@
+# PLAN-287: Làm tốt web app Mộc Deal trước khi lên chợ app
+
+- Ngày: 01/01/2027 · Người làm: Claude Code (chủ bot giao trực tiếp: «từ từ em, làm tốt phần web app trước đi em, với em xem lại giúp anh»)
+- Trạng thái: ĐÃ LÊN WEB 01/01/2027 (chủ bot duyệt), thử lại trên web thật đạt. Còn: đăng nhập trên iPhone thật, trang TikTok nhẹ hơn.
+
+## Đã sửa
+1. **Nút quay lại:** app vừa mở, vào món rồi bấm quay lại thì về trang chủ (`document.referrer` không đổi khi chuyển trang trong Next). Giờ về đúng trang, đúng chỗ cuộn, danh sách mở đủ số món như lúc rời đi (`lib/nav.ts`, `More.tsx`).
+2. **Mất mạng ở trang mã:** tự tải lại mỗi 15 giây, hỏng một lần là khách bị đẩy sang màn «mất mạng». Giờ đứng yên tới khi có mạng; màn «mất mạng» tự mở lại.
+3. **Mở lại app sau khi để nền trên 5 phút:** tự lấy giá, ví, mã mới (`Resume.tsx`).
+4. **Web cập nhật lúc app đang mở:** thiếu file cũ thì tự tải lại một lần; lỗi khác hiện trang «Tải lại» tiếng Việt (`error.tsx`, `global-error.tsx`).
+5. Hướng dẫn bật thông báo đúng cho app đã cài (không có thanh địa chỉ). File đệm trên máy khách giữ tối đa 150.
+6. Ảnh xem trước trong bảng cài Android, `favicon.ico`, trang 404 có «Tìm món khác», sự kiện GA kèm `mo_tu=app`.
+
+## Chưa làm
+- Đăng nhập Google / Telegram trong app iPhone: chưa thử được, cần máy thật.
+- Trang TikTok nặng nhất (1,1 MB, nén 110 KB).
+- Lên chợ app (làm sau): trang quyền riêng tư, xoá tài khoản, `assetlinks.json`, tài khoản Google Play.
+
+## Nạp
+`cd apps/web && npm run build` → restart `store-web`.
