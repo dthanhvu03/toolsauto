@@ -41,8 +41,25 @@ function tabActive(href: string, path: string): boolean {
   return path === href || path.startsWith(`${href}/`);
 }
 
+/** Android: tắt bàn phím bằng nút lùi thì ô vẫn được chọn, menu đáy ẩn mãi → bỏ chọn khi bàn phím vừa đóng. */
+function useKeyboardClose() {
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!view || !matchMedia("(pointer:coarse)").matches) return;
+    let old = view.height * view.scale;
+    const size = () => {
+      const now = view.height * view.scale, field = document.activeElement;
+      if (now - old > 120 && (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) field.blur();
+      old = now;
+    };
+    view.addEventListener("resize", size);
+    return () => view.removeEventListener("resize", size);
+  }, []);
+}
+
 export function TabBar() {
   const path = usePathname();
+  useKeyboardClose();
   if (isDetail(path)) return null;
   return (
     <nav className="tabbar" aria-label="Thanh điều hướng">

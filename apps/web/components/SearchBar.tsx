@@ -15,11 +15,13 @@ export function SearchBar({ q = "", focus = false, light = false, id = "tim-mon"
   const [text, setText] = useState(q);
   const [Rich, setRich] = useState<ComponentType<FieldProps> | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const back = useRef(focus); // còn nợ khách việc đặt con trỏ vào ô
+  const back = useRef(false); // còn nợ khách việc đặt con trỏ vào ô
   const router = useRouter();
   const link = isLink(text);
 
-  // Chạy lúc trang vừa gắn (autoFocus không ăn khi trang được tải thẳng) và sau khi đổi sang ô có gợi ý.
+  // Chỉ máy tính tự đặt con trỏ: trên điện thoại ô được chọn là menu đáy bị ẩn (globals.css), khách tưởng mất menu.
+  useEffect(() => { if (focus && matchMedia("(min-width:761px)").matches) box.current?.querySelector("input")?.focus(); }, [focus]);
+  // Sau khi đổi sang ô có gợi ý: đặt lại con trỏ nếu trước đó đang ở trong ô.
   useEffect(() => { if (back.current) { back.current = false; box.current?.querySelector("input")?.focus(); } }, [Rich]);
 
   useEffect(() => {
@@ -49,7 +51,7 @@ export function SearchBar({ q = "", focus = false, light = false, id = "tim-mon"
     <NextForm id={id} className={`paste one-box${light ? " light" : ""}`} action="/tim-kiem" role="search"
       onSubmit={(e) => { if (link) { e.preventDefault(); router.push(`/kiem-tra?link=${encodeURIComponent(text.trim())}`); } }}>
       <div className="one-field" ref={box}><Icon name={link ? "link" : "search"} size={20} />
-        {Rich ? <Rich text={text} onText={setText} input={input} /> : <input {...input} value={text} onChange={(e) => setText(e.target.value)} autoFocus={focus} />}
+        {Rich ? <Rich text={text} onText={setText} input={input} /> : <input {...input} value={text} onChange={(e) => setText(e.target.value)} />}
         {text ? <button type="button" className="one-clear" aria-label="Xoá" onClick={() => { setText(""); box.current?.querySelector("input")?.focus(); }}><Icon name="close" size={16} /></button> : <PasteButton submit />}
       </div>
       <SubmitPending label={link ? "Kiểm tra hoàn tiền" : "Tìm món"} busy={link ? "Đang kiểm tra…" : "Đang tìm…"} note={link ? "Đang lấy giá và tiền hoàn, thường vài giây…" : "Đang tìm món…"} />

@@ -10,6 +10,7 @@
 4. **Web cập nhật lúc app đang mở:** thiếu file cũ thì tự tải lại một lần; lỗi khác hiện trang «Tải lại» tiếng Việt (`error.tsx`, `global-error.tsx`).
 5. Hướng dẫn bật thông báo đúng cho app đã cài (không có thanh địa chỉ). File đệm trên máy khách giữ tối đa 150.
 6. Ảnh xem trước trong bảng cài Android, `favicon.ico`, trang 404 có «Tìm món khác», sự kiện GA kèm `mo_tu=app`.
+7. **Menu đáy mất ở trang Tìm món** (chủ bot báo 01/01): trang tự chọn ô tìm nên web tưởng bàn phím đang mở. Điện thoại không tự chọn ô nữa; tắt bàn phím thì menu hiện lại (`SearchBar.tsx`, `AppShell.tsx`).
 
 ## Chưa làm
 - Đăng nhập Google / Telegram trong app iPhone: chưa thử được, cần máy thật.
