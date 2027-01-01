@@ -6,7 +6,7 @@ import { buyTag, type BuyItem } from "@/lib/track";
 export const shopeeLink = (shop: number, item: number) => `https://shopee.vn/product/${shop}/${item}`;
 export const tiktokLink = (id: string) => `https://shop.tiktok.com/view/product/${id}`;
 
-/** `direct`: link mua không hoàn, chỉ hiện trong tờ, dòng nhỏ cuối tờ (đã đăng nhập cũng thấy, chủ bot 01/01/2027). */
+/** `direct`: link mua không hoàn, chỉ hiện trong tờ, nút viền xanh cuối tờ (đã đăng nhập cũng thấy, chủ bot 01/01/2027). */
 /** `amount`: số hoàn dự kiến («≈26K»), nhắc lại ở màn đăng nhập. */
 type Props = { link: string; direct?: string; className?: string; children: React.ReactNode; hidden?: boolean; amount?: string;
   /** Món cho GA (PLAN-277). `spot`: vị trí nút, mặc định là nút trên thẻ hoặc ảnh (`hidden`). */

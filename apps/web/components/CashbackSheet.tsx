@@ -15,7 +15,7 @@ function Maker({ link, direct, amount, tag, login }: { link: string; direct: str
   const make = () => { setNeed(false); bot.act({ text: link }); };
   useEffect(() => { if (!started.current) { started.current = true; make(); } });
 
-  const skip = direct ? <a className="cb-skip" href={direct} target="_blank" rel="nofollow sponsored noopener"
+  const skip = direct ? <a className="btn big choice cb-skip" href={direct} target="_blank" rel="nofollow sponsored noopener"
     data-item={tag ? JSON.stringify({ ...tag, cta_type: "direct_skip" }) : undefined}>Mua luôn, không nhận hoàn tiền</a> : null;
   if (need) return (
     <div className="cb-login">
