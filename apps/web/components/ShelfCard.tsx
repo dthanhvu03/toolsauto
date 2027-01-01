@@ -1,12 +1,12 @@
 // Thẻ trưng bày (trang /tet, khu «Đánh giá cao» của /danh-muc — PLAN-241): món gì → giá (kèm giá thường ngày khi rẻ hơn hẳn)
 // → sao, lượt bán 30 ngày → một nút mua có hoàn tiền (tạo link ngay trên web).
-import type { ShelfItem } from "@/lib/api";
+import type { ShelfCardItem } from "@/lib/cards";
 import { compact, vnd } from "@/lib/format";
 import { BuyLink, shopeeLink } from "./CashbackLink";
 import { Icon } from "./Icon";
 
-export function ShelfCard({ item, eager }: { item: ShelfItem; eager: boolean }) {
-  const buy = { cash: !!item.cashback_url, link: shopeeLink(item.shop_id, item.id), direct: item.buy_url, item };
+export function ShelfCard({ item, eager = false }: { item: ShelfCardItem; eager?: boolean }) {
+  const buy = { cash: item.cash, link: shopeeLink(item.shop_id, item.id), direct: item.buy_url, item };
   const cheaper = item.change <= -5;
   return (
     <article className="card">

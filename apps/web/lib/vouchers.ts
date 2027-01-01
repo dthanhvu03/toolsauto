@@ -306,3 +306,10 @@ export const BY_CATEGORY = new Set(["Thời trang", "Bách hoá", "Hàng Việt"
 
 export type ShopCode = { code: string; percent: number; value: number; cap: number; min_spend: number; end: number; used: number; saving: number };
 export type ShopCodes = { status: "ok" | "pending" | "rest" | "off" | "bad"; vouchers: ShopCode[] };
+
+/** Đổi khi có bài thêm, bớt hoặc sửa nội dung. */
+export function voucherStamp(v: Vouchers): string {
+  let h = 0;
+  for (const c of JSON.stringify(v.items)) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0;
+  return `${v.items.length}.${h}`;
+}

@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
-import { BuyLink, shopeeLink } from "@/components/CashbackLink";
 import Link from "next/link";
-import { More } from "@/components/More";
+import { FlashCard } from "@/components/FlashCard";
+import { LazyGrid } from "@/components/LazyGrid";
 import { Countdown } from "@/components/Countdown";
 import { Icon } from "@/components/Icon";
 import { Pager } from "@/components/Pager";
-import { getFlash, type FlashItem } from "@/lib/api";
-import { vnd } from "@/lib/format";
+import { getFlash } from "@/lib/api";
+import { FIRST, PER_PAGE, flashItem, flashPage, listUrl } from "@/lib/cards";
 
 export const revalidate = 60;
-const PER_PAGE = 60;
 type Props = { searchParams: Promise<{ slot?: string; trang?: string }> };
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
@@ -21,44 +20,14 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   return { title: s ? `Flash Sale Shopee ${s.label} ${s.day}` : "Flash Sale Shopee", description, alternates: { canonical: "/flash-sale" } };
 }
 
-function FlashCard({ item, soon, eager }: { item: FlashItem; soon: boolean; eager: boolean }) {
-  const q = item.quote;
-  // Khung chưa mở: ảnh chỉ mở xem trước trên Shopee, chưa tạo link mua.
-  const buy = { cash: !!item.cashback_url && !soon, link: shopeeLink(item.shop_id, item.id), direct: item.buy_url, item: { name: item.name, price: q?.price } };
-  const off = q && q.in_stock && q.strike > q.price ? Math.round(((q.strike - q.price) * 100) / q.strike) : 0;
-  return (
-    <article className="card">
-      <div className="pic">
-        <BuyLink {...buy} hidden>
-          {item.thumb ? <img src={item.thumb} alt="" loading={eager ? "eager" : "lazy"} width={300} height={300} /> : null}</BuyLink>
-        {off ? <span className="off">-{off}%</span> : null}
-        {item.cash_pct > 0 && !soon ? <span className="cash-tag">Hoàn ≈{item.cash_pct}%</span> : null}
-      </div>
-      <div className="body">
-        <h3 title={item.name}>{item.name}</h3>
-        {q ? q.in_stock ? (
-          <><div className="prices"><strong>{vnd(q.price)}</strong>{q.strike > q.price ? <s>{vnd(q.strike)}</s> : null}</div>
-            <p className="meta">Giá lúc {q.at}</p></>
-        ) : <p className="meta sold">Hết suất lúc {q.at}</p> : <p className="meta">Giá Flash xem trên Shopee</p>}
-        {soon && item.remind_url ? (
-          <><a className="btn main" href={item.remind_url} target="_blank" rel="noopener">Nhắc tôi trước giờ mở</a>
-            <BuyLink {...buy} className="btn soft">Xem trước trên Shopee</BuyLink></>
-        ) : (
-          <BuyLink {...buy} className="btn main">
-            {buy.cash ? `Mua có hoàn${item.cash_pct ? ` ≈${item.cash_pct}%` : ""}` : "Mua trên Shopee"}</BuyLink>
-        )}
-      </div>
-    </article>
-  );
-}
-
 export default async function FlashPage({ searchParams }: Props) {
   const { slot = "", trang = "1" } = await searchParams;
-  const page = Math.max(1, Math.min(100, Number(trang) || 1));
+  const page = flashPage(trang);
   const flash = await getFlash(slot, (page - 1) * PER_PAGE, PER_PAGE);
   const s = flash?.slot;
   const nowSec = Math.floor(Date.now() / 1000);
   const soon = !!s && !s.live;
+  const first = (flash?.items ?? []).slice(0, FIRST).map(flashItem(soon));
   return (
     <main>
       <section className="band flash">
@@ -77,8 +46,9 @@ export default async function FlashPage({ searchParams }: Props) {
       </section>
       <div className="wrap page">
         {soon ? <p className="hint"><Icon name="check" size={15} /> Khung sắp mở: mua trước giờ là giá thường. Bấm «Nhắc tôi» để bot Telegram báo trước giờ mở.</p> : null}
-        {flash?.items.length ? (
-          <More>{flash.items.map((it, i) => <FlashCard key={it.id} item={it} soon={soon} eager={i < 4} />)}</More>
+        {flash?.items.length && s ? (
+          <LazyGrid key={`${s.start}.${page}`} kind="flash" src={listUrl("flash", { slot: s.start, trang: page })} total={flash.items.length} shown={first.map((i) => i.id)}>
+            {first.map((it, i) => <FlashCard key={it.id} item={it} eager={i < 4} />)}</LazyGrid>
         ) : <p className="hint">{flash?.slots.length ? "Khung này chưa có món." : "Chưa có món Flash Sale."}</p>}
         <Pager page={page} total={flash?.total ?? 0} per={PER_PAGE} path="/flash-sale" query={s ? { slot: String(s.start) } : {}} />
       </div>

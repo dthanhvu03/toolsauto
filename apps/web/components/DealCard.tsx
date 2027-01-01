@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { BuyLink, shopeeLink } from "./CashbackLink";
 import { Icon } from "./Icon";
-import type { Deal } from "@/lib/api";
+import type { DealCardItem } from "@/lib/cards";
 import { compact, short, vnd } from "@/lib/format";
 
 // Một nút mua: có hoàn thì «Mua có hoàn» (tạo link ngay trên web), không thì mở thẳng sàn (PLAN-242).
 // prefetch tắt: tải trước trang món kéo theo ảnh gốc 0,5–0,9 MB mỗi món (Lighthouse 18/12).
 // Điện thoại (PLAN-236): thẻ gọn, bấm cả thẻ mở trang món (ở đó có thanh mua sát đáy).
 // `h2`: trang danh mục (tiêu đề trang là h1, không có h2 ở giữa) — giữ đúng thứ tự tiêu đề.
-export function DealCard({ deal, eager, h2 }: { deal: Deal; eager?: boolean; h2?: boolean }) {
+export function DealCard({ deal, eager, h2 }: { deal: DealCardItem; eager?: boolean; h2?: boolean }) {
   const H = h2 ? "h2" : "h3";
   return (
     <article className="card tap" data-group={deal.group}>

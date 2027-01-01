@@ -2,17 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { BuyNotes } from "@/components/BuyNotes";
+import { LazyGrid } from "@/components/LazyGrid";
 import { More } from "@/components/More";
 import { CategoryChips } from "@/components/CategoryChips";
 import { DealCard } from "@/components/DealCard";
 import { ShelfCard } from "@/components/ShelfCard";
 import { Pager } from "@/components/Pager";
 import { getHome, getTop } from "@/lib/api";
+import { FIRST, PER_PAGE, listUrl, pageOf, shelfItem } from "@/lib/cards";
 import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 60;
 type Props = { params: Promise<{ nhom: string }>; searchParams: Promise<{ goc?: string; trang?: string }> };
-const PER_PAGE = 60;
 
 export async function generateStaticParams() {
   return ((await getHome())?.categories ?? []).map((c) => ({ nhom: c.slug }));
@@ -49,9 +50,8 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const { home, category, deals, top, corners } = found;
   const corner = corners.some((c) => c.kw === goc) ? goc : "";
   const picked = corner ? top.filter((i) => i.kw === corner) : top;
-  const pages = Math.max(1, Math.ceil(picked.length / PER_PAGE));
-  const page = Math.max(1, Math.min(pages, Number(trang) || 1));
-  const shown = picked.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const { page, items: shown } = pageOf(picked, trang);
+  const first = shown.slice(0, FIRST).map(shelfItem);
   const base = `/danh-muc/${category.slug}`;
   const href = (kw: string) => {
     const q = new URLSearchParams();
@@ -94,7 +94,8 @@ export default async function CategoryPage({ params, searchParams }: Props) {
               ))}
             </nav>
           ) : null}
-          <div className="grid">{shown.map((it, i) => <ShelfCard key={it.id} item={it} eager={!deals.length && i < 4} />)}</div>
+          <LazyGrid key={`${corner}.${page}`} kind="top" src={listUrl("top", { cat: category.key, goc: corner, trang: page })} total={shown.length} shown={first.map((i) => i.id)}>
+            {first.map((it, i) => <ShelfCard key={it.id} item={it} eager={!deals.length && i < 4} />)}</LazyGrid>
           <Pager page={page} total={picked.length} per={PER_PAGE} path={base} query={corner ? { goc: corner } : {}} hash="#danh-gia-cao" />
           <BuyNotes />
         </section>

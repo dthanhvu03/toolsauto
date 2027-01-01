@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LazyGrid } from "@/components/LazyGrid";
 import { ShelfCard } from "@/components/ShelfCard";
 import { Pager } from "@/components/Pager";
 import { getInfo, getTet } from "@/lib/api";
+import { FIRST, PER_PAGE, listUrl, pageOf, shelfItem } from "@/lib/cards";
 import { vnd } from "@/lib/format";
 
 export const revalidate = 60;
 type Props = { searchParams: Promise<{ cat?: string; trang?: string }> };
-const PER_PAGE = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   const tet = await getTet();
@@ -24,9 +25,8 @@ export default async function TetPage({ searchParams }: Props) {
   const all = data?.items ?? [];
   const chosen = data?.categories.some((c) => c.key === cat) ? cat : "";
   const picked = chosen ? all.filter((i) => i.cat === chosen) : all;
-  const pages = Math.max(1, Math.ceil(picked.length / PER_PAGE));
-  const page = Math.max(1, Math.min(pages, Number(trang) || 1));
-  const items = picked.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const { page, items } = pageOf(picked, trang);
+  const first = items.slice(0, FIRST).map(shelfItem);
   return (
     <main>
       <section className="band tet"><div className="wrap band-row">
@@ -51,7 +51,8 @@ export default async function TetPage({ searchParams }: Props) {
                 <Link key={c.key} href={`/tet?cat=${c.key}`} aria-current={chosen === c.key ? "page" : undefined}>{c.label} <small>{c.count}</small></Link>
               ))}
             </nav>
-            <div className="listing-main">{items.length ? <div className="grid">{items.map((it, i) => <ShelfCard key={it.id} item={it} eager={i < 4} />)}</div>
+            <div className="listing-main">{items.length ? <LazyGrid key={`${chosen}.${page}`} kind="tet" src={listUrl("tet", { cat: chosen, trang: page })} total={items.length} shown={first.map((i) => i.id)}>
+              {first.map((it, i) => <ShelfCard key={it.id} item={it} eager={i < 4} />)}</LazyGrid>
               : <p className="hint">Bot đang gom đồ Tết, món mới lên mỗi giờ từ 7:00 đến 21:00.</p>}
             <Pager page={page} total={picked.length} per={PER_PAGE} path="/tet" query={chosen ? { cat: chosen } : {}} /></div>
           </section>

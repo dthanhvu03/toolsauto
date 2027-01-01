@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { More } from "@/components/More";
+import { LazyGrid } from "@/components/LazyGrid";
 import { SearchBar } from "@/components/SearchBar";
 import { CategoryChips } from "@/components/CategoryChips";
 import { DealCard } from "@/components/DealCard";
@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon";
 import { AiCard } from "@/components/AiCard";
 import { Toasts } from "@/components/Toasts";
 import { getAiStore, getHome } from "@/lib/api";
+import { FIRST, listUrl } from "@/lib/cards";
 import { vnd } from "@/lib/format";
 import { dealLd } from "@/lib/product-ld";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -34,6 +35,7 @@ export const revalidate = 60;
 export default async function Home() {
   const [home, store] = await Promise.all([getHome(), getAiStore()]);
   const deals = home?.deals ?? [];
+  const first = deals.slice(0, FIRST); // phần còn lại tải khi kéo tới; trang ngành vẫn có đủ link cho Google
   const proof = home?.proof;
   const ai = (store?.groups ?? []).flatMap((g) => g.items).filter((i) => i.state !== "out").slice(0, 4);
   const topCats = (home?.categories ?? []).filter((c) => (c.top ?? 0) > 0);
@@ -95,7 +97,8 @@ export default async function Home() {
           {deals.length ? (
             <>
               <CategoryChips categories={home?.categories ?? []} total={deals.length} />
-              <More>{deals.map((d, i) => <DealCard key={d.id} deal={d} eager={i < 4} />)}</More>
+              <LazyGrid kind="deal" src={listUrl("deal")} total={deals.length} shown={first.map((d) => d.id)}>
+                {first.map((d, i) => <DealCard key={d.id} deal={d} eager={i < 4} />)}</LazyGrid>
             </>
           ) : <p className="hint">Chưa có deal lúc này, bạn quay lại sau nhé.</p>}
         </section>

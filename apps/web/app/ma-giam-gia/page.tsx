@@ -8,7 +8,7 @@ import { VoucherTools } from "@/components/VoucherTools";
 import { getInfo } from "@/lib/api";
 import { needBySlug, type Need } from "@/lib/needs";
 import { searchNeed } from "@/lib/search";
-import { getVouchers, nextDrop, pickTop, shelvesOf, toTickets } from "@/lib/vouchers";
+import { getVouchers, nextDrop, pickTop, shelvesOf, toTickets, voucherStamp } from "@/lib/vouchers";
 
 export const dynamic = "force-dynamic"; // PLAN-240: khu «Mã mới» phải kịp thời (kênh web đệm 10 giây)
 const TITLE = "Mã giảm giá Shopee Facebook, Instagram";
@@ -52,7 +52,7 @@ export default async function VoucherPage({ searchParams }: Props) {
           <p>Sàn thường thêm lượt khoảng <b>0h, 9h, 15h, 20h</b>. Có link món rồi? <a href="#dan-link">Tìm mã cho món đó</a></p>
         </header>
         {vouchers && typeof bai === "string" && /^\d+$/.test(bai) ? <VoucherOpened post={vouchers.items.find((x) => x.id === bai)} now={now} /> : null}
-        {vouchers && shelves.length ? <VoucherFeed tickets={tickets} shelves={shelves} best={best} now={now} pushKey={vouchers.push_key} /> : (
+        {vouchers && shelves.length ? <VoucherFeed tickets={tickets} shelves={shelves} best={best} now={now} pushKey={vouchers.push_key} stamp={voucherStamp(vouchers)} /> : (
           <div className="panel vempty" id="ma-moi">
             <b>Lúc này chưa có mã mới</b>
             <p>Đợt sàn thường thêm lượt gần nhất: khoảng {nextDrop(now)}. Có món định mua rồi thì dán link để kiểm tra trước.</p>

@@ -22,9 +22,9 @@ export function moved(path: string): void {
 export function canGoBack(): boolean {
   return depth > 0 || (window.history.length > 1 && document.referrer.startsWith(location.origin));
 }
-export function keepOpened(count: number): void { opened.set(here(), count); }
+export function keepOpened(list: string, count: number): void { opened.set(`${here()} ${list}`, count); }
 /** Chỉ dùng khi khách vừa quay lại; vào mới thì danh sách bắt đầu từ đầu. */
-export function openedBefore(): number { return popped ? opened.get(here()) ?? 0 : 0; }
+export function openedBefore(list: string): number { return popped ? opened.get(`${here()} ${list}`) ?? 0 : 0; }
 
 /** Đang mở như app đã cài (không có thanh địa chỉ). */
 export const isApp = () => typeof window !== "undefined"

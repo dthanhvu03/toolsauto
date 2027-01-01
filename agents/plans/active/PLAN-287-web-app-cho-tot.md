@@ -11,7 +11,12 @@
 5. Hướng dẫn bật thông báo đúng cho app đã cài (không có thanh địa chỉ). File đệm trên máy khách giữ tối đa 150.
 6. Ảnh xem trước trong bảng cài Android, `favicon.ico`, trang 404 có «Tìm món khác», sự kiện GA kèm `mo_tu=app`.
 7. **Menu đáy mất ở trang Tìm món** (chủ bot báo 01/01): trang tự chọn ô tìm nên web tưởng bàn phím đang mở. Điện thoại không tự chọn ô nữa; tắt bàn phím thì menu hiện lại (`SearchBar.tsx`, `AppShell.tsx`).
-8. **Trang TikTok nhẹ:** 20 món đầu nằm sẵn trong trang, kéo gần tới cuối mới tải phần còn lại qua `/api/tiktok` (`TikTokMore.tsx`). Nén 111 KB → 19 KB, 3.645 → 496 thẻ HTML. Đổi lại, Google chỉ đọc được 20 món đầu mỗi nhóm.
+8. **Trang danh sách nhẹ:** trang chủ, TikTok, Flash Sale, Tết, ngành hàng có sẵn 20 món đầu, kéo gần tới cuối mới tải phần còn lại (`LazyGrid.tsx`, `lib/cards.ts`, `/danh-muc/mon`). Nén: trang chủ 61 → 36 KB, TikTok 111 → 19, Flash Sale 28 → 15, Tết 33 → 17, Nhà cửa 39 → 25. Trang ngành vẫn có đủ link deal cho Google; món TikTok, Tết, đánh giá cao không có trang riêng nên Google chỉ đọc 20 món đầu.
+9. **AI Store:** tắt tải trước trang món (đỡ 331 KB ảnh mỗi lượt mở).
+10. **Trang mã:** 15 giây chỉ hỏi dấu danh sách (`/danh-muc/ma-moi`, 45 byte), có mã mới mới tải lại; 5 phút tải lại một lần.
+
+## Sự cố 01/01
+Hai đường mới lúc đầu đặt ở `/api/…`, Cloudflare WAF trả 403 cho khách nên danh sách dừng ở 20 món (TikTok từ 15:18, trang khác vài phút). Chỉ thử ở 127.0.0.1 nên không thấy. Đã chuyển sang `/danh-muc/`. Đường mới phải đặt dưới `/danh-muc/` và thử qua tên miền thật trước khi báo xong.
 
 ## Chưa làm
 - Đăng nhập Google / Telegram trong app iPhone: chưa thử được, cần máy thật.

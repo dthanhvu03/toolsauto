@@ -1,7 +1,7 @@
-// Thẻ món TikTok Shop: 20 món đầu dựng ở máy chủ, phần còn lại dựng trên máy khách (TikTokMore).
+// Thẻ món TikTok Shop: 20 món đầu dựng ở máy chủ, phần còn lại dựng trên máy khách (LazyGrid).
 import { BuyLink, tiktokLink } from "@/components/CashbackLink";
 import { Icon } from "@/components/Icon";
-import type { TikTokCardItem } from "@/lib/tiktok";
+import type { TikTokCardItem } from "@/lib/cards";
 import { compact, short, vnd } from "@/lib/format";
 
 export function TikTokCard({ item, eager = false }: { item: TikTokCardItem; eager?: boolean }) {

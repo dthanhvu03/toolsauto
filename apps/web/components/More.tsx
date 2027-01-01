@@ -7,8 +7,8 @@ import { keepOpened, openedBefore } from "@/lib/nav";
 
 export function More({ children, step = 20, className = "grid" }: { children: ReactNode; step?: number; className?: string }) {
   const items = Children.toArray(children);
-  const [count, setCount] = useState(() => Math.max(step, openedBefore())); // quay lại từ trang món: mở đủ như lúc rời đi
-  const left = items.length - count, more = () => { keepOpened(count + step); setCount(count + step); };
+  const [count, setCount] = useState(() => Math.max(step, openedBefore("san"))); // quay lại từ trang món: mở đủ như lúc rời đi
+  const left = items.length - count, more = () => { keepOpened("san", count + step); setCount(count + step); };
   return (
     <>
       <div className={className}>

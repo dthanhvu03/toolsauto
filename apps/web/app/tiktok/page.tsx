@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LazyGrid } from "@/components/LazyGrid";
 import { TikTokCard } from "@/components/TikTokCard";
-import { TikTokMore } from "@/components/TikTokMore";
 import { getInfo, getTikTok } from "@/lib/api";
+import { FIRST, listUrl, tiktokItem } from "@/lib/cards";
 import { vnd } from "@/lib/format";
-import { TIKTOK_FIRST, cardItem } from "@/lib/tiktok";
+
 
 export const revalidate = 60;
 type Props = { searchParams: Promise<{ cat?: string }> };
@@ -17,7 +18,7 @@ export default async function TikTokPage({ searchParams }: Props) {
   const all = feed?.items ?? [];
   const chosen = feed?.categories.some((c) => c.key === cat) ? cat : "";
   const items = chosen ? all.filter((i) => i.group === chosen) : all;
-  const first = items.slice(0, TIKTOK_FIRST).map(cardItem);
+  const first = items.slice(0, FIRST).map(tiktokItem);
   return (
     <main>
       <section className="band"><div className="wrap band-row">
@@ -33,8 +34,8 @@ export default async function TikTokPage({ searchParams }: Props) {
             <Link key={c.key} href={`/tiktok?cat=${c.key}`} aria-current={chosen === c.key ? "page" : undefined}>{c.label} <small>{c.count}</small></Link>
           ))}
         </nav>
-        <div className="listing-main">{items.length ? <TikTokMore key={chosen} cat={chosen} total={items.length} shown={first.map((i) => i.id)}>
-          {first.map((it, i) => <TikTokCard key={it.id} item={it} eager={i < 4} />)}</TikTokMore>
+        <div className="listing-main">{items.length ? <LazyGrid key={chosen} kind="tiktok" src={listUrl("tiktok", { cat: chosen })} total={items.length} shown={first.map((i) => i.id)}>
+          {first.map((it, i) => <TikTokCard key={it.id} item={it} eager={i < 4} />)}</LazyGrid>
           : <p className="hint">Đang cập nhật danh sách TikTok, bạn quay lại sau nhé.</p>}</div>
         </div>
       </div>
