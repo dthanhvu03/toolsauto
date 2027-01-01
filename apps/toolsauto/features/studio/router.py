@@ -137,7 +137,7 @@ def remake(
     file: UploadFile | None = File(None),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Video mẫu (file hoặc link TikTok) → video mới do Muse tạo, chờ duyệt."""
+    """Video mẫu (file hoặc link TikTok / YouTube Shorts / Facebook Reels) → video mới do Muse tạo, chờ duyệt."""
     try:
         task = entry.start_remake(
             db, character=character, outfit=outfit, setting=setting, keep_audio=keep_audio, channel_id=channel_id, url=url,

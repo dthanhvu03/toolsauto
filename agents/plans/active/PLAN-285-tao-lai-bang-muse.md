@@ -38,6 +38,9 @@ build console → restart `Web_Dashboard` → bật `Studio_Heavy`, `Studio_Ligh
 - Test: 181 + 33 + 25 (Studio, notify) và 91 (caption, graph) qua.
 - Đã đo và bỏ: một đoạn 10 giây mất 245 giây, không nhanh hơn hai đoạn 5 giây (111 giây mỗi đoạn).
 
+## Thêm nguồn link (01/01, chủ bot: «mở thêm link YouTube Shorts với Facebook Reels»)
+`source.one_video` nhận link một video: TikTok, YouTube Shorts, Facebook Reels (cả link chia sẻ `share/r`, `share/v`, `fb.watch`). Bước `fetch` không đổi lệnh tải. Tải thử thật: Reel 19 giây, Shorts 32 giây.
+
 ## Còn lại
 - Video có nhiều cảnh: mỗi cảnh mới tạo từ lời mô tả nên mặt nhân vật có thể hơi khác giữa các cảnh.
 - RAM máy 4,9 GB: theo dõi khi Studio_Heavy render cùng lúc Threads quét.

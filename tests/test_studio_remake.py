@@ -10,7 +10,7 @@ import pytest
 
 from toolsauto.core.database.models import StudioProject, StudioTask
 from toolsauto.core.media.ffmpeg_path import ffmpeg_available
-from toolsauto.features.studio import notify, paths, pipeline, progress, remake, taskqueue
+from toolsauto.features.studio import fetch, notify, paths, pipeline, progress, remake, taskqueue
 from toolsauto.features.studio.contracts import Lane, ProjectStatus, StageError
 from toolsauto.features.studio.remake import muse, plan
 from tests.test_studio_api import api  # noqa: F401
@@ -171,6 +171,31 @@ def test_tu_choi_dau_vao_sai(db, media, api):  # noqa: F811
     assert db.query(StudioTask).one().stage == "fetch"
     opts = api.get("/studio/api/remake/options").json()
     assert {c["value"] for c in opts["characters"]} == set(plan.CHARACTERS)
+
+
+@pytest.mark.parametrize("url, platform", [
+    ("https://vt.tiktok.com/abc/", "TikTok"),
+    ("https://www.youtube.com/shorts/ZiOu5AAbp6g?si=x", "YouTube"),
+    ("https://m.facebook.com/reel/1052204683893110/?mibextid=x", "Facebook"),
+    ("https://www.facebook.com/share/r/1AbC9xYz/", "Facebook"),
+    ("https://www.youtube.com/@kenh/shorts", None),  # cả kênh
+    ("https://www.facebook.com/trang/reels", None),
+    ("https://facebook.com.evil.example/reel/123", None),
+    ("https://www.youtube.com/watch?v=ZiOu5AAbp6g", None),
+])
+def test_nhan_link_mot_video(db, media, api, url, platform):  # noqa: F811
+    r = api.post("/studio/api/remake", data={**FORM, "url": url})
+    assert r.status_code == (200 if platform else 400), r.text
+    if platform:
+        task = db.query(StudioTask).one()
+        assert task.stage == "fetch" and task.payload["title"] == f"Tạo lại từ {platform}"
+    else:
+        assert "YouTube Shorts" in r.json()["detail"]
+
+
+def test_reel_bi_chan_bao_loi_de_hieu():
+    said = fetch._reason("ERROR: [facebook] 28735426072786510: Cannot parse data; please report this issue")
+    assert said.startswith("Facebook không cho xem video này")
 
 
 class _Reply:

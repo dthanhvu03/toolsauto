@@ -30,7 +30,8 @@ _HUMAN = (
     ("http error 404", "video không tồn tại"),
     ("not available", "video không xem được ở vùng này / đã ẩn"),
     ("unavailable", "video không xem được ở vùng này / đã ẩn"),
-    ("429", "TikTok đang chặn vì tải nhiều — sẽ thử lại"),
+    ("cannot parse data", "Facebook không cho xem video này khi chưa đăng nhập (riêng tư, giới hạn hoặc đã gỡ)"),
+    ("429", "trang nguồn đang chặn vì tải nhiều — sẽ thử lại"),
     ("timed out", "mạng chậm / mất kết nối — sẽ thử lại"),
     ("connection", "mạng chập chờn — sẽ thử lại"),
 )

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import subprocess
 from urllib.parse import urlparse
 
@@ -18,6 +19,11 @@ logger = logging.getLogger(__name__)
 MAX_SCAN = 30
 SCAN_TIMEOUT_SEC = 120
 _HOSTS = ("tiktok.com",)
+_ONE_VIDEO = {  # link MỘT video ngoài TikTok: (tên nền tảng, dạng đường dẫn)
+    "youtube.com": ("YouTube", re.compile(r"/shorts/[\w-]+")),
+    "facebook.com": ("Facebook", re.compile(r"/(reels?/\d+|share/[rv]/\w+)")),
+    "fb.watch": ("Facebook", re.compile(r"/\w+")),
+}
 
 
 class SourceError(ValueError):
@@ -27,6 +33,15 @@ class SourceError(ValueError):
 def is_tiktok(url: str) -> bool:
     host = (urlparse(str(url or "").strip()).hostname or "").lower()
     return any(host == h or host.endswith("." + h) for h in _HOSTS)
+
+
+def one_video(url: str) -> str | None:
+    """Tên nền tảng nếu link trỏ tới video TikTok, YouTube Shorts hoặc Facebook Reels; không thì ``None``."""
+    if is_tiktok(url):
+        return "TikTok"
+    parts = urlparse(str(url or "").strip())
+    name, path = _ONE_VIDEO.get(re.sub(r"^(www|m|web)\.", "", (parts.hostname or "").lower()), (None, None))
+    return name if path and path.match(parts.path or "") else None
 
 
 def _thumb(data: dict) -> str | None:

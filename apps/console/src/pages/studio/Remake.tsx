@@ -61,9 +61,9 @@ export function StudioRemake() {
         {options.isPending ? <Loading rows={3} /> : options.isError ? <Failed error={options.error} retry={() => options.refetch()} /> : (
           <form className="space-y-5 p-5" onSubmit={(e) => { e.preventDefault(); if (ready) run.mutate(); }}>
             <div className="flex flex-wrap items-end gap-3">
-              <Segments label="Lấy video mẫu từ" value={from} onChange={setFrom} items={[{ value: "link", label: "Link TikTok" }, { value: "file", label: "File trên máy" }]} />
+              <Segments label="Lấy video mẫu từ" value={from} onChange={setFrom} items={[{ value: "link", label: "Link video" }, { value: "file", label: "File trên máy" }]} />
               {from === "link"
-                ? <Field label="Link video TikTok" hideLabel placeholder="https://vt.tiktok.com/…" value={url} onChange={(e) => setUrl(e.target.value)} wrapClass="basis-full sm:min-w-72 sm:flex-1 sm:basis-0" />
+                ? <Field label="Link video mẫu" hideLabel placeholder="Link TikTok, YouTube Shorts hoặc Facebook Reels" value={url} onChange={(e) => setUrl(e.target.value)} wrapClass="basis-full sm:min-w-72 sm:flex-1 sm:basis-0" />
                 : <FilePick accept="video/*" label="Chọn video…" file={file} onFile={setFile} />}
             </div>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

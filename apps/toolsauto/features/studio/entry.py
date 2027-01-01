@@ -179,7 +179,7 @@ def start_remake(
     db: Session, *, character: str, outfit: str, setting: str = "", keep_audio: bool = True, channel_id: int | None = None,
     url: str = "", stream: BinaryIO | None = None, filename: str = "",
 ) -> StudioTask:
-    """«Tạo lại bằng Muse» (PLAN-285): video mẫu là file tải lên hoặc link TikTok. Kết quả là video mới nên không ghi nguồn,
+    """«Tạo lại bằng Muse» (PLAN-285): video mẫu là file tải lên hoặc link (``source.one_video``). Kết quả là video mới nên không ghi nguồn,
     không nghe lời thoại (``analyze``, ``listen``), không phụ đề; có caption AI rồi chờ duyệt như mọi video."""
     if character not in remake_plan.CHARACTERS or outfit not in remake_plan.OUTFITS:
         raise ValueError("chọn nhân vật và trang phục trong danh sách")
@@ -191,9 +191,10 @@ def start_remake(
     }
     url = url.strip()
     if stream is None:
-        if not source.is_tiktok(url):
-            raise ValueError("chọn một video trên máy hoặc dán link TikTok")
-        return pipeline.start(db, "remake_link", payload={**payload, "url": url, "title": "Tạo lại từ TikTok"})
+        platform = source.one_video(url)
+        if platform is None:
+            raise ValueError("cần link một video TikTok, YouTube Shorts hoặc Facebook Reels, hoặc chọn file trên máy")
+        return pipeline.start(db, "remake_link", payload={**payload, "url": url, "title": f"Tạo lại từ {platform}"})
     suffix = Path(filename or "").suffix.lower()
     if kind_for(Path(f"x{suffix}")) != "video":
         raise ValueError(f"cần file video, không nhận {suffix or '(không đuôi)'}")
