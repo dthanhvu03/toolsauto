@@ -491,9 +491,10 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
             return response
         if found := TIKTOK_BUY.fullmatch(path):
             product_id = found.group(1)
-            if product_id not in {item.product_id for item in tiktok_source.feed().items}:
+            listed = product_id in {item.product_id for item in tiktok_source.feed().items}
+            if not listed and len(product_id) < 10:  # mã món TikTok thật dài 10–25 số
                 return _site_page("Không có món này.", 404, cache=False)
-            link = await run_in_threadpool(tiktok_links.get, product_id)
+            link = await run_in_threadpool(tiktok_links.get, product_id, listed)
             return RedirectResponse(link, status_code=302,
                                     headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
         if path == "/ma-giam-gia":

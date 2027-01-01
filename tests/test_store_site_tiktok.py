@@ -187,7 +187,7 @@ def test_from_keys_uses_web_sub_id():
     assert SUB_ID == "WEBTIKTOK"
 
 
-def test_buy_route_redirects_only_listed_products(tmp_path):
+def test_buy_route_redirects_listed_and_pasted_products(tmp_path):
     source = TikTokSource(lambda: FOUND, cache_path=None, clock=lambda: 1_796_706_000.0, background=False)
     links = TikTokLinks(lambda pid: AFF + pid, cache_path=None)
     repo = StoreRepository(str(tmp_path / "store.sqlite"))
@@ -197,6 +197,18 @@ def test_buy_route_redirects_only_listed_products(tmp_path):
     assert hit.status_code == 302 and hit.headers["location"] == AFF + "1006"
     assert hit.headers["cache-control"] == "no-store"
     assert client.get("/tiktok/mua/9999999", headers=HOST, follow_redirects=False).status_code == 404
+    pasted = client.get("/tiktok/mua/1732000000000000001", headers=HOST, follow_redirects=False)
+    assert pasted.status_code == 302 and pasted.headers["location"] == AFF + "1732000000000000001", "món khách tự dán"
+
+
+def test_unlisted_links_have_a_daily_limit_and_old_ones_are_dropped(tmp_path, monkeypatch):
+    monkeypatch.setattr("store.site.tiktok.UNLISTED_PER_DAY", 2)
+    moment, cache = [1_796_706_000.0], tmp_path / "links.json"
+    links = TikTokLinks(lambda pid: AFF + pid, cache_path=cache, clock=lambda: moment[0])
+    assert [links.get(p, False).startswith(AFF) for p in ("1000000001", "1000000002", "1000000003")] == [True, True, False]
+    assert links.get("1000000001", False).startswith(AFF) and links.get("1006").startswith(AFF), "link đã có và món đang bày không tính"
+    moment[0] += LINK_TTL + 1
+    assert links.get("1000000003", False).startswith(AFF) and list(json.loads(cache.read_text())) == ["1000000003"]
 
 
 def test_cache_without_commission_is_rescanned(tmp_path):

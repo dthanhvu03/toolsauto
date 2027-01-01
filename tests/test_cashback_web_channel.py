@@ -262,6 +262,18 @@ def test_bao_gia_web_gioi_han_va_tat(tmp_path):
     assert off.post("/quote", json={"url": "https://shopee.vn/product/9/8"}, headers=H).status_code == 503
 
 
+def test_khong_bao_duoc_gia_van_co_link_mua_khong_hoan(tmp_path):
+    ask = {"url": "https://shopee.vn/product/9/8"}
+    _bot, client = _quote_app(tmp_path, FakeClient(error=ProductDataError("timeout")), per_ip=1)
+    for _ in range(2):  # lượt sau đọc từ bộ nhớ
+        res = client.post("/quote", json=ask, headers={**H, "x-client-ip": "1.1.1.1"})
+        assert res.status_code == 502 and "sub_id=WEBCHECK" in res.json()["buy_url"] and "product%2F9%2F8" in res.json()["buy_url"]
+    full = client.post("/quote", json={"url": "https://shopee.vn/product/9/7"}, headers={**H, "x-client-ip": "1.1.1.1"})
+    assert full.status_code == 429 and "product%2F9%2F7" in full.json()["buy_url"]
+    short = client.post("/quote", json={"url": "https://s.shopee.vn/abc"}, headers={**H, "x-client-ip": "2.2.2.2"})
+    assert short.status_code == 502 and "buy_url" not in short.json(), "chưa biết mã món: web dùng link khách dán"
+
+
 def test_bao_gia_web_loi_nguon_nho_5_phut(tmp_path):
     fake = FakeClient(error=ProductDataError("not_found"))
     _bot, client = _quote_app(tmp_path, fake)

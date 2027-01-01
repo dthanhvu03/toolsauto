@@ -46,10 +46,10 @@ from cashback.outfits import MIN_RATING as OUTFIT_MIN_RATING, MIN_SOLD as OUTFIT
 from cashback.price_watch import PriceWatchError
 from cashback.poller import _default_dotenv, configure_logging
 from cashback.pricing import cashback_for
-from cashback.product_data import ProductDataClient, ProductDataError
+from cashback.product_data import ProductDataClient, ProductDataError, product_ids
 from cashback.service import CashbackService, dated_price
 from cashback.riohub_client import commission_rate_bps, price_range_vnd, product_id_of, product_image, product_title
-from cashback.shopee_url import parse_shopee_target
+from cashback.shopee_url import canonical_product_url, parse_shopee_target
 from cashback import tiktok_app, voucher_photos, web_wallet
 from cashback.web_push import PushSender, PushStore, endpoint_ok
 from cashback.web_vouchers import PUSH_EVERY_SEC as VOUCHER_PUSH_EVERY_SEC, TopicStore, VoucherPusher
@@ -840,26 +840,37 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
             return JSONResponse({"error": "not_shopee"}, status_code=400)
         key = f"i:{target.shop_id}:{target.item_id}" if target.item_id else f"u:{target.short_url or target.original_url}"
         moment, tick = clock(), time.monotonic()
+        state: dict = {"target": target}
+
+        def direct() -> dict:
+            """Link «Mua luôn, không nhận hoàn tiền» khi không báo được giá: khách không đăng nhập vẫn mua được."""
+            known = state["target"]
+            ids = (known.shop_id, known.item_id) if known.shop_id and known.item_id else product_ids(state.get("payload"))
+            try:
+                return {"buy_url": build_an_redir(canonical_product_url(*ids), config.affiliate_id, CHECK_SUB_ID)} if ids else {}
+            except ValueError:
+                return {}
+
         hit = gate.cached(key, tick)
         if hit is not None:
             return JSONResponse(hit[1], status_code=hit[0])
         busy = gate.take((x_client_ip or "?")[:64], tick, moment.strftime("%Y-%m-%d"))
         if busy:
             logger.info("[Web] báo giá hết lượt (%s)", busy)
-            return JSONResponse({"error": "limit", "scope": busy}, status_code=429)
+            return JSONResponse({"error": "limit", "scope": busy, **direct()}, status_code=429)
         deadline = tick + float(service.settings.product_quote_deadline_sec)
-        state: dict = {}
         try:
             found, _target, source = service.quote_link(target, moment, deadline, state)
             priced = cashback_for(found.sure_commission_vnd, service._resolve_for(None, moment))
         except ProductDataError as exc:
             logger.info("[Web] báo giá không được code=%s", exc.code)
             status, result = (404, {"error": "not_found"}) if exc.code == "not_found" else (502, {"error": "source"})
+            result.update(direct())
             gate.remember([key], status, result, tick)
             return JSONResponse(result, status_code=status)
         except Exception as exc:  # chính sách / mạng: web quay về nút mở bot
             logger.warning("[Web] báo giá lỗi: %s", type(exc).__name__)
-            return JSONResponse({"error": "source"}, status_code=502)
+            return JSONResponse({"error": "source", **direct()}, status_code=502)
         product = f"https://shopee.vn/product/{found.shop_id}/{found.item_id}"
         try:
             buy = build_an_redir(product, config.affiliate_id, CHECK_SUB_ID)

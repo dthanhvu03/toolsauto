@@ -37,6 +37,8 @@ CACHE_PATH = Path(__file__).resolve().parents[3] / "storage/db/config/site_tikto
 # khách bấm, giữ LINK_TTL giây cho từng món, nên tối đa ~160 lượt tạo link / tuần.
 SUB_ID = "WEBTIKTOK"
 LINK_TTL = 7 * 86400
+# Món khách tự dán ở /kiem-tra (không bày trên web) cũng được tạo link affiliate; quá mức này trong ngày thì mở trang thường.
+UNLISTED_PER_DAY = 200
 LINKS_PATH = Path(__file__).resolve().parents[3] / "storage/db/config/site_tiktok_links.json"
 
 
@@ -227,6 +229,7 @@ class TikTokLinks:
         self._clock = clock
         self._lock = threading.Lock()
         self._links: dict[str, list] = self._read()
+        self._unlisted = (0, 0)  # (ngày, số link đã tạo cho món ngoài danh sách)
 
     @classmethod
     def from_keys(cls, api_key: str, creator: str, cache_path: Path | None = LINKS_PATH) -> TikTokLinks:
@@ -243,13 +246,23 @@ class TikTokLinks:
             logger.warning("[Site] tệp đệm link TikTok hỏng: %s", type(exc).__name__)
             return {}
 
-    def get(self, product_id: str) -> str:
+    def _take_unlisted(self, now: float) -> bool:
+        with self._lock:
+            day, used = int(now // 86400), 0
+            if self._unlisted[0] == day:
+                used = self._unlisted[1]
+            if used >= UNLISTED_PER_DAY:
+                return False
+            self._unlisted = (day, used + 1)
+            return True
+
+    def get(self, product_id: str, listed: bool = True) -> str:
         now = self._clock()
         with self._lock:
             hit = self._links.get(product_id)
         if hit and now - float(hit[1]) < LINK_TTL:
             return str(hit[0])
-        if self._create is None:
+        if self._create is None or not listed and not self._take_unlisted(now):
             return product_url(product_id)
         try:
             link = self._create(product_id)
@@ -259,6 +272,7 @@ class TikTokLinks:
         if not str(link).startswith("https://"):
             return product_url(product_id)
         with self._lock:
+            self._links = {k: v for k, v in self._links.items() if now - float(v[1]) < LINK_TTL}
             self._links[product_id] = [link, now]
             snapshot = dict(self._links)
         if self._cache_path is not None:

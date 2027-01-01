@@ -98,14 +98,15 @@ async function findFlash(shop: number, item: number): Promise<FlashItem | null> 
 
 /** Món ngoài danh sách đã quét: báo giá trực tiếp qua kênh web của bot (cùng nguồn + chính sách bot; chủ bot duyệt
  * 18/12; mỗi IP 10 lượt / giờ, cả web 300 lượt / ngày, mỗi món nhớ 30 phút). Lỗi / hết lượt → vẫn có nút tạo link có hoàn. */
-type Quoted = { found: Found; shop: number; item: number } | { error: "limit" | "not_found" | "source" };
+type Quoted = { found: Found; shop: number; item: number } | { error: "limit" | "not_found" | "source"; direct?: string };
 
 async function quoteLive(url: string): Promise<Quoted | null> {
   const ip = (await headers()).get("cf-connecting-ip") ?? "";
   const res = await channel("POST", "/quote", { url }, undefined, ip ? { "x-client-ip": ip } : {});
-  if (res.status === 429) return { error: "limit" };
-  if (res.status === 404) return { error: "not_found" };
-  if (res.status !== 200 || !res.data?.item_id) return res.status === 503 ? null : { error: "source" };
+  const direct = typeof res.data?.buy_url === "string" ? res.data.buy_url : undefined;
+  if (res.status === 429) return { error: "limit", direct };
+  if (res.status === 404) return { error: "not_found", direct };
+  if (res.status !== 200 || !res.data?.item_id) return res.status === 503 ? null : { error: "source", direct };
   const q = res.data as { shop_id: number; item_id: number; name: string; price: number; cashback: number; shop: string; buy_url: string; image?: string; price_day?: string };
   return {
     shop: q.shop_id, item: q.item_id,
@@ -130,7 +131,7 @@ async function quoteTikTok(id: string): Promise<Quoted | null> {
     found: {
       name: q.name, thumb: q.image, shop: "", rating: 0, sold: "", price: q.price, usual: 0, from: true,
       cashback: q.cashback > 0 && q.cashback < q.price ? q.cashback : 0, cash_pct: 0, verdict: "", good: false,
-      buy_url: `https://www.tiktok.com/view/product/${q.id}`,
+      buy_url: `/tiktok/mua/${q.id}`, // đổi sang link affiliate của chủ bot lúc khách bấm
       deal_href: "",
     },
   };
@@ -176,6 +177,9 @@ async function Result({ value }: { value: string }) {
   // Link khách mang đi tạo link có hoàn (CashbackSheet): món đã rõ mã thì dùng link chuẩn, link rút gọn giữ nguyên.
   const cashLink = p.kind === "shopee" ? shopeeLink(p.shop, p.item) : p.kind === "tiktok" ? tiktokLink(p.id)
     : p.kind === "short" && p.host && p.code ? p.url : "";
+  // «Mua luôn, không nhận hoàn tiền» khi không đọc được giá: link affiliate nếu biết mã món, không thì link khách dán.
+  const plain = (live && "error" in live && live.direct) || (p.kind === "tiktok" ? `/tiktok/mua/${p.id}`
+    : p.kind === "short" && !/^https?:\/\//i.test(cashLink) ? `https://${cashLink}` : cashLink);
   const tip = (
     <div className="check-warn" role="note"><Icon name="shield" size={20} />
       <p><b>Lưu ý để được hoàn tiền:</b> món đã có trong giỏ thì <b>xoá đi</b>, mở link vừa tạo rồi mới thêm lại vào giỏ. Đơn mới được ghi nhận.</p></div>
@@ -228,7 +232,7 @@ async function Result({ value }: { value: string }) {
     <section className="panel check-card" aria-label="Kết quả kiểm tra">
       <h2>{p.kind === "short" ? "Đã nhận link" : "Tạo link mua có hoàn"}</h2>
       <p className="meta">{liveNote || "Web đọc món, báo số tiền được hoàn và tạo link mua riêng cho bạn."}</p>
-      <CashbackLink className="btn main big" link={cashLink}>Xem tiền hoàn và lấy link</CashbackLink>
+      <CashbackLink className="btn main big" link={cashLink} direct={plain}>Xem tiền hoàn và lấy link</CashbackLink>
       {tip}
     </section>
   );

@@ -33,9 +33,9 @@ function Maker({ link, direct, amount, tag, login }: { link: string; direct: str
     {bot.busy ? <div className="sheet-loading"><i className="spin" aria-hidden="true" />{bot.reply ? "Đang làm…" : "Đang tạo link mua có hoàn…"}</div> : null}
     {bot.toast ? <p className="maker-toast" role="status">{bot.toast}</p> : null}
     {!bot.busy && !usable ? <button type="button" className="btn ghost big" onClick={make}>Thử tạo link lại</button> : null}
-    {!bot.busy && !usable ? skip : null}
     {usable ? <p className="check-warn" role="note"><Icon name="shield" size={20} />
       <span>Món đã có trong giỏ thì <b>xoá đi</b>, mở link ở đây rồi mới thêm lại. Tiền hoàn về sau khi đơn hoàn thành, thường 3–7 ngày, có đơn lâu hơn.</span></p> : null}
+    {!bot.busy ? skip : null}
   </>);
 }
 
