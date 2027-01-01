@@ -2122,7 +2122,7 @@ class StoreBot:
             product = self.repo.get_product(ident)
             self._show(chat_id, message_id, f"✅ Nhập xong {added} món. Tồn kho: {product.stock if product else 0}.{note}",
                        keyboard([button("⬅️ Sản phẩm", f"a:p:{ident}")]))
-        elif action in {"mkh", "mkp", "mka", "mkx", "mkg"}:
+        elif action in {"mkh", "mkp", "mka", "mkx", "mkg", "mkf"}:
             return self._on_markup(chat_id, message_id, user, action, ident, parts[3] if len(parts) > 3 else "")
         elif action in {"ic", "icx"}:
             brand = msg.BRANDS[ident]
@@ -2731,7 +2731,7 @@ class StoreBot:
         return f"Đã đặt giảm {msg.percent(bps)}, bot đã báo CTV." + (" Đã tắt tự nâng cho người này." if held else "") if bps else "Đã dừng, bot đã báo khách."
 
     # ---------- tăng giá bán ----------
-    # Callback: a:mkh:<sp> màn chọn mức · a:mkp:<sp>:<mã> xem trước · a:mka:<sp>:<mã> áp dụng · a:mkx:<sp> gõ mức.
+    # Callback: a:mkh:<sp> màn chọn mức · a:mkp:<sp>:<mã> xem trước · a:mka:<sp>:<mã> áp dụng · a:mkx:<sp> gõ mức · a:mkf:<nguồn>:v700/v0 phí SePay.
     # <sp> = 0: mức chung mọi món FatCat; khác 0: id sản phẩm (giá riêng). <mã> = Markup.code, "x" = bỏ giá riêng.
 
     def _markup_rows(self, target: int, supplier: str) -> list[list[dict]]:
@@ -2743,9 +2743,9 @@ class StoreBot:
     @staticmethod
     def _markup_for_price(row: pricing.PriceRow, price: int | None) -> Markup | None:
         """Mức cộng thêm để món bán đúng `price`. None = không đặt được (hết lãi, dưới giá lẻ nguồn, hoặc quá cao)."""
-        if price is None or price <= row.cost or price < row.base:
+        if price is None or price - row.fee <= row.cost or price - row.fee < row.base:
             return None
-        return pricing.decode(f"v{price - row.base}")
+        return pricing.decode(f"v{price - row.fee - row.base}")
 
     def _lower_rows(self, row: pricing.PriceRow) -> list[list[dict]]:
         """PLAN-269: hạ giá so với giá đang bán. Mức nào không còn lãi thì không đưa ra."""
@@ -2756,8 +2756,13 @@ class StoreBot:
 
     def show_markup(self, chat_id: int, message_id: int | None, supplier: str = FATCAT) -> None:
         rows = self.fulfiller.preview(None, supplier=supplier)
-        self._show(chat_id, message_id, msg.admin_markup(self.fulfiller.global_markup(supplier), rows, supplier), keyboard(
+        fee = self.fulfiller.fee()
+        switch = button(f"💳 Bỏ phí SePay {msg.vnd(fee)}/món", f"a:mkf:{MARKUP_TARGETS[supplier]}:v0") if fee else button(
+            f"💳 Cộng phí SePay {msg.vnd(pricing.SEPAY_FEE_VND)}/món (từ 5.000đ)",
+            f"a:mkf:{MARKUP_TARGETS[supplier]}:v{pricing.SEPAY_FEE_VND}")
+        self._show(chat_id, message_id, msg.admin_markup(self.fulfiller.global_markup(supplier), rows, supplier, fee), keyboard(
             *self._markup_rows(MARKUP_TARGETS[supplier], supplier),
+            [switch],
             [button("📦 Giá riêng từng món", f"spl:{supplier}:own")],
             [button(f"⬅️ {label(supplier)}", f"spl:{supplier}")],
         ))
@@ -2819,6 +2824,15 @@ class StoreBot:
             self._show(chat_id, message_id, msg.ask_markup(supplier),
                        keyboard([button("⬅️ Quay lại", f"a:mkh:{target}")]))
             return None
+        if action == "mkf":
+            fee = pricing.fee_of(code)
+            if code not in ("v0", f"v{pricing.SEPAY_FEE_VND}"):
+                return "Mức phí không hợp lệ."
+            changed = self.fulfiller.set_fee(fee)
+            self._show(chat_id, message_id, msg.fee_changed(fee, changed), keyboard(
+                [button("💲 Giá bán", f"spl:{supplier}:price"), button("🛒 Xem shop", "shop")]))
+            logger.info("[Store] admin %s đặt phí SePay %sđ/món (%s món)", user.user_id, fee, changed)
+            return "Đã đổi giá."
         markup = None if code == "x" and single else pricing.decode(code)
         if markup is None and not (code == "x" and single):
             return "Mức tăng không hợp lệ."
@@ -2827,7 +2841,7 @@ class StoreBot:
             return None
         if supplier != FATCAT:
             on_sale = {p.id for p in self.repo.list_products()}
-            if any(r.new_price <= r.cost for r in self._markup_preview_rows(target, markup, supplier)
+            if any(r.new_price - r.fee <= r.cost for r in self._markup_preview_rows(target, markup, supplier)
                    if r.product_id in on_sale):
                 return "Mức này làm món đang bán không còn lãi. Chọn mức cao hơn, hoặc ẩn món đó trước."
         changed = self.fulfiller.set_markup(markup, target if single else None, supplier)
@@ -3215,6 +3229,7 @@ class StoreBot:
             own = self.fulfiller.own_markup(product.upstream_id)
             rule = f"🔒 {msg.markup_label(own)} (giá riêng)" if own else msg.markup_label(
                 self.fulfiller.global_markup(product.supplier), product.supplier)
+            rule += msg.fee_note(pricing.fee_on(product.cost if base is None else base, self.fulfiller.fee()))
         fill_row = []
         if product.fill_for is not None:
             fill_row = [button(f"🔁 Đang là nguồn dự phòng của món #{product.fill_for}", f"a:fl:{product.fill_for}")]

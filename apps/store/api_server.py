@@ -865,8 +865,9 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
         if transfer_id:
             newly_seen = repo.note_sepay(f"sepay:{transfer_id}")
             count = sepay_quota.used(settings, repo)
-            over = count > settings.sepay_monthly_limit
-            if newly_seen and count == settings.sepay_monthly_limit:
+            most = sepay_quota.limit(settings, repo)
+            over = most is not None and count > most
+            if newly_seen and count == most:
                 back = sepay_quota.next_cycle(datetime.now(timezone.utc), settings.sepay_reset_day)
                 background.submit(notifier.notify_admins, msg.admin_sepay_full(count, f"{back:%d/%m}"))
         if amount is None:

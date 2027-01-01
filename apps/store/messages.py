@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from store import fill, pricing
 from store.customer_input import EMAIL
 from store.db import ICT, MADE, MAX_OFF_BPS, UNPAID, ApiKey, Coupon, Order, Product, SoldOrder, StoreError, Topup, User
-from store.pricing import Markup, PriceRow, Projection
+from store.pricing import FEE_FROM_VND, Markup, PriceRow, Projection
 from store.suppliers import FATCAT
 from store.suppliers import icon as supplier_icon
 from store.suppliers import label as supplier_label
@@ -1217,14 +1217,15 @@ COUPON_TAKEN = "Tên mã này đã có rồi (kể cả mã cũ đã dừng). Ch
 
 def ask_sell_price(row: PriceRow) -> str:
     return (f"✍️ <b>{esc(row.name)}</b> đang bán {vnd(row.price)}, vốn {vnd(row.cost)}.\n\n"
-            f"Gõ giá muốn bán, ví dụ <code>{max(row.price * 9 // 1000 * 100, row.cost + 100)}</code>. "
+            f"Gõ giá muốn bán, ví dụ <code>{max(row.price * 9 // 1000 * 100, row.cost + row.fee + 100)}</code>. "
             f"{sell_price_floor(row)} Gõ /huy để thôi.")
 
 
 def sell_price_floor(row: PriceRow) -> str:
+    fee = f" (gồm {vnd(row.fee)} phí SePay)" if row.fee else ""
     if row.base > row.cost:
-        return f"Thấp nhất là giá lẻ của nguồn: {vnd(row.base)}. Muốn thấp hơn nữa thì dùng 🔥 Khuyến mãi."
-    return f"Phải cao hơn giá vốn {vnd(row.cost)}."
+        return f"Thấp nhất là giá lẻ của nguồn: {vnd(row.base + row.fee)}{fee}. Muốn thấp hơn nữa thì dùng 🔥 Khuyến mãi."
+    return f"Phải cao hơn {vnd(row.cost + row.fee)}{fee}." if row.fee else f"Phải cao hơn giá vốn {vnd(row.cost)}."
 
 
 PRICE_CHANGED = "Giá món này vừa thay đổi, bạn xem lại rồi xác nhận nhé."
@@ -1848,7 +1849,18 @@ def margin(price: int, cost: int) -> str:
     return f"{(price - cost) * 100 / price:.1f}".replace(".", ",").replace(",0", "") + "%" if price else "0%"
 
 
-def admin_markup(current: Markup, rows: list[PriceRow], supplier: str = FATCAT) -> str:
+def fee_note(fee: int) -> str:
+    return f" + {vnd(fee)} phí SePay" if fee else ""
+
+
+def fee_changed(fee: int, changed: int) -> str:
+    return (f"✅ Đã cộng {vnd(fee)} phí SePay vào giá món ({changed} món đổi giá). Món giá nhập dưới "
+            f"{vnd(FEE_FROM_VND)} giữ giá cũ. Từ giờ bot tự cộng tiền mọi lượt, không "
+            "dừng ở 50 giao dịch.\nCần bật trên my.sepay.vn: webhook và «Cho phép vượt gói»." if fee else
+            f"✅ Đã bỏ phí SePay khỏi giá ({changed} món đổi giá). Bot lại dừng tự cộng khi đủ hạn mức SePay trong tháng.")
+
+
+def admin_markup(current: Markup, rows: list[PriceRow], supplier: str = FATCAT, fee: int = 0) -> str:
     """Màn 💲 Giá bán của một nguồn: mức đang dùng + bảng giá nguồn → giá đang bán của từng món."""
     own_count = sum(1 for r in rows if r.own)
     own = f"\n🔒 {own_count} món có giá riêng (giữ nguyên khi đổi mức chung)." if own_count else ""
@@ -1859,10 +1871,10 @@ def admin_markup(current: Markup, rows: list[PriceRow], supplier: str = FATCAT) 
     base = f"giá lẻ {who}" if supplier == FATCAT else f"giá vốn {who}"
     return (
         f"💲 <b>GIÁ BÁN · {supplier_icon(supplier)} {who}</b>\n\n"
-        f"Đang dùng cho mọi món: <b>{markup_label(current, supplier)}</b>{own}\n\n"
+        f"Đang dùng cho mọi món: <b>{markup_label(current, supplier)}{fee_note(fee)}</b>{own}\n\n"
         f"📋 <b>Bảng giá</b> (giá {who} → giá bạn bán · lãi/món)\n"
         + ("\n".join(table) or f"Chưa có món {who} nào.")
-        + f"\n\nGiá bán = {base} + phần tăng. % làm tròn lên 1.000đ (món dưới 10.000đ: 100đ); "
+        + f"\n\nGiá bán = {base} + phần tăng{fee_note(fee)}{' (món giá nhập dưới 5.000đ không cộng; lãi trên chưa trừ phí này)' if fee else ''}. % làm tròn lên 1.000đ (món dưới 10.000đ: 100đ); "
         "số tiền thì cộng đúng. Không bán dưới giá vốn.\n"
         "Bấm một mức để <b>xem trước</b> giá và dòng tiền. Chưa đổi gì cho tới khi bấm ✅ Áp dụng."
     )

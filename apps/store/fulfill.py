@@ -253,6 +253,14 @@ class Fulfiller:
         """Mức tăng chung của một nguồn; món có mức riêng thì không theo."""
         return pricing.decode(self.repo.get_state(markup_key(supplier))) or pricing.NO_MARKUP
 
+    def fee(self) -> int:
+        return pricing.fee_of(self.repo.get_state(pricing.FEE_KEY))
+
+    def set_fee(self, vnd: int) -> int:
+        """Bật / tắt (0) phí SePay cộng vào giá món và đổi giá ngay. Trả số món đổi giá."""
+        self.repo.set_state(pricing.FEE_KEY, Markup("vnd", vnd).code)
+        return sum(self.repo.reprice_upstream(self._price_fn(code), code) for code in self.codes())
+
     def own_markup(self, upstream_id: int) -> Markup | None:
         return pricing.decode(self.repo.get_state(f"markup:{upstream_id}"))
 
@@ -264,16 +272,18 @@ class Fulfiller:
         """Hàm tính giá bán cho món của một nguồn, đọc mọi mức tăng giá một lần."""
         states = self.repo.states_with_prefix("markup")
         common = pricing.decode(states.get(markup_key(supplier))) or pricing.NO_MARKUP
+        fee = pricing.fee_of(states.get(pricing.FEE_KEY))
 
         def price(cost: int, upstream_id: int) -> int:
             own = pricing.decode(states.get(f"markup:{upstream_id}"))
-            return pricing.sell_price(cost, self._bps(upstream_id), own or common)
+            return pricing.sell_price(cost, self._bps(upstream_id), own or common, fee)
         return price
 
     def preview(self, markup: Markup | None, product_id: int | None = None, days: int = 30,
                 supplier: str = FATCAT) -> list[PriceRow]:
         """Giá từng món nếu áp dụng `markup`: chung cả nguồn (product_id None, món có mức riêng giữ mức riêng) riêng một món (markup None = bỏ mức riêng, theo mức chung). Không ghi gì."""
         sales = self.repo.sales_by_product(days)
+        fee = self.fee()
         rows = []
         for product in self.repo.list_products(include_inactive=True):
             if product.upstream_id is None or product.cost is None or not product.available:
@@ -286,8 +296,9 @@ class Fulfiller:
             bps = self._bps(product.upstream_id)
             sold, revenue, paid_cost = sales.get(product.id, (0, 0, 0))
             rows.append(PriceRow(product.id, product.name, product.cost, retail_price(product.cost, bps),
-                                 product.regular_price or product.price, pricing.sell_price(product.cost, bps, rule),
-                                 own, sold, revenue, paid_cost, product.supplier))
+                                 product.regular_price or product.price, pricing.sell_price(product.cost, bps, rule, fee),
+                                 own, sold, revenue, paid_cost, product.supplier,
+                                 pricing.fee_on(retail_price(product.cost, bps), fee)))
         return rows
 
     def set_markup(self, markup: Markup | None, product_id: int | None = None, supplier: str = FATCAT) -> int:

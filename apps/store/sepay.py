@@ -2,12 +2,15 @@
 
 Bot ngừng tự cộng KHÔNG làm SePay ngừng tính phí: phải tắt «Cho phép vượt gói» ở my.sepay.vn (trang Số dư). Tắt rồi thì
 quá hạn mức SePay không gửi gì sang nữa, nên phía bot phải tự biết để báo khách và admin đúng cách.
+
+Đang cộng phí SePay vào giá món (PLAN-289, state `markup_fee`) thì khách đã trả phí: không còn hạn mức, bot tự cộng mọi lượt.
 """
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from store import pricing
 from store.config import Settings
 from store.db import ICT, StoreRepository
 
@@ -30,6 +33,14 @@ def used(settings: Settings, repo: StoreRepository, now: datetime | None = None)
     return repo.sepay_count_since(cycle_start(now or datetime.now(timezone.utc), settings.sepay_reset_day))
 
 
+def limit(settings: Settings, repo: StoreRepository) -> int | None:
+    """Hạn mức đang áp dụng. None: phí đã nằm trong giá món nên không giới hạn."""
+    return None if pricing.fee_of(repo.get_state(pricing.FEE_KEY)) else settings.sepay_monthly_limit
+
+
 def auto(settings: Settings, repo: StoreRepository, now: datetime | None = None) -> bool:
     """SePay có đang tự cộng tiền không: có khoá và kỳ này chưa hết hạn mức."""
-    return settings.sepay_webhook_key is not None and used(settings, repo, now) < settings.sepay_monthly_limit
+    if settings.sepay_webhook_key is None:
+        return False
+    most = limit(settings, repo)
+    return most is None or used(settings, repo, now) < most

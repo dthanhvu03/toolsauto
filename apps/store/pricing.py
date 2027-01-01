@@ -5,6 +5,8 @@ Giá bán = giá lẻ FatCat (giá đại lý ÷ 0,98) + phần tăng, không ba
   (1.000đ +10% → 1.100đ, không bị nhảy gấp đôi).
 - Tăng số tiền: cộng đúng số đó.
 Mức chung lưu state `markup`, mức riêng từng món `markup:<upstream_id>` (bot và API đọc chung một DB).
+- Phí SePay (PLAN-289): state `markup_fee`, cộng đúng số đó sau khi đã tính mức tăng, kể cả món giá riêng.
+  Món giá nhập dưới 5.000đ (mail, Muse…) không cộng: khách mua số lượng lớn, giá phải tốt.
 """
 
 from __future__ import annotations
@@ -37,6 +39,9 @@ class Markup:
         return f"{self.kind[0]}{self.value}"
 
 
+FEE_KEY = "markup_fee"
+SEPAY_FEE_VND = 700  # SePay thu mỗi giao dịch tiền vào ngoài 50 giao dịch miễn phí
+FEE_FROM_VND = 5_000  # giá nhập từ mức này mới cộng phí
 NO_MARKUP = Markup("vnd", 0)
 PRESETS = (
     NO_MARKUP, Markup("pct", 500), Markup("pct", 1_000),
@@ -64,8 +69,20 @@ def parse(text: str, parse_amount) -> Markup | None:
     return Markup("vnd", amount) if amount is not None and amount <= MAX_VND else None
 
 
-def sell_price(cost: int, discount_bps: int, markup: Markup) -> int:
-    return max(markup.apply(retail_price(cost, discount_bps)), cost)
+def fee_of(state: str | None) -> int:
+    """Phí SePay đang cộng vào mỗi món (đồng); trống / hỏng là 0."""
+    found = decode(state)
+    return found.value if found and found.kind == "vnd" else 0
+
+
+def fee_on(base: int, fee: int) -> int:
+    """Phí cộng vào món có giá nhập `base`. Xét theo giá nhập để đổi mức tăng không làm món lúc có phí lúc không."""
+    return fee if base >= FEE_FROM_VND else 0
+
+
+def sell_price(cost: int, discount_bps: int, markup: Markup, fee: int = 0) -> int:
+    base = retail_price(cost, discount_bps)
+    return max(markup.apply(base) + fee_on(base, fee), cost)
 
 
 @dataclass(frozen=True)
@@ -82,6 +99,7 @@ class PriceRow:
     revenue: int  # tiền khách thực trả trong kỳ
     paid_cost: int  # tiền vốn đã trả nguồn trong kỳ
     supplier: str = "fatcat"
+    fee: int = 0  # phí SePay đã nằm trong price / new_price
 
 
 @dataclass(frozen=True)
