@@ -53,7 +53,7 @@ export type JobStep = {
 };
 export type Job = {
   id: number; source: string; title: string; url: string | null; project_id: number | null; project_status: ProjectStatus | null;
-  state: "running" | "queued" | "retry" | "failed" | "review" | "done" | "stopped"; summary: string; current: string; steps: JobStep[];
+  state: "running" | "queued" | "retry" | "failed" | "review" | "done" | "stopped"; summary: string; current: string; steps: JobStep[]; can_resume: boolean;
 };
 export type Jobs = { jobs: Job[]; active: number; now: number };
 

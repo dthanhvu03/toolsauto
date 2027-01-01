@@ -12,7 +12,8 @@ import time
 from sqlalchemy.orm import Session
 
 from toolsauto.core.database.models import StudioProject, StudioTask
-from toolsauto.features.studio.contracts import ProjectStatus, TaskStatus
+from toolsauto.features.studio import remake
+from toolsauto.features.studio.contracts import ProjectStatus, Stage, TaskStatus
 from toolsauto.features.studio.pipeline import FLOWS
 
 WINDOW_SEC = 2 * 3600  # việc xong / lỗi trong 2 giờ qua vẫn hiện để anh thấy kết quả
@@ -114,6 +115,7 @@ def _job(root: StudioTask, chain: list[StudioTask], projects: dict[int, StudioPr
         "project_id": pid, "project_status": project.status if project else None,
         "created_at": root.created_at, "updated_at": max((t.finished_at or t.claimed_at or t.created_at) for t in chain),
         "state": state, "summary": summary, "current": chain[-1].stage, "steps": steps,
+        "can_resume": remake.can_resume(chain[-1]),
     }
 
 
@@ -130,6 +132,9 @@ def jobs(db: Session, *, ids: list[int] | None = None, now: float | None = None)
         recent = q.filter(
             (StudioTask.created_at >= now - WINDOW_SEC)
             | StudioTask.status.in_([TaskStatus.QUEUED.value, TaskStatus.RUNNING.value])
+            # việc Muse hỏng còn giữ file: vẫn hiện để bấm «Làm tiếp» (lọc lại ở cuối hàm)
+            | ((StudioTask.stage == Stage.REMAKE.value) & (StudioTask.status == TaskStatus.FAILED.value)
+               & (StudioTask.finished_at >= now - remake.KEEP_SEC))
         ).all()
         known = {t.id: t for t in recent}
         roots_by_id: dict[int, StudioTask] = {}
@@ -158,4 +163,6 @@ def jobs(db: Session, *, ids: list[int] | None = None, now: float | None = None)
     pids = {t.project_id for c in chains.values() for t in c if t.project_id}
     projects = {p.id: p for p in db.query(StudioProject).filter(StudioProject.id.in_(pids))} if pids else {}
     out = [_job(r, chains[r.id], projects) for r in sorted(roots, key=lambda r: r.id, reverse=True)]
+    if not ids:
+        out = [j for j in out if j["state"] != "failed" or j["can_resume"] or j["updated_at"] >= now - WINDOW_SEC]
     return {"jobs": out, "active": sum(j["state"] in ("running", "queued", "retry") for j in out), "now": int(now)}

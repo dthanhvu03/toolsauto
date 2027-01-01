@@ -27,6 +27,7 @@ from toolsauto.core.media import tts
 from toolsauto.features.studio import editor, entry, progress, setup, source, store
 from toolsauto.features.studio.doc import config as doc_config
 from toolsauto.features.studio.doc import service as doc_service
+from toolsauto.features.studio import remake as remake_stage
 from toolsauto.features.studio.remake import plan as remake_plan
 
 router = APIRouter(prefix="/studio/api", tags=["studio"])
@@ -146,6 +147,15 @@ def remake(
     except ValueError as exc:
         raise _bad(exc) from exc
     return {"ok": True, "task_id": task.id}
+
+
+@router.post("/remake/{task_id}/resume")
+def remake_resume(task_id: int, db: Session = Depends(get_db)) -> dict:
+    """«Làm tiếp» việc Muse đã hỏng hẳn, giữ các đoạn đã tạo. ``task_id`` là việc gốc như ``/jobs`` trả."""
+    try:
+        return {"ok": True, "task_id": remake_stage.resume(db, task_id).id}
+    except ValueError as exc:
+        raise _bad(exc) from exc
 
 
 @router.get("/jobs")

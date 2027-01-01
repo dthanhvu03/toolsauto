@@ -41,6 +41,14 @@ build console → restart `Web_Dashboard` → bật `Studio_Heavy`, `Studio_Ligh
 ## Thêm nguồn link (01/01, chủ bot: «mở thêm link YouTube Shorts với Facebook Reels»)
 `source.one_video` nhận link một video: TikTok, YouTube Shorts, Facebook Reels (cả link chia sẻ `share/r`, `share/v`, `fb.watch`). Bước `fetch` không đổi lệnh tải. Tải thử thật: Reel 19 giây, Shorts 32 giây.
 
+## Chịu lỗi của Muse (01/01, chủ bot: «em code cho muse đi»)
+Lý do: việc #102 (Reel 12 giây) hỏng ba lần, mỗi lần 11 phút, đều kẹt ở `acc_7d8f124cc0`. Nguyên nhân thật: tài khoản đó hết hạn mức tuần (mở lại 05/01) mà dịch vụ không nhận ra câu báo; đoạn 1 đã xong bị xoá theo.
+- Muse (`/home/vu/muse2api`, không push): `MUSE2API_VIDEO_TIMEOUT=300`; hết 5 phút thì đổi tài khoản, chỉ chờ thêm tới 7 phút khi thẻ video đã hiện. Trả lời «Video generation is busy» thì đổi ngay. Câu «You've reached your usage limit» được nhận ngay trong câu trả lời: đổi tài khoản tức thì, cho tài khoản đó nghỉ 1 giờ. Tài khoản mang dấu «vm wake» vẫn được dùng khi chỉ còn nó.
+- Studio: `CLIP_TIMEOUT_SEC` 11 → 19 phút, đủ cho hai tài khoản, dưới mốc coi là treo 30 phút.
+- Hỏng hẳn thì giữ video mẫu và các đoạn đã xong 7 ngày (`remake.KEEP_SEC`), nút «Làm tiếp» ở trang Dự án dựng (`POST /studio/api/remake/{id}/resume`), tin Telegram có nhắc. Quá 7 ngày thì lần tạo sau tự dọn. Lỗi do chính video mẫu thì vẫn xoá ngay.
+- Chạy thật lại đúng Reel đó (việc 103–114, dự án #16): ra video 12 giây, tự đổi tài khoản 2 lần. Mất 48 phút vì lúc đó chưa nhận ra hết hạn mức, máy nặng (load 16) làm đọc mẫu hỏng 2 lượt và render quá 10 phút 1 lượt. Chưa chạy lại video thật sau bản nhận hạn mức.
+- Test: Muse 322 qua; Studio 88 qua; import-linter 4/4; tsc sạch.
+
 ## Còn lại
 - Video có nhiều cảnh: mỗi cảnh mới tạo từ lời mô tả nên mặt nhân vật có thể hơi khác giữa các cảnh.
 - RAM máy 4,9 GB: theo dõi khi Studio_Heavy render cùng lúc Threads quét.

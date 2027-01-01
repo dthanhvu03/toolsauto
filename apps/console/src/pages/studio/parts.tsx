@@ -48,6 +48,7 @@ const STEP: Record<JobStep["status"], { icon: typeof Check; look: string; text: 
 
 function JobRow({ job, now }: { job: Job; now: number }) {
   const st = STATE[job.state];
+  const resume = useDo(() => studioSend(`/remake/${job.id}/resume`, "POST"), "Đã xếp lại, làm tiếp từ đoạn đang dở.");
   return (
     <li className="border-t border-line px-5 py-3.5 first:border-t-0">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -56,6 +57,7 @@ function JobRow({ job, now }: { job: Job; now: number }) {
         <b className="min-w-0 flex-1 basis-48 text-[14.5px] wrap-anywhere">{job.title}</b>
         {job.url ? <a href={job.url} target="_blank" rel="noreferrer" className="grid h-9 w-9 place-items-center rounded-lg text-water hover:bg-water-soft" aria-label="Mở link gốc"><ExternalLink size={16} aria-hidden /></a> : null}
         {job.project_id ? <Link to={`/du-an-dung/${job.project_id}`} className="text-[14px] font-bold text-water hover:underline">{job.state === "review" ? "Xem và duyệt" : "Mở"} dự án #{job.project_id}</Link> : null}
+        {job.can_resume ? <Button size="sm" tone="soft" busy={resume.isPending} onClick={() => resume.mutate()}>Làm tiếp</Button> : null}
       </div>
       <ol className="mt-2 flex flex-wrap gap-1.5">
         {job.steps.map((s) => {

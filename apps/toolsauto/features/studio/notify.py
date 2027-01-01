@@ -109,9 +109,13 @@ def review_ready(db: Session, project: StudioProject) -> None:
         logger.warning("[STUDIO] báo Telegram dự án #%s hỏng: %s", getattr(project, "id", "?"), exc)
 
 
-def remake_failed(title: str | None, reason: str) -> None:
-    """«Tạo lại bằng Muse» hỏng hẳn: báo luôn vì việc này chạy nhiều phút, anh không ngồi chờ trên web."""
+def remake_failed(title: str | None, reason: str, made: tuple[int, int] | None = None) -> None:
+    """«Tạo lại bằng Muse» hỏng hẳn: báo luôn vì việc này chạy nhiều phút, anh không ngồi chờ trên web.
+    ``made``: (đoạn đã xong, tổng) khi còn giữ file và làm tiếp được."""
     try:
-        NotifierService._broadcast(f"❌ <b>Muse chưa tạo lại được video</b>\n{html.escape(title or 'Video mẫu')}\nLý do: {html.escape(reason[:300])}")
+        more = ""
+        if made is not None:
+            more = (f"\nĐã xong {made[0]}/{made[1]} đoạn, em giữ 7 ngày." if made[0] else "") + "\nVào trang <b>Dự án dựng</b>, bấm <b>Làm tiếp</b>."
+        NotifierService._broadcast(f"❌ <b>Muse chưa tạo lại được video</b>\n{html.escape(title or 'Video mẫu')}\nLý do: {html.escape(reason[:300])}{more}")
     except Exception as exc:
         logger.warning("[STUDIO] báo Telegram tạo lại hỏng: %s", exc)

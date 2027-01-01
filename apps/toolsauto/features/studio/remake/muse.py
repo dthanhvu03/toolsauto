@@ -14,7 +14,9 @@ from toolsauto.features.studio.contracts import StageError
 logger = logging.getLogger(__name__)
 
 CLIP_SEC = 5  # độ dài đã thử thật và Muse làm đúng
-CLIP_TIMEOUT_SEC = 660  # muse2api tự bỏ cuộc ở 600 giây
+# muse2api cho mỗi tài khoản 5 phút (tối đa 7 nếu thẻ video đã hiện) rồi đổi sang tài khoản kia; thêm thời gian chờ
+# tài khoản rảnh, mở trang và gửi ảnh. Phải thấp hơn ``taskqueue.STALE_AFTER_SEC``.
+CLIP_TIMEOUT_SEC = 19 * 60
 POLL_SEC = 5
 _WAITING = ("queued", "running")
 
@@ -70,7 +72,7 @@ def make_clip(prompt: str, size: str, out: Path, first_frame: Path | None = None
                 logger.warning("[STUDIO] không huỷ được việc Muse %s: %s", task_id, exc)
     url = (state.get("result") or {}).get("url")
     if not url:
-        raise StageError("Muse không trả video: " + str((state.get("error") or {}).get("message") or "quá 11 phút chưa xong")[:200])
+        raise StageError("Muse không trả video: " + str((state.get("error") or {}).get("message") or f"quá {CLIP_TIMEOUT_SEC // 60} phút chưa xong")[:200])
     part = out.with_suffix(".part")
     part.write_bytes(_call("GET", f"/v1/media/{url.rsplit('/', 1)[-1]}", timeout=120).content)
     part.replace(out)

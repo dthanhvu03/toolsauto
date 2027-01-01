@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -139,18 +140,59 @@ def test_hai_canh_khac_nhau_tao_cung_luc_mot_canh_hong_van_giu_canh_kia(db, medi
     assert [c[2] for c in muse_fake.calls] == [None, None], "cảnh đã xong không tạo lại, không nối khung giữa hai cảnh"
 
 
-def test_hong_han_thi_bao_telegram_va_don_file(db, media, api, muse_fake, monkeypatch):  # noqa: F811
+def _fail_for_good(db, media, api, muse_fake, monkeypatch):  # noqa: F811
+    """Đoạn 1 xong, đoạn 2 hỏng đủ ba lần. Trả (việc gốc, tin Telegram)."""
     told = []
     monkeypatch.setattr(notify.NotifierService, "_broadcast", lambda text: told.append(text))
-    _send(api, media)
-    muse_fake.fail = True
-    for _ in range(4):
+    root = _send(api, media).json()["task_id"]
+    for turn in range(5):
+        muse_fake.fail = turn >= 2
         pipeline.run_task(db, taskqueue.claim(db, lanes=[Lane.LIGHT], worker_id="t"))
         db.query(StudioTask).update({StudioTask.run_after: 0})
         db.commit()
     assert taskqueue.claim(db, lanes=[Lane.LIGHT], worker_id="t") is None
-    assert len(told) == 1 and "Muse bận" in told[0] and "mẫu nhảy" in told[0]
+    muse_fake.fail = False
+    return root, told
+
+
+def test_hong_han_thi_giu_doan_da_xong_va_lam_tiep_duoc(db, media, api, muse_fake, monkeypatch):  # noqa: F811
+    root, told = _fail_for_good(db, media, api, muse_fake, monkeypatch)
+    assert len(told) == 1 and "Muse bận" in told[0] and "mẫu nhảy" in told[0] and "1/2 đoạn" in told[0] and "Làm tiếp" in told[0]
+    db.query(StudioTask).update({StudioTask.created_at: 1})  # việc cũ quá 2 giờ vẫn hiện vì còn làm tiếp được
+    db.commit()
+    job = api.get("/studio/api/jobs").json()["jobs"][0]
+    assert job["id"] == root and job["state"] == "failed" and job["can_resume"] is True
+    assert api.post(f"/studio/api/remake/{root}/resume").status_code == 200
+    assert api.post(f"/studio/api/remake/{root}/resume").status_code == 400, "bấm lần hai không xếp thêm"
+    before = len(muse_fake.calls)
+    _drain(db)
+    assert db.query(StudioProject).one().status == ProjectStatus.REVIEW and len(muse_fake.calls) == before + 1, "chỉ làm đoạn hỏng"
     assert list(paths.work_dir().iterdir()) == [] and list(paths.inbox_dir().iterdir()) == []
+    assert api.post("/studio/api/remake/999999/resume").status_code == 400
+
+
+def test_viec_hong_qua_7_ngay_thi_don_file(db, media, api, muse_fake, monkeypatch):  # noqa: F811
+    root, _told = _fail_for_good(db, media, api, muse_fake, monkeypatch)
+    remake.sweep(db)
+    assert list(paths.work_dir().iterdir()) and list(paths.inbox_dir().iterdir()), "chưa đủ 7 ngày thì giữ"
+    remake.sweep(db, now=time.time() + remake.KEEP_SEC + 60)
+    assert list(paths.work_dir().iterdir()) == [] and list(paths.inbox_dir().iterdir()) == []
+    assert api.post(f"/studio/api/remake/{root}/resume").status_code == 400
+    assert api.get(f"/studio/api/jobs?ids={root}").json()["jobs"][0]["can_resume"] is False
+
+
+def test_video_mau_hong_thi_don_ngay(db, media, api, muse_fake, monkeypatch):  # noqa: F811
+    told = []
+    monkeypatch.setattr(notify.NotifierService, "_broadcast", lambda text: told.append(text))
+    monkeypatch.setattr(remake.plan, "MIN_SCENE_SEC", 999)
+    _send(api, media)
+    pipeline.run_task(db, taskqueue.claim(db, lanes=[Lane.LIGHT], worker_id="t"))
+    assert len(told) == 1 and "Làm tiếp" not in told[0]
+    assert list(paths.work_dir().iterdir()) == [] and list(paths.inbox_dir().iterdir()) == []
+
+
+def test_cho_muse_du_lau_cho_hai_tai_khoan_ma_khong_bi_coi_la_treo():
+    assert 2 * 7 * 60 < muse.CLIP_TIMEOUT_SEC < taskqueue.STALE_AFTER_SEC - 5 * 60
 
 
 def test_ai_chinh_khong_doc_duoc_thi_hoi_muse(db, media, api, muse_fake, monkeypatch):  # noqa: F811

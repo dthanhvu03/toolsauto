@@ -8,12 +8,15 @@ bot tắt giữa chừng thì làm tiếp. Đoạn nối cảnh phải chờ đo
 
 Khung hình của người trong video mẫu không bao giờ được gửi làm ảnh đầu vào để tạo video: nhân vật luôn là người mới
 (``plan.CHARACTERS``). Ảnh đầu vào duy nhất là khung cuối của chính đoạn AI vừa tạo.
+
+Hỏng hẳn thì giữ video mẫu và các đoạn đã xong trong ``KEEP_SEC`` để bấm «Làm tiếp» (``resume``), khỏi tốn hạn mức làm lại.
 """
 from __future__ import annotations
 
 import logging
 import shutil
 import subprocess
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -25,7 +28,7 @@ from toolsauto.core.database.models import StudioTask
 from toolsauto.core.media import ffmpeg_path, segments
 from toolsauto.core.media.video import VideoInfo, VideoMediaError, probe_video
 from toolsauto.features.studio import notify, paths
-from toolsauto.features.studio.contracts import StageError, StageResult
+from toolsauto.features.studio.contracts import Stage, StageError, StageResult, TaskStatus
 from toolsauto.features.studio.remake import muse, plan
 
 logger = logging.getLogger(__name__)
@@ -33,6 +36,7 @@ logger = logging.getLogger(__name__)
 SHEET_FRAMES = 8
 AT_ONCE = 2  # mỗi tài khoản Muse làm một việc một lúc (đọc ảnh cũng vậy); đang có hai tài khoản
 FPS = 30
+KEEP_SEC = 7 * 86400
 
 
 def _ffmpeg(*args: str) -> None:
@@ -134,6 +138,64 @@ def _step(task: StudioTask, state: dict, work: Path) -> StageResult:
     return StageResult(payload={"path": str(out), "move": True, "remake": None}, note=f"đã ghép {total} đoạn")
 
 
+def _files(task: StudioTask) -> tuple[Path, Path | None]:
+    """(thư mục các đoạn, video mẫu) của việc này."""
+    payload = task.payload or {}
+    state = payload.get("remake") or {}
+    sample = state.get("sample") or payload.get("path")
+    return paths.work_dir() / (state.get("work") or f"remake{task.id}"), Path(str(sample)) if sample else None
+
+
+def _drop(task: StudioTask) -> None:
+    work, sample = _files(task)
+    shutil.rmtree(work, ignore_errors=True)
+    if sample:
+        sample.unlink(missing_ok=True)
+
+
+def _made(task: StudioTask) -> tuple[int, int]:
+    total = len(((task.payload or {}).get("remake") or {}).get("segments") or [])
+    work, _sample = _files(task)
+    return sum((work / f"c{i}.mp4").is_file() for i in range(total)), total
+
+
+def _failed(db: Session):
+    return db.query(StudioTask).filter(StudioTask.stage == str(Stage.REMAKE), StudioTask.status == TaskStatus.FAILED)
+
+
+def sweep(db: Session, now: float | None = None) -> None:
+    """Xoá file của việc hỏng quá ``KEEP_SEC`` mà không ai bấm làm tiếp."""
+    for old in _failed(db).filter(StudioTask.finished_at < (time.time() if now is None else now) - KEEP_SEC):
+        _drop(old)
+
+
+def can_resume(task: StudioTask) -> bool:
+    if task.stage != str(Stage.REMAKE) or task.status != TaskStatus.FAILED:
+        return False
+    work, sample = _files(task)
+    return bool(work.is_dir() and sample and sample.is_file())
+
+
+def resume(db: Session, root_id: int) -> StudioTask:
+    """«Làm tiếp»: xếp lại đúng bước đã hỏng của việc gốc ``root_id``; đoạn nào có file rồi thì không làm lại."""
+    task = db.get(StudioTask, root_id)
+    while task is not None:
+        child = db.query(StudioTask).filter(StudioTask.parent_id == task.id).order_by(StudioTask.id).first()
+        if child is None:
+            break
+        task = child
+    if task is None or not can_resume(task):
+        raise ValueError("việc này không làm tiếp được: chưa hỏng hẳn hoặc file đã dọn")
+    # Điều kiện trạng thái nằm trong câu lệnh: bấm hai lần liền cũng chỉ xếp lại một lần.
+    _failed(db).filter(StudioTask.id == task.id).update(
+        {StudioTask.status: TaskStatus.QUEUED, StudioTask.attempts: 0, StudioTask.error: None, StudioTask.finished_at: None,
+         StudioTask.claimed_by: None, StudioTask.claimed_at: None, StudioTask.run_after: int(time.time())},
+        synchronize_session=False)
+    db.commit()
+    db.refresh(task)
+    return task
+
+
 def run(db: Session, task: StudioTask) -> StageResult:
     state = dict((task.payload or {}).get("remake") or {})
     if state.get("character") not in plan.CHARACTERS or state.get("outfit") not in plan.OUTFITS:
@@ -141,13 +203,15 @@ def run(db: Session, task: StudioTask) -> StageResult:
     state.setdefault("work", f"remake{task.id}")
     work = paths.work_dir() / state["work"]
     work.mkdir(exist_ok=True)
+    if not state.get("segments"):
+        sweep(db)
     try:
         return _step(task, state, work)
     except StageError as exc:
         if not exc.retryable or int(task.attempts or 0) >= int(task.max_attempts or 1):
-            sample = state.get("sample") or (task.payload or {}).get("path")
-            shutil.rmtree(work, ignore_errors=True)
-            if sample:
-                Path(sample).unlink(missing_ok=True)
-            notify.remake_failed((task.payload or {}).get("title"), str(exc))
+            keep = exc.retryable  # lỗi không thử lại được là do chính video mẫu, giữ cũng vô ích
+            made = _made(task) if keep else None
+            if not keep:
+                _drop(task)
+            notify.remake_failed((task.payload or {}).get("title"), str(exc), made)
         raise
