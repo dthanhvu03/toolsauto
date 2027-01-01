@@ -180,13 +180,13 @@ def start_remake(
     url: str = "", stream: BinaryIO | None = None, filename: str = "",
 ) -> StudioTask:
     """«Tạo lại bằng Muse» (PLAN-285): video mẫu là file tải lên hoặc link TikTok. Kết quả là video mới nên không ghi nguồn,
-    không nghe lời thoại (``analyze``), không phụ đề; có caption AI rồi chờ duyệt như mọi video."""
+    không nghe lời thoại (``analyze``, ``listen``), không phụ đề; có caption AI rồi chờ duyệt như mọi video."""
     if character not in remake_plan.CHARACTERS or outfit not in remake_plan.OUTFITS:
         raise ValueError("chọn nhân vật và trang phục trong danh sách")
     if channel_id is not None and db.get(StudioChannel, channel_id) is None:
         raise ValueError(f"không có kênh #{channel_id}")
     payload: dict = {
-        "origin": "upload", "channel_id": channel_id, "params": {"subtitles": False}, "analyze": ["probe", "silences", "scenes"],
+        "origin": "upload", "channel_id": channel_id, "params": {"subtitles": False}, "analyze": ["probe", "silences", "scenes"], "listen": False,
         "remake": {"character": character, "outfit": outfit, "setting": " ".join(setting.split())[:120], "keep_audio": bool(keep_audio)},
     }
     url = url.strip()

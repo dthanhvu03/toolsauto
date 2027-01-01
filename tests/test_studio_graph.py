@@ -301,3 +301,12 @@ def test_video_cam_khong_chuan_hoa_do_to():
     assert "loudnorm" not in _graph(_build({"clips": [{"asset": 2}]}))
     assert "loudnorm" in _graph(_build({"clips": [{"asset": 2}], "audio": {"tracks": [{"asset": 4}]}}))  # có nhạc
     assert "loudnorm" in _graph(_build({"clips": [{"asset": 2, "audio": [{"asset": 5}]}]}))  # có tiếng lồng
+
+
+@pytest.mark.parametrize("size, blurred", [((720, 1280), False), ((1080, 1910), False), ((1280, 720), True), ((1080, 1350), True), ((0, 0), True)])
+def test_video_khit_khung_thi_khong_tinh_nen_mo(size, blurred):
+    media = {1: Media(path="/v/a.mp4", kind="video", duration=5.0, has_audio=True, width=size[0], height=size[1])}
+    plan = build(ProjectSpec.model_validate({"clips": [{"asset": 1}]}), media, output="/out/x.mp4", workdir="/w",
+                 font_file="/f/Bold.ttf", fonts_dir="/f")
+    graph = _graph(plan)
+    assert ("boxblur" in graph) is blurred and "scale=1080:1920" in graph

@@ -764,3 +764,16 @@ def test_material_quality_failure_keeps_old_caption_and_skips_schedule(
         material = db.query(ViralMaterial).filter(ViralMaterial.id == mid).first()
         assert material.ai_caption == "keep this old caption"
         assert "quality gate" in (material.ai_caption_error or "").lower()
+
+
+@pytest.mark.parametrize("listen, heard", [(True, 1), (False, 0)])
+def test_listen_false_bo_qua_whisper(tmp_path, monkeypatch, listen, heard):
+    video = tmp_path / "v.mp4"
+    video.write_bytes(b"x")
+    _mock_prompt_components(monkeypatch)
+    calls = []
+    monkeypatch.setattr(ContentOrchestrator, "extract_keyframes_collage", lambda self, path: str(video))
+    monkeypatch.setattr(ContentOrchestrator, "extract_transcript", lambda self, path: calls.append(path) or "")
+    monkeypatch.setattr(AIUseCases, "generate_caption", lambda *a, **k: (_caption_payload("Căn bếp sáng, sáng nay nấu gì"), {"status": "ok"}))
+    assert ContentOrchestrator().generate_caption(str(video), style="short", listen=listen)["caption"]
+    assert len(calls) == heard

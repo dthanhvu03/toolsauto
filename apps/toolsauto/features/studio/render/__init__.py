@@ -138,7 +138,8 @@ def run(db: Session, task: StudioTask) -> StageResult:
     if missing:
         raise StageError(f"thiếu file asset {missing}", retryable=False)
     media = {
-        a.id: Media(path=a.path, kind=a.kind, duration=float(a.duration or 0.0), has_audio=bool(a.has_audio))
+        a.id: Media(path=a.path, kind=a.kind, duration=float(a.duration or 0.0), has_audio=bool(a.has_audio),
+                    width=int(a.width or 0), height=int(a.height or 0))
         for a in assets.values()
     }
     transcripts = {}

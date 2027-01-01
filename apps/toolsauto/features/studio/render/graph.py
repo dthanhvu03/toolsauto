@@ -30,6 +30,8 @@ class Media:
     kind: str  # video | audio | image
     duration: float
     has_audio: bool
+    width: int = 0  # 0 = chưa biết
+    height: int = 0
 
 
 @dataclass
@@ -71,7 +73,12 @@ def clip_ranges(spec: ProjectSpec, media: dict[int, Media]) -> list[tuple[int, f
     return out
 
 
-def _fit_chain(src: str, out: str, i: int, spec: ProjectSpec) -> str:
+def _fills(m: Media | None, w: int, h: int) -> bool:
+    """Hình cùng tỉ lệ với khung (lệch dưới 1%): nền mờ bị che hết, tính chỉ tốn gần nửa thời gian render."""
+    return m is not None and m.width > 0 and m.height > 0 and abs(m.width * h / (m.height * w) - 1) < 0.01
+
+
+def _fit_chain(src: str, out: str, i: int, spec: ProjectSpec, m: Media | None = None) -> str:
     c = spec.canvas
     flip = ""
     if spec.clips[i].hflip:  # lật trước khi khớp khung: nền mờ của blur_pad lật theo luôn
@@ -79,7 +86,7 @@ def _fit_chain(src: str, out: str, i: int, spec: ProjectSpec) -> str:
     tail = f"setsar=1,fps={c.fps},format=yuv420p[{out}]"
     cover = f"scale={c.w}:{c.h}:force_original_aspect_ratio=increase,crop={c.w}:{c.h}"
     contain = f"scale={c.w}:{c.h}:force_original_aspect_ratio=decrease:force_divisible_by=2"
-    if c.fit == "crop":
+    if c.fit == "crop" or (c.fit == "blur_pad" and _fills(m, c.w, c.h)):
         return f"{flip}[{src}]{cover},{tail}"
     if c.fit == "pad":
         return f"{flip}[{src}]{contain},pad={c.w}:{c.h}:(ow-iw)/2:(oh-ih)/2:color=black,{tail}"
@@ -167,7 +174,7 @@ def build(
             graph.append(_ken_burns(f"{n_in}:v", f"v{i}", i, spec, dur))
         else:
             inputs += ["-ss", _num(start), "-t", _num(dur), "-i", m.path]
-            graph.append(_fit_chain(f"{n_in}:v", f"v{i}", i, spec))
+            graph.append(_fit_chain(f"{n_in}:v", f"v{i}", i, spec, m))
         own_audio = m.has_audio and m.kind == "video" and spec.audio.original > 0
         n_in += 1
         subs = spec.clips[i].audio

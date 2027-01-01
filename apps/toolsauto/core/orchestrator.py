@@ -412,10 +412,11 @@ class ContentOrchestrator:
                           page_name: str = "", page_niches: list | None = None,
                           affiliate_keywords: list = None,
                           recent_captions: list[str] | None = None,
-                          language: str = "vi") -> dict:
+                          language: str = "vi", listen: bool = True) -> dict:
         """Pipeline Multimodal Decomposition: (Collage + Transcript) → Gemini → Caption.
 
-        language: ngôn ngữ của caption / hashtag / keyword. "vi" (mặc định) giữ nguyên như cũ; "en" cho kênh tiếng Anh."""
+        language: ngôn ngữ của caption / hashtag / keyword. "vi" (mặc định) giữ nguyên như cũ; "en" cho kênh tiếng Anh.
+        listen: False khi biết chắc video không có lời nói — bỏ bước Whisper (PLAN-285)."""
         result = {"caption": "", "hashtags": [], "keywords": [], "affiliate_keyword": ""}
 
         if not video_path or not os.path.exists(video_path):
@@ -439,7 +440,7 @@ class ContentOrchestrator:
             logger.info("Bước 1/3: Đầu vào là Video, trích xuất 6 khung hình Collage...")
             target_image = self.extract_keyframes_collage(video_path)
             logger.info("Bước 2/3: Chạy AI Whisper bóc tách âm thanh sang Text...")
-            transcript = self.extract_transcript(video_path)
+            transcript = self.extract_transcript(video_path) if listen else ""
             logger.info("Transcript hoàn thành: %s ký tự", len(transcript))
 
             # Truncate transcript to avoid diluting Gemini context

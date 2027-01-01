@@ -14,7 +14,7 @@ from toolsauto.features.studio import notify, paths, pipeline, progress, remake,
 from toolsauto.features.studio.contracts import Lane, ProjectStatus, StageError
 from toolsauto.features.studio.remake import muse, plan
 from tests.test_studio_api import api  # noqa: F401
-from tests.test_studio_pipeline import _drain, _ff, _probe_duration, db, media  # noqa: F401
+from tests.test_studio_pipeline import _FakeCaptioner, _drain, _ff, _probe_duration, db, media  # noqa: F401
 
 pytestmark = pytest.mark.skipif(not ffmpeg_available(), reason="cần ffmpeg")
 FORM = {"character": "nu-toc-ngan", "outfit": "len-jean", "setting": "căn bếp sáng", "keep_audio": "true"}
@@ -73,6 +73,7 @@ def test_chay_tron_quy_trinh_toi_cho_duyet(db, media, api, muse_fake):  # noqa: 
     assert _drain(db) == 10  # xem mẫu + 2 đoạn (lượt cuối ghép luôn) + 7 bước dựng tới «chờ duyệt»
     project = db.query(StudioProject).one()
     assert project.status == ProjectStatus.REVIEW and _probe_duration(project.output_path) == pytest.approx(6.0, abs=0.2)
+    assert _FakeCaptioner.calls[-1][1]["listen"] is False, "video chỉ có nhạc: không nghe lời thoại"
     assert not project.spec["subtitles"]["enabled"] and not project.spec.get("credit")
     assert [(c[1], c[2]) for c in muse_fake.calls] == [("16:9", None), ("16:9", "last0.jpg")], "đoạn nối từ khung cuối đoạn AI trước"
     assert all("căn bếp sáng" in c[0] and "0-2s waves" in c[0] for c in muse_fake.calls)

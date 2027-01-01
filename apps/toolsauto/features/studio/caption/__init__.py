@@ -6,7 +6,7 @@ kênh để AI viết đúng giọng kênh. Dự án đã có caption (render l�
 AI hỏng không làm hỏng dự án: ghi chú lại, người duyệt viết tay.
 
 params của mẫu: ``caption_style`` (mặc định theo cài đặt ``ai.caption_style``), ``caption`` (False
-để tắt). payload ``caption: false`` cũng tắt.
+để tắt). payload ``caption: false`` cũng tắt; ``listen: false`` thì không nghe lời thoại.
 """
 from __future__ import annotations
 
@@ -58,6 +58,7 @@ def run(db: Session, task: StudioTask) -> StageResult:
             style=style,
             context=(asset.title if asset else "") or "",
             page_name=channel.name if channel else "",
+            listen=(task.payload or {}).get("listen") is not False,
         ) or {}
     except Exception as exc:  # AI / Whisper hỏng: không chặn duyệt
         logger.warning("[STUDIO] caption dự án #%s hỏng: %s", project.id, exc)

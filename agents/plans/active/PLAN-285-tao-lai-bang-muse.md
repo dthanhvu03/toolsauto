@@ -33,6 +33,9 @@ build console → restart `Web_Dashboard` → bật `Studio_Heavy`, `Studio_Ligh
 - Đọc mẫu: 2 đoạn một lúc thay vì lần lượt (mỗi đoạn 22 đến 49 giây, đi qua Muse).
 - Tạo: hai cảnh khác nhau chạy song song trên hai tài khoản. Đoạn nối cùng cảnh vẫn phải chờ khung cuối đoạn trước.
 - Chạy thật trọn quy trình, mẫu 14,9 giây một cảnh: 595 giây tới lúc chờ duyệt. Đọc mẫu 42, tạo + ghép 3 đoạn 282, render 104, caption 120, gửi duyệt 17, còn lại là chờ giữa các bước.
+- Caption: video loại này chỉ có nhạc nên không chạy Whisper (`listen: False`). Đo lại: 120 → 41 giây.
+- Render: video cùng tỉ lệ với khung (lệch dưới 1%) thì không tính nền mờ; áp dụng cho mọi video dọc của Studio. Đo lại: 104 → 58 giây.
+- Test: 181 + 33 + 25 (Studio, notify) và 91 (caption, graph) qua.
 - Đã đo và bỏ: một đoạn 10 giây mất 245 giây, không nhanh hơn hai đoạn 5 giây (111 giây mỗi đoạn).
 
 ## Còn lại
