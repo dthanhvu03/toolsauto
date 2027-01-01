@@ -106,11 +106,11 @@ async function quoteLive(url: string): Promise<Quoted | null> {
   if (res.status === 429) return { error: "limit" };
   if (res.status === 404) return { error: "not_found" };
   if (res.status !== 200 || !res.data?.item_id) return res.status === 503 ? null : { error: "source" };
-  const q = res.data as { shop_id: number; item_id: number; name: string; price: number; cashback: number; shop: string; buy_url: string; image?: string };
+  const q = res.data as { shop_id: number; item_id: number; name: string; price: number; cashback: number; shop: string; buy_url: string; image?: string; price_day?: string };
   return {
     shop: q.shop_id, item: q.item_id,
     found: {
-      name: q.name, thumb: q.image ?? "", shop: q.shop, rating: 0, sold: "", price: q.price, usual: 0, from: false,
+      name: q.name, thumb: q.image ?? "", shop: q.shop, rating: 0, sold: q.price_day ? `Giá ngày ${q.price_day}` : "", price: q.price, usual: 0, from: false,
       cashback: q.cashback > 0 && q.cashback < q.price ? q.cashback : 0, cash_pct: 0, verdict: "", good: false,
       buy_url: q.buy_url, deal_href: "",
     },
@@ -166,7 +166,7 @@ async function Result({ value }: { value: string }) {
     if (live && "found" in live) {
       const q = live.found;
       found = { ...found, cashback: q.cashback, price: q.price || found.price, usual: q.price && found.usual > q.price ? found.usual : 0,
-        thumb: found.thumb || q.thumb,
+        thumb: found.thumb || q.thumb, sold: q.sold || found.sold,
         // Giá vừa lấy cao hơn giá đã quét: nhận định cũ («thấp nhất 30 ngày»…) không còn đúng, bỏ đi.
         verdict: q.price > found.price * 1.02 ? "" : found.verdict };
     }

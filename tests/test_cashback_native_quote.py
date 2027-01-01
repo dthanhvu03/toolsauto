@@ -485,3 +485,29 @@ def test_slow_addlivetag_leaves_time_for_shopee(tmp_path, monkeypatch):
     service = backed(tmp_path, Slow(), NativeClient(), monkeypatch)
     assert service.quote_link(TARGET, NOW, time.monotonic() + 20)[2] == "native_shopee"
     assert 7 < seen[0] <= 8
+
+
+def test_price_under_a_day_old_is_used_at_once_with_its_date(tmp_path, monkeypatch):
+    recent = payload(last_update=(NOW - timedelta(hours=7)).strftime("%Y-%m-%d %H:%M:%S"))
+    native, pd = NativeClient(), FakeClient(recent)
+    service = backed(tmp_path, pd, native, monkeypatch)
+    reply = service.handle_text(111, "b", URL, update_id=1, now=NOW)
+    assert "Hoàn thêm dự kiến" in reply.text and "giá ngày" in reply.text and native.targets == [] and pd.calls == 1
+    assert stored(service)[1]["quote_source"] == "product_data_recent"
+
+
+def test_price_over_a_day_old_goes_to_shopee(tmp_path, monkeypatch):
+    old = payload(last_update=(NOW - timedelta(hours=25)).strftime("%Y-%m-%d %H:%M:%S"))
+    native = NativeClient()
+    service = backed(tmp_path, FakeClient(old), native, monkeypatch)
+    assert service.quote_link(TARGET, NOW, time.monotonic() + 20)[2] == "native_shopee" and len(native.targets) == 1
+
+
+def test_short_link_is_not_opened_again_when_addlivetag_named_the_item(tmp_path, monkeypatch):
+    monkeypatch.setattr("cashback.service.resolve_to_product", lambda *a, **k: pytest.fail("không mở lại link"))
+    short = ShopeeTarget("https://s.shopee.vn/abc", None, None, "https://s.shopee.vn/abc")
+    native = NativeClient()
+    service = backed(tmp_path, FakeClient(payload(**OLD)), native, monkeypatch)
+    quote, target, source = service.quote_link(short, NOW, time.monotonic() + 20)
+    assert source == "native_shopee" and (target.shop_id, target.item_id) == (9, 8) == (quote.shop_id, quote.item_id)
+

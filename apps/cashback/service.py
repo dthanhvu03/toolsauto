@@ -86,7 +86,7 @@ from cashback.messages import (
     source_text,
 )
 from cashback.price_watch import PriceHistoryClient
-from cashback.product_data import ProductDataClient, ProductDataError, old_quote_from_payload, quote_from_payload
+from cashback.product_data import ProductDataClient, ProductDataError, RECENT_PRICE_HOURS, old_quote_from_payload, product_ids, quote_from_payload
 from cashback.riohub_client import RioHubClient, RioHubError, commission_rate_bps, price_range_vnd, product_title
 from cashback.shopee_resolve import ResolveError, from_target, resolve_to_product
 from cashback.shopee_url import ShopeeTarget, food_url, is_shopee_food_link, parse_shopee_target
@@ -156,6 +156,11 @@ def _with_deadline(method, *args, deadline: float, **kwargs):
     return method(*args, **kwargs)
 
 
+def dated_price(quote, source: str) -> str | None:
+    """Ngày của giá để ghi cho khách khi đó là giá cũ; giá mới thì None."""
+    return quote.last_update.strftime("%d/%m/%Y") if source in {RECENT_PRICE_SOURCE, OLD_PRICE_SOURCE} else None
+
+
 _NOT_FOUND_CODES = {"not_found"}
 # AddLiveTag có lúc không lấy được giá mới nên trả bản cũ kèm cảnh báo («stale»); hỏi lại sau thì có giá thật (01/01/2027).
 STALE_RETRY_SEC = (1.5, 3.0)
@@ -163,6 +168,8 @@ STALE_RETRY_KEEP_SEC = 8.0  # chừa lại để tạo link và gắn mã
 # Chia ngân sách 20 giây: AddLiveTag thường trả trong 1 giây; treo thì bỏ sớm để còn giờ hỏi Shopee.
 PRODUCT_DATA_CALL_SEC = 8.0
 NATIVE_FALLBACK_SEC = 6.0
+# Hai nguồn này là giá cũ: nơi hiện phải ghi ngày của giá (``dated_price``).
+RECENT_PRICE_SOURCE = "product_data_recent"
 OLD_PRICE_SOURCE = "product_data_old"
 NATIVE_FALLBACK_DAILY_MAX = 100  # dùng phiên affiliate của chủ bot nên có trần
 # Đơn cũ hơn mức này lần đầu bot thấy thì không báo "có đơn mới" (tránh nhắn dồn đơn cũ).
@@ -959,7 +966,7 @@ class CashbackService:
             priced=priced,
             quote_source=quote_source,
             quoted=True,
-            price_day=quote.last_update.strftime("%d/%m/%Y") if quote_source == OLD_PRICE_SOURCE else None,
+            price_day=dated_price(quote, quote_source),
             extra_fields={
                 "product_last_update": quote.last_update.strftime("%Y-%m-%d %H:%M:%S") if quote.last_update else None,
                 "cat_name": quote.category,
@@ -982,8 +989,8 @@ class CashbackService:
                    *, allow_old: bool = False):
         """Báo giá một link Shopee như lúc khách gửi link. Trả (quote, quote_target, quote_source); lỗi thì ProductDataError.
         Dùng chung cho bot và /kiem-tra trên web (PLAN-235). `state` nhận payload / quote_target để ghi log khi lỗi.
-        Mặc định: AddLiveTag → Shopee trực tiếp → hỏi lại AddLiveTag → giá cũ. `allow_old`: nhận giá cũ
-        (`OLD_PRICE_SOURCE`), người gọi phải ghi ngày của giá cho khách thấy. PRIMARY=native thì hỏi Shopee trước."""
+        Mặc định: AddLiveTag → giá AddLiveTag giữ trong 24 giờ → Shopee trực tiếp → hỏi lại AddLiveTag → giá cũ hơn
+        (chỉ khi `allow_old`). Giá cũ thì người gọi phải ghi ngày (`dated_price`). PRIMARY=native thì hỏi Shopee trước."""
         state = {} if state is None else state
         state["target"] = target
         if self.settings.product_quote_primary == "native":
@@ -994,6 +1001,10 @@ class CashbackService:
             return self._quote_product_data(moment, deadline, state), state["target"], "product_data"
         except ProductDataError as error:
             failed = error
+        if failed.code in {"stale", "too_old"}:
+            quote = self._old_price(moment, state, RECENT_PRICE_HOURS)
+            if quote is not None:
+                return quote, state["target"], RECENT_PRICE_SOURCE
         logger.info("[Cashback] AddLiveTag không có giá mới code=%s, thử nguồn dự phòng", failed.code)
         if self._native_fallback_ready(moment) and time.monotonic() < deadline:
             try:
@@ -1012,13 +1023,18 @@ class CashbackService:
                 if error.code != "stale":
                     break
         if allow_old and failed.code in {"stale", "too_old"}:
-            try:
-                quote = old_quote_from_payload(state.get("payload"), moment)
-                self._same_item(quote, state["target"])
+            quote = self._old_price(moment, state)
+            if quote is not None:
                 return quote, state["target"], OLD_PRICE_SOURCE
-            except ProductDataError:
-                pass
         raise failed
+
+    def _old_price(self, moment: datetime, state: dict, *max_hours: int):
+        try:
+            quote = old_quote_from_payload(state.get("payload"), moment, *max_hours)
+            self._same_item(quote, state["target"])
+            return quote
+        except ProductDataError:
+            return None
 
     @staticmethod
     def _same_item(quote, target: ShopeeTarget) -> None:
@@ -1038,6 +1054,9 @@ class CashbackService:
 
     def _quote_native(self, target: ShopeeTarget, moment: datetime, deadline: float, state: dict):
         """Giá và hoa hồng thẳng từ Shopee. None khi cầu nối không trả được; link không mở ra sản phẩm thì ProductDataError."""
+        ids = product_ids(state.get("payload")) if target.item_id is None else None
+        if ids:  # AddLiveTag đã mở link rút gọn rồi: khỏi mở lại (bớt khoảng 1,4 giây)
+            target = replace(target, shop_id=ids[0], item_id=ids[1], short_url=None)
         resolved = from_target(target)
         if resolved is None:
             try:

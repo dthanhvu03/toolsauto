@@ -236,6 +236,16 @@ def test_bao_gia_web_cung_nguon_bot_khong_tao_link(tmp_path):
         assert conn.execute("SELECT COUNT(*) FROM link_requests").fetchone()[0] == 0, "chỉ xem, không ghi sổ link"
 
 
+def test_bao_gia_web_gia_trong_ngay_kem_ngay(tmp_path):
+    headers = {**H, "x-client-ip": "1.1.1.1"}
+    recent = payload(last_update=(NOW - timedelta(hours=7)).strftime("%Y-%m-%d %H:%M:%S"))
+    _bot, client = _quote_app(tmp_path, FakeClient(recent))
+    body = client.post("/quote", json={"url": "https://shopee.vn/product/9/8"}, headers=headers).json()
+    assert body["cashback"] > 0 and body["price_day"] == (NOW - timedelta(hours=7)).strftime("%d/%m/%Y")
+    _bot, fresh = _quote_app(tmp_path / "moi")
+    assert fresh.post("/quote", json={"url": "https://shopee.vn/product/9/8"}, headers=headers).json()["price_day"] == ""
+
+
 def test_bao_gia_web_gioi_han_va_tat(tmp_path):
     _bot, client = _quote_app(tmp_path, per_ip=2, per_day=3)
     ip = {**H, "x-client-ip": "9.9.9.9"}

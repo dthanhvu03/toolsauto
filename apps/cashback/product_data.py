@@ -172,18 +172,28 @@ def quote_from_payload(payload: dict, now: datetime, max_age_hours: int) -> Prod
     )
 
 
-OLD_PRICE_MAX_DAYS = 90
+RECENT_PRICE_HOURS = 24
+OLD_PRICE_MAX_HOURS = 90 * 24
 
 
-def old_quote_from_payload(payload: object, now: datetime) -> ProductQuote:
-    """Giá cũ AddLiveTag còn giữ, dùng khi mọi nguồn giá mới đều hỏng. Người gọi phải ghi ngày của giá (``last_update``)
+def product_ids(payload: object) -> tuple[int, int] | None:
+    """(shop_id, item_id) AddLiveTag đã đọc ra từ link, kể cả khi giá trong đó không dùng được."""
+    info = payload.get("productInfo") if isinstance(payload, dict) else None
+    if not isinstance(info, dict):
+        return None
+    shop, item = _whole_vnd(info.get("shopId")), _whole_vnd(info.get("itemId"))
+    return (shop, item) if shop and item and shop > 0 and item > 0 else None
+
+
+def old_quote_from_payload(payload: object, now: datetime, max_hours: int = OLD_PRICE_MAX_HOURS) -> ProductQuote:
+    """Giá cũ AddLiveTag còn giữ: trong 24 giờ thì dùng ngay cho nhanh, cũ hơn chỉ dùng khi mọi nguồn giá mới đều hỏng. Người gọi phải ghi ngày của giá (``last_update``)
     cho khách thấy. Thiếu giá, hoa hồng hay ngày thì vẫn ProductDataError, không tự suy ra số."""
     if not isinstance(payload, dict) or not isinstance(payload.get("productInfo"), dict):
         raise ProductDataError("not_found")
     info = {**payload["productInfo"], "dataSource": "db"}
     if info.get("status") == "stale":
         info["status"] = "success"
-    return quote_from_payload({**payload, "warning": None, "productInfo": info}, now, OLD_PRICE_MAX_DAYS * 24)
+    return quote_from_payload({**payload, "warning": None, "productInfo": info}, now, max_hours)
 
 
 class ProductDataClient:

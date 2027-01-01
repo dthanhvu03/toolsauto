@@ -47,7 +47,7 @@ from cashback.price_watch import PriceWatchError
 from cashback.poller import _default_dotenv, configure_logging
 from cashback.pricing import cashback_for
 from cashback.product_data import ProductDataClient, ProductDataError
-from cashback.service import CashbackService
+from cashback.service import CashbackService, dated_price
 from cashback.riohub_client import commission_rate_bps, price_range_vnd, product_id_of, product_image, product_title
 from cashback.shopee_url import parse_shopee_target
 from cashback import tiktok_app, voucher_photos, web_wallet
@@ -867,6 +867,7 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
             buy = product
         result = {"shop_id": found.shop_id, "item_id": found.item_id, "name": found.name[:300], "price": found.price_vnd,
                   "cashback": max(0, int(priced.cashback_vnd or 0)), "shop": found.shop_name or "", "source": source,
+                  "price_day": dated_price(found, source) or "",
                   "buy_url": buy, "image": shopee_image(((state.get("payload") or {}).get("productInfo") or {}).get("imageUrl"))}
         gate.remember([key, f"i:{found.shop_id}:{found.item_id}"], 200, result, tick)
         return result
