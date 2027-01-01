@@ -6,6 +6,7 @@ from store import pricing, sepay
 from store import messages as msg
 from store.api_server import create_app
 from store.bot import StoreBot
+from store.site.site_api import ai_store_json
 from tests.test_store_bot import ADMIN, BUYER, FakeTelegram, InlineExecutor, _click, _settings
 from tests.test_store_bot import fatcat as fatcat  # noqa: F401 — fixture
 from tests.test_store_bot import repo as repo  # noqa: F401 — fixture
@@ -75,3 +76,104 @@ def test_no_quota_while_customers_pay_the_fee(repo):  # noqa: F811
     pay(4)
     assert repo.get_user(BUYER).balance == 150_000
     assert not sepay.auto(_settings(sepay_webhook_key=None), repo)
+
+
+# ---------- đơn lẻ dưới 5 cái của món lãi dưới 700đ ----------
+
+def _mail(fatcat, repo, fee=700, cost=980):  # noqa: F811
+    """Món rẻ lãi 20đ/cái, kèm một khách ví trống."""
+    store, telegram, fake, products = fatcat
+    mail = products[49]
+    row = next(r for r in fake.rows if r["id"] == 49)
+    row.update(price_vnd=cost, regular_price_vnd=cost, stock=50, max_quantity=50)
+    store.sync_upstream()
+    store.fulfiller.set_fee(fee)
+    repo.touch_user(BUYER, "khach", "Khách")
+    return store, telegram, fake, repo.get_product(mail.id)
+
+
+def _pay(store, repo, topup):  # noqa: F811
+    done = repo.confirm_topup(topup.id, "sepay")[0]
+    store.on_topup_credited(done, repo.get_user(BUYER).balance)
+
+
+def test_small_qr_order_total_and_no_fee_word(fatcat, repo):  # noqa: F811
+    store, telegram, _fake, mail = _mail(fatcat, repo)
+    assert (mail.price, mail.small_extra, mail.one_price) == (1_000, 700, 1_700)
+    shown = []
+    for quantity, total in ((1, 1_700), (3, 3_700), (4, 4_700), (5, 5_000), (20, 20_000)):
+        store.handle_update(_click(BUYER, f"q:{mail.id}:{quantity}"))
+        text, markup = telegram.edits[-1][2], telegram.edits[-1][3]
+        assert f"Tổng: <b>{msg.vnd(total)}</b>" in text
+        assert markup["inline_keyboard"][0][0]["text"] == f"📱 Thanh toán QR {msg.vnd(total)}"
+        assert ("Từ 5 cái" in text) == (quantity < 5)
+        store.handle_update(_click(BUYER, f"bq:{mail.id}:{quantity}"))
+        topup = repo.latest_pending_topup(BUYER)
+        assert (topup.amount, topup.intent_unit_price, topup.intent_extra) == (total, 1_000, 700 if quantity < 5 else 0)
+        shown += [text, msg.topup_instructions(topup, "MB", "1", "A", True, mail.name)]
+        repo.cancel_topup(topup.id, "user")
+    store.handle_update(_click(BUYER, f"p:{mail.id}"))
+    card, markup = telegram.edits[-1][2], telegram.edits[-1][3]
+    assert "Mua 1 cái: <b>1.700đ</b>" in card and "<b>1.000đ</b>/cái" in card
+    assert "1.700đ" in markup["inline_keyboard"][0][0]["text"]
+    shown += [card, msg.product_button(mail), msg.bulk_restock_announcement([mail])]
+    assert "từ 1.000đ" in msg.product_button(mail)
+    assert not any("phí" in text.casefold() for text in shown), "khách chỉ thấy giá"
+
+
+def test_paid_small_order_is_bought_once_and_wallet_ends_empty(fatcat, repo):  # noqa: F811
+    store, _telegram, _fake, mail = _mail(fatcat, repo)
+    store.handle_update(_click(BUYER, f"bq:{mail.id}:2"))
+    topup = repo.latest_pending_topup(BUYER)
+    _pay(store, repo, topup)
+    order = repo.list_orders(BUYER)[0]
+    assert (order.status, order.unit_price, order.total) == ("done", 1_000, 2_700)
+    assert repo.get_user(BUYER).balance == 0
+    store.on_topup_credited(repo.get_topup(topup.id), 0)
+    assert repo.get_user(BUYER).balance == 0, "chạy lại không mua lần hai"
+
+
+def test_wallet_pays_plain_price_and_partial_wallet_pays_the_rest(fatcat, repo):  # noqa: F811
+    store, telegram, _fake, mail = _mail(fatcat, repo)
+    repo.adjust_balance(BUYER, 1_200, "test", "test")
+    store.handle_update(_click(BUYER, f"q:{mail.id}:1"))
+    assert "Tổng: <b>1.000đ</b>" in telegram.edits[-1][2], "ví đủ thì không cộng"
+    store.handle_update(_click(BUYER, f"bq:{mail.id}:2"))
+    topup = repo.latest_pending_topup(BUYER)
+    assert topup.amount == 2_000 + 700 - 1_200
+    _pay(store, repo, topup)
+    assert repo.get_user(BUYER).balance == 0
+
+
+def test_refund_gives_back_everything_when_nothing_is_delivered(fatcat, repo):  # noqa: F811
+    mail = _mail(fatcat, repo)[3]
+    for delivered, refund in (([], 2_700), (["a"], 1_000), (["a", "b"], 0)):
+        user = BUYER + len(delivered)
+        repo.touch_user(user, "k", "K")
+        repo.adjust_balance(user, 2_700, "test", "test")
+        order = repo.buy(user, mail.id, 2, locked_unit_price=1_000, extra=700)
+        assert order.total == 2_700
+        done, _ = repo.complete_upstream(order.id, delivered, "x1")
+        assert done.refunded == refund and repo.get_user(user).balance == refund
+
+
+def test_extra_only_for_thin_margin_while_fee_is_on(fatcat, repo):  # noqa: F811
+    store, _telegram, _fake, mail = _mail(fatcat, repo)
+    gpt = fatcat[3][34]
+    assert repo.get_product(gpt.id).small_extra == 0, "món đã có phí trong giá thì không cộng nữa"
+    repo.set_own_price(BUYER, mail.id, 990, once=False)
+    assert store.product_for(repo.get_user(BUYER), mail.id).small_extra == 0, "giá riêng đã hứa thì giữ đúng giá"
+    store.fulfiller.set_markup(pricing.Markup("vnd", 700), mail.id)
+    assert repo.get_product(mail.id).small_extra == 0, "lãi đủ 700đ thì thôi"
+    store.fulfiller.set_markup(pricing.NO_MARKUP, mail.id)
+    assert repo.get_product(mail.id).small_extra == 700
+    store.fulfiller.set_fee(0)
+    assert repo.get_product(mail.id).small_extra == 0
+
+
+def test_site_shows_the_price_of_one(fatcat, repo):  # noqa: F811
+    _store, _telegram, _fake, mail = _mail(fatcat, repo)
+    data = ai_store_json(_settings(), repo.list_products())
+    item = next(i for g in data["groups"] for i in g["items"] if i["id"] == mail.id)
+    assert item["price"] == 1_700 and item["description"].startswith("Từ 5 cái: 1.000đ/cái.")
+    assert "phí" not in item["description"].splitlines()[0]

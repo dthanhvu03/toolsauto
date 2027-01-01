@@ -186,7 +186,7 @@ class StoreBot:
         product = self.repo.get_product(topup.intent_product_id) if topup.intent_product_id else None
         product_total = None
         if topup.intent_unit_price is not None and topup.intent_quantity:
-            product_total = topup.intent_unit_price * topup.intent_quantity
+            product_total = topup.intent_unit_price * topup.intent_quantity + topup.intent_extra
         html = (msg.admin_topup(topup, self.repo.get_user(topup.user_id), self.sepay_auto(),
                                 product.name if product else None)
                 + "\n\n" + msg.topup_outcome(topup, balance_after_credit=balance_after_credit,
@@ -888,7 +888,8 @@ class StoreBot:
     def _buy_one_row(self, user: User, product: Product) -> list[dict]:
         """Nút chính của thẻ món. Ví thiếu thì ra thẳng QR (chưa trừ đồng nào, khách trả mới tính là mua); đủ ví, hoặc
         đang có mã giảm giá để nhập, thì qua màn xác nhận."""
-        price = self._priced(user, product, 1)[0].price
+        priced = self._priced(user, product, 1)[0]
+        price = priced.price + self._extra(user, priced, 1)
         if product.needs:  # phải qua bước nhập email / số điện thoại và màn soát lại
             return [button(msg.buy_one_button(price, False), f"ci:{product.id}")]
         by_qr = self.settings.bank is not None and user.balance < price and not self._has_coupon(product.id)
@@ -1017,7 +1018,8 @@ class StoreBot:
         if not coupon:
             product, _ = self._priced(user, product, quantity)
         tail = f":{coupon}" if coupon else ""
-        missing = product.price * quantity - user.balance
+        extra = self._extra(user, product, quantity)
+        missing = product.price * quantity + extra - user.balance
         if missing <= 0:
             first = [button("✅ Xác nhận mua", f"bc:{product.id}:{quantity}:{nonce}:{product.price}{tail}")]
         elif self.settings.bank is not None:
@@ -1027,7 +1029,7 @@ class StoreBot:
         code_row = [button("✖️ Bỏ mã giảm giá", f"q:{product.id}:{quantity}")] if coupon else \
             [button(msg.COUPON_BUTTON, f"cpu:{product.id}:{quantity}")] if self._has_coupon(product.id) else []
         self._show(chat_id, message_id,
-                   msg.confirm_buy(product, quantity, user.balance, self.restocking(product), coupon_note, given),
+                   msg.confirm_buy(product, quantity, user.balance, self.restocking(product), coupon_note, given, extra),
                    keyboard(first, code_row,
                             [button(f"✏️ Đổi {customer_input.label(product.needs).lower()}", f"ci:{product.id}")] if given else [], [button("⬅️ Quay lại", f"p:{product.id}")]))
 
@@ -1068,6 +1070,11 @@ class StoreBot:
         unit, full = self.repo.quote(user.user_id, product.id, quantity, coupon)
         return replace(product, price=unit, list_price=None, regular_price=None, promo_until=None), (full - unit) * quantity
 
+    def _extra(self, user: User, product: Product, quantity: int) -> int:
+        """Số cộng vào tổng đơn lẻ phải trả bằng QR (PLAN-289); ví đủ tiền hàng thì không cộng."""
+        by_qr = self.settings.bank is not None and user.balance < product.price * quantity
+        return product.extra_for(quantity) if by_qr else 0
+
     def pay_by_qr(self, chat_id: int, message_id: int | None, user: User, product_id: int, quantity: int,
                   coupon: str | None = None) -> None:
         """Mua thẳng: tạo mã QR đúng số tiền còn thiếu cho đơn này; tiền được xác nhận thì bot tự mua."""
@@ -1091,12 +1098,13 @@ class StoreBot:
         except StoreError:  # mã vừa hết hạn / hết lượt: màn xác nhận nói rõ lý do và hiện giá không mã
             self.show_confirm(chat_id, message_id, user, product_id, quantity, coupon)
             return
-        missing = product.price * quantity - user.balance
+        extra = self._extra(user, product, quantity)
+        missing = product.price * quantity + extra - user.balance
         if missing <= 0:
             self.show_confirm(chat_id, message_id, user, product_id, quantity, coupon)
             return
         self.repo.mark_step(user.user_id, "confirm", f"{product.id}@{_now_iso()}")  # đi thẳng từ thẻ món: vẫn đếm phễu
-        self.create_topup(chat_id, user, missing, product=product, quantity=quantity, coupon=coupon)
+        self.create_topup(chat_id, user, missing, product=product, quantity=quantity, coupon=coupon, extra=extra)
 
     def do_buy(self, chat_id: int, message_id: int, user: User, product_id: int, quantity: int,
                nonce: str, shown_price: int | None = None, coupon: str | None = None) -> tuple[str | None, bool]:
@@ -1113,13 +1121,13 @@ class StoreBot:
 
     def buy_and_deliver(self, chat_id: int, message_id: int | None, user: User, product_id: int, quantity: int,
                         client_ref: str, locked_unit_price: int | None = None, shown_price: int | None = None,
-                        coupon: str | None = None) -> tuple[str | None, bool]:
+                        coupon: str | None = None, extra: int = 0) -> tuple[str | None, bool]:
         if self.stars.selected(product_id) and not self.stars.legacy_paid_intent(user.user_id, product_id, quantity, client_ref):
             self.show_product(chat_id, message_id, user, product_id)
             return "Sản phẩm này thanh toán bằng Stars; ví VND chưa bị trừ.", True
         try:
             order = self.buy_checked(user.user_id, product_id, quantity, client_ref=client_ref,
-                                     locked_unit_price=locked_unit_price, shown_unit_price=shown_price, coupon=coupon)
+                                     locked_unit_price=locked_unit_price, shown_unit_price=shown_price, coupon=coupon, extra=extra)
         except StoreError as exc:
             if exc.code == "price_changed" or exc.code.startswith("coupon_"):
                 # khuyến mãi / mã vừa hết, hoặc giá vừa tăng: chưa trừ gì, hiện lại màn xác nhận với giá mới
@@ -1702,7 +1710,8 @@ class StoreBot:
         self._show(chat_id, message_id, msg.topup_menu(self.settings.min_topup_vnd), keyboard(*rows))
 
     def create_topup(self, chat_id: int, user: User, amount: int, product: Product | None = None,
-                     quantity: int | None = None, debt_order: Order | None = None, coupon: str | None = None) -> None:
+                     quantity: int | None = None, debt_order: Order | None = None, coupon: str | None = None,
+                     extra: int = 0) -> None:
         """debt_order (PLAN-264): mã này để trả một đơn trả sau; tiền về thì bot tự trả đơn đó (state `duepay:<mã>`)."""
         bank = self.settings.bank
         if bank is None:
@@ -1729,7 +1738,7 @@ class StoreBot:
             return
         try:
             topup = self.repo.create_topup(user.user_id, amount, product_id, quantity,
-                                          product.price if product else None, coupon)
+                                          product.price if product else None, coupon, extra)
         except StoreError as exc:
             self.tg.send_message(chat_id, msg.error_text(exc))
             return
@@ -2251,7 +2260,8 @@ class StoreBot:
                 if user is not None:
                     buy_note, _done = self.buy_and_deliver(
                         topup.user_id, None, user, topup.intent_product_id, topup.intent_quantity or 1,
-                        f"topup:{topup.id}", locked_unit_price=topup.intent_unit_price, coupon=topup.coupon)
+                        f"topup:{topup.id}", locked_unit_price=topup.intent_unit_price, coupon=topup.coupon,
+                        extra=topup.intent_extra)
             debt = self.repo.get_state(f"duepay:{topup.id}")
             if debt:  # mã tạo để trả một đơn trả sau: tiền vừa vào ví, trả đơn đó luôn
                 self.repo.delete_state(f"duepay:{topup.id}")

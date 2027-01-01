@@ -19,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from store import customer_input, fill
+from store.pricing import FEE_KEY, SMALL_ORDER, fee_of, small_order_extra
 from store.pricing import decode as decode_rule
 from store.stars_ledger import SCHEMA as STARS_SCHEMA
 from store.stars_ledger import as_utc, finish_reconciliation, reconciliation_cost, vendor_hold
@@ -235,6 +236,7 @@ ADDED_COLUMNS = {
         # NULL ở mã đã trả = tiến trình chết giữa chừng; luồng nền của bot làm nốt.
         "followed_up_at": "TEXT",
         "coupon": "TEXT",  # PLAN-269: mã giảm giá đã tính vào QR; QR còn chờ là đang giữ một lượt của mã
+        "intent_extra": "INTEGER NOT NULL DEFAULT 0",  # PLAN-289: số đã cộng vào tổng đơn lẻ lúc tạo QR
     },
 }
 # Chạy MỘT lần, đúng lúc cột vừa được thêm: mã đã xử lý từ trước coi như đã xong, không làm lại.
@@ -354,11 +356,21 @@ class Product:
     regular_price: int | None = None
     promo_until: str | None = None
     reserve: int = 0  # PLAN-267: hàng dự trữ mua sẵn của món nguồn ngoài; bot giao số này trước, hết mới gọi nguồn
+    small_extra: int = 0  # PLAN-289: cộng một lần vào tổng đơn lẻ trả bằng QR, xem `extra_for`
 
     @property
     def on_sale(self) -> bool:
         """Khách mua được: admin không ẩn và (nếu là hàng FatCat) FatCat còn mở bán."""
         return self.active and self.available
+
+    def extra_for(self, quantity: int) -> int:
+        """Số cộng vào tổng đơn này nếu trả bằng QR. Trả đủ bằng số dư ví thì không cộng."""
+        return self.small_extra if quantity < SMALL_ORDER else 0
+
+    @property
+    def one_price(self) -> int:
+        """Giá mua lẻ đúng 1 món bằng QR."""
+        return self.price + self.small_extra
 
 
 @dataclass(frozen=True)
@@ -436,6 +448,7 @@ class Topup:
     resolved_by: str | None = None  # sepay · admin:<id> · user · expired
     resolved_at: str | None = None
     coupon: str | None = None
+    intent_extra: int = 0  # số đã cộng vào QR của đơn lẻ (PLAN-289)
 
     @property
     def by_name(self) -> bool:
@@ -523,7 +536,7 @@ def for_own(product: Product, price: int | None) -> Product:
     if price is None or price >= product.price:
         return product
     return replace(product, price=price, list_price=product.list_price or product.regular_price or product.price,
-                   regular_price=None, promo_until=None, own_price=True)
+                   regular_price=None, promo_until=None, own_price=True, small_extra=0)
 
 
 def reseller_price(product: Product, discount_bps: int) -> int:
@@ -876,8 +889,8 @@ class StoreRepository:
         where = "" if include_inactive else "WHERE p.active = 1 AND p.fill_for IS NULL"
         with self._read() as conn:
             rows = conn.execute(f"SELECT p.*, {STOCK_SQL} FROM products p {where} ORDER BY p.id").fetchall()
-            mains, reserves, promos = _fill_mains(conn), _reserves(conn), _promos(conn)
-            products = [_shown(conn, p, mains, reserves, promos) for p in map(_product, rows)]
+            mains, reserves, promos, fee = _fill_mains(conn), _reserves(conn), _promos(conn), _fee(conn)
+            products = [_shown(conn, p, mains, reserves, promos, fee) for p in map(_product, rows)]
         return products if include_inactive else [p for p in products if p.available]
 
     # ---------- khuyến mãi có hạn (PLAN-268) ----------
@@ -1216,12 +1229,13 @@ class StoreRepository:
             discount_bps: int = 0, source: str = "bot", api_key_id: int | None = None,
             locked_unit_price: int | None = None, shown_unit_price: int | None = None,
             coupon: str | None = None, vet: frozenset[int] = frozenset(),
-            checked: Iterable[int] = ()) -> Order:
+            checked: Iterable[int] = (), extra: int = 0) -> Order:
         """Trừ tiền + lấy hàng trong cùng một giao dịch. client_ref trùng thì trả lại đơn cũ, không mua lần hai.
         locked_unit_price: giá đã báo trên QR, bán đúng giá đó dù giá đã tăng (mã giảm giá đã xét lúc tạo QR).
         shown_unit_price: giá trên màn xác nhận; giá thật cao hơn thì ném price_changed, chưa trừ gì.
         vet: các món phải kiểm tra acc trước khi giao; sắp giao acc dự trữ chưa có trong `checked` thì ném check_reserve
-        kèm số các acc đó, chưa trừ gì (PLAN-275)."""
+        kèm số các acc đó, chưa trừ gì (PLAN-275).
+        extra: số đã cộng vào QR của đơn lẻ (PLAN-289); nằm trong `total`, không nằm trong `unit_price`."""
         checked = frozenset(checked)
         if quantity < 1:
             raise StoreError("bad_quantity")
@@ -1287,7 +1301,7 @@ class StoreRepository:
             if shown_unit_price is not None and unit > shown_unit_price:
                 raise StoreError("price_changed")
             coupon_off = (full - unit) * quantity if coupon else 0
-            total = unit * quantity
+            total = unit * quantity + extra
             balance = _balance(conn, user_id)
             if balance < total:
                 raise StoreError("insufficient_balance", need=total, balance=balance)
@@ -1719,7 +1733,7 @@ class StoreRepository:
             conn.executemany("INSERT INTO order_items(order_id, content) VALUES (?, ?)",
                              [(order_id, item) for item in items])
             missing = row["quantity"] - len(items)
-            refund = missing * row["unit_price"]
+            refund = missing * row["unit_price"] if items else row["total"]  # không giao món nào: hoàn cả số cộng đơn lẻ
             status = "done" if not missing else ("partial" if items else "failed")
             unit_cost = row["unit_cost"]
             held = int(row["funds_held"] or 0)
@@ -1985,7 +1999,8 @@ class StoreRepository:
     # ---------- topups ----------
 
     def create_topup(self, user_id: int, amount: int, product_id: int | None = None,
-                     quantity: int | None = None, unit_price: int | None = None, coupon: str | None = None) -> Topup:
+                     quantity: int | None = None, unit_price: int | None = None, coupon: str | None = None,
+                     extra: int = 0) -> Topup:
         with self._tx() as conn:
             if coupon:  # QR này giữ một lượt của mã cho tới khi trả / huỷ / quá hạn
                 _coupon_level(conn, coupon, user_id, product_id, own_qr=True)
@@ -2002,9 +2017,9 @@ class StoreRepository:
                 try:
                     cur = conn.execute(
                         """INSERT INTO topups(user_id, code, amount, created_at, intent_product_id, intent_quantity,
-                                              intent_unit_price, coupon)
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                        (user_id, code, amount, utcnow(), product_id, quantity, unit_price, coupon),
+                                              intent_unit_price, coupon, intent_extra)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        (user_id, code, amount, utcnow(), product_id, quantity, unit_price, coupon, extra),
                     )
                 except sqlite3.IntegrityError:
                     continue
@@ -2786,13 +2801,21 @@ def _with_promo(product: Product, promos: dict[int, tuple[str, str]]) -> Product
     return replace(product, price=price, regular_price=product.price, promo_until=promo[1])
 
 
+def _fee(conn: sqlite3.Connection) -> int:
+    row = conn.execute("SELECT value FROM state WHERE key = ?", (FEE_KEY,)).fetchone()
+    return fee_of(row["value"]) if row else 0
+
+
 def _shown(conn: sqlite3.Connection, product: Product, mains: set[int] | None = None,
-           reserves: dict[int, int] | None = None, promos: dict[int, tuple[str, str]] | None = None) -> Product:
+           reserves: dict[int, int] | None = None, promos: dict[int, tuple[str, str]] | None = None, fee: int | None = None) -> Product:
     """Món như khách thấy: giá khuyến mãi nếu đang có, tồn kho = nhiều nhất một nơi giao được (một nguồn, hoặc hàng dự
     trữ PLAN-267), còn bán nếu một nơi còn bán."""
     product = _with_promo(product, _promos(conn) if promos is None else promos)
     if product.upstream_id is None or product.fill_for is not None:
         return product
+    extra = small_order_extra(product.regular_price or product.price, product.cost, _fee(conn) if fee is None else fee)
+    if extra:
+        product = replace(product, small_extra=extra)
     if product.id in (_fill_mains(conn) if mains is None else mains):
         sources, margin, on = _sources(conn, product), _fill_margin(conn, product), _supplier_on(conn)
         stock = fill.shown_stock(sources, product.price, margin, on)
@@ -3066,7 +3089,8 @@ def _topup(row: sqlite3.Row) -> Topup:
                  row["intent_unit_price"] if "intent_unit_price" in row.keys() else None,
                  row["resolved_by"] if "resolved_by" in row.keys() else None,
                  row["resolved_at"] if "resolved_at" in row.keys() else None,
-                 row["coupon"] if "coupon" in row.keys() else None)
+                 row["coupon"] if "coupon" in row.keys() else None,
+                 row["intent_extra"] if "intent_extra" in row.keys() else 0)
 
 
 def _load_key(conn: sqlite3.Connection, key_id: int) -> ApiKey | None:

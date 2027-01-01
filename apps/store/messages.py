@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from store import fill, pricing
 from store.customer_input import EMAIL
 from store.db import ICT, MADE, MAX_OFF_BPS, UNPAID, ApiKey, Coupon, Order, Product, SoldOrder, StoreError, Topup, User
-from store.pricing import FEE_FROM_VND, Markup, PriceRow, Projection
+from store.pricing import FEE_FROM_VND, SMALL_ORDER, Markup, PriceRow, Projection
 from store.suppliers import FATCAT
 from store.suppliers import icon as supplier_icon
 from store.suppliers import label as supplier_label
@@ -172,7 +172,7 @@ def category_list(category: Category, closed: str | None = None, ctv_bps: int = 
     """`products`: món đang hiện nút. Tên nào bị cắt trên nút thì ghi đủ ở đây, kẻo mấy món mail trông giống hệt nhau."""
     banner = f"\n\n{closed}" if closed else ""
     ask = "Các món đang hết hàng:" if sold_out else "Chọn món để xem và mua:"
-    full = [f"• {esc(nice_name(p.name))}: <b>{vnd(p.price)}</b>" for p in products if len(nice_name(p.name)) > BUTTON_NAME_MAX]
+    full = [f"• {esc(nice_name(p.name))}: <b>{price_tag(p)}</b>" for p in products if len(nice_name(p.name)) > BUTTON_NAME_MAX]
     return (f"{category.emoji} <b>{esc(category.label)}</b>{banner}\n\n{ctv_note(ctv_bps)}"
             + ("\n".join(full) + "\n\n" if full else "") + ask + ("\n<i>⏳ giao sau ít phút</i>" if slow else ""))
 
@@ -297,7 +297,24 @@ def promo_off(product: Product) -> str:
     return f"−{off}%" if off else f"−{vnd(regular - product.price)}"
 
 
+def price_tag(product: Product) -> str:
+    """Giá ngắn trên nút và danh sách. Món có giá mua lẻ riêng thì ghi «từ»."""
+    return ("từ " if product.small_extra else "") + vnd(product.price)
+
+
+def bulk_price(product: Product) -> str:
+    return f"Từ {SMALL_ORDER} cái, hoặc trả bằng số dư ví: <b>{vnd(product.price)}</b>/cái"
+
+
 def buyer_price(product: Product) -> str:
+    if product.small_extra:
+        plain = product.regular_price or product.list_price
+        head = f"{_price_head(product)}\n" if plain else ""
+        return f"{head}💰 Mua 1 cái: <b>{vnd(product.one_price)}</b>\n📦 {bulk_price(product)}"
+    return _price_head(product)
+
+
+def _price_head(product: Product) -> str:
     if product.regular_price:
         return (f"🔥 Khuyến mãi: <s>{vnd(product.regular_price)}</s> <b>{vnd(product.price)}</b> ({promo_off(product)})\n"
                 f"⏰ Tới {ict_time(product.promo_until)}")
@@ -394,7 +411,7 @@ def product_button(product: Product, restocking: bool = False) -> str:
     fire, off = ("🔥 ", f" ({promo_off(product)})") if product.regular_price else ("", "")
     state = (" · 🤝 shop làm" if product.contact_only else " · hết hàng" if not product.stock
              else f" · còn {product.stock}" if product.stock < LOW_STOCK else "")
-    return f"{fire}{button_icon(product.name)}{name} · {vnd(product.price)}{off}{state}" + (" ⏳" if restocking else "")
+    return f"{fire}{button_icon(product.name)}{name} · {price_tag(product)}{off}{state}" + (" ⏳" if restocking else "")
 
 
 # FatCat gắn cuối thẻ món. Không ghi vào mô tả trong kho: lần đồng bộ sau ghi đè cột description.
@@ -636,8 +653,11 @@ def ask_customer_input(product: Product, wrong: bool = False) -> str:
 
 
 def confirm_buy(product: Product, quantity: int, balance: int, restocking: bool = False, coupon_note: str = "",
-                given: str | None = None) -> str:
-    total = product.price * quantity
+                given: str | None = None, extra: int = 0) -> str:
+    """`extra`: đơn lẻ trả bằng QR. Chỉ hiện tổng và giá mua nhiều, không hiện phép nhân (sẽ không khớp tổng)."""
+    total = product.price * quantity + extra
+    kind = " (giá CTV)" if product.list_price else " 🔥 khuyến mãi" if product.regular_price else ""
+    each = "" if extra else f" × {vnd(product.price)}{kind}"
     after = balance - total
     if after >= 0:
         tail = f"Trừ vào ví. Số dư sau khi mua: {vnd(after)}"
@@ -650,8 +670,9 @@ def confirm_buy(product: Product, quantity: int, balance: int, restocking: bool 
     return (
         "🧾 <b>Xác nhận mua</b>\n\n"
         f"{icon(product.name)} {esc(nice_name(product.name))}\n"
-        f"Số lượng: <b>{quantity}</b> × {vnd(product.price)}{' (giá CTV)' if product.list_price else ' 🔥 khuyến mãi' if product.regular_price else ''}\n"
+        f"Số lượng: <b>{quantity}</b>{each}\n"
         f"Tổng: <b>{vnd(total)}</b>\n"
+        + (f"💡 {bulk_price(product)}\n" if extra else "")
         + (f"{coupon_note}\n" if coupon_note else "")
         + (f"👤 Nâng cấp cho: <b>{esc(given)}</b>\nSoát kỹ giúp shop, sai là nguồn không hoàn tiền. {BY_HAND}\n" if given else "") +
         f"{guarantee_line}\n{tail}"
@@ -907,7 +928,7 @@ def restock_announcement(product: Product, added: int) -> str:
 
 def bulk_restock_announcement(products: list[Product]) -> str:
     return (f"🆕 <b>HÀNG MỚI VỀ: {len(products)} MÓN</b>\n\n"
-            + _names([f"{esc(p.name)}: <b>{vnd(p.price)}</b>" for p in products]))
+            + _names([f"{esc(p.name)}: <b>{price_tag(p)}</b>" for p in products]))
 
 
 # ---------- khuyến mãi có hạn (PLAN-268) ----------
@@ -1039,7 +1060,7 @@ def admin_bulk_promo(scope: str, code: str, hours: int, rows: list[tuple[Product
 def bulk_promo_announcement(products: list[Product]) -> str:
     ready = [p for p in products if sellable(p)]
     return (f"🔥 <b>KHUYẾN MÃI {len(ready)} MÓN</b>\n\n" + _names(
-        [f"{esc(p.name)}: <s>{vnd(p.regular_price)}</s> <b>{vnd(p.price)}</b> ({promo_off(p)})" for p in ready])
+        [f"{esc(p.name)}: <s>{vnd(p.regular_price)}</s> <b>{price_tag(p)}</b> ({promo_off(p)})" for p in ready])
         + f"\n\n⏰ Tới {ict_time(ready[0].promo_until)}")
 
 
@@ -1543,12 +1564,13 @@ def admin_sold_order(row: SoldOrder, admin: bool = False) -> str:
     o = row.order
     who = (user_link(row.user) if row.user else "khách") + (" · admin tự mua" if admin else "") + ctv_tag(o.ctv_bps)
     origin = "shop tự bán" if row.supplier is None else supplier_label(row.supplier)
+    extra = o.total - o.unit_price * o.quantity  # PLAN-289
     lines = [
         f"🧾 <b>Đơn {o.ref}</b> · #{o.id} · {_ORDER_MARK.get(o.status, '⏳')} {_sold_state(o)}", "",
         f"🕒 {local_time(o.created_at)}" + (" · qua API đại lý" if o.source == "api" else ""),
         f"👤 {who} (<code>{o.user_id}</code>)",
         f"📦 {esc(o.product_name)}",
-        f"💵 {vnd(o.unit_price)} × {o.quantity} = <b>{vnd(o.total)}</b>",
+        f"💵 {vnd(o.unit_price)} × {o.quantity}{f' + {vnd(extra)} mua lẻ' if extra else ''} = <b>{vnd(o.total)}</b>",
     ]
     if o.coupon:
         lines.append(f"🎟 Mã {esc(o.coupon)}: đã giảm {vnd(o.coupon_off)}")
@@ -1855,7 +1877,8 @@ def fee_note(fee: int) -> str:
 
 def fee_changed(fee: int, changed: int) -> str:
     return (f"✅ Đã cộng {vnd(fee)} phí SePay vào giá món ({changed} món đổi giá). Món giá nhập dưới "
-            f"{vnd(FEE_FROM_VND)} giữ giá cũ. Từ giờ bot tự cộng tiền mọi lượt, không "
+            f"{vnd(FEE_FROM_VND)} giữ giá cũ; món lãi dưới {vnd(fee)} thì đơn dưới {SMALL_ORDER} cái trả QR cộng "
+            f"{vnd(fee)} một lần, khách chỉ thấy giá. Từ giờ bot tự cộng tiền mọi lượt, không "
             "dừng ở 50 giao dịch.\nCần bật trên my.sepay.vn: webhook và «Cho phép vượt gói»." if fee else
             f"✅ Đã bỏ phí SePay khỏi giá ({changed} món đổi giá). Bot lại dừng tự cộng khi đủ hạn mức SePay trong tháng.")
 

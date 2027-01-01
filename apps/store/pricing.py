@@ -7,6 +7,8 @@ Giá bán = giá lẻ FatCat (giá đại lý ÷ 0,98) + phần tăng, không ba
 Mức chung lưu state `markup`, mức riêng từng món `markup:<upstream_id>` (bot và API đọc chung một DB).
 - Phí SePay (PLAN-289): state `markup_fee`, cộng đúng số đó sau khi đã tính mức tăng, kể cả món giá riêng.
   Món giá nhập dưới 5.000đ (mail, Muse…) không cộng: khách mua số lượng lớn, giá phải tốt.
+  Món trong số đó lãi dưới mức phí thì đơn lẻ (dưới 5 món) trả bằng QR cộng phí một lần vào tổng đơn. Khách chỉ thấy
+  giá mua lẻ và giá từ 5 món, không thấy chữ phí.
 """
 
 from __future__ import annotations
@@ -42,6 +44,7 @@ class Markup:
 FEE_KEY = "markup_fee"
 SEPAY_FEE_VND = 700  # SePay thu mỗi giao dịch tiền vào ngoài 50 giao dịch miễn phí
 FEE_FROM_VND = 5_000  # giá nhập từ mức này mới cộng phí
+SMALL_ORDER = 5  # đơn dưới số này là mua lẻ
 NO_MARKUP = Markup("vnd", 0)
 PRESETS = (
     NO_MARKUP, Markup("pct", 500), Markup("pct", 1_000),
@@ -78,6 +81,11 @@ def fee_of(state: str | None) -> int:
 def fee_on(base: int, fee: int) -> int:
     """Phí cộng vào món có giá nhập `base`. Xét theo giá nhập để đổi mức tăng không làm món lúc có phí lúc không."""
     return fee if base >= FEE_FROM_VND else 0
+
+
+def small_order_extra(price: int, cost: int | None, fee: int) -> int:
+    """Số cộng một lần vào đơn lẻ trả bằng QR của món lãi không đủ bù phí SePay (`price` = giá thường)."""
+    return fee if cost is not None and price - cost < fee else 0
 
 
 def sell_price(cost: int, discount_bps: int, markup: Markup, fee: int = 0) -> int:

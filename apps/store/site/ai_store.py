@@ -12,6 +12,7 @@ from html import escape
 from store import messages as msg
 from store.config import Settings, telegram_url
 from store.db import Product
+from store.pricing import SMALL_ORDER
 from store.site import _canonical, _icon, _vnd
 from store.site.info import _render, _section, _steps
 
@@ -32,7 +33,7 @@ def _state(product: Product) -> tuple[str, str]:
 def _card(product: Product, bot: str) -> str:
     state, label = _state(product)
     guarantee = msg.warranty(product.name)
-    desc = product.description.strip()
+    desc = (f"Từ {SMALL_ORDER} cái: {_vnd(product.price)}/cái. " if product.small_extra else "") + product.description.strip()
     if len(desc) > DESC_MAX:
         desc = desc[:DESC_MAX].rstrip() + "…"
     more = (f'<details><summary>{_icon("chevron-down")}Mô tả</summary><p>{escape(desc)}</p></details>' if desc else "")
@@ -42,7 +43,7 @@ def _card(product: Product, bot: str) -> str:
               f'rel="noopener" data-ai="{product.id}">{_icon("send")}<span>{action}</span></a>' if link else "")
     was = f"<s>{_vnd(product.regular_price)}</s> " if product.regular_price else ""
     return (f'<article class="ai-card {state}"><h3>{escape(product.name)}</h3>'
-            f'<div class="ai-meta">{was}<b>{_vnd(product.price)}</b><span class="ai-st">{label}</span></div>'
+            f'<div class="ai-meta">{was}<b>{_vnd(product.one_price)}</b><span class="ai-st">{label}</span></div>'
             + (f'<p class="ai-bh">{_icon("shield-check")}Bảo hành: {escape(guarantee)}</p>' if guarantee else "")
             + more + button + "</article>")
 
