@@ -103,6 +103,8 @@ class Settings:
     product_quote_deadline_sec: float = 20.0
     # Native chỉ opt-in sau review; product_data là rollback mặc định.
     product_quote_primary: str = "product_data"
+    # AddLiveTag lỗi hoặc trả giá cũ thì hỏi thẳng Shopee qua cầu nối (chủ bot 01/01/2027: số hoàn bắt buộc phải hiện).
+    product_quote_native_fallback: bool = False
     # Fallback AddLiveTag shopee-link.php — mặc định tắt; live chỉ sau Owner Gate A.
     alt_shopee_link_fallback: bool = False
     alt_shopee_link_url: str = "https://api.addlivetag.com/v1/shopee-link.php"
@@ -246,6 +248,7 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         affipad_tracking_preset=_affipad_preset(env.get("AFFIPAD_TRACKING_PRESET")),
         product_quote_allow_degraded=_flag_default_on(env.get("PRODUCT_QUOTE_ALLOW_DEGRADED")),
         product_quote_primary=_quote_primary(env.get("PRODUCT_QUOTE_PRIMARY")),
+        product_quote_native_fallback=_flag_default_on(env.get("PRODUCT_QUOTE_NATIVE_FALLBACK")),
         product_quote_deadline_sec=_bounded_float(
             env, "PRODUCT_QUOTE_DEADLINE_SEC", 20.0, 5.0, 60.0
         ),

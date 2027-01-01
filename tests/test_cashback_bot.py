@@ -233,7 +233,7 @@ def test_ac02_trung_sub_id_thi_sinh_lai(tmp_path, monkeypatch):
     assert "an_redir" not in bought.text
 
 
-def test_ac03_cache_cu_va_warning_khong_dua_so(tmp_path):
+def test_ac03_cache_cu_va_warning_dua_so_kem_ngay(tmp_path):
     stale = payload(
         last_update="2026-10-05 02:50:09",
         warning="Using cached data - API fetch failed",
@@ -241,20 +241,19 @@ def test_ac03_cache_cu_va_warning_khong_dua_so(tmp_path):
         commission=8021,
         productName="Gối chữ U",
     )
-    # PLAN-177: mặc định degraded — vẫn tạo link, không bịa số từ cache hỏng.
+    # Chủ bot 01/01/2027: số hoàn bắt buộc phải hiện; giá cũ thì ghi rõ ngày của giá.
     reply = service(tmp_path, FakeClient(stale)).handle_text(
         111, "buyer", "https://shopee.vn/product/9/8", update_id=4, now=NOW
     )
     assert reply.button_url is None
     assert reply.inline_keyboard[0][0][0] == "🎟 Mã giảm Facebook 24%"
-    assert "8.021" not in reply.text
-    assert "145.820" not in reply.text
-    assert "Hoàn thêm dự kiến" not in reply.text
+    assert "145.820đ <i>(giá ngày 05/10/2026)</i>" in reply.text
+    assert "Hoàn thêm dự kiến" in reply.text
     conn = sqlite3.connect(tmp_path / "cashback.sqlite")
     saved = conn.execute(
-        "SELECT link_status, estimated_cashback, reject_reason FROM link_requests"
+        "SELECT link_status, estimated_cashback > 0, reject_reason FROM link_requests"
     ).fetchone()
-    assert saved == ("choice", None, None)
+    assert saved == ("choice", 1, None)
 
 
 def test_ac03_qua_han_du_khong_co_warning(tmp_path):
@@ -263,7 +262,7 @@ def test_ac03_qua_han_du_khong_co_warning(tmp_path):
         111, "buyer", "https://shopee.vn/product/9/8", update_id=5, now=NOW
     )
     assert reply.button_url is None and reply.inline_keyboard[0][0][0] == "🎟 Mã giảm Facebook 24%"
-    assert "14.000đ" not in reply.text
+    assert "14.000đ" in reply.text and "(giá ngày 05/10/2026)" in reply.text
 
 
 def test_ac03_api_loi_va_timeout(tmp_path):

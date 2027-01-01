@@ -86,7 +86,7 @@ from cashback.messages import (
     source_text,
 )
 from cashback.price_watch import PriceHistoryClient
-from cashback.product_data import ProductDataClient, ProductDataError, quote_from_payload
+from cashback.product_data import ProductDataClient, ProductDataError, old_quote_from_payload, quote_from_payload
 from cashback.riohub_client import RioHubClient, RioHubError, commission_rate_bps, price_range_vnd, product_title
 from cashback.shopee_resolve import ResolveError, from_target, resolve_to_product
 from cashback.shopee_url import ShopeeTarget, food_url, is_shopee_food_link, parse_shopee_target
@@ -160,6 +160,11 @@ _NOT_FOUND_CODES = {"not_found"}
 # AddLiveTag có lúc không lấy được giá mới nên trả bản cũ kèm cảnh báo («stale»); hỏi lại sau thì có giá thật (01/01/2027).
 STALE_RETRY_SEC = (1.5, 3.0)
 STALE_RETRY_KEEP_SEC = 8.0  # chừa lại để tạo link và gắn mã
+# Chia ngân sách 20 giây: AddLiveTag thường trả trong 1 giây; treo thì bỏ sớm để còn giờ hỏi Shopee.
+PRODUCT_DATA_CALL_SEC = 8.0
+NATIVE_FALLBACK_SEC = 6.0
+OLD_PRICE_SOURCE = "product_data_old"
+NATIVE_FALLBACK_DAILY_MAX = 100  # dùng phiên affiliate của chủ bot nên có trần
 # Đơn cũ hơn mức này lần đầu bot thấy thì không báo "có đơn mới" (tránh nhắn dồn đơn cũ).
 NEW_ORDER_NOTICE_WINDOW = timedelta(days=7)
 # Việc tạo link TikTok chạy ở luồng nền: ghi vào bot_state trước khi chạy, xong (thẻ đã vào hàng đợi) thì xoá.
@@ -182,8 +187,10 @@ class CashbackService:
         self.repo = repo
         self.client = client
         self.native_client = native_client if native_client is not None else (
-            NativeShopeeQuoteClient() if settings.product_quote_primary == "native" else None
+            NativeShopeeQuoteClient()
+            if settings.product_quote_primary == "native" or settings.product_quote_native_fallback else None
         )
+        self._native_used = ("", 0)  # (ngày, số lượt hỏi Shopee dự phòng)
         self.admin_notifier = admin_notifier
         # PLAN-085: link TikTok Shop qua RioHub; None khi .env chưa có khoá.
         tiktok_configured = bool(settings.riohub_api_key and settings.riohub_creator_username)
@@ -881,7 +888,7 @@ class CashbackService:
         quote_target = target
         state: dict = {}
         try:
-            quote, quote_target, quote_source = self.quote_link(target, moment, deadline, state)
+            quote, quote_target, quote_source = self.quote_link(target, moment, deadline, state, allow_old=True)
         except ProductDataError as exc:
             payload, quote_target = state.get("payload"), state.get("target", target)
             # Ghi kèm câu AddLiveTag trả (status / message) để lần sau biết vì sao lỗi.
@@ -952,6 +959,7 @@ class CashbackService:
             priced=priced,
             quote_source=quote_source,
             quoted=True,
+            price_day=quote.last_update.strftime("%d/%m/%Y") if quote_source == OLD_PRICE_SOURCE else None,
             extra_fields={
                 "product_last_update": quote.last_update.strftime("%Y-%m-%d %H:%M:%S") if quote.last_update else None,
                 "cat_name": quote.category,
@@ -970,53 +978,97 @@ class CashbackService:
             ),
         )
 
-    def quote_link(self, target: ShopeeTarget, moment: datetime, deadline: float, state: dict | None = None):
-        """Báo giá một link Shopee như lúc khách gửi link: cầu nối Shopee (native) nếu cấu hình, không được thì
-        Product Data (AddLiveTag). Trả (quote, quote_target, quote_source); lỗi thì ProductDataError.
-        Dùng chung cho bot và /kiem-tra trên web (PLAN-235). `state` nhận payload / quote_target để ghi log khi lỗi."""
+    def quote_link(self, target: ShopeeTarget, moment: datetime, deadline: float, state: dict | None = None,
+                   *, allow_old: bool = False):
+        """Báo giá một link Shopee như lúc khách gửi link. Trả (quote, quote_target, quote_source); lỗi thì ProductDataError.
+        Dùng chung cho bot và /kiem-tra trên web (PLAN-235). `state` nhận payload / quote_target để ghi log khi lỗi.
+        Mặc định: AddLiveTag → Shopee trực tiếp → hỏi lại AddLiveTag → giá cũ. `allow_old`: nhận giá cũ
+        (`OLD_PRICE_SOURCE`), người gọi phải ghi ngày của giá cho khách thấy. PRIMARY=native thì hỏi Shopee trước."""
         state = {} if state is None else state
-        state["target"] = quote_target = target
-        quote_source = "product_data"
-        quote = None
+        state["target"] = target
         if self.settings.product_quote_primary == "native":
-            resolved = from_target(target)
-            if resolved is None:
-                try:
-                    resolved = resolve_to_product(target.short_url or target.original_url, deadline=deadline)
-                except ResolveError as error:
-                    raise ProductDataError("resolve_" + error.code) from None
-            quote_target = replace(target, shop_id=resolved.shop_id, item_id=resolved.item_id, short_url=None)
-            state["target"] = quote_target
+            quote = self._quote_native(target, moment, deadline, state)
+            if quote is not None:
+                return quote, state["target"], "native_shopee"
+        try:
+            return self._quote_product_data(moment, deadline, state), state["target"], "product_data"
+        except ProductDataError as error:
+            failed = error
+        logger.info("[Cashback] AddLiveTag không có giá mới code=%s, thử nguồn dự phòng", failed.code)
+        if self._native_fallback_ready(moment) and time.monotonic() < deadline:
             try:
-                if self.native_client is None:
-                    raise NativeQuoteError("unconfigured")
-                quote = self.native_client.fetch_quote(quote_target, now=moment, deadline=deadline)
-                if (quote.shop_id, quote.item_id) != (quote_target.shop_id, quote_target.item_id):
-                    quote = None
-                    raise NativeQuoteError("identity_mismatch")
-                quote_source = "native_shopee"
-            except NativeQuoteError as error:
-                logger.info("[Cashback] native quote rejected code=%s", error.code)
-        if quote is None:
-            if time.monotonic() >= deadline:
-                raise ProductDataError("timeout")
-            for wait in (*STALE_RETRY_SEC, None):
-                payload = _with_deadline(self.client.fetch, quote_target, deadline=deadline)
-                state["payload"] = payload
-                if time.monotonic() >= deadline:
-                    raise ProductDataError("timeout")
-                try:
-                    quote = quote_from_payload(payload, moment, self.settings.product_max_age_hours)
+                quote = self._quote_native(target, moment, min(deadline, time.monotonic() + NATIVE_FALLBACK_SEC), state)
+            except ProductDataError:  # link rút gọn không mở ra được sản phẩm
+                quote = None
+            if quote is not None:
+                return quote, state["target"], "native_shopee"
+        for wait in STALE_RETRY_SEC if failed.code == "stale" else ():
+            if time.monotonic() + wait >= deadline - STALE_RETRY_KEEP_SEC:
+                break
+            time.sleep(wait)
+            try:
+                return self._quote_product_data(moment, deadline, state), state["target"], "product_data"
+            except ProductDataError as error:
+                if error.code != "stale":
                     break
-                except ProductDataError as error:
-                    if error.code != "stale" or wait is None or time.monotonic() + wait >= deadline - STALE_RETRY_KEEP_SEC:
-                        raise
-                    time.sleep(wait)
-            if quote_target.item_id is not None and (
-                quote.item_id != quote_target.item_id or quote.shop_id != quote_target.shop_id
-            ):
-                raise ProductDataError("identity_mismatch")
-        return quote, quote_target, quote_source
+        if allow_old and failed.code in {"stale", "too_old"}:
+            try:
+                quote = old_quote_from_payload(state.get("payload"), moment)
+                self._same_item(quote, state["target"])
+                return quote, state["target"], OLD_PRICE_SOURCE
+            except ProductDataError:
+                pass
+        raise failed
+
+    @staticmethod
+    def _same_item(quote, target: ShopeeTarget) -> None:
+        if target.item_id is not None and (quote.item_id, quote.shop_id) != (target.item_id, target.shop_id):
+            raise ProductDataError("identity_mismatch")
+
+    def _native_fallback_ready(self, moment: datetime) -> bool:
+        if (not self.settings.product_quote_native_fallback or self.native_client is None
+                or self.settings.product_quote_primary == "native"):
+            return False
+        day = moment.strftime("%Y-%m-%d")
+        used = self._native_used[1] if self._native_used[0] == day else 0
+        if used >= NATIVE_FALLBACK_DAILY_MAX:
+            return False
+        self._native_used = (day, used + 1)
+        return True
+
+    def _quote_native(self, target: ShopeeTarget, moment: datetime, deadline: float, state: dict):
+        """Giá và hoa hồng thẳng từ Shopee. None khi cầu nối không trả được; link không mở ra sản phẩm thì ProductDataError."""
+        resolved = from_target(target)
+        if resolved is None:
+            try:
+                resolved = resolve_to_product(target.short_url or target.original_url, deadline=deadline)
+            except ResolveError as error:
+                raise ProductDataError("resolve_" + error.code) from None
+        quote_target = replace(target, shop_id=resolved.shop_id, item_id=resolved.item_id, short_url=None)
+        state["target"] = quote_target
+        try:
+            if self.native_client is None:
+                raise NativeQuoteError("unconfigured")
+            quote = self.native_client.fetch_quote(quote_target, now=moment, deadline=deadline)
+            if (quote.shop_id, quote.item_id) != (quote_target.shop_id, quote_target.item_id):
+                raise NativeQuoteError("identity_mismatch")
+            return quote
+        except NativeQuoteError as error:
+            logger.info("[Cashback] native quote rejected code=%s", error.code)
+            return None
+
+    def _quote_product_data(self, moment: datetime, deadline: float, state: dict):
+        target = state["target"]
+        if time.monotonic() >= deadline:
+            raise ProductDataError("timeout")
+        call_end = min(deadline, time.monotonic() + PRODUCT_DATA_CALL_SEC)
+        payload = _with_deadline(self.client.fetch, target, deadline=call_end)
+        state["payload"] = payload
+        if time.monotonic() >= deadline:
+            raise ProductDataError("timeout")
+        quote = quote_from_payload(payload, moment, self.settings.product_max_age_hours)
+        self._same_item(quote, target)
+        return quote
 
     def _resolve_or_reject(self, update_id: int | None, telegram_user_id: int, original_url: str,
                            moment: datetime) -> PolicyResolution | None:
@@ -1566,7 +1618,7 @@ class CashbackService:
         self, *, update_id, telegram_user_id, original_url, product_url, name, price_vnd, cashback_vnd,
         commission_vnd, resolution, moment, item_id, shop_id, api_status, data_source, v12, priced,
         quote_source, quoted: bool, extra_fields: dict | None = None, quote_note: str | None = None,
-        extra_vnd: int = 0, capped: bool = False,
+        extra_vnd: int = 0, capped: bool = False, price_day: str | None = None,
     ) -> BotReply:
         """Lưu phiên chọn mã và gửi tin 1. Chưa tạo sub_id, chưa ký FB/IG."""
         fields = {
@@ -1616,10 +1668,12 @@ class CashbackService:
             "extra_vnd": extra_vnd,
             "capped": capped,
             "v12": v12,
+            "price_day": price_day,
         }
         self.repo.set_state(f"ch:{choice_id}", json.dumps(payload, ensure_ascii=False))
         card = channel_choice_reply(name, choice_id, price_vnd if quoted else None, cashback_vnd if quoted else None,
-                                    rank_line=payload["rank_line"], extra_vnd=extra_vnd, capped=capped, v12=v12)
+                                    rank_line=payload["rank_line"], extra_vnd=extra_vnd, capped=capped, v12=v12,
+                                    price_day=price_day)
         return self._with_similar(card, choice_id) if quoted and price_vnd else card
 
     def _channel_click(self, user_id: int, data: str, update_id: int | None) -> BotReply:
@@ -1740,6 +1794,7 @@ class CashbackService:
                 extra_vnd=int(payload.get("extra_vnd") or 0),
                 capped=bool(payload.get("capped")),
                 v12=bool(payload.get("v12")),
+                price_day=payload.get("price_day"),
             )
             return self._with_similar(card, row.id) if payload.get("price_vnd") else card
         if row.link_status == "created" and row.affiliate_url and row.product_name is not None:

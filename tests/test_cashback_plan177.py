@@ -68,7 +68,7 @@ def test_rollback_flag_keeps_stale(tmp_path):
     assert reply.button_url is None
 
 
-def test_stale_payload_degraded_no_fake_numbers(tmp_path):
+def test_stale_payload_shows_old_price_with_its_date(tmp_path):
     stale = payload(
         last_update="2026-10-05 02:50:09",
         warning="Using cached data - API fetch failed",
@@ -82,9 +82,9 @@ def test_stale_payload_degraded_no_fake_numbers(tmp_path):
         FakeClient(stale),
     )
     reply = bot.handle_text(111, "buyer", "https://shopee.vn/product/9/8", update_id=17703, now=NOW)
-    assert reply.button_url is None and "Hoàn thêm dự kiến" not in reply.text and "8.021" not in reply.text
-    assert "8.021" not in reply.text
-    assert "145.820" not in reply.text
+    # Chủ bot 01/01/2027: số hoàn bắt buộc phải hiện. Giá cũ được dùng, nhưng phải ghi ngày; không tự bịa số.
+    assert reply.button_url is None and "Hoàn thêm dự kiến" in reply.text
+    assert "145.820đ <i>(giá ngày 05/10/2026)</i>" in reply.text
 
 
 def _asks(tmp_path, monkeypatch, answers, **extra):
@@ -113,7 +113,7 @@ def test_stale_price_is_asked_again_and_cashback_is_shown(tmp_path, monkeypatch)
 
 def test_stale_price_gives_up_after_three_asks(tmp_path, monkeypatch):
     reply, calls, waits = _asks(tmp_path, monkeypatch, [payload(**OLD)])
-    assert "Hoàn thêm dự kiến" not in reply.text and reply.inline_keyboard and calls == 3 and waits == [1.5, 3.0]
+    assert "giá ngày 05/10/2026" in reply.text and reply.inline_keyboard and calls == 3 and waits == [1.5, 3.0]
 
 
 def test_stale_price_is_not_asked_again_when_time_is_short(tmp_path, monkeypatch):

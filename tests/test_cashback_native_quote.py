@@ -405,3 +405,83 @@ def test_shortener_deadline_passes_remaining_to_bridge_without_mutating_url(monk
     assert query["url"] == [URL] and query["sub_id"] == ["sub12345"]
     assert 1 <= int(query["timeout_ms"][0]) <= 1000
     assert seen[0][1]["deadline"] <= time.monotonic() + 1
+
+
+# --- Shopee là nguồn dự phòng, số hoàn bắt buộc phải hiện (chủ bot 01/01/2027) ---------------------------------------
+
+OLD = {"last_update": "2026-10-05 02:50:09", "warning": "Using cached data - API fetch failed"}
+
+
+def backed(tmp_path, pd, native, monkeypatch, **changes):
+    monkeypatch.setattr("cashback.service.time.sleep", lambda s: None)
+    return CashbackService(settings(tmp_path, product_quote_native_fallback=True, **changes), repo(tmp_path), pd,
+                           native_client=native)
+
+
+def test_fallback_is_on_by_default_and_can_be_turned_off():
+    assert load_settings(env()).product_quote_native_fallback is True
+    assert load_settings({**env(), "PRODUCT_QUOTE_NATIVE_FALLBACK": "0"}).product_quote_native_fallback is False
+
+
+@pytest.mark.parametrize("pd", [
+    FakeClient(payload(**OLD)), FakeClient(error=ProductDataError("timeout")), FakeClient({"status": "error"}),
+])
+def test_shopee_answers_when_addlivetag_cannot(tmp_path, monkeypatch, pd):
+    native = NativeClient()
+    service = backed(tmp_path, pd, native, monkeypatch)
+    reply = service.handle_text(111, "b", URL, update_id=1, now=NOW)
+    assert "Hoàn thêm dự kiến" in reply.text and "giá ngày" not in reply.text and len(native.targets) == 1
+    assert stored(service)[1]["quote_source"] == "native_shopee"
+
+
+def test_shopee_is_not_asked_when_addlivetag_works(tmp_path, monkeypatch):
+    native = NativeClient()
+    service = backed(tmp_path, FakeClient(payload()), native, monkeypatch)
+    assert "Hoàn thêm dự kiến" in service.handle_text(111, "b", URL, update_id=1, now=NOW).text and native.targets == []
+
+
+def test_old_price_is_shown_with_its_date_when_every_source_fails(tmp_path, monkeypatch):
+    service = backed(tmp_path, FakeClient(payload(**OLD)), NativeClient(error=NativeQuoteError("timeout")), monkeypatch)
+    reply = service.handle_text(111, "b", URL, update_id=1, now=NOW)
+    assert "Hoàn thêm dự kiến" in reply.text and "giá ngày 05/10/2026" in reply.text
+    assert stored(service)[1]["quote_source"] == "product_data_old"
+    again = service.handle_text(111, "b", URL, update_id=1, now=NOW)
+    assert "giá ngày 05/10/2026" in again.text, "gửi lại thẻ vẫn phải ghi ngày"
+
+
+def test_web_check_never_gets_an_old_price(tmp_path, monkeypatch):
+    service = backed(tmp_path, FakeClient(payload(**OLD)), NativeClient(error=NativeQuoteError("timeout")), monkeypatch)
+    with pytest.raises(ProductDataError, match="stale"):
+        service.quote_link(TARGET, NOW, time.monotonic() + 20)
+
+
+def test_card_still_talks_about_cashback_without_any_number(tmp_path, monkeypatch):
+    service = backed(tmp_path, FakeClient(error=ProductDataError("timeout")),
+                     NativeClient(error=NativeQuoteError("timeout")), monkeypatch)
+    reply = service.handle_text(111, "b", URL, update_id=1, now=NOW)
+    assert "Chưa xem được số tiền hoàn" in reply.text and "vẫn được tính hoàn" in reply.text and reply.inline_keyboard
+
+
+def test_shopee_fallback_has_a_daily_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr("cashback.service.NATIVE_FALLBACK_DAILY_MAX", 2)
+    native = NativeClient()
+    service = backed(tmp_path, FakeClient(error=ProductDataError("timeout")), native, monkeypatch)
+    for _ in range(2):
+        service.quote_link(TARGET, NOW, time.monotonic() + 20)
+    with pytest.raises(ProductDataError):
+        service.quote_link(TARGET, NOW, time.monotonic() + 20)
+    assert len(native.targets) == 2
+    assert service._native_fallback_ready(NOW + timedelta(days=1)), "sang ngày mới thì dùng lại được"
+
+
+def test_slow_addlivetag_leaves_time_for_shopee(tmp_path, monkeypatch):
+    seen = []
+
+    class Slow:
+        def fetch(self, target, *, deadline):
+            seen.append(deadline - time.monotonic())
+            raise ProductDataError("timeout")
+
+    service = backed(tmp_path, Slow(), NativeClient(), monkeypatch)
+    assert service.quote_link(TARGET, NOW, time.monotonic() + 20)[2] == "native_shopee"
+    assert 7 < seen[0] <= 8

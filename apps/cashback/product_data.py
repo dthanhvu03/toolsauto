@@ -172,6 +172,20 @@ def quote_from_payload(payload: dict, now: datetime, max_age_hours: int) -> Prod
     )
 
 
+OLD_PRICE_MAX_DAYS = 90
+
+
+def old_quote_from_payload(payload: object, now: datetime) -> ProductQuote:
+    """Giá cũ AddLiveTag còn giữ, dùng khi mọi nguồn giá mới đều hỏng. Người gọi phải ghi ngày của giá (``last_update``)
+    cho khách thấy. Thiếu giá, hoa hồng hay ngày thì vẫn ProductDataError, không tự suy ra số."""
+    if not isinstance(payload, dict) or not isinstance(payload.get("productInfo"), dict):
+        raise ProductDataError("not_found")
+    info = {**payload["productInfo"], "dataSource": "db"}
+    if info.get("status") == "stale":
+        info["status"] = "success"
+    return quote_from_payload({**payload, "warning": None, "productInfo": info}, now, OLD_PRICE_MAX_DAYS * 24)
+
+
 class ProductDataClient:
     def __init__(self, api_key: str, url: str, timeout: float = 20, min_interval_sec: float = 0.35):
         self._api_key = api_key

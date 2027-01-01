@@ -682,6 +682,7 @@ def render_degraded_unquoted(affiliate_url: str) -> BotReply:
 
 CHOICE_FB = f"🎟 Mã giảm {offers.FB.short}"
 CHOICE_IG = f"🎟 Mã giảm {offers.IG.short}"
+CHOICE_NO_AMOUNT = "💰 <b>Chưa xem được số tiền hoàn.</b> Đơn hợp lệ mua qua link vẫn được tính hoàn."
 CHOICE_LEAD = "👉 Chọn mã giảm để lấy link mua"
 VOUCHER_NOTE = (
     "⚠️ <b>Lưu ý mã giảm giá</b>\n"
@@ -707,13 +708,14 @@ def channel_choice_reply(
     extra_vnd: int = 0,
     capped: bool = False,
     v12: bool = False,
+    price_day: str | None = None,
 ) -> BotReply:
     """Tin 1: tên, giá, hoàn dự kiến (kèm «có thể cao hơn», dòng hạng), nhắc xoá giỏ, hai nút mã, nút 🛡️ lưu ý.
     Chưa có link mua. PLAN-261: thẻ hai bước giữ lại các dòng của thẻ cũ (chủ bot 2026-11-03, duyệt lại 23/12)."""
     has_cashback = cashback_vnd is not None and cashback_vnd > 0
     lines = [f"🛍️ <b>{html.escape(buyer_name(name))}</b>"]
     if price_vnd is not None:
-        lines.append(f"🏷️ Giá tham khảo: {format_vnd(price_vnd)}")
+        lines.append(f"🏷️ Giá tham khảo: {format_vnd(price_vnd)}" + (f" <i>(giá ngày {price_day})</i>" if price_day else ""))
     if has_cashback:
         lines.append(f"💰 <b>Hoàn thêm dự kiến: khoảng</b> <b>{format_vnd(cashback_vnd)}</b>"
                      + (EXTRA_NOTE if extra_vnd > 0 else ""))
@@ -722,6 +724,8 @@ def channel_choice_reply(
         lines.append(CART_HINT)
     elif cashback_vnd == 0:
         lines.append("💰 Món này hiện không có tiền hoàn.")
+    else:
+        lines += [CHOICE_NO_AMOUNT, CART_HINT]
     lines += ["", CHOICE_LEAD]
     keyboard = (
         ((CHOICE_FB, f"u:ch:fb:{choice_id}"),),
