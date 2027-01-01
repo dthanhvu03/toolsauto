@@ -22,7 +22,7 @@ from urllib.parse import quote
 import requests
 
 from cashback import vietqr
-from store import cashbot_invite, chat_ai, fill, hours
+from store import cashbot_invite, chat_ai, customer_input, fill, hours
 from store import messages as msg
 from store import price_check, pricing, reserve, sepay, web_batch
 from store.config import ConfigError, Settings, default_dotenv, load_settings
@@ -48,6 +48,9 @@ QUICK_TOPUPS = (50_000, 100_000, 200_000, 500_000, 1_000_000)
 RETRY_EVERY_SEC = 10  # FatCat khuyên gọi lại cùng request_id sau khoảng 10 giây
 RETRY_AFTER_SEC = 40  # đơn mới để luồng mua xử lý trước, quá mốc này luồng nền mới gọi lại
 STUCK_ALERT_SEC = 15 * 60
+WORKING_CHECK_SEC = 180  # đơn nguồn làm tay: hỏi lại mỗi 3 phút, mỗi lượt tối đa ngần này đơn (MITA cho 30 lượt / phút)
+WORKING_PER_ROUND = 10
+WORKING_LATE_SEC = 24 * 3600
 ASK_OK_SEC = 24 * 3600  # shop xác nhận còn hàng: khách mua được trong chừng này (cleanup_state dọn cùng mốc)
 ASK_GAP_SEC = 30 * 60  # đã hỏi / vừa báo hết: chờ chừng này mới hỏi lại được
 EDIT_FIELDS = {"en": "name", "ed": "description", "ew": "contact_note"}  # nút a:<mã>:<món> → cột được sửa
@@ -119,6 +122,7 @@ class StoreBot:
         self.broadcast_executor = executor or ThreadPoolExecutor(max_workers=1, thread_name_prefix="broadcast")
         # Nhiều món về cùng lúc thì gửi lần lượt, không chạy song song vượt giới hạn tốc độ Telegram.
         self._broadcast_lock = threading.Lock()
+        self._working_checked, self._working_cursor = -float(WORKING_CHECK_SEC), 0
         self._restock_waiting: dict[int, int] = {}  # {số món: số hàng thêm} chờ báo khách, gộp chung một tin (PLAN-274)
         self._restock_lock = threading.Lock()
         self._funds_checked = 0.0
@@ -451,6 +455,12 @@ class StoreBot:
         elif parts[0] == "bc":
             return self.do_buy(chat_id, message_id, user, int(parts[1]), int(parts[2]), parts[3],
                                int(parts[4]) if len(parts) > 4 else None, parts[5] if len(parts) > 5 else None)
+        elif parts[0] == "ci":
+            product = self.product_for(user, int(parts[1]))
+            if product is None or not product.on_sale or not product.needs or self.closed_note():
+                self.show_product(chat_id, message_id, user, int(parts[1]))
+            else:
+                self.ask_customer_input(chat_id, message_id, user, product)
         elif parts[0] == "cpu":
             self._set_await(user.user_id, "coupon", pid=int(parts[1]), qty=int(parts[2]))
             self._show(chat_id, message_id, msg.ASK_COUPON, keyboard([button("⬅️ Quay lại", f"q:{parts[1]}:{parts[2]}")]))
@@ -524,6 +534,8 @@ class StoreBot:
                 return "Đơn đang chờ shop nhập hàng, có hàng bot gửi ngay.", True
             if order.status == "pending" and self.repo.unclear_call(order.id) is not None:
                 return msg.ORDER_SLOW_TOAST, True
+            if order.status == "pending" and order.customer_input:
+                return "Nguồn đang nâng cấp cho bạn, thường 30 phút đến 24 giờ. Xong bot nhắn ngay.", True
             if order.status == "pending":
                 return "Đơn đang lấy hàng, có hàng bot gửi ngay.", True
             if not order.items and not order.refunded:
@@ -877,6 +889,8 @@ class StoreBot:
         """Nút chính của thẻ món. Ví thiếu thì ra thẳng QR (chưa trừ đồng nào, khách trả mới tính là mua); đủ ví, hoặc
         đang có mã giảm giá để nhập, thì qua màn xác nhận."""
         price = self._priced(user, product, 1)[0].price
+        if product.needs:  # phải qua bước nhập email / số điện thoại và màn soát lại
+            return [button(msg.buy_one_button(price, False), f"ci:{product.id}")]
         by_qr = self.settings.bank is not None and user.balance < price and not self._has_coupon(product.id)
         return [button(msg.buy_one_button(price, by_qr), f"bq:{product.id}:1" if by_qr else f"q:{product.id}:1")]
 
@@ -987,6 +1001,10 @@ class StoreBot:
             self._show(chat_id, message_id, f"Mỗi lần mua được 1–{limit} món.",
                        keyboard([button("⬅️ Quay lại", f"p:{product.id}")]))
             return
+        given = self.customer_input(user, product)
+        if product.needs and given is None:
+            self.ask_customer_input(chat_id, message_id, user, product)
+            return
         self.repo.mark_step(user.user_id, "confirm", f"{product.id}@{_now_iso()}")
         nonce = secrets.token_hex(4)
         coupon_note = ""
@@ -1009,8 +1027,34 @@ class StoreBot:
         code_row = [button("✖️ Bỏ mã giảm giá", f"q:{product.id}:{quantity}")] if coupon else \
             [button(msg.COUPON_BUTTON, f"cpu:{product.id}:{quantity}")] if self._has_coupon(product.id) else []
         self._show(chat_id, message_id,
-                   msg.confirm_buy(product, quantity, user.balance, self.restocking(product), coupon_note),
-                   keyboard(first, code_row, [button("⬅️ Quay lại", f"p:{product.id}")]))
+                   msg.confirm_buy(product, quantity, user.balance, self.restocking(product), coupon_note, given),
+                   keyboard(first, code_row,
+                            [button(f"✏️ Đổi {customer_input.label(product.needs).lower()}", f"ci:{product.id}")] if given else [], [button("⬅️ Quay lại", f"p:{product.id}")]))
+
+    # ---------- món nâng chính chủ: email / số điện thoại của khách (PLAN-284) ----------
+
+    def customer_input(self, user: User, product: Product) -> str | None:
+        """Thông tin khách đã đưa cho món này, chưa dùng cho đơn nào."""
+        saved = self.repo.get_state(customer_input.key(user.user_id, product.id)) if product.needs else None
+        return customer_input.clean(product.needs, saved) if saved else None
+
+    def ask_customer_input(self, chat_id: int, message_id: int | None, user: User, product: Product, wrong: bool = False) -> None:
+        self._set_await(user.user_id, "cinput", pid=product.id)
+        self._show(chat_id, message_id, msg.ask_customer_input(product, wrong), keyboard([button("⬅️ Quay lại", f"p:{product.id}")]))
+
+    def _on_customer_input(self, chat_id: int, user: User, product_id: int, text: str) -> None:
+        product = self.product_for(user, product_id)
+        if product is None or not product.on_sale or not product.needs:
+            self._clear_await(user.user_id)
+            self.show_product(chat_id, None, user, product_id)
+            return
+        value = customer_input.clean(product.needs, text)
+        if value is None:
+            self.ask_customer_input(chat_id, None, user, product, wrong=True)
+            return
+        self._clear_await(user.user_id)
+        self.repo.set_state(customer_input.key(user.user_id, product_id), value)
+        self.show_confirm(chat_id, None, user, product_id, 1)
 
     def _priced(self, user: User, product: Product, quantity: int, coupon: str | None = None) -> tuple[Product, int]:
         """(món với đúng giá sẽ thu cho đơn này, tổng tiền mã giảm). StoreError nếu khách không dùng được mã.
@@ -1038,6 +1082,9 @@ class StoreBot:
         if (product is None or not product.on_sale or self.closed_note() or self._needs_ask(product, user)
                 or product.pay_later or not 1 <= quantity <= self._max_quantity(product)):
             self.show_product(chat_id, message_id, user, product_id)
+            return
+        if product.needs and self.customer_input(user, product) is None:
+            self.ask_customer_input(chat_id, message_id, user, product)
             return
         try:
             product, _ = self._priced(user, product, quantity, coupon)
@@ -1077,6 +1124,9 @@ class StoreBot:
             if exc.code == "price_changed" or exc.code.startswith("coupon_"):
                 # khuyến mãi / mã vừa hết, hoặc giá vừa tăng: chưa trừ gì, hiện lại màn xác nhận với giá mới
                 self.show_confirm(chat_id, message_id, user, product_id, quantity, coupon)
+                return msg.error_text(exc), True
+            if exc.code == "need_input" and (product := self.repo.get_product(product_id)) is not None:
+                self.ask_customer_input(chat_id, message_id, user, product)  # chưa trừ gì
                 return msg.error_text(exc), True
             self._show(chat_id, message_id, "❌ " + msg.error_text(exc),
                        keyboard([button("💰 Nạp tiền", "top"), button("🛒 Sản phẩm", "shop")]))
@@ -1226,6 +1276,7 @@ class StoreBot:
             if order.source == "bot":
                 self.tg.send_message(order.user_id, msg.order_failed(order), keyboard([button("🛒 Sản phẩm", "shop")]))
             self.notify_admins(msg.admin_waiting_expired(order, label(self.repo.order_supplier(order.id))))
+        self.check_working()
         self.alert_unclear()
         released = [order_id for code in codes for order_id in self.repo.release_waiting(code)]
         released += self.repo.rescue_waiting()  # món nhiều nguồn: nguồn khác đủ ví thì lấy ở đó (PLAN-258)
@@ -1268,6 +1319,26 @@ class StoreBot:
                             [button("↩️ Hoàn tiền khách", f"a:uf:{order_id}")]))
                     if sent:  # tin không tới (mạng lỗi) thì vòng sau báo lại
                         self.repo.set_state(f"stuck_alerted:{order_id}", "1")
+
+    def check_working(self) -> None:
+        """Đơn nguồn đang làm tay (PLAN-284): vài phút hỏi nguồn một lượt, xong thì giao khách; quá một ngày thì báo admin."""
+        if time.monotonic() - self._working_checked < WORKING_CHECK_SEC:
+            return
+        self._working_checked = time.monotonic()
+        orders = self.repo.working_orders()
+        orders = [i for i in orders if i > self._working_cursor] + [i for i in orders if i <= self._working_cursor]
+        for order_id in orders[:WORKING_PER_ROUND]:
+            self._working_cursor = order_id
+            order, result, newly = self.fulfiller.check_working(order_id)
+            if newly:
+                self.report_resolved(order, result, order.user_id, None)
+                continue
+            accepted = self.repo.purchase_call(order_id).get("accepted_at")
+            if (accepted and self.repo.is_working(order_id) and not self.repo.get_state(f"stuck_alerted:{order_id}")
+                    and (datetime.now(timezone.utc) - datetime.fromisoformat(accepted)).total_seconds() > WORKING_LATE_SEC
+                    and self.notify_admins(msg.admin_working_late(order, label(self.repo.order_supplier(order_id))), keyboard(
+                        [button("↩️ Hoàn tiền khách", f"a:uf:{order_id}")]))):
+                self.repo.set_state(f"stuck_alerted:{order_id}", "1")
 
     # ---------- đơn chưa rõ kết quả ở nguồn thêm (PLAN-230) ----------
 
@@ -1735,6 +1806,8 @@ class StoreBot:
                 return
             self._clear_await(user.user_id)
             self.show_confirm(chat_id, None, user, pending["pid"], int(text))
+        elif kind == "cinput":
+            self._on_customer_input(chat_id, user, pending["pid"], text)
         elif kind == "coupon":
             self._clear_await(user.user_id)
             self.show_confirm(chat_id, None, user, pending["pid"], pending["qty"], msg.coupon_code(text))

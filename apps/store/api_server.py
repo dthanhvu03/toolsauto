@@ -752,7 +752,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
                 "max_quantity": min(p.max_quantity or settings.max_order_quantity, settings.max_order_quantity),
             }
             for p in repo.list_products()
-            if p.id not in blocked and not p.contact_only
+            if p.id not in blocked and not p.contact_only and not p.needs
         ]}
 
     @app.post("/api/v1/orders")
@@ -777,7 +777,7 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
         blocked = repo.blocked_products(key.id)
         rows = []
         for product in repo.list_products():
-            if product.id in blocked or product.contact_only:
+            if product.id in blocked or product.contact_only or product.needs:
                 continue
             price = max(reseller_price(product, key.discount_bps), product.cost or 0)
             rows.append({

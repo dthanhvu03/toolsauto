@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
+from dataclasses import replace
 from datetime import datetime, timezone
 
 from store import pricing
@@ -29,6 +30,13 @@ from store.upstream import DELIVERED, PENDING, REJECTED, BuyResult, FatCatClient
 
 logger = logging.getLogger("store")
 
+
+
+def upgraded_item(customer_input: str | None) -> str:
+    """Nội dung «hàng» của món nâng chính chủ: nguồn làm thẳng trên tài khoản khách nên không có gì để gửi."""
+    tail = ("Mở hộp thư (cả mục Spam), có lời mời thì bấm chấp nhận." if "@" in (customer_input or "")
+            else "Đăng xuất rồi đăng nhập lại để thấy gói mới.")
+    return f"Đã nâng cấp xong cho {customer_input}. {tail}"
 
 
 def _charged(call: dict) -> int | None:
@@ -131,6 +139,8 @@ class Fulfiller:
         try:
             # Nguồn có mã chống trùng: cùng một mã cho mọi lần gửi của đơn này, gửi lại chỉ trả đơn cũ.
             extra = {"request_id": request_id(order_id, job.ref)} if supplier in IDEMPOTENT else {}
+            if job.needs:
+                extra |= {"needs": job.needs, "customer_input": job.customer_input}
             result = client.buy(job.ref, job.quantity, **extra)
         except NotSent as exc:
             repo.release_purchase(order_id)
@@ -148,6 +158,8 @@ class Fulfiller:
         untouched = after == before and not bought  # chắc chắn chưa mất tiền
         code = order_code(next(iter(bought))) if len(bought) == 1 else None
 
+        if result.kind == DELIVERED and job.needs and not result.items:
+            result = replace(result, items=[upgraded_item(job.customer_input)])
         if result.kind == DELIVERED and len(result.items) == job.quantity:
             charged = result.price if result.price is not None else _charged(repo.purchase_call(order_id))
             order, newly = repo.complete_upstream(order_id, result.items, code or result.upstream_order_id, charged, 0)
@@ -161,10 +173,34 @@ class Fulfiller:
             order, newly = repo.wait_for_funds(order_id)
         elif result.kind == REJECTED and untouched:
             order, newly = repo.fail_upstream(order_id, f"{label(supplier)} {result.status_code}: {result.message}")
+        elif result.kind == PENDING and result.upstream_order_id and hasattr(client, "order"):
+            repo.mark_working(order_id, result.upstream_order_id, result.price)  # nguồn đã nhận: bot tự hỏi lại
+            order, newly = repo.get_order(order_id), False
         else:
             repo.mark_unclear(order_id, result.message or "không rõ kết quả")
             order, newly = repo.get_order(order_id), False
         self.refresh_funds(supplier)
+        return order, result, newly
+
+    def check_working(self, order_id: int) -> tuple[Order | None, BuyResult | None, bool]:
+        """Hỏi nguồn đơn đang làm tay đã xong chưa (chỉ đọc). Trả như `attempt`. Không bao giờ gửi lệnh mua."""
+        order, supplier = self.repo.get_order(order_id), self.repo.order_supplier(order_id)
+        client = self._client(supplier)
+        if order is None or not order.upstream_order_id or not hasattr(client, "order"):
+            return order, None, False
+        try:
+            result = client.order(order.upstream_order_id, order.quantity)
+        except UpstreamError as exc:
+            return order, BuyResult(PENDING, message=str(exc)), False
+        if result.kind == PENDING:
+            return order, result, False
+        items = result.items or ([upgraded_item(order.customer_input)] if order.customer_input else [])
+        if result.kind == REJECTED or len(items) != order.quantity:
+            if self.repo.is_working(order_id):  # đã báo admin rồi thì thôi
+                self.repo.mark_unclear(order_id, result.message or f"nguồn báo xong nhưng trả {len(items)}/{order.quantity} món")
+            return self.repo.get_order(order_id), result, False
+        charged = self.repo.purchase_call(order_id).get("charged")
+        order, newly = self.repo.complete_upstream(order_id, items, order.upstream_order_id, charged, 0)
         return order, result, newly
 
     def supply_unclear(self, order_id: int, items: list[str]) -> tuple[Order | None, bool]:

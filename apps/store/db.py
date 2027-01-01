@@ -18,7 +18,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from store import fill
+from store import customer_input, fill
 from store.pricing import decode as decode_rule
 from store.stars_ledger import SCHEMA as STARS_SCHEMA
 from store.stars_ledger import as_utc, finish_reconciliation, reconciliation_cost, vendor_hold
@@ -185,6 +185,8 @@ ADDED_COLUMNS = {
         "pay_later": "INTEGER NOT NULL DEFAULT 0",
         # PLAN-258: món này là nguồn dự phòng của món chính có id này (ẩn khỏi shop). NULL = món bình thường.
         "fill_for": "INTEGER",
+        # PLAN-284: nguồn cần thông tin của khách mới làm được: email / phone; NULL = món thường.
+        "needs": "TEXT",
     },
     "orders": {
         "status": "TEXT NOT NULL DEFAULT 'done'",  # done · pending (chờ FatCat) · shop (đã trả, chờ shop làm) · partial · failed
@@ -200,7 +202,8 @@ ADDED_COLUMNS = {
         # Số đang giữ trong cache upstream_balance cho đơn này. 0 = chưa giữ. Khác giá FatCat thực trừ thì chỉnh cache.
         "funds_held": "INTEGER NOT NULL DEFAULT 0",
         # PLAN-230, chỉ dùng cho nguồn không có mã chống mua trùng: NULL = chưa gửi lệnh mua · calling = đang gửi ·
-        # unclear = đã gửi nhưng chưa rõ kết quả, chờ admin. upstream_call: JSON giờ gọi, ví trước / sau, phản hồi gốc.
+        # unclear = đã gửi nhưng chưa rõ kết quả, chờ admin · working = nguồn đã nhận và trừ tiền, đang làm tay
+        # (PLAN-284, bot tự hỏi lại tới khi xong). upstream_call: JSON giờ gọi, ví trước / sau, phản hồi gốc.
         "upstream_state": "TEXT",
         "upstream_call": "TEXT",
         # PLAN-231: mức CTV của người mua lúc đặt đơn (bps); 0 = mua với tư cách khách lẻ. Đơn trước 17/12 đều là 0.
@@ -213,6 +216,7 @@ ADDED_COLUMNS = {
         # PLAN-269: mã giảm giá đơn đã dùng và số tiền mã đã giảm cho cả đơn. Đơn failed thì lượt mã được trả lại.
         "coupon": "TEXT",
         "coupon_off": "INTEGER NOT NULL DEFAULT 0",
+        "customer_input": "TEXT",  # PLAN-284: email / số điện thoại khách đưa để nguồn nâng cấp
         "code": "TEXT",  # mã đơn của shop (AIS-7K3F): thứ duy nhất khách thấy; ngẫu nhiên nên không lộ số đơn
     },
     "stock_items": {
@@ -342,6 +346,7 @@ class Product:
     list_price: int | None = None  # chỉ có khi `price` đang là giá CTV / giá riêng: giá lẻ để so
     own_price: bool = False  # PLAN-282: `price` là giá riêng admin đặt cho đúng khách đang xem
     fill_for: int | None = None  # PLAN-258: là nguồn dự phòng của món chính này
+    needs: str | None = None  # PLAN-284: email / phone khách phải đưa trước khi mua
     # PLAN-258, chỉ ở món chính có nguồn dự phòng: nguồn / giá vốn mà đơn 1 món sẽ lấy lúc này.
     fill_supplier: str | None = None
     fill_cost: int | None = None
@@ -380,6 +385,7 @@ class Order:
     coupon: str | None = None
     coupon_off: int = 0
     code: str | None = None
+    customer_input: str | None = None
 
     @property
     def ref(self) -> str:
@@ -411,6 +417,8 @@ class PurchaseJob:
     ref: str  # mã món bên nguồn (sku)
     quantity: int
     unit_cost: int
+    needs: str | None = None
+    customer_input: str | None = None
 
 
 @dataclass(frozen=True)
@@ -1049,6 +1057,8 @@ class StoreRepository:
                 return "Món này đã là nguồn dự phòng của món khác."
             if _backups(conn, backup_id):
                 return "Món này đang có nguồn dự phòng riêng, gỡ ra trước."
+            if main.needs or backup.needs:
+                return "Món cần email / số điện thoại khách không ghép nguồn được."
             if not fill.covers(main.name, backup.name):
                 return f"Không ghép: món này {fill.warranty(backup.name)}, món chính {fill.warranty(main.name)}."
             conn.execute("UPDATE products SET fill_for = ?, active = 0 WHERE id = ?", (main_id, backup_id))
@@ -1066,7 +1076,7 @@ class StoreRepository:
         with self._read() as conn:
             rows = [_product(r) for r in conn.execute(
                 f"SELECT p.*, {STOCK_SQL} FROM products p WHERE p.upstream_id IS NOT NULL AND p.fill_for IS NULL "
-                "AND p.upstream_available = 1 ORDER BY p.id")]
+                "AND p.upstream_available = 1 AND p.needs IS NULL ORDER BY p.id")]
             skipped = {k.removeprefix("fill_no:") for k in _state_prefix(conn, "fill_no:")}
             mains_with = _fill_mains(conn)
             margins = {p.id: _fill_margin(conn, p) for p in rows if p.active}
@@ -1229,8 +1239,15 @@ class StoreRepository:
             product = _shown(conn, raw)  # món chính có nguồn dự phòng: còn bán nếu một nguồn còn
             if not product.on_sale or product.fill_for is not None:
                 raise StoreError("product_inactive")
-            if product.contact_only and source != "bot":
+            if (product.contact_only or product.needs) and source != "bot":
                 raise StoreError("contact_only")
+            given = None
+            if product.needs:
+                row = conn.execute("SELECT value FROM state WHERE key = ?",
+                                   (customer_input.key(user_id, product_id),)).fetchone()
+                given = customer_input.clean(product.needs, row["value"]) if row else None
+                if given is None:
+                    raise StoreError("need_input")
             if api_key_id is not None and conn.execute(
                 "SELECT 1 FROM api_key_blocks WHERE key_id = ? AND product_id = ?", (api_key_id, product_id)
             ).fetchone():
@@ -1280,12 +1297,15 @@ class StoreRepository:
             order_id = int(conn.execute(
                 """INSERT INTO orders(user_id, product_id, product_name, quantity, unit_price, total, source,
                                       api_key_id, client_ref, created_at, status, upstream_request_id, updated_at,
-                                      unit_cost, waiting_funds, funds_held, ctv_bps, from_stock, coupon, coupon_off, code)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                      unit_cost, waiting_funds, funds_held, ctv_bps, from_stock, coupon, coupon_off, code,
+                                      customer_input)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (user_id, src.id, product.name, quantity, unit, total, source, api_key_id, client_ref, now,
                  "shop" if product.contact_only else "pending" if upstream else "done", request_id, now, src.cost, int(waiting), held, ctv,
-                 int(from_stock), coupon if coupon_off > 0 else None, coupon_off, _new_order_code(conn)),
+                 int(from_stock), coupon if coupon_off > 0 else None, coupon_off, _new_order_code(conn), given),
             ).lastrowid)
+            if given is not None:  # mỗi lần nhập dùng cho một đơn: lần sau mua hộ người khác không dính email cũ
+                conn.execute("DELETE FROM state WHERE key = ?", (customer_input.key(user_id, product_id),))
             if from_stock:
                 _take_reserve(conn, raw, quantity, order_id, vet, checked)
             elif not upstream and not product.contact_only:
@@ -1491,7 +1511,8 @@ class StoreRepository:
         gửi, và mỗi nguồn một lệnh tại một thời điểm để đối chiếu ví trước / sau không lẫn đơn khác."""
         with self._tx() as conn:
             row = conn.execute(
-                """SELECT o.quantity, COALESCE(o.unit_cost, 0) AS cost, p.upstream_ref, p.supplier FROM orders o
+                """SELECT o.quantity, COALESCE(o.unit_cost, 0) AS cost, p.upstream_ref, p.supplier, p.needs,
+                          o.customer_input FROM orders o
                    JOIN products p ON p.id = o.product_id
                    WHERE o.id = ? AND o.status = 'pending' AND o.waiting_funds = 0 AND o.upstream_state IS NULL""",
                 (order_id,)).fetchone()
@@ -1502,7 +1523,7 @@ class StoreRepository:
                 return None
             conn.execute("UPDATE orders SET upstream_state = 'calling', upstream_call = ?, updated_at = ? WHERE id = ?",
                          (json.dumps({"at": utcnow()}), utcnow(), order_id))
-        return PurchaseJob(row["upstream_ref"], int(row["quantity"]), int(row["cost"]))
+        return PurchaseJob(row["upstream_ref"], int(row["quantity"]), int(row["cost"]), row["needs"], row["customer_input"])
 
     def release_purchase(self, order_id: int) -> None:
         """Chắc chắn chưa mua (chưa gửi lệnh, hoặc nguồn từ chối và ví không đổi): trả đơn về hàng chờ."""
@@ -1525,7 +1546,28 @@ class StoreRepository:
         self.note_purchase(order_id, message=message[:200])
         with self._tx() as conn:
             conn.execute("UPDATE orders SET upstream_state = 'unclear', updated_at = ? "
-                         "WHERE id = ? AND status = 'pending' AND upstream_state = 'calling'", (utcnow(), order_id))
+                         "WHERE id = ? AND status = 'pending' AND upstream_state IN ('calling', 'working')", (utcnow(), order_id))
+
+    def mark_working(self, order_id: int, upstream_order_id: str, charged: int | None) -> None:
+        """Nguồn đã nhận đơn, trừ tiền và đang làm tay: giữ mã đơn để bot tự hỏi lại (PLAN-284). Phần ví đang giữ chỗ
+        bỏ luôn vì tiền đã trừ thật."""
+        self.note_purchase(order_id, charged=charged, accepted_at=utcnow())
+        with self._tx() as conn:
+            conn.execute("UPDATE orders SET upstream_state = 'working', upstream_order_id = ?, funds_held = 0, updated_at = ? "
+                         "WHERE id = ? AND status = 'pending' AND upstream_state = 'calling'",
+                         (upstream_order_id, utcnow(), order_id))
+
+    def working_orders(self) -> list[int]:
+        """Đơn nguồn đang làm tay, kể cả đơn đã báo admin là chưa rõ mà nguồn có cấp mã (nguồn xong muộn vẫn tự giao)."""
+        with self._read() as conn:
+            return [r["id"] for r in conn.execute(
+                "SELECT id FROM orders WHERE status = 'pending' AND upstream_order_id IS NOT NULL "
+                "AND upstream_state IN ('working', 'unclear') ORDER BY id")]
+
+    def is_working(self, order_id: int) -> bool:
+        with self._read() as conn:
+            return conn.execute("SELECT 1 FROM orders WHERE id = ? AND status = 'pending' AND upstream_state = 'working'",
+                                (order_id,)).fetchone() is not None
 
     def stale_purchases(self, older_than_sec: int) -> list[int]:
         """Đơn kẹt ở bước gửi lệnh (bot bị tắt giữa chừng): không biết nguồn đã nhận chưa → coi là chưa rõ."""
@@ -1819,8 +1861,10 @@ class StoreRepository:
                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                         (*values, upstream_id, now, supplier, ref, int(ref is None)),
                     )
+                    conn.execute("UPDATE products SET needs = ? WHERE upstream_id = ?", (item.get("needs"), upstream_id))
                     continue
                 product_id = old["id"]
+                conn.execute("UPDATE products SET needs = ? WHERE id = ?", (item.get("needs"), product_id))
                 conn.execute(
                     """UPDATE products SET name = ?, description = ?, price = ?, upstream_cost = ?, upstream_stock = ?,
                               upstream_max = ?, synced_at = ?, upstream_available = 1 WHERE id = ?""",
@@ -2964,7 +3008,8 @@ def _product(row: sqlite3.Row) -> Product:
                    ctv_rule=row["ctv_rule"] if "ctv_rule" in row.keys() else None,
                    contact_note=row["contact_note"] if "contact_note" in row.keys() else None,
                    pay_later=bool(row["pay_later"]) if "pay_later" in row.keys() else False,
-                   fill_for=row["fill_for"] if "fill_for" in row.keys() else None)
+                   fill_for=row["fill_for"] if "fill_for" in row.keys() else None,
+                   needs=row["needs"] if "needs" in row.keys() else None)
 
 
 def desc_own_key(product_id: int) -> str:
@@ -2996,7 +3041,8 @@ def _order(row: sqlite3.Row, **extra) -> Order:
                  ctv_bps=row["ctv_bps"] if "ctv_bps" in row.keys() else 0,
                  coupon=row["coupon"] if "coupon" in row.keys() else None,
                  coupon_off=row["coupon_off"] if "coupon_off" in row.keys() else 0,
-                 code=row["code"] if "code" in row.keys() else None, **extra)
+                 code=row["code"] if "code" in row.keys() else None,
+                 customer_input=row["customer_input"] if "customer_input" in row.keys() else None, **extra)
 
 
 def _sold_order(row: sqlite3.Row) -> SoldOrder:

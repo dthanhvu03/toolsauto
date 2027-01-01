@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from store import fill, pricing
+from store.customer_input import EMAIL
 from store.db import ICT, MADE, MAX_OFF_BPS, UNPAID, ApiKey, Coupon, Order, Product, SoldOrder, StoreError, Topup, User
 from store.pricing import Markup, PriceRow, Projection
 from store.suppliers import FATCAT
@@ -248,6 +249,7 @@ def error_text(exc: StoreError) -> str:
             f"Số dư không đủ: cần {vnd(info.get('need', 0))}, bạn có {vnd(info.get('balance', 0))}."
         ),
         "bad_quantity": "Số lượng không hợp lệ.",
+        "need_input": "Món này cần email hoặc số điện thoại của bạn trước khi mua.",
         "bad_price": "Giá phải lớn hơn 0.",
         "bad_amount": "Số tiền không hợp lệ.",
         "user_not_found": "Không tìm thấy người này. Họ cần bấm /start bot trước.",
@@ -424,6 +426,8 @@ def product_detail(product: Product, balance: int, restocking: bool = False, clo
         lines.append(f"💼 Số dư của bạn: {vnd(balance)}")
     if product.description:
         lines += ["", description_block(product.description)]
+    if product.needs:
+        lines += ["", needs_note(product)]
     if closed:
         lines += ["", closed]
     elif restocking:
@@ -613,7 +617,26 @@ RESTOCKING_NOTE = ("⏳ Shop đang nhập thêm hàng món này. Bạn vẫn đ�
                    "shop nhập xong (thường ít phút). Không muốn chờ thì bấm huỷ đơn, tiền về lại ví.")
 
 
-def confirm_buy(product: Product, quantity: int, balance: int, restocking: bool = False, coupon_note: str = "") -> str:
+BY_HAND = "Nguồn làm tay, thường 30 phút đến 24 giờ. Xong bot nhắn bạn ngay."
+
+
+def needs_note(product: Product) -> str:
+    """Dòng báo trước ở thẻ món nâng chính chủ (PLAN-284)."""
+    what = "email" if product.needs == EMAIL else "số điện thoại đăng ký tài khoản"
+    return f"👤 Nâng thẳng trên tài khoản của bạn: chỉ cần <b>{what}</b>, không cần mật khẩu.\n⏱ {BY_HAND}"
+
+
+def ask_customer_input(product: Product, wrong: bool = False) -> str:
+    what, sample = (("email", "ten@gmail.com") if product.needs == EMAIL
+                    else ("số điện thoại đăng ký tài khoản", "0912345678"))
+    return (("❌ Chưa đúng. " if wrong else "") + f"✍️ Gõ <b>{what}</b> cần nâng cấp, ví dụ <code>{sample}</code>\n\n"
+            f"{icon(product.name)} {esc(nice_name(product.name))}\n"
+            f"Shop gửi {'email' if product.needs == EMAIL else 'số'} này cho nguồn hàng để nâng cấp. "
+            "<b>Đừng gửi mật khẩu.</b> Gõ /huy để thôi.")
+
+
+def confirm_buy(product: Product, quantity: int, balance: int, restocking: bool = False, coupon_note: str = "",
+                given: str | None = None) -> str:
     total = product.price * quantity
     after = balance - total
     if after >= 0:
@@ -629,7 +652,8 @@ def confirm_buy(product: Product, quantity: int, balance: int, restocking: bool 
         f"{icon(product.name)} {esc(nice_name(product.name))}\n"
         f"Số lượng: <b>{quantity}</b> × {vnd(product.price)}{' (giá CTV)' if product.list_price else ' 🔥 khuyến mãi' if product.regular_price else ''}\n"
         f"Tổng: <b>{vnd(total)}</b>\n"
-        + (f"{coupon_note}\n" if coupon_note else "") +
+        + (f"{coupon_note}\n" if coupon_note else "")
+        + (f"👤 Nâng cấp cho: <b>{esc(given)}</b>\nSoát kỹ giúp shop, sai là nguồn không hoàn tiền. {BY_HAND}\n" if given else "") +
         f"{guarantee_line}\n{tail}"
         + (f"\n\n{RESTOCKING_NOTE}" if restocking else "")
         + (f"\n\n{contact_note(product)}" if product.contact_only else "")
@@ -660,6 +684,10 @@ def order_done(order: Order) -> str:
 
 
 def order_waiting(order: Order) -> str:
+    if order.customer_input:
+        return (f"⏳ <b>Đã nhận đơn {order.ref}</b>, đang nâng cấp\n\n"
+                f"{icon(order.product_name)} {esc(order.product_name)} · {vnd(order.total)}\n"
+                f"👤 Cho: <b>{esc(order.customer_input)}</b>\n\n{BY_HAND} Không cần bấm mua lại.")
     return (
         f"⏳ <b>Đã nhận đơn {order.ref}</b>, đang lấy hàng…\n\n"
         f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity} · {vnd(order.total)}\n\n"
@@ -1526,6 +1554,8 @@ def admin_sold_order(row: SoldOrder, admin: bool = False) -> str:
     if o.refunded:
         lines.append(f"↩️ Đã hoàn {vnd(o.refunded)} vào ví khách")
     lines.append(f"🏭 Nguồn: {esc(origin)}" + (" · lấy từ kho dự trữ" if row.from_reserve else ""))
+    if o.customer_input:
+        lines.append(f"👤 Nâng cấp cho: <code>{esc(o.customer_input)}</code>")
     if o.upstream_order_id:
         lines.append(f"🔖 Mã nguồn: <code>{esc(o.upstream_order_id)}</code>")
     if row.profit is not None:
@@ -2552,6 +2582,15 @@ def _call_facts(call: dict) -> str:
     found = " · ".join(f"<code>#{esc(code)}</code> −{vnd(amount)}" for code, amount in call.get("orders") or [])
     return (f"Ví trước khi mua: {vnd(before)} · sau: {vnd(after)} → {moved}\n"
             + (f"Đơn mới bên nguồn: {found}" if found else "Lịch sử ví nguồn: không có đơn mới."))
+
+
+def admin_working_late(order: Order, who: str) -> str:
+    given = f"👤 Khách đưa: <code>{esc(order.customer_input)}</code>\n" if order.customer_input else ""
+    return (f"⏰ <b>Đơn {order.ref}: {who} nhận đã hơn 24 giờ mà chưa làm xong</b>\n\n"
+            f"📦 {esc(order.product_name)} · khách đã trả {vnd(order.total)}\n{given}"
+            f"🔖 Mã đơn bên {who}: <code>{esc(order.upstream_order_id or '-')}</code>\n\n"
+            f"{who} đã trừ tiền ví shop. Anh nhắn {who} kèm mã đơn để giục. Bot vẫn tự hỏi tiếp, xong là giao khách.\n"
+            f"Muốn hoàn tiền khách thì đòi lại tiền bên {who} trước.")
 
 
 def admin_unclear(order: Order, call: dict, who: str) -> str:
