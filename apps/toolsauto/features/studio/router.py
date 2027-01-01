@@ -27,6 +27,7 @@ from toolsauto.core.media import tts
 from toolsauto.features.studio import editor, entry, progress, setup, source, store
 from toolsauto.features.studio.doc import config as doc_config
 from toolsauto.features.studio.doc import service as doc_service
+from toolsauto.features.studio.remake import plan as remake_plan
 
 router = APIRouter(prefix="/studio/api", tags=["studio"])
 
@@ -115,6 +116,36 @@ def tiktok_take(body: TakeBody, db: Session = Depends(get_db)) -> dict:
     except ValueError as exc:
         raise _bad(exc) from exc
     return {"ok": True, "count": len(tasks), "task_ids": [t.id for t in tasks]}
+
+
+@router.get("/remake/options")
+def remake_options() -> dict:
+    """Nhân vật và trang phục chọn được khi tạo lại bằng Muse (PLAN-285)."""
+    return {"max_sec": int(remake_plan.MAX_SEC),
+            "characters": [{"value": k, "label": v[0]} for k, v in remake_plan.CHARACTERS.items()],
+            "outfits": [{"value": k, "label": v[0]} for k, v in remake_plan.OUTFITS.items()]}
+
+
+@router.post("/remake")
+def remake(
+    character: str = Form(...),
+    outfit: str = Form(...),
+    setting: str = Form(""),
+    keep_audio: bool = Form(True),
+    channel_id: int | None = Form(None),
+    url: str = Form(""),
+    file: UploadFile | None = File(None),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Video mẫu (file hoặc link TikTok) → video mới do Muse tạo, chờ duyệt."""
+    try:
+        task = entry.start_remake(
+            db, character=character, outfit=outfit, setting=setting, keep_audio=keep_audio, channel_id=channel_id, url=url,
+            stream=file.file if file else None, filename=(file.filename or "") if file else "",
+        )
+    except ValueError as exc:
+        raise _bad(exc) from exc
+    return {"ok": True, "task_id": task.id}
 
 
 @router.get("/jobs")

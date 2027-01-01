@@ -32,6 +32,7 @@ import { StudioAssets } from "@/pages/studio/Assets";
 import { StudioBoard } from "@/pages/studio/Board";
 import { StudioDoc } from "@/pages/studio/Doc";
 import { StudioEditor } from "@/pages/studio/Editor";
+import { StudioRemake } from "@/pages/studio/Remake";
 import { StudioSetup } from "@/pages/studio/SetupPage";
 import { StudioTiktok } from "@/pages/studio/Tiktok";
 import { Videos } from "@/pages/Videos";
@@ -76,6 +77,7 @@ export function App() {
             <Route path="du-an-dung" element={<StudioBoard />} />
             <Route path="du-an-dung/:id" element={<StudioEditor />} />
             <Route path="phim-tai-lieu" element={<StudioDoc />} />
+            <Route path="tao-lai-muse" element={<StudioRemake />} />
             <Route path="lay-tiktok" element={<StudioTiktok />} />
             <Route path="nguyen-lieu" element={<StudioAssets />} />
             <Route path="mau-dung" element={<StudioSetup />} />

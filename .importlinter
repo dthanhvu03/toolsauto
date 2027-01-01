@@ -47,6 +47,7 @@ name = Studio stages are independent
 type = independence
 modules =
     toolsauto.features.studio.fetch
+    toolsauto.features.studio.remake
     toolsauto.features.studio.intake
     toolsauto.features.studio.analyze
     toolsauto.features.studio.doc
@@ -62,6 +63,7 @@ name = Studio stages do not reach up to pipeline / taskqueue / worker
 type = forbidden
 source_modules =
     toolsauto.features.studio.fetch
+    toolsauto.features.studio.remake
     toolsauto.features.studio.intake
     toolsauto.features.studio.analyze
     toolsauto.features.studio.doc

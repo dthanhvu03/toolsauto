@@ -107,3 +107,11 @@ def review_ready(db: Session, project: StudioProject) -> None:
             NotifierService._broadcast_with_buttons(msg + "\n\n(video quá 50 MB — xem trên web)", buttons)
     except Exception as exc:  # thông báo hỏng không được làm hỏng bước duyệt
         logger.warning("[STUDIO] báo Telegram dự án #%s hỏng: %s", getattr(project, "id", "?"), exc)
+
+
+def remake_failed(title: str | None, reason: str) -> None:
+    """«Tạo lại bằng Muse» hỏng hẳn: báo luôn vì việc này chạy nhiều phút, anh không ngồi chờ trên web."""
+    try:
+        NotifierService._broadcast(f"❌ <b>Muse chưa tạo lại được video</b>\n{html.escape(title or 'Video mẫu')}\nLý do: {html.escape(reason[:300])}")
+    except Exception as exc:
+        logger.warning("[STUDIO] báo Telegram tạo lại hỏng: %s", exc)

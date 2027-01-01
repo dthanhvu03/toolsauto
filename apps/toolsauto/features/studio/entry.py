@@ -32,6 +32,7 @@ from toolsauto.core.storage import offsite
 from toolsauto.features.studio import paths, pipeline, source, store
 from toolsauto.features.studio.contracts import ProjectStatus, Stage, TaskStatus
 from toolsauto.features.studio.intake import kind_for
+from toolsauto.features.studio.remake import plan as remake_plan
 
 logger = logging.getLogger(__name__)
 
@@ -172,6 +173,34 @@ def accept_file(
         if params:
             payload["params"] = params
     return pipeline.start(db, "brand" if brand else "upload", payload=payload)
+
+
+def start_remake(
+    db: Session, *, character: str, outfit: str, setting: str = "", keep_audio: bool = True, channel_id: int | None = None,
+    url: str = "", stream: BinaryIO | None = None, filename: str = "",
+) -> StudioTask:
+    """«Tạo lại bằng Muse» (PLAN-285): video mẫu là file tải lên hoặc link TikTok. Kết quả là video mới nên không ghi nguồn,
+    không nghe lời thoại (``analyze``), không phụ đề; có caption AI rồi chờ duyệt như mọi video."""
+    if character not in remake_plan.CHARACTERS or outfit not in remake_plan.OUTFITS:
+        raise ValueError("chọn nhân vật và trang phục trong danh sách")
+    if channel_id is not None and db.get(StudioChannel, channel_id) is None:
+        raise ValueError(f"không có kênh #{channel_id}")
+    payload: dict = {
+        "origin": "upload", "channel_id": channel_id, "params": {"subtitles": False}, "analyze": ["probe", "silences", "scenes"],
+        "remake": {"character": character, "outfit": outfit, "setting": " ".join(setting.split())[:120], "keep_audio": bool(keep_audio)},
+    }
+    url = url.strip()
+    if stream is None:
+        if not source.is_tiktok(url):
+            raise ValueError("chọn một video trên máy hoặc dán link TikTok")
+        return pipeline.start(db, "remake_link", payload={**payload, "url": url, "title": "Tạo lại từ TikTok"})
+    suffix = Path(filename or "").suffix.lower()
+    if kind_for(Path(f"x{suffix}")) != "video":
+        raise ValueError(f"cần file video, không nhận {suffix or '(không đuôi)'}")
+    dest = paths.inbox_dir() / f"mau-{uuid.uuid4().hex[:10]}{suffix}"
+    with dest.open("wb") as out:
+        shutil.copyfileobj(stream, out, length=1024 * 1024)
+    return pipeline.start(db, "remake", payload={**payload, "path": str(dest), "title": Path(filename).stem[:200]})
 
 
 MAX_LINKS = source.MAX_SCAN

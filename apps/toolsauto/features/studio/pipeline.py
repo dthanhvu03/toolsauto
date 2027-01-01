@@ -14,7 +14,7 @@ from typing import Callable
 from sqlalchemy.orm import Session
 
 from toolsauto.core.database.models import StudioProject, StudioTask
-from toolsauto.features.studio import analyze, caption, compose, doc, dub, fetch, intake, publish, render, review, taskqueue
+from toolsauto.features.studio import analyze, caption, compose, doc, dub, fetch, intake, publish, remake, render, review, taskqueue
 from toolsauto.features.studio.contracts import ProjectStatus, Stage, StageError, StageResult
 
 logger = logging.getLogger(__name__)
@@ -23,6 +23,7 @@ StageFn = Callable[[Session, StudioTask], StageResult]
 
 STAGES: dict[Stage, StageFn] = {
     Stage.FETCH: fetch.run,
+    Stage.REMAKE: remake.run,
     Stage.INTAKE: intake.run,
     Stage.ANALYZE: analyze.run,
     Stage.DOC_PLAN: doc.run,
@@ -41,6 +42,8 @@ FLOWS: dict[str, list[Stage]] = {
     "reup": _EDIT,  # video hệ cũ tải + chống trùng xong, kênh đã chuyển sang Studio (entry.take_reup)
     "upload": _EDIT,  # video anh tự quay: web / hộp thư Drive (entry)
     "link": [Stage.FETCH, *_EDIT],  # video chọn từ link TikTok trên trang «Lấy từ TikTok» (PLAN-113)
+    "remake": [Stage.REMAKE, *_EDIT],  # «Tạo lại bằng Muse» từ video mẫu tải lên (PLAN-285)
+    "remake_link": [Stage.FETCH, Stage.REMAKE, *_EDIT],  # như trên, video mẫu là link TikTok
     "brand": [Stage.INTAKE, Stage.ANALYZE],  # intro / outro / logo / nhạc: chỉ vào kho, không thành dự án
     "rerender": [Stage.RENDER, Stage.CAPTION, Stage.REVIEW, Stage.PUBLISH],  # sau khi sửa spec trên trình edit
     "publish": [Stage.PUBLISH],
@@ -80,7 +83,7 @@ def next_stage(flow: str, stage: Stage | str) -> Stage | None:
 def advance(db: Session, task: StudioTask, result: StageResult) -> StudioTask | None:
     if result.stop:
         return None
-    nxt = next_stage(task.flow, task.stage)
+    nxt = Stage(task.stage) if result.again else next_stage(task.flow, task.stage)
     if nxt is None:
         return None
     return taskqueue.enqueue(

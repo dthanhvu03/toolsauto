@@ -13,6 +13,7 @@ from enum import StrEnum
 
 class Stage(StrEnum):
     FETCH = "fetch"  # tải video từ link (PLAN-113) — đứng đầu nên hạng thấp nhất: dự án đang dở làm xong trước
+    REMAKE = "remake"  # PLAN-285: video mẫu → video mới do Muse tạo; mỗi lượt một đoạn
     INTAKE = "intake"
     ANALYZE = "analyze"
     DOC_PLAN = "doc_plan"  # ADR-064: audio → beats/shots, dừng chờ người
@@ -66,12 +67,14 @@ class StageResult:
     ``asset_id`` / ``project_id``: bước vừa tạo ra hoặc làm việc trên cái nào — bước sau nhận lại.
     ``payload``: gộp vào payload của bước sau (ví dụ ``channel_id`` đi suốt quy trình).
     ``stop``: dừng quy trình ở đây, không xếp bước sau.
+    ``again``: bước còn việc → xếp lại chính bước này (bước dài chia nhiều lượt), chưa sang bước sau.
     """
 
     asset_id: int | None = None
     project_id: int | None = None
     payload: dict = field(default_factory=dict)
     stop: bool = False
+    again: bool = False
     note: str = ""
 
 

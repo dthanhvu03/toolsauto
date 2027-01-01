@@ -20,17 +20,18 @@ MAX_JOBS = 30
 MAX_TASKS = 3000
 
 LABEL = {
-    "fetch": "Tải về", "intake": "Nhận file", "analyze": "Phân tích", "dub": "Lồng tiếng", "compose": "Dựng",
+    "fetch": "Tải về", "remake": "Muse tạo hình", "intake": "Nhận file", "analyze": "Phân tích", "dub": "Lồng tiếng", "compose": "Dựng",
     "render": "Render", "caption": "Caption AI", "review": "Duyệt", "publish": "Đăng",
 }
 DOING = {
-    "fetch": "Đang tải video về", "intake": "Đang đưa vào kho", "analyze": "Đang nghe lời thoại + tìm cảnh",
+    "fetch": "Đang tải video về", "remake": "Đang xem nhịp và động tác của video mẫu", "intake": "Đang đưa vào kho", "analyze": "Đang nghe lời thoại + tìm cảnh",
     "dub": "Đang dịch + lồng tiếng", "compose": "Đang dựng", "render": "Đang render", "caption": "AI đang viết caption",
     "review": "Đang gửi bản xem trước qua Telegram", "publish": "Đang chuyển sang Buffer",
 }
 SOURCE = {
     "link": "TikTok", "upload": "Tải lên", "reup": "Reup", "rerender": "Render lại", "recompose": "Đổi mẫu",
     "audio_doc": "Audio→Doc",
+    "remake": "Tạo lại bằng Muse", "remake_link": "Tạo lại bằng Muse",
     "redub": "Lồng tiếng lại",
     "publish": "Gửi đăng",
 }
@@ -66,6 +67,9 @@ def _state(flow: str, chain: list[StudioTask], project: StudioProject | None) ->
         doing = DOING.get(last.stage, label)
         if last.stage == "publish" and project is not None and not project.channel_id:
             doing = "Đang ghi nhận đăng tay (không qua Buffer)"
+        parts = ((last.payload or {}).get("remake") or {}).get("segments") if last.stage == "remake" else None
+        if parts:
+            doing = f"Muse đang tạo đoạn {min(last.payload['remake'].get('done', 0) + 1, len(parts))}/{len(parts)}, mỗi đoạn khoảng 2 phút"
         return "running", doing + extra
     if last.status == TaskStatus.QUEUED:
         if last.attempts:

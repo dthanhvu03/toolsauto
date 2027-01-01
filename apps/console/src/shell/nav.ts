@@ -55,6 +55,7 @@ export const NAV: NavGroup[] = [
     label: "Dựng video",
     items: [
       { to: "/du-an-dung", label: "Dự án dựng", short: "Dự án", icon: Clapperboard, about: "Video đang dựng, chờ duyệt và đã đăng." },
+      { to: "/tao-lai-muse", label: "Tạo lại bằng Muse", short: "Muse video", icon: Sparkles, about: "Video mẫu thành video mới, nhân vật mới." },
       { to: "/phim-tai-lieu", label: "Phim tài liệu từ audio", short: "Làm phim", icon: Mic, about: "Dựng phim từ file tiếng có sẵn." },
       { to: "/lay-tiktok", label: "Lấy video từ TikTok", short: "Lấy TikTok", icon: Download, about: "Tải video TikTok về làm nguyên liệu." },
       { to: "/nguyen-lieu", label: "Nguyên liệu dựng", short: "Tư liệu", icon: Layers, about: "Hình, nhạc, cảnh quay dùng khi dựng." },

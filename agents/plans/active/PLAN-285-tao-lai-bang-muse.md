@@ -1,0 +1,34 @@
+# PLAN-285: «Tạo lại bằng Muse» trong Studio
+
+- Ngày: 01/01/2027 · Người làm: Claude Code (chủ bot giao trực tiếp: «restart muse rồi làm phần Studio luôn đi em»)
+- Trạng thái: đã nạp 01/01/2027 09:22Z (console + hai tiến trình Studio).
+
+## Làm gì
+Trang console `/tao-lai-muse`: video mẫu (link TikTok hoặc file) + nhân vật + trang phục + bối cảnh → Muse tạo video mới cùng nhịp cảnh, góc máy, động tác → đi tiếp luồng dựng sẵn có → Telegram chờ duyệt.
+
+Bước mới `remake` (làn light), flow `remake` / `remake_link`:
+1. Đo video mẫu, chia đoạn theo chỗ đổi cảnh, mỗi đoạn ≤ 5 giây, tối đa 30 giây đầu.
+2. AI đọc dải 8 khung hình mỗi đoạn, chỉ ghi động tác, góc máy, kiểu nơi chốn. Cổng AI chính hỏng thì hỏi Muse.
+3. Mỗi lượt tạo một đoạn (`StageResult.again`), hỏng giữa chừng thì làm tiếp đoạn dở. Đoạn cùng cảnh bắt đầu từ khung cuối của đoạn AI trước.
+4. Ghép, lấy nhạc video mẫu nếu chọn, xoá file tạm. Hỏng hẳn thì báo Telegram.
+
+## Quyết định
+- Nhân vật luôn là người mới do AI tạo, đã trưởng thành, chọn trong danh sách. Không gửi khung hình người thật làm ảnh đầu vào tạo video, không nhận mô tả người tự gõ. Chưa nhận ảnh nhân vật tải lên.
+- Không nghe lời thoại video mẫu, không phụ đề.
+
+## Dịch vụ Muse (`/home/vu/muse2api`, kho người khác, không push)
+- `dom.OPEN_VIDEO` + `_step_media`: Muse giao video dạng thẻ bấm mới tải. Đã nạp, chạy thật được.
+- `undelivered`: tin không tới Muse thì báo lỗi ngay (Studio tự gửi lại). Cổng vừa đóng (TIME_WAIT) không còn bị coi là đang dùng. Hai phần này đã test, chờ lần restart sau mới có hiệu lực.
+
+## Kiểm chứng
+- 13 test mới (`tests/test_studio_remake.py`), import-linter 4/4, `tsc` sạch, build thử được, chụp màn hình máy tính + điện thoại không lỗi.
+- Test Studio cũ: 153 + 33 qua.
+- Muse service: 317 test qua.
+- Chạy thật một đoạn 5 giây: đọc mẫu 49 giây, tạo 111 giây, ra 720×1280 có nhạc.
+
+## Nạp
+build console → restart `Web_Dashboard` → bật `Studio_Heavy`, `Studio_Light` (đang không chạy trong PM2) → thử một video thật từ trang.
+
+## Còn lại
+- Video có nhiều cảnh: mỗi cảnh mới tạo từ lời mô tả nên mặt nhân vật có thể hơi khác giữa các cảnh.
+- RAM máy 4,9 GB: theo dõi khi Studio_Heavy render cùng lúc Threads quét.
