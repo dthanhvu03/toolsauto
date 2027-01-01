@@ -26,6 +26,7 @@ def db(tmp_path, monkeypatch):
     monkeypatch.setattr(video_page, "PAGES_FILE", tmp_path / "site_videos.json")
     monkeypatch.setattr(video_page, "COMMENTS_FILE", tmp_path / "muse_comments.json")
     monkeypatch.setattr(video_page.runtime_settings, "get_bool", lambda *a, **k: True)
+    monkeypatch.setattr(video_page.channel_prefs.runtime_settings, "get_json", lambda *a, **k: {})
     monkeypatch.setattr(config, "SECRET_KEY", "test-secret")
     engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
     Base.metadata.create_all(engine)
@@ -84,6 +85,28 @@ def test_dong_dan_theo_kenh(db, monkeypatch):
     assert video_page.with_line("", 10, HOA_LE) == ""
     monkeypatch.setattr(video_page.runtime_settings, "get_bool", lambda *a, **k: False)
     assert video_page.with_line("lời", 10, HOA_LE) == "lời"
+
+
+def test_tat_link_rieng_mot_kenh(db, monkeypatch):
+    for mid, page in ((10, HOA_LE), (11, UYEN_NHI)):
+        _video(db, mid, page)
+        _posted(db, mid, mid, page, NOW - 60)
+    video_page.export(db)
+    monkeypatch.setattr(video_page.channel_prefs.runtime_settings, "get_json", lambda *a, **k: {UYEN_NHI: {"link": False}})
+    assert video_page.with_line("lời", 11, UYEN_NHI) == "lời"
+    assert video_page.with_line("lời", 10, HOA_LE).endswith("/video/10")
+    assert [t["job_id"] for t in video_page.comment_tasks(db, NOW)] == [10], "kênh tắt thì cũng không nhờ bình luận"
+
+
+def test_bo_link_dan_tay_thi_go_trang_neu_chua_len_bai(db):
+    for mid in (10, 11):
+        _video(db, mid, UYEN_NHI)
+    _posted(db, 1, 11, UYEN_NHI, NOW - 60)
+    video_page.export(db)
+    db.query(ViralMaterial).update({ViralMaterial.product_info: json.dumps({"state": "none"})})
+    db.commit()
+    video_page.export(db)
+    assert set(video_page._pages()) == {"11"}, "bài đã đăng còn mang link thì trang phải sống"
 
 
 def test_viec_binh_luan_chi_bai_khong_link_moi_len_va_chua_lam(db):

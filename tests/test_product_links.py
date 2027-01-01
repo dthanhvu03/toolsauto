@@ -179,3 +179,79 @@ def test_nothing_runs_without_keys_or_when_switched_off(db, monkeypatch, keys):
     monkeypatch.delenv("RIOHUB_API_KEY")
     assert links.link_next(db) is None
     assert db.get(ViralMaterial, 7).product_next_at is None
+
+
+SHOPEE_PAYLOAD = {"status": "success", "productInfo": {"shopId": 1, "itemId": 2, "productName": "Áo len", "shopName": "Coo", "price": 200000,
+                  "commission": 20000, "imageUrl": "https://cf.shopee.vn/file/2", "status": "success", "dataSource": "cũ"}}
+AUTO = {"state": "ok", "sub_id": "VID00005", "tiktok": {"link": "https://t", "title": "Món cũ", "product_id": "9"}, "shopee": None}
+
+
+def _paste_ready(monkeypatch, made=None, payload=SHOPEE_PAYLOAD):
+    asked = []
+
+    class Hub:
+        def __init__(self, *_a):
+            pass
+
+        def create_product_link(self, url, sub_id):
+            asked.append((url, sub_id))
+            if isinstance(made, Exception):
+                raise made
+            return made
+
+    monkeypatch.setattr(links, "RioHubClient", Hub)
+    monkeypatch.setattr(links.ProductDataClient, "fetch", lambda self, target: asked.append(target) or payload)
+    return asked
+
+
+def _mat(db, info=None):
+    db.add(ViralMaterial(id=5, url="https://t/5", platform="tiktok", status="READY", product_info=json.dumps(info) if info else None))
+    db.commit()
+    return db.get(ViralMaterial, 5)
+
+
+def test_paste_shopee_replaces_the_found_item_and_can_be_undone(db, monkeypatch, keys):
+    _paste_ready(monkeypatch)
+    mat = _mat(db, AUTO)
+    ok, said = links.paste(db, 5, "mua ở đây https://shopee.vn/Ao-len-i.1.2?sp=x nha")
+    info = mat.product_info_dict
+    assert ok and "Shopee" in said and info["manual"] and info["tiktok"] is None and info["auto"] == AUTO
+    assert info["shopee"]["page"] == "https://shopee.vn/product/1/2" and "VID00005" in info["shopee"]["link"]
+    assert info["shopee"]["price"] is None, "giá không rõ nguồn thì để trống chứ không bịa"
+    assert links.paste(db, 5, "https://shopee.vn/product/1/2")[0] and mat.product_info_dict["auto"] == AUTO, "dán lần hai không mất món gốc"
+    links.unpaste(db, mat)
+    assert mat.product_info_dict == AUTO and mat.product_next_at == 0
+
+
+def test_paste_tiktok_link(db, monkeypatch, keys):
+    made = ProductLink(affiliate_link="https://aff", product_id="77", product={"title": "Quần jean"}, product_error=None)
+    asked = _paste_ready(monkeypatch, made)
+    mat = _mat(db)
+    assert links.paste(db, 5, "https://vt.tiktok.com/ZSabc/")[0]
+    assert asked == [("https://vt.tiktok.com/ZSabc/", "VID00005")]
+    assert mat.product_info_dict["tiktok"]["product_id"] == "77" and mat.product_next_at == 0
+    links.unpaste(db, mat)
+    assert mat.product_info_dict["state"] == "none" and mat.product_next_at is None, "tool chưa tìm lần nào thì để nó tìm"
+
+
+def test_bad_paste_changes_nothing(db, monkeypatch, keys):
+    _paste_ready(monkeypatch, RioHubError("not_promotable"))
+    mat = _mat(db, AUTO)
+    assert "Không thấy link" in links.paste(db, 5, "https://example.com/a")[1]
+    ok, said = links.paste(db, 5, "https://vt.tiktok.com/ZSabc/ https://shopee.vn/product/1/2")
+    assert not ok and "hoa hồng" in said and mat.product_info_dict == AUTO
+    _paste_ready(monkeypatch, payload={"status": "success", "productInfo": None})
+    assert "Không thấy món Shopee" in links.paste(db, 5, "https://shopee.vn/product/1/2")[1]
+
+
+def test_search_finishing_late_does_not_overwrite_a_pasted_link(db, monkeypatch, keys):
+    _paste_ready(monkeypatch)
+    mat = _mat(db)
+
+    def slow(*_a):
+        assert links.paste(db, 5, "https://shopee.vn/product/1/2")[0]
+        return dict(AUTO)
+
+    monkeypatch.setattr(links, "build", slow)
+    links.update_material(db, mat)
+    assert mat.product_info_dict["manual"] and mat.product_info_dict["shopee"]["title"] == "Áo len"

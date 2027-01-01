@@ -51,7 +51,7 @@ def test_parse_hours_sorts_dedupes_and_rejects_nonsense():
 def test_defaults_until_admin_sets_them(store):
     assert _row("c-la") == {"id": "c-la", "name": "Kênh lạ", "hours": "09:00, 14:00, 19:00",
                             "default_hours": "09:00, 14:00, 19:00", "custom_hours": False,
-                            "language": "vi", "custom_language": False}
+                            "language": "vi", "custom_language": False, "link": None, "link_as_code": False}
     trump = _row("c-trump")
     assert trump["hours"] == "07:00, 11:45, 18:30, 20:30" and trump["language"] == "en" and not trump["custom_language"]
     assert caption_language("Trump Dump", "c-trump") == "en" and caption_language("Kênh lạ", "c-la") == "vi"
@@ -95,3 +95,15 @@ def test_broken_stored_json_falls_back_to_defaults(store):
     store[channel_prefs.KEY] = json.dumps({"c-la": {"hours": ["bậy"], "language": "xx"}, "c-trump": "hỏng"})
     assert slots.channel_hours("Kênh lạ", "c-la") == [(9, 0), (14, 0), (19, 0)]
     assert caption_language("Kênh lạ", "c-la") == "vi" and caption_language("Trump Dump", "c-trump") == "en"
+
+
+def test_link_switch_per_channel_keeps_old_value_when_not_sent(store, monkeypatch):
+    page = "6adb578c778b240e2f9cde9b"  # Uyển Nhi
+    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channels", lambda: [*CHANNELS, {"id": page, "name": "Uyển Nhi"}])
+    assert _row(page)["link"] is True and _row("c-la")["link"] is None
+    out = keys_ui.save_channel_prefs(page, {"hours": "", "language": "vi", "link": False}, db=None)
+    assert out["channel"]["link"] is False and "không gắn link món" in out["message"]
+    _save(page, "06:30")  # trang cũ không gửi `link`
+    assert _row(page)["link"] is False and _row(page)["hours"] == "06:30"
+    keys_ui.save_channel_prefs(page, {"hours": "", "language": "vi", "link": True}, db=None)
+    assert json.loads(store[channel_prefs.KEY]) == {}

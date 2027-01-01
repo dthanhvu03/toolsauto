@@ -11,6 +11,7 @@ import { Card, CardHead } from "@/ui/Card";
 import { Field } from "@/ui/Field";
 import { Pick, type Option } from "@/ui/Pick";
 import { Empty, Failed, Loading } from "@/ui/States";
+import { Tick } from "@/ui/Tick";
 import { say } from "@/ui/toast";
 
 type Notice = { level: "error" | "warn"; text: string };
@@ -18,8 +19,8 @@ type Health = { notices: Notice[]; checked_at: number | null; quota: { limit: nu
 type Account = { slot: number; label: string; mask: string; enabled: boolean; channels: { id?: string; name: string; service?: string }[]; health?: Health | null };
 type Unsupported = { id: string; name: string; service: string; slot: number };
 type Keys = { accounts: Account[]; unsupported?: Unsupported[] };
-type Pref = { id: string; name: string; hours: string; default_hours: string; custom_hours: boolean; language: string; custom_language: boolean };
-type Prefs = { channels: Pref[]; languages: { code: string; label: string }[] };
+type Pref = { id: string; name: string; hours: string; default_hours: string; custom_hours: boolean; language: string; custom_language: boolean; link: boolean | null; link_as_code: boolean };
+type Prefs = { channels: Pref[]; languages: { code: string; label: string }[]; links_on: boolean };
 
 const KEYS = ["buffer-keys"];
 const PREFS = ["buffer-prefs"];
@@ -168,15 +169,16 @@ function KeyForm({ accounts }: { accounts: Account[] }) {
   );
 }
 
-function PrefRow({ p, languages }: { p: Pref; languages: Option[] }) {
+function PrefRow({ p, languages, linksOn }: { p: Pref; languages: Option[]; linksOn: boolean }) {
   const [hours, setHours] = useState(p.hours);
   const [language, setLanguage] = useState(p.language);
+  const [link, setLink] = useState(p.link);
   const act = useAct();
-  const dirty = hours.trim() !== p.hours || language !== p.language;
+  const dirty = hours.trim() !== p.hours || language !== p.language || link !== p.link;
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    act.mutate(() => send(`/api/buffer/channels/${encodeURIComponent(p.id)}/prefs`, "PUT", { hours, language }), {
+    act.mutate(() => send(`/api/buffer/channels/${encodeURIComponent(p.id)}/prefs`, "PUT", { hours, language, link }), {
       onSuccess: (r) => {
         const saved = (r as Ok & { channel?: Pref }).channel;
         if (saved) setHours(saved.hours);
@@ -200,6 +202,12 @@ function PrefRow({ p, languages }: { p: Pref; languages: Option[] }) {
         <div className="lg:pb-[22px]">
           <Pick label={`Ngôn ngữ caption của ${p.name}`} hideLabel options={languages} value={language} onChange={(v) => v && setLanguage(v)} />
         </div>
+        {link !== null ? (
+          <div className="lg:order-last lg:col-start-2 lg:col-end-4">
+            <Tick checked={link} onChange={setLink} disabled={!linksOn}>{p.link_as_code ? "Ghi mã món vào lời bài" : "Gắn link món vào cuối bài"}</Tick>
+            {!linksOn ? <p className="text-[13px] text-warn">Nút chung «Dẫn người xem video sang web» ở Cài đặt đang tắt.</p> : null}
+          </div>
+        ) : null}
         <div className="lg:pb-[22px]">
           <Button type="submit" tone={dirty ? "leaf" : "soft"} disabled={!dirty} busy={act.isPending}>
             Lưu
@@ -220,7 +228,7 @@ export function BufferKeys() {
   const broken = accounts.filter((a) => a.health?.notices.some((n) => n.level === "error")).length;
 
   return (
-    <Page title="Kênh & key Buffer" about="Key của từng tài khoản Buffer, và giờ đăng cùng ngôn ngữ caption của từng kênh.">
+    <Page title="Kênh & key Buffer" about="Key của từng tài khoản Buffer, cùng giờ đăng, ngôn ngữ caption và link món của từng kênh.">
       <Card>
         <CardHead
           title="Tài khoản Buffer"
@@ -257,7 +265,7 @@ export function BufferKeys() {
       <KeyForm accounts={accounts} />
 
       <Card>
-        <CardHead title="Giờ đăng và ngôn ngữ từng kênh" hint="Tool xếp bài vào đúng các giờ này. Bài đã hẹn trước đó không bị dời." />
+        <CardHead title="Cài đặt từng kênh" hint="Giờ đăng, ngôn ngữ và link món. Áp dụng cho bài xếp sau khi lưu, bài đã hẹn giữ nguyên." />
         {prefs.isPending ? (
           <Loading rows={5} />
         ) : prefs.isError ? (
@@ -267,7 +275,7 @@ export function BufferKeys() {
         ) : (
           <ul>
             {prefs.data.channels.map((p) => (
-              <PrefRow key={`${p.id}:${p.hours}:${p.language}`} p={p} languages={languages} />
+              <PrefRow key={`${p.id}:${p.hours}:${p.language}:${p.link}`} p={p} languages={languages} linksOn={prefs.data.links_on} />
             ))}
           </ul>
         )}

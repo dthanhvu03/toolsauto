@@ -10,7 +10,7 @@ from fastapi import APIRouter, Body, Depends
 from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from toolsauto.features.buffer import channel_prefs, key_registry, slots
+from toolsauto.features.buffer import channel_prefs, key_registry, slots, video_page
 from toolsauto.core.database.core import get_db
 from toolsauto.features.buffer import health
 from toolsauto.features.buffer.channel_sync import sync_channel_setting
@@ -118,6 +118,9 @@ def _channel_pref_row(item: dict) -> dict:
         "custom_hours": hours != default,
         "language": language,
         "custom_language": language != channel_prefs.default_language(name),
+        # None = kênh này không gắn được link món.
+        "link": channel_prefs.link_on(channel_id) if video_page.can_link(channel_id) else None,
+        "link_as_code": channel_id in video_page.TIKTOK,
     }
 
 
@@ -129,6 +132,7 @@ def list_channel_prefs():
     return {
         "channels": [_channel_pref_row(item) for item in _channels()],
         "languages": [{"code": code, "label": label} for code, label in channel_prefs.LANGUAGES.items()],
+        "links_on": video_page.links_on(),
     }
 
 
@@ -140,6 +144,9 @@ def save_channel_prefs(channel_id: str, payload: dict = Body(...), db: Session =
     item = next((row for row in _channels() if row["id"] == channel_id), None)
     if item is None:
         return JSONResponse({"ok": False, "message": "Không thấy kênh này trong danh sách Buffer."}, status_code=404)
+    # Trang cũ còn mở không gửi `link`: giữ nguyên như đang đặt.
+    link = payload.get("link")
+    link = link if isinstance(link, bool) else channel_prefs.link_on(channel_id)
     try:
         channel_prefs.save(
             db, channel_id, item["name"],
@@ -147,9 +154,11 @@ def save_channel_prefs(channel_id: str, payload: dict = Body(...), db: Session =
             language=str(payload.get("language") or "vi"),
             default_hours=slots.default_hours(item["name"]),
             updated_by="admin-web",
+            link=link,
         )
     except ValueError as exc:
         return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
     row = _channel_pref_row(item)
     label = channel_prefs.LANGUAGES[row["language"]]
-    return {"ok": True, "message": f"Đã lưu {item['name']}: {row['hours']} · caption {label}.", "channel": row}
+    tail = "" if row["link"] is None else f" · {'có' if row['link'] else 'không'} gắn link món"
+    return {"ok": True, "message": f"Đã lưu {item['name']}: {row['hours']} · caption {label}{tail}.", "channel": row}

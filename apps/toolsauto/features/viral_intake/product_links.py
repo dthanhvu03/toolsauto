@@ -1,5 +1,7 @@
 """Link hoa hồng cho món trong video: TikTok (đúng món trong giỏ hàng gốc) và Shopee (chỉ khi chắc cùng mẫu).
 
+Chủ bot cũng dán tay được link món (`paste`), thay cho món tool tự tìm; `unpaste` trả lại món cũ.
+
 Mỗi video một mã theo dõi `VID<số video>`, đơn về là biết từ video nào. Chỉ tạo và lưu link, KHÔNG đăng đi đâu.
 """
 from __future__ import annotations
@@ -13,6 +15,7 @@ import tempfile
 import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 
 import imagehash
 import requests
@@ -23,14 +26,18 @@ from sqlalchemy.orm import Session
 from cashback.affiliate import build_an_redir
 from cashback.deals import MarketSearchClient, shopee_image
 from cashback.price_watch import PriceWatchError
+from cashback.product_data import ProductDataClient, ProductDataError, quote_from_payload
 from cashback.riohub_client import (
     RioHubClient,
     RioHubError,
     commission_rate_bps,
     price_range_vnd,
+    product_id_of,
     product_image,
     product_title,
 )
+from cashback.shopee_url import ShopeeTarget, canonical_product_url, parse_shopee_target
+from cashback.tiktok_url import parse_tiktok_target
 from toolsauto.constants import ViralStatus
 from toolsauto.core import settings as runtime_settings
 from toolsauto.core.ai.use_cases import AIPurpose, AIUseCases
@@ -46,6 +53,8 @@ CANDIDATES = 8
 # Trùng mã mà tên gần như không chung chữ nào là mã của hai hãng khác nhau (quần Torano và túi bóng khí cùng «BK001»).
 # Đo 25/12 trên 12 cặp trùng mã: cặp sai 0,05, cặp đúng từ 0,25.
 CODE_MIN_OVERLAP = 0.15
+PRODUCT_DATA_URL = "https://data.addlivetag.com/product-data/product-data.php"
+PRICE_MAX_AGE_HOURS = 168  # giá cũ hơn thì trang web ghi «Xem giá trên sàn»
 SURE = 85  # AI phải chắc từ mức này mới gắn link Shopee
 _BROWSER_UA = {"User-Agent": "Mozilla/5.0"}
 # Mã mẫu của hãng (QJ2402, 9SMDB547): có chữ, có từ 3 số liền nhau. Trùng mã là chắc cùng mẫu.
@@ -239,6 +248,9 @@ def update_material(db: Session, mat: ViralMaterial) -> dict:
         info = build(material_id, url, known)
     except (BasketError, LinkError) as exc:
         info = {**known, "state": "retry", "sub_id": sub_id_for(material_id), "error": str(exc)}
+    db.refresh(mat)
+    if mat.product_info_dict.get("manual"):  # chủ bot dán link đúng lúc tool đang tìm: giữ link của chủ bot
+        return mat.product_info_dict
     info["at"] = int(time.time())
     info["tries"] = int(known.get("tries") or 0) + 1 if info["state"] == "retry" else 0
     again = info["state"] == "retry" and info["tries"] < MAX_TRIES
@@ -272,3 +284,85 @@ def link_next(db: Session) -> int | None:
     material_id = mat.id
     update_material(db, mat)
     return material_id
+
+
+# ---------- chủ bot dán tay ----------
+
+def _pasted_tiktok(url: str, sub_id: str) -> dict:
+    creator = os.environ["RIOHUB_CREATOR_USERNAME"].strip().lstrip("@")
+    try:
+        made = RioHubClient(os.environ["RIOHUB_API_KEY"].strip(), creator).create_product_link(url, sub_id)
+    except RioHubError as exc:
+        if exc.kind == "not_promotable":
+            raise LinkError("Món TikTok này shop không trả hoa hồng, hoặc link không phải link sản phẩm.") from exc
+        raise LinkError(f"Chưa tạo được link TikTok ({exc}). Thử lại sau ít phút.") from exc
+    detail = made.product or {}
+    product_id, title = made.product_id or product_id_of(detail), product_title(detail)
+    if not product_id or not title:
+        raise LinkError("TikTok không trả tên món từ link này. Mở đúng trang sản phẩm rồi chép lại link.")
+    low, high = price_range_vnd(detail) or (None, None)
+    return {"product_id": product_id, "title": title, "image": product_image(detail) or "", "price_low": low,
+            "price_high": high, "rate_bps": commission_rate_bps(detail), "link": made.affiliate_link, "error": ""}
+
+
+def _pasted_shopee(target: ShopeeTarget, sub_id: str) -> dict:
+    """Hỏi AddLiveTag tên, ảnh, giá. Giá cũ hoặc thiếu thì vẫn nhận món, chỉ bỏ trống giá và hoa hồng."""
+    client = ProductDataClient(os.environ["ADDLIVETAG_API_KEY"].strip(), PRODUCT_DATA_URL)
+    try:
+        payload = client.fetch(target)
+    except ProductDataError as exc:
+        raise LinkError(f"Chưa đọc được món Shopee ({exc.code}). Thử lại sau ít phút.") from exc
+    info = payload.get("productInfo")
+    info = info if isinstance(info, dict) else {}
+    shop_id, item_id, name = str(info.get("shopId") or ""), str(info.get("itemId") or ""), str(info.get("productName") or "").strip()
+    if not (shop_id.isdigit() and item_id.isdigit() and int(shop_id) and int(item_id) and name):
+        raise LinkError("Không thấy món Shopee này. Mở đúng trang sản phẩm rồi chép lại link.")
+    price = rate = None
+    try:
+        quote = quote_from_payload(payload, datetime.now(timezone.utc), PRICE_MAX_AGE_HOURS)
+        price, rate = quote.price_vnd, quote.sure_commission_vnd * 10_000 // quote.price_vnd
+    except ProductDataError as exc:
+        logger.info("[VIRAL] món dán tay %s/%s chưa có giá: %s", shop_id, item_id, exc.code)
+    page = canonical_product_url(int(shop_id), int(item_id))
+    return {"title": name, "shop": str(info.get("shopName") or ""), "image": shopee_image(info.get("imageUrl")), "price": price,
+            "rate_bps": rate, "page": page, "link": build_an_redir(page, os.environ["SHOPEE_AFFILIATE_ID"].strip(), sub_id), "how": "tay"}
+
+
+def read_links(text: str) -> tuple[str | None, ShopeeTarget | None]:
+    """(link TikTok Shop, món Shopee) trong chữ chủ bot dán. Mỗi sàn lấy link đầu tiên."""
+    return parse_tiktok_target(text), parse_shopee_target(text)
+
+
+def paste(db: Session, material_id: int, text: str) -> tuple[bool, str]:
+    """Thay món của video bằng link chủ bot dán. Một link lỗi thì không đổi gì."""
+    tiktok, shopee = read_links(text)
+    if not tiktok and not shopee:
+        return False, "Không thấy link sản phẩm Shopee hay TikTok Shop nào."
+    if not ready():
+        return False, "Máy đang thiếu khoá RioHub / AddLiveTag nên chưa tạo được link."
+    sub_id = sub_id_for(material_id)
+    try:
+        info = {"state": "ok", "sub_id": sub_id, "more": 0, "error": "", "manual": True, "tries": 0, "at": int(time.time()),
+                "tiktok": _pasted_tiktok(tiktok, sub_id) if tiktok else None,
+                "shopee": _pasted_shopee(shopee, sub_id) if shopee else None}
+    except LinkError as exc:
+        return False, str(exc)
+    mat = db.get(ViralMaterial, material_id, populate_existing=True)
+    if mat is None:
+        return False, f"Video #{material_id} không còn trong kho."
+    known = mat.product_info_dict
+    auto = known.get("auto") if known.get("manual") else known
+    mat.product_info = json.dumps({**info, **({"auto": auto} if auto else {})}, ensure_ascii=False)
+    mat.product_next_at = 0
+    db.commit()
+    names = [name for name, part in (("TikTok", info["tiktok"]), ("Shopee", info["shopee"])) if part]
+    return True, f"Đã gắn link {' và '.join(names)} cho video #{material_id}."
+
+
+def unpaste(db: Session, mat: ViralMaterial) -> None:
+    """Bỏ link dán tay: về món tool đã tìm; tool chưa từng tìm thì để nó tìm ở lượt tới."""
+    auto = mat.product_info_dict.get("auto")
+    mat.product_info = json.dumps(auto or {"state": "none", "sub_id": sub_id_for(mat.id)}, ensure_ascii=False)
+    again = auto is None or auto.get("state") == "retry"
+    mat.product_next_at = None if again else 0
+    db.commit()

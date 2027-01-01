@@ -1001,7 +1001,8 @@ SETTINGS: dict[str, SettingSpec] = {
         section="Tích hợp",
         description=(
             "Video có món bán kèm: Hoa Lệ Đây và Uyển Nhi thêm link trang món vào lời bài. "
-            "trnvp89 ghi mã món. Tắt thì bài xếp sau đó không thêm gì."
+            "trnvp89 ghi mã món. Tắt ở đây là tắt cả ba kênh với bài xếp sau đó. "
+            "Muốn tắt riêng một kênh thì vào «Kênh & key Buffer»."
         ),
     ),
     "BUFFER_CHANNELS": SettingSpec(

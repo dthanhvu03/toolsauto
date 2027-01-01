@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, CircleCheck, Download, ExternalLink, LoaderCircle, Save, Scissors, Sparkles } from "lucide-react";
+import { CircleAlert, CircleCheck, Download, ExternalLink, Link2, LoaderCircle, Save, Scissors, Sparkles } from "lucide-react";
 import { get, send } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { bookedStatus, videoStatus } from "@/lib/status";
@@ -29,7 +29,7 @@ type Detail = {
 };
 type Item = { title: string; image?: string; link: string; rate_bps?: number | null; error?: string; shop?: string; page?: string; price?: number | null; price_low?: number | null; price_high?: number | null; how?: string };
 /** state: ok = xong · none = video gốc không gắn món · retry = lỗi, sẽ thử lại · failed = lỗi nhiều lần nên dừng. */
-type Product = { state: "ok" | "none" | "retry" | "failed"; sub_id: string; tiktok?: Item | null; shopee?: Item | null; more?: number; error?: string };
+type Product = { state: "ok" | "none" | "retry" | "failed"; sub_id: string; tiktok?: Item | null; shopee?: Item | null; more?: number; error?: string; manual?: boolean };
 type Run = (method: "POST" | "PUT", action: string, body?: unknown, done?: () => void) => void;
 
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
@@ -124,25 +124,34 @@ function Sale({ name, item, note }: { name: string; item: Item; note: string }) 
   );
 }
 
-function Sales({ d }: { d: Detail }) {
-  const p = d.product;
-  if (!p) return null;
-  const hint = p.tiktok ? `Lấy từ giỏ hàng của video gốc. Đơn về mang mã ${p.sub_id}. Link chưa tự đăng đi đâu.` : undefined;
+function Sales({ d, run, busy }: { d: Detail; run: Run; busy: boolean }) {
+  const [text, setText] = useState("");
+  const p: Product = d.product ?? { state: "ok", sub_id: "" };
+  const hint = p.manual ? `Link anh dán. Đơn về mang mã ${p.sub_id}.` : p.tiktok ? `Lấy từ giỏ hàng của video gốc. Đơn về mang mã ${p.sub_id}.` : undefined;
   return (
     <Card>
       <CardHead title="Món trong video" hint={hint} />
       <div className="px-5 py-3 text-[14.5px]">
-        {p.tiktok ? (
+        {p.tiktok || p.shopee ? (
           <ul>
-            <Sale name="TikTok" item={p.tiktok} note="đúng món trong video" />
-            {p.shopee ? <Sale name="Shopee" item={p.shopee} note={p.shopee.how === "ma" ? "trùng mã hãng" : "AI so ảnh thấy cùng mẫu"} /> : null}
+            {p.tiktok ? <Sale name="TikTok" item={p.tiktok} note={p.manual ? "anh dán" : "đúng món trong video"} /> : null}
+            {p.shopee ? <Sale name="Shopee" item={p.shopee} note={p.manual ? "anh dán" : p.shopee.how === "ma" ? "trùng mã hãng" : "AI so ảnh thấy cùng mẫu"} /> : null}
           </ul>
         ) : null}
-        {p.tiktok && !p.shopee && p.state === "ok" ? <p className="text-muted">Shopee: chưa thấy món nào chắc cùng mẫu nên để trống.</p> : null}
+        {!d.product ? <p className="text-muted">Chưa có món nào.</p> : null}
+        {p.tiktok && !p.shopee && p.state === "ok" && !p.manual ? <p className="text-muted">Shopee: chưa thấy món nào chắc cùng mẫu nên để trống.</p> : null}
         {p.more ? <p className="text-muted">Video gốc còn gắn {p.more} món khác.</p> : null}
         {p.state === "none" ? <p className="text-muted">Video gốc không gắn món nào.</p> : null}
         {p.state === "retry" ? <p className="font-semibold text-warn">Chưa xong: {p.error}. Tool sẽ tự thử lại.</p> : null}
         {p.state === "failed" ? <p className="font-semibold text-danger">Thử nhiều lần vẫn lỗi: {p.error}.</p> : null}
+        <form className="mt-3 space-y-2 border-t border-line pt-4" onSubmit={(e) => { e.preventDefault(); run("POST", "product", { text }, () => setText("")); }}>
+          <Area label="Dán link món" rows={2} value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} placeholder="Link sản phẩm Shopee hoặc TikTok Shop, dán cả hai cũng được" />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" disabled={busy || !text.trim()}><Link2 size={17} aria-hidden /> Gắn link</Button>
+            {p.manual ? <Button type="button" tone="soft" disabled={busy} onClick={() => run("POST", "product/auto")}>Dùng lại món tool tự tìm</Button> : null}
+          </div>
+          <p className="text-[13.5px] text-muted">Thay hết món đang có ở trên. Bài đã đăng có link thì trang món đổi theo sau khoảng 1 phút.</p>
+        </form>
       </div>
     </Card>
   );
@@ -245,7 +254,7 @@ function Body({ d }: { d: Detail }) {
         </p>
       )}
 
-      <Sales d={d} />
+      <Sales d={d} run={run} busy={busy} />
       {status !== "DUPLICATE" ? <Caption d={d} run={run} busy={busy} /> : null}
       {d.has_file && status !== "POSTED" ? <Cut key={`cat-${d.clip_start}-${d.clip_length}`} d={d} run={run} busy={busy} /> : null}
       {d.has_file && status !== "POSTED" && !d.parent_id ? <Split key={`chia-${d.plan?.n}`} d={d} run={run} busy={busy} /> : null}

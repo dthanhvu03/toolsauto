@@ -1,6 +1,6 @@
-"""Cài đặt riêng từng kênh Buffer: khung giờ đăng và ngôn ngữ caption. Không gọi Buffer.
+"""Cài đặt riêng từng kênh Buffer: khung giờ đăng, ngôn ngữ caption, gắn link món. Không gọi Buffer.
 
-Lưu trong cài đặt BUFFER_CHANNEL_PREFS, JSON {"<id kênh>": {"hours": ["07:00", "11:45"], "language": "en"}}.
+Lưu trong cài đặt BUFFER_CHANNEL_PREFS, JSON {"<id kênh>": {"hours": ["07:00", "11:45"], "language": "en", "link": false}}.
 Kênh không có ở đây thì dùng mặc định: bảng giờ trong `slots.py`, ngôn ngữ theo `DEFAULT_LANGUAGE_BY_NAME`.
 Chỉnh ở trang Key Buffer (mục «Cài đặt từng kênh»); đổi giờ không dời các bài đã hẹn.
 """
@@ -75,8 +75,14 @@ def language_for(channel_id: str | None, db=None) -> str | None:
     return language if language in LANGUAGES else None
 
 
+def link_on(channel_id: str | None, db=None) -> bool:
+    """Bài của kênh có gắn link món không. Chưa đặt = có (kênh nào gắn được thì `video_page` quyết)."""
+    entry = _load(db).get(str(channel_id or "").strip())
+    return not (isinstance(entry, dict) and entry.get("link") is False)
+
+
 def save(db, channel_id: str, name: str, *, hours_text: str, language: str, default_hours: list[tuple[int, int]],
-         updated_by: str) -> dict:
+         updated_by: str, link: bool = True) -> dict:
     """Lưu cài đặt một kênh. Giá trị trùng mặc định (hoặc ô giờ để trống) thì không lưu riêng — kênh đi theo mặc định."""
     if language not in LANGUAGES:
         raise ValueError("Ngôn ngữ không hợp lệ.")
@@ -88,6 +94,8 @@ def save(db, channel_id: str, name: str, *, hours_text: str, language: str, defa
         entry["hours"] = [f"{hour:02d}:{minute:02d}" for hour, minute in hours]
     if language != default_language(name):
         entry["language"] = language
+    if not link:
+        entry["link"] = False
     data = dict(_load(db))
     if entry:
         data[channel_id] = entry

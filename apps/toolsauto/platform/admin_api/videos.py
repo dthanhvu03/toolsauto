@@ -18,6 +18,8 @@ from sqlalchemy.orm import Session
 from toolsauto.constants import ViralStatus
 from toolsauto.core.database.core import SessionLocal, get_db
 from toolsauto.core.database.models import ViralMaterial
+from toolsauto.features.buffer import video_page
+from toolsauto.features.viral_intake import product_links
 from toolsauto.features.viral_intake.fetch import _known_host_but_not_video
 from toolsauto.features.viral_intake.reup_processor import ReupProcessor
 from toolsauto.features.viral_intake.router import _fetch_in_background
@@ -135,6 +137,47 @@ def write_caption(material_id: int, background: BackgroundTasks, db: Session = D
     _claim(material_id, "AI đang viết caption")
     background.add_task(_run, material_id, lambda s: ViralService.generate_caption_for_material(s, material_id))
     return _started(material_id, "AI đang viết caption, thường mất vài chục giây.")
+
+
+class ProductBody(BaseModel):
+    text: str = Field("", max_length=4000)
+
+
+def _export_pages(db: Session) -> None:
+    """Ghi trang món ngay, khỏi chờ lượt bảo trì. Lỗi thì lượt bảo trì sau ghi lại."""
+    try:
+        video_page.export(db)
+    except Exception:
+        db.rollback()
+        logger.exception("[ADMIN][video] ghi trang món lỗi")
+
+
+@router.post("/viral/{material_id}/product")
+def paste_product(material_id: int, body: ProductBody, background: BackgroundTasks, db: Session = Depends(get_db)):
+    """Gắn link món chủ bot dán (Shopee, TikTok Shop), thay cho món tool tự tìm."""
+    _video(db, material_id)
+    if not any(product_links.read_links(body.text)):
+        raise HTTPException(400, "Không thấy link sản phẩm Shopee hay TikTok Shop nào.")
+    _claim(material_id, "đang đọc món từ link")
+
+    def work(session: Session) -> tuple[bool, str]:
+        ok, message = product_links.paste(session, material_id, body.text)
+        if ok:
+            _export_pages(session)
+        return ok, message
+
+    background.add_task(_run, material_id, work)
+    return _started(material_id, "Đang đọc món từ link, thường mất vài giây.")
+
+
+@router.post("/viral/{material_id}/product/auto")
+def restore_product(material_id: int, db: Session = Depends(get_db)):
+    mat = _video(db, material_id)
+    if not mat.product_info_dict.get("manual"):
+        raise HTTPException(400, "Video này không có link dán tay.")
+    product_links.unpaste(db, mat)
+    _export_pages(db)
+    return _started(material_id, "Đã bỏ link dán tay, dùng lại món tool tự tìm.")
 
 
 class ClipBody(BaseModel):

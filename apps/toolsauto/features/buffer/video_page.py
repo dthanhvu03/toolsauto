@@ -22,6 +22,7 @@ import toolsauto.config as config
 from toolsauto.constants import JobStatus
 from toolsauto.core import settings as runtime_settings
 from toolsauto.core.database.models import Job, ViralMaterial
+from toolsauto.features.buffer import channel_prefs
 from toolsauto.features.buffer.media import media_base
 from toolsauto.features.buffer.when import ICT
 
@@ -35,6 +36,15 @@ COMMENTS_FILE = Path(config.RUNTIME_CONFIG_DIR) / "muse_comments.json"
 COMMENT_DAYS = 3  # bài cũ hơn thì bình luận không còn mấy người thấy
 COMMENT_MAX = 20
 _TAGS = re.compile(r"\[[^\]]*\]|【[^】]*】|^\s*\([^)]*\)")
+
+
+def can_link(channel_id: str) -> bool:
+    return channel_id in FACEBOOK or channel_id in TIKTOK
+
+
+def links_on(db=None) -> bool:
+    """Nút chung ở Cài đặt. Từng kênh còn có nút riêng: `channel_prefs.link_on`."""
+    return runtime_settings.get_bool(SETTING, default=True, db=db)
 
 
 def page_url(material_id: int) -> str:
@@ -75,7 +85,7 @@ def _row(mat: ViralMaterial, commented: frozenset[int] | set[int] = frozenset())
 
 def _write(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
+    tmp = path.with_suffix(f".{os.getpid()}.tmp")  # web và Maintenance có thể ghi cùng lúc
     tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     os.replace(tmp, path)
 
@@ -94,6 +104,11 @@ def export(db) -> int:
     old, commented = _pages(), _posted_without_link(db)
     # Video bị dọn khỏi kho thì trang vẫn sống: bài đã đăng còn mang link đó.
     videos = {**old, **{str(row["id"]): row for row in (_row(mat, commented) for mat in rows) if row}}
+    # Anh bỏ link đã dán mà video gốc không có món: gỡ trang, trừ khi đã có bài đăng / hẹn mang link đó.
+    gone = {mat.id for mat in rows if str(mat.id) in old and mat.product_info_dict.get("state") == "none"}
+    if gone:
+        gone -= {mid for (mid,) in db.query(Job.viral_material_id).filter(Job.viral_material_id.in_(gone))}
+        videos = {key: row for key, row in videos.items() if int(key) not in gone}
     if videos != old:
         _write(PAGES_FILE, {"videos": videos})
     return len(videos)
@@ -109,7 +124,7 @@ def _pages() -> dict:
 def with_line(text: str, material_id: int, channel_id: str) -> str:
     """Lời bài kèm dòng dẫn sang web. Chỉ thêm khi trang của video đã được ghi ra, để không có link chết."""
     facebook = channel_id in FACEBOOK
-    if not text or not (facebook or channel_id in TIKTOK) or not runtime_settings.get_bool(SETTING, default=True):
+    if not text or not can_link(channel_id) or not links_on() or not channel_prefs.link_on(channel_id):
         return text
     if str(material_id) not in _pages():
         return text
@@ -150,12 +165,13 @@ def mark_commented(job_id: int) -> None:
 
 def comment_tasks(db, now: float | None = None) -> list[dict]:
     """Bài Facebook không có link trong lời, lên trong COMMENT_DAYS ngày, có địa chỉ bài, chưa bình luận. Mới nhất trước."""
-    if not runtime_settings.get_bool(SETTING, default=True, db=db):
+    channels = [channel for channel in FACEBOOK if channel_prefs.link_on(channel, db)]
+    if not links_on(db) or not channels:
         return []
     moment, pages, done = int(now or time.time()), _pages(), _done()
     jobs = (
         db.query(Job)
-        .filter(Job.platform == "buffer", Job.status == JobStatus.DONE, Job.target_page.in_(FACEBOOK),
+        .filter(Job.platform == "buffer", Job.status == JobStatus.DONE, Job.target_page.in_(channels),
                 Job.post_url.isnot(None), Job.schedule_ts > moment - COMMENT_DAYS * 86400, Job.schedule_ts <= moment)
         .order_by(Job.schedule_ts.desc())
         .all()

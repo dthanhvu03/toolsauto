@@ -66,7 +66,7 @@ export const NAV: NavGroup[] = [
     label: "Đăng bài",
     items: [
       { to: "/lich-dang", label: "Lịch đăng", icon: CalendarClock, about: "Bài đã xếp lịch, đã đăng và bài lỗi." },
-      { to: "/kenh-buffer", label: "Kênh & key Buffer", short: "Buffer", icon: KeyRound, about: "Key Buffer, giờ đăng và ngôn ngữ từng kênh." },
+      { to: "/kenh-buffer", label: "Kênh & key Buffer", short: "Buffer", icon: KeyRound, about: "Key Buffer, giờ đăng, ngôn ngữ và link món từng kênh." },
     ],
   },
   {

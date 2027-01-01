@@ -155,3 +155,23 @@ def test_fetch_only_takes_one_video_link(ctx):
     assert client.post("/api/admin/viral-fetch", json={"url": "abc"}).status_code == 400
     assert client.post("/api/admin/viral-fetch", json={"url": " https://www.tiktok.com/@a/video/1 "}).status_code == 200
     assert got == ["https://www.tiktok.com/@a/video/1"]
+
+
+def test_paste_product_link_and_go_back(ctx):
+    client, factory, mp = ctx
+    exported = []
+    mp.setattr(videos.video_page, "export", lambda db: exported.append(1))
+
+    def paste(db, material_id, text):
+        db.get(ViralMaterial, material_id).product_info = '{"state": "ok", "manual": true}'
+        db.commit()
+        return True, "Đã gắn link Shopee"
+
+    mp.setattr(videos.product_links, "paste", paste)
+    assert client.post("/api/admin/viral/1/product", json={"text": "https://example.com"}).status_code == 400
+    assert client.post("/api/admin/viral/1/product/auto").status_code == 400
+    assert client.post("/api/admin/viral/1/product", json={"text": "https://shopee.vn/product/1/2"}).status_code == 200
+    d = client.get("/api/admin/viral/1").json()
+    assert d["product"]["manual"] and d["task"]["ok"] and d["task"]["message"] == "Đã gắn link Shopee"
+    assert client.post("/api/admin/viral/1/product/auto").status_code == 200
+    assert client.get("/api/admin/viral/1").json()["product"]["state"] == "none" and len(exported) == 2
