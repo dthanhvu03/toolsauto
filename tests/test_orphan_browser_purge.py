@@ -9,6 +9,7 @@ from toolsauto.core.observability.system_monitor import (
     ORPHAN_MIN_AGE_SEC,
     SystemMonitorService,
     count_chrome_processes,
+    count_open_browsers,
 )
 from toolsauto.core.process_scan import ProcInfo, ProcessSnapshot
 
@@ -268,3 +269,31 @@ def test_counts_separate_instances_from_helper_processes():
     assert total == 3
     assert instances == 1
     assert attributed == 2
+
+
+def test_open_browsers_counts_browsers_not_their_processes():
+    """The RAM alert said 24 «cửa sổ» when two headless browsers were open."""
+    procs = [
+        _worker(10, ["python", "-m", "toolsauto.features.system_panel.workers.maintenance"]),
+        _chrome(50, 10, f"{PROFILES}/acc_1"),
+        _chrome(51, 50, f"{PROFILES}/acc_1"),
+        _chrome(52, 51, f"{PROFILES}/acc_1"),
+        ProcInfo.build(pid=80, ppid=1, name="chrome", cmdline=["chrome", "--user-data-dir=/home/x/other"], create_time=OLD),
+        ProcInfo.build(pid=81, ppid=80, name="chrome", cmdline=["chrome", "--type=renderer"], create_time=OLD),
+        ProcInfo.build(pid=90, ppid=1, name="chrome_crashpad_handler", cmdline=["chrome_crashpad_handler"], create_time=OLD),
+    ]
+    assert count_open_browsers(ProcessSnapshot(procs)) == 2
+
+
+def test_resource_alert_reports_open_browsers(monkeypatch):
+    from toolsauto.core.observability import system_monitor
+
+    sent = []
+    service = SystemMonitorService()
+    monkeypatch.setattr(service, "check_health", lambda: {
+        "ram_percent": 90.0, "chrome_playwright_count": 24, "chrome_toolsauto_count": 1})
+    monkeypatch.setattr(system_monitor, "count_open_browsers", lambda: 2)
+    monkeypatch.setattr(system_monitor, "_should_alert", lambda key: key == "resources")
+    monkeypatch.setattr(system_monitor.NotifierService, "_broadcast", lambda text, *a, **k: sent.append(text))
+    service.maybe_alert_queue_and_resources(None)
+    assert len(sent) == 1 and "Trình duyệt đang mở: <b>2</b> (ToolsAuto: 1)" in sent[0] and "24" not in sent[0]

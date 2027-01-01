@@ -106,6 +106,16 @@ def count_chrome_processes(
     return result
 
 
+def count_open_browsers(snapshot: ProcessSnapshot | None = None) -> int:
+    """
+    Browsers open on the whole machine: one per root process, whatever number of
+    helpers it spawned. Crash handlers detach to PID 1 and would look like roots.
+    """
+    snap = snapshot or ProcessSnapshot.capture()
+    return sum(1 for info in snap.iter_browsers()
+               if "crashpad" not in info.name.lower() and snap.is_browser_root(info))
+
+
 def reset_chrome_count_cache() -> None:
     """Drop the cached counts (tests, or right after a purge)."""
     global _chrome_counts_cache
@@ -352,11 +362,10 @@ class SystemMonitorService:
         try:
             health = self.check_health()
             ram_pct = float(health.get("ram_percent") or 0)
-            chrome_total = int(health.get("chrome_playwright_count") or 0)
             chrome_ta = int(health.get("chrome_toolsauto_count") or 0)
 
             if ram_pct >= ALERT_RAM_PCT_THRESHOLD or chrome_ta >= ALERT_CHROME_PROC_THRESHOLD:
                 if _should_alert("resources"):
-                    NotifierService._broadcast(notices.resources_high(ram_pct, chrome_ta, chrome_total))
+                    NotifierService._broadcast(notices.resources_high(ram_pct, chrome_ta, count_open_browsers()))
         except Exception:
             pass

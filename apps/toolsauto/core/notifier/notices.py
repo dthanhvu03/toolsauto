@@ -103,12 +103,11 @@ def queue_high(*, pending: int, running: int, drafts: int, ai: int, viral_new: i
     )
 
 
-def resources_high(ram_pct: float, chrome_toolsauto: int, chrome_total: int) -> str:
+def resources_high(ram_pct: float, chrome_toolsauto: int, browsers_open: int) -> str:
     return (
         "🧠 <b>Máy đang nặng</b>\n"
         f"• Bộ nhớ RAM đã dùng: <b>{ram_pct:.1f}%</b>\n"
-        f"• Cửa sổ Chrome của ToolsAuto: <b>{chrome_toolsauto}</b>\n"
-        f"• Cửa sổ Chrome cả máy: <b>{chrome_total}</b>\n"
+        f"• Trình duyệt đang mở: <b>{browsers_open}</b> (ToolsAuto: {chrome_toolsauto})\n"
         "👉 Đóng bớt Chrome / ứng dụng không dùng. Kéo dài thì restart tiến trình đang mở nhiều Chrome."
     )
 
