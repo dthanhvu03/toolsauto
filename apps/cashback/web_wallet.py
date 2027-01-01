@@ -1,4 +1,4 @@
-"""Các trang ví trên web: Rút tiền, Đơn hàng, Hỗ trợ, Điều khoản (chủ bot 25/12/2026: làm bản web, không đưa bảng của bot lên).
+"""Các trang ví trên web: Rút tiền, Đơn hàng, Mời bạn, Hạng, Hỗ trợ, Điều khoản (chủ bot 25/12/2026: làm bản web, không đưa bảng của bot lên).
 
 Trước đây bốn nút này gửi «u:p:…» vào lõi bot rồi web vẽ lại tin nhắn. Ở đây trả dữ liệu để web tự vẽ trang và biểu mẫu.
 Không có phép tính tiền nào ở file này: số dư, hạn mức, điều kiện và việc tạo yêu cầu rút đều do `wallet` / `payouts` làm,
@@ -14,8 +14,8 @@ from typing import Callable
 from fastapi import APIRouter, Header, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 
-from cashback import customer_orders, payout_readiness, payouts, support, terms
-from cashback.messages import order_card
+from cashback import customer_orders, membership, payout_readiness, payouts, referral, support, terms
+from cashback.messages import invite_link, order_card
 from cashback.wallet import BANKS, BankAccount, parse_bank_text
 
 PAGE_SIZE = 10
@@ -110,6 +110,41 @@ class WalletPages:
             {"id": row["conversion_id"], "code": row["order"], "date": row["date"], "cashback": row["cashback"],
              "link_code": row["sub_id"] or "", **order_card(row)} for row in rows]}
 
+    # --- Mời bạn ---------------------------------------------------------------------------------
+    def invite_page(self, user_id: int, now: datetime) -> dict:
+        settings = self.service.settings
+        if not settings.referral_enabled:
+            return {"enabled": False}
+        with self.repo.connect() as conn:
+            stats = referral.stats(conn, user_id, now)
+            joined = referral.referrer_of(conn, user_id) is not None
+            can_join = referral.can_join(conn, user_id, now)
+        return {"enabled": True, "code": stats.code, "link": invite_link(stats.code),
+                "telegram": f"https://t.me/{settings.bot_username}?start=ref_{stats.code}", "invited": stats.invited,
+                "waiting": stats.waiting_vnd, "in_wallet": stats.in_wallet_vnd, "percent": referral.SHARE_BPS // 100,
+                "months": referral.TERM.days // 30, "joined": joined, "can_join": can_join}
+
+    def join(self, user_id: int, body: dict, now: datetime) -> dict:
+        """Khách nhập mã mời của bạn bè; luật gắn mã là của `referral.attach`, như bot."""
+        if not self.service.settings.referral_enabled or not self.service.allowed(user_id):
+            return {"ok": False, "error": "disabled"}
+        code = referral.clean(body.get("code"))
+        result = "unknown" if code is None else self.service.accept_invite(user_id, code, now)
+        return {"ok": True} if result == "ok" else {"ok": False, "error": result}
+
+    # --- Hạng thành viên -------------------------------------------------------------------------
+    def rank_page(self, user_id: int, now: datetime) -> dict:
+        """Không trả tỷ lệ chia (số nội bộ), như tin /hang của bot."""
+        if not self.service.settings.membership_enabled:
+            return {"enabled": False}
+        with self.repo.connect() as conn:
+            p, values = membership.progress(conn, user_id, now), membership.thresholds(conn)
+        return {"enabled": True, "rank": p.rank_code, "orders": p.orders, "cashback": p.cashback_vnd, "window": p.window,
+                "next": p.next_code, "need_orders": p.need_orders, "need_vnd": p.need_vnd, "keep_orders": p.keep_orders,
+                "keep_vnd": p.keep_vnd, "protected_until": p.protected_until,
+                "tiers": [{"code": code, "label": membership.LABELS[code], "orders": need[0], "vnd": need[1]}
+                          for code in membership.ORDER for need in [membership.need_for(code, values)]]}
+
     # --- Hỗ trợ ----------------------------------------------------------------------------------
     def support_page(self, user_id: int) -> dict:
         with self.repo.connect() as conn:
@@ -183,6 +218,10 @@ def routes(pages: WalletPages, *, guard, need, limit, clock, read_body, next_upd
             return pages.withdraw_page(user_id, clock())
         if name == "orders":
             return pages.orders_page(user_id, page)
+        if name == "invite":
+            return pages.invite_page(user_id, clock())
+        if name == "rank":
+            return pages.rank_page(user_id, clock())
         if name == "support":
             return pages.support_page(user_id)
         if name == "terms":
@@ -203,6 +242,8 @@ def routes(pages: WalletPages, *, guard, need, limit, clock, read_body, next_upd
                 return pages.withdraw(user_id, body)
             if name == "bank":
                 return pages.save_bank(user_id, body, now)
+            if name == "invite":
+                return pages.join(user_id, body, now)
             if name == "support":
                 return pages.send_ticket(user_id, body, now, next_update_id(user_id, "text", now))
             if name == "terms":

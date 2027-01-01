@@ -1,7 +1,7 @@
 // Biểu mẫu trang ví gửi lên máy chủ: {ok: true, …} hoặc {ok: false, error}. Hết phiên thì về trang đăng nhập.
 export type Sent = { ok: boolean; error?: string; amount?: number; note?: string; id?: number };
 
-export async function send(job: "rut-tien" | "ngan-hang" | "ho-tro" | "dieu-khoan", body: unknown): Promise<Sent> {
+export async function send(job: "rut-tien" | "ngan-hang" | "ho-tro" | "dieu-khoan" | "moi-ban", body: unknown): Promise<Sent> {
   try {
     const res = await fetch(`/api/tai-khoan/vi/${job}`, { method: "POST", headers: { "content-type": "application/json" },
       credentials: "same-origin", body: JSON.stringify(body) });

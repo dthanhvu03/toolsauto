@@ -196,13 +196,15 @@ def test_trang_moi_ban(tmp_path):
     page = bot.handle_text(REFERRER, "a", "/moiban", update_id=2, now=NOW).text
     code = _code(bot)
     assert f"https://t.me/zt_shopee_bot?start=ref_{code}" in page and f"ref {code}" in page
+    assert f"https://chondogiadung.id.vn/vi/moi?ma={code}" in page
     assert "6 tháng" in page and "10% hoa hồng" in page
 
 
-def test_dieu_khoan_v5_co_muc_moi_ban():
-    assert DRAFT_VERSION == "V5"
+def test_dieu_khoan_v6_co_muc_moi_ban():
+    assert DRAFT_VERSION == "V6"
     body = {key: text for key, _label, text in DRAFT_SECTIONS}["moi_ban"]
     assert "10% hoa hồng" in body and "6 tháng" in body and "một tầng" in body.lower() and len(body) < 3_500
+    assert "link mời trên web" in body and "30 ngày" in body
 
 
 # --- Vá sau rà soát (2026-11-05) -----------------------------------------------------------------------

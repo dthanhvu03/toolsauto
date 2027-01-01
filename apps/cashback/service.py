@@ -668,8 +668,8 @@ class CashbackService:
                     item.conversion_id, item.user_id, item.previous, "clawback" if item.kind == "clawback" else "cancelled",
                     referral.ITEM_NAME, -item.reward_vnd, None, None))
 
-    def _invite_code(self, user_id: int, code: str, text: str, now: datetime) -> BotReply:
-        """Khách gửi mã mời (`/start ref_MÃ` hoặc `ref MÃ`). Gắn được thì báo cả người mời."""
+    def accept_invite(self, user_id: int, code: str, now: datetime) -> str:
+        """Gắn mã mời cho khách mới (bot và web). Gắn được thì báo người mời. Trả kết quả của `referral.attach`."""
         with self.repo.connect() as conn:
             result = referral.attach(conn, user_id, code, now)
             referrer = referral.referrer_of(conn, user_id) if result == "ok" else None
@@ -678,7 +678,11 @@ class CashbackService:
                               message_html="🤝 Có thêm một người bạn dùng mã mời của bạn. Bạn sẽ được thưởng khi "
                                            "họ mua qua bot. Xem ở 🤝 Mời bạn.",
                               audience="customer", category="wallet")
-        notice = INVITE_RESULTS[result]
+        return result
+
+    def _invite_code(self, user_id: int, code: str, text: str, now: datetime) -> BotReply:
+        """Khách gửi mã mời (`/start ref_MÃ` hoặc `ref MÃ`)."""
+        notice = INVITE_RESULTS[self.accept_invite(user_id, code, now)]
         if _command_name(text) == "/start":
             home = self._page("home", user_id)
             return replace(home, text=f"{notice}\n\n{home.text}")

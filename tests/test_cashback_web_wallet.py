@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import sqlite3
 from datetime import timedelta
+from unittest.mock import MagicMock
 
+import pytest
 from fastapi.testclient import TestClient
 
+from cashback import membership
 from cashback.web_channel import WebConfig, WebStore, create_app
 from tests import test_cashback_wallet as wallet_tests
-from tests.test_cashback_bot import NOW
+from tests.test_cashback_bot import NOW, FakeClient, payload, service
 from tests.test_cashback_terms_support import _publish_v1
 from tests.test_cashback_wallet import USER, _bot, _order
 from tests.test_cashback_web_channel import BOT_TOKEN, H, SECRET, _google
@@ -27,7 +31,7 @@ def _web(bot, user: int = USER):
 
 def test_can_khoa_va_phien(tmp_path):
     client, _me = _web(_bot(tmp_path))
-    for name in ("withdraw", "orders", "support", "terms"):
+    for name in ("withdraw", "orders", "invite", "rank", "support", "terms"):
         assert client.get(f"/wallet/{name}").status_code == 403
         assert client.get(f"/wallet/{name}", headers=H).status_code == 401
         assert client.post(f"/wallet/{name}", json={}, headers=H).status_code == 401
@@ -128,3 +132,84 @@ def test_dieu_khoan_doc_va_dong_y(tmp_path):
     assert client.get("/wallet/terms", headers=me).json()["accepted_at"]
     with bot.repo.connect() as conn:
         assert conn.execute("SELECT acceptance_source FROM customer_terms_acceptances WHERE telegram_user_id = ?", (USER,)).fetchone()[0] == "web_button"
+
+
+# --- Mời bạn, Hạng (PLAN-288) ----------------------------------------------------------------------------
+
+
+def _invite_web(tmp_path, **settings):
+    bot = service(tmp_path, FakeClient(payload()), customer_access_enabled=True, **{"referral_enabled": True, **settings})
+    client, login = _web(bot)
+    return bot, client, login
+
+
+def test_moi_ban_tren_web_gan_ma_luc_dang_nhap(tmp_path):
+    bot, client, login = _invite_web(tmp_path)
+    me = login()
+    page = client.get("/wallet/invite", headers=me).json()
+    code = page["code"]
+    assert page["link"] == f"https://chondogiadung.id.vn/vi/moi?ma={code}" and page["telegram"].endswith(f"start=ref_{code}")
+    assert (page["invited"], page["waiting"], page["in_wallet"], page["percent"], page["months"]) == (0, 0, 0, 10, 6)
+
+    first = client.post("/auth/google", json={"credential": "2002", "invite": code.lower()}, headers=H).json()
+    assert first["invite"] == "ok" and first["session"]
+    friend = {**H, "x-session": first["session"]}
+    assert client.get("/wallet/invite", headers=me).json()["invited"] == 1
+    theirs = client.get("/wallet/invite", headers=friend).json()
+    assert (theirs["joined"], theirs["can_join"]) == (True, False)
+    with bot.repo.connect() as conn:
+        told = conn.execute("SELECT COUNT(*) FROM admin_notifications WHERE chat_id = ? AND event_type = 'REFERRAL'", (USER,)).fetchone()[0]
+    assert told == 1, "người mời được báo đúng một lần"
+    again = client.post("/auth/google", json={"credential": "2002", "invite": code}, headers=H).json()
+    assert again["invite"] == "already" and again["session"], "đăng nhập lại không gắn thêm"
+
+
+@pytest.mark.parametrize("value, expected", [("ZZZZZZ", "unknown"), ("sai", None), (123, None), (None, None)])
+def test_ma_moi_hong_van_dang_nhap_duoc(tmp_path, value, expected):
+    _bot_, client, _login = _invite_web(tmp_path)
+    res = client.post("/auth/google", json={"credential": "3003", "invite": value}, headers=H)
+    assert res.status_code == 200 and res.json()["invite"] == expected
+
+
+def test_gan_ma_loi_so_khong_chan_dang_nhap(tmp_path, monkeypatch):
+    bot, client, _login = _invite_web(tmp_path)
+    monkeypatch.setattr(bot, "accept_invite", MagicMock(side_effect=sqlite3.OperationalError("database is locked")))
+    res = client.post("/auth/google", json={"credential": "3003", "invite": "ABC234"}, headers=H)
+    assert res.status_code == 200 and res.json()["session"] and res.json()["invite"] is None
+
+
+def test_nhap_ma_moi_tren_trang(tmp_path):
+    bot, client, login = _invite_web(tmp_path)
+    me = login()
+    code = client.get("/wallet/invite", headers=me).json()["code"]
+    assert client.post("/wallet/invite", json={"code": code}, headers=me).json() == {"ok": False, "error": "self"}
+    assert client.post("/wallet/invite", json={"code": 5}, headers=me).json() == {"ok": False, "error": "unknown"}
+    friend = login(OTHER)
+    assert client.get("/wallet/invite", headers=friend).json()["can_join"] is True
+    assert client.post("/wallet/invite", json={"code": f" {code} "}, headers=friend).json() == {"ok": True}
+    assert client.post("/wallet/invite", json={"code": code}, headers=friend).json() == {"ok": False, "error": "already"}
+    theirs = client.get("/wallet/invite", headers=friend).json()["code"]
+    assert client.post("/wallet/invite", json={"code": theirs}, headers=me).json() == {"ok": False, "error": "mutual"}
+
+
+def test_tat_moi_ban_va_hang(tmp_path):
+    bot, client, login = _invite_web(tmp_path, referral_enabled=False)
+    me = login()
+    assert client.get("/wallet/invite", headers=me).json() == {"enabled": False}
+    assert client.get("/wallet/rank", headers=me).json() == {"enabled": False}
+    assert client.post("/wallet/invite", json={"code": "ABC234"}, headers=me).json() == {"ok": False, "error": "disabled"}
+    assert client.post("/auth/google", json={"credential": "1", "invite": "ABC234"}, headers=H).json()["invite"] is None
+    with bot.repo.connect() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM referral_codes").fetchone()[0] == 0
+
+
+def test_hang_khop_voi_bot_va_khong_lo_ty_le(tmp_path):
+    bot, client, login = _invite_web(tmp_path, membership_enabled=True)
+    with bot.repo.connect() as conn:
+        membership._set(conn, USER, None, "SILVER", "du_nguong", "2026-10-01T00:00:00Z")
+    page = client.get("/wallet/rank", headers=login()).json()
+    with bot.repo.connect() as conn:
+        want = membership.progress(conn, USER, NOW)
+    assert (page["rank"], page["next"], page["need_orders"], page["need_vnd"]) == ("SILVER", "GOLD", want.need_orders, want.need_vnd)
+    assert [(t["label"], t["orders"], t["vnd"]) for t in page["tiers"]] == [("Đồng", 0, 0), ("Bạc", 2, 30_000), ("Vàng", 6, 90_000)]
+    assert not {"share_bps", "rate"} & set(page), "tỷ lệ chia là số nội bộ"

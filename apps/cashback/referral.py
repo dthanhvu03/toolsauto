@@ -11,7 +11,7 @@
 • Người mời và người được mời từng khai cùng tài khoản ngân hàng (bank_account_history.account_sha): coi là tự mời
   mình, khoá lượt mời (`blocked_reason = same_bank`), huỷ mọi thưởng của lượt đó; service báo admin.
 • Không tính đơn của người được mời vào hạng của người mời (membership.py bỏ dòng `:ref`).
-• Gắn mã: Telegram `t.me/<bot>?start=ref_<MÃ>`, Zalo gõ `ref <MÃ>`. Chỉ người chưa tạo link nào và vào bot chưa
+• Gắn mã: Telegram `t.me/<bot>?start=ref_<MÃ>`, Zalo gõ `ref <MÃ>`, web `/vi/moi?ma=<MÃ>` (gắn lúc đăng nhập). Chỉ người chưa tạo link nào và vào bot chưa
   quá 7 ngày; không tự mời mình; không mời chéo (A mời B thì B không mời được A); đã gắn thì không đổi.
 """
 
@@ -98,6 +98,11 @@ def parse(text: str) -> str | None:
     return found.group(1).upper() if found else None
 
 
+def clean(value: object) -> str | None:
+    """Mã mời trần («ABC234») từ web; không đúng dạng thì None."""
+    return value.strip().upper() if isinstance(value, str) and re.fullmatch(_CODE_RE, value.strip()) else None
+
+
 def code_for(conn: sqlite3.Connection, user_id: int, now: datetime) -> str:
     row = conn.execute("SELECT code FROM referral_codes WHERE user_id = ?", (user_id,)).fetchone()
     if row:
@@ -114,6 +119,19 @@ def code_for(conn: sqlite3.Connection, user_id: int, now: datetime) -> str:
                 return str(row[0])
 
 
+def _newcomer(conn: sqlite3.Connection, user_id: int, now: datetime) -> bool:
+    """Chưa tạo link nào và vào bot / web chưa quá 7 ngày."""
+    links = conn.execute("SELECT COUNT(*) FROM link_requests WHERE telegram_user_id = ? AND link_status = 'created'",
+                         (user_id,)).fetchone()[0]
+    seen = conn.execute("SELECT created_at FROM telegram_users WHERE telegram_user_id = ?", (user_id,)).fetchone()
+    return not links and (seen is None or str(seen[0]) >= _stamp(now - JOIN_WINDOW))
+
+
+def can_join(conn: sqlite3.Connection, user_id: int, now: datetime) -> bool:
+    """Khách còn nhập được mã mời của người khác."""
+    return referrer_of(conn, user_id) is None and _newcomer(conn, user_id, now)
+
+
 def attach(conn: sqlite3.Connection, invitee_id: int, code: str, now: datetime) -> str:
     """ok · unknown · self · already · old_user · mutual."""
     owner = conn.execute("SELECT user_id FROM referral_codes WHERE code = ?", (code.upper(),)).fetchone()
@@ -124,10 +142,7 @@ def attach(conn: sqlite3.Connection, invitee_id: int, code: str, now: datetime) 
         return "self"
     if conn.execute("SELECT 1 FROM referrals WHERE invitee_id = ?", (invitee_id,)).fetchone():
         return "already"
-    links = conn.execute("SELECT COUNT(*) FROM link_requests WHERE telegram_user_id = ? AND link_status = 'created'",
-                         (invitee_id,)).fetchone()[0]
-    seen = conn.execute("SELECT created_at FROM telegram_users WHERE telegram_user_id = ?", (invitee_id,)).fetchone()
-    if links or (seen is not None and str(seen[0]) < _stamp(now - JOIN_WINDOW)):
+    if not _newcomer(conn, invitee_id, now):
         return "old_user"
     if conn.execute("SELECT 1 FROM referrals WHERE invitee_id = ? AND referrer_id = ?",
                     (referrer, invitee_id)).fetchone():

@@ -25,4 +25,4 @@ export const WITHDRAW_WHY: Record<string, string> = {
 };
 
 /** Trang ví được phép quay lại sau khi đăng nhập. */
-export const WALLET_PATH = /^\/vi\/(rut-tien|don-hang|ho-tro|dieu-khoan)(\?[\w=&-]{1,80})?$/;
+export const WALLET_PATH = /^\/vi\/(rut-tien|don-hang|moi-ban|hang|ho-tro|dieu-khoan)(\?[\w=&-]{1,80})?$/;

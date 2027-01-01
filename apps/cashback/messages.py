@@ -252,6 +252,11 @@ INVITE_RESULTS = {
 }
 
 
+def invite_link(code: str) -> str:
+    """Link mời dạng web (trang Next `app/vi/moi`)."""
+    return f"{WEB_URL}/vi/moi?ma={code}"
+
+
 def invite_page(stats, bot_username: str, share_percent: int, months: int) -> str:
     """stats: referral.Stats. Thưởng tính theo % hoa hồng sàn trả (không phải tỷ lệ chia của khách)."""
     link = f"https://t.me/{bot_username}?start=ref_{stats.code}"
@@ -259,7 +264,8 @@ def invite_page(stats, bot_username: str, share_percent: int, months: int) -> st
         "🤝 <b>Mời bạn — nhận thưởng mỗi đơn của bạn bè</b>\n",
         f"Mã mời của bạn: <code>{stats.code}</code>",
         f"• Telegram: gửi bạn link {link}",
-        f"• Zalo: bạn nhắn bot Zalo <b>ref {stats.code}</b>\n",
+        f"• Zalo: bạn nhắn bot Zalo <b>ref {stats.code}</b>",
+        f"• Web: gửi bạn link {invite_link(stats.code)}\n",
         f"Mỗi đơn bạn bè mua qua bot trong <b>{months} tháng</b> đầu, bạn nhận thêm <b>{share_percent}% hoa hồng</b> "
         "của đơn đó. Bạn bè vẫn nhận đủ tiền hoàn của họ, không bị trừ gì.\n",
         f"Đã mời: <b>{stats.invited}</b> người",

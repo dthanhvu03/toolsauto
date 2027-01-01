@@ -1,9 +1,9 @@
-// Biểu mẫu trang ví (rút tiền, tài khoản ngân hàng, hỗ trợ, đồng ý điều khoản) → kênh web của bot cashback.
+// Biểu mẫu trang ví (rút tiền, tài khoản ngân hàng, hỗ trợ, đồng ý điều khoản, nhập mã mời) → kênh web của bot cashback.
 import { CLEAR_COOKIE, channel, session } from "@/lib/account";
 import { NO_STORE, sameSite } from "@/lib/proxy";
 export const dynamic = "force-dynamic";
 
-const JOBS: Record<string, string> = { "rut-tien": "withdraw", "ngan-hang": "bank", "ho-tro": "support", "dieu-khoan": "terms" };
+const JOBS: Record<string, string> = { "rut-tien": "withdraw", "ngan-hang": "bank", "ho-tro": "support", "dieu-khoan": "terms", "moi-ban": "invite" };
 
 export async function POST(request: Request, { params }: { params: Promise<{ viec: string }> }): Promise<Response> {
   if (!sameSite(request)) return Response.json({ ok: false }, { status: 403 });

@@ -9,6 +9,8 @@ V4 (PLAN-154, chủ bot chốt 2026-11-05): thêm mục 🏅 Hạng thành viên
 khi bật CASHBACK_MEMBERSHIP_ENABLED.
 V5 (PLAN-155, chủ bot chốt 2026-11-05): thêm mục 🤝 Mời bạn. Các mục khác giữ nguyên V4. Công bố trước khi bật
 CASHBACK_REFERRAL_ENABLED.
+V6 (PLAN-288, 2027-01): mời bạn qua link web; nhắc tài khoản Google (đăng nhập web) ở các mục nói về tài khoản;
+bỏ câu giữ hạng Vàng tới 31/12/2026 đã hết hạn. Không đổi cách tính, mức thưởng hay điều kiện rút.
 
 Viết theo đúng chức năng bot đang chạy (audit PLAN-077 mục 3). Không hứa thời hạn rút, mức rút hay cam kết
 chi trả. Khi chức năng đổi (mở ví, hạng thành viên), phải ra phiên bản mới, không sửa bản đã công bố.
@@ -18,18 +20,17 @@ Mỗi mục là một tin Telegram, giữ dưới 3.500 ký tự.
 from __future__ import annotations
 
 from cashback import retention
-from cashback.membership import GRANDFATHER_UNTIL_TEXT
 from cashback.referral import SHARE_BPS, TERM
 
 SHARE_PERCENT = SHARE_BPS // 100
 TERM_MONTHS = TERM.days // 30
 
-DRAFT_VERSION = "V5"
+DRAFT_VERSION = "V6"
 DRAFT_TITLE = "Điều khoản sử dụng chương trình hoàn tiền"
 
 # (mã, tiêu đề nút, nội dung HTML Telegram)
 def draft_sections(keep: dict[str, int]) -> tuple[tuple[str, str, str], ...]:
-    """Các mục V5 (V3 + Hạng thành viên + Mời bạn). `keep`: thời hạn lưu (retention.load) ghi vào mục 🛡 Dữ liệu cá nhân."""
+    """Các mục V6 (V5 + link mời trên web, tài khoản Google). `keep`: thời hạn lưu (retention.load) ghi vào mục 🛡 Dữ liệu cá nhân."""
     period = {key: retention.period(key, value) for key, value in keep.items()}
     return (
         (
@@ -59,8 +60,8 @@ def draft_sections(keep: dict[str, int]) -> tuple[tuple[str, str, str], ...]:
             "ghi_nhan",
             "💰 Ghi nhận và cách tính",
             "<b>1. Đơn được ghi nhận cho ai</b>\n"
-            "• Mỗi link bot tạo có một mã theo dõi (Sub ID) riêng, gắn với tài khoản Telegram hoặc Zalo đã gửi link "
-            "cho bot.\n"
+            "• Mỗi link bot tạo có một mã theo dõi (Sub ID) riêng, gắn với tài khoản Telegram, Zalo hoặc Google "
+            "(đăng nhập trên web) đã tạo link.\n"
             "• Đơn mua qua link đó được ghi nhận cho <b>người đã tạo link</b>, kể cả khi người khác bấm link và "
             "đặt hàng. Chia sẻ link không chuyển quyền nhận hoàn tiền sang người mua.\n"
             "• Muốn tự nhận hoàn tiền, mỗi người tự gửi link sản phẩm cho bot để có link riêng.\n"
@@ -111,9 +112,9 @@ def draft_sections(keep: dict[str, int]) -> tuple[tuple[str, str, str], ...]:
             "🏅 Hạng thành viên",
             "<b>1. Ba hạng</b>\n"
             "• Có ba hạng: 🥉 Đồng, 🥈 Bạc, 🥇 Vàng. Hạng càng cao, phần hoa hồng chia cho bạn ở mỗi đơn càng lớn.\n"
-            "• Tài khoản mới bắt đầu ở hạng Đồng. Tài khoản đã dùng bot trước khi chương trình hạng bắt đầu "
-            f"được xếp hạng Vàng và giữ hạng Vàng tới hết {GRANDFATHER_UNTIL_TEXT}.\n"
-            "• Một người dùng cả Telegram và Zalo là hai tài khoản, mỗi tài khoản có hạng riêng.\n\n"
+            "• Tài khoản mới bắt đầu ở hạng Đồng.\n"
+            "• Telegram, Zalo và Google là các tài khoản khác nhau, mỗi tài khoản có hạng riêng. Đăng nhập web bằng "
+            "Telegram hoặc bằng link của bot Zalo thì dùng đúng tài khoản đó.\n\n"
             "<b>2. Lên hạng và xét hạng</b>\n"
             "• Bot tính các đơn <b>đã hoàn thành</b> (đã nhận hàng) qua link của bạn trong <b>tháng trước và "
             "tháng này</b>. Đơn huỷ, trả hàng, lượt bấm link hay số link tạo ra không được tính.\n"
@@ -134,12 +135,15 @@ def draft_sections(keep: dict[str, int]) -> tuple[tuple[str, str, str], ...]:
             "moi_ban",
             "🤝 Mời bạn",
             "<b>1. Cách mời</b>\n"
-            "• Mỗi tài khoản có một mã mời riêng, xem ở 🤝 Mời bạn (/moiban). Người được mời mở link mời trên "
-            "Telegram hoặc nhắn <b>ref &lt;mã&gt;</b> cho bot Zalo.\n"
-            "• Chỉ áp dụng cho người mới: chưa tạo link nào và vào bot chưa quá 7 ngày. Mỗi người chỉ nhập một mã, "
-            "đã nhập thì không đổi. Không tự mời chính mình, không mời chéo nhau.\n\n"
+            "• Mỗi tài khoản có một mã mời riêng, xem ở 🤝 Mời bạn (/moiban). Người được mời làm một trong "
+            "ba cách: mở link mời trên web rồi đăng nhập, mở link mời trên Telegram, hoặc nhắn <b>ref &lt;mã&gt;</b> "
+            "cho bot Zalo.\n"
+            "• Link mời trên web được nhớ 30 ngày trên trình duyệt đã mở. Mở nhiều link mời thì tính link mở sau cùng "
+            "trước khi đăng nhập.\n"
+            "• Chỉ áp dụng cho người mới: chưa tạo link nào và dùng bot hoặc web chưa quá 7 ngày. Mỗi người chỉ nhập "
+            "một mã, đã nhập thì không đổi. Không tự mời chính mình, không mời chéo nhau.\n\n"
             "<b>2. Thưởng</b>\n"
-            f"• Với mỗi đơn người được mời mua qua link bot trong <b>{TERM_MONTHS} tháng</b> kể từ lúc nhập mã, người "
+            f"• Với mỗi đơn người được mời mua qua link bot hoặc web tạo trong <b>{TERM_MONTHS} tháng</b> kể từ lúc nhập mã, người "
             f"mời được thưởng <b>{SHARE_PERCENT}% hoa hồng</b> sàn trả cho đơn đó.\n"
             "• Thưởng do người vận hành trả từ phần của mình. Người được mời vẫn nhận đủ tiền hoàn, không bị trừ.\n"
             "• Chỉ một tầng: không có thưởng cho người mời của người mời.\n\n"
@@ -153,7 +157,7 @@ def draft_sections(keep: dict[str, int]) -> tuple[tuple[str, str, str], ...]:
             "vi",
             "👛 Ví và rút tiền",
             "<b>1. Điều kiện rút</b>\n"
-            "• Bạn đã đồng ý phiên bản điều khoản này trong bot.\n"
+            "• Bạn đã đồng ý phiên bản điều khoản này trong bot hoặc trên web.\n"
             "• Số dư rút được từ mức tối thiểu trở lên (xem trong 👛 Ví).\n"
             "• Mỗi lần một yêu cầu: yêu cầu trước xong mới tạo được yêu cầu mới.\n"
             "• Mỗi yêu cầu, và tổng rút của bạn mỗi ngày, mỗi tháng, không vượt hạn mức đang hiện trong 👛 Ví. "
@@ -179,7 +183,8 @@ def draft_sections(keep: dict[str, int]) -> tuple[tuple[str, str, str], ...]:
             "du_lieu",
             "🛡 Dữ liệu cá nhân",
             "<b>Bot lưu những gì</b>\n"
-            "• Mã tài khoản Telegram hoặc Zalo, tên người dùng hoặc tên hiển thị, thời điểm dùng bot.\n"
+            "• Mã tài khoản Telegram, Zalo hoặc Google, tên người dùng hoặc tên hiển thị, thời điểm dùng bot và web. Đăng nhập "
+            "Google trên web không lưu email hay ảnh.\n"
             "• Link sản phẩm bạn gửi, thông tin sản phẩm, link bot tạo và mã theo dõi (Mã link).\n"
             "• Thông tin đơn qua link do sàn báo về (Shopee Affiliate, TikTok Shop qua RioHub): mã đơn, tên sản phẩm, "
             "trạng thái, hoa hồng.\n"

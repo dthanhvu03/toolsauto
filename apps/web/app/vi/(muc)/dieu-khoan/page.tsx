@@ -11,8 +11,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Điều khoản hoàn tiền", robots: { index: false, follow: false } };
 
 // Văn bản đã công bố nhắc lệnh của bot («/hotro»): giữ nguyên chữ, trên web thành link tới trang tương ứng.
-const PAGES: Record<string, string> = { hotro: "/vi/ho-tro", donhang: "/vi/don-hang", vi: "/vi/rut-tien", dieukien: "/vi/dieu-khoan" };
-const linked = (html: string) => html.replace(/(^|[\s(>«])\/(hotro|donhang|vi|dieukien)(?![\w/])/g, (_, before, cmd) => `${before}<a href="${PAGES[cmd]}">/${cmd}</a>`);
+const PAGES: Record<string, string> = { hotro: "/vi/ho-tro", donhang: "/vi/don-hang", vi: "/vi/rut-tien", dieukien: "/vi/dieu-khoan", hang: "/vi/hang", moiban: "/vi/moi-ban" };
+const linked = (html: string) => html.replace(/(^|[\s(>«])\/(hotro|donhang|vi|dieukien|hang|moiban)(?![\w/])/g, (_, before, cmd) => `${before}<a href="${PAGES[cmd]}">/${cmd}</a>`);
 
 export default async function TermsPage() {
   const t = await wallet<Terms>("terms");

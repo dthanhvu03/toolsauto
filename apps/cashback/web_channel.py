@@ -50,7 +50,7 @@ from cashback.product_data import ProductDataClient, ProductDataError, product_i
 from cashback.service import CashbackService, dated_price
 from cashback.riohub_client import commission_rate_bps, price_range_vnd, product_id_of, product_image, product_title
 from cashback.shopee_url import canonical_product_url, parse_shopee_target
-from cashback import tiktok_app, voucher_photos, web_wallet
+from cashback import referral, tiktok_app, voucher_photos, web_wallet
 from cashback.web_push import PushSender, PushStore, endpoint_ok
 from cashback.web_vouchers import PUSH_EVERY_SEC as VOUCHER_PUSH_EVERY_SEC, TopicStore, VoucherPusher
 from cashback.web_vouchers import feed as voucher_feed
@@ -496,10 +496,23 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         if service.admin_notifier:
             service.admin_notifier.notify_new_user(user_id, username, source="web")
 
-    def opened(user_id: int, channel: str) -> JSONResponse:
+    def invited(user_id: int, body: dict) -> str | None:
+        """Khách bấm link mời của bạn bè rồi mới đăng nhập: gắn mã ngay lúc này, trước khi có link mua đầu tiên.
+        Lỗi ở đây không được chặn đăng nhập (None: web giữ mã, lần đăng nhập sau gắn lại)."""
+        code = referral.clean(body.get("invite"))
+        if code is None or not service.settings.referral_enabled or not service.allowed(user_id):
+            return None
+        try:
+            return service.accept_invite(user_id, code, clock())
+        except sqlite3.Error:
+            logger.exception("[Web] gắn mã mời thất bại")
+            return None
+
+    def opened(user_id: int, channel: str, body: dict) -> JSONResponse:
         token, expires = store.open_session(user_id, channel, clock())
-        logger.info("[Web] đăng nhập kênh=%s", channel)
-        return JSONResponse({"session": token, "expires": _stamp(expires), "channel": channel})
+        joined = invited(user_id, body)
+        logger.info("[Web] đăng nhập kênh=%s mã mời=%s", channel, joined or "không")
+        return JSONResponse({"session": token, "expires": _stamp(expires), "channel": channel, "invite": joined})
 
     @app.get("/health")
     def health() -> dict:
@@ -515,7 +528,7 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         if service.repo.get_user(user_id) is None:  # khách Google lần đầu: ghi sổ khách + báo admin như /start
             service.repo.upsert_user(user_id, None)
             welcome(user_id, None)
-        return opened(user_id, GOOGLE)
+        return opened(user_id, GOOGLE, body)
 
     def login_telegram(body: dict) -> JSONResponse:
         user_id = telegram_login(body, config.telegram_bot_token)
@@ -524,13 +537,13 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         username = body.get("username") if isinstance(body.get("username"), str) else None
         if service.repo.upsert_user(user_id, username):
             welcome(user_id, username)
-        return opened(user_id, "telegram")
+        return opened(user_id, "telegram", body)
 
     def login_link(body: dict) -> JSONResponse:
         found = store.use_login_token(str(body.get("token") or ""), clock())
         if found is None:
             raise HTTPException(status_code=401)
-        return opened(found.user_id, found.channel)
+        return opened(found.user_id, found.channel, body)
 
     @app.post("/auth/google")
     async def auth_google(request: Request, x_web_secret: str | None = Header(None)):

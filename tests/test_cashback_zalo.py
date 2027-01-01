@@ -343,8 +343,8 @@ class _Admin:
 
 def test_dieu_khoan_mau_noi_ca_telegram_va_zalo():
     body = "\n".join(text for _key, _label, text in DRAFT_SECTIONS)
-    assert body.count("Telegram hoặc Zalo") == 2
-    assert "tài khoản Telegram," not in body and "tài khoản Telegram đã" not in body
+    assert body.count("Telegram, Zalo hoặc Google") == 2
+    assert body.replace("ài khoản Telegram, Zalo hoặc Google", "").count("ài khoản Telegram") == 0, "không được nói riêng Telegram"
 
 
 # --- Ví trên Zalo (2026-10-26: trước khi mở ví, giữ luồng chạy tay bằng test) -------------------------
