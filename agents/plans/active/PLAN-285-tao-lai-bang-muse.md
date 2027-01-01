@@ -21,13 +21,19 @@ Bước mới `remake` (làn light), flow `remake` / `remake_link`:
 - `undelivered`: tin không tới Muse thì báo lỗi ngay (Studio tự gửi lại). Cổng vừa đóng (TIME_WAIT) không còn bị coi là đang dùng. Hai phần này đã test, chờ lần restart sau mới có hiệu lực.
 
 ## Kiểm chứng
-- 13 test mới (`tests/test_studio_remake.py`), import-linter 4/4, `tsc` sạch, build thử được, chụp màn hình máy tính + điện thoại không lỗi.
+- 14 test mới (`tests/test_studio_remake.py`), import-linter 4/4, `tsc` sạch, build thử được, chụp màn hình máy tính + điện thoại không lỗi.
 - Test Studio cũ: 153 + 33 qua.
 - Muse service: 317 test qua.
 - Chạy thật một đoạn 5 giây: đọc mẫu 49 giây, tạo 111 giây, ra 720×1280 có nhạc.
 
 ## Nạp
 build console → restart `Web_Dashboard` → bật `Studio_Heavy`, `Studio_Light` (đang không chạy trong PM2) → thử một video thật từ trang.
+
+## Rút ngắn thời gian (01/01, chủ bot: «1 video như vậy lâu quá»)
+- Đọc mẫu: 2 đoạn một lúc thay vì lần lượt (mỗi đoạn 22 đến 49 giây, đi qua Muse).
+- Tạo: hai cảnh khác nhau chạy song song trên hai tài khoản. Đoạn nối cùng cảnh vẫn phải chờ khung cuối đoạn trước.
+- Chạy thật trọn quy trình, mẫu 14,9 giây một cảnh: 595 giây tới lúc chờ duyệt. Đọc mẫu 42, tạo + ghép 3 đoạn 282, render 104, caption 120, gửi duyệt 17, còn lại là chờ giữa các bước.
+- Đã đo và bỏ: một đoạn 10 giây mất 245 giây, không nhanh hơn hai đoạn 5 giây (111 giây mỗi đoạn).
 
 ## Còn lại
 - Video có nhiều cảnh: mỗi cảnh mới tạo từ lời mô tả nên mặt nhân vật có thể hơi khác giữa các cảnh.

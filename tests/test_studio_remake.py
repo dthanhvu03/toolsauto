@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+import threading
 from pathlib import Path
 
 import pytest
@@ -110,6 +111,31 @@ def test_hong_giua_chung_thi_lam_tiep_doan_dang_do(db, media, api, muse_fake):  
     _drain(db)
     assert db.query(StudioProject).one().status == ProjectStatus.REVIEW
     assert len(muse_fake.calls) == 3, "đoạn 1 đã có thì không tạo lại"
+
+
+def test_hai_canh_khac_nhau_tao_cung_luc_mot_canh_hong_van_giu_canh_kia(db, media, api, muse_fake, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(remake.segments, "scene_changes", lambda path: [3.0])
+    both, fake, bad = threading.Barrier(2, timeout=20), muse.make_clip, [True]
+
+    def together(prompt, size, out, first_frame=None):
+        if bad:
+            both.wait()  # không chạy cùng lúc thì hết giờ và hỏng
+            if out.name == "c1.mp4":
+                raise StageError("Muse bận")
+        fake(prompt, size, out, first_frame)
+
+    monkeypatch.setattr(muse, "make_clip", together)
+    _send(api, media)
+    for _ in range(2):
+        pipeline.run_task(db, taskqueue.claim(db, lanes=[Lane.LIGHT], worker_id="t"))
+    task = db.query(StudioTask).order_by(StudioTask.id.desc()).first()
+    assert task.status == "QUEUED" and "Muse bận" in task.error and len(muse_fake.calls) == 1
+    bad.clear()
+    task.run_after = 0
+    db.commit()
+    _drain(db)
+    assert db.query(StudioProject).one().status == ProjectStatus.REVIEW
+    assert [c[2] for c in muse_fake.calls] == [None, None], "cảnh đã xong không tạo lại, không nối khung giữa hai cảnh"
 
 
 def test_hong_han_thi_bao_telegram_va_don_file(db, media, api, muse_fake, monkeypatch):  # noqa: F811

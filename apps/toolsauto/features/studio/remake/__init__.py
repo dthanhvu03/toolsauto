@@ -2,8 +2,9 @@
 Bước ``remake`` (PLAN-285) — đúng một việc: video mẫu → video mới do Muse tạo, cùng nhịp cảnh và động tác.
 
 Lượt đầu: đo video mẫu, chia đoạn, nhờ AI đọc từng dải khung hình để ghi **động tác, góc máy** (không ghi mặt, dáng,
-trang phục). Mỗi lượt sau tạo một đoạn rồi trả ``again`` để hàng việc xen được việc khác và bot tắt giữa chừng thì
-làm tiếp. Lượt cuối ghép các đoạn, đưa file cho ``intake``.
+trang phục). Mỗi lượt sau tạo tối đa ``AT_ONCE`` đoạn cùng lúc rồi trả ``again`` để hàng việc xen được việc khác và
+bot tắt giữa chừng thì làm tiếp. Đoạn nối cảnh phải chờ đoạn trước vì cần khung cuối của nó. Lượt cuối ghép các
+đoạn, đưa file cho ``intake``.
 
 Khung hình của người trong video mẫu không bao giờ được gửi làm ảnh đầu vào để tạo video: nhân vật luôn là người mới
 (``plan.CHARACTERS``). Ảnh đầu vào duy nhất là khung cuối của chính đoạn AI vừa tạo.
@@ -14,6 +15,7 @@ import logging
 import shutil
 import subprocess
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from sqlalchemy.orm import Session
@@ -29,6 +31,7 @@ from toolsauto.features.studio.remake import muse, plan
 logger = logging.getLogger(__name__)
 
 SHEET_FRAMES = 8
+AT_ONCE = 2  # mỗi tài khoản Muse làm một việc một lúc (đọc ảnh cũng vậy); đang có hai tài khoản
 FPS = 30
 
 
@@ -50,7 +53,7 @@ def _probe(path: Path) -> VideoInfo:
 
 
 def _describe(sample: Path, seg: dict, work: Path) -> dict:
-    sheet = work / "sheet.jpg"
+    sheet = work / f"sheet{seg['start']}.jpg"
     _ffmpeg("-ss", str(seg["start"]), "-t", str(seg["len"]), "-i", str(sample),
             "-vf", f"fps={SHEET_FRAMES / seg['len']:.4f},scale=270:-2,tile=4x2", "-frames:v", "1", str(sheet))
     ask = plan.ASK.format(n=SHEET_FRAMES, sec=seg["len"])
@@ -66,7 +69,8 @@ def _start(state: dict, sample: Path, work: Path) -> dict:
     if not info.has_video or info.duration < plan.MIN_SCENE_SEC:
         raise StageError("video mẫu quá ngắn hoặc không có hình", retryable=False)
     segs = plan.split(info.duration, segments.scene_changes(str(sample)))
-    segs = [{**s, **_describe(sample, s, work)} for s in segs]
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        segs = [{**s, **seen} for s, seen in zip(segs, pool.map(lambda s: _describe(sample, s, work), segs))]
     ratio, width, height = plan.size_for(info.width, info.height)
     return {**state, "sample": str(sample), "segments": segs, "size": ratio, "width": width, "height": height,
             "audio": bool(state.get("keep_audio") and info.has_audio), "cut": info.duration > plan.MAX_SEC}
@@ -114,10 +118,13 @@ def _step(task: StudioTask, state: dict, work: Path) -> StageResult:
         note = f"chia {len(state['segments'])} đoạn" + (f", chỉ làm {plan.MAX_SEC:.0f} giây đầu" if state["cut"] else "")
         return StageResult(payload={"remake": state}, again=True, note=note)
     total = len(state["segments"])
-    done = next((i for i in range(total) if not (work / f"c{i}.mp4").is_file()), total)
-    if done < total:
-        _make(state, done, work)
-        done += 1
+    have = {i for i in range(total) if (work / f"c{i}.mp4").is_file()}
+    ready = [i for i in range(total) if i not in have and (not state["segments"][i]["cont"] or i - 1 in have)][:AT_ONCE]
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        made = [pool.submit(_make, state, i, work) for i in ready]
+    for job in made:  # đoạn kia đã xong thì file còn đó, lượt thử lại chỉ làm đoạn hỏng
+        job.result()
+    done = len(have) + len(ready)
     if done < total:
         return StageResult(payload={"remake": {**state, "done": done}}, again=True, note=f"đã tạo {done}/{total} đoạn")
     out = paths.inbox_dir() / f"muse{task.id}-{uuid.uuid4().hex[:8]}.mp4"
