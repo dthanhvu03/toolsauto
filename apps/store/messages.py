@@ -173,7 +173,10 @@ def category_list(category: Category, closed: str | None = None, ctv_bps: int = 
     """`products`: món đang hiện nút. Tên nào bị cắt trên nút thì ghi đủ ở đây, kẻo mấy món mail trông giống hệt nhau."""
     banner = f"\n\n{closed}" if closed else ""
     ask = "Các món đang hết hàng:" if sold_out else "Chọn món để xem và mua:"
-    full = [f"• {esc(nice_name(p.name))}: <b>{price_tag(p)}</b>" for p in products if len(nice_name(p.name)) > BUTTON_NAME_MAX]
+    products = list(products)
+    tags = twin_tags(products)
+    full = [f"• {esc(nice_name(p.name))}{f' ({tags[p.id]})' if p.id in tags else ''}: <b>{price_tag(p)}</b>"
+            for p in products if p.id in tags or len(nice_name(p.name)) > BUTTON_NAME_MAX]
     return (f"{category.emoji} <b>{esc(category.label)}</b>{banner}\n\n{ctv_note(ctv_bps)}"
             + ("\n".join(full) + "\n\n" if full else "") + ask + ("\n<i>⏳ giao sau ít phút</i>" if slow else ""))
 
@@ -395,8 +398,9 @@ def _calm(text: str) -> str:
 
 
 def nice_name(name: str) -> str:
-    """Tên món cho khách đọc: bỏ mã bảo hành, 1M → 1 tháng, 7D → 7 ngày, bớt IN HOA. Đơn hàng và màn admin giữ tên gốc."""
-    text = _calm(_CODE_IN_NAME.sub(" ", unicodedata.normalize("NFKC", name)))
+    """Tên món cho khách đọc: bỏ mã bảo hành và hình trang trí, 1M → 1 tháng, 7D → 7 ngày, bớt IN HOA. Màn admin giữ tên gốc."""
+    plain = "".join(" " if unicodedata.category(c) in {"So", "Cf"} or c == "\ufe0f" else c for c in unicodedata.normalize("NFKC", name))
+    text = _calm(_CODE_IN_NAME.sub(" ", plain))
     text = _MONTHS.sub(r"\1 tháng", _DAYS.sub(r"\1 ngày", text))
     text = _BRAND_WORD.sub(lambda m: _BRAND_CASE[m[0].lower()], text)
     text = re.sub(r"(\d\s*)(Tháng|Ngày|Năm)\b", lambda m: m[1] + m[2].lower(), text)
@@ -404,11 +408,33 @@ def nice_name(name: str) -> str:
     return text.strip(" -·|") or name
 
 
-def product_button(product: Product, restocking: bool = False) -> str:
-    """Tên cắt ngắn để giá luôn hiện trên điện thoại."""
+def short_warranty(name: str) -> str:
+    """Bảo hành viết gọn cho nút: «BH 20 ngày», «BH full», «không BH»; tên không ghi thì rỗng."""
+    value = fill.describe(name)["warranty"] or ""
+    if value in {"fw", "bhf", "full"}:
+        return "BH full"
+    if value in {"kbh", "nw"}:
+        return "không BH"
+    number = re.search(r"(\d+)([hd])$", value)
+    return f"BH {number[1]} {'ngày' if number[2] == 'd' else 'giờ'}" if number else ""
+
+
+def twin_tags(products: Iterable[Product]) -> dict[int, str]:
+    """{món: bảo hành viết gọn} cho các món đọc ra cùng một tên, kẻo khách thấy hai nút y hệt nhau mà khác giá."""
+    names: dict[str, list[Product]] = {}
+    for p in products:
+        names.setdefault(nice_name(p.name).casefold(), []).append(p)
+    return {p.id: tag for same in names.values() if len(same) > 1 for p in same if (tag := short_warranty(p.name))}
+
+
+def product_button(product: Product, restocking: bool = False, tag: str = "") -> str:
+    """Tên cắt ngắn để giá luôn hiện trên điện thoại. `tag`: chữ phân biệt với món trùng tên, xem `twin_tags`."""
     name = nice_name(product.name)
-    if len(name) > BUTTON_NAME_MAX:
-        name = name[:BUTTON_NAME_MAX - 1].rstrip() + "…"
+    room = BUTTON_NAME_MAX - (len(tag) + 1 if tag else 0)
+    if len(name) > room:
+        name = name[:room - 1].rstrip() + "…"
+    if tag:
+        name += f" {tag}"
     fire, off = ("🔥 ", f" ({promo_off(product)})") if product.regular_price else ("", "")
     state = (" · 🤝 shop làm" if product.contact_only else " · hết hàng" if not product.stock
              else f" · còn {product.stock}" if product.stock < LOW_STOCK else "")
@@ -439,9 +465,11 @@ def product_detail(product: Product, balance: int, restocking: bool = False, clo
     guarantee = warranty(product.name)
     if guarantee:
         lines.append(f"🛡️ Bảo hành: <b>{guarantee}</b>")
-    lines.append(f"🗄️ Còn: <b>{product.stock}</b>" if product.stock else "🗄️ <b>Đang hết hàng.</b> Theo dõi kênh để biết khi có hàng mới.")
+    lines.append(f"🗄️ Còn: <b>{product.stock}</b>" if product.stock else "🗄️ <b>Đang hết hàng.</b>")
     if balance > 0:
         lines.append(f"💼 Số dư của bạn: {vnd(balance)}")
+    if not product.stock and not closed:
+        return "\n".join(lines)  # chưa mua được: bỏ phần hướng dẫn dài, để nút món thay và nút hẹn báo nằm ngay dưới
     if product.description:
         lines += ["", description_block(product.description)]
     if product.needs:
@@ -507,7 +535,7 @@ def ask_stock_admin(product: Product, user: User, state: str) -> str:
 
 
 def ask_stock_answer(product: Product, state: str) -> str:
-    name = f"{icon(product.name)} <b>{esc(product.name)}</b>"
+    name = f"{icon(product.name)} <b>{esc(nice_name(product.name))}</b>"
     if state == "ok":
         tail = ("Shop làm xong bạn mới thanh toán." if product.pay_later
                 else "Nút mua có hiệu lực trong 24 giờ.")
@@ -517,7 +545,7 @@ def ask_stock_answer(product: Product, state: str) -> str:
 
 def contact_detail(product: Product, balance: int, asked: str | None = None) -> str:
     """Món shop làm trực tiếp (PLAN-226): không số lượng, không tồn kho."""
-    lines = [f"{icon(product.name)} <b>{esc(product.name)}</b>"]
+    lines = [f"{icon(product.name)} <b>{esc(nice_name(product.name))}</b>"]
     if product.description:
         lines += ["", esc(product.description)]
     lines += ["", buyer_price(product)]
@@ -541,7 +569,7 @@ def order_unpaid(order: Order, telegram: str, zalo: str, balance: int) -> str:
     made = order.status == MADE
     lines = [f"✅ <b>Đơn {order.ref} đã làm xong</b>" if made else f"🤝 <b>Shop đã nhận đơn {order.ref}</b>", "",
              f"🧾 Mã đơn: <code>{order.ref}</code> · {local_time(order.created_at)}",
-             f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity}",
+             f"{icon(order.product_name)} {esc(nice_name(order.product_name))} × {order.quantity}",
              f"💳 {'Còn phải trả' if made else 'Trả sau khi shop làm xong'}: <b>{vnd(order.total)}</b>",
              f"💼 Số dư của bạn: {vnd(balance)}", ""]
     if made:
@@ -562,7 +590,7 @@ def pay_debt_button(order: Order, balance: int) -> str:
 
 
 def order_debt_paid(order: Order) -> str:
-    what = f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity} · {vnd(order.total)}"
+    what = f"{icon(order.product_name)} {esc(nice_name(order.product_name))} × {order.quantity} · {vnd(order.total)}"
     tail = "Cảm ơn bạn đã mua hàng." if order.status == "done" else "Shop đang làm, xong bot sẽ báo bạn."
     return (f"✅ <b>Đã thanh toán đơn {order.ref}</b>\n\n{what}\n💼 Số dư: {vnd(order.balance_after or 0)}\n\n{tail}")
 
@@ -577,7 +605,7 @@ def order_shop(order: Order, telegram: str, zalo: str) -> str:
     """Khách đã trả, chờ shop làm."""
     lines = [f"✅ <b>Đã thanh toán đơn {order.ref}</b>", "",
              f"🧾 Mã đơn: <code>{order.ref}</code> · {local_time(order.created_at)}",
-             f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity} · {vnd(order.total)}", "",
+             f"{icon(order.product_name)} {esc(nice_name(order.product_name))} × {order.quantity} · {vnd(order.total)}", "",
              f"👉 Nhắn shop kèm mã đơn <b>{order.ref}</b> để shop làm cho bạn."]
     if telegram:
         lines.append(f"Telegram: {esc(telegram)}")
@@ -587,7 +615,7 @@ def order_shop(order: Order, telegram: str, zalo: str) -> str:
 
 
 def order_shop_closed(order: Order) -> str:
-    what = f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity}"
+    what = f"{icon(order.product_name)} {esc(nice_name(order.product_name))} × {order.quantity}"
     if order.status == "done":
         return f"✅ <b>Đơn {order.ref} đã xong</b>\n\n{what}\nCảm ơn bạn đã mua hàng."
     if not order.refunded:  # đơn trả sau: khách chưa trả đồng nào
@@ -683,7 +711,7 @@ def confirm_buy(product: Product, quantity: int, balance: int, restocking: bool 
 
 
 def ask_quantity(product: Product, max_quantity: int) -> str:
-    return (f"✍️ Gõ số lượng muốn mua <b>{esc(product.name)}</b> "
+    return (f"✍️ Gõ số lượng muốn mua <b>{esc(nice_name(product.name))}</b> "
             f"(1–{min(product.stock, max_quantity)}). Gõ /huy để thôi.")
 
 
@@ -697,7 +725,7 @@ def order_done(order: Order) -> str:
         f"{head}\n\n"
         f"{code_line(order)}"
         f"🕒 {local_time(order.created_at)}\n"
-        f"{icon(order.product_name)} {esc(order.product_name)} × {len(order.items) if order.refunded else order.quantity}\n"
+        f"{icon(order.product_name)} {esc(nice_name(order.product_name))} × {len(order.items) if order.refunded else order.quantity}\n"
         f"💸 Đã trừ: {vnd(order.total - order.refunded)}\n"
         f"{partial}"
         f"💼 Số dư còn: {vnd(order.balance_after or 0)}\n\n"
@@ -708,11 +736,11 @@ def order_done(order: Order) -> str:
 def order_waiting(order: Order) -> str:
     if order.customer_input:
         return (f"⏳ <b>Đã nhận đơn {order.ref}</b>, đang nâng cấp\n\n"
-                f"{icon(order.product_name)} {esc(order.product_name)} · {vnd(order.total)}\n"
+                f"{icon(order.product_name)} {esc(nice_name(order.product_name))} · {vnd(order.total)}\n"
                 f"👤 Cho: <b>{esc(order.customer_input)}</b>\n\n{BY_HAND} Không cần bấm mua lại.")
     return (
         f"⏳ <b>Đã nhận đơn {order.ref}</b>, đang lấy hàng…\n\n"
-        f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity} · {vnd(order.total)}\n\n"
+        f"{icon(order.product_name)} {esc(nice_name(order.product_name))} × {order.quantity} · {vnd(order.total)}\n\n"
         "Thường chỉ vài giây; nguồn chậm thì 1–2 phút. Hàng về bot gửi ngay, không cần bấm mua lại."
     )
 
@@ -725,7 +753,7 @@ def order_slow(order: Order) -> str:
     """Đơn chưa rõ nguồn đã giao chưa: báo khách để khỏi mua thêm lần nữa trong lúc chờ shop."""
     return (
         f"⏳ <b>Đơn {order.ref} đang chậm</b> do hệ thống gặp sự cố\n\n"
-        f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity} · đã trả {vnd(order.total)}\n\n"
+        f"{icon(order.product_name)} {esc(nice_name(order.product_name))} × {order.quantity} · đã trả {vnd(order.total)}\n\n"
         "Tiền của bạn vẫn an toàn. Shop đang kiểm tra, sẽ giao hàng hoặc hoàn tiền vào ví. Bạn không cần mua lại."
     )
 
@@ -733,7 +761,7 @@ def order_slow(order: Order) -> str:
 def order_waiting_funds(order: Order) -> str:
     return (
         f"⏳ <b>Đã nhận đơn {order.ref}</b>, shop đang nhập hàng\n\n"
-        f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity} · đã trả {vnd(order.total)}\n\n"
+        f"{icon(order.product_name)} {esc(nice_name(order.product_name))} × {order.quantity} · đã trả {vnd(order.total)}\n\n"
         "Bạn đợi shop một chút nhé: nhập hàng xong là bot gửi ngay vào đây, không cần bấm mua lại. "
         "Không muốn chờ thì bấm ↩️ Huỷ đơn, tiền về lại ví."
     )
@@ -754,7 +782,7 @@ def order_failed(order: Order) -> str:
                "Muốn hoàn về ngân hàng thì bấm ☎️ Hỗ trợ.")
     return (
         f"❌ <b>Đơn {order.ref} chưa lấy được hàng</b>\n\n"
-        f"{icon(order.product_name)} {esc(order.product_name)} × {order.quantity}\n"
+        f"{icon(order.product_name)} {esc(nice_name(order.product_name))} × {order.quantity}\n"
         f"↩️ Đã hoàn {vnd(order.refunded)} vào số dư.\n"
         f"💼 Số dư: {vnd(order.balance_after or 0)}\n\n{why}"
     )
@@ -768,7 +796,9 @@ def code_line(order: Order) -> str:
 def order_items(order: Order) -> str:
     # Hàng giữ đúng nguyên văn nguồn trả về, không thêm bớt.
     body = "\n".join(f"<code>{esc(item)}</code>" for item in order.items)
-    return f"{icon(order.product_name)} <b>{esc(order.product_name)}</b>\n{code_line(order)}\n{body}"
+    guarantee = warranty(order.product_name)
+    promise = f"🛡️ Bảo hành: {guarantee}\n" if guarantee else ""
+    return f"{icon(order.product_name)} <b>{esc(nice_name(order.product_name))}</b>\n{code_line(order)}{promise}\n{body}"
 
 
 _LOGIN_RE = re.compile(r"đăng nhập|log\s?in\b|\blog\b", re.I)
@@ -787,7 +817,7 @@ def order_guide(order: Order, product: Product) -> str:
     text = product.description.strip()
     if len(text) > 3000:  # giới hạn tin Telegram 4096 ký tự, chừa chỗ cho ký tự được mã hoá
         text = text[:3000].rstrip() + "…"
-    return (f"{guide_button(product)} · đơn {order.ref}\n{icon(order.product_name)} <b>{esc(order.product_name)}</b>\n\n"
+    return (f"{guide_button(product)} · đơn {order.ref}\n{icon(order.product_name)} <b>{esc(nice_name(order.product_name))}</b>\n\n"
             f"{esc(text)}\n\nChưa vào được thì bấm ☎️ Hỗ trợ, gửi kèm mã đơn.")
 
 
@@ -798,14 +828,15 @@ def items_fit_inline(order: Order) -> bool:
 
 def orders_list(orders: list[Order]) -> str:
     if not orders:
-        return "🧾 Bạn chưa có đơn nào."
+        return "🧾 Bạn chưa có đơn nào.\n\nMua xong, hàng và mã đơn luôn nằm ở đây để xem lại."
     return "🧾 <b>Đơn hàng gần đây</b>\n\nBấm một đơn để nhận lại hàng:"
 
 
-def order_button(order: Order) -> str:
+def order_button(order: Order, mine: bool = False) -> str:
+    """mine: màn của khách, tên món viết dễ đọc; màn admin giữ tên gốc."""
     state = {"shop": " · ⏳ chờ shop làm", UNPAID: " · ⏳ chờ shop làm · chưa trả",
              MADE: " · 💳 chờ thanh toán"}.get(order.status, "")
-    return f"{button_icon(order.product_name)}{order.ref}{state} · {order.product_name} × {order.quantity} · {vnd(order.total)}"
+    return f"{button_icon(order.product_name)}{order.ref}{state} · {nice_name(order.product_name) if mine else order.product_name} × {order.quantity} · {vnd(order.total)}"
 
 
 def account(user: User, key: ApiKey | None, api_url: str, next_tier: tuple[int, int] | None = None) -> str:
@@ -845,11 +876,11 @@ def topup_instructions(topup: Topup, bank_name: str, account_no: str, owner: str
                        debt_order: Order | None = None) -> str:
     if debt_order is not None:
         head = (f"📱 <b>Thanh toán {vnd(topup.amount)}</b>\n"
-                f"🧾 Đơn {debt_order.ref} · {esc(debt_order.product_name)}")
+                f"🧾 Đơn {debt_order.ref} · {esc(nice_name(debt_order.product_name))}")
         when = ("Tiền vào khoảng 1 phút là bot tự ghi đơn đã thanh toán." if auto
                 else "Shop xác nhận tiền xong là bot tự ghi đơn đã thanh toán.")
     elif product_name:
-        head = f"📱 <b>Thanh toán {vnd(topup.amount)}</b>\n📦 {esc(product_name)} × {topup.intent_quantity}"
+        head = f"📱 <b>Thanh toán {vnd(topup.amount)}</b>\n📦 {esc(nice_name(product_name))} × {topup.intent_quantity}"
         when = ("Tiền vào là bot tự gửi hàng trong khoảng 1 phút." if auto
                 else "Shop xác nhận tiền (thường vài phút, ban đêm có thể lâu hơn) xong là bot tự gửi hàng, "
                      "không cần bấm gì thêm.")
@@ -875,7 +906,7 @@ def topup_instructions(topup: Topup, bank_name: str, account_no: str, owner: str
 
 
 def topup_pending_exists(topup: Topup, product_name: str | None) -> str:
-    what = f"📦 {esc(product_name)} × {topup.intent_quantity}\n" if product_name else ""
+    what = f"📦 {esc(nice_name(product_name))} × {topup.intent_quantity}\n" if product_name else ""
     return (
         "⏳ <b>Bạn đang có 1 mã thanh toán chờ xác nhận</b>\n\n"
         f"{what}💰 {vnd(topup.amount)} · nội dung <code>{topup.code}</code>\n\n"
@@ -886,12 +917,11 @@ def topup_pending_exists(topup: Topup, product_name: str | None) -> str:
 
 
 def topup_expired(topup: Topup, product_name: str | None) -> str:
-    what = f"📦 {esc(product_name)} × {topup.intent_quantity}\n" if product_name else ""
-    again = "bấm mua lại món này" if product_name else "bấm 💰 Nạp tiền"
+    what = f"📦 {esc(nice_name(product_name))} × {topup.intent_quantity}\n" if product_name else ""
     return (
         f"⌛ <b>Mã thanh toán đã hết hạn</b>\n\n"
         f"{what}💰 {vnd(topup.amount)} · nội dung <code>{topup.code}</code>\n\n"
-        f"Chưa chuyển khoản: {again} để lấy mã mới.\n"
+        "Chưa chuyển khoản: bấm 🔁 Lấy mã mới bên dưới.\n"
         "Lỡ chuyển rồi: tiền vẫn được cộng vào ví, bạn dùng số dư để mua (bot không tự gửi hàng cho mã đã hết hạn)."
     )
 
@@ -2671,6 +2701,53 @@ FIND_MAX = 20
 ASK_FIND = "🔎 Gõ tên món (không cần dấu), ví dụ <code>canva</code> hoặc <code>claude 30</code>. Gõ /huy để thôi."
 
 
+# ---------- khách gõ tên món, hẹn báo có hàng (PLAN-293) ----------
+
+SEARCH_MAX = 8
+_FILLER = set("gia bao nhieu mua ban co khong ko k kh shop oi con hang cho minh em anh chi ad admin tai khoan acc tk cai goi nhe nha "
+              "a ah voi la can muon hoi xin loai nao re nhat de duoc dc hok hk va the thi lay tim kiem xem i want buy have price "
+              "do bot them nua roi chua day vay hanh lau".split())
+_COMMON = {"pro", "plus", "thang", "ngay", "nam", "tai", "moi", "loai", "full", "slot", "link", "premium", "hang", "goc", "month"}
+
+
+def _search_text(text: str) -> str:
+    return re.sub(r"\b(chat|cap)\s+(gpt|cut)\b", r"\1\2", _plain(unicodedata.normalize("NFKC", text)))
+
+
+def search(products: list[Product], text: str) -> tuple[list[Product], bool]:
+    """Món khớp câu khách gõ, và khách có gõ đúng kiểu tên món không (mọi chữ đều khớp).
+    Câu hỏi dài có nhắc tên món thì trả các món được nhắc, kèm False."""
+    words = [w for w in re.findall(r"[a-z0-9$]+", _search_text(text)) if w not in _FILLER]
+    shelves = {p.id: set(re.findall(r"[a-z0-9$]+", _search_text(f"{p.name} {nice_name(p.name)}"))) for p in products}
+
+    def has(shelf: set[str], word: str) -> bool:
+        return word in shelf or (len(word) >= 3 and any(s.startswith(word) for s in shelf))
+
+    def matching(wanted: list[str]) -> list[Product]:
+        found = [p for p in products if all(has(shelves[p.id], w) for w in wanted)]
+        return sorted(found, key=lambda p: (not sellable(p), p.price, p.id))
+
+    if not any(len(w) >= 2 and not w.isdigit() for w in words):
+        return [], False
+    if found := matching(words):
+        return found, True
+    known = [w for w in words if len(w) >= 3 and not w.isdigit() and w not in _COMMON and any(has(s, w) for s in shelves.values())]
+    return (matching(known) or matching(known[:1]) if known else []), False  # không món nào đủ mọi chữ: theo chữ đầu tiên
+
+
+def search_result(text: str, count: int) -> str:
+    more = f", hiện {SEARCH_MAX} món đầu" if count > SEARCH_MAX else ""
+    return f"🔎 <b>{count} món</b> khớp «{esc(text[:60])}»{more}. Bấm để xem và mua:"
+
+
+WAIT_BUTTON, WAITING_BUTTON = "🔔 Báo tôi khi có hàng", "🔕 Bỏ hẹn báo món này"
+WAIT_SAVED, WAIT_DROPPED = "Đã hẹn. Có hàng là bot nhắn bạn ngay.", "Đã bỏ hẹn báo món này."
+
+
+def back_in_stock(product: Product) -> str:
+    return f"🔔 <b>Món bạn hẹn đã có hàng</b>\n\n{icon(product.name)} <b>{esc(nice_name(product.name))}</b>\n{buyer_price(product)}\n🗄️ Còn: <b>{product.stock}</b>"
+
+
 def _plain(text: str) -> str:
     text = unicodedata.normalize("NFD", text.lower().replace("đ", "d"))
     return "".join(c for c in text if unicodedata.category(c) != "Mn")
@@ -2763,7 +2840,7 @@ def support(telegram: str, zalo: str) -> str:
         lines.append(f"Zalo: {esc(zalo)}")
     if not telegram and not zalo:
         lines.append("Nhắn admin shop để được hỗ trợ.")
-    lines += ["", "Vui lòng gửi kèm <b>mã đơn hàng</b> (ví dụ #12, xem ở 🧾 Đơn hàng) để được hỗ trợ nhanh nhất."]
+    lines += ["", "Vui lòng gửi kèm <b>mã đơn hàng</b> (ví dụ AIS-AB12, xem ở 🧾 Đơn hàng) để được hỗ trợ nhanh nhất."]
     return "\n".join(lines)
 
 
