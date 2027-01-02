@@ -18,8 +18,8 @@ export function TikTokCard({ item, eager = false }: { item: TikTokCardItem; eage
         <h3 title={item.name}>{item.name}</h3>
         <div className="prices"><strong>{item.ceiling > item.price ? <small>từ </small> : null}{vnd(item.price)}</strong></div>
         <p className="meta">
-          {item.reviews ? <><Icon name="star" size={13} className="star" />{item.score.toFixed(1).replace(".", ",")}<span className="long"> ({compact(item.reviews)})</span> · </> : null}
-          Đã bán {compact(item.sold)}{item.shop ? <span className="long"> · {item.shop}</span> : null}</p>
+          {item.reviews ? <><Icon name="star" size={13} className="star" />{item.score.toFixed(1).replace(".", ",")} · </> : null}
+          Đã bán {compact(item.sold)}</p>
         <BuyLink {...buy} className="btn main">
           {buy.cash ? `Mua có hoàn${item.cashback > 0 ? ` ≈${short(item.cashback)}` : ""}` : "Mua trên TikTok"}</BuyLink>
       </div>

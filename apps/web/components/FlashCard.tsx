@@ -19,7 +19,7 @@ export function FlashCard({ item, eager = false }: { item: FlashCardItem; eager?
         {q ? q.in_stock ? (
           <><div className="prices"><strong>{vnd(q.price)}</strong>{q.strike > q.price ? <s>{vnd(q.strike)}</s> : null}</div>
             <p className="meta">Giá lúc {q.at}</p></>
-        ) : <p className="meta sold">Hết suất lúc {q.at}</p> : <p className="meta">Giá Flash xem trên Shopee</p>}
+        ) : <p className="meta sold">Hết suất lúc {q.at}</p> : <p className="meta">Xem giá trên Shopee</p>}
         {soon && item.remind_url ? (
           <><a className="btn main" href={item.remind_url} target="_blank" rel="noopener">Nhắc tôi trước giờ mở</a>
             <BuyLink {...buy} className="btn soft">Xem trước trên Shopee</BuyLink></>

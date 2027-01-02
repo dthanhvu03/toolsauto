@@ -46,6 +46,7 @@ function tidyTitle(s: string): string {
   const letters = s.replace(/[^\p{L}]/gu, "");
   let t = letters && letters === letters.toUpperCase() ? s.toLowerCase() : s;
   t = t.replace(/\bshopee\b/gi, "Shopee").replace(/\bvip\b/gi, "VIP").replace(/\bfb\b/gi, "FB");
+  t = t.replace(/[\s:;,]+$/, ""); // «70k/0đ: ,» → «70k/0đ»
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 

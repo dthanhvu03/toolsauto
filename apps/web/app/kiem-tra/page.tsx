@@ -141,7 +141,7 @@ function Form({ value, error }: { value: string; error?: string }) {
   return (
     <NextForm key={value} className="paste light check-form" action="/kiem-tra">
       <label><Icon name="link" size={20} /><span className="sr">Link sản phẩm Shopee hoặc TikTok Shop</span>
-        <input name="link" type="text" inputMode="url" autoComplete="off" defaultValue={value} placeholder="Dán link món Shopee hoặc TikTok Shop" required />
+        <input name="link" type="text" inputMode="url" autoComplete="off" defaultValue={value} placeholder="Dán link món" required />
         <PasteButton submit /></label>
       <SubmitPending label="Kiểm tra" />
       {error ? <p className="hint bad" role="alert">{error}</p> : null}
@@ -197,7 +197,7 @@ async function Result({ value }: { value: string }) {
         <div>
           <h2>{found.name}</h2>
           {found.price ? <div className="prices"><strong>{found.from ? <small>từ </small> : null}{vnd(found.price)}</strong>{found.usual ? <s>{vnd(found.usual)}</s> : null}</div>
-            : <p className="meta">Giá Flash xem trên Shopee</p>}
+            : <p className="meta">Xem giá trên Shopee</p>}
           <p className="meta">{[found.rating ? `★ ${found.rating.toFixed(1).replace(".", ",")}` : "", found.sold, found.shop].filter(Boolean).join(" · ")}</p>
         </div>
       </div>

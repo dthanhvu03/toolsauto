@@ -9,7 +9,7 @@ import { GuRow } from "@/components/GuRow";
 import { Icon } from "@/components/Icon";
 import { AiCard } from "@/components/AiCard";
 import { Toasts } from "@/components/Toasts";
-import { getAiStore, getHome } from "@/lib/api";
+import { getAiStore, getHome, hotItems } from "@/lib/api";
 import { FIRST, listUrl } from "@/lib/cards";
 import { vnd } from "@/lib/format";
 import { dealLd } from "@/lib/product-ld";
@@ -37,7 +37,7 @@ export default async function Home() {
   const deals = home?.deals ?? [];
   const first = deals.slice(0, FIRST); // phần còn lại tải khi kéo tới; trang ngành vẫn có đủ link cho Google
   const proof = home?.proof;
-  const ai = (store?.groups ?? []).flatMap((g) => g.items).filter((i) => i.state !== "out").slice(0, 4);
+  const ai = [...hotItems(store), ...(store?.groups ?? []).flatMap((g) => g.items)].filter((i, at, all) => i.state !== "out" && all.findIndex((x) => x.id === i.id) === at).slice(0, 4);
   const topCats = (home?.categories ?? []).filter((c) => (c.top ?? 0) > 0);
   const jsonLd = {
     "@context": "https://schema.org", "@type": "ItemList", name: `Deal hôm nay · ${SITE_NAME}`, url: SITE_URL,

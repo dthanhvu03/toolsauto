@@ -734,7 +734,8 @@ def create_app(settings: Settings, repo: StoreRepository, telegram: TelegramApi,
     @app.get("/api/site/ai-store")
     async def site_ai_store() -> Response:
         def build() -> str:
-            return json.dumps(ai_store_json(settings, repo.list_products()), ensure_ascii=False)
+            sold = {pid: items for pid, (items, _, _) in repo.sales_by_product(30, exclude=settings.admin_ids).items()}
+            return json.dumps(ai_store_json(settings, repo.list_products(), sold), ensure_ascii=False)
 
         return Response(await run_in_threadpool(page_cache.get, "api:/api/site/ai-store", build),
                         media_type="application/json")

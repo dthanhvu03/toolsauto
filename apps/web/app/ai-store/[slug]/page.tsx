@@ -5,7 +5,7 @@ import { AI_STATE, AiCard, aiClick, aiTag } from "@/components/AiCard";
 import { AiView } from "@/components/AiView";
 import { Icon } from "@/components/Icon";
 import { ZaloBuy } from "@/components/ZaloBuy";
-import { findAiItem, getAiStore } from "@/lib/api";
+import { findAiItem, getAiStore, warrantyLine } from "@/lib/api";
 import { vnd } from "@/lib/format";
 import { aiImage, aiLd, aiSummary } from "@/lib/product-ld";
 import { SITE_URL } from "@/lib/site";
@@ -64,7 +64,7 @@ export default async function AiItemPage({ params }: Props) {
             <div className="item-head">{image ? <img src={image} alt="" width={96} height={96} /> : null}<h1>{item.name}</h1></div>
             <div className="item-price"><b>{vnd(item.price)}</b><span className={`ai-st ${item.state}`}>{AI_STATE[item.state]}</span></div>
             <ul className="ticks">
-              {item.warranty ? <li><Icon name="shield" size={17} />Bảo hành {item.warranty}</li> : null}
+              {item.warranty ? <li><Icon name="shield" size={17} />{warrantyLine(item.warranty)}</li> : null}
               <li><Icon name="check" size={17} />Shop xác nhận còn hàng trước, rồi bạn mới trả tiền</li>
               <li><Icon name="send" size={17} />Mua và nhận món qua Zalo của shop</li>
             </ul>

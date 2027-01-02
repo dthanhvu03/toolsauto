@@ -17,7 +17,14 @@ export type Home = { version: number; updated: string | null; deals: Deal[]; cat
 
 export type AiItem = { id: number; slug: string; name: string; group?: string; price: number; state: "in" | "out" | "ask"; warranty: string; description: string };
 export type AiGroup = { key: string; label: string; items: AiItem[] };
-export type AiStore = { version: number; groups: AiGroup[] };
+export type AiStore = { version: number; groups: AiGroup[]; hot?: number[] };
+/** Món bán chạy còn hàng, nhiều trước. */
+export const hotItems = (store: AiStore | null): AiItem[] => {
+  const all = new Map((store?.groups ?? []).flatMap((g) => g.items).map((i) => [i.id, i]));
+  return (store?.hot ?? []).flatMap((id) => all.get(id) ?? []);
+};
+/** «suốt thời hạn gói (điều kiện xem mô tả)» → «Bảo hành suốt thời hạn gói»; «không có» → «Không bảo hành». */
+export const warrantyLine = (w: string) => (w === "không có" ? "Không bảo hành" : `Bảo hành ${w.replace(/\s*\(.*\)$/, "")}`);
 
 async function get<T>(path: string): Promise<T | null> {
   try {

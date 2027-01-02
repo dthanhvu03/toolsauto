@@ -15,6 +15,6 @@ export function ZaloBuy({ name, out, click, className, icon = 17 }: { name: stri
   };
   return (
     <a className={className} href={SHOP_ZALO_URL} target="_blank" rel="noopener" onClick={onClick} data-ai={JSON.stringify(click)}>
-      <MessageCircle size={icon} aria-hidden="true" />{out ? "Hỏi Zalo khi có hàng" : "Nhắn Zalo mua"}</a>
+      <MessageCircle size={icon} aria-hidden="true" />{out ? "Hỏi khi có hàng" : <span>Nhắn <span className="zl">Zalo </span>mua</span>}</a>
   );
 }

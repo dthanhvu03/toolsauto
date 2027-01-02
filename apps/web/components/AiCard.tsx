@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "./Icon";
-import type { AiItem } from "@/lib/api";
+import { warrantyLine, type AiItem } from "@/lib/api";
 import { vnd } from "@/lib/format";
 import type { AiClick, AiTag } from "@/lib/track";
 import { ZaloBuy } from "./ZaloBuy";
@@ -25,9 +25,9 @@ export function AiCard({ item, light }: { item: AiItem; light?: boolean }) {
     <article className={`ai-card ${item.state}${light ? " light" : ""}`} id={`mon-${item.id}`}>
       <h3><Link href={`/ai-store/${item.slug}`} prefetch={false}>{item.name}</Link></h3>
       <div className="ai-meta"><b>{vnd(item.price)}</b><span className={`ai-st ${item.state}`}>{AI_STATE[item.state]}</span></div>
-      {item.warranty ? <p className="ai-bh"><Icon name="shield" size={15} />Bảo hành: {item.warranty}</p> : null}
+      {item.warranty ? <p className="ai-bh"><Icon name="shield" size={15} />{warrantyLine(item.warranty).replace(" sau khi nhận", "")}</p> : null}
       <div className="ai-actions">
-        <Link className="btn ghost" href={`/ai-store/${item.slug}`} prefetch={false}>Chi tiết</Link>
+        <Link className="btn ghost ai-more" href={`/ai-store/${item.slug}`} prefetch={false}>Chi tiết</Link>
         <ZaloBuy name={item.name} out={item.state === "out"} click={aiClick(item)} className={`btn ${item.state === "out" ? "ghost" : "mint"}`} icon={16} />
       </div>
     </article>

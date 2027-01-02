@@ -115,13 +115,19 @@ def _product(product: Product, bot: str, group: str = "") -> dict:
     }
 
 
-def ai_store_json(settings: Settings, products: list[Product]) -> dict:
-    """Món AI Store theo nhóm, đúng thứ tự khách thấy trong bot."""
+HOT_MAX = 8
+
+
+def ai_store_json(settings: Settings, products: list[Product], sold: dict[int, int] | None = None) -> dict:
+    """Món AI Store theo nhóm, đúng thứ tự khách thấy trong bot. `sold`: {món: số bán 30 ngày} → `hot`: id món bán chạy
+    còn hàng, nhiều trước (chỉ thứ tự, không đưa con số ra web)."""
     bot = telegram_url(settings.bot_username)
     return {
         "version": VERSION,
         "groups": [{"key": cat.key, "label": cat.label, "items": [_product(p, bot, cat.key) for p in items]}
                    for cat, items in msg.by_category(products)],
+        "hot": [p.id for p in sorted((p for p in products if (sold or {}).get(p.id) and msg.sellable(p)),
+                                     key=lambda p: (-sold[p.id], p.price))[:HOT_MAX]],
         "bot_url": bot,
     }
 

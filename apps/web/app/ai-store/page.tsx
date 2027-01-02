@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AiCard } from "@/components/AiCard";
+import { AiShelf } from "@/components/AiShelf";
 import { AiSearch } from "@/components/AiSearch";
 import { Icon } from "@/components/Icon";
 import { searchAi } from "@/lib/ai-find";
-import { getAiStore } from "@/lib/api";
+import { getAiStore, hotItems } from "@/lib/api";
 import { SITE_URL } from "@/lib/site";
 
 const TITLE = "AI Store: tài khoản AI giá tốt";
@@ -28,6 +29,7 @@ export default async function AiStorePage({ searchParams }: Props) {
   const keep = Object.entries(params).filter(([k, v]) => k.startsWith("utm_") && first(v)).map(([k, v]) => [k, first(v).slice(0, 200)] as [string, string]);
   const groups = (store?.groups ?? []).filter((g) => g.items.length);
   const found = q ? searchAi(q, groups.flatMap((g) => g.items)) : null;
+  const hot = hotItems(store).slice(0, 4);
   const buyable = groups.flatMap((g) => g.items).filter((i) => i.state !== "out");
   const jsonLd = {
     "@context": "https://schema.org", "@type": "ItemList", name: TITLE,
@@ -56,14 +58,21 @@ export default async function AiStorePage({ searchParams }: Props) {
         {found?.items.length ? null : <div className="block listing">
         {groups.length ? (
           <nav className="chips" aria-label="Nhóm món">
+            {hot.length ? <a href="#ban-chay">Bán chạy</a> : null}
             {groups.map((g) => <a key={g.key} href={`#nhom-${g.key}`}>{g.label} <small>{g.items.length}</small></a>)}
           </nav>
         ) : null}
         <div className="listing-main">
+        {hot.length ? (
+          <section className="block" id="ban-chay">
+            <div className="block-head"><h2>Bán chạy</h2><span>30 ngày qua</span></div>
+            <div className="ai-grid">{hot.map((item) => <AiCard key={item.id} item={item} light />)}</div>
+          </section>
+        ) : null}
         {groups.length ? groups.map((g) => (
           <section key={g.key} className="block" id={`nhom-${g.key}`}>
             <div className="block-head"><h2>{g.label}</h2><span>{g.items.length} món</span></div>
-            <div className="ai-grid">{g.items.map((item) => <AiCard key={item.id} item={item} light />)}</div>
+            <AiShelf label={g.label}>{g.items.map((item) => <AiCard key={item.id} item={item} light />)}</AiShelf>
           </section>
         )) : <p className="hint">Shop đang cập nhật món, bạn quay lại sau nhé.</p>}
         </div>

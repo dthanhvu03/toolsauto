@@ -107,18 +107,20 @@ CATEGORIES = (
     Category("api_claude", "API Claude", "🔌", ()),
     Category("api_codex", "API Codex", "🔌", ()),
     Category("api_ai", "API Grok, Cursor", "🔌", ()),
+    Category("api_deepseek", "API DeepSeek", "🔌", ("deepseek",)),
     Category("design", "Thiết kế & ảnh", "🎨", ("canva", "adobe", "photoshop", "meitu", "xingtu", "wink", "openart")),
     Category("video", "Video & giọng nói", "🎬", ("capcut", "veo", "kling", "higgsfield", "heygen", "elevenlabs")),
     Category("office", "Office & phần mềm", "💼", ("office", "microsoft", "ms365", "copilot", "windows", "zoom", "autodesk",
                                                   "duolingo")),
     Category("vpn", "VPN & Proxy", "🛡", ("express", "hma", "nord", "proton", "surfshark", "vpn", "proxy")),
     Category("mail", "Gmail, Outlook", "📧", ("gmail", "outlook", "hotmail")),
-    Category("fun", "Phim & nhạc", "🍿", ("netflix", "youtube", "spotify", "galaxy play", "vieon", "tv360")),
-    Category("facebook", "Facebook, TikTok", "📘", ("page facebook", "page fb", "fanpage", "tiktok", "gpm")),
+    Category("fun", "Phim & nhạc", "🍿", ("netflix", "youtube", "spotify", "galaxy play", "fpt play", "vieon", "tv360")),
+    Category("facebook", "Facebook, TikTok", "📘", ("page facebook", "page fb", "fanpage", "clone", "tiktok", "gpm")),
     Category("other", "Khác", DEFAULT_ICON),
 )
 # Credit API là khoá để gọi máy, không phải tài khoản đăng nhập: đứng nhóm riêng kẻo khách mua nhầm.
 # API Muse ở lại nhóm Muse AI: chỉ có vài món, khách tìm Muse là vào đó.
+_ONE_BRAND = {"gpt"}  # mọi từ khoá là cùng một hãng: xếp thẳng theo giá, không tách «ChatGPT» với «GPT»
 _API_GROUP = {"claude": "api_claude", "gpt": "api_codex", "ai": "api_ai"}
 GROUP_FROM = 9  # ít món hơn thì hiện thẳng danh sách, khỏi bắt khách bấm thêm một lần
 
@@ -134,7 +136,7 @@ def _placed(name: str) -> tuple[Category, int]:
     group = CATEGORIES[number]
     if group.key in _API_GROUP and re.search(r"\bapi\b", lowered):
         return next(c for c in CATEGORIES if c.key == _API_GROUP[group.key]), number * 100 + rank
-    return group, rank
+    return group, 0 if group.key in _ONE_BRAND else rank
 
 
 def _shelf_order(product: Product) -> tuple:
@@ -375,7 +377,7 @@ _SHOUT = 0.7  # từ tỉ lệ chữ HOA này trở lên thì viết lại cho d
 _UPPER = {"ai", "vpn", "api", "gpt", "hma", "cdk", "tk", "vip", "svip", "imap", "pop3", "graph", "us", "pc", "otp"}
 _BRAND_CASE = {"chatgpt": "ChatGPT", "capcut": "CapCut", "ggpay": "GGPay", "elevenlabs": "ElevenLabs", "tiktok": "TikTok",
                "openart": "OpenArt", "heygen": "HeyGen", "youtube": "YouTube", "wink": "Wink", "androi": "Android",
-               "vip": "VIP", "muse": "Muse"}
+               "vip": "VIP", "muse": "Muse", "slot": "Slot", "pro": "Pro", "team": "Team"}
 _BRAND_WORD = re.compile(r"\b(?:" + "|".join(_BRAND_CASE) + r")\b", re.I)
 _TITLE = {"muse", "canva", "claude", "gemini", "grok", "cursor", "zoom", "gmail", "hotmail", "outlook", "netflix", "slot", "key",
           "pro", "plus", "team", "business", "premium", "android", "windows", "office", "microsoft", "copilot", "facebook"}
@@ -404,7 +406,8 @@ def nice_name(name: str) -> str:
     text = _MONTHS.sub(r"\1 tháng", _DAYS.sub(r"\1 ngày", text))
     text = _BRAND_WORD.sub(lambda m: _BRAND_CASE[m[0].lower()], text)
     text = re.sub(r"(\d\s*)(Tháng|Ngày|Năm)\b", lambda m: m[1] + m[2].lower(), text)
-    text = re.sub(r"\s+", " ", text).replace("( ", "(").replace(" )", ")")
+    text = re.sub(r"\bBH\s*\d+\s*(?:ngày|giờ|tháng)", " ", text, flags=re.I)  # «BH 30 ngày» đã có dòng bảo hành riêng
+    text = re.sub(r"\s+", " ", text).replace("( ", "(").replace(" )", ")").replace(" :", ": ").replace("  ", " ")
     return text.strip(" -·|") or name
 
 
