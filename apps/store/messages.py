@@ -513,7 +513,7 @@ def description_block(description: str) -> str:
     return f"<blockquote expandable>{text}</blockquote>" if len(description) > DESCRIPTION_FOLD else text
 
 
-def product_detail(product: Product, balance: int, restocking: bool = False, closed: str | None = None) -> str:
+def product_detail(product: Product, balance: int, closed: str | None = None) -> str:
     """Giá, bảo hành, tồn đứng trước mô tả: khách thấy ngay, không phải kéo hết đoạn dài."""
     lines = [f"{icon(product.name)} <b>{esc(nice_name(product.name))}</b>", "", buyer_price(product)]
     guarantee = warranty(product.name)
@@ -530,8 +530,6 @@ def product_detail(product: Product, balance: int, restocking: bool = False, clo
         lines += ["", needs_note(product)]
     if closed:
         lines += ["", closed]
-    elif restocking:
-        lines += ["", RESTOCKING_NOTE]
     note = buy_note(product.description)
     if note:
         lines += ["", note]
@@ -713,10 +711,6 @@ def admin_unpaid_cancel_confirm(order: Order) -> str:
     return f"↩️ Huỷ đơn trả sau <b>{order.ref}</b> ({esc(order.product_name)})? Khách chưa trả tiền nên không có gì để hoàn."
 
 
-RESTOCKING_NOTE = ("⏳ Shop đang nhập thêm hàng món này. Bạn vẫn đặt bình thường: bot giữ đơn và gửi hàng ngay khi "
-                   "shop nhập xong (thường ít phút). Không muốn chờ thì bấm huỷ đơn, tiền về lại ví.")
-
-
 BY_HAND = "Nguồn làm tay, thường 30 phút đến 24 giờ. Xong bot nhắn bạn ngay."
 
 
@@ -735,7 +729,7 @@ def ask_customer_input(product: Product, wrong: bool = False) -> str:
             "<b>Đừng gửi mật khẩu.</b> Gõ /huy để thôi.")
 
 
-def confirm_buy(product: Product, quantity: int, balance: int, restocking: bool = False, coupon_note: str = "",
+def confirm_buy(product: Product, quantity: int, balance: int, coupon_note: str = "",
                 given: str | None = None, extra: int = 0) -> str:
     """`extra`: đơn lẻ trả bằng QR. Chỉ hiện tổng và giá mua nhiều, không hiện phép nhân (sẽ không khớp tổng)."""
     total = product.price * quantity + extra
@@ -759,7 +753,6 @@ def confirm_buy(product: Product, quantity: int, balance: int, restocking: bool 
         + (f"{coupon_note}\n" if coupon_note else "")
         + (f"👤 Nâng cấp cho: <b>{esc(given)}</b>\nSoát kỹ giúp shop, sai là nguồn không hoàn tiền. {BY_HAND}\n" if given else "") +
         f"{guarantee_line}\n{tail}"
-        + (f"\n\n{RESTOCKING_NOTE}" if restocking else "")
         + (f"\n\n{contact_note(product)}" if product.contact_only else "")
     )
 

@@ -1461,12 +1461,12 @@ def test_low_fatcat_wallet_still_sells_and_order_waits(fatcat, repo, monkeypatch
     assert any("Chat GPT" in t and t.endswith(" ⏳") for t in labels)
     assert any("Gemini" in t and t.endswith("còn 7") for t in labels)
     store.handle_update(_click(BUYER, f"p:{gpt.id}"))
-    assert "vẫn đặt bình thường" in telegram.edits[-1][2]
+    assert "nhập thêm hàng" not in telegram.edits[-1][2]  # chủ bot 02/01/2027: bỏ lời báo này
     assert any(b["callback_data"] == f"bq:{gpt.id}:1" for row in telegram.edits[-1][3]["inline_keyboard"] for b in row)
 
     repo.adjust_balance(BUYER, 200_000, "test", "admin")
     store.handle_update(_click(BUYER, f"q:{gpt.id}:1"))
-    assert "vẫn đặt bình thường" in telegram.edits[-1][2]
+    assert "nhập thêm hàng" not in telegram.edits[-1][2]  # chủ bot 02/01/2027: bỏ lời báo này
     store.handle_update(_click(BUYER, telegram.edits[-1][3]["inline_keyboard"][0][0]["callback_data"]))
     assert fake.calls == []  # biết trước ví thiếu → không gọi FatCat
     screen = telegram.edits[-1]

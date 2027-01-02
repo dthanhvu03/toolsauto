@@ -8272,3 +8272,4 @@ Smoke process thật (Chromium thật, không đụng job production):
 - 20/12 PLAN-243 giao diện đăng nhập mới: xong code + thử, chủ bot duyệt, nạp 20/12 (thêm WEB_TELEGRAM_BOT_ID vào store-web.env, build + restart store-web).
 - 02/01 PLAN-295 nút «Mua hộ khách» cho admin (đơn mua hộ tính là của khách, tin chép gửi Zalo, tìm theo tên / số Zalo): code xong, 868 bài store đạt, ĐANG CHẠY từ 03:19Z. Đã ghi #140, #113 là mua hộ «Khách lẻ» (chủ bot duyệt). Next: chủ bot tự bấm thử nút, đánh dấu đơn cũ khác nếu có.
 - 02/01 PLAN-296 tên trên nút chừa thời hạn, mô tả tiếng Việt 3 món (đã ghi DB), «Mọi đơn của khách này» đúng người, sửa dòng bảo hành bị mất: code xong, 884 bài store đạt, ĐANG CHẠY từ 03:35Z.
+- 02/01 Bỏ lời «Shop đang nhập thêm hàng món này…» ở thẻ món và màn xác nhận (chủ bot yêu cầu); dấu ⏳ ở danh sách và tin sau khi trả tiền giữ nguyên. ĐANG CHẠY từ 04:03Z, 884 bài store đạt.

@@ -961,7 +961,7 @@ class StoreBot:
         if limit >= 1:
             # Khách hay gõ thẳng số lượng thay vì bấm nút: nhận luôn. Gõ chữ khác thì coi như tìm món.
             self._set_await(user.user_id, "qty", pid=product.id, soft=True)
-        self._show(chat_id, message_id, msg.product_detail(product, user.balance, self.restocking(product)) + quick_note,
+        self._show(chat_id, message_id, msg.product_detail(product, user.balance) + quick_note,
                    keyboard(*rows))
 
     def _wait_row(self, user: User, product: Product) -> list[dict]:
@@ -1147,7 +1147,7 @@ class StoreBot:
         code_row = [button("✖️ Bỏ mã giảm giá", f"q:{product.id}:{quantity}")] if coupon else \
             [button(msg.COUPON_BUTTON, f"cpu:{product.id}:{quantity}")] if self._has_coupon(product.id) else []
         self._show(chat_id, message_id,
-                   msg.confirm_buy(product, quantity, user.balance, self.restocking(product), coupon_note, given, extra),
+                   msg.confirm_buy(product, quantity, user.balance, coupon_note, given, extra),
                    keyboard(first, code_row,
                             [button(f"✏️ Đổi {customer_input.label(product.needs).lower()}", f"ci:{product.id}")] if given else [], [button("⬅️ Quay lại", f"p:{product.id}")]))
 
