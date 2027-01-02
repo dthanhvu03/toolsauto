@@ -6,6 +6,7 @@ Thêm cài đặt mới: khai ``SettingSpec`` ở đây; mọi chỗ khác vẫn
 from dataclasses import dataclass
 from typing import Any, Callable
 
+import brand
 import toolsauto.config as config
 
 
@@ -1886,7 +1887,7 @@ TRẢ VỀ JSON LIST (Mảng các object):
         key="growth.keywords_ai_store",
         type="str",
         default_getter=lambda: 'mua capcut pro, capcut pro 7 ngày, tài khoản capcut, muse ai, tài khoản muse, gemini plus, gemini 6 tháng',
-        title='Kéo khách: từ khóa AI Pass Store',
+        title=f'Kéo khách: từ khóa {brand.SHOP_NAME}',
         section="Threads — Kéo khách",
         description='Cách nhau bằng dấu phẩy. Mỗi reply một món đang bán: CapCut 7 ngày, Muse 1B, Gemini 6 tháng.',
     ),
@@ -1901,7 +1902,7 @@ TRẢ VỀ JSON LIST (Mảng các object):
     "growth.cashbot_a_hook": SettingSpec(
         key="growth.cashbot_a_hook",
         type="str",
-        default_getter=lambda: 'ủa b mua shopee mà chưa dán link qua @zt_shopee_bot hả, nó hoàn lại tiền về thẳng tài khoản luôn á, t xài mấy đơn rồi đỡ đc kha khá',
+        default_getter=lambda: f'ủa b mua shopee mà chưa dán link qua @{brand.CASHBACK_BOT} hả, nó hoàn lại tiền về thẳng tài khoản luôn á, t xài mấy đơn rồi đỡ đc kha khá',
         title='Cashbot A: câu mẫu',
         section="Threads — Kéo khách",
         description='Dùng khi AI lỗi.',
@@ -1917,7 +1918,7 @@ TRẢ VỀ JSON LIST (Mảng các object):
     "growth.cashbot_b_hook": SettingSpec(
         key="growth.cashbot_b_hook",
         type="str",
-        default_getter=lambda: 'b thử @zt_shopee_bot xem, mua nhiều lên hạng Vàng là đc hoàn thêm % á, săn voucher cũng tiện nữa',
+        default_getter=lambda: f'b thử @{brand.CASHBACK_BOT} xem, mua nhiều lên hạng Vàng là đc hoàn thêm % á, săn voucher cũng tiện nữa',
         title='Cashbot B: câu mẫu',
         section="Threads — Kéo khách",
         description='',

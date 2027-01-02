@@ -15,6 +15,7 @@ import logging
 import time
 from datetime import datetime, timedelta, timezone
 
+import brand
 from store.bot import BROADCAST_DELAY_SEC, button, keyboard
 from store.config import default_dotenv, load_settings
 from store.db import StoreRepository
@@ -25,7 +26,7 @@ logger = logging.getLogger("store")
 CODE = "start-v1"
 CANVA_ID = 9  # Slot Canva Pro 1 Tháng BHF: món rẻ nhất, bán chạy nhất
 TEXT = (
-    "👋 <b>Bạn vào AI Pass Store rồi mà chưa thử món nào nè!</b>\n\n"
+    f"👋 <b>Bạn vào {brand.SHOP_NAME_HTML} rồi mà chưa thử món nào nè!</b>\n\n"
     "Rẻ nhất đang có: <b>Canva Pro 1 tháng chỉ 1.100đ</b>, dùng thử xem có hợp không.\n\n"
     "Cách mua 1 phút: bấm <b>💰 Nạp tiền</b> → quét mã chuyển khoản (từ 10.000đ, tiền dư nằm trong ví, mua món khác lúc nào "
     "cũng được) → bot cộng ví tự động → chọn món là nhận ngay.\n\n"
@@ -71,7 +72,7 @@ def send(repo: StoreRepository, tg: TelegramApi, users: list[int], pause=time.sl
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Nhắn khách AI Pass Store chưa nạp / chưa mua (một lần mỗi khách)")
+    parser = argparse.ArgumentParser(description=f"Nhắn khách {brand.SHOP_NAME} chưa nạp / chưa mua (một lần mỗi khách)")
     parser.add_argument("--send", action="store_true", help="gửi thật (mặc định chỉ chạy thử)")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")

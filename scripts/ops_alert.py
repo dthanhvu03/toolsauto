@@ -29,6 +29,7 @@ import httpx
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "apps"), str(ROOT)]
 
+import brand  # noqa: E402
 from toolsauto import config  # noqa: E402
 from toolsauto.core.notifier.telegram_client import TelegramClient  # noqa: E402
 from toolsauto.core.storage import offsite  # noqa: E402
@@ -43,9 +44,10 @@ REMIND_SEC = 24 * 3600
 GAP_SEC = 20 * 60
 MAX_OUTBOX = 40
 
+SITE_LABEL = brand.SITE_DOMAIN.split(".")[0]
 UNITS = {
     "cashback-bot": "Bot cashback Telegram", "cashback-zalo": "Bot cashback Zalo", "store-bot": "Bot AI Store",
-    "store-api": "API AI Store", "cashback-web": "API web cashback", "store-web": "Web chondogiadung",
+    "store-api": "API AI Store", "cashback-web": "API web cashback", "store-web": f"Web {SITE_LABEL}",
     "muse2api": "Muse (AI chính)", "cloudflared": "Đường ra internet của web", "postgresql": "Kho dữ liệu ToolsAuto",
 }
 PM2_APPS = {
@@ -53,7 +55,7 @@ PM2_APPS = {
     "9Router_Gateway": "Cổng AI 9Router",
 }
 URLS = {
-    "https://chondogiadung.id.vn/": "Trang chủ chondogiadung", "https://chondogiadung.id.vn/ai-store": "Trang AI Store",
+    f"{brand.SITE_URL}/": f"Trang chủ {SITE_LABEL}", f"{brand.SITE_URL}/ai-store": "Trang AI Store",
     "http://127.0.0.1:8000/health": "Bảng điều khiển ToolsAuto (trong máy)",
 }
 HEARTBEATS = {"telegram_heartbeat": "Bot cashback Telegram", "zalo_heartbeat": "Bot cashback Zalo"}

@@ -155,9 +155,9 @@ export function ExecutivePanels() {
     {data ? <>
       <p className="mt-2 text-xs text-slate-400">Cập nhật {new Date(data.generated_at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</p>
       <div className="mt-4 space-y-5">
-        <section aria-label="Kinh doanh AI Pass Store" className="space-y-3">
+        <section aria-label="Kinh doanh AI Store" className="space-y-3">
           <Panel className="p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-slate-900">AI Pass Store · {days} ngày</h3><a className="text-sm text-indigo-700" href="/app/go/bot-users">Xem khách →</a></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-slate-900">AI Store · {days} ngày</h3><a className="text-sm text-indigo-700" href="/app/go/bot-users">Xem khách →</a></div>
             {store ? <><Metrics rows={[["Đơn đã giao", store.orders], ["Doanh thu sau hoàn", money(store.revenue)], ["Giá vốn đã ghi", money(store.cost)], ["Chi ngoài đã ghi", money(store.external_expense)], ["Lãi sau vốn và chi phí đã ghi", money(store.profit)], ["Đang chờ xử lý", store.pending_orders + " đơn · " + store.pending_topups + " nạp"]]} />
               <p className="mt-3 text-xs leading-relaxed text-slate-500">{store.period}. {store.cost_note ?? "Giá vốn chưa ghi đang tính 0đ; chi phí chưa nhập chưa được trừ."}</p></> : <p className="mt-3 text-sm text-amber-800">{data.errors.store || "Chưa có dữ liệu Store"}</p>}
           </Panel>

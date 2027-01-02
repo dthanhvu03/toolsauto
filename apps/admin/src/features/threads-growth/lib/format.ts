@@ -1,7 +1,7 @@
-export const BOT_LABEL: Record<string, string> = { cashbot: "Cashbot", ai_store: "AI Pass Store" };
+export const BOT_LABEL: Record<string, string> = { cashbot: "Cashbot", ai_store: "AI Store" };
 export const BOT_HINT: Record<string, string> = {
-  cashbot: "Hoàn tiền Shopee — @zt_shopee_bot",
-  ai_store: "Bán tài khoản AI / Canva / CapCut — @aipass_shop_bot",
+  cashbot: "Hoàn tiền Shopee",
+  ai_store: "Bán tài khoản AI / Canva / CapCut",
 };
 
 export function when(iso: string | null | undefined) {

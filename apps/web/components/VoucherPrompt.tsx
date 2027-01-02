@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { current, turnOn, type PushState } from "@/lib/voucherPush";
 import { Icon } from "./Icon";
 import { SAVED_EVENT } from "./VoucherCard";
+import { SITE_NAME } from "@/lib/site";
 
 const KEY = "md_bao_ma_hoi";
 const QUIET_DAYS = 3;
@@ -51,7 +52,7 @@ export function VoucherPrompt({ vapidKey }: { vapidKey: string }) {
         <strong id="vprompt-h">{state === "on" ? "Đã bật báo mã" : "Nhận mã giảm giá ngay khi có?"}</strong>
         <p>{state === "on" ? "Vừa gửi một thông báo thử. Không thấy thì mở menu → Cài đặt để xem cách sửa."
           : note ? note
-          : ios ? "iPhone: bấm Chia sẻ → Thêm vào MH chính, mở Mộc Deal từ màn hình chính rồi bật báo mã."
+          : ios ? `iPhone: bấm Chia sẻ → Thêm vào MH chính, mở ${SITE_NAME} từ màn hình chính rồi bật báo mã.`
           : "Mã Shopee hết rất nhanh. Bật để máy hiện thông báo ngay khi có mã mới — không cần đăng nhập."}</p>
         {state === "on" ? null : (
           <div className="vprompt-act">

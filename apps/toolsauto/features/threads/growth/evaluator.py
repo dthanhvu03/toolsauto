@@ -181,7 +181,7 @@ def link_for(reply: str, bot: str, variant: str, account: str = DEFAULT_ACCOUNT)
     (``account_code``: link viết sẵn lúc quét mang mã @us28qt → đổi sang mã tài khoản thật sự đăng).
     Reply đã dẫn về bot Zalo (Cashbot, ZALO_SHARE) giữ nguyên: trước đây worker đổi zalo.me thành link Telegram ngay
     lúc đăng → 7 ngày tới 13/11 không reply nào có link Zalo dù 4 reply được chọn kênh Zalo."""
-    if CASHBOT_ZALO_URL in (reply or ""):
+    if CASHBOT_ZALO_URL and CASHBOT_ZALO_URL in (reply or ""):
         return reply
     try:
         target, v = TargetBot(bot), ABVariant(variant)

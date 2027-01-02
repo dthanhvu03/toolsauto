@@ -18,6 +18,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import requests
+import brand
 from dotenv import dotenv_values
 
 from cashback import ops_watch
@@ -414,7 +415,7 @@ class ZaloChannel:
 class ZaloSender:
     """Bộ gửi cho Dispatcher(channel='zalo'): nhận chat_id âm + HTML + bàn phím Telegram, gửi thành tin Zalo."""
 
-    def __init__(self, api: ZaloApi, store: ZaloStore, bot_username: str = "zt_shopee_bot"):
+    def __init__(self, api: ZaloApi, store: ZaloStore, bot_username: str = brand.CASHBACK_BOT):
         self.api = api
         self.store = store
         self.bot_username = bot_username
@@ -493,7 +494,7 @@ def main() -> None:
     store = ZaloStore(repo)
     env = dotenv_values(_default_dotenv())
     web_on = str(env.get("WEB_WALLET_ENABLED") or "").strip().lower() in ("1", "true", "yes", "on")
-    web_url = (str(env.get("WEB_SITE_URL") or "https://chondogiadung.id.vn").rstrip("/") + "/dang-nhap/zalo") if web_on else None
+    web_url = (str(env.get("WEB_SITE_URL") or brand.SITE_URL).rstrip("/") + "/dang-nhap/zalo") if web_on else None
     channel = ZaloChannel(service, store, api, admin_notifier, web_login_url=web_url)
     # Tin admin do bot Telegram gửi; tiến trình này chỉ gửi tin khách Zalo (chat_id âm).
     dispatcher = Dispatcher(

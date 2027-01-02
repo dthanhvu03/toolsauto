@@ -11,6 +11,7 @@ from datetime import date, datetime
 from html import escape
 from pathlib import Path
 
+import brand
 from cashback import offers, start_links
 from cashback.outfit_catalog import BODIES, KINDS, OCCASIONS, STYLES
 from cashback.affiliate import build_an_redir
@@ -210,7 +211,8 @@ def _shell(settings: Settings, active: str, now: datetime | None = None) -> dict
     links = {**start_links.templates(cashbot), "zalo": settings.cashbot_zalo_url}
     return {"ICONS": _icons(), "HEADER": header, "TABBAR": f'<nav class="tabbar" aria-label="Chuyển trang">{nav}</nav>',
             "FOOTER": footer, "CHANNEL": _channel(settings), "BOT_LINKS": _json(links),
-            "BASE_CSS": _read("app.css"), "BASE_JS": _read("app.js"),
+            "BASE_CSS": _read("app.css"), "BASE_JS": _read("app.js").replace("__ZALO_BOT_NAME__", escape(brand.CASHBACK_ZALO_NAME)),
+            "ZALO_BOT_NAME": escape(brand.CASHBACK_ZALO_NAME),
             "SEASON": "tet-season" if season else "", "GA": _ga(settings), "MG_FAB": _MG_FAB, "MG_SHEET": _mg_sheet()}
 
 

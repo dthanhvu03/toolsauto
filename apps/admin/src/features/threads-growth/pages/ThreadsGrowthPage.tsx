@@ -66,7 +66,7 @@ export function ThreadsGrowthPage() {
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
       <PageHeader
         title="Threads — Kéo khách"
-        subtitle="Tìm bài trên Threads, AI đọc nhu cầu người viết rồi reply giới thiệu Cashbot / AI Pass Store."
+        subtitle="Tìm bài trên Threads, AI đọc nhu cầu người viết rồi reply giới thiệu Cashbot / AI Store."
         actions={<ScreenSettingsButton screen="threads-growth" />}
       />
 

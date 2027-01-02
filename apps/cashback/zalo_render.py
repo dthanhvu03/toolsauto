@@ -19,6 +19,7 @@ import re
 from dataclasses import dataclass
 from html.parser import HTMLParser
 
+import brand
 from cashback import offers
 from cashback.affipad import is_meta_signed
 from cashback.messages import BUY_BUTTON, FOOD_BUTTON, HUONGDAN, TIKTOK_BUY_BUTTON, BotReply, with_tiktok
@@ -295,7 +296,7 @@ def _footnotes(body: str) -> bool:
     return len(urls) >= 2 and (len(urls) > INLINE_LINKS or any(len(url) > SHORT_URL for url in urls))
 
 
-def render(reply: BotReply, *, bot_username: str = "zt_shopee_bot") -> tuple[list[ZaloMessage], tuple[str, ...]]:
+def render(reply: BotReply, *, bot_username: str = brand.CASHBACK_BOT) -> tuple[list[ZaloMessage], tuple[str, ...]]:
     """BotReply → (các tin Zalo, callback theo số 1..n). Tin rỗng (chỉ toast) thì gửi nội dung toast.
 
     Có nút Mua: thẻ báo giá + link mua cuối tin. Meta voucher: dán full ``s.shopee.vn/…?Meta``

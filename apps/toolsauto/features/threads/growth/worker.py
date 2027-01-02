@@ -807,7 +807,7 @@ class GrowthWorker:
             return _public_links_allowed(text, set())
         allowed = {variant_url(bot, variant), variant_url(bot, variant, account)}
         if bot == TargetBot.CASHBOT:
-            allowed.add(CASHBOT_ZALO_URL)
+            allowed.update(filter(None, [CASHBOT_ZALO_URL]))
         else:  # câu soạn trước PLAN-279 còn link bot Telegram; ``link_for`` đổi sang web ngay trước khi gửi
             allowed |= {telegram_url(bot, account_code(profile_code(bot, variant), acc)) for acc in (DEFAULT_ACCOUNT, account)}
         return _public_links_allowed(text, allowed)
@@ -984,7 +984,7 @@ class GrowthWorker:
                     bot = TargetBot(post["target_bot"])
                     allowed = {variant_url(bot, ABVariant(post["variant"]), account)}
                     if bot == TargetBot.CASHBOT:
-                        allowed.add(CASHBOT_ZALO_URL)
+                        allowed.update(filter(None, [CASHBOT_ZALO_URL]))
                     if not _public_links_allowed(text, allowed):
                         report.hold_reply(post["id"])
                         continue

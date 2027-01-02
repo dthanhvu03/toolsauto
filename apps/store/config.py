@@ -11,18 +11,19 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+import brand
 from dotenv import load_dotenv
 
 
-DEFAULT_STORE_BOT_USERNAME = "aipass_shop_bot"
-DEFAULT_CASHBOT_USERNAME = "zt_shopee_bot"
-# Bot Zalo «Bot Săn Hoàn Tiền» (chủ bot gửi 12/11/2026, cùng link Threads growth CASHBOT_ZALO_URL).
-DEFAULT_CASHBOT_ZALO_URL = "https://zalo.me/2175525805361761559"
+# Tên shop, tên miền, tên bot, link Zalo: khai trong .env, đọc qua apps/brand.py (PLAN-297).
+DEFAULT_STORE_BOT_USERNAME = brand.STORE_BOT
+DEFAULT_CASHBOT_USERNAME = brand.CASHBACK_BOT
+DEFAULT_CASHBOT_ZALO_URL = brand.CASHBACK_ZALO_URL
 DEFAULT_FLASH_BRIDGE_URL = "http://192.168.112.1:9224"
 DEFAULT_RESERVE_DIR = "/mnt/d/AI-Store-Du-Tru"  # D:\\AI-Store-Du-Tru trên Windows (PLAN-267)
 DEFAULT_MUSE_CHECK_PRODUCTS = "55"  # MUSE AI TK TRẮNG
 DEFAULT_SITE_GA4_ID = "G-YMJCXVCWQY"
-DEFAULT_SITE_HOSTS = frozenset({"chondogiadung.id.vn", "www.chondogiadung.id.vn"})
+DEFAULT_SITE_HOSTS = brand.SITE_HOSTS
 
 
 def _bridge_url(raw: str | None) -> str:
@@ -35,10 +36,7 @@ def _bridge_url(raw: str | None) -> str:
 
 def _zalo_url(raw: str | None) -> str:
     """Link bot Zalo; trống thì mặc định, «off» tắt, link lạ (không phải https://zalo.me/) bỏ qua."""
-    value = (raw or "").strip()
-    if value.lower() == "off":
-        return ""
-    return value if value.startswith("https://zalo.me/") and '"' not in value else DEFAULT_CASHBOT_ZALO_URL
+    return brand.zalo_url(raw, DEFAULT_CASHBOT_ZALO_URL)
 
 
 def _reserve_dir(raw: str | None) -> str:
@@ -124,7 +122,7 @@ class Settings:
     bot_username: str = DEFAULT_STORE_BOT_USERNAME
     # PLAN-205: trang chủ săn deal đọc kho deal Cashbot (chỉ đọc) và hiện tên này.
     deals_db_path: str = "./storage/data/cashback.sqlite"
-    site_name: str = "Mộc Deal"
+    site_name: str = brand.SITE_NAME
     # PLAN-205 Đợt 3: affiliate gắn vào link Flash Sale. Trống thì đọc SHOPEE_AFFILIATE_ID (cùng ID Cashbot).
     affiliate_id: str = ""
     # PLAN-205 §9: trang /tiktok tìm sản phẩm qua RioHub (cùng khoá Cashbot). Trống thì trang chỉ đọc tệp đệm.
@@ -290,13 +288,13 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         muse_check_products=_ids(env.get("STORE_MUSE_CHECK_PRODUCTS") or DEFAULT_MUSE_CHECK_PRODUCTS, "STORE_MUSE_CHECK_PRODUCTS"),
         sync_seconds=_bounded_int(env, "STORE_SYNC_SECONDS", 180, 60, 3600),
         restock_announce_min=_bounded_int(env, "STORE_RESTOCK_ANNOUNCE_MIN", 5, 1, 10_000),
-        cashbot_username=_username(env.get("STORE_CASHBOT_USERNAME"), DEFAULT_CASHBOT_USERNAME),
-        cashbot_zalo_url=_zalo_url(env.get("STORE_CASHBOT_ZALO_URL")),
+        cashbot_username=_username(env.get("CASHBACK_BOT_USERNAME") or env.get("STORE_CASHBOT_USERNAME"), DEFAULT_CASHBOT_USERNAME),
+        cashbot_zalo_url=_zalo_url(env.get("CASHBACK_ZALO_URL") or env.get("STORE_CASHBOT_ZALO_URL")),
         site_hosts=_site_hosts(env.get("STORE_SITE_HOSTS")),
         site_ga4_id=_ga4_id(env.get("STORE_SITE_GA4_ID")),
         bot_username=_username(env.get("STORE_BOT_USERNAME"), DEFAULT_STORE_BOT_USERNAME),
         deals_db_path=(env.get("STORE_DEALS_DB_PATH") or "./storage/data/cashback.sqlite").strip(),
-        site_name=(env.get("STORE_SITE_NAME") or "Mộc Deal").strip(),
+        site_name=(env.get("SITE_NAME") or env.get("STORE_SITE_NAME") or brand.SITE_NAME).strip(),
         affiliate_id=(env.get("STORE_AFFILIATE_ID") or env.get("SHOPEE_AFFILIATE_ID") or "").strip(),
         riohub_api_key=(env.get("RIOHUB_API_KEY") or "").strip(),
         riohub_creator=(env.get("RIOHUB_CREATOR_USERNAME") or "").strip(),

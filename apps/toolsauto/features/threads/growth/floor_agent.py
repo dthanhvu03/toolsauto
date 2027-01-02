@@ -22,6 +22,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional, Sequence
 
+import brand
 from toolsauto.core.ai.use_cases import AIPurpose, AIUseCases
 from toolsauto.features.threads.adapter import ThreadsSessionInvalidError
 from toolsauto.features.threads.growth.acquisition import is_seller_offer
@@ -35,7 +36,7 @@ from toolsauto.features.threads.growth.storage import GrowthStorage
 logger = logging.getLogger("threads_floor")
 
 PROFILE = Path("storage/profiles/threads_anlinh")
-LINK = "https://t.me/aipass_shop_bot?start=threads_ai_auto_anlinh"
+LINK = f"https://t.me/{brand.STORE_BOT}?start=threads_ai_auto_anlinh"
 ACCOUNT = "anlinh"
 OWN = {"anlinh_08_10", "us28qt", "anlinh"}
 MAX_AGE = timedelta(hours=36)

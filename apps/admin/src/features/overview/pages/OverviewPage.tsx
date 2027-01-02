@@ -71,7 +71,7 @@ export function OverviewPage() {
                 <h2 id="growth-heading" className="font-semibold text-slate-900">Tăng trưởng theo bot</h2>
                 <a href="/app/go/bot-users" className="text-sm font-medium text-indigo-700">Khách các bot</a>
               </div>
-              {growth.isError ? <Panel className="p-4 text-sm text-amber-800">Không tải được báo cáo Cashbot / AI Pass Store.</Panel> : null}
+              {growth.isError ? <Panel className="p-4 text-sm text-amber-800">Không tải được báo cáo Cashbot / AI Store.</Panel> : null}
               {growth.data?.errors.map((error) => <p key={error} className="mb-2 text-sm text-amber-800">{error}</p>)}
               {growth.data ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {growth.data.bots.map((bot) => <Panel key={bot.bot} className="min-w-0 p-4">
@@ -83,7 +83,7 @@ export function OverviewPage() {
                     <div><dt className="text-xs text-slate-500">Có đơn</dt><dd className="mt-0.5 font-semibold tabular-nums">{bot.buyers.toLocaleString("vi-VN")}</dd></div>
                   </dl>}
                 </Panel>)}
-                <p className="sm:col-span-2 xl:col-span-3 text-xs text-slate-500">Mỗi bot đếm khách riêng; một người dùng nhiều bot xuất hiện ở từng bot. «Có đơn» theo định nghĩa riêng của Cashbot và AI Pass Store.</p>
+                <p className="sm:col-span-2 xl:col-span-3 text-xs text-slate-500">Mỗi bot đếm khách riêng; một người dùng nhiều bot xuất hiện ở từng bot. «Có đơn» theo định nghĩa riêng của Cashbot và AI Store.</p>
               </div> : <Panel className="p-4 text-sm text-slate-500">{growth.isLoading ? "Đang tổng hợp khách các bot…" : "Báo cáo tăng trưởng chưa khả dụng."}</Panel>}
             </section>
 

@@ -18,6 +18,7 @@ from datetime import datetime
 from html import escape
 from pathlib import Path
 
+import brand
 import toolsauto.config as config
 from toolsauto.constants import JobStatus
 from toolsauto.core import settings as runtime_settings
@@ -27,7 +28,7 @@ from toolsauto.features.buffer.media import media_base
 from toolsauto.features.buffer.when import ICT
 
 SETTING = "buffer.video_page_line"
-SITE = "https://chondogiadung.id.vn"
+SITE = brand.SITE_URL
 FACEBOOK = {"6ad24d45778b240e2f2b6865": "hoa-le-day", "6adb578c778b240e2f9cde9b": "uyen-nhi"}
 NAMES = {"hoa-le-day": "Hoa Lệ Đây", "uyen-nhi": "Uyển Nhi"}
 TIKTOK = {"6ad72561778b240e2f66d584": "trnvp89"}
@@ -129,7 +130,7 @@ def with_line(text: str, material_id: int, channel_id: str) -> str:
     if str(material_id) not in _pages():
         return text
     line = (f"Món trong video, xem giá và tiền hoàn: {page_url(material_id)}" if facebook
-            else f"Mã món: {material_id}. Gõ mã vào ô tìm trên chondogiadung.id.vn")
+            else f"Mã món: {material_id}. Gõ mã vào ô tìm trên {brand.SITE_DOMAIN}")
     return f"{text}\n\n{line}"
 
 

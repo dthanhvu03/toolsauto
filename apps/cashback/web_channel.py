@@ -27,6 +27,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Callable, NamedTuple
 
 import uvicorn
+import brand
 from dotenv import dotenv_values
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
@@ -140,7 +141,7 @@ class WebConfig:
     push_enabled: bool = False  # PLAN-237: thông báo đẩy cho khách Google
     push_public: str = ""
     push_private: str = ""
-    push_subject: str = "https://chondogiadung.id.vn"
+    push_subject: str = brand.SITE_URL
     search_enabled: bool = False  # PLAN-238: ô tìm kiếm web (AddLiveTag Market Search)
     search_per_ip_hour: int = 20
     search_per_day: int = 300
@@ -162,7 +163,7 @@ class WebConfig:
                          int(env.get("WEB_QUOTE_PER_DAY") or 300), affiliate_id,
                          _on(env.get("WEB_PUSH_ENABLED")), str(env.get("WEB_PUSH_PUBLIC_KEY") or ""),
                          str(env.get("WEB_PUSH_PRIVATE_KEY") or ""),
-                         str(env.get("WEB_PUSH_SUBJECT") or "https://chondogiadung.id.vn"),
+                         str(env.get("WEB_PUSH_SUBJECT") or brand.SITE_URL),
                          _on(env.get("WEB_SEARCH_ENABLED")), int(env.get("WEB_SEARCH_PER_IP_HOUR") or 20),
                          int(env.get("WEB_SEARCH_PER_DAY") or 300), _on(env.get("WEB_SEARCH_TIKTOK_ENABLED")),
                          str(env.get("ACCESSTRADE_API_KEY") or ""), _on(env.get("WEB_VOUCHER_FEED_ENABLED")),

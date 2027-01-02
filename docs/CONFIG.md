@@ -1,94 +1,71 @@
-# Cấu hình ToolsAuto — một map duy nhất
+# Cấu hình ToolsAuto
 
-Mọi cấu hình đi qua **một trong ba lớp** dưới đây. Không tạo file JSON/state ở thư mục gốc repo.
+Mỗi giá trị chỉ khai ở một nơi. Không tạo file cấu hình ở thư mục gốc.
 
-## 1. `.env` (boot & secrets)
+| Nơi | Chứa gì | Đổi xong |
+|---|---|---|
+| `.env` | Tên thương hiệu, khoá, mật khẩu, cờ bật tắt | Khởi động lại app liên quan |
+| `storage/db/config/store-web.env` | Khoá riêng của web Next.js | Khởi động lại `store-web` |
+| `/app/settings` (bảng `runtime_settings`) | Tham số chạy: lịch, giới hạn, câu mẫu | Có hiệu lực ngay, trừ mục ghi cần khởi động lại |
+| `storage/db/config/*.json` | Trạng thái do app tự ghi | Không sửa tay |
 
-**Vị trí:** `d:\Zusem\toolsauto\.env` (copy từ [`.env.example`](../.env.example), không commit).
+Giá trị trong `/app/settings` thắng `.env`. Bấm Reset để quay về `.env`.
 
-**Dùng cho:** mật khẩu admin, `SECRET_KEY`, `DATABASE_URL`, API keys, feature flags bảo mật, port local.
+## 1. `.env`
 
-**Nạp:** `app/config.py` → `load_dotenv(BASE_DIR / ".env", override=False)`  
-→ Đổi `.env` **phải restart** web/worker (process không tự reload env).
+Chép từ [`.env.example`](../.env.example), chia 9 nhóm. File thật không commit, quyền `600`.
 
-| Nhóm | Biến tiêu biểu |
-|------|----------------|
-| Auth | `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `SECRET_KEY` |
-| DB | `DATABASE_URL`, `DB_PATH` |
-| Security | `COOKIE_SYNC_SECRET`, `ALLOW_QUERY_LOGIN`, `SQL_CONSOLE_WRITES_ENABLED`, `SYSPANEL_DESTRUCTIVE_ENABLED` |
-| Tích hợp | `TELEGRAM_*`, `GOOGLE_API_KEY` / `GEMINI_API_KEY` |
-| Local | `WEB_PORT` (mặc định `8002`, dùng bởi `start.ps1`) |
+| Nhóm | Code đọc |
+|---|---|
+| 1. Thương hiệu | [`apps/brand.py`](../apps/brand.py); web: [`apps/web/next.config.ts`](../apps/web/next.config.ts), đọc lúc build |
+| 2–5. Hệ thống, Telegram, AI, đăng bài | [`apps/toolsauto/config.py`](../apps/toolsauto/config.py) |
+| 6–7. Bot hoàn tiền, sàn và nguồn giá | [`apps/cashback/config.py`](../apps/cashback/config.py) |
+| 8. Bot bán hàng | [`apps/store/config.py`](../apps/store/config.py) |
+| 9. Web khách hàng | `WebConfig` trong [`apps/cashback/web_channel.py`](../apps/cashback/web_channel.py) |
 
-Danh sách đầy đủ + default: [`app/config.py`](../app/config.py).
+Các file trên có thêm biến hiếm dùng, kèm giá trị mặc định.
 
-## 2. `app/config.py` (code defaults)
+**Quy ước khi thêm biến**
 
-**Single import:** `import app.config as config` hoặc `from app.config import X`.
+- Tên viết hoa, có tiền tố của app: `STORE_`, `CASHBACK_`, `WEB_`, `SITE_`.
+- Thêm vào `.env.example`, đúng nhóm, chú thích tối đa một dòng đặt phía trên.
+- Không ghi chú thích cùng dòng với giá trị, không để khoảng trắng quanh dấu `=`.
+- Không ghi khoá thật vào `.env.example` hay vào code.
 
-- Default từ env (hoặc hằng số) cho worker, FFmpeg, viral, CDN, Playwright, …
-- **Registry runtime tunables** (metadata): [`app/core/settings.py`](../app/core/settings.py) → key `worker.*`, `publish.*`, `ai.*`, …
+## 2. `storage/db/config/`
 
-**Chỉnh qua dashboard (`/app/settings`):** ghi bảng Postgres `runtime_settings`; web/worker gọi `apply_runtime_overrides_to_config` / `load_runtime_settings_into_process` để đồng bộ vào `config` in-memory.
-
-**Tích hợp (Telegram token/chat, Google API key):** sửa được trên Settings; ưu tiên DB override hơn `.env`. Secret để trống khi Lưu = giữ giá trị hiện tại. Reset = trở về snapshot `.env` lúc process start.
-
-## 3. `storage/db/config/` (file JSON runtime)
-
-**Thư mục:** `config.RUNTIME_CONFIG_DIR` = `storage/db/config/` (tạo tự động).
+Đường dẫn trong code: `config.RUNTIME_CONFIG_DIR`. Bản sao lưu cũ để ở `archive/`.
 
 | File | Mục đích |
-|------|----------|
-| `gemini_cookies.json` | Cookie Gemini Web / extension sync |
-| `gemini_cookies_invalid` | Flag cookie hết hạn |
-| `ai_persona.json` | Persona AI Studio |
-| `9router_config.json` | 9Router endpoint / model |
-| `9router_runtime.json` | Trạng thái circuit / latency |
-| `drm_evidence.json` | pHash DRM log |
-| `tiktok_rate_limits.json` | Backoff scraper TikTok |
+|---|---|
+| `store-web.env` | Khoá của web Next.js |
+| `9router_config.json`, `9router_runtime.json` | Cổng AI: địa chỉ, model, trạng thái |
+| `gemini_cookies.json`, `shopee_affiliate_cookies.json` | Cookie đăng nhập |
+| `buffer_channels.json`, `buffer_cooldown.json`, `key_registry.json` | Kênh, khoá Buffer, giờ nghỉ |
+| `threads_growth_accounts.json` | Vai trò tài khoản Threads |
+| `site_*.json` | Bộ đệm của web |
 
-Lần đầu boot, `migrate_legacy_runtime_config_files()` copy từ vị trí cũ (root `gemini_cookies.json`, `data/config/*`, …) nếu có.
+## 3. Thư mục dữ liệu
 
-## 4. Storage layout (media & output)
+`STORAGE_LAYOUT_MODE=storage` (mặc định) để mọi thứ dưới `storage/`. `legacy` chỉ dành cho bản cài cũ.
 
-**Điều khiển:** `STORAGE_LAYOUT_MODE` trong `.env` — mặc định code là **`storage`**.
+| Biến trong code | Đường dẫn |
+|---|---|
+| `CONTENT_DIR` | `storage/media/content/` |
+| `REUP_DIR` | `storage/media/reup/` |
+| `THUMB_DIR` | `storage/media/thumbs/` |
+| `THREADS_MEDIA_DIR` | `storage/media/threads/` |
+| `PROFILES_DIR` | `storage/profiles/` |
+| `LOGS_DIR` | `storage/logs/` |
 
-| Biến `app/config.py` | `storage` (chuẩn) | `legacy` (cũ) |
-|----------------------|-------------------|---------------|
-| `CONTENT_DIR` | `storage/media/content/` | `content/` |
-| `REUP_DIR` | `storage/media/reup/` | `reup_videos/` |
-| `THUMB_DIR` (URL `/thumbnails`) | `storage/media/thumbs/` | `thumbnails/` |
-| `PROFILES_DIR` | `storage/profiles/` | `profiles/` |
-| `CONTENT_MEDIA_DIR` | `…/content/media/` | `content/media/` |
-| `OUTPUTS_DIR` (dọn temp) | `…/content/outputs/` | `outputs/` |
-| `THREADS_MEDIA_DIR` | `storage/media/threads/` | (luôn dưới `storage/media/`) |
-| `DEBUG_STEPS_DIR` | `storage/logs/debug_steps/` | cùng |
-| `RUNTIME_CONFIG_DIR` | `storage/db/config/` | cùng |
+Không ghi cứng đường dẫn trong code, import từ `toolsauto.config`.
 
-**Inbox / legacy folders:** Các path sau là legacy — **không** watcher, **không** archive job vào đó; System panel không hiện stats:
-
-| Alias | Path | Thực tế |
-|-------|------|---------|
-| `CONTENT_VIDEO_DIR` | `…/content/videos/` | Không phải inbox. Upload UI → `CONTENT_MEDIA_DIR`; viral → `REUP_DIR`. |
-| `DONE_DIR` | `…/content/done/` | Cleanup **xóa** media job DONE tại chỗ (không move vào đây). |
-| `FAILED_DIR` | `…/content/failed/` | Cleanup **xóa** media job FAILED tại chỗ. |
-
-**Đang dùng:** `CONTENT_MEDIA_DIR` (upload), `CONTENT_PROCESSED_DIR` (ffmpeg), `OUTPUTS_DIR` (temp / SystemMonitor), `REUP_DIR` (viral). Root `content/` chỉ khi `STORAGE_LAYOUT_MODE=legacy`; mặc định runtime là `storage/media/content/`. Scope docs cũ “upload + inbox” chưa ship.
-
-**Quy tắc code:** không hardcode `content/media` hay `reup_videos/` — import từ `app.config`. Rebase path DB cũ: [`app/core/storage_paths.py`](../app/core/storage_paths.py).
-
-## Ops khác (không phải app config)
+## 4. File vận hành
 
 | File | Vai trò |
-|------|---------|
-| [`ecosystem.config.js`](../ecosystem.config.js) | PM2 processes (VPS/Linux) |
-| [`app/core/pm2_apps.py`](../app/core/pm2_apps.py) | Tên app + log map (single source) |
-| [`.importlinter`](../.importlinter) | Boundary import |
+|---|---|
+| [`ecosystem.config.js`](../ecosystem.config.js) | Tiến trình PM2 |
+| [`deploy/`](../deploy) | Dịch vụ systemd |
+| [`apps/toolsauto/core/pm2_apps.py`](../apps/toolsauto/core/pm2_apps.py) | Tên và mô tả tiến trình |
 
-## Quick start local
-
-```powershell
-copy .env.example .env   # điền ADMIN_*, SECRET_KEY, DATABASE_URL
-.\start.ps1              # WEB_PORT / .env, http://127.0.0.1:8002
-```
-
-Chi tiết cây code: [TREE.md](TREE.md).
+Cây thư mục: [TREE.md](TREE.md).

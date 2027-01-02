@@ -19,6 +19,7 @@ import sqlite3
 import time
 from datetime import datetime, timedelta, timezone
 
+import brand
 from store.config import DEFAULT_CASHBOT_USERNAME, default_dotenv, load_settings
 from store.db import StoreRepository
 from store.telegram_api import TelegramApi
@@ -43,7 +44,7 @@ def nudge_key(user_id: int) -> str:
 
 
 def username_from_env(raw: str | None = None) -> str:
-    value = (raw if raw is not None else os.environ.get("STORE_CASHBOT_USERNAME", "")).strip().lstrip("@")
+    value = (raw if raw is not None else (os.environ.get("CASHBACK_BOT_USERNAME") or os.environ.get("STORE_CASHBOT_USERNAME") or "")).strip().lstrip("@")
     return value or DEFAULT_USERNAME
 
 
@@ -62,7 +63,7 @@ def text() -> str:
 def nudge_text() -> str:
     return (
         "👋 <b>Nhắc nhẹ: bot hoàn Shopee vẫn mở</b>\n\n"
-        "Bạn đã mua ở AI Pass Store. Muốn thử hoàn tiền khi mua Shopee thì bấm nút dưới — "
+        f"Bạn đã mua ở {brand.SHOP_NAME_HTML}. Muốn thử hoàn tiền khi mua Shopee thì bấm nút dưới — "
         "chỉ dán link món, xem số hoàn, không bắt buộc mua."
     )
 

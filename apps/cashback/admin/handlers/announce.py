@@ -14,6 +14,7 @@ import sqlite3
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 
+import brand
 from cashback.db import TrackingRepository, enqueue_event
 from cashback.messages import (
     DEALS_ANNOUNCE,
@@ -44,7 +45,7 @@ ANNOUNCEMENTS: dict[str, tuple[str, str, Keyboard]] = {
     "watch-v1": ("Theo dõi giá · deal gửi liền · ShopeeFood sắp có", WATCH_ANNOUNCE, WATCH_ANNOUNCE_KEYBOARD),
     "invite-v1": ("Mời bạn bè nhận thưởng mỗi đơn", INVITE_ANNOUNCE, INVITE_ANNOUNCE_KEYBOARD),
     "start-v1": ("Rủ khách chưa gửi link nào thử 1 món", START_ANNOUNCE, START_ANNOUNCE_KEYBOARD),
-    "web-v1": ("Giới thiệu web Mộc Deal (mọi khách)", WEB_ANNOUNCE, WEB_ANNOUNCE_KEYBOARD),
+    "web-v1": (f"Giới thiệu web {brand.SITE_NAME} (mọi khách)", WEB_ANNOUNCE, WEB_ANNOUNCE_KEYBOARD),
 }
 
 # Tin chỉ đúng với một nhóm khách: mã → điều kiện SQL thêm trên telegram_user_id (chưa tin nào cần).

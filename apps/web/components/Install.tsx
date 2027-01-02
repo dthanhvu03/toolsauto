@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 import { isApp } from "@/lib/nav";
 import { campaign, track } from "@/lib/track";
 import { Icon } from "./Icon";
+import { SITE_NAME } from "@/lib/site";
 
 type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -136,7 +137,7 @@ export function InstallHint() {
     <div className="install-card" role="region" aria-label="Cài app">
       <span className="install-logo" aria-hidden="true"><Icon name="bag" size={22} /></span>
       <div className="install-text">
-        <b>Cài app Mộc Deal</b>
+        <b>Cài app {SITE_NAME}</b>
         <small>{blurb(k)}</small>
       </div>
       <Actions k={k} compact />

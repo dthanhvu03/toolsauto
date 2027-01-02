@@ -33,6 +33,12 @@ os.environ["TELEGRAM_CHAT_ID"] = ""
 # Khoá Buffer thật cũng không vào test (PLAN-261): test cần khoá thì tự đặt khoá giả.
 os.environ["BUFFER_API_KEY"] = ""
 os.environ["BUFFER_API_KEYS"] = ""
+# Tên thương hiệu cố định cho test, không theo .env của máy (PLAN-297).
+os.environ.update({
+    "STORE_SHOP_NAME": "AI Pass Store", "STORE_BOT_USERNAME": "aipass_shop_bot", "CASHBACK_BOT_USERNAME": "zt_shopee_bot",
+    "CASHBACK_ZALO_URL": "https://zalo.me/2175525805361761559", "CASHBACK_ZALO_NAME": "Bot Săn Hoàn Tiền",
+    "SITE_NAME": "Mộc Deal", "SITE_DOMAIN": "chondogiadung.id.vn",
+})
 # 5. DB ra file SQLite tạm — trước 23/12 (PLAN-261) test nào dùng thẳng `SessionLocal` là đọc / ghi Postgres
 #    PRODUCTION trong .env. Gán cứng (không setdefault): shell có DATABASE_URL thật cũng không lọt vào test.
 _TEST_DB_DIR = tempfile.mkdtemp(prefix="toolsauto-test-db-")

@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 
+import brand
 from cashback.messages import BUY_RULE, CART_RULE, ITEM_RULE
 
 from toolsauto.core.ai.use_cases import AIPurpose, AIUseCases
@@ -37,7 +38,7 @@ logger = logging.getLogger(__name__)
 ACTIONS = ("reply", "handoff", "skip")
 HISTORY = 24          # số tin gần nhất đưa AI
 # Link đợt tặng Canva chủ bot vẫn dùng (mã nguồn «canva» trong Cashbot) — giữ nguyên để số khách đợt này gộp một chỗ.
-CANVA_URL = "https://t.me/zt_shopee_bot?start=canva"
+CANVA_URL = f"https://t.me/{brand.CASHBACK_BOT}?start=canva"
 CATALOG_ITEMS = 25
 REPLY_LIMIT = 600
 _JSON = re.compile(r"\{.*\}", re.DOTALL)
@@ -124,7 +125,7 @@ def _handoff(reason: str) -> Decision:
 def _allowed_links(scope: _Scope) -> dict[str, set[str]]:
     links = {b: {channel_url(TargetBot(b), "dm", scope.account)} for b in scope.bots}
     if TargetBot.CASHBOT.value in scope.bots:
-        links[TargetBot.CASHBOT.value].add(CASHBOT_ZALO_URL)
+        links[TargetBot.CASHBOT.value].update(filter(None, [CASHBOT_ZALO_URL]))
         if scope.account == DEFAULT_ACCOUNT:
             links["canva"] = {CANVA_URL}
     return links
@@ -153,11 +154,11 @@ def _validate_decision(decision: Decision, scope: _Scope) -> Decision:
             return _handoff("wrong_identity")
     value = _normalized(decision.reply)
     if TargetBot.AI_STORE.value not in scope.bots and re.search(
-        r"\b(?:ai pass store|aipass_shop_bot|capcut|chatgpt|gemini|claude pro|goi ai|tai khoan ai)\b", value
+        rf"\b(?:{re.escape(brand.plain(brand.SHOP_NAME))}|{re.escape(brand.STORE_BOT.lower())}|capcut|chatgpt|gemini|claude pro|goi ai|tai khoan ai)\b", value
     ):
         return _handoff("off_role_offer")
     if TargetBot.CASHBOT.value not in scope.bots and re.search(
-        r"\b(?:cashbot|zt_shopee_bot|canva free|tang (?:slot )?canva|hoan tien shopee|bot hoan tien)\b", value
+        rf"\b(?:cashbot|{re.escape(brand.CASHBACK_BOT.lower())}|canva free|tang (?:slot )?canva|hoan tien shopee|bot hoan tien)\b", value
     ):
         return _handoff("off_role_offer")
     if (TargetBot.AI_STORE.value not in scope.bots and re.search(r"\bcanva\b", value)
@@ -232,7 +233,8 @@ def build_prompt(handle: str, messages: List[DmMessage], folder: str, store_cata
     knowledge = []
     if TargetBot.CASHBOT.value in scope.bots:
         cb_link = channel_url(TargetBot.CASHBOT, "dm", account)
-        knowledge.append(f"""Bot hoàn tiền Shopee (Cashbot) — Telegram: {cb_link} · Zalo: {CASHBOT_ZALO_URL} (nhắn «menu»).
+        zalo = f" · Zalo: {CASHBOT_ZALO_URL} (nhắn «menu»)" if CASHBOT_ZALO_URL else ""
+        knowledge.append(f"""Bot hoàn tiền Shopee (Cashbot) — Telegram: {cb_link}{zalo}.
    Cách dùng: mở món trên Shopee → Chia sẻ → Sao chép liên kết → dán vào bot → bot báo số hoàn dự kiến + nút Mua.
    {_plain(BUY_RULE)}
    {_plain(CART_RULE)}
@@ -244,7 +246,7 @@ def build_prompt(handle: str, messages: List[DmMessage], folder: str, store_cata
    chủ shop kiểm tra/gửi slot. Không tự cấp slot hay hứa đã kiểm tra.""")
     if TargetBot.AI_STORE.value in scope.bots:
         ai_link = channel_url(TargetBot.AI_STORE, "dm", account)
-        knowledge.append(f"""AI Pass Store — trang web bán tài khoản / gói AI: {ai_link}
+        knowledge.append(f"""{brand.SHOP_NAME} — trang web bán tài khoản / gói AI: {ai_link}
    Cách mua: mở trang → chọn món → bấm «Nhắn Zalo mua» → shop trả lời và giao qua Zalo. Không còn bán qua bot Telegram.
    Không hứa giao ngay khi chưa biết trạng thái đơn/tồn hiện tại. Việc chuyển khoản/đơn/bảo hành → handoff.
    Bảng giá đang đọc (chỉ nói đúng bảng này; món ngoài bảng thì mời khách xem trên web, không hứa):

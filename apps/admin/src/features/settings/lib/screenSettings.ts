@@ -66,7 +66,7 @@ export const SCREEN_SETTINGS = {
         keys: ["growth.followup_enabled", "growth.followup_max_per_day", "growth.followup_lookback_hours"],
       },
       { title: "Câu mẫu Cashbot (A/B)", keys: ["growth.cashbot_*"] },
-      { title: "Câu mẫu AI Pass Store (A/B)", keys: ["growth.ai_store_*"] },
+      { title: "Câu mẫu AI Store (A/B)", keys: ["growth.ai_store_*"] },
     ],
   },
   viral: { title: "Cài đặt quét & reup", sections: ["quet_tiktok_and_viral", "reup_lop_them"] },

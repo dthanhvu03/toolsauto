@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   description: "Deal đồ gia dụng giá thấp nhất 30 ngày trên Shopee, TikTok Shop. Mua có hoàn tiền.",
   openGraph: { siteName: SITE_NAME, locale: "vi_VN", type: "website" },
   applicationName: SITE_NAME,
-  appleWebApp: { capable: true, title: "Mộc Deal", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 

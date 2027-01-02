@@ -54,7 +54,7 @@ function legacy(text){const t=document.createElement('textarea');t.value=text;t.
 // Mở bot Zalo kèm link món đã chép: gọi chép ngay trong lúc bấm (trình duyệt chỉ cho chép khi người dùng thao tác).
 // Link zalo.me của bot chỉ mở trang giới thiệu (không có nút nhắn tin trên điện thoại, 08/12): không tự chuyển trang
 // mà hiện hướng dẫn tìm bot trong Zalo rồi dán; nút «Mở Zalo» vẫn dẫn vào link bot để mở ứng dụng.
-const ZALO_NAME='Bot Săn Hoàn Tiền';let zbox;
+const ZALO_NAME='__ZALO_BOT_NAME__';let zbox;
 function zaloBox(){if(zbox)return zbox;zbox=document.createElement('dialog');zbox.className='zbox';
   zbox.innerHTML='<h3><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="zt"></span></h3><ol>'
     +'<li>Mở Zalo, gõ tìm <b>'+ZALO_NAME+'</b> rồi bấm vào bot</li><li>Trong khung chat với bot, nhấn giữ rồi chọn <b>Dán</b></li>'

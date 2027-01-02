@@ -1,13 +1,14 @@
 // Bước chung khi bật thông báo (báo mã, báo ví): xin quyền → đăng ký trình duyệt → thông báo thử.
 // Hỏng ở đâu thì nói rõ ở đó qua `say`: trình duyệt hay giấu hộp hỏi hoặc chặn dịch vụ đẩy mà không báo gì cho khách.
 import { isApp } from "./nav";
+import { SITE_NAME } from "./site";
 import { track } from "./track";
 
 export type Say = (note: string) => void;
 export type Failed = "denied" | "off";
 
 /** App đã cài không có thanh địa chỉ: chỉ đường trong cài đặt máy. */
-export const denied = () => isApp() ? "Bạn đã chặn thông báo. Vào Cài đặt máy → Thông báo → Mộc Deal → Cho phép, rồi mở lại app."
+export const denied = () => isApp() ? `Bạn đã chặn thông báo. Vào Cài đặt máy → Thông báo → ${SITE_NAME} → Cho phép, rồi mở lại app.`
   : "Bạn đã chặn thông báo. Bấm biểu tượng cạnh địa chỉ web → Thông báo → Cho phép, rồi tải lại trang.";
 const ASKING = "Bấm «Cho phép» ở hộp hỏi của trình duyệt. Không thấy hộp hỏi? Bấm biểu tượng chuông hoặc ổ khoá cạnh địa chỉ web.";
 const DISMISSED = "Trình duyệt chưa được cho phép. Bật lại rồi chọn «Cho phép» nhé.";
@@ -53,7 +54,7 @@ export async function sample(title: string, body: string, url: string): Promise<
 export function unseen(): string {
   const ua = navigator.userAgent;
   return /Windows/i.test(ua) ? "Không thấy ở góc màn hình? Windows: Cài đặt → Hệ thống → Thông báo, bật cho trình duyệt và tắt «Không làm phiền»."
-    : /iPhone|iPad|iPod/i.test(ua) ? "Không thấy? iPhone: Cài đặt → Thông báo → Mộc Deal → Cho phép, và tắt chế độ Tập trung."
+    : /iPhone|iPad|iPod/i.test(ua) ? `Không thấy? iPhone: Cài đặt → Thông báo → ${SITE_NAME} → Cho phép, và tắt chế độ Tập trung.`
     : /Mac/i.test(ua) ? "Không thấy? Mac: Cài đặt hệ thống → Thông báo, bật cho trình duyệt và tắt chế độ Tập trung."
-    : `Không thấy? Vào Cài đặt máy → Thông báo, bật cho ${isApp() ? "Mộc Deal" : "trình duyệt"} và tắt «Không làm phiền».`;
+    : `Không thấy? Vào Cài đặt máy → Thông báo, bật cho ${isApp() ? SITE_NAME : "trình duyệt"} và tắt «Không làm phiền».`;
 }

@@ -17,6 +17,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+import brand
 from toolsauto.config import RUNTIME_CONFIG_DIR
 from toolsauto.core import settings
 
@@ -55,23 +56,23 @@ class BotGrowthProfile:
 
 # Cashbot có thêm bot Zalo (chủ bot gửi 12/11). Khách mua Shopee nhiều người không dùng Telegram: một nửa reply Cashbot dẫn
 # về Zalo để so (link Zalo không mang mã nguồn → đo bằng reply có «zalo.me» so với khách Zalo mới theo ngày).
-CASHBOT_ZALO_URL = "https://zalo.me/2175525805361761559"
-CASHBOT_ZALO_NAME = "bot Zalo «Bot Săn Hoàn Tiền»"
-ZALO_SHARE = 0.25  # 16/11: ưu tiên Telegram + mã ?start= để đo/kéo khách; Zalo còn ~1/4
+CASHBOT_ZALO_URL = brand.CASHBACK_ZALO_URL
+CASHBOT_ZALO_NAME = f"bot Zalo «{brand.CASHBACK_ZALO_NAME}»"
+ZALO_SHARE = 0.25 if CASHBOT_ZALO_URL else 0.0  # 16/11: ưu tiên Telegram + mã ?start= để đo/kéo khách; Zalo còn ~1/4
 
 # Phần cố định: (tên bot, handle, {biến thể: (mã start, tên biến thể)}).
 _STATIC = {
     TargetBot.CASHBOT: (
         "Cashbot (Hoàn tiền Shopee & TikTok)",
-        "zt_shopee_bot",
+        brand.CASHBACK_BOT,
         {
             ABVariant.VARIANT_A: ("threads_cb_save", "Tiết kiệm & Hoàn tiền về tài khoản"),
             ABVariant.VARIANT_B: ("threads_cb_tier", "Săn Voucher & Hạng thành viên thưởng thêm"),
         },
     ),
     TargetBot.AI_STORE: (
-        "AI Pass Store",
-        "aipass_shop_bot",
+        brand.SHOP_NAME,
+        brand.STORE_BOT,
         {
             ABVariant.VARIANT_A: ("threads_ai_auto", "Đúng một món đang bán — CapCut 7 ngày, Muse 1B hoặc Gemini 6 tháng"),
             ABVariant.VARIANT_B: ("threads_ai_price", "Giá trên web — một món khớp bài"),
@@ -205,7 +206,7 @@ def account_code(code: str, account: str = DEFAULT_ACCOUNT) -> str:
     return code if account == DEFAULT_ACCOUNT else f"{code}_{account}"
 
 
-STORE_WEB_URL = "https://chondogiadung.id.vn/ai-store"  # PLAN-278: AI Store mua trên web qua Zalo
+STORE_WEB_URL = f"{brand.SITE_URL}/ai-store"  # PLAN-278: AI Store mua trên web qua Zalo
 
 
 def bot_url(bot: TargetBot, code: str) -> str:

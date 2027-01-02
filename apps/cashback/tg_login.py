@@ -20,6 +20,7 @@ from datetime import datetime, timedelta, timezone
 import qrcode
 from qrcode.image.svg import SvgPathImage
 
+import brand
 from cashback.messages import BotReply
 
 MINUTES = 5
@@ -117,7 +118,7 @@ def open_request(conn: sqlite3.Connection, code: str, user_id: int, now: datetim
             (user_id, row["id"])).rowcount:
         return EXPIRED
     numbers = tuple((str(n), f"{CALLBACK}{row['id']}:{n}") for n in json.loads(row["choices"]))
-    return BotReply(f"🔐 <b>Đăng nhập web Mộc Deal</b>\n\nTrên <b>{row['device']}</b>, web đang hiện một số. Bấm đúng số đó để vào ví.\n\n"
+    return BotReply(f"🔐 <b>Đăng nhập web {brand.SITE_NAME_HTML}</b>\n\nTrên <b>{row['device']}</b>, web đang hiện một số. Bấm đúng số đó để vào ví.\n\n"
                     "⚠️ Bạn không tự mở trang đăng nhập? Bấm <b>Không phải tôi</b>, đừng bấm số ai đó gửi cho bạn.",
                     inline_keyboard=(numbers, (("🚫 Không phải tôi", f"{CALLBACK}{row['id']}:0"),)))
 

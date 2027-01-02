@@ -20,6 +20,8 @@ from urllib.parse import urlparse
 
 from pywebpush import WebPushException, webpush
 
+import brand
+
 logger = logging.getLogger(__name__)
 
 SCHEMA = """
@@ -75,7 +77,7 @@ def to_text(message_html: str) -> tuple[str, str]:
     lines = [_SPACE.sub(" ", line).strip() for line in text.splitlines()]
     lines = [line for i, line in enumerate(line for line in lines if line) if not i or not _BOT_ONLY.search(line)]
     if not lines:
-        return "Mộc Deal", ""
+        return brand.SITE_NAME, ""
     title = lines[0][:80]
     body = " · ".join(lines[1:4])[:180]
     return title, body

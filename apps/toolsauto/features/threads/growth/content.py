@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 from zoneinfo import ZoneInfo
 
+import brand
 from cashback import sale_calendar
 from cashback.messages import BUY_RULE, CART_RULE, ITEM_RULE
 
@@ -192,7 +193,8 @@ async def _ai(prompt: str, min_len: int = 20) -> Optional[str]:
     return text
 
 
-_MENTION = re.compile(r"(?:bot\s+(?:telegram|tele)\s+)?@(?:zt_shopee_bot|aipass_shop_bot)(?![\w.])", re.IGNORECASE)
+_MENTION = re.compile(r"(?:bot\s+(?:telegram|tele)\s+)?@(?:" + "|".join(map(re.escape, (brand.CASHBACK_BOT, brand.STORE_BOT)))
+                      + r")(?![\w.])", re.IGNORECASE)
 
 
 _PRICE = re.compile(r"\d[\d.,]*\s*(?:đ|k\b|vnđ)", re.IGNORECASE)
@@ -342,7 +344,7 @@ async def write_followup(bot: TargetBot, our_reply: str, comment: str,
     kb = guidance_block(comment, "threads", k=2)  # PLAN-170: gợi ý tâm lý theo đúng câu họ nói
     if kb:
         logger.info("growth.followup kb: %s", ", ".join(kb.ids))
-    find_it = ("mở trình duyệt, gõ chondogiadung chấm id chấm vn rồi vào mục AI Store" if bot == TargetBot.AI_STORE else
+    find_it = (f"mở trình duyệt, gõ {brand.SITE_DOMAIN.replace('.', ' chấm ')} rồi vào mục AI Store" if bot == TargetBot.AI_STORE else
                f"mở Telegram, gõ tìm {profile.handle.lstrip('@')} (viết đúng như vậy, không có @)")
     how = (f"Cần link thì đưa: {link}" if public_link else
            "KHÔNG đưa link hay tên miền (Threads gỡ bình luận có link). Họ muốn xem, muốn mua, xin link, hay chỉ đáp «có», «ok», «ib» "

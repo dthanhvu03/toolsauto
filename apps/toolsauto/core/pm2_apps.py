@@ -5,6 +5,8 @@ Keep in sync with ``ecosystem.config.js`` ``apps[].name``.
 
 from __future__ import annotations
 
+import brand
+
 # Names from ecosystem.config.js. PLAN-166: FB_Publisher / AI_Generator / Threads cũ đã bỏ (đăng qua Buffer).
 PM2_SAFE_NAMES: frozenset[str] = frozenset({
     "Maintenance",
@@ -62,16 +64,16 @@ APP_INFO: dict[str, dict] = {
 # Bot chạy bằng systemd (không qua PM2) — Panel hệ thống chỉ XEM trạng thái, không bật / tắt từ web
 # (chủ bot tự restart: `systemctl restart cashback-bot cashback-zalo`, `systemctl restart store-bot store-api`).
 SYSTEMD_SERVICES: dict[str, dict] = {
-    "cashback-bot": {"label": "Cashback · Telegram", "group": "Bot Cashback (@zt_shopee_bot)",
+    "cashback-bot": {"label": "Cashback · Telegram", "group": f"Bot Cashback (@{brand.CASHBACK_BOT})",
                      "role": "Bot hoàn tiền Shopee / TikTok trên Telegram",
                      "manage": "systemctl restart cashback-bot cashback-zalo"},
-    "cashback-zalo": {"label": "Cashback · Zalo", "group": "Bot Cashback (@zt_shopee_bot)",
+    "cashback-zalo": {"label": "Cashback · Zalo", "group": f"Bot Cashback (@{brand.CASHBACK_BOT})",
                       "role": "Kênh Zalo của bot hoàn tiền",
                       "manage": "systemctl restart cashback-bot cashback-zalo"},
-    "store-bot": {"label": "AI Pass Store · Telegram", "group": "Bot AI Pass Store (@aipass_shop_bot)",
+    "store-bot": {"label": f"{brand.SHOP_NAME} · Telegram", "group": f"Bot {brand.SHOP_NAME} (@{brand.STORE_BOT})",
                   "role": "Bot bán tài khoản AI trên Telegram",
                   "manage": "systemctl restart store-bot store-api"},
-    "store-api": {"label": "AI Pass Store · API", "group": "Bot AI Pass Store (@aipass_shop_bot)",
+    "store-api": {"label": f"{brand.SHOP_NAME} · API", "group": f"Bot {brand.SHOP_NAME} (@{brand.STORE_BOT})",
                   "role": "API đại lý + webhook nạp tiền",
                   "manage": "systemctl restart store-bot store-api"},
     "muse2api": {"label": "Muse · cổng AI", "group": "Cổng AI phụ",

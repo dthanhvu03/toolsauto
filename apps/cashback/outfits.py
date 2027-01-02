@@ -28,6 +28,7 @@ from urllib.parse import urlsplit
 
 import requests
 
+import brand
 from toolsauto.core.ai.use_cases import AIUseCases
 from cashback import deals
 from cashback.db import TrackingRepository
@@ -53,7 +54,7 @@ MIN_RATING = deals.MIN_RATING
 MIN_SOLD = deals.SEASONAL_MIN_SOLD
 RSS_MAX_BYTES = 2_000_000
 IMAGE_MAX_BYTES = 6_000_000
-HTTP_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; chondogiadung-outfits/1.0)"}
+HTTP_HEADERS = {"User-Agent": f"Mozilla/5.0 (compatible; {brand.SITE_DOMAIN.split('.')[0]}-outfits/1.0)"}
 SHELF_CAT = {"nu": "tetnu", "nam": "tetnam"}
 
 PROMPT = """Bạn là stylist thời trang Việt Nam. Ảnh là một outfit (bộ đồ) trên Pinterest, bảng «{board}», đồ {gender}.

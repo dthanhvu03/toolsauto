@@ -13,6 +13,7 @@ import logging
 import re
 from collections.abc import Callable
 
+import brand
 from toolsauto.core.ai.use_cases import AIPurpose, AIUseCases
 from toolsauto.features.psych_kb.prompting import advisor_context
 from toolsauto.features.psych_kb.store import default_kb
@@ -41,9 +42,9 @@ def topics_reply() -> BotReply:
 def build_prompt(question: str, context: str) -> str:
     kb = context or "(không có mục khớp)"
     return f"""Bạn là cố vấn tâm lý khách hàng cho chủ hai bot Telegram/Zalo:
-- Cashbot (Telegram: zt_shopee_bot; Zalo: «Bot Săn Hoàn Tiền»): khách dán link món Shopee / TikTok Shop, bot báo tiền hoàn (ước tính) và đưa link mua; tiền về ví trong bot rồi rút
+- Cashbot (Telegram: {brand.CASHBACK_BOT}; Zalo: «{brand.CASHBACK_ZALO_NAME}»): khách dán link món Shopee / TikTok Shop, bot báo tiền hoàn (ước tính) và đưa link mua; tiền về ví trong bot rồi rút
   về ngân hàng. Lưu ý mua: món có sẵn trong giỏ thì xoá đi, mở lại bằng link bot rồi mới thêm giỏ.
-- AI Pass Store (Telegram: aipass_shop_bot): bán tài khoản AI / phần mềm (Canva Pro, ChatGPT…), nạp bằng chuyển khoản, bot giao tự động.
+- {brand.SHOP_NAME} (Telegram: {brand.STORE_BOT}): bán tài khoản AI / phần mềm (Canva Pro, ChatGPT…), nạp bằng chuyển khoản, bot giao tự động.
 
 Kiến thức tâm lý học đã chắt lọc (chỉ dựa vào đây; ngoài kho thì nói rõ là ý chung):
 \"\"\"

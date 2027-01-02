@@ -10,6 +10,7 @@ import { current as walletNow, turnOff as walletOff, turnOn as walletOn } from "
 import { Icon } from "./Icon";
 import { InstallItem } from "./Install";
 import { LogoutButton } from "./LogoutButton";
+import { SITE_NAME } from "@/lib/site";
 
 type Info = { channel: "" | "telegram" | "zalo" | "web_google"; walletKey: string; voucherKey: string };
 const CHANNEL = { telegram: "Telegram", zalo: "Zalo", web_google: "Google" } as const;
@@ -65,7 +66,7 @@ export default function Settings({ onLeave }: { onLeave: () => void }) {
           : info.channel ? null : <Row icon="wallet" title="Báo đơn và tiền hoàn" note="Đăng nhập Google để nhận trên máy này." />}
       </ul>
       {code === "on" || wallet === "on" ? <p className="set-try" role="status">{tried ? <>Vừa gửi một thông báo thử. {unseen()} </> : null}
-        <button type="button" onClick={() => { setTried(true); void sample("Thông báo thử", "Máy này nhận được thông báo của Mộc Deal.", "/ma-giam-gia"); }}>{tried ? "Gửi lại" : "Gửi thông báo thử"}</button></p> : null}
+        <button type="button" onClick={() => { setTried(true); void sample("Thông báo thử", `Máy này nhận được thông báo của ${SITE_NAME}.`, "/ma-giam-gia"); }}>{tried ? "Gửi lại" : "Gửi thông báo thử"}</button></p> : null}
       <h3>Cá nhân</h3>
       <ul>
         <Row icon="star" title="Gu của bạn" note={gus.length ? gus.map((g) => guBySlug(g)!.label).join(", ") : "Chưa chọn. Chọn để web gợi ý món hợp gu."}>

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
 
+import brand
 from dotenv import load_dotenv
 
 # PRODUCT_MAX_AGE_HOURS là tuổi tối đa của lastUpdate, không phải chu kỳ làm mới.
@@ -90,7 +91,7 @@ class Settings:
     # PLAN-155: mời bạn (10% hoa hồng, 6 tháng). Mặc định TẮT; chủ bot bật sau khi công bố điều khoản V5.
     referral_enabled: bool = False
     # Tên bot Telegram cho link mời t.me/<tên>?start=ref_<mã>.
-    bot_username: str = "zt_shopee_bot"
+    bot_username: str = brand.CASHBACK_BOT
     # PLAN-174: AffiPad ký Meta FB/IG. Mặc định tắt nếu thiếu key/tool.
     affipad_api_key: str | None = None
     affipad_tool_id: str | None = None
@@ -241,7 +242,7 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         chocode_api_key=(env.get("CHOCODE_API_KEY") or "").strip() or None,
         membership_enabled=_flag(env.get("CASHBACK_MEMBERSHIP_ENABLED")),
         referral_enabled=_flag(env.get("CASHBACK_REFERRAL_ENABLED")),
-        bot_username=(env.get("CASHBACK_BOT_USERNAME") or "").strip().lstrip("@") or "zt_shopee_bot",
+        bot_username=(env.get("CASHBACK_BOT_USERNAME") or "").strip().lstrip("@") or brand.CASHBACK_BOT,
         affipad_api_key=(env.get("AFFIPAD_API_KEY") or "").strip() or None,
         affipad_tool_id=(env.get("AFFIPAD_TOOL_ID") or "").strip() or None,
         affipad_fb_voucher_enabled=_flag(env.get("AFFIPAD_FB_VOUCHER_ENABLED")),

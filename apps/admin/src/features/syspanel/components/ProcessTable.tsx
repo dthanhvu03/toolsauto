@@ -84,7 +84,7 @@ function AppRow({
   );
 }
 
-/** Bot chạy bằng systemd (cashback, AI Pass Store): chỉ xem — chủ bot tự restart bằng lệnh ghi bên dưới. */
+/** Bot chạy bằng systemd (cashback, AI Store): chỉ xem — chủ bot tự restart bằng lệnh ghi bên dưới. */
 function ServicesPanel({ services, error, totalMb }: { services: ProcessApp[]; error: string | null; totalMb: number }) {
   if (!services.length && !error) return null;
   const groups = services.reduce<Record<string, ProcessApp[]>>((acc, s) => {

@@ -40,7 +40,7 @@ export type ProcessesResponse = {
   };
   apps: ProcessApp[];
   error: string | null;
-  /** Bot chạy bằng systemd (cashback, AI Pass Store) — chỉ xem. */
+  /** Bot chạy bằng systemd (cashback, AI Store) — chỉ xem. */
   services?: ProcessApp[];
   services_error?: string | null;
 };

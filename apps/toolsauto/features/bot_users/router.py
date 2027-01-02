@@ -4,6 +4,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Query
 
+import brand
 from cashback import all_users
 
 router = APIRouter(prefix="/bot-users/api", tags=["bot-users"])
@@ -32,7 +33,7 @@ def report_api(
     people = [] if summary_only else filtered[start : start + per_page]
 
     def summary(s: all_users.BotSummary) -> dict:
-        source = "AI Pass Store:" if s.bot == "ai_store" else "Cashbot:"
+        source = f"{brand.SHOP_NAME}:" if s.bot == "ai_store" else "Cashbot:"
         return {"bot": s.bot, "label": s.label, "total": s.total, "new_24h": s.new_24h, "new_7d": s.new_7d,
                 "active_7d": s.active_7d, "buyers": s.buyers,
                 "available": not any(error.startswith(source) for error in rep.errors)}

@@ -18,10 +18,12 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import brand
+
 ROOT = Path(__file__).resolve().parents[2]
 ICT = timezone(timedelta(hours=7))
 BOTS = ("cashbot_tg", "cashbot_zalo", "ai_store")
-BOT_LABEL = {"cashbot_tg": "Cashbot · Telegram", "cashbot_zalo": "Cashbot · Zalo", "ai_store": "AI Pass Store"}
+BOT_LABEL = {"cashbot_tg": "Cashbot · Telegram", "cashbot_zalo": "Cashbot · Zalo", "ai_store": brand.SHOP_NAME}
 NO_SOURCE = "tự vào"
 DAYS = 14
 ACTIVE_DAYS = 7
@@ -180,7 +182,7 @@ def report(now: datetime | None = None, cashback_path: Path | None = None, store
     people: list[Person] = []
     errors: list[str] = []
     for label, loader, path in (("Cashbot", _cashback_people, cashback_path or cashback_db()),
-                                ("AI Pass Store", _store_people, store_path or store_db())):
+                                (brand.SHOP_NAME, _store_people, store_path or store_db())):
         try:
             people += loader(path)
         except sqlite3.Error as exc:

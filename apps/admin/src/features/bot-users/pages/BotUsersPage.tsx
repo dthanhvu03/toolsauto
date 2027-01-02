@@ -244,7 +244,7 @@ export function BotUsersPage() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
-      <PageHeader title="Khách các bot" subtitle="Cashbot (Telegram + Zalo) và AI Pass Store — tổng khách, khách mới, nguồn, ai đang dùng." />
+      <PageHeader title="Khách các bot" subtitle="Cashbot (Telegram + Zalo) và AI Store — tổng khách, khách mới, nguồn, ai đang dùng." />
       <QueryBody
         isLoading={rep.isLoading}
         isError={rep.isError || (!rep.isLoading && !d?.bots)}

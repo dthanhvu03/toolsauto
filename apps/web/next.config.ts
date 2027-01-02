@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import type { NextConfig } from "next";
 
@@ -19,7 +20,19 @@ const SECURITY_HEADERS = [
   { key: "Content-Security-Policy", value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com https://oauth.telegram.org" },
 ];
 
+/** Tên thương hiệu khai một lần trong .env ở gốc kho (PLAN-297, cùng nguồn với apps/brand.py). Chỉ lấy đúng các khoá
+ *  công khai dưới đây: file đó có token, không đưa khoá nào khác vào bản build. */
+function brand(): Record<string, string> {
+  const file = path.resolve(process.cwd(), "../../.env");
+  const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  const read = (key: string) => process.env[key]
+    || (text.match(new RegExp(`^[ \\t]*${key}[ \\t]*=[ \\t]*(.*)$`, "m"))?.[1] ?? "").replace(/\s+#.*$/, "").trim().replace(/^(["'])(.*)\1$/, "$2");
+  const domain = read("SITE_DOMAIN").replace(/^https?:\/\/|\/.*$/g, "");
+  return { SITE_NAME: read("SITE_NAME"), SITE_URL: read("SITE_URL") || (domain && `https://${domain}`), SHOP_ZALO_URL: read("SHOP_ZALO_URL") };
+}
+
 const config: NextConfig = {
+  env: brand(),
   poweredByHeader: false,
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];

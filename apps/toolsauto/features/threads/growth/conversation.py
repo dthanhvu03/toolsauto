@@ -16,6 +16,7 @@ from difflib import SequenceMatcher
 from dataclasses import dataclass
 from typing import Any
 
+import brand
 from toolsauto.core.ai.use_cases import AIPurpose, AIUseCases
 from toolsauto.features.threads.growth import acquisition, contextual, social_policy
 from toolsauto.features.threads.growth.catalog import find_offer
@@ -32,7 +33,8 @@ _URL = re.compile(r"(?:[a-z][a-z0-9+.-]*://|mailto:|tel:|tg:|www\.|t\.me/|zalo\.
 _DOMAIN = re.compile(r"(?<![\w.])[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b", re.IGNORECASE)
 _CTA = re.compile(r"\b(?:ib|inbox|nhan tin|lien he|dang ky|vao bot|mo bot|thu bot|xem gia|mua ngay|chot don)\b")
 _DISCLOSURE = re.compile(r"\b(?:ben minh|ben tui|ben em|ben toi|bot cua minh|bot cua tui)\b")
-_OWN_BOT_ID = re.compile(r"(?:aipass_shop_bot|zt_shopee_bot|\bcashbot\b|\bai pass store\b)")
+_OWN_BOT_ID = re.compile(rf"(?:{re.escape(brand.STORE_BOT.lower())}|{re.escape(brand.CASHBACK_BOT.lower())}|\bcashbot\b"
+                         rf"|\b{re.escape(brand.plain(brand.SHOP_NAME))}\b)")
 
 
 def _canonical(value: Any) -> str:
@@ -144,7 +146,7 @@ def _copy_allowed(data: dict, context: dict, catalog: dict) -> bool:
         return False
     allowed = {variant_url(bot, variant, context["account"]) for variant in ABVariant}
     if bot == TargetBot.CASHBOT:
-        allowed.add(CASHBOT_ZALO_URL)
+        allowed.update(filter(None, [CASHBOT_ZALO_URL]))
     return _links_allowed(text, allowed)
 
 
@@ -312,7 +314,7 @@ Trả đúng đủ khóa, không markdown/trường khác:
 """ + "\nVOICE_GUIDANCE = " + voice.prompt + "\nCONVERSATION_DATA = " + _canonical({
         **context, "recent_replies": list(recent_replies), "catalog": catalog, "allowed_urls": {
             target: sorted({variant_url(TargetBot(target), variant, account) for variant in ABVariant}
-                           | ({CASHBOT_ZALO_URL} if target == "cashbot" else set()))
+                           | ({CASHBOT_ZALO_URL} - {""} if target == "cashbot" else set()))
             for target in context["allowed_bots"]}})
     try:
         raw, _meta = await AIUseCases.generate_text_async(prompt, purpose=AIPurpose.THREADS_REPLY)

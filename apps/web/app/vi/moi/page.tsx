@@ -9,6 +9,7 @@ import { channel, session } from "@/lib/account";
 import { INVITE_CODE, INVITE_WHY } from "@/lib/invite";
 import { loginConfig } from "@/lib/login-config";
 import type { Invite } from "@/lib/wallet";
+import { SITE_NAME } from "@/lib/site";
 
 // Trang mở từ link mời «/vi/moi?ma=ABC234». Mã nằm ở tham số (không ở đường dẫn) để GA không nhận được mã (lib/track.ts).
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ function Member({ i, code }: { i: Invite | null; code: string }) {
   if (i.code === code) return <><h2>Đây là link mời của bạn</h2><p className="hint">Gửi link này cho bạn bè nhé.</p><Link className="btn main big" href="/vi/moi-ban" prefetch={false}>Xem trang Mời bạn</Link></>;
   if (i.joined) return <><h2>Đã nhận lời mời</h2><p className="hint">Giờ bạn dán link món để lấy link mua có hoàn.</p><Link className="btn main big" href="/vi" prefetch={false}>Tạo link mua có hoàn</Link></>;
   if (i.can_join) return <><h2>Nhận lời mời của bạn bè</h2><p className="hint">Bạn nhận đủ tiền hoàn, không bị trừ gì.</p><InviteJoin code={code} /></>;
-  return <><h2>Bạn đã là khách của Mộc Deal</h2><p className="hint">{INVITE_WHY.old_user} Bạn vẫn được hoàn tiền như thường.</p><Link className="btn main big" href="/vi" prefetch={false}>Mở ví của tôi</Link></>;
+  return <><h2>Bạn đã là khách của {SITE_NAME}</h2><p className="hint">{INVITE_WHY.old_user} Bạn vẫn được hoàn tiền như thường.</p><Link className="btn main big" href="/vi" prefetch={false}>Mở ví của tôi</Link></>;
 }
 
 export default async function InviteLanding({ searchParams }: Props) {
