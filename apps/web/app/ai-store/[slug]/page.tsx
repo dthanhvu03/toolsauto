@@ -68,10 +68,14 @@ export default async function AiItemPage({ params }: Props) {
               <li><Icon name="check" size={17} />Shop xác nhận còn hàng trước, rồi bạn mới trả tiền</li>
               <li><Icon name="send" size={17} />Mua và nhận món qua Zalo của shop</li>
             </ul>
+            {item.description && !zalo.out ? (
+              <p className="read-first"><Icon name="alert" size={22} />
+                <span><b>Đọc kỹ <a href="#mo-ta">mô tả</a> trước khi mua</b>Chỉ mua khi bạn thật sự hiểu cách cài (có thể nhờ AI hướng dẫn).</span></p>
+            ) : null}
             <ZaloBuy {...zalo} className={`btn big ${zalo.out ? "ghost" : "main"}`} icon={18} />
           </div>
           {item.description ? (
-            <div className="panel"><h2>Mô tả</h2><p className="desc">{item.description}</p></div>
+            <div className="panel" id="mo-ta"><h2>Mô tả</h2><p className="desc">{item.description}</p></div>
           ) : null}
           <div className="panel">
             <h2>Mua thế nào?</h2>

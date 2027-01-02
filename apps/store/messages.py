@@ -495,17 +495,16 @@ def product_button(product: Product, restocking: bool = False, tag: str = "") ->
     return f"{fire}{button_icon(product.name)}{name} · {price_tag(product)}{off}{state}" + (" ⏳" if restocking else "")
 
 
-# FatCat gắn cuối thẻ món. Không ghi vào mô tả trong kho: lần đồng bộ sau ghi đè cột description.
-BUY_NOTE = "⚠️ Lưu ý: Đọc kĩ mô tả, chỉ mua khi bạn thật sự hiểu cách cài (có thể nhờ AI hướng dẫn)."
+DESCRIPTION_FOLD = 500  # mô tả dài hơn thì thu gọn, khách bấm để mở
+# Đứng TRƯỚC mô tả và nhắc lại ở màn xác nhận: để cuối thẻ món thì khách không đọc, mua xong mới hỏi (02/01/2027).
+BUY_NOTE = ("⚠️ <b>LƯU Ý: ĐỌC KỸ MÔ TẢ TRƯỚC KHI MUA</b>\n"
+            "Chỉ mua khi bạn <b>thật sự hiểu cách cài</b> (có thể nhờ AI hướng dẫn).")
 
 
 def buy_note(description: str) -> str:
-    if "đọc kĩ mô tả" in (description or "").casefold():
-        return ""
-    return BUY_NOTE
-
-
-DESCRIPTION_FOLD = 500  # mô tả dài hơn thì thu gọn, khách bấm để mở
+    """Khung nổi bật. Mô tả bị thu gọn thì chỉ cách mở."""
+    tail = "\n👇 Bấm vào khung bên dưới để xem hết mô tả." if len(description) > DESCRIPTION_FOLD else ""
+    return f"<blockquote>{BUY_NOTE}{tail}</blockquote>"
 
 
 def description_block(description: str) -> str:
@@ -525,14 +524,11 @@ def product_detail(product: Product, balance: int, closed: str | None = None) ->
     if not product.stock and not closed:
         return "\n".join(lines)  # chưa mua được: bỏ phần hướng dẫn dài, để nút món thay và nút hẹn báo nằm ngay dưới
     if product.description:
-        lines += ["", description_block(product.description)]
+        lines += ["", buy_note(product.description), "", description_block(product.description)]
     if product.needs:
         lines += ["", needs_note(product)]
     if closed:
         lines += ["", closed]
-    note = buy_note(product.description)
-    if note:
-        lines += ["", note]
     return "\n".join(lines)
 
 
@@ -753,7 +749,8 @@ def confirm_buy(product: Product, quantity: int, balance: int, coupon_note: str 
         + (f"{coupon_note}\n" if coupon_note else "")
         + (f"👤 Nâng cấp cho: <b>{esc(given)}</b>\nSoát kỹ giúp shop, sai là nguồn không hoàn tiền. {BY_HAND}\n" if given else "") +
         f"{guarantee_line}\n{tail}"
-        + (f"\n\n{contact_note(product)}" if product.contact_only else "")
+        + (f"\n\n{contact_note(product)}" if product.contact_only
+           else f"\n\n<blockquote>{BUY_NOTE}</blockquote>" if product.description else "")
     )
 
 

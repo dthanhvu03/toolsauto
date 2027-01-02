@@ -1704,10 +1704,12 @@ def test_product_card_adds_fatcat_buy_note():
     claude = Product(16, "100$ API Claude 30D (FW)", "Redeem tại https://www.fableaiapi.com/docs", 48_265, True, 38)
     card = msg.product_detail(claude, 0)
     confirm = msg.confirm_buy(claude, 1, 0)
-    assert card.endswith(msg.BUY_NOTE) and msg.BUY_NOTE not in confirm  # thẻ món đã nhắc, không lặp lại
-    already = Product(3, "Chat GPT", "Lưu ý: Đọc kĩ mô tả trước khi dùng.", 1, True, 1)
-    assert msg.BUY_NOTE not in msg.product_detail(already, 0)
-    assert msg.BUY_NOTE not in msg.confirm_buy(already, 1, 0)
+    assert card.index(msg.BUY_NOTE) < card.index("Redeem tại"), "đứng trước mô tả để khách thấy"
+    assert msg.BUY_NOTE in confirm and "Bấm vào khung" not in card + confirm
+    long = Product(3, "Chat GPT", "Đọc kĩ mô tả. " * 60, 1, True, 1)
+    assert "Bấm vào khung bên dưới để xem hết mô tả" in msg.product_detail(long, 0)
+    bare = Product(4, "Món không mô tả", "", 1, True, 1)
+    assert msg.BUY_NOTE not in msg.product_detail(bare, 0) + msg.confirm_buy(bare, 1, 0)
 
 
 def test_product_and_confirm_show_warranty(fatcat, repo):
