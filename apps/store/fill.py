@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
+from functools import lru_cache
 
 from store.suppliers import FATCAT, IDEMPOTENT
 
@@ -78,7 +79,7 @@ _WARRANTY = re.compile(r"\b(fw|bhf|full|kbh|nw|w\d+[hd]|bh\s*\d+\s*[hd])\b")
 _AMOUNT = re.compile(r"\b(\d+(?:[.,]\d+)?\s*(?:k|b|m)?\$?|\d+\$)(?=\s|$)")
 _DROP = {"acc", "cap", "tk", "tai", "khoan", "goi", "ban", "chinh", "chu", "slot", "link", "ai", "the", "token",
          "tokens", "credits", "credit", "pro", "plus", "vip", "ca", "nhan", "bh", "bhf", "kbh", "fw", "nw",
-         "1", "va", "cho", "moi"}
+         "1", "va", "cho", "moi", "duoi"}
 _UNIT_DAYS = {"d": 1, "day": 1, "days": 1, "ngay": 1, "m": 30, "month": 30, "thang": 30, "y": 365, "year": 365, "nam": 365}
 
 
@@ -87,7 +88,7 @@ def _plain(name: str) -> str:
     text = re.sub(r"(\d+)\s*-\s*(\d+)(\s*[a-z])", r"\2\3", text)  # «28-30D», «14-28D»: lấy số sau
     text = "".join(c for c in text if unicodedata.category(c) != "Mn")
     text = re.sub(r"[()\[\]|,+·_/-]", " ", text)
-    text = re.sub(r"(\d+)\s*billion\b", r"\1b", text)  # «2 Billion Token» = 2B
+    text = re.sub(r"(\d+)\s*(?:billion|ty)\b", r"\1b", text)  # «2 Billion Token», «2 Tỷ Token» = 2B
     # «10M Credit» là 10 triệu, không phải 10 tháng: đổi sang nghìn để không lẫn với thời hạn.
     text = re.sub(r"(\d+)\s*m(?=\s*(?:credit|token))", r"\g<1>000k", text)
     return re.sub(r"\bchat\s+gpt\b", "chatgpt", text)
@@ -116,10 +117,37 @@ def _tiers(name: str) -> set[str]:
     return _TIERS & set(re.findall(r"[a-z]+", _plain(name)))
 
 
+@lru_cache(maxsize=50_000)
 def same_goods(a: str, b: str) -> bool:
     """Hai tên có phải cùng một món không: chung chữ chính, cùng số lượng, cùng thời hạn. Bảo hành để admin xem."""
+    return describe(a)["amounts"] == describe(b)["amounts"] and _same_kind(a, b)
+
+
+def _size(amounts: set[str]) -> tuple[str, float] | None:
+    """{"31b"} -> ("token", 31 tỷ); {"100$"} -> ("$", 100); {"300"} -> ("", 300). Không đúng một con số thì None."""
+    found = re.fullmatch(r"(\d+(?:\.\d+)?)([kmb]?)(\$?)", next(iter(amounts))) if len(amounts) == 1 else None
+    if found is None or not (number := float(found.group(1)) * {"": 1, "k": 1e3, "m": 1e6, "b": 1e9}[found.group(2)]):
+        return None
+    return found.group(3) or ("token" if found.group(2) else ""), number
+
+
+NEAR_MAX = 5.0  # gói lệch quá bấy nhiêu lần thì không mời thay
+
+
+@lru_cache(maxsize=50_000)
+def size_gap(a: str, b: str) -> float | None:
+    """Hai gói cùng món, cùng thời hạn mà khác dung lượng thì lệch bao nhiêu lần (30B và 31B: 1,03). Không so được: None."""
+    x, y = _size(describe(a)["amounts"]), _size(describe(b)["amounts"])
+    if x is None or y is None or x[0] != y[0] or not _same_kind(a, b):
+        return None
+    gap = max(x[1], y[1]) / min(x[1], y[1])
+    return gap if gap <= NEAR_MAX else None
+
+
+def _same_kind(a: str, b: str) -> bool:
+    """Cùng chữ chính, cùng hạng gói, cùng thời hạn; chưa xét dung lượng."""
     x, y = describe(a), describe(b)
-    if not x["words"] or not y["words"] or x["amounts"] != y["amounts"]:
+    if not x["words"] or not y["words"]:
         return False
     if (left := _tiers(a)) and (right := _tiers(b)) and not left & right:
         return False

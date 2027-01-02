@@ -24,7 +24,7 @@ import requests
 from cashback import vietqr
 from store import cashbot_invite, chat_ai, customer_input, fill, hours
 from store import messages as msg
-from store import price_check, pricing, reserve, sepay, web_batch
+from store import price_check, pricing, reserve, sepay, standin, web_batch
 from store.config import ConfigError, Settings, default_dotenv, load_settings
 from store.db import (CAMPAIGN_CODE_RE, ICT, MADE, SHOP_OPEN_STATUSES, UNOPENED_TOLD, UNPAID, Order, Product, StoreError, StoreRepository, Topup, User, coupon_price, ctv_price, promo_price, without_promo,
                           for_ctv, for_own)
@@ -115,6 +115,7 @@ class StoreBot:
         self.tg = telegram
         self.bot_username = bot_username
         self.fulfiller = fulfiller or Fulfiller(repo, None)
+        self.standin = standin.StandIn(repo)
         # Gọi FatCat có thể mất tới 40 giây: chạy ở luồng riêng để vòng nhận tin không bị đứng.
         self.executor = executor or ThreadPoolExecutor(max_workers=4, thread_name_prefix="fulfill")
         # Nhắn «hàng mới về» cho từng khách chạy luồng RIÊNG: dùng chung 4 luồng lấy hàng thì vài đợt báo hàng
@@ -407,7 +408,7 @@ class StoreBot:
         answer: str | None = None
         alert = False
         try:
-            if parts[0] in {"a", "spl", "ctvp", "uno", "kma", "cpn", "odl", "odv"} or data in {"ctv", "ctvn", "ctvt", "ctvta", "adm", "agf", "agp", "agc", "akm", "aset", "apf", "aof", "ap", "apn", "ak", "akn", "at", "aa", "as", "acf", "acf1", "acf7", "acf30", "acf0", "axn", "axl", "avn", "avl", "al", "aso", "async", "abt", "aic", "amk", "amp",
+            if parts[0] in {"a", "spl", "ctvp", "uno", "sti", "kma", "cpn", "odl", "odv"} or data in {"ctv", "ctvn", "ctvt", "ctvta", "adm", "agf", "agp", "agc", "akm", "aset", "apf", "aof", "ap", "apn", "ak", "akn", "at", "aa", "as", "acf", "acf1", "acf7", "acf30", "acf0", "axn", "axl", "avn", "avl", "al", "aso", "async", "abt", "aic", "amk", "amp",
                                                "ahr", "ahc", "aho", "ahs", "ahx", "afg", "afy", "apc"}:
                 if not self.is_admin(user.user_id):
                     answer = "Không có quyền."
@@ -842,7 +843,8 @@ class StoreBot:
             return
         product = self.product_for(user, product_id)
         if product is None or not product.on_sale:
-            self._show(chat_id, message_id, "Sản phẩm này hiện không bán.", keyboard([button("🛒 Xem sản phẩm khác", "shop")]))
+            self._show(chat_id, message_id, "Sản phẩm này hiện không bán.",
+                       keyboard(self._instead_row(user, product) if product else [], [button("🛒 Xem sản phẩm khác", "shop")]))
             return
         quick, quick_note = self._admin_quick(chat_id, user, product)
         closed = self.closed_note()
@@ -865,12 +867,19 @@ class StoreBot:
         if limit > 1:
             rows.append([button(f"×{q}", f"q:{product.id}:{q}") for q in QUICK_QUANTITIES if q <= limit]
                         + [button("✍️ Khác", f"qx:{product.id}")])
+        if not product.stock:
+            rows.append(self._instead_row(user, product))
         rows += [*quick, [self._back_to_list(product), button("🏠 Trang chủ", "home")]]
         if limit >= 1:
             # Khách hay gõ thẳng số lượng thay vì bấm nút: nhận luôn. Gõ chữ khác thì về trang chủ như thường.
             self._set_await(user.user_id, "qty", pid=product.id, soft=True)
         self._show(chat_id, message_id, msg.product_detail(product, user.balance, self.restocking(product)) + quick_note,
                    keyboard(*rows))
+
+    def _instead_row(self, user: User, product: Product) -> list[dict]:
+        """Nút sang món thay, để khách xem món hết hàng có chỗ bấm tiếp."""
+        other = standin.instead(product, self.shop_products(user))
+        return [button(msg.instead_button(other), f"p:{other.id}")] if other else []
 
     def _admin_quick(self, chat_id: int, user: User, product: Product) -> tuple[list[list[dict]], str]:
         """(nút làm nhanh, giá vốn từng nguồn) gắn dưới thẻ món cho admin. Chỉ trong chat riêng: nhóm thì người khác thấy."""
@@ -1474,6 +1483,28 @@ class StoreBot:
             self.offer_unopened()
         except Exception:
             logger.exception("[Store] báo món chưa mở bán lỗi")
+        try:
+            self.swap_sold_out()
+        except Exception:
+            logger.exception("[Store] đổi món thay lỗi")
+
+    def swap_sold_out(self) -> None:
+        """PLAN-291: món hết hàng thì mở món cùng loại ở nguồn khác; món cũ có lại thì cất. Báo admin kèm nút quyết."""
+        todo = self.standin.run()
+        for main, product in todo.opens:
+            logger.info("[Store] món #%s hết hàng, mở món thay #%s", main.id, product.id)
+            self.notify_admins(msg.standin_opened(main, product), keyboard(
+                [button("📌 Giữ bán luôn", f"sti:{product.id}:k"), button("🙈 Ẩn, đừng tự mở", f"sti:{product.id}:n")]), quiet=True)
+        for product in todo.closes:
+            logger.info("[Store] cất món thay #%s", product.id)
+            self.notify_admins(msg.standin_closed(product), quiet=True)
+
+    def _on_standin(self, chat_id: int, message_id: int, product_id: int, keep: bool) -> str | None:
+        product = self.repo.get_product(product_id)
+        if product is None or not (self.standin.keep(product_id) if keep else self.standin.refuse(product_id)):
+            return "Món này không còn là món thay nữa."
+        self._show(chat_id, message_id, msg.standin_decided(product, keep), keyboard([button("⚙️ Quản lý món", f"a:p:{product_id}")]))
+        return None
 
     def _unopened_plan(self, products: list[Product]) -> list[tuple[Product, Product | None]]:
         """Món trùng món đang bán thì ghép làm dự phòng (một món một giá), còn lại mở bán riêng."""
@@ -1955,6 +1986,8 @@ class StoreBot:
             self._show(chat_id, message_id, msg.admin_sync_all(results), keyboard([button("⬅️ Hàng hoá", "agp")]))
         elif data.startswith("spl:"):
             return self._on_supplier(chat_id, message_id, user, parts)
+        elif parts[0] == "sti":
+            return self._on_standin(chat_id, message_id, int(parts[1]), parts[2] == "k")
         elif parts[0] == "uno":
             return self._on_unopened(chat_id, message_id, user, parts[1], parts[2] == "y")
         elif data == "as":  # nút «Thống kê» trên tin cũ: đã gộp vào báo cáo dòng tiền

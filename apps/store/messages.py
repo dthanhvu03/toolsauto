@@ -2879,6 +2879,28 @@ def admin_unopened_done(opened: int, paired: int, left: int) -> str:
         f"\n{left} món vừa hết hàng, đổi giá hoặc đã có người xử lý nên bỏ qua." if left else "")
 
 
+# ---------- món thay khi hết hàng (PLAN-291) ----------
+
+def standin_opened(main: Product, product: Product) -> str:
+    return (f"🔁 <b>Hết hàng, bot đã mở món thay</b>\n\n❌ {esc(main.name)} (#{main.id}) · {vnd(main.price)} · {supplier_label(main.supplier)}\n"
+            f"✅ <b>{esc(product.name)}</b> (#{product.id}) · <b>{vnd(product.price)}</b> · {supplier_label(product.supplier)}\n"
+            f"Lãi {vnd(product.price - (product.cost or 0))} · còn {product.stock} · {fill.warranty(product.name)}\n\n"
+            "Món cũ có hàng lại thì bot tự cất món này.")
+
+
+def standin_closed(product: Product) -> str:
+    return f"↩️ Bot đã cất món thay <b>{esc(product.name)}</b> (#{product.id}) vì món cũ có hàng lại, hoặc chính nó đã hết."
+
+
+def standin_decided(product: Product, keep: bool) -> str:
+    return (f"📌 Giữ bán <b>{esc(product.name)}</b>, bot không tự cất nữa." if keep
+            else f"🙈 Đã ẩn <b>{esc(product.name)}</b>, bot không tự mở lại nữa.")
+
+
+def instead_button(product: Product) -> str:
+    return "👉 " + product_button(product)
+
+
 # ---------- soát giá (PLAN-259) ----------
 
 _ISSUE_TEXT = {

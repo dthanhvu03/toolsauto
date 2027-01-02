@@ -323,6 +323,7 @@ class User:
         return f"@{self.username}" if self.username else (self.first_name or str(self.user_id))
 
 
+HIDDEN_BY_ADMIN = ("", "admin chọn để ẩn")  # lý do ẩn do admin tự bấm; bot không bao giờ tự mở lại
 UNOPENED_TOLD = "unopened_told:"  # state: món ẩn bán được ngay đã báo admin một lần
 
 
@@ -1117,6 +1118,17 @@ class StoreRepository:
             notes = _state_prefix(conn, hidden_key(""))
             rows = conn.execute("SELECT id, supplier, upstream_id, upstream_available, fill_for FROM products WHERE active = 0")
             return {r["id"]: _why_hidden(r, notes.get(hidden_key(r["id"]))) for r in rows.fetchall()}
+
+    def hidden_notes(self) -> dict[int, str]:
+        """{id món có ghi quyết định ẩn: lý do, rỗng = admin bấm ẩn}. Món chưa ai quyết thì không có."""
+        with self._read() as conn:
+            return {int(k.removeprefix(hidden_key(""))): v.partition("|")[2] for k, v in _state_prefix(conn, hidden_key("")).items()}
+
+    def working_suppliers(self) -> dict[str, int | None]:
+        """{nguồn đang bật và không vừa hỏng đơn liên tiếp: số dư ví, None = chưa đọc được}."""
+        with self._read() as conn:
+            codes = [c for c in {FATCAT, *_supplier_on(conn)} if not _failing(conn, c)]
+            return {c: _upstream_funds(conn, c) for c in codes}
 
     def unopened(self, told: bool = False) -> list[Product]:
         """Món của nguồn đang ẩn mà bán được ngay (còn hàng, có lãi) và chưa ai quyết ẩn. told=False: món chưa báo admin.
