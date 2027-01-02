@@ -390,7 +390,7 @@ def store_detail(repo: StoreRepository) -> dict:
         orders = [{"id": r["id"], "user_id": r["user_id"], "product": r["product_name"], "quantity": r["quantity"],
                    "total": r["total"], "refunded": r["refunded"], "status": r["status"], "source": r["source"],
                    "cost": (r["unit_cost"] or 0) * r["quantity"] if r["unit_cost"] is not None else None,
-                   "admin": r["user_id"] in admins, "created_at": r["created_at"]}
+                   "admin": r["user_id"] in admins and not r["for_customer"], "created_at": r["created_at"]}
                   for r in conn.execute("SELECT * FROM orders ORDER BY id DESC LIMIT 100")]
         topups = [{"id": r["id"], "user_id": r["user_id"], "amount": r["amount"], "credited": r["credited"],
                    "status": r["status"], "created_at": r["created_at"], "resolved_at": r["resolved_at"]}

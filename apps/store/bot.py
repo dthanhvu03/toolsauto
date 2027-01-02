@@ -74,6 +74,7 @@ LOST_TOPUP_WAIT_SEC = 180       # chờ bấy lâu rồi mới coi là bị dừ
 LOST_TOPUP_AUTO_SEC = 30 * 60   # trong khoảng này thì tự làm nốt; lâu hơn chỉ báo admin
 LOST_TOPUP_STALE_SEC = 24 * 3600
 ORDER_PAGE = 8  # số đơn mỗi trang ở «Đơn của shop»
+COPY_MAX_CHARS = 3_900  # Telegram nhận tối đa 4.096 ký tự một tin; dài hơn thì gửi file
 PRODUCT_PAGE = 10  # số món mỗi trang trong danh sách quản lý
 MARKUP_GONE = "Món này không phải hàng lấy từ nguồn đang bán."
 PURCHASE_STALE_SEC = 5 * 60  # lệnh mua nguồn thêm tối đa ~100 giây; quá 5 phút là tiến trình đã chết giữa chừng
@@ -427,7 +428,7 @@ class StoreBot:
         answer: str | None = None
         alert = False
         try:
-            if parts[0] in {"a", "spl", "ctvp", "uno", "sti", "kma", "cpn", "odl", "odv"} or data in {"ctv", "ctvn", "ctvt", "ctvta", "adm", "aups", "agf", "agp", "agc", "akm", "aset", "apf", "aof", "ap", "apn", "ak", "akn", "at", "aa", "as", "acf", "acf1", "acf7", "acf30", "acf0", "axn", "axl", "avn", "avl", "al", "aso", "async", "abt", "aic", "amk", "amp",
+            if parts[0] in {"a", "spl", "ctvp", "uno", "sti", "kma", "cpn", "odl", "odv", "frc"} or data in {"ctv", "ctvn", "ctvt", "ctvta", "adm", "aups", "agf", "agp", "agc", "akm", "aset", "apf", "aof", "ap", "apn", "ak", "akn", "at", "aa", "as", "acf", "acf1", "acf7", "acf30", "acf0", "axn", "axl", "avn", "avl", "al", "aso", "async", "abt", "aic", "amk", "amp",
                                                "ahr", "ahc", "aho", "ahs", "ahx", "afg", "afy", "apc"}:
                 if not self.is_admin(user.user_id):
                     answer = "Không có quyền."
@@ -674,10 +675,53 @@ class StoreBot:
             act = [button("🤝 Xử lý đơn này", f"a:oi:{order_id}")]
         elif order_id in self.repo.unclear_orders():
             act = [button("❓ Xử lý đơn này", f"a:uv:{order_id}")]
+        mine = [button(msg.for_customer_button(order), f"frc:{order_id}")] if self.is_admin(order.user_id) else []
         self._show(chat_id, message_id, msg.admin_sold_order(row, self.is_admin(order.user_id)), keyboard(
-            act, [button("👤 Mọi đơn của khách này", f"odl:a:0:{order.user_id}")] if len(back) < 3 else [],
+            act, mine, [button("👤 Mọi đơn của khách này", f"odl:a:0:{order.user_id}")] if len(back) < 3 else [],
             [button("⬅️ Danh sách đơn", "odl:" + ":".join(back))]))
         return None
+
+    # ---------- mua hộ khách (PLAN-295) ----------
+    # frc:<đơn> hỏi tên hoặc mở tin gửi khách · :s không ghi tên · :e đổi tên · :x bỏ đánh dấu. Luôn gửi tin mới,
+    # không sửa đè tin đang chứa hàng.
+
+    def _on_for_customer(self, chat_id: int, user: User, order_id: int, action: str) -> str | None:
+        order = self.repo.get_order(order_id)
+        if order is None:
+            return "Không tìm thấy đơn."
+        if not self.is_admin(order.user_id):
+            return "Đơn này khách tự mua, đã tính cho khách rồi."
+        if action == "x":
+            self.repo.set_for_customer(order_id, None)
+            self._show(chat_id, None, msg.for_customer_dropped(order),
+                       keyboard([button("🤝 Mua hộ khách", f"frc:{order_id}")]))
+        elif action == "s":
+            self.save_for_customer(chat_id, user, order_id, msg.FOR_CUSTOMER_NONAME)
+        elif action == "e" or not order.for_customer:
+            self._set_await(user.user_id, "forcust", oid=order_id)
+            self._show(chat_id, None, msg.ask_for_customer(order),
+                       keyboard([] if order.for_customer else [button("Không ghi tên", f"frc:{order_id}:s")]))
+        else:
+            self._send_for_customer(chat_id, order)
+        return None
+
+    def save_for_customer(self, chat_id: int, user: User, order_id: int, name: str) -> None:
+        name = " ".join(name.split())[:msg.FOR_CUSTOMER_MAX].strip()
+        self._clear_await(user.user_id)
+        self.repo.set_for_customer(order_id, name)
+        logger.info("[Store] admin:%s ghi đơn %s là mua hộ khách", user.user_id, order_id)
+        self._send_for_customer(chat_id, self.repo.get_order(order_id))
+
+    def _send_for_customer(self, chat_id: int, order: Order) -> None:
+        self._show(chat_id, None, msg.for_customer_saved(order), keyboard(
+            [button("✏️ Đổi tên", f"frc:{order.id}:e"), button("↩️ Anh tự mua", f"frc:{order.id}:x")]))
+        if not order.items:
+            return
+        text = msg.for_customer_text(order, self.repo.get_product(order.product_id))
+        if len(text) <= COPY_MAX_CHARS:
+            self.tg.send_message(chat_id, f"<pre>{msg.esc(text)}</pre>")
+        else:
+            self.tg.send_document(chat_id, f"don_{order.ref}.txt", text.encode("utf-8"), f"📋 Tin gửi khách, đơn {order.ref}")
 
     def _close_shop_order(self, chat_id: int, message_id: int, order_id: int, done: bool,
                           by: str) -> str:
@@ -1807,6 +1851,7 @@ class StoreBot:
     def _send_items_once(self, chat_id: int, order: Order, offer: Product | None = None) -> bool:
         guide = msg.guide_button(self.repo.get_product(order.product_id))
         rows = [[button(guide, f"hd:{order.id}")] if guide else [],
+                [button(msg.for_customer_button(order), f"frc:{order.id}")] if self.is_admin(order.user_id) else [],
                 [button(msg.upsell_button(offer), f"up:{order.id}")] if offer else []]
         extra = [keyboard(*rows)] if any(rows) else []
         if msg.items_fit_inline(order):
@@ -2074,6 +2119,8 @@ class StoreBot:
             self.show_sold_orders(chat_id, message_id, parts[1], int(parts[2]), int(parts[3]) if len(parts) > 3 else None)
         elif parts[0] == "odv":
             return self.show_sold_order(chat_id, message_id, int(parts[1]), parts[2:])
+        elif parts[0] == "frc":
+            return self._on_for_customer(chat_id, user, int(parts[1]), parts[2] if len(parts) > 2 else "")
         elif data == "async":
             results = [(code, self._sync_supplier(code)) for code in self._supplier_codes() if self.fulfiller.selling(code)]
             self._show(chat_id, message_id, msg.admin_sync_all(results), keyboard([button("⬅️ Hàng hoá", "agp")]))
@@ -3579,6 +3626,9 @@ class StoreBot:
         try:
             if kind == "findorder":
                 self.find_order(chat_id, user, text)
+                return
+            if kind == "forcust":
+                self.save_for_customer(chat_id, user, pending["oid"], text)
                 return
             if kind == "find":
                 self.find_product(chat_id, user, text)

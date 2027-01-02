@@ -218,6 +218,7 @@ ADDED_COLUMNS = {
         "coupon": "TEXT",
         "coupon_off": "INTEGER NOT NULL DEFAULT 0",
         "customer_input": "TEXT",  # PLAN-284: email / số điện thoại khách đưa để nguồn nâng cấp
+        "for_customer": "TEXT",  # PLAN-295: admin mua hộ ai (tên / Zalo); có giá trị thì đơn tính là của khách
         "code": "TEXT",  # mã đơn của shop (AIS-7K3F): thứ duy nhất khách thấy; ngẫu nhiên nên không lộ số đơn
     },
     "stock_items": {
@@ -399,6 +400,7 @@ class Order:
     coupon_off: int = 0
     code: str | None = None
     customer_input: str | None = None
+    for_customer: str | None = None  # admin mua hộ khách này (PLAN-295); chỉ admin thấy
 
     @property
     def ref(self) -> str:
@@ -1931,14 +1933,14 @@ class StoreRepository:
         """{product_id: (số món đã giao, tiền khách trả, tiền vốn)} trong `days` ngày gần nhất (hoặc từ mốc `since`)."""
         if since is None:
             since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
-        not_admin, args = _not_in(exclude)
+        by_customer, args = _by_customer(exclude)
         with self._read() as conn:
             rows = conn.execute(
                 f"""SELECT product_id, SUM(items), SUM(total - refunded), SUM(COALESCE(unit_cost, 0) * items)
                    FROM (SELECT o.product_id, o.total, o.refunded, o.unit_cost,
                                 (SELECT COUNT(*) FROM order_items i WHERE i.order_id = o.id) AS items
                          FROM orders o WHERE o.status IN ('done', 'partial') AND o.created_at >= ?
-                         AND o.user_id {not_admin})
+                         AND {by_customer})
                    WHERE items > 0 GROUP BY product_id""",
                 (since, *args),
             ).fetchall()
@@ -1987,16 +1989,28 @@ class StoreRepository:
         return _sold_order(row) if row else None
 
     def find_orders(self, text: str, limit: int = 8) -> list[SoldOrder]:
-        """Tìm theo mã đơn của shop (có hay không có «AIS-»), số đơn cũ (#97) hoặc mã đơn bên nguồn."""
+        """Tìm theo mã đơn của shop (có hay không có «AIS-»), số đơn cũ (#97), mã đơn bên nguồn, hoặc tên / Zalo khách
+        mà admin mua hộ (không cần dấu, số điện thoại cách kiểu gì cũng được)."""
         raw = text.strip().lstrip("#").strip()
         code = re.sub(r"^AIS[\s-]*", "", raw, flags=re.I).upper()
         number = int(raw) if raw.isascii() and raw.isdigit() and len(raw) < 10 else -1
         if not raw:
             return []
+        who = squash(raw)
+        by_name = len(who) >= (4 if who.isdigit() else 2)  # «97» là số đơn, không phải một khúc số điện thoại
         with self._read() as conn:
+            named = [row["id"] for row in conn.execute(
+                "SELECT id, for_customer FROM orders WHERE for_customer IS NOT NULL ORDER BY id DESC")
+                if by_name and who in squash(row["for_customer"])][:limit]
+            marks = ", ".join("?" * len(named))
             return [_sold_order(row) for row in conn.execute(
                 f"{_SOLD_ORDER_SQL} WHERE o.code = ? OR o.id = ? OR o.upstream_order_id = ? COLLATE NOCASE "
-                "ORDER BY o.id DESC LIMIT ?", (f"AIS-{code}", number, raw, limit))]
+                f"OR o.id IN ({marks}) ORDER BY o.id DESC LIMIT ?", (f"AIS-{code}", number, raw, *named, limit))]
+
+    def set_for_customer(self, order_id: int, name: str | None) -> None:
+        """Admin mua hộ khách (PLAN-295). None = bỏ đánh dấu, đơn lại là của admin."""
+        with self._tx() as conn:
+            conn.execute("UPDATE orders SET for_customer = ? WHERE id = ?", (name, order_id))
 
     def order_id_in(self, text: str) -> int | None:
         """Id của đơn có mã AIS-… nằm trong câu; không có thì None."""
@@ -2270,6 +2284,7 @@ class StoreRepository:
         """Số liệu admin. Doanh thu chỉ tính đơn đã giao (trừ phần hoàn); vốn = giá vốn × số món thực giao.
         `admins`: tài khoản admin — tiền tự nạp / tự mua của admin không tính là của khách."""
         not_admin, args = _not_in(admins)
+        by_customer, _ = _by_customer(admins)
         today = datetime.now(ICT).replace(hour=0, minute=0, second=0, microsecond=0)
         periods = {
             "today": today.astimezone(timezone.utc).isoformat(timespec="seconds"),
@@ -2292,7 +2307,7 @@ class StoreRepository:
                 row = conn.execute(
                     f"""SELECT COUNT(*), SUM(o.total - o.refunded), SUM(COALESCE(o.unit_cost, 0) * {_SOLD_SQL})
                         FROM orders o WHERE o.status IN ('done', 'partial') AND o.created_at >= ?
-                        AND o.user_id {not_admin}""",
+                        AND {by_customer}""",
                     (since, *args),
                 ).fetchone()
                 result[f"orders_{name}"] = int(row[0] or 0)
@@ -2312,9 +2327,11 @@ class StoreRepository:
         Trả tổng kỳ, kỳ liền trước (để so sánh), diễn biến (ngày ≤ 7 ngày · tuần với 30 ngày · tháng với từ đầu),
         món lãi nhất trong kỳ, tiền đang giữ hộ khách. Cách tính như stats(): doanh thu = đơn đã giao trừ phần hoàn,
         vốn = giá vốn × số món thực giao (hàng tự nhập không có giá vốn).
-        `admins`: tiền admin tự nạp / tự mua tách riêng thành «admin», không tính vào khách."""
+        `admins`: tiền admin tự nạp / tự mua tách riêng thành «admin», không tính vào khách. Đơn admin mua hộ khách là
+        của khách; `handed` là tiền khách trả qua admin cho các đơn đó (bot không thấy tiền này vào ví)."""
         admins = tuple(admins)
         not_admin, args = _not_in(admins)
+        by_customer, _ = _by_customer(admins)
         today = datetime.now(ICT).replace(hour=0, minute=0, second=0, microsecond=0)
         with self._read() as conn:
             if days is None:
@@ -2344,7 +2361,7 @@ class StoreRepository:
                 f"""SELECT SUM(COALESCE(o.unit_cost, 0) * {_SOLD_SQL}) FROM orders o
                     WHERE o.status IN ('done', 'partial') AND {WALLET_SQL} AND {ORDER_SUPPLIER_SQL} = ?""", (FATCAT,)).fetchone()[0] or 0)
             names = {r["id"]: r["name"] for r in conn.execute("SELECT id, name FROM products")}
-            scope = f"o.created_at >= ? AND o.user_id {not_admin}"
+            scope = f"o.created_at >= ? AND {by_customer}"
             ctv = _sales_summary(conn, f"{scope} AND o.ctv_bps > 0", (start, *args))
             retail = _sales_summary(conn, f"{scope} AND o.ctv_bps = 0", (start, *args))
             refunded = int(conn.execute(f"SELECT SUM(o.refunded) FROM orders o WHERE {scope}",
@@ -2568,7 +2585,7 @@ _SOLD_ORDER_SQL = f"""SELECT o.*, {LISTING_SQL}, {_SOLD_SQL} AS delivered, p.sup
     (SELECT SUM(e.amount) FROM expenses e WHERE e.order_id = o.id) AS expense,
     u.username AS username, u.first_name AS first_name, u.balance AS balance
     FROM orders o LEFT JOIN products p ON p.id = o.product_id LEFT JOIN users u ON u.user_id = o.user_id"""
-_ZERO_TOTALS = {"orders": 0, "revenue": 0, "cost": 0, "cash_in": 0, "adjust": 0, "expense": 0}
+_ZERO_TOTALS = {"orders": 0, "revenue": 0, "cost": 0, "cash_in": 0, "handed": 0, "adjust": 0, "expense": 0}
 
 
 def _sales_summary(conn: sqlite3.Connection, where: str, args: tuple) -> dict[str, int]:
@@ -2591,14 +2608,20 @@ def _not_in(ids: Iterable[int]) -> tuple[str, tuple[int, ...]]:
     return (f"NOT IN ({', '.join('?' * len(ids))})", ids) if ids else ("IS NOT NULL", ())
 
 
+def _by_customer(admins: Iterable[int]) -> tuple[str, tuple[int, ...]]:
+    """Mảnh SQL «đơn `o` là của khách»: khách tự mua, hoặc admin mua hộ (PLAN-295)."""
+    not_admin, ids = _not_in(admins)
+    return f"(o.user_id {not_admin} OR o.for_customer IS NOT NULL)", ids
+
+
 def _daily_totals(conn: sqlite3.Connection, start: str, end: str | None, admins: tuple[int, ...] = (),
                   admin_side: bool = False) -> dict[str, dict[str, int]]:
     """{ngày VN "YYYY-MM-DD": đơn, doanh thu, vốn, tiền chuyển vào, admin cộng/trừ tay, khoản chi} trong [start, end).
     Mặc định chỉ tiền của khách (bỏ tài khoản `admins`) + khoản chi; admin_side=True: chỉ tiền tài khoản admin."""
     end = end or "9999"
     not_admin, ids = _not_in(admins)
-    def who(column: str = "user_id") -> str:
-        return f"NOT ({column} {not_admin})" if admin_side else f"{column} {not_admin}"
+    by_customer, _ = _by_customer(admins)
+    who = f"NOT (user_id {not_admin})" if admin_side else f"user_id {not_admin}"
     out: dict[str, dict[str, int]] = {}
 
     def add(day: str, **values: int) -> None:
@@ -2606,19 +2629,20 @@ def _daily_totals(conn: sqlite3.Connection, start: str, end: str | None, admins:
         for name, value in values.items():
             row[name] += int(value or 0)
 
-    for day, orders, revenue, cost in conn.execute(
+    for day, orders, revenue, cost, handed in conn.execute(
         f"""SELECT date(o.created_at, '+7 hours'), COUNT(*), SUM(o.total - o.refunded),
-                   SUM(COALESCE(o.unit_cost, 0) * {_SOLD_SQL})
+                   SUM(COALESCE(o.unit_cost, 0) * {_SOLD_SQL}),
+                   SUM(CASE WHEN o.for_customer IS NOT NULL THEN o.total - o.refunded ELSE 0 END)
             FROM orders o WHERE o.status IN ('done', 'partial') AND o.created_at >= ? AND o.created_at < ?
-            AND {who('o.user_id')} GROUP BY 1""", (start, end, *ids)):
-        add(day, orders=orders, revenue=revenue, cost=cost)
+            AND {'NOT ' if admin_side else ''}{by_customer} GROUP BY 1""", (start, end, *ids)):
+        add(day, orders=orders, revenue=revenue, cost=cost, handed=handed)
     for day, amount in conn.execute(
         f"""SELECT date(resolved_at, '+7 hours'), SUM(credited) FROM topups
-            WHERE status = 'paid' AND resolved_at >= ? AND resolved_at < ? AND {who()} GROUP BY 1""", (start, end, *ids)):
+            WHERE status = 'paid' AND resolved_at >= ? AND resolved_at < ? AND {who} GROUP BY 1""", (start, end, *ids)):
         add(day, cash_in=amount)
     for day, amount in conn.execute(
         f"""SELECT date(created_at, '+7 hours'), SUM(delta) FROM ledger
-            WHERE kind = 'adjust' AND created_at >= ? AND created_at < ? AND {who()} GROUP BY 1""", (start, end, *ids)):
+            WHERE kind = 'adjust' AND created_at >= ? AND created_at < ? AND {who} GROUP BY 1""", (start, end, *ids)):
         add(day, adjust=amount)
     if admin_side:
         return out
@@ -3085,7 +3109,8 @@ def _order(row: sqlite3.Row, **extra) -> Order:
                  coupon=row["coupon"] if "coupon" in row.keys() else None,
                  coupon_off=row["coupon_off"] if "coupon_off" in row.keys() else 0,
                  code=row["code"] if "code" in row.keys() else None,
-                 customer_input=row["customer_input"] if "customer_input" in row.keys() else None, **extra)
+                 customer_input=row["customer_input"] if "customer_input" in row.keys() else None,
+                 for_customer=row["for_customer"] if "for_customer" in row.keys() else None, **extra)
 
 
 def _sold_order(row: sqlite3.Row) -> SoldOrder:

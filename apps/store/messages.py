@@ -824,6 +824,47 @@ def order_guide(order: Order, product: Product) -> str:
             f"{esc(text)}\n\nChưa vào được thì bấm ☎️ Hỗ trợ, gửi kèm mã đơn.")
 
 
+# ---------- mua hộ khách (PLAN-295), chỉ admin ----------
+
+FOR_CUSTOMER_MAX = 80
+FOR_CUSTOMER_NONAME = "Khách lẻ"
+
+
+def for_customer_button(order: Order) -> str:
+    if not order.for_customer:
+        return "🤝 Mua hộ khách"
+    name = order.for_customer
+    return f"🤝 Khách: {name[:24].rstrip() + '…' if len(name) > 25 else name}"
+
+
+def ask_for_customer(order: Order) -> str:
+    return (f"🤝 <b>Đơn {order.ref} mua hộ ai?</b>\n\nGõ tên hoặc số Zalo của khách, ví dụ <code>Lan 0909123456</code>. "
+            "Gõ /huy để thôi.")
+
+
+def for_customer_saved(order: Order) -> str:
+    tail = ("📋 Tin bên dưới để gửi khách: bấm vào là chép cả tin." if order.items
+            else "Đơn chưa có hàng. Hàng về, bấm nút này ở tin giao hàng để lấy tin gửi khách.")
+    return (f"🤝 Đơn <b>{order.ref}</b> mua hộ <b>{esc(order.for_customer)}</b>, đã tính là đơn của khách.\n{tail}")
+
+
+def for_customer_dropped(order: Order) -> str:
+    return f"↩️ Đơn <b>{order.ref}</b> tính lại là anh tự mua."
+
+
+def for_customer_text(order: Order, product: Product | None) -> str:
+    """Tin chữ thường để dán sang Zalo. Không nhắc tới bot; hàng giữ nguyên văn."""
+    count = len(order.items)
+    lines = [f"📦 {nice_name(order.product_name)}" + (f" × {count}" if count > 1 else ""), f"🔖 Mã đơn: {order.ref}"]
+    guarantee = warranty(order.product_name)
+    if guarantee:
+        lines.append(f"🛡️ Bảo hành: {guarantee}")
+    text = "\n".join(lines) + "\n\n" + "\n".join(order.items)
+    if guide_button(product):
+        text += f"\n\n📖 Cách dùng:\n{product.description.strip()}"
+    return text + "\n\nCần hỗ trợ thì nhắn shop kèm mã đơn nhé."
+
+
 def items_fit_inline(order: Order) -> bool:
     return (len(order_items(order)) <= INLINE_ITEMS_MAX_CHARS
             and all(len(item) <= INLINE_ITEM_MAX_CHARS for item in order.items))
@@ -1587,7 +1628,8 @@ def admin_sold_orders(rows: list[SoldOrder], counts: dict[str, int], group: str,
     for r in rows:
         o = r.order
         tail = f" · {_profit(r.profit)}" if r.profit is not None else "" if o.status in ("done", "partial") else f" · {_sold_state(o)}"
-        who = esc(r.user.label if r.user else o.user_id) + (" (admin)" if o.user_id in admins else "")
+        who = (f"🤝 {esc(o.for_customer)}" if o.for_customer else
+               esc(r.user.label if r.user else o.user_id) + (" (admin)" if o.user_id in admins else ""))
         blocks.append(f"{_ORDER_MARK.get(o.status, '⏳')} <b>{o.ref}</b> · {local_time(o.created_at)[:11]} · <b>{vnd(o.total)}</b>{tail}\n"
                       f"   {esc(o.product_name)} × {o.quantity} · {who}")
     return head + "\n\n" + "\n".join(blocks) + "\n\nBấm mã đơn để xem chi tiết:"
@@ -1596,7 +1638,8 @@ def admin_sold_orders(rows: list[SoldOrder], counts: dict[str, int], group: str,
 def admin_sold_order(row: SoldOrder, admin: bool = False) -> str:
     """Chi tiết một đơn cho admin. Không hiện nội dung hàng đã giao."""
     o = row.order
-    who = (user_link(row.user) if row.user else "khách") + (" · admin tự mua" if admin else "") + ctv_tag(o.ctv_bps)
+    who = (user_link(row.user) if row.user else "khách") + ctv_tag(o.ctv_bps)
+    who += f" · 🤝 mua hộ <b>{esc(o.for_customer)}</b>" if o.for_customer else " · admin tự mua" if admin else ""
     origin = "shop tự bán" if row.supplier is None else supplier_label(row.supplier)
     extra = o.total - o.unit_price * o.quantity  # PLAN-289
     lines = [
@@ -1625,7 +1668,7 @@ def admin_sold_order(row: SoldOrder, admin: bool = False) -> str:
 
 
 ASK_FIND_ORDER = ("🔎 <b>TÌM ĐƠN</b>\n\nGõ mã đơn, ví dụ <code>AIS-7K3F</code> (gõ <code>7k3f</code> cũng được). "
-                  "Số đơn cũ như <code>#97</code> hoặc mã bên nguồn cũng tìm ra. Gõ /huy để thôi.")
+                  "Số đơn cũ như <code>#97</code>, mã bên nguồn, tên hoặc Zalo khách anh mua hộ cũng tìm ra. Gõ /huy để thôi.")
 
 
 def admin_orders_found(text: str, count: int) -> str:
@@ -1675,10 +1718,11 @@ def admin_cashflow(cf: dict, now: str = "") -> str:
     compare = ""
     if prev is not None:
         label = "hôm qua" if cf["days"] == 1 else f"{title} trước"
-        if prev["revenue"] or prev["cash_in"]:
+        cash, cash_before = t["cash_in"] + t["handed"], prev["cash_in"] + prev["handed"]
+        if prev["revenue"] or cash_before:
             compare = (f"\nSo với {label}: doanh thu <b>{_change(t['revenue'], prev['revenue'])}</b> · "
                        f"lãi <b>{_change(t['net'], prev['net'])}</b> · "
-                       f"tiền vào <b>{_change(t['cash_in'], prev['cash_in'])}</b>")
+                       f"tiền vào <b>{_change(cash, cash_before)}</b>")
         else:
             compare = f"\n<i>{label.capitalize()} chưa phát sinh — chưa có số để so sánh.</i>"
     parts.append("<b>Kết quả kinh doanh</b> <i>(đồng)</i>\n<pre>" + "\n".join(pnl) + "</pre>" + compare
@@ -1692,10 +1736,11 @@ def admin_cashflow(cf: dict, now: str = "") -> str:
 
     flow = [
         _line("Khách chuyển khoản", _num(t["cash_in"])),
+    ] + ([_line("Khách trả qua anh", _num(t["handed"]))] if t["handed"] else []) + [
         _line("Chi vốn hàng", "−" + _num(t["cost"]) if t["cost"] else "0"),
     ] + ([_line("Chi ngoài (bù khách…)", "−" + _num(t["expense"]))] if t["expense"] else []) + [
         _RULE,
-        _line("Dòng tiền ròng", _signed(t["cash_in"] - t["cost"] - t["expense"])),
+        _line("Dòng tiền ròng", _signed(t["cash_in"] + t["handed"] - t["cost"] - t["expense"])),
     ]
     adjust = (f"\n<i>Ngoài ra admin cộng/trừ tay {_signed(t['adjust'])}đ vào ví khách — không phải tiền thật.</i>"
               if t["adjust"] else "")
@@ -1704,7 +1749,7 @@ def admin_cashflow(cf: dict, now: str = "") -> str:
     if cf["buckets"]:
         head = {"day": "Ngày", "week": "Tuần", "month": "Tháng"}[cf["unit"]]
         rows = [[head, "Tiền vào", "Lãi", "Biên"]] + [
-            [_bucket_label(cf["unit"], b["key"]), _num(b["cash_in"]),
+            [_bucket_label(cf["unit"], b["key"]), _num(b["cash_in"] + b["handed"]),
              _signed(b["net"]) if b["net"] < 0 else _num(b["net"]), _pct(b["net"], b["revenue"])]
             for b in cf["buckets"][:12]
         ]
