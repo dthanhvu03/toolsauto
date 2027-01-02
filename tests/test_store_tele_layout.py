@@ -43,7 +43,11 @@ def test_the_mon_bam_mot_nut_ra_qr(bot, repo):  # noqa: F811
     store.handle_update(_click(BUYER, f"p:{pid}"))
     text, buttons = _last(telegram)
     assert text.index("39.000đ") < text.index("Mô tả") and "<blockquote expandable>" in text
-    assert buttons[0] == {"text": "📱 Mua 1 · quét QR 39.000đ", "callback_data": f"bq:{pid}:1"}
+    assert buttons[0] == {"text": msg.READ_BUTTON, "callback_data": "rd", "style": "danger"}
+    assert buttons[1] == {"text": "📱 Mua 1 · quét QR 39.000đ", "callback_data": f"bq:{pid}:1", "style": "success"}
+    awaiting = repo.get_state(f"await:{BUYER}")
+    store.handle_update(_click(BUYER, "rd"))
+    assert repo.get_state(f"await:{BUYER}") == awaiting, "bấm nút nhắc không được làm mất bước đang gõ số lượng"
     store.handle_update(_click(BUYER, f"bq:{pid}:1"))
     topup = repo.latest_pending_topup(BUYER)
     assert (topup.amount, topup.intent_product_id) == (39_000, pid) and repo.list_orders(BUYER) == []
@@ -51,7 +55,7 @@ def test_the_mon_bam_mot_nut_ra_qr(bot, repo):  # noqa: F811
     repo.cancel_topup(topup.id, "user")
     repo.adjust_balance(BUYER, 39_000, "test", "admin")
     store.handle_update(_click(BUYER, f"p:{pid}"))  # đủ ví: bấm là trừ tiền nên phải qua màn xác nhận
-    assert _last(telegram)[1][0]["callback_data"] == f"q:{pid}:1"
+    assert _last(telegram)[1][1]["callback_data"] == f"q:{pid}:1"
 
 
 def test_mon_het_hang_de_rieng(bot, repo):  # noqa: F811

@@ -497,8 +497,12 @@ def product_button(product: Product, restocking: bool = False, tag: str = "") ->
 
 DESCRIPTION_FOLD = 500  # mô tả dài hơn thì thu gọn, khách bấm để mở
 # Đứng TRƯỚC mô tả và nhắc lại ở màn xác nhận: để cuối thẻ món thì khách không đọc, mua xong mới hỏi (02/01/2027).
-BUY_NOTE = ("⚠️ <b>LƯU Ý: ĐỌC KỸ MÔ TẢ TRƯỚC KHI MUA</b>\n"
+BUY_NOTE = ("🟥 <b>LƯU Ý: ĐỌC KỸ MÔ TẢ TRƯỚC KHI MUA</b>\n"
             "Chỉ mua khi bạn <b>thật sự hiểu cách cài</b> (có thể nhờ AI hướng dẫn).")
+
+READ_BUTTON = "⚠️ ĐỌC KỸ MÔ TẢ TRƯỚC KHI MUA"  # nút đỏ: Telegram không cho tô nền chữ, chỉ tô được nút
+READ_ALERT = ("Bấm vào khung mô tả phía trên để đọc hết. Chỉ mua khi bạn thật sự hiểu cách cài "
+              "(có thể nhờ AI hướng dẫn).")
 
 
 def buy_note(description: str) -> str:
@@ -962,7 +966,8 @@ TOPUP_VALID_MIN = 5  # mã nạp tự huỷ sau bấy nhiêu phút (bot.TOPUP_EX
 
 def topup_instructions(topup: Topup, bank_name: str, account_no: str, owner: str, auto: bool,
                        product_name: str | None = None, contact_only: bool = False,
-                       debt_order: Order | None = None) -> str:
+                       debt_order: Order | None = None, read_first: bool = False) -> str:
+    """`read_first`: ví trống bấm «Mua 1» là ra thẳng màn này, không qua màn xác nhận, nên lời nhắc phải có ở đây."""
     if debt_order is not None:
         head = (f"📱 <b>Thanh toán {vnd(topup.amount)}</b>\n"
                 f"🧾 Đơn {debt_order.ref} · {esc(nice_name(debt_order.product_name))}")
@@ -973,6 +978,8 @@ def topup_instructions(topup: Topup, bank_name: str, account_no: str, owner: str
         when = ("Tiền vào là bot tự gửi hàng trong khoảng 1 phút." if auto
                 else "Shop xác nhận tiền (thường vài phút, ban đêm có thể lâu hơn) xong là bot tự gửi hàng, "
                      "không cần bấm gì thêm.")
+        if read_first:
+            head += f"\n\n<blockquote>{BUY_NOTE}</blockquote>"
         if contact_only:
             when = (("Tiền vào khoảng 1 phút là bot gửi mã đơn" if auto else "Shop xác nhận tiền xong là bot gửi mã đơn")
                     + ", bạn nhắn shop kèm mã đó để được làm.")

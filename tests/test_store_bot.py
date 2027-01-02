@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+import re
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -1697,6 +1699,16 @@ def test_qr_says_valid_5_minutes_and_expired_code_tells_customer(fatcat, repo):
 def test_warranty_decoded_from_product_name(name, expected):
     got = msg.warranty(name)
     assert (got is None) if expected is None else got.startswith(expected)
+
+
+def test_qr_screen_repeats_buy_note_within_caption_limit():
+    from store.db import Topup
+    fields = {f.name: 0 for f in dataclasses.fields(Topup)}
+    topup = Topup(**{**fields, "code": "NAPABCDEF", "amount": 15_000_000, "intent_quantity": 10})
+    args = (topup, "Ngân hàng TMCP Quân đội", "0123456789012", "NGUYEN VAN TEN RAT DAI")
+    buying = msg.topup_instructions(*args, False, "Tên món " + "dài " * 30, read_first=True)
+    assert msg.BUY_NOTE in buying and len(re.sub(r"<[^>]+>", "", buying)) <= 1024  # giới hạn chú thích ảnh của Telegram
+    assert msg.BUY_NOTE not in msg.topup_instructions(*args, False)  # chỉ nạp ví thì không nhắc
 
 
 def test_product_card_adds_fatcat_buy_note():

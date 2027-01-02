@@ -84,9 +84,11 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def button(text: str, data: str, icon_id: str | None = None) -> dict:
-    """icon_id: logo hãng (custom_emoji_id) hiện trước chữ trên nút."""
+def button(text: str, data: str, icon_id: str | None = None, style: str | None = None) -> dict:
+    """icon_id: logo hãng (custom_emoji_id) hiện trước chữ trên nút. style: danger (đỏ) / success (xanh lá) / primary."""
     result = {"text": text, "callback_data": data}
+    if style:
+        result["style"] = style
     if icon_id:
         result["icon_custom_emoji_id"] = icon_id
     return result
@@ -443,6 +445,8 @@ class StoreBot:
 
     def _on_customer_callback(self, chat_id: int, message_id: int, user: User, data: str,
                               parts: list[str]) -> tuple[str | None, bool]:
+        if data == "rd":  # nút nhắc đọc mô tả: chỉ hiện lời nhắc, số lượng khách đang gõ dở vẫn giữ
+            return msg.READ_ALERT, True
         self._clear_await(user.user_id)
         if data == "home":
             self.show_home(chat_id, message_id, user)
@@ -952,6 +956,8 @@ class StoreBot:
             return
         limit = self._max_quantity(product)
         rows = [self._buy_one_row(user, product)] if limit >= 1 else []
+        if rows and product.description:
+            rows.insert(0, [button(msg.READ_BUTTON, "rd", style="danger")])
         if limit > 1:
             rows.append([button(f"×{q}", f"q:{product.id}:{q}") for q in QUICK_QUANTITIES if q <= limit]
                         + [button("✍️ Khác", f"qx:{product.id}")])
@@ -1009,9 +1015,10 @@ class StoreBot:
         priced = self._priced(user, product, 1)[0]
         price = priced.price + self._extra(user, priced, 1)
         if product.needs:  # phải qua bước nhập email / số điện thoại và màn soát lại
-            return [button(msg.buy_one_button(price, False), f"ci:{product.id}")]
+            return [button(msg.buy_one_button(price, False), f"ci:{product.id}", style="success")]
         by_qr = self.settings.bank is not None and user.balance < price and not self._has_coupon(product.id)
-        return [button(msg.buy_one_button(price, by_qr), f"bq:{product.id}:1" if by_qr else f"q:{product.id}:1")]
+        return [button(msg.buy_one_button(price, by_qr), f"bq:{product.id}:1" if by_qr else f"q:{product.id}:1",
+                       style="success")]
 
     def _has_coupon(self, product_id: int) -> bool:
         return any(c.usable_for(product_id) for c in self.repo.coupons())
@@ -1941,7 +1948,8 @@ class StoreBot:
         debt = self.repo.get_state(f"duepay:{topup.id}")
         text = msg.topup_instructions(topup, bank.bank_name, bank.account_no, bank.owner, auto,
                                       product.name if product else None, bool(product and product.contact_only),
-                                      debt_order=self.repo.get_order(int(debt)) if debt else None)
+                                      debt_order=self.repo.get_order(int(debt)) if debt else None,
+                                      read_first=bool(product and product.description and not product.contact_only))
         markup = keyboard([button("❌ Huỷ mã này", f"tu:{topup.id}"), button("🏠 Trang chủ", "home")])
         png = None
         try:
