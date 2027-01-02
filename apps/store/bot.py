@@ -677,13 +677,20 @@ class StoreBot:
             act = [button("❓ Xử lý đơn này", f"a:uv:{order_id}")]
         mine = [button(msg.for_customer_button(order), f"frc:{order_id}")] if self.is_admin(order.user_id) else []
         self._show(chat_id, message_id, msg.admin_sold_order(row, self.is_admin(order.user_id)), keyboard(
-            act, mine, [button("👤 Mọi đơn của khách này", f"odl:a:0:{order.user_id}")] if len(back) < 3 else [],
+            act, mine, self._same_customer_row(order, back),
             [button("⬅️ Danh sách đơn", "odl:" + ":".join(back))]))
         return None
 
+    def _same_customer_row(self, order: Order, back: list[str]) -> list[dict]:
+        """Đơn mua hộ: tìm theo tên khách, không theo ví admin. Khách không ghi tên thì không biết ai với ai."""
+        if order.for_customer:
+            return ([button("👤 Mọi đơn của khách này", f"frc:{order.id}:l")]
+                    if order.for_customer != msg.FOR_CUSTOMER_NONAME else [])
+        return [button("👤 Mọi đơn của khách này", f"odl:a:0:{order.user_id}")] if len(back) < 3 else []
+
     # ---------- mua hộ khách (PLAN-295) ----------
-    # frc:<đơn> hỏi tên hoặc mở tin gửi khách · :s không ghi tên · :e đổi tên · :x bỏ đánh dấu. Luôn gửi tin mới,
-    # không sửa đè tin đang chứa hàng.
+    # frc:<đơn> hỏi tên hoặc mở tin gửi khách · :s không ghi tên · :e đổi tên · :x bỏ đánh dấu · :l mọi đơn của khách
+    # đó. Luôn gửi tin mới, không sửa đè tin đang chứa hàng.
 
     def _on_for_customer(self, chat_id: int, user: User, order_id: int, action: str) -> str | None:
         order = self.repo.get_order(order_id)
@@ -695,6 +702,11 @@ class StoreBot:
             self.repo.set_for_customer(order_id, None)
             self._show(chat_id, None, msg.for_customer_dropped(order),
                        keyboard([button("🤝 Mua hộ khách", f"frc:{order_id}")]))
+        elif action == "l" and order.for_customer:
+            found = self.repo.orders_for_same_customer(order.for_customer)
+            self._show(chat_id, None, msg.for_customer_orders(order, len(found)), keyboard(
+                *[[button(msg.order_button(r.order), f"odv:{r.order.id}:a:0")] for r in found],
+                [button("⬅️ Đơn của shop", "odl:a:0")]))
         elif action == "s":
             self.save_for_customer(chat_id, user, order_id, msg.FOR_CUSTOMER_NONAME)
         elif action == "e" or not order.for_customer:

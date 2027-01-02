@@ -74,7 +74,7 @@ def test_ten_bi_cat_thi_ghi_du_trong_tin(bot, repo):  # noqa: F811
     repo.add_stock(repo.add_product(name, 500), ["x"])
     store.handle_update(_click(BUYER, "cat:mail"))
     text, buttons = _last(telegram)
-    assert name in text and buttons[0]["text"].endswith("… · 500đ · còn 1")
+    assert name in text and "Hotmail Trusted | Live 3-6T · 500đ · còn 1" in buttons[0]["text"]
 
 
 def test_admin_nhom_moi_va_tim_mon(bot, repo):  # noqa: F811

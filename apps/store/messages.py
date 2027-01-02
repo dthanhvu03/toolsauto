@@ -178,7 +178,7 @@ def category_list(category: Category, closed: str | None = None, ctv_bps: int = 
     products = list(products)
     tags = twin_tags(products)
     full = [f"• {esc(nice_name(p.name))}{f' ({tags[p.id]})' if p.id in tags else ''}: <b>{price_tag(p)}</b>"
-            for p in products if p.id in tags or len(nice_name(p.name)) > BUTTON_NAME_MAX]
+            for p in products if p.id in tags or _loses_words(p.name)]
     return (f"{category.emoji} <b>{esc(category.label)}</b>{banner}\n\n{ctv_note(ctv_bps)}"
             + ("\n".join(full) + "\n\n" if full else "") + ask + ("\n<i>⏳ giao sau ít phút</i>" if slow else ""))
 
@@ -349,6 +349,8 @@ _WARRANTY_RULES = (
     (re.compile(r"\bBHF\b|\(FW\)", re.I), lambda m: "suốt thời hạn gói (điều kiện xem mô tả)"),
     (re.compile(r"\bBH\s*(\d+)\s*D\b", re.I), lambda m: f"{m.group(1)} ngày"),
     (re.compile(r"\bBH\s*(\d+)\s*H\b", re.I), lambda m: f"{m.group(1)} giờ sau khi nhận"),
+    (re.compile(r"\bBH\s*(\d+)\s*(ngày|tháng|năm)\b", re.I), lambda m: f"{m.group(1)} {m.group(2).lower()}"),
+    (re.compile(r"\bBH\s*(\d+)\s*giờ\b", re.I), lambda m: f"{m.group(1)} giờ sau khi nhận"),
     (re.compile(r"\(W(\d+)D\)", re.I), lambda m: f"{m.group(1)} ngày"),
     (re.compile(r"\(W(\d+)H\)", re.I), lambda m: f"{m.group(1)} giờ sau khi nhận"),
     (re.compile(r"\bBH\s*(\d+)\s*p\b", re.I), lambda m: f"chỉ {m.group(1)} phút sau khi nhận"),
@@ -406,9 +408,58 @@ def nice_name(name: str) -> str:
     text = _MONTHS.sub(r"\1 tháng", _DAYS.sub(r"\1 ngày", text))
     text = _BRAND_WORD.sub(lambda m: _BRAND_CASE[m[0].lower()], text)
     text = re.sub(r"(\d\s*)(Tháng|Ngày|Năm)\b", lambda m: m[1] + m[2].lower(), text)
-    text = re.sub(r"\bBH\s*\d+\s*(?:ngày|giờ|tháng)", " ", text, flags=re.I)  # «BH 30 ngày» đã có dòng bảo hành riêng
+    text = re.sub(r"\(?\bBH\s*\d+\s*(?:ngày|giờ|tháng|năm)\b\)?", " ", text, flags=re.I)  # đã có dòng bảo hành riêng
     text = re.sub(r"\s+", " ", text).replace("( ", "(").replace(" )", ")").replace(" :", ": ").replace("  ", " ")
-    return text.strip(" -·|") or name
+    return text.strip(" -–·|") or name
+
+
+_CREDIT = re.compile(r"^(\d+[MB]) Credit API (.+?) (\d+ (?:ngày|tháng|năm))$")
+_TERM = re.compile(r"(?:hạn )?(\d+(?:-\d+)? (?:ngày|tháng|năm)|vĩnh viễn|live \d+[–-]\d+T)$", re.I)
+# Chỉ rút khi tên dài quá nút, từng bước một, dừng ngay khi vừa: phần ít giúp khách chọn món bỏ trước.
+_SHORTER = (
+    (re.compile(r"^(?:\(auto add\)|loại mới|hot\.|vip(?: \d+)?\.)\s*", re.I), ""),
+    (re.compile(r"\s*[\[(](?:graph api|imap/pop3|imap/pop3/graph api|graph/imap/pop3|android/pc/ios|có 1080p|chưa redeem mã)[\])]", re.I), ""),
+    (re.compile(r"^(Higgsfield) (\d+) video (.+?) (?:hạn )?(\d+ (?:ngày|tháng))$"), r"\1 \3 ×\2 \4"),
+    (re.compile(r"\bhạn (?=\d)|\bTạo (?=\d)|\s*\bfviainboxes\.com|\s*\bbảo hành full$", re.I), ""),
+    (re.compile(r"\+ (?:gg )?5tb(?: drive)?\b", re.I), "5TB"),
+    (re.compile(r"\s*\|\s*(?!live)", re.I), " "), (re.compile(r"\s+[-·|]\s+"), " "),
+    (re.compile(r"\bchat ?gpt\b", re.I), "GPT"), (re.compile(r"\bMicrosoft Office\b"), "Office"),
+    (re.compile(r"\bAntigravity model new\b", re.I), "Antigravity"), (re.compile(r"\s*\bchính chủ\b|\s*\bBH Login$", re.I), ""),
+)
+
+
+def short_name(name: str, room: int = 0, term: bool = True) -> str:
+    """Tên món trên nút. Dài quá `room` thì rút bớt chữ phụ rồi mới cắt giữa, luôn chừa lại thời hạn gói ở cuối.
+    `term` = False: nút đã có chữ phân biệt khác, nhường chỗ cho phần đầu của tên."""
+    room = room or BUTTON_NAME_MAX
+    text = nice_name(name)
+    credit = _CREDIT.match(text)
+    if credit:  # cả họ món này chỉ khác nhau ở dung lượng và thời hạn: để hai thứ đó đứng cạnh nhau
+        text = f"API {credit[2]} {credit[1]} · {credit[3]}"
+    for pattern, new in _SHORTER:
+        if len(text) <= room:
+            return text
+        text = pattern.sub(new, text).strip()
+    if len(text) <= room:
+        return text
+    found = _TERM.search(text)
+    if found and not term:
+        text, found = text[:found.start()].strip(), None
+        if len(text) <= room:
+            return text
+    tail = f"… {found[1].lower() if found[1][0].isupper() else found[1]}" if found else "…"
+    head = text[:found.start()] if found else text
+    cut = head[:room - len(tail)]
+    if len(head) > len(cut) and " " in cut and not head[len(cut)].isspace():
+        whole = cut[:cut.rindex(" ")]
+        cut = whole if len(whole) >= len(cut) - 8 else cut  # đừng bỏ dở giữa chữ, trừ khi mất quá nhiều
+    return re.sub(r"\s+\d+$", "", cut.rstrip(" -·|,.:(+")) + tail
+
+
+def _loses_words(name: str) -> bool:
+    """Tên trên nút bị rút bớt chữ (họ «Credit API» chỉ đổi cách viết, không mất gì)."""
+    text = nice_name(name)
+    return len(text) > BUTTON_NAME_MAX and not _CREDIT.match(text)
 
 
 def short_warranty(name: str) -> str:
@@ -419,23 +470,23 @@ def short_warranty(name: str) -> str:
     if value in {"kbh", "nw"}:
         return "không BH"
     number = re.search(r"(\d+)([hd])$", value)
-    return f"BH {number[1]} {'ngày' if number[2] == 'd' else 'giờ'}" if number else ""
+    if number:
+        return f"BH {number[1]} {'ngày' if number[2] == 'd' else 'giờ'}"
+    words = re.search(r"\bBH\s*(\d+)\s*(ngày|giờ|tháng|năm)\b", name, re.I)
+    return f"BH {words[1]} {words[2].lower()}" if words else ""
 
 
 def twin_tags(products: Iterable[Product]) -> dict[int, str]:
     """{món: bảo hành viết gọn} cho các món đọc ra cùng một tên, kẻo khách thấy hai nút y hệt nhau mà khác giá."""
     names: dict[str, list[Product]] = {}
     for p in products:
-        names.setdefault(nice_name(p.name).casefold(), []).append(p)
+        names.setdefault(short_name(p.name).casefold(), []).append(p)
     return {p.id: tag for same in names.values() if len(same) > 1 for p in same if (tag := short_warranty(p.name))}
 
 
 def product_button(product: Product, restocking: bool = False, tag: str = "") -> str:
     """Tên cắt ngắn để giá luôn hiện trên điện thoại. `tag`: chữ phân biệt với món trùng tên, xem `twin_tags`."""
-    name = nice_name(product.name)
-    room = BUTTON_NAME_MAX - (len(tag) + 1 if tag else 0)
-    if len(name) > room:
-        name = name[:room - 1].rstrip() + "…"
+    name = short_name(product.name, BUTTON_NAME_MAX - (len(tag) + 1 if tag else 0), term=not tag)
     if tag:
         name += f" {tag}"
     fire, off = ("🔥 ", f" ({promo_off(product)})") if product.regular_price else ("", "")
@@ -846,6 +897,10 @@ def for_customer_saved(order: Order) -> str:
     tail = ("📋 Tin bên dưới để gửi khách: bấm vào là chép cả tin." if order.items
             else "Đơn chưa có hàng. Hàng về, bấm nút này ở tin giao hàng để lấy tin gửi khách.")
     return (f"🤝 Đơn <b>{order.ref}</b> mua hộ <b>{esc(order.for_customer)}</b>, đã tính là đơn của khách.\n{tail}")
+
+
+def for_customer_orders(order: Order, count: int) -> str:
+    return f"🤝 <b>{esc(order.for_customer)}</b>: {count} đơn mua hộ gần nhất. Bấm để xem:"
 
 
 def for_customer_dropped(order: Order) -> str:
@@ -3010,8 +3065,7 @@ def admin_unopened_done(opened: int, paired: int, left: int) -> str:
 
 def upsell_button(product: Product) -> str:
     """Tên cắt ngắn để giá luôn hiện trên điện thoại."""
-    name = nice_name(product.name)
-    return f"💡 Xem thêm: {name[:23].rstrip() + '…' if len(name) > 24 else name} · {vnd(product.price)}"
+    return f"💡 Xem thêm: {short_name(product.name, 24)} · {vnd(product.price)}"
 
 
 def upsell_switch(on: bool) -> str:

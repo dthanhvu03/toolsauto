@@ -877,9 +877,17 @@ class StoreRepository:
                 if not active:
                     conn.execute("INSERT INTO state(key, value) VALUES (?, ?)", (hidden_key(product_id), f"{utcnow()}|{why}"))
             if description is not None:  # admin tự viết: đồng bộ nguồn không ghi đè nữa
+                conn.execute("DELETE FROM state WHERE key = ?", (desc_source_key(product_id),))
                 conn.execute("INSERT INTO state(key, value) VALUES (?, '1') ON CONFLICT(key) DO NOTHING",
                              (desc_own_key(product_id),))
             return _load_product(conn, product_id)
+
+    def translate_description(self, product_id: int, text: str) -> None:
+        """Viết lại mô tả nguồn cho khách dễ đọc. Khác admin tự viết: nguồn đổi mô tả gốc thì bản này hết hiệu lực,
+        kẻo khách nhận hướng dẫn cũ (trang lấy mã, định dạng) cho hàng mới."""
+        source = self.get_product(product_id).description
+        self.update_product(product_id, description=text)
+        self.set_state(desc_source_key(product_id), source)
 
     def get_product(self, product_id: int) -> Product | None:
         """Món như khách thấy: món chính có nguồn dự phòng thì tồn kho / còn bán tính gộp mọi nguồn (PLAN-258)."""
@@ -1902,9 +1910,15 @@ class StoreRepository:
                               upstream_max = ?, synced_at = ?, upstream_available = 1 WHERE id = ?""",
                     (*values[2:], product_id),
                 )
-                if ref is not None and refresh_description and values[1] and not conn.execute(
-                        "SELECT 1 FROM state WHERE key = ?", (desc_own_key(product_id),)).fetchone():
-                    conn.execute("UPDATE products SET description = ? WHERE id = ?", (values[1], product_id))
+                if ref is not None and refresh_description and values[1]:
+                    keys = desc_own_key(product_id), desc_source_key(product_id)
+                    state = {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM state WHERE key IN (?, ?)", keys)}
+                    if state.get(keys[1], values[1]) != values[1]:  # bản dịch theo mô tả cũ: nguồn đã đổi cách dùng
+                        logger.warning("[Store] món #%s: nguồn đổi mô tả, bỏ bản dịch cũ", product_id)
+                        conn.execute("DELETE FROM state WHERE key IN (?, ?)", keys)
+                        state = {}
+                    if keys[0] not in state:
+                        conn.execute("UPDATE products SET description = ? WHERE id = ?", (values[1], product_id))
                 before = old["upstream_stock"] if old["upstream_available"] else 0
                 if before is not None and stock > before:
                     restocked.append((_load_product(conn, product_id), stock - before))
@@ -2006,6 +2020,21 @@ class StoreRepository:
             return [_sold_order(row) for row in conn.execute(
                 f"{_SOLD_ORDER_SQL} WHERE o.code = ? OR o.id = ? OR o.upstream_order_id = ? COLLATE NOCASE "
                 f"OR o.id IN ({marks}) ORDER BY o.id DESC LIMIT ?", (f"AIS-{code}", number, raw, *named, limit))]
+
+    def orders_for_same_customer(self, name: str, limit: int = 8) -> list[SoldOrder]:
+        """Đơn mua hộ của cùng một khách: trùng tên, hoặc trùng số điện thoại dù lần này gõ tên khác."""
+        def phone(text: str) -> str | None:
+            found = re.search(r"(?:84|0)(\d{9})(?!\d)", re.sub(r"[\s.+()-]", "", text))
+            return found[1] if found else None
+        who, number = squash(name) or name, phone(name)
+        with self._read() as conn:
+            same = [row["id"] for row in conn.execute(
+                "SELECT id, for_customer FROM orders WHERE for_customer IS NOT NULL ORDER BY id DESC")
+                if (squash(row["for_customer"]) or row["for_customer"]) == who
+                or (number and phone(row["for_customer"]) == number)][:limit]
+            marks = ", ".join("?" * len(same))
+            return [_sold_order(row) for row in conn.execute(
+                f"{_SOLD_ORDER_SQL} WHERE o.id IN ({marks}) ORDER BY o.id DESC", same)]
 
     def set_for_customer(self, order_id: int, name: str | None) -> None:
         """Admin mua hộ khách (PLAN-295). None = bỏ đánh dấu, đơn lại là của admin."""
@@ -3077,6 +3106,11 @@ def _product(row: sqlite3.Row) -> Product:
                    pay_later=bool(row["pay_later"]) if "pay_later" in row.keys() else False,
                    fill_for=row["fill_for"] if "fill_for" in row.keys() else None,
                    needs=row["needs"] if "needs" in row.keys() else None)
+
+
+def desc_source_key(product_id: int) -> str:
+    """Mô tả gốc của nguồn lúc viết bản dịch, xem `translate_description`."""
+    return f"desc_src:{int(product_id)}"
 
 
 def desc_own_key(product_id: int) -> str:
