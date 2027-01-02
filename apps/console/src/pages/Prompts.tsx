@@ -1,4 +1,3 @@
-import { toLogin } from "@/lib/returnPath";
 import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, CircleCheck, FlaskConical, Save } from "lucide-react";
@@ -17,7 +16,7 @@ import { say } from "@/ui/toast";
 
 type Item = { id: string; key: string; label: string; chars: number; value: string };
 type Studio = { personas: Item[]; configs: Item[]; platforms: Item[] };
-type TestResult = { kind: "ok" | "warn" | "raw" | "error"; verdict: string; lines: string[] };
+type TestResult = { kind: "ok" | "warn" | "raw" | "error"; lines: string[] };
 
 /** Tên máy chủ đặt nửa Anh nửa Việt («Visual Hook Rules», «Tổng Hợp (General)»): gọi lại theo việc nó làm. */
 const NAMES: Record<string, { name: string; about: string }> = {
@@ -33,28 +32,16 @@ const NAMES: Record<string, { name: string; about: string }> = {
 };
 const nameOf = (i: Item) => NAMES[i.key]?.name ?? i.label;
 
-/** Đường chạy thử của máy chủ trả một mẩu HTML: lấy kết luận và từng dòng chữ ra. */
-function readTest(html: string): TestResult {
-  const box = new DOMParser().parseFromString(html, "text/html").body.firstElementChild;
-  if (!box) return { kind: "error", verdict: "Máy chủ không trả kết quả", lines: [] };
-  const parts = [...box.children].filter((el) => el.tagName !== "HR");
-  const cls = box.className;
-  const kind = cls.includes("emerald") ? "ok" : cls.includes("orange") ? "warn" : cls.includes("rose") ? "error" : "raw";
-  const lines = parts.slice(1).flatMap((el) => (el.tagName === "UL" ? [...el.children].map((li) => `• ${li.textContent?.trim() ?? ""}`) : [el.textContent?.trim() ?? ""])).filter(Boolean);
-  return { kind, verdict: { ok: "AI viết được, đủ caption và hashtag", warn: "AI trả lời nhưng thiếu phần bắt buộc", raw: "AI trả lời nhưng không đúng khuôn caption", error: "Chạy thử không được" }[kind], lines };
-}
+const VERDICTS: Record<TestResult["kind"], string> = {
+  ok: "AI viết được, đủ caption và hashtag", warn: "AI trả lời nhưng thiếu phần bắt buộc",
+  raw: "AI trả lời nhưng không đúng khuôn caption", error: "Chạy thử không được",
+};
 
 function TestBench({ personas }: { personas: Item[] }) {
   const [topic, setTopic] = useState("");
   const [niche, setNiche] = useState(personas[0]?.id ?? "general");
   const run = useMutation({
-    mutationFn: async () => {
-      const body = new URLSearchParams({ prompt_content: topic.trim(), niche });
-      const r = await fetch("/app/ai-studio/test-run", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
-      if (r.redirected && new URL(r.url).pathname.startsWith("/login")) { toLogin(); throw new Error("Hết phiên đăng nhập."); }
-      if (!r.ok) throw new Error(`Máy chủ báo lỗi ${r.status}.`);
-      return readTest(await r.text());
-    },
+    mutationFn: () => send<TestResult>("/api/admin/ai-studio/test-run", "POST", { topic: topic.trim(), niche }),
     onError: say.fail,
   });
   const t = run.data;
@@ -70,7 +57,7 @@ function TestBench({ personas }: { personas: Item[] }) {
       {t && !run.isPending ? (
         <div className={cn("border-t border-line px-5 py-4", t.kind === "ok" ? "bg-leaf-soft/50" : t.kind === "error" ? "bg-danger-soft" : "bg-warn-soft")} role="status">
           <p className={cn("flex items-center gap-2 font-extrabold", t.kind === "ok" ? "text-leaf-deep" : t.kind === "error" ? "text-danger" : "text-warn")}>
-            {t.kind === "ok" ? <CircleCheck size={18} aria-hidden /> : <CircleAlert size={18} aria-hidden />} {t.verdict}
+            {t.kind === "ok" ? <CircleCheck size={18} aria-hidden /> : <CircleAlert size={18} aria-hidden />} {VERDICTS[t.kind]}
           </p>
           <div className="mt-2 space-y-2 text-[14.5px]">
             {t.lines.map((l, i) => <p key={i} className={cn("whitespace-pre-line wrap-anywhere", t.kind === "ok" && i === 0 && "font-bold")}>{l}</p>)}

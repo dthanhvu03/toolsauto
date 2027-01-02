@@ -20,7 +20,7 @@ from cashback.shopee_client import ShopeeApiError, ShopeeStatusResult
 from cashback.shopee_sync import ShopeeSyncEngine
 from tests.test_cashback_wallet import ADMIN, USER, _bot, _callback, _link, _order
 
-PAYOUT = "17315920094261029"
+PAYOUT = "12345678901261029"
 CREATED = 1793214007  # 02:00 29/10/2026 giờ VN
 NOW = datetime(2026, 10, 29, 3, 0, tzinfo=timezone.utc)
 DAY_A, DAY_B = 1793034000, 1787763600  # hoàn thành 27/10 và 27/08
@@ -42,7 +42,7 @@ def _bills(paid: int = 0) -> list[dict]:
         _bill(DAY_A, 18_000, 17_820, paid=paid),
         _bill(DAY_B, 2_000, 1_980, paid=paid),
         {**_bill(DAY_A + 86_400, 900, 891), "payout_id": "", "payout_created_time": 0},  # chưa vào kỳ nào
-        _bill(1784000000, 5_000, 4_950, payout="17315920094260720", created=1784500000, paid=1784800000),  # kỳ tháng 7
+        _bill(1784000000, 5_000, 4_950, payout="12345678901260720", created=1784500000, paid=1784800000),  # kỳ tháng 7
     ]
 
 

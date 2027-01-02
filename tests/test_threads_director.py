@@ -10,11 +10,14 @@ from types import SimpleNamespace
 import pytest
 
 from toolsauto.features.threads.growth import browser as growth_browser
-from toolsauto.features.threads.growth import content, director, worker
+from toolsauto.features.threads.growth import content, director
 from toolsauto.features.threads.growth.config import ABVariant, GrowthLimits, TargetBot, WorkerConfig, variant_url
 from toolsauto.features.threads.growth.runner import GrowthRunner
 from toolsauto.features.threads.growth.scanner import ScannedPost
 from toolsauto.features.threads.growth.storage import GrowthStorage
+from tests.parts import Parts
+
+worker = Parts("toolsauto.features.threads.growth.worker", "toolsauto.features.threads.growth.cycle")
 
 NOW = datetime(2026, 12, 31, 8, 0, tzinfo=timezone.utc)  # 15 giờ VN
 LOAD_CATALOG = director.load_catalog

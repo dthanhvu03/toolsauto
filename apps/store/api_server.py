@@ -40,7 +40,8 @@ from cashback.shopee_shortener import shorten_shopee_url
 from cashback.wallet import DEFAULT_MIN_WITHDRAW
 from store import messages as msg
 from store import sepay as sepay_quota
-from store.bot import StoreBot, button, keyboard
+from store.bot import StoreBot
+from store.screens.common import button, keyboard
 from store.config import ConfigError, Settings, default_dotenv, load_settings, telegram_url
 from store.db import ApiKey, Order, StoreError, StoreRepository, reseller_price
 from store.fulfill import Fulfiller

@@ -1,5 +1,5 @@
 """
-API Studio (ADR-061) cho SPA ``/app/go/studio*`` (PLAN-106 P4).
+API Studio (ADR-061) cho SPA ``/console/du-an-dung`` (PLAN-106 P4).
 
 - Dự án: danh sách / bảng duyệt, chi tiết cho trình edit, lưu spec (render lại), sửa caption / kênh, đổi mẫu,
   duyệt / bỏ; file render + ảnh bìa.
@@ -460,7 +460,7 @@ def doc_upload(
 
 @router.get("/doc/config")
 def doc_config_view(db: Session = Depends(get_db)) -> dict:
-    """Cấu hình Audio→Doc UI cần (không lộ key) + danh sách ngôn ngữ — chỉnh ở /app/settings."""
+    """Cấu hình Audio→Doc UI cần (không lộ key) + danh sách ngôn ngữ — chỉnh ở /console/cai-dat."""
     return doc_config.ui(db)
 
 

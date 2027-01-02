@@ -6,11 +6,14 @@ import pytest
 
 from store import fill, pricing
 from store.bot import StoreBot
-from store.db import _state_prefix
+from store.repo.sourcing import _state_prefix
 from store.fulfill import Fulfiller
 from store.suppliers import FATCAT, TP, Supplier
 from store.upstream import DELIVERED, REJECTED, BuyResult
 from tests.test_store_bot import ADMIN, BUYER, FakeFatCat, FakeTelegram, InlineExecutor, _click, _settings, repo  # noqa: F401
+from tests.parts import Parts
+
+store_bot = Parts("store.bot", "store.screens")
 
 FC_ROWS = [{"id": 7, "name": "Capcut Pro 30D BHF acc cấp", "price_vnd": 32_340, "regular_price_vnd": 32_340,
             "sale_qty": 0, "stock": 5, "max_quantity": 100, "description": ""}]
@@ -231,7 +234,7 @@ def _wallets(bot, fat, tp, fatcat, tpv):
 
 def test_waiting_order_moves_to_source_that_gets_funds(linked, monkeypatch):
     bot, _, fat, tp, main, _ = linked
-    monkeypatch.setattr("store.bot.WAITING_FUNDS_CHECK_SEC", 0)
+    monkeypatch.setattr(store_bot, "WAITING_FUNDS_CHECK_SEC", 0)
     _wallets(bot, fat, tp, 0, 0)
     assert bot.restocking(bot.repo.get_product(main.id))  # khách được báo «giao sau ít phút»
     order = _buy(bot, main.id)

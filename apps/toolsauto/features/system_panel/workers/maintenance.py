@@ -641,7 +641,7 @@ def run_loop():
                 try:
                     state = WorkerService.get_or_create_state(db)
 
-                    # Apply runtime overrides from DB (app/settings) so cap values take effect immediately.
+                    # Apply runtime overrides from DB (/console/cai-dat) so cap values take effect immediately.
                     try:
                         from toolsauto.core.settings import apply_runtime_overrides_to_config
                         apply_runtime_overrides_to_config(db)

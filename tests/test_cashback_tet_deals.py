@@ -173,7 +173,7 @@ def test_tet_page_shows_shelf_without_discount(tmp_path):
     feed = read_feed(_shelf_db(tmp_path, rows, removed=[5]), IN_SEASON)
     assert [i.item_id for i in feed.shelf] == [2, 1, 3]  # 4 quá cũ, 5 admin đã bỏ; bán chạy trước
     settings = Settings(bot_token="t", admin_ids=frozenset({1}), cashbot_username="san_hoan_bot",
-                        affiliate_id="17315920094")
+                        affiliate_id="12345678901")
     page = tet_html(settings, feed, now=IN_SEASON)
     assert "Góc sắm Tết Đinh Mùi" in page and "[SALE]" not in page and "Hộp quà Tết 1" in page
     assert "https://t.me/san_hoan_bot?start=w_77_1" in page and "sub_id=WEBSAMTT" in page

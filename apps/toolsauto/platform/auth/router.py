@@ -5,12 +5,17 @@ import toolsauto.config as config
 import secrets
 import threading
 import time
-from toolsauto.main_templates import templates
 
 router = APIRouter(tags=["auth"])
 
 # Màn đăng nhập nằm trong bản dựng của apps/console (pages/Login.tsx), chung nút và màu với trang quản trị.
 _CONSOLE_INDEX = config.BASE_DIR / "apps" / "toolsauto" / "static" / "console" / "index.html"
+
+# Chưa có bản dựng thì vẫn phải đăng nhập được.
+_LOGIN_FORM = """<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Đăng nhập</title>
+<form method="post" action="/login"><p><label>Tên đăng nhập <input name="username" autocomplete="username"></label></p>
+<p><label>Mật khẩu <input type="password" name="password" autocomplete="current-password"></label></p>
+<button>Đăng nhập</button></form><p>Trang quản trị chưa được build: chạy <code>npm run build</code> trong <code>apps/console</code>.</p>"""
 
 # Brute-force guard: per client IP, at most LOGIN_MAX_FAILURES wrong passwords in LOGIN_WINDOW_SECONDS.
 LOGIN_MAX_FAILURES = 5
@@ -61,7 +66,7 @@ def get_signer():
 @router.get("/login", response_class=HTMLResponse)
 async def login_page(request: Request, username: str = None, password: str = None):
     """
-    Trang đăng nhập mới (apps/console). Chưa có bản dựng thì dùng trang Jinja cũ để vẫn vào được.
+    Trang đăng nhập nằm trong bản dựng của apps/console.
     Query-param login is opt-in via ALLOW_QUERY_LOGIN (off by default — credentials leak to logs/Referer).
     """
     if username and password and getattr(config, "ALLOW_QUERY_LOGIN", False):
@@ -85,7 +90,7 @@ async def login_page(request: Request, username: str = None, password: str = Non
 
     if _CONSOLE_INDEX.is_file():
         return FileResponse(_CONSOLE_INDEX, media_type="text/html", headers={"Cache-Control": "no-cache"})
-    return templates.TemplateResponse("pages/login.html", {"request": request})
+    return HTMLResponse(_LOGIN_FORM)
 
 @router.post("/login")
 async def login_api(request: Request, username: str = Form(...), password: str = Form(...)):

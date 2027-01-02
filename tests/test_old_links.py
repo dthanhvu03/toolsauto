@@ -23,12 +23,11 @@ HTML = {"Accept": "text/html"}
     ("/cashback/users", {"q": "lan"}, "/console/cashbot-khach?xem=khach&tim=lan"),
     ("/compliance/", {}, "/console/tu-khoa-cam"),
     ("/app/go/khong-ro", {}, "/console"),
-    ("/app/viral", {"ban-cu": "1"}, None),
+    ("/app/viral", {"ban-cu": "1"}, "/console/kho-video"),
     ("/console/kho-video", {}, None),
     ("/cashback/api/overview", {}, None),
     ("/viral/5/phone", {}, None),
     ("/syspanel", {}, "/console/may-chu"),
-    ("/syspanel", {"ban-cu": "1"}, None),
     ("/health/ui", {}, "/console/may-chu"),
     ("/health/json", {}, None),
     ("/app/logs", {}, "/console/nhat-ky"),
@@ -49,5 +48,5 @@ def test_only_page_opens_are_redirected_and_only_after_login():
     login(client)
     page = client.get("/app/go/viral", headers=HTML, follow_redirects=False)
     assert (page.status_code, page.headers["location"]) == (302, "/console/kho-video")
-    # Lệnh gọi dữ liệu của trang cũ (không xin text/html) không bị chuyển.
-    assert client.get("/app/go/viral", headers={"Accept": "*/*"}, follow_redirects=False).status_code == 200
+    # Lệnh gọi dữ liệu của trang cũ (không xin text/html) không bị chuyển; trang cũ đã gỡ nên là 404.
+    assert client.get("/app/go/viral", headers={"Accept": "*/*"}, follow_redirects=False).status_code == 404

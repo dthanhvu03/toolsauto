@@ -1,4 +1,4 @@
-"""JSON mutations for the React admin SPA — wraps existing services."""
+"""Các nút bấm của /console, gọi vào service sẵn có."""
 
 from __future__ import annotations
 
@@ -293,6 +293,28 @@ def admin_ai_studio_save(body: AiStudioSaveBody, request: Request, db: Session =
     except ValueError as e:
         _fail(400, str(e))
     return _ok(f"Đã lưu {body.key}")
+
+
+class AiStudioTestBody(BaseModel):
+    topic: str = Field(min_length=1)
+    niche: str = "general"
+
+
+@router.post("/ai-studio/test-run")
+async def admin_ai_studio_test_run(body: AiStudioTestBody):
+    """Gọi AI thật một lần. ``kind``: ok / warn (thiếu caption hoặc hashtag) / raw (không đúng khuôn) / error."""
+    from toolsauto.features.system_panel.ai_studio_service import AIStudioService
+
+    try:
+        parsed, raw, errors = await AIStudioService.run_test(body.topic.strip(), body.niche)
+    except Exception as e:
+        return {"kind": "error", "lines": [str(e)]}
+    if parsed:
+        tags = " ".join(map(str, parsed["hashtags"]))
+        return {"kind": "ok", "lines": [str(x) for x in (parsed["title"], parsed.get("description"), tags) if x]}
+    if errors:
+        return {"kind": "warn", "lines": [*(f"• {e}" for e in errors), raw or ""]}
+    return {"kind": "raw", "lines": [raw or ""]}
 
 
 @router.post("/syspanel/retry-failed")

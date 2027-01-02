@@ -5,8 +5,7 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, Depends, File, Request, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, Depends, File, UploadFile
 from sqlalchemy.orm import Session
 
 from toolsauto.core.database.core import get_db
@@ -15,10 +14,6 @@ from toolsauto.core.compliance import service as compliance_service
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/compliance", tags=["compliance"])
-
-@router.get("/", response_class=HTMLResponse)
-def compliance_page(request: Request):
-    return compliance_service.compliance_page(request)
 
 @router.get("/keywords")
 def list_keywords(
@@ -113,4 +108,3 @@ def delete_allowlist(item_id: int, db: Session = Depends(get_db)):
 @router.get("/account-stats")
 def get_account_stats(days: int = 30, db: Session = Depends(get_db)):
     return compliance_service.get_account_stats(days, db)
-

@@ -265,7 +265,7 @@ def test_ctv_confirm_uses_the_backup_source_cost(store):
 
 
 def test_coupon_on_reserve_goods(store, sale, shop, monkeypatch):  # noqa: F811
-    monkeypatch.setattr("store.db._toss", lambda: False)  # bot trộn 50/50 dự trữ / nguồn: cố định bên dự trữ
+    monkeypatch.setattr("store.repo.sourcing._toss", lambda: False)  # bot trộn 50/50 dự trữ / nguồn: cố định bên dự trữ
     bot, _, pid, _ = store
     _drop(shop[3], "MUSE AI 4B TOKENS_x3_8e462381.txt", _goods(3))
     bot.check_reserve()

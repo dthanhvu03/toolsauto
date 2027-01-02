@@ -26,8 +26,8 @@ def test_strategic_platform_filter_parameterized():
 
 
 def test_health_details_need_a_session_but_liveness_stays_public(monkeypatch):
-    """PLAN-261: /health/json và /health/ui lộ tên tài khoản, trạng thái đăng nhập → cần phiên.
-    /health chưa đăng nhập chỉ trả {"status": "ok"} (scripts/ta.sh dùng để đo sống)."""
+    """PLAN-261: /health/json lộ tên tài khoản, trạng thái đăng nhập → cần phiên.
+    /health chỉ trả {"status": "ok"} (scripts/ta.sh dùng để đo sống)."""
     from fastapi.testclient import TestClient
 
     from toolsauto.core.observability.health import HealthService
@@ -38,13 +38,10 @@ def test_health_details_need_a_session_but_liveness_stays_public(monkeypatch):
     monkeypatch.setattr(HealthService, "get_system_health", lambda db: calls.append(1) or {"status": "ok", "accounts": ["secret"]})
     client = TestClient(app)
     assert client.get("/health/json").status_code == 401
-    assert client.get("/health/ui", headers={"accept": "application/json"}).status_code == 401
     bare = client.get("/health")
     assert bare.status_code == 200 and bare.json() == {"status": "ok"}
     assert calls == [], "chưa đăng nhập thì không chạy truy vấn sức khoẻ"
 
     login(client)
     assert client.get("/health/json").json()["accounts"] == ["secret"]
-    monkeypatch.setattr("toolsauto.platform.health.router.templates.TemplateResponse",
-                        lambda name, ctx: __import__("fastapi").responses.HTMLResponse("<p>trang sức khoẻ</p>"))
-    assert client.get("/health").text == "<p>trang sức khoẻ</p>"
+    assert client.get("/health").json() == {"status": "ok"}

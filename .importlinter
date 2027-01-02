@@ -26,7 +26,6 @@ modules =
     toolsauto.features.affiliates
     toolsauto.features.telegram_bot
     toolsauto.features.system_panel
-    toolsauto.features.jobs
     toolsauto.features.studio
 ignore_imports =
     # HUP HOP LE (ADR-008): di qua dispatcher la cach chinh thuc de mot feature

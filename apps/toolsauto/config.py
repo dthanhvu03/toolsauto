@@ -103,8 +103,6 @@ COOKIE_SYNC_SECRET = os.getenv("COOKIE_SYNC_SECRET", "").strip()
 ALLOW_QUERY_LOGIN = os.getenv("ALLOW_QUERY_LOGIN", "false").strip().lower() in {"1", "true", "yes"}
 # SQL console: SELECT always allowed (auth); writes require explicit opt-in.
 SQL_CONSOLE_WRITES_ENABLED = os.getenv("SQL_CONSOLE_WRITES_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
-# System panel: git reset / pm2 delete all / restart-all require explicit opt-in.
-SYSPANEL_DESTRUCTIVE_ENABLED = os.getenv("SYSPANEL_DESTRUCTIVE_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
 
 if not ADMIN_USERNAME or not ADMIN_PASSWORD or not SECRET_KEY:
     import sys
@@ -300,20 +298,6 @@ TIKTOK_UPLOAD_URL = f"{TIKTOK_HOST}/upload"
 VNC_HOST = (os.getenv("VNC_HOST") or "localhost").strip()
 VNC_PORT = int(os.getenv("VNC_PORT", "6080"))
 MCP_PROXY_PORT = int(os.getenv("MCP_PROXY_PORT", "6274"))
-
-# Frontend Assets (CDN Hub)
-CDN_HTMX = (os.getenv("CDN_HTMX") or "https://unpkg.com/htmx.org@1.9.10").strip()
-CDN_TAILWIND = (os.getenv("CDN_TAILWIND") or "https://cdn.tailwindcss.com").strip()
-CDN_CHARTJS = (os.getenv("CDN_CHARTJS") or "https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js").strip()
-CDN_APEXCHARTS = (os.getenv("CDN_APEXCHARTS") or "https://cdn.jsdelivr.net/npm/apexcharts").strip()
-CDN_GOOGLE_FONTS = (os.getenv("CDN_GOOGLE_FONTS") or "https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap").strip()
-CDN_CODEMIRROR_CSS = (os.getenv("CDN_CODEMIRROR_CSS") or "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css").strip()
-CDN_CODEMIRROR_THEME = (os.getenv("CDN_CODEMIRROR_THEME") or "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/dracula.min.css").strip()
-CDN_CODEMIRROR_JS = (os.getenv("CDN_CODEMIRROR_JS") or "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js").strip()
-CDN_CODEMIRROR_SQL = (os.getenv("CDN_CODEMIRROR_SQL") or "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/sql/sql.min.js").strip()
-CDN_ALPINEJS = (os.getenv("CDN_ALPINEJS") or "https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js").strip()
-CDN_PAPAPARSE = (os.getenv("CDN_PAPAPARSE") or "https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js").strip()
-CDN_SORTABLE = (os.getenv("CDN_SORTABLE") or "https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js").strip()
 
 # Runtime timing (defaults match prior hardcoded literals in workers / Playwright / job service)
 PUBLISHER_PUBLISH_DEADLINE_SEC = int(os.getenv("PUBLISHER_PUBLISH_DEADLINE_SEC", "900"))

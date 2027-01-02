@@ -279,7 +279,7 @@ def test_reserve_batch_applies_and_scheduled_one_can_be_cancelled(tmp_path):
 
 # --- Nhóm 4: kỳ thanh toán Shopee ----------------------------------------------------------------------------------
 
-PAYMENT_REF = "17315920094261029"
+PAYMENT_REF = "12345678901261029"
 
 
 def _settlement_bot(tmp_path):

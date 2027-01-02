@@ -29,7 +29,7 @@ class SettingSpec:
     env_only: bool = False  # legacy: if True, UI read-only and not persisted (prefer False + DB override)
     pair_with: str | None = None  # render this row as a paired min/max with the other key
     env_var_name: str | None = None  # os.environ key for source badge (default: key.upper() + overrides)
-    studio_only: bool = False  # edit on AI Studio only; hidden from /app/settings form
+    studio_only: bool = False  # edit on AI Studio only; hidden from /console/cai-dat form
     # When True and form submits empty string, keep existing DB/env value (password fields).
     keep_blank: bool = False
 

@@ -22,7 +22,7 @@ def test_login_page_is_the_console_build_and_needs_no_session():
     assert "https://" not in page.text
 
 
-def test_login_falls_back_to_the_old_form_when_console_is_not_built(monkeypatch, tmp_path):
+def test_login_falls_back_to_a_plain_form_when_console_is_not_built(monkeypatch, tmp_path):
     monkeypatch.setattr(auth, "_CONSOLE_INDEX", tmp_path / "index.html")
     page = client.get("/login")
     assert page.status_code == 200

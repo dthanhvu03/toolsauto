@@ -47,8 +47,8 @@ Cầu nối Buffer (P3, tới P6): Studio không gọi Buffer. `publish` tạo /
 dùng lại chính dòng `STUDIO` của nó), Maintenance (`sweep_unscheduled_ready`) tự lấy ô giờ theo `buffer/slots.py`
 và hẹn lên Buffer. `studio_channels.slot_hours` chưa dùng — giờ đăng vẫn theo `slots.py` tới P6.
 
-SPA: `frontend/src/features/studio/` — `/app/go/studio` (bảng duyệt), `/app/go/studio/:id` (trình edit),
-`/app/go/studio-assets`, `/app/go/studio-setup`. Telegram: nút duyệt / bỏ và file video gửi vào chat đi qua hook
+Giao diện: `apps/console/src/pages/studio/` — `/console/du-an-dung` (bảng duyệt), `/console/du-an-dung/:id` (trình edit),
+`/console/nguyen-lieu`, `/console/mau-dung`. Telegram: nút duyệt / bỏ và file video gửi vào chat đi qua hook
 `studio.approve` / `studio.reject` / `studio.accept_local_file` (`app/bootstrap_hooks.py`).
 
 Hộp thư Drive: `<DRIVE_ROOT_DIR>/Studio/Inbox/<tên kênh>/` → dự án cho kênh đó; `Studio/Inbox/_Kho/` → nguyên

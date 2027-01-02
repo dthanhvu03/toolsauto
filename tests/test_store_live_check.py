@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import dataclasses
 import time
 
 import pytest
 import requests
 
-from store import db, live_check
+from store import live_check
 from store.config import load_settings
 from store.db import StoreError
 from store.live_check import MuseChecker, cookie_of, proxy_url
@@ -35,7 +36,7 @@ def stocked(shop):  # noqa: F811
     telegram.sent.clear()
 
     def arm(**kw):
-        bot.settings = db.replace(bot.settings, muse_check_products=frozenset({muse}))
+        bot.settings = dataclasses.replace(bot.settings, muse_check_products=frozenset({muse}))
         bot.checker = FakeChecker(**kw)
         return bot.checker
     return bot, telegram, tuno, muse, arm
@@ -99,7 +100,7 @@ def test_no_check_when_the_buyer_cannot_pay_or_product_is_not_listed(stocked):
         bot.buy_checked(BUYER, muse, 1)
     assert error.value.code == "insufficient_balance" and checker.asked == []
     bot.repo.adjust_balance(BUYER, money, "test", "admin")
-    bot.settings = db.replace(bot.settings, muse_check_products=frozenset({muse + 999}))
+    bot.settings = dataclasses.replace(bot.settings, muse_check_products=frozenset({muse + 999}))
     assert bot.buy_checked(BUYER, muse, 1).status == "done" and checker.asked == []
 
 
@@ -110,7 +111,7 @@ def test_the_coin_is_tossed_once_per_order(stocked, monkeypatch):
     bot.fulfiller.refresh_funds("tuno")
     arm()
     tosses = []
-    monkeypatch.setattr(db, "_toss", lambda: bool(tosses.append(1)) or len(tosses) > 1)
+    monkeypatch.setattr("store.repo.sourcing._toss", lambda: bool(tosses.append(1)) or len(tosses) > 1)
     assert bot.buy_checked(BUYER, muse, 1).status == "done" and len(tosses) == 1
 
 

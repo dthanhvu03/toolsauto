@@ -591,7 +591,7 @@ class TelegramCommandHandler:
         from toolsauto.core.database.core import SessionLocal
         from toolsauto.core.queue.worker import WorkerService
         with SessionLocal() as db:
-            WorkerService.set_status(db, "PAUSED")  # giống worker_router.py của web
+            WorkerService.set_status(db, "PAUSED")
         self.client.send_message("🟠 Worker đã <b>tạm dừng</b>!")
 
     def _cmd_resume(self, args=None):

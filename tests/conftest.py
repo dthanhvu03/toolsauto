@@ -36,7 +36,7 @@ os.environ["BUFFER_API_KEY"] = ""
 os.environ["BUFFER_API_KEYS"] = ""
 # Tên thương hiệu cố định cho test, không theo .env của máy (PLAN-297).
 os.environ.update({
-    "STORE_SHOP_NAME": "AI Pass Store", "STORE_BOT_USERNAME": "aipass_shop_bot", "CASHBACK_BOT_USERNAME": "zt_shopee_bot",
+    "SHOPEE_AFFILIATE_ID": "12345678901", "CASHBACK_PAGE_CODES": "tod:Tin Ở Đây, al:An Linh", "STORE_SHOP_NAME": "AI Pass Store", "STORE_BOT_USERNAME": "aipass_shop_bot", "CASHBACK_BOT_USERNAME": "zt_shopee_bot",
     "CASHBACK_ZALO_URL": "https://zalo.me/2175525805361761559", "CASHBACK_ZALO_NAME": "Bot Săn Hoàn Tiền",
     "SITE_NAME": "Mộc Deal", "SITE_DOMAIN": "chondogiadung.id.vn",
 })

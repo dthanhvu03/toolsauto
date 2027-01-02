@@ -7,7 +7,7 @@ ping `hc-ping.com/<uuid>` đều đặn, quá hạn thì dịch vụ báo về T
 
 Hai nguyên tắc, đừng phá khi sửa về sau:
 
-1. **Chưa dán URL thì im lặng bỏ qua.** Owner dán URL ở trang /app/settings
+1. **Chưa dán URL thì im lặng bỏ qua.** Owner dán URL ở trang /console/cai-dat
    (nhóm "Giam sat"); trống nghĩa là tắt, không phải lỗi.
 2. **Ping thất bại không bao giờ làm việc chính thất bại.** Mất mạng, DB chưa lên,
    healthchecks sập — chỉ ghi log warning rồi trả False. KHÔNG raise.

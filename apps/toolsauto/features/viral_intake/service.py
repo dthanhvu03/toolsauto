@@ -1262,9 +1262,9 @@ def ai_provider_ready(db: Optional[Session] = None) -> Tuple[bool, str]:
 
     Đọc từ ``toolsauto.config`` (config.py đã gộp ``GEMINI_API_KEY`` / ``GOOGLE_API_KEY`` lúc
     import, và ``settings._push_config_value`` ghi đè thẳng vào config khi Owner lưu ở
-    ``/app/settings``) — nên không cần đọc lại ``os.environ``.
+    ``/console/cai-dat``) — nên không cần đọc lại ``os.environ``.
     """
-    # Key có thể nằm trong runtime_settings (Owner lưu ở /app/settings) chứ không phải .env.
+    # Key có thể nằm trong runtime_settings (Owner lưu ở /console/cai-dat) chứ không phải .env.
     # Tiến trình web áp override lúc khởi động nên thấy, còn CLI/script thì không — trước bản
     # vá này cùng một hàm cho hai kết quả khác nhau tuỳ tiến trình gọi (ADR-021).
     if db is not None:

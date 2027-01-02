@@ -25,7 +25,6 @@ from toolsauto.constants import VIRAL_PROCESS_MAX_TRIES, ViralStatus
 from toolsauto.core import shutdown
 from toolsauto.core.database.models import Account, ViralMaterial
 from toolsauto.core.media import ffmpeg_path, video, video_protector
-from toolsauto.features.threads.growth import worker
 from toolsauto.features.threads.growth.config import AccountRole, TargetBot, _role_from
 from toolsauto.features.threads.growth.dm import INBOX, DmMessage, DmRow
 from toolsauto.features.threads.growth.dm_agent import Decision, handle_inbox
@@ -36,6 +35,9 @@ from toolsauto.features.viral_intake.dedup import find_duplicate
 from toolsauto.features.viral_intake.reup_processor import ReupProcessor, ReupResult
 from toolsauto.features.viral_intake.service import ViralService
 from toolsauto.features.viral_intake.sources import MSG_VIDEO_LINK, _classify
+from tests.parts import Parts
+
+worker = Parts("toolsauto.features.threads.growth.worker", "toolsauto.features.threads.growth.cycle")
 
 NOW = datetime.now(timezone.utc)  # giờ đăng do kho tự ghi theo giờ thật nên test cũng phải chạy giờ thật
 ANLINH = AccountRole(enabled=True, bots=("cashbot", "ai_store"), max_per_day=16, max_per_hour=3, comment_replies=True)

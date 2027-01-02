@@ -67,7 +67,7 @@ def test_scan_channel_first_run_does_not_send():
         mock_get.return_value.status_code = 200
         mock_get.return_value.text = sample_html
 
-        sale_relay._scan_channel("nhomsansale", repo, telegram, "17315920094", -1004496405998)
+        sale_relay._scan_channel("nhomsansale", repo, telegram, "12345678901", -1004496405998)
 
         # Lần đầu tiên chỉ lưu last_id, không gửi
         repo.set_state.assert_called_with("relay_seen:nhomsansale", "100")
@@ -312,15 +312,15 @@ def test_tick_quet_trong_luong_nen_khong_chay_chong():
 
     sale_relay._LAST_TICK = 0.0
     with patch("cashback.sale_relay.run_once", side_effect=slow_run) as run:
-        thread = sale_relay.tick(MagicMock(), MagicMock(), "17315920094")
+        thread = sale_relay.tick(MagicMock(), MagicMock(), "12345678901")
         assert thread is not None and started.wait(5), "tick trả ngay, lượt quét chạy ở luồng nền"
         sale_relay._LAST_TICK = 0.0
-        assert sale_relay.tick(MagicMock(), MagicMock(), "17315920094") is None, "lượt trước chưa xong: không chạy chồng"
+        assert sale_relay.tick(MagicMock(), MagicMock(), "12345678901") is None, "lượt trước chưa xong: không chạy chồng"
         gate.set()
         thread.join(5)
         assert run.call_count == 1 and not sale_relay._running.locked()
         sale_relay._LAST_TICK = time.time()
-        assert sale_relay.tick(MagicMock(), MagicMock(), "17315920094") is None, "chưa tới POLL_INTERVAL_SEC"
+        assert sale_relay.tick(MagicMock(), MagicMock(), "12345678901") is None, "chưa tới POLL_INTERVAL_SEC"
     sale_relay._LAST_TICK = 0.0
     assert sale_relay.tick(MagicMock(), MagicMock(), None) is None, "không có affiliate_id: không quét"
 
@@ -329,12 +329,12 @@ def test_resolve_chi_head_link_rut_gon():
     redirect = MagicMock(status_code=302, headers={"Location": "https://shopee.vn/product/1/2?sp_atk=x"})
     with patch("cashback.sale_relay.is_safe_shopee_url", return_value=True), \
          patch("cashback.sale_relay._head", return_value=redirect) as head:
-        wrapped = sale_relay.resolve_shopee_link("https://s.shopee.vn/abc123", "17315920094")
+        wrapped = sale_relay.resolve_shopee_link("https://s.shopee.vn/abc123", "12345678901")
         assert head.call_count == 1, "tới trang shopee.vn thì dừng, không HEAD thêm"
         assert "origin_link=https%3A%2F%2Fshopee.vn%2Fproduct%2F1%2F2&" in wrapped
-        sale_relay.resolve_shopee_link("https://shopee.vn/product/1/2", "17315920094")
+        sale_relay.resolve_shopee_link("https://shopee.vn/product/1/2", "12345678901")
         old = "https://s.shopee.vn/an_redir?origin_link=https%3A%2F%2Fshopee.vn%2Fproduct%2F3%2F4&affiliate_id=1"
-        assert "product%2F3%2F4" in sale_relay.resolve_shopee_link(old, "17315920094")
+        assert "product%2F3%2F4" in sale_relay.resolve_shopee_link(old, "12345678901")
         assert head.call_count == 1, "trang sản phẩm và an_redir không cần HEAD"
 
 
@@ -402,7 +402,7 @@ def test_scan_channel_luu_ma_ca_bai_khong_co_link():
     with patch("requests.get") as mock_get, patch("cashback.sale_relay.store_codes") as store:
         mock_get.return_value.status_code = 200
         mock_get.return_value.text = sample_html
-        sale_relay._scan_channel("nhomsansale", repo, MagicMock(), "17315920094", -1004496405998)
+        sale_relay._scan_channel("nhomsansale", repo, MagicMock(), "12345678901", -1004496405998)
     store.assert_called_once_with(repo, "nhomsansale", 100, "Mã ABCD99 giảm 10% đơn từ 0đ", None)
     repo.set_state.assert_called_with("relay_seen:nhomsansale", "100")
 
@@ -568,7 +568,7 @@ def test_enqueue_bo_qua_zalo_chi_gui_telegram(tmp_path):
 
 # --- PLAN-253: không bao giờ để lọt link tiếp thị của người khác ------------------------------------------------------
 
-AFF = "17315920094"
+AFF = "12345678901"
 
 
 def _post(links, extra=""):

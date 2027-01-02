@@ -5,11 +5,10 @@ ADR-017 — cửa vào "dán link" đa nền tảng.
 - ``ViralService.add_material_from_url``: từ chối domain lạ, từ chối trùng, tạo NEW đúng platform.
 - ``POST /viral/add-link``: toast + chỉ tạo task nền khi ``process_now``.
 
-DB SQLite tạm + app FastAPI tối thiểu (bỏ auth middleware) như tests/test_viral_router_background.py.
+DB SQLite tạm + app FastAPI tối thiểu (bỏ auth middleware) như tests/test_mutations_background.py.
 """
 from __future__ import annotations
 
-import json
 
 import pytest
 from fastapi import FastAPI
@@ -20,9 +19,9 @@ from sqlalchemy.orm import sessionmaker
 from toolsauto.constants import ViralStatus
 from toolsauto.core.database.core import get_db
 from toolsauto.core.database.models import Account, Job, ViralMaterial
-from toolsauto.features.viral_intake import router as viral_router
 from toolsauto.features.viral_intake.intake import detect_platform, normalize_source_url
 from toolsauto.features.viral_intake.service import ViralService
+from toolsauto.platform.admin_api import mutations
 
 # ── detect / normalize ───────────────────────────────────────────────────────
 
@@ -114,7 +113,7 @@ def session_factory(tmp_path):
 @pytest.fixture
 def client(session_factory, monkeypatch):
     app = FastAPI()
-    app.include_router(viral_router.router)
+    app.include_router(mutations.router)
 
     def _override_get_db():
         db = session_factory()
@@ -124,7 +123,7 @@ def client(session_factory, monkeypatch):
             db.close()
 
     app.dependency_overrides[get_db] = _override_get_db
-    monkeypatch.setattr(viral_router, "SessionLocal", session_factory)
+    monkeypatch.setattr(mutations, "SessionLocal", session_factory)
     monkeypatch.setattr(ViralService, "ffmpeg_available", staticmethod(lambda: True))
     return TestClient(app)
 
@@ -134,13 +133,9 @@ def bg_calls(monkeypatch):
     """Thay task nền bằng bản ghi lại — không chạy yt-dlp/ffmpeg thật."""
     recorded: list[int] = []
     monkeypatch.setattr(
-        viral_router, "_process_material_in_background", lambda material_id: recorded.append(material_id)
+        mutations, "_bg_process_material", lambda material_id: recorded.append(material_id)
     )
     return recorded
-
-
-def _triggers(resp) -> dict:
-    return json.loads(resp.headers["HX-Trigger"])
 
 
 YT_SHORT = "https://www.youtube.com/shorts/dQw4w9WgXcQ?si=abc"
@@ -227,41 +222,26 @@ def test_add_failed_same_link_retries(session_factory):
         assert db.query(ViralMaterial).count() == 1
 
 
-# ── endpoint: POST /viral/add-link ───────────────────────────────────────────
+# ── endpoint: POST /api/admin/viral/add-link ─────────────────────────────────
 
 
 def test_add_link_without_process_now_only_creates(client, session_factory, bg_calls):
-    resp = client.post("/viral/add-link", data={"url": YT_SHORT})
+    resp = client.post("/viral/add-link", json={"url": YT_SHORT})
 
-    assert resp.status_code == 204
-    trig = _triggers(resp)
-    assert trig["showMessage"]["type"] == "success"
-    assert trig["showMessage"]["msg"].startswith("Đã thêm #")
-    assert "(youtube)" in trig["showMessage"]["msg"]
-    assert trig["refreshViralTable"] is True
-    assert "viralBackgroundStarted" not in trig
+    assert resp.status_code == 200
+    message = resp.json()["message"]
+    assert message.startswith("Đã thêm #") and "(youtube)" in message
     assert bg_calls == []
-
     with session_factory() as db:
-        mats = db.query(ViralMaterial).all()
-        assert len(mats) == 1
-        assert mats[0].url == "https://youtube.com/shorts/dQw4w9WgXcQ"
-        assert mats[0].status == ViralStatus.NEW
+        mat = db.query(ViralMaterial).one()
+        assert mat.url == "https://youtube.com/shorts/dQw4w9WgXcQ"
+        assert mat.status == ViralStatus.NEW
 
 
 def test_add_link_with_process_now_queues_background(client, session_factory, bg_calls):
-    resp = client.post(
-        "/viral/add-link",
-        data={"url": YT_SHORT, "process_now": "true", "target_page": "https://facebook.com/p1"},
-    )
+    resp = client.post("/viral/add-link", json={"url": YT_SHORT, "process_now": True, "target_page": "https://facebook.com/p1"})
 
-    assert resp.status_code == 204
-    trig = _triggers(resp)
-    assert trig["showMessage"]["type"] == "success"
-    assert "đang xử lý nền" in trig["showMessage"]["msg"]
-    assert trig["viralBackgroundStarted"] is True
-    assert trig["refreshViralTable"] is True
-
+    assert resp.status_code == 200 and "đang xử lý nền" in resp.json()["message"]
     with session_factory() as db:
         mat = db.query(ViralMaterial).one()
         assert mat.target_page == "https://facebook.com/p1"
@@ -269,29 +249,19 @@ def test_add_link_with_process_now_queues_background(client, session_factory, bg
     assert bg_calls == [mat.id]
 
 
-def test_add_link_rejects_unknown_domain_with_error_toast(client, session_factory, bg_calls):
-    resp = client.post("/viral/add-link", data={"url": "https://example.com/v/1", "process_now": "true"})
-
-    assert resp.status_code == 204
-    trig = _triggers(resp)
-    assert trig["showMessage"]["type"] == "error"
-    assert "Không nhận diện được nền tảng" in trig["showMessage"]["msg"]
-    assert "viralBackgroundStarted" not in trig
+def test_add_link_rejects_unknown_domain(client, session_factory, bg_calls):
+    resp = client.post("/viral/add-link", json={"url": "https://example.com/v/1", "process_now": True})
+    assert resp.status_code == 400 and "Không nhận diện được nền tảng" in resp.json()["detail"]
     assert bg_calls == []
     with session_factory() as db:
         assert db.query(ViralMaterial).count() == 0
 
 
 def test_add_link_rejects_duplicate_without_background(client, session_factory, bg_calls):
-    first = _triggers(client.post("/viral/add-link", data={"url": YT_SHORT}))
-    assert first["showMessage"]["type"] == "success"
-
+    assert client.post("/viral/add-link", json={"url": YT_SHORT}).status_code == 200
     # cùng video, khác query/www → vẫn trùng sau chuẩn hoá
-    dup = _triggers(client.post("/viral/add-link", data={"url": YT_SHORT.split("?")[0], "process_now": "true"}))
-
-    assert dup["showMessage"]["type"] == "error"
-    assert "đã có (trạng thái NEW)" in dup["showMessage"]["msg"]
-    assert "viralBackgroundStarted" not in dup
+    dup = client.post("/viral/add-link", json={"url": YT_SHORT.split("?")[0], "process_now": True})
+    assert dup.status_code == 400 and "đã có (trạng thái NEW)" in dup.json()["detail"]
     assert bg_calls == []
     with session_factory() as db:
         assert db.query(ViralMaterial).count() == 1
@@ -299,12 +269,8 @@ def test_add_link_rejects_duplicate_without_background(client, session_factory, 
 
 def test_add_link_process_now_without_ffmpeg_creates_but_does_not_queue(client, session_factory, bg_calls, monkeypatch):
     monkeypatch.setattr(ViralService, "ffmpeg_available", staticmethod(lambda: False))
-
-    trig = _triggers(client.post("/viral/add-link", data={"url": YT_SHORT, "process_now": "true"}))
-
-    assert trig["showMessage"]["type"] == "error"
-    assert "Đã thêm #" in trig["showMessage"]["msg"] and "ffmpeg" in trig["showMessage"]["msg"]
-    assert "viralBackgroundStarted" not in trig
+    message = client.post("/viral/add-link", json={"url": YT_SHORT, "process_now": True}).json()["message"]
+    assert "Đã thêm #" in message and "ffmpeg" in message
     assert bg_calls == []
     with session_factory() as db:
         assert db.query(ViralMaterial).count() == 1  # material vẫn được giữ, chỉ chưa xử lý

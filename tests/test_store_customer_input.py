@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from store import bot as bot_module
+from store import messages as msg
 from store import customer_input, mita
 from store.bot import StoreBot
 from store.db import StoreError
@@ -110,7 +110,7 @@ def test_chi_mo_mon_khong_doi_mat_khau():
 
 def test_hoi_email_roi_moi_cho_mua(shop):
     bot, product, site = shop
-    assert product.needs == "email" and "không cần mật khẩu" in bot_module.msg.product_detail(product, 0)
+    assert product.needs == "email" and "không cần mật khẩu" in msg.product_detail(product, 0)
     bot.handle_update(_click(BUYER, f"q:{product.id}:1"))
     assert "Gõ <b>email</b>" in _said(bot) and "Nâng cấp cho" not in _said(bot)
     bot.handle_update(_click(BUYER, f"bc:{product.id}:1:x:{product.price}"))  # nút cũ, chưa có email

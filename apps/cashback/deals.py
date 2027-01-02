@@ -27,6 +27,7 @@ from __future__ import annotations
 import html
 import json
 import logging
+import os
 import re
 import sqlite3
 import threading
@@ -41,7 +42,6 @@ import requests
 
 from cashback import engagement, gu_scan, sale_calendar, upsell
 from cashback.affiliate import build_an_redir
-from cashback.config import load_settings
 from cashback.db import TrackingRepository, enqueue_event
 from cashback.messages import DEALS_CHANGE_HINT, DEALS_INFER_HINT, DEALS_PICK_HINT, PROMO_TAG
 from cashback.money import format_vnd
@@ -771,15 +771,8 @@ def deal_link(deal: dict, affiliate_id: str | None = None, shorten: bool = True)
         if short:
             deal["url"] = short
             return short
-    if not affiliate_id:
-        try:
-            affiliate_id = load_settings().affiliate_id
-        except Exception:
-            affiliate_id = "17315920094"
-    try:
-        return build_an_redir(_clean_url(deal), str(affiliate_id), sub_id="AUTOSALE")
-    except Exception:
-        return _clean_url(deal)
+    # Thiếu mã nhận hoa hồng thì báo lỗi, không lấy mã khác thay: link sai mã là khách mua xong không được hoàn.
+    return build_an_redir(_clean_url(deal), affiliate_id or os.environ["SHOPEE_AFFILIATE_ID"], sub_id="AUTOSALE")
 
 
 def prefill_links(deals_by_id: dict[str, dict], seen: str, limit: int = PREFILL_MAX) -> int:

@@ -1,4 +1,4 @@
-"""Sinh icons.svg từ lucide-react (ISC) trong frontend/node_modules (PLAN-207).
+"""Sinh icons.svg từ lucide-react (ISC) trong apps/console/node_modules (PLAN-207).
 
 Chạy: python apps/store/site/ui/build_icons.py leaf,search,... (tên biểu tượng Lucide, cách nhau dấu phẩy).
 Thêm biểu tượng: chạy lại với danh sách cũ (các id «i-…» trong icons.svg) cộng tên mới.
@@ -9,12 +9,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
-SRC = ROOT / "apps/admin/node_modules/lucide-react/dist/esm/icons"
+SRC = ROOT / "apps/console/node_modules/lucide-react/dist/esm/icons"
 OUT = Path(__file__).resolve().parent / "icons.svg"
 
 
 def build(names: list[str]) -> str:
-    package = (ROOT / "apps/admin/node_modules/lucide-react/package.json").read_text(encoding="utf-8")
+    package = (ROOT / "apps/console/node_modules/lucide-react/package.json").read_text(encoding="utf-8")
     version = re.search(r'"version":\s*"([^"]+)"', package).group(1)
     lines = [f"<!-- Lucide v{version} (ISC License, Copyright (c) Lucide Contributors; https://lucide.dev). Sinh bằng "
              "apps/store/site/ui/build_icons.py (PLAN-207): chỉ các biểu tượng web dùng. -->",

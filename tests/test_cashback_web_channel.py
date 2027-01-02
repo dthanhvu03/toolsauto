@@ -215,7 +215,7 @@ def _quote_app(tmp_path, client=None, per_ip=10, per_day=300, enabled=True):
     store = WebStore(bot.repo)
     store.migrate()
     config = WebConfig(True, SECRET, "cid", BOT_TOKEN, quote_enabled=enabled, quote_per_ip_hour=per_ip,
-                       quote_per_day=per_day, affiliate_id="17315920094")
+                       quote_per_day=per_day, affiliate_id="12345678901")
     return bot, TestClient(create_app(config, store, bot, bot.wallet, google_verify=_google, clock=lambda: NOW))
 
 
@@ -229,7 +229,7 @@ def test_bao_gia_web_cung_nguon_bot_khong_tao_link(tmp_path):
     assert res.status_code == 200 and body["name"] == "Áo Polo Nam" and body["price"] == 250000
     assert 0 < body["cashback"] < 20000, "hoàn theo chính sách bot, nhỏ hơn hoa hồng"
     assert body["image"] == "https://down-vn.img.susercontent.com/file/anh", "ảnh từ dữ liệu đã đọc, không gọi thêm"
-    assert "sub_id=WEBCHECK" in body["buy_url"] and "affiliate_id=17315920094" in body["buy_url"]
+    assert "sub_id=WEBCHECK" in body["buy_url"] and "affiliate_id=12345678901" in body["buy_url"]
     again = client.post("/quote", json={"url": "https://shopee.vn/x-i.9.8"}, headers={**H, "x-client-ip": "2.2.2.2"})
     assert again.json() == body and fake.calls == 1, "cùng món trong 30 phút: không gọi nguồn lại"
     with bot.repo.connect() as conn:

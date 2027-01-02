@@ -21,24 +21,17 @@ from toolsauto.platform import settings_api
 from toolsauto.platform import admin_api
 from toolsauto.platform.doctype_api import router as doctype_api
 from toolsauto.platform.health import router as health
-from toolsauto.core.db_admin import router as database
 from toolsauto.core.compliance import router as compliance
-from toolsauto.core.ai import router as ai
 
 # Feature Routers
-from toolsauto.features.jobs import router as jobs
 from toolsauto.features.cashback_insights import router as cashback_insights
 from toolsauto.features.bot_users import router as bot_users
 from toolsauto.features.bots_finance import router as bots_finance
-from toolsauto.features.system_panel import router as system_panel
-from toolsauto.features.system_panel import worker_router as worker
-from toolsauto.features.system_panel import ai_studio_router as ai_studio
 from toolsauto.features.telegram_bot import router as telegram
 from toolsauto.features.buffer import router as buffer_media
 from toolsauto.features.buffer.cluster_router import router as buffer_cluster
 from toolsauto.features.buffer.keys_ui import router as buffer_keys
 from toolsauto.features.viral_intake import router as viral
-from toolsauto.features.viral_intake import intro_router as viral_intros
 from toolsauto.features.studio import router as studio
 from toolsauto.features.threads.growth import router as threads_growth
 from toolsauto.core.notifier.service import NotifierService, TelegramNotifier
@@ -76,11 +69,8 @@ app.include_router(auth.router)
 app.include_router(dashboard.router)
 app.include_router(settings_api.router)
 app.include_router(admin_api.router)
-app.include_router(jobs.router)
-app.include_router(worker.router)
 app.include_router(health.router)
 app.include_router(telegram.router)
-app.include_router(viral_intros.router)
 app.include_router(viral.router)
 app.include_router(studio.router)
 app.include_router(threads_growth.router)
@@ -88,16 +78,12 @@ app.include_router(doctype_api.router)
 app.include_router(buffer_media.router)
 app.include_router(buffer_cluster)
 app.include_router(buffer_keys)
-app.include_router(system_panel.router)
 app.include_router(cashback_insights.router)
 app.include_router(bot_users.router)
 app.include_router(bots_finance.router)
 app.include_router(compliance.router)
-app.include_router(database.router)
-app.include_router(ai.router)
-app.include_router(ai_studio.router)
 
-# Static assets (SaaS UI CSS, etc.)
+# Bản dựng của apps/console, biểu tượng, phông chữ
 app.mount("/static", StaticFiles(directory=str(config.BASE_DIR / "apps" / "toolsauto" / "static")), name="static")
 config.THUMB_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/thumbnails", StaticFiles(directory=str(config.THUMB_DIR)), name="thumbnails")
@@ -119,9 +105,9 @@ async def old_links_middleware(request: Request, call_next):
 async def cookie_auth_middleware(request: Request, call_next):
     path = request.url.path
     
-    # Public paths (no session). Gemini login/ping require auth; cookie-sync uses X-Api-Secret.
-    # PLAN-261: /health/json và /health/ui lộ tên tài khoản, trạng thái đăng nhập, số job → cần phiên.
-    # Riêng /health: chưa đăng nhập chỉ nhận {"status": "ok"} (scripts/ta.sh, máy đo sống/chết).
+    # Đường không cần phiên. cookie-sync tự kiểm bằng X-Api-Secret.
+    # PLAN-261: /health/json lộ tên tài khoản, trạng thái đăng nhập, số job → cần phiên.
+    # Riêng /health chỉ trả {"status": "ok"} (scripts/ta.sh, máy đo sống/chết).
     public_exact = {
         "/health/gemini/cookie-sync",
         "/logout",  # chỉ xoá cookie — phiên hết hạn vẫn đăng xuất được (trước bị 401, nút bấm không làm gì)

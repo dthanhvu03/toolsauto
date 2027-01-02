@@ -1,8 +1,4 @@
-"""Link trang cũ → màn tương ứng ở /console (PLAN-265 đợt 10).
-
-Chỉ đổi khi người dùng mở trang bằng trình duyệt; lệnh gọi dữ liệu của trang cũ không bị đụng. Thêm ``?ban-cu=1``
-vào link để vẫn mở trang cũ.
-"""
+"""Link trang cũ (đã gỡ ở PLAN-301) → màn tương ứng ở /console, cho dấu trang và tin Telegram cũ."""
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -71,8 +67,6 @@ def _nested(parts: list[str]) -> str | None:
 
 def new_address(path: str, query: Mapping[str, str]) -> str | None:
     """Địa chỉ mới của một trang cũ; ``None`` là không có / không đổi."""
-    if "ban-cu" in query:
-        return None
     path = path.rstrip("/")
     screen = _SCREENS.get(path)
     if screen is None:

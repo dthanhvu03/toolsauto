@@ -58,19 +58,9 @@ class TestPWAEndpointsAdversarial:
         assert ("javascript" in content_type), f"Expected javascript content-type, got: {content_type}"
         
         body = res.text
-        # Assert service worker essential lifecycle events
-        assert "self.addEventListener('install'" in body or 'self.addEventListener("install"' in body
-        assert "self.addEventListener('activate'" in body or 'self.addEventListener("activate"' in body
-        assert "self.addEventListener('fetch'" in body or 'self.addEventListener("fetch"' in body
-        
-        # Assert dual caching strategies
-        assert "CACHE_NAME" in body
-        assert "API_CACHE_NAME" in body
-        assert "STATIC_ASSETS" in body
-        assert "/manifest.json" in body
-        assert "/buffer-cluster" in body
-        assert "/api/buffer/" in body
-        assert "503" in body  # Offline fallback status
+        # Trang 3D đã gỡ: bản này chỉ xoá bộ nhớ đệm cũ rồi tự gỡ, không được giữ lại trang nào nữa (PLAN-301).
+        assert "caches.delete" in body and "registration.unregister()" in body
+        assert "'fetch'" not in body
 
     def test_pwa_manifest_and_sw_unauthenticated_access(self):
         # Must be publicly accessible without 401/403
@@ -97,27 +87,6 @@ class TestFrontendDOMContractsM2:
         res = client.get("/buffer-cluster", follow_redirects=False)
         assert res.status_code == 302
         assert res.headers["location"] == "/console/lich-dang"
-
-    def test_css_mobile_and_cyberpunk_contracts(self):
-        res = client.get("/static/css/buffer_cluster.css")
-        assert res.status_code == 200
-        css = res.text
-        
-        # Latency styling classes
-        assert ".latency-green" in css or ".lat-fast" in css
-        assert ".latency-amber" in css or ".lat-med" in css
-        assert ".latency-red" in css or ".lat-slow" in css
-        
-        # Responsive Bottom Sheet
-        assert "@media" in css
-        assert "max-width: 768px" in css or "max-width:768px" in css
-        assert "translate3d" in css
-        assert "touch-action: pan-y" in css or "touch-action:pan-y" in css
-        
-        # Filtering Dimming classes
-        assert ".filter-hidden" in css
-        assert ".dimmed" in css
-        assert ".highlighted" in css or ".pill-highlight" in css
 
 
 class TestTelemetryLogicAdversarial:

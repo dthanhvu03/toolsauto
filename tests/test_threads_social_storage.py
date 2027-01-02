@@ -7,8 +7,10 @@ import sqlite3
 
 import pytest
 
-from toolsauto.features.threads.growth import worker
 from toolsauto.features.threads.growth.social_storage import PUBLIC_HOLD_LIMIT, SocialStorage, text_sha256
+from tests.parts import Parts
+
+worker = Parts("toolsauto.features.threads.growth.worker", "toolsauto.features.threads.growth.cycle")
 
 NOW = datetime(2026, 11, 29, 14, 0, tzinfo=timezone(timedelta(hours=7)))
 

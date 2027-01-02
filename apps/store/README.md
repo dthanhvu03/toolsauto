@@ -19,6 +19,16 @@ Mã giảm giá (PLAN-269): state `coupon:<MÃ>`, lượt dùng đếm từ `ord
 
 Khởi động lại: `ta restart store`. Môi trường `venv`. Cài systemd: `deploy/store/README.md`.
 
+## Code ở đâu
+
+| Thư mục | Chứa gì | Cửa vào |
+|---|---|---|
+| `screens/` | các màn của bot, mỗi nhóm một file (khách: `browse`, `checkout`, `wallet`; admin: `admin`, `sources`, `pricing_admin`…) | `bot.py` |
+| `repo/` | đọc ghi SQLite: `orders`, `purchases`, `topups`, `money`… | `db.py` |
+| `texts/` | câu chữ theo màn | `messages.py` |
+
+Link giới thiệu của shop (`STORE_REFERRAL_LINKS`, `referral.py`) tự gắn vào mô tả món nguồn lúc đồng bộ.
+
 ## Web deal (`site/`)
 
 | File | Việc |

@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
-from store import bot as bot_module
+from store.screens import common as bot_module
 from store.db import StoreRepository
 from tests.test_store_bot import ADMIN, BUYER, bot, product, repo  # noqa: F401 — fixture dùng lại
 

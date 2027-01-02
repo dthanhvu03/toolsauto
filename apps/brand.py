@@ -34,6 +34,12 @@ def zalo_url(raw: str | None, default: str = "") -> str:
     return value if value.startswith("https://zalo.me/") and '"' not in value else default
 
 
+def page_codes(raw: str) -> dict[str, str]:
+    """`tod:Tin Ở Đây, al:An Linh` → {"tod": "Tin Ở Đây", "al": "An Linh"}; mục viết sai thì bỏ qua."""
+    pairs = (item.partition(":") for item in raw.split(","))
+    return {code.strip().lower(): name.strip() for code, _, name in pairs if code.strip() and name.strip()}
+
+
 def plain(text: str) -> str:
     """Chữ thường, không dấu: dùng để dò tên trong câu đã bỏ dấu."""
     folded = unicodedata.normalize("NFKD", text.lower().replace("đ", "d"))
@@ -51,3 +57,5 @@ SITE_NAME_HTML = html.escape(SITE_NAME)
 SITE_DOMAIN = re.sub(r"^https?://|/.*$", "", _first("SITE_DOMAIN", default="example.com").lower())
 SITE_URL = f"https://{SITE_DOMAIN}"
 SITE_HOSTS = frozenset({SITE_DOMAIN, f"www.{SITE_DOMAIN}"})
+# Mã trong link bài đăng (?start=tod_c12) → tên trang, dùng cho báo cáo nguồn khách
+PAGE_CODES = page_codes(_first("CASHBACK_PAGE_CODES"))

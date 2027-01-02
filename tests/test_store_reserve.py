@@ -126,10 +126,10 @@ def test_random_mix_can_use_a_ready_source_instead_of_reserve(shop, monkeypatch)
     bot.sync_extras()
     _drop(folder, "MUSE-4B_x2_1.txt", _goods(2))
     bot.check_reserve()
-    monkeypatch.setattr("store.db._toss", lambda: False)  # đồng xu ra dự trữ
+    monkeypatch.setattr("store.repo.sourcing._toss", lambda: False)  # đồng xu ra dự trữ
     first = bot.repo.buy(BUYER, muse, 1)
     assert first.status == "done" and tuno.calls == [] and bot.repo.get_product(muse).reserve == 1
-    monkeypatch.setattr("store.db._toss", lambda: True)  # đồng xu ra nguồn API
+    monkeypatch.setattr("store.repo.sourcing._toss", lambda: True)  # đồng xu ra nguồn API
     second = bot.repo.buy(BUYER, muse, 1)
     assert second.status == "pending" and bot.repo.get_product(muse).reserve == 1  # dự trữ không bị đụng
 
@@ -143,7 +143,7 @@ def test_random_keeps_reserve_when_the_source_would_wait_for_funds(shop, monkeyp
     bot.fulfiller.refresh_funds(TUNO)
     _drop(folder, "MUSE-4B_x1_1.txt", _goods(1))
     bot.check_reserve()
-    monkeypatch.setattr("store.db._toss", lambda: True)
+    monkeypatch.setattr("store.repo.sourcing._toss", lambda: True)
     order = bot.repo.buy(BUYER, muse, 1)
     assert order.status == "done" and tuno.calls == [] and bot.repo.get_product(muse).reserve == 0
 

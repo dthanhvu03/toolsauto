@@ -6,10 +6,10 @@ Mỗi giá trị chỉ khai ở một nơi. Không tạo file cấu hình ở th
 |---|---|---|
 | `.env` | Tên thương hiệu, khoá, mật khẩu, cờ bật tắt | Khởi động lại app liên quan |
 | `storage/db/config/store-web.env` | Khoá riêng của web Next.js | Khởi động lại `store-web` |
-| `/app/settings` (bảng `runtime_settings`) | Tham số chạy: lịch, giới hạn, câu mẫu | Có hiệu lực ngay, trừ mục ghi cần khởi động lại |
+| `/console/cai-dat` (bảng `runtime_settings`) | Tham số chạy: lịch, giới hạn, câu mẫu | Có hiệu lực ngay, trừ mục ghi cần khởi động lại |
 | `storage/db/config/*.json` | Trạng thái do app tự ghi | Không sửa tay |
 
-Giá trị trong `/app/settings` thắng `.env`. Bấm Reset để quay về `.env`.
+Giá trị trong `/console/cai-dat` thắng `.env`. Bấm Reset để quay về `.env`.
 
 ## 1. `.env`
 

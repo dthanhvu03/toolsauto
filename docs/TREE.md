@@ -22,14 +22,15 @@ app/
 │   ├── viral_intake/       # quét video viral, phụ đề, AI caption
 │   ├── threads/            # Threads Growth (worker riêng) + DM agent
 │   ├── studio/             # Studio dựng video, lồng tiếng VieNeu
-│   ├── system_panel/       # trang hệ thống, Maintenance worker
+│   ├── system_panel/       # Prompt AI, Maintenance worker
 │   ├── maintenance/        # dọn file, dung lượng
 │   ├── telegram_bot/       # bot thông báo của ToolsAuto
 │   ├── bot_users/ cashback_insights/ psych_kb/   # số liệu bot, kiến thức tâm lý khách
-│   ├── affiliates/ jobs/   # còn dính chuỗi đăng trực tiếp cũ (PLAN-166 sẽ gỡ)
+│   ├── affiliates/         # còn dính chuỗi đăng trực tiếp cũ (PLAN-166 sẽ gỡ)
 ├── platform/               # Auth, dashboard shell, health
 ├── adapters/               # contracts, common/*, dispatcher, generic
-├── templates/ static/ schemas/ utils/
+├── static/console/         # bản dựng của apps/console (trang quản trị /console)
+├── static/ schemas/ utils/
 ```
 
 **Đã xóa:** `app/services/` (legacy shim ADR-005). Import thẳng `app.core.*` / `app.features.*` / `app.platform.*`.
@@ -54,7 +55,7 @@ workers/           # PM2 entry
 | Claim / cooldown job | `core/queue/queue.py` |
 | AI caption | `core/ai/` + `features/viral_intake/workers/ai_generator.py` |
 | Login dashboard | `platform/auth/` + middleware trong `main.py` |
-| PM2 / logs UI | `features/system_panel/` |
+| Màn hình quản trị | `apps/console/src/pages/`, API ở `platform/admin_api/` |
 | Health / cookie sync | `platform/health/` |
 | Route map | `main.py` (include_router) |
 

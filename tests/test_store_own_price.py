@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from store.db import StoreError, funds_key
-from store.suppliers import FATCAT, TP
+from store.db import StoreError
+from store.suppliers import FATCAT, TP, funds_key
 from store.upstream import REJECTED, BuyResult
 from tests.test_store_bot import ADMIN, BUYER, _click, repo  # noqa: F401
 from tests.test_store_fill import linked, shop  # noqa: F401

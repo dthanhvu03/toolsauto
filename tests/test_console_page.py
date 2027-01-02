@@ -1,4 +1,4 @@
-"""PLAN-265: trang quản trị mới (apps/console) được phục vụ ở /console."""
+"""PLAN-265: trang quản trị (apps/console) được phục vụ ở /console."""
 from __future__ import annotations
 
 import re
@@ -26,14 +26,11 @@ def test_console_serves_the_built_page_for_every_sub_path():
         assert res.headers["cache-control"] == "no-cache"
 
 
-def test_home_opens_the_new_console_and_old_sub_pages_stay():
+def test_home_opens_the_console():
     client = _client()
     for path in ("/", "/app", "/app/dashboard"):
         res = client.get(path, follow_redirects=False)
         assert (res.status_code, res.headers["location"]) == (302, "/console"), path
-    old = client.get("/app/go/syspanel", follow_redirects=False)
-    assert old.status_code == 200
-    assert "/static/console/" not in old.text
 
 
 def test_console_build_points_at_files_that_exist():

@@ -11,7 +11,7 @@ export default defineConfig({
   resolve: { alias: { "@": path.resolve(__dirname, "src") } },
   server: {
     port: 5174,
-    proxy: { "/api": API, "/login": API, "/logout": API, "/health": API, "/app": API, "/cashback": API },
+    proxy: { "/api": API, "/login": API, "/logout": API, "/health": API, "/cashback": API },
   },
   build: {
     outDir: path.resolve(__dirname, "../toolsauto/static/console"),

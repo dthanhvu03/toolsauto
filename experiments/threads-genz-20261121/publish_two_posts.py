@@ -21,7 +21,7 @@ from toolsauto.core.database.core import SessionLocal
 from toolsauto.features.threads.growth.browser import GrowthBrowser, posts_from_payload
 from toolsauto.features.threads.growth.config import DB_PATH, load_account_roles, load_limits, load_worker_config
 from toolsauto.features.threads.growth.session import profile_dir, profile_locked
-from toolsauto.features.threads.growth.worker import in_quiet_hours
+from toolsauto.features.threads.growth.cycle.common import in_quiet_hours
 
 FOLDER = Path(__file__).resolve().parent
 PROFILE = profile_dir("us28qt")

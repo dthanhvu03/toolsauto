@@ -131,7 +131,7 @@ def overview(db: Session) -> Dict[str, Any]:
         "account_stats": r.storage.get_account_stats(),
         "customers": conversions.report(),
         "counts": {s: counts.get(s, 0) for s in ("pending", "approved", "posted", "failed")},
-        "settings_url": "/app/settings",
+        "settings_url": "/console/cai-dat",
     }
 
 

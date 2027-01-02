@@ -3,7 +3,7 @@
 Hỗ trợ các biến thể (variants) tiếp cận khác nhau để đo lường tỷ lệ chuyển đổi
 thông qua mã tham số `?start=<mã>` (PLAN-153, PLAN-097).
 
-Phần chỉnh trên web (/app/settings → «Threads — Kéo khách», key ``growth.*``, mặc định nằm ở
+Phần chỉnh trên web (/console/cai-dat → «Threads — Kéo khách», key ``growth.*``, mặc định nằm ở
 ``apps/toolsauto/core/settings.py``): từ khóa, góc tiếp cận + câu mẫu A/B, hạn mức, tham số worker.
 Giữ cố định trong code: handle bot, mã ``?start=`` (gắn tracking phía bot), tên biến thể.
 """
@@ -374,7 +374,7 @@ def load_profiles() -> Dict[TargetBot, BotGrowthProfile]:
     return profiles
 
 
-# Giới hạn an toàn chống checkpoint / shadowban: chỉnh trên web (/app/settings → «Threads — Kéo khách»).
+# Giới hạn an toàn chống checkpoint / shadowban: chỉnh trên web (/console/cai-dat → «Threads — Kéo khách»).
 # Đây chỉ là giá trị dự phòng khi không đọc được DB cài đặt.
 @dataclass(frozen=True)
 class GrowthLimits:

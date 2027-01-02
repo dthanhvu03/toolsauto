@@ -106,7 +106,7 @@ jobs:
           cache: npm
           cache-dependency-path: |
             apps/web/package-lock.json
-            apps/admin/package-lock.json
+            apps/console/package-lock.json
 
       - name: Shopee bridge tests (server giả trên 127.0.0.1, không gọi Shopee)
         run: node --test scripts/shopee_bridge/*.test.mjs
@@ -117,8 +117,8 @@ jobs:
           npm ci
           npx tsc --noEmit
 
-      - name: admin (apps/admin) — typecheck + build
-        working-directory: apps/admin
+      - name: console — typecheck + build
+        working-directory: apps/console
         run: |
           npm ci
           npm run build

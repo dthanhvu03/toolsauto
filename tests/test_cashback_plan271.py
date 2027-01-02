@@ -253,7 +253,7 @@ def test_lap_ky_loi_giua_chung_luot_sau_lam_not(tmp_path, monkeypatch):
 
 def test_mot_ky_hong_khong_chan_ky_sau(tmp_path, monkeypatch):
     bot = _payout_bot(tmp_path)
-    other = {**payout_tests._bill(payout_tests.DAY_B, 2_000, 1_980), "payout_id": "17315920094261030",
+    other = {**payout_tests._bill(payout_tests.DAY_B, 2_000, 1_980), "payout_id": "12345678901261030",
              "payout_created_time": payout_tests.CREATED + 60}
     client = payout_tests.FakeShopee([payout_tests._bill(payout_tests.DAY_A, 18_000, 17_820), other])
     real = SettlementEngine.import_document
@@ -266,7 +266,7 @@ def test_mot_ky_hong_khong_chan_ky_sau(tmp_path, monkeypatch):
     monkeypatch.setattr(SettlementEngine, "import_document", first_fails)
     with pytest.raises(EvidenceError):  # vẫn ném ra để lượt đồng bộ ghi log cảnh báo
         payout_tests._poll(bot, client)
-    assert [e["event_key"] for e in payout_tests._events(bot)] == ["payout_new:17315920094261030"], "không báo kỳ 0đ"
+    assert [e["event_key"] for e in payout_tests._events(bot)] == ["payout_new:12345678901261030"], "không báo kỳ 0đ"
 
 
 # --- 4. «Đối soát lại» ----------------------------------------------------------------------------------

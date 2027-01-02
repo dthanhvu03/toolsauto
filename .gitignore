@@ -80,7 +80,6 @@ content/reup/tiktok/*.part
 content/reup/tiktok/test_vid.mp4
 content/thumbnails/*_collage.jpg
 node_modules/
-apps/admin/dist/
 content/thumbnails/*.mp3
 
 content/reup/
@@ -89,8 +88,6 @@ content/reup/
 # Unified logs
 # log files
 logs/
-!apps/admin/src/features/logs/
-!apps/admin/src/features/logs/**
 # Neo goc: chi bo qua thu muc du lieu o goc du an. Khong neo thi mau nay chan
 # MOI thu muc ten storage o moi do sau — da tung nuot ca apps/toolsauto/core/storage/.
 /storage/

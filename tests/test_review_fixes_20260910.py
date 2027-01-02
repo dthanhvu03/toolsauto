@@ -145,12 +145,6 @@ def test_truyen_chuoi_rong_thi_XOA(session_factory):
         assert db.get(ViralMaterial, mid).clip_length_sec is None
 
 
-def test_route_truyen_chuoi_rong_nguyen_ven():
-    code = _code("toolsauto.features.viral_intake.router")
-
-    assert "clip_length_sec or None" not in code
-
-
 # ── 5. file tạm không được nhận nhầm là bản gốc ─────────────────────────────
 
 

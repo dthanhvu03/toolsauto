@@ -1,4 +1,4 @@
-"""API sổ key Buffer cho trang React /app/go/buffer-keys. Không đụng nguồn video.
+"""API sổ key Buffer cho màn /console/kenh-buffer. Không đụng nguồn video.
 
 Trang Jinja cũ /app/buffer/keys đã bỏ (anh 06/12: Buffer chỉ dùng giao diện mới) — đường cũ chuyển hướng sang trang mới.
 """

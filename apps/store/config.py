@@ -120,6 +120,7 @@ class Settings:
     site_hosts: frozenset[str] = DEFAULT_SITE_HOSTS
     # Username bot bán tài khoản, không có @. Trang chủ gắn link từ đây.
     bot_username: str = DEFAULT_STORE_BOT_USERNAME
+    referral_links: str = ""  # link giới thiệu gắn vào mô tả món nguồn (store/referral.py)
     # PLAN-205: trang chủ săn deal đọc kho deal Cashbot (chỉ đọc) và hiện tên này.
     deals_db_path: str = "./storage/data/cashback.sqlite"
     site_name: str = brand.SITE_NAME
@@ -293,6 +294,7 @@ def load_settings(environ: dict[str, str] | None = None, dotenv_path: Path | Non
         site_hosts=_site_hosts(env.get("STORE_SITE_HOSTS")),
         site_ga4_id=_ga4_id(env.get("STORE_SITE_GA4_ID")),
         bot_username=_username(env.get("STORE_BOT_USERNAME"), DEFAULT_STORE_BOT_USERNAME),
+        referral_links=(env.get("STORE_REFERRAL_LINKS") or "").strip(),
         deals_db_path=(env.get("STORE_DEALS_DB_PATH") or "./storage/data/cashback.sqlite").strip(),
         site_name=(env.get("SITE_NAME") or env.get("STORE_SITE_NAME") or brand.SITE_NAME).strip(),
         affiliate_id=(env.get("STORE_AFFILIATE_ID") or env.get("SHOPEE_AFFILIATE_ID") or "").strip(),

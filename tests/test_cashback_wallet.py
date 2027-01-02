@@ -608,12 +608,12 @@ class TestHistory:
         bot = _bot(tmp_path)
         monkeypatch.setattr(
             "cashback.shopee_client.ShopeeAffiliateClient.check_status",
-            lambda self: ShopeeStatusResult(ok=True, status_code=200, username="ID 17315920094"),
+            lambda self: ShopeeStatusResult(ok=True, status_code=200, username="ID 12345678901"),
         )
         _callback(bot, ADMIN, "c:shopee:auth")
         bot.handle_text(ADMIN, "owner", "SPC_EC=bi_mat_khong_duoc_lo", update_id=70, now=NOW)
         text = self._history(bot)
-        assert "Shopee Affiliate: kết nối cookie (ID 17315920094)" in text
+        assert "Shopee Affiliate: kết nối cookie (ID 12345678901)" in text
         with bot.repo.connect() as conn:
             dump = " ".join(str(v) for row in conn.execute("SELECT * FROM admin_change_audit") for v in row)
         assert "bi_mat_khong_duoc_lo" not in dump

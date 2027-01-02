@@ -10,7 +10,7 @@ import logging
 import time
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, Request, UploadFile
+from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -18,7 +18,6 @@ from sqlalchemy.orm import Session
 
 from toolsauto.core.database.core import get_db
 from toolsauto.core.database.models import ComplianceAllowlist, KeywordBlacklist, ViolationLog
-from toolsauto.main_templates import templates
 from toolsauto.core.compliance.facebook_compliance import (
     Severity,
     compliance_checker,
@@ -39,16 +38,6 @@ def _category_label(category: str) -> str:
 
 
 from toolsauto.schemas.compliance import KeywordCreateBody, KeywordUpdateBody, TestCheckBody
-
-
-def compliance_page(request: Request):
-    return templates.TemplateResponse(
-        "pages/compliance.html",
-        {
-            "request": request,
-            "active_tab": "compliance",
-        },
-    )
 
 
 def list_keywords(

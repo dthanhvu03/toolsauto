@@ -16,7 +16,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 import brand
-from store.bot import BROADCAST_DELAY_SEC, button, keyboard
+from store.screens.common import BROADCAST_DELAY_SEC, button, keyboard
 from store.config import default_dotenv, load_settings
 from store.db import StoreRepository
 from store.telegram_api import TelegramApi

@@ -10,7 +10,7 @@ Lệnh quản lý chung: **`ta`** (`scripts/ta.sh`). Gõ `ta` để xem trạng 
 |---|---|---|---|---|
 | **Cashbot**: bot hoàn tiền Shopee/TikTok trên Telegram và Zalo | `apps/cashback/` | systemd `cashback-bot`, `cashback-zalo` (`venv`) | — | `ta restart cashback` |
 | **AI Store**: bot bán tài khoản AI và web deal chondogiadung.id.vn | `apps/store/` (web: `apps/store/site/`, Next.js: `apps/web/`) | systemd `store-bot`, `store-api` (`venv`) | 8091, ra ngoài qua Cloudflare tunnel | `ta restart store` |
-| **ToolsAuto**: đăng Buffer, quét video viral, Threads Growth, Studio, trang quản trị | `apps/toolsauto/` + `apps/admin/` (React admin) | pm2 `Web_Dashboard`, `Maintenance`, `Threads_Growth`, `Studio_*`, `VieNeu_TTS` (`venv`) | 8000 (web), 8790 (giọng đọc) | `ta restart web` · `maint` · `threads` · `studio` |
+| **ToolsAuto**: đăng Buffer, quét video viral, Threads Growth, Studio, trang quản trị | `apps/toolsauto/` + `apps/console/` (React, trang `/console`) | pm2 `Web_Dashboard`, `Maintenance`, `Threads_Growth`, `Studio_*`, `VieNeu_TTS` (`venv`) | 8000 (web), 8790 (giọng đọc) | `ta restart web` · `maint` · `threads` · `studio` |
 | **Xe Tết**: game livestream TikTok | `apps/xe_tet/` | chạy tay (`venv-xetet`) | 8810 (thật), 8811 (thử) | xem `apps/xe_tet/README.md` |
 | **TunoShop Sniper**: app Windows canh kho, mua nhanh ở tunoshop.site | `apps/tuno_sniper/` (file `.exe` ngoài git) | mở tay | — | `apps/tuno_sniper/run.sh` |
 | **Cầu nối Shopee**: rút link `s.shopee.vn`, mã shop, giá Flash | `scripts/shopee_bridge/` (pm2 gọi `run_shopee_mcp.sh` trong đó) | pm2 `shopee-mcp` (Chrome trên Windows) | 9224 | `ta restart shopee` |
@@ -42,7 +42,7 @@ Một môi trường Python cho cả kho: `venv/` (PLAN-263 gộp `.venv/` cũ c
 
 Cấu hình chạy (JSON, state) luôn để trong `storage/db/config/`, không để ở gốc repo: deploy `git reset --hard` sẽ xoá file lạ ở gốc.
 
-Gốc repo không có `package.json`: CSS của giao diện HTMX build bằng `cd apps/admin && npm run build:css` (cấu hình ở `apps/toolsauto/tailwind.config.js`); soi MCP bằng `npx @modelcontextprotocol/inspector venv/bin/python mcp_server.py` (PLAN-263).
+Gốc repo không có `package.json`. Trang quản trị build bằng `cd apps/console && npm run build` (ra `apps/toolsauto/static/console`, có commit). Soi MCP bằng `npx @modelcontextprotocol/inspector venv/bin/python mcp_server.py` (PLAN-263).
 
 ## Đọc tiếp
 

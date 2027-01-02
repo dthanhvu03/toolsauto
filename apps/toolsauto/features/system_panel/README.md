@@ -1,11 +1,10 @@
 # Feature: system_panel
 
-Admin ops: PM2, logs, metrics, platform config, AI studio, maintenance tick.
+Lời dặn AI (Prompt AI) và worker bảo trì. Màn «Máy chủ» gọi `platform/admin_api`.
 
 | Entry | Path |
 |-------|------|
-| HTTP | `router.py`, `config_router.py`, `worker_router.py`, `ai_studio_router.py` |
-| Logic | `service.py`, `ai_studio_service.py` |
+| Logic | `ai_studio_service.py` |
 | Workers (PM2) | `workers/maintenance.py`, `workers/ai_reporter.py` |
 
-Destructive UI actions gated by `SYSPANEL_DESTRUCTIVE_ENABLED`. Depends on: `toolsauto.core.*`.
+Depends on: `toolsauto.core.*`.

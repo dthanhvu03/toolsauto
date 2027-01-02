@@ -19,7 +19,6 @@ from cashback import insights, ops_watch
 from cashback.admin_insights import parse_cost, parse_goal
 from cashback.admin_notify import AdminNotifier
 from cashback.admin_ui import MENU_KEYBOARD, MONEY_MENU_KEYBOARD, MORE_MENU_KEYBOARD
-from cashback.db import TrackingRepository
 from tests.test_cashback_payout_lifecycle import T as PAY_T
 from tests.test_cashback_payout_lifecycle import _available, _b3, _ready
 from tests.test_cashback_reserve import LINK as RESERVE_LINK
@@ -157,7 +156,7 @@ def test_doc_so_chi_phi():
         1_500_000, 1_500_000, 1_500_000, 800_000, 0, None, None]
 
 
-# --- Web /cashback ----------------------------------------------------------------------------------
+# --- API /cashback/api ----------------------------------------------------------------------------------
 
 
 def _web(tmp_path, monkeypatch):
@@ -169,42 +168,6 @@ def _web(tmp_path, monkeypatch):
     app.include_router(cashback_router)
     gc.collect()  # đóng hẳn kết nối lúc tạo dữ liệu; để dọn trễ thì WAL dồn vào file giữa test «chỉ đọc»
     return TestClient(app), Path(bot.repo.path)
-
-
-def test_web_trang_tong_quan_khach_va_chi_tiet(tmp_path, monkeypatch):
-    client, _path = _web(tmp_path, monkeypatch)
-    for url, marker in (("/cashback?period=7d", "Biên"), ("/cashback/users?segment=top", "HH ròng"),
-                        (f"/cashback/users/{USER}", "Dòng thời gian")):
-        page = client.get(url)
-        assert page.status_code == 200 and marker in page.text, url
-    assert client.get("/cashback/users/424242").status_code == 404
-
-
-def test_web_danh_sach_khach_phan_trang_giu_bo_loc(tmp_path, monkeypatch):
-    client, path = _web(tmp_path, monkeypatch)
-    with sqlite3.connect(path) as conn:
-        conn.executemany(
-            "INSERT INTO telegram_users (telegram_user_id, username, created_at, last_seen_at) VALUES (?, ?, ?, ?)",
-            [(uid, f"user{uid}", "2026-10-01T00:00:00Z", "2026-10-01T00:00:00Z") for uid in range(1000, 1051)],
-        )
-
-    response = client.get("/cashback/users?q=user10&channel=telegram&sort=new&page=2")
-    assert response.status_code == 200
-    assert "51 / 52 khách theo bộ lọc · trang 2/2" in response.text
-    assert "aria-label=\"Phân trang khách Cashback\"" in response.text
-    assert "q=user10&amp;channel=telegram&amp;sort=new&amp;page=1" in response.text
-    assert 'href="?q=user10&amp;channel=telegram&amp;sort=new&amp;page=1"' in response.text
-
-    clamped = client.get("/cashback/users?q=user10&channel=telegram&sort=new&page=99")
-    assert "51 / 52 khách theo bộ lọc · trang 2/2" in clamped.text
-
-
-def test_web_chi_doc_db(tmp_path, monkeypatch):
-    client, path = _web(tmp_path, monkeypatch)
-    before = path.stat().st_mtime_ns
-    for url in ("/cashback", "/cashback/users", f"/cashback/users/{USER}"):
-        client.get(url)
-    assert path.stat().st_mtime_ns == before
 
 
 def test_moc_ky(tmp_path):
@@ -271,8 +234,29 @@ def test_man_hoa_von_telegram_va_web(tmp_path, monkeypatch):
     monkeypatch.setenv("CASHBACK_DB_PATH", str(bot.repo.path))
     app = FastAPI()
     app.include_router(cashback_router)
-    page = TestClient(app).get("/cashback")
-    assert page.status_code == 200 and "Hoà vốn theo mức % hoàn" in page.text and "👉 70%" in page.text
+    assert TestClient(app).get("/cashback/api/overview").json()["breakeven"]["current_percent"] == 70
+
+
+def test_web_khach_phan_trang_va_loc(tmp_path, monkeypatch):
+    client, path = _web(tmp_path, monkeypatch)
+    with sqlite3.connect(path) as conn:
+        conn.executemany(
+            "INSERT INTO telegram_users (telegram_user_id, username, created_at, last_seen_at) VALUES (?, ?, ?, ?)",
+            [(uid, f"user{uid}", "2026-10-01T00:00:00Z", "2026-10-01T00:00:00Z") for uid in range(1000, 1051)],
+        )
+    url = "/cashback/api/users?q=user10&channel=telegram&sort=new&page="
+    second, clamped = client.get(url + "2").json(), client.get(url + "99").json()
+    assert len(second["people"]) == 1 and len(client.get(url + "1").json()["people"]) == 50
+    assert clamped["people"] == second["people"]
+
+
+def test_web_tim_ma_ra_link(tmp_path, monkeypatch):
+    client, path = _web(tmp_path, monkeypatch)
+    with insights.open_readonly(str(path)) as conn:
+        # Từ 18/12 thẻ chọn mã cũng là một dòng link_requests (chưa có link mua); tìm theo link đã tạo.
+        sub = conn.execute("SELECT sub_id FROM link_requests WHERE link_status = 'created'").fetchone()[0]
+    assert client.get(f"/cashback/api/search?q={sub}").json()["hits"]
+    assert client.get("/cashback/api/search?q=khongcoma").json()["hits"] == []
 
 
 # --- Mục tiêu (PLAN-090) ----------------------------------------------------------------------------
@@ -340,14 +324,6 @@ def test_doc_so_muc_tieu():
     assert [parse_goal("count", t) for t in ("100", "1.000", "0", "abc", "-3")] == [100, 1_000, None, None, None]
     assert [parse_goal("percent", t) for t in ("30", "30%", "12,5", "0", "101")] == [30, 30, 12, 0, None]
     assert [parse_goal("vnd", t) for t in ("5tr", "800k", "0")] == [5_000_000, 800_000, None]
-
-
-def test_web_the_muc_tieu(tmp_path, monkeypatch):
-    client, path = _web(tmp_path, monkeypatch)
-    TrackingRepository(str(path)).set_state(insights.GOALS_KEY, json.dumps({"completed": 100, "cancel": 10}))
-    page = client.get("/cashback")
-    assert page.status_code == 200 and "Mục tiêu tháng" in page.text and "Giới hạn an toàn" in page.text
-    assert "tối đa 10%" in page.text
 
 
 def test_van_hanh_bao_link_ket_cu_ngoai_24_gio(tmp_path):
@@ -423,20 +399,6 @@ def test_man_tim_telegram_lenh_va_nut(tmp_path):
     assert bot.admin_panel.consume_text(ADMIN, sub, NOW) is None, "tìm xong thì thôi chờ"
     assert "Không thấy kết quả" in bot.handle_text(ADMIN, "admin", "/tim khongcoma", update_id=78, now=NOW).text
     assert "kết quả" not in bot.handle_text(USER, "buyer", f"/tim {sub}", update_id=80, now=NOW).text, "khách không tìm được"
-
-
-def test_web_tim_va_chi_tiet_link(tmp_path, monkeypatch):
-    client, path = _web(tmp_path, monkeypatch)
-    with insights.open_readonly(str(path)) as conn:
-        # Từ 18/12 thẻ chọn mã cũng là một dòng link_requests (chưa có link mua); tìm theo link đã tạo.
-        sub, link_id = conn.execute("SELECT sub_id, id FROM link_requests WHERE link_status = 'created'").fetchone()
-    page = client.get(f"/cashback/search?q={sub}")
-    assert page.status_code == 200 and f"/cashback/links/{link_id}" in page.text
-    detail = client.get(f"/cashback/links/{link_id}")
-    assert detail.status_code == 200 and f"Link {sub}" in detail.text and "Sổ ví" in detail.text
-    assert client.get("/cashback/links/424242").status_code == 404
-    assert "Không thấy kết quả" in client.get("/cashback/search?q=khongcoma").text
-    assert 'action="/cashback/search"' in client.get("/cashback").text
 
 
 # --- Bản tin tối (PLAN-092) -------------------------------------------------------------------------

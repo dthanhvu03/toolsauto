@@ -19,7 +19,7 @@ from types import SimpleNamespace
 import pytest
 
 from toolsauto.features.threads.adapter import ThreadsSessionInvalidError
-from toolsauto.features.threads.growth import actions, browser, cli, content, contextual, evaluator, notify, worker
+from toolsauto.features.threads.growth import actions, browser, cli, content, contextual, evaluator, notify
 from toolsauto.features.threads.growth.acquisition import OpportunityDecision, qualify_reply, qualify_reply_copy
 from toolsauto.features.threads.growth.config import ABVariant, GrowthLimits, TargetBot, WorkerConfig, load_profiles
 from toolsauto.features.threads.growth.evaluator import GrowthEvaluator
@@ -28,6 +28,9 @@ from toolsauto.features.threads.growth.scanner import ScannedPost, ThreadsScanne
 from toolsauto.features.threads.growth.search_strategy import plan_social_sources
 from toolsauto.features.threads.growth.social_storage import SocialStorage, text_sha256
 from toolsauto.features.threads.growth.storage import GrowthStorage
+from tests.parts import Parts
+
+worker = Parts("toolsauto.features.threads.growth.worker", "toolsauto.features.threads.growth.cycle")
 
 REAL_EXAMPLE = evaluator.real_example  # bản thật, trước khi fixture autouse thay bằng hàm rỗng
 

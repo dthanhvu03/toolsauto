@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from store.bot import ORDER_PAGE
-from store.db import funds_key
+from store.screens.common import ORDER_PAGE
+from store.suppliers import funds_key
 from store.suppliers import FATCAT
 from tests.test_store_bot import ADMIN, BUYER, _click, repo  # noqa: F401
 from tests.test_store_promo import _buttons, _last, sale  # noqa: F401

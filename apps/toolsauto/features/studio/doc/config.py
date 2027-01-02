@@ -1,5 +1,5 @@
 """
-PLAN-157 — cấu hình Audio→Doc. Một chỗ duy nhất đọc ``doc.*`` từ Cài đặt vận hành (/app/settings).
+PLAN-157 — cấu hình Audio→Doc. Một chỗ duy nhất đọc ``doc.*`` từ Cài đặt vận hành (/console/cai-dat).
 
 Các module khác chỉ nhận ``DocConfig`` (test truyền thẳng, không cần DB settings). Giá trị mặc định nằm ở
 ``apps/toolsauto/core/settings.py`` — đổi trên web là lần dựng / lần tìm sau ăn ngay, không restart.
@@ -161,5 +161,5 @@ def ui(db: Session | None = None) -> dict:
     return {
         **public(load(db)),
         "languages": [{"code": c, "label": labels.get(c, c)} for c in choices],
-        "settings_url": "/app/settings",
+        "settings_url": "/console/cai-dat",
     }

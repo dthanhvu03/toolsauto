@@ -195,7 +195,7 @@ def test_site_reads_outfits_and_renders_page(tmp_path):
     look = looks[0]
     assert look.total == 150_000 + 150_000 and look.colors == ("đỏ", "trắng")
     settings = Settings(bot_token="t", admin_ids=frozenset({1}), cashbot_username="san_hoan_bot",
-                        affiliate_id="17315920094")
+                        affiliate_id="12345678901")
     page = outfits_html(settings, looks, now=NOW)
     assert "Tết Đinh Mùi mặc gì?" in page and 'id="o111222333444"' in page
     assert "https://i.pinimg.com/564x/ab/cd/ef/abc.jpg" in page and "https://www.pinterest.com/pin/111222333444/" in page

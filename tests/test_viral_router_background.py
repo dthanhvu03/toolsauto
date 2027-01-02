@@ -1,14 +1,13 @@
 """
-Nút bấm tay ở /viral (process / retry / process-new) phải trả toast NGAY và đẩy pipeline
-nặng (yt-dlp + ffmpeg) xuống BackgroundTasks — không treo request tới khi tải xong.
+Nút ở Kho video và Nguồn video (/api/admin/viral…) phải trả lời NGAY và đẩy việc nặng
+(yt-dlp + ffmpeg) xuống BackgroundTasks — không treo request tới khi tải xong.
 
-Dựng app FastAPI tối thiểu chỉ gồm viral router (bỏ auth middleware của toolsauto.main),
+Dựng app FastAPI tối thiểu chỉ gồm mutations router (bỏ auth middleware của toolsauto.main),
 DB SQLite tạm, và monkeypatch ViralService.process_material / process_new_batch để
 khẳng định hàm nặng được gọi qua task nền với đúng tham số + session riêng.
 """
 from __future__ import annotations
 
-import json
 import logging
 
 import pytest
@@ -19,9 +18,10 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from toolsauto.constants import ViralStatus
 from toolsauto.core.database.core import get_db
-from toolsauto.core.database.models import Account, Job, ViralMaterial
-from toolsauto.features.viral_intake import router as viral_router
+from toolsauto.core.database.models import Account, Job, ViralMaterial, ViralSource
 from toolsauto.features.viral_intake.service import ViralService
+from toolsauto.features.viral_intake.sources import SourceService
+from toolsauto.platform.admin_api import mutations
 
 
 @pytest.fixture
@@ -30,6 +30,7 @@ def session_factory(tmp_path):
     Account.__table__.create(engine)
     ViralMaterial.__table__.create(engine)
     Job.__table__.create(engine)
+    ViralSource.__table__.create(engine)
     factory = sessionmaker(autocommit=False, autoflush=False, bind=engine)
     try:
         yield factory
@@ -40,7 +41,7 @@ def session_factory(tmp_path):
 @pytest.fixture
 def client(session_factory, monkeypatch):
     app = FastAPI()
-    app.include_router(viral_router.router)
+    app.include_router(mutations.router)
 
     def _override_get_db():
         db = session_factory()
@@ -50,8 +51,8 @@ def client(session_factory, monkeypatch):
             db.close()
 
     app.dependency_overrides[get_db] = _override_get_db
-    # Task nền mở session riêng qua SessionLocal của router → trỏ về DB tạm.
-    monkeypatch.setattr(viral_router, "SessionLocal", session_factory)
+    # Task nền mở session riêng qua SessionLocal của mutations → trỏ về DB tạm.
+    monkeypatch.setattr(mutations, "SessionLocal", session_factory)
     monkeypatch.setattr(ViralService, "ffmpeg_available", staticmethod(lambda: True))
     return TestClient(app)
 
@@ -82,27 +83,17 @@ def _material(session_factory, status: str, url: str = "https://t.tk/v1") -> int
         return mat.id
 
 
-def _triggers(resp) -> dict:
-    return json.loads(resp.headers["HX-Trigger"])
+# ── process ──────────────────────────────────────────────────────────────────
 
 
-# ── process / retry ──────────────────────────────────────────────────────────
-
-
-@pytest.mark.parametrize("endpoint", ["process", "retry"])
 @pytest.mark.parametrize("status", [ViralStatus.NEW, ViralStatus.REUP, ViralStatus.FAILED])
-def test_accepts_immediately_and_runs_in_background(client, session_factory, calls, endpoint, status):
+def test_accepts_immediately_and_runs_in_background(client, session_factory, calls, status):
     mid = _material(session_factory, status)
 
-    resp = client.post(f"/viral/{mid}/{endpoint}")
+    resp = client.post(f"/viral/{mid}/process")
 
-    assert resp.status_code == 204
-    trig = _triggers(resp)
-    assert trig["showMessage"]["type"] == "success"
-    assert "đang xử lý nền" in trig["showMessage"]["msg"]
-    assert trig["refreshViralTable"] is True
-    assert trig["viralBackgroundStarted"] is True
-
+    assert resp.status_code == 200
+    assert resp.json()["id"] == mid and "đang xử lý nền" in resp.json()["message"]
     # TestClient chạy xong background task trước khi trả response → đã được gọi đúng 1 lần.
     assert [c[0] for c in calls] == ["process_material"]
     _, bg_db, called_id = calls[0]
@@ -127,46 +118,29 @@ def test_background_uses_its_own_session_not_the_request_one(client, session_fac
     assert calls[0][1] is not request_sessions[0]
 
 
-def test_processing_material_is_rejected_synchronously(client, session_factory, calls):
-    mid = _material(session_factory, ViralStatus.PROCESSING)
-
-    resp = client.post(f"/viral/{mid}/process")
-
-    assert resp.status_code == 204
-    trig = _triggers(resp)
-    assert trig["showMessage"]["type"] == "error"
-    assert "PROCESSING" in trig["showMessage"]["msg"]
-    assert "viralBackgroundStarted" not in trig
-    assert calls == []
-
-
-@pytest.mark.parametrize("status", [ViralStatus.DRAFTED, ViralStatus.BOOST_PENDING])
-def test_non_processable_status_is_rejected_synchronously(client, session_factory, calls, status):
-    mid = _material(session_factory, status)
-
-    trig = _triggers(client.post(f"/viral/{mid}/retry"))
-
-    assert trig["showMessage"]["type"] == "error"
-    assert "chỉ xử lý NEW/REUP/FAILED" in trig["showMessage"]["msg"]
+@pytest.mark.parametrize("status,reason", [
+    (ViralStatus.PROCESSING, "PROCESSING"),
+    (ViralStatus.DRAFTED, "chỉ xử lý NEW/REUP/FAILED"),
+    (ViralStatus.BOOST_PENDING, "chỉ xử lý NEW/REUP/FAILED"),
+])
+def test_non_processable_status_is_rejected_synchronously(client, session_factory, calls, status, reason):
+    resp = client.post(f"/viral/{_material(session_factory, status)}/process")
+    assert resp.status_code == 400 and reason in resp.json()["detail"]
     assert calls == []
 
 
 def test_missing_material_is_rejected_synchronously(client, calls):
-    trig = _triggers(client.post("/viral/9999/process"))
-
-    assert trig["showMessage"]["type"] == "error"
-    assert "Không tìm thấy" in trig["showMessage"]["msg"]
+    resp = client.post("/viral/9999/process")
+    assert resp.status_code == 400 and "Không tìm thấy" in resp.json()["detail"]
     assert calls == []
 
 
 def test_missing_ffmpeg_is_rejected_synchronously(client, session_factory, calls, monkeypatch):
     mid = _material(session_factory, ViralStatus.NEW)
     monkeypatch.setattr(ViralService, "ffmpeg_available", staticmethod(lambda: False))
-
-    trig = _triggers(client.post(f"/viral/{mid}/process"))
-
-    assert trig["showMessage"]["type"] == "error"
-    assert "ffmpeg" in trig["showMessage"]["msg"]
+    for path in (f"/viral/{mid}/process", "/viral/process-new"):
+        resp = client.post(path)
+        assert resp.status_code == 400 and "ffmpeg" in resp.json()["detail"]
     assert calls == []
 
 
@@ -178,12 +152,11 @@ def test_background_failure_is_logged_not_swallowed(client, session_factory, mon
 
     monkeypatch.setattr(ViralService, "process_material", staticmethod(boom))
 
-    with caplog.at_level(logging.ERROR, logger=viral_router.__name__):
+    with caplog.at_level(logging.ERROR, logger=mutations.__name__):
         resp = client.post(f"/viral/{mid}/process")
 
-    assert resp.status_code == 204
-    assert _triggers(resp)["showMessage"]["type"] == "success"
-    rec = [r for r in caplog.records if "Lỗi xử lý nền" in r.getMessage()]
+    assert resp.status_code == 200
+    rec = [r for r in caplog.records if "Lỗi xử lý" in r.getMessage()]
     assert rec and rec[0].exc_info and "yt-dlp exploded" in str(rec[0].exc_info[1])
 
 
@@ -195,37 +168,44 @@ def test_process_new_accepts_immediately_with_limit(client, session_factory, cal
     _material(session_factory, ViralStatus.NEW, url="https://t.tk/a")
     _material(session_factory, ViralStatus.NEW, url="https://t.tk/b")
 
-    resp = client.post("/viral/process-new", data={"limit": str(limit)})
+    resp = client.post("/viral/process-new", json={"limit": limit})
 
-    assert resp.status_code == 204
-    trig = _triggers(resp)
-    assert trig["showMessage"]["type"] == "success"
-    assert "đang xử lý nền" in trig["showMessage"]["msg"]
-    assert trig["viralBackgroundStarted"] is True
+    assert resp.status_code == 200 and "xử lý nền" in resp.json()["message"]
     assert [(c[0], c[2]) for c in calls] == [("process_new_batch", limit)]
     assert isinstance(calls[0][1], Session)
 
 
 def test_process_new_without_new_materials_is_rejected_synchronously(client, session_factory, calls):
     _material(session_factory, ViralStatus.DRAFTED)
-
-    trig = _triggers(client.post("/viral/process-new", data={"limit": "3"}))
-
-    assert trig["showMessage"]["type"] == "error"
-    assert "Không còn video mới" in trig["showMessage"]["msg"]
-    assert "viralBackgroundStarted" not in trig
+    resp = client.post("/viral/process-new", json={"limit": 3})
+    assert resp.status_code == 400 and "Không còn video NEW" in resp.json()["detail"]
     assert calls == []
 
 
-def test_process_new_without_ffmpeg_is_rejected_synchronously(client, session_factory, calls, monkeypatch):
-    _material(session_factory, ViralStatus.NEW)
-    monkeypatch.setattr(ViralService, "ffmpeg_available", staticmethod(lambda: False))
+# ── nguồn video ──────────────────────────────────────────────────────────────
 
-    trig = _triggers(client.post("/viral/process-new", data={"limit": "3"}))
 
-    assert trig["showMessage"]["type"] == "error"
-    assert "ffmpeg" in trig["showMessage"]["msg"]
-    assert calls == []
+def test_source_page_toggle_scan_and_delete(client, session_factory, monkeypatch):
+    scanned: list[tuple] = []
+    monkeypatch.setattr(SourceService, "scan_source",
+                        staticmethod(lambda db, src: scanned.append((db, src.id)) or (2, 0, None)))
+    with session_factory() as db:
+        src = ViralSource(platform="tiktok", url="https://tiktok.com/@a", handle="a", enabled=True)
+        db.add(src)
+        db.commit()
+        sid = src.id
+
+    assert client.post(f"/viral-sources/{sid}/page", json={"target_page": "https://facebook.com/p"}).status_code == 200
+    with session_factory() as db:
+        assert db.get(ViralSource, sid).target_page == "https://facebook.com/p"
+    assert client.post(f"/viral-sources/{sid}/scan").status_code == 200
+    assert [s[1] for s in scanned] == [sid] and isinstance(scanned[0][0], Session)
+    assert client.post(f"/viral-sources/{sid}/toggle").status_code == 200
+    with session_factory() as db:
+        assert db.get(ViralSource, sid).enabled is False
+    assert client.delete(f"/viral-sources/{sid}").status_code == 200
+    with session_factory() as db:
+        assert db.get(ViralSource, sid) is None
 
 
 # ── service: check_processable tách ra không đổi hành vi process_material ────

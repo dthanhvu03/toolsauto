@@ -47,7 +47,7 @@ def _all(reply) -> str:
 
 def test_nhan_san_tu_ma():
     assert platforms.of_conversion("tt:1:2:clawback:1") is TIKTOK and platforms.of_conversion(SHOPEE_ID) is SHOPEE
-    assert platforms.of_ref("tiktok-20261220-2") is TIKTOK and platforms.of_ref("17315920094261228") is SHOPEE
+    assert platforms.of_ref("tiktok-20261220-2") is TIKTOK and platforms.of_ref("12345678901261228") is SHOPEE
     assert platforms.of_ref(None) is SHOPEE and platforms.get("la") is None and platforms.get("") is None
     assert TIKTOK.named("Shopee báo") == "TikTok báo" and SHOPEE.named("Shopee báo") == "Shopee báo"
 

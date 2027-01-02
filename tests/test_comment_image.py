@@ -81,10 +81,6 @@ def test_moi_adapter_deu_nhan_image_path():
 
 
 
-def test_bulk_form_co_o_upload_anh_comment():
-    src = (ROOT / "apps" / "toolsauto" / "templates" / "fragments" / "create_job_form.html").read_text(encoding="utf-8")
-    assert 'id="bulk-comment-image"' in src
-    assert "formData.append('comment_image', commentImage)" in src
 
 
 def test_migration_them_cot_nullable():

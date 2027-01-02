@@ -128,9 +128,9 @@ def test_one_price_whichever_side_the_coin_lands(linked, monkeypatch):  # noqa: 
     prices, sides = set(), set()
     for asked in (False, True):
         for bought in (False, True):
-            monkeypatch.setattr("store.db._toss", lambda side=asked: side)
+            monkeypatch.setattr("store.repo.sourcing._toss", lambda side=asked: side)
             shown = bot.repo.quote(BUYER, main.id, 1)[0]
-            monkeypatch.setattr("store.db._toss", lambda side=bought: side)
+            monkeypatch.setattr("store.repo.sourcing._toss", lambda side=bought: side)
             order = bot.repo.buy(BUYER, main.id, 1, shown_unit_price=shown)
             prices |= {shown, order.unit_price}
             sides.add(bot.repo.from_stock(order.id))
@@ -140,7 +140,7 @@ def test_one_price_whichever_side_the_coin_lands(linked, monkeypatch):  # noqa: 
 def test_costly_reserve_does_not_push_the_api_price_above_list(linked, monkeypatch):  # noqa: F811
     bot, _, _, _, main, _ = linked
     _mixed(bot, main, 90_000)
-    monkeypatch.setattr("store.db._toss", lambda: True)
+    monkeypatch.setattr("store.repo.sourcing._toss", lambda: True)
     assert bot.repo.buy(BUYER, main.id, 1).unit_price == main.price
 
 

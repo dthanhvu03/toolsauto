@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 
 from store import messages as msg
-from store.bot import main_menu
+from store.screens.common import main_menu
 from tests.test_store_bot import ADMIN, BUYER, _click, _private, bot, repo  # noqa: F401
 
 

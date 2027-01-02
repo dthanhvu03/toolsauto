@@ -13,15 +13,14 @@ from __future__ import annotations
 import re
 import sqlite3
 
+import brand
+
 SEP = "__"
 MAX_START = 64  # giới hạn của Telegram
 TOKEN_RE = re.compile(r"[a-z0-9]{1,12}(?:_[a-z0-9]{1,24}){0,2}")
 UNKNOWN = "unattributed"
-# Đầu mã → tên nguồn. Mã ngoài bảng vẫn lưu nguyên văn và hiện đúng mã đó.
-SOURCES = {
-    "tod": "Tin Ở Đây", "al": "An Linh", "lod": "Linh Ở Đây", "un": "Uyển Nhi", "hld": "Hoa Lệ Đây",
-    "snt40": "Sống Nhẹ Tuổi 40", "threads": "Threads", "web": "Web", "store": "AI Store", "zalo": "Zalo",
-}
+# Đầu mã → tên nguồn; mã của từng trang Facebook khai ở CASHBACK_PAGE_CODES. Mã ngoài bảng vẫn lưu và hiện nguyên văn.
+SOURCES = {"threads": "Threads", "web": "Web", "store": "AI Store", "zalo": "Zalo", **brand.PAGE_CODES}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS user_attribution (

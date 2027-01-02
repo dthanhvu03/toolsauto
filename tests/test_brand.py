@@ -74,3 +74,8 @@ def test_no_brand_name_written_in_running_code():
             if re.search(r"""["'`][^"'`]*(?:%s)""" % names.pattern, line) and not line.lstrip().startswith(("#", "//", '"""', "*")):
                 bad.append(f"{path.relative_to(ROOT)}: {line.strip()[:80]}")
     assert bad == []
+
+
+def test_ma_trang_khai_trong_env():
+    assert brand.page_codes("tod:Tin Ở Đây, AL: An Linh,,thieu-ten:,khong-dau-hai-cham") == {"tod": "Tin Ở Đây", "al": "An Linh"}
+    assert brand.page_codes("") == {}

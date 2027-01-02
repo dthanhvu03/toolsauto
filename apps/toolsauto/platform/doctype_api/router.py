@@ -1,5 +1,5 @@
 """
-API DocType (PLAN-109) cho SPA ``/app/go/doctype*``.
+API DocType (PLAN-109) cho màn ``/console/loai-du-lieu``.
 
 - ``/api/doctypes``: định nghĩa (danh sách, tạo, sửa, xoá khi rỗng).
 - ``/api/doc/{doctype}``: bản ghi (danh sách có tìm, tạo, sửa, xoá khi không bị link) + ``/options`` cho ô chọn link.

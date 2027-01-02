@@ -39,3 +39,7 @@ select = ["F", "E9"]
 [lint.per-file-ignores]
 # Migration của Alembic sinh theo khuôn mẫu, có import chuẩn không phải lúc nào cũng dùng.
 "alembic/versions/*.py" = ["F401"]
+
+# Cửa vào chung: nhập lại tên từ store/repo, store/texts cho nơi khác dùng.
+"apps/store/db.py" = ["F401"]
+"apps/store/messages.py" = ["F401"]

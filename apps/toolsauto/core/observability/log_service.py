@@ -196,11 +196,7 @@ class LogService:
                 if is_tech:
                     return False
                 # Filter out spam HTTP access logs for end-user
-                if "get /health/gemini/ping" in line_lower:
-                    return False
                 if "get /health" in line_lower and "http/1." in line_lower:
-                    return False
-                if "get /app/logs" in line_lower and "http/1." in line_lower:
                     return False
                 if '/favicon.ico' in line_lower:
                     return False

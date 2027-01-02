@@ -9,6 +9,7 @@ from sqlalchemy.orm import sessionmaker
 from toolsauto.constants import JobStatus
 from toolsauto.core.database.core import get_db
 from toolsauto.core.database.models import Account, Base, Job, ViralMaterial, ViralSource
+from toolsauto.features.system_panel.ai_studio_service import AIStudioService
 from toolsauto.platform.admin_api.router import router
 
 
@@ -174,5 +175,30 @@ def test_admin_overview_theo_kenh_buffer(tmp_path, monkeypatch):
         assert captions("status=scheduled&q=b") == []
         assert d["failed_jobs"]["latest"][0]["channel"] == "Uyển Nhi"
         assert d["materials_7d"]["READY"] == 3 and d["disk"]["pause_below_gb"] == 2
+    finally:
+        engine.dispose()
+
+
+def test_ai_studio_test_run_reports_each_outcome(tmp_path, monkeypatch):
+    engine, _factory, c = _client(tmp_path)
+    good = {"title": "Váy xinh", "description": "Mô tả", "hashtags": ["#vay", "#hoa"]}
+    outcomes = iter([(good, None, None), (None, "{}", ["Thiếu hashtags"]), (None, "chữ trơn", None), RuntimeError("AI bận")])
+
+    async def fake(topic, niche):
+        result = next(outcomes)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    monkeypatch.setattr(AIStudioService, "run_test", staticmethod(fake))
+    try:
+        seen = [c.post("/api/admin/ai-studio/test-run", json={"topic": "váy", "niche": "fashion"}).json() for _ in range(4)]
+        assert seen == [
+            {"kind": "ok", "lines": ["Váy xinh", "Mô tả", "#vay #hoa"]},
+            {"kind": "warn", "lines": ["• Thiếu hashtags", "{}"]},
+            {"kind": "raw", "lines": ["chữ trơn"]},
+            {"kind": "error", "lines": ["AI bận"]},
+        ]
+        assert c.post("/api/admin/ai-studio/test-run", json={"topic": ""}).status_code == 422
     finally:
         engine.dispose()
