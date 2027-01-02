@@ -1944,6 +1944,14 @@ class StoreRepository:
             ).fetchall()
         return {row[0]: (int(row[1] or 0), int(row[2] or 0), int(row[3] or 0)) for row in rows}
 
+    def delivered_since(self, since: str) -> list[dict]:
+        """Đơn đã giao từ `since`: id, user_id, product_id, unit_price, created_at, profit (giá vốn chưa biết thì coi là 0)."""
+        with self._read() as conn:
+            return [dict(row) for row in conn.execute(
+                f"""SELECT o.id, o.user_id, o.product_id, o.unit_price, o.created_at,
+                           o.total - o.refunded - COALESCE(o.unit_cost, 0) * {_SOLD_SQL} AS profit
+                    FROM orders o WHERE o.status IN ('done', 'partial') AND o.created_at >= ? ORDER BY o.id""", (since,))]
+
     def get_order(self, order_id: int, user_id: int | None = None) -> Order | None:
         with self._read() as conn:
             row = conn.execute("SELECT user_id FROM orders WHERE id = ?", (order_id,)).fetchone()

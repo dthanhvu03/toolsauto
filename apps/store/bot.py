@@ -24,7 +24,7 @@ import requests
 from cashback import vietqr
 from store import cashbot_invite, chat_ai, customer_input, fill, hours
 from store import messages as msg
-from store import price_check, pricing, reserve, sepay, standin, web_batch
+from store import price_check, pricing, reserve, sepay, standin, upsell, web_batch
 from store.config import ConfigError, Settings, default_dotenv, load_settings
 from store.db import (CAMPAIGN_CODE_RE, ICT, MADE, SHOP_OPEN_STATUSES, UNOPENED_TOLD, UNPAID, Order, Product, StoreError, StoreRepository, Topup, User, coupon_price, ctv_price, promo_price, without_promo,
                           for_ctv, for_own)
@@ -116,6 +116,7 @@ class StoreBot:
         self.bot_username = bot_username
         self.fulfiller = fulfiller or Fulfiller(repo, None)
         self.standin = standin.StandIn(repo)
+        self.upsell = upsell.Upsell(repo)
         # Gọi FatCat có thể mất tới 40 giây: chạy ở luồng riêng để vòng nhận tin không bị đứng.
         self.executor = executor or ThreadPoolExecutor(max_workers=4, thread_name_prefix="fulfill")
         # Nhắn «hàng mới về» cho từng khách chạy luồng RIÊNG: dùng chung 4 luồng lấy hàng thì vài đợt báo hàng
@@ -408,7 +409,7 @@ class StoreBot:
         answer: str | None = None
         alert = False
         try:
-            if parts[0] in {"a", "spl", "ctvp", "uno", "sti", "kma", "cpn", "odl", "odv"} or data in {"ctv", "ctvn", "ctvt", "ctvta", "adm", "agf", "agp", "agc", "akm", "aset", "apf", "aof", "ap", "apn", "ak", "akn", "at", "aa", "as", "acf", "acf1", "acf7", "acf30", "acf0", "axn", "axl", "avn", "avl", "al", "aso", "async", "abt", "aic", "amk", "amp",
+            if parts[0] in {"a", "spl", "ctvp", "uno", "sti", "kma", "cpn", "odl", "odv"} or data in {"ctv", "ctvn", "ctvt", "ctvta", "adm", "aups", "agf", "agp", "agc", "akm", "aset", "apf", "aof", "ap", "apn", "ak", "akn", "at", "aa", "as", "acf", "acf1", "acf7", "acf30", "acf0", "axn", "axl", "avn", "avl", "al", "aso", "async", "abt", "aic", "amk", "amp",
                                                "ahr", "ahc", "aho", "ahs", "ahx", "afg", "afy", "apc"}:
                 if not self.is_admin(user.user_id):
                     answer = "Không có quyền."
@@ -521,6 +522,11 @@ class StoreBot:
             if product is None or msg.guide_button(product) is None:
                 return "Chưa có hướng dẫn cho món này. Bấm ☎️ Hỗ trợ để hỏi shop.", True
             self.tg.send_message(chat_id, msg.order_guide(order, product), keyboard([button("☎️ Hỗ trợ", "sup")]))
+        elif parts[0] == "up":  # nút mời món: mở thành tin mới, không sửa đè tin chứa hàng
+            product_id = self.upsell.open(int(parts[1]), user.user_id)
+            if product_id is None:
+                return "Lời mời này không còn.", True
+            self.show_product(chat_id, None, user, product_id)
         elif parts[0] == "o":
             order = self.repo.get_order(int(parts[1]), user.user_id)
             if order is None:
@@ -1711,17 +1717,44 @@ class StoreBot:
 
     def send_items(self, chat_id: int, order: Order) -> None:
         """Gửi hàng; Telegram lỗi (mạng / 429) thì thử lại một lần, vẫn lỗi thì báo admin. Hàng luôn còn ở 🧾 Đơn hàng."""
+        offer = self._upsell_for(order)
         for attempt in range(2):
-            if self._send_items_once(chat_id, order):
+            if self._send_items_once(chat_id, order, offer):
+                if offer:
+                    self._upsell_shown(order, offer)
                 return
             if attempt == 0:
                 time.sleep(SEND_RETRY_SEC)
         logger.error("[Store] gửi hàng đơn %s cho %s lỗi", order.id, chat_id)
         self.notify_admins(msg.admin_delivery_failed(order))
 
-    def _send_items_once(self, chat_id: int, order: Order) -> bool:
+    def _upsell_for(self, order: Order) -> Product | None:
+        """PLAN-292. Lỗi ở đây không được làm chậm hay hỏng việc giao hàng."""
+        try:
+            user = self.repo.get_user(order.user_id)
+            return self.upsell.offer(order, self.shop_products(user)) if user else None
+        except Exception:
+            logger.exception("[Store] chọn món mời cho đơn %s lỗi", order.id)
+            return None
+
+    def _upsell_shown(self, order: Order, offer: Product) -> None:
+        try:
+            self.upsell.shown(order, offer)
+            logger.info("[Store] đơn %s: mời món #%s", order.id, offer.id)
+        except Exception:
+            logger.exception("[Store] ghi lượt mời đơn %s lỗi", order.id)
+
+    def report_upsell(self) -> None:
+        """Đủ 14 ngày thì gửi admin kết quả một lần, kèm nút tắt."""
+        found = self.upsell.due(self.settings.admin_ids)
+        if found and self.notify_admins(msg.upsell_report(found), keyboard([button(msg.upsell_switch(self.upsell.on), "aups")])):
+            self.upsell.reported()
+
+    def _send_items_once(self, chat_id: int, order: Order, offer: Product | None = None) -> bool:
         guide = msg.guide_button(self.repo.get_product(order.product_id))
-        extra = [keyboard([button(guide, f"hd:{order.id}")])] if guide else []
+        rows = [[button(guide, f"hd:{order.id}")] if guide else [],
+                [button(msg.upsell_button(offer), f"up:{order.id}")] if offer else []]
+        extra = [keyboard(*rows)] if any(rows) else []
         if msg.items_fit_inline(order):
             return self.tg.send_message(chat_id, msg.order_items(order), *extra) is not None
         else:
@@ -1887,6 +1920,10 @@ class StoreBot:
         elif data == "akm":
             self.show_sales_hub(chat_id, message_id)
         elif data == "aset":
+            self.show_settings(chat_id, message_id)
+        elif data == "aups":
+            on = self.upsell.switch()
+            logger.info("[Store] admin:%s %s mời món giá trị", user.user_id, "bật" if on else "tắt")
             self.show_settings(chat_id, message_id)
         elif data == "apf":
             self._set_await(user.user_id, "find")
@@ -2532,8 +2569,9 @@ class StoreBot:
 
     def show_settings(self, chat_id: int, message_id: int | None) -> None:
         keys = sum(1 for k in self.repo.list_keys() if k.active)
-        self._show(chat_id, message_id, msg.admin_settings(self._shop_line(), keys), keyboard(
+        self._show(chat_id, message_id, msg.admin_settings(self._shop_line(), keys, self.upsell.on), keyboard(
             [button(self._hours_button(), "ahr")],
+            [button(msg.upsell_switch(self.upsell.on), "aups")],
             [button("🎨 Logo hãng", "aic"), button("🔑 Khóa API đại lý", "ak")],
             [button("⬅️ Quản lý", "adm")],
         ))
@@ -3781,6 +3819,10 @@ def run_background(bot: StoreBot, stop: threading.Event) -> None:
             web_batch.deliver(bot)
         except Exception:
             logger.exception("[Store] gửi lô duyệt từ web lỗi")
+        try:
+            bot.report_upsell()
+        except Exception:
+            logger.exception("[Store] báo cáo mời món lỗi")
         try:
             bot.check_promos()
         except Exception:

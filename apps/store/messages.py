@@ -16,6 +16,7 @@ from store.pricing import FEE_FROM_VND, SMALL_ORDER, Markup, PriceRow, Projectio
 from store.suppliers import FATCAT
 from store.suppliers import icon as supplier_icon
 from store.suppliers import label as supplier_label
+from store.upsell import Report
 
 BOT_COMMANDS = [
     ("start", "🚀 Khởi động bot"),
@@ -2700,8 +2701,9 @@ def admin_sales_hub(running: int, coupons: int, restock_dm: bool) -> str:
             f"Tự báo khách khi có hàng mới: <b>{'Bật' if restock_dm else 'Tắt'}</b>")
 
 
-def admin_settings(shop_line: str, keys: int) -> str:
-    return f"⚙️ <b>CÀI ĐẶT</b>\n\n{shop_line}\nKhóa API đại lý: <b>{keys}</b>"
+def admin_settings(shop_line: str, keys: int, upsell_on: bool = True) -> str:
+    return (f"⚙️ <b>CÀI ĐẶT</b>\n\n{shop_line}\nKhóa API đại lý: <b>{keys}</b>\n"
+            f"💡 Mời món giá trị dưới tin giao hàng: <b>{'đang bật' if upsell_on else 'đang tắt'}</b>")
 
 
 def list_product_button(product: Product, selected: str, why: str = "") -> str:
@@ -2877,6 +2879,24 @@ def admin_unopened_done(opened: int, paired: int, left: int) -> str:
     parts += [f"ghép dự phòng {paired} món"] if paired else []
     return ("✅ Đã " + ", ".join(parts) + "." if parts else "Không còn món nào mở được.") + (
         f"\n{left} món vừa hết hàng, đổi giá hoặc đã có người xử lý nên bỏ qua." if left else "")
+
+
+# ---------- mời món giá trị (PLAN-292) ----------
+
+def upsell_button(product: Product) -> str:
+    """Tên cắt ngắn để giá luôn hiện trên điện thoại."""
+    name = nice_name(product.name)
+    return f"💡 Xem thêm: {name[:23].rstrip() + '…' if len(name) > 24 else name} · {vnd(product.price)}"
+
+
+def upsell_switch(on: bool) -> str:
+    return "💡 Tắt mời món giá trị" if on else "💡 Bật mời món giá trị"
+
+
+def upsell_report(r: Report) -> str:
+    return (f"💡 <b>KẾT QUẢ MỜI MÓN GIÁ TRỊ SAU 14 NGÀY</b>\n\nĐã mời <b>{r.shown}</b> lần, {r.users} khách\n"
+            f"Khách bấm xem: <b>{r.opened}</b>\nMua đúng món được mời trong 7 ngày: <b>{r.bought}</b> đơn, lãi <b>{vnd(r.profit)}</b>\n\n"
+            f"Đơn từ 50.000đ: 14 ngày trước <b>{r.big_before}</b> → từ lúc bật <b>{r.big_after}</b>")
 
 
 # ---------- món thay khi hết hàng (PLAN-291) ----------
