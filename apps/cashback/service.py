@@ -27,7 +27,7 @@ from cashback.config import Settings
 from cashback.native_shopee_quote import NativeProductQuote, NativeQuoteError, NativeShopeeQuoteClient
 from cashback.shopee_shortener import shorten_shopee_url
 from cashback.customer_desk import CustomerDesk
-from cashback import deals, membership, order_notify, payouts, policy_snapshot, referral, shop_voucher, tiktok_app, voucher, watchlist
+from cashback import deals, membership, order_notify, payouts, policy_snapshot, referral, shop_voucher, tg_login, tiktok_app, voucher, watchlist
 from cashback.pricing import EstimatePolicy, PolicyResolution, cashback_for, estimate_cashback, quote_displayed_vnd
 from cashback.db import FOOD_PLATFORM, LinkRow, TrackingRepository, enqueue_event
 from cashback.messages import (
@@ -123,7 +123,8 @@ def start_source(text: str) -> str | None:
     if len(parts) != 2 or _command_name(parts[0]) != "/start":
         return None
     code = parts[1].lower()
-    if web_deal_url(text) or flash_remind.parse_start(text) or code in (start_links.SUPPORT, start_links.LOOKUP):
+    if web_deal_url(text) or flash_remind.parse_start(text) or start_links.LOGIN_RE.fullmatch(code) \
+            or code in (start_links.SUPPORT, start_links.LOOKUP):
         return "web"
     return code if re.fullmatch(r"[a-z0-9_]{1,32}", code) else None
 
@@ -396,6 +397,9 @@ class CashbackService:
             self.desk.clear(user_id)
             return watchlist.action(self.repo, user_id, data, datetime.now(timezone.utc))
         watchlist.clear_waiting(self.repo, user_id)
+        if data.startswith(tg_login.CALLBACK):
+            with self.repo.connect() as conn:
+                return tg_login.decide(conn, data, user_id, datetime.now(timezone.utc))
         if data.startswith("u:vc:"):
             self.desk.clear(user_id)
             return voucher.action(self.repo, user_id, data, datetime.now(timezone.utc))
@@ -837,6 +841,10 @@ class CashbackService:
             return watchlist.action(self.repo, telegram_user_id, watchlist.LIST, moment)
         if command == "/magiam" and voucher.ready(self.repo):
             return voucher.list_reply(self.repo, telegram_user_id, moment)
+        if command == "/start" and admin_ok and telegram_user_id > 0 \
+                and (login := start_links.LOGIN_RE.fullmatch(stripped.split()[-1])):
+            with self.repo.connect() as conn:  # chỉ app Telegram thật mới duyệt được, không phải phiên web
+                return tg_login.open_request(conn, login.group(1), telegram_user_id, moment)
         if command == "/start" and (flash := flash_remind.parse_start(stripped)):
             # 🔔 Nhắc tôi trên trang Flash Sale: hẹn nhắc rồi trả thẻ link của món như khi khách tự dán link.
             slot, shop, item = flash

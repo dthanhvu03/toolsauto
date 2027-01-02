@@ -32,7 +32,7 @@ export default async function InviteLanding({ searchParams }: Props) {
   const code = typeof ma === "string" && INVITE_CODE.test(ma) ? ma.toUpperCase() : "";
   const res = token ? await channel("GET", "/wallet/invite", undefined, token) : null;
   const guest = !res || res.status === 401;
-  const { googleClientId, telegramBot, telegramBotId } = await loginConfig();
+  const { googleClientId, telegramBot } = await loginConfig();
   return (
     <main className="login-split">
       <section className="band"><div className="wrap band-row">
@@ -44,7 +44,7 @@ export default async function InviteLanding({ searchParams }: Props) {
         {code ? <InviteRemember code={code} /> : null}
         <section className="panel login-card">
           {guest ? <><h2>Đăng nhập để bắt đầu</h2>
-            <LoginButtons googleClientId={googleClientId} telegramBot={telegramBot} telegramBotId={telegramBotId} next={code ? `/vi/moi?ma=${code}` : "/vi"} /></>
+            <LoginButtons googleClientId={googleClientId} telegramBot={telegramBot} next={code ? `/vi/moi?ma=${code}` : "/vi"} /></>
             : code ? <Member i={res.status === 200 ? (res.data as Invite) : null} code={code} />
             : <><h2>Bạn đang đăng nhập</h2><Link className="btn main big" href="/vi" prefetch={false}>Mở ví của tôi</Link></>}
         </section>

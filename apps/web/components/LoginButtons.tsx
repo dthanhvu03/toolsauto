@@ -1,23 +1,23 @@
 "use client";
 // Đăng nhập ví web (PLAN-235, giao diện PLAN-243): hai nút cùng cỡ, cùng kiểu. Dùng chung cho /dang-nhap, /vi và tờ «Mua có hoàn».
 //  - Google: nút chính thức (Google Identity Services, không cho tự vẽ), chữ ngắn, rộng bằng nút Telegram.
-//  - Telegram: nút tự vẽ tiếng Việt gọi Telegram.Login.auth. Không mở được cửa sổ / khách đóng giữa chừng → hiện nút chính
-//    thức của Telegram. Thiếu WEB_TELEGRAM_BOT_ID → dùng luôn nút chính thức.
+//  - Telegram: mở app / quét QR, bấm đúng số trong bot (TelegramLogin, PLAN-290). «Cách khác» mới tải nút chính thức của
+//    Telegram (gõ số điện thoại trên web) cho máy không có app.
 //  - Trong Zalo / Facebook / Threads: Google chặn đăng nhập ở trình duyệt nhúng → mời mở Safari / Chrome, đúng món đang xem.
 // Cả hai chỉ đưa dữ liệu đã ký cho máy chủ web; máy chủ kiểm chữ ký rồi đặt cookie phiên.
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { isInApp, leaveApp } from "./Install";
+import { TelegramLogin } from "./TelegramLogin";
 
 type TgUser = Record<string, unknown>;
 declare global {
   interface Window {
     google?: any;
     onTelegramAuth?: (user: TgUser) => void;
-    Telegram?: { Login?: { auth: (o: Record<string, unknown>, cb: (user: TgUser | false) => void) => void } };
   }
 }
-export type LoginConfig = { googleClientId: string; telegramBot: string; telegramBotId: string };
+export type LoginConfig = { googleClientId: string; telegramBot: string };
 type Outcome = "ok" | "closed" | "bad";
 
 async function send(path: string, body: unknown): Promise<Outcome> {
@@ -39,15 +39,14 @@ function script(src: string, onload?: () => void, onerror?: () => void): HTMLScr
   return s;
 }
 
-export function LoginButtons({ googleClientId, telegramBot, telegramBotId, next = "/vi", onDone }: LoginConfig & { next?: string; onDone?: () => void }) {
+export function LoginButtons({ googleClientId, telegramBot, next = "/vi", onDone }: LoginConfig & { next?: string; onDone?: () => void }) {
   const google = useRef<HTMLDivElement>(null);
   const widget = useRef<HTMLDivElement>(null);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [inApp, setInApp] = useState<"" | "Safari" | "Chrome">("");
   const [gReady, setGReady] = useState(false);
-  const [tgReady, setTgReady] = useState(false);
-  const [official, setOfficial] = useState(!telegramBotId);
+  const [official, setOfficial] = useState(false);
   const after = useRef(onDone); // có onDone (tờ «Mua có hoàn»): ở lại trang, làm tiếp việc đang dở
   useEffect(() => { after.current = onDone; }, [onDone]);
 
@@ -55,6 +54,9 @@ export function LoginButtons({ googleClientId, telegramBot, telegramBotId, next 
     setBusy(true); setMsg("");
     const r = await send(path, body);
     if (r !== "ok") { setBusy(false); setMsg(MSG[r]); return; }
+    entered();
+  }
+  function entered() {
     if (after.current) { setBusy(false); after.current(); } else location.href = next;
   }
   const loginRef = useRef(login);
@@ -85,16 +87,11 @@ export function LoginButtons({ googleClientId, telegramBot, telegramBotId, next 
   }, [googleClientId]);
 
   useEffect(() => {
-    if (!telegramBot) return;
-    if (!official) { // tải sẵn để lúc bấm mở được cửa sổ ngay (Safari chặn cửa sổ mở trễ)
-      if (window.Telegram?.Login) { setTgReady(true); return; }
-      document.head.appendChild(script(TG_SRC, () => setTgReady(true), () => setOfficial(true)));
-      return;
-    }
+    if (!telegramBot || !official) return;
     const box = widget.current;
     if (!box || box.childElementCount) return;
     window.onTelegramAuth = (user) => loginRef.current("/api/tai-khoan/telegram", user);
-    const s = script(TG_SRC);
+    const s = script(TG_SRC, undefined, () => setMsg("Không tải được nút Telegram. Tắt chặn quảng cáo rồi tải lại trang."));
     const set: Record<string, string> = { "telegram-login": telegramBot, size: "large", radius: "20", lang: "vi", onauth: "onTelegramAuth(user)", "request-access": "write" };
     for (const [k, v] of Object.entries(set)) s.setAttribute(`data-${k}`, v);
     box.appendChild(s);
@@ -102,24 +99,6 @@ export function LoginButtons({ googleClientId, telegramBot, telegramBotId, next 
     watch.observe(box, { childList: true, subtree: true });
     return () => watch.disconnect();
   }, [telegramBot, official]);
-
-  function telegram() {
-    const auth = window.Telegram?.Login?.auth;
-    const backup = (why: string) => { setOfficial(true); setMsg(why); };
-    if (!auth) return backup("Bấm nút xanh của Telegram bên dưới để đăng nhập.");
-    setMsg("");
-    // Script Telegram không báo khi trình duyệt chặn cửa sổ: nhìn kết quả window.open trong đúng lượt gọi này.
-    const open = window.open;
-    let opened = false;
-    window.open = (...a) => { const w = open.apply(window, a); opened = !!w; return w; };
-    try {
-      auth({ bot_id: telegramBotId, request_access: "write", lang: "vi" }, (user) => {
-        if (user) loginRef.current("/api/tai-khoan/telegram", user);
-        else backup("Chưa đăng nhập xong. Thử lại bằng nút xanh của Telegram bên dưới.");
-      });
-    } catch { opened = false; } finally { window.open = open; }
-    if (!opened) backup("Trình duyệt chặn cửa sổ Telegram. Bấm nút xanh bên dưới để đăng nhập.");
-  }
 
   return (
     <div className="login" aria-busy={busy}>
@@ -129,13 +108,8 @@ export function LoginButtons({ googleClientId, telegramBot, telegramBotId, next 
       ) : null}
       <div className={`login-buttons${busy ? " is-busy" : ""}`}>
         {googleClientId ? <div className="login-google"><div ref={google} />{gReady ? null : <span className="login-wait" aria-hidden="true" />}</div> : null}
-        {telegramBot && !official ? (
-          <button type="button" className="login-tg" onClick={telegram} disabled={!tgReady || busy}>
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#229ed9" />
-              <path fill="#fff" d="M5.4 11.8 17 7.3c.6-.2 1 .1.9.9l-2 9.3c-.1.7-.6.8-1.1.5l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3 5.6-5c.2-.3 0-.4-.3-.2l-6.9 4.3-3-.9c-.6-.2-.6-.6.1-.9z" /></svg>
-            Đăng nhập bằng Telegram</button>
-        ) : null}
-        {telegramBot && official ? <div ref={widget} className="login-telegram" /> : null}
+        {telegramBot ? <TelegramLogin onDone={entered} onOther={() => setOfficial(true)} /> : null}
+        {telegramBot && official ? <div className="login-other"><p>Gõ số điện thoại Telegram trên web:</p><div ref={widget} className="login-telegram" /></div> : null}
       </div>
       {busy ? <p className="login-busy" role="status"><i className="spin" aria-hidden="true" />Đang đăng nhập…</p> : null}
       <p className="hint bad login-msg" aria-live="polite">{msg}</p>

@@ -8,6 +8,7 @@ Một chỗ ghép (web Python, JS trang Flash qua `templates`) và một chỗ �
 - `tt_<product>`: món TikTok Shop (PLAN-205 §9).
 - `f_<giờ mở unix>_<shop>_<item>`: nhắc giờ Flash Sale (PLAN-205 Đợt 4, `flash_remind`).
 - `<mã>__<nguồn>_<chiến dịch>`: nguồn khách nối sau hai gạch dưới (PLAN-223, `attribution`).
+- `dn_<mã>`: đăng nhập web bằng app Telegram (PLAN-290, `tg_login`).
 - `l_<máy>_<mã>`: link rút gọn khách dán ở ô trang chủ (`vn.shp.ee/<mã>`…): bot dựng lại link rồi xử lý như khách tự dán.
 """
 
@@ -24,6 +25,7 @@ DEAL = "w_{shop}_{item}"
 TIKTOK = "tt_{product}"
 REMIND = "f_{start}_{shop}_{item}"
 SHORT = "l_{host}_{code}"
+LOGIN = "dn_{code}"
 # Mã máy → đầu link rút gọn. JS trang chủ dùng cùng bảng (qua `templates`).
 SHORT_HOSTS = {
     "s": "https://s.shopee.vn/",
@@ -36,6 +38,7 @@ SHORT_HOSTS = {
 DEAL_RE = re.compile(r"w_(\d{1,12})_(\d{1,15})")
 TIKTOK_RE = re.compile(r"tt_(\d{6,25})")
 REMIND_RE = re.compile(r"f_(\d{10})_(\d{1,12})_(\d{1,15})")
+LOGIN_RE = re.compile(r"dn_([0-9a-f]{32})")
 SHORT_RE = re.compile(r"l_(s|v|vt|vm|t)_([A-Za-z0-9-]{3,40})")
 
 
@@ -58,6 +61,10 @@ def tiktok(bot: str, product_id: str | int) -> str:
 
 def remind(bot: str, start: int, shop_id: int, item_id: int) -> str:
     return url(bot, REMIND.format(start=start, shop=shop_id, item=item_id))
+
+
+def login(bot: str, code: str) -> str:
+    return url(bot, LOGIN.format(code=code))
 
 
 def short_url(code: str) -> str | None:

@@ -50,7 +50,7 @@ from cashback.product_data import ProductDataClient, ProductDataError, product_i
 from cashback.service import CashbackService, dated_price
 from cashback.riohub_client import commission_rate_bps, price_range_vnd, product_id_of, product_image, product_title
 from cashback.shopee_url import canonical_product_url, parse_shopee_target
-from cashback import referral, tiktok_app, voucher_photos, web_wallet
+from cashback import referral, start_links, tg_login, tiktok_app, voucher_photos, web_wallet
 from cashback.web_push import PushSender, PushStore, endpoint_ok
 from cashback.web_vouchers import PUSH_EVERY_SEC as VOUCHER_PUSH_EVERY_SEC, TopicStore, VoucherPusher
 from cashback.web_vouchers import feed as voucher_feed
@@ -187,7 +187,7 @@ class WebStore:
 
     def migrate(self) -> None:
         with self.repo.connect() as conn:
-            conn.executescript(SCHEMA)
+            conn.executescript(SCHEMA + tg_login.SCHEMA)
 
     # --- Danh tính ------------------------------------------------------------
     def google_identity(self, sub: str, now: datetime, name: str | None = None) -> int:
@@ -539,6 +539,23 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
             welcome(user_id, username)
         return opened(user_id, "telegram", body)
 
+    def telegram_app(body: dict, ip: str) -> JSONResponse:
+        """PLAN-290: {step: start} xin link / QR mở app Telegram; {step: wait, wait: khoá} hỏi khách đã đồng ý chưa."""
+        if body.get("step") == "start":
+            bot_name = service.settings.bot_username
+            if not bot_name or not config.telegram_bot_token:
+                raise HTTPException(status_code=503)
+            if not limit.ok("tglogin:" + ip[:64]):
+                raise HTTPException(status_code=429)
+            with service.repo.connect() as conn:
+                code, wait, number = tg_login.start(conn, str(body.get("agent") or "")[:400], clock())
+            url = start_links.login(f"https://t.me/{bot_name}", code)
+            return JSONResponse({"url": url, "qr": tg_login.qr_svg(url), "wait": wait, "number": number,
+                                 "seconds": tg_login.MINUTES * 60})
+        with service.repo.connect() as conn:
+            state, user_id = tg_login.take(conn, str(body.get("wait") or ""), clock())
+        return opened(user_id, "telegram", body) if user_id is not None else JSONResponse({"state": state})
+
     def login_link(body: dict) -> JSONResponse:
         found = store.use_login_token(str(body.get("token") or ""), clock())
         if found is None:
@@ -554,6 +571,11 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
     async def auth_telegram(request: Request, x_web_secret: str | None = Header(None)):
         guard(x_web_secret)
         return await run_in_threadpool(login_telegram, await _json_body(request))
+
+    @app.post("/auth/telegram-app")
+    async def auth_telegram_app(request: Request, x_web_secret: str | None = Header(None), x_client_ip: str | None = Header(None)):
+        guard(x_web_secret)
+        return await run_in_threadpool(telegram_app, await _json_body(request), x_client_ip or "?")
 
     @app.post("/auth/link")
     async def auth_link(request: Request, x_web_secret: str | None = Header(None)):
@@ -608,6 +630,8 @@ def create_app(config: WebConfig, store: WebStore, service, wallet, google_verif
         text, data = body.get("text"), body.get("data")
         now = clock()
         before = store.last_event_id()
+        if isinstance(data, str) and data.startswith(tg_login.CALLBACK):
+            raise HTTPException(status_code=400)  # duyệt đăng nhập chỉ bấm được trong app Telegram
         if isinstance(data, str) and data.startswith("u:") and len(data.encode()) <= 64:
             update_id = store.next_update_id(who.user_id, "callback", now)
             update = {"update_id": update_id, "callback_query": {

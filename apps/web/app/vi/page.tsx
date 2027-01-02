@@ -25,7 +25,7 @@ const day = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7
 export default async function WalletPage({ searchParams }: Props) {
   const [{ link = "", toi = "" }, me] = await Promise.all([searchParams, getMe()]);
   if (me === null || me === "closed") {
-    const { googleClientId, telegramBot, telegramBotId, botUrl } = await loginConfig();
+    const { googleClientId, telegramBot, botUrl } = await loginConfig();
     return (
       <main className="login-split">
         <section className="band"><div className="wrap band-row">
@@ -38,7 +38,7 @@ export default async function WalletPage({ searchParams }: Props) {
             <><p className="hint bad">Ví trên web đang tạm đóng. Bạn vẫn xem ví và rút tiền trong bot như thường.</p>
               {botUrl ? <a className="btn main big" href={`${botUrl}?start=web`} target="_blank" rel="noopener">Mở ví trong bot</a> : null}</>
           ) : (
-            <LoginButtons googleClientId={googleClientId} telegramBot={telegramBot} telegramBotId={telegramBotId} next={WALLET_PATH.test(toi) ? toi : link ? `/vi?link=${encodeURIComponent(link)}` : "/vi"} />
+            <LoginButtons googleClientId={googleClientId} telegramBot={telegramBot} next={WALLET_PATH.test(toi) ? toi : link ? `/vi?link=${encodeURIComponent(link)}` : "/vi"} />
           )}
         </section></div>
       </main>

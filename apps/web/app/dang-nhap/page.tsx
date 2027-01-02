@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Đăng nhập ví hoàn tiền", rob
 export default async function LoginPage() {
   const me = await getMe();
   if (me && me !== "closed") redirect("/vi");
-  const { googleClientId, telegramBot, telegramBotId, botUrl } = await loginConfig();
+  const { googleClientId, telegramBot, botUrl } = await loginConfig();
   return (
     <main className="login-split">
       <section className="band"><div className="wrap band-row">
@@ -21,7 +21,7 @@ export default async function LoginPage() {
       <div className="wrap page narrow">
         <section className="panel login-card">
           {me === "closed" ? <p className="hint bad">Ví trên web đang tạm đóng. Bạn vẫn dùng ví trong bot như thường.</p> : null}
-          <LoginButtons googleClientId={googleClientId} telegramBot={telegramBot} telegramBotId={telegramBotId} />
+          <LoginButtons googleClientId={googleClientId} telegramBot={telegramBot} />
           {botUrl ? <p className="fine">Không muốn đăng nhập web? <a href={botUrl} target="_blank" rel="noopener">Dùng bot Telegram</a>.</p> : null}
         </section>
       </div>

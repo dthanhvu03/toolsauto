@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#0b2a3a", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const { googleClientId, telegramBot, telegramBotId } = await loginConfig();
+  const { googleClientId, telegramBot } = await loginConfig();
   return (
     <html lang="vi" className={font.className}>
       <body>
@@ -38,7 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Footer />
         <InstallHint />
         <TabBar />
-        <CashbackSheet googleClientId={googleClientId} telegramBot={telegramBot} telegramBotId={telegramBotId} />
+        <CashbackSheet googleClientId={googleClientId} telegramBot={telegramBot} />
         <SettingsSheet />
         <Resume />
         <Analytics id={process.env.SITE_GA4_ID ?? ""} />

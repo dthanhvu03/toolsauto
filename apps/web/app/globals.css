@@ -770,6 +770,21 @@ label.paste{flex-wrap:nowrap}
 .login-tg:active{transform:scale(.98)}
 .login-tg:disabled{opacity:.6}
 .login-telegram{display:flex;justify-content:center;min-height:40px}
+.login-other{display:flex;flex-direction:column;gap:6px;text-align:center;font-size:13px;color:var(--muted)}.login-other p{margin:0}
+.login-link{border:0;background:none;padding:0 6px;min-height:44px;font:inherit;font-size:14px;font-weight:700;color:var(--water);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+/* PLAN-290: ba bước mở app Telegram / quét QR */
+.tg-ask{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px;border-radius:18px;background:var(--watersoft);color:var(--navy);outline:0}
+.tg-step{display:flex;align-items:center;gap:8px;margin:0;width:100%;font-size:14px;line-height:1.4}
+.tg-step>b{flex:none;width:22px;height:22px;border-radius:99px;background:var(--leaf);color:#fff;font-size:12px;display:grid;place-items:center}
+.tg-step em{font-style:normal;font-weight:800}
+.tg-number{font-size:44px;line-height:1;letter-spacing:2px;color:var(--leafdeep);font-variant-numeric:tabular-nums}
+.tg-qr{display:block;border-radius:14px;background:#fff;padding:6px}
+.tg-ask .btn{width:100%;margin:0}
+.tg-wait{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;color:var(--muted)}
+.tg-wait .spin,.login-tg .spin{border-color:#0d5a5533;border-top-color:var(--leaf)}
+.tg-foot{display:flex;gap:12px;margin:0}
+@media (hover:hover) and (pointer:fine){.tg-slim{display:none!important}}
+@media (hover:none),(pointer:coarse){.tg-wide{display:none!important}}
 .login-busy{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;font-size:14px;color:var(--muted)}
 .login-busy .spin{border-color:#0d5a5533;border-top-color:var(--leaf)}
 .login-msg{margin:0;text-align:center}.login-msg:empty{display:none}
