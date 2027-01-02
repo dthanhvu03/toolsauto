@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import html
 import logging
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
@@ -108,8 +109,11 @@ def cycle_text(report: Dict[str, Any]) -> str:
         parts.append("\n" + customers_line(report["customers"]))
     if report.get("quota_note"):
         parts.append(f"\n⏳ {e(report['quota_note'])}")
+    if report.get("no_reply_dropped"):
+        parts.append(f"🚪 Đã bỏ {report['no_reply_dropped']} bài không mở được ô trả lời (khoá bình luận hoặc đã xoá)")
     if report.get("errors"):
-        parts.append("⚠️ " + e("; ".join(report["errors"])[:300]))
+        counts = Counter(report["errors"])
+        parts.append("⚠️ " + e("; ".join(f"{why} (×{n})" if n > 1 else why for why, n in counts.items())[:300]))
     return "\n".join(parts)
 
 

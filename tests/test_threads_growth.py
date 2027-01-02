@@ -19,7 +19,7 @@ from types import SimpleNamespace
 import pytest
 
 from toolsauto.features.threads.adapter import ThreadsSessionInvalidError
-from toolsauto.features.threads.growth import actions, browser, cli, content, contextual, evaluator, worker
+from toolsauto.features.threads.growth import actions, browser, cli, content, contextual, evaluator, notify, worker
 from toolsauto.features.threads.growth.acquisition import OpportunityDecision, qualify_reply, qualify_reply_copy
 from toolsauto.features.threads.growth.config import ABVariant, GrowthLimits, TargetBot, WorkerConfig, load_profiles
 from toolsauto.features.threads.growth.evaluator import GrowthEvaluator
@@ -4971,3 +4971,71 @@ def test_error_on_one_account_does_not_skip_the_other_account(make_worker, monke
     assert calls.count("anlinh") == 2 and "followups:anlinh" in calls and "followups:us28qt" not in calls
     assert any("lỗi lạ ở @us28qt" in e for e in report.errors)
     assert worker.ACCOUNTS["anlinh"].handle
+
+
+# ---------- bài không có ô trả lời (02/01/2027: một bài bị mở lại 268 lần) ----------
+
+class ClosedPostBrowser(SubmissionBrowser):
+    """Bài có mã trong `closed` không có ô trả lời; bài khác đăng bình thường."""
+    def __init__(self, *closed):
+        super().__init__()
+        self.closed = set(closed)
+        self.opened_posts: list[str] = []
+
+    def reply(self, url, text, **kwargs):
+        self.opened_posts.append(url)
+        if any(code in url for code in self.closed):
+            raise browser.ReplyUnavailableError("Reply composer unavailable")
+        return super().reply(url, text, **kwargs)
+
+
+def _closed_rounds(w, role, rounds):
+    reports = []
+    for _ in range(rounds):
+        report = worker.CycleReport()
+        w.post_queue("/profile", report, account="us28qt", role=role)
+        reports.append(report)
+    return reports
+
+
+def test_post_without_reply_box_is_dropped_after_three_tries(submission_worker, runner):
+    shut = _submission_row(runner.storage, "SHUTPOST")
+    fake = ClosedPostBrowser("SHUTPOST")
+    w, role = submission_worker(fake)
+    first = _closed_rounds(w, role, 1)[0]
+    assert first.errors == [] and first.no_reply_box == 1, "không tính là lỗi của vòng"
+    w.last_sent["us28qt"] = w.now() + timedelta(seconds=1)  # câu khác đã lên trang sau lần hỏng đầu
+    second, third, after = _closed_rounds(w, role, 3)
+    row = runner.storage.get_post_by_id(shut)
+    assert (second.no_reply_dropped, third.no_reply_dropped) == (0, 1)
+    assert row["status"] == "rejected" and "không có ô trả lời sau 3 lần" in row["error_message"]
+    assert len(fake.opened_posts) == 3 and after.no_reply_box == 0, "bỏ rồi thì không mở lại nữa"
+    assert "Đã bỏ 1 bài" in notify.cycle_text(third.as_dict())
+
+
+def test_queue_survives_when_every_post_has_no_reply_box(submission_worker, runner):
+    rows = [_submission_row(runner.storage, f"SHUTALL{i}") for i in range(3)]
+    w, role = submission_worker(ClosedPostBrowser("SHUTALL"))
+    reports = _closed_rounds(w, role, 6)
+    assert all(runner.storage.get_post_by_id(i)["status"] == "approved" for i in rows), \
+        "Threads đổi giao diện thì bài nào cũng hỏng: giữ nguyên hàng chờ"
+    assert all(r.no_reply_dropped == 0 for r in reports)
+
+
+def test_post_without_reply_box_does_not_stop_others_or_comments(submission_worker, runner, monkeypatch):
+    _submission_row(runner.storage, "SHUTONE")
+    _submission_row(runner.storage, "OPENONE")
+    fake = ClosedPostBrowser("SHUTONE")
+    w, role = submission_worker(fake)
+    role = worker.AccountRole(enabled=True, bots=role.bots, max_per_day=20, max_per_hour=3, comment_replies=True)
+    monkeypatch.setattr(w, "_uses_public_ledger", lambda *a: False)
+    comments = []
+    monkeypatch.setattr(w, "_post_comment_replies", lambda *a: comments.append(1))
+    report = _closed_rounds(w, role, 1)[0]
+    assert report.posted == 1 and comments == [1]
+    assert w.last_sent["us28qt"]
+
+
+def test_cycle_text_groups_repeated_warnings():
+    text = notify.cycle_text({"posted": 1, "errors": ["giữ bài trong hàng chờ"] * 7 + ["lỗi khác"]})
+    assert text.count("giữ bài trong hàng chờ") == 1 and "(×7)" in text and "lỗi khác" in text

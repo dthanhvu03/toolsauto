@@ -750,6 +750,10 @@ class ThreadsBrowserUnavailableError(ThreadsSessionInvalidError):
     """
 
 
+class ReplyUnavailableError(RuntimeError):
+    """Bài không có ô / nút trả lời: chủ bài khoá bình luận, đã xoá bài, hoặc trang chưa tải đủ. Chưa gửi gì."""
+
+
 class GrowthBrowser:
     """Bọc ``ThreadsAdapter`` (Playwright sync). Dùng: ``with GrowthBrowser(profile) as b: ...``."""
 
@@ -1542,7 +1546,7 @@ class GrowthBrowser:
         if box is None:
             button = self.adapter._find_first_visible(REPLY_BUTTON_SELECTORS, timeout_ms=5000)
             if button is None:
-                raise RuntimeError("Reply composer unavailable")
+                raise ReplyUnavailableError("Reply composer unavailable")
             button.click()
             self._pause(1.2, 2.2)
             box = self.adapter._find_first_visible(tuple(self.adapter.TEXTBOX_SELECTORS), timeout_ms=10000)

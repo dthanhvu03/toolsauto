@@ -46,6 +46,7 @@ from toolsauto.features.threads.growth.browser import (
     ThreadsBrowserUnavailableError,
     SOCIAL_CONTEXT_BINDING_VERSION,
     GrowthBrowser,
+    ReplyUnavailableError,
     posts_from_payload,
     relation_parent,
     screened_thread_context,
@@ -136,6 +137,7 @@ OWN_POST_RETRY = timedelta(minutes=15)   # AI lỗi → thử lại trong khung
 BROWSER_MISS_ALERT = 5                   # số vòng liền không mở được trình duyệt thì báo chủ bot một lần
 MAX_TOPIC_CHECKS = 3                     # số comment cũ nhờ AI soát chủ đề mỗi nhịp gửi
 SETTLE_EVERY = timedelta(hours=2)        # PLAN-279: nhịp soát lại câu «chưa xác minh»
+NO_REPLY_BOX_MAX = 3                     # số lần mở mà không có ô trả lời thì bỏ bài
 SETTLE_WINDOW = timedelta(days=7)
 SETTLE_SCROLLS = 10
 WRITE_PER_TICK = 4                       # PLAN-279: số câu Muse viết mỗi vòng, để vòng không quá dài
@@ -299,6 +301,8 @@ class CycleReport:
     posted: int = 0
     failed: int = 0
     quota_note: str = ""
+    no_reply_box: int = 0  # câu không mở được ô trả lời vòng này, thử lại vòng sau
+    no_reply_dropped: int = 0  # câu đã bỏ hẳn vì nhiều lần không có ô trả lời
     errors: List[str] = field(default_factory=list)
     posted_items: List[Dict] = field(default_factory=list)
     own_posts: List[Dict] = field(default_factory=list)
@@ -422,6 +426,8 @@ class GrowthWorker:
         self.director_mode = "off"                     # đọc lại đầu mỗi vòng
         self._picks: Optional[director.PickStore] = None
         self.last_rewrite: Optional[datetime] = None
+        self.no_reply_box: Dict[int, tuple[int, datetime]] = {}  # bài: (số lần không có ô trả lời, lần đầu)
+        self.last_sent: Dict[str, datetime] = {}       # theo tài khoản: lần cuối một câu lên trang
         self.own_retry_at: Dict[str, datetime] = {}    # theo tài khoản
         self.browser_misses: Dict[str, int] = {}       # số vòng liền không mở được trình duyệt, theo tài khoản
         self.agent_status = agent_status
@@ -1005,6 +1011,8 @@ class GrowthWorker:
                         break
                 except ThreadsSessionInvalidError:
                     raise
+                except ReplyUnavailableError:
+                    self._no_reply_box(post, account, report)
                 except Exception as exc:
                     # DB là nguồn xác định fence, kể cả persist xong rồi callback bị ngắt.
                     if storage.unsettled_replies(account, now=self.now()):
@@ -1018,6 +1026,7 @@ class GrowthWorker:
                         break
                 else:
                     done_authors.add(author)
+                    self.last_sent[account] = self.now()
                     report.posted += 1
                     report.count_keyword(post.get("keyword"), "posted", post["thread_id"])
                     if lane == "help_first":
@@ -1031,6 +1040,23 @@ class GrowthWorker:
                     logger.info("growth: đã reply #%s → %s", post["id"], url)
                 if i < len(queue) - 1:
                     self.sleep(self.runner.next_delay_sec())
+
+    def _no_reply_box(self, post: Dict, account: str, report: CycleReport) -> None:
+        """Bài không có ô trả lời thì thử lại vòng sau, đủ số lần thì bỏ hẳn (02/01: một bài bị mở lại 268 lần).
+        Chỉ bỏ khi sau lần hỏng đầu đã có câu khác lên trang: Threads đổi giao diện thì mọi bài cùng hỏng, không được
+        xoá sạch hàng chờ. Không tính là lỗi của vòng, để không chặn phần việc sau."""
+        tries, first = self.no_reply_box.get(post["id"], (0, self.now()))
+        tries += 1
+        sent = self.last_sent.get(account)
+        if tries >= NO_REPLY_BOX_MAX and sent and sent > first:
+            self.no_reply_box.pop(post["id"], None)
+            self.runner.reject(post["id"], f"không có ô trả lời sau {tries} lần mở — bài khoá bình luận hoặc đã xoá")
+            report.no_reply_dropped += 1
+            logger.info("growth: bỏ #%s — %d lần không có ô trả lời.", post["id"], tries)
+            return
+        self.no_reply_box[post["id"]] = (tries, first)
+        report.no_reply_box += 1
+        logger.warning("growth: #%s không có ô trả lời (lần %d), thử lại vòng sau.", post["id"], tries)
 
     def settle_unconfirmed(self, profile_path: str, report: CycleReport, account: str) -> None:
         """Soát lại câu «chưa xác minh» trên trang trả lời của mình. Chỉ đọc và đổi trạng thái, không gửi (PLAN-279)."""
@@ -1707,6 +1733,9 @@ class GrowthWorker:
                         break
                 except ThreadsSessionInvalidError:
                     raise
+                except ReplyUnavailableError:
+                    self._no_reply_box(post, account, report)
+                    continue
                 except Exception as exc:
                     if storage.unsettled_replies(account, now=self.now()):
                         report.quota_note = f"@{ACCOUNTS[account].handle}: chờ xác minh lần gửi trước"
@@ -1717,6 +1746,7 @@ class GrowthWorker:
                         break
                     continue
                 done_authors.add(author)
+                self.last_sent[account] = self.now()
                 report.posted += 1
                 report.count_keyword(post.get("keyword"), "posted", post["thread_id"])
                 report.posted_items.append({
