@@ -16,6 +16,7 @@ Hai bức tường, cùng một lý do: **test không được chạm vào thế
    của Owner, bot báo ``30001 no login``.
 """
 import ipaddress
+import json
 import logging
 import os
 import shutil
@@ -46,6 +47,17 @@ os.environ["DATABASE_URL"] = f"sqlite:///{_TEST_DB_DIR}/app.db"
 # 6. storage/ ra thư mục tạm — file trạng thái thật (khoá / giờ nghỉ Buffer, cookie, cấu hình 9Router…) trong
 #    storage/db/config từng lọt vào test và bị test ghi đè (PLAN-261). Máy CI không có storage/: nay hai bên giống nhau.
 os.environ["STORAGE_DIR"] = os.path.join(_TEST_DB_DIR, "storage")
+
+# 7. Hai tài khoản Threads cố định cho test, không theo file khai thật (PLAN-299).
+_THREADS_ACCOUNTS = os.path.join(_TEST_DB_DIR, "threads_accounts.json")
+with open(_THREADS_ACCOUNTS, "w", encoding="utf-8") as _f:
+    json.dump({
+        "us28qt": {"handle": "us28qt", "profile": "instagram_5", "primary": True, "social": True,
+                   "enabled": True, "bots": ["cashbot", "ai_store"], "own_posts": True},
+        "anlinh": {"handle": "anlinh_08_10", "profile": "threads_anlinh", "floor": True,
+                   "enabled": False, "bots": ["ai_store"], "max_per_day": 8, "max_per_hour": 2},
+    }, _f)
+os.environ["THREADS_GROWTH_ROLES_FILE"] = _THREADS_ACCOUNTS
 
 # Import sau khi đặt biến môi trường. Môi trường thiếu lõi app (venv riêng của bot trước PLAN-263): bỏ qua.
 try:

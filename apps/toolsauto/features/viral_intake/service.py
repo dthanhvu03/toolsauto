@@ -1060,10 +1060,7 @@ class ViralService:
                 ),
                 page_niches=page_niches,
                 recent_captions=recent_captions,
-                language=caption_language(
-                    page_name_for_caption(getattr(mat, "target_page", None), _buffer_channels(db)),
-                    getattr(mat, "target_page", None),
-                ),
+                language=caption_language(getattr(mat, "target_page", None)),
             ) or {}
             caption = str(result.get("caption", "") or "").strip()
             if not caption:
@@ -1160,11 +1157,11 @@ def _is_foreign_channel_token(token: str) -> bool:
     return any(brand in key for brand in _FOREIGN_CHANNEL_KEYS)
 
 
-def caption_language(page_name: str | None, channel_id: str | None = None) -> str:
-    """Ngôn ngữ caption của kênh: admin đặt ở trang Key Buffer thì theo đó, chưa đặt thì mặc định theo tên kênh."""
+def caption_language(channel_id: str | None) -> str:
+    """Ngôn ngữ caption của kênh, đặt ở trang Key Buffer. Chưa đặt thì tiếng Việt."""
     from toolsauto.features.buffer import channel_prefs
 
-    return channel_prefs.language_for(channel_id) or channel_prefs.default_language(page_name)
+    return channel_prefs.language_for(channel_id)
 
 
 def page_name_for_caption(target_page: str | None, channels: list | None = None) -> str:

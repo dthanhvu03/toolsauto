@@ -1001,9 +1001,8 @@ SETTINGS: dict[str, SettingSpec] = {
         title="Dẫn người xem video sang web",
         section="Tích hợp",
         description=(
-            "Video có món bán kèm: Hoa Lệ Đây và Uyển Nhi thêm link trang món vào lời bài. "
-            "trnvp89 ghi mã món. Tắt ở đây là tắt cả ba kênh với bài xếp sau đó. "
-            "Muốn tắt riêng một kênh thì vào «Kênh & key Buffer»."
+            "Video có món bán kèm thì thêm link hoặc mã món vào lời bài. Tắt ở đây là tắt mọi kênh với bài xếp sau đó. "
+            "Chọn cách gắn cho từng kênh ở «Kênh & key Buffer»."
         ),
     ),
     "BUFFER_CHANNELS": SettingSpec(
@@ -1765,7 +1764,7 @@ TRẢ VỀ JSON LIST (Mảng các object):
     "growth.social_enabled": SettingSpec(
         key="growth.social_enabled", type="bool", default_getter=lambda: False,
         title="Bật tương tác hội thoại thử nghiệm", section="Threads — Hội thoại và Content",
-        description="Mặc định tắt. Chỉ us28qt theo plan đã duyệt; vẫn cần thời gian pilot hợp lệ, quyền tài khoản và mọi chốt gửi.",
+        description="Mặc định tắt. Chỉ tài khoản có quyền «social»; vẫn cần thời gian pilot hợp lệ, quyền tài khoản và mọi chốt gửi.",
     ),
     "growth.editorial_enabled": SettingSpec(
         key="growth.editorial_enabled", type="bool", default_getter=lambda: False,

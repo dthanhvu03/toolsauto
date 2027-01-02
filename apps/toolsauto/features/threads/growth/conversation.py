@@ -1,7 +1,7 @@
 """PLAN-201 conversation drafts. This module never sends or grants account flags.
 
 The caller must supply current allowed_bots and trusted reader speaker metadata;
-neutral target=None still requires us28qt + enabled social flag at the publisher.
+neutral target=None still requires SOCIAL_ACCOUNT + enabled social flag at the publisher.
 Use revalidate_draft immediately before the publisher's durable claim. Decisions
 are semantic/model-assisted, not human labels or independent fact verification.
 """
@@ -20,7 +20,7 @@ import brand
 from toolsauto.core.ai.use_cases import AIPurpose, AIUseCases
 from toolsauto.features.threads.growth import acquisition, contextual, social_policy
 from toolsauto.features.threads.growth.catalog import find_offer
-from toolsauto.features.threads.growth.config import ABVariant, CASHBOT_ZALO_URL, TargetBot, variant_url
+from toolsauto.features.threads.growth.config import ABVariant, CASHBOT_ZALO_URL, SOCIAL_ACCOUNT, TargetBot, variant_url
 from toolsauto.features.threads.growth.voice import VoiceLoadError, VoiceSnapshot, load_voice
 
 CONVERSATION_VERSION = "threads-conversation-v1"
@@ -54,11 +54,11 @@ def _plain(text: str) -> str:
     return " ".join("".join(x for x in value if not unicodedata.combining(x)).split())
 
 
-def _context(root: str, *, incoming: str = "", turns: tuple[str, ...] = (), account: str = "us28qt",
+def _context(root: str, *, incoming: str = "", turns: tuple[str, ...] = (), account: str = SOCIAL_ACCOUNT,
              root_thread: str, parent_thread: str, allowed_bots: tuple[str, ...] = (),
              media_state: str = "none", media_required: bool = False, media_text: str = "",
              incoming_speaker: str = "unknown", turn_speakers: tuple[str, ...] = ()) -> dict:
-    if account != "us28qt" or not all(isinstance(x, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,128}", x)
+    if account != SOCIAL_ACCOUNT or not all(isinstance(x, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,128}", x)
                                       for x in (root_thread, parent_thread)):
         raise ValueError("conversation_invalid_context")
     if (not isinstance(root, str) or len(root) > 6000 or not isinstance(incoming, str) or len(incoming) > 4000
@@ -262,7 +262,7 @@ def _make(data: dict, context: dict, catalog: dict, voice: VoiceSnapshot,
                              _hash(catalog), source, output)
 
 
-async def plan_conversation(root: str, *, incoming: str = "", turns: tuple[str, ...] = (), account: str = "us28qt",
+async def plan_conversation(root: str, *, incoming: str = "", turns: tuple[str, ...] = (), account: str = SOCIAL_ACCOUNT,
                             root_thread: str, parent_thread: str, allowed_bots: tuple[str, ...] = (),
                             media_state: str = "none", media_required: bool = False, media_text: str = "",
                             incoming_speaker: str = "unknown", turn_speakers: tuple[str, ...] = (),

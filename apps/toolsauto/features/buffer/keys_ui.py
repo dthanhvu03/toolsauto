@@ -109,7 +109,7 @@ def _channel_pref_row(item: dict) -> dict:
     channel_id, name = item["id"], item["name"]
     default = slots.default_hours(name)
     hours = slots.channel_hours(name, channel_id)
-    language = channel_prefs.language_for(channel_id) or channel_prefs.default_language(name)
+    language = channel_prefs.language_for(channel_id)
     return {
         "id": channel_id,
         "name": name,
@@ -117,10 +117,8 @@ def _channel_pref_row(item: dict) -> dict:
         "default_hours": channel_prefs.format_hours(default),
         "custom_hours": hours != default,
         "language": language,
-        "custom_language": language != channel_prefs.default_language(name),
-        # None = kênh này không gắn được link món.
-        "link": channel_prefs.link_on(channel_id) if video_page.can_link(channel_id) else None,
-        "link_as_code": channel_id in video_page.TIKTOK,
+        "custom_language": language != channel_prefs.DEFAULT_LANGUAGE,
+        "link": channel_prefs.link_mode(channel_id),
     }
 
 
@@ -132,6 +130,7 @@ def list_channel_prefs():
     return {
         "channels": [_channel_pref_row(item) for item in _channels()],
         "languages": [{"code": code, "label": label} for code, label in channel_prefs.LANGUAGES.items()],
+        "link_modes": [{"code": code, "label": label} for code, label in channel_prefs.LINK_MODES.items()],
         "links_on": video_page.links_on(),
     }
 
@@ -144,9 +143,9 @@ def save_channel_prefs(channel_id: str, payload: dict = Body(...), db: Session =
     item = next((row for row in _channels() if row["id"] == channel_id), None)
     if item is None:
         return JSONResponse({"ok": False, "message": "Không thấy kênh này trong danh sách Buffer."}, status_code=404)
-    # Trang cũ còn mở không gửi `link`: giữ nguyên như đang đặt.
+    # Trang quản trị cũ không gửi `link`: giữ nguyên như đang đặt.
     link = payload.get("link")
-    link = link if isinstance(link, bool) else channel_prefs.link_on(channel_id)
+    link = link if isinstance(link, str) else channel_prefs.link_mode(channel_id)
     try:
         channel_prefs.save(
             db, channel_id, item["name"],
@@ -160,5 +159,5 @@ def save_channel_prefs(channel_id: str, payload: dict = Body(...), db: Session =
         return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
     row = _channel_pref_row(item)
     label = channel_prefs.LANGUAGES[row["language"]]
-    tail = "" if row["link"] is None else f" · {'có' if row['link'] else 'không'} gắn link món"
-    return {"ok": True, "message": f"Đã lưu {item['name']}: {row['hours']} · caption {label}{tail}.", "channel": row}
+    link_label = channel_prefs.LINK_MODES[row["link"]]
+    return {"ok": True, "message": f"Đã lưu {item['name']}: {row['hours']} · caption {label} · {link_label.lower()}.", "channel": row}

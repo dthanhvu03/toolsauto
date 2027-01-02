@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import json
 import logging
+import re
+import unicodedata
 
 from toolsauto.features.buffer import key_registry
 from toolsauto.core import settings as runtime_settings
@@ -26,6 +28,14 @@ def _display_name(channel: dict) -> str:
     name = str(channel.get("displayName") or channel.get("name") or channel.get("id")).strip()
     service = str(channel.get("service") or "").strip().lower()
     return f"{_PREFIX.get(service, '')}{name}"
+
+
+def page_slug(name: str) -> str:
+    """Mã trang trong số liệu web: «TikTok: trnvp89» → «trnvp89», «Kênh Đồ Gỗ» → «kenh-do-go»."""
+    for prefix in _PREFIX.values():
+        name = name.removeprefix(prefix)
+    plain = unicodedata.normalize("NFD", name.lower().replace("đ", "d"))
+    return re.sub(r"[^a-z0-9]+", "-", "".join(c for c in plain if not unicodedata.combining(c))).strip("-")
 
 
 def scanned_channels() -> list[dict]:

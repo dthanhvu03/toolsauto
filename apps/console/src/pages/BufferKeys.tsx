@@ -11,7 +11,6 @@ import { Card, CardHead } from "@/ui/Card";
 import { Field } from "@/ui/Field";
 import { Pick, type Option } from "@/ui/Pick";
 import { Empty, Failed, Loading } from "@/ui/States";
-import { Tick } from "@/ui/Tick";
 import { say } from "@/ui/toast";
 
 type Notice = { level: "error" | "warn"; text: string };
@@ -19,8 +18,8 @@ type Health = { notices: Notice[]; checked_at: number | null; quota: { limit: nu
 type Account = { slot: number; label: string; mask: string; enabled: boolean; channels: { id?: string; name: string; service?: string }[]; health?: Health | null };
 type Unsupported = { id: string; name: string; service: string; slot: number };
 type Keys = { accounts: Account[]; unsupported?: Unsupported[] };
-type Pref = { id: string; name: string; hours: string; default_hours: string; custom_hours: boolean; language: string; custom_language: boolean; link: boolean | null; link_as_code: boolean };
-type Prefs = { channels: Pref[]; languages: { code: string; label: string }[]; links_on: boolean };
+type Pref = { id: string; name: string; hours: string; default_hours: string; custom_hours: boolean; language: string; custom_language: boolean; link: string };
+type Prefs = { channels: Pref[]; languages: { code: string; label: string }[]; link_modes: { code: string; label: string }[]; links_on: boolean };
 
 const KEYS = ["buffer-keys"];
 const PREFS = ["buffer-prefs"];
@@ -169,7 +168,7 @@ function KeyForm({ accounts }: { accounts: Account[] }) {
   );
 }
 
-function PrefRow({ p, languages, linksOn }: { p: Pref; languages: Option[]; linksOn: boolean }) {
+function PrefRow({ p, languages, linkModes, linksOn }: { p: Pref; languages: Option[]; linkModes: Option[]; linksOn: boolean }) {
   const [hours, setHours] = useState(p.hours);
   const [language, setLanguage] = useState(p.language);
   const [link, setLink] = useState(p.link);
@@ -188,7 +187,7 @@ function PrefRow({ p, languages, linksOn }: { p: Pref; languages: Option[]; link
 
   return (
     <li className="border-t border-line px-5 py-4 first:border-t-0">
-      <form onSubmit={submit} className="grid gap-3 lg:grid-cols-[220px_minmax(0,1fr)_200px_auto] lg:items-end">
+      <form onSubmit={submit} className="grid gap-3 lg:grid-cols-[200px_minmax(0,1fr)_190px_170px_auto] lg:items-end">
         <div className="min-w-0 lg:pb-2.5">
           <p className="truncate text-[16px] font-extrabold">{p.name}</p>
           <p className="text-[13px] text-muted">{p.custom_hours ? "Giờ anh tự đặt" : "Đang dùng giờ mặc định"}</p>
@@ -196,18 +195,15 @@ function PrefRow({ p, languages, linksOn }: { p: Pref; languages: Option[]; link
         <div className="min-w-0">
           <Field label={`Giờ đăng mỗi ngày của ${p.name}`} hideLabel value={hours} onChange={(e) => setHours(e.target.value)} placeholder={p.default_hours || "07:00, 11:45, 18:30"} inputMode="text" autoComplete="off" />
           <p className="mt-1 text-[13px] text-muted">
-            Cách nhau bằng dấu phẩy. Để trống là về mặc định{p.default_hours ? `: ${p.default_hours}` : ""}.
+            Để trống là về {p.default_hours || "giờ mặc định"}.
           </p>
         </div>
         <div className="lg:pb-[22px]">
           <Pick label={`Ngôn ngữ caption của ${p.name}`} hideLabel options={languages} value={language} onChange={(v) => v && setLanguage(v)} />
         </div>
-        {link !== null ? (
-          <div className="lg:order-last lg:col-start-2 lg:col-end-4">
-            <Tick checked={link} onChange={setLink} disabled={!linksOn}>{p.link_as_code ? "Ghi mã món vào lời bài" : "Gắn link món vào cuối bài"}</Tick>
-            {!linksOn ? <p className="text-[13px] text-warn">Nút chung «Dẫn người xem video sang web» ở Cài đặt đang tắt.</p> : null}
-          </div>
-        ) : null}
+        <div className="lg:pb-[22px]">
+          <Pick label={`Cách dẫn tới món của ${p.name}`} hideLabel options={linkModes} value={link} onChange={(v) => v && setLink(v)} disabled={!linksOn} />
+        </div>
         <div className="lg:pb-[22px]">
           <Button type="submit" tone={dirty ? "leaf" : "soft"} disabled={!dirty} busy={act.isPending}>
             Lưu
@@ -223,6 +219,7 @@ export function BufferKeys() {
   const prefs = useQuery({ queryKey: PREFS, queryFn: () => get<Prefs>("/api/buffer/channels/prefs") });
   const check = useAct();
   const languages = useMemo<Option[]>(() => (prefs.data?.languages ?? []).map((l) => ({ value: l.code, label: `Caption ${l.label}` })), [prefs.data]);
+  const linkModes = useMemo<Option[]>(() => (prefs.data?.link_modes ?? []).map((m) => ({ value: m.code, label: m.label })), [prefs.data]);
   const accounts = keys.data?.accounts ?? [];
   const unsupported = keys.data?.unsupported ?? [];
   const broken = accounts.filter((a) => a.health?.notices.some((n) => n.level === "error")).length;
@@ -265,7 +262,7 @@ export function BufferKeys() {
       <KeyForm accounts={accounts} />
 
       <Card>
-        <CardHead title="Cài đặt từng kênh" hint="Giờ đăng, ngôn ngữ và link món. Áp dụng cho bài xếp sau khi lưu, bài đã hẹn giữ nguyên." />
+        <CardHead title="Cài đặt từng kênh" hint={`Giờ đăng (cách nhau bằng dấu phẩy), ngôn ngữ và cách dẫn tới món (TikTok không bấm được link nên ghi mã). Bài đã hẹn giữ nguyên.${prefs.data && !prefs.data.links_on ? " Gắn món đang tắt chung ở Cài đặt." : ""}`} />
         {prefs.isPending ? (
           <Loading rows={5} />
         ) : prefs.isError ? (
@@ -275,7 +272,7 @@ export function BufferKeys() {
         ) : (
           <ul>
             {prefs.data.channels.map((p) => (
-              <PrefRow key={`${p.id}:${p.hours}:${p.language}:${p.link}`} p={p} languages={languages} linksOn={prefs.data.links_on} />
+              <PrefRow key={`${p.id}:${p.hours}:${p.language}:${p.link}`} p={p} languages={languages} linkModes={linkModes} linksOn={prefs.data.links_on} />
             ))}
           </ul>
         )}

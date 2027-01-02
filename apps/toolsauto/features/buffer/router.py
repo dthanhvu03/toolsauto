@@ -71,7 +71,7 @@ def muse_comments_json(sig: str, db: Session = Depends(get_db)):
     """Cùng danh sách, cho Muse gọi bằng API. Bình luận xong thì POST vào `done_url` của bài đó."""
     _check_comments(sig)
     base = video_page.comments_url() or f"/buffer-media/comments/{sig}"
-    tasks = [{"id": t["job_id"], "page": video_page.NAMES[t["page"]], "post_url": t["post"], "comment": t["text"],
+    tasks = [{"id": t["job_id"], "page": t["page"], "post_url": t["post"], "comment": t["text"],
               "done_url": f"{base}/{t['job_id']}"} for t in video_page.comment_tasks(db)]
     return JSONResponse({"count": len(tasks), "tasks": tasks}, headers={"Cache-Control": "no-store"})
 

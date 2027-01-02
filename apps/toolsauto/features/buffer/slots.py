@@ -1,10 +1,7 @@
 """Ô giờ tiếp theo của một kênh. Không gọi nơi đăng.
 
-Giờ của kênh: admin đặt ở trang Key Buffer (`channel_prefs`, tra theo id kênh) thì dùng giờ đó; chưa đặt thì bảng dưới.
-
-Mỗi kênh đăng theo khung giờ đã định (mặc định 3 bài một ngày, có kênh 5 bài một ngày theo giờ Việt Nam).
-Đủ bài trong ngày thì sang ngày sau.
-Giờ neo giữ slot đã đo trên Buffer; hai giờ thêm là ước tính để trải trong ngày.
+Giờ của kênh: admin đặt ở trang Key Buffer (`channel_prefs`, tra theo id kênh) thì dùng giờ đó; chưa đặt thì giờ mặc định.
+Mỗi khung giờ một bài, giờ Việt Nam. Đủ bài trong ngày thì sang ngày sau.
 """
 from __future__ import annotations
 
@@ -16,33 +13,21 @@ from toolsauto.features.buffer.when import ICT, accept_ts, now_ict
 LOOKAHEAD_DAYS = 14
 DAILY_LIMIT = 3
 
-# Tên kênh (không dấu hoa) → (giờ, phút), sớm tới muộn.
-CHANNEL_HOURS: tuple[tuple[str, tuple[tuple[int, int], ...]], ...] = (
-    ("uyển nhi", ((8, 0), (15, 30), (19, 30))),
-    ("sống nhẹ", ((7, 30), (11, 30), (14, 30), (17, 30), (20, 30))),
-    ("mê câu cá", ((11, 0), (16, 30), (20, 0))),
-    # Facebook, chủ bot đặt 4 khung vàng trên Buffer 23/12 (28 bài / tuần). Đổi giờ: trang Key Buffer, không sửa ở đây.
-    ("trump dump", ((7, 0), (11, 45), (18, 30), (20, 30))),
-    # YouTube Shorts, khán giả Việt: nghỉ trưa và tối sau bữa cơm (anh 06/12 — «giờ vàng YouTube»).
-    # Chỉ 2 ô: Buffer chỉ cho hẹn trước 2 bài YouTube mỗi ngày; ô thứ 3 (17:30) bị từ chối và từng làm
-    # tự xếp lịch thử lại 747 lần tối 11/12 (chủ bot duyệt bỏ 17:30, 13/12).
-    # Áp cho mọi kênh có tên «YouTube: …» (channel_sync đặt tiền tố này).
-    ("youtube:", ((11, 30), (20, 30))),
-)
+# YouTube Shorts, khán giả Việt: nghỉ trưa và tối sau bữa cơm (anh 06/12 — «giờ vàng YouTube»).
+# Chỉ 2 ô: Buffer chỉ cho hẹn trước 2 bài YouTube mỗi ngày; ô thứ 3 (17:30) bị từ chối và từng làm
+# tự xếp lịch thử lại 747 lần tối 11/12 (chủ bot duyệt bỏ 17:30, 13/12).
+# Áp cho mọi kênh có tên «YouTube: …» (channel_sync đặt tiền tố này).
+YOUTUBE_HOURS: tuple[tuple[int, int], ...] = ((11, 30), (20, 30))
 DEFAULT_HOURS: tuple[tuple[int, int], ...] = ((9, 0), (14, 0), (19, 0))
 
 
 def default_hours(name: str) -> list[tuple[int, int]]:
-    """Giờ mặc định theo tên kênh (chưa xét cài đặt riêng của admin)."""
-    key = (name or "").casefold()
-    for fragment, hours in CHANNEL_HOURS:
-        if fragment in key:
-            return list(hours)
-    return list(DEFAULT_HOURS)
+    """Giờ mặc định (chưa xét cài đặt riêng của admin)."""
+    return list(YOUTUBE_HOURS if "youtube:" in (name or "").casefold() else DEFAULT_HOURS)
 
 
 def channel_hours(name: str, channel_id: str | None = None) -> list[tuple[int, int]]:
-    """Giờ trong ngày. Có id kênh và admin đã đặt giờ riêng thì dùng giờ đó; không thì giờ mặc định theo tên."""
+    """Giờ trong ngày. Có id kênh và admin đã đặt giờ riêng thì dùng giờ đó; không thì giờ mặc định."""
     if channel_id:
         custom = channel_prefs.hours_for(channel_id)
         if custom:

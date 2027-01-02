@@ -12,10 +12,12 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+from toolsauto.features.threads.growth.config import ACCOUNTS, DEFAULT_ACCOUNT, FLOOR_ACCOUNT
+
 logger = logging.getLogger(__name__)
 DEFAULT_STATUS_PATH = Path(__file__).resolve().parents[5] / "storage/db/config/customer-agents/status.json"
 PHASES = {"working", "waiting", "quiet_hours", "disabled", "no_ready_account", "error"}
-ACCOUNT_LABELS = {"us28qt": "primary", "anlinh": "store"}
+ACCOUNT_LABELS = {key: "primary" if key == DEFAULT_ACCOUNT else "store" if key == FLOOR_ACCOUNT else key for key in ACCOUNTS}
 
 
 def _stamp(value: datetime | None) -> str | None:

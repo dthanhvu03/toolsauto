@@ -66,6 +66,7 @@ from toolsauto.features.threads.growth.config import (
     ACCOUNTS,
     CASHBOT_ZALO_URL,
     DEFAULT_ACCOUNT,
+    SOCIAL_ACCOUNT,
     ABVariant,
     AccountRole,
     TargetBot,
@@ -513,7 +514,7 @@ class GrowthWorker:
     def _collect_hot_feed(self, profile_path: str, cfg: WorkerConfig, report: CycleReport,
                           found: Dict[str, tuple[ScannedPost, TargetBot]], authors: set[str], handle: str) -> None:
         """Lấy vài bài đông trên bảng tin. Bài AI lẻ vẫn đi từ khóa, không lấy bài vắng."""
-        if account_for_profile(profile_path) != "us28qt":
+        if account_for_profile(profile_path) != SOCIAL_ACCOUNT:
             return
         try:
             with self.browser_factory(profile_path) as browser:
@@ -1089,7 +1090,7 @@ class GrowthWorker:
     def _own_post_slot(self, cfg: WorkerConfig, account: str = DEFAULT_ACCOUNT) -> Optional[str]:
         """Khung giờ đang tới lượt mà chưa đăng: ``"2026-11-06 20:15"`` — lệch ngẫu nhiên cố định 0–25 phút / khung.
 
-        Tài khoản khác @us28qt có tiền tố: ``"anlinh 2026-11-06 20:15"`` (mỗi tài khoản một bài mỗi khung).
+        Tài khoản không phải chính có tiền tố: ``"<tài khoản> 2026-11-06 20:15"`` (mỗi tài khoản một bài mỗi khung).
         """
         now_vn = self.now().astimezone(content.ICT)
         day = now_vn.date().isoformat()
@@ -1119,7 +1120,7 @@ class GrowthWorker:
         return held
 
     def _uses_public_ledger(self, account: str, cfg: WorkerConfig) -> bool:
-        if account != "us28qt":
+        if account != SOCIAL_ACCOUNT:
             return False
         if pilot_adopted(cfg):
             return True
@@ -1195,7 +1196,7 @@ class GrowthWorker:
         target = _reply_permalink(target_url)
         if not target:
             return None
-        return browser.read_thread_context(target_url, own_handle=ACCOUNTS["us28qt"].handle,
+        return browser.read_thread_context(target_url, own_handle=ACCOUNTS[SOCIAL_ACCOUNT].handle,
                                            focus_thread_id=target[1], expected_root_id=root_id, max_turns=6)
 
     def _refresh_social_context(self, profile_path: str, target_url: str, root_id: str, account: str):
@@ -1329,7 +1330,7 @@ class GrowthWorker:
         receipt = action.get("receipt") or {}
         kind = receipt.get("kind")
         try:
-            if action["account"] != "us28qt" or not SocialStorage._matches(action, action["bindings"]):
+            if action["account"] != SOCIAL_ACCOUNT or not SocialStorage._matches(action, action["bindings"]):
                 return False
             if kind in {"conversation", "acquisition"}:
                 context = dict(receipt["context"])
@@ -1411,7 +1412,7 @@ class GrowthWorker:
 
     def publish_social_actions(self, profile_path: str, cfg: WorkerConfig, report: CycleReport,
                                account: str, role: AccountRole) -> None:
-        if (account != "us28qt" or not cfg.enabled or not role.enabled
+        if (account != SOCIAL_ACCOUNT or not cfg.enabled or not role.enabled
                 or in_quiet_hours(self.now(), cfg.quiet_hours) or self._public_send_held(account, report)):
             return
         store = SocialStorage(self.runner.storage.db_path)
@@ -1546,7 +1547,7 @@ class GrowthWorker:
         role = load_account_roles().get(action["account"])
         now = self.now()
         lane = action["lane"]
-        if (action["account"] != "us28qt" or action["state"] != "draft" or not cfg.enabled
+        if (action["account"] != SOCIAL_ACCOUNT or action["state"] != "draft" or not cfg.enabled
                 or role is None or not role.enabled or not pilot_active(cfg, now)
                 or in_quiet_hours(now, cfg.quiet_hours)
                 or store.unsettled(action["account"], now=now, conn=conn)):
@@ -1882,8 +1883,8 @@ class GrowthWorker:
             report.errors.append("social followup held: " + type(exc).__name__)
 
     def scan_social(self, profile_path: str, cfg: WorkerConfig, report: CycleReport,
-                    role: AccountRole, account: str = "us28qt") -> None:
-        if (account != "us28qt" or not cfg.enabled or not role.enabled or not cfg.social_enabled
+                    role: AccountRole, account: str = SOCIAL_ACCOUNT) -> None:
+        if (account != SOCIAL_ACCOUNT or not cfg.enabled or not role.enabled or not cfg.social_enabled
                 or in_quiet_hours(self.now(), cfg.quiet_hours) or not pilot_active(cfg, self.now())):
             return
         store = SocialStorage(self.runner.storage.db_path)
@@ -1959,7 +1960,7 @@ class GrowthWorker:
 
     def _draft_editorial_actions(self, cfg: WorkerConfig, report: CycleReport,
                                  account: str, role: AccountRole) -> None:
-        if (account != "us28qt" or not cfg.enabled or not role.enabled or not role.own_posts
+        if (account != SOCIAL_ACCOUNT or not cfg.enabled or not role.enabled or not role.own_posts
                 or not cfg.own_posts_enabled or not cfg.editorial_enabled or cfg.social_originals_per_day <= 0
                 or in_quiet_hours(self.now(), cfg.quiet_hours) or not pilot_active(cfg, self.now())):
             return
@@ -2350,7 +2351,7 @@ class GrowthWorker:
 
         def scan_account(key: str, profile: str) -> None:
             self._publish_agents("working", report, active_role="acquisition")
-            if key == "us28qt" and cfg.social_enabled and pilot_active(cfg, self.now()):
+            if key == SOCIAL_ACCOUNT and cfg.social_enabled and pilot_active(cfg, self.now()):
                 self.scan_social(profile, cfg, report, roles[key], account=key)
                 return
             items = self.scan(
@@ -2378,7 +2379,7 @@ class GrowthWorker:
             if self.director_mode != "off":
                 step(key, self.direct_write, cfg, report, key, role)
             step(key, self.post_queue, profile, report, account=key, role=role)  # bài vừa auto trong vòng quét
-            if role.own_posts and (role.serves(TargetBot.CASHBOT) or key == "us28qt" and pilot_adopted(cfg)):
+            if role.own_posts and (role.serves(TargetBot.CASHBOT) or key == SOCIAL_ACCOUNT and pilot_adopted(cfg)):
                 step(key, self.post_own, profile, cfg, report, account=key)
             step(key, self.settle_unconfirmed, profile, report, account=key)
             step(key, self.followups, profile, cfg, report, account=key)

@@ -18,6 +18,7 @@ from toolsauto.constants import JobStatus
 from toolsauto.core import settings as runtime_settings
 from toolsauto.core.database.core import SessionLocal
 from toolsauto.core.database.models import Job
+from toolsauto.features.buffer import key_registry
 from toolsauto.features.buffer.client import BufferClient, log_request
 from toolsauto.features.buffer.manager import get_buffer_manager, mask_key
 from toolsauto.features.buffer.when import format_ict
@@ -28,20 +29,6 @@ router = APIRouter(tags=["buffer-cluster"])
 
 MAX_COOLDOWN_SEC = 2592000  # Trần bảo vệ tối đa 30 ngày (tránh tràn số năm trong format_ict)
 CHANNEL_CACHE_TTL_SEC = 300  # 5 phút — tránh poll cluster đốt organizations/channels
-
-# Ánh xạ email theo Masked Key (tuân thủ CWE-798: không lưu token thô trong source code)
-KNOWN_EMAILS: dict[str, str] = {
-    "AnD9...ABTm": "lamtruong0978@gmail.com",
-    "RZX2...PVmg": "thanhvu08103@gmail.com",
-    "ZVsP...1QO5": "dthanhvu08103@gmail.com",
-}
-
-# Ánh xạ email mặc định theo số thứ tự tài khoản
-ACCOUNT_EMAILS_BY_INDEX: dict[int, str] = {
-    1: "lamtruong0978@gmail.com",
-    2: "thanhvu08103@gmail.com",
-    3: "dthanhvu08103@gmail.com",
-}
 
 # Cache email đã đọc từ Buffer GraphQL (TTL 24h)
 _email_cache: dict[str, str] = {}
@@ -102,7 +89,7 @@ def _get_fallback_channels_for_account(idx: int) -> list[dict]:
 
 
 def _resolve_account_email(client: Any, key: str, idx: int = 1) -> str:
-    """Lấy email từ cache hoặc query Buffer GraphQL, fallback theo masked key hoặc index."""
+    """Lấy email từ cache hoặc query Buffer GraphQL, không được thì lấy tên đã đặt ở trang Key Buffer."""
     if key in _email_cache:
         return _email_cache[key]
     masked = mask_key(key)
@@ -119,11 +106,8 @@ def _resolve_account_email(client: Any, key: str, idx: int = 1) -> str:
                 return email
         except Exception:
             pass
-    if masked in KNOWN_EMAILS:
-        return KNOWN_EMAILS[masked]
-    if idx in ACCOUNT_EMAILS_BY_INDEX:
-        return ACCOUNT_EMAILS_BY_INDEX[idx]
-    return "chua_xac_dinh@buffer.com"
+    label = next((row["label"] for row in key_registry.board() if row["mask"] == masked), "")
+    return label or f"Tài khoản {idx}"
 
 
 # ============================================================================

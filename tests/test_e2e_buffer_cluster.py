@@ -995,8 +995,7 @@ class TestTier2BoundaryAndCorner:
         from toolsauto.features.buffer.cluster_router import _resolve_account_email
         mock_client = MagicMock()
         mock_client.execute.side_effect = Exception("network down")
-        email = _resolve_account_email(mock_client, "non_existent_key")
-        assert "@" in email
+        assert _resolve_account_email(mock_client, "non_existent_key", idx=2) == "Tài khoản 2"
 
     def test_t2_f5_cluster_status_boundary_cooldown_seconds(self):
         # 1 second remaining cooldown

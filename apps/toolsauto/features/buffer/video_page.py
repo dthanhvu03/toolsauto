@@ -1,9 +1,8 @@
 """Trang «món trong video» trên web chondogiadung.id.vn và cách kéo người xem vào đó.
 
 - `export`: ghi món của từng video ra `site_videos.json`, store-api đọc để dựng /danh-muc/video/<số>.
-- `with_line`: nối dòng dẫn vào cuối lời bài. Trang Facebook: mọi video có link trong lời bài (31/12: trước đó số lẻ chờ
-  Muse bình luận, 9 bài Uyển Nhi không bài nào được báo xong). Kênh TikTok không bấm được link nên ghi mã để khách gõ vào
-  ô tìm trên web.
+- `with_line`: nối dòng dẫn vào cuối lời bài, theo cách chọn cho từng kênh ở «Kênh & key Buffer»: link món, hoặc mã món
+  để khách gõ vào ô tìm trên web (TikTok không bấm được link trong lời bài).
 - `comment_tasks`: bài Facebook đã lên mà lời bài chưa có link, chờ Muse bình luận. Chỉ là danh sách, không tự đăng gì.
 """
 from __future__ import annotations
@@ -23,15 +22,12 @@ import toolsauto.config as config
 from toolsauto.constants import JobStatus
 from toolsauto.core import settings as runtime_settings
 from toolsauto.core.database.models import Job, ViralMaterial
-from toolsauto.features.buffer import channel_prefs
+from toolsauto.features.buffer import channel_prefs, channel_sync
 from toolsauto.features.buffer.media import media_base
 from toolsauto.features.buffer.when import ICT
 
 SETTING = "buffer.video_page_line"
 SITE = brand.SITE_URL
-FACEBOOK = {"6ad24d45778b240e2f2b6865": "hoa-le-day", "6adb578c778b240e2f9cde9b": "uyen-nhi"}
-NAMES = {"hoa-le-day": "Hoa Lệ Đây", "uyen-nhi": "Uyển Nhi"}
-TIKTOK = {"6ad72561778b240e2f66d584": "trnvp89"}
 PAGES_FILE = Path(config.RUNTIME_CONFIG_DIR) / "site_videos.json"
 COMMENTS_FILE = Path(config.RUNTIME_CONFIG_DIR) / "muse_comments.json"
 COMMENT_DAYS = 3  # bài cũ hơn thì bình luận không còn mấy người thấy
@@ -39,12 +35,17 @@ COMMENT_MAX = 20
 _TAGS = re.compile(r"\[[^\]]*\]|【[^】]*】|^\s*\([^)]*\)")
 
 
-def can_link(channel_id: str) -> bool:
-    return channel_id in FACEBOOK or channel_id in TIKTOK
+def _channels(db=None) -> dict[str, dict]:
+    """{id kênh: {source: nền tảng, page: mã trang, page_name: tên}} từ danh sách kênh dùng chung."""
+    data = runtime_settings.get_json("BUFFER_CHANNELS", default=[], db=db)
+    return {str(item["id"]).strip(): {"source": str(item.get("service") or "").strip().lower(),
+                                      "page": channel_sync.page_slug(str(item.get("name") or "")),
+                                      "page_name": str(item.get("name") or "").strip()}
+            for item in (data if isinstance(data, list) else []) if isinstance(item, dict) and item.get("id")}
 
 
 def links_on(db=None) -> bool:
-    """Nút chung ở Cài đặt. Từng kênh còn có nút riêng: `channel_prefs.link_on`."""
+    """Nút chung ở Cài đặt. Từng kênh còn chọn riêng: `channel_prefs.link_mode`."""
     return runtime_settings.get_bool(SETTING, default=True, db=db)
 
 
@@ -65,7 +66,20 @@ def _offer(part: dict | None, price_key: str, **extra) -> dict | None:
             "rate_bps": part.get("rate_bps"), "link": part["link"], **extra}
 
 
-def _row(mat: ViralMaterial, commented: frozenset[int] | set[int] = frozenset()) -> dict | None:
+def _origin(mat: ViralMaterial, channels: dict[str, dict], modes: dict[str, str], commented: set[int], old: dict) -> dict:
+    """Video nằm ở trang nào, dẫn khách bằng cách nào."""
+    channel_id = (mat.target_page or "").strip()
+    channel, mode = channels.get(channel_id), modes.get(channel_id)
+    if channel and mode:
+        way = "ma" if mode == "code" else "binh-luan" if mat.id in commented else "caption"
+        return {**channel, "way": way}
+    # Kênh vừa tắt gắn link hoặc đã gỡ khỏi Buffer: bài cũ vẫn mang link, giữ nguồn đã ghi để báo cáo không mất.
+    if channel_id and old.get("page") and (channel is None or channel["page"] == old["page"]):
+        return {key: old.get(key) or "" for key in ("source", "page", "page_name", "way")}
+    return dict.fromkeys(("source", "page", "page_name", "way"), "")
+
+
+def _row(mat: ViralMaterial, origin: dict) -> dict | None:
     """Món của một video cho trang web; video không có link nào thì None."""
     info = mat.product_info_dict
     if info.get("state") != "ok":
@@ -77,11 +91,7 @@ def _row(mat: ViralMaterial, commented: frozenset[int] | set[int] = frozenset())
     }
     if not any(offers.values()):
         return None
-    channel = (mat.target_page or "").strip()
-    source, page = (("facebook", FACEBOOK[channel]) if channel in FACEBOOK
-                    else ("tiktok", TIKTOK[channel]) if channel in TIKTOK else ("", ""))
-    way = "" if not source else "ma" if source == "tiktok" else "binh-luan" if mat.id in commented else "caption"
-    return {"id": mat.id, "at": info.get("at"), "source": source, "page": page, "way": way, **offers}
+    return {"id": mat.id, "at": info.get("at"), **origin, **offers}
 
 
 def _write(path: Path, data: dict) -> None:
@@ -91,10 +101,14 @@ def _write(path: Path, data: dict) -> None:
     os.replace(tmp, path)
 
 
-def _posted_without_link(db) -> set[int]:
+def _facebook(channels: dict[str, dict]) -> list[str]:
+    return [channel_id for channel_id, channel in channels.items() if channel["source"] == "facebook"]
+
+
+def _posted_without_link(db, channels: dict[str, dict]) -> set[int]:
     """Video đã lên Facebook mà lời bài không có link: khách vào từ bình luận, báo cáo đếm riêng."""
     jobs = (db.query(Job.viral_material_id, Job.caption)
-            .filter(Job.platform == "buffer", Job.status == JobStatus.DONE, Job.target_page.in_(FACEBOOK),
+            .filter(Job.platform == "buffer", Job.status == JobStatus.DONE, Job.target_page.in_(_facebook(channels)),
                     Job.viral_material_id.isnot(None), Job.schedule_ts <= int(time.time())))
     return {mid for mid, caption in jobs if page_url(mid) not in (caption or "")}
 
@@ -102,9 +116,11 @@ def _posted_without_link(db) -> set[int]:
 def export(db) -> int:
     """Ghi lại toàn bộ khi có thay đổi. Trả số video có trang."""
     rows = db.query(ViralMaterial).filter(ViralMaterial.product_info.isnot(None)).order_by(ViralMaterial.id).all()
-    old, commented = _pages(), _posted_without_link(db)
+    old, channels, modes = _pages(), _channels(db), channel_prefs.link_modes(db)
+    commented = _posted_without_link(db, channels)
     # Video bị dọn khỏi kho thì trang vẫn sống: bài đã đăng còn mang link đó.
-    videos = {**old, **{str(row["id"]): row for row in (_row(mat, commented) for mat in rows) if row}}
+    fresh = (_row(mat, _origin(mat, channels, modes, commented, old.get(str(mat.id)) or {})) for mat in rows)
+    videos = {**old, **{str(row["id"]): row for row in fresh if row}}
     # Anh bỏ link đã dán mà video gốc không có món: gỡ trang, trừ khi đã có bài đăng / hẹn mang link đó.
     gone = {mat.id for mat in rows if str(mat.id) in old and mat.product_info_dict.get("state") == "none"}
     if gone:
@@ -124,12 +140,12 @@ def _pages() -> dict:
 
 def with_line(text: str, material_id: int, channel_id: str) -> str:
     """Lời bài kèm dòng dẫn sang web. Chỉ thêm khi trang của video đã được ghi ra, để không có link chết."""
-    facebook = channel_id in FACEBOOK
-    if not text or not can_link(channel_id) or not links_on() or not channel_prefs.link_on(channel_id):
+    mode = channel_prefs.link_mode(channel_id)
+    if not text or mode == "none" or not links_on():
         return text
     if str(material_id) not in _pages():
         return text
-    line = (f"Món trong video, xem giá và tiền hoàn: {page_url(material_id)}" if facebook
+    line = (f"Món trong video, xem giá và tiền hoàn: {page_url(material_id)}" if mode == "link"
             else f"Mã món: {material_id}. Gõ mã vào ô tìm trên {brand.SITE_DOMAIN}")
     return f"{text}\n\n{line}"
 
@@ -166,7 +182,8 @@ def mark_commented(job_id: int) -> None:
 
 def comment_tasks(db, now: float | None = None) -> list[dict]:
     """Bài Facebook không có link trong lời, lên trong COMMENT_DAYS ngày, có địa chỉ bài, chưa bình luận. Mới nhất trước."""
-    channels = [channel for channel in FACEBOOK if channel_prefs.link_on(channel, db)]
+    known, modes = _channels(db), channel_prefs.link_modes(db)
+    channels = [channel_id for channel_id in _facebook(known) if modes.get(channel_id) == "link"]
     if not links_on(db) or not channels:
         return []
     moment, pages, done = int(now or time.time()), _pages(), _done()
@@ -178,7 +195,7 @@ def comment_tasks(db, now: float | None = None) -> list[dict]:
         .all()
     )
     return [
-        {"job_id": job.id, "post": job.post_url, "at": job.schedule_ts, "page": FACEBOOK[job.target_page],
+        {"job_id": job.id, "post": job.post_url, "at": job.schedule_ts, "page": known[job.target_page]["page_name"],
          "text": f"Món trong video, xem giá và tiền hoàn ở đây nha: {page_url(job.viral_material_id)}"}
         for job in jobs
         if str(job.viral_material_id) in pages and str(job.id) not in done
@@ -190,7 +207,7 @@ def comment_tasks(db, now: float | None = None) -> list[dict]:
 def comments_page(tasks: list[dict], sig: str) -> str:
     """Trang việc cho Muse: mở từng bài, dán câu bình luận, bấm «Đã bình luận»."""
     items = "".join(
-        f'<li><p><b>{escape(NAMES[t["page"]])}</b> · {datetime.fromtimestamp(t["at"], ICT):%H:%M %d/%m}</p>'
+        f'<li><p><b>{escape(t["page"])}</b> · {datetime.fromtimestamp(t["at"], ICT):%H:%M %d/%m}</p>'
         f'<p><a href="{escape(t["post"])}" target="_blank" rel="noopener">Mở bài viết</a></p>'
         f'<textarea readonly rows="2" aria-label="Câu bình luận">{escape(t["text"])}</textarea>'
         f'<form method="post" action="/buffer-media/comments/{escape(sig)}/{t["job_id"]}">'

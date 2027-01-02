@@ -30,7 +30,6 @@ T1_START = "2026-11-15T17:50:00Z"  # restart đưa T1 + T2 lên
 T1_BASELINE = "7%"
 VIDEOS_FILE = Path(__file__).resolve().parents[2] / "storage/db/config/site_videos.json"
 VIDEO_DAYS = 14
-VIDEO_PAGES = {"hoa-le-day": "Hoa Lệ Đây", "uyen-nhi": "Uyển Nhi", "trnvp89": "TikTok trnvp89"}
 VIDEO_WAYS = {"caption": " (link trong bài)", "binh-luan": " (link ở bình luận)", "ma": " (mã món)"}
 
 
@@ -97,6 +96,7 @@ def _videos(path: Path, moment: datetime) -> list[str]:
         known = json.loads(VIDEOS_FILE.read_text(encoding="utf-8"))["videos"]
     except (OSError, ValueError, KeyError):
         return []
+    names = {video["page"]: video["page_name"] for video in known.values() if video.get("page_name")}
     since = f"{moment.astimezone(ICT) - timedelta(days=VIDEO_DAYS):%Y%m%d}"
     totals: dict[tuple[str, str], dict[str, int]] = {}
     with closing(all_users._ro(path)) as c:
@@ -106,7 +106,7 @@ def _videos(path: Path, moment: datetime) -> list[str]:
             if day > since and video:
                 group = totals.setdefault((video["page"], video["way"]), {"xem": 0, "mua": 0})
                 group[kind] += int(value)
-    return [f"• {VIDEO_PAGES.get(page, 'Khác')}{VIDEO_WAYS.get(way, '')}: {n['xem']} vào · {n['mua']} bấm mua"
+    return [f"• {names.get(page) or page or 'Khác'}{VIDEO_WAYS.get(way, '')}: {n['xem']} vào · {n['mua']} bấm mua"
             for (page, way), n in sorted(totals.items(), key=lambda t: -t[1]["xem"])]
 
 

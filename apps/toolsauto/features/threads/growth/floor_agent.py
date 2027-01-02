@@ -1,4 +1,4 @@
-"""Agent Threads chạy liên tục trên @anlinh.
+"""Agent Threads chạy liên tục trên tài khoản có quyền ``floor`` (xem ``config.GrowthAccount``).
 
 Không trần giờ, không trần ngày, không khóa 3 món. Mỗi vòng: tìm bài mới, khớp món còn hàng
 và ví FatCat trả được, reply một lần, nghỉ ngẫu nhiên rồi tìm tiếp.
@@ -22,23 +22,24 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional, Sequence
 
-import brand
 from toolsauto.core.ai.use_cases import AIPurpose, AIUseCases
 from toolsauto.features.threads.adapter import ThreadsSessionInvalidError
 from toolsauto.features.threads.growth.acquisition import is_seller_offer
 from toolsauto.features.threads.growth.browser import GrowthBrowser
 from toolsauto.features.threads.growth.catalog import supplier_wallets
-from toolsauto.features.threads.growth.config import ABVariant, TargetBot
+from toolsauto.features.threads.growth.config import (
+    ACCOUNTS, FLOOR_ACCOUNT, ABVariant, TargetBot, account_code, profile_code, telegram_url,
+)
 from toolsauto.features.threads.growth.conversions import store_db
 from toolsauto.features.threads.growth.scanner import ScannedPost
 from toolsauto.features.threads.growth.storage import GrowthStorage
 
 logger = logging.getLogger("threads_floor")
 
-PROFILE = Path("storage/profiles/threads_anlinh")
-LINK = f"https://t.me/{brand.STORE_BOT}?start=threads_ai_auto_anlinh"
-ACCOUNT = "anlinh"
-OWN = {"anlinh_08_10", "us28qt", "anlinh"}
+ACCOUNT = FLOOR_ACCOUNT
+PROFILE = Path("storage/profiles") / (ACCOUNTS[ACCOUNT].profile if ACCOUNT else "threads_floor")
+LINK = telegram_url(TargetBot.AI_STORE, account_code(profile_code(TargetBot.AI_STORE, ABVariant.VARIANT_A), ACCOUNT))
+OWN = {name.lower() for acc in ACCOUNTS.values() for name in (acc.key, acc.handle)}
 MAX_AGE = timedelta(hours=36)
 AUTHOR_GAP = timedelta(days=1)
 
@@ -390,6 +391,9 @@ def main() -> int:
 
     setup_shared_logger("toolsauto")
     setup_shared_logger("threads_floor")
+    if not ACCOUNT:
+        logger.error("floor: chưa tài khoản nào có quyền «floor» trong threads_growth_accounts.json")
+        return 1
     run_forever()
     return 0
 

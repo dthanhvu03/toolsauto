@@ -11,6 +11,8 @@ Giữ cố định trong code: handle bot, mã ``?start=`` (gắn tracking phía
 import json
 import logging
 import os
+import re
+import shutil
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from enum import Enum
@@ -92,19 +94,17 @@ _CHANNEL_PREFIX = {TargetBot.CASHBOT: "threads_cb_", TargetBot.AI_STORE: "thread
 
 @dataclass(frozen=True)
 class GrowthAccount:
-    """Một tài khoản Threads kéo khách (PLAN-167). ``key`` ghi vào DB (cột ``account``) và nằm trong mã bio."""
+    """Một tài khoản Threads, khai trong ``threads_growth_accounts.json`` (PLAN-299), đọc một lần lúc khởi động.
+
+    ``key`` ghi vào DB (cột ``account``) và nằm trong mã ``?start=`` nên đặt rồi thì không đổi.
+    """
 
     key: str
     handle: str
     profile: str  # thư mục trong storage/profiles
-
-
-# Thứ tự = thứ tự hiện trên web. Tài khoản đầu là tài khoản worker đang chạy (session.PROFILE_DIR).
-ACCOUNTS: Dict[str, GrowthAccount] = {
-    "us28qt": GrowthAccount("us28qt", "us28qt", "instagram_5"),
-    "anlinh": GrowthAccount("anlinh", "anlinh_08_10", "threads_anlinh"),
-}
-DEFAULT_ACCOUNT = "us28qt"  # mọi reply / bài riêng trước PLAN-167 đều do @us28qt đăng
+    primary: bool = False  # tài khoản chính: mã ``?start=`` không có đuôi, số liệu cũ không ghi tài khoản thuộc về nó
+    social: bool = False  # được viết bài và trò chuyện ngoài bán hàng (PLAN-201); đúng một tài khoản có quyền này
+    floor: bool = False  # tài khoản của ``floor_agent``
 
 
 @dataclass(frozen=True)
@@ -129,12 +129,6 @@ class AccountRole:
         return (bot.value if isinstance(bot, TargetBot) else str(bot)) in self.bots
 
 
-# Mặc định khi chưa có file: @us28qt giữ như trước PLAN-167 (cả 2 bot, hạn mức chung, có bài riêng);
-# An Linh TẮT (đang làm ấm tới ~16/11), khi bật chỉ mời AI Pass Store, hạn mức thấp.
-DEFAULT_ROLES: Dict[str, AccountRole] = {
-    "us28qt": AccountRole(enabled=True, bots=("cashbot", "ai_store"), own_posts=True),
-    "anlinh": AccountRole(enabled=False, bots=("ai_store",), max_per_day=8, max_per_hour=2, own_posts=False),
-}
 ROLES_FILE = Path(os.getenv("THREADS_GROWTH_ROLES_FILE") or RUNTIME_CONFIG_DIR / "threads_growth_accounts.json")
 
 
@@ -155,15 +149,63 @@ def _role_from(raw: dict, base: AccountRole) -> AccountRole:
     )
 
 
-def load_account_roles(path: Optional[Path] = None) -> Dict[str, AccountRole]:
-    """Vai từng tài khoản: mặc định trong code, ghi đè bằng ``storage/db/config/threads_growth_accounts.json``."""
-    path = path or ROLES_FILE
-    roles = dict(DEFAULT_ROLES)
+def _read_accounts_file(path: Path) -> dict:
     try:
         data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     except (OSError, ValueError) as exc:
-        logger.warning("growth: đọc %s lỗi (%s) — dùng vai mặc định", path, exc)
-        data = {}
+        logger.warning("growth: đọc %s lỗi (%s)", path, exc)
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def parse_accounts(data: dict) -> Dict[str, GrowthAccount]:
+    """Tài khoản khai đủ ``handle`` + ``profile``. Dòng sai, hoặc trùng handle / profile với dòng trên, thì bỏ."""
+    out: Dict[str, GrowthAccount] = {}
+    for key, raw in data.items():
+        raw = raw if isinstance(raw, dict) else {}
+        handle, profile = str(raw.get("handle") or "").strip().lstrip("@"), str(raw.get("profile") or "").strip()
+        if not (re.fullmatch(r"[a-z0-9]{1,24}", key) and re.fullmatch(r"[A-Za-z0-9._]{1,30}", handle)
+                and re.fullmatch(r"[A-Za-z0-9_-]{1,60}", profile)):
+            logger.warning("growth: tài khoản %r khai thiếu hoặc sai handle / profile, bỏ qua", key)
+        elif any(handle.lower() == acc.handle.lower() or profile == acc.profile for acc in out.values()):
+            logger.warning("growth: tài khoản %r trùng handle hoặc profile với tài khoản khác, bỏ qua", key)
+        else:
+            out[key] = GrowthAccount(key, handle, profile, *(raw.get(flag) is True for flag in ("primary", "social", "floor")))
+    return out
+
+
+def _only(flag: str) -> str:
+    """Tài khoản duy nhất có quyền này. Không ai hoặc nhiều hơn một thì "", mọi chốt kiểm theo nó đều từ chối."""
+    keys = [acc.key for acc in ACCOUNTS.values() if getattr(acc, flag)]
+    return keys[0] if len(keys) == 1 else ""
+
+
+_DECLARED = _read_accounts_file(ROLES_FILE)
+# Thứ tự = thứ tự trong file = thứ tự hiện trên web. Chưa khai ai: một tài khoản tạm, tắt, để web vẫn mở được. Tên
+# «chua-khai» không thể là handle thật (Threads không cho dấu gạch ngang) nên chốt so handle trước khi gửi luôn từ chối.
+ACCOUNTS: Dict[str, GrowthAccount] = parse_accounts(_DECLARED) or {"main": GrowthAccount("main", "chua-khai", "threads_main")}
+DEFAULT_ACCOUNT = _only("primary") or next(iter(ACCOUNTS))
+SOCIAL_ACCOUNT = _only("social")
+FLOOR_ACCOUNT = _only("floor")
+
+
+def _role_or_off(key: str, raw) -> AccountRole:
+    try:
+        return _role_from(raw, AccountRole()) if isinstance(raw, dict) else AccountRole()
+    except (TypeError, ValueError) as exc:
+        logger.warning("growth: vai %s sai (%s), để tắt", key, exc)
+        return AccountRole()
+
+
+# Vai lúc khởi động, dùng khi file bị hỏng giữa chừng.
+DEFAULT_ROLES: Dict[str, AccountRole] = {key: _role_or_off(key, _DECLARED.get(key)) for key in ACCOUNTS}
+
+
+def load_account_roles(path: Optional[Path] = None) -> Dict[str, AccountRole]:
+    """Vai từng tài khoản trong ``storage/db/config/threads_growth_accounts.json``, đọc lại mỗi vòng."""
+    path = path or ROLES_FILE
+    roles = dict(DEFAULT_ROLES)
+    data = _read_accounts_file(path)
     for key in ACCOUNTS:
         if isinstance(data.get(key), dict):
             try:
@@ -182,9 +224,15 @@ def save_account_role(key: str, changes: dict, path: Optional[Path] = None) -> A
     role = _role_from({**asdict(roles[key]), **changes}, roles[key])
     roles[key] = role
     path.parent.mkdir(parents=True, exist_ok=True)
+    data = _read_accounts_file(path)
+    if path.exists() and not data:
+        shutil.copy2(path, path.with_suffix(".hong"))  # file sửa tay bị sai cú pháp: giữ lại để sửa, không ghi đè mất
+    who = {k: {f: v for f, v in asdict(acc).items() if f != "key" and v is not False} for k, acc in ACCOUNTS.items()}
+    # Phần khai vừa sửa tay mà chưa restart (tài khoản mới, đổi handle) phải còn nguyên sau khi lưu vai.
+    rows = {k: {**who[k], **(data[k] if isinstance(data.get(k), dict) else {}), **asdict(r), "bots": list(r.bots)}
+            for k, r in roles.items()}
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps({k: {**asdict(r), "bots": list(r.bots)} for k, r in roles.items()},
-                              ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.write_text(json.dumps({**data, **rows}, ensure_ascii=False, indent=2), encoding="utf-8")
     tmp.replace(path)
     return role
 
@@ -200,9 +248,8 @@ def account_for_profile(profile_path: str) -> str:
 
 
 def account_code(code: str, account: str = DEFAULT_ACCOUNT) -> str:
-    """Mã ``?start=`` của một tài khoản: @us28qt giữ mã cũ (khách cũ vẫn đúng tài khoản), tài khoản khác thêm đuôi
-    ``_<tài khoản>`` — ``threads_ai_auto_anlinh``. Trước 15/11 reply @anlinh dùng chung mã @us28qt → khách @anlinh kéo
-    về bị tính cho @us28qt."""
+    """Mã ``?start=`` của một tài khoản: tài khoản chính giữ mã gốc (khách cũ vẫn đúng tài khoản), tài khoản khác
+    thêm đuôi ``_<tài khoản>``: ``threads_ai_auto_<tài khoản>``."""
     return code if account == DEFAULT_ACCOUNT else f"{code}_{account}"
 
 
@@ -238,7 +285,7 @@ def channel_url(bot: TargetBot, channel: str, account: str = DEFAULT_ACCOUNT) ->
 
 
 def bio_code(bot: TargetBot, account: str) -> str:
-    """Mã link bio riêng từng tài khoản: ``threads_cb_bio_us28qt``, ``threads_ai_bio_anlinh``…"""
+    """Mã link bio riêng từng tài khoản: ``threads_cb_bio_<tài khoản>``."""
     return f"{channel_code(bot, 'bio')}_{account}"
 
 
@@ -264,7 +311,9 @@ def code_map() -> Dict[str, tuple]:
             out[channel_code(bot, "conv", acc)] = (bot, None, acc)
             out[channel_code(bot, "dm", acc)] = (bot, None, acc)
             out[bio_code(bot, acc)] = (bot, None, acc)
-    out[CAPCUT_TRIAL_SOURCE] = (TargetBot.AI_STORE, None, "anlinh")
+    for acc in ACCOUNTS:
+        if f"_{acc}_" in CAPCUT_TRIAL_SOURCE:
+            out[CAPCUT_TRIAL_SOURCE] = (TargetBot.AI_STORE, None, acc)
     return out
 
 

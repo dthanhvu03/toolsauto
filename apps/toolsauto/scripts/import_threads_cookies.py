@@ -1,9 +1,9 @@
 """Nạp cookie Threads / Instagram từ Chrome thật (Windows) vào profile bot kéo khách.
 
-Dùng khi cửa sổ đăng nhập trên WSL không hiện được: chủ bot đăng nhập @us28qt trên Chrome Windows, xuất cookie
+Dùng khi cửa sổ đăng nhập trên WSL không hiện được: chủ bot đăng nhập Threads trên Chrome Windows, xuất cookie
 bằng J2TEAM Cookies hoặc Cookie-Editor (JSON mảng), lưu ra file rồi chạy:
 
-    venv/bin/python app/scripts/import_threads_cookies.py <file.json> [--delete]
+    venv/bin/python apps/toolsauto/scripts/import_threads_cookies.py <file.json> [--account <tài khoản>] [--delete]
 
 Script chỉ thêm cookie vào profile rồi mở Threads chạy ngầm để kiểm phiên (gặp checkpoint thì báo, không thử vượt).
 Không in giá trị cookie. ``--delete`` xoá file cookie sau khi nạp.
@@ -20,9 +20,10 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 
 from playwright.sync_api import sync_playwright  # noqa: E402
 
+from toolsauto.features.threads.growth.config import ACCOUNTS, DEFAULT_ACCOUNT  # noqa: E402
+from toolsauto.features.threads.growth.session import profile_dir  # noqa: E402
 from toolsauto.scripts.login_browser import THREADS_HOST, threads_login_ok  # noqa: E402
 
-PROFILE_DIR = Path(__file__).resolve().parents[3] / "storage" / "profiles" / "instagram_5"
 ALLOWED_DOMAINS = ("threads.com", "threads.net", "instagram.com")
 _SAME_SITE = {"no_restriction": "None", "none": "None", "lax": "Lax", "strict": "Strict"}
 
@@ -60,7 +61,8 @@ def parse_cookie_export(raw: str) -> list[dict]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("cookie_file")
-    parser.add_argument("--profile-dir", default=str(PROFILE_DIR))
+    parser.add_argument("--account", choices=list(ACCOUNTS), default=DEFAULT_ACCOUNT)
+    parser.add_argument("--profile-dir", help="mặc định: profile của --account")
     parser.add_argument("--delete", action="store_true", help="xoá file cookie sau khi nạp")
     args = parser.parse_args()
 
@@ -74,7 +76,7 @@ def main() -> int:
 
     with sync_playwright() as p:
         ctx = p.chromium.launch_persistent_context(
-            user_data_dir=args.profile_dir, headless=True,
+            user_data_dir=args.profile_dir or str(profile_dir(args.account)), headless=True,
             args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"],
         )
         try:

@@ -9,13 +9,12 @@ MAX_LEAD = 30 * 24 * 3600
 SAMPLE = "ngày/tháng giờ:phút"
 
 # code → (nhãn, số ngày cộng thêm, giờ, phút).
-# Slot theo lượt hiện Buffer (Uyển Nhi / Sống Nhẹ / Mê Câu Cá).
 # day_off=0: nếu giờ hôm nay đã qua (hoặc < 10 phút) thì lấy cùng giờ ngày mai.
 PRESETS: dict[str, tuple[str, int, int, int]] = {
-    "t08": ("08:00 · Uyển Nhi", 0, 8, 0),
-    "t12": ("12:00 · Sống Nhẹ", 0, 12, 0),
-    "t15": ("15:30 · Uyển Nhi", 0, 15, 30),
-    "t20": ("20:00 · Mê Câu Cá", 0, 20, 0),
+    "t08": ("08:00", 0, 8, 0),
+    "t12": ("12:00", 0, 12, 0),
+    "t15": ("15:30", 0, 15, 30),
+    "t20": ("20:00", 0, 20, 0),
 }
 
 

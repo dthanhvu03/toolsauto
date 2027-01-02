@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
 from toolsauto.features.threads.growth.config import (
+    SOCIAL_ACCOUNT,
     ABVariant,
     GrowthLimits,
     TargetBot,
@@ -361,7 +362,7 @@ class GrowthRunner:
         """
         lim = self.limits
         now = now or datetime.now(timezone.utc)
-        if account == "us28qt":
+        if account and account == SOCIAL_ACCOUNT:
             # PLAN-201: count canonical ledger events and legacy projections once; unknown
             # history or any unresolved attempt blocks every new public reply.
             per_day = min(20, max(0, lim.max_replies_per_day if max_per_day is None else max_per_day))

@@ -89,7 +89,7 @@ export function BotFunnel({ ov, account }: { ov: Overview; account: string }) {
               </div>
             ) : (
               <p className="mt-3 text-xs text-slate-500">
-                Khách tính theo mã link của tài khoản này (link bio riêng; mã reply cũ tính cho @us28qt). Lỗi đăng:{" "}
+                Khách tính theo mã link của tài khoản này (link bio riêng; mã reply cũ tính cho tài khoản chính). Lỗi đăng:{" "}
                 {accStats.failed ?? 0}.
               </p>
             )}

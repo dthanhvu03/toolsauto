@@ -89,7 +89,7 @@ def test_video_theo_trang_va_cach_dan(tmp_path, monkeypatch):
     cb, st = _dbs(tmp_path)
     assert "Video dẫn sang web" not in growth_report.build(NOW, cb, st), "chưa có ai vào thì không thêm dòng"
     pages = tmp_path / "v.json"
-    pages.write_text('{"videos": {"10": {"page": "hoa-le-day", "way": "caption"}, "11": {"page": "hoa-le-day", "way": "binh-luan"}}}')
+    pages.write_text('{"videos": {"10": {"page": "hoa-le-day", "page_name": "Hoa Lệ Đây", "way": "caption"}, "11": {"page": "hoa-le-day", "way": "binh-luan"}}}')
     monkeypatch.setattr(growth_report, "VIDEOS_FILE", pages)
     with sqlite3.connect(st) as c:
         c.executemany("INSERT INTO state VALUES (?, ?)", [("vid:10:xem:20261117", "5"), ("vid:10:mua:20261116", "2"),

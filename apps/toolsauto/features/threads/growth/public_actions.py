@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Callable, Mapping
 from urllib.parse import urlsplit
 
-from toolsauto.features.threads.growth.config import ACCOUNTS
+from toolsauto.features.threads.growth.config import ACCOUNTS, SOCIAL_ACCOUNT
 from toolsauto.features.threads.growth.scanner import ThreadsScanner
 from toolsauto.features.threads.growth.social_storage import SocialStorage
 
@@ -169,7 +169,7 @@ class PublicActionPublisher:
             return held("storage_" + type(exc).__name__)
         if not action or action["state"] != "approved" or action["account"] != account:
             return held("not_approved")
-        if account != "us28qt" or account not in ACCOUNTS or identity_account != account:
+        if account != SOCIAL_ACCOUNT or account not in ACCOUNTS or identity_account != account:
             return held("identity")
         if role_allowed is not True or enabled is not True or quiet is not False:
             return held("authorization")

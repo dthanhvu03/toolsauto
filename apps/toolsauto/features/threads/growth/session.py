@@ -1,7 +1,7 @@
 """Tài khoản + đăng nhập Threads cho Growth Agent (PLAN-158, nhiều tài khoản từ PLAN-167).
 
 Mỗi tài khoản trong ``config.ACCOUNTS`` một dòng ``accounts`` (``platform=threads``, ``is_active=False``):
-@us28qt giữ tên cũ ``threads_growth`` (profile ``instagram_5``), tài khoản khác ``threads_growth_<key>``.
+tài khoản chính tên ``threads_growth``, tài khoản khác ``threads_growth_<key>``.
 ``is_active=False`` để worker Threads cũ (lọc ``is_active``) không nhận; gói growth gọi theo tên.
 """
 

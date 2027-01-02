@@ -51,10 +51,9 @@ def test_parse_hours_sorts_dedupes_and_rejects_nonsense():
 def test_defaults_until_admin_sets_them(store):
     assert _row("c-la") == {"id": "c-la", "name": "Kênh lạ", "hours": "09:00, 14:00, 19:00",
                             "default_hours": "09:00, 14:00, 19:00", "custom_hours": False,
-                            "language": "vi", "custom_language": False, "link": None, "link_as_code": False}
-    trump = _row("c-trump")
-    assert trump["hours"] == "07:00, 11:45, 18:30, 20:30" and trump["language"] == "en" and not trump["custom_language"]
-    assert caption_language("Trump Dump", "c-trump") == "en" and caption_language("Kênh lạ", "c-la") == "vi"
+                            "language": "vi", "custom_language": False, "link": "none"}
+    assert _row("c-yt")["hours"] == "11:30, 20:30"
+    assert caption_language("c-la") == caption_language(None) == "vi"
 
 
 def test_saved_hours_and_language_drive_scheduling_and_captions(store):
@@ -62,7 +61,7 @@ def test_saved_hours_and_language_drive_scheduling_and_captions(store):
     assert result["ok"] and result["channel"]["hours"] == "06:30, 21:00" and result["channel"]["custom_hours"]
     assert slots.channel_hours("Kênh lạ", "c-la") == [(6, 30), (21, 0)] and slots.daily_limit("Kênh lạ", "c-la") == 2
     assert slots.channel_hours("Kênh lạ") == [(9, 0), (14, 0), (19, 0)]  # không có id: vẫn giờ mặc định
-    assert caption_language("Kênh lạ", "c-la") == "en" and caption_language("Kênh lạ", "c-khac") == "vi"
+    assert caption_language("c-la") == "en" and caption_language("c-khac") == "vi"
     now = datetime(2026, 12, 24, 5, 0, tzinfo=ICT)
     first, _ = slots.next_free_slot("Kênh lạ", [], now=now, channel_id="c-la")
     second, _ = slots.next_free_slot("Kênh lạ", [first], now=now, channel_id="c-la")
@@ -75,9 +74,9 @@ def test_blank_hours_or_default_values_store_nothing(store):
     _save("c-la", "21:00", "en")
     _save("c-la", "", "vi")  # ô giờ trống + ngôn ngữ mặc định: về mặc định, không để lại dòng riêng
     assert json.loads(store[channel_prefs.KEY]) == {} and _row("c-la")["hours"] == "09:00, 14:00, 19:00"
-    _save("c-trump", "07:00, 11:45, 18:30, 20:30", "vi")  # giờ trùng mặc định, chỉ đổi ngôn ngữ
-    assert json.loads(store[channel_prefs.KEY]) == {"c-trump": {"language": "vi"}}
-    assert caption_language("Trump Dump", "c-trump") == "vi"
+    _save("c-trump", "09:00, 14:00, 19:00", "en")  # giờ trùng mặc định, chỉ đổi ngôn ngữ
+    assert json.loads(store[channel_prefs.KEY]) == {"c-trump": {"language": "en"}}
+    assert caption_language("c-trump") == "en"
 
 
 def test_bad_input_is_refused_and_keeps_old_value(store):
@@ -92,18 +91,26 @@ def test_bad_input_is_refused_and_keeps_old_value(store):
 
 
 def test_broken_stored_json_falls_back_to_defaults(store):
-    store[channel_prefs.KEY] = json.dumps({"c-la": {"hours": ["bậy"], "language": "xx"}, "c-trump": "hỏng"})
+    store[channel_prefs.KEY] = json.dumps({"c-la": {"hours": ["bậy"], "language": "xx", "link": ["bậy"]}, "c-trump": "hỏng"})
     assert slots.channel_hours("Kênh lạ", "c-la") == [(9, 0), (14, 0), (19, 0)]
-    assert caption_language("Kênh lạ", "c-la") == "vi" and caption_language("Trump Dump", "c-trump") == "en"
+    assert caption_language("c-la") == caption_language("c-trump") == "vi"
 
 
-def test_link_switch_per_channel_keeps_old_value_when_not_sent(store, monkeypatch):
-    page = "6adb578c778b240e2f9cde9b"  # Uyển Nhi
-    monkeypatch.setattr("toolsauto.features.buffer.queue_job._channels", lambda: [*CHANNELS, {"id": page, "name": "Uyển Nhi"}])
-    assert _row(page)["link"] is True and _row("c-la")["link"] is None
-    out = keys_ui.save_channel_prefs(page, {"hours": "", "language": "vi", "link": False}, db=None)
-    assert out["channel"]["link"] is False and "không gắn link món" in out["message"]
-    _save(page, "06:30")  # trang cũ không gửi `link`
-    assert _row(page)["link"] is False and _row(page)["hours"] == "06:30"
-    keys_ui.save_channel_prefs(page, {"hours": "", "language": "vi", "link": True}, db=None)
-    assert json.loads(store[channel_prefs.KEY]) == {}
+def test_link_mode_per_channel_keeps_old_value_when_not_sent(store):
+    def put(link):
+        return keys_ui.save_channel_prefs("c-la", {"hours": "", "language": "vi", "link": link}, db=None)
+
+    assert [m["code"] for m in keys_ui.list_channel_prefs()["link_modes"]] == ["none", "link", "code"]
+    out = put("link")
+    assert out["channel"]["link"] == "link" and "gắn link món" in out["message"]
+    _save("c-la", "06:30")  # trang quản trị cũ không gửi `link`
+    assert _row("c-la")["link"] == "link" and _row("c-la")["hours"] == "06:30"
+    assert put("code")["channel"]["link"] == "code" and put("bậy").status_code == 400
+    assert channel_prefs.link_modes() == {"c-la": "code"}
+    put("none")
+    assert json.loads(store[channel_prefs.KEY]) == {} and channel_prefs.link_mode("c-la") == "none"
+
+
+def test_old_off_switch_still_means_off(store):
+    store[channel_prefs.KEY] = json.dumps({"c-la": {"link": False}})
+    assert channel_prefs.link_mode("c-la") == "none"

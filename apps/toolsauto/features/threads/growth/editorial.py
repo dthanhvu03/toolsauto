@@ -10,6 +10,7 @@ from difflib import SequenceMatcher
 from typing import Any, Iterable
 
 from toolsauto.core.ai.use_cases import AIPurpose, AIUseCases
+from toolsauto.features.threads.growth.config import SOCIAL_ACCOUNT
 from toolsauto.features.threads.growth.social_policy import POLICY_VERSION, PolicyDecision, assess_policy, restore_policy
 from toolsauto.features.threads.growth.voice import VoiceLoadError, load_voice
 
@@ -32,7 +33,7 @@ class EditorialDraft:
     source_ids: tuple[str, ...]
     bindings: dict[str, str]
     receipt: dict[str, Any]
-    account: str = "us28qt"
+    account: str = SOCIAL_ACCOUNT
 
 
 def _hash(value: str) -> str:
@@ -95,12 +96,12 @@ def _policy_payload(decision: PolicyDecision) -> dict[str, Any]:
 
 
 async def generate_editorial(
-    idea: EditorialIdea, *, account: str = "us28qt", history: tuple[str, ...] = (),
+    idea: EditorialIdea, *, account: str = SOCIAL_ACCOUNT, history: tuple[str, ...] = (),
     voice_path=None, allowed_bots: tuple[str, ...] = (),
 ) -> tuple[EditorialDraft | None, str]:
     """Return a held-on-error draft using source and output semantic checks."""
     canonical = next((item for item in IDEAS if item.key == getattr(idea, "key", None)), None)
-    if account != "us28qt" or canonical is None or idea != canonical:
+    if account != SOCIAL_ACCOUNT or canonical is None or idea != canonical:
         return None, "editorial_not_authorized"
     if (not isinstance(allowed_bots, tuple) or any(x not in {"cashbot", "ai_store"} for x in allowed_bots)
             or not set(canonical.required_bots).issubset(allowed_bots)):
@@ -169,7 +170,7 @@ Trả duy nhất JSON với đúng ba trường: {{"text":"bài dưới500ký t�
 
 def revalidate_editorial(draft: EditorialDraft, *, allowed_bots: tuple[str, ...] = (), voice_path=None) -> bool:
     """Recheck current voice/idea/copy bindings and stored semantic receipts without model calls."""
-    if not isinstance(draft, EditorialDraft) or draft.account != "us28qt":
+    if not isinstance(draft, EditorialDraft) or draft.account != SOCIAL_ACCOUNT:
         return False
     idea = next((x for x in IDEAS if x.key == draft.idea_key), None)
     if (idea is None or draft.pillar != idea.pillar

@@ -9,6 +9,7 @@ from sqlalchemy.orm import sessionmaker
 
 from toolsauto.constants import JobStatus
 from toolsauto.core.database.models import Base, Job, ViralMaterial
+from toolsauto.features.buffer import channel_prefs
 from toolsauto.features.buffer.queue_job import auto_schedule_ready
 from toolsauto.features.buffer.slots import channel_hours, daily_limit, next_free_slot, slots_label
 from toolsauto.features.buffer.when import ICT, format_due
@@ -18,21 +19,24 @@ UYEN = "chan-uyen"
 CHANNELS = [{"id": UYEN, "name": "Uyển Nhi"}]
 
 
-def test_gio_kenh_khop_ten():
-    assert channel_hours("Uyển Nhi") == [(8, 0), (15, 30), (19, 30)]
-    assert channel_hours("Sống Nhẹ Tuổi 40") == [(7, 30), (11, 30), (14, 30), (17, 30), (20, 30)]
-    assert channel_hours("Mê Câu Cá") == [(11, 0), (16, 30), (20, 0)]
-    assert channel_hours("Trump Dump") == [(7, 0), (11, 45), (18, 30), (20, 30)] and daily_limit("Trump Dump") == 4
-    assert channel_hours("Kênh lạ") == [(9, 0), (14, 0), (19, 0)]
+@pytest.fixture(autouse=True)
+def gio_uyen(monkeypatch):
+    """Giờ của Uyển Nhi đặt ở trang Key Buffer."""
+    monkeypatch.setattr(channel_prefs, "_load", lambda db=None: {UYEN: {"hours": ["08:00", "15:30", "19:30"]}})
+
+
+def test_gio_kenh_theo_cai_dat():
+    assert channel_hours("Uyển Nhi", UYEN) == [(8, 0), (15, 30), (19, 30)] and daily_limit("Uyển Nhi", UYEN) == 3
+    assert channel_hours("Kênh lạ", "c-la") == channel_hours("Uyển Nhi") == [(9, 0), (14, 0), (19, 0)]
 
 
 def test_o_ke_bo_gio_da_qua_va_o_da_giu():
-    ts, err = next_free_slot("Uyển Nhi", set(), now=NOW)
+    ts, err = next_free_slot("Uyển Nhi", set(), now=NOW, channel_id=UYEN)
     assert err is None
     assert datetime.fromtimestamp(ts, ICT).strftime("%H:%M %d/%m") == "15:30 24/09"
 
     taken = {ts}
-    later, err = next_free_slot("Uyển Nhi", taken, now=NOW)
+    later, err = next_free_slot("Uyển Nhi", taken, now=NOW, channel_id=UYEN)
     assert err is None
     assert datetime.fromtimestamp(later, ICT).strftime("%H:%M %d/%m") == "19:30 24/09"
 
@@ -41,7 +45,7 @@ def test_o_ke_bo_gio_da_qua_va_o_da_giu():
         int(datetime(2026, 9, 24, 10, 0, tzinfo=ICT).timestamp()),
         int(datetime(2026, 9, 24, 11, 0, tzinfo=ICT).timestamp()),
     }
-    nxt, err = next_free_slot("Uyển Nhi", full_day, now=NOW)
+    nxt, err = next_free_slot("Uyển Nhi", full_day, now=NOW, channel_id=UYEN)
     assert err is None
     assert datetime.fromtimestamp(nxt, ICT).strftime("%H:%M %d/%m") == "08:00 25/09"
 
@@ -53,7 +57,7 @@ def test_du_3_bai_thi_sang_ngay_sau():
         int(datetime(2026, 9, 24, 15, 30, tzinfo=ICT).timestamp()),
         int(datetime(2026, 9, 24, 19, 30, tzinfo=ICT).timestamp()),
     ]
-    ts, err = next_free_slot("Uyển Nhi", taken, now=datetime(2026, 9, 24, 7, 0, tzinfo=ICT))
+    ts, err = next_free_slot("Uyển Nhi", taken, now=datetime(2026, 9, 24, 7, 0, tzinfo=ICT), channel_id=UYEN)
     assert err is None
     assert datetime.fromtimestamp(ts, ICT).strftime("%d/%m") == "25/09"
 

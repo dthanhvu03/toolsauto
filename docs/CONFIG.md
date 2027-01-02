@@ -42,7 +42,7 @@ Các file trên có thêm biến hiếm dùng, kèm giá trị mặc định.
 | `9router_config.json`, `9router_runtime.json` | Cổng AI: địa chỉ, model, trạng thái |
 | `gemini_cookies.json`, `shopee_affiliate_cookies.json` | Cookie đăng nhập |
 | `buffer_channels.json`, `buffer_cooldown.json`, `key_registry.json` | Kênh, khoá Buffer, giờ nghỉ |
-| `threads_growth_accounts.json` | Vai trò tài khoản Threads |
+| `threads_growth_accounts.json` | Tài khoản Threads: `handle`, `profile`, quyền (`primary`, `social`, `floor`), hạn mức |
 | `site_*.json` | Bộ đệm của web |
 
 ## 3. Thư mục dữ liệu
